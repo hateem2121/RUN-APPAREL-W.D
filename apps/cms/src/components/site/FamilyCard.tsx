@@ -2,9 +2,11 @@ import { IntentLink as Link } from './IntentLink'
 import type { CSSProperties } from 'react'
 import { cardImage, FAMILY_SIZES } from '../../lib/cardImage'
 import type { Family, FamilyGarment, FamilyPicture } from '../../lib/families'
+import type { FamilyColour } from '../../lib/familyColours'
 import { FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from '../../lib/families.ru'
 import { FAMILY_SOON, familyHref } from '../../lib/familyPages'
 import { FAMILY_SOON_RU } from '../../lib/familyPages.ru'
+import { RU_CARD_WORDS } from '../../lib/i18n/islandWords'
 import type { Locale } from '../../lib/locale'
 
 const MODELS_RU: Record<string, string> = {
@@ -30,8 +32,9 @@ export const LIST_SHOWN = 6
  * its words slide out beside the picture, the picture turns to ANOTHER COLOUR OF THE SAME GARMENT,
  * the line under it names the garment, and the other cards step back. Everywhere else (a phone, a
  * tablet, a touch screen) the card is open all the time, picture left and words right, so nothing
- * waits on a hover a finger cannot give; there it keeps its first colour and draws no dots. All of it
- * is CSS (site.css, "№02 the family cards"); `TicketDismiss` adds only Escape.
+ * waits on a hover a finger cannot give; there it shows its first colour, and since 28 Nov 2026 its
+ * dots too (owner: "Phones get tappable dots"), once `FamilyDye.tsx` has run. The opening is CSS
+ * (site.css, "№02 the family cards"); `TicketDismiss` adds only Escape, `FamilyDye` the colours.
  *
  * ⚠️ NOTHING IS SAID TWICE (the owner's rule, 2026-10-15). The family's name is the title, so the
  * line under an opened picture names the garment instead, and the colour's name sits over the dots
@@ -61,6 +64,7 @@ export function FamilyCard({
   family,
   picture,
   garment = null,
+  colours = [],
   list = [],
   index = 0,
   soon = false,
@@ -71,6 +75,8 @@ export function FamilyCard({
   picture: FamilyPicture | null
   /** The garment in the picture and the colour an opened card shows (`familyGarments`). */
   garment?: FamilyGarment | null
+  /** The garment's colours, in row order, for the dots (`familyColours`); `garment.shown` is marked. */
+  colours?: readonly FamilyColour[]
   /** The family's list from the CMS (D44), in order; the card shows the first six. */
   list?: readonly string[]
   /** The card's place in the row, from 0: an opened card moves the others by it (site.css). */
@@ -179,7 +185,12 @@ export function FamilyCard({
       <div className="family-card__more">
         {counted(false) ? <p className="family-card__meta">{counted(false)}</p> : null}
         <h3 className="family-card__title">
-          <Link className="family-card__link" href={soon ? soonWords.href : familyHref(family)}>
+          <Link
+            className="family-card__link"
+            href={soon ? soonWords.href : familyHref(family)}
+            // The opened card's colours change with the arrow keys (FamilyDye.tsx), said here.
+            aria-keyshortcuts={garment && colours.length > 1 ? 'ArrowLeft ArrowRight' : undefined}
+          >
             {name}
             {soon ? <span className="visually-hidden">. {soonWords.ask}</span> : null}
           </Link>
@@ -200,19 +211,50 @@ export function FamilyCard({
             </ul>
           </>
         ) : null}
-        {garment ? (
-          <div className="family-card__colour" aria-hidden="true">
-            <p className="family-card__label">{garment.open.colourName}</p>
+        {garment && colours.length > 1 ? (
+          /*
+           * ⚠️ THE DOTS CHANGE THE GARMENT'S COLOUR (audit of 28 Nov 2026; the owner: visitors "must
+           * be able to change the colours of product"). They were silent decoration, and a click on one
+           * followed the card's link. Each is now a toggle button (W3C APG "Button": `aria-pressed`, a
+           * name that does not change) lifted over the stretched link (site.css), carrying its
+           * colour's card-sized picture, which `FamilyDye.tsx` dyes the garment to. ONE TAB STOP STAYS
+           * ONE (audit section 8): the dots are out of the Tab order and the arrow keys change the
+           * colour from the card's link (W3C APG "Developing a Keyboard Interface": one stop for a
+           * composite, arrows inside it). A colour with no picture is a dot that cannot be pressed,
+           * never a wrong garment. The colour's name is announced as it changes.
+           */
+          <div
+            className="family-card__colour"
+            role="group"
+            aria-label={ru ? RU_CARD_WORDS.colours(garment.name) : `${garment.name} colours`}
+          >
+            <p className="family-card__label family-card__colour-name" aria-live="polite">
+              {garment.open.colourName}
+            </p>
             <span className="family-card__dots">
-              {garment.swatches.map((swatch, at) => (
-                <i
-                  // Swatches repeat; their place in the row does not.
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the row's order is the key.
-                  key={at}
-                  className={at === garment.shown ? 'is-shown' : undefined}
-                  style={swatch ? ({ '--swatch': swatch } as CSSProperties) : undefined}
-                />
-              ))}
+              {colours.map((colour, at) => {
+                const picture = colour.picture ? cardImage(colour.picture.url) : null
+                return (
+                  <button
+                    // Colours' names can repeat; their place in the row does not.
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the row's order is the key.
+                    key={at}
+                    type="button"
+                    className="family-card__dot"
+                    tabIndex={-1}
+                    aria-label={ru ? RU_CARD_WORDS.show(colour.name) : `Show ${colour.name}`}
+                    aria-pressed={at === garment.shown}
+                    disabled={!picture}
+                    data-name={colour.name}
+                    data-src={picture?.src}
+                    data-srcset={picture?.srcSet}
+                    data-kind={colour.picture?.kind}
+                    style={
+                      colour.swatch ? ({ '--swatch': colour.swatch } as CSSProperties) : undefined
+                    }
+                  />
+                )
+              })}
             </span>
           </div>
         ) : null}
