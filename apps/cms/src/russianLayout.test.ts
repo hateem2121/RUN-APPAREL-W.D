@@ -36,6 +36,8 @@ describe('the Russian layout mirrors the English one (2026-11-15)', () => {
       cssImports(english),
     )
     expect(cssImports(russian)).toContain('@run-apparel/ui/cyrillic.css')
+    // Last (2026-11-28): its Russian headline faces overlap site.css's and win only if declared after.
+    expect(cssImports(russian).at(-1)).toBe('@run-apparel/ui/cyrillic.css')
     expect(cssImports(english).some((css) => css.endsWith('cyrillic.css'))).toBe(false)
   })
 

@@ -72,6 +72,12 @@
  * cache in time: on a Mac that was the second reload of a cold page; in CI's Linux image five
  * reloads never got there (2026-11-24), which is why the test judges the faces, not the timing.
  * The descriptors match site.css's own "Optional" faces (apps/cms/src/cyrillicFaces.test.ts).
+ *
+ * ⚠️ SINCE 2026-11-28 THE SANS COMPANION HERE IS A FIXED CUT, and the timing note above is history.
+ * The headlines draw it at one setting (weight 860, width 122%), so `scripts/cut-archivo.py` makes
+ * that instance, 6,492 B against 31,996, and the page asks for it in its <head>
+ * (apps/cms/src/components/site/HeadlineFonts.tsx), so it is there by the first paint. The serif
+ * companion below is the same 13,480 B file as above, preloaded too.
  */
 @font-face {
   font-family: "Archivo Optional";
@@ -80,7 +86,7 @@
   font-weight: 100 900;
   font-stretch: 100% 125%;
   size-adjust: 99%;
-  src: url(../fonts/roboto-flex-cyrillic-wdth-100-125.woff2) format("woff2-variations");
+  src: url(../fonts/roboto-flex-cyrillic-860-122.woff2) format("woff2");
   unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
 }
 
@@ -92,4 +98,253 @@
   size-adjust: 125%;
   src: url(../fonts/cormorant-italic-500-cyrillic.woff2) format("woff2");
   unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+/*
+ * ⚠️ THE RUSSIAN HEADLINES' SPACES, PUNCTUATION AND CAPITALS, FROM TWO SMALL FILES (2026-11-28).
+ * The Cyrillic files above hold no space, comma or full stop (Google's Cyrillic cut leaves ASCII
+ * out), so a Russian headline drew those from the Latin files: four preloads, and on slow 4G the
+ * fourth missed the first paint on 5 of 6 Russian page types. These two are the SAME glyphs, cut by
+ * `packages/ui/scripts/cut-archivo.py` to what a Russian headline draws (of the 64 Russian pages,
+ * the only Latin letters in these headlines were "3D" and "AQL", and `.display` sets capitals):
+ * 6,084 B and 6,556 B against 14,616 and 22,128.
+ *
+ * ⚠️ THEY OVERLAP THE LATIN FACES ON PURPOSE, SO THIS FILE MUST LOAD AFTER site.css. Of faces that
+ * differ only in `unicode-range`, a browser asks the one declared LAST first, so these win for
+ * their characters only because the Russian layout imports this sheet after site.css
+ * (`russianLayout.test.ts` holds the order). Any other character still falls to the full face.
+ */
+@font-face {
+  font-family: "Archivo Optional";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  font-stretch: 100% 125%;
+  src: url(../fonts/archivo-latin-860-122-caps.woff2) format("woff2");
+  unicode-range: U+0020-005F, U+00A0, U+00AB, U+00BB, U+2010-2027, U+2039-203A;
+}
+
+@font-face {
+  font-family: "Instrument Serif Optional";
+  font-style: italic;
+  font-display: optional;
+  font-weight: 400;
+  src: url(../fonts/instrument-serif-italic-punctuation.woff2) format("woff2");
+  unicode-range: U+0020-0040, U+00A0, U+00AB, U+00BB, U+2010-2027, U+2039-203A;
+}
+
+/*
+ * ⚠️ CYRILLIC STAND-INS, MATCHED LETTER BY LETTER AND SPACE BY SPACE (look-and-feel audit, 2026-11-28).
+ * Before its fonts arrive a Russian page is drawn by the same local stand-ins as an English one, and
+ * those are sized to ARCHIVO and INSTRUMENT SERIF prose. For Russian that went wrong twice:
+ *
+ * 1. THE LETTERS. Arial Bold's Cyrillic at the display stand-ins' ~128% set a headline about 20% wider
+ *    than Roboto Flex, and Georgia's at ~80% set the accent about 20% narrower than Cormorant, so /ru
+ *    took an extra headline line until the fonts landed: layout shift 0.2328 at 390px, 4 of 4 loads
+ *    (the audit measured 0.21-0.24 live; /ru/products, /ru/about and /ru/contact 0.02-0.03).
+ * 2. THE SPACES. A space or a comma on a Russian page is a LATIN character, drawn by Archivo or its
+ *    Latin stand-in, and Archivo's space is 23% narrower than that stand-in's (21% display, 29% card,
+ *    11% serif), while Cyrillic letters ran ~2% wider in the real fonts. On average the two cancel, so
+ *    a first fit of the letters alone, by whole lines, measured 0.0001 on a cold load. But a visitor
+ *    who read an English page first already has Archivo: its spaces arrive, the Cyrillic letters are
+ *    still stand-ins, and that mix is narrower than either end. English page then /ru at 390px: 0.3578
+ *    in 5 of 5 loads on slow 4G, 0.1827 in 3 of 5 fast; a hero paragraph lost a line, then got it back.
+ *
+ * So each stand-in has two Russian twins: its Cyrillic letters, sized to Roboto Flex (sans) or
+ * Cormorant (serif), and its spaces, sized to Archivo's or Instrument Serif's own space. Each class
+ * then sets the same width in either font, so ANY mix of arrived and pending fonts does too. A
+ * letter's or a space's real width does not depend on which stand-in it replaces, so one value per
+ * role serves the shared, home and products faces alike. Values: the role's size-adjust times
+ * real/stand-in, measured on /ru as the width of all its Cyrillic letters (lower case, or capitals for
+ * display) and of 200 spaces, at 100px, fonts loaded; Chromium, WebKit and Firefox agreed to 0.001:
+ *   letters  body 1.0202 (of 98.19), display 104.28%, card 99.10%, serif 96.39% (after a first fit)
+ *   spaces   body 0.7669, display 0.7917, card 0.7102, serif 0.8864
+ * Ascent and descent re-derived as for every stand-in (override x old size / new size), so each line
+ * box keeps its height. Punctuation is left on the Latin stand-ins (within 2-7%, about 3% of a Russian
+ * page's characters). This sheet loads after site.css, and the face declared last is asked first:
+ * the Latin stand-ins claim every character, these only theirs.
+ *
+ * The Linux twins ("… Liberation") have no Russian twins: not measured (CI's image is not on this Mac).
+ */
+
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 100.17%;
+  ascent-override: 87.64%;
+  descent-override: 20.96%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 75.3%;
+  ascent-override: 116.59%;
+  descent-override: 27.88%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 104.28%;
+  ascent-override: 84.2%;
+  descent-override: 20.14%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 101.53%;
+  ascent-override: 86.48%;
+  descent-override: 20.69%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Home";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 104.28%;
+  ascent-override: 84.2%;
+  descent-override: 20.14%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Home";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 101.53%;
+  ascent-override: 86.48%;
+  descent-override: 20.69%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Products";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 104.28%;
+  ascent-override: 84.2%;
+  descent-override: 20.14%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Products";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 101.53%;
+  ascent-override: 86.48%;
+  descent-override: 20.69%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Card Fallback";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 99.1%;
+  ascent-override: 88.6%;
+  descent-override: 21.19%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Card Fallback";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 70.42%;
+  ascent-override: 124.68%;
+  descent-override: 29.82%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Georgia Italic"), local("Georgia");
+  font-style: italic;
+  size-adjust: 96.39%;
+  ascent-override: 102.7%;
+  descent-override: 32.16%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Georgia Italic"), local("Georgia");
+  font-style: italic;
+  size-adjust: 70.49%;
+  ascent-override: 140.44%;
+  descent-override: 43.98%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Home";
+  src: local("Georgia Italic"), local("Georgia");
+  font-style: italic;
+  size-adjust: 96.39%;
+  ascent-override: 102.7%;
+  descent-override: 32.16%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Home";
+  src: local("Georgia Italic"), local("Georgia");
+  font-style: italic;
+  size-adjust: 70.49%;
+  ascent-override: 140.44%;
+  descent-override: 43.98%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products";
+  src: local("Georgia Italic"), local("Georgia");
+  font-style: italic;
+  size-adjust: 96.39%;
+  ascent-override: 102.7%;
+  descent-override: 32.16%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products";
+  src: local("Georgia Italic"), local("Georgia");
+  font-style: italic;
+  size-adjust: 70.49%;
+  ascent-override: 140.44%;
+  descent-override: 43.98%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
 }

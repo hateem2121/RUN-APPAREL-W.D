@@ -1810,7 +1810,8 @@ describe('TY-01 (VC-05, VC-06) — two brand typefaces and IBM Plex Mono for lab
     'Instrument Serif': /^\s*url\(\.\.\/fonts\/cormorant-italic-500-cyrillic\.woff2\)/,
     // The no-swap headline copies get the same two files (2026-11-24): without them every Russian
     // guide headline fell to Arial and Georgia (cyrillic.css says what was measured).
-    'Archivo Optional': /^\s*url\(\.\.\/fonts\/roboto-flex-cyrillic-wdth-100-125\.woff2\)/,
+    // Since 2026-11-28 its fixed cut at the headline's 860 / 122% (scripts/cut-archivo.py).
+    'Archivo Optional': /^\s*url\(\.\.\/fonts\/roboto-flex-cyrillic-860-122\.woff2\)/,
     'Instrument Serif Optional': /^\s*url\(\.\.\/fonts\/cormorant-italic-500-cyrillic\.woff2\)/,
   }
   /** True when every range in a `unicode-range` lies inside U+0400-U+052F (Cyrillic). */
@@ -1914,9 +1915,15 @@ describe('TY-01 (VC-05, VC-06) — two brand typefaces and IBM Plex Mono for lab
       }
       if (NO_SWAP_COPIES.includes(family)) {
         // A copy may load only the brand's own files, never a new webfont: Instrument Serif's
-        // fontsource files, and Archivo's cut copy in packages/ui (archivo.css, 2026-10-21).
+        // fontsource files, and Archivo's cut copy in packages/ui (archivo.css, 2026-10-21). Since
+        // 2026-11-28 also the brand's own cuts made by scripts/cut-archivo.py for the no-swap
+        // headlines: Archivo at 860 / 122% (site.css), and for the Russian pages its capitals and
+        // Instrument Serif's punctuation (cyrillic.css). Cuts and subsets only, no new letters.
         if (
-          !/^\s*url\("(?:@fontsource\/instrument-serif\/files\/|@run-apparel\/ui\/fonts\/archivo-(?:latin|latin-ext|vietnamese)-wdth-100-125\.woff2")/.test(
+          !/^\s*url\("(?:@fontsource\/instrument-serif\/files\/|@run-apparel\/ui\/fonts\/archivo-(?:(?:latin|latin-ext|vietnamese)-wdth-100-125|latin-860-122)\.woff2")/.test(
+            src,
+          ) &&
+          !/^\s*url\(\.\.\/fonts\/(?:archivo-latin-860-122-caps|instrument-serif-italic-punctuation)\.woff2\)/.test(
             src,
           )
         ) {

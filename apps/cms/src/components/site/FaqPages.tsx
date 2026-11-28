@@ -18,6 +18,7 @@ import { breadcrumbTrailJsonLd, faqJsonLd } from '../../lib/structuredData'
 import { SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The FAQ hub and its topic pages (PLAN.md D5; words approved by the owner 2026-10-07, in
@@ -77,6 +78,7 @@ function FaqHero({
         <Breadcrumb trail={trail} locale={locale} />
         <p className="label">{t(locale, '[ FAQ ]')}</p>
         {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+        <HeadlineFonts locale={locale} />
         <h1 className="display display--hero hero-legal">
           {heading} <span className="serif-accent">{accent}</span>
         </h1>

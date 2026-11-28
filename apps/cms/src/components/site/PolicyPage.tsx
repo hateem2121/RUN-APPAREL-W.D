@@ -8,6 +8,7 @@ import { Byline } from './Byline'
 import { Block, blockKey } from './GuidePage'
 import { JsonLd } from './JsonLd'
 import { OnThisPage } from './OnThisPage'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * One policy page (PLAN.md D2), on the legal pages' layout: hero, "On this page" beside the
@@ -39,6 +40,7 @@ export function PolicyPage({ policy, locale = 'en' }: { policy: Policy; locale?:
               `display--long` where the headline runs long on a phone (base.css, VA-45). */}
           <Breadcrumb trail={trail} locale={locale} />
           <p className="label">{ru ? '[ Политика ]' : '[ Policy ]'}</p>
+          <HeadlineFonts locale={locale} />
           <h1
             className={`display display--hero hero-legal${policy.headingAccent.length + policy.heading.length >= 36 ? ' display--long' : ''}`}
           >

@@ -461,6 +461,106 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
       0.02,
     )
   })
+
+  /*
+   * ⚠️ THE RUSSIAN HOME PAGE, WHERE THE STAND-INS WERE SIZED FOR THE WRONG FONTS (look-and-feel audit,
+   * 2026-11-28). Its Cyrillic is drawn by Roboto Flex and Cormorant, and until then its stand-ins
+   * were the ones sized for Archivo and Instrument Serif: the headline set ~20% wider, took one more
+   * line at 390px, and everything under it rose 33px when the fonts landed (0.2328, 4 of 4 loads
+   * here; 0.21-0.24 live). The Cyrillic stand-ins in packages/ui/src/cyrillic.css fit the Cyrillic
+   * fonts. ⚠️ Measured on a Mac, against Arial and Georgia; CI's image has neither (Liberation Sans
+   * has Arial's widths, but Liberation Serif's Cyrillic was not measured), so without Georgia this
+   * skips rather than pass or fail on fonts it was not sized for.
+   */
+  /*
+   * ⚠️ IN EVERY ORDER, because the jump also hid BETWEEN the fonts (measured the same day): a space on
+   * a Russian page is a Latin character, so with Archivo in and the Cyrillic files not yet, the spaces
+   * were Archivo's (23% narrower than their stand-in) and the letters still stand-ins; a hero
+   * paragraph lost a line for a moment, 0.3578 at 390px. With all files held alike that state lasts a
+   * frame or two (4 of 40 loads); for a visitor coming from an English page it lasts until the
+   * Cyrillic files arrive (5 of 5). One load cannot be relied on to land in it, so each order runs four.
+   */
+  // Milliseconds each file is held, by what it draws. `latinFirst` is a visitor who read an English
+  // page first: Archivo and Instrument Serif are in their cache, the Cyrillic files are not. That was
+  // the worst case, 0.3578 at 390px in 5 of 5 loads on slow 4G, until the spaces had twins of their
+  // own (packages/ui/src/cyrillic.css).
+  const RU_ORDERS = {
+    together: { sans: 400, serif: 400, cyrillic: 400 },
+    sansFirst: { sans: 250, serif: 550, cyrillic: 250 },
+    serifFirst: { sans: 550, serif: 250, cyrillic: 250 },
+    latinFirst: { sans: 0, serif: 0, cyrillic: 400 },
+  } as const
+  const ruHomeAt = async (page: Page, width: number, order: keyof typeof RU_ORDERS) => {
+    await installObserver(page)
+    await page.route(FONT_FILES, async (route) => {
+      const url = route.request().url()
+      const hold = RU_ORDERS[order]
+      const ms = /roboto-flex|cormorant/.test(url)
+        ? hold.cyrillic
+        : /instrument-serif/.test(url)
+          ? hold.serif
+          : hold.sans
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      await route.continue()
+    })
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/ru')
+    await page.evaluate(() => document.fonts.ready.then(() => true))
+    await page.waitForTimeout(300)
+    return readCls(page)
+  }
+  const hasGeorgia = (page: Page) =>
+    page.evaluate(() =>
+      new FontFace('probe', 'local("Georgia Italic"), local("Georgia")').load().then(
+        () => true,
+        () => false,
+      ),
+    )
+  for (const width of [390, 1440]) {
+    for (const order of Object.keys(RU_ORDERS) as (keyof typeof RU_ORDERS)[]) {
+      test(`/ru at ${width}px, fonts ${order}, stays at or under 0.02 in four loads`, async ({
+        page,
+        browserName,
+      }) => {
+        test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
+        await page.goto('/ru')
+        test.skip(!(await hasGeorgia(page)), 'the Cyrillic stand-ins were sized against Georgia')
+        // A fresh page per load: one observer each, nothing cached between them.
+        for (let load = 0; load < 4; load++) {
+          const fresh = await page.context().newPage()
+          const shift = await ruHomeAt(fresh, width, order)
+          const moved = (await readMoved(fresh)).join(', ')
+          await fresh.close()
+          expect(shift, `load ${load + 1}, moved: ${moved}`).toBeLessThanOrEqual(0.02)
+        }
+      })
+    }
+  }
+
+  test('/ru WITH ITS HEADLINE ON LATIN-SIZED STAND-INS shifts (negative control)', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
+    await page.goto('/ru')
+    test.skip(!(await hasGeorgia(page)), 'the Cyrillic stand-ins were sized against Georgia')
+    // The home headline's stand-ins as they were before 2026-11-28: the Latin values, every letter.
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style')
+        style.textContent = [
+          '@font-face{font-family:"Old Home Display";src:local("Arial Bold"),local("Arial");font-weight:700 900;size-adjust:126.3%;ascent-override:69.52%;descent-override:16.63%;line-gap-override:0%}',
+          '@font-face{font-family:"Old Home Serif";src:local("Georgia Italic"),local("Georgia");font-style:italic;size-adjust:78.77%;ascent-override:125.68%;descent-override:39.35%;line-gap-override:0%}',
+          '.hero-home{--font-display:"Archivo Variable","Old Home Display",system-ui,sans-serif;--font-serif:"Instrument Serif","Old Home Serif",Georgia,serif}',
+        ].join('')
+        document.head.append(style)
+      })
+    })
+    expect(
+      await ruHomeAt(page, 390, 'together'),
+      'the control did not reproduce the jump',
+    ).toBeGreaterThan(0.02)
+  })
 })
 
 /*

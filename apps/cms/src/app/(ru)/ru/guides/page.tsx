@@ -7,6 +7,7 @@ import { GUIDES } from '../../../../lib/guides'
 import { GUIDES_INDEX_RU, guideAtRu } from '../../../../lib/i18n/ruNames'
 import { t } from '../../../../lib/i18n/ui'
 import { buildMetadata, metaTitleOf } from '../../../../lib/seo'
+import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +31,7 @@ export default function RussianGuidesPage() {
               under it moved up to 70px: layout shift 0.04, 0.47 and 0.48 in three runs at 1440px,
               0.03 to 0.06 on a phone. The English list measured 0 and is unchanged. The Russian
               guides, policy and buyer pages already draw their headlines this way. */}
+          <HeadlineFonts locale="ru" />
           <h1 className="display display--hero hero-legal">
             {GUIDES_INDEX_RU.heading}{' '}
             <span className="serif-accent">{GUIDES_INDEX_RU.headingAccent}</span>

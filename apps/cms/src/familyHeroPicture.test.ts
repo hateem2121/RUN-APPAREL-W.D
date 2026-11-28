@@ -174,7 +174,9 @@ describe('the hero picture loads first and is sized before it arrives (VA-48)', 
 
   it('sits in a <picture>, so React adds no preload link, and the page names none for it', () => {
     expect(withPicture).toContain('<picture class="product-card__picture">')
-    expect(withPicture).not.toMatch(/<link[^>]*rel="preload"/)
+    // Any preload but the headline's fonts (HeadlineFonts.tsx, 2026-11-28: `as="font"`, never the picture).
+    const preloads = withPicture.match(/<link[^>]*rel="preload"[^>]*>/g) ?? []
+    expect(preloads.filter((link) => !link.includes('as="font"'))).toEqual([])
   })
 })
 

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { OnThisPage, type PageSection } from '../../../components/site/OnThisPage'
 import { getSiteSettings } from '../../../lib/content'
 import { buildMetadata } from '../../../lib/seo'
+import { HeadlineFonts } from '../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,6 +59,7 @@ export default async function TermsPage() {
         <div className="site-container">
           <p className="label">[ Terms ]</p>
           {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+          <HeadlineFonts />
           <h1 className="display display--hero hero-legal">
             A reference, <span className="serif-accent">not a&nbsp;promise.</span>
           </h1>

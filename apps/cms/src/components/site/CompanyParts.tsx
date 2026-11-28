@@ -4,6 +4,7 @@ import { FACTORY_PHOTOS, type FactoryPhoto, factoryPhotoImage } from '../../lib/
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
 import { Breadcrumb } from './Breadcrumb'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The pieces the careers and community layouts share (`CareersPage.tsx`, `CommunityPage.tsx`,
@@ -84,6 +85,7 @@ export function SplitHero({
           {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
           {/* `display--long` where the headline runs long on a phone (base.css, VA-45): community's
               38 characters do; careers' 25 do not. */}
+          <HeadlineFonts locale={locale} />
           <h1
             className={`display display--hero hero-legal${page.heading.length + page.headingAccent.length >= 36 ? ' display--long' : ''}`}
           >

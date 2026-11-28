@@ -17,6 +17,7 @@ import { SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { GlossaryFilter } from './GlossaryFilter'
 import { JsonLd } from './JsonLd'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The glossary (PLAN.md D6; words in `lib/glossary.ts`, approved 2026-10-07). Every term is in
@@ -113,6 +114,7 @@ export function GlossaryPage({ locale = 'en' }: { locale?: Locale } = {}) {
             <Breadcrumb trail={trail} locale={locale} />
             <p className="label">{t(locale, '[ Glossary ]')}</p>
             {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+            <HeadlineFonts locale={locale} />
             <h1 className="display display--hero hero-legal">
               {index.heading} <span className="serif-accent">{index.headingAccent}</span>
             </h1>

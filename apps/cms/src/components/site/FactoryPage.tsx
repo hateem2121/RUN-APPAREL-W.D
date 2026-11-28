@@ -28,6 +28,7 @@ import {
   factoryPageJsonLd,
   type FactoryPagePhoto,
 } from '../../lib/structuredData'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The /inside-the-factory page, still version (the about-factory build, 2026-10-09). Every word
@@ -114,6 +115,7 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
           <div className="split-hero__words">
             <Breadcrumb trail={trail} locale={locale} />
             <p className="label">{page.label}</p>
+            <HeadlineFonts locale={locale} />
             <h1 className="display display--hero hero-legal">
               {page.hero.heading} <span className="serif-accent">{page.hero.accent}</span>
             </h1>

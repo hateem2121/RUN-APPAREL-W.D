@@ -4,6 +4,7 @@ import { OnThisPage, type PageSection } from '../../../components/site/OnThisPag
 import { getSiteSettings } from '../../../lib/content'
 import { buildMetadata } from '../../../lib/seo'
 import { formatAddress } from '../../../lib/structuredData'
+import { HeadlineFonts } from '../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
 
@@ -127,6 +128,7 @@ export default async function PrivacyPage() {
         <div className="site-container">
           <p className="label">[ Privacy ]</p>
           {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+          <HeadlineFonts />
           <h1 className="display display--hero hero-legal">
             We store nothing <span className="serif-accent">you did not&nbsp;choose.</span>
           </h1>

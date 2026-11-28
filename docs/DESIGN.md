@@ -213,9 +213,48 @@ moved a word between lines (CLS 0.0384 at 390px in CI). The four family pages fo
 `.hero-family` (teamwear 0.063 at 1280px, casual-wear 0.028 at 368px), and the not-found page
 through `.hero-notfound` (polish X19). The home headline keeps `swap` by the owner's choice, as the
 first impression. CSS Fonts 4: an optional font not ready at first paint is not used on that page,
-and must never make it jump. The other headlines keep `swap` and the files they load are the same,
-so from the second page on everything is Archivo at first paint. The stack after an optional face
-must not name `Archivo Variable`, or a face that missed first paint falls through to the swapping one.
+and must never make it jump. The stack after an optional face must not name `Archivo Variable`, or
+a face that missed first paint falls through to the swapping one.
+
+**The no-swap headlines' fonts are asked for in the page's head (owner's decision, 28 Nov 2026:
+"load the headline font early and keep the no-jump rule").** Until then the rule cost the brand font:
+a font declared in a stylesheet is asked for only once that stylesheet has arrived, which on a first
+visit is after the moment `optional` allows, so those headlines were Arial and Georgia (the audit:
+5 of 5 loads per page live, fast and slow 4G, and still on the seventh page of a visit). Since
+Chrome 83 a *preloaded* optional font holds the first render until it arrives or about 100ms pass
+(web.dev, "Preload optional fonts"). So each component that draws a no-swap headline renders
+`<HeadlineFonts>` (`apps/cms/src/components/site/HeadlineFonts.tsx`), which puts
+`<link rel="preload" as="font">` for that headline's files in the head; the layout does not, so the
+swapping pages pay nothing. The files are small because the window is short: the 62 KB variable
+Archivo still missed it on slow 4G, so the latin no-swap face is one fixed cut at the only setting
+`.display` draws, weight 860 and width 122% (14.6 KB), made by `packages/ui/scripts/cut-archivo.py`;
+its lines are within 0.35px of the variable font's over 4,434px in three engines. English pages
+preload that and Instrument Serif's latin file (36.7 KB). Russian pages preload the Cyrillic
+companions (Roboto Flex cut the same way, 6.5 KB, and Cormorant, 13.5 KB) and, for the spaces,
+punctuation and the odd capital ("3D", "AQL") their headlines draw, two subsets of the brand files
+(5.8 + 6.6 KB), declared in `packages/ui/src/cyrillic.css`, which the Russian layout loads last
+because those faces overlap site.css's on purpose. Measured locally (fresh context per load, 20 page
+types × fast and slow 4G × 3 loads, `CSS.getPlatformFontsForNode` on `h1`): 40 of 40 rows drew the
+headline in web fonts only, none changed face after a resize or a theme switch; before, 24 of 40
+rows drew Arial and Georgia. The cost on slow 4G, median of 7 loads: first paint −4 to +40ms on
+the affected pages (largest paint equal to first paint, the headline itself), 14.6 KB more font on
+English ones and 2.6 KB less on Russian ones; the home pages unchanged. `apps/cms/e2e/headlineFonts.spec.ts`
+checks each page asks for its files, uses them and downloads none twice.
+
+**Russian pages have stand-ins of their own, letter by letter and space by space (28 Nov 2026).**
+A Russian page's Cyrillic is drawn by Roboto Flex and Cormorant, while the stand-ins were sized for
+Archivo and Instrument Serif: Arial Bold's Cyrillic set the home headline ~20% wider than Roboto
+Flex, it took one more line on a phone, and the page jumped 33px when the fonts arrived (CLS 0.2328
+at 390px, 4 of 4 loads; 0.21–0.24 live). A first fit of the letters alone measured 0.0001, but a
+space or comma on a Russian page is a *Latin* character, and Archivo's space is 23% narrower than
+its stand-in's while the Cyrillic letters ran ~2% wider: on average they cancel, mixed they do not.
+A visitor coming from an English page has Archivo already, and that mix cost 0.3578 at 390px in 5 of
+5 loads on slow 4G. So each body, display, card and serif stand-in has two Russian twins in
+`cyrillic.css`, its Cyrillic letters sized to the Cyrillic font and its spaces sized to the brand
+font's space, and any mix of arrived and pending fonts sets the same width. Measured: `/ru` 0.0006
+at 390px and 0.0028 at 1440px over 20 cold loads each, at most 0.0078 on slow 4G, 0.0006 after an
+English page (English home, the control: 0 and 0.0001); `fontSwap.spec.ts` holds it in four arrival
+orders. The Linux stand-ins (Liberation) have no Russian twins: not measured.
 
 **Body text swaps to Archivo when it lands (polish D11, the owner's "always our font", 2026-10-03).**
 From 2026-10-01 it used `Archivo Optional` too, and since every font was re-checked on each page

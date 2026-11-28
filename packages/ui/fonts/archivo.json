@@ -18,5 +18,35 @@
       "cut": "df03d3ab14e9483dd2b1701ae4cc76401d5f4883da2e8c4e3ecc91ba19e89f83",
       "bytes": [34464, 23748]
     }
+  },
+  "headline": {
+    "axes": {
+      "wght": 860,
+      "wdth": 122
+    },
+    "files": {
+      "archivo-latin-860-122": {
+        "source": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e",
+        "cut": "79efe986fcf11161804d2aab8e63580a0650ec11d38aa16d00ba7197c60f1add",
+        "bytes": [90104, 14616]
+      },
+      "roboto-flex-cyrillic-860-122": {
+        "source": "a99c9691d3258fd1b9c07340af6bddc493c5ef690c3470472a4f33e134d7ccf5",
+        "cut": "734dcc241dfd3a6f22b20daf75bace71c2a8c2a70230b0e8a51fe528c675dd54",
+        "bytes": [31996, 6492]
+      }
+    },
+    "russian": {
+      "archivo-latin-860-122-caps": {
+        "source": "79efe986fcf11161804d2aab8e63580a0650ec11d38aa16d00ba7197c60f1add",
+        "cut": "2b3f380f47c2c6c54fbaddd0c4c030066c7261800289cdb7018df9822509314e",
+        "bytes": [14616, 5764]
+      },
+      "instrument-serif-italic-punctuation": {
+        "source": "5a51946dfffa82972bc98745359c46761515641fda557c25116459a9f83da4a7",
+        "cut": "e0f96c36d4d11de02b45009fc89325b6948df5868e9ff331e073afd886016030",
+        "bytes": [22128, 6576]
+      }
+    }
   }
 }

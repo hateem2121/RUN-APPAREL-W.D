@@ -145,8 +145,9 @@ test.describe('a Russian guide', () => {
     test.skip(browserName !== 'chromium', 'read through Chromium’s DevTools protocol')
     await page.goto(RU_GUIDE)
     const changed = await swapTheNoSwapFaces(page)
-    // Five in site.css and the two Cyrillic companions in cyrillic.css.
-    expect(changed.rules, 'the no-swap rules were not found, so nothing was tested').toBe(7)
+    // Five in site.css, the two Cyrillic companions in cyrillic.css, and (since 2026-11-28) its two
+    // Latin subsets for the Russian headlines' punctuation and capitals.
+    expect(changed.rules, 'the no-swap rules were not found, so nothing was tested').toBe(9)
     const fonts = await headlineFonts(page)
     expect(fonts.length).toBeGreaterThan(0)
     expect(

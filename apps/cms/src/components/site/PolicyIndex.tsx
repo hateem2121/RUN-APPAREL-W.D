@@ -5,6 +5,7 @@ import { POLICIES_INDEX_RU, POLICIES_RU, POLICY_ACTION_RU } from '../../lib/poli
 import { breadcrumbTrailJsonLd } from '../../lib/structuredData'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The policies hub (PLAN.md D1). Only APPROVED policies are listed — the list comes from
@@ -38,6 +39,7 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
         <div className="site-container">
           <Breadcrumb trail={trail} locale={locale} />
           <p className="label">{ru ? '[ Политики ]' : '[ Policies ]'}</p>
+          <HeadlineFonts locale={locale} />
           <h1 className="display display--hero hero-legal">
             {index.heading} <span className="serif-accent">{index.headingAccent}</span>
           </h1>
