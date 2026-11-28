@@ -75,7 +75,14 @@ export const CaseStudies: CollectionConfig = {
     },
     { name: 'whatWasMade', label: 'What was made', type: 'text', required: true },
     { name: 'quantity', label: 'How many', type: 'text', required: true },
-    { name: 'timeline', label: 'How long', type: 'text', required: true },
+    {
+      name: 'timeline',
+      // "When", not "How long" (owner, 2026-11-28): the hub promises dates as a month and year.
+      label: 'When',
+      type: 'text',
+      required: true,
+      admin: { description: 'A month and year, for example "August 2026".' },
+    },
     { name: 'challenge', label: 'The challenge', type: 'textarea', required: true },
     { name: 'whatWeDid', label: 'What we did', type: 'textarea', required: true },
     { name: 'result', label: 'The result', type: 'textarea', required: true },

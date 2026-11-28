@@ -15,7 +15,9 @@ export const CASE_STUDY_FACTS = [
   { field: 'whatWasMade', label: 'What was made' },
   { field: 'clientDescription', label: 'For whom' },
   { field: 'quantity', label: 'How many' },
-  { field: 'timeline', label: 'How long' },
+  // "When" since 2026-11-28 (owner): the hub promises dates as a month and year, and "How long"
+  // read oddly over "January 2026".
+  { field: 'timeline', label: 'When' },
 ] as const
 
 /** The story, in three parts, each from its own field (E7). */
@@ -81,5 +83,5 @@ export const CASE_STUDIES_HUB = {
     },
   ],
   description:
-    'Case studies from RUN APPAREL in Sialkot: what was made, for whom, how many, how long, and what we did.',
+    'Case studies from RUN APPAREL in Sialkot: what was made, for whom, how many, when, and what we did.',
 } as const
