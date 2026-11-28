@@ -177,13 +177,23 @@ test.describe('with text doubled at 320px nothing is cut or off screen', () => {
     test(path, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.setViewportSize({ width: 320, height: 640 })
-      await page.addInitScript(() =>
-        document.addEventListener('DOMContentLoaded', () => {
-          const style = document.createElement('style')
-          style.textContent = 'html{font-size:200% !important}'
-          document.head.append(style)
-        }),
-      )
+      // The doubled size is on <html> from the moment it exists, as a visitor's own setting is.
+      // Added after the page had parsed (a <style> at DOMContentLoaded, until 28 Nov 2026), Firefox
+      // sometimes kept answering the name line's rem container query with the old size: cut by 247px
+      // for a full 5 s, in two of three runs with all four engines at once, never in Firefox alone.
+      await page.addInitScript(() => {
+        const double = () => {
+          const root = document.documentElement
+          if (!root) return false
+          root.style.setProperty('font-size', '200%', 'important')
+          return true
+        }
+        if (!double()) {
+          new MutationObserver((_records, watcher) => {
+            if (double()) watcher.disconnect()
+          }).observe(document, { childList: true })
+        }
+      })
       await page.goto(path)
       await expect(page.locator('#product-heading')).toBeVisible()
       expect(
@@ -193,11 +203,8 @@ test.describe('with text doubled at 320px nothing is cut or off screen', () => {
 
       const name = page.locator('.stage-block__title-name')
       await expect(name).toBeVisible()
-      // Polled, not read once (master session, 28 Nov 2026): this test doubles the text AFTER the page
-      // has parsed, and the wrap rule is a container query in rem. With all four engines running at
-      // once Firefox answered the one-shot reading with the old 247px, once in two full runs, before
-      // it had re-asked the query. A visitor's large text is set before the page loads, so only the
-      // settled state is theirs; the unfixed page stays cut and still fails this.
+      // Polled, not read once: the wrap rule is a container query, answered a layout after the
+      // name is drawn. The unfixed page stays cut and still fails this.
       await expect
         .poll(() => name.evaluate((el) => el.scrollWidth - el.clientWidth), {
           message: 'the name line over the garment is cut',
