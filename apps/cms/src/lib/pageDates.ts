@@ -53,21 +53,13 @@ const LEGAL_FRAMING = '2026-11-04T21:34:36+05:00'
  */
 
 /**
- * The accessories and soccer ball pages name all four balls, not the Kaizen alone (owner,
- * 2026-11-21: MaxFly, KURA and ORBX published that day). It replaced their date of 2026-11-05 (the
- * order block's photo, which those two pages draw without a photo): its last uses, so that
- * constant went with it.
+ * The heroes of the look-and-feel audit (28 Nov 2026, owner's choices that day): the six buyer
+ * pages' garment stands in the hero with no box and turns in 3D once the visitor moves, and /press
+ * and /community open on their photo across the whole hero, as the home page does. It replaced the
+ * buyer pages' dates of 2026-11-05 (wave 1) and 2026-11-21 (the four balls), their last uses, so
+ * those constants went with it, and /press's and /community's own.
  */
-const FOUR_BALLS = '2026-11-21T13:57:02+05:00'
-
-/**
- * Wave 1 of the buyer library (owner approved the words, 2026-11-05): a sample "usually" takes its
- * days everywhere the site says so (the owner: sample time varies product to product), and the two
- * new guides join the guides index, the FAQ topics that point back at them, and the lists that name
- * every guide (the home page's and the journal's among them). It replaced the journal's date of
- * 2026-10-31 (the Kaizen), its last use, so that constant went with it.
- */
-const WAVE_ONE = '2026-11-05T20:07:40+05:00'
+const HEROES = '2026-11-28T21:20:04+05:00'
 
 /**
  * The buyer library (owner approved every word, 2026-11-06): fifteen new guides join the guides index,
@@ -107,17 +99,17 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(WAVE_ONE, 'e6cb83348ba8'),
-  '/custom-activewear-manufacturer': page(WAVE_ONE, '3bfa101bf197'),
-  '/custom-outerwear-manufacturer': page(WAVE_ONE, 'b7a21d97ca68'),
-  '/custom-sports-accessories-manufacturer': page(FOUR_BALLS, '7b23f9dd0e6e'),
-  '/custom-soccer-ball-manufacturer': page(FOUR_BALLS, '6c18d45facd1'),
-  '/private-label-casual-wear-manufacturer': page(WAVE_ONE, '4bbc455a4420'),
+  '/custom-teamwear-manufacturer': page(HEROES, '1350fca38fd5'),
+  '/custom-activewear-manufacturer': page(HEROES, '3c2611a9607b'),
+  '/custom-outerwear-manufacturer': page(HEROES, '73fe926c9160'),
+  '/custom-sports-accessories-manufacturer': page(HEROES, '8a0b5be4382d'),
+  '/custom-soccer-ball-manufacturer': page(HEROES, '479ceff993a6'),
+  '/private-label-casual-wear-manufacturer': page(HEROES, 'a751b7c260e5'),
   '/guides': page(SEARCH_WORDING, '0b0fc05abcb9'),
   '/policies': page(SOLAR_83, '588f4d10159e'),
-  '/community': page(SITE_CHECK, '36f3ce5c8098'),
+  '/community': page(HEROES, '95afd99c2d83'),
   // A longer search description, approved by the owner on 20 Nov 2026 (Ahrefs "too short", 65 characters).
-  '/press': page('2026-11-20T09:28:50+05:00', '0940ba624478'),
+  '/press': page(HEROES, '8f029a59febc'),
   '/faq': page(PRICE_TERMS, '5538ae04c15c'),
   '/faq/orders-and-samples': page(LIBRARY, 'b639076d64e1'),
   '/faq/quality-and-certifications': page(HELD_GUIDES, '2cc85d4d4a71'),

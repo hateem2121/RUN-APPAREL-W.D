@@ -994,8 +994,14 @@ html {
  * file arrives and after it (visual audit: nothing may shift). `max-width` stops it stretching to
  * the page's width between a phone and 900px, where a 4:5 box would be taller than the screen.
  * The 16px above the picture lines its top up with the lede's first line, which carries the same
- * 16px of margin (`.site-lede`). The frame is paper (`--bg`) with the line colour for its edge, as
- * every garment frame is, and no text sits over it.
+ * 16px of margin (`.site-lede`). No text sits over it.
+ *
+ * ⚠️ NO BOX (the look-and-feel audit of 28 Nov 2026; the owner: "it must feel like the garment lives
+ * in the hero section"). Until then the frame was paper with a 1px line and rounded corners, a
+ * 418 x 523 card. Now it has no border, no fill and no radius: the garment stands on the hero's own
+ * paper, and once the visitor moves it turns there in 3D (`HeroGarment.tsx`, `.hero-garment`
+ * below). The picture inside keeps no inset either: the model fills the whole frame, as on the home
+ * page's №03, so an inset still would make the garment jump larger as the 3D fades in.
  */
 .family-hero__body {
   display: grid;
@@ -1011,10 +1017,30 @@ html {
   position: relative;
   display: block;
   aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+}
+
+/*
+ * The 3D layer, exactly over the still (`HeroGarment.tsx`): absolutely placed, so the hero is the
+ * same height with it, without it and while it arrives. The live garment inside is the home page's
+ * (`.live-garment`, below), set edge to edge here because this frame has no 1px border to sit in.
+ * The still steps back once the model is shown (as №03's does, VA-28: two garments at once read as
+ * two logos), and is back if the 3D fails or before it arrives.
+ */
+.hero-garment {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The placeholder too: a still that failed to load draws the `[ 3D reference ]` panel, which would
+   otherwise sit as a gridded box behind the turning garment (seen in a local check, 28 Nov 2026). */
+.family-hero__frame > :is(img, picture, .product-card__placeholder) {
+  transition: opacity var(--settle) var(--ease);
+}
+
+.family-hero__frame:has(.live-garment[data-phase="shown"])
+  > :is(img, picture, .product-card__placeholder) {
+  opacity: 0;
 }
 
 @media (min-width: 900px) {
@@ -1358,8 +1384,9 @@ html {
  * at the top of this file). Padding on a replaced element insets the box `object-fit` fits the
  * picture into, so `contain` draws the garment inside the margin and the frame behind it, the
  * 4:5 box the card keeps (MDN, `object-fit`: it applies to the content box; read 2026-10-02), is
- * the same size it was. On exactly two pictures: the swipe gallery's slides on the product cards
- * (so /products and the buyer pages), and the buyer page's hero. The home family tickets keep the
+ * the same size it was. On one picture: the swipe gallery's slides on the product cards (so
+ * /products and the buyer pages). The buyer page's hero had it until 28 Nov 2026, when its garment
+ * started turning in 3D over the still (the same reason as the next paragraph). The home family tickets keep the
  * same 7% another way, since polish D3: their picture boxes are not 4:5 (`.family-card__img`).
  *
  * ⚠️ NOT ON `.product-card__img` ITSELF. That rule is also the home page's 3D section picture, and
@@ -1369,8 +1396,7 @@ html {
  * `lib/cardGallery.ts`), and the padding sits inside the picture, not on the slide. A broken
  * picture's alt text is inset by the same margin, which is a fine place for it.
  */
-.card-gallery__slide .product-card__img,
-.family-hero__frame .product-card__img {
+.card-gallery__slide .product-card__img {
   padding: calc(var(--picture-inset) * 1.25) var(--picture-inset);
 }
 
@@ -6878,6 +6904,11 @@ a.contact-block__value:active {
   pointer-events: none;
 }
 
+/* A buyer page's hero frame has no 1px border to sit inside (`.hero-garment`, 28 Nov 2026). */
+.hero-garment .live-garment {
+  inset: 0;
+}
+
 .live-garment[data-phase="shown"] {
   pointer-events: auto;
   cursor: grab;
@@ -7661,67 +7692,6 @@ a.contact-block__value:active {
  * `@supports (animation-timeline: view())` and `prefers-reduced-motion: no-preference`, drawn and
  * in place without it, and no keyframe on `opacity` (the axe contrast trap at `site-reveal`).
  */
-
-/* The hero: the words, and a maker at work in a framed photo beside them. */
-.split-hero {
-  display: grid;
-  gap: clamp(24px, 4vw, 48px);
-}
-
-.split-hero__photo {
-  position: relative;
-  margin: 0;
-  max-width: 560px;
-}
-
-.split-hero__img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: 50% 25%;
-  border-radius: var(--radius-card);
-}
-
-/* The blueprint's corner marks, set just outside the photo, as the footer's clock wears them. */
-.split-hero__corners {
-  position: absolute;
-  inset: -12px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--dimension), var(--dimension)) top left / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) top left / 1px 16px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) top right / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) top right / 1px 16px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom left / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom left / 1px 16px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom right / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom right / 1px 16px no-repeat;
-}
-
-@media (width >= 900px) {
-  .split-hero {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: end;
-    gap: 64px;
-  }
-
-  .split-hero__photo {
-    justify-self: end;
-    width: 100%;
-  }
-}
-
-@media (width < 900px) {
-  .split-hero__photo {
-    max-width: 420px;
-  }
-
-  .split-hero__img {
-    aspect-ratio: 5 / 4;
-  }
-}
 
 /* What we offer: six lines across the page, each under its own rule, a dimension tick on it. */
 .ruled-grid {
@@ -8604,11 +8574,6 @@ a.contact-block__value:active {
 
 /* ------------------------------------------------ the company pages' shared shapes (CompanyParts.tsx) */
 
-/* A wide (8:5) photo in the split hero, the community's building, in the same 7 : 5 split. */
-.split-hero--wide .split-hero__img {
-  aspect-ratio: 8 / 5;
-}
-
 /* A section's heading beside its sentences, above whatever spans the page under them. */
 .company-head {
   display: grid;
@@ -8829,10 +8794,6 @@ a.contact-block__value:active {
  * declaration above, in the same order. `fluidSpacing.test.ts` fails one without its twin.
  */
 @supports (width: round(1px, 2px)) {
-  .split-hero {
-    gap: round(clamp(24px, 4vw, 48px), 2px);
-  }
-
   .ruled-grid {
     margin: round(clamp(24px, 4vw, 48px), 2px) 0 0;
   }

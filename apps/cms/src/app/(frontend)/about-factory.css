@@ -863,16 +863,6 @@
   }
 }
 
-/* The factory hero's photo settles from 1.12 to 1 as the page scrolls away from it. */
-@keyframes factory-hero-settle {
-  from {
-    scale: 1.12;
-  }
-  to {
-    scale: 1;
-  }
-}
-
 /* A portrait gallery frame opens from the side; a wide one keeps the site's bottom-up wipe. */
 @keyframes photo-wipe-side {
   from {
@@ -909,18 +899,6 @@
       animation: marquee-shift var(--slow) linear both;
       animation-timeline: view();
       animation-range: cover 0% cover 100%;
-    }
-
-    .factory-hero picture {
-      display: block;
-      overflow: clip;
-      border-radius: var(--radius-card);
-    }
-
-    .factory-hero .split-hero__img {
-      animation: factory-hero-settle var(--slow) linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
     }
 
     .factory-gallery__photos .photo-figure__frame--single.photo-wipe {
@@ -961,8 +939,7 @@
   }
 
   .about-lead,
-  .marquee__track,
-  .factory-hero .split-hero__img {
+  .marquee__track {
     animation: none;
   }
 }

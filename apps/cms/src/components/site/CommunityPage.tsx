@@ -9,7 +9,14 @@ import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
 import { breadcrumbTrailJsonLd } from '../../lib/structuredData'
 import { CompanyClosing } from './CompanyPage'
-import { factoryPhoto, Heading, listOf, SplitHero, sectionIn, sentences } from './CompanyParts'
+import {
+  factoryPhoto,
+  Heading,
+  listOf,
+  CompanyPhotoHero,
+  sectionIn,
+  sentences,
+} from './CompanyParts'
 import { FactoryFigure } from './FactoryFigure'
 import { JsonLd } from './JsonLd'
 
@@ -40,7 +47,12 @@ export function CommunityPage({ locale = 'en' }: { locale?: Locale } = {}) {
   return (
     <>
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
-      <SplitHero page={page} trail={trail} photoSlug={COMMUNITY_HERO_PHOTO} locale={locale} />
+      <CompanyPhotoHero
+        page={page}
+        trail={trail}
+        photoSlug={COMMUNITY_HERO_PHOTO}
+        locale={locale}
+      />
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
