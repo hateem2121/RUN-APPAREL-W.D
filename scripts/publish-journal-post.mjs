@@ -13,14 +13,16 @@
  *   1. Finds the author by name (public read). If there is none it creates one, with
  *      `consentRecorded` ticked: run it only for a person who gave written consent (G19). The
  *      first author, M. Hateem Jamshaid, gave his own on 2026-11-28.
- *   2. Finds the picture in the media library by its filename and checks it is at least the
- *      share-picture minimum, so the CMS's own hook cannot refuse it half-way.
- *   3. Refuses if a post with this address already exists (a published address is locked).
+ *   2. Refuses if a post with this address already exists (a published address is locked).
+ *   3. Finds the picture in the media library by its filename; the first time, uploads it from
+ *      `pictureFile` with `pictureAlt` and reads back its size, alt text and served bytes. Either
+ *      way it must be at least the share-picture minimum, so the CMS's own hook cannot refuse
+ *      the post half-way.
  *   4. Creates the post PUBLISHED, then compares the stored title, description, cluster, author,
  *      pictures, Read more links and the body's plain text with what was sent.
  *   5. Fetches the live page with a plain GET and checks the title is on it.
  *
- * It never uploads, deletes or edits anything else.
+ * It never deletes, and never edits a document it did not create.
  */
 import { readFileSync } from 'node:fs'
 import {
@@ -77,21 +79,47 @@ if (authorId) {
   authorId = made.dryRun ? '(new author)' : idOf(made.stored)
 }
 
-// ---- 2. The picture ----
-const media = await client.get(`/api/media?${q('filename', post.picture)}`)
-if (!media.ok) fail(`could not read the media library: ${media.status}`)
-const picture = media.json.docs[0]
-if (!picture || media.json.docs.length !== 1) fail(`expected one media item "${post.picture}"`)
-if (!(picture.width >= SHARE_MIN.width && picture.height >= SHARE_MIN.height)) {
-  fail(`${post.picture} is ${picture.width} × ${picture.height}, under the share minimum`)
-}
-console.log(`✓ picture ${post.picture} (id ${picture.id}, ${picture.width} × ${picture.height})`)
-
-// ---- 3. The address is free ----
+// ---- 2. The address is free (checked before any upload, so a taken address uploads nothing) ----
 const existing = await client.get(`/api/journal-posts?${q('slug', post.slug)}&draft=true`)
 if (!existing.ok) fail(`could not read journal posts: ${existing.status}`)
 if (existing.json.docs.length > 0) fail(`a post at /journal/${post.slug} already exists`)
 console.log(`✓ /journal/${post.slug} is free`)
+
+// ---- 3. The picture: found by its filename, or uploaded from `pictureFile` the first time ----
+const media = await client.get(`/api/media?${q('filename', post.picture)}`)
+if (!media.ok) fail(`could not read the media library: ${media.status}`)
+if (media.json.docs.length > 1) fail(`two media items are named "${post.picture}"`)
+let picture = media.json.docs[0]
+if (!picture) {
+  if (!post.pictureFile || !post.pictureAlt) {
+    fail(`no media item "${post.picture}", and no pictureFile + pictureAlt to upload it from`)
+  }
+  const bytes = readFileSync(post.pictureFile)
+  const uploaded = await client.uploadMedia({
+    filename: post.picture,
+    bytes,
+    type: 'image/webp',
+    fields: { alt: post.pictureAlt },
+    // The size too: the post's share-picture hook reads it, and 0 × 0 would refuse the post.
+    verifyDoc: (stored) => [
+      ...(stored?.alt === post.pictureAlt ? [] : [`alt: stored "${stored?.alt}"`]),
+      ...(stored?.filename === post.picture ? [] : [`filename: stored "${stored?.filename}"`]),
+      ...(stored?.width >= SHARE_MIN.width && stored?.height >= SHARE_MIN.height
+        ? []
+        : [`size: stored ${stored?.width} × ${stored?.height}`]),
+    ],
+    expectServed: { byteLength: bytes.length },
+  })
+  console.log(`${APPLY ? '' : '[dry run] '}picture upload → ${uploaded.stage}`)
+  if (!uploaded.ok) fail(`picture: ${uploaded.error || explainPayloadError(uploaded.json)}`)
+  picture = uploaded.dryRun
+    ? { id: '(new picture)', width: SHARE_MIN.width, height: SHARE_MIN.height }
+    : uploaded.stored
+}
+if (!(picture.width >= SHARE_MIN.width && picture.height >= SHARE_MIN.height)) {
+  fail(`${post.picture} is ${picture.width} × ${picture.height}, under the share minimum`)
+}
+console.log(`✓ picture ${post.picture} (id ${picture.id}, ${picture.width} × ${picture.height})`)
 
 // ---- 4. The post ----
 const body = lexical(post.body)
