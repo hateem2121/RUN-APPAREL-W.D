@@ -731,6 +731,9 @@ describe('raw values in component stylesheets', () => {
     // text is large, rather than run off a 320px phone or break inside a word. The step is the
     // container; `apps/cms/e2e/bigText.spec.ts` sets seven pages at twice the text.
     { file: 'site.css', selector: '.career-path__name', value: 'min(var(--text-lead), 13cqi)' },
+    // The same for the careers roles list once each role became a link (28 Nov 2026): each group
+    // is the container, and a role's name still never breaks inside a word.
+    { file: 'site.css', selector: '.careers-roles__link', value: 'min(var(--text-lead), 10cqi)' },
   ] as const
   const RATIOS = [{ file: 'base.css', selector: '.serif-accent', value: '1.07em' }] as const
 

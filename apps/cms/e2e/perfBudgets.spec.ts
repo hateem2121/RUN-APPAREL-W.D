@@ -15,6 +15,21 @@ import { evaluateInteractionWalkthrough } from '../scripts/interaction-metrics.m
 const PAGES = ['/', '/products', '/contact', '/about', '/inside-the-factory'] as const
 
 /**
+ * The font files each page asks for in its head. Only a page with a no-swap headline asks for any
+ * (`HeadlineFonts.tsx`, owner's decision of 28 Nov 2026: "load the headline font early and keep the
+ * no-jump rule"); its cost was measured that day as first paint -4 to +40ms on slow 4G and 14.6 KB
+ * more font (docs/DESIGN.md §3). The home, products, contact and about headlines swap, so they
+ * ask for none: the layout's own comment records a font preload costing them 68ms (2026-09-05).
+ */
+const HEADLINE_FONTS: Record<(typeof PAGES)[number], RegExp[]> = {
+  '/': [],
+  '/products': [],
+  '/contact': [],
+  '/about': [],
+  '/inside-the-factory': [/archivo-latin-860-122\./, /instrument-serif-latin-400-italic\./],
+}
+
+/**
  * PF-16 — render-blocking count and preload discipline.
  *
  * Measured fresh against this fixture's own build with one seeded product,
@@ -54,10 +69,28 @@ for (const path of PAGES) {
     }) => {
       const html = await (await request.get(`${baseURL}${path}`)).text()
 
-      const preloadCount = (html.match(/rel="preload"/g) ?? []).length
+      const preloads = [...html.matchAll(/<link\b[^>]*rel="preload"[^>]*>/g)].map((m) => m[0])
+      const fontPreloads = preloads.filter((tag) => /\bas="font"/.test(tag))
+      const preloadCount = preloads.length - fontPreloads.length
       const modulePreloadCount = (html.match(/rel="modulepreload"/g) ?? []).length
 
-      // One low-priority script preload (Next's own hydration entry, carrying its own
+      // The headline's fonts, and nothing else: one file each, never a second copy, and none on a
+      // page whose headline swaps.
+      const expected = HEADLINE_FONTS[path]
+      expect(
+        fontPreloads.length,
+        `${path} asks for these fonts in its head:\n${fontPreloads.join('\n')}`,
+      ).toBe(expected.length)
+      for (const file of expected) {
+        expect(
+          fontPreloads.filter((tag) => file.test(tag)),
+          `${path} should ask for ${file} once`,
+        ).toHaveLength(1)
+      }
+
+      // Besides those fonts (re-measured 28 Nov 2026, when /inside-the-factory went from 1 hint
+      // to 3: the script below plus its headline's two files, and no other page changed):
+      // one low-priority script preload (Next's own hydration entry, carrying its own
       // `id`) on every page today — none of the three pages preloads an image via a
       // <link>; /products' first poster instead gets eager loading + fetchPriority on
       // the <img> itself, asserted separately below.

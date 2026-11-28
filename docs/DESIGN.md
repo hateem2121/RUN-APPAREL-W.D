@@ -331,7 +331,11 @@ widths.
 2026-10-22).** `.career-path__name` is `min(var(--text-lead), 13cqi)`, each step its own
 container: with the root text at 200% on a 320px phone, SUPERVISOR needed 300px in a 164px step
 and ran off the screen, and a role's name never breaks inside a word (2026-10-07). At the usual
-size the lead size is the smaller from 320px up, so nothing moves there.
+size the lead size is the smaller from 320px up, so nothing moves there. The roles list below it
+does the same since each role became a link (28 Nov 2026): `.careers-roles__link` is
+`min(var(--text-lead), 10cqi)`, each group its own container, because the link's row grew to its
+longest word and the page scrolled 35px sideways at twice the text. The widest word, the Russian
+"Администраторы", needs 267px of a 280px row there.
 `apps/cms/e2e/bigText.spec.ts` holds seven pages at twice the text. A garment page's "More from this category" cards (polish S6,
 2026-10-04) are the same card two to a row, and `.related__body .related__name` takes the same
 range: its words have 112px at 320px, and `apps/viewer/e2e/related.spec.ts` checks five widths.

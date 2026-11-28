@@ -4012,6 +4012,16 @@ a.contact-block__value:active {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 
+  /*
+   * In the third the byline is one item per row, as on a phone (owner, 28 Nov 2026). Measured that
+   * day: one row needs 401px in Archivo, and the third is 363px at 1280px, 389 at 1360 and 416 at
+   * 1440, so near 1400px "wrap if it does not fit" would let the font decide the row count again:
+   * the jump `.page-byline` below exists to prevent.
+   */
+  .guide-intro > .page-byline {
+    flex-direction: column;
+  }
+
   .prose--guide.spread > h2 {
     position: sticky;
     top: var(--notch-clearance);
@@ -8294,6 +8304,15 @@ a.contact-block__value:active {
   margin-block-start: clamp(24px, 4vw, 56px);
 }
 
+/*
+ * Each group is the width its rows measure against (below), so a long role cannot widen the
+ * column either: without it the grid's one column grew to its longest word and the page scrolled
+ * 35px sideways with text at twice the size on a 320px phone (e2e/bigText.spec.ts, 28 Nov 2026).
+ */
+.careers-roles__group {
+  container-type: inline-size;
+}
+
 .careers-roles__name {
   margin: 0 0 8px;
   font-family: var(--font-mono);
@@ -8326,7 +8345,15 @@ a.contact-block__value:active {
   font-family: var(--font-display);
   font-weight: 700;
   font-stretch: 105%;
-  font-size: var(--text-lead);
+  /*
+   * The lead size, or less when the row is too narrow for its longest word, as the career path's
+   * names above do (and for the same reason: a role's name never breaks inside a word). Measured
+   * 28 Nov 2026 in Chromium, Firefox and WebKit: the widest word is the Russian "Администраторы",
+   * 8.36em, plus the arrow's 0.58em and the 16px gap. With text at twice the size on a 320px phone
+   * the row is 280px and that needed 374px; at 10cqi it needs 267px. At the usual size the lead
+   * size is the smaller from 320px up, so nothing changes there.
+   */
+  font-size: min(var(--text-lead), 10cqi);
   line-height: 1.1;
   letter-spacing: var(--tracking-display-sm);
   color: var(--heading);
@@ -9571,7 +9598,8 @@ a.contact-block__value:active {
  * matches only on average, and each phone brings its own, so no size-adjust could promise those
  * 8px. Stacked, the row count is 2 in any font. From 560px up the one row has at least 71px to
  * spare, about seven times the 10px the two fonts differ by (measured on six pages at 560-1440px;
- * the least is /inside-the-factory at 900px, where its column narrows to 450px).
+ * the least is /inside-the-factory at 900px, where its column narrows to 450px). One exception: a
+ * guide's intro from 1280px, where the byline sits in a third and is stacked again (above).
  */
 .page-byline {
   display: flex;
