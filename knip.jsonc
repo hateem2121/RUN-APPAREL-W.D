@@ -50,6 +50,9 @@
         "scripts/ingest-local-glb.mjs",
         "scripts/process-local.mjs",
         "scripts/publish-garment.mjs",
+        // The owner-approved case studies and journal posts are sent by hand (28 Nov 2026).
+        "scripts/publish-case-study.mjs",
+        "scripts/publish-journal-post.mjs",
         "scripts/swap-live-model.mjs",
         "scripts/upload-posters.mjs",
         // Hand-run site tools: the /products film, the docs screenshots, the SEO crawl.
