@@ -3,7 +3,7 @@
 import type { Metadata } from 'next'
 import { GuideCard } from '../../../../components/site/GuideCard'
 import { GuideLinks } from '../../../../components/site/GuidePage'
-import { GUIDES } from '../../../../lib/guides'
+import { guidesByTopic, topicId } from '../../../../lib/guideTopics'
 import { GUIDES_INDEX_RU, guideAtRu } from '../../../../lib/i18n/ruNames'
 import { t } from '../../../../lib/i18n/ui'
 import { buildMetadata, metaTitleOf } from '../../../../lib/seo'
@@ -41,12 +41,25 @@ export default function RussianGuidesPage() {
       </section>
 
       <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <ul className="guide-grid">
-            {GUIDES.map((guide) => (
-              <GuideCard key={guide.path} guide={guideAtRu(guide.path)} locale="ru" />
-            ))}
-          </ul>
+        <div className="site-container guide-topics">
+          {/* The English index's five groups (lib/guideTopics.ts), named in Russian. */}
+          {guidesByTopic().map((topic) => (
+            <section key={topic.name} className="guide-topic" aria-labelledby={topicId(topic.name)}>
+              <h2 className="subhead guide-topic__name" id={topicId(topic.name)}>
+                {topic.nameRu}
+              </h2>
+              <ul className="guide-grid">
+                {topic.guides.map((guide) => (
+                  <GuideCard
+                    key={guide.path}
+                    guide={guideAtRu(guide.path)}
+                    locale="ru"
+                    level="h3"
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </section>
 

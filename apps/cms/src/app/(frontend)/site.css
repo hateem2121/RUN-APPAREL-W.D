@@ -742,15 +742,25 @@ html {
   outline: none;
 }
 
+/*
+ * ⚠️ 72px AT MOST, NOT 120px (the look-and-feel audit of 28 Nov 2026). Two sections meet with the
+ * bottom padding of one and the top of the next between them, and the rule between them (`--line`,
+ * 1.43:1) is too faint to break the gap, so a reader sees one empty band: 120 + 120 plus about 10-40px
+ * of a heading's leading was 248-288px at 1440px, 19 times down one guide (audit's `empty.py`). The
+ * owner: "emptiness like what is currently present at the site does not look good at all". At 72px a
+ * meeting is about 150-180px, the size of the owner's best pages' largest gaps (products 120px).
+ * 5vw reaches 72px at 1440px; below 1280px the 64px floor holds, so a phone keeps exactly the 64px
+ * it had (9vw passed 64px only from 711px wide).
+ */
 .site-section {
-  padding-block: clamp(64px, 9vw, 120px);
+  padding-block: clamp(64px, 5vw, 72px);
 }
 
 /* On the 2px scale where the browser can round, AFTER the rule it refines (visual audit VA-17;
    why, and why behind `@supports`: the note above `--site-gutter`'s rounding in tokens.css). */
 @supports (width: round(1px, 2px)) {
   .site-section {
-    padding-block: round(clamp(64px, 9vw, 120px), 2px);
+    padding-block: round(clamp(64px, 5vw, 72px), 2px);
   }
 }
 
@@ -774,6 +784,26 @@ html {
   .site-hero {
     padding-block-start: max(round(clamp(64px, 11vw, 160px), 2px), var(--notch-clearance));
     padding-block-end: round(clamp(64px, 11vw, 160px), 2px);
+  }
+}
+
+/*
+ * ⚠️ A WORDS-ONLY HERO ENDS 80px BELOW ITS LAST LINE, NOT 158px (audit of 28 Nov 2026). The hero's
+ * 158px and the first section's top padding met as one 270-290px empty band on every guide, the FAQ,
+ * the glossary, the policies, the journal and the case studies. The top keeps its value: it clears
+ * the fixed bar. Three kinds of hero keep 158px, on purpose: the photo heroes (home, contact, about,
+ * products: the photo fills the padding, so nothing there is empty), the six buyer pages' heroes
+ * (`.hero-family`) and the split heroes beside a photo (`.split-hero`: the factory, careers, press,
+ * community), which the hero rebuild of the same audit owns. A phone keeps its 64px (5.5vw passes
+ * 64px only from 1164px wide).
+ */
+.site-hero:not(.site-hero--photo):not(:has(.hero-family, .split-hero)) {
+  padding-block-end: clamp(64px, 5.5vw, 80px);
+}
+
+@supports (width: round(1px, 2px)) {
+  .site-hero:not(.site-hero--photo):not(:has(.hero-family, .split-hero)) {
+    padding-block-end: round(clamp(64px, 5.5vw, 80px), 2px);
   }
 }
 
@@ -3275,6 +3305,19 @@ a.contact-block__value:active {
   list-style: none;
 }
 
+/*
+ * The policies index's lists, side by side in one section (PolicyIndex.tsx, audit of 28 Nov 2026).
+ * A list is all the page holds, so its links read at the body size, not the 15px of a guide's end
+ * links; each row stays a 44px target.
+ */
+.policy-groups {
+  margin-block-start: 0;
+}
+
+.policy-groups .see-also__list {
+  margin-block-start: 16px;
+}
+
 .filter-chip {
   display: inline-flex;
   align-items: center;
@@ -3709,6 +3752,12 @@ a.contact-block__value:active {
   }
 }
 
+/* The policies index's links at the body size (`.policy-groups`, above): the same weight as the rule
+   before it, so it wins by coming after, and no later link rule is outranked by it. */
+.policy-groups a {
+  font-size: var(--text-body);
+}
+
 @media (min-width: 900px) {
   .legal {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -3796,6 +3845,71 @@ a.contact-block__value:active {
     grid-row: 1 / span 2;
     position: static;
     margin-block-start: 16px;
+  }
+}
+
+/*
+ * ⚠️ FROM 1280px A GUIDE IS A THIRD AND TWO THIRDS, NOT TWO HALVES (owner's choice "C", 28 Nov 2026).
+ * In halves, the heading's half stood empty beside the words for 34% of the fabrics guide's height
+ * at 1440px (audit's `empty.py`). Now the heading takes a narrow third and stays in view while its
+ * words scroll past (sticky, under the bar), and the words take the wider two thirds, where a run of
+ * small entries (`.guide-point`: a fabric, a fibre, a test) sits two across. Measured on a mock-up
+ * that day: the left half empty for 5% of the page instead of 36%, the page 16% shorter. The words
+ * keep their 50ch measure, so no line gets longer. From 1280px only: at 900-1279 a third is 257-405px
+ * and a 46px heading's last two words are one piece (TY-12), which a third of 900 cannot hold, so
+ * there the halves stay. The hero's intro uses the same split, so "On this page" starts on the words'
+ * line (e2e/guideParts.spec.ts). A heading with a photo under it does not stick: the two can be taller
+ * than the screen.
+ */
+@media (min-width: 1280px) {
+  .prose--guide.spread,
+  .guide-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .prose--guide.spread > h2 {
+    position: sticky;
+    top: var(--notch-clearance);
+  }
+
+  .prose--guide .spread__body:has(> .guide-point) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 64px;
+    row-gap: 24px;
+    align-items: start;
+  }
+
+  .prose--guide .spread__body:has(> .guide-point) > :not(.guide-point) {
+    grid-column: 1 / -1;
+  }
+
+  /* Side by side, two entries both start a row: neither heading takes the 24px a heading takes under
+     the paragraph before it (the row gap is that space now), and nothing else can either. */
+  .prose--guide .spread__body > .guide-point .prose__heading,
+  .prose--guide .spread__body:has(> .guide-point) > * {
+    margin-block-start: 0;
+  }
+}
+
+/*
+ * ⚠️ FROM 1280px THE LIST RUNS IN TWO COLUMNS (audit of 28 Nov 2026). In one, a 20-part guide's list
+ * was 620px tall beside a lede and byline of about 300, so the hero was 1,341px (1.49 screens at
+ * 1440 x 900) and the space under the lede stood empty. Two columns halve it. From 1280px only: the
+ * list sits in the two thirds (above), 832px at 1440, two 384px columns, and the longest part name
+ * ("Fabric and weight, garment by garment") fits one line; at 900-1279 the list is in a half and
+ * stays one column.
+ * The reading order is unchanged: down the first column, then the second.
+ */
+@media (min-width: 1280px) {
+  .guide-toc ol {
+    display: block;
+    columns: 2;
+    column-gap: 64px;
+  }
+
+  .guide-toc li {
+    break-inside: avoid;
   }
 }
 
@@ -6141,6 +6255,30 @@ a.contact-block__value:active {
 @media (max-width: 559px) {
   .guide-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * The guides index in five groups, each under its own small heading (owner, 28 Nov 2026;
+ * `lib/guideTopics.ts`), and three boxes to a row from 1280px, where a box was 644px wide for a
+ * title and two lines. The odd last box no longer spans the row: in a group of five, a full-width
+ * last box read as a sixth kind of thing.
+ */
+.guide-topic + .guide-topic {
+  margin-block-start: 48px;
+}
+
+.guide-topic__name {
+  margin-block: 0 16px;
+}
+
+@media (min-width: 1280px) {
+  .guide-topics .guide-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .guide-topics .guide-grid > li:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 
@@ -8503,11 +8641,26 @@ a.contact-block__value:active {
   scroll-margin-top: 72px;
 }
 
+/*
+ * `margin-bottom: -24px` gives back the last row's own 24px under its words (audit of 28 Nov 2026):
+ * stacked on the section's 72px and a link's 44px row, the gap between two letters' groups measured
+ * 184px at 1440px, eight times down the page. Nothing sits under the last row inside the section,
+ * so the pull overlaps nothing; the section's padding is still all there. From 1280px only: a phone
+ * keeps the room it had (the owner: phones read well today).
+ */
 .glossary-terms {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0 24px;
   margin: clamp(24px, 3vw, 40px) 0 0;
+}
+
+/* Two classes, so the 2px-scale twin of the margin above (a shorthand, later in this file, behind
+   `@supports`) does not reset it: it did, and the first build measured the same 184px. */
+@media (min-width: 1280px) {
+  .glossary-group .glossary-terms {
+    margin-block-end: -24px;
+  }
 }
 
 .glossary-term {

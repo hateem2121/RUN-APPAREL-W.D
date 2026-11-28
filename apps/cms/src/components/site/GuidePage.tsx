@@ -440,7 +440,8 @@ export function Block({
   if (block.kind === 'label') return <p className="subhead">{block.text}</p>
   if (block.kind === 'point') {
     return (
-      <div>
+      // `guide-point`: a run of these sits two across from 1280px (site.css, owner's "C", 28 Nov 2026).
+      <div className="guide-point">
         <h3 className="product-card__name prose__heading">{block.title}</h3>
         <p>{block.text}</p>
       </div>

@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { GUIDE_TOPICS, guidesByTopic } from './guideTopics'
+import { GUIDES } from './guides'
+
+/*
+ * The guides index in five groups (owner, 28 Nov 2026, look-and-feel audit): every guide in exactly
+ * one, in the owner's words and order. A new guide with no group would vanish from the index, so this
+ * fails until it is given one.
+ */
+describe('the guides index topics', () => {
+  it('uses the five names the owner approved, in his order', () => {
+    expect(GUIDE_TOPICS.map((topic) => topic.name)).toEqual([
+      'Planning an order',
+      'Fabrics and fibres',
+      'How garments are made',
+      'Printing, labels and trims',
+      'Quality, rules and shipping',
+    ])
+  })
+
+  it('places every guide exactly once, and nothing that is not a guide', () => {
+    const placed = GUIDE_TOPICS.flatMap((topic) => topic.paths)
+    expect(new Set(placed).size, 'a guide is in two groups').toBe(placed.length)
+    expect([...placed].sort()).toEqual(GUIDES.map((guide) => guide.path).sort())
+  })
+
+  it('hands the index every guide, grouped, and no empty group', () => {
+    const groups = guidesByTopic()
+    expect(groups.every((group) => group.guides.length > 0)).toBe(true)
+    expect(groups.flatMap((group) => group.guides).length).toBe(GUIDES.length)
+  })
+})
