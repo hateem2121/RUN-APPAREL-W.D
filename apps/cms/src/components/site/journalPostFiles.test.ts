@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { lexical, plainText } from '../../../../../scripts/journal-post-lexical.mjs'
+import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 import { JOURNAL_CLUSTERS, JOURNAL_RELATED_PAGES } from '../../lib/journal'
 import { JournalBody } from './JournalBody'
 
@@ -19,9 +20,10 @@ import { JournalBody } from './JournalBody'
 const DIR = join(import.meta.dirname, '..', '..', '..', '..', '..', 'scripts', 'journal-posts')
 const FILES = readdirSync(DIR).filter((name) => name.endsWith('.json'))
 
+// Tags are stripped until none is left: one pass can join two pieces into a fresh tag, which is
+// what CodeQL's js/incomplete-multi-character-sanitization flagged here (PR #509, 29 Nov 2026).
 const decode = (html: string) =>
-  html
-    .replace(/<[^>]+>/g, '')
+  stripUntilStable(html, /<[^>]+>/g, '')
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
