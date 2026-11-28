@@ -1213,14 +1213,14 @@ test.describe('2026-11-11 — each hero is handed a file as wide as it is painte
   }
 
   for (const width of [1024, 1440, 1920]) {
-    test(`/inside-the-factory at ${width}px: the card is drawn from its own 4:5 crop`, async ({
+    // Since 28 Nov 2026 the hero's whole background, the home page's own 16:9 crops (PhotoHero.tsx).
+    test(`/inside-the-factory at ${width}px: the hero photo is the home hero's wide crop, unstretched`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/inside-the-factory')
-      const hero = await pick(page, '.factory-hero .split-hero__img')
-      expect(hero.src).toMatch(/^\/factory\/factory-hero-card-\d+\.(avif|webp)$/)
-      expect(hero.ratio).toBeCloseTo(0.8, 2)
+      const hero = await pick(page, '.site-hero--photo .site-hero__img')
+      expect(hero.src).toMatch(/^\/factory\/hero-wide-\d+\.(avif|webp)$/)
       expect(hero.file).toBeGreaterThanOrEqual(hero.painted * 0.99)
     })
   }

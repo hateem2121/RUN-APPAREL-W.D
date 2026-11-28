@@ -1,10 +1,18 @@
 import type { ReactNode } from 'react'
 import type { CompanyPage, CompanySection } from '../../lib/companyPages'
-import { FACTORY_PHOTOS, type FactoryPhoto, factoryPhotoImage } from '../../lib/factoryPhotos'
+import {
+  FACTORY_PHOTOS,
+  type FactoryPhoto,
+  factoryPhotoImage,
+  STEP_CROP_ASPECT,
+  STEP_CROP_WIDTHS,
+  stepPhotoSrcSet,
+} from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
 import { Breadcrumb } from './Breadcrumb'
 import { HeadlineFonts } from './HeadlineFonts'
+import { PhotoHero } from './PhotoHero'
 
 /**
  * The pieces the careers and community layouts share (`CareersPage.tsx`, `CommunityPage.tsx`,
@@ -45,17 +53,15 @@ export function Heading({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-/** How wide the hero's photo draws: the column to 899 px, then 40% of the page (at most 560 px). */
-const HERO_PHOTO_SIZES = '(max-width: 899px) calc(100vw - 40px), min(40vw, 560px)'
-
 /**
- * The words beside a framed factory photo, with the blueprint's corner marks around it.
- *
- * ⚠️ THE PAGE'S LARGEST PAINT: eager, high priority, and inside <picture>, because React 19 adds a
- * preload for a bare eager <img> and `e2e/perfBudgets.spec.ts` allows one hint per page
- * (contact/page.tsx has the same note).
+ * The company pages' hero (careers, press, community): the page's photo behind the whole hero,
+ * as home, contact and about open (`PhotoHero.tsx`; the audit of 28 Nov 2026 and the owner's
+ * choice that day). A phone takes the photo's tall cut, the one the home page's order cards
+ * already use (`STEP_CROP_WIDTHS`), so a 390 px screen is not handed a wide photo to cut to a
+ * sliver; wider screens take the photo's own files, every width it has, with its `focus` kept in
+ * view.
  */
-export function SplitHero({
+export function CompanyPhotoHero({
   page,
   trail,
   photoSlug,
@@ -73,47 +79,39 @@ export function SplitHero({
   locale?: Locale
 }) {
   const photo = locale === 'ru' ? ruPhoto(factoryPhoto(photoSlug)) : factoryPhoto(photoSlug)
-  const image = factoryPhotoImage(photo)
-  const wide = photo.shape === 'wide'
+  const image = factoryPhotoImage(photo, { full: true })
+  const phone = stepPhotoSrcSet(photo, 'phone')
+  const phoneWidth = STEP_CROP_WIDTHS[photo.slug]?.phone[0] ?? 0
   return (
-    <section className="site-hero">
-      <div className="blueprint site-hero__grid" aria-hidden="true" />
-      <div className={`site-container split-hero${wide ? ' split-hero--wide' : ''}`}>
-        <div className="split-hero__words">
-          <Breadcrumb trail={trail} locale={locale} />
-          <p className="label">{page.eyebrow}</p>
-          {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
-          {/* `display--long` where the headline runs long on a phone (base.css, VA-45): community's
-              38 characters do; careers' 25 do not. */}
-          <HeadlineFonts locale={locale} />
-          <h1
-            className={`display display--hero hero-legal${page.heading.length + page.headingAccent.length >= 36 ? ' display--long' : ''}`}
-          >
-            {page.heading} <span className="serif-accent">{page.headingAccent}</span>
-          </h1>
-          <p className="site-lede">{page.lede}</p>
-          {byline}
-          {action ? <div className="site-actions">{action}</div> : null}
-        </div>
-        <figure className="split-hero__photo">
-          <picture>
-            <img
-              className="split-hero__img"
-              src={image.src}
-              srcSet={image.srcSet}
-              sizes={HERO_PHOTO_SIZES}
-              width={image.width}
-              height={image.height}
-              alt={photo.alt}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-            />
-          </picture>
-          {/* The blueprint's corner marks, as the footer's clock wears them. Decoration. */}
-          <span className="split-hero__corners" aria-hidden="true" />
-        </figure>
-      </div>
-    </section>
+    <PhotoHero
+      sources={
+        phone
+          ? [
+              {
+                media: '(max-width: 700px)',
+                srcSet: phone,
+                width: phoneWidth,
+                height: Math.round(phoneWidth / STEP_CROP_ASPECT.phone),
+              },
+            ]
+          : []
+      }
+      image={{ ...image, alt: photo.alt, focus: photo.focus }}
+    >
+      <Breadcrumb trail={trail} locale={locale} />
+      <p className="label">{page.eyebrow}</p>
+      {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+      {/* `display--long` where the headline runs long on a phone (base.css, VA-45): community's
+          38 characters do; careers' 25 do not. */}
+      <HeadlineFonts locale={locale} />
+      <h1
+        className={`display display--hero hero-legal${page.heading.length + page.headingAccent.length >= 36 ? ' display--long' : ''}`}
+      >
+        {page.heading} <span className="serif-accent">{page.headingAccent}</span>
+      </h1>
+      <p className="site-lede">{page.lede}</p>
+      {byline}
+      {action ? <div className="site-actions">{action}</div> : null}
+    </PhotoHero>
   )
 }

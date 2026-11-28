@@ -1,5 +1,7 @@
 import { cardImage } from '../../lib/cardImage'
 import type { FamilyPicture } from '../../lib/families'
+import type { LiveModel } from '../../lib/projectPublic'
+import { HeroGarment } from './HeroGarment'
 import { ProductPoster } from './ProductPoster'
 
 /**
@@ -29,12 +31,24 @@ export const HERO_PICTURE_SIZES = '(min-width: 480px) 420px, calc(100vw - 40px)'
  * takes the same resized card sizes as the cards (`cardImage`), the only ones the wear-run.com
  * firewall rule lets through; the site's own photo (`FAMILY_PHOTOS`) brings its widths.
  */
-export function FamilyHeroPicture({ picture }: { picture: FamilyPicture }) {
+export function FamilyHeroPicture({
+  picture,
+  garment,
+}: {
+  picture: FamilyPicture
+  /**
+   * The garment the picture shows, when it has a 3D model: it turns over the picture once the
+   * visitor moves (`HeroGarment.tsx`; the audit of 28 Nov 2026). `null` keeps the still alone.
+   */
+  garment?: { model: LiveModel; label: string } | null
+}) {
   const image = picture.srcSet
     ? { src: picture.url, srcSet: picture.srcSet }
     : cardImage(picture.url)
   return (
     <div className="family-hero__picture">
+      {/* No border, fill or rounded box (owner, 28 Nov 2026): the garment stands on the hero's own
+          paper, as if it lived there. The frame only keeps the 4:5 space. */}
       <span className="family-hero__frame">
         <ProductPoster
           src={image.src}
@@ -43,6 +57,7 @@ export function FamilyHeroPicture({ picture }: { picture: FamilyPicture }) {
           alt={picture.alt}
           index={0}
         />
+        {garment ? <HeroGarment model={garment.model} label={garment.label} /> : null}
       </span>
     </div>
   )

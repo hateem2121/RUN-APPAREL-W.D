@@ -47,16 +47,6 @@ export declare const ABOUT_HERO_SOURCES: {
   focus: [number, number]
 }[]
 
-/** The "Inside the factory" hero's 4:5 card from 900px (2026-11-11): the window the 16:9 file showed. */
-export declare const FACTORY_HERO_SOURCES: {
-  slug: string
-  file: string
-  original: [number, number]
-  shape: 'heroTall'
-  widths: number[]
-  focus: [number, number]
-}[]
-
 /** The order steps' own crops (2026-11-11): `phone` 3:5, `card` 9:10 (wide photos only). */
 export declare const STEP_CROPS: Record<'phone' | 'card', { aspect: number; widths: number[] }>
 

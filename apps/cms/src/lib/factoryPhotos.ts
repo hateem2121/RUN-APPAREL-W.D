@@ -402,21 +402,6 @@ export const ABOUT_HERO_PHOTO = {
 } as const satisfies { alt: string; widths: Record<HeroShape, readonly number[]> }
 
 /**
- * The "Inside the factory" hero's 4:5 card from 900px (2026-11-11): the same part of the stitching
- * floor the 16:9 file showed in that card, cut at the card's shape, so a 2x laptop is no longer
- * handed a file it stretches 2.2-2.4x. `scripts/build-factory-photos.mjs` (`FACTORY_HERO_SOURCES`).
- */
-export const FACTORY_HERO_CARD = {
-  widths: [640, 1080, 1600],
-  aspect: 4 / 5,
-} as const
-
-/** `/factory/factory-hero-card-<width>.webp`, or `.avif`. */
-export function factoryHeroCardSrc(width: number, format: 'webp' | 'avif' = 'webp'): string {
-  return `/factory/factory-hero-card-${width}.${format}`
-}
-
-/**
  * The order step card's own crops (2026-11-11, owner: "Yes, tall copies"), for the eight step
  * photos: `phone` (3:5) for a screen at most 3:5, `card` (9:10, wide photos only) for the other
  * cards. Each is the slice the card already showed, at the original's full detail;
@@ -425,7 +410,9 @@ export function factoryHeroCardSrc(width: number, format: 'webp' | 'avif' = 'web
  *
  * ⚠️ A LIST OF ITS OWN, NOT A FIELD ON `FACTORY_PHOTOS`: /press offers that list as it is, and its
  * "last changed" date is a fingerprint of it (`pageDates.test.ts`). These files are the home page's,
- * so /press neither shows them nor changes because of them.
+ * so /press does not offer them for download and its date does not change because of them. Since
+ * 28 Nov 2026 the phone cuts are also the company pages' hero on a phone (`CompanyPhotoHero`:
+ * careers, press and community open on their photo as the whole background).
  */
 export const STEP_CROP_WIDTHS: Readonly<
   Record<string, { phone: readonly number[]; card?: readonly number[] }>

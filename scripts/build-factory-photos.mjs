@@ -127,24 +127,6 @@ export const ABOUT_HERO_SOURCES = [
 ]
 
 /**
- * The "Inside the factory" hero from 900px (2026-11-11, owner: "use the originals"). There the photo
- * is a 4:5 card, and it used to be filled by the 16:9 file, so a 2x laptop stretched it 2.2-2.4x
- * (site check). This is the SAME part of the stitching floor that card showed: the 16:9 crop's
- * full height, centred where the card centred it (`object-position: 50%`), which works out to the
- * 4:5 crop centred at 0.55 across, the 16:9 crop's own centre. Nothing a visitor sees moves.
- */
-export const FACTORY_HERO_SOURCES = [
-  {
-    slug: 'factory-hero-card',
-    file: 'Apparel Stitching Department.png',
-    original: [4875, 2403],
-    shape: 'heroTall',
-    widths: [640, 1080, 1600],
-    focus: [0.55, 0.5],
-  },
-]
-
-/**
  * THE ORDER STEPS' OWN CROPS (2026-11-11, owner: "Yes, tall copies"). A step's card is about the
  * screen's height and the photo fills it (`object-fit: cover`), so on a phone a wide file showed a
  * narrow slice of itself, stretched 2-3.5x (site check of 11 Nov). These are that same slice, cut
@@ -453,7 +435,6 @@ async function main() {
     ...HERO_SOURCES,
     ...CONTACT_HERO_SOURCES,
     ...ABOUT_HERO_SOURCES,
-    ...FACTORY_HERO_SOURCES,
   ]) {
     const shape = SHAPES[source.shape]
     const { width, height } = await sharp(join(from, source.file)).metadata()

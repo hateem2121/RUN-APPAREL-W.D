@@ -13,7 +13,6 @@ import {
 import {
   ABOUT_HERO_SOURCES,
   CONTACT_HERO_SOURCES,
-  FACTORY_HERO_SOURCES,
   HERO_SOURCES,
   STEP_CROPS,
   STEP_VIEW,
@@ -30,8 +29,6 @@ import {
   aboutHeroSrc,
   CONTACT_HERO_PHOTO,
   contactHeroSrc,
-  FACTORY_HERO_CARD,
-  factoryHeroCardSrc,
   STEP_CROP_ASPECT,
   STEP_CROP_WIDTHS,
   stepPhotoSrc,
@@ -141,11 +138,6 @@ describe('the factory photos (OI-3)', () => {
         contactHeroSrc('heroTall', width, 'avif').slice('/factory/'.length),
       ]),
       ...ABOUT_HERO_PHOTO.widths.heroTall.map((w) => aboutHeroSrc('heroTall', w, 'avif').slice(9)),
-      // The factory hero's 4:5 card from 900px, in both formats (2026-11-11).
-      ...FACTORY_HERO_CARD.widths.flatMap((w) => [
-        factoryHeroCardSrc(w).slice(9),
-        factoryHeroCardSrc(w, 'avif').slice(9),
-      ]),
       // The order steps' own crops (2026-11-11).
       ...FACTORY_PHOTOS.flatMap((photo) =>
         (['phone', 'card'] as const).flatMap((kind) =>
@@ -207,13 +199,7 @@ describe('the factory photos (OI-3)', () => {
           .map((width) => `${source.slug}-${width}: the original's crop is ${box.width}px wide`)
       })
     expect(
-      tooWide([
-        ...SOURCES,
-        ...HERO_SOURCES,
-        ...CONTACT_HERO_SOURCES,
-        ...ABOUT_HERO_SOURCES,
-        ...FACTORY_HERO_SOURCES,
-      ]),
+      tooWide([...SOURCES, ...HERO_SOURCES, ...CONTACT_HERO_SOURCES, ...ABOUT_HERO_SOURCES]),
     ).toEqual([])
     // NEGATIVE CONTROL: the tagging floor's 1,280px original cannot give the wide shape's 1,600.
     const tagging = SOURCES.find((source) => source.slug === 'tagging')
@@ -957,26 +943,5 @@ describe('the step crops and the factory hero card (2026-11-11)', () => {
     expect(
       Math.abs(windowOf(file, 0.46, 0.9).left - windowOf(shifted, 0.46, 0.9).left),
     ).toBeGreaterThan(1)
-  })
-
-  it('the factory hero card is the window the 16:9 file showed in it, and exists at each width', () => {
-    const wide = HERO_SOURCES.find((source) => source.slug === 'hero-wide')
-    const card = FACTORY_HERO_SOURCES[0]
-    if (!wide || !card) throw new Error('missing source')
-    const file = cropBox(...wide.original, SHAPES.heroWide.aspect, wide.focus)
-    const box = cropBox(...card.original, SHAPES.heroTall.aspect, card.focus)
-    // The card was 4:5 and drawn the 16:9 file at `object-position: 50%` across.
-    const before = windowOf(file, 4 / 5, 0.5)
-    expect(Math.abs(before.left - box.left)).toBeLessThanOrEqual(1)
-    expect(Math.abs(before.width - box.width)).toBeLessThanOrEqual(1)
-    expect(box.height).toBe(file.height)
-    expect(card.widths).toEqual([...FACTORY_HERO_CARD.widths])
-    for (const width of FACTORY_HERO_CARD.widths) {
-      const size = webpSize(readFileSync(join(DIR, factoryHeroCardSrc(width).slice(9))))
-      expect(size, `factory-hero-card-${width}`).toEqual({
-        width,
-        height: Math.round(width / FACTORY_HERO_CARD.aspect),
-      })
-    }
   })
 })

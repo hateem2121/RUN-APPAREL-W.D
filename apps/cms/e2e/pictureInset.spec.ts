@@ -1,4 +1,3 @@
-import { FAMILY_PAGES } from '../src/lib/familyPages'
 import { answerCardPictures } from './cardPictures'
 import { expect, type Page, test } from './offlineMedia'
 
@@ -369,33 +368,6 @@ test.describe('the product cards’ swipe gallery keeps a margin around the garm
       }
     }
   })
-})
-
-test.describe('the buyer page’s hero picture keeps the same margin (VA-55)', () => {
-  for (const { path } of FAMILY_PAGES) {
-    test(`${path}: where the hero has a picture`, async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 })
-      await page.goto(path)
-      if ((await page.locator('.family-hero__frame').count()) === 0) {
-        test.skip(true, 'this family has no hero picture in this database')
-      }
-      expectInset(
-        await drawnMargins(page, '.family-hero__frame .product-card__img', '.family-hero__frame'),
-        'hero picture',
-      )
-      for (const shape of SHAPES) {
-        expectInset(
-          await drawnMargins(
-            page,
-            '.family-hero__frame .product-card__img',
-            '.family-hero__frame',
-            shape,
-          ),
-          `hero picture, ${shape.name}`,
-        )
-      }
-    })
-  }
 })
 
 test.describe('the margin does not reach the home page’s 3D section (VA-55)', () => {

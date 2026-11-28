@@ -939,6 +939,23 @@ itself (never a preload link: one per page is pinned), its space is reserved by 
 and the image's width and height so nothing moves when it lands, and its alt text is its own. A
 family with no picture at all keeps the hero it had, with nothing drawn.
 
+Since the look-and-feel audit of 28 November 2026 the frame is no box: no border, no fill, no
+rounded corners, and no inset inside it (owner: "it must feel like the garment lives in the hero
+section"). Where the garment has a 3D model it turns over the still, the home page's live garment
+(`apps/cms/src/components/site/HeroGarment.tsx`). It starts at the visitor's first movement, a
+pointer, wheel, scroll, key or touch, never at load (owner's choice, same day), so a reader who never
+moves, and Lighthouse, fetch none of the 3D. It is laid over the still, so nothing moves when it
+arrives; the still is what stays if it fails, and under reduced motion it never turns by itself.
+
+### Company pages open on a photo across the whole hero
+
+`/inside-the-factory`, `/careers`, `/press` and `/community` open as home, contact and about do:
+the page's photo behind the whole hero, under the ink wash of `.site-hero--photo`, with the words
+over it (`apps/cms/src/components/site/PhotoHero.tsx`; audit of 28 November 2026, owner's choice
+the same day). The factory page uses the home hero's own crops of the stitching floor; the other
+three use their photo's tall cut on a phone and its own files wider. The 4:5 card they wore
+(`.split-hero`) is gone.
+
 ### The margin inside a garment picture
 
 The renders are cropped tight, so in a box with no margin each garment ran to the edge (visual audit

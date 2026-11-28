@@ -16,7 +16,14 @@ import { breadcrumbTrailJsonLd, formatAddress } from '../../lib/structuredData'
 import { Byline } from './Byline'
 import { CareersRoleList } from './CareersRoleList'
 import { CompanyClosing } from './CompanyPage'
-import { factoryPhoto, Heading, listOf, SplitHero, sectionIn, sentences } from './CompanyParts'
+import {
+  factoryPhoto,
+  Heading,
+  listOf,
+  CompanyPhotoHero,
+  sectionIn,
+  sentences,
+} from './CompanyParts'
 import { FactoryFigure } from './FactoryFigure'
 import { JsonLd } from './JsonLd'
 
@@ -67,7 +74,7 @@ export function CareersPage({
     <>
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
-      <SplitHero
+      <CompanyPhotoHero
         page={page}
         trail={trail}
         photoSlug={CAREERS_HERO_PHOTO}

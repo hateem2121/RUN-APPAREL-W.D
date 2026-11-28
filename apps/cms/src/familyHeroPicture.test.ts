@@ -241,3 +241,51 @@ describe('the component alone', () => {
     expect(out).toContain(`sizes="${HERO_PICTURE_SIZES}"`)
   })
 })
+
+/**
+ * The look-and-feel audit of 28 November 2026: the hero held a static picture in a bordered
+ * 418 x 523 box. The owner: a turning 3D garment, as on the home page, that "must feel like the
+ * garment lives in the hero section": no border, no fill, no rounded box. The still stays the
+ * page's first paint; the 3D is laid over it later (`HeroGarment.tsx`, at the visitor's first
+ * movement, the owner's choice of 28 Nov 2026), so nothing here may depend on it arriving.
+ *
+ * What would have to break for these to fail: the box coming back (a border, a fill or a radius
+ * on the frame), a garment with a model left as a still, a garment with no model given an empty
+ * 3D layer, or the 3D layer placed where it can take the picture's space.
+ */
+describe('the garment lives in the hero (audit, 28 Nov 2026)', () => {
+  const page = FAMILY_PAGES[0] as (typeof FAMILY_PAGES)[number]
+  const family = FAMILIES.find((entry) => entry.slug === page.familySlug)
+  const model = {
+    url: 'https://media.wear-run.com/first.glb',
+    variantId: null,
+    variants: {},
+    camera: { orbit: '0deg 82deg 105%', target: 'auto auto auto', fieldOfView: '30deg' },
+  }
+  const heroOf = (html: string) =>
+    html.match(/<section class="site-hero">[\s\S]*?<\/section>/)?.[0] ?? ''
+
+  it('the frame has no border, no fill and no rounded corners', () => {
+    const frame = /\.family-hero__frame\s*\{([^}]*)\}/.exec(SITE_CSS)?.[1] ?? ''
+    expect(frame).not.toMatch(/border|background|radius|box-shadow|outline/)
+  })
+
+  it('a garment with a 3D model gets the 3D layer, inside the frame, after the still', () => {
+    const hero = heroOf(landing(page, [card({ category: family?.name ?? '', model })]))
+    const frame = hero.slice(hero.indexOf('family-hero__frame'))
+    expect(frame).toContain('data-hero-garment')
+    expect(frame.indexOf('data-hero-garment')).toBeGreaterThan(frame.indexOf('<img'))
+  })
+
+  it('a garment with no model keeps the still alone', () => {
+    const hero = heroOf(landing(page, [card({ category: family?.name ?? '', model: null })]))
+    expect(hero).toContain('family-hero__frame')
+    expect(hero).not.toContain('data-hero-garment')
+  })
+
+  it('the 3D layer is laid over the still and takes no space of its own', () => {
+    const layer = /\.hero-garment\s*\{([^}]*)\}/.exec(SITE_CSS)?.[1] ?? ''
+    expect(layer).toMatch(/position:\s*absolute/)
+    expect(layer).toMatch(/inset:\s*0/)
+  })
+})
