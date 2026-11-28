@@ -2472,28 +2472,18 @@ address.contact-block__value {
   aspect-ratio: 1;
   margin-inline: auto;
   /*
-   * ⚠️ A STILL GLOBE BEHIND THE LIVE ONE (2026-11-11). cobe's sphere is 80% of the canvas, and this
-   * disc is exactly that (`closest-side`, 80%), so the drawn globe covers it completely. It shows
-   * when the canvas cannot: a shader a strict GPU refuses leaves a blank square (taste-skill's
-   * gl-fallback check, measured on /contact), and for the moment before the land arrives. Its
-   * light is the token ground, so it follows the theme like everything else.
+   * ⚠️ A STILL BALL BEHIND THE DRAWN ONE (2026-11-11). The drawn ball's radius is 40% of the square
+   * (`BALL` in ContactGlobe.tsx), and this disc is exactly that (`closest-side`, 80%), so the drawing
+   * covers it completely. It shows for the moment before the canvas draws. Its light is the token
+   * ground, so it follows the theme like everything else.
+   *
+   * The dashed orbit ring that sat around the ball until 28 Nov 2026 is gone: the country names now
+   * reach out towards the edge of the square, and the ring ran through them (the owner's approved
+   * mock-up of that day has none).
    */
   background:
     radial-gradient(circle closest-side at 42% 38%, var(--raised) 0, transparent 45%),
     radial-gradient(circle closest-side at 50% 50%, var(--wash) 79%, transparent 80%);
-}
-
-/*
- * The orbit: one thin dashed ring around the globe, the brand's dimension line (DESIGN.md
- * motifs), so the picture reads as drawn on purpose rather than floating in an empty column.
- */
-.contact-globe__stage::before {
-  content: "";
-  position: absolute;
-  inset: 3%;
-  border: 1px dashed var(--line);
-  border-radius: 50%;
-  pointer-events: none;
 }
 
 .contact-globe__canvas {
@@ -7098,6 +7088,16 @@ a.contact-block__value:active {
   animation: inquiry-note-in var(--ui) var(--ease) both;
 }
 
+/*
+ * A refused file's sentence is scrolled into sight when it appears (`bringIntoView`, audit of
+ * 28 Nov 2026: it was drawn below the screen's edge). This keeps a hand's width of room under it
+ * instead of leaving it flush with the bottom of the screen.
+ */
+.inquiry-form .form-notice--bad,
+.inquiry-form__error {
+  scroll-margin-block-end: 24px;
+}
+
 .inquiry-form__error[hidden] {
   display: none;
 }
@@ -7415,9 +7415,17 @@ a.contact-block__value:active {
   gap: 8px;
 }
 
+/*
+ * ⚠️ A CHOICE IS A CONTROL, SO IT IS EDGED LIKE ONE (audit, 28 Nov 2026). The answers wore the
+ * filter chip's `--line` edge (1.43:1 on the paper) and `--muted` words, and read as switched off;
+ * WCAG 1.4.11 asks 3:1 of a control's edge. The form's own boxes use `--line-control`, and so do
+ * these now, with the words at full strength. The chosen one is still filled (above).
+ */
 .inquiry-form__answer {
   position: relative;
   block-size: var(--field-block);
+  color: var(--text);
+  border-color: var(--line-control);
   cursor: pointer;
 }
 
@@ -7948,7 +7956,17 @@ a.contact-block__value:active {
   list-style: none;
 }
 
-.careers-roles__list li {
+/*
+ * ⚠️ EACH ROW IS A LINK TO THE FORM (owner, 28 Nov 2026). The audit found these big ruled rows
+ * looked tappable and did nothing (CareersRoleList.tsx). The row is the link, the whole width and
+ * well over the 44px floor; the arrow says where it goes, and a mouse over it or the keyboard's
+ * focus turns the rule and the arrow to the accent and nudges the arrow down.
+ */
+.careers-roles__link {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
   padding-block: 16px;
   border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
@@ -7958,6 +7976,51 @@ a.contact-block__value:active {
   line-height: 1.1;
   letter-spacing: var(--tracking-display-sm);
   color: var(--heading);
+  text-decoration: none;
+  /* A straight rule, not the rounded ends a link's focus shape would give it. */
+  border-radius: 0;
+  transition: border-color var(--ui) var(--ease);
+}
+
+.careers-roles__arrow {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--muted);
+  transition:
+    color var(--ui) var(--ease),
+    translate var(--ui) var(--ease);
+}
+
+.careers-roles__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.careers-roles__link:focus-visible,
+.careers-roles__link:active {
+  border-color: var(--dimension);
+}
+
+.careers-roles__link:focus-visible .careers-roles__arrow,
+.careers-roles__link:active .careers-roles__arrow {
+  color: var(--dimension);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .careers-roles__link:hover {
+    border-color: var(--dimension);
+  }
+
+  .careers-roles__link:hover .careers-roles__arrow {
+    color: var(--dimension);
+  }
+}
+
+/* The arrow's nudge is motion: none for a visitor who asked for less. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .careers-roles__link:hover .careers-roles__arrow {
+    translate: 0 3px;
+  }
 }
 
 @media (width >= 900px) {

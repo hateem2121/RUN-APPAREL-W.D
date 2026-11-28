@@ -13,9 +13,11 @@ import {
   COMMUNITY_PAGE,
   COMPANY_PATHS,
   PRESS_PAGE,
+  ROLE_ANSWERS,
   ROLE_GROUPS,
   WORK_HERE,
 } from './companyPages'
+import { ROLE_OPTIONS } from './application'
 import { FACTORY_PHOTOS } from './factoryPhotos'
 import { buildLlmsTxt } from './llmsTxt'
 import { POLICY_PATHS } from './policies'
@@ -193,5 +195,21 @@ describe('the careers layout adds no word to the approved sections', () => {
       ).toBe(true)
       expect(words('life'), `${slug} is not named in "Life"`).toContain(shows[slug] ?? `(${slug})`)
     }
+  })
+})
+
+describe('the careers roles lead to the form (owner, 28 Nov 2026)', () => {
+  it('has answers for every role, row for row', () => {
+    expect(ROLE_ANSWERS.map((group) => group.length)).toEqual(
+      ROLE_GROUPS.map((group) => group.roles.length),
+    )
+    for (const group of ROLE_ANSWERS)
+      for (const answers of group) expect(answers.length).toBeGreaterThan(0)
+  })
+  it('names only answers the form offers, and every offered role but "Something else"', () => {
+    const offered = ROLE_OPTIONS.map((option) => option.value)
+    const named = ROLE_ANSWERS.flat(2)
+    for (const value of named) expect(offered, value).toContain(value)
+    expect(new Set(named)).toEqual(new Set(offered.filter((value) => value !== 'other')))
   })
 })

@@ -106,6 +106,30 @@ export function cleanFileName(raw: string): string {
   return `${stem.slice(0, MAX_NAME_LENGTH - extension.length)}${extension}`
 }
 
+/**
+ * ⚠️ A FILE WITH NO EXTENSION, NAMED BY ITS CONTENTS (audit, 28 Nov 2026). Android and Google Drive
+ * often hand over a file called just "My cv", and the careers form refused every one of them, good
+ * PDFs included, because there was no extension to hold the bytes to. For a rule set that allows it
+ * (`namelessByContents`, the careers form only), the first allowed kind whose signature the bytes
+ * carry names the file. A zip passes as Word only when its directory, at the end of the file, lists
+ * `word/` (every .docx has `word/document.xml`, ECMA-376 Part 2): any other zip stays refused.
+ */
+function sniffExtension(
+  kinds: readonly InquiryFileKind[],
+  head: Uint8Array,
+  tail: Uint8Array,
+): string | null {
+  for (const kind of kinds) {
+    for (const extension of kind.extensions) {
+      if (!bytesMatch(extension, head, tail)) continue
+      if (extension === 'docx' && !ascii(tail, 0, tail.length).includes('word/')) continue
+      if (['xlsx', 'pptx', 'key'].includes(extension)) continue
+      return extension
+    }
+  }
+  return null
+}
+
 const extensionOf = (name: string) => {
   const dot = name.lastIndexOf('.')
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
@@ -119,6 +143,8 @@ export type FileRules = {
   maxFiles: number
   maxTotalBytes: number
   kinds: readonly InquiryFileKind[]
+  /** Name a file that has no extension by what its bytes are (`sniffExtension`). */
+  namelessByContents?: boolean
 }
 
 export const INQUIRY_FILE_RULES: FileRules = {
@@ -150,13 +176,18 @@ export async function checkFiles(
   for (const file of files) {
     const name = cleanFileName(file.name)
     if (file.size === 0) return { ok: false, reason: 'empty', name }
-    const extension = extensionOf(name)
-    const kind = rules.kinds.find((candidate) => candidate.extensions.includes(extension))
     // Only the ends: 16 bytes carry every signature, the last 1,024 a PDF's ending.
     const head = new Uint8Array(await file.slice(0, 16).arrayBuffer())
     const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 1024)).arrayBuffer())
+    let extension = extensionOf(name)
+    let stored = name
+    if (!extension && rules.namelessByContents) {
+      extension = sniffExtension(rules.kinds, head, tail) ?? ''
+      if (extension) stored = `${name}.${extension}`
+    }
+    const kind = rules.kinds.find((candidate) => candidate.extensions.includes(extension))
     if (!kind || !bytesMatch(extension, head, tail)) return { ok: false, reason: 'type', name }
-    checked.push({ name, type: kind.mime, size: file.size, file })
+    checked.push({ name: stored, type: kind.mime, size: file.size, file })
   }
   return { ok: true, files: checked }
 }

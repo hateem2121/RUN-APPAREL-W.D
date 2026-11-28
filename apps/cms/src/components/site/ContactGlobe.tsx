@@ -1,146 +1,112 @@
 'use client'
 
-import type { COBEOptions, Globe } from 'cobe'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  arcsVisibleAt,
+  type Box,
+  clampView,
   directionsUrl,
-  focusPhi,
+  homeView,
+  isVisible,
   type LatLon,
+  type LabelCandidate,
+  landDots,
   parseCoordinates,
-  parseCssColour,
+  placeLabels,
   ROUTES,
+  rotateToView,
+  routePath,
+  routeShare,
+  unitVector,
+  type Vec3,
+  type View,
 } from '../../lib/globe'
 import { useLocale } from '../../lib/i18n/uiClient'
-import { webglAvailable } from '../../lib/webglAvailable'
+import { landShare } from '../../lib/landMask'
 
 /**
- * Sialkot on a turning globe, with lines running out to cities on every continent (owner,
- * 2026-09-29: "customers can be new and from anywhere").
+ * Sialkot on a globe, with lines running out to countries on every continent (owner, 2026-09-29:
+ * "customers can be new and from anywhere").
+ *
+ * ⚠️ REBUILT 28 NOV 2026, THE OWNER'S PICK. The audit of that day found the cobe globe "made by a
+ * complete beginner" (the owner's words): lines that stopped in mid-air with no named end, lines
+ * poking past the rim, the works' pin left at the rim after a drag, a flat cream ball in a white
+ * halo, and dots smearing towards the edge. Two rough versions were built side by side, this globe
+ * and a flat dotted map, and the owner chose the globe for this page with four refinements:
+ * country names that never clash, lines that draw in and then rest, a softer ball with finer land,
+ * and a phone layout with names large enough to read. So the page now draws the globe itself on a
+ * 2D canvas; every rule of its geometry is in `lib/globe.ts`, proved there without a browser.
+ * No library, no WebGL (so no GPU can refuse it), no map tiles, fonts, cookies or storage: the
+ * privacy notice and the CSP are untouched.
  *
  * ⚠️ THE SERVER MARKUP IS THE WHOLE ANSWER; THE CANVAS IS DECORATION ON TOP. The address, the
- * coordinates as text and the directions link are rendered on the server and stay when
- * scripting is off, WebGL is absent, the coordinates are blank or unreadable, or a GPU context
- * is lost. The canvas is `aria-hidden`: nothing it draws is information a screen reader lacks.
- * With no coordinates in the CMS there is no globe at all — never a Sialkot hard-coded here
- * (`lib/globe.ts`).
+ * coordinates as text and the directions link are rendered on the server and stay when scripting
+ * is off or the coordinates are blank or unreadable. The canvas is `aria-hidden`: the country
+ * names on it are a picture of "wherever your team is", not information a screen reader lacks.
+ * With no coordinates in the CMS there is no globe at all, never a Sialkot hard-coded here.
  *
- * ⚠️ NO CITY IS NAMED ON THE PAGE. The arcs are a picture of "wherever your team is", not a list
- * of customers, so they carry no labels.
+ * ⚠️ IT DRAWS IN, THEN RESTS. The first time it is seen, the lines grow from the works one after
+ * another across `--showpiece`, the pin pulses three times (4.8 s, under WCAG 2.2.2's five), and
+ * then nothing moves and the frame loop stops. A drag turns it within `DRAG_LIMIT`; let go, and it
+ * eases home after a moment. Under reduced motion it is one finished frame, and a drag turns it and
+ * leaves it (DESIGN.md §5: "a hard stop, not a slowdown"). `navigator.webdriver` does the same, as
+ * `CountUp` and the cursor do; `e2e/globe.spec.ts` lifts the flag to watch it move.
  *
- * ⚠️ STILL UNDER REDUCED MOTION AND UNDER AUTOMATION. `prefers-reduced-motion: reduce` draws one
- * frame with every arc already in place (DESIGN.md §5: "a hard stop, not a slowdown");
- * `navigator.webdriver` does the same, as `CountUp` and the cursor do, so a test measures the
- * page and not a frame of a spin. `e2e/globe.spec.ts` lifts the flag to watch it turn. A drag
- * still turns the globe in either case: that is the visitor asking.
- *
- * ⚠️ IT ONLY WORKS WHILE SEEN. The frame loop runs only while the canvas is on screen and the tab
- * is visible, and the arcs start drawing the first time it is on screen — not at page load,
- * when nobody is looking.
- *
- * ⚠️ IT TURNS ONLY UNTIL TOUCHED (polish F7, the owner's answer Q20, 2026-10-04). The first press
- * stops the spin for the rest of the visit, and once the arcs have drawn in the frame loop stops
- * with it; a drag then repaints on its own. WCAG 2.2.2 asks that motion lasting more than five
- * seconds can be stopped: touching it is the stop the owner chose, as on the home garment.
- *
- * cobe 2.0.1 (pinned) draws its own dots: no map tiles, fonts, cookies or storage, so the
- * privacy notice and the CSP are untouched. It has NO frame loop or `onRender` in this version:
- * `update()` draws synchronously, so this component owns the loop. It has native arcs, so
- * nothing is projected by hand; an arc cannot be partly drawn, so "drawing in" is one arc
- * starting after another across `--showpiece`.
+ * ⚠️ IT ONLY WORKS WHILE SEEN. Nothing is built until it is within half a screen, and the loop runs
+ * only while the canvas is on screen and the tab is visible.
  */
 
-const SPIN_PER_FRAME = 0.0035
-const DRAG_PER_PIXEL = 0.006
-/*
- * ⚠️ THE FINISHED GLOBE (owner, 2026-11-11: "it feels unfinished"). At a tilt of 0.25 and arcs
- * 0.28 high, Sialkot (32° N) sat near the upper rim and the lines to the far side of the world
- * (Los Angeles, São Paulo, Sydney, Auckland) bulged out past the sphere's edge into the paper.
- * Rendered side by side that night with cobe 2.0.1 (the latest, March 2026): a tilt of 0.4 brings
- * Sialkot to the centre, arcs 0.1 high and 0.45 wide hug the sphere, and turning the face 0.3 rad
- * east of Sialkot opens with Europe, Africa and the Gulf in view. The still frame under reduced
- * motion is this same view.
- */
-const TILT = 0.4
-const ARC_HEIGHT = 0.1
-const ARC_WIDTH = 0.45
-const FACE_OFFSET = 0.3
+/** Points tried on the sphere; about 8,700 land on land. Finer than cobe's 16,000 (2,900 on land). */
+const SAMPLES = 30000
+/** The ball's radius as a share of the square: the CSS disc behind it is the same (site.css). */
+const BALL = 0.4
+const PULSES = 3
+const PULSE_MS = 1600
+const DRAG_PER_PIXEL = 0.3
+const TILT_PER_PIXEL = 0.25
+const RETURN_AFTER_MS = 1200
 
-type Theme = {
-  dark: boolean
-  colours: Pick<COBEOptions, 'baseColor' | 'glowColor' | 'markerColor' | 'arcColor'>
+interface Colours {
+  text: string
+  muted: string
+  wash: string
+  raised: string
+  line: string
+  accent: string
 }
 
 /** A token, resolved by the browser to a real colour for the CURRENT theme (`light-dark()` and all). */
-function tokenColour(probe: HTMLElement, token: string, fallback: [number, number, number]) {
-  probe.style.color = `var(${token})`
-  return parseCssColour(getComputedStyle(probe).color) ?? fallback
-}
-
-function readTheme(probe: HTMLElement): Theme {
-  const bg = tokenColour(probe, '--bg', [0.95, 0.94, 0.92])
-  const wash = tokenColour(probe, '--wash', [0.89, 0.88, 0.85])
-  const text = tokenColour(probe, '--text', [0.11, 0.12, 0.1])
-  const accent = tokenColour(probe, '--dimension', [0.37, 0.45, 0.08])
-  // Dark when the page's ground is darker than its text, whichever way it was chosen.
-  const dark = bg[0] + bg[1] + bg[2] < text[0] + text[1] + text[2]
+function readColours(probe: HTMLElement): Colours {
+  const read = (token: string) => {
+    probe.style.color = `var(${token})`
+    return getComputedStyle(probe).color
+  }
   return {
-    dark,
-    colours: {
-      baseColor: dark ? [wash[0] * 1.6, wash[1] * 1.6, wash[2] * 1.6] : wash,
-      glowColor: dark ? [bg[0] * 1.4, bg[1] * 1.4, bg[2] * 1.4] : bg,
-      markerColor: accent,
-      arcColor: accent,
-    },
+    text: read('--text'),
+    muted: read('--muted'),
+    wash: read('--wash'),
+    raised: read('--raised'),
+    line: read('--line-control'),
+    accent: read('--dimension'),
   }
 }
 
-/**
- * ⚠️ cobe DRAWS ITS FIRST FRAME WITHOUT THE LAND (polish X24, 2026-10-05). `createGlobe` uploads a
- * 1x1 black placeholder, starts loading the land as an image, and swaps it in when the image has
- * loaded, without drawing again (cobe 2.0.1, `j.onload` in `dist/index.esm.js`). A turning globe
- * repaints every frame and shows the land a moment later; a still one, under reduced motion or
- * automation, painted once and kept an empty sphere for good: the "pale globe" of the audit of
- * 3 October, and what every visitor who asks for less motion saw. cobe tells nobody when its land
- * has arrived, so the image it makes is caught as it is made, and `land` settles a task after it
- * loads (or fails), when cobe's own `onload` has uploaded it.
- */
-function createWithLand(create: () => Globe): { globe: Globe; land: Promise<void> } {
-  const Native = window.Image
-  let settle: () => void = () => {}
-  const land = new Promise<void>((resolve) => {
-    settle = resolve
-  })
-  /*
-   * ⚠️ A FUNCTION DECLARATION, NOT AN ARROW. cobe calls `new Image`, and an arrow function cannot
-   * be called with `new`: Biome's `useArrowFunction` fix turned the first draft's function
-   * EXPRESSION into an arrow and every globe stopped drawing (all 42 harness tests, 2026-10-05).
-   * The rule leaves declarations alone. Not a subclass either: `Image` is a legacy factory, and
-   * `new` on a plain function returns the object it builds.
-   */
-  function CaughtImage(width?: number, height?: number) {
-    const image = new Native(width, height)
-    const done = () => setTimeout(settle, 0)
-    image.addEventListener('load', done, { once: true })
-    image.addEventListener('error', done, { once: true })
-    return image
-  }
-  window.Image = CaughtImage as unknown as typeof Image
-  try {
-    return { globe: create(), land }
-  } finally {
-    window.Image = Native
-  }
+interface Route {
+  label: string
+  at: Vec3
+  path: Vec3[]
 }
 
-/** Draws the globe on `element` until the returned function is called. */
+/** Draws the globe on `canvas` until the returned function is called. */
 function startGlobe(
-  createGlobe: typeof import('cobe').default,
   works: LatLon,
-  element: HTMLCanvasElement,
+  town: string,
+  ru: boolean,
+  canvas: HTMLCanvasElement,
   holder: HTMLElement,
-  onLost: () => void,
-): () => void {
+): (() => void) | null {
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  const ctx: CanvasRenderingContext2D = context
   const still = navigator.webdriver || matchMedia('(prefers-reduced-motion: reduce)').matches
   const probe = document.createElement('span')
   probe.setAttribute('aria-hidden', 'true')
@@ -151,65 +117,282 @@ function startGlobe(
     getComputedStyle(document.documentElement).getPropertyValue('--showpiece'),
   )
   const drawIn = still ? 0 : Number.isFinite(showpiece) && showpiece > 0 ? showpiece : 1400
-  const arcs = ROUTES.map((route) => ({ from: works, to: route.location }))
+  const worksAt = unitVector(works)
+  const land = landDots(SAMPLES, landShare).map(unitVector)
+  const routes: Route[] = ROUTES.map((route) => {
+    const at = unitVector(route.location)
+    return { label: ru ? route.country.ru : route.country.en, at, path: routePath(worksAt, at) }
+  })
+  const home = homeView(works)
+  const fontFamily = getComputedStyle(holder).getPropertyValue('--font-mono') || 'monospace'
+  const worksName = town.toUpperCase()
 
-  let theme = readTheme(probe)
-  let phi = focusPhi(works[1]) + FACE_OFFSET
-  let size = Math.max(1, Math.round(holder.clientWidth))
-  let shown = still ? arcs.length : 0
+  let colours = readColours(probe)
+  let view: View = { ...home }
+  let size = 0
+  let ratio = 1
   let started: number | null = null
   let visible = false
   let raf = 0
   let last = 0
   let dragging = false
   let dragX = 0
-  // The visitor has taken hold of it once: it never turns by itself again (F7).
-  let touched = false
-  const settled = () => touched && shown === arcs.length
-
-  const { globe, land } = createWithLand(() =>
-    createGlobe(element, {
-      width: size,
-      height: size,
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-      phi,
-      theta: TILT,
-      dark: theme.dark ? 1 : 0,
-      diffuse: 1.2,
-      mapSamples: 16000,
-      mapBrightness: theme.dark ? 6 : 1.4,
-      ...theme.colours,
-      markers: [{ location: works, size: 0.07 }],
-      markerElevation: 0.01,
-      arcs: arcs.slice(0, shown),
-      arcWidth: ARC_WIDTH,
-      arcHeight: ARC_HEIGHT,
-    }),
-  )
+  let dragY = 0
+  let releasedAt: number | null = null
   let gone = false
 
-  const paint = (extra: Partial<COBEOptions> = {}) => globe.update({ phi, theta: TILT, ...extra })
+  /*
+   * The land is the heavy part (thousands of dots) and changes only when the view, the size or the
+   * theme does, so it is drawn once into a canvas of its own and copied in each frame.
+   */
+  const landLayer = document.createElement('canvas')
+  let landKey = ''
+
+  const resize = () => {
+    ratio = Math.min(window.devicePixelRatio || 1, 2)
+    size = Math.max(1, Math.round(holder.clientWidth))
+    canvas.width = Math.round(size * ratio)
+    canvas.height = Math.round(size * ratio)
+    landLayer.width = canvas.width
+    landLayer.height = canvas.height
+    landKey = ''
+  }
+
+  const drawLand = (R: number, c: number) => {
+    const key = `${view.lat.toFixed(3)},${view.lon.toFixed(3)},${size},${colours.text},${colours.wash}`
+    if (key === landKey) return
+    landKey = key
+    const g = landLayer.getContext('2d')
+    if (!g) return
+    g.setTransform(ratio, 0, 0, ratio, 0, 0)
+    g.clearRect(0, 0, size, size)
+    /*
+     * ⚠️ THE BALL IS LIT, NOT FLAT, AND HAS NO HALO (audit, 28 Nov 2026: "flat cream ball with a
+     * white halo"). The token ground, raised where the light falls on the upper left, a faint ink
+     * shade towards the rim, and a hairline edge in the control line's colour.
+     */
+    const light = g.createRadialGradient(
+      c - R * 0.4,
+      c - R * 0.45,
+      0,
+      c - R * 0.1,
+      c - R * 0.1,
+      R * 1.1,
+    )
+    light.addColorStop(0, colours.raised)
+    light.addColorStop(0.3, colours.wash)
+    light.addColorStop(1, colours.wash)
+    g.beginPath()
+    g.arc(c, c, R, 0, Math.PI * 2)
+    g.fillStyle = light
+    g.fill()
+    const shade = g.createRadialGradient(c, c, R * 0.72, c, c, R)
+    shade.addColorStop(0, 'rgba(0, 0, 0, 0)')
+    shade.addColorStop(1, colours.text)
+    g.globalAlpha = 0.07
+    g.fillStyle = shade
+    g.fill()
+    g.globalAlpha = 0.5
+    g.lineWidth = 1
+    g.strokeStyle = colours.line
+    g.stroke()
+    // Land: round dots, smaller and fainter towards the rim, so none smears (audit, 28 Nov 2026).
+    g.fillStyle = colours.text
+    const scale = size / 520
+    for (const dot of land) {
+      const [x, y, z] = rotateToView(dot, view)
+      if (z <= 0.02) continue
+      g.globalAlpha = 0.14 + 0.46 * Math.min(1, z / 0.5)
+      g.beginPath()
+      g.arc(c + x * R, c - y * R, Math.max(0.45, 0.9 * Math.sqrt(z) * scale), 0, Math.PI * 2)
+      g.fill()
+    }
+    g.globalAlpha = 1
+  }
+
+  /** One frame. Returns true while something is still moving by itself. */
+  const paint = (now: number): boolean => {
+    const R = size * BALL
+    const c = size / 2
+    const scale = size / 520
+    drawLand(R, c)
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(landLayer, 0, 0)
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+
+    const elapsed = started === null ? 0 : now - started
+    const project = (p: Vec3): [number, number] => [c + p[0] * R, c - p[1] * R]
+
+    // The lines, each cut wherever it goes behind the ball or past its rim (`isVisible`).
+    ctx.strokeStyle = colours.accent
+    ctx.lineWidth = Math.max(1, 1.4 * scale)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    const drawnLines: [number, number][][] = []
+    const ends: LabelCandidate[] = []
+    let drawing = false
+    routes.forEach((route, index) => {
+      const share = routeShare(index, routes.length, elapsed, drawIn)
+      if (share < 1) drawing = true
+      if (share <= 0) return
+      const lastPoint = Math.round(share * (route.path.length - 1))
+      let run: [number, number][] = []
+      const runs: [number, number][][] = []
+      for (let k = 0; k <= lastPoint; k++) {
+        const turned = rotateToView(route.path[k] as Vec3, view)
+        if (!isVisible(turned)) {
+          if (run.length > 1) runs.push(run)
+          run = []
+          continue
+        }
+        run.push(project(turned))
+      }
+      if (run.length > 1) runs.push(run)
+      ctx.globalAlpha = 0.85
+      for (const points of runs) {
+        ctx.beginPath()
+        for (const [i, [x, y]] of points.entries()) {
+          if (i) ctx.lineTo(x, y)
+          else ctx.moveTo(x, y)
+        }
+        ctx.stroke()
+        drawnLines.push(points)
+      }
+      ctx.globalAlpha = 1
+      if (share >= 1) {
+        const end = rotateToView(route.at, view)
+        if (end[2] > 0.08) {
+          const [x, y] = project(end)
+          ctx.globalAlpha = Math.min(1, end[2] / 0.3)
+          ctx.fillStyle = colours.accent
+          ctx.beginPath()
+          ctx.arc(x, y, Math.max(2, 2.4 * scale), 0, Math.PI * 2)
+          ctx.fill()
+          ctx.globalAlpha = 1
+          ends.push({ text: route.label, x, y, w: 0, h: 0 })
+        }
+      }
+    })
+
+    // The works: a filled pin, a ring that pulses a few times and stops, and the town's name.
+    const pin = rotateToView(worksAt, view)
+    const [px, py] = project(pin)
+    const pinRadius = Math.max(3.5, 4.5 * scale)
+    const pulse = still || started === null ? 1 : elapsed / (PULSES * PULSE_MS)
+    if (pulse < 1) {
+      const t = (elapsed % PULSE_MS) / PULSE_MS
+      ctx.strokeStyle = colours.accent
+      ctx.lineWidth = 1.2
+      ctx.globalAlpha = 0.6 * (1 - t)
+      ctx.beginPath()
+      ctx.arc(px, py, pinRadius + 14 * t * Math.max(scale, 0.7), 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.globalAlpha = 1
+    }
+    ctx.fillStyle = colours.accent
+    ctx.beginPath()
+    ctx.arc(px, py, pinRadius, 0, Math.PI * 2)
+    ctx.fill()
+
+    // ⚠️ NAMES STAY READABLE ON A PHONE (owner, 28 Nov 2026): never under 10px however small.
+    const labelSize = Math.max(10, Math.round(11 * scale))
+    const worksSize = Math.max(11, Math.round(12 * scale))
+    ctx.textBaseline = 'middle'
+    ctx.font = `600 ${worksSize}px ${fontFamily}`
+    const pinBox: Box = { x: px - pinRadius, y: py - pinRadius, w: pinRadius * 2, h: pinRadius * 2 }
+    const bounds: Box = { x: 2, y: 2, w: size - 4, h: size - 4 }
+    /*
+     * The town's name takes the first of its four places that no line crosses; lines leave the pin
+     * in every direction, so when none is clear it sits below and to the right, as it always did.
+     */
+    const worksCandidate = {
+      text: worksName,
+      x: px,
+      y: py,
+      w: ctx.measureText(worksName).width,
+      h: worksSize + 4,
+    }
+    const worksPlaced = placeLabels([worksCandidate], {
+      bounds,
+      reserved: [pinBox],
+      lines: drawnLines,
+      gap: 10,
+    })[0] ?? {
+      ...worksCandidate,
+      x: px + 10,
+      y: py + 8,
+      textX: px + 10,
+      textY: py + 8 + worksCandidate.h / 2,
+    }
+    /*
+     * Every name sits on a thin halo of the ball's own colour, as a printed map's names do, so a
+     * line passing behind one never runs through its letters.
+     */
+    const write = (text: string, x: number, y: number, colour: string) => {
+      ctx.lineWidth = 3
+      ctx.lineJoin = 'round'
+      ctx.strokeStyle = colours.wash
+      ctx.strokeText(text, x, y)
+      ctx.fillStyle = colour
+      ctx.fillText(text, x, y)
+    }
+    if (worksName) write(worksName, worksPlaced.textX, worksPlaced.textY, colours.text)
+    ctx.font = `${labelSize}px ${fontFamily}`
+    for (const end of ends) {
+      end.text = end.text.toUpperCase()
+      end.w = ctx.measureText(end.text).width
+      end.h = labelSize + 4
+    }
+    const placed = placeLabels(ends, {
+      bounds,
+      reserved: [worksPlaced, pinBox],
+      lines: drawnLines,
+    })
+    for (const label of placed) write(label.text, label.textX, label.textY, colours.muted)
+
+    // Read by `e2e/globe.spec.ts`: where the pin is, and every name's box, in shares of the square.
+    holder.dataset.pin = `${(px / size).toFixed(3)},${(py / size).toFixed(3)}`
+    holder.dataset.labels = JSON.stringify(
+      [{ ...worksPlaced, text: worksName }, ...placed].map((b) => ({
+        text: b.text,
+        x: +(b.x / size).toFixed(4),
+        y: +(b.y / size).toFixed(4),
+        w: +(b.w / size).toFixed(4),
+        h: +(b.h / size).toFixed(4),
+      })),
+    )
+
+    const returning =
+      !still &&
+      !dragging &&
+      releasedAt !== null &&
+      (Math.abs(view.lon - home.lon) > 0.05 || Math.abs(view.lat - home.lat) > 0.05)
+    return drawing || pulse < 1 || dragging || returning
+  }
 
   const frame = (now: number) => {
     raf = 0
-    if (!visible || document.hidden) return
+    if (gone || !visible || document.hidden) return
     if (started === null) started = now
     const dt = last ? Math.min(now - last, 64) : 16
     last = now
-    if (!dragging && !touched) phi += SPIN_PER_FRAME * (dt / 16)
-    const count = arcsVisibleAt(arcs.length, now - started, drawIn)
-    const extra: Partial<COBEOptions> = {}
-    if (count !== shown) {
-      shown = count
-      extra.arcs = arcs.slice(0, shown)
+    // After a drag, a moment's pause, then home (never under reduced motion: `still`).
+    if (!still && !dragging && releasedAt !== null && now - releasedAt > RETURN_AFTER_MS) {
+      const k = 1 - Math.exp(-dt / 260)
+      view = {
+        lat: view.lat + (home.lat - view.lat) * k,
+        lon: view.lon + (home.lon - view.lon) * k,
+      }
+      if (Math.abs(view.lon - home.lon) < 0.05 && Math.abs(view.lat - home.lat) < 0.05) {
+        view = { ...home }
+        releasedAt = null
+      }
     }
-    paint(extra)
-    // Nothing moves by itself any more: let the loop end, and a drag paints for itself (`move`).
-    if (settled()) return
-    raf = requestAnimationFrame(frame)
+    if (paint(now)) raf = requestAnimationFrame(frame)
   }
   const kick = () => {
-    if (still || raf || !visible || document.hidden || settled()) return
+    if (gone || raf || !visible || document.hidden) return
     last = 0
     raf = requestAnimationFrame(frame)
   }
@@ -221,13 +404,14 @@ function startGlobe(
   observer.observe(holder)
   document.addEventListener('visibilitychange', kick)
 
+  const repaint = () => {
+    if (raf) return
+    paint(performance.now())
+  }
   const retheme = () => {
-    theme = readTheme(probe)
-    paint({
-      dark: theme.dark ? 1 : 0,
-      mapBrightness: theme.dark ? 6 : 1.4,
-      ...theme.colours,
-    })
+    colours = readColours(probe)
+    landKey = ''
+    repaint()
   }
   const themeWatch = new MutationObserver(retheme)
   themeWatch.observe(document.documentElement, {
@@ -237,75 +421,66 @@ function startGlobe(
   const scheme = matchMedia('(prefers-color-scheme: dark)')
   scheme.addEventListener('change', retheme)
 
-  const resize = new ResizeObserver(() => {
-    const next = Math.max(1, Math.round(holder.clientWidth))
-    if (next === size) return
-    size = next
-    paint({ width: size, height: size })
+  const sizeWatch = new ResizeObserver(() => {
+    if (Math.max(1, Math.round(holder.clientWidth)) === size) return
+    resize()
+    repaint()
   })
-  resize.observe(holder)
+  sizeWatch.observe(holder)
 
   const down = (event: PointerEvent) => {
-    touched = true
     dragging = true
+    releasedAt = null
     dragX = event.clientX
-    element.setPointerCapture?.(event.pointerId)
+    dragY = event.clientY
+    canvas.setPointerCapture?.(event.pointerId)
     holder.dataset.dragging = 'true'
   }
   const move = (event: PointerEvent) => {
     if (!dragging) return
-    phi += (event.clientX - dragX) * DRAG_PER_PIXEL
+    view = clampView(
+      {
+        lon: view.lon - (event.clientX - dragX) * DRAG_PER_PIXEL,
+        lat: view.lat + (event.clientY - dragY) * TILT_PER_PIXEL,
+      },
+      home,
+    )
     dragX = event.clientX
-    // Moving pictures repaint on their own; a still one is painted here, on demand.
-    if (still || !raf) paint()
+    dragY = event.clientY
+    repaint()
   }
   const up = () => {
+    if (!dragging) return
     dragging = false
+    releasedAt = performance.now()
     delete holder.dataset.dragging
+    kick()
   }
-  element.addEventListener('pointerdown', down)
-  element.addEventListener('pointermove', move)
-  element.addEventListener('pointerup', up)
-  element.addEventListener('pointercancel', up)
+  canvas.addEventListener('pointerdown', down)
+  canvas.addEventListener('pointermove', move)
+  canvas.addEventListener('pointerup', up)
+  canvas.addEventListener('pointercancel', up)
 
-  // A lost GPU context leaves a blank square; drop back to the server's text instead.
-  const lost = (event: Event) => {
-    event.preventDefault()
-    onLost()
-  }
-  element.addEventListener('webglcontextlost', lost)
-
-  if (still) {
-    paint({ arcs })
-    // The land arrives a moment after the first frame (`createWithLand`): paint it in, and only
-    // then call the picture ready, so a test never compares two frames from before it.
-    land.then(() => {
-      if (gone) return
-      paint({ arcs })
-      holder.dataset.globe = 'ready'
-    })
-  } else {
-    // The first frame is on the canvas, and the frame loop paints the land in when it arrives.
-    // `e2e/globe.spec.ts` waits for this before it compares frames: two blank canvases are
-    // identical, and that once looked like a still globe.
-    holder.dataset.globe = 'ready'
-  }
+  resize()
+  paint(performance.now())
+  // The first frame is on the canvas: the land, the ball and, when still, every line and name.
+  holder.dataset.globe = 'ready'
 
   return () => {
     gone = true
     if (raf) cancelAnimationFrame(raf)
     observer.disconnect()
     themeWatch.disconnect()
-    resize.disconnect()
+    sizeWatch.disconnect()
     scheme.removeEventListener('change', retheme)
     document.removeEventListener('visibilitychange', kick)
-    element.removeEventListener('pointerdown', down)
-    element.removeEventListener('pointermove', move)
-    element.removeEventListener('pointerup', up)
-    element.removeEventListener('pointercancel', up)
-    element.removeEventListener('webglcontextlost', lost)
-    globe.destroy()
+    canvas.removeEventListener('pointerdown', down)
+    canvas.removeEventListener('pointermove', move)
+    canvas.removeEventListener('pointerup', up)
+    canvas.removeEventListener('pointercancel', up)
     delete holder.dataset.globe
+    delete holder.dataset.pin
+    delete holder.dataset.labels
     probe.remove()
   }
 }
@@ -325,23 +500,23 @@ export function ContactGlobe({
   const works = useMemo<LatLon | null>(() => parseCoordinates(coordinates), [coordinates])
   // The street on a line of its own, the town and country under it, as a letter is addressed.
   const [street, ...town] = address.split(', ')
+  const townName = town[0] ?? ''
   const [live, setLive] = useState(false)
   const [near, setNear] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
 
-  // Decide once, after mount, whether the picture can exist at all.
+  // Decide once, after mount, whether the picture can exist at all: it needs the coordinates.
   useEffect(() => {
-    if (works && webglAvailable()) setLive(true)
+    if (works) setLive(true)
   }, [works])
 
   /*
-   * ⚠️ NOTHING IS LOADED OR BUILT UNTIL THE GLOBE IS WITHIN HALF A SCREEN (2026-09-29). Built at
-   * page load, cobe's 16,000-sample sphere was one long task — 175 ms of blocked main thread,
-   * worst task 225 ms, on the reference phone profile — landing while a visitor at the top of
-   * /contact was typing their name (e2e/perfBudgets.spec.ts PF-04; 0 ms with the globe off). The
-   * globe is the page's last section, so on arrival it is screens away.
+   * ⚠️ NOTHING IS BUILT UNTIL THE GLOBE IS WITHIN HALF A SCREEN (2026-09-29). Built at page load,
+   * the old globe was one long task (175 ms on the reference phone profile, e2e/perfBudgets.spec.ts
+   * PF-04) landing while a visitor at the top of /contact was typing their name. The globe is the
+   * page's last section, so on arrival it is screens away.
    */
   useEffect(() => {
     if (!live || near) return
@@ -361,22 +536,13 @@ export function ContactGlobe({
 
   useEffect(() => {
     if (!live || !near || !works) return
-    let cancelled = false
-    let teardown: (() => void) | undefined
-    // Loaded now, not at page load: the library is ~5 KB and only this page's canvas wants it.
-    import('cobe').then(({ default: createGlobe }) => {
-      if (cancelled) return
-      const element = canvas.current
-      const holder = stage.current
-      if (element && holder) {
-        teardown = startGlobe(createGlobe, works, element, holder, () => setLive(false))
-      }
-    })
-    return () => {
-      cancelled = true
-      teardown?.()
-    }
-  }, [live, near, works])
+    const element = canvas.current
+    const holder = stage.current
+    if (!element || !holder) return
+    const teardown = startGlobe(works, townName, ru, element, holder)
+    if (!teardown) setLive(false)
+    return () => teardown?.()
+  }, [live, near, works, townName, ru])
 
   return (
     <div className="contact-globe" ref={root}>
