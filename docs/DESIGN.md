@@ -1008,6 +1008,14 @@ at **2.0px wide on a 320px viewport** and 21.1px at 360px — under WCAG 2.5.8's
 flex child with the browser-default `flex-shrink: 1` is a **maximum**. Cite the
 token *and* set `flex-shrink: 0`. Measured on the live page 2026-08-14.
 
+On a garment page the trail's links and the spec bullets were 24px tall until the 28 November 2026
+audit; both are 44px now, as real height (the bullet row's padding sits around one line of words, so
+a row that wraps keeps its bullet beside its first line). **One exception, the owner's (28 Nov
+2026):** over the 3D window's four corners on a computer the bullets stay 24px, because a taller row
+there covers more of the garment and a drag that starts on it opens a note instead of turning the
+garment (corner blocks 79px tall instead of 113px). `e2e/garment-audit-2026-11-28.spec.ts` measures
+both.
+
 ### The menu bar
 
 One bar on the public site and the 3D viewer since 2026-09 (owner decisions: 2026-09-11, a

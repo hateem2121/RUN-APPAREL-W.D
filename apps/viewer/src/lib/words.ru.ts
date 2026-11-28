@@ -88,7 +88,9 @@ export const WORDS_RU: ViewerWords = {
   seeProductsIn3d: 'Смотреть изделия в\u00a03D',
   hdFailed:
     'Изображение во\u00a0весь экран не\u00a0загрузилось. Перезагрузите страницу, чтобы попробовать снова.',
-  hdImageName: (name, colour) => `HD-изображение, студийный рендер: ${name}, расцветка ${colour}`,
+  // Starts with the words the button shows, "HD РЕНДЕР" (WCAG 2.5.3, audit 2026-11-28): it was
+  // "HD-изображение, …", so a voice user saying what they saw matched nothing.
+  hdImageName: (name, colour) => `HD рендер, студийное изображение: ${name}, расцветка ${colour}`,
   fullScreenName: (name, colour) =>
     `Во\u00a0весь экран, студийный рендер: ${name}, расцветка ${colour}`,
   viewIn3d: 'Смотреть в\u00a03D',

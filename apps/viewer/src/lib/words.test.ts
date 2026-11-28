@@ -127,3 +127,24 @@ describe('the same garment in the other language', () => {
     )
   })
 })
+
+/**
+ * WCAG 2.2 SC 2.5.3 Label in Name (W3C Understanding page, read 2026-11-28): a control's spoken name
+ * contains the words it shows, best at its start; case and most punctuation do not count. The
+ * Russian HD button showed "HD РЕНДЕР" and was named "HD-изображение, …" (audit 2026-11-28, axe
+ * `label-content-name-mismatch` on 47 Russian pages), so a voice user saying what they saw got
+ * nothing. Each language's label is checked against its own name, case and spacing folded.
+ */
+describe('a control is named with the words it shows (WCAG 2.5.3)', () => {
+  const fold = (text: string) => text.toLowerCase().replaceAll(' ', ' ').replace(/\s+/g, ' ')
+  for (const [language, w] of Object.entries(WORDS)) {
+    it(`${language}: HD, full screen and view in 3D start their names with their labels`, () => {
+      const pairs: [string, string][] = [
+        [`HD${w.hdLabelMore}`, w.hdImageName('X-MILO', 'Claret Red')],
+        [w.fullLabel.join(''), w.fullScreenName('X-MILO', 'Claret Red')],
+        [`${w.viewIn3dLabel}3D`, w.viewIn3d],
+      ]
+      for (const [label, name] of pairs) expect(fold(name).startsWith(fold(label)), name).toBe(true)
+    })
+  }
+})

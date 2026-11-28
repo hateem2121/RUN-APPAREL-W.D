@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef } from 'react'
 import { startActionBarStepsAside } from '../lib/actionBarStepsAside'
 import { track } from '../lib/analytics'
+import { chrome } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { words } from '../lib/words'
 
@@ -75,6 +76,10 @@ function ContactButtons({
         onClick={() => track('whatsapp_clicked')}
       >
         {words().whatsappUs}
+        {/* A new tab, seen and heard, as the footer's social links say it (audit 2026-11-28;
+            owner 2026-10-17; W3C G201). The words come from the page's own language. */}
+        <span aria-hidden="true"> ↗</span>
+        <span className="visually-hidden"> {chrome().footer.newTab}</span>
       </a>
     </>
   )

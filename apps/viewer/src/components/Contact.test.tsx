@@ -112,6 +112,10 @@ describe('contact buttons (shared by all three surfaces)', () => {
     expect(wa?.getAttribute('target')).toBe('_blank')
     expect(wa?.getAttribute('rel')).toContain('noopener')
     expect(wa?.getAttribute('rel')).toContain('noreferrer')
+    // And says so, seen and heard, as the footer's social links do (audit 2026-11-28; W3C G201):
+    // an arrow the eye reads and the screen reader skips, then the words the screen reader reads.
+    expect(wa?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('↗')
+    expect(wa?.querySelector('.visually-hidden')?.textContent?.trim()).toBe('(opens in a new tab)')
   })
 
   it('keeps the verb on the mobile action bar, and only the desktop rail is compact', () => {
@@ -161,7 +165,8 @@ describe('ContactSection', () => {
     expect(buttons.map((a) => a.textContent)).toEqual([
       'Ask about this garment',
       'Email Us',
-      'WhatsApp Us',
+      // The arrow and the words say it opens a new tab (audit 2026-11-28).
+      'WhatsApp Us ↗ (opens in a new tab)',
     ])
     expect(buttons[0]?.getAttribute('href')).toBe(
       'https://wear-run.com/contact?garment=n001&colour=wine#inquiry',
