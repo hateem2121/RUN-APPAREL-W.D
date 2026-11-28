@@ -62,15 +62,20 @@ test.describe('the failure note keeps its place when the picture fails too', () 
       // 142.75px with the fix in place (50 of 50 passes when run alone). Measured with
       // `getAnimations()`: three transitions running on the box (bottom, left, transform) at the
       // failing reading, none at a passing one.
-      await page.evaluate(async () => {
-        const box = document.querySelector('.stage__failure')
-        if (box) await Promise.all(box.getAnimations().map((running) => running.finished))
-      })
+      const settled = () =>
+        page.evaluate(async () => {
+          const box = document.querySelector('.stage__failure')
+          if (box) await Promise.all(box.getAnimations().map((running) => running.finished))
+        })
+      await settled()
       const before = await note.boundingBox()
 
       resetting = true
       for (const route of held.splice(0)) await route.abort('connectionreset')
       await expect(page.locator('.stage__picture-recovery')).toBeVisible({ timeout: 20_000 })
+      // The second reading waits the same way: read in the transition's first frame, the note is
+      // still in its old place and a real jump passes (the 1440px case did, on the old rule).
+      await settled()
       const after = await note.boundingBox()
 
       expect(before, 'the note had no box before the picture failed').not.toBeNull()
