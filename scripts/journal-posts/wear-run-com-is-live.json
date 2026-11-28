@@ -1,0 +1,52 @@
+{
+  "_approved": "Owner approved every word on 2026-11-28 (content-case-studies-journal session), after the counts were taken out: the catalogue keeps growing, and one garment (STRUCTURE POLO SET) had no 3D model that day.",
+  "author": {
+    "name": "M. Hateem Jamshaid",
+    "role": "Business Development Director",
+    "bio": "Fourth generation of the founding family"
+  },
+  "post": {
+    "title": "wear-run.com is live: our garments, in 3D",
+    "slug": "wear-run-com-is-live",
+    "description": "Our website moved to wear-run.com on 28 September 2026. Every garment has its own page, nearly all in 3D, with buyer guides beside them.",
+    "cluster": "company-news",
+    "picture": "r-afp-petrol-poster.webp",
+    "relatedPages": ["/guides/3d-garment-reference", "/custom-activewear-manufacturer"],
+    "aiAssisted": true,
+    "body": [
+      {
+        "p": "On 28 September 2026 we moved our website to wear-run.com. It’s now the one place to see what we make."
+      },
+      { "h2": "What’s on it today" },
+      {
+        "ul": [
+          "Every garment on its own page. You can turn nearly all of them in 3D, zoom in on the print and the seams, and share the link with your team.",
+          "Each colour of a garment has its own page, with the fabric, weight, fit and features written out.",
+          "Buyer guides that answer what buyers ask us most, from minimums and samples to printing, fabrics and shipping."
+        ]
+      },
+      { "h2": "If you have one of our garment tags" },
+      {
+        "p": "The QR codes printed on our tags still work. The old address forwards to the new one."
+      },
+      { "h2": "Why 3D" },
+      {
+        "p": [
+          "So you and your team can check the construction, the fit and where the artwork sits before a sample is cut. Colour is still confirmed against a physical sample. ",
+          {
+            "link": "/guides/3d-garment-reference",
+            "text": "Our guide to the 3D garment reference"
+          },
+          " explains what it shows and what it can’t settle."
+        ]
+      },
+      {
+        "p": [
+          "Have a look at ",
+          { "link": "/products", "text": "wear-run.com/products" },
+          ", and tell me what you’d want to see on it next."
+        ]
+      }
+    ]
+  }
+}
