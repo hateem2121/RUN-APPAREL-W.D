@@ -32,7 +32,7 @@ describe('ContactGlobe, as the server renders it', () => {
     expect(html).toContain('Get directions')
   })
 
-  it('never sends the canvas: it exists only after mount, and only with WebGL', () => {
+  it('never sends the canvas: it exists only after mount', () => {
     expect(render('32.41° N · 74.46° E')).not.toContain('<canvas')
   })
 
@@ -51,9 +51,9 @@ describe('ContactGlobe, as the server renders it', () => {
     )
   })
 
-  it('names no city: the arcs are a picture, not a customer list', () => {
+  it('names no city or country in the markup: the names live only on the picture', () => {
     const html = render('32.41° N · 74.46° E')
-    for (const city of ['London', 'New York', 'Tokyo', 'Sydney', 'Berlin', 'Toronto']) {
+    for (const city of ['London', 'New York', 'Tokyo', 'Berlin', 'Germany', 'Japan', 'UAE']) {
       expect(html).not.toContain(city)
     }
   })

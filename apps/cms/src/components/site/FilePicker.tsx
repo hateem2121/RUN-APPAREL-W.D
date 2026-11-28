@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { bringIntoView } from '../../lib/bringIntoView'
 import { formatBytes, MAX_FILES, MAX_TOTAL_BYTES } from '../../lib/inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from '../../lib/inquiryFileTypes'
 import { useLocale } from '../../lib/i18n/uiClient'
@@ -44,6 +45,12 @@ export function FilePicker() {
   const [problem, setProblem] = useState<string | null>(null)
   const [over, setOver] = useState(false)
   const latest = useRef(0)
+  const alert = useRef<HTMLParagraphElement>(null)
+
+  // A refusal is shown where the visitor can see it, not under the screen's edge (audit 28 Nov).
+  useEffect(() => {
+    if (problem) bringIntoView(alert.current)
+  }, [problem])
 
   /** Put these files in the input, as a pick would, and let every check see the change. */
   const place = (files: readonly File[]) => {
@@ -176,7 +183,7 @@ export function FilePicker() {
         </ul>
       ) : null}
       {problem ? (
-        <p className="form-notice form-notice--bad" role="alert">
+        <p className="form-notice form-notice--bad" role="alert" ref={alert}>
           {problem}
         </p>
       ) : null}

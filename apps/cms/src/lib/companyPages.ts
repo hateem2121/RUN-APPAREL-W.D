@@ -84,6 +84,18 @@ export const ROLE_GROUPS = [
 ] as const
 
 /**
+ * ⚠️ EACH ROLE LEADS TO THE FORM (owner, 28 Nov 2026). The audit found the six rows drawn like
+ * links that did nothing; the owner chose to make them work. Pressing one goes to "What you do"
+ * with that answer chosen. "Cutters and printers" covers two answers, so it goes to the first and
+ * chooses neither. Laid out as `ROLE_GROUPS` is, row for row; the values are the form's own
+ * (`ROLE_OPTIONS` in `application.ts`), and `companyPages.test.ts` holds both.
+ */
+export const ROLE_ANSWERS: readonly (readonly (readonly string[])[])[] = [
+  [['Stitching and machining'], ['Cutting', 'Printing'], ['Quality checking']],
+  [['Merchandising and coordination'], ['Pattern making and design'], ['Administration']],
+]
+
+/**
  * The careers photos (C-8: floor and building photos only). The hero shows printing, a maker at
  * work; "Life at RUN APPAREL" shows the sewing, checking and packing its sentence names.
  */

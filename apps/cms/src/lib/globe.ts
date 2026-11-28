@@ -29,42 +29,48 @@ export function parseCoordinates(value: string): LatLon | null {
 }
 
 export interface Route {
+  /** The city the line lands on. Never printed: the country is (owner, 28 Nov 2026). */
   name: string
   location: LatLon
+  /** What the end of the line is labelled with, in the page's language. */
+  country: { en: string; ru: string }
 }
 
 /**
- * Where the arcs land: fourteen big cities on every inhabited continent.
+ * Where the lines land: fourteen big cities on every inhabited continent, each labelled with its
+ * COUNTRY.
  *
  * ⚠️ THIS IS "WHEREVER YOUR TEAM IS", NOT A CUSTOMER LIST (owner, 2026-09-29: "customers can be
- * new and from anywhere"; `SHIPS_TO` reads "Worldwide — wherever your team is."). The names are
- * never printed on the page, so the picture cannot be read as "we ship to Toronto" or as a
- * claim about existing customers — they exist only so a test can prove the spread.
+ * new and from anywhere"; `SHIPS_TO` reads "Worldwide — wherever your team is."). Until 28 Nov
+ * 2026 no name was printed at all. The audit of that day found the lines "stop in mid-air with no
+ * named destinations", and the owner chose country names ("Country names can also work"): a line
+ * lands somewhere a visitor recognises, and no city reads as a named customer. Two cities in one
+ * country carry the name once (`placeLabels` keeps the first).
  */
 export const ROUTES: readonly Route[] = [
-  { name: 'London', location: [51.51, -0.13] },
-  { name: 'Berlin', location: [52.52, 13.41] },
-  { name: 'Stockholm', location: [59.33, 18.07] },
-  { name: 'New York', location: [40.71, -74.01] },
-  { name: 'Toronto', location: [43.65, -79.38] },
-  { name: 'Los Angeles', location: [34.05, -118.24] },
-  { name: 'Mexico City', location: [19.43, -99.13] },
-  { name: 'São Paulo', location: [-23.55, -46.63] },
-  { name: 'Johannesburg', location: [-26.2, 28.05] },
-  { name: 'Dubai', location: [25.2, 55.27] },
-  { name: 'Singapore', location: [1.35, 103.82] },
-  { name: 'Tokyo', location: [35.68, 139.69] },
-  { name: 'Sydney', location: [-33.87, 151.21] },
-  { name: 'Auckland', location: [-36.85, 174.76] },
+  {
+    name: 'London',
+    location: [51.51, -0.13],
+    country: { en: 'United Kingdom', ru: 'Великобритания' },
+  },
+  { name: 'Berlin', location: [52.52, 13.41], country: { en: 'Germany', ru: 'Германия' } },
+  { name: 'Stockholm', location: [59.33, 18.07], country: { en: 'Sweden', ru: 'Швеция' } },
+  { name: 'New York', location: [40.71, -74.01], country: { en: 'United States', ru: 'США' } },
+  { name: 'Toronto', location: [43.65, -79.38], country: { en: 'Canada', ru: 'Канада' } },
+  { name: 'Los Angeles', location: [34.05, -118.24], country: { en: 'United States', ru: 'США' } },
+  { name: 'Mexico City', location: [19.43, -99.13], country: { en: 'Mexico', ru: 'Мексика' } },
+  { name: 'São Paulo', location: [-23.55, -46.63], country: { en: 'Brazil', ru: 'Бразилия' } },
+  { name: 'Johannesburg', location: [-26.2, 28.05], country: { en: 'South Africa', ru: 'ЮАР' } },
+  { name: 'Dubai', location: [25.2, 55.27], country: { en: 'UAE', ru: 'ОАЭ' } },
+  { name: 'Singapore', location: [1.35, 103.82], country: { en: 'Singapore', ru: 'Сингапур' } },
+  { name: 'Tokyo', location: [35.68, 139.69], country: { en: 'Japan', ru: 'Япония' } },
+  { name: 'Sydney', location: [-33.87, 151.21], country: { en: 'Australia', ru: 'Австралия' } },
+  {
+    name: 'Auckland',
+    location: [-36.85, 174.76],
+    country: { en: 'New Zealand', ru: 'Новая Зеландия' },
+  },
 ]
-
-/** How many arcs have started drawing `elapsedMs` in, one after another across `durationMs`. */
-export function arcsVisibleAt(total: number, elapsedMs: number, durationMs: number): number {
-  if (total <= 0) return 0
-  if (durationMs <= 0) return total
-  const done = Math.floor((Math.max(0, elapsedMs) / durationMs) * total)
-  return Math.min(total, done)
-}
 
 /**
  * "Get directions": to the company's own Google listing, by name and address.
@@ -82,38 +88,276 @@ export function directionsUrl(name: string, address: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`
 }
 
-/**
- * A computed CSS colour as the 0–1 triple the globe wants. Chromium and Firefox report
- * `rgb(…)`; WebKit can report `color(srgb …)`. Anything else (a wide-gamut `oklch`) is refused,
- * and the caller keeps its fallback rather than painting a wrong colour.
+/*
+ * ---------------------------------------------------------------------------------------------
+ * THE GLOBE'S GEOMETRY (rebuilt 28 Nov 2026, the owner's pick of the audit's two options).
+ *
+ * The globe is drawn by the page on a 2D canvas, as an orthographic view of a unit sphere: x to
+ * the right, y up, z towards the viewer. Everything below is plain arithmetic, proved in
+ * `globe.test.ts` without a browser; `ContactGlobe.tsx` only paints what these return.
+ * ---------------------------------------------------------------------------------------------
  */
-export function parseCssColour(value: string): [number, number, number] | null {
-  const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(value.trim())
-  if (rgb) {
-    return [
-      Number.parseFloat(rgb[1] as string) / 255,
-      Number.parseFloat(rgb[2] as string) / 255,
-      Number.parseFloat(rgb[3] as string) / 255,
-    ]
-  }
-  const srgb = /^color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/i.exec(value.trim())
-  if (srgb) {
-    return [
-      Number.parseFloat(srgb[1] as string),
-      Number.parseFloat(srgb[2] as string),
-      Number.parseFloat(srgb[3] as string),
-    ]
-  }
-  return null
+
+export type Vec3 = [number, number, number]
+
+/** Which point of the planet faces the viewer, in degrees. */
+export interface View {
+  lat: number
+  lon: number
+}
+
+const RAD = Math.PI / 180
+
+/** A place as a point on the unit sphere (0° N 0° E faces +z). */
+export function unitVector([lat, lon]: LatLon): Vec3 {
+  return [
+    Math.cos(lat * RAD) * Math.sin(lon * RAD),
+    Math.sin(lat * RAD),
+    Math.cos(lat * RAD) * Math.cos(lon * RAD),
+  ]
+}
+
+/** Turns the planet so `view` faces the viewer: the result's z is how far a point faces them. */
+export function rotateToView([x, y, z]: Vec3, view: View): Vec3 {
+  const l = -view.lon * RAD
+  const p = view.lat * RAD
+  const x1 = x * Math.cos(l) + z * Math.sin(l)
+  const z1 = -x * Math.sin(l) + z * Math.cos(l)
+  return [x1, y * Math.cos(p) - z1 * Math.sin(p), y * Math.sin(p) + z1 * Math.cos(p)]
 }
 
 /**
- * The `phi` that turns a longitude to face the viewer: `3π/2 − lon`. Measured on a real render
- * (cobe 2.0.1, 2026-09-29): with phi at π/2 the middle of the ball is the 180° meridian (open
- * Pacific), and at π it is 90° E (India). A first guess of `π/2 − lon` from another project's
- * snippet put Sialkot's pin on the far side of the planet, and every unit test still passed —
- * which is why `e2e/globe.spec.ts` reads the pin's own pixels.
+ * Where the globe rests: the works a little right of and above the middle, so Europe and Africa
+ * have the room on the left and Japan stays on the near side (measured on the 28 Nov mock-ups).
  */
-export function focusPhi(longitude: number): number {
-  return (3 * Math.PI) / 2 - (longitude * Math.PI) / 180
+export function homeView(works: LatLon): View {
+  return { lat: works[0] - 8, lon: works[1] - 14 }
+}
+
+/**
+ * ⚠️ A DRAG CANNOT TAKE THE WORKS TO THE RIM (audit, 28 Nov 2026: "after a drag the Sialkot marker
+ * sits at the rim"). A visitor may turn the planet 55° either way and tip it a little; turned the
+ * full 55°, the pin sits at most sin 55° = 0.82 of the radius from the middle, never on the rim.
+ * After they let go it eases home, unless they asked for less motion.
+ */
+export const DRAG_LIMIT = { lon: 55, latUp: 25, latDown: 20 } as const
+
+export function clampView(view: View, home: View): View {
+  return {
+    lon: Math.min(home.lon + DRAG_LIMIT.lon, Math.max(home.lon - DRAG_LIMIT.lon, view.lon)),
+    lat: Math.min(home.lat + DRAG_LIMIT.latUp, Math.max(home.lat - DRAG_LIMIT.latDown, view.lat)),
+  }
+}
+
+/**
+ * The line from `a` to `b`: the shorter way round the planet (a great circle), lifted off the
+ * ground in the middle by a little, more for a longer flight. `steps + 1` points, |p| >= 1.
+ *
+ * ⚠️ LOW ON PURPOSE (audit, 28 Nov 2026: "lines poke past the rim"). cobe's arcs rose 0.1 of the
+ * radius whatever their length; these rise 0.02 plus 0.05 at most, and `isVisible` cuts each one
+ * at the rim, so no line shows against the paper beside the ball.
+ */
+export function routePath(a: Vec3, b: Vec3, steps = 64): Vec3[] {
+  const cos = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))
+  const angle = Math.acos(cos)
+  const sin = Math.sin(angle)
+  const lift = 0.02 + 0.05 * (angle / Math.PI)
+  const points: Vec3[] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    // Two places a whisker apart (or the same place) have no circle between them: a straight line.
+    const ka = sin < 1e-6 ? 1 - t : Math.sin((1 - t) * angle) / sin
+    const kb = sin < 1e-6 ? t : Math.sin(t * angle) / sin
+    const h = 1 + lift * Math.sin(Math.PI * t)
+    points.push([
+      (ka * a[0] + kb * b[0]) * h,
+      (ka * a[1] + kb * b[1]) * h,
+      (ka * a[2] + kb * b[2]) * h,
+    ])
+  }
+  return points
+}
+
+/**
+ * Is a turned point drawn? Only on the near side AND inside the ball's outline. The second half is
+ * the fix for lines showing past the rim: a lifted point just behind the horizon is geometrically
+ * in view, but drawn there it reads as a line hanging off the planet.
+ */
+export function isVisible([x, y, z]: Vec3): boolean {
+  return z >= 0 && x * x + y * y < 0.995
+}
+
+/**
+ * The land, as dots evenly spread over the sphere (a Fibonacci lattice: every dot has the same
+ * room, so nothing bunches or smears towards the edge, the audit's "dots smear near the edge").
+ * `landShare` says how much of a place is land; over a half makes a dot. The Arctic band and
+ * Antarctica, which the mask draws as solid land, are left out, as on the home page's strip.
+ */
+export function landDots(
+  samples: number,
+  landShare: (lat: number, lon: number) => number,
+): LatLon[] {
+  const golden = Math.PI * (3 - Math.sqrt(5))
+  const dots: LatLon[] = []
+  for (let i = 0; i < samples; i++) {
+    const y = 1 - (i / (samples - 1)) * 2
+    const lat = Math.asin(y) / RAD
+    if (lat < -58 || lat > 80) continue
+    const lon = (((((i * golden) / RAD) % 360) + 540) % 360) - 180
+    if (landShare(lat, lon) > 0.5) dots.push([lat, lon])
+  }
+  return dots
+}
+
+/**
+ * How much of line `index` (of `total`) is drawn `elapsed` ms in, 0 to 1. Each line grows from the
+ * works over `grow` ms, one starting after another, and the last finishes at `duration`
+ * (`--showpiece`). With no duration (reduced motion, automation) every line is whole.
+ */
+export function routeShare(
+  index: number,
+  total: number,
+  elapsed: number,
+  duration: number,
+): number {
+  if (duration <= 0 || total <= 0) return 1
+  const grow = Math.min(600, duration / 2)
+  const stagger = total > 1 ? (duration - grow) / (total - 1) : 0
+  return Math.min(1, Math.max(0, (elapsed - index * stagger) / grow))
+}
+
+/** A box on the canvas, in CSS pixels. */
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface LabelCandidate {
+  /** What it says; the same text twice (two US cities) is placed once. */
+  text: string
+  /** The dot it belongs to. */
+  x: number
+  y: number
+  /** The text's measured size. */
+  w: number
+  h: number
+}
+
+export interface PlacedLabel extends Box {
+  text: string
+  /** Where the text starts, for `fillText` with a middle baseline. */
+  textX: number
+  textY: number
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+
+/** Does the segment p→q cross box `r`? (Liang–Barsky clipping.) */
+function segmentHitsBox(p: [number, number], q: [number, number], r: Box): boolean {
+  let t0 = 0
+  let t1 = 1
+  const dx = q[0] - p[0]
+  const dy = q[1] - p[1]
+  const sides: [number, number][] = [
+    [-dx, p[0] - r.x],
+    [dx, r.x + r.w - p[0]],
+    [-dy, p[1] - r.y],
+    [dy, r.y + r.h - p[1]],
+  ]
+  for (const [pp, qq] of sides) {
+    if (pp === 0) {
+      if (qq < 0) return false
+      continue
+    }
+    const t = qq / pp
+    if (pp < 0) t0 = Math.max(t0, t)
+    else t1 = Math.min(t1, t)
+    if (t0 > t1) return false
+  }
+  return true
+}
+
+/**
+ * ⚠️ NO TWO NAMES OVERLAP AND NONE SITS ON A LINE (owner, 28 Nov 2026: "Country names, no
+ * clashes"). Each name tries four places round its dot (right, left, above, below) and takes the
+ * first that is inside `bounds`, clear of every name already placed, clear of `reserved` (the
+ * works' own name) and crossed by no line in `lines`. A name with no clear place is left out; its
+ * dot and line still show. Names are tried in the order given, so put the ones that matter first.
+ */
+export function placeLabels(
+  candidates: readonly LabelCandidate[],
+  options: {
+    bounds: Box
+    reserved?: readonly Box[]
+    lines?: readonly (readonly [number, number][])[]
+    gap?: number
+  },
+): PlacedLabel[] {
+  const gap = options.gap ?? 6
+  const placed: PlacedLabel[] = []
+  const taken: Box[] = [...(options.reserved ?? [])]
+  const seen = new Set<string>()
+  const { bounds } = options
+  for (const c of candidates) {
+    if (seen.has(c.text)) continue
+    const spots: PlacedLabel[] = [
+      {
+        text: c.text,
+        x: c.x + gap,
+        y: c.y - c.h / 2,
+        w: c.w,
+        h: c.h,
+        textX: c.x + gap,
+        textY: c.y,
+      },
+      {
+        text: c.text,
+        x: c.x - gap - c.w,
+        y: c.y - c.h / 2,
+        w: c.w,
+        h: c.h,
+        textX: c.x - gap - c.w,
+        textY: c.y,
+      },
+      {
+        text: c.text,
+        x: c.x - c.w / 2,
+        y: c.y - gap - c.h,
+        w: c.w,
+        h: c.h,
+        textX: c.x - c.w / 2,
+        textY: c.y - gap - c.h / 2,
+      },
+      {
+        text: c.text,
+        x: c.x - c.w / 2,
+        y: c.y + gap,
+        w: c.w,
+        h: c.h,
+        textX: c.x - c.w / 2,
+        textY: c.y + gap + c.h / 2,
+      },
+    ]
+    const spot = spots.find(
+      (s) =>
+        s.x >= bounds.x &&
+        s.y >= bounds.y &&
+        s.x + s.w <= bounds.x + bounds.w &&
+        s.y + s.h <= bounds.y + bounds.h &&
+        !taken.some((t) => overlaps(s, t)) &&
+        !(options.lines ?? []).some((line) =>
+          line.some(
+            (point, i) => i > 0 && segmentHitsBox(line[i - 1] as [number, number], point, s),
+          ),
+        ),
+    )
+    if (!spot) continue
+    seen.add(c.text)
+    placed.push(spot)
+    taken.push(spot)
+  }
+  return placed
 }

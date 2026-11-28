@@ -5,6 +5,7 @@ import {
   CAREERS_HERO_PHOTO,
   CAREERS_LIFE_PHOTOS,
   CAREERS_PAGE,
+  ROLE_ANSWERS,
   ROLE_GROUPS,
 } from '../../lib/companyPages'
 import { CAREER_PATH_RU, CAREERS_PAGE_RU, ROLE_GROUPS_RU } from '../../lib/companyPages.ru'
@@ -13,6 +14,7 @@ import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
 import { breadcrumbTrailJsonLd, formatAddress } from '../../lib/structuredData'
 import { Byline } from './Byline'
+import { CareersRoleList } from './CareersRoleList'
 import { CompanyClosing } from './CompanyPage'
 import { factoryPhoto, Heading, listOf, SplitHero, sectionIn, sentences } from './CompanyParts'
 import { FactoryFigure } from './FactoryFigure'
@@ -125,18 +127,7 @@ export function CareersPage({
               </p>
             ))}
           </div>
-          <div className="careers-roles__groups">
-            {(ru ? ROLE_GROUPS_RU : ROLE_GROUPS).map((group) => (
-              <div className="careers-roles__group" key={group.name}>
-                <h3 className="careers-roles__name">{group.name}</h3>
-                <ul className="careers-roles__list">
-                  {group.roles.map((role) => (
-                    <li key={role}>{role}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <CareersRoleList groups={ru ? ROLE_GROUPS_RU : ROLE_GROUPS} answers={ROLE_ANSWERS} />
         </div>
       </section>
 

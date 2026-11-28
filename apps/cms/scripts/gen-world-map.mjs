@@ -3,10 +3,11 @@
  * gen-world-map.mjs — write `apps/cms/public/world-map.svg`, the dotted world strip in the home
  * page's "Where we ship" (polish X7, 2026-10-05).
  *
- * WHERE THE LAND COMES FROM. The contact page's globe library, cobe 2.0.1, carries the world's land
- * as one 256 x 128 equirectangular mask, a 1,091-byte one-bit PNG inside `dist/index.esm.js`. This
- * reads it from the installed package, so nothing is downloaded and the strip agrees with the globe.
- * cobe is MIT licensed, Copyright (c) 2021 Shu Ding; the SVG repeats that notice.
+ * WHERE THE LAND COMES FROM. One 256 x 128 equirectangular mask, `src/lib/landMask.ts`, which the
+ * contact page's globe draws from too, so nothing is downloaded and the strip agrees with the globe.
+ * It came out of cobe 2.0.1, which carried it as a one-bit PNG in its bundle until the globe stopped
+ * using that library (28 Nov 2026; `decodeLandMask` below is how it was read). cobe is MIT licensed,
+ * Copyright (c) 2021 Shu Ding; the SVG repeats that notice.
  *
  * WHAT IT DRAWS. Mask rows 10 to 103, latitude 75.9375°N to 56.25°S (row edges, so a point
  * projects exactly): the Arctic band and Antarctica, which the mask draws as solid land, are left
@@ -19,10 +20,9 @@
  * USAGE
  *   node apps/cms/scripts/gen-world-map.mjs
  *
- * Re-run it only to change the strip. A new cobe can bring a new mask; the strip then changes too.
+ * Re-run it only to change the strip. A new mask in `landMask.ts` changes the strip too.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
@@ -117,12 +117,27 @@ export function worldMapSvg(dots, crop = CROP) {
   ].join('\n')
 }
 
+/** The mask as `landMask.ts` holds it (raw bits, base64), in the shape `decodeLandMask` returns. */
+export function maskFromBits(base64, width, height) {
+  const bytes = Buffer.from(base64, 'base64')
+  if (bytes.length !== (width * height) / 8)
+    throw new Error(`expected ${(width * height) / 8} bytes`)
+  return {
+    width,
+    height,
+    land: (x, y) => {
+      if (x < 0 || y < 0 || x >= width || y >= height) return 0
+      const i = y * width + x
+      return ((bytes[i >> 3] ?? 0) >> (7 - (i & 7))) & 1
+    },
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const require = createRequire(join(here, '..', 'package.json'))
-  const bundle = readFileSync(require.resolve('cobe'), 'utf8')
-  const base64 = /data:image\/png;base64,([A-Za-z0-9+/=]+)/.exec(bundle)?.[1]
-  if (!base64) throw new Error('cobe no longer carries its land mask as a PNG data URI')
-  const mask = decodeLandMask(Buffer.from(base64, 'base64'))
+  const source = readFileSync(join(here, '..', 'src', 'lib', 'landMask.ts'), 'utf8')
+  const base64 = /bits: '([A-Za-z0-9+/=]+)'/.exec(source)?.[1]
+  if (!base64) throw new Error("src/lib/landMask.ts no longer holds the mask as `bits: '…'`")
+  const mask = maskFromBits(base64, 256, 128)
   const dots = landDots(mask)
   const svg = worldMapSvg(dots)
   const out = join(here, '..', 'public', 'world-map.svg')

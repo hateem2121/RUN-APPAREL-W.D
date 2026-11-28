@@ -34,6 +34,14 @@ const PNG = bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
 const ZIP = bytes([0x50, 0x4b, 0x03, 0x04], [0, 0, 0, 0])
 const PSD = bytes('8BPS', [0, 1])
 const EXE = bytes([0x4d, 0x5a, 0x90, 0x00])
+// A Word file is a zip whose directory, at its end, lists `word/document.xml` (ECMA-376 Part 2).
+const WORD_ZIP = bytes(
+  [0x50, 0x4b, 0x03, 0x04],
+  '[Content_Types].xml…',
+  [0x50, 0x4b, 0x01, 0x02],
+  'word/document.xml',
+  [0x50, 0x4b, 0x05, 0x06],
+)
 
 describe('the CV the careers form accepts (F23: one file, PDF, Word, JPG or PNG, 10 MB)', () => {
   it('takes no file at all, the way floor roles apply', async () => {
@@ -72,6 +80,38 @@ describe('the CV the careers form accepts (F23: one file, PDF, Word, JPG or PNG,
   it('refuses a program renamed .pdf', async () => {
     const result = await checkApplicationFiles([file('cv.pdf', EXE)])
     expect(result).toMatchObject({ ok: false, reason: 'type' })
+  })
+
+  /*
+   * Audit, 28 Nov 2026: a CV with NO extension ("My cv", as Android and Google Drive often name a
+   * file) was refused, though its bytes were a perfectly good PDF. With no extension to check the
+   * contents against, the contents decide, and the stored copy gets the extension they prove, so
+   * the HR inbox can open it.
+   */
+  it('takes a CV with no extension when its contents are a PDF, Word file, JPG or PNG', async () => {
+    for (const [content, extension] of [
+      [PDF, 'pdf'],
+      [WORD_ZIP, 'docx'],
+      [JPEG, 'jpg'],
+      [PNG, 'png'],
+    ] as const) {
+      const result = await checkApplicationFiles([file('My cv', content)])
+      expect(result, extension).toMatchObject({ ok: true })
+      if (result.ok) expect(result.files[0]?.name, extension).toBe(`My cv.${extension}`)
+    }
+  })
+
+  it('still refuses a nameless file that is none of those: a program, a design file, any zip', async () => {
+    for (const [content, what] of [
+      [EXE, 'a program'],
+      [PSD, 'a Photoshop file'],
+      [ZIP, 'a zip with no Word document in it'],
+    ] as const) {
+      expect(await checkApplicationFiles([file('My cv', content)]), what).toMatchObject({
+        ok: false,
+        reason: 'type',
+      })
+    }
   })
 })
 
