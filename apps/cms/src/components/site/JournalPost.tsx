@@ -5,6 +5,7 @@ import { ArticleImage, LinkList, SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { JournalBody } from './JournalBody'
 import { JsonLd } from './JsonLd'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * One Journal post, `/journal/<slug>` (PLAN.md D7): the title, who wrote it and when, the hero
@@ -45,6 +46,7 @@ export function JournalPost({ post, companyName }: { post: JournalPostView; comp
           <div className="site-container">
             <Breadcrumb trail={trail} />
             {post.cluster ? <p className="label">[ {post.cluster.label} ]</p> : null}
+            <HeadlineFonts />
             <h1
               className={`display display--hero hero-legal${post.title.length >= 36 ? ' display--long' : ''}`}
             >

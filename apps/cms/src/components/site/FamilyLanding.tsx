@@ -27,6 +27,7 @@ import { FamilyHeroPicture } from './FamilyHeroPicture'
 import { GarmentGrid } from './GarmentGrid'
 import { JsonLd } from './JsonLd'
 import { PhotoStage } from './PhotoStage'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /** The guide that tells how an order works, once, for every buyer page (polish S4). */
 const ORDER_GUIDE = guideAt('/guides/how-a-private-label-order-works')
@@ -197,6 +198,7 @@ export function FamilyLanding({
           <p className="label">{page.eyebrow}</p>
           {/* `hero-family`: this headline never swaps fonts mid-visit (site.css, 2026-10-01).
               `display--long`: 45-53 characters, so a phone sets it with more air (base.css, VA-45). */}
+          <HeadlineFonts locale={locale} />
           <h1
             className={`display display--hero display--long hero-family${page.headingWideWord ? ' hero-family--wide-word' : ''}`}
           >

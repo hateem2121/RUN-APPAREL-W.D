@@ -69,9 +69,75 @@ describe('Archivo is the cut copy, made from the installed font package', () => 
     }
     const site = read('apps', 'cms', 'src', 'app', '(frontend)', 'site.css')
     expect(site).not.toContain('@fontsource-variable/archivo/files')
+    // Two, not three, since 2026-11-28: the no-swap latin face is the fixed headline cut (below).
     expect(
       site.match(/@run-apparel\/ui\/fonts\/archivo-[a-z-]+-wdth-100-125\.woff2/g),
-    ).toHaveLength(3)
+    ).toHaveLength(2)
+  })
+
+  /*
+   * The no-swap headlines' fixed cuts (2026-11-28; why: the HEADLINE note in cut-archivo.py). What
+   * would fail this: a cut replaced by anything but the recorded one, its source moving without a
+   * re-cut, the setting drifting from what `.display` draws (a fixed cut cannot draw another), or
+   * the latin no-swap face going back to the 62 KB variable file the first paint cannot wait for.
+   */
+  it('the no-swap headline cuts are the recorded fixed instances, at the setting .display draws', () => {
+    type Cut = Record<string, { source: string; cut: string; bytes: [number, number] }>
+    const headline = (
+      manifest as Manifest & {
+        headline: { axes: { wght: number; wdth: number }; files: Cut; russian: Cut }
+      }
+    ).headline
+    expect(headline.axes).toEqual({ wght: 860, wdth: 122 })
+    const base = read('packages', 'ui', 'src', 'base.css')
+    const display = base.match(/\n\.display \{([^}]*)\}/)?.[1] ?? ''
+    expect(display).toContain('font-weight: 860;')
+    expect(display).toContain('font-stretch: 122%;')
+    const sources: Record<string, string> = {
+      'archivo-latin-860-122': join(PACKAGE, 'files', 'archivo-latin-wdth-normal.woff2'),
+      'roboto-flex-cyrillic-860-122': join(FONTS, 'roboto-flex-cyrillic-wdth-100-125.woff2'),
+    }
+    expect(Object.keys(headline.files).sort()).toEqual(Object.keys(sources).sort())
+    for (const [name, { source, cut, bytes }] of Object.entries(headline.files)) {
+      expect(sha256(sources[name] as string), `${name}'s source moved: re-run cut-archivo.py`).toBe(
+        source,
+      )
+      expect(sha256(join(FONTS, `${name}.woff2`)), name).toBe(cut)
+      // Small enough to be there by the first paint: under a quarter of the file it replaces.
+      expect(bytes[1], name).toBeLessThan(bytes[0] / 4)
+    }
+    expect(read('apps', 'cms', 'src', 'app', '(frontend)', 'site.css')).toContain(
+      'url("@run-apparel/ui/fonts/archivo-latin-860-122.woff2")',
+    )
+    const cyrillic = read('packages', 'ui', 'src', 'cyrillic.css')
+    expect(cyrillic).toContain('url(../fonts/roboto-flex-cyrillic-860-122.woff2)')
+    // The Russian pages' capitals and punctuation subsets: the recorded cuts, of these sources.
+    const russianSources: Record<string, string> = {
+      'archivo-latin-860-122-caps': join(FONTS, 'archivo-latin-860-122.woff2'),
+      'instrument-serif-italic-punctuation': join(
+        REPO,
+        'apps',
+        'cms',
+        'node_modules',
+        '@fontsource',
+        'instrument-serif',
+        'files',
+        'instrument-serif-latin-400-italic.woff2',
+      ),
+    }
+    expect(Object.keys(headline.russian).sort()).toEqual(Object.keys(russianSources).sort())
+    for (const [name, { source, cut, bytes }] of Object.entries(headline.russian)) {
+      expect(
+        sha256(russianSources[name] as string),
+        `${name}'s source moved: re-run cut-archivo.py`,
+      ).toBe(source)
+      expect(sha256(join(FONTS, `${name}.woff2`)), name).toBe(cut)
+      expect(bytes[1], name).toBeLessThan(bytes[0] / 2)
+      expect(cyrillic).toContain(`url(../fonts/${name}.woff2)`)
+    }
+    expect(readFileSync(join(FONTS, 'OFL-instrument-serif.txt'), 'utf8')).toContain(
+      'SIL OPEN FONT LICENSE',
+    )
   })
 
   it('no style asks for a width the cut font cannot draw (under 100%)', () => {

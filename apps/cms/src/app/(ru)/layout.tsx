@@ -5,7 +5,7 @@
  * ⚠️ THE ENGLISH LAYOUT, apps/cms/src/app/(frontend)/layout.tsx, IS THE AUTHORITY, AND ITS COMMENTS
  * EXPLAIN EVERY LINE BELOW. This is that file with four differences, and only these:
  *   1. `<html lang="ru">`, so Yandex, Google, screen readers and hyphenation read Russian;
- *   2. the Cyrillic faces (`cyrillic.css`), which only this layout imports;
+ *   2. the Cyrillic faces (`cyrillic.css`), which only this layout imports, LAST;
  *   3. `CHROME.ru` handed to the header, footer, cookie question, progress line and curtain;
  *   4. a Russian default title.
  * `russianLayout.test.ts` holds the two files to the same components in the same order, so a part
@@ -17,13 +17,15 @@
  */
 import '@run-apparel/ui/archivo.css'
 import '@fontsource/instrument-serif/400-italic.css'
-import '@run-apparel/ui/cyrillic.css'
 import '@run-apparel/ui/tokens.css'
 import '@run-apparel/ui/base.css'
 import '@run-apparel/ui/notch.css'
 import '@run-apparel/ui/footer.css'
 import '@run-apparel/ui/footer-prompt.css'
 import '../(frontend)/site.css'
+// LAST, after site.css: its headline faces overlap site.css's on purpose, and of overlapping faces a
+// browser asks the one declared last first (packages/ui/src/cyrillic.css says why).
+import '@run-apparel/ui/cyrillic.css'
 import type { Metadata, Viewport } from 'next'
 import type React from 'react'
 import { AboutPreloader } from '../../components/site/AboutPreloader'

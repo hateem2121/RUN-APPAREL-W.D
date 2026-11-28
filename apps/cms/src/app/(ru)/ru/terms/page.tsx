@@ -7,6 +7,7 @@ import { OnThisPage, type PageSection } from '../../../../components/site/OnThis
 import { TranslationNotice } from '../../../../components/site/TranslationNotice'
 import { getSiteSettings } from '../../../../lib/content'
 import { buildMetadata } from '../../../../lib/seo'
+import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +47,7 @@ export default async function RussianTermsPage() {
         <div className="site-container">
           <p className="label">[ Условия ]</p>
           {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+          <HeadlineFonts locale="ru" />
           <h1 className="display display--hero hero-legal">
             Ориентир, <span className="serif-accent">а не&nbsp;обещание.</span>
           </h1>

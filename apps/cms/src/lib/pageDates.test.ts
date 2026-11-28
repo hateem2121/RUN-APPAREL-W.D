@@ -60,8 +60,15 @@ const withoutImports = (source: string) => {
 const CYRILLIC_LITERAL =
   /'[^'\n]*[\u0400-\u04FF][^'\n]*'|"[^"\n]*[\u0400-\u04FF][^"\n]*"|`[^`]*[\u0400-\u04FF][^`]*`/g
 const CYRILLIC_TEXT = />[^<>{}]*[\u0400-\u04FF][^<>{}]*</g
+/**
+ * The no-swap headlines' font preload (`components/site/HeadlineFonts.tsx`, 2026-11-28) is not words
+ * either: it draws nothing, and adding it beside each headline moved 11 dates while no sentence
+ * changed. Taken out like an import.
+ */
+const FONT_PRELOAD = /<HeadlineFonts\b[^>]*\/>/g
 const stripped = (source: string) =>
   withoutImports(source)
+    .replace(FONT_PRELOAD, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1')
     .replace(CYRILLIC_LITERAL, "''")

@@ -52,6 +52,7 @@ import { GuideToolBlock } from './GuideTools'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
 import { TemplateDownload } from './TemplateDownload'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /** A block's React key: its own first words, so a list of blocks keys without an index. */
 export function blockKey(block: GuideBlock): string {
@@ -867,6 +868,7 @@ export function GuidePage({
           </p>
           {/* `hero-guide`: this headline never swaps fonts mid-visit (site.css, 2026-10-01).
               `display--long`: 36-46 characters, so a phone sets it with more air (base.css, VA-45). */}
+          <HeadlineFonts locale={locale} />
           <h1 className={`display display--hero display--long hero-guide${heroFit}`}>
             <FitWords text={`${guide.heading} ${guide.headingAccent}`}>
               {guide.heading} <span className="serif-accent">{guide.headingAccent}</span>
