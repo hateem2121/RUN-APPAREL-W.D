@@ -31,6 +31,24 @@ describe('buildMetadata', () => {
     expect(meta.alternates?.canonical).toBe(`${SITE_ORIGIN}/products`)
   })
 
+  /*
+   * Look-and-feel audit, 28 Nov 2026: 13 website pages' titles were over 60 characters with the
+   * layout's " | RUN APPAREL" (10 Russian guides and policies, two case studies, a journal post), so a
+   * search result cut them. The owner's rule for garment titles (15 Nov 2026) is "lose the brand"
+   * when the whole would not fit; the website now does the same. `absolute` is Next's way past the
+   * layout's `%s | RUN APPAREL` template.
+   */
+  it('keeps the brand while the title fits in 60 characters, and drops it when it would not', () => {
+    expect(meta.title).toBe('Products')
+    const exact = 'x'.repeat(60 - ' | RUN APPAREL'.length)
+    expect(buildMetadata({ title: exact, description: 'x', path: '/faq' }).title).toBe(exact)
+    const long = 'Минимальная партия и образцы при пошиве одежды на заказ'
+    const russian = buildMetadata({ title: long, description: 'x', path: '/faq', locale: 'ru' })
+    expect(russian.title).toEqual({ absolute: long })
+    // The share card never carried the brand, so it is the bare title either way.
+    expect(russian.openGraph?.title).toBe(long)
+  })
+
   it('keeps the canonical clean for the homepage rather than emitting a bare slash', () => {
     // `${ORIGIN}${'/'}` would produce "https://host/" while every other page has no
     // trailing slash — two spellings of one site, which is what canonical exists to

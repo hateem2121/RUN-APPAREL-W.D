@@ -1660,14 +1660,25 @@ html {
  *
  * Fixed with SHAPE, which forced colours never touches, not colour: an unchosen dot has no outline
  * at all, and the chosen one has a 2px solid ring in `Highlight`, the system's own colour for what is
- * selected (the garment page's colour tab and camera buttons use it the same way). `forced-color-adjust:
- * none` is NOT used to keep the swatch colours: tokens.test.ts allows it on one selector, the garment
- * page's colour swatch, and a dot here would be the second. The chosen dot is found by `:not(…)` on the
- * unchosen side so both rules are equally specific. Written from the specification and shown in an
+ * selected (the garment page's colour tab and camera buttons use it the same way). The chosen dot is
+ * found by `:not(…)` on the unchosen side so both rules are equally specific.
+ *
+ * ⚠️ THE SWATCH KEEPS ITS COLOUR (look-and-feel audit, 28 Nov 2026). Until then every dot became the
+ * same system colour (measured: 40 of 40 painted `rgb(255, 255, 255)` in an emulated forced-colours
+ * Chromium), so the dots said how many colours but not which; the garment page's swatches kept theirs.
+ * `forced-color-adjust: none` on the painted dot only, as `.colourway-tab__swatch` has it: the button,
+ * its focus ring and the ring that marks the chosen one still follow the visitor's palette, and the
+ * dot's edge is `CanvasText`, so a swatch near the palette's own background still has an outline.
+ * tokens.test.ts holds the list of elements allowed this to three. Written from the specification and shown in an
  * emulated forced-colours browser (Chromium and Firefox; `e2e/pages.spec.ts`), never on a real
  * Windows machine.
  */
 @media (forced-colors: active) {
+  .card-gallery__dot::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+
   .card-gallery__dot:not([aria-pressed="true"])::before {
     outline-style: none;
   }
@@ -4780,11 +4791,12 @@ a.contact-block__value:active {
  * already showing its name, so the switch moves nothing a visitor can see.
  */
 .proof__pills {
-  /* A dot's width: 44px, and 36px on a phone (below). `ProofShowcase.tsx` reads it to place the row. */
+  /* A dot's width: 44px, and 36px on a phone (below). `ProofShowcase.tsx` reads both to place the row. */
   --pill-dot: var(--target-min);
+  --pill-gap: 8px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--pill-gap);
 }
 
 /*
@@ -4796,6 +4808,21 @@ a.contact-block__value:active {
 @media (max-width: 559px) {
   .proof__pills {
     --pill-dot: 36px;
+  }
+}
+
+/*
+ * ⚠️ BELOW 400px THE PILL'S NAME WAS CUT (look-and-feel audit, 28 Nov 2026). Measured live with the home
+ * hoodie's five colours: at 320px the chosen pill is 104px wide, its name has about 50px, and "Bay Leaf /
+ * Matcha" read "LEAF / MATCH"; three of the five names were cut at 320-340px and "Black Cherry /
+ * Cranberry" still at 360px. The dots stay 36px (the owner's, 2026-10-16); only the room AROUND them
+ * narrows: 4px between buttons (`--pill-gap`, which the script reads), 4px between the dot and the
+ * name, 8px after it and none after that: 32px more name at 320px,
+ * and every live name fits in three lines (e2e/accessPolish.spec.ts).
+ */
+@media (max-width: 399px) {
+  .proof__pills {
+    --pill-gap: 4px;
   }
 }
 
@@ -4936,6 +4963,24 @@ a.contact-block__value:active {
 }
 
 /*
+ * The narrow phone's room round the name (see `--pill-gap` above): here, after the rules they change.
+ * 4px between the dot and the name, 8px after the name and none after that (the name's own 8px
+ * keeps it off the round end) leave "CRANBERRY", the longest word a live colour name holds (73.5px),
+ * 76px at 320px. With 6px and the pill's 6px end it had 72px and broke "CRANBERR / Y" (measured in
+ * the browser, 28 Nov 2026).
+ */
+@media (max-width: 399px) {
+  .proof__pill {
+    gap: 4px;
+    padding-inline-end: 0;
+  }
+
+  .proof__pill span {
+    padding-inline-end: 8px;
+  }
+}
+
+/*
  * ⚠️ THE FOCUS RING IS DRAWN INSIDE THE PILL. The `clip-path` that shapes it also clips anything
  * outside its edge, base.css's ring at a 2px offset included, so the ring sits 2px inside: ink with a
  * paper edge, which reads on any colour the pill can be. Focus is always on the chosen colour (the
@@ -4949,11 +4994,14 @@ a.contact-block__value:active {
 }
 
 /*
- * Forced colours repaint every swatch to one system colour, so the dots get an edge and the chosen
- * pill a ring in `Highlight`, inside its clip, as the gallery dots get one (VA-08 above).
+ * Forced colours: the dot keeps its garment's colour (`forced-color-adjust: none` on the dot only, as
+ * the gallery dots and the garment page's swatch have it; audit of 28 Nov 2026, when all five became
+ * one system colour), with a `CanvasText` edge, and the chosen pill a ring in `Highlight`, inside its
+ * clip (VA-08 above). The pill's own fill and its name still follow the visitor's palette.
  */
 @media (forced-colors: active) {
   .proof__pill i {
+    forced-color-adjust: none;
     border-color: CanvasText;
   }
 
@@ -8499,12 +8547,12 @@ a.contact-block__value:active {
   text-decoration: none;
 }
 
-.faq-most__more span {
+.faq-most__more span[aria-hidden] {
   transition: translate var(--ui) var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .faq-most__more:hover span {
+  .faq-most__more:hover span[aria-hidden] {
     translate: 4px 0;
   }
 }
@@ -8569,6 +8617,18 @@ a.contact-block__value:active {
   display: grid;
   gap: 8px;
   max-width: 420px;
+}
+
+/* Holds its room before its script runs, unseen (GlossaryFilter.tsx: the 0.063 jump of 28 Nov 2026). */
+.glossary-filter:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* With scripting off it could never work: gone, room and all. */
+@media (scripting: none) {
+  .glossary-filter {
+    display: none;
+  }
 }
 
 .glossary-filter__count {
@@ -8905,6 +8965,25 @@ a.contact-block__value:active {
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--text);
+  /*
+   * A hover response (look-and-feel audit, 28 Nov 2026: zero pixels changed under the pointer). The
+   * contact page's links' treatment: a faint underline that darkens to the text's own colour, so only
+   * the decoration moves and the text's contrast never does.
+   */
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 5px;
+  transition: text-decoration-color var(--ui) var(--ease);
+}
+
+.press-photos__download:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .press-photos__download:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 @media (width >= 900px) {

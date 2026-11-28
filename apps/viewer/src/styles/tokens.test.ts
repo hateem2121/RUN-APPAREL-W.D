@@ -1309,7 +1309,15 @@ describe('user preferences the stylesheets answer', () => {
         'that element exists to show a colour. Anywhere else it overrides an\n' +
         'accessibility preference, and no browser on this machine can show you that\n' +
         'it did. See page.css and audit FA-G-52.',
-    ).toEqual(['page.css .colourway-tab__swatch'])
+      // The website's two colour dots joined on 28 Nov 2026 (look-and-feel audit): the product
+      // cards' and the home page's, the same kind of element as the garment page's swatch, whose
+      // only job is to show a garment's colour. Forced colours turned all five into one system
+      // colour. Each is scoped to the painted dot, never the button around it.
+    ).toEqual([
+      'page.css .colourway-tab__swatch',
+      'site.css .card-gallery__dot::before',
+      'site.css .proof__pill i',
+    ])
   })
 })
 

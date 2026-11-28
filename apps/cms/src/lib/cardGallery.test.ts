@@ -7,6 +7,7 @@ import {
   slideAt,
   slidesToLoad,
   startsFar,
+  dotKeyTarget,
   stepColour,
 } from './cardGallery'
 
@@ -77,6 +78,27 @@ describe('stepColour', () => {
   // landed on the first instead of wrapping round to the last.
   it('counts from where a glide is going, not from the colour it is passing', () => {
     expect(stepColour(0, 1, -1, 5)).toBe(4)
+  })
+})
+
+// Audit of 28 Nov 2026: /products took 476 Tab presses, 9 a card. The dots became one Tab stop,
+// and the arrow keys move between them, as the home page's colour pills do (owner's yes, 28 Nov).
+describe('dotKeyTarget', () => {
+  it('moves one dot either way with the arrow keys, round from the last to the first', () => {
+    expect(dotKeyTarget('ArrowRight', 1, 5)).toBe(2)
+    expect(dotKeyTarget('ArrowDown', 4, 5)).toBe(0)
+    expect(dotKeyTarget('ArrowLeft', 0, 5)).toBe(4)
+    expect(dotKeyTarget('ArrowUp', 3, 5)).toBe(2)
+  })
+
+  it('goes to the first and last dot with Home and End', () => {
+    expect(dotKeyTarget('Home', 3, 5)).toBe(0)
+    expect(dotKeyTarget('End', 1, 5)).toBe(4)
+  })
+
+  it('leaves every other key alone, so Tab still leaves the dots and Enter still presses one', () => {
+    for (const key of ['Tab', 'Enter', ' ', 'Escape', 'a'])
+      expect(dotKeyTarget(key, 2, 5)).toBeNull()
   })
 })
 

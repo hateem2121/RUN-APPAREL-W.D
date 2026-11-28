@@ -8,6 +8,8 @@ export const GARMENT_TYPE_RU: Readonly<Record<string, string>> = {
   'Cropped Long-Sleeve Tee': 'Укороченный лонгслив',
   'Cropped Training Top': 'Укороченный тренировочный топ',
   'High-Support Sports Bra': 'Спортивный бюстгальтер с высокой поддержкой',
+  // The two ball types, added 28 Nov 2026: missing, they left three Russian ball pages titled in English.
+  'Match and Training Soccer Ball': 'Матчевый и тренировочный футбольный мяч',
   "Men's American Football Jersey": 'Мужское джерси для американского футбола',
   "Men's American Football Uniform": 'Мужская форма для американского футбола',
   "Men's Cycling Bib Shorts": 'Мужские велотрусы с лямками',
@@ -37,6 +39,7 @@ export const GARMENT_TYPE_RU: Readonly<Record<string, string>> = {
   'Tennis Bra and Skirt Set': 'Теннисный комплект: топ-бра и юбка',
   'Tennis and Pickleball Shirt': 'Футболка для тенниса и пиклбола',
   'Training Bib (Scrimmage Vest)': 'Тренировочная манишка',
+  'Training Soccer Ball': 'Тренировочный футбольный мяч',
   'V-Neck Soccer Jersey': 'Футбольное джерси с V-образным вырезом',
   "Women's American Football Jersey": 'Женское джерси для американского футбола',
   "Women's Compression Yoga Tights": 'Женские компрессионные легинсы для йоги',

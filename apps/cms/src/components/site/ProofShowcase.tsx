@@ -304,7 +304,10 @@ function useArrivingStill(
   return { shown, leaving }
 }
 
-/** A dot's width until the row says otherwise (`--pill-dot`), and the room between two buttons. */
+/**
+ * A dot's width and the room between two buttons, until the row says otherwise (`--pill-dot`,
+ * `--pill-gap`; both narrower on a phone, site.css).
+ */
 const DOT = 44
 const GAP = 8
 
@@ -347,6 +350,7 @@ function ColourPills({
   const [natural, setNatural] = useState<number[] | null>(null)
   const [room, setRoom] = useState(0)
   const [dot, setDot] = useState(DOT)
+  const [gap, setGap] = useState(GAP)
 
   // A pointer over the row, or the keyboard arriving in it, fetches the colours' pictures.
   useEffect(() => {
@@ -382,7 +386,9 @@ function ColourPills({
       // Unchanged widths are not set again, so a name that wraps cannot measure itself in a loop.
       setNatural((current) => (current && current.join() === widths.join() ? current : widths))
       setRoom(element.getBoundingClientRect().width)
-      setDot(Number.parseFloat(getComputedStyle(element).getPropertyValue('--pill-dot')) || DOT)
+      const style = getComputedStyle(element)
+      setDot(Number.parseFloat(style.getPropertyValue('--pill-dot')) || DOT)
+      setGap(Number.parseFloat(style.getPropertyValue('--pill-gap')) || GAP)
     }
     measure()
     // The mono face arriving late widens every name; measure again once it is in.
@@ -405,12 +411,12 @@ function ColourPills({
   }, [])
 
   // The widest a pill may be: the row less every other dot and gap.
-  const most = Math.max(dot, room - (colours.length - 1) * (dot + GAP))
+  const most = Math.max(dot, room - (colours.length - 1) * (dot + gap))
   const widths = natural?.map((width) => Math.min(width, most)) ?? null
   let x = 0
   const places = colours.map((_, index) => {
     const place = x
-    x += (index === chosen ? (widths?.[index] ?? dot) : dot) + GAP
+    x += (index === chosen ? (widths?.[index] ?? dot) : dot) + gap
     return place
   })
 

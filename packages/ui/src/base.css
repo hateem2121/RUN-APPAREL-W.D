@@ -76,6 +76,23 @@ button {
   cursor: pointer;
 }
 
+/*
+ * A tap on a control answers at once (look-and-feel audit, 28 Nov 2026: no control set it). On a
+ * phone, `manipulation` turns off double-tap-to-zoom ON THE CONTROL ONLY, so the browser stops waiting
+ * to see whether a second tap follows; panning and pinch-zoom stay the visitor's everywhere. Never on
+ * the page or a canvas: the 3D canvases set their own `touch-action` (page.css, site.css).
+ */
+a[href],
+button,
+summary,
+label,
+select,
+input,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 p,
 li {
   max-width: 60ch;
