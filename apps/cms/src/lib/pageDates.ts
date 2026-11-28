@@ -101,6 +101,8 @@ const SEO_PASS = '2026-11-15T04:02:43+05:00'
 const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
 /** The solar share corrected to 83% (owner, 2026-11-11): the home page's About band and the policies index draw it. */
 const SOLAR_83 = '2026-11-10T19:10:00+00:00'
+/** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
+const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/': page(SOLAR_83, '34db3fa0a16e'),
@@ -113,8 +115,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-sports-accessories-manufacturer': page(FOUR_BALLS, '7b23f9dd0e6e'),
   '/custom-soccer-ball-manufacturer': page(FOUR_BALLS, '6c18d45facd1'),
   '/private-label-casual-wear-manufacturer': page(WAVE_ONE, '4bbc455a4420'),
-  '/guides': page(SEARCH_WORDING, '0b0fc05abcb9'),
-  '/policies': page(SOLAR_83, '588f4d10159e'),
+  '/guides': page(EMPTY_SPACE, '900f8ab00627'),
+  '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(SITE_CHECK, '36f3ce5c8098'),
   // A longer search description, approved by the owner on 20 Nov 2026 (Ahrefs "too short", 65 characters).
   '/press': page('2026-11-20T09:28:50+05:00', '0940ba624478'),

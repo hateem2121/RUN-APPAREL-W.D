@@ -636,8 +636,25 @@ on below it. Three fifths, not half, because a heading's last two words are join
 by a no-break space (TY-12) and in half a column at 1024px "YOU'RE MAKING." no longer fit. A list
 under a heading takes halves, the heading at the top of the left one and the entries in the right,
 where running text needs the room (`.spread`: the category pages' lists and the guides' sections).
-The markup keeps its order (label, heading, words, buttons), so a screen reader and the Tab key
-meet them as before; below 900px they stack as they always did.
+From 1280px a guide's sections take a third and two thirds instead (owner's choice "C", 28 Nov 2026):
+the heading in the narrow third, staying in view under the bar while its words scroll past, and a run
+of small entries (`.guide-point`) two across in the wider part; the guide's intro and "On this page"
+(two columns) use the same split. The markup keeps its order (label, heading, words, buttons), so a
+screen reader and the Tab key meet them as before; below 900px they stack as they always did.
+
+### How much room between sections (look-and-feel audit, 28 Nov 2026)
+
+A section's padding is `clamp(64px, 5vw, 72px)` (it was up to 120px) and a words-only hero ends 80px
+below its last line (it was 158px). Two sections' paddings meet with only a faint rule between them,
+which a reader does not see as a break, so 120 + 120 read as one 240-290px empty band, 19 times down
+one guide. The owner: emptiness like that "does not look good at all". The target, from his best pages
+(products, home): no empty band over about 160px at 1440px (`e2e/emptySpace.spec.ts` allows 200px
+measured in the DOM), with phones exactly as roomy as before (64px). The photo heroes, the six buyer
+pages' heroes and the split heroes keep 158px. A page of plain text cannot reach the audit's 25% of
+blank rows, because the space between lines counts as blank (46-51% inside a block of text); the owner
+chose "no big gaps" as the measure there (28 Nov 2026). The guides index groups its guides under five
+topic headings (`lib/guideTopics.ts`, the owner's words) three to a row from 1280px, and the policies
+index puts its three lists side by side in one section.
 
 ### Long pages name their parts: privacy and terms
 
