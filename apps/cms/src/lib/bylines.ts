@@ -193,6 +193,8 @@ const SECP_ABROAD_NOTE = '2026-11-15T13:39:31+05:00'
  * what we can show (live since #331, 5 Nov; found 20 Nov 2026, owner approved the removal).
  */
 const STRAY_LINE_REMOVED = '2026-11-20T10:41:27+05:00'
+/** The about page reworked after the 28 November 2026 audit (owner's four answers; commit 62f082bb). */
+const ABOUT_REWORKED = '2026-11-28T15:35:43+05:00'
 /*
  * The fabrics guide's fiber list after the wave-2 fact check (owner approved, 2026-11-05): "bamboo" is
  * gone (the FTC: most bamboo textiles are rayon) and nylon is "strong and hard-wearing". Its date is
@@ -204,7 +206,7 @@ const STRAY_LINE_REMOVED = '2026-11-20T10:41:27+05:00'
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': 'cafca5ef2989',
+  '/about': 'b7c9fea968b0',
   '/inside-the-factory': '3a4b67334341',
 } as const
 
@@ -378,7 +380,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/about': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    WAVE_ONE,
+    ABOUT_REWORKED,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
   ),
   '/inside-the-factory': byline(

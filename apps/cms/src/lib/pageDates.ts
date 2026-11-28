@@ -103,6 +103,8 @@ const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
 const SOLAR_83 = '2026-11-10T19:10:00+00:00'
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
+/** The case-studies hub says "when", not "how long" (owner, 28 Nov 2026; commit 9c7a94ff). */
+const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/': page(SOLAR_83, '34db3fa0a16e'),
@@ -128,7 +130,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/working-with-us': page(HELD_GUIDES, '6b5741c6f236'),
   '/glossary': page(GLOSSARY_SEVEN, '5e8264b7c1fd'),
   '/journal': page(SEARCH_WORDING, '6b06a10fe777'),
-  '/case-studies': page(SEO_PASS, '434c8c4e9671'),
+  '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),
   // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone
   // number (2026-10-26T20:13:15+05:00).
