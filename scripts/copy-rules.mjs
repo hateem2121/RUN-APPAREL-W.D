@@ -160,10 +160,9 @@ export function readCopyInPage() {
     ),
     body: document.body.innerText,
     decoded,
-    // A sentence the owner chose to keep word for word, quoted on the page as `[data-quote]`
-    // (/about's mission, 2026-10-09). Only the buzzword check skips it (owner's choice that day);
-    // the spelling and every other rule still read it.
-    quoted: [...document.querySelectorAll('[data-quote]')].map((el) => el.innerText.trim()),
+    // No `quoted` since 2026-11-28: the one text the buzzword check skipped, /about's mission
+    // (`[data-quote]`, 2026-10-09), left the page on the owner's word, and a skip with nothing to
+    // skip would only excuse the next buzzword.
   }
 }
 

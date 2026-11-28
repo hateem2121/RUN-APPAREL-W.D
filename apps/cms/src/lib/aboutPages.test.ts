@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FACTS, PRECISION_MACHINES, CUTTING_LINES } from './companyFacts'
 import { FACTORY_PHOTOS } from './factoryPhotos'
+import { AUTHORS } from './bylines'
 import { ENVIRONMENTAL_LINES, ABOUT_FACTORY_PATHS, ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
 
@@ -32,12 +33,6 @@ describe("the owner's approved words stay word for word", () => {
     )
   })
 
-  it('the mission is the owner’s sentence, untouched by the plain-English edits', () => {
-    expect(ABOUT_PAGE.mission).toBe(
-      'To empower global partners with sustainable, high-performance apparel that drives unity, endurance, and excellence — combining ethical craftsmanship with technological precision.',
-    )
-  })
-
   it('the factory label is built from the shared address, in normal letters (VA-44)', () => {
     expect(FACTORY_PAGE.label).toBe('[ 13 Km Daska Road · Sialkot · Pakistan ]')
     const letters = FACTORY_PAGE.label.replace(/[^A-Za-z]/g, '')
@@ -45,18 +40,49 @@ describe("the owner's approved words stay word for word", () => {
   })
 })
 
-describe('the numbers come from the constants', () => {
-  it('the facts band repeats no typed figure: each value is its constant’s', () => {
-    const band = ABOUT_PAGE.factsBand.map((fact) => fact.value)
-    expect(band).toContain(factValue('Pieces per month'))
-    expect(band).toContain(factValue('People'))
-    expect(band).toContain(factValue('Sq m'))
-    expect(band).toContain(PRECISION_MACHINES.value)
-    expect(band).toContain(CUTTING_LINES.value)
-    expect(band[0]).toBe('1889')
-    expect(ABOUT_PAGE.factsBand[0].labelFirst).toBe(true)
+/*
+ * The look-and-feel audit of 2026-11-28: the owner said the page "feels like AI slop" and chose,
+ * that day, what goes (his answers to four questions). Gone: the mission quote, the word strip,
+ * the six-figure band and the facts table (every figure and row is on the home page or in the
+ * footer: the site says nothing twice), the three department cards, and the closing "Tell us what
+ * you're making" (the footer asks the same). The four department-and-name boxes became the family
+ * line, in the order the owner confirmed: Allah Ditta Ghafuree, his sons, M. Iqbal Sandal, and
+ * M. Hateem Jamshaid. Every name but the owner's is already in the timeline, so the line invents
+ * no one; the owner's is the guides' byline.
+ */
+describe('the 28 November rework (owner, 2026-11-28)', () => {
+  it('the mission, the word strip, the figures band and the facts table are gone', () => {
+    for (const key of ['mission', 'marquee', 'factsBand', 'factsTable'])
+      expect(Object.keys(ABOUT_PAGE), key).not.toContain(key)
   })
 
+  it('the certificates heading is plain words, not "ecosystem"', () => {
+    expect(ABOUT_PAGE.certificates.heading).toBe('Audits and certificates')
+  })
+
+  it('the people are the four generations, in the order the owner confirmed', () => {
+    const { generations } = ABOUT_PAGE.people
+    expect(Object.keys(ABOUT_PAGE.people)).not.toContain('cards')
+    expect(generations.map((step) => step.name)).toEqual([
+      'Allah Ditta Ghafuree',
+      'His sons',
+      'M. Iqbal Sandal',
+      AUTHORS.hateem.name,
+    ])
+    expect(generations[3]?.line).toContain(AUTHORS.hateem.jobTitle)
+  })
+
+  it('names no one the timeline does not already name', () => {
+    const timeline = ABOUT_PAGE.timeline.entries.map((entry) => entry.body).join(' ')
+    for (const step of ABOUT_PAGE.people.generations.slice(0, 3))
+      expect(timeline, step.name).toContain(step.name)
+    // The sons' two companies and their years, as card 3 writes them.
+    expect(timeline).toContain('Sandal Trading Corporation in 1942, Loyal Sports in 1952')
+    expect(ABOUT_PAGE.people.generations[1]?.when).toBe('1942 · 1952')
+  })
+})
+
+describe('the numbers come from the constants', () => {
   it('the factory description’s floor area is the FACTS value', () => {
     expect(FACTORY_PAGE.description).toContain(`${factValue('Sq m')} sq m`)
     expect(FACTORY_PAGE.description).not.toMatch(/sq\.?\s*ft/i)
@@ -78,18 +104,19 @@ describe('a figure is said once per page', () => {
   const holds = (text: string, figure: string) =>
     new RegExp(`(^|[^\\d,.])${figure.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d,])`).test(text)
 
-  it('About: no card or table row repeats a figure of the count-up band', () => {
-    const words = [
-      ...ABOUT_PAGE.people.cards.map((card) => card.body),
-      ...ABOUT_PAGE.factsTable.map((row) => `${row.term} ${row.detail}`),
-    ]
-    for (const { value } of ABOUT_PAGE.factsBand.filter(
-      (fact) => fact.label !== 'Family in manufacturing since',
-    )) {
-      for (const text of words)
-        expect(holds(text, value), `"${value}" again in: ${text}`).toBe(false)
-    }
-    expect(ABOUT_PAGE.people.cards.some((card) => /three cutting/i.test(card.body))).toBe(false)
+  // About's band and table left the page on 2026-11-28: the home page and the footer hold their
+  // figures. What stays is that About types none of them back in.
+  it('About: no capacity figure is typed back into the page', () => {
+    const words = JSON.stringify(ABOUT_PAGE)
+    for (const value of [
+      factValue('Pieces per month'),
+      factValue('People'),
+      factValue('Sq m'),
+      PRECISION_MACHINES.value,
+    ])
+      expect(holds(words, value), `"${value}" is back on /about`).toBe(false)
+    expect(words).not.toMatch(/three cutting/i)
+    expect(CUTTING_LINES.value).toBeTruthy()
   })
 
   it('Factory: the "How we run it" lines leave the solar share to the stat', () => {

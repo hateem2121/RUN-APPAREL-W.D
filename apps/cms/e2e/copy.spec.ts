@@ -97,18 +97,13 @@ test('the spelling check skips only the published names', async ({ page }) => {
   expect(findBritishSpellings(withoutPublishedNames(path, planted))).toEqual(['centre'])
 })
 
-// NEGATIVE CONTROL for the quote skip: it removes the quote and nothing else, so the same word
-// planted in /about's own prose is still caught.
-test('the buzzword check skips only the quoted mission', async ({ page }) => {
+// The quote skip and its negative control went on 2026-11-28 with the one quote it served,
+// /about's mission (owner). The page's own prose is still read, and a buzzword there is caught.
+test('a buzzword planted in /about is caught', async ({ page }) => {
   await page.goto('/about')
   const copy = await page.evaluate(readCopyInPage)
-  expect(copy.quoted, 'no quote was found, so the skip was not tested').toHaveLength(1)
-  expect(findBuzzwords(copy.quoted[0] ?? ''), 'the quote no longer holds the word').toContain(
-    'empower',
-  )
-  const planted = `${copy.body}\nWe empower every team.`
-  const unquoted = copy.quoted.reduce((text, quote) => text.split(quote).join(' '), planted)
-  expect(findBuzzwords(unquoted)).toEqual(['empower'])
+  expect(findBuzzwords(copy.body)).toEqual([])
+  expect(findBuzzwords(`${copy.body}\nWe empower every team.`)).toEqual(['empower'])
 })
 
 for (const path of PAGES) {
@@ -123,9 +118,6 @@ for (const path of PAGES) {
       copy.headings.flatMap((heading) => findEmoji(heading)),
       'emoji in a heading (CT-01)',
     ).toEqual([])
-    // The owner's quoted mission (`[data-quote]`) is kept word for word, so it is the one text
-    // this check skips (owner, 2026-10-09). Removed by plain string, never a RegExp.
-    const unquoted = copy.quoted.reduce((text, quote) => text.split(quote).join(' '), copy.body)
     // Every listed name must still be on its page: a stale entry would allow a word for nothing.
     for (const name of PUBLISHED_NAMES[path] ?? []) {
       expect(
@@ -134,7 +126,7 @@ for (const path of PAGES) {
       ).toContain(name)
     }
     expect(
-      findBuzzwords(withoutPublishedNames(path, unquoted), {
+      findBuzzwords(withoutPublishedNames(path, copy.body), {
         allow: [...(PLAIN_MEANING[path] ?? [])],
       }),
       'buzzwords in the copy (CT-03)',

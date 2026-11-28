@@ -329,9 +329,10 @@
 }
 
 /*
- * The opening words in one section (owner, 2026-10-26, site check H-12): the answer, the byline and
- * the categories on the left, the mission beside them on a wide screen, under them on a phone.
- * They were three bands of 25-40 words, each under half the width, 120px of paper apart.
+ * The opening words in one section (owner, 2026-10-26, site check H-12): the answer and its byline,
+ * then the categories, beside each other on a wide screen and one under the other on a phone. The
+ * mission quote held the right half until 2026-11-28 (owner: it went), and the categories moved
+ * into its place so the row is not half blank.
  */
 .about-intro {
   display: grid;
@@ -346,28 +347,10 @@
 
 @media (width >= 900px) {
   .about-intro {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 64px;
     align-items: start;
   }
-}
-
-/* The mission, word for word, drawn as the quote it is (owner, 2026-10-09). */
-.about-mission {
-  margin: 0;
-  padding-block: 20px;
-  border-block: 1px solid var(--line);
-}
-
-.about-mission p {
-  margin: 0;
-  color: var(--heading);
-  font-family: var(--font-serif);
-  font-size: var(--text-card-title);
-  /* The guides' 28.635em, not the site measure: the serif sets more letters to the em, and at
-     31.5em the quote ran 81 characters a line at 768px (FA-C-52's limit is 75; measured
-     2026-10-09). */
-  max-width: 28.635em;
 }
 
 /* The timeline: a vertical list in time order at every width (the horizontal track is the
@@ -539,89 +522,57 @@
   }
 }
 
-/* The people: the name card beside the three department cards. */
-.about-people {
+/*
+ * The family line (owner, 2026-11-28): four generations in time order. One rule runs under all four
+ * on a wide screen (the steps touch, with their gap inside them as padding), so they read as a line
+ * from 1889 to today; on a phone each step is a row under its own rule, like the timeline above.
+ * No card edge, fill or rounded box: the department cards it replaced were all three.
+ */
+.about-family {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
   display: grid;
-  gap: 12px;
-  margin-block-start: 24px;
+  gap: 20px;
 }
 
-.about-people__card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  padding: 18px;
+.about-family__step {
+  /* An `<li>`: the site caps every `p, li` at the reading measure, which here would only narrow a
+     column (the factory stages hit the same cap, 2026-10-09). */
+  max-width: none;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 16px;
   display: grid;
   gap: 8px;
   align-content: start;
 }
 
-.about-people__card h3 {
+.about-family__when,
+.about-family__line {
   margin: 0;
 }
 
-.about-people__card p {
-  margin: 0;
-  /* One card spans the column below 900px: uncapped, the HR line ran 76 characters (FA-C-52). */
-  max-width: var(--site-measure);
-}
-
-.about-people__card--name h3 {
-  font-size: var(--text-lead);
-}
-
-/* The role chip fits its word: the card is a grid, which stretches its children, so "LEADERSHIP"
-   ran the card's width (312px of chip for 88px of text on a phone, live 2026-10-10). */
-.about-people__card .label {
-  justify-self: start;
-}
-
-.about-people__role {
-  font-size: var(--text-lead);
-  color: var(--heading);
-  /* With the reader's text at twice the size, "Merchandising" ran 22px past its card on a 320px
-     phone (site check-up, 2026-10-22). It hyphenates where the browser can, and breaks where it cannot
-     (`anywhere`, so the card itself may narrow: `break-word` left Chromium and Firefox 22px over);
-     at the usual size it fits whole. */
-  overflow-wrap: anywhere;
-  hyphens: auto;
-}
-
-@media (width >= 900px) {
-  .about-people {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-}
-
-/* The facts table: a `<dl>` of ruled rows, the term in the label register. */
-.about-table {
-  margin: 24px 0 0;
-  display: grid;
-}
-
-.about-table__row {
-  display: grid;
-  gap: 4px;
-  border-block-start: 1px solid var(--line);
-  padding-block: 12px;
-}
-
-.about-table__term {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps);
+.about-family__when {
   color: var(--muted);
 }
 
-.about-table__detail {
+.about-family__name {
   margin: 0;
-  max-width: var(--site-measure);
+  font-size: var(--text-lead);
+  color: var(--heading);
+  /* With the reader's text at twice the size, a name may meet a narrow column: break rather than
+     run past it (the department cards ran 22px over on a 320px phone, 2026-10-22). */
+  overflow-wrap: anywhere;
 }
 
 @media (width >= 900px) {
-  .about-table__row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 24px;
+  .about-family {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .about-family__step {
+    padding-inline-end: 24px;
   }
 }
 
@@ -948,8 +899,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .about-lead,
-    .about-mission p {
+    .about-lead {
       animation: about-story-rise var(--slow) var(--ease-out-expo) both;
       animation-timeline: view();
       animation-range: entry 0% entry 60%;
@@ -1011,7 +961,6 @@
   }
 
   .about-lead,
-  .about-mission p,
   .marquee__track,
   .factory-hero .split-hero__img {
     animation: none;

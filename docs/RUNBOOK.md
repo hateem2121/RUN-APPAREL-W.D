@@ -2776,10 +2776,10 @@ pages too: their words are in `apps/cms/src/lib/aboutPages.ts` (the owner approv
 above covers them. `/factory` forwards to `/inside-the-factory` on the site's host, exact path only
 (`apps/cms/siteHostRules.mjs`), because the factory photos really live at `/factory/<file>.webp`;
 `apps/cms/src/hostRulesManifest.test.ts` proves it on the BUILT manifest. Four things are their own:
-- **The mission quote.** /about's mission sentence is the owner's, word for word, inside
-  `<blockquote data-quote>`; the readability test (`apps/cms/e2e/legibility.spec.ts`) and the
-  buzzword check (`apps/cms/e2e/copy.spec.ts`, through `quoted` in `scripts/copy-rules.mjs`) skip
-  that element and nothing else (owner, 2026-10-09). Every other sentence is still held to them.
+- **No mission quote (since 2026-11-28).** /about's mission sentence was the owner's, word for word,
+  inside `<blockquote data-quote>`, and the readability test (`apps/cms/e2e/legibility.spec.ts`) and
+  the buzzword check (`apps/cms/e2e/copy.spec.ts`) skipped it (owner, 2026-10-09). The owner took it
+  off the page on 2026-11-28, and both skips went with it: every sentence on /about is held to them.
 - **The photo viewer.** Each gallery photo on the factory page is a plain link to its largest
   file, and `apps/cms/src/components/site/FactoryPhotoViewer.tsx` (base-ui's Dialog, as the
   garment pages' HD picture) opens it full screen once scripts run. It uses base-ui's own page
