@@ -54,6 +54,18 @@ test.describe('the failure note keeps its place when the picture fails too', () 
       const note = page.locator('.stage__error:not([hidden])')
       await expect(note).toBeVisible({ timeout: 20_000 })
       await expect(page.locator('.stage__failure .stage__picture')).toBeAttached()
+      // ⚠️ WAIT FOR THE BOX TO SETTLE BEFORE THE FIRST READING (master session, 28 Nov 2026). The note
+      // is drawn one render before its picture, so for a moment the box is in its small no-picture
+      // place; and under reduced motion every element carries a 0.01ms transition (base.css), whose
+      // first frame still holds the old place. With the whole suite running at once the first
+      // reading landed in that frame, 67 ms after the page opened, and the test failed by 56px and
+      // 142.75px with the fix in place (50 of 50 passes when run alone). Measured with
+      // `getAnimations()`: three transitions running on the box (bottom, left, transform) at the
+      // failing reading, none at a passing one.
+      await page.evaluate(async () => {
+        const box = document.querySelector('.stage__failure')
+        if (box) await Promise.all(box.getAnimations().map((running) => running.finished))
+      })
       const before = await note.boundingBox()
 
       resetting = true
