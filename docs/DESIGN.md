@@ -1266,7 +1266,7 @@ nothing moved — with one stated exception below.
 | `--z-hero-grid` | -1 | the site's `.site-hero__grid` — the blueprint grid behind the hero copy |
 | `--z-menu-dim` | -1 | `.notch-dim`, both hosts — the dim behind the open phone menu (polish X26, 2026-10-04); -1 inside the bar's own layer, so it covers the page and stays under the bar. Its own element since 2026-10-22, not the shell's `::before`: iPhone Safari kept the dimmed colour of the always-visible shell under its bar (site check-up) |
 | `--z-stage-control` | 1 | `.stage__ar` — inside the stage, above the canvas |
-| `--z-card-control` | 1 | the site's `.card-gallery__arrow` — previous / next over a gallery card's picture (VA-30) |
+| `--z-card-control` | 1 | the site's `.card-gallery__arrow` — previous / next over a gallery card's picture (VA-30); the home family card's colour dots, over its stretched link (audit of 28 Nov 2026) |
 | `--z-footer-tab` | 2 | the site's `.site-footer__tab` — seated on the footer slab's top edge |
 | `--z-footer-glow` | 6 | the site's `.footer-glow` — the light, blended over the slab's content |
 | `--z-header` | 40 | the bar; both hosts' `.notch-shell` share it since 2026-09-24 |

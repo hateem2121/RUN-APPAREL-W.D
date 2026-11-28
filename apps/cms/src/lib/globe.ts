@@ -294,6 +294,11 @@ export function placeLabels(
     reserved?: readonly Box[]
     lines?: readonly (readonly [number, number][])[]
     gap?: number
+    /**
+     * Also try the four corners round the dot, after the four sides: the home page's flat map
+     * (`lib/shipMap.ts`), where seven cities crowd Europe and North America. Off for the globe.
+     */
+    corners?: boolean
   },
 ): PlacedLabel[] {
   const gap = options.gap ?? 6
@@ -341,6 +346,18 @@ export function placeLabels(
         textY: c.y + gap + c.h / 2,
       },
     ]
+    if (options.corners) {
+      for (const [dx, dy] of [
+        [1, -1],
+        [1, 1],
+        [-1, -1],
+        [-1, 1],
+      ] as const) {
+        const x = dx > 0 ? c.x + gap * 0.7 : c.x - gap * 0.7 - c.w
+        const y = dy > 0 ? c.y + gap * 0.7 : c.y - gap * 0.7 - c.h
+        spots.push({ text: c.text, x, y, w: c.w, h: c.h, textX: x, textY: y + c.h / 2 })
+      }
+    }
     const spot = spots.find(
       (s) =>
         s.x >= bounds.x &&

@@ -11,9 +11,11 @@ import {
 import { CHROME } from '../../lib/i18n/chrome'
 import type { Locale } from '../../lib/locale'
 import { parseCoordinates } from '../../lib/globe'
+import { SHIP_MAP_LABEL_SETS, shipMapDrawing } from '../../lib/shipMap'
 import { mapPoint, WORLD_MAP } from '../../lib/worldMap'
 import { CountUp } from './CountUp'
 import { WorksClockLine } from './FooterClock'
+import { ShipMapPlay } from './ShipMapPlay'
 
 /** The area each mark is drawn at here: a 44px square's, a step up from the footer's 36. */
 const MARK_AREA_HERE = 44 * 44
@@ -94,6 +96,7 @@ export function FactsBento({
   const ask = ru ? WORKS_ASK_RU : WORKS_ASK
   const works = worksCoordinates ? parseCoordinates(worksCoordinates) : null
   const pin = works ? mapPoint(works) : null
+  const drawing = works ? shipMapDrawing(works, locale) : null
   return (
     <>
       <dl className="facts-grid facts-grid--bento">
@@ -120,6 +123,55 @@ export function FactsBento({
               loading="lazy"
               decoding="async"
             />
+            {drawing ? (
+              /*
+               * ⚠️ THE ROUTES (owner, 28 Nov 2026: the flat dotted map WITH route lines on the home
+               * page; the 3D globe on /contact only). Drawn by the server from `lib/shipMap.ts`, in the
+               * land picture's own units, so they sit on it at every width. A line to each
+               * destination, a dot at its end, and the COUNTRY named, never a city (owner, 29 Sep and
+               * 28 Nov 2026); two sets of names, one sized for a computer's map and one for a phone's,
+               * site.css showing the one that fits. Decoration: the line under the map says it.
+               */
+              <svg
+                className="ship-map__routes"
+                viewBox={`0 0 ${WORLD_MAP.width} ${WORLD_MAP.height}`}
+                aria-hidden="true"
+                focusable="false"
+              >
+                {drawing.routes.map((route, i) => (
+                  <path
+                    key={route.d}
+                    className="ship-map__route"
+                    d={route.d}
+                    pathLength={1}
+                    style={{ '--route': i } as CSSProperties}
+                  />
+                ))}
+                {drawing.routes.map((route) => (
+                  <circle
+                    key={`end-${route.d}`}
+                    className="ship-map__end"
+                    cx={route.end.x.toFixed(2)}
+                    cy={route.end.y.toFixed(2)}
+                    r="1.1"
+                  />
+                ))}
+                {SHIP_MAP_LABEL_SETS.map((set) => (
+                  <g
+                    key={set.name}
+                    className={`ship-map__labels ship-map__labels--${set.name}`}
+                    fontSize={drawing.fontSize[set.name].toFixed(2)}
+                  >
+                    {drawing.labels[set.name].map((label) => (
+                      <text key={label.text} x={label.textX.toFixed(2)} y={label.textY.toFixed(2)}>
+                        {label.text}
+                      </text>
+                    ))}
+                  </g>
+                ))}
+              </svg>
+            ) : null}
+            {drawing ? <ShipMapPlay /> : null}
             {pin ? (
               <span
                 className="ship-map__pin"

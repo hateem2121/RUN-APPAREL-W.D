@@ -107,7 +107,9 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  '/': page(SOLAR_83, '34db3fa0a16e'),
+  // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
+  // routes with country names, and №03's first frame waits until it is on screen.
+  '/': page('2026-11-28T20:53:03+05:00', 'bd9d4c0a1f9d'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),

@@ -37,7 +37,40 @@ describe('FactsBento — where we ship | certification, then the ask', () => {
       const out = html(value)
       expect(out, `${value}`).toContain('class="ship-map__land"')
       expect(out, `${value}`).not.toContain('ship-map__pin')
+      // No works, no lines: a line from nowhere would be a guess (globe.ts's rule).
+      expect(out, `${value}`).not.toContain('ship-map__route')
     }
+  })
+
+  /*
+   * The flat dotted map WITH route lines (owner, 28 Nov 2026). What would have to break: a line
+   * missing, a city printed where a country belongs (owner, 29 Sep 2026), the drawing read out to a
+   * screen reader (the line under the map says it), or the Russian page in English.
+   */
+  it('draws a line from the works to each destination, named by country, silent to a screen reader', () => {
+    const out = html('32.41° N · 74.46° E')
+    const svg = out.match(/<svg class="ship-map__routes"[^>]*>/)?.[0] ?? ''
+    expect(svg).toContain('aria-hidden="true"')
+    expect(svg).toContain('viewBox="0 0 256 94"')
+    expect(out.match(/class="ship-map__route"/g)).toHaveLength(14)
+    expect(out.match(/class="ship-map__end"/g)).toHaveLength(14)
+    const names = [...out.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
+    expect(names).toContain('United Kingdom')
+    expect(names).toContain('Japan')
+    for (const city of ['London', 'Tokyo', 'New York', 'Los Angeles', 'Sydney', 'Dubai']) {
+      expect(names, city).not.toContain(city)
+    }
+    expect(out).toMatch(/class="ship-map__labels ship-map__labels--wide"/)
+    expect(out).toMatch(/class="ship-map__labels ship-map__labels--narrow"/)
+    const ru = renderToStaticMarkup(
+      createElement(FactsBento, {
+        worksCoordinates: '32.41° N · 74.46° E',
+        hours: HOURS,
+        locale: 'ru',
+      }),
+    )
+    expect(ru).toContain('>Япония</text>')
+    expect(ru).not.toContain('>Japan</text>')
   })
 
   it('sets every line beside the marks it names, and closes on the promise', () => {

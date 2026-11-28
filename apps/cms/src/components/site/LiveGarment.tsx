@@ -14,6 +14,7 @@ import {
   askForFrame,
   correlatedThreeMaterials,
 } from '../../lib/render/decal-depth-bias'
+import { compileFirst, pauseRendering } from '../../lib/render/firstFrame'
 import { LIVE_RENDER } from '../../lib/render/liveRender'
 import { webglAvailable } from '../../lib/webglAvailable'
 import { KEEP_WHEEL_ATTRIBUTE } from './SmoothScroll'
@@ -117,6 +118,21 @@ const PICK_TURN_RAD = 0.5
 
 /** A press that moves further than this is a drag that turned the garment, not a click. */
 const CLICK_SLOP_PX = 6
+
+/** The longest the first frame waits for its shaders to compile in parallel (lib/render/firstFrame.ts). */
+const COMPILE_HOLD_MS = 3000
+
+/** Settles once `element` is on screen at all. */
+function onScreen(element: Element): Promise<void> {
+  return new Promise((done) => {
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      seen.disconnect()
+      done()
+    })
+    seen.observe(element)
+  })
+}
 
 /** A pick's dot, in px from the top-left of `element`'s box; `null` when there is none to read. */
 export function pointIn(
@@ -356,6 +372,8 @@ export function LiveGarment({
       applyDecalDepthBias(materials, (m) => correlatedThreeMaterials(m))
       askForFrame(materials)
     }
+    // model-viewer's paused draw loop, from `before-render` until the first frame may be drawn.
+    let resume: (() => void) | null = null
     const onLoad = () => {
       const name = chosen.current
       if (name && mv.availableVariants?.includes(name)) {
@@ -370,7 +388,30 @@ export function LiveGarment({
         )
       }
       bias()
-      setPhase('shown')
+      /*
+       * ⚠️ THE FIRST FRAME IS DRAWN ON SCREEN, ITS SHADERS COMPILED FIRST (audit of 28 Nov 2026: a
+       * task of about 1.2 s mid-scroll as this started). `before-render` paused model-viewer's loop;
+       * it starts again once the shaders have compiled in parallel (at most `COMPILE_HOLD_MS`) and the
+       * block is on screen, so model-viewer draws straight into its canvas instead of drawing off
+       * screen and copying the frame, which held the page while every shader compiled.
+       * lib/render/firstFrame.ts has the profile. The still stays until the garment is drawn.
+       */
+      const show = () => {
+        resume?.()
+        resume = null
+        setPhase('shown')
+      }
+      const box = layer.current
+      if (!resume || !box) return show()
+      const compiled = Promise.race([
+        compileFirst(mv),
+        new Promise<void>((done) => setTimeout(done, COMPILE_HOLD_MS)),
+      ])
+      Promise.all([compiled, onScreen(box)]).then(show)
+    }
+    // Before model-viewer's first draw (`load` comes after it): hold the draw (see `onLoad`).
+    const onBeforeRender = () => {
+      resume ??= pauseRendering(mv)
     }
     const onError = () => setPhase('failed')
     // A press is a touch even before it moves anything; the arrow keys report as a camera change.
@@ -405,6 +446,7 @@ export function LiveGarment({
         setTouched(true)
       }
     }
+    mv.addEventListener('before-render', onBeforeRender)
     mv.addEventListener('load', onLoad)
     mv.addEventListener('variant-applied', bias)
     mv.addEventListener('error', onError)
@@ -414,6 +456,8 @@ export function LiveGarment({
     mv.addEventListener('pointerleave', onLeave)
     mv.addEventListener('camera-change', onCameraChange)
     return () => {
+      mv.removeEventListener('before-render', onBeforeRender)
+      resume?.()
       mv.removeEventListener('load', onLoad)
       mv.removeEventListener('variant-applied', bias)
       mv.removeEventListener('error', onError)

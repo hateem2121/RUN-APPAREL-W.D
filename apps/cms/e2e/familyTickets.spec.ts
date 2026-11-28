@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { FAMILY_PAGES } from '../src/lib/familyPages'
 import { answerCardPictures } from './cardPictures'
 import { expect, type Locator, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 import { slowDye } from './slowDye'
 
 /**
@@ -36,6 +37,10 @@ const isOpen = (card: Locator) =>
     const scale = new DOMMatrix(getComputedStyle(element).transform).a
     return Number(getComputedStyle(title).opacity) > 0.99 && Math.abs(scale - 1) < 0.01
   })
+
+/** A card's dots that would change its colour: with a picture, and not the one on show. */
+const pressable = (card: Locator) =>
+  card.locator('.family-card__dot:not([disabled]):not([aria-pressed="true"])')
 
 /** How far the page scrolls sideways. */
 const sideways = (page: Page) =>
@@ -232,7 +237,131 @@ test.describe('the row of five, from 1440px where a pointer can hover (D3; D44)'
     await expect.poll(() => opacity('.family-card__garment')).toBe('1')
     await expect(first.locator('.family-card__garment')).toHaveText(/\S/)
     await expect(first.locator('.family-card__colour .family-card__label')).toHaveText(/\S/)
-    await expect(first.locator('.family-card__dots i.is-shown')).toHaveCount(1)
+    await expect(first.locator('.family-card__dot[aria-pressed="true"]')).toHaveCount(1)
+  })
+
+  /*
+   * ⚠️ THE DOTS CHANGE THE COLOUR (audit of 28 Nov 2026; owner: visitors "must be able to change the
+   * colours of product"). They were silent decoration under the card's stretched link, so a press on
+   * one opened the family's page. What would have to break: the press reaching the link again (the
+   * control below plants exactly that), the dot not marked, its name not announced, or the picture
+   * not turned to that colour's.
+   */
+  async function openFirstWithColours(page: Page, motion = false) {
+    await answerCardPictures(page)
+    await openRow(page, 1440, motion)
+    await scriptsHaveRun(page)
+    const first = cards(page).first()
+    if ((await pressable(first).count()) === 0) {
+      if (process.env.CI) throw new Error('the seeded garment has no other colour with a picture')
+      test.skip(true, 'no garment with another colour in this local database')
+    }
+    await restOn(page, first)
+    await expect.poll(() => isOpen(first)).toBe(true)
+    return first
+  }
+
+  test('a dot turns the opened garment to its colour, names it, and never follows the card’s link', async ({
+    page,
+  }) => {
+    const first = await openFirstWithColours(page)
+    const before = page.url()
+    // Pinned by its place in the row: once pressed, it is no longer one of the unpressed dots.
+    const at = await pressable(first)
+      .first()
+      .evaluate((element) => [...(element.parentElement?.children ?? [])].indexOf(element))
+    const dot = first.locator('.family-card__dot').nth(at)
+    const want = await dot.evaluate((element) => ({
+      name: (element as HTMLElement).dataset.name,
+      src: (element as HTMLElement).dataset.src,
+    }))
+    await dot.click()
+    await expect(dot).toHaveAttribute('aria-pressed', 'true')
+    await expect(first.locator('.family-card__dot[aria-pressed="true"]')).toHaveCount(1)
+    await expect(first.locator('.family-card__colour-name')).toHaveText(want.name ?? '')
+    await expect(first.locator('.family-card__img--open')).toHaveAttribute('src', want.src ?? '')
+    expect(page.url()).toBe(before)
+    expect(await isOpen(first)).toBe(true)
+  })
+
+  // NEGATIVE CONTROL: with the dots back under the stretched link, as they were, the press is lost
+  // to the link: the test above can see the bug it guards against.
+  test('control: a dot under the card’s link is a press on the link', async ({ page }) => {
+    const first = await openFirstWithColours(page)
+    await page.addStyleTag({
+      content:
+        '.family-card__colour, .family-card__dot { position: static !important; z-index: auto !important; }',
+    })
+    const box = await pressable(first).first().boundingBox()
+    if (!box) throw new Error('no dot')
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.className ?? '',
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    )
+    expect(hit).toBe('family-card__link')
+  })
+
+  test('the arrow keys change the colour from the card’s link; the dots are no extra Tab stop', async ({
+    page,
+    browserName,
+  }) => {
+    const first = await openFirstWithColours(page)
+    await page.mouse.move(2, 2)
+    const link = first.locator('.family-card__link')
+    // Reach the link with the keyboard, so it opens as it does for a keyboard visitor.
+    for (let i = 0; i < 80 && !(await link.evaluate((el) => el === document.activeElement)); i++) {
+      await page.keyboard.press(tabKey(browserName))
+    }
+    await expect(link).toBeFocused()
+    await expect.poll(() => isOpen(first)).toBe(true)
+    const pressedAt = () =>
+      first
+        .locator('.family-card__dot:not([disabled])')
+        .evaluateAll((all) => all.findIndex((dot) => dot.getAttribute('aria-pressed') === 'true'))
+    const enabled = await first.locator('.family-card__dot:not([disabled])').count()
+    const start = await pressedAt()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(pressedAt).toBe((start + 1) % enabled)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(pressedAt).toBe((start - 1 + enabled) % enabled)
+    await expect(link).toBeFocused()
+    // One stop per card: the next Tab leaves the card.
+    expect(
+      await first
+        .locator('a, button')
+        .evaluateAll((all) => all.filter((el) => (el as HTMLElement).tabIndex >= 0).length),
+    ).toBe(1)
+  })
+
+  test('a dot’s press dyes the new colour in from the dot, and leaves nothing behind', async ({
+    page,
+  }) => {
+    const first = await openFirstWithColours(page, true)
+    const layer = first.locator('.family-card__media > .dye-layer')
+    await expect(layer).not.toHaveAttribute('data-running', { timeout: 15000 })
+    // The same kind of picture as the one on show (a render beside a poster changes at once).
+    const kind = await first
+      .locator('.family-card__dot[aria-pressed="true"]')
+      .getAttribute('data-kind')
+    const same = first.locator(
+      `.family-card__dot:not([disabled]):not([aria-pressed="true"])[data-kind="${kind}"]`,
+    )
+    if ((await same.count()) === 0) test.skip(true, 'no second colour of the same kind of picture')
+    await page.evaluate(() => {
+      const w = window as unknown as { __dyed: boolean }
+      w.__dyed = false
+      new MutationObserver(() => {
+        if (document.querySelector('.family-card .dye-layer[data-running]')) w.__dyed = true
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-running'] })
+    })
+    await slowDye(page)
+    await same.first().click()
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __dyed: boolean }).__dyed))
+      .toBe(true)
+    await expect(layer).not.toHaveAttribute('data-running', { timeout: 15000 })
+    expect(await layer.evaluate((element) => getComputedStyle(element).visibility)).toBe('hidden')
   })
 
   /*
@@ -504,12 +633,99 @@ test.describe('everywhere else, the sideways card (M1; D44)', () => {
     expect(layout.pictureShare).toBeGreaterThan(0.35)
     expect(layout.pictureShare).toBeLessThan(0.45)
     expect(layout.titleRightOfPicture).toBe(true)
-    // No line under the picture and no dots: the words beside it say everything (C2's phone).
+    // No line under the picture: the words beside it say everything (C2's phone).
     expect(layout.under).toBe('none')
-    expect(layout.colour).toBe('none')
     await expect(first.locator('.family-card__desc')).toBeVisible()
     await expect(first.locator('.family-card__list')).toBeVisible()
     expect(await sideways(page)).toBe(0)
+  })
+
+  /*
+   * ⚠️ PHONES GET THE COLOUR DOTS TOO (owner, 28 Nov 2026: "Phones get tappable dots"). The sideways
+   * card shows its garment's FIRST colour, so there the first dot is the pressed one, and the dots
+   * appear only once the page's script has set that (`data-dots`): without it a phone's card is the
+   * one it was, with no dot that would do nothing. Each dot is 24 to 40px wide and 44px tall, as
+   * /products' phone dots are (WCAG 2.2 SC 2.5.8's 24px; the site's 44px height), all inside the card.
+   */
+  test('a phone’s card shows its dots once scripted, the first colour pressed, every dot a fair target', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await scriptsHaveRun(page)
+    const first = cards(page)
+      .filter({ has: page.locator('.family-card__dot') })
+      .first()
+    if ((await first.count()) === 0) {
+      if (process.env.CI) throw new Error('the seeded garment has no colours')
+      test.skip(true, 'no garment with colours in this local database')
+    }
+    await first.scrollIntoViewIfNeeded()
+    await expect(first.locator('.family-card__colour')).toBeVisible()
+    const dots = await first.evaluate((card) => {
+      const box = card.getBoundingClientRect()
+      return [...card.querySelectorAll<HTMLElement>('.family-card__dot')].map((dot) => {
+        const r = dot.getBoundingClientRect()
+        return {
+          w: r.width,
+          h: r.height,
+          inside: r.left >= box.left - 0.5 && r.right <= box.right + 0.5,
+          pressed: dot.getAttribute('aria-pressed'),
+          name: dot.dataset.name,
+        }
+      })
+    })
+    for (const dot of dots) {
+      expect(dot.w, JSON.stringify(dot)).toBeGreaterThanOrEqual(24)
+      expect(dot.h, JSON.stringify(dot)).toBeGreaterThanOrEqual(44)
+      expect(dot.inside, JSON.stringify(dot)).toBe(true)
+    }
+    expect(dots.map((dot) => dot.pressed)[0]).toBe('true')
+    expect(dots.filter((dot) => dot.pressed === 'true')).toHaveLength(1)
+    await expect(first.locator('.family-card__colour-name')).toHaveText(dots[0]?.name ?? '')
+  })
+
+  // NEGATIVE CONTROL for the script's part: with scripting off, a phone's card is the one it was.
+  test('without scripting, a phone’s card draws no dots', async ({ browser }) => {
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    })
+    const page = await context.newPage()
+    await page.goto('/')
+    const colour = page.locator('.family-grid .family-card__colour').first()
+    if ((await colour.count()) > 0) await expect(colour).toBeHidden()
+    await context.close()
+  })
+
+  test('a phone’s dot turns the picture to its colour without opening the page', async ({
+    page,
+  }) => {
+    await answerCardPictures(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await scriptsHaveRun(page)
+    const first = cards(page)
+      .filter({ has: page.locator('.family-card__dot') })
+      .first()
+    if ((await first.count()) === 0 || (await pressable(first).count()) === 0) {
+      if (process.env.CI) throw new Error('the seeded garment has no other colour with a picture')
+      test.skip(true, 'no garment with another colour in this local database')
+    }
+    await first.scrollIntoViewIfNeeded()
+    const before = page.url()
+    const at = await pressable(first)
+      .last()
+      .evaluate((element) => [...(element.parentElement?.children ?? [])].indexOf(element))
+    const dot = first.locator('.family-card__dot').nth(at)
+    const src = await dot.getAttribute('data-src')
+    await dot.click()
+    await expect(dot).toHaveAttribute('aria-pressed', 'true')
+    await expect(first.locator('.family-card__img:not(.family-card__img--open)')).toHaveAttribute(
+      'src',
+      src ?? '',
+    )
+    expect(page.url()).toBe(before)
   })
 
   /*

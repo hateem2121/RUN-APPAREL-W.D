@@ -3050,6 +3050,8 @@ a.contact-block__value:active {
  */
 .ship-map {
   position: relative;
+  /* The route names' two sets answer the map's own width (lib/shipMap.ts). */
+  container-type: inline-size;
 }
 
 .works-slab__half .ship-map {
@@ -3077,12 +3079,113 @@ a.contact-block__value:active {
 }
 
 /*
- * ⚠️ THE WORKS BREATHE (owner, 2026-10-16): one ring grows from the pin and fades, on a loop at the
- * showpiece speed (D26), the site's second loop after the 3D button's glow (base.css
- * `.btn--action-glow`). Scale and opacity only, so it costs no layout: measured 0 layout passes in
- * 3 seconds of it running, against 0 with it paused. None under reduced motion, where base.css
- * also stops every animation.
+ * ⚠️ THE ROUTES (owner, 28 Nov 2026: the flat dotted map WITH route lines on the home page). Drawn
+ * in the land picture's own units (lib/shipMap.ts) over it, so they sit on it at every width. Each
+ * COUNTRY name sits on a halo of the slab's colour (`paint-order`), so a line crossing it breaks
+ * round its letters.
+ *
+ * ⚠️ NO `vector-effect: non-scaling-stroke` ON A LINE: it measures the dash in screen pixels while
+ * `pathLength="1"` measures it along the path, and the draw-in's dash then broke every line into
+ * pieces at 1440px (first build's pictures, 28 Nov 2026). The line's width is set in the map's units
+ * for each map width instead, about one CSS pixel on both.
  */
+.ship-map__routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ship-map__route {
+  fill: none;
+  stroke: var(--volt);
+  /* 0.45 of the map's 256 units: 1.07px on a 608px map (1440px screen). */
+  stroke-width: 0.45;
+  stroke-linecap: round;
+  stroke-opacity: 0.7;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.ship-map__end {
+  fill: var(--volt);
+}
+
+.ship-map__labels {
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-caps-compact);
+  text-transform: uppercase;
+  fill: var(--slab-text);
+  stroke: var(--slab-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  dominant-baseline: central;
+}
+
+.ship-map__labels text {
+  vector-effect: non-scaling-stroke;
+}
+
+/* The computer's names from a map 520px wide, the phone's below it (lib/shipMap.ts sizes each). */
+.ship-map__labels--narrow {
+  display: none;
+}
+
+@container (width < 520px) {
+  /* 0.8 units: 0.94px on a 302px map (390px screen). */
+  .ship-map__route {
+    stroke-width: 0.8;
+  }
+
+  .ship-map__labels--wide {
+    display: none;
+  }
+
+  .ship-map__labels--narrow {
+    display: inline;
+  }
+}
+
+/*
+ * ⚠️ IT PLAYS ONCE, AS IT COMES INTO VIEW, THEN RESTS (audit of 28 Nov 2026, WCAG 2.2.2). The ring
+ * breathed for ever until then (owner, 2026-10-16; the audit's section 8 found the loop). Now
+ * `ShipMapPlay.tsx` marks the map `data-ready` (the lines wait, undrawn) and `data-seen` once a third
+ * of it is on screen: the lines draw out from the works one after another (`--showpiece`, 40ms
+ * apart), the names and end dots arrive as they land, and the ring pulses twice and stops, about
+ * 4.0 seconds in all (the ring stops at 1.22 + 2 x 1.4 s), under the criterion's five. Without the script, under reduced motion and when
+ * printed, the map is simply whole and nothing moves. Scale, opacity and a dash offset only: no
+ * layout.
+ */
+.ship-map[data-seen] .ship-map__route {
+  animation: ship-map-draw var(--showpiece) var(--ease) both;
+  animation-delay: calc(var(--route, 0) * var(--stagger));
+}
+
+.ship-map[data-seen] :is(.ship-map__end, .ship-map__labels) {
+  transition: opacity var(--settle) var(--ease) calc(var(--showpiece) * 0.6);
+}
+
+.ship-map[data-ready]:not([data-seen]) .ship-map__route {
+  stroke-dashoffset: 1;
+}
+
+.ship-map[data-ready]:not([data-seen]) :is(.ship-map__end, .ship-map__labels) {
+  opacity: 0;
+}
+
+@keyframes ship-map-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 .ship-map__pin::after {
   content: "";
   position: absolute;
@@ -3090,7 +3193,11 @@ a.contact-block__value:active {
   border: 1px solid var(--volt);
   border-radius: 50%;
   opacity: 0;
-  animation: ship-map-breathe var(--showpiece) var(--ease) infinite;
+}
+
+.ship-map[data-seen] .ship-map__pin::after {
+  animation: ship-map-breathe var(--showpiece) var(--ease) 2;
+  animation-delay: calc(var(--showpiece) * 0.5 + 13 * var(--stagger));
 }
 
 @keyframes ship-map-breathe {
@@ -3106,7 +3213,8 @@ a.contact-block__value:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ship-map__pin::after {
+  .ship-map[data-seen] .ship-map__pin::after,
+  .ship-map[data-seen] .ship-map__route {
     animation: none;
   }
 }
@@ -5799,28 +5907,100 @@ a.contact-block__value:active {
   color: var(--paper);
 }
 
-/* The garment's colours, the one in the picture ringed: the row's opened card only. */
+/*
+ * The garment's colours, the one on show ringed: the row's opened card, and since 28 Nov 2026 a phone's
+ * sideways card too (owner: "Phones get tappable dots"), there only once FamilyDye.tsx has marked the
+ * first colour pressed (`data-dots`), so a card without scripting draws no dot that does nothing.
+ *
+ * ⚠️ EACH DOT IS A BUTTON THAT CHANGES THE COLOUR (audit of 28 Nov 2026, FamilyCard.tsx has why), so
+ * it is lifted over the title's stretched link (`z-index` inside the card's `isolation`), or a press
+ * on it would follow the link as it did. A 24px target round a 14px dot: WCAG 2.2's minimum target
+ * (2.5.8, Understanding page updated 2 November 2026), 4px apart. The micro-interactions: a dot grows
+ * under the pointer, the ring slides to the chosen dot, a press sinks it, and a colour with no picture
+ * is a dashed, unpressable ring. No `forced-color-adjust: none`: the site never forces its palette
+ * over a visitor's high-contrast colours (`publicSite.test.ts`); the audit's section 8 owns that call.
+ */
 .family-card__colour {
   display: none;
+  position: relative;
+  z-index: var(--z-card-control);
+}
+
+.family-grid[data-dots] .family-card__colour {
+  display: grid;
+  gap: 4px;
 }
 
 .family-card__dots {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
 }
 
-.family-card__dots i {
+/*
+ * On the sideways card, the /products phone dots' sizes and reasons ("THE DOTS FIT A PHONE'S
+ * TICKET"): 24 to 40px wide sharing the words' width, 44px tall; the row below sets 24px squares for
+ * a mouse.
+ */
+.family-card__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1 1 24px;
+  min-inline-size: 24px;
+  max-inline-size: 40px;
+  block-size: var(--target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.family-card__dot::before {
+  content: "";
   inline-size: 14px;
   block-size: 14px;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
   background: var(--swatch, transparent);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition:
+    scale var(--fast) var(--ease),
+    outline-color var(--fast) var(--ease),
+    outline-offset var(--fast) var(--ease);
 }
 
-.family-card__dots i.is-shown {
-  outline: 2px solid var(--headline);
+.family-card__dot[aria-pressed="true"]::before {
+  outline-color: var(--headline);
   outline-offset: 2px;
+}
+
+.family-card__dot:active:not(:disabled)::before {
+  scale: 0.85;
+}
+
+.family-card__dot:disabled {
+  cursor: not-allowed;
+}
+
+.family-card__dot:disabled::before {
+  border-style: dashed;
+  background: transparent;
+}
+
+.family-card__dot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .family-card__dot:hover:not(:disabled, [aria-pressed="true"])::before {
+    scale: 1.25;
+  }
 }
 
 .family-card__cue {
@@ -6039,6 +6219,13 @@ a.contact-block__value:active {
 
   .family-card__colour .family-card__label {
     margin: 0;
+  }
+
+  .family-card__dot {
+    flex: none;
+    inline-size: 24px;
+    min-inline-size: 0;
+    block-size: 24px;
   }
 
   /*
