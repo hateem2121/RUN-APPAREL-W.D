@@ -793,7 +793,8 @@ bar's clearance plus 8px for each card before it, the next slides up over it, an
 card sinks (to 94%, from its top edge) and darkens (an ink shade to 55%). The sink runs on the
 list's own scroll timeline (`view-timeline: --order-steps`), from the moment the next card
 touches the covered one's foot to the moment it stops over it. A browser without scroll
-timelines and animation ranges (Firefox today) stacks the cards without the sink; under reduced
+timelines and animation ranges (Firefox before 159, including the test suite's Firefox 157) stacks
+the cards without the sink; under reduced
 motion, on a shorter screen (a phone held sideways) and on paper, the eight are a plain list.
 The last card has an empty row of the list after it to stop in: a margin would not do, because
 a stopped card may not leave its list, margin and all. `apps/cms/e2e/orderTimeline.spec.ts`
@@ -1444,8 +1445,10 @@ place as they scroll in, as the sections already do (`site-reveal`). `@keyframes
 - **No script, and only where it can work.** The rule sits under `prefers-reduced-motion:
   no-preference` and `@supports ((animation-timeline: view()) and (animation-range: entry))`;
   an engine with timelines but no ranges would otherwise run the rise across the whole page.
-  Firefox (5 Oct 2026) and a page without JavaScript show every card in place. Print sets the
-  animation to none.
+  A browser without them and a page without JavaScript show every card in place. Print sets the
+  animation to none. Firefox has both since version 159 (MDN browser-compat-data, read 28 Nov 2026),
+  and the audit of that day found Firefox 161 drawing the site's scroll animations as Chromium does;
+  the test suite's Firefox is 157, so the browser tests still see the still layout there.
 - **The order steps take nothing more:** their stack holds each card in place by exact arithmetic.
 - **A scroll-linked animation never finishes and stays in `getAnimations()`.** A test that waits
   for a card to be "settled" by counting its animations never reaches 0 with motion allowed
@@ -1458,8 +1461,8 @@ place as they scroll in, as the sections already do (`site-reveal`). `@keyframes
 
 All of it is CSS in `apps/cms/src/app/(frontend)/about-factory.css` (their own sheet, so every other
 page keeps D35's single file) under the `card-rise` guards, and the
-larger layouts also need a screen at least 700px tall. Firefox, reduced motion, print and short
-screens get the still layouts, which are complete pages. Text moves by `translate`, never fades.
+larger layouts also need a screen at least 700px tall. A browser without scroll timelines (Firefox
+before 159), reduced motion, print and short screens get the still layouts, which are complete pages. Text moves by `translate`, never fades.
 Movement that only follows the scroll is `linear` (D36). Tests: `apps/cms/e2e/aboutFactory.spec.ts`,
 in Chromium, Firefox and WebKit.
 
@@ -1531,6 +1534,17 @@ the clamp beside it. `apps/viewer/src/styles/fluidSpacing.test.ts` fails on a fl
 value without its twin, and both apps' `e2e/fluidSpacing.spec.ts` read the real paddings at
 widths where an unrounded value would be fractional.
 
+**The twelve steps are the FIXED sizes, not every size a page draws (look-and-feel audit, 28 Nov
+2026).** The audit counted 32 other paddings drawn on the pages; counted in the stylesheets the same
+day (site.css, about-factory.css, the viewer's page.css and packages/ui's base, notch and footer
+sheets, comments left out, `round()` twins not counted twice), spacing is written 21 distinct ways
+through `clamp()` and 35 through `var()`, from 25 custom properties such as `--site-gutter`,
+`--grid-gap`, `--target-min` and `--notch-clearance`. The gate above reads only plain pixel values,
+so those are held by their own rules instead: a fluid value keeps to the 2px grid (above), and a
+custom property is one name for a size that must agree in several places (the bar's height and the
+page's clearance, a touch target's 44px). Read the twelve steps as "the sizes you may type", and look
+for an existing custom property before writing a new fluid value.
+
 ## 7. Accessibility
 
 - `:focus-visible` — `2px solid var(--focus-ring)`, `2px` offset, applied globally. **No
@@ -1556,7 +1570,16 @@ widths where an unrounded value would be fractional.
   surface whose edge is a fill or a shadow gets a `1px solid CanvasText` border inside
   `@media (forced-colors: active)`: the light label chip (`base.css`), the menu bar, its open
   menu and the footer tab (`notch.css`, `footer-prompt.css`), and the product tickets
-  (`site.css`).
+  (`site.css`). A colour swatch is the one thing that keeps its own colour there
+  (`forced-color-adjust: none` on the painted dot only): the garment page's swatches, and since
+  28 Nov 2026 the product cards' and the home page's colour dots, which forced colours had turned
+  into one system colour each. `tokens.test.ts` holds that list to those three.
+- Every control sets `touch-action: manipulation` (`base.css`, 28 Nov 2026), so a phone answers a
+  tap at once instead of waiting to see whether it is a double-tap zoom; panning and pinch-zoom
+  stay. Never on the page or a 3D canvas, which set their own.
+- A garment card is three keyboard stops (picture, name, colours); the colour dots are one stop and
+  the arrow keys move between them, as the home page's colour pills (28 Nov 2026: /products took 476
+  Tab presses, 9 a card).
 - Touch targets ≥ 44px.
 - 60ch measure cap.
 - Enforced by `apps/viewer/e2e/a11y.spec.ts` (axe) and the Lighthouse
