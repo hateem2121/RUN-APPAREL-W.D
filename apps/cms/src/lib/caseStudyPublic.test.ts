@@ -43,7 +43,7 @@ const published = {
   clientName: 'A Club',
   whatWasMade: 'Jerseys',
   quantity: '120 pieces',
-  timeline: '4 weeks',
+  timeline: 'March 2026',
   challenge: 'First line.\n\nSecond line.',
   whatWeDid: 'We did it.',
   result: 'It worked.',
@@ -103,7 +103,7 @@ describe('a case study as the page sees it', () => {
       { label: 'What was made', value: 'Jerseys' },
       { label: 'For whom', value: 'a cycling club in the UK' },
       { label: 'How many', value: '120 pieces' },
-      { label: 'How long', value: '4 weeks' },
+      { label: 'When', value: 'March 2026' },
     ])
     expect(study?.story[0]).toEqual({
       label: 'The challenge',
