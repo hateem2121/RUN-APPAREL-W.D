@@ -193,8 +193,17 @@ test.describe('with text doubled at 320px nothing is cut or off screen', () => {
 
       const name = page.locator('.stage-block__title-name')
       await expect(name).toBeVisible()
-      const cut = await name.evaluate((el) => el.scrollWidth - el.clientWidth)
-      expect(cut, 'the name line over the garment is cut').toBeLessThanOrEqual(1)
+      // Polled, not read once (master session, 28 Nov 2026): this test doubles the text AFTER the page
+      // has parsed, and the wrap rule is a container query in rem. With all four engines running at
+      // once Firefox answered the one-shot reading with the old 247px, once in two full runs, before
+      // it had re-asked the query. A visitor's large text is set before the page loads, so only the
+      // settled state is theirs; the unfixed page stays cut and still fails this.
+      await expect
+        .poll(() => name.evaluate((el) => el.scrollWidth - el.clientWidth), {
+          message: 'the name line over the garment is cut',
+          timeout: 5_000,
+        })
+        .toBeLessThanOrEqual(1)
 
       const off = await page.evaluate(() => {
         const width = document.documentElement.clientWidth
