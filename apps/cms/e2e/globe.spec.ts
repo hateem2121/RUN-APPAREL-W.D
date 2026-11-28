@@ -162,6 +162,27 @@ test('the globe is not built until it is near the screen', async ({ page }) => {
 const frame = (page: Page) => canvasOf(page).screenshot()
 
 /**
+ * ⚠️ "READY" IS NOT THE LAST PAINT. The globe paints its first frame and says `ready`, then paints
+ * once more when its IntersectionObserver reports it on screen (measured 28 Nov 2026: paint 2 came
+ * 12-24ms after `ready`, and in one engine the count was still 1 when the test read it). Anything
+ * a test draws on the canvas before that paint is wiped by it, which failed the rim control twice
+ * in full local runs and never alone. So a test that draws first waits until the count holds.
+ */
+const quiet = (page: Page) =>
+  page.evaluate(async () => {
+    const w = window as unknown as { __paints: number }
+    const nextFrame = () => new Promise((done) => requestAnimationFrame(() => done(null)))
+    for (let tries = 0; tries < 50; tries++) {
+      const before = w.__paints
+      await nextFrame()
+      await nextFrame()
+      await nextFrame()
+      if (w.__paints === before) return
+    }
+    throw new Error('the globe never stopped painting')
+  })
+
+/**
  * Shares of the canvas that are land dots. The WebGL globe measured 1.20% light and 0.33% dark
  * (2026-10-05); this one draws more, finer dots. The floor stays where it was, a third of the old
  * dark globe's. The country names are grey too and are counted with the land, so the control
@@ -369,6 +390,7 @@ test.describe('the globe, on a page of its own', () => {
 
   test('CONTROL: a line drawn past the rim IS seen by that reading', async ({ page }) => {
     await openHarness(page)
+    await quiet(page)
     await canvasOf(page).evaluate((canvas: HTMLCanvasElement) => {
       const ctx = canvas.getContext('2d')
       if (!ctx) return
