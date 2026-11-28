@@ -9,22 +9,16 @@ import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
 import { breadcrumbTrailJsonLd } from '../../lib/structuredData'
 import { CompanyClosing } from './CompanyPage'
-import {
-  factoryPhoto,
-  Heading,
-  listOf,
-  CompanyPhotoHero,
-  sectionIn,
-  sentences,
-} from './CompanyParts'
+import { CompanyPhotoHero, factoryPhoto, Heading, sectionIn, sentences } from './CompanyParts'
 import { FactoryFigure } from './FactoryFigure'
+import { LinkedWords } from './GuidePage'
 import { JsonLd } from './JsonLd'
 
 /**
  * The community page's own layout (2026-10-07), for the careers page's reason: the guides'
  * heading-left, list-right sections left half of every screen empty, which the owner turned down
  * on careers ("too much empty space on left", "looks AI generated") and asked to be checked on
- * every page. The benefits share careers' ruled table; the two one-sentence sections stand side by
+ * every page. The benefits are careers' alone since 28 Nov 2026 (this page points there); the two one-sentence sections stand side by
  * side in one band instead of two half-empty ones; the works are two photos across the page.
  *
  * ⚠️ NOT ONE NEW WORD. Every sentence is `COMMUNITY_PAGE`'s (approved 2026-10-07), and the anchors
@@ -59,20 +53,17 @@ export function CommunityPage({ locale = 'en' }: { locale?: Locale } = {}) {
           <div className="company-head">
             <Heading id={work.id}>{work.heading}</Heading>
             <div className="company-head__words">
-              {sentences(work).map((text) => (
-                <p className="site-lede" key={text}>
-                  {text}
-                </p>
-              ))}
+              {/* The last line points to the benefits on Careers (owner, 28 Nov 2026), where the
+                  six lines are listed once; until then they were repeated here as a table. */}
+              {work.blocks.map((block) =>
+                block.kind === 'text' ? (
+                  <p className="site-lede" key={block.text}>
+                    <LinkedWords text={block.text} links={block.links} locale={locale} />
+                  </p>
+                ) : null,
+              )}
             </div>
           </div>
-          <ul className="ruled-grid">
-            {listOf(work).map((item) => (
-              <li className="ruled-grid__item" key={item}>
-                {item}
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 

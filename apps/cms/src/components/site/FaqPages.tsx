@@ -262,7 +262,12 @@ export function FaqHubPage({ locale = 'en' }: { locale?: Locale } = {}) {
                 <div className="faq-most__answer">
                   <p>{entry.answer}</p>
                   <Link className="faq-most__more" href={`${topic.path}#${entry.id}`}>
-                    {t(locale, 'More')} <span aria-hidden="true">→</span>
+                    {t(locale, 'More')}
+                    {/* Five links read "More" alike in a screen reader's list of links (audit of
+                        28 Nov 2026): the question follows, unseen, after the word a visitor sees
+                        and says (WCAG 2.5.3, the name starts with the visible label). */}
+                    <span className="visually-hidden">: {entry.question}</span>{' '}
+                    <span aria-hidden="true">→</span>
                   </Link>
                 </div>
               </li>

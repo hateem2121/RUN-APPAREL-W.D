@@ -11,6 +11,7 @@ import {
   slideAt,
   slidesToLoad,
   startsFar,
+  dotKeyTarget,
   stepColour,
 } from '../../lib/cardGallery'
 import { cardImage } from '../../lib/cardImage'
@@ -100,8 +101,13 @@ function arrived(slide: HTMLElement): Promise<void> {
  *
  * PREVIOUS / NEXT ARROWS over the picture (VA-30; the W3C carousel pattern's slide buttons):
  * a mouse could change colour only through the small dots. They appear on hover and whenever
- * the card holds keyboard focus, are real buttons in the tab order, and wrap from the last
- * colour to the first. A touch screen has the swipe, so they are hidden there (site.css).
+ * the card holds keyboard focus, and wrap from the last colour to the first. A touch screen has
+ * the swipe, so they are hidden there (site.css).
+ *
+ * ⚠️ THREE TAB STOPS A CARD, NOT NINE (audit of 28 Nov 2026, owner's yes the same day): the showing
+ * picture, the name, and the dots as ONE stop whose arrow keys move and choose (`dotKeyTarget`).
+ * The arrows are out of the Tab order (`tabIndex={-1}`): the dots do the same job for the keyboard,
+ * and /products took 476 Tab presses with them in. `e2e/cardKeys.spec.ts` counts the stops.
  *
  * ⚠️ A DOT OR AN ARROW CHANGES THE COLOUR WITH THE DYE, NOT THE GLIDE (owner, 2026-10-26: one dye
  * everywhere a garment changes colour; packages/shared/src/dyePlayer.ts). The strip jumps to the new
@@ -434,6 +440,8 @@ export function CardGallery({
             <button
               type="button"
               className="card-gallery__arrow card-gallery__arrow--prev"
+              // The mouse's way to step; the keyboard has the dots (one stop, the arrow keys).
+              tabIndex={-1}
               aria-label={
                 ru ? RU_CARD_WORDS.previous(productName) : `Previous colour of ${productName}`
               }
@@ -453,6 +461,7 @@ export function CardGallery({
             <button
               type="button"
               className="card-gallery__arrow card-gallery__arrow--next"
+              tabIndex={-1}
               aria-label={ru ? RU_CARD_WORDS.next(productName) : `Next colour of ${productName}`}
               onClick={(event) => step(1, event.currentTarget)}
             >
@@ -496,7 +505,17 @@ export function CardGallery({
                 className="card-gallery__dot"
                 aria-label={ru ? RU_CARD_WORDS.show(colour.name) : `Show ${colour.name}`}
                 aria-pressed={slide === active}
+                // One Tab stop for all the dots: the chosen one (dotKeyTarget, lib/cardGallery.ts).
+                tabIndex={slide === active ? 0 : -1}
                 onClick={(event) => show(slide, event.currentTarget)}
+                onKeyDown={(event) => {
+                  const to = dotKeyTarget(event.key, slide, colours.length)
+                  if (to === null) return
+                  event.preventDefault()
+                  const dot = event.currentTarget.parentElement?.children[to]
+                  show(to, dot ?? event.currentTarget)
+                  if (dot instanceof HTMLElement) dot.focus()
+                }}
                 // The colour itself, read by `.card-gallery__dot::before`; none, an empty ring.
                 style={colour.swatch ? ({ '--swatch': colour.swatch } as CSSProperties) : undefined}
               />

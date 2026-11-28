@@ -95,6 +95,12 @@ const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
 const SOLAR_83 = '2026-11-10T19:10:00+00:00'
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
+/**
+ * The access-and-polish fixes of the audit (28 Nov 2026): Community points to the benefits on
+ * Careers instead of repeating them (owner's choice), and each "More" link on the FAQ hub carries its
+ * question for a screen reader. The FAQ topic pages share the hub's component file, so they move too.
+ */
+const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 /** The case-studies hub says "when", not "how long" (owner, 28 Nov 2026; commit 9c7a94ff). */
 const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 
@@ -113,15 +119,15 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/private-label-casual-wear-manufacturer': page(HEROES, 'a751b7c260e5'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
-  '/community': page(HEROES, '95afd99c2d83'),
+  '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // A longer search description, approved by the owner on 20 Nov 2026 (Ahrefs "too short", 65 characters).
   '/press': page(HEROES, '8f029a59febc'),
-  '/faq': page(PRICE_TERMS, '5538ae04c15c'),
-  '/faq/orders-and-samples': page(LIBRARY, 'b639076d64e1'),
-  '/faq/quality-and-certifications': page(HELD_GUIDES, '2cc85d4d4a71'),
-  '/faq/shipping-and-importing': page(PRICE_TERMS, '19aa30f0671e'),
-  '/faq/fabrics-and-printing': page(LIBRARY, 'e7c9096ba401'),
-  '/faq/working-with-us': page(HELD_GUIDES, '6b5741c6f236'),
+  '/faq': page(ACCESS_POLISH, 'aa22e4656795'),
+  '/faq/orders-and-samples': page(ACCESS_POLISH, '5da806d297c3'),
+  '/faq/quality-and-certifications': page(ACCESS_POLISH, '7c1810ae713a'),
+  '/faq/shipping-and-importing': page(ACCESS_POLISH, '5ae1e1ee2a1e'),
+  '/faq/fabrics-and-printing': page(ACCESS_POLISH, '271b76467042'),
+  '/faq/working-with-us': page(ACCESS_POLISH, 'ed1992397f95'),
   '/glossary': page(GLOSSARY_SEVEN, '5e8264b7c1fd'),
   '/journal': page(SEARCH_WORDING, '6b06a10fe777'),
   '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),

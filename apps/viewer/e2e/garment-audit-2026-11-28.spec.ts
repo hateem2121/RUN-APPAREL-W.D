@@ -134,6 +134,10 @@ test('"Read more" answers a pointer resting on it', async ({ page }) => {
   test.skip(!canHover, 'this browser has no hovering pointer')
   const more = page.locator('button.product-info__more')
   await expect(more).toBeVisible()
+  // And it is a whole target: it measured 24px tall after the garment-pages fixes (28 Nov 2026),
+  // under the site's 44px floor.
+  const box = await more.boundingBox()
+  expect(box?.height ?? 0, '"Read more" is a 44px target').toBeGreaterThanOrEqual(44)
   const look = () =>
     more.evaluate((el) => {
       const s = getComputedStyle(el)

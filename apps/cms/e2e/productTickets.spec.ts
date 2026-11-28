@@ -607,8 +607,11 @@ test.describe('the keyboard rings, drawn inside the ticket (F1)', () => {
   }) => {
     await openProducts(page, 1280)
     const first = cards(page).first()
-    const dot = first.locator('.card-gallery__dot').nth(1)
-    if ((await dot.count()) === 0) test.skip(true, 'no card with more than one colour here')
+    // The chosen dot: the dots are one Tab stop since the audit of 28 Nov 2026 (cardKeys.spec.ts),
+    // so the keyboard arrives on the chosen one, never on the second.
+    const dot = first.locator('.card-gallery__dot[aria-pressed="true"]')
+    if ((await first.locator('.card-gallery__dot').count()) < 2)
+      test.skip(true, 'no card with more than one colour here')
     const below = async () => {
       const box = await dot.boundingBox()
       if (!box) throw new Error('no dot')

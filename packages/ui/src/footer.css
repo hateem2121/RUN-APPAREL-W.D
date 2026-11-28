@@ -304,6 +304,10 @@
 .footer-commitment {
   display: block;
   border-radius: var(--radius-pill);
+  /* Clear until the pointer arrives (below); the keyboard's ring is the 2px one under it. */
+  outline: 1px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color var(--ui) var(--ease);
 }
 
 @media (width < 720px) {
@@ -320,6 +324,14 @@
 @media (hover: hover) and (pointer: fine) {
   .footer-block a:hover {
     color: var(--volt);
+  }
+
+  /*
+   * The climate badge is a picture, so the footer links' volt text cannot reach it: a thin volt ring
+   * round it instead (look-and-feel audit, 28 Nov 2026: zero pixels changed under the pointer).
+   */
+  .footer-commitment:hover {
+    outline-color: var(--volt);
   }
 }
 

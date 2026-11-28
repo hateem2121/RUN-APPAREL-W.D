@@ -208,8 +208,9 @@ export const COMMUNITY_PAGE: CompanyPage = {
     {
       id: 'work',
       heading: 'What work here means',
+      // The six benefits are listed on Careers only since 28 Nov 2026: the look-and-feel audit found
+      // this page repeating them line for line, and the owner chose a line pointing there instead.
       blocks: [
-        { kind: 'list', items: WORK_HERE },
         {
           kind: 'text',
           text: 'About 10–15% of the people who work here are women, and every role is open to them.',
@@ -217,6 +218,11 @@ export const COMMUNITY_PAGE: CompanyPage = {
         {
           kind: 'text',
           text: 'Senior stitchers and cutters train the next generation; many experienced people here started as trainees.',
+        },
+        {
+          kind: 'text',
+          text: 'What every job here comes with is listed on our careers page.',
+          links: [{ phrase: 'our careers page', href: '/careers' }],
         },
       ],
     },

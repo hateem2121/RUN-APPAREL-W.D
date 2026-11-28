@@ -248,6 +248,14 @@ describe('every Russian twin has its English page’s shape (2026-11-15)', () =>
       expect(russian, english).toMatch(/[Ѐ-ӿ]/)
   })
 
+  // Look-and-feel audit, 28 Nov 2026: three Russian ball pages (MAXFLY, KURA, ORBX) were titled in
+  // English, read from the live pages in a browser, because their types were missing from the table
+  // and the title fell back to the English type (`garmentType` in apps/viewer/src/lib/ru.ts).
+  it('names the soccer balls’ types in Russian, which the live catalogue uses', () => {
+    for (const english of ['Match and Training Soccer Ball', 'Training Soccer Ball'])
+      expect(GARMENT_TYPE_RU[english], english).toMatch(/[Ѐ-ӿ]/)
+  })
+
   it('NEGATIVE CONTROL: a lost block, a changed figure, a moved link and a stranded phrase are each caught', () => {
     const en = {
       path: '/x',

@@ -6,9 +6,14 @@ import { useLocale } from '../../lib/i18n/uiClient'
 
 /**
  * The glossary's "Filter terms" box (PLAN.md D6). The page is complete without it: every term is
- * server-rendered, and the box does not exist until the script runs (nothing to type into that
- * would do nothing). With it, each keystroke hides the terms whose name and definition do not
+ * server-rendered. With it, each keystroke hides the terms whose name and definition do not
  * contain the words, and a category with none left. It moves no focus and reloads nothing.
+ *
+ * ⚠️ IN THE SERVER'S PAGE, HELD INVISIBLE UNTIL ITS SCRIPT RUNS (look-and-feel audit, 28 Nov 2026).
+ * It used to appear only once the script ran, 138px tall above every term, and at 390px the page
+ * jumped 0.063 on every load (4 of 4). Now it holds its room from the first paint, and until it
+ * works it is `visibility: hidden` and its input disabled, so nothing can see, reach or type into a
+ * box that would do nothing; with scripting off, `@media (scripting: none)` removes it (site.css).
  */
 export function GlossaryFilter({ total }: { total: number }) {
   const id = useId()
@@ -34,9 +39,8 @@ export function GlossaryFilter({ total }: { total: number }) {
     setShown(count)
   }, [query])
 
-  if (!ready) return null
   return (
-    <div className="glossary-filter">
+    <div className="glossary-filter" data-ready={ready ? '' : undefined}>
       <label className="inquiry-form__label" htmlFor={id}>
         {ru ? RU_GLOSSARY_FILTER.label : 'Filter terms'}
       </label>
@@ -46,6 +50,7 @@ export function GlossaryFilter({ total }: { total: number }) {
         type="search"
         autoComplete="off"
         spellCheck={false}
+        disabled={!ready}
         value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}
       />
