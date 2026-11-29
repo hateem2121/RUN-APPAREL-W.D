@@ -609,3 +609,117 @@ describe('buildViewerResponse', () => {
     expect(body.siteSettings).toEqual(DEFAULT_SITE_SETTINGS)
   })
 })
+
+/**
+ * WHAT THE PROJECTION WORKS OUT OR FILLS IN, PINNED (29 Nov 2026). fallow 3.50.0's mutation run
+ * changed this file in its 60 most telling ways, and 14 of the changes passed every test above:
+ * the main colour could be turned around, the camera defaults dropped, the ball given garment
+ * headings. Each test below fails on at least one of them (re-run from apps/cms:
+ * `fallow mutation src/endpoints/projectViewer.ts`). The 14th cannot be caught: `toMediaAsset`'s
+ * `typeof media !== 'object'` turned to `false` changes no result, because a value that is not an
+ * object has no `url`, so it gives null either way.
+ */
+describe('what the projection works out or fills in', () => {
+  it('numbers the colours on show from 1 and makes the topmost one the main colour', () => {
+    // Row order decides the main colour (root CLAUDE.md), and the main colour names the page's
+    // title and the colour page the sitemap lists (packages/shared/src/pageTitle.ts). The stored
+    // `sequence` and `isDefault` below are stale on purpose: the projection works both out.
+    const rows = [
+      colourway({ slug: 'sage', displayName: 'Sage', active: false, sequence: 1, isDefault: true }),
+      colourway({ sequence: 4, isDefault: false }),
+      colourway({ variantId: 'N001-WINE', slug: 'wine', displayName: 'Wine', isDefault: true }),
+    ]
+    const body = buildViewerResponse(product(), rows, {}, origin, null, deps)!
+    expect(body.colourways.map((c) => [c.slug, c.sequence, c.isDefault])).toEqual([
+      ['navy', 1, true],
+      ['wine', 2, false],
+    ])
+    expect(body.selectedColourway).toMatchObject({ slug: 'navy', isDefault: true })
+    // A scanned tag that names the second colour is served it, and it is not the main colour.
+    const wine = buildViewerResponse(product(), rows, {}, origin, 'wine', deps)!
+    expect(wine.selectedColourway).toMatchObject({ slug: 'wine', sequence: 2, isDefault: false })
+  })
+
+  it('gives a garment saved without camera views the defaults, and keeps views that were saved', () => {
+    // Stage.tsx hands these straight to model-viewer. Without the defaults, a garment saved
+    // before its views were set would be framed with the text "undefined" as its orbit.
+    const unset = buildViewerResponse(product(), [colourway()], {}, origin, null, deps)!
+    expect(unset.product.camera).toEqual({
+      frontCameraOrbit: '0deg 82deg 105%',
+      backCameraOrbit: '180deg 82deg 105%',
+      sideCameraOrbit: '90deg 82deg 105%',
+      cameraTarget: 'auto auto auto',
+      defaultFieldOfView: '30deg',
+    })
+    const saved = {
+      frontCameraOrbit: '15deg 80deg 110%',
+      backCameraOrbit: '195deg 80deg 110%',
+      sideCameraOrbit: '100deg 80deg 110%',
+      cameraTarget: '0m 0.9m 0m',
+      defaultFieldOfView: '28deg',
+    }
+    const own = buildViewerResponse(product(saved), [colourway()], {}, origin, null, deps)!
+    expect(own.product.camera).toEqual(saved)
+  })
+
+  it('names the model layout the page loads: one file per colour, or one file for all', () => {
+    // Stage.tsx picks which file to fetch from this. The wrong answer loads no model, or shows
+    // every colour from a file that holds one.
+    const layout = (variantMode: unknown) =>
+      buildViewerResponse(product({ variantMode }), [colourway()], {}, origin, null, deps)!.product
+        .variantMode
+    expect(layout('separate-glb-per-colour')).toBe('separate-glb-per-colour')
+    expect(layout('single-glb-variants')).toBe('single-glb-variants')
+    // Unset is one file for all, the CMS field's default ("One file with all colours").
+    expect(layout(undefined)).toBe('single-glb-variants')
+  })
+
+  it('carries each colour’s variant id, poster and model description, and empty text when blank', () => {
+    const [saved, blank] = buildViewerResponse(
+      product(),
+      [
+        colourway(),
+        colourway({ slug: 'wine', variantId: null, posterPreview: null, altText: null }),
+      ],
+      {},
+      origin,
+      null,
+      deps,
+    )!.colourways
+    expect(saved).toMatchObject({
+      variantId: 'N001-NAVY',
+      altText: 'navy',
+      poster: {
+        url: 'https://cms.example/media/navy.webp',
+        alt: 'a',
+        width: 1200,
+        height: 1500,
+        mimeType: 'image/webp',
+      },
+    })
+    expect(blank).toMatchObject({ variantId: '', altText: '', poster: null })
+  })
+
+  it('sends the retired-colour notice with the product, and empty text when none was written', () => {
+    // App.tsx shows it when a scanned colour is gone, before its own wording.
+    const notice = (o: Record<string, unknown>) =>
+      buildViewerResponse(product(o), [colourway()], {}, origin, null, deps)!.product.retiredMessage
+    expect(notice({})).toBe('retired notice')
+    expect(notice({ retiredMessage: null })).toBe('')
+  })
+
+  it('gives the match ball its own fact headings: the category reaches the fact groups', () => {
+    const headings = (o: Record<string, unknown>) =>
+      buildViewerResponse(product(o), [colourway()], {}, origin, null, deps)!.product.specs?.map(
+        (group) => group.heading,
+      )
+    expect(headings({ category: 'Sports Accessories' })).toEqual([
+      'Materials',
+      'Weight',
+      'Size',
+      'According to FIFA Quality Pro',
+    ])
+    // NEGATIVE CONTROL: a garment keeps the garment headings.
+    expect(headings({})).toEqual(['Fabric', 'Weight', 'Fit', 'Performance'])
+  })
+})
