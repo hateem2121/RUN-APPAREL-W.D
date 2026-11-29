@@ -175,6 +175,31 @@ describe('ContactSection', () => {
     expect(buttons.map((a) => a.classList.contains('btn--primary'))).toEqual([true, false, false])
   })
 
+  /*
+   * 29 Nov 2026: a Russian garment page's button read «Спросить об этом изделии» and opened the
+   * ENGLISH form. The Russian form fills in the same garment (checked live that day), so the
+   * button follows the page's language, as the footer's contact link already did. The page's
+   * language is read from its address, so the test moves the address and puts it back.
+   */
+  it('opens the Russian form from a Russian garment page, and the English one otherwise', () => {
+    const before = window.location.pathname
+    const askHref = () =>
+      host.querySelector<HTMLAnchorElement>('.contact__ask')?.getAttribute('href')
+    try {
+      window.history.pushState({}, '', '/ru/products/n001/wine')
+      render(<ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
+      expect(askHref()).toBe('https://wear-run.com/ru/contact?garment=n001&colour=wine#inquiry')
+
+      act(() => root.unmount())
+      root = createRoot(host)
+      window.history.pushState({}, '', '/products/n001/wine')
+      render(<ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
+      expect(askHref()).toBe('https://wear-run.com/contact?garment=n001&colour=wine#inquiry')
+    } finally {
+      window.history.pushState({}, '', before)
+    }
+  })
+
   it('says what the buttons do before them, not after (X23)', () => {
     render(<ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
     const children = [...(host.querySelector('section.contact')?.children ?? [])]

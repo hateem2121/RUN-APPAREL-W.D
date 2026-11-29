@@ -62,8 +62,8 @@ export const RENDER_ALLOW = ['/api/public/viewer/']
  * The cost Google states (its robots.txt introduction, updated 2025-12-10): a blocked address
  * that pages link to can still be listed, without a description. These copies were never
  * listed: Search Console filed 100 of them as "Alternate page with proper canonical tag"
- * (27 Nov). `/ru/contact?` is here although no link opens one today, so a Russian "Ask" link
- * added later cannot bring the copies back.
+ * (27 Nov). `/ru/contact?` is here because a Russian garment page's "Ask" opens one (since
+ * 29 Nov 2026, `apps/viewer/src/components/Contact.tsx`), and those copies must stay out too.
  */
 export const CRAWL_SKIP = ['/contact?', '/ru/contact?']
 
