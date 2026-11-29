@@ -358,9 +358,12 @@ test.describe('№03 — the live 3D garment', () => {
             const at = (x: number) => data[(row * layer.width + Math.floor(x * ratio)) * 4 + 3] ?? 0
             /*
              * Where the garment is on that row, from the old picture as the dye starts: the front is
-             * still at the dot. The points sit a quarter of the way in from each end of the cloth, so
-             * they are on the garment whichever way it faces. Fixed points at 30% and 70% of the
-             * frame both missed a garment that had turned 45° (PR #509).
+             * still at the dot. Fixed points at 30% and 70% of the frame both missed a garment that
+             * had turned 45° (PR #509), so the points are read off the cloth: 8% in from each end, as
+             * far apart as the garment allows. The dye's front eases out, so even slowed it crossed the
+             * 133 px between points a quarter in from each end in about 300 ms (the CPU at 6x, here),
+             * and CI's runner drew one frame with the near point at 2 of 255 and its next with both
+             * clear (run 46224055487). Facing the front, these read at 174 and 399 of 574 px.
              */
             if (!points) {
               let left = -1
@@ -371,12 +374,12 @@ test.describe('№03 — the live 3D garment', () => {
                 right = x
               }
               if (left >= 0 && right - left >= 40) {
-                const quarter = (right - left) / 4
+                const inset = Math.max(6, (right - left) * 0.08)
                 points =
                   ox < width / 2
-                    ? { near: left + quarter, far: right - quarter }
-                    : { near: right - quarter, far: left + quarter }
-                span = `${left}–${right} of ${Math.round(width)}px`
+                    ? { near: left + inset, far: right - inset }
+                    : { near: right - inset, far: left + inset }
+                span = `${left}–${right} of ${Math.round(width)}px, read at ${Math.round(points.near)} and ${Math.round(points.far)}`
               }
             }
             w.__dye.push({
@@ -436,8 +439,9 @@ test.describe('№03 — the live 3D garment', () => {
         'none',
       )
       // The garment's near side, level with the dot, clears while its far side is still covered.
+      // "Clear" leaves at most 16 of 255 (the front's soft tail): CI's one frame between read 2/255.
       expect(
-        dye.some((f) => f.near === 0 && f.far > 0),
+        dye.some((f) => f.near <= 16 && f.far > 0),
         `garment ${dye.at(-1)?.span}; near/far alpha by frame: ${dye.map((f) => `${f.near}/${f.far}`).join(' ')}`,
       ).toBe(true)
       // Its own turning spins the garment, not the camera, so the camera moves by the pick's 0.5 rad.
