@@ -626,8 +626,7 @@ it ships no CSS and leaves this system intact.
 
 ### Buttons
 
-44px minimum height — a touch target, and this product is opened by scanning a QR
-code with a phone, so it is the common case rather than the edge case.
+44px minimum height, the touch-target floor (`--target-min`; why it matters is under Targets).
 
 ```
 .btn           mono 12px (--text-mono-lg) UPPERCASE · tracking 0.1em · padding 14/22px

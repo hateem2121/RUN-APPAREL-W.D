@@ -106,6 +106,8 @@ const CI_ALIASES: Record<string, { gate?: string; notRun?: string; hooks?: true 
   [`${PNPM} --filter @run-apparel/viewer exec playwright test "\${args[@]}"`]: { gate: 'e2e' },
   // CI keeps the contact sheets as a build artifact; the runner does not.
   [`${PNPM} eval:artwork -- --keep "$RUNNER_TEMP/artwork-eval"`]: { gate: 'eval-artwork' },
+  // CI keeps the copy report for the job summary; the runner prints it (report only, 29 Nov 2026).
+  [`${PNPM} copycheck | tee "$RUNNER_TEMP/copycheck.txt"`]: { gate: 'copycheck' },
   // The website's browser suite and its throwaway database.
   [`${PNPM} --filter @run-apparel/cms migrate`]: { notRun: 'cms-e2e' },
   [`${PNPM} seed:cms`]: { notRun: 'cms-e2e' },

@@ -159,6 +159,19 @@ describe('familyPictures', () => {
   it('matches the category exactly, as the gallery filter does (negative control)', () => {
     expect(familyPictures([card({ category: 'sportswear' })]).sportswear).toBeNull()
   })
+
+  // 29 Nov 2026 (AI-mistake audit): the Russian home page and buyer pages read the CMS's English
+  // "Studio render: … in …" and "… in …" out loud. Both are now named in Russian there.
+  it('says a product picture in Russian on a Russian page, and as typed on an English one', () => {
+    const render = card({ category: 'Sportswear' })
+    expect(familyPictures([render], true).sportswear?.alt).toBe('P, расцветка C: студийный рендер')
+    expect(familyPictures([render]).sportswear?.alt).toBe('render alt')
+    const poster = card({ colours: [colour('https://media.example/p.webp', 'poster')] })
+    expect(familyPictures([poster], true).sportswear?.alt).toBe('P, расцветка C')
+    expect(familyPictures([poster]).sportswear?.alt).toBe('poster alt')
+    // NEGATIVE CONTROL: no Russian page keeps the English connector.
+    expect(familyPictures([render, poster], true).sportswear?.alt).not.toMatch(/ in /)
+  })
 })
 
 /*

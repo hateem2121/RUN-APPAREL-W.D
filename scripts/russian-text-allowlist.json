@@ -6,6 +6,11 @@
   },
   {
     "tool": "grammar",
+    "word": "\n,",
+    "reason": "A template piece: «${name}, расцветка ${colour}» begins with its comma after a ${…} value, and the checker joins strings with a blank line, so it sees a line break before the comma (garmentColour.ts and words.ru.ts, 29 Nov 2026)."
+  },
+  {
+    "tool": "grammar",
     "word": "аватаре",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-15); the checker flags it out of context."
   },

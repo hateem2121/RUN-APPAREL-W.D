@@ -131,8 +131,8 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
    */
   const [settings, products] = await Promise.all([getSiteSettings(), getProductCards()])
   const proof = pickProofGarment(products)
-  const pictures = familyPictures(products)
-  const garments = familyGarments(products)
+  const pictures = familyPictures(products, ru)
+  const garments = familyGarments(products, ru)
   const colours = familyColours(products)
   return (
     <>

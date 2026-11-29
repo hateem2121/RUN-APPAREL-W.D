@@ -77,6 +77,45 @@ for (const width of [320, 375, 768, 1280]) {
   })
 }
 
+/**
+ * WHAT A SCREEN READER HEARS ON A RUSSIAN PAGE IS RUSSIAN (29 Nov 2026, AI-mistake audit): the
+ * preloader's sentence and label were typed in English into Preloader.tsx and index.html, and the
+ * HD picture's title typed its own English, on all 240 Russian garment pages. Read: every hidden
+ * sentence, every aria-label, every alt and title. A text with no Cyrillic that holds a lowercase
+ * English word is English — unless the garment's own CMS answer holds it, since the garment's text
+ * stays as the team types it (owner, 2026-11-16). The English page must show such texts, or the
+ * reader proves nothing.
+ */
+const ENGLISH_WORD = /(^|[^a-z])(in|the|of|and|with|loading|your|for)([^a-z]|$)/
+async function englishHeard(page: import('@playwright/test').Page): Promise<string[]> {
+  const answer = await page.request.get('/api/public/viewer/n001/wine')
+  expect(answer.ok()).toBe(true)
+  const typed = JSON.stringify(await answer.json())
+  const fromCms = (text: string) => typed.includes(JSON.stringify(text).slice(1, -1))
+  const heard = await page.evaluate(() => {
+    const texts: string[] = []
+    for (const el of document.querySelectorAll('.visually-hidden')) texts.push(el.textContent ?? '')
+    for (const attr of ['aria-label', 'alt', 'title']) {
+      for (const el of document.querySelectorAll(`[${attr}]`))
+        texts.push(el.getAttribute(attr) ?? '')
+    }
+    return texts.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  })
+  return heard.filter((t) => !CYRILLIC.test(t) && ENGLISH_WORD.test(t) && !fromCms(t))
+}
+
+test('what a screen reader hears on the Russian page is Russian', async ({ page }) => {
+  await page.goto(RU)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  expect(await englishHeard(page)).toEqual([])
+})
+
+test('NEGATIVE CONTROL: the same reader hears English on the English page', async ({ page }) => {
+  await page.goto('/products/n001/wine')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  expect((await englishHeard(page)).length).toBeGreaterThan(0)
+})
+
 test('the English page is untouched: no Russian word, lang="en"', async ({ page }) => {
   // Every script and font it downloads, read as text: none may hold Cyrillic. The Russian words
   // are a chunk of their own (src/lib/locale.ts) and the Cyrillic faces load by unicode-range, so

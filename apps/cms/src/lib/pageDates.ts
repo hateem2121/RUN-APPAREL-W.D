@@ -37,12 +37,6 @@ const page = (on: string, words: string): PageDate => ({ on, words })
  */
 /** The site check's words (2026-10-26): titles, em dashes, the factory and contact fixes. */
 const SITE_CHECK = '2026-10-26T16:22:42+05:00'
-/**
- * The legal framing of 2026-11-04 (owner's go-ahead after the legal review): DURUS INDUSTRIES
- * named as a separate family company, never a parent; RUN never a division; no GOTS claim; 1889
- * labelled the family's. `companyRelationship.test.ts` holds the words.
- */
-const LEGAL_FRAMING = '2026-11-04T21:34:36+05:00'
 
 /*
  * 27 Oct: the faster-taps work (#278) changed one line, the `Link` import, in 13 of the files
@@ -50,6 +44,14 @@ const LEGAL_FRAMING = '2026-11-04T21:34:36+05:00'
  * `git diff` against a7191f72 (the commit before it): no other line of those files changed.
  * Imports are now left out of the fingerprint, and each of the 17 is back on the date its words
  * last changed.
+ */
+
+/*
+ * 29 Nov 2026 (AI-mistake audit): seven dates outlived their last page when the 28 Nov audit
+ * moved those pages to HEROES, EMPTY_SPACE and ACCESS_POLISH — the legal framing of 4 Nov, the
+ * buyer library, the price terms, the tech pack, the held guides, the SEO pass and the 83% solar
+ * share. Their comments still said pages drew them. Biome had printed each as a warning on every
+ * lint run, and warnings never fail CI, so `noUnusedVariables` is an error since then.
  */
 
 /**
@@ -62,37 +64,16 @@ const LEGAL_FRAMING = '2026-11-04T21:34:36+05:00'
 const HEROES = '2026-11-28T21:20:04+05:00'
 
 /**
- * The buyer library (owner approved every word, 2026-11-06): fifteen new guides join the guides index,
- * the journal's list of guides and the FAQ topics that point back at them, and the shipping topic's
- * answer on import duty names FCA and DAP. The time the words were committed. It replaced the date
- * of the FAQ topics' closing block (#246, 2026-10-25), its last use, so that constant went with it.
+ * The audit for AI-made mistakes (29 Nov 2026): a Russian page names a product picture in Russian,
+ * so the home page's and the six buyer pages' source changed (`familyPictures(products, ru)`) and
+ * with it their fingerprints. Their English words did not change. /press keeps HEROES.
  */
-const LIBRARY = '2026-11-06T17:05:02+05:00'
-/**
- * FCA (on request) and DAP join the price terms wherever the site lists them (owner, 2026-11-06): the
- * home page's order step, the FAQ's Incoterms answer and its topic's description, and the glossary.
- */
-const PRICE_TERMS = '2026-11-06T17:20:46+05:00'
-/**
- * The tech pack guide and its template (C1, owner approved 2026-11-06): it joins the guide index and
- * the "Working with us" topic, and the privacy page gains "Template downloads". It replaced the privacy
- * page's date of 2026-11-05 (the UK regulator's new name) and, with the case studies hub's three
- * questions (C9), the hub's date of 2026-10-08 (#152): their last uses, so those constants went with them.
- */
-const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
+const RUSSIAN_PICTURES = '2026-11-29T17:22:07+05:00'
+
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
-/** The three held guides (C2, C3, C7) joined the guides hub and the FAQ topics that list them; same time as `bylines.ts`. */
-const HELD_GUIDES = '2026-11-06T22:45:00+05:00'
-/**
- * The SEO pass (owner, 2026-11-15): the three hubs' search titles, and two guides' mended sources
- * (the Green Claims link's lost bracket; two papers whose DOIs failed, now at their journals' homes).
- */
-const SEO_PASS = '2026-11-15T04:02:43+05:00'
 /** The hubs list the ball and compliance guides' new search wording (owner, 2026-11-15; bylines.ts). */
 const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
-/** The solar share corrected to 83% (owner, 2026-11-11): the home page's About band and the policies index draw it. */
-const SOLAR_83 = '2026-11-10T19:10:00+00:00'
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 /**
@@ -107,16 +88,16 @@ const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
   // routes with country names, and №03's first frame waits until it is on screen.
-  '/': page('2026-11-28T20:53:03+05:00', 'bd9d4c0a1f9d'),
+  '/': page(RUSSIAN_PICTURES, 'c40a2142b1c5'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(HEROES, '1350fca38fd5'),
-  '/custom-activewear-manufacturer': page(HEROES, '3c2611a9607b'),
-  '/custom-outerwear-manufacturer': page(HEROES, '73fe926c9160'),
-  '/custom-sports-accessories-manufacturer': page(HEROES, '8a0b5be4382d'),
-  '/custom-soccer-ball-manufacturer': page(HEROES, '479ceff993a6'),
-  '/private-label-casual-wear-manufacturer': page(HEROES, 'a751b7c260e5'),
+  '/custom-teamwear-manufacturer': page(RUSSIAN_PICTURES, '7d955dcacf11'),
+  '/custom-activewear-manufacturer': page(RUSSIAN_PICTURES, '5acbb79f336d'),
+  '/custom-outerwear-manufacturer': page(RUSSIAN_PICTURES, '489f6031c665'),
+  '/custom-sports-accessories-manufacturer': page(RUSSIAN_PICTURES, '5376ec0aa9d2'),
+  '/custom-soccer-ball-manufacturer': page(RUSSIAN_PICTURES, 'f15ab8a346d4'),
+  '/private-label-casual-wear-manufacturer': page(RUSSIAN_PICTURES, '30a391bc8bd8'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),

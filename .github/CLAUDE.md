@@ -196,9 +196,9 @@ npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHar
   because Dependabot cannot see an `env:` pin — 🟡 and **since 2026-11-07 (owner) every workflow runs
   from GitHub's workflow lockfile**, `.github/workflows/actions.lock` (generally available since
   2026-10-28; GitHub calls it the strongest protection, superseding SHA pins; it also locks the
-  actions our actions use, and each source repository's ids). `gh actions-lock` v0.4.1 writes each
-  `uses:` as a full tag (`actions/checkout@v7.0.1`) and the commit into the lock; Dependabot updates
-  both in one PR. 🟡 Since 2026-11-08 `verify` also runs `gh actions-lock --verify` against GitHub and
+  actions our actions use, and each source repository's ids). `gh actions-lock` v0.4.1 wrote each
+  `uses:` as a full tag (`actions/checkout@v7.0.1`) and the commit into the lock (CI's check has run
+  v0.5.1 since 2026-11-29); Dependabot updates both in one PR. 🟡 Since 2026-11-08 `verify` also runs `gh actions-lock --verify` against GitHub and
   judges its JSON with `scripts/check-actions-lock.mjs`: a timeout once exited 0 having checked
   nothing, so GitHub not answering fails as "not checked", never as a pass. 🟢 Since 2026-11-08 `actions-changelog.yml` opens one issue a week
   when GitHub's Actions changelog has entries no earlier issue carries

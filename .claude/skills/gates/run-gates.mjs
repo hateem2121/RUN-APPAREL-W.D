@@ -29,8 +29,21 @@
  *   node .claude/skills/gates/run-gates.mjs --site-e2e   # also the website's Chromium browser tests
  */
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 const PNPM = ['npx', '--yes', 'pnpm@12.15.0']
+
+/**
+ * The tool versions CI pins, read from ci.yml so the lines below cannot drift from it. They
+ * did, typed here by hand: "zizmor 1.30.1" while CI ran 1.32.0, and "gh actions-lock 0.4.1"
+ * after CI moved to 0.5.1 (found 29 Nov 2026, AI-mistake audit). A key that is gone prints
+ * as such in the gate's heading, never as a stale number.
+ */
+const CI_YML = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
+function ciPin(key) {
+  const line = CI_YML.split('\n').find((text) => text.trim().startsWith(`${key}:`))
+  return line ? line.slice(line.indexOf(':') + 1).trim() : `(${key} not in ci.yml)`
+}
 
 /**
  * In CI's order. `cwd` is repo-relative.
@@ -50,18 +63,26 @@ const GATES = [
     argv: [...PNPM, 'exec', 'knip'],
   },
   {
-    // A single Go binary CI downloads (pinned 1.7.12). Not installed here unless the owner did:
+    // Added 2026-11-29 with ci.yml's "New copied code" step, right after Knip as there. Renamed
+    // copies count (.jscpd.json), compared with origin/main. It REPORTS and does not stop the run:
+    // the owner chose two weeks of numbers before it blocks (29 Nov). It fails only on a scan of nothing.
+    name: 'copycheck',
+    why: 'new copied code against main, renamed copies included — reports, as in CI',
+    argv: [...PNPM, 'copycheck'],
+  },
+  {
+    // A single Go binary CI downloads (pinned in ci.yml). Not installed here unless the owner did:
     // then it is SKIPPED BY NAME and the closing summary says so. Never a silent pass.
     name: 'actionlint',
-    why: 'workflow files are valid (CI: actionlint 1.7.12) — skipped, loudly, if not installed',
+    why: `workflow files are valid (CI: actionlint ${ciPin('ACTIONLINT_VERSION')}) — skipped, loudly, if not installed`,
     argv: ['actionlint'],
     requires: 'actionlint',
   },
   {
-    // CI's wheel (zizmor 1.30.1) also gets a GH_TOKEN for the online audits; without one the
-    // online audits are skipped by the tool itself, which is weaker than CI, not different.
+    // CI's wheel also gets a GH_TOKEN for the online audits; without one the online audits
+    // are skipped by the tool itself, which is weaker than CI, not different.
     name: 'zizmor',
-    why: 'workflow security (CI: zizmor 1.30.1) — skipped, loudly, if not installed',
+    why: `workflow security (CI: zizmor ${ciPin('ZIZMOR_VERSION')}) — skipped, loudly, if not installed`,
     argv: ['zizmor', '--config', '.github/zizmor.yml', '.'],
     requires: 'zizmor',
   },
@@ -71,7 +92,7 @@ const GATES = [
     // judge says "NOT checked" (exit 2) — loud, never a pass. Judged on JSON, not the exit code:
     // a timeout once exited 0 having verified nothing (scripts/check-actions-lock.mjs).
     name: 'actions-lock',
-    why: 'actions.lock checked against GitHub (CI: gh actions-lock 0.4.1 --verify)',
+    why: `actions.lock checked against GitHub (CI: gh actions-lock ${ciPin('GH_ACTIONS_LOCK_VERSION')} --verify)`,
     argv: [
       'sh',
       '-c',

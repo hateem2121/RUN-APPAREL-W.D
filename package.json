@@ -26,13 +26,15 @@
     "eval:artwork": "pnpm --filter @run-apparel/asset-pipeline eval:artwork",
     "eval:artwork:real": "pnpm --filter @run-apparel/asset-pipeline eval:artwork:real",
     "og:cards": "pnpm --filter @run-apparel/asset-pipeline og:cards",
-    "ping:indexnow": "node scripts/ping-indexnow.mjs"
+    "ping:indexnow": "node scripts/ping-indexnow.mjs",
+    "copycheck": "jscpd --baseline-from-ref origin/main --fail-on-empty"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@lhci/cli": "0.16.1",
     "audit-ci": "7.1.0",
     "aws4fetch": "1.0.20",
+    "jscpd": "5.4.3",
     "knip": "6.45.1",
     "lighthouse": "13.6.0"
   }

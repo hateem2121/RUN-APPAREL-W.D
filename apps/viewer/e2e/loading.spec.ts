@@ -218,14 +218,11 @@ test.describe('SPEC §5.1 — screen readers hear the progress now and then', ()
  * `placeholder-webgl.spec.ts` ("is on the stage, blurred, under the readout — then
  * gone within a beat of load" + "NEGATIVE CONTROL: a payload with no poster paints
  * no image during the download"). PROVE ONLY here — not rebuilt.
+ *
+ * Until 29 Nov 2026 a test stood here holding `expect(true).toBe(true)` so the row had a file; it
+ * could not fail, and on four browsers it added four passes that checked nothing (AI-mistake audit,
+ * the only such test in the repository). This note is the row's pointer now.
  */
-test.describe('MO-21 — placeholder photo during download, gone on load — prove only', () => {
-  test('placeholder-webgl.spec.ts already covers this row', () => {
-    // No new assertion. This test exists so the row is traceable to a file, per
-    // this batch's own convention for "prove only" rows.
-    expect(true).toBe(true)
-  })
-})
 
 /**
  * CR-05 — the progress fill GLIDES to each new value on `--fast` (200 ms); it does not step.

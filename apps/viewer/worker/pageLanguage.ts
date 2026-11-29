@@ -23,6 +23,10 @@ export const OG_LOCALE: Readonly<Record<Locale, string>> = { en: 'en_US', ru: 'r
 
 /** The shell's generic words in Russian, the floor until the garment's own replace them. */
 export const RU_SHELL = {
+  // The preloader's two lines, as `WORDS_RU` has them (pageLanguage.test.ts holds the pair equal):
+  // until 29 Nov 2026 index.html's English stood on every Russian page until the script drew.
+  preloaderSentence: 'Загружаем 3D-модель изделия.',
+  preloaderLabel: '[ 3D-МОДЕЛЬ ИЗДЕЛИЯ ]',
   title: 'RUN APPAREL\u00a0— 3D-модель изделия',
   description:
     'RUN APPAREL\u00a0— интерактивная 3D-модель изделия для B2B-партнёров. Поворачивайте, приближайте и\u00a0смотрите расцветки.',
@@ -34,6 +38,8 @@ export const SHELL_SELECTORS = [
   'title',
   'meta[name="description"]',
   'meta[property="og:locale"]',
+  '.preloader__inner > .visually-hidden',
+  '.preloader__inner > .label',
 ] as const
 
 /**
@@ -62,6 +68,16 @@ export function withPageLanguage(response: Response, lang: Locale): Response {
     .on('meta[property="og:locale"]', {
       element(el) {
         el.setAttribute('content', OG_LOCALE.ru)
+      },
+    })
+    .on('.preloader__inner > .visually-hidden', {
+      element(el) {
+        el.setInnerContent(RU_SHELL.preloaderSentence)
+      },
+    })
+    .on('.preloader__inner > .label', {
+      element(el) {
+        el.setInnerContent(RU_SHELL.preloaderLabel)
       },
     })
     .transform(response)

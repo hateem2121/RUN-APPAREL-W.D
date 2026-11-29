@@ -113,9 +113,10 @@ export function FamilyLanding({
       ? ru
         ? BALL_PICTURE_RU
         : BALL_PICTURE
-      : (familyPictures(products)[family.slug] ?? null)
-  // The one family photo whose alt is written in code has a Russian twin; a product photo's alt is
-  // the CMS's, and stays English.
+      : (familyPictures(products, ru)[family.slug] ?? null)
+  // The one family photo whose alt is written in code has a Russian twin. A product's render or
+  // poster is said in Russian from its name and colour (`familyPictures`, since 29 Nov 2026), since
+  // the CMS types both by one English formula.
   const ruAlt = ru ? FAMILY_PHOTO_ALT_RU[family.slug] : undefined
   const picture =
     found && ruAlt && found.alt === familyPictures([])[family.slug]?.alt

@@ -4169,8 +4169,10 @@ a.contact-block__value:active {
   font-size: min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)));
 }
 
-/* The owner's legal line under a section that states a law (`legalLine`): small and quiet, as a note. */
-.prose .guide-legal {
+/* The owner's legal line (`legalLine`): once under a guide's title, and under a section checked on
+   another day. Small and quiet, as a note. */
+.prose .guide-legal,
+.guide-legal--title {
   margin-top: 16px;
   font-size: var(--text-sm);
   color: var(--muted);

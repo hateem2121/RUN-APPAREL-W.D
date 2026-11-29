@@ -2,6 +2,7 @@ import { loaderTiming, type TrackerWindow } from '@run-apparel/shared'
 import { useEffect, useRef, useState } from 'react'
 import { prefersReducedMotion } from '../lib/capabilities'
 import { PRELOADER_MIN_DWELL_MS, PRELOADER_WIPE_MS } from '../lib/motion'
+import { words } from '../lib/words'
 import { LoomMark } from './LoomMark'
 
 interface PreloaderProps {
@@ -99,9 +100,9 @@ export function Preloader({ done, onExited }: PreloaderProps) {
       <div className="preloader__sheet">
         <div className="preloader__grid blueprint" aria-hidden="true" />
         <div className="preloader__inner">
-          <span className="visually-hidden">Loading the product reference.</span>
+          <span className="visually-hidden">{words().preloader.sentence}</span>
           <span className="label" aria-hidden="true">
-            [ 3D PRODUCT REFERENCE ]
+            {words().preloader.label}
           </span>
           {/*
           S4, the woven mark, since 31 Oct 2026 (D51). Indeterminate, not a percentage: it says "working" without claiming

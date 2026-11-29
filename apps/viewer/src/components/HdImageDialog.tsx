@@ -3,6 +3,7 @@ import { containedBox, playDye, readDyeTiming, type ViewerColourway } from '@run
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { posterPicture } from '../lib/garmentContour'
 import { type Box, IDENTITY, panBy, toggleZoomAt, type View, zoomAt } from '../lib/zoomPan'
+import { russian } from '../lib/locale'
 import { words } from '../lib/words'
 // Loaded with this lazy chunk only — see the header of hd-image.css.
 import '../styles/hd-image.css'
@@ -356,7 +357,9 @@ export default function HdImageDialog({
 
   if (!render) return null
   const poster = selected.poster
-  const title = `Studio render: ${productName} in ${selected.displayName}`
+  // From the word table since 29 Nov 2026: this line typed its own English, so a Russian page's
+  // dialog said "Studio render: … in …" while words().dialogName already held the Russian.
+  const title = words().dialogName(productName, selected.displayName)
   const previous = canStep
     ? withRenders[(index - 1 + withRenders.length) % withRenders.length]
     : null
@@ -436,7 +439,12 @@ export default function HdImageDialog({
                     className="hd-image__render"
                     data-loaded={loaded ? 'true' : undefined}
                     src={render.url}
-                    alt={render.alt || `${productName} in ${selected.displayName}, studio render`}
+                    // The CMS types a render's alt in English: a Russian page says it from the word
+                    // table instead (29 Nov 2026); an English page keeps the typed one.
+                    alt={
+                      (!russian() && render.alt) ||
+                      words().studioRenderAlt(productName, selected.displayName)
+                    }
                     width={render.width ?? undefined}
                     height={render.height ?? undefined}
                     decoding="async"

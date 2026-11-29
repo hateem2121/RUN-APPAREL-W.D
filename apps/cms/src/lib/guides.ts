@@ -52,12 +52,50 @@ import { ACCEPTED_KINDS, LIMIT } from './inquiryForm'
 export type GuideLink = { readonly phrase: string; readonly href: string }
 
 /**
- * The owner's line under every section that states a law, a duty or a tax (the buyer library,
- * 2026-11-05): the date it was checked, and that it is not advice. One sentence on every such
- * section by his rule, so the repeat check in `guides.test.ts` leaves it out.
+ * The owner's legal line (`legalLine`): the date the guide's law was checked, and that it is not
+ * advice. THE LINE APPEARS ONCE PER GUIDE, directly under its title (owner, 29 Nov 2026, confirmed
+ * twice), dated with the day most of the guide's `legal` blocks carry (`guideLegalDate`). This
+ * replaced his 5 Nov 2026 rule of one line under every section that states a law, a duty or a tax:
+ * measured on the live site on 29 Nov it stood 12 times on the labels guide and 11 on the
+ * compliance guide. A section checked on a different day keeps its own line with its own date
+ * (`legalBlocksShown`). The `legal` blocks stay in the data as the record of each section's date.
  */
 export const LEGAL_ADVICE = 'Not legal or tax advice; confirm with your customs broker or adviser.'
 export const legalLine = (checked: string): string => `Checked on ${checked}. ${LEGAL_ADVICE}`
+
+/**
+ * The date a guide's one line carries: the date most of its `legal` blocks share, the latest on a
+ * tie; `null` for a guide with none. Dates are English ("6 November 2026"), also in Russian guides.
+ */
+export function guideLegalDate(guide: {
+  readonly sections: readonly GuideSection[]
+}): string | null {
+  const counts = new Map<string, number>()
+  for (const section of guide.sections) {
+    for (const block of section.blocks) {
+      if (block.kind === 'legal') counts.set(block.checked, (counts.get(block.checked) ?? 0) + 1)
+    }
+  }
+  const time = (checked: string): number => {
+    const at = new Date(`${checked} UTC`).getTime()
+    return Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at
+  }
+  let best: string | null = null
+  for (const [checked, count] of counts) {
+    const top = best === null ? 0 : (counts.get(best) ?? 0)
+    if (best === null || count > top || (count === top && time(checked) > time(best)))
+      best = checked
+  }
+  return best
+}
+
+/** A section's blocks without the legal lines the guide already states under its title. */
+export function legalBlocksShown(
+  blocks: readonly GuideBlock[],
+  guideDate: string | null,
+): readonly GuideBlock[] {
+  return blocks.filter((block) => block.kind !== 'legal' || block.checked !== guideDate)
+}
 
 /** The guides' small calculators (C6), each named by its anchor on the page. */
 export type GuideTool = 'gsm-converter' | 'cbm-calculator' | 'ball-size-lookup'

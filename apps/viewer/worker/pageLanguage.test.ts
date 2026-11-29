@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { WORDS_EN } from '../src/lib/words'
+import { WORDS_RU } from '../src/lib/words.ru'
 import { OG_LOCALE, pageLanguage, RU_SHELL, SHELL_SELECTORS } from './pageLanguage'
 
 const INDEX = readFileSync(join(import.meta.dirname, '..', 'index.html'), 'utf8')
@@ -21,7 +23,19 @@ describe('the Russian garment page shell (2026-11-16)', () => {
     expect(INDEX).toMatch(/<title>/)
     expect(INDEX).toMatch(/<meta\s+name="description"/)
     expect(INDEX).toMatch(/<meta property="og:locale" content="en_US" \/>/)
-    expect(SHELL_SELECTORS).toHaveLength(4)
+    // The preloader's two lines, as direct children of `.preloader__inner` (the selectors' `>`).
+    expect(INDEX).toContain(
+      `<div class="preloader__inner"><span class="visually-hidden">${WORDS_EN.preloader.sentence}</span><span class="label" aria-hidden="true">${WORDS_EN.preloader.label}</span>`,
+    )
+    expect(SHELL_SELECTORS).toHaveLength(6)
+  })
+
+  // 29 Nov 2026 (AI-mistake audit): the shell's preloader stayed English on all 240 Russian
+  // garment pages, because index.html typed it and nothing rewrote it. The Worker's Russian and the
+  // script's Russian are one text in two files, so they are held equal here.
+  it('the Russian shell says what the Russian page then draws', () => {
+    expect(RU_SHELL.preloaderSentence).toBe(WORDS_RU.preloader.sentence)
+    expect(RU_SHELL.preloaderLabel).toBe(WORDS_RU.preloader.label)
   })
 
   it('says en_US for English, as index.html does, and ru_RU for Russian', () => {
@@ -32,5 +46,7 @@ describe('the Russian garment page shell (2026-11-16)', () => {
   it('the Russian floor words are Russian', () => {
     expect(RU_SHELL.title).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.description).toMatch(/[Ѐ-ӿ]/)
+    expect(RU_SHELL.preloaderSentence).toMatch(/[Ѐ-ӿ]/)
+    expect(RU_SHELL.preloaderLabel).toMatch(/[Ѐ-ӿ]/)
   })
 })

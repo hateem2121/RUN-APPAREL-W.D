@@ -49,10 +49,21 @@ export type ViewerWords = {
   readonly stallNotice: string
   readonly try3dAgain: string
   readonly productReference: string
+  /**
+   * The preloader's sentence for a screen reader and its visible label. Typed into Preloader.tsx and
+   * index.html until 29 Nov 2026, so all 240 Russian garment pages spoke and showed them in English
+   * (AI-mistake audit); worker/pageLanguage.ts rewrites the same two in a Russian page's shell.
+   */
+  readonly preloader: { readonly sentence: string; readonly label: string }
   readonly productPicture: string
   readonly interactiveReference: string
   readonly viewInYourSpace: string
   readonly studioRenderAlt: (name: string, colour: string) => string
+  /**
+   * A garment in one colour, for a picture that has no words of its own. Stage.tsx typed this in
+   * English until 29 Nov 2026, and a Russian page read it out (AI-mistake audit).
+   */
+  readonly garmentInColour: (name: string, colour: string) => string
   /** The 360° film's caption, naming the one colour it shows (ProductFilm.tsx). */
   readonly filmCaption: (name: string, colour: string) => string
   readonly filmPlay: string
@@ -155,10 +166,12 @@ const EN: ViewerWords = {
   stallNotice: STALL_NOTICE,
   try3dAgain: 'TRY 3D AGAIN',
   productReference: 'Product reference',
+  preloader: { sentence: 'Loading the product reference.', label: '[ 3D PRODUCT REFERENCE ]' },
   productPicture: 'Product picture',
   interactiveReference: 'Interactive 3D product reference',
   viewInYourSpace: 'View in your space',
   studioRenderAlt: (name, colour) => `${name} in ${colour}, studio render`,
+  garmentInColour: (name, colour) => `${name} in ${colour}`,
   filmCaption: (name, colour) => `${name} in ${colour}, turning 360°`,
   filmPlay: 'Play',
   filmPause: 'Pause',

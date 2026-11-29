@@ -132,10 +132,10 @@ const SOLAR_83 = '2026-11-10T19:10:00+00:00'
  */
 const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
 /*
- * The compliance guide's line that France's "tissage" includes knitting (owner approved, 2026-11-07),
- * and its sources without the drafting team's "†" (it meant "read through the web-fetch tool").
+ * 29 Nov 2026 (AI-mistake audit): three dates here had outlived their last guide — France's knit
+ * line (7 Nov), the four balls (21 Nov) and the SECP-abroad note (15 Nov) — and went, as in
+ * `pageDates.ts`, where the same audit made Biome's `noUnusedVariables` an error.
  */
-const FRANCE_KNIT_LINE = '2026-11-07T12:23:35+05:00'
 /**
  * The owner's three guide photos (2026-11-19): the yarn cones, the taped seams and the neck labels,
  * each the whole background of the section that names it. The words did not change; a page's date
@@ -170,8 +170,6 @@ const TRIMS_SOURCE = '2026-11-15T10:47:40+05:00'
  * opening sentence say "regulations". Search Console, 18 Aug–14 Nov, set the words.
  */
 const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
-/** The ball guide shows all four balls in 3D, not the Kaizen alone (owner, 2026-11-21). */
-const FOUR_BALLS = '2026-11-21T13:57:02+05:00'
 /**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
@@ -181,13 +179,6 @@ const PHOTOS_PLACED = '2026-11-24T10:38:07+05:00'
 const PHOTOS_PLACED_2 = '2026-11-25T08:07:54+05:00'
 /** The ball guide's making steps, eight lines the owner approved (2026-11-24; `guides.ts`). */
 const MAKING_STEPS = '2026-11-24T10:27:19+05:00'
-/**
- * The vetting guide's note that SECP's eServices site may not open outside Pakistan (owner,
- * 2026-11-15), after the weekly source check timed out on it from the US (issue #394). It replaces
- * the guide's previous change date, its SECP QR-code line (owner approved as written,
- * 2026-11-07T00:05:06+05:00).
- */
-const SECP_ABROAD_NOTE = '2026-11-15T13:39:31+05:00'
 /**
  * A stray paragraph removed from the vetting guide, "activewear brand." on its own after the list of
  * what we can show (live since #331, 5 Nov; found 20 Nov 2026, owner approved the removal).
