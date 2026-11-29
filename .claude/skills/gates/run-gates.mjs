@@ -50,6 +50,13 @@ const GATES = [
     argv: [...PNPM, 'exec', 'knip'],
   },
   {
+    // Added 2026-11-29 with ci.yml's "New copied code (jscpd)" step, right after Knip as there.
+    // Renamed copies count (.jscpd.json); only a clone absent from .jscpd-baseline.json fails.
+    name: 'copycheck',
+    why: 'no NEW copied code, renamed copies included — blocks, as in CI',
+    argv: [...PNPM, 'copycheck'],
+  },
+  {
     // A single Go binary CI downloads (pinned 1.7.12). Not installed here unless the owner did:
     // then it is SKIPPED BY NAME and the closing summary says so. Never a silent pass.
     name: 'actionlint',

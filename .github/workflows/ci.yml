@@ -124,6 +124,21 @@ jobs:
       - name: Unused code (Knip)
         run: pnpm exec knip
 
+      # ⚠️ NEW COPIED CODE, RENAMED COPIES INCLUDED (jscpd 5.4.3, owner-approved 29 Nov 2026).
+      # Copy-paste with the names changed is the usual way a fix lands in one place and not
+      # the other. jscpd's default mode matches exact tokens only: on 29 Nov a planted copy of
+      # a real function with its variables renamed was MISSED by the default and CAUGHT with
+      # `ignoreIdentifiers` (.jscpd.json), so the config turns that on. Test files, e2e and
+      # fixtures are left out, so every finding is a file a buyer receives and a quiet gate
+      # notices a new one (knip.jsonc's approach). The copies already here (433 on 29 Nov;
+      # 3.67% of lines before tests were excluded) sit in .jscpd-baseline.json and only a clone
+      # absent from it fails. Never hand-edit the baseline: after removing copies, regenerate
+      # it with `pnpm copycheck --update-baseline` and read the diff. A new copy is fixed by
+      # sharing the code; if the two must stay apart, regenerate the baseline in the same pull
+      # request with the reason in its description.
+      - name: New copied code (jscpd)
+        run: pnpm copycheck
+
       # ⚠️ A REAL YAML PARSER, BECAUSE THE HAND-WRITTEN RULE CATCHES ONE SHAPE IN FOUR.
       #
       # `workflowHardening.test.ts` is line-and-regex based. It caught the 2026-08-30
