@@ -41,6 +41,33 @@ export const DISALLOW = ['/admin', '/api/']
 export const RENDER_ALLOW = ['/api/public/viewer/']
 
 /**
+ * The contact page's per-garment copies, kept out of every crawler's queue.
+ *
+ * ⚠️ EVERY GARMENT COLOUR MINTS ONE, AND GOOGLE WAS SPENDING ITS VISITS ON THEM. "Ask about
+ * this garment" opens `/contact?garment=<slug>&colour=<slug>#inquiry` (`askAboutGarmentPath`
+ * in `packages/shared/src/contact.ts`), so the site links to one contact address per colour.
+ * Each is a copy of `/contact`, its canonical, and the page store keeps no address with a query
+ * string (`apps/cms/pageCache.mjs`), so every visit is drawn fresh. Measured 2026-11-29 in
+ * Cloudflare's log for 22-29 Nov, Googlebot from the US: 68 of its 1,623 requests went to
+ * `/contact` with or without a query (the free plan hides it), against 28 for the home page and
+ * at most 5 for any other page, while 9 pages of the sitemap had gone 10 days without one visit.
+ * A cold copy answered its first byte in 3.65 s, kept pages in 0.06-0.27 s. Google's crawl
+ * budget guide (developers.google.com/crawling/docs/crawl-budget, updated 2026-07-22): "If
+ * Google spends too much time crawling URLs that it shouldn't, Google's crawlers might not
+ * explore the rest of your site". The owner asked for the current best practice (2026-11-29).
+ *
+ * A crawler takes the LONGEST matching rule (RFC 9309) and `?` is an ordinary character there,
+ * so `Disallow: /contact?` outweighs `Allow: /` only for an address with a query string:
+ * `/contact` itself stays open to every crawler, and a buyer's link works exactly as before.
+ * The cost Google states (its robots.txt introduction, updated 2025-12-10): a blocked address
+ * that pages link to can still be listed, without a description. These copies were never
+ * listed: Search Console filed 100 of them as "Alternate page with proper canonical tag"
+ * (27 Nov). `/ru/contact?` is here although no link opens one today, so a Russian "Ask" link
+ * added later cannot bring the copies back.
+ */
+export const CRAWL_SKIP = ['/contact?', '/ru/contact?']
+
+/**
  * The owner's answer to "what may be done with this content once it has been read".
  *
  * Cloudflare's Content Signals Policy splits reuse into three, and a value of `yes`
@@ -87,6 +114,7 @@ function group(agents: readonly string[]): string {
     'Allow: /',
     ...RENDER_ALLOW.map((path) => `Allow: ${path}`),
     ...DISALLOW.map((path) => `Disallow: ${path}`),
+    ...CRAWL_SKIP.map((path) => `Disallow: ${path}`),
   ].join('\n')
 }
 
