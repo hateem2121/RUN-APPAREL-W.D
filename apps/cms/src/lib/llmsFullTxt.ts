@@ -13,7 +13,15 @@ import { FAMILY_PAGES, familyHref, familyOf } from './familyPages'
 import { FAQ_TOPICS, faqVisibleAnswer } from './faqs'
 import { GLOSSARY_CATEGORIES, termsIn } from './glossary'
 import { authorName, bylineFor } from './bylines'
-import { GUIDES, type Guide, type GuideBlock, type GuideTool, legalLine } from './guides'
+import {
+  GUIDES,
+  type Guide,
+  type GuideBlock,
+  type GuideTool,
+  guideLegalDate,
+  legalBlocksShown,
+  legalLine,
+} from './guides'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS } from './guideTools'
 import { ORDER_PHASES } from './orderProcess'
 import type { ProductCard } from './projectPublic'
@@ -82,9 +90,11 @@ function renderBlock(block: GuideBlock): string {
  * Render an entire Buyer Guide into Markdown format.
  */
 function renderGuide(guide: Guide, siteOrigin: string): string {
+  // The guide's one legal line sits under its title; a section checked on another day keeps its own.
+  const legalDate = guideLegalDate(guide)
   const sections = guide.sections
     .map((section) => {
-      const blocksText = section.blocks.map(renderBlock).join('\n')
+      const blocksText = legalBlocksShown(section.blocks, legalDate).map(renderBlock).join('\n')
       return `### ${section.heading}\n\n${blocksText}`
     })
     .join('\n\n')
@@ -95,6 +105,7 @@ function renderGuide(guide: Guide, siteOrigin: string): string {
   const writtenBy = byline
     ? `\nWritten by: ${authorName(byline.author)} · last checked ${byline.changed.on.slice(0, 10)}`
     : ''
+  const legalNote = legalDate ? `*${legalLine(legalDate)}*\n\n` : ''
   const sources = guide.sources?.length
     ? `\n\n### Sources\n\n${guide.sources
         .map((source) => `- [${source.name}](${source.url}) (${source.kind} ${source.date})`)
@@ -104,7 +115,7 @@ function renderGuide(guide: Guide, siteOrigin: string): string {
   return `## Guide: ${guide.title}
 URL: ${siteOrigin}${guide.path}${writtenBy}
 
-> ${guide.lede}
+${legalNote}> ${guide.lede}
 
 ${sections}${sources}`
 }

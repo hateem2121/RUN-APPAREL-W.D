@@ -21,6 +21,8 @@ import {
   type GuideLink,
   type GuideSource,
   guideAt,
+  guideLegalDate,
+  legalBlocksShown,
   legalLine,
   READ_NEXT,
   READ_NEXT_PAGE,
@@ -392,6 +394,19 @@ function linksByItem(items: readonly string[], links: readonly GuideLink[] = [])
   )
 }
 
+/** The owner's legal line, in the page's language (`legalLine`, `legalLineRu`). */
+function LegalLine({
+  checked,
+  locale,
+  className,
+}: {
+  checked: string
+  locale: Locale
+  className: string
+}) {
+  return <p className={className}>{locale === 'ru' ? legalLineRu(checked) : legalLine(checked)}</p>
+}
+
 /**
  * One buyer guide (2026-09-30). Every word comes from `lib/guides.ts`, which the owner
  * approved; this file only lays it out, from pieces the site already has.
@@ -431,11 +446,7 @@ export function Block({
     )
   }
   if (block.kind === 'legal') {
-    return (
-      <p className="guide-legal">
-        {locale === 'ru' ? legalLineRu(block.checked) : legalLine(block.checked)}
-      </p>
-    )
+    return <LegalLine checked={block.checked} locale={locale} className="guide-legal" />
   }
   if (block.kind === 'label') return <p className="subhead">{block.text}</p>
   if (block.kind === 'point') {
@@ -844,6 +855,7 @@ export function GuidePage({
   // className stays one template literal (`headlineLeading.test.ts` reads it).
   const heroFit = fitSuffix(`${guide.heading} ${guide.headingAccent}`)
   const ids = sectionIds(guide)
+  const legalDate = guideLegalDate(guide)
   // "On this page": every section, then the sources where the guide has them.
   const parts: PageSection[] = [
     ...guide.sections.map((section, index) => ({ id: ids[index] ?? '', title: section.heading })),
@@ -875,6 +887,15 @@ export function GuidePage({
               {guide.heading} <span className="serif-accent">{guide.headingAccent}</span>
             </FitWords>
           </h1>
+          {/* The guide's one legal line, directly under its title (owner, 29 Nov 2026; `LEGAL_ADVICE`
+              in guides.ts): a section checked on another day keeps its own line below. */}
+          {legalDate ? (
+            <LegalLine
+              checked={legalDate}
+              locale={locale}
+              className="guide-legal guide-legal--title"
+            />
+          ) : null}
           {/* The lede and byline, with "On this page" in the half beside them from 900px, which was
               empty; under the byline on a phone (`.guide-intro`, site.css). */}
           <div className="guide-intro">
@@ -915,7 +936,7 @@ export function GuidePage({
                 }
               >
                 {heading}
-                {section.blocks.map((block) => (
+                {legalBlocksShown(section.blocks, legalDate).map((block) => (
                   <Block
                     key={blockKey(block)}
                     block={block}
@@ -964,7 +985,7 @@ export function GuidePage({
                   heading
                 )}
                 <div className="spread__body">
-                  {section.blocks.map((block) => (
+                  {legalBlocksShown(section.blocks, legalDate).map((block) => (
                     <Block
                       key={blockKey(block)}
                       block={block}
