@@ -11,9 +11,14 @@ import {
   GUIDES,
   GUIDES_INDEX,
   guideAt,
+  guideLegalDate,
+  legalLine,
   READ_NEXT,
   READ_NEXT_PAGE,
 } from '../../lib/guides'
+import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
+import { GUIDES_RU } from '../../lib/guides.ru'
+import { legalLineRu } from '../../lib/i18n/ruNames'
 import type { ProductCard } from '../../lib/projectPublic'
 import { HALF_COLUMN_SIZES } from './FactoryFigure'
 import {
@@ -466,13 +471,123 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     expect(html).toContain('href="/ru/products/r-afp/stone"')
   })
 
-  it('draws the owner’s legal line under a law section, and the fibers guide links its labels guide', () => {
+  it('draws the owner’s legal line once under a guide’s title, and the fibers guide links its labels guide', () => {
     const html = render(guideAt('/guides/sportswear-compliance-by-market'))
-    expect(html).toContain('class="guide-legal"')
+    expect(html).toContain('class="guide-legal guide-legal--title"')
     expect(text(html)).toContain(
       'Checked on 6 November 2026. Not legal or tax advice; confirm with your customs broker or adviser.',
     )
+    // Directly under the title: after the h1, before the lede (owner, 29 Nov 2026).
+    expect(html.indexOf('</h1>')).toBeLessThan(html.indexOf('guide-legal--title'))
+    expect(html.indexOf('guide-legal--title')).toBeLessThan(html.indexOf('site-lede'))
     expect(render(guideAt('/guides/sportswear-fibers'))).toContain('href="/guides/clothing-labels"')
+  })
+
+  /*
+   * The owner's rule of 29 Nov 2026 (it replaced his 5 Nov rule): the legal line appears once per
+   * guide, and again only for a section checked on a different day. Measured on the live site that
+   * day it stood 12 times on the labels guide. Every guide, in English and Russian, is drawn here.
+   */
+  const legalParagraphs = (html: string): string[] =>
+    [...html.matchAll(/<p class="guide-legal[^"]*">([\s\S]*?)<\/p>/g)].map((match) =>
+      text(match[1] ?? ''),
+    )
+  const repeatedLegalLines = (html: string): string[] => {
+    const seen = new Map<string, number>()
+    for (const line of legalParagraphs(html)) seen.set(line, (seen.get(line) ?? 0) + 1)
+    return [...seen].filter(([, count]) => count > 1).map(([line]) => line)
+  }
+  const RU_GUIDES: readonly Guide[] = [...GUIDES_RU, ...LIBRARY_GUIDES_RU]
+  const drawn = (guide: Guide, locale: 'en' | 'ru') =>
+    renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
+
+  it('states the legal line at most once per checked date on every guide, in English and Russian', () => {
+    const withTheLine = { en: 0, ru: 0 }
+    for (const [locale, guides, line] of [
+      ['en', GUIDES, legalLine],
+      ['ru', RU_GUIDES, legalLineRu],
+    ] as const) {
+      for (const guide of guides) {
+        const html = drawn(guide, locale)
+        expect(repeatedLegalLines(html), `${locale} ${guide.path}`).toEqual([])
+        const date = guideLegalDate(guide)
+        if (date) {
+          withTheLine[locale] += 1
+          // The guide's own line is there, and it is the first one on the page.
+          expect(legalParagraphs(html)[0], `${locale} ${guide.path}`).toBe(text(line(date)))
+        } else {
+          expect(legalParagraphs(html), `${locale} ${guide.path}`).toEqual([])
+        }
+      }
+    }
+    // Not vacuous: guides do carry the line, in both languages.
+    expect(withTheLine).toEqual({ en: 12, ru: 12 })
+  })
+
+  it('draws the labels guide’s line once where its sections held it many times', () => {
+    const guide = guideAt('/guides/clothing-labels')
+    const before = guide.sections
+      .flatMap((section) => section.blocks)
+      .filter((block) => block.kind === 'legal').length
+    const after = legalParagraphs(drawn(guide, 'en')).length
+    expect({ before, after }).toEqual({ before, after: 1 })
+    expect(before).toBeGreaterThan(1)
+  })
+
+  it('keeps a section’s own line when its date differs from the guide’s, and only then', () => {
+    const base = guideAt('/guides/sportswear-compliance-by-market')
+    const date = guideLegalDate(base)
+    const odd = '1 January 2026'
+    const first = base.sections.findIndex((section) =>
+      section.blocks.some((block) => block.kind === 'legal'),
+    )
+    const planted: Guide = {
+      ...base,
+      sections: base.sections.map((section, index) =>
+        index === first
+          ? {
+              ...section,
+              blocks: section.blocks.map((block) =>
+                block.kind === 'legal' ? { ...block, checked: odd } : block,
+              ),
+            }
+          : section,
+      ),
+    }
+    expect(guideLegalDate(planted)).toBe(date)
+    const lines = legalParagraphs(drawn(planted, 'en'))
+    expect(lines).toHaveLength(2)
+    expect(lines[1]).toContain(`Checked on ${odd}.`)
+    expect(repeatedLegalLines(drawn(planted, 'en'))).toEqual([])
+  })
+
+  it('takes the date most sections share, and the latest on a tie', () => {
+    const at = (...dates: string[]) => ({
+      sections: dates.map((checked) => ({
+        heading: checked,
+        blocks: [{ kind: 'legal' as const, checked }],
+      })),
+    })
+    expect(guideLegalDate(at('5 November 2026', '6 November 2026', '6 November 2026'))).toBe(
+      '6 November 2026',
+    )
+    expect(guideLegalDate(at('6 November 2026', '5 November 2026'))).toBe('6 November 2026')
+    expect(guideLegalDate(at('5 November 2026', '6 November 2026'))).toBe('6 November 2026')
+    expect(guideLegalDate({ sections: [] })).toBeNull()
+  })
+
+  it('negative control: the repeat check fails on a planted second same-date line, and passes without it', () => {
+    const html = drawn(guideAt('/guides/clothing-labels'), 'en')
+    expect(repeatedLegalLines(html)).toEqual([])
+    const line = legalParagraphs(html)[0] ?? ''
+    expect(line).not.toBe('')
+    const planted = `${html}<p class="guide-legal">${line}</p>`
+    expect(planted).not.toBe(html)
+    expect(repeatedLegalLines(planted)).toEqual([line])
+    // The Russian page is held to the same check.
+    const ru = drawn(RU_GUIDES.find((g) => guideLegalDate(g)) ?? RU_GUIDES[0]!, 'ru')
+    const ruLine = legalParagraphs(ru)[0] ?? ''
+    expect(repeatedLegalLines(`${ru}<p class="guide-legal">${ruLine}</p>`)).toEqual([ruLine])
   })
 
   it('stacks exactly the wide tables, all in the library’s new guides', () => {

@@ -20,6 +20,7 @@ import {
   GUIDES,
   GUIDES_INDEX,
   guideAt,
+  guideLegalDate,
   legalLine,
   READ_NEXT,
   READ_NEXT_PAGE,
@@ -1206,8 +1207,10 @@ describe('the guides’ additions of 2026-10-26 (owner, site check)', () => {
    * once in a sentence, which the older guides already do.
    */
   const repeatsIn = (guide: (typeof GUIDES)[number], run = 5): string[] => {
+    const legalDate = guideLegalDate(guide)
     const segments = [
       guide.lede,
+      ...(legalDate ? [legalLine(legalDate)] : []),
       ...guide.sections.flatMap((section) => [
         section.heading,
         ...section.blocks.flatMap((block) =>
@@ -1215,8 +1218,9 @@ describe('the guides’ additions of 2026-10-26 (owner, site check)', () => {
             ? [...block.items]
             : block.kind === 'point'
               ? [block.title, block.text]
-              : // The owner's legal line is one sentence under every law section, by his rule
-                // (the buyer library, 2026-11-05), so it is not a repeat.
+              : // A section's own legal line (`legalBlocksShown`: only where its date differs from
+                // the guide's) says the guide's one line again by the owner's rule (29 Nov 2026), so
+                // it is not a repeat. The guide's own line is counted once, below.
                 block.kind === 'table' || block.kind === 'orderSteps' || block.kind === 'legal'
                 ? []
                 : // A form or a tool says nothing a second time either (C1, C6).
