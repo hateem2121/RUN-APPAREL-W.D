@@ -1,11 +1,13 @@
-import { faqTopicForGuide } from '../../lib/faqs'
+import { faqTopicAt, faqTopicForGuide } from '../../lib/faqs'
+import { GLOSSARY_INDEX } from '../../lib/glossary'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 import { describe, expect, it } from 'vitest'
 import { FAMILIES } from '../../lib/families'
 import { FAMILY_PAGES, familyPageFor } from '../../lib/familyPages'
-import { FACTORY_PHOTOS, factoryPhotoWidths } from '../../lib/factoryPhotos'
+import { FACTORY_PHOTOS, factoryPhotoWidths, wholePhoto } from '../../lib/factoryPhotos'
+import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import {
   type Guide,
   GUIDES,
@@ -18,16 +20,20 @@ import {
 } from '../../lib/guides'
 import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
 import { GUIDES_RU } from '../../lib/guides.ru'
-import { legalLineRu } from '../../lib/i18n/ruNames'
+import { faqTopicTitleRu, GLOSSARY_TITLE_RU, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
 import type { ProductCard } from '../../lib/projectPublic'
 import { HALF_COLUMN_SIZES } from './FactoryFigure'
 import {
+  Block,
+  blockKey,
   FIT_FROM_LETTERS,
   fitLetters,
+  garmentPreview,
   GuidePage,
   isWideTable,
   LinkedWords,
   longestWord,
+  sectionIds,
   WholeWords,
   wordEm,
 } from './GuidePage'
@@ -668,5 +674,198 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     expect(fitted).toContain(
       `--fit-letters:${fitLetters('Body measurements and garment measurements')}`,
     )
+  })
+})
+
+/*
+ * 29 Nov 2026 mutation audit (fallow 3.50.0 changed this file in 60 ways; the tests missed 22 of
+ * them). Each test below is for a change a reader would notice and the tests above did not.
+ */
+describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
+  const cardOf = (slug: string, over: Partial<ProductCard> = {}): ProductCard =>
+    ({
+      slug,
+      productName: `NAME ${slug}`,
+      productCode: slug.toUpperCase(),
+      category: 'Sportswear',
+      garmentType: null,
+      shortDescription: '',
+      posterUrl: null,
+      posterAlt: '',
+      defaultColourSlug: 'wine',
+      colourNames: ['Wine'],
+      colours: [],
+      updatedAt: null,
+      ...over,
+    }) as ProductCard
+  const renderIn = (guide: Guide, locale: 'en' | 'ru', cards: readonly ProductCard[] = []) =>
+    renderToStaticMarkup(createElement(GuidePage, { guide, cards, locale }))
+  const CYRILLIC = /[Ѐ-ӿ]/
+
+  /** The "More to read" navigation: its heading, and each group's title and links as a reader sees them. */
+  function endLinks(html: string) {
+    const nav = /<nav class="see-also"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? ''
+    return {
+      heading: text(/<p class="subhead" id="more-to-read">([\s\S]*?)<\/p>/.exec(nav)?.[1] ?? ''),
+      groups: [...nav.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3><ul[^>]*>([\s\S]*?)<\/ul>/g)].map(
+        (m) => ({
+          title: text(m[1] ?? ''),
+          links: [...(m[2] ?? '').matchAll(/<a href="([^"]*)">([\s\S]*?)<\/a>/g)].map((a) => ({
+            href: a[1] ?? '',
+            name: text(a[2] ?? ''),
+          })),
+        }),
+      ),
+    }
+  }
+
+  // A buyer who scrolls to the end of an English guide must be able to read where each link goes.
+  // If a label went blank, the link would be an empty box that no one could choose.
+  it('names every end link in English, the glossary and the FAQ topic included', () => {
+    const path = '/guides/how-soccer-balls-are-made'
+    const end = endLinks(render(guideAt(path)))
+    const topic = faqTopicForGuide(path) ?? ''
+    expect(end.heading).toBe('More to read')
+    expect(end.groups.map((g) => g.title)).toEqual(['Read next', 'What we make', 'Answers'])
+    expect(end.groups[0]?.links.at(-1)).toEqual({ href: '/guides', name: 'All guides' })
+    expect(end.groups[2]?.links.map((l) => l.name)).toEqual([
+      faqTopicAt(topic).title,
+      'All questions',
+      GLOSSARY_INDEX.title,
+    ])
+  })
+
+  // A Russian buyer must not meet English labels at the end of a Russian guide: the heading, the
+  // buyer page first under "Read next", the FAQ topic and the glossary are all in Russian.
+  it('names every end link in Russian on a Russian guide', () => {
+    const path = '/guides/how-soccer-balls-are-made'
+    const end = endLinks(renderIn(guideAtRu(path), 'ru'))
+    const topic = faqTopicForGuide(path) ?? ''
+    expect(end.heading).toBe('Что ещё почитать')
+    expect(end.groups.map((g) => g.title)).toEqual(['Читать дальше', 'Что мы производим', 'Ответы'])
+    expect(end.groups[0]?.links[0]).toEqual({
+      href: '/custom-soccer-ball-manufacturer',
+      name: 'Футбольные мячи на заказ',
+    })
+    expect(end.groups[0]?.links.at(-1)?.name).toBe('Все руководства')
+    const answers = end.groups[2]?.links.map((l) => l.name)
+    expect(answers).toEqual([faqTopicTitleRu(topic), 'Все вопросы', GLOSSARY_TITLE_RU])
+    for (const name of answers ?? []) expect(name).toMatch(CYRILLIC)
+  })
+
+  // A Russian garment card or reference list names the garment's type in Russian; a type the
+  // Russian list does not hold stays as the catalogue spells it, never blank. English pages keep
+  // the catalogue's own words.
+  it('names a garment type in Russian on a Russian page, and keeps an unlisted type as it is', () => {
+    const bibs = cardOf('r-vpj', { garmentType: "Men's Cycling Bib Shorts" })
+    const odd = cardOf('r-mrp', { garmentType: 'Zorbing Suit' })
+    expect(garmentPreview(bibs, 'ru').text).toBe('Мужские велотрусы с лямками')
+    expect(garmentPreview(odd, 'ru').text).toBe('Zorbing Suit')
+    expect(garmentPreview(bibs, 'en').text).toBe("Men's Cycling Bib Shorts")
+    expect(garmentPreview(cardOf('r-au'), 'ru').text).toBeUndefined()
+
+    const path = '/guides/garment-printing-methods'
+    const ru = text(sectionOf(renderIn(guideAtRu(path), 'ru', [bibs, odd]), 'На наших изделиях'))
+    expect(ru).toContain('Мужские велотрусы с лямками · Сублимационная печать')
+    expect(ru).toContain('Zorbing Suit · Шелкография')
+    const en = text(sectionOf(renderIn(guideAt(path), 'en', [bibs, odd]), 'Seen on our'))
+    expect(en).toContain("Men's Cycling Bib Shorts · Sublimation")
+  })
+
+  // The order steps are the guide's own picture of the process. If they sat among other words in
+  // a section, the reader would lose either the steps or the words around them.
+  it('draws the order steps and the words around them when a section holds both', () => {
+    const base = guideAt('/guides/how-a-private-label-order-works')
+    const planted: Guide = {
+      ...base,
+      sections: base.sections.map((section) =>
+        section.blocks.length === 1 && section.blocks[0]?.kind === 'orderSteps'
+          ? {
+              ...section,
+              blocks: [
+                ...section.blocks,
+                { kind: 'text' as const, text: 'After step four we send your sample.' },
+              ],
+            }
+          : section,
+      ),
+    }
+    const html = render(planted)
+    expect(html).toContain('class="order-stages"')
+    expect(text(html)).toContain('After step four we send your sample.')
+    expect(html.indexOf('class="order-stages"')).toBeLessThan(
+      html.indexOf('After step four we send your sample.'),
+    )
+    // The steps alone in a section are still drawn full width, as before.
+    expect(render(base)).toContain('class="site-section order-section"')
+    expect(html).not.toContain('class="site-section order-section"')
+  })
+
+  // A point is a titled short paragraph (the "what we make" lists), and a numbered list must stay
+  // numbered: a reader following steps in order would lose the order if it became bullets.
+  it('draws a point as a heading and its words, and an ordered list as a numbered list', () => {
+    const point = renderToStaticMarkup(
+      createElement(Block, {
+        block: { kind: 'point', title: 'The packaging', text: 'Labels, tags and cartons.' },
+      }),
+    )
+    expect(point).toContain('<h3 class="product-card__name prose__heading">The packaging</h3>')
+    expect(point).toContain('<p>Labels, tags and cartons.</p>')
+    const items = ['Send your artwork', 'Approve the sample']
+    const numbered = renderToStaticMarkup(
+      createElement(Block, { block: { kind: 'list', ordered: true, items } }),
+    )
+    const bullets = renderToStaticMarkup(createElement(Block, { block: { kind: 'list', items } }))
+    expect(numbered).toMatch(/^<ol class="prose__list">/)
+    expect(bullets).toMatch(/^<ul class="prose__list">/)
+    expect(text(numbered)).toBe('Send your artworkApprove the sample')
+    // The order steps drawn through a block are the home page's steps, in order.
+    const steps = renderToStaticMarkup(createElement(Block, { block: { kind: 'orderSteps' } }))
+    expect(steps).toContain('Stage 1')
+    expect(steps).toContain('Send what you have')
+  })
+
+  // A section with a whole photo draws it as the screen's background with the heading and words
+  // on it, in the page's language; a section without one is plain text under its heading.
+  it('draws a stage section on its whole photo, in the page’s language, and others without one', () => {
+    const path = '/guides/cost-to-start-an-activewear-brand'
+    const guide = guideAt(path)
+    const staged = guide.sections.find((section) => section.stage)
+    if (!staged?.stage) throw new Error('the cost guide has no stage section')
+    const en = render(guide)
+    const ru = renderIn(guideAtRu(path), 'ru')
+    const photo = wholePhoto(staged.stage)
+    expect(en).toContain(`alt="${photo.alt}"`)
+    expect(en).not.toContain(`alt="${ruPhoto(photo).alt}"`)
+    expect(ru).toContain(`alt="${ruPhoto(photo).alt}"`)
+    expect(ru).not.toContain(`alt="${photo.alt}"`)
+    // The heading comes after the picture it sits on, in the same stage.
+    const stageStart = en.indexOf('photo-stage__img')
+    expect(stageStart).toBeGreaterThan(-1)
+    expect(en.indexOf(staged.heading, stageStart)).toBeGreaterThan(stageStart)
+    // A section with no photo has no photo half: its heading is not wrapped for one.
+    const plain = sectionOf(render(guideAt('/guides/3d-garment-reference')), 'How to use one')
+    expect(plain).not.toContain('spread__head')
+  })
+
+  // Every section's heading is a large display h2 a reader can link to, on every guide.
+  it('draws each section heading as a display h2 carrying its own address', () => {
+    const guide = guideAt('/guides/minimum-order-and-samples')
+    const html = render(guide)
+    for (const id of sectionIds(guide)) {
+      expect(html, id).toMatch(new RegExp(`<h2 class="display display--section[ "][^>]*id="${id}"`))
+    }
+  })
+
+  // React keys the page's blocks by their own words. A block with no key, or two with the same
+  // key in one section, makes React drop or repeat a paragraph on screen.
+  it('gives every block in every guide a key of its own within its section', () => {
+    for (const guide of [...GUIDES, ...GUIDES_RU, ...LIBRARY_GUIDES_RU]) {
+      for (const section of guide.sections) {
+        const keys = section.blocks.map(blockKey)
+        for (const key of keys) expect(key, `${guide.path}: ${section.heading}`).toBeTruthy()
+        expect(new Set(keys).size, `${guide.path}: ${section.heading}`).toBe(keys.length)
+      }
+    }
   })
 })
