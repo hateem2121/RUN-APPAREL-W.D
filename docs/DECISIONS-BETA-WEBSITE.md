@@ -1568,6 +1568,40 @@ showed 0.10–0.74 s on a fast line and never reached this year on Slow 4G; on a
   inside the curtain's own script ends it quietly instead of leaving it holding the page.
 - Measured and left: the first draw of a 2.4-million-triangle garment (`docs/HARDENING-LOG.md`).
 
+## 2026-11-29 — what crawlers spend their visits on
+
+### D52 · Crawlers skip the contact page's per-garment copies
+
+**Decision: `robots.txt` asks every crawler that may read the site to skip `/contact?…` and
+`/ru/contact?…`; `/contact` itself stays open to all (owner, 29 Nov 2026: decide by the latest
+best practice for Google and for the AI answer engines).**
+
+Google had been asked to index nine sitemap pages 5 to 7 times each since 19 Nov, and its crawler
+had fetched none of them: Cloudflare's log for 22–29 Nov shows no visit from Googlebot in the US to
+any of the nine. That week Googlebot made 1,623 requests to the site, and 68 went to `/contact` (the
+free plan hides the part after `?`), more than to any page; the home page had 28. Every garment
+page's "Ask about this garment" opens `/contact?garment=…&colour=…`, one address per colour
+(`packages/shared/src/contact.ts`), and the page store keeps no address with a query string
+(`apps/cms/pageCache.mjs`), so each visit is drawn fresh: a cold one answered its first byte in
+3.65 s, against 0.06–0.27 s for kept pages. Google's crawl budget guide (updated 22 Jul 2026) names
+the set of addresses a site offers as the factor a site controls most, and its robots.txt
+introduction names this use: to avoid crawling unimportant or similar pages.
+
+**Why this and not one contact address.** Moving the garment after a `#` would end the copies, but
+the form would then fill itself in by script instead of on the server, on the page every enquiry
+passes through. The rule leaves the form as it is and is one line to undo. It is repeated in the
+answer engines' group (a named group replaces the wildcard one), so their crawlers also spend
+their visits on real pages.
+
+**What this removes:** nothing a visitor sees. Crawlers stop fetching the copies, and Search
+Console may file them as "Blocked by robots.txt" instead of "Alternate page with proper canonical
+tag". Google's stated cost: a blocked address that pages link to can still be listed, without a
+description.
+
+**Guard:** `apps/cms/src/lib/robotsTxt.test.ts` takes the address from the button's own function,
+so a button that opens another address fails it, and checks that both allowed groups still open
+`/contact` and every real page. Three planted breaks, each run both ways, on 29 Nov.
+
 ## Closed since
 
 **`FA-B-73` — RESOLVED by D15, and its premise was wrong.** The audit reported a gap

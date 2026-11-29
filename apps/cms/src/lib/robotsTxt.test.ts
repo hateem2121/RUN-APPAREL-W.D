@@ -1,6 +1,14 @@
+import { askAboutGarmentPath } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import { AI_CRAWLER_UAS, TRAINING_ONLY_UAS } from '../../htmlLimitedBots.mjs'
-import { ANSWERING_UAS, buildRobotsTxt, CONTENT_SIGNAL, DISALLOW, RENDER_ALLOW } from './robotsTxt'
+import {
+  ANSWERING_UAS,
+  buildRobotsTxt,
+  CONTENT_SIGNAL,
+  CRAWL_SKIP,
+  DISALLOW,
+  RENDER_ALLOW,
+} from './robotsTxt'
 import { SITE_ORIGIN } from './seo'
 
 /**
@@ -100,6 +108,68 @@ describe('the groups', () => {
    */
   it.each([0, 1, 2])('group %i carries the content signal', (index) => {
     expect(groups[index]?.lines).toContain(`Content-Signal: ${CONTENT_SIGNAL}`)
+  })
+})
+
+/**
+ * Whether a crawler may fetch `path` under one group's lines, the way RFC 9309 and Google
+ * read them: the longest matching rule path wins, and on a tie the Allow wins. Plain prefixes
+ * only; the first test below proves no rule here uses `*` or `$`, which keeps this reading
+ * faithful to what a crawler does with the served file.
+ */
+function crawlable(lines: readonly string[], path: string): boolean {
+  let best: { length: number; allow: boolean } | null = null
+  for (const line of lines) {
+    const match = /^(Allow|Disallow):\s*(\S+)$/.exec(line)
+    const rule = match?.[2]
+    if (!rule || !path.startsWith(rule)) continue
+    const allow = match?.[1] === 'Allow'
+    if (!best || rule.length > best.length || (rule.length === best.length && allow)) {
+      best = { length: rule.length, allow }
+    }
+  }
+  return best?.allow ?? true
+}
+
+describe('the contact page’s per-garment copies', () => {
+  it('no rule uses a wildcard, so a prefix reading is the crawler’s reading', () => {
+    const rules = groups.flatMap((g) => g.lines).filter((line) => /^(Allow|Disallow):/.test(line))
+    expect(rules.length).toBeGreaterThan(0)
+    for (const line of rules) expect(line).not.toMatch(/[*$]/)
+  })
+
+  /*
+   * ⚠️ THE ADDRESS COMES FROM THE BUTTON ITSELF, NOT FROM THIS FILE. 29 Nov 2026: Googlebot
+   * spent 68 of 1,623 visits in a week on these copies while 9 sitemap pages waited unvisited
+   * (lib/robotsTxt.ts has the account). If "Ask about this garment" ever opens another
+   * address, this fails, rather than the copies quietly becoming crawlable again.
+   */
+  it.each([0, 1])(
+    'allowed group %i skips the copy each "Ask about this garment" opens',
+    (index) => {
+      const lines = groups[index]?.lines ?? []
+      const [askAddress = ''] = askAboutGarmentPath('r-snp', 'olive').split('#') // a crawler never sends the #part
+      expect(askAddress).toContain('?')
+      expect(crawlable(lines, askAddress), askAddress).toBe(false)
+      expect(crawlable(lines, '/ru/contact?garment=r-snp&colour=olive')).toBe(false)
+      for (const path of CRAWL_SKIP) expect(lines).toContain(`Disallow: ${path}`)
+    },
+  )
+
+  it.each([0, 1])('allowed group %i still opens the contact page and every real page', (index) => {
+    const lines = groups[index]?.lines ?? []
+    for (const path of [
+      '/',
+      '/contact',
+      '/ru/contact',
+      '/products/r-snp/olive',
+      '/ru/products/r-snp/olive',
+      '/guides/how-a-private-label-order-works',
+      '/api/public/viewer/r-snp/olive',
+    ]) {
+      expect(crawlable(lines, path), `${path} became uncrawlable`).toBe(true)
+    }
+    for (const path of ['/admin', '/api/users']) expect(crawlable(lines, path), path).toBe(false)
   })
 })
 
