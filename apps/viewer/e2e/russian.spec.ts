@@ -32,6 +32,31 @@ test('the Russian page speaks Russian around an untranslated garment', async ({ 
   for (const path of hrefs) expect(path, path).toMatch(/^\/ru(\/|$)/)
 })
 
+/**
+ * THE ASK BUTTON OPENS THE RUSSIAN FORM (29 Nov 2026): «Спросить об этом изделии» opened the
+ * English form while every header and footer link was Russian, because the check above reads only
+ * the header and the footer. The Russian form fills in the same garment and colour (checked live
+ * that day), so only the address was wrong.
+ */
+test('«Спросить об этом изделии» opens the Russian form with the garment in it', async ({
+  page,
+}) => {
+  const askAddress = async () => {
+    const ask = page.locator('.contact__ask')
+    await expect(ask).toBeAttached()
+    return new URL((await ask.getAttribute('href')) ?? '')
+  }
+  await page.goto(RU)
+  const russian = await askAddress()
+  expect(russian.pathname).toBe('/ru/contact')
+  expect(russian.searchParams.get('garment')).toBe('n001')
+  expect(russian.searchParams.get('colour')).toBe('wine')
+
+  // NEGATIVE CONTROL: the English page's button still opens the English form.
+  await page.goto('/products/n001/wine')
+  expect((await askAddress()).pathname).toBe('/contact')
+})
+
 test('a colour change keeps the visitor on the Russian page', async ({ page }) => {
   await page.goto(RU)
   const tabs = page.getByRole('tab')

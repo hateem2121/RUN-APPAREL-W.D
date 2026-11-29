@@ -10,7 +10,7 @@ import {
 import { useEffect, useRef } from 'react'
 import { startActionBarStepsAside } from '../lib/actionBarStepsAside'
 import { track } from '../lib/analytics'
-import { chrome } from '../lib/locale'
+import { chrome, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { words } from '../lib/words'
 
@@ -111,7 +111,11 @@ export function ContactSection({
   actionGlow = false,
   ...props
 }: ContactProps & { garment: AskedGarment }) {
-  const ask = `${SITE_ORIGIN}${askAboutGarmentPath(garment.productSlug, garment.colourSlug)}`
+  // In the page's language (29 Nov 2026): a Russian page's «Спросить об этом изделии» opened the
+  // ENGLISH form, while its footer's contact link was already Russian. The Russian form fills in
+  // the same garment and colour (checked live that day: /ru/contact?garment=r-snp&colour=olive
+  // answered in Russian with "R-SNP in Scrum Olive" written in).
+  const ask = `${SITE_ORIGIN}${sitePath(askAboutGarmentPath(garment.productSlug, garment.colourSlug))}`
   const askClass = `btn btn--primary contact__ask${actionGlow ? ' btn--action-glow' : ''}`
   const onAsk = () => {
     track('ask_about_garment', { product: props.enquiry.productCode, variant: garment.colourSlug })
