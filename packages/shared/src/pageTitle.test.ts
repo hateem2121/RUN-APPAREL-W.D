@@ -137,6 +137,25 @@ describe('garmentPageTitle', () => {
     ).toBe("Endurance Tracksuit — Men's Tracksuit, Blush | RUN APPAREL")
   })
 
+  /*
+   * A Russian page passes the Russian type (`GARMENT_TYPE_RU`). Only the type's Latin letters were
+   * compared with the name, so the one "V" in «…с V-образным вырезом» counted as said by
+   * "CHEVRON V-NECK SOCCER JERSEY", the type was left out, and r-cvn's Russian title was all
+   * English (audit of 28 Nov 2026; /ru/products/r-cvn/plum, the colour in the sitemap).
+   */
+  it('never takes a type in another alphabet as said by the English name', () => {
+    expect(
+      garmentPageTitle({
+        ...base,
+        productName: 'CHEVRON V-NECK SOCCER JERSEY',
+        productCode: 'R-CVN',
+        garmentType: 'Футбольное джерси с V-образным вырезом',
+        colour: 'Away Plum',
+        isDefaultColour: true,
+      }),
+    ).toBe('CHEVRON V-NECK SOCCER JERSEY — Футбольное джерси с V-образным вырезом')
+  })
+
   it('never ends on a dangling separator, whatever is missing', () => {
     expect(garmentPageTitle({ ...base, colour: '' })).toBe(
       "MINECUT MOTION — Women's Tennis Dress | RUN APPAREL",
