@@ -63,6 +63,13 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 const HEROES = '2026-11-28T21:20:04+05:00'
 
+/**
+ * The audit for AI-made mistakes (29 Nov 2026): a Russian page names a product picture in Russian,
+ * so the home page's and the six buyer pages' source changed (`familyPictures(products, ru)`) and
+ * with it their fingerprints. Their English words did not change. /press keeps HEROES.
+ */
+const RUSSIAN_PICTURES = '2026-11-29T17:22:07+05:00'
+
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
 /** The hubs list the ball and compliance guides' new search wording (owner, 2026-11-15; bylines.ts). */
@@ -81,16 +88,16 @@ const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
   // routes with country names, and №03's first frame waits until it is on screen.
-  '/': page('2026-11-28T20:53:03+05:00', 'bd9d4c0a1f9d'),
+  '/': page(RUSSIAN_PICTURES, 'c40a2142b1c5'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(HEROES, '1350fca38fd5'),
-  '/custom-activewear-manufacturer': page(HEROES, '3c2611a9607b'),
-  '/custom-outerwear-manufacturer': page(HEROES, '73fe926c9160'),
-  '/custom-sports-accessories-manufacturer': page(HEROES, '8a0b5be4382d'),
-  '/custom-soccer-ball-manufacturer': page(HEROES, '479ceff993a6'),
-  '/private-label-casual-wear-manufacturer': page(HEROES, 'a751b7c260e5'),
+  '/custom-teamwear-manufacturer': page(RUSSIAN_PICTURES, '7d955dcacf11'),
+  '/custom-activewear-manufacturer': page(RUSSIAN_PICTURES, '5acbb79f336d'),
+  '/custom-outerwear-manufacturer': page(RUSSIAN_PICTURES, '489f6031c665'),
+  '/custom-sports-accessories-manufacturer': page(RUSSIAN_PICTURES, '5376ec0aa9d2'),
+  '/custom-soccer-ball-manufacturer': page(RUSSIAN_PICTURES, 'f15ab8a346d4'),
+  '/private-label-casual-wear-manufacturer': page(RUSSIAN_PICTURES, '30a391bc8bd8'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),

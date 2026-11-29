@@ -72,6 +72,7 @@ import {
   TOUCH_ACTION,
   VARIANT_NOTICE,
 } from './stageConfig'
+import { russian } from '../lib/locale'
 import { words } from '../lib/words'
 
 interface StageProps {
@@ -1543,7 +1544,11 @@ export function Stage({
               className="stage__print"
               loading={printing || printHeld ? 'eager' : 'lazy'}
               {...posterPicture(printPicture.url)}
-              alt={printPicture.alt || `${product.productName} in ${selected.displayName}`}
+              // A Russian page names the picture from the word table, not the CMS's English (29 Nov 2026).
+              alt={
+                (!russian() && printPicture.alt) ||
+                words().garmentInColour(product.productName, selected.displayName)
+              }
               draggable={false}
               {...(printPicture.width && printPicture.height
                 ? { width: printPicture.width, height: printPicture.height }
@@ -1678,7 +1683,7 @@ export function Stage({
               <RecoverablePicture
                 key={selected.slug}
                 pictures={[fallbackPicture, selected.poster]}
-                description={`${product.productName} in ${selected.displayName}`}
+                description={words().garmentInColour(product.productName, selected.displayName)}
                 className="stage__picture"
               />
             )}

@@ -25,7 +25,7 @@ describe('the Russian garment page shell (2026-11-16)', () => {
     expect(INDEX).toMatch(/<meta property="og:locale" content="en_US" \/>/)
     // The preloader's two lines, as direct children of `.preloader__inner` (the selectors' `>`).
     expect(INDEX).toContain(
-      `<div class="preloader__inner"><span class="visually-hidden">${WORDS_EN.preloaderSentence}</span><span class="label" aria-hidden="true">${WORDS_EN.preloaderLabel}</span>`,
+      `<div class="preloader__inner"><span class="visually-hidden">${WORDS_EN.preloader.sentence}</span><span class="label" aria-hidden="true">${WORDS_EN.preloader.label}</span>`,
     )
     expect(SHELL_SELECTORS).toHaveLength(6)
   })
@@ -34,8 +34,8 @@ describe('the Russian garment page shell (2026-11-16)', () => {
   // garment pages, because index.html typed it and nothing rewrote it. The Worker's Russian and the
   // script's Russian are one text in two files, so they are held equal here.
   it('the Russian shell says what the Russian page then draws', () => {
-    expect(RU_SHELL.preloaderSentence).toBe(WORDS_RU.preloaderSentence)
-    expect(RU_SHELL.preloaderLabel).toBe(WORDS_RU.preloaderLabel)
+    expect(RU_SHELL.preloaderSentence).toBe(WORDS_RU.preloader.sentence)
+    expect(RU_SHELL.preloaderLabel).toBe(WORDS_RU.preloader.label)
   })
 
   it('says en_US for English, as index.html does, and ru_RU for Russian', () => {

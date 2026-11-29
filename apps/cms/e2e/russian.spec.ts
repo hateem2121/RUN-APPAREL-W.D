@@ -268,3 +268,39 @@ test.describe('an unknown Russian address', () => {
     await expect(page.locator('main [lang="ru"]')).toContainText('Страница не найдена')
   })
 })
+
+/**
+ * WHAT A SCREEN READER HEARS ON A RUSSIAN PAGE IS RUSSIAN (29 Nov 2026, AI-mistake audit). The live
+ * site's Russian listing pages read 400 gallery labels as "<name> in <colour>" and 109 pictures as
+ * "Studio render: … in …", in English. Read: every hidden sentence, aria-label, alt and title. A text
+ * with no Cyrillic that holds a lowercase English word is English; a garment's name stays as typed
+ * (capitals, no such word). The Journal is left out: its posts are written in English only.
+ */
+const ENGLISH_WORD = /(^|[^a-z])(in|the|of|and|with|loading|your|for)([^a-z]|$)/
+async function englishHeard(page: Page): Promise<string[]> {
+  const heard = await page.evaluate(() => {
+    const texts: string[] = []
+    for (const el of document.querySelectorAll('.visually-hidden')) texts.push(el.textContent ?? '')
+    for (const attr of ['aria-label', 'alt', 'title']) {
+      for (const el of document.querySelectorAll(`[${attr}]`))
+        texts.push(el.getAttribute(attr) ?? '')
+    }
+    return texts.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  })
+  return heard.filter((t) => !CYRILLIC.test(t) && ENGLISH_WORD.test(t))
+}
+
+test.describe('what a screen reader hears on a Russian page', () => {
+  for (const path of ['/ru', '/ru/products', '/ru/custom-teamwear-manufacturer']) {
+    test(`${path} is Russian`, async ({ page }) => {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
+      expect(await englishHeard(page)).toEqual([])
+    })
+  }
+
+  test('NEGATIVE CONTROL: the same reader hears English on /products', async ({ page }) => {
+    await page.goto('/products')
+    expect((await englishHeard(page)).length).toBeGreaterThan(0)
+  })
+})

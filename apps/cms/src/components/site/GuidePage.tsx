@@ -922,6 +922,18 @@ export function GuidePage({
           guide.garments?.after === section.heading ? (
             <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
           ) : null
+        // The section's words, built once for whichever layout draws them below (the photo stage or
+        // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
+        // check found the pair.
+        const body = legalBlocksShown(section.blocks, legalDate).map((block) => (
+          <Block
+            key={blockKey(block)}
+            block={block}
+            cards={cards}
+            notice={notice}
+            locale={locale}
+          />
+        ))
         /*
          * A section with a whole photo (the owner's rule of 2026-11-05: a new picture is never cut and
          * is the whole background of its screen): the photo fills the stage and the section's heading
@@ -936,15 +948,7 @@ export function GuidePage({
                 }
               >
                 {heading}
-                {legalBlocksShown(section.blocks, legalDate).map((block) => (
-                  <Block
-                    key={blockKey(block)}
-                    block={block}
-                    cards={cards}
-                    notice={notice}
-                    locale={locale}
-                  />
-                ))}
+                {body}
               </PhotoStage>
               {garments}
             </Fragment>
@@ -984,17 +988,7 @@ export function GuidePage({
                 ) : (
                   heading
                 )}
-                <div className="spread__body">
-                  {legalBlocksShown(section.blocks, legalDate).map((block) => (
-                    <Block
-                      key={blockKey(block)}
-                      block={block}
-                      cards={cards}
-                      notice={notice}
-                      locale={locale}
-                    />
-                  ))}
-                </div>
+                <div className="spread__body">{body}</div>
               </div>
             </section>
             {garments}

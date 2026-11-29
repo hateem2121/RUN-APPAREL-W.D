@@ -153,12 +153,10 @@ export type FamilyGarment = {
  */
 export function familyGarments(
   cards: readonly ProductCard[],
-  /** A Russian page: a studio render's alt is said in Russian (see `familyPictures`). */
+  /** A Russian page: a product picture's alt is said in Russian (see `familyPictures`). */
   ru = false,
 ): Record<string, FamilyGarment | null> {
-  const garments: Record<string, FamilyGarment | null> = {}
-  for (const family of FAMILIES) {
-    const card = cards.find((entry) => entry.category === family.name)
+  return byFamily(cards, (card) => {
     const colours = card?.colours ?? []
     const chosen = colours.findIndex(
       (colour, index) =>
@@ -167,23 +165,40 @@ export function familyGarments(
     const shown =
       chosen > 0 ? chosen : colours.findIndex((colour, index) => index > 0 && colour.image)
     const colour = colours[shown]
-    garments[family.slug] =
-      card && colour?.image
-        ? {
-            name: card.productName,
-            open: {
-              url: colour.image.url,
-              alt: ru
-                ? productPictureAltRu(card.productName, colour.name, colour.image.kind)
-                : colour.image.alt,
-              colourName: colour.name,
-            },
-            swatches: colours.map((each) => each.swatch),
-            shown,
-          }
-        : null
+    return card && colour?.image
+      ? {
+          name: card.productName,
+          open: {
+            url: colour.image.url,
+            alt: ru
+              ? productPictureAltRu(card.productName, colour.name, colour.image.kind)
+              : colour.image.alt,
+            colourName: colour.name,
+          },
+          swatches: colours.map((each) => each.swatch),
+          shown,
+        }
+      : null
+  })
+}
+
+/**
+ * One entry per family, built from its first product in CMS order (the one its card and its page
+ * show). Shared by `familyGarments` and `familyPictures` since 29 Nov 2026, when the copied-code
+ * check found the two functions' identical loops.
+ */
+function byFamily<T>(
+  cards: readonly ProductCard[],
+  build: (card: ProductCard | undefined, family: Family) => T | null,
+): Record<string, T | null> {
+  const out: Record<string, T | null> = {}
+  for (const family of FAMILIES) {
+    out[family.slug] = build(
+      cards.find((entry) => entry.category === family.name),
+      family,
+    )
   }
-  return garments
+  return out
 }
 
 export function familyPictures(
@@ -196,28 +211,25 @@ export function familyPictures(
    */
   ru = false,
 ): Record<string, FamilyPicture | null> {
-  const pictures: Record<string, FamilyPicture | null> = {}
-  for (const family of FAMILIES) {
-    const card = cards.find((entry) => entry.category === family.name)
+  return byFamily(cards, (card, family) => {
     const first = card?.colours[0]
     const image = first?.image
-    pictures[family.slug] = image
-      ? {
-          url: image.url,
-          alt:
-            ru && card && first
-              ? productPictureAltRu(card.productName, first.name, image.kind)
-              : image.alt,
-        }
-      : card?.posterUrl
-        ? {
-            url: card.posterUrl,
-            alt:
-              ru && first
-                ? productPictureAltRu(card.productName, first.name, 'poster')
-                : card.posterAlt,
-          }
-        : (FAMILY_PHOTOS[family.slug] ?? null)
-  }
-  return pictures
+    if (card && image) {
+      return {
+        url: image.url,
+        alt:
+          ru && first ? productPictureAltRu(card.productName, first.name, image.kind) : image.alt,
+      }
+    }
+    if (card?.posterUrl) {
+      return {
+        url: card.posterUrl,
+        alt:
+          ru && first
+            ? productPictureAltRu(card.productName, first.name, 'poster')
+            : card.posterAlt,
+      }
+    }
+    return FAMILY_PHOTOS[family.slug] ?? null
+  })
 }

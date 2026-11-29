@@ -1,5 +1,6 @@
 import type { ViewerMediaAsset } from '@run-apparel/shared'
 import { useState } from 'react'
+import { russian } from '../lib/locale'
 import { words } from '../lib/words'
 
 /** At most one distinct small alternative; never fetch a full render automatically on a bad line. */
@@ -48,7 +49,8 @@ export function RecoverablePicture({
       key={`${picture.url}:${attempt}`}
       className={className}
       src={picture.url}
-      alt={picture.alt || description}
+      // The CMS types the alt in English; a Russian page reads `description`, from the word table.
+      alt={(!russian() && picture.alt) || description}
       decoding="async"
       fetchPriority="high"
       draggable={false}

@@ -18,7 +18,5 @@
     "**/fixtures/**"
   ],
   "reporters": ["console"],
-  "baseline": ".jscpd-baseline.json",
-  "failOnNewClones": 0,
   "noTips": true
 }

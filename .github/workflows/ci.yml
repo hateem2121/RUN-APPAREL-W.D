@@ -124,20 +124,24 @@ jobs:
       - name: Unused code (Knip)
         run: pnpm exec knip
 
-      # ⚠️ NEW COPIED CODE, RENAMED COPIES INCLUDED (jscpd 5.4.3, owner-approved 29 Nov 2026).
+      # ⚠️ NEW COPIED CODE, RENAMED COPIES INCLUDED — REPORTS, DOES NOT BLOCK (owner, 29 Nov 2026).
       # Copy-paste with the names changed is the usual way a fix lands in one place and not
       # the other. jscpd's default mode matches exact tokens only: on 29 Nov a planted copy of
       # a real function with its variables renamed was MISSED by the default and CAUGHT with
       # `ignoreIdentifiers` (.jscpd.json), so the config turns that on. Test files, e2e and
-      # fixtures are left out, so every finding is a file a buyer receives and a quiet gate
-      # notices a new one (knip.jsonc's approach). The copies already here (433 on 29 Nov;
-      # 3.67% of lines before tests were excluded) sit in .jscpd-baseline.json and only a clone
-      # absent from it fails. Never hand-edit the baseline: after removing copies, regenerate
-      # it with `pnpm copycheck --update-baseline` and read the diff. A new copy is fixed by
-      # sharing the code; if the two must stay apart, regenerate the baseline in the same pull
-      # request with the reason in its description.
-      - name: New copied code (jscpd)
-        run: pnpm copycheck
+      # fixtures are left out, so every finding is a file a buyer receives. Each pull request is
+      # compared with main itself (`--baseline-from-ref origin/main`), so "new" means "this pull
+      # request adds it". Replayed on main's last 20 merged pull requests it would have stopped 3
+      # (37, 1 and 1 new copies; the 37 mostly real — the colour-dye code copied into a second
+      # component), and it can call a copy new when an edit sits beside an old one. So it REPORTS
+      # for two weeks, as knip did from 1 to 25 Oct, and the owner then decides whether it blocks.
+      # `--fail-on-empty` and pipefail keep it from passing having scanned nothing.
+      - name: New copied code (jscpd, report only)
+        run: |
+          set -o pipefail
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          pnpm copycheck | tee "$RUNNER_TEMP/copycheck.txt"
+          grep -E 'Found [0-9]+ clones' "$RUNNER_TEMP/copycheck.txt" >> "$GITHUB_STEP_SUMMARY" || true
 
       # ⚠️ A REAL YAML PARSER, BECAUSE THE HAND-WRITTEN RULE CATCHES ONE SHAPE IN FOUR.
       #
@@ -239,10 +243,12 @@ jobs:
       # SHA-256 GitHub publishes for the asset, version printed. Read-only token.
       - name: Lockfile matches GitHub (gh actions-lock --verify)
         env:
-          # tool-versions.yml says when a newer one has been out a week.
-          GH_ACTIONS_LOCK_VERSION: 0.4.1
-          GH_ACTIONS_LOCK_SHA256_X64: 39deb2fe714dbf74b073d8245fc7f3d50cd0eee18d5c0900e9e849ae933ae17e
-          GH_ACTIONS_LOCK_SHA256_ARM64: aee61c993da36a5f09be2c77e6e4a1a22542a1b30ded4996bf8301c15dcf2b39
+          # tool-versions.yml says when a newer one has been out a week. 0.5.1 since 29 Nov 2026: the
+          # digests GitHub publishes for its linux assets, and its darwin-arm64 build verified this
+          # repo's actions.lock on the Mac first (exit 0; check-actions-lock.mjs verdict 0).
+          GH_ACTIONS_LOCK_VERSION: 0.5.1
+          GH_ACTIONS_LOCK_SHA256_X64: 94009f287cfcc046ff371824824c203a8a44c981ca2dac344052744897c29c3a
+          GH_ACTIONS_LOCK_SHA256_ARM64: b51f0ba96784950bf945272c7e0d3f9fb4c53d378b37070f8eb6cdbe71b190a8
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail

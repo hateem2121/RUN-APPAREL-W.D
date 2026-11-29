@@ -100,9 +100,9 @@ export function Preloader({ done, onExited }: PreloaderProps) {
       <div className="preloader__sheet">
         <div className="preloader__grid blueprint" aria-hidden="true" />
         <div className="preloader__inner">
-          <span className="visually-hidden">{words().preloaderSentence}</span>
+          <span className="visually-hidden">{words().preloader.sentence}</span>
           <span className="label" aria-hidden="true">
-            {words().preloaderLabel}
+            {words().preloader.label}
           </span>
           {/*
           S4, the woven mark, since 31 Oct 2026 (D51). Indeterminate, not a percentage: it says "working" without claiming

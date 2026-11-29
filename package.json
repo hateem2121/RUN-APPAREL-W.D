@@ -27,7 +27,7 @@
     "eval:artwork:real": "pnpm --filter @run-apparel/asset-pipeline eval:artwork:real",
     "og:cards": "pnpm --filter @run-apparel/asset-pipeline og:cards",
     "ping:indexnow": "node scripts/ping-indexnow.mjs",
-    "copycheck": "jscpd"
+    "copycheck": "jscpd --baseline-from-ref origin/main --fail-on-empty"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
