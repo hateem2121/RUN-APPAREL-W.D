@@ -59,7 +59,9 @@ wait with `holdThePageBusy`, as `languageNote.spec.ts` and `productsDrawing.spec
 breaking something on purpose.
 
 🟢 The port is owned by `playwright.config.ts` (4174) and `e2e/serve.mjs` throws if it is
-unset.
+unset. 🟡 Locally the config reuses a server already on 4174, but never one another checkout started
+(`apps/cms/e2e/portOwner.mjs`, 29 Nov 2026: another session's server once answered a run, and a new
+test passed on ITS build); it stops and names that folder instead. Wait for it, or run with `CI=1`.
 
 🟢 **Firefox runs with `Cross-Origin-Opener-Policy` switched off, on purpose (2026-09-18).**
 Every page sends that header, and it makes Playwright's Firefox driver lose a navigation

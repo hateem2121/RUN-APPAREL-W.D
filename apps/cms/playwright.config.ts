@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 import { FIREFOX_USER_PREFS } from './e2e/firefoxPrefs.mjs'
+import { checkoutRoot, foreignServer } from './e2e/portOwner.mjs'
 
 /**
  * Browser tests for the PUBLIC marketing site.
@@ -16,6 +17,17 @@ import { FIREFOX_USER_PREFS } from './e2e/firefoxPrefs.mjs'
  */
 const PORT = 4174
 const ORIGIN = `http://localhost:${PORT}`
+
+/*
+ * ⚠️ A SERVER ANOTHER CHECKOUT STARTED IS NEVER REUSED (29 Nov 2026). Locally `reuseExistingServer`
+ * takes whatever answers on 4174, and another session's server, in its own worktree, answered one run:
+ * a new test passed 20 of 20 on ITS build. Checked once, in the runner (not in each worker), and not
+ * in CI, where the port is always fresh. `e2e/portOwner.mjs` says how a server is judged ours.
+ */
+if (!process.env.CI && process.env.TEST_WORKER_INDEX === undefined) {
+  const foreign = foreignServer(PORT, checkoutRoot(import.meta.dirname))
+  if (foreign) throw new Error(foreign)
+}
 
 export default defineConfig({
   testDir: './e2e',
