@@ -4,8 +4,9 @@ import { readability, syllablesIn } from './readingLevel'
 /**
  * FA-I-11 — the instrument, proved BOTH WAYS before it is pointed at the site.
  *
- * The rendered half lives in `apps/cms/e2e/typography.spec.ts`, which applies this to the
- * real pages in a browser. This file's whole job is to show that the number MOVES: a
+ * The rendered half lives in `apps/cms/e2e/legibility.spec.ts`, which applies this to the
+ * real pages in a browser. (Until 29 Nov 2026 this named `typography.spec.ts`, a file that never
+ * existed in any commit.) This file's whole job is to show that the number MOVES: a
  * ceiling on a score that cannot rise is the same class of gate as the three GPU
  * harnesses this repo shipped that reported clean while measuring nothing.
  */

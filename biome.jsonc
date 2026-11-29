@@ -95,7 +95,12 @@
         // group (apps/viewer/e2e/hd-image.spec.ts) — and it reads a local helper named `describe`
         // inside a `page.evaluate` as a test group (apps/viewer/e2e/motion-and-layout.spec.ts,
         // 2 hits). 6 hits, 0 real.
-        "usePlaywrightValidDescribeCallback": "off"
+        "usePlaywrightValidDescribeCallback": "off",
+        // An ERROR, not the preset's warning, since 29 Nov 2026: knip sees only exports, and ten dead
+        // date constants in pageDates.ts and bylines.ts sat behind comments saying pages used them,
+        // printed as warnings on every lint run that never failed CI (AI-mistake audit). Removed then,
+        // so this starts at 0; a planted unused constant was caught before the switch.
+        "noUnusedVariables": "error"
       },
       "performance": {
         // `innerText` is chosen on purpose in the browser tests and the copy check: it returns what

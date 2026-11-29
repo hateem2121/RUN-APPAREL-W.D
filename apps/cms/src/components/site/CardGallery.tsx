@@ -15,6 +15,7 @@ import {
   stepColour,
 } from '../../lib/cardGallery'
 import { cardImage } from '../../lib/cardImage'
+import { garmentColour, productPictureAltRu } from '../../lib/i18n/garmentColour'
 import { RU_CARD_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 import type { CardColour } from '../../lib/projectPublic'
@@ -432,11 +433,19 @@ export function CardGallery({
             >
               {!loaded.has(slide) ? (
                 // Its name, until its picture (whose alt says the same) is allowed to load.
-                <span className="visually-hidden">{`${productName} in ${colour.name}`}</span>
+                <span className="visually-hidden">
+                  {garmentColour(productName, colour.name, ru)}
+                </span>
               ) : colour.image ? (
                 <ProductPoster
                   {...cardImage(colour.image.url)}
-                  alt={colour.image.alt}
+                  // The CMS types each picture's alt in English; a Russian page says it in Russian
+                  // (29 Nov 2026: 109 Russian cards read "Studio render: … in …").
+                  alt={
+                    ru
+                      ? productPictureAltRu(productName, colour.name, colour.image.kind)
+                      : colour.image.alt
+                  }
                   // Only the first picture competes for the first screen; the rest are
                   // lazy, so a colour loads when a visitor swipes to it.
                   index={slide === 0 ? index : undefined}

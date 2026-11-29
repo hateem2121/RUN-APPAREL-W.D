@@ -49,6 +49,13 @@ export type ViewerWords = {
   readonly stallNotice: string
   readonly try3dAgain: string
   readonly productReference: string
+  /**
+   * The preloader's sentence for a screen reader and its visible label. Typed into Preloader.tsx and
+   * index.html until 29 Nov 2026, so all 240 Russian garment pages spoke and showed them in English
+   * (AI-mistake audit); worker/pageLanguage.ts rewrites the same two in a Russian page's shell.
+   */
+  readonly preloaderSentence: string
+  readonly preloaderLabel: string
   readonly productPicture: string
   readonly interactiveReference: string
   readonly viewInYourSpace: string
@@ -155,6 +162,8 @@ const EN: ViewerWords = {
   stallNotice: STALL_NOTICE,
   try3dAgain: 'TRY 3D AGAIN',
   productReference: 'Product reference',
+  preloaderSentence: 'Loading the product reference.',
+  preloaderLabel: '[ 3D PRODUCT REFERENCE ]',
   productPicture: 'Product picture',
   interactiveReference: 'Interactive 3D product reference',
   viewInYourSpace: 'View in your space',

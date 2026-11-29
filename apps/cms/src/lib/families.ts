@@ -1,3 +1,4 @@
+import { productPictureAltRu } from './i18n/garmentColour'
 import type { ProductCard } from './projectPublic'
 
 /**
@@ -152,6 +153,8 @@ export type FamilyGarment = {
  */
 export function familyGarments(
   cards: readonly ProductCard[],
+  /** A Russian page: a studio render's alt is said in Russian (see `familyPictures`). */
+  ru = false,
 ): Record<string, FamilyGarment | null> {
   const garments: Record<string, FamilyGarment | null> = {}
   for (const family of FAMILIES) {
@@ -168,7 +171,13 @@ export function familyGarments(
       card && colour?.image
         ? {
             name: card.productName,
-            open: { url: colour.image.url, alt: colour.image.alt, colourName: colour.name },
+            open: {
+              url: colour.image.url,
+              alt: ru
+                ? productPictureAltRu(card.productName, colour.name, colour.image.kind)
+                : colour.image.alt,
+              colourName: colour.name,
+            },
             swatches: colours.map((each) => each.swatch),
             shown,
           }
@@ -179,15 +188,35 @@ export function familyGarments(
 
 export function familyPictures(
   cards: readonly ProductCard[],
+  /**
+   * A Russian page (29 Nov 2026, AI-mistake audit): a product picture's alt is said in Russian from
+   * the garment's name and colour, as the viewer's Russian pages say it; the CMS types it in English
+   * by one formula ("Studio render: … in …", "… in …"), which the Russian home page and buyer pages
+   * read out until then. The family's own photo keeps its alt (a Russian twin is FamilyLanding's).
+   */
+  ru = false,
 ): Record<string, FamilyPicture | null> {
   const pictures: Record<string, FamilyPicture | null> = {}
   for (const family of FAMILIES) {
     const card = cards.find((entry) => entry.category === family.name)
-    const image = card?.colours[0]?.image
+    const first = card?.colours[0]
+    const image = first?.image
     pictures[family.slug] = image
-      ? { url: image.url, alt: image.alt }
+      ? {
+          url: image.url,
+          alt:
+            ru && card && first
+              ? productPictureAltRu(card.productName, first.name, image.kind)
+              : image.alt,
+        }
       : card?.posterUrl
-        ? { url: card.posterUrl, alt: card.posterAlt }
+        ? {
+            url: card.posterUrl,
+            alt:
+              ru && first
+                ? productPictureAltRu(card.productName, first.name, 'poster')
+                : card.posterAlt,
+          }
         : (FAMILY_PHOTOS[family.slug] ?? null)
   }
   return pictures

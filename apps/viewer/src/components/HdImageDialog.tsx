@@ -356,7 +356,9 @@ export default function HdImageDialog({
 
   if (!render) return null
   const poster = selected.poster
-  const title = `Studio render: ${productName} in ${selected.displayName}`
+  // From the word table since 29 Nov 2026: this line typed its own English, so a Russian page's
+  // dialog said "Studio render: … in …" while words().dialogName already held the Russian.
+  const title = words().dialogName(productName, selected.displayName)
   const previous = canStep
     ? withRenders[(index - 1 + withRenders.length) % withRenders.length]
     : null

@@ -16,6 +16,7 @@ import type { CardColour, LiveModel } from '../../lib/projectPublic'
 import { pillPaint } from '../../lib/proofShowcase'
 import { LiveGarment, type PickedFrom, pointIn } from './LiveGarment'
 import { ProductPoster } from './ProductPoster'
+import { garmentColour, productPictureAltRu } from '../../lib/i18n/garmentColour'
 import { RU_PROOF_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 
@@ -96,10 +97,18 @@ export function ProofShowcase({
           src: product?.posterUrl ?? null,
           alt:
             product && colour
-              ? `${product.productName} in ${colour.name}`
+              ? garmentColour(product.productName, colour.name, ru)
               : (product?.posterAlt ?? ''),
         }
-      : { key: colour.slug, src: colour.image?.url ?? null, alt: colour.image?.alt ?? '' }
+      : {
+          key: colour.slug,
+          src: colour.image?.url ?? null,
+          // As CardGallery: the CMS's English alt becomes Russian on a Russian page (29 Nov 2026).
+          alt:
+            ru && product && colour.image
+              ? productPictureAltRu(product.productName, colour.name, colour.image.kind)
+              : (colour.image?.alt ?? ''),
+        }
   const variant = colour && product?.model ? (product.model.variants[colour.slug] ?? null) : null
   // A colour the one model cannot switch to (a model per colour) shows its still instead.
   const live = product?.model && (chosen === 0 || variant) ? product.model : null
