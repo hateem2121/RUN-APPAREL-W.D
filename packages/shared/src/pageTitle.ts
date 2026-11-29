@@ -49,6 +49,13 @@ const words = (value: string) => value.toLowerCase().match(/[a-z0-9]+/g) ?? []
 
 /** True when every word of the type is already in the name ("… TENNIS DRESS" / "Tennis Dress"). */
 function nameAlreadySays(name: string, type: string): boolean {
+  /*
+   * A type in another alphabet is the Russian page's translation (`GARMENT_TYPE_RU`), which the
+   * English name never says. Only its Latin letters were compared until 29 Nov 2026, so the one "V"
+   * in «Футбольное джерси с V-образным вырезом» counted as said by "CHEVRON V-NECK SOCCER JERSEY",
+   * and r-cvn's Russian title came out all English (audit of 28 Nov 2026).
+   */
+  if (/(?!\p{Script=Latin})\p{L}/u.test(type)) return false
   const inName = new Set(words(name))
   const typeWords = words(type)
   return typeWords.length > 0 && typeWords.every((word) => inName.has(word))

@@ -51,3 +51,27 @@ export const GARMENT_TYPE_RU: Readonly<Record<string, string>> = {
   "Women's Yoga Tights": 'Женские легинсы для йоги',
   "Women's Zip-Up Sports Vest": 'Женский спортивный жилет на молнии',
 }
+
+/**
+ * Shorter Russian types for a garment page's TITLE only (owner, 29 Nov 2026: "titles only").
+ * Measured as Googlebot that day: seven Russian main-colour pages had titles of 63-69 characters
+ * with the colour and the brand already dropped, because the name and the type are never the part
+ * dropped (`pageTitle.ts`). The full names above stay where the website prints them, on the home
+ * and guide cards; a garment page names its type only in its title. A short form drops the man's
+ * «Мужской» the product name already implies, or says the same in fewer words. Alphabetical.
+ */
+export const GARMENT_TYPE_RU_TITLE: Readonly<Record<string, string>> = {
+  'High-Support Sports Bra': 'Бюстгальтер с высокой поддержкой',
+  "Men's American Football Jersey": 'Джерси для американского футбола',
+  "Men's American Football Uniform": 'Форма для американского футбола',
+  "Men's Full-Zip Training Top": 'Тренировочная кофта на молнии',
+  // «полумолния» is not a dictionary word (LanguageTool flagged it, PR #510); this keeps the meaning.
+  "Men's Half-Zip Fleece Pullover": 'Флисовый пуловер, молния до груди',
+  "Men's Long-Sleeve Training Jersey": 'Тренировочное джерси с длинным рукавом',
+  "Women's American Football Jersey": 'Женское джерси, американский футбол',
+}
+
+/** A garment type's Russian name for a page title: the short one where there is one. */
+export function garmentTypeRuTitle(english: string): string | undefined {
+  return GARMENT_TYPE_RU_TITLE[english] ?? GARMENT_TYPE_RU[english]
+}
