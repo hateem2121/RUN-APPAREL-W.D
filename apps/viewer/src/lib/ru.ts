@@ -1,7 +1,7 @@
 import {
   CHROME_RU,
   FAMILY_RU,
-  GARMENT_TYPE_RU,
+  garmentTypeRuTitle,
   PRODUCT_LINE_LABELS_RU,
   ruFooter,
   specGroupsRu,
@@ -19,7 +19,8 @@ export const RU_PACK: RussianPack = {
   chrome: CHROME_RU,
   footerLine: ruFooter,
   familyName: (english) => FAMILY_RU[english] ?? english,
-  garmentType: (english) => GARMENT_TYPE_RU[english] ?? english,
+  // For the page title only: the short title form where there is one (owner, 29 Nov 2026).
+  garmentType: (english) => garmentTypeRuTitle(english) ?? english,
   productLineLabel: (path, english) => PRODUCT_LINE_LABELS_RU[path] ?? english,
   specGroups: specGroupsRu,
 }

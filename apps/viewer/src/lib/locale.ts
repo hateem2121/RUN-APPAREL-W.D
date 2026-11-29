@@ -33,7 +33,7 @@ export type RussianPack = {
   readonly footerLine: (english: string) => string
   /** A category's Russian name, or the category itself (`FAMILY_RU`). */
   readonly familyName: (english: string) => string
-  /** A garment type's Russian name, or the type itself (`GARMENT_TYPE_RU`). */
+  /** A garment type's Russian name for the title, or the type itself (`garmentTypeRuTitle`). */
   readonly garmentType: (english: string) => string
   /** A product line page's link label in Russian, or the English label (`PRODUCT_LINE_LABELS_RU`). */
   readonly productLineLabel: (path: string, english: string) => string
@@ -77,7 +77,7 @@ export function categoryName(english: string): string {
   return russian()?.familyName(english.trim()) ?? english
 }
 
-/** A garment type in the page's language, for the page title (`GARMENT_TYPE_RU`). */
+/** A garment type in the page's language, for the page title (`garmentTypeRuTitle`). */
 export function garmentTypeName(english: string): string {
   return russian()?.garmentType(english) ?? english
 }

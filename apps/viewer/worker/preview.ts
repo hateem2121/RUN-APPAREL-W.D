@@ -3,8 +3,8 @@ import {
   categoryPath,
   FAMILY_RU,
   GARMENT_PATH_PREFIX,
-  GARMENT_TYPE_RU,
   garmentPageTitle,
+  garmentTypeRuTitle,
   type Locale,
   PAGE_TITLE_BRAND,
   PRODUCT_LINE_LABELS_RU,
@@ -122,8 +122,9 @@ function buildPageTitle(payload: ViewerApiSuccess, lang: Locale = 'en'): string 
   return garmentPageTitle({
     productName: payload.product.productName,
     productCode: payload.product.productCode,
-    // A Russian page names the type in Russian, as the app's `document.title` does (App.tsx).
-    garmentType: lang === 'ru' ? (GARMENT_TYPE_RU[type ?? ''] ?? type) : type,
+    // A Russian page names the type in Russian, as the app's `document.title` does (App.tsx):
+    // the short title form where there is one (`GARMENT_TYPE_RU_TITLE`, owner, 29 Nov 2026).
+    garmentType: lang === 'ru' ? (garmentTypeRuTitle(type ?? '') ?? type) : type,
     colour: payload.selectedColourway.displayName,
     brand: PAGE_TITLE_BRAND,
     isDefaultColour: payload.selectedColourway.isDefault,
