@@ -1084,7 +1084,7 @@ describe('buildPreview — the Russian garment page', () => {
   })
 
   // Owner, 29 Nov 2026 ("titles only"): a type with a short title form uses it, so this page's
-  // title is 56 characters, not the 69 measured live with «Мужской флисовый пуловер с молнией до груди».
+  // title is 59 characters, not the 69 measured live with «Мужской флисовый пуловер с молнией до груди».
   it('titles the page with the short Russian type where the full one runs it past 60', () => {
     const p = payload({
       product: {
@@ -1092,7 +1092,7 @@ describe('buildPreview — the Russian garment page', () => {
         productName: 'CRIMSON STRIDE PULLOVER',
       },
     })
-    expect(ru(p).pageTitle).toContain('Флисовый пуловер с полумолнией')
+    expect(ru(p).pageTitle).toContain('Флисовый пуловер, молния до груди')
     expect(ru(p).pageTitle).not.toContain('молнией до груди')
     expect(en(p).pageTitle).toContain("Men's Half-Zip Fleece Pullover")
   })

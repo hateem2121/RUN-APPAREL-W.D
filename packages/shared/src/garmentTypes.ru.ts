@@ -65,7 +65,8 @@ export const GARMENT_TYPE_RU_TITLE: Readonly<Record<string, string>> = {
   "Men's American Football Jersey": 'Джерси для американского футбола',
   "Men's American Football Uniform": 'Форма для американского футбола',
   "Men's Full-Zip Training Top": 'Тренировочная кофта на молнии',
-  "Men's Half-Zip Fleece Pullover": 'Флисовый пуловер с полумолнией',
+  // «полумолния» is not a dictionary word (LanguageTool flagged it, PR #510); this keeps the meaning.
+  "Men's Half-Zip Fleece Pullover": 'Флисовый пуловер, молния до груди',
   "Men's Long-Sleeve Training Jersey": 'Тренировочное джерси с длинным рукавом',
   "Women's American Football Jersey": 'Женское джерси, американский футбол',
 }
