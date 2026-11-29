@@ -250,12 +250,18 @@ function pickImage(
   payload: ViewerApiSuccess,
   origin: string,
   cards: Record<string, OgCard>,
+  lang: Locale,
 ): PreviewImage | null {
   const selected = payload.selectedColourway
-  const alt =
-    selected.altText.trim() ||
-    `${payload.product.productName} in ${selected.displayName}`.trim() ||
-    payload.product.productName
+  const name = payload.product.productName
+  // A Russian page describes its picture in Russian (29 Nov 2026). It used to say
+  // "<name> in <colour>", or the CMS's own description, in English on every page; the CMS types
+  // its picture descriptions in English, so they serve the English page only.
+  const colour = selected.displayName.trim()
+  const russianAlt = colour ? PREVIEW_RU.imageAlt(name, colour) : name
+  const englishAlt = selected.altText.trim() || `${name} in ${selected.displayName}`.trim() || name
+  const ru = lang === 'ru'
+  const alt = ru ? russianAlt : englishAlt
 
   // '/' rather than '-' as the separator: a slug can contain hyphens but never a
   // slash, so 'n001-pro/navy' and 'n001/pro-navy' cannot collide on one key.
@@ -281,7 +287,7 @@ function pickImage(
       type: poster.mimeType ?? 'image/webp',
       width: poster.width,
       height: poster.height,
-      alt: poster.alt.trim() || alt,
+      alt: (!ru && poster.alt.trim()) || alt,
     }
   }
 
@@ -308,8 +314,8 @@ export function buildPreview(payload: ViewerApiSuccess, options: PreviewOptions)
   // visitor will never see. The breadcrumbs reuse the URL for the same reason:
   // structured data must describe the page that loads, not the one requested.
   const url = `${origin}${buildViewerPath(payload.product.slug, payload.selectedColourway.slug, prefix)}`
-  const image = pickImage(payload, origin, cards)
   const lang: Locale = prefix === RU_GARMENT_PATH_PREFIX ? 'ru' : 'en'
+  const image = pickImage(payload, origin, cards, lang)
   const pageTitle = buildPageTitle(payload, lang)
   const onSite = prefix !== ''
   const path = (folder: typeof GARMENT_PATH_PREFIX | typeof RU_GARMENT_PATH_PREFIX) =>

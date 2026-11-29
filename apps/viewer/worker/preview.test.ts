@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { WORDS_RU } from '../src/lib/words.ru'
 import type { OgCard } from './og-cards'
 import { MAX_DESCRIPTION, REWRITTEN_META, buildPreview } from './preview'
+import { PREVIEW_RU } from './preview.ru'
 
 /**
  * The link-preview decisions, tested on plain objects.
@@ -1127,5 +1129,32 @@ describe('buildPreview — the Russian garment page', () => {
     // NEGATIVE CONTROL: no Russian (or an answer cached before the field) → the English, not nothing.
     const english = { shortDescription: 'A race-fit skinsuit.', shortDescriptionRu: '' }
     expect(ru(payload({ product: english })).bodyHtml).toContain('<p>A race-fit skinsuit.</p>')
+  })
+
+  // 29 Nov 2026 (AI-mistake audit): a shared link's card and the robot copy described the picture
+  // in English on the Russian page, "<name> in <colour>" or the CMS's English description.
+  it('describes the picture in Russian on the Russian page, and as typed on the English one', () => {
+    const card = ru(payload({}))
+    expect(card.image!.alt).toBe('Velocity Performance Skinsuit, расцветка Wine')
+    expect(card.bodyHtml).toContain('alt="Velocity Performance Skinsuit, расцветка Wine"')
+    // With no card drawn yet the poster is used, and its English description is skipped too.
+    const butter = colourway({ displayName: 'Butter', slug: 'butter' })
+    const poster = ru(payload({ colourways: [butter], selectedColourway: butter }))
+    expect(poster.image!.url).toBe(BASE_POSTER.url)
+    expect(poster.image!.alt).toBe('Velocity Performance Skinsuit, расцветка Butter')
+    // A colour with no name yet: the garment's name alone, never a dangling «, расцветка».
+    const unnamed = colourway({ displayName: '', slug: 'unnamed' })
+    expect(ru(payload({ colourways: [unnamed], selectedColourway: unnamed })).image!.alt).toBe(
+      'Velocity Performance Skinsuit',
+    )
+    // NEGATIVE CONTROL: the English page keeps the CMS's own words.
+    expect(en(payload({})).image!.alt).toBe('Velocity Performance Skinsuit in Wine')
+    expect(en(payload({})).image!.alt).not.toMatch(CYRILLIC)
+  })
+
+  it('says the picture the way the garment page itself says it', () => {
+    expect(PREVIEW_RU.imageAlt('Strike Jersey', 'Navy')).toBe(
+      WORDS_RU.garmentInColour('Strike Jersey', 'Navy'),
+    )
   })
 })
