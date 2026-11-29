@@ -1158,3 +1158,85 @@ describe('buildPreview — the Russian garment page', () => {
     )
   })
 })
+
+/**
+ * WHAT ROBOTS AND LINK CARDS READ, WORD FOR WORD (29 Nov 2026 mutation audit). fallow 3.50.0
+ * changed this file in its 60 most telling ways and 15 changes passed every test above: the
+ * Russian robot copy's "Fit" and "See all" could turn English, the English heading Russian, a
+ * one-colour card could offer "See all 1 colorways", and the contact link could lose the
+ * company's name. Each test below fails on at least one of them (re-run from apps/viewer:
+ * `fallow mutation worker/preview.ts`). Four are left, because no page could show them: `> 0`
+ * turned to `!= 0` on two counts that are never negative; an empty `<p>` for a garment with
+ * neither family nor code; and a garment with no category, which the CMS refuses to save
+ * (`required: true` in Products.ts).
+ */
+describe('buildPreview — what robots and link cards read, word for word', () => {
+  const SITE = 'https://wear-run.com'
+  const ru = (p: ViewerApiSuccess) =>
+    buildPreview(p, { origin: SITE, cards: CARDS, prefix: '/ru/products' })
+  const en = (p: ViewerApiSuccess) =>
+    buildPreview(p, { origin: SITE, cards: CARDS, prefix: '/products' })
+  const only = colourway()
+  const oneColour = (product: Partial<ViewerApiSuccess['product']> = {}) =>
+    payload({ product, colourways: [only], selectedColourway: only })
+  const related = [
+    {
+      slug: 'r-xmp',
+      colourSlug: 'black',
+      productName: 'X-Max Pro',
+      productCode: 'R-XMP',
+      imageUrl: null,
+    },
+  ]
+
+  it('labels the garment by family and code, and names the colour that loads', () => {
+    // A search robot reads these two lines before anything else on the garment's page.
+    const body = en(payload({})).bodyHtml
+    expect(body).toContain('<p>Sportswear / N001</p>')
+    expect(body).toContain('<p>Shown in Wine.</p>')
+  })
+
+  it('heads the colour list in each page’s own language, and lists none for one colour', () => {
+    expect(en(payload({})).bodyHtml).toContain('<h2>Colorways</h2>')
+    expect(ru(payload({})).bodyHtml).not.toContain('Colorways')
+    // A garment made in one colour has no other colour pages to point a robot at.
+    expect(en(oneColour()).bodyHtml).not.toContain('Colorways')
+  })
+
+  it('gives the Russian robot copy its colour line, fact labels and "see all" link in Russian', () => {
+    const body = ru(payload({ related })).bodyHtml
+    expect(body).toContain(`<p>${PREVIEW_RU.shownIn('Wine')}</p>`)
+    expect(body).not.toContain('Shown in')
+    expect(body).toContain(`<dt>${PREVIEW_RU.fit}</dt>`)
+    expect(body).not.toContain('<dt>Fit</dt>')
+    expect(body).toContain(PREVIEW_RU.seeAllIn('Спортивная одежда'))
+    expect(body).not.toContain('See all')
+  })
+
+  it('names the company in the contact link, and RUN APPAREL when the setting is blank', () => {
+    const named = payload({})
+    named.siteSettings = { ...named.siteSettings, companyName: 'RUN APPAREL (PRIVATE) LIMITED' }
+    expect(en(named).bodyHtml).toContain('Contact RUN APPAREL (PRIVATE) LIMITED</a>')
+    const blank = payload({})
+    blank.siteSettings = { ...blank.siteSettings, companyName: '  ' }
+    expect(en(blank).bodyHtml).toContain('Contact RUN APPAREL</a>')
+  })
+
+  it('never offers "See all 1 colorways" on a one-colour garment whose 3D is coming soon', () => {
+    const card = en(oneColour({ modelComingSoon: true })).description
+    expect(card).toContain('3D view coming soon.')
+    expect(card).not.toContain('See all')
+  })
+
+  it('ends the Russian card in Russian, for one colour or several, 3D now or soon', () => {
+    const several = ru(payload({ product: { modelComingSoon: true } })).description
+    const oneSoon = ru(oneColour({ modelComingSoon: true })).description
+    const oneNow = ru(oneColour()).description
+    expect(several).toContain(PREVIEW_RU.colourwaysComingSoon(3))
+    expect(oneSoon).toContain(PREVIEW_RU.comingSoon)
+    expect(oneNow).toContain(PREVIEW_RU.rotateIn3d)
+    // NEGATIVE CONTROL: none of the English endings reaches a Russian card.
+    for (const card of [several, oneSoon, oneNow])
+      expect(card).not.toMatch(/coming soon|Rotate and zoom|See all/)
+  })
+})
