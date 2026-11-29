@@ -194,9 +194,26 @@ export function CardGallery({
    * its destination on the way OUT. `afterScroll` in `lib/cardGallery.ts` has the measurements.
    */
   const heading = useRef<number | null>(null)
+  /**
+   * ⚠️ THE SNAP IS OFF WHILE A GLIDE OF OUR OWN IS ON ITS WAY (29 Nov 2026, PR #510's CI). Firefox
+   * sometimes re-snapped the mandatory snap strip in the first frames of a dot's glide, to the snap
+   * point it was nearest: where the glide began. A probe logged our one `scrollTo`, the strip at 1px,
+   * then 0px moved by the browser and `scrollend` 6 ms later; the rest showed the old colour (the
+   * dots follow the picture, `afterScroll`), so the press came to nothing. What starts the re-snap
+   * was not found (a picture held back and let go mid-glide did not do it, 0 of 10). With no snap
+   * there is nothing to re-snap to: `e2e/cardDye.spec.ts` at 360px in Firefox failed 5 of 90 before
+   * and 0 of 90 after. A glide is sent to a snap point exactly, so the snap comes back at its rest, or
+   * the moment a visitor takes the strip, with nothing to move.
+   */
+  const holdSnap = (hold: boolean) => {
+    const el = strip.current
+    if (el) el.style.scrollSnapType = hold ? 'none' : ''
+  }
   /** Hand the strip back to the visitor — only for input ON the strip, never an arrow's press. */
   const handOver = (event: { target: EventTarget }) => {
-    if (strip.current?.contains(event.target as Node)) heading.current = null
+    if (!strip.current?.contains(event.target as Node)) return
+    heading.current = null
+    holdSnap(false)
   }
 
   /**
@@ -258,6 +275,8 @@ export function CardGallery({
   const follow = (rested: boolean) => {
     const el = strip.current
     if (!el) return
+    // At rest the snap is back on (`holdSnap`): a glide of ours rests on a snap point.
+    if (rested) holdSnap(false)
     const at = slideAt(el.scrollLeft, slideWidth(el), colours.length)
     const next = afterScroll(heading.current, at, {
       rested,
@@ -357,7 +376,10 @@ export function CardGallery({
     // A press is a new glide, not the settling one: its own rest may be corrected again (review,
     // 11 Oct 2026: a dot pressed while a correction ran skipped the correction it needed).
     settling.current = false
-    el.scrollTo({ left: target * slideWidth(el), behavior: dyed ? 'auto' : glide() })
+    const behavior = dyed ? 'auto' : glide()
+    // A glide holds the snap off until it rests (`holdSnap`); a jump has nothing to cut short.
+    holdSnap(behavior === 'smooth')
+    el.scrollTo({ left: target * slideWidth(el), behavior })
     watchRest(target)
     setActive(target)
     want(target)
