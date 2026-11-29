@@ -8,7 +8,13 @@ import { expect, test } from './offlineMedia'
  * carries one of those parts is held here. Text set through the root, as a browser's minimum or
  * default font size does; a page zoom changes the viewport instead.
  */
-const PAGES = ['/', '/contact', '/products', '/about', '/faq', '/guides', '/careers']
+const ENGLISH = ['/', '/contact', '/products', '/about', '/faq', '/guides', '/careers']
+/**
+ * The Russian twins (29 Nov 2026): Russian words run longer than English ones, and at twice the
+ * size `/ru/about` scrolled 18px sideways, `/ru/guides` 39px and `/ru/careers` 20px (the live site
+ * 65, 39 and 39px on 28 Nov) while every English page passed, because none of them was held here.
+ */
+const PAGES = [...ENGLISH, ...ENGLISH.map((path) => (path === '/' ? '/ru' : `/ru${path}`))]
 
 async function sidewaysAtDoubleText(
   page: import('@playwright/test').Page,

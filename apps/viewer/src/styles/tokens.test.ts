@@ -734,6 +734,24 @@ describe('raw values in component stylesheets', () => {
     // The same for the careers roles list once each role became a link (28 Nov 2026): each group
     // is the container, and a role's name still never breaks inside a word.
     { file: 'site.css', selector: '.careers-roles__link', value: 'min(var(--text-lead), 10cqi)' },
+    // The Russian pages at twice the text (29 Nov 2026): a word wider than its column made the page
+    // scroll sideways, so each of these shrinks with its own box and never breaks a word. The
+    // timeline entry, the guide card and the row of answers are the containers.
+    {
+      file: 'about-factory.css',
+      selector: '.about-timeline__title',
+      value: 'min(var(--text-lead), 12cqi)',
+    },
+    {
+      file: 'site.css',
+      selector: '.guide-card .product-card__name',
+      value: 'min(var(--text-card-title), 9.5cqi)',
+    },
+    {
+      file: 'site.css',
+      selector: '.inquiry-form__answer',
+      value: 'min(var(--text-mono-lg), 7.5cqi)',
+    },
   ] as const
   const RATIOS = [{ file: 'base.css', selector: '.serif-accent', value: '1.07em' }] as const
 

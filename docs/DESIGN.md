@@ -336,7 +336,14 @@ does the same since each role became a link (28 Nov 2026): `.careers-roles__link
 `min(var(--text-lead), 10cqi)`, each group its own container, because the link's row grew to its
 longest word and the page scrolled 35px sideways at twice the text. The widest word, the Russian
 "Администраторы", needs 267px of a 280px row there.
-`apps/cms/e2e/bigText.spec.ts` holds seven pages at twice the text. A garment page's "More from this category" cards (polish S6,
+The Russian pages took three more (29 Nov 2026), each its own box the container: the about
+timeline's `.about-timeline__title` is `min(var(--text-lead), 12cqi)` ("производством." needs
+267px of a 280px entry), `.guide-card .product-card__name` is `min(var(--text-card-title), 9.5cqi)`
+("Водонепроницаемые" needs 227px of a 238px card), and the answer chips' `.inquiry-form__answer`
+is `min(var(--text-mono-lg), 7.5cqi)` ("АДМИНИСТРИРОВАНИЕ" makes a 277px chip in a 280px row).
+A paragraph's word wider than its column wraps inside itself instead (`overflow-wrap:
+break-word`, owner's choice that day), so the reader's text keeps its size.
+`apps/cms/e2e/bigText.spec.ts` holds seven pages and their seven Russian twins at twice the text. A garment page's "More from this category" cards (polish S6,
 2026-10-04) are the same card two to a row, and `.related__body .related__name` takes the same
 range: its words have 112px at 320px, and `apps/viewer/e2e/related.spec.ts` checks five widths.
 

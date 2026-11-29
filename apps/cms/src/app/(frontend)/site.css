@@ -6563,6 +6563,9 @@ a.contact-block__value:active {
      below). The cap is a measure for text, and the card is a box; the description keeps its own. */
   max-width: none;
   padding: 20px;
+  /* Its own width is what the title is sized against (`.guide-card .product-card__name`), and the
+     card no longer widens its grid column to its longest word. */
+  container-type: inline-size;
   transition:
     translate var(--ui) var(--ease),
     border-color var(--ui) var(--ease),
@@ -6586,6 +6589,14 @@ a.contact-block__value:active {
  */
 .guide-card .product-card__desc {
   max-width: 29em;
+  /*
+   * A word wider than the card wraps inside itself (owner's choice, 29 Nov 2026: break the word, keep
+   * the reader's text size; headings shrink instead). With text at twice the size on a 320px phone
+   * the Russian "световозвращающие" is 297px and "паропроницаемость," 289px in a card with 240px
+   * inside it, and /ru/guides scrolled 39px sideways. `break-word` acts only on a word that cannot
+   * fit a line of its own, so at the usual size no line changes.
+   */
+  overflow-wrap: break-word;
 }
 
 /*
@@ -6596,6 +6607,15 @@ a.contact-block__value:active {
  */
 .guide-card .product-card__name {
   text-wrap: balance;
+  /*
+   * The card-title size, or less when the card is too narrow for its longest word (and a title never
+   * breaks inside a word, so the `anywhere` every card name carries is switched off here). Measured
+   * 29 Nov 2026 in Chromium, Firefox and WebKit: with text at twice the size on a 320px phone the
+   * Russian "Водонепроницаемые" is 10.05em wide (287px at 28.56px) in a card with 238px inside it.
+   * At 9.5cqi it needs 227px. At the usual size the card-title size is the smaller from 320px up.
+   */
+  font-size: min(var(--text-card-title), 9.5cqi);
+  overflow-wrap: normal;
 }
 
 .guide-card__link {
@@ -7461,6 +7481,15 @@ a.contact-block__value:active {
   grid-area: intro;
 }
 
+/*
+ * A word wider than the column wraps inside itself (owner's choice, 29 Nov 2026, as on the guide
+ * cards): with text at twice the size on a 320px phone the Russian careers intro's
+ * "администрирование" is 320px in a 280px column. Only such a word is affected.
+ */
+.inquiry-layout__intro p {
+  overflow-wrap: break-word;
+}
+
 .inquiry-layout__main {
   grid-area: main;
   min-width: 0;
@@ -7659,8 +7688,11 @@ a.contact-block__value:active {
   display: flex;
 }
 
+/* `0 1`, not `0 0`: "Code" gives way when the row cannot hold both names. With text at twice the
+   size on a 320px phone the Russian "Телефон *" (114px) ran 1px past the screen (29 Nov 2026);
+   "Код страны" wraps onto two lines instead. At the usual size both fit and nothing moves. */
 .inquiry-form__phone-labels > .inquiry-form__label:first-child {
-  flex: 0 0 calc(5.5 * var(--text-body));
+  flex: 0 1 calc(5.5 * var(--text-body));
 }
 
 .inquiry-form__code {
@@ -7720,6 +7752,10 @@ a.contact-block__value:active {
   max-width: 29em;
   font-size: var(--text-sm);
   color: var(--muted);
+  /* A word wider than the column wraps inside itself (owner's choice, 29 Nov 2026): with text at
+     twice the size on a 320px phone the Russian careers note ends on "конфиденциальности.", 3px
+     wider than its 280px column. */
+  overflow-wrap: break-word;
 }
 
 .inquiry-files {
@@ -7838,6 +7874,8 @@ a.contact-block__value:active {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  /* Its own width is what an answer's words are sized against (`.inquiry-form__answer`). */
+  container-type: inline-size;
 }
 
 /*
@@ -7848,6 +7886,14 @@ a.contact-block__value:active {
  */
 .inquiry-form__answer {
   position: relative;
+  /*
+   * The chip's own size, or less when the row is too narrow for the answer: a chip is one line tall,
+   * so its words cannot wrap. Measured 29 Nov 2026 in Chromium, Firefox and WebKit: with text at
+   * twice the size on a 320px phone the Russian "АДМИНИСТРИРОВАНИЕ" made a 311px chip in a 280px
+   * row, part of /ru/careers' 20px of sideways scroll. Its words are 11.6em of mono; at 7.5cqi the
+   * chip needs 276px. At the usual size the chip's own size is the smaller from 320px up.
+   */
+  font-size: min(var(--text-mono-lg), 7.5cqi);
   block-size: var(--field-block);
   color: var(--text);
   border-color: var(--line-control);
