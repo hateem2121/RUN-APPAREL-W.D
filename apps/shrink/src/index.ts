@@ -6,7 +6,6 @@ import {
   failureReport,
   outcomeFor,
 } from './queueDecisions'
-import { specRefusal } from './specGate'
 import { Container, getContainer } from '@cloudflare/containers'
 import {
   DEFAULT_SHRINK_DETAIL,
@@ -21,13 +20,7 @@ import { DEAD_LETTER_QUEUE, deadLetterReport } from './deadLetter'
 import { type ShrinkFailure, reportFailure } from './sentry'
 import { decodeReportHeader, containerFailureError } from './containerFailure'
 import { appendToError, retireOrphanedMedia } from './orphanGuard'
-import {
-  alphaRefusal,
-  artworkRefusal,
-  repairRefusal,
-  sizeRefusal,
-  textureRefusal,
-} from './refusals'
+import { firstRefusal } from './refusals'
 
 /**
  * One container instance, shared by every job.
@@ -465,87 +458,21 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
     throw new Error(report?.error ?? 'Container did not report a successful shrink.')
   }
 
-  // 2. Pre-flight the size HERE, against the same constant the CMS enforces.
-  //    Without this the failure surfaces as a bare HTTP 400 from Payload with no
-  //    hint of which knob to turn — and the check is free, because the container
-  //    already measured the output.
-  const tooBig = sizeRefusal(report.sizeBytes, detail)
-  if (tooBig) {
+  // 2. The gates a finished file must pass, in order: its size, torn artwork, see-through
+  //    artwork, the Khronos validator, a dropped colour map and the image check. Each one's
+  //    reasoning sits beside it in refusals.ts (`firstRefusal`). ONE call, so the response
+  //    is drained in one place: the image check, added on 2026-10-29, threw without
+  //    draining it, unlike the five gates before it (found 29 Nov 2026, AI-mistake audit).
+  //    refusals.test.ts reads this file and fails on a refusal thrown without the drain.
+  const refusal = firstRefusal(report, detail)
+  if (refusal) {
     await containerRes.body?.cancel().catch(() => {})
-    throw new PermanentJobError(tooBig)
-  }
-
-  // 2b. Refuse to save a model whose printed artwork lost its protection.
-  //
-  //     For a B2B garment reference the artwork IS the product, so "the 3D
-  //     loads" is not success — a file with a torn logo is worse than no file,
-  //     because it publishes silently and looks fine to every automated check.
-  //     N001 shipped exactly that on 2026-07-29 and nobody found out from the
-  //     system; a human noticed the wordmark had holes in it.
-  //
-  //     Structural, not a guess: these primitives were decimated with texture
-  //     coordinates outside the error metric, so their UVs were free to smear.
-  //     Permanent rather than retryable — the same input gives the same result,
-  //     so a retry would just burn several minutes of container time.
-  const torn = artworkRefusal(report.simplify?.artworkAtRisk)
-  if (torn) {
-    await containerRes.body?.cancel().catch(() => {})
-    throw new PermanentJobError(torn)
-  }
-
-  // 2c. Refuse a model whose printed artwork ended up see-through.
-  //
-  //     <model-viewer> has no order-independent transparency, so a BLEND
-  //     material renders half-visible and sorts badly against the garment behind
-  //     it — that is the reported symptom almost word for word. The opaque step
-  //     resolves hard cut-outs to MASK/0.5; until now nothing checked whether it
-  //     had actually succeeded, only that it had run.
-  const seeThrough = alphaRefusal(report.artworkAlphaProblems)
-  if (seeThrough) {
-    await containerRes.body?.cancel().catch(() => {})
-    throw new PermanentJobError(seeThrough)
-  }
-
-  // 2d. Refuse a model the official Khronos validator calls invalid.
-  //
-  //     The validator has run on every garment since the spec check was added; its
-  //     answer was computed and dropped on the floor (container server.ts). Both live
-  //     garments are invalid glTF as a result — 44 errors on the cycling suit, all
-  //     `IMAGE_NON_ENABLED_MIME_TYPE` / `TEXTURE_INVALID_IMAGE_MIME_TYPE` from a WebP
-  //     pass that wrote the mime type without declaring EXT_texture_webp.
-  //
-  //     Browsers sniff the bytes and render anyway, which is precisely why nothing
-  //     noticed. Other software is not obliged to: a factory system, a marketplace or a
-  //     customer's own 3D tool may simply refuse the file.
-  //
-  //     Structural, so Permanent rather than retryable: `spec.errors` is severity 0
-  //     with no false-positive case — the same bar the artwork gates meet — and the
-  //     same input would produce the same verdict on a retry.
-  //
-  //     ⚠️ FAILS OPEN on an old container, deliberately. `spec` is absent from images
-  //     built before 2026-08-29, and `specRefusal` reads an absent verdict as "nothing
-  //     to report" rather than refusing every job while images roll forward.
-  const specProblem = specRefusal(report.spec)
-  if (specProblem) {
-    await containerRes.body?.cancel().catch(() => {})
-    throw new PermanentJobError(specProblem)
-  }
-
-  // 2e. Refuse a file the reader could only open by dropping a COLOUR map (fix plan
-  //     Rank 13, audit HG-06). A stripped shading map is the measured, harmless case;
-  //     a stripped base-colour or emissive map is the garment's own picture.
-  const repairProblem = repairRefusal(report.repair)
-  if (repairProblem) {
-    await containerRes.body?.cancel().catch(() => {})
-    throw new PermanentJobError(repairProblem)
+    throw new PermanentJobError(refusal)
   }
 
   // 3. Create the guardrailed Media doc from the SHRUNK output. The CMS media
   //    rules still run — safe filename + < 40 MB — so a bad output is rejected
   //    there too rather than published.
-  const unsafeTextures = textureRefusal(report.textureCheck)
-  if (unsafeTextures) throw new PermanentJobError(unsafeTextures)
-
   const media = await createMedia(env, containerRes, report, {
     productCode: target?.productCode ?? null,
     detail,
