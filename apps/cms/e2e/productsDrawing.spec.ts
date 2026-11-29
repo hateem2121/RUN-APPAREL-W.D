@@ -144,21 +144,29 @@ async function pictureLeadPx(page: Page): Promise<number[]> {
     const at = request.timing().startTime
     if (copy && at > 0) starts.push({ copy, at })
   })
-  const steps: { at: number; y: number }[] = []
-  await page.evaluate(() => window.scrollTo(0, 0))
-  const height = await page.evaluate(() => document.documentElement.scrollHeight)
-  // 400px steps: far finer than the ~2,600px lead being measured, and few enough that two full scrolls
-  // finish inside the time a busy CI machine gives Firefox (one timed out at 30 s, 2026-10-21).
-  for (let y = 0; y < height; y += 400) {
-    steps.push(
-      await page.evaluate((top) => {
-        window.scrollTo(0, top)
-        return { at: Date.now(), y: scrollY }
-      }, y),
-    )
-    await page.waitForTimeout(120)
-  }
-  await page.waitForTimeout(500)
+  /*
+   * 400px steps: far finer than the ~2,600px lead being measured.
+   *
+   * ⚠️ THE PAGE SCROLLS ITSELF, IN ONE CALL (29 Nov 2026). Driven from here, each step was two round
+   * trips to the browser, and on CI's Firefox each took about a second: in the traces of PR #511's
+   * run 46232742817 a step's evaluate took a median 888 ms and its 120 ms pause 999 ms, so one pass
+   * took about 82 s and the second tab's load met the 90 s limit (#509's second run and #511 failed on
+   * both tries). The steps, the pauses and the page's own clock are as before; only the trips went.
+   * (Before that, 2026-10-21: one pass timed out at 30 s, hence 400px and not finer.)
+   */
+  const steps = await page.evaluate(async () => {
+    const log: { at: number; y: number }[] = []
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+    window.scrollTo(0, 0)
+    const height = document.documentElement.scrollHeight
+    for (let y = 0; y < height; y += 400) {
+      window.scrollTo(0, y)
+      log.push({ at: Date.now(), y: scrollY })
+      await pause(120)
+    }
+    await pause(500)
+    return log
+  })
   const { tops, screen } = await page.evaluate(() => ({
     screen: innerHeight,
     tops: Object.fromEntries(
