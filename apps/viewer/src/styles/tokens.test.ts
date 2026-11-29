@@ -731,6 +731,9 @@ describe('raw values in component stylesheets', () => {
     // text is large, rather than run off a 320px phone or break inside a word. The step is the
     // container; `apps/cms/e2e/bigText.spec.ts` sets seven pages at twice the text.
     { file: 'site.css', selector: '.career-path__name', value: 'min(var(--text-lead), 13cqi)' },
+    // The same for the careers roles list once each role became a link (28 Nov 2026): each group
+    // is the container, and a role's name still never breaks inside a word.
+    { file: 'site.css', selector: '.careers-roles__link', value: 'min(var(--text-lead), 10cqi)' },
   ] as const
   const RATIOS = [{ file: 'base.css', selector: '.serif-accent', value: '1.07em' }] as const
 
@@ -1309,7 +1312,15 @@ describe('user preferences the stylesheets answer', () => {
         'that element exists to show a colour. Anywhere else it overrides an\n' +
         'accessibility preference, and no browser on this machine can show you that\n' +
         'it did. See page.css and audit FA-G-52.',
-    ).toEqual(['page.css .colourway-tab__swatch'])
+      // The website's two colour dots joined on 28 Nov 2026 (look-and-feel audit): the product
+      // cards' and the home page's, the same kind of element as the garment page's swatch, whose
+      // only job is to show a garment's colour. Forced colours turned all five into one system
+      // colour. Each is scoped to the painted dot, never the button around it.
+    ).toEqual([
+      'page.css .colourway-tab__swatch',
+      'site.css .card-gallery__dot::before',
+      'site.css .proof__pill i',
+    ])
   })
 })
 
@@ -1810,7 +1821,8 @@ describe('TY-01 (VC-05, VC-06) — two brand typefaces and IBM Plex Mono for lab
     'Instrument Serif': /^\s*url\(\.\.\/fonts\/cormorant-italic-500-cyrillic\.woff2\)/,
     // The no-swap headline copies get the same two files (2026-11-24): without them every Russian
     // guide headline fell to Arial and Georgia (cyrillic.css says what was measured).
-    'Archivo Optional': /^\s*url\(\.\.\/fonts\/roboto-flex-cyrillic-wdth-100-125\.woff2\)/,
+    // Since 2026-11-28 its fixed cut at the headline's 860 / 122% (scripts/cut-archivo.py).
+    'Archivo Optional': /^\s*url\(\.\.\/fonts\/roboto-flex-cyrillic-860-122\.woff2\)/,
     'Instrument Serif Optional': /^\s*url\(\.\.\/fonts\/cormorant-italic-500-cyrillic\.woff2\)/,
   }
   /** True when every range in a `unicode-range` lies inside U+0400-U+052F (Cyrillic). */
@@ -1914,9 +1926,15 @@ describe('TY-01 (VC-05, VC-06) — two brand typefaces and IBM Plex Mono for lab
       }
       if (NO_SWAP_COPIES.includes(family)) {
         // A copy may load only the brand's own files, never a new webfont: Instrument Serif's
-        // fontsource files, and Archivo's cut copy in packages/ui (archivo.css, 2026-10-21).
+        // fontsource files, and Archivo's cut copy in packages/ui (archivo.css, 2026-10-21). Since
+        // 2026-11-28 also the brand's own cuts made by scripts/cut-archivo.py for the no-swap
+        // headlines: Archivo at 860 / 122% (site.css), and for the Russian pages its capitals and
+        // Instrument Serif's punctuation (cyrillic.css). Cuts and subsets only, no new letters.
         if (
-          !/^\s*url\("(?:@fontsource\/instrument-serif\/files\/|@run-apparel\/ui\/fonts\/archivo-(?:latin|latin-ext|vietnamese)-wdth-100-125\.woff2")/.test(
+          !/^\s*url\("(?:@fontsource\/instrument-serif\/files\/|@run-apparel\/ui\/fonts\/archivo-(?:(?:latin|latin-ext|vietnamese)-wdth-100-125|latin-860-122)\.woff2")/.test(
+            src,
+          ) &&
+          !/^\s*url\(\.\.\/fonts\/(?:archivo-latin-860-122-caps|instrument-serif-italic-punctuation)\.woff2\)/.test(
             src,
           )
         ) {

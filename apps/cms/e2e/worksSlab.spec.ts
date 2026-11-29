@@ -1,3 +1,4 @@
+import { scriptsHaveRun } from './pageReady'
 import { expect, type Page, test } from './offlineMedia'
 import { contrastOf, parseCssColour, relativeLuminance } from '../../../scripts/contrast-rules.mjs'
 import { type LatLon, parseCoordinates } from '../src/lib/globe'
@@ -197,31 +198,67 @@ test.describe('X7 — №05 ends in one slab: where we ship | certification', ()
   })
 
   /*
-   * The pin breathes (owner, 2026-10-16), by scale and fade alone, and never for someone who asked
-   * for less motion. What would have to break: the loop running under reduced motion, or its
-   * keyframes reaching for a property that costs a layout pass. The control plants a second
-   * `ship-map-breathe` that animates `width`, and the same reading must see it.
+   * The ring pulses (owner, 2026-10-16), by scale and fade alone, and since the audit of 28 Nov 2026
+   * only as the map comes into view, twice, then rests: it looped for ever, which WCAG 2.2.2 ("Pause,
+   * Stop, Hide") allows only with a pause button. What would have to break: the loop coming back,
+   * the ring or the lines moving for more than five seconds, moving before the map is seen or under
+   * reduced motion, or the keyframes reaching for a property that costs a layout pass. The controls
+   * plant an endless ring and a breath that animates `width`, and the same readings must see both.
    */
-  test('the pin breathes by scale and fade alone, and not under reduced motion', async ({
+  test('the map plays once as it is seen, for under five seconds, by scale, fade and dash alone', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/')
-    const ring = () =>
-      page.evaluate(() => {
+    await scriptsHaveRun(page)
+    /** The ring's and a route's motion, in ms from the moment the map is seen; Infinity if endless. */
+    const motion = (seen: boolean) =>
+      page.evaluate((seen) => {
+        const map = document.querySelector<HTMLElement>('.ship-map')
+        if (!map) return null
+        if (seen) map.dataset.seen = ''
+        else delete map.dataset.seen
         const pin = document.createElement('span')
         pin.className = 'ship-map__pin'
-        document.querySelector('.ship-map')?.append(pin)
-        const name = getComputedStyle(pin, '::after').animationName
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        svg.setAttribute('class', 'ship-map__routes')
+        const route = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        route.setAttribute('class', 'ship-map__route')
+        route.setAttribute('style', '--route: 13')
+        svg.append(route)
+        map.append(pin, svg)
+        const ms = (text: string) =>
+          Math.max(
+            ...text
+              .split(',')
+              .map((t) => Number.parseFloat(t) * (t.trim().endsWith('ms') ? 1 : 1000)),
+          )
+        const lasts = (style: CSSStyleDeclaration) =>
+          style.animationName === 'none'
+            ? 0
+            : ms(style.animationDelay) +
+              ms(style.animationDuration) *
+                (style.animationIterationCount === 'infinite'
+                  ? Number.POSITIVE_INFINITY
+                  : Number(style.animationIterationCount))
+        const ring = getComputedStyle(pin, '::after')
+        const out = {
+          ringName: ring.animationName,
+          ring: lasts(ring),
+          route: lasts(getComputedStyle(route)),
+          routeName: getComputedStyle(route).animationName,
+        }
         pin.remove()
-        return name
-      })
-    const keyframeProperties = () =>
-      page.evaluate(() => {
+        svg.remove()
+        delete map.dataset.seen
+        return out
+      }, seen)
+    const keyframeProperties = (name: string) =>
+      page.evaluate((name) => {
         const properties = new Set<string>()
         const walk = (rules: CSSRuleList) => {
           for (const rule of rules) {
-            if (rule instanceof CSSKeyframesRule && rule.name === 'ship-map-breathe') {
+            if (rule instanceof CSSKeyframesRule && rule.name === name) {
               for (const frame of rule.cssRules) {
                 const style = (frame as CSSKeyframeRule).style
                 for (let i = 0; i < style.length; i++) properties.add(style.item(i))
@@ -239,19 +276,29 @@ test.describe('X7 — №05 ends in one slab: where we ship | certification', ()
           }
         }
         return [...properties].sort()
-      })
+      }, name)
 
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    expect(await ring()).toBe('ship-map-breathe')
-    expect(await keyframeProperties()).toEqual(['opacity', 'transform'])
+    // Nothing moves until the map is seen.
+    expect(await motion(false)).toMatchObject({ ringName: 'none', routeName: 'none' })
+    const seen = await motion(true)
+    expect(seen?.ringName).toBe('ship-map-breathe')
+    expect(seen?.routeName).toBe('ship-map-draw')
+    expect(seen?.ring, 'the ring moves for five seconds or more').toBeLessThan(5000)
+    expect(seen?.route, 'the last line draws for five seconds or more').toBeLessThan(5000)
+    expect(await keyframeProperties('ship-map-breathe')).toEqual(['opacity', 'transform'])
+    expect(await keyframeProperties('ship-map-draw')).toEqual(['stroke-dashoffset'])
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    expect(await ring()).toBe('none')
+    expect(await motion(true)).toMatchObject({ ringName: 'none', routeName: 'none' })
 
-    // NEGATIVE CONTROL: a breath that animates width is seen.
+    // NEGATIVE CONTROLS: an endless ring, and a breath that animates width, are both seen.
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.addStyleTag({
-      content: '@keyframes ship-map-breathe { to { width: 40px; } }',
+      content:
+        '.ship-map[data-seen] .ship-map__pin::after { animation-iteration-count: infinite !important; } @keyframes ship-map-breathe { to { width: 40px; } }',
     })
-    expect(await keyframeProperties()).toContain('width')
+    expect((await motion(true))?.ring).toBe(Number.POSITIVE_INFINITY)
+    expect(await keyframeProperties('ship-map-breathe')).toContain('width')
   })
 })
 

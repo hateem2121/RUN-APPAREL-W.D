@@ -1001,8 +1001,10 @@ the existing guards, no animation library.**
   viewer, the use `docs/DECISION-UI-LIBRARIES.md` reserves it for. It keeps base-ui's own page lock
   rather than adding `holdPage`, because the smooth scroll already reads that lock and a second one
   can leave the page held.
-- **The mission quote.** /about's mission sentence stays word for word, in `[data-quote]`, which
-  the readability test and the buzzword check skip (owner, 2026-10-09). The readability test also
+- **The mission quote.** /about's mission sentence stayed word for word, in `[data-quote]`, which
+  the readability test and the buzzword check skipped (owner, 2026-10-09). **Superseded
+  2026-11-28:** the owner took the sentence off the page (look-and-feel audit), and both skips
+  went with it. The readability test also
   reads a list item that holds paragraphs through those paragraphs, once (owner, same day): it had
   counted the factory's stages twice, once as a run-on line with no full stop.
 - **The preloader stores nothing** (owner, 2026-10-09). It shows only to a visitor arriving from

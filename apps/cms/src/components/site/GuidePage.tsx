@@ -52,6 +52,7 @@ import { GuideToolBlock } from './GuideTools'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
 import { TemplateDownload } from './TemplateDownload'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /** A block's React key: its own first words, so a list of blocks keys without an index. */
 export function blockKey(block: GuideBlock): string {
@@ -439,7 +440,8 @@ export function Block({
   if (block.kind === 'label') return <p className="subhead">{block.text}</p>
   if (block.kind === 'point') {
     return (
-      <div>
+      // `guide-point`: a run of these sits two across from 1280px (site.css, owner's "C", 28 Nov 2026).
+      <div className="guide-point">
         <h3 className="product-card__name prose__heading">{block.title}</h3>
         <p>{block.text}</p>
       </div>
@@ -867,6 +869,7 @@ export function GuidePage({
           </p>
           {/* `hero-guide`: this headline never swaps fonts mid-visit (site.css, 2026-10-01).
               `display--long`: 36-46 characters, so a phone sets it with more air (base.css, VA-45). */}
+          <HeadlineFonts locale={locale} />
           <h1 className={`display display--hero display--long hero-guide${heroFit}`}>
             <FitWords text={`${guide.heading} ${guide.headingAccent}`}>
               {guide.heading} <span className="serif-accent">{guide.headingAccent}</span>

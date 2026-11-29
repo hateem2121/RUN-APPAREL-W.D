@@ -108,7 +108,7 @@ describe('cardImage: a card-sized copy of a gallery picture (owner, 2026-09-29)'
     )
     expect(css).toMatch(/--picture-inset:\s*7%;/)
     expect(css).toMatch(
-      /\.card-gallery__slide \.product-card__img,[^{]*\{\s*padding: calc\(var\(--picture-inset\) \* 1\.25\) var\(--picture-inset\);/,
+      /\.card-gallery__slide \.product-card__img\s*\{\s*padding: calc\(var\(--picture-inset\) \* 1\.25\) var\(--picture-inset\);/,
     )
     const { srcSet = '', sizes = '' } = cardImage(RENDER)
     const takes = (width: number, density: number) =>

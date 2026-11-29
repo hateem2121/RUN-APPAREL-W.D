@@ -17,6 +17,7 @@ import { ViewerCue } from './ViewerCue'
 import { getProductCards, type ProductCard } from '../../lib/content'
 import { getSiteSettings } from '../../lib/content'
 import { FAMILIES, familyGarments, familyPictures } from '../../lib/families'
+import { familyColours } from '../../lib/familyColours'
 import { familyIsSoon } from '../../lib/familyPages'
 import { garmentCount, garmentCountRu, pickProofGarment } from '../../lib/proofShowcase'
 import { garmentPagesFor } from '../../lib/seo'
@@ -132,6 +133,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
   const proof = pickProofGarment(products)
   const pictures = familyPictures(products)
   const garments = familyGarments(products)
+  const colours = familyColours(products)
   return (
     <>
       <JsonLd data={websiteJsonLd(settings)} />
@@ -194,6 +196,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
                   family={family}
                   picture={pictures[family.slug] ?? null}
                   garment={garments[family.slug] ?? null}
+                  colours={colours[family.slug]}
                   list={settings.familyLists[family.slug] ?? []}
                   index={index}
                   soon={familyIsSoon(family, count)}

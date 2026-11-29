@@ -13,9 +13,12 @@ import {
   COMMUNITY_PAGE,
   COMPANY_PATHS,
   PRESS_PAGE,
+  ROLE_ANSWERS,
   ROLE_GROUPS,
   WORK_HERE,
 } from './companyPages'
+import { ROLE_OPTIONS } from './application'
+import { COMMUNITY_PAGE_RU } from './companyPages.ru'
 import { FACTORY_PHOTOS } from './factoryPhotos'
 import { buildLlmsTxt } from './llmsTxt'
 import { POLICY_PATHS } from './policies'
@@ -81,16 +84,30 @@ describe('the company pages, as the owner approved them', () => {
     ])
   })
 
-  it('draw the benefits from the ONE shared list, on both pages', () => {
+  it('list the benefits once, on Careers, and Community points to them (owner, 28 Nov 2026)', () => {
     // Reference equality on purpose: a second, equal list would be the drift D4 forbids.
     const careersOffer = CAREERS_PAGE.sections.find((section) => section.id === 'what-we-offer')
-    const communityWork = COMMUNITY_PAGE.sections.find((section) => section.id === 'work')
-    for (const section of [careersOffer, communityWork]) {
-      const list = section?.blocks.find((block) => block.kind === 'list')
-      expect(list && list.kind === 'list' ? list.items : null).toBe(WORK_HERE)
-    }
+    const list = careersOffer?.blocks.find((block) => block.kind === 'list')
+    expect(list && list.kind === 'list' ? list.items : null).toBe(WORK_HERE)
     expect(WORK_HERE.join(' ')).toContain('Paid emergency leave')
     expect(WORK_HERE.join(' ')).not.toMatch(/annual leave/i)
+    // The look-and-feel audit of 28 Nov 2026 found Community repeating Careers' six lines; the owner
+    // chose a line pointing to them instead, in both languages. Both say `/careers`: a Russian page's
+    // link goes to `/ru/careers` when it is drawn (IntentLink.tsx, lib/i18n/localHref.ts).
+    for (const [page, careers] of [
+      [COMMUNITY_PAGE, '/careers'],
+      [COMMUNITY_PAGE_RU, '/careers'],
+    ] as const) {
+      const work = page.sections.find((section) => section.id === 'work')
+      expect(work?.blocks.some((block) => block.kind === 'list')).toBe(false)
+      const pointer = work?.blocks.find((block) => block.kind === 'text' && block.links?.length)
+      expect(pointer?.kind === 'text' ? pointer.links?.map((link) => link.href) : null).toEqual([
+        careers,
+      ])
+      if (pointer?.kind === 'text') {
+        for (const link of pointer.links ?? []) expect(pointer.text).toContain(link.phrase)
+      }
+    }
   })
 
   it('type no email address: the apply line reads SiteSettings at render time', () => {
@@ -193,5 +210,21 @@ describe('the careers layout adds no word to the approved sections', () => {
       ).toBe(true)
       expect(words('life'), `${slug} is not named in "Life"`).toContain(shows[slug] ?? `(${slug})`)
     }
+  })
+})
+
+describe('the careers roles lead to the form (owner, 28 Nov 2026)', () => {
+  it('has answers for every role, row for row', () => {
+    expect(ROLE_ANSWERS.map((group) => group.length)).toEqual(
+      ROLE_GROUPS.map((group) => group.roles.length),
+    )
+    for (const group of ROLE_ANSWERS)
+      for (const answers of group) expect(answers.length).toBeGreaterThan(0)
+  })
+  it('names only answers the form offers, and every offered role but "Something else"', () => {
+    const offered = ROLE_OPTIONS.map((option) => option.value)
+    const named = ROLE_ANSWERS.flat(2)
+    for (const value of named) expect(offered, value).toContain(value)
+    expect(new Set(named)).toEqual(new Set(offered.filter((value) => value !== 'other')))
   })
 })

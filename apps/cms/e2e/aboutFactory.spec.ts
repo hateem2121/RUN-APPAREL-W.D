@@ -439,31 +439,113 @@ test.describe('the /about timeline', () => {
 })
 
 /*
- * The name card's role tag is a chip that fits its word, as every label chip on the site does. The
- * card is a grid, which stretches its children, so on a phone "LEADERSHIP" ran the card's whole
- * width (seen on the live page in iPhone Safari, 2026-10-10). Measured on the text itself.
+ * The look-and-feel audit of 2026-11-28 (owner: the page "feels like AI slop"). His answers that day
+ * took out the mission quote, the word strip, the six-figure band, the facts table, the three
+ * department cards and the closing message block, renamed "Our certification ecosystem", and turned
+ * the people into the family line under the portraits. Each check below fails on the page as it was
+ * before that day (run against it first, 2026-11-28), and each reads what a visitor gets: the drawn
+ * page, not the source.
  */
-test.describe('the /about people', () => {
-  for (const width of [390, 1440]) {
-    test(`the role tag fits its word at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 })
-      await page.goto('/about')
-      const fit = await page.locator('.about-people__card--name .label').evaluate((chip) => {
-        const style = getComputedStyle(chip)
-        const range = document.createRange()
-        range.selectNodeContents(chip)
-        const text = range.getBoundingClientRect().width
-        const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
-        return {
-          chip: chip.getBoundingClientRect().width,
-          wanted: text + padding,
-          card: (chip.parentElement as HTMLElement).clientWidth,
-        }
-      })
-      expect(fit.wanted, 'nothing was measured').toBeGreaterThan(20)
-      expect(fit.chip, `chip ${fit.chip}px in a ${fit.card}px card`).toBeLessThan(fit.wanted + 2)
+test.describe('the /about page after the 28 November rework', () => {
+  for (const path of ['/about', '/ru/about']) {
+    test(`${path}: nothing the home page or footer already says, and one way out`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(path)
+      const main = page.locator('main')
+      await expect(main.locator('h1')).toHaveCount(1)
+      for (const gone of [
+        '.marquee',
+        '.facts-grid',
+        '.about-table',
+        '[data-quote]',
+        '.about-people__card',
+      ])
+        await expect(main.locator(gone), `${gone} is still drawn`).toHaveCount(0)
+      await expect(main).not.toContainText(/ecosystem|экосистем|система сертификации/i)
+      // The page's one call before the footer is the factory link; the footer asks for a message.
+      await expect(main.locator('a[href$="/contact"]')).toHaveCount(0)
+      await expect(main.locator('a[href$="/inside-the-factory"]')).toHaveCount(1)
     })
   }
+
+  test('the family line follows the portraits, four names in the owner’s order', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/about')
+    const steps = page.locator('ol.about-family > li')
+    await expect(steps).toHaveCount(4)
+    await expect(steps.locator('.about-family__name')).toHaveText(
+      ABOUT_PAGE.people.generations.map((step) => step.name),
+    )
+    expect(
+      await page.evaluate(() => {
+        const portraits = document.querySelector('.about-portraits')
+        const family = document.querySelector('.about-family')
+        return Boolean(
+          portraits &&
+            family &&
+            portraits.compareDocumentPosition(family) & Node.DOCUMENT_POSITION_FOLLOWING,
+        )
+      }),
+    ).toBe(true)
+    // One row on a computer, so it reads as a line from 1889 to today.
+    const tops = await steps.evaluateAll((all) =>
+      all.map((step) => Math.round(step.getBoundingClientRect().top)),
+    )
+    expect(new Set(tops).size, `rows at ${tops.join(', ')}`).toBe(1)
+  })
+
+  test('on a phone the family line is one column and nothing runs off the screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/about')
+    const lefts = await page
+      .locator('ol.about-family > li')
+      .evaluateAll((all) => all.map((step) => Math.round(step.getBoundingClientRect().left)))
+    expect(lefts).toHaveLength(4)
+    expect(new Set(lefts).size).toBe(1)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
+  })
+
+  // With the mission gone, one column of opening words would leave the right half of a computer
+  // screen blank (the audit's "wide empty areas"). The answer and the categories share the row.
+  test('the opening words fill the row on a computer, side by side', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/about')
+    const row = await page.locator('.about-intro').evaluate((intro) => {
+      const box = intro.getBoundingClientRect()
+      const leads = [...intro.querySelectorAll('.about-lead')].map((p) => p.getBoundingClientRect())
+      return {
+        count: leads.length,
+        sameTop: leads.length === 2 && Math.abs((leads[0]?.top ?? 0) - (leads[1]?.top ?? 0)) < 4,
+        reach: leads.length ? (Math.max(...leads.map((r) => r.right)) - box.left) / box.width : 0,
+      }
+    })
+    expect(row.count).toBe(2)
+    expect(row.sameTop, 'the categories sit under the answer, not beside it').toBe(true)
+    expect(row.reach, 'the words stop well short of the row').toBeGreaterThan(0.85)
+  })
+
+  // A guard, not a change: the audit read "13-15px body text", and measured on 2026-11-28 the
+  // paragraphs already draw at the site's body size, `--text-body` (17px at the browser default);
+  // the small text was the facts table's labels, which left the page. Keep it that way.
+  test('the opening and the timeline read at the body size', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/about')
+    const sizes = await page
+      .locator('.about-lead, .about-timeline__entry > p:not(.about-timeline__year)')
+      .evaluateAll((all) => all.map((el) => Number.parseFloat(getComputedStyle(el).fontSize)))
+    expect(sizes.length, 'nothing was measured').toBeGreaterThan(5)
+    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(17)
+  })
 })
 
 test.describe('the factory walkthrough and the word rows', () => {
@@ -498,7 +580,8 @@ test.describe('the factory walkthrough and the word rows', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/about')
+    // The factory page's row (the about page's left on 2026-11-28).
+    await page.goto('/inside-the-factory')
     const marquee = page.locator('.marquee')
     await expect(marquee).toHaveAttribute('aria-hidden', 'true')
     const track = page.locator('.marquee__track')
@@ -1130,14 +1213,14 @@ test.describe('2026-11-11 — each hero is handed a file as wide as it is painte
   }
 
   for (const width of [1024, 1440, 1920]) {
-    test(`/inside-the-factory at ${width}px: the card is drawn from its own 4:5 crop`, async ({
+    // Since 28 Nov 2026 the hero's whole background, the home page's own 16:9 crops (PhotoHero.tsx).
+    test(`/inside-the-factory at ${width}px: the hero photo is the home hero's wide crop, unstretched`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/inside-the-factory')
-      const hero = await pick(page, '.factory-hero .split-hero__img')
-      expect(hero.src).toMatch(/^\/factory\/factory-hero-card-\d+\.(avif|webp)$/)
-      expect(hero.ratio).toBeCloseTo(0.8, 2)
+      const hero = await pick(page, '.site-hero--photo .site-hero__img')
+      expect(hero.src).toMatch(/^\/factory\/hero-wide-\d+\.(avif|webp)$/)
       expect(hero.file).toBeGreaterThanOrEqual(hero.painted * 0.99)
     })
   }

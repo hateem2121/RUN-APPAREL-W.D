@@ -1,8 +1,8 @@
-import { COUNTRY_NAME, formatAddress, POSTAL_ADDRESS } from '@run-apparel/shared'
+import { COUNTRY_NAME, POSTAL_ADDRESS } from '@run-apparel/shared'
 import type { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { AUTHORS } from './bylines'
-import { CUTTING_LINES, FACTS, LEGAL_NAME, PRECISION_MACHINES, SITE_COMPANY } from './companyFacts'
-import { LEAD_TIME_RU, ruFigure, SHIPS_TO_RU } from './faqs.ru'
+import { FACTS, SITE_COMPANY } from './companyFacts'
+import { ruFigure } from './faqs.ru'
 import { POLICIES_RU } from './policies.ru'
 import { FAMILY_SINCE } from './press'
 
@@ -11,11 +11,11 @@ import { FAMILY_SINCE } from './press'
  * shape, same order, same tuple lengths; prose translated only.
  *
  * ⚠️ THE OWNER APPROVED THE ENGLISH ON 2026-10-09; nothing here says more. Every figure is read from
- * the constant the English reads (`FACTS`, `PRECISION_MACHINES`, `CUTTING_LINES`, `FAMILY_SINCE`),
- * and `LEAD_TIME` / `SHIPS_TO` are their one Russian in `faqs.ru.ts`. 1889 is the family's start,
+ * the constant the English reads (`FACTS`, `FAMILY_SINCE`); since 2026-11-28 /about carries no
+ * figures band or facts table (owner), so those constants are no longer read here. 1889 is the family's start,
  * never a founding date. Durus is «родственная компания» (owner, 2026-11-04). People's and
  * companies' names stay in Latin letters, as every brand name does. The postal address
- * (`formatAddress`, the factory hero's label) stays the English one: it is where mail is sent.
+ * (the factory hero's label) stays the English one: it is where mail is sent.
  *
  * `Widen` keeps the English shape — the same keys, the same number of entries in every tuple, the
  * same photo ids' places — while letting each string be Russian.
@@ -31,11 +31,7 @@ type Widen<T> = T extends string
 const factValue = (prefix: string): string =>
   FACTS.find((fact) => fact.label.startsWith(prefix))?.value ?? ''
 
-const PEOPLE = factValue('People')
-const CAPACITY = factValue('Pieces per month')
 const FLOOR = factValue('Sq m')
-const MINIMUM = factValue('Minimum')
-const SAMPLE_DAYS = factValue('Working days')
 
 /** The /about page's words. */
 export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
@@ -51,9 +47,6 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
   },
   quickAnswer:
     'С 1889 года одна семья в Сиалкоте делает экипировку для спортсменов всего мира: сначала кожаные футбольные мячи, сегодня — одежду из функциональных тканей. RUN APPAREL — швейная компания этой семьи и родственная компания DURUS INDUSTRIES. Мы разрабатываем и экспортируем спортивную одежду под брендами партнёров, которые не останавливаются на достигнутом.',
-  /** The mission (owner's words in English), rendered as a quote. */
-  mission:
-    'Обеспечивать партнёров по всему миру экологичной функциональной одеждой, которая помогает добиваться единства, выносливости и высоких результатов, — соединяя этичное мастерство с технологической точностью.',
   whatWeMake: {
     lead: 'Мы делаем не только спортивную одежду. Наши основные категории —',
     links: [
@@ -64,14 +57,6 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
     ],
     close: '— а также спортивные аксессуары, и всё это по единому стандарту.',
   },
-  /** Decorative, aria-hidden; the same words appear in real text in `whatWeMake`. */
-  marquee: [
-    'КОМАНДНАЯ ФОРМА',
-    'ОДЕЖДА ДЛЯ ФИТНЕСА',
-    'ПОВСЕДНЕВНАЯ ОДЕЖДА',
-    'ВЕРХНЯЯ ОДЕЖДА',
-    'СПОРТИВНЫЕ АКСЕССУАРЫ',
-  ],
   timeline: {
     label: '[ С 1889 ГОДА ДО НАШИХ ДНЕЙ ]',
     heading: 'Долгая дистанция.',
@@ -110,58 +95,40 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
       },
     ],
   },
+  // The family line (owner, 2026-11-28), as the English: names stay in Latin letters.
   people: {
-    label: '[ ЛЮДИ ]',
+    label: '[ СЕМЬЯ ]',
     heading: 'Четыре поколения спустя.',
-    name: {
-      name: AUTHORS.hateem.name,
-      // `AUTHORS.hateem.jobTitle` ("Business Development Director"), as `guides.ru.ts` writes it.
-      role: 'Директор по развитию бизнеса',
-      line: 'Четвёртое поколение семьи-основателя',
-    },
-    cards: [
+    generations: [
       {
-        title: 'Мерчандайзинг',
-        body: 'Один контакт — от технического задания (ТЗ, техпакета) до отгрузки.',
+        generation: 'Первое поколение',
+        when: '1889',
+        name: 'Allah Ditta Ghafuree',
+        line: 'Мастер по коже',
       },
       {
-        title: 'Производство',
-        body: 'Линии раскроя и высокоточные машины, с контрольной точкой на каждом этапе.',
+        generation: 'Второе поколение',
+        when: '1942 · 1952',
+        name: 'Его сыновья',
+        line: 'Sandal Trading Corporation, Loyal Sports',
       },
       {
-        title: 'Персонал',
-        body: 'Здесь в одной команде работают квалифицированные люди: мастера, инженеры, дизайнеры и специалисты по производству.',
+        generation: 'Третье поколение',
+        when: '1956',
+        name: 'M. Iqbal Sandal',
+        line: 'Loyal Sports',
+      },
+      {
+        generation: 'Четвёртое поколение',
+        when: 'Сегодня',
+        name: AUTHORS.hateem.name,
+        // `AUTHORS.hateem.jobTitle` ("Business Development Director"), as `guides.ru.ts` writes it.
+        line: 'Директор по развитию бизнеса, RUN APPAREL',
       },
     ],
   },
-  /** The count-up band: every figure from a constant, as the English reads it. */
-  factsBand: [
-    { label: 'Семья в производстве с', value: FAMILY_SINCE, labelFirst: true },
-    { label: 'Человек на производстве', value: PEOPLE },
-    // `PRECISION_MACHINES.label` and `CUTTING_LINES.label`, in Russian; the values are theirs.
-    { label: 'Высокоточных машин', value: PRECISION_MACHINES.value },
-    { label: 'Линии раскроя', value: CUTTING_LINES.value },
-    { label: 'Изделий в месяц', value: CAPACITY },
-    { label: 'Кв. м под крышей', value: FLOOR },
-  ],
-  factsTable: [
-    { term: 'Юридическое наименование', detail: LEGAL_NAME },
-    {
-      term: 'Родственная компания',
-      detail: `${SITE_COMPANY}, в зданиях которой мы шьём нашу одежду`,
-    },
-    { term: 'Головной офис', detail: formatAddress() },
-    { term: 'Модель работы', detail: 'Производство под брендом заказчика (OEM/ODM)' },
-    {
-      term: 'Минимальный заказ',
-      detail: `${MINIMUM} изделий на модель — наша стандартная минимальная партия. Меньше тоже возможно, но по более высокой цене за изделие.`,
-    },
-    { term: 'Образцы', detail: `Обычно ${SAMPLE_DAYS} рабочих дней до готового образца` },
-    { term: 'Доставка', detail: SHIPS_TO_RU },
-    { term: 'Срок производства', detail: LEAD_TIME_RU },
-  ],
   certificates: {
-    heading: 'Наша система сертификации',
+    heading: 'Аудиты и сертификаты',
   },
   crossLink: { name: 'Посмотрите, как это делается', href: '/inside-the-factory' },
 }

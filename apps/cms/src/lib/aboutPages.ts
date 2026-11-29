@@ -1,13 +1,5 @@
-import { COUNTRY_NAME, formatAddress, POSTAL_ADDRESS } from '@run-apparel/shared'
-import {
-  CUTTING_LINES,
-  FACTS,
-  LEGAL_NAME,
-  LEAD_TIME,
-  PRECISION_MACHINES,
-  SITE_COMPANY,
-  SHIPS_TO,
-} from './companyFacts'
+import { COUNTRY_NAME, POSTAL_ADDRESS } from '@run-apparel/shared'
+import { FACTS, SITE_COMPANY } from './companyFacts'
 import { AUTHORS } from './bylines'
 import { FAMILY_SINCE } from './press'
 import { POLICIES } from './policies'
@@ -34,17 +26,24 @@ import { POLICIES } from './policies'
 const factValue = (prefix: string): string =>
   FACTS.find((fact) => fact.label.startsWith(prefix))?.value ?? ''
 
-const PEOPLE = factValue('People')
-const CAPACITY = factValue('Pieces per month')
 const FLOOR = factValue('Sq m')
-const MINIMUM = factValue('Minimum')
-const SAMPLE_DAYS = factValue('Working days')
 
 export type TimelineEntry = {
   /** The card's range, as the deck writes it: "1889", "1904–1980". */
   readonly year: string
   readonly title: string
   readonly body: string
+}
+
+/** One step of the family line on /about (owner, 2026-11-28). */
+export type Generation = {
+  /** Which generation, in words. */
+  readonly generation: string
+  /** The year or years the timeline gives this step. */
+  readonly when: string
+  readonly name: string
+  /** A few words: the craft, the companies or the job, never a new claim. */
+  readonly line: string
 }
 
 export type Stage = {
@@ -76,9 +75,8 @@ export const ABOUT_PAGE = {
     subtitle: `Private label sportswear from Sialkot, Pakistan. The family behind it has made and exported from this city since ${FAMILY_SINCE}.`,
   },
   quickAnswer: `Since 1889, one family in Sialkot has made gear for the world's athletes: first leather footballs/soccer balls, today performance fabric. RUN APPAREL is that family's apparel company, and a sister company of DURUS INDUSTRIES. We engineer and export private label sportswear for partners who go the extra mile.`,
-  /** The mission, word for word (owner): rendered as a quote the readability test skips. */
-  mission:
-    'To empower global partners with sustainable, high-performance apparel that drives unity, endurance, and excellence — combining ethical craftsmanship with technological precision.',
+  // The mission quote left the page on 2026-11-28 (owner): the audit read it as the clearest sign of
+  // a generated page, and the answer above already says who we are.
   whatWeMake: {
     lead: 'We make more than athletic wear. Our core categories are',
     links: [
@@ -89,8 +87,6 @@ export const ABOUT_PAGE = {
     ],
     close: 'and sports accessories, all made to the same standard.',
   },
-  /** Decorative, aria-hidden; the same words appear in real text in `whatWeMake`. */
-  marquee: ['TEAMWEAR', 'ACTIVEWEAR', 'CASUAL WEAR', 'OUTERWEAR', 'SPORTS ACCESSORIES'] as const,
   timeline: {
     label: '[ 1889 TO TODAY ]',
     heading: 'The long run.',
@@ -129,56 +125,49 @@ export const ABOUT_PAGE = {
       },
     ] as const satisfies readonly TimelineEntry[],
   },
+  /*
+   * The family line (owner, 2026-11-28): it replaced the name card and the three department cards
+   * (Merchandising, Production, HR), which named no one. The order of the four generations is the
+   * owner's; every name but his own is already in the timeline above, and his is the guides' byline.
+   * Each line stays a few words, so the timeline's sentences are not told twice.
+   */
   people: {
-    label: '[ THE PEOPLE ]',
+    label: '[ THE FAMILY ]',
     heading: 'Four generations on.',
-    /** The owner's card: a name card with no photo (owner, 2026-10-09). */
-    name: {
-      // The guides' author, by the same name and title (owner, 2026-10-26, site check S-04).
-      name: AUTHORS.hateem.name,
-      role: AUTHORS.hateem.jobTitle,
-      line: 'Fourth generation of the founding family',
-    },
-    // The figures live once, in the count-up band below (owner, 2026-10-26: "numbers stay in
-    // the band"); the cards say the same thing without them.
-    cards: [
-      { title: 'Merchandising', body: 'One point of contact from tech pack to shipment.' },
+    generations: [
       {
-        title: 'Production',
-        body: 'Cutting lines and precision machines, with a checkpoint at every stage.',
+        generation: 'First generation',
+        when: '1889',
+        name: 'Allah Ditta Ghafuree',
+        line: 'Leather artisan',
       },
       {
-        title: 'HR',
-        body: 'Skilled people work here in one team: artisans, engineers, designers and production specialists.',
+        generation: 'Second generation',
+        when: '1942 · 1952',
+        name: 'His sons',
+        line: 'Sandal Trading Corporation, Loyal Sports',
       },
-    ] as const,
+      {
+        generation: 'Third generation',
+        when: '1956',
+        name: 'M. Iqbal Sandal',
+        line: 'Loyal Sports',
+      },
+      {
+        generation: 'Fourth generation',
+        when: 'Today',
+        // The guides' author, by the same name and title (owner, 2026-10-26, site check S-04).
+        name: AUTHORS.hateem.name,
+        line: `${AUTHORS.hateem.jobTitle}, RUN APPAREL`,
+      },
+    ] as const satisfies readonly Generation[],
   },
-  /** The count-up band: every figure from a constant, label first on the year (VA-58). */
-  factsBand: [
-    { label: 'Family in manufacturing since', value: FAMILY_SINCE, labelFirst: true },
-    { label: 'People at the works', value: PEOPLE },
-    { label: PRECISION_MACHINES.label, value: PRECISION_MACHINES.value },
-    { label: CUTTING_LINES.label, value: CUTTING_LINES.value },
-    { label: 'Pieces per month', value: CAPACITY },
-    { label: 'Sq m under roof', value: FLOOR },
-  ] as const,
-  /** The `<dl>` table's rows, every value from a constant or the shared address. No Capacity
-      row: the count-up band above says it (owner, 2026-10-26). */
-  factsTable: [
-    { term: 'Legal name', detail: LEGAL_NAME },
-    { term: 'Sister company', detail: `${SITE_COMPANY}, whose buildings we make our clothes in` },
-    { term: 'Headquarters', detail: formatAddress() },
-    { term: 'Business model', detail: 'OEM/ODM private label manufacturing' },
-    {
-      term: 'Minimum order',
-      detail: `${MINIMUM} pieces per style is our standard minimum. Fewer is possible at a higher price per piece.`,
-    },
-    { term: 'Sampling', detail: `Usually ${SAMPLE_DAYS} working days to a sample` },
-    { term: 'Ships to', detail: SHIPS_TO },
-    { term: 'Lead time', detail: LEAD_TIME },
-  ] as const,
+  // No figures band and no facts table since 2026-11-28 (owner): each figure and row is on the
+  // home page or in the footer already, and the site says nothing twice.
   certificates: {
-    heading: 'Our certification ecosystem',
+    // "Our certification ecosystem" until 2026-11-28; the owner kept the lines and asked for plain
+    // words.
+    heading: 'Audits and certificates',
     // The lines and the closing promise come from `companyFacts.ts` at render time, marked
     // `data-facts` as the policies hub marks them.
   },

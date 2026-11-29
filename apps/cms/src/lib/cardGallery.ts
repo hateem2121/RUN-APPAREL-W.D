@@ -21,6 +21,25 @@ export function slideAt(scrollLeft: number, slideWidth: number, count: number): 
 }
 
 /**
+ * The dot a key moves to inside a card's dots, or null for a key the dots leave alone.
+ *
+ * ⚠️ THE DOTS ARE ONE TAB STOP (audit of 28 Nov 2026, owner's yes the same day). /products took 476
+ * Tab presses, 9 a card: the picture, two arrows, the name and five dots. Only the chosen dot is in
+ * the Tab order now, and the arrow keys move and choose, round from the last to the first, as the
+ * home page's colour pills do (`ProofShowcase.tsx`, the WAI-ARIA radio group pattern). Tab, Enter
+ * and Space are not taken, so Tab still leaves the dots and a press still presses.
+ */
+export function dotKeyTarget(key: string, index: number, count: number): number | null {
+  if (count <= 0) return null
+  if (key === 'Home') return 0
+  if (key === 'End') return count - 1
+  const by = (
+    { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>
+  )[key]
+  return by === undefined ? null : (index + by + count) % count
+}
+
+/**
  * One colour on, either way, round from the last to the first: counted from where a glide is
  * going (`heading`) while one is under way, else from the colour showing (`active`).
  */

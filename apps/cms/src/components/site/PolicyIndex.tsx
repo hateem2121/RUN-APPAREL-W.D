@@ -5,6 +5,7 @@ import { POLICIES_INDEX_RU, POLICIES_RU, POLICY_ACTION_RU } from '../../lib/poli
 import { breadcrumbTrailJsonLd } from '../../lib/structuredData'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The policies hub (PLAN.md D1). Only APPROVED policies are listed — the list comes from
@@ -38,6 +39,7 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
         <div className="site-container">
           <Breadcrumb trail={trail} locale={locale} />
           <p className="label">{ru ? '[ Политики ]' : '[ Policies ]'}</p>
+          <HeadlineFonts locale={locale} />
           <h1 className="display display--hero hero-legal">
             {index.heading} <span className="serif-accent">{index.headingAccent}</span>
           </h1>
@@ -45,13 +47,19 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
         </div>
       </section>
 
-      {GROUPS.map((group) => (
-        <section className="site-section" data-site-reveal key={group}>
-          <div className="site-container prose prose--guide spread">
-            <h2 className="display display--section">
-              {(ru ? GROUP_NAMES_RU : GROUP_NAMES)[group]}
-            </h2>
-            <div className="spread__body">
+      {/*
+       * The three lists side by side in one section (look-and-feel audit, 28 Nov 2026). Each was a
+       * section of its own, two to five short links on the right of a half-empty row with 240px of
+       * padding between them: 63% of the page's rows at 1440px were empty. Same headings, same links,
+       * same order; a phone stacks them as before.
+       */}
+      <section className="site-section" data-site-reveal>
+        <div className="site-container prose prose--guide see-also__groups policy-groups">
+          {GROUPS.map((group) => (
+            <div key={group}>
+              <h2 className="display display--section">
+                {(ru ? GROUP_NAMES_RU : GROUP_NAMES)[group]}
+              </h2>
               <ul className="see-also__list">
                 {policies
                   .filter((policy) => policy.group === group)
@@ -62,14 +70,9 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
                   ))}
               </ul>
             </div>
-          </div>
-        </section>
-      ))}
-
-      <section className="site-section" data-site-reveal>
-        <div className="site-container prose prose--guide spread">
-          <h2 className="display display--section">{ru ? 'Этот сайт' : 'This website'}</h2>
-          <div className="spread__body">
+          ))}
+          <div>
+            <h2 className="display display--section">{ru ? 'Этот сайт' : 'This website'}</h2>
             <ul className="see-also__list">
               {index.websiteLinks.map((link) => (
                 <li key={link.href}>
@@ -81,6 +84,7 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
         </div>
       </section>
 
+      {/* The question button under the facts it is about, where it stood alone in a section. */}
       <section className="site-section" data-site-reveal>
         <div className="site-container prose prose--guide spread">
           <h2 className="display display--section">
@@ -95,16 +99,11 @@ export function PolicyIndex({ locale = 'en' }: { locale?: Locale } = {}) {
               </p>
             ))}
             <p>{index.standardsPromise}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <div className="site-actions">
-            <Link className="btn btn--ghost" href="/contact#inquiry">
-              {ru ? POLICY_ACTION_RU : POLICY_ACTION}
-            </Link>
+            <div className="site-actions">
+              <Link className="btn btn--ghost" href="/contact#inquiry">
+                {ru ? POLICY_ACTION_RU : POLICY_ACTION}
+              </Link>
+            </div>
           </div>
         </div>
       </section>

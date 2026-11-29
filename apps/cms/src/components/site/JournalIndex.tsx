@@ -13,6 +13,7 @@ import { blogJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
 import { ArticleImage, SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { JsonLd } from './JsonLd'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The Journal hub, `/journal` (PLAN.md D7): "[ Journal ]", "Notes" + "from the works.", the
@@ -56,6 +57,7 @@ export function JournalIndex({
           <Breadcrumb trail={trail} locale={locale} />
           <p className="label">{hub.eyebrow}</p>
           {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+          <HeadlineFonts locale={locale} />
           <h1 className="display display--hero hero-legal">
             {hub.heading} <span className="serif-accent">{hub.headingAccent}</span>
           </h1>

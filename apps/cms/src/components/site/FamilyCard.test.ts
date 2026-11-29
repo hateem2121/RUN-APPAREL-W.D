@@ -115,6 +115,33 @@ const BIB = {
   shown: 4,
 }
 
+const BIB_COLOURS = [
+  {
+    name: 'Claret',
+    swatch: '#7E0922',
+    picture: { url: 'https://media.wear-run.com/r-xmp-wine-render.webp', kind: 'render' as const },
+  },
+  {
+    name: 'Olive',
+    swatch: '#55543F',
+    picture: { url: 'https://media.wear-run.com/r-xmp-olive-poster.webp', kind: 'poster' as const },
+  },
+  {
+    name: 'Lavender',
+    swatch: null,
+    picture: {
+      url: 'https://media.wear-run.com/r-xmp-lavender-render.webp',
+      kind: 'render' as const,
+    },
+  },
+  { name: 'White', swatch: '#DDE0E3', picture: null },
+  {
+    name: 'Croquet Mint / Deep End',
+    swatch: '#7FCBBD',
+    picture: { url: 'https://media.wear-run.com/r-xmp-mint-render.webp', kind: 'render' as const },
+  },
+]
+
 /*
  * D44, the owner's option C2 (2026-10-15): the card opens beside its picture. One link, the title's,
  * stretched over the card; a line under the picture the eye reads closed and a screen reader skips;
@@ -124,6 +151,7 @@ describe('a family card (D44)', () => {
   const html = cardOf('teamwear-uniforms', 19, {
     list: TEAMWEAR_LIST,
     garment: BIB,
+    colours: BIB_COLOURS,
     picture: {
       url: 'https://media.wear-run.com/r-xmp-wine-render.webp',
       alt: 'The bib in claret red',
@@ -163,14 +191,75 @@ describe('a family card (D44)', () => {
     expect(html).toMatch(/<img class="family-card__img family-card__img--open"[^>]* alt=""/)
   })
 
-  it('the colours: the shown colour named over its dots, every dot, the shown one marked', () => {
-    expect(html).toMatch(/<div class="family-card__colour" aria-hidden="true">/)
-    expect(textOf(html, 'family-card__colour')).toBe('Croquet Mint / Deep End')
-    const dots = [...html.matchAll(/<i( class="is-shown")?( style="[^"]*")?><\/i>/g)]
+  /*
+   * ⚠️ THE DOTS CHANGE THE COLOUR (audit of 28 Nov 2026; owner: visitors "must be able to change the
+   * colours of product"). They were `<i aria-hidden>` decoration and a click on one followed the
+   * card's link. Now each is a real toggle button (W3C APG "Button": `aria-pressed`, a name that does
+   * not change), carrying its colour's card-sized picture for FamilyDye.tsx to dye to.
+   */
+  const dotsOf = (markup: string) =>
+    [...markup.matchAll(/<button [^>]*class="family-card__dot"[^>]*>/g)].map((match) => match[0])
+
+  it('the colours: a named group, the shown colour announced over its dots, one button a colour', () => {
+    expect(html).toMatch(
+      /<div class="family-card__colour" role="group" aria-label="X-Milo Pro Bib colours">/,
+    )
+    expect(html).toMatch(
+      /<p class="family-card__label family-card__colour-name" aria-live="polite">Croquet Mint \/ Deep End<\/p>/,
+    )
+    const dots = dotsOf(html)
     expect(dots).toHaveLength(5)
-    expect(dots.map((dot) => !!dot[1])).toEqual([false, false, false, false, true])
+    expect(dots.every((dot) => /type="button"/.test(dot))).toBe(true)
+    expect(dots.map((dot) => dot.match(/aria-label="([^"]*)"/)?.[1])).toEqual([
+      'Show Claret',
+      'Show Olive',
+      'Show Lavender',
+      'Show White',
+      'Show Croquet Mint / Deep End',
+    ])
+    expect(dots.map((dot) => dot.match(/aria-pressed="(\w+)"/)?.[1])).toEqual([
+      'false',
+      'false',
+      'false',
+      'false',
+      'true',
+    ])
     // A colour with no swatch draws an empty dot rather than a wrong colour.
-    expect(dots[2]?.[2]).toBeUndefined()
+    expect(dots[2]).not.toContain('--swatch')
+    expect(dots[0]).toContain('--swatch:#7E0922')
+  })
+
+  it('each dot carries its colour’s card-sized picture; a colour with none is a dot that cannot be pressed', () => {
+    const dots = dotsOf(html)
+    expect(dots[0]).toContain(
+      'data-src="/cdn-cgi/image/fit=scale-down,width=720,height=900,quality=90,format=auto,onerror=redirect/https://media.wear-run.com/r-xmp-wine-render.webp"',
+    )
+    expect(dots[0]).toMatch(/data-srcset="[^"]*width=400[^"]* 400w/)
+    expect(dots[0]).toContain('data-kind="render"')
+    expect(dots[1]).toContain('data-kind="poster"')
+    expect(dots[3]).not.toContain('data-src')
+    expect(dots[3]).toMatch(/ disabled=""/)
+    expect(dots.filter((dot) => / disabled=""/.test(dot))).toHaveLength(1)
+  })
+
+  // One keyboard stop per card (audit section 8: /products took 476 Tab presses). The dots stay out of
+  // the Tab order; the arrow keys change the colour from the card's link (FamilyDye.tsx).
+  it('keeps one Tab stop: the dots are out of the Tab order, and the link says the arrows change colour', () => {
+    expect(dotsOf(html).every((dot) => /tabindex="-1"/i.test(dot))).toBe(true)
+    expect(html).toMatch(
+      /<a class="family-card__link"[^>]*aria-keyshortcuts="ArrowLeft ArrowRight"/,
+    )
+    expect(cardOf('outerwear', 1)).not.toContain('aria-keyshortcuts')
+  })
+
+  it('names its colours in Russian on the Russian page', () => {
+    const ru = cardOf('teamwear-uniforms', 19, {
+      garment: BIB,
+      colours: BIB_COLOURS,
+      locale: 'ru',
+    })
+    expect(ru).toContain('aria-label="Расцветки X-Milo Pro Bib"')
+    expect(dotsOf(ru)[0]).toContain('aria-label="Показать расцветку Claret"')
   })
 
   it('a list of six or fewer has no "+ more"; no list draws no label and no list', () => {

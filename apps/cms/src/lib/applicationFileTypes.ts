@@ -36,4 +36,6 @@ export const checkApplicationFiles = (entries: readonly unknown[]) =>
     maxFiles: 1,
     maxTotalBytes: APPLICATION_FILE_MAX_BYTES,
     kinds: APPLICATION_FILE_KINDS,
+    // A CV called just "My cv" (Android, Google Drive) is judged by its contents (audit 28 Nov).
+    namelessByContents: true,
   })

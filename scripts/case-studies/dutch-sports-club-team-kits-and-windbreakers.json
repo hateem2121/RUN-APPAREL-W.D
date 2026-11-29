@@ -1,0 +1,22 @@
+{
+  "_approved": "Owner approved every word on 2026-11-28 (content-case-studies-journal session), from his teammate's answers and his own; one finished order for a sports club in the Netherlands. The owner confirmed the same day that the buyer agreed IN WRITING to this text and its quote, unnamed. Records (PO, approvals, inspection report, shipping papers) are held privately.",
+  "picture": "case-studies-share.jpg",
+  "pictureFile": "apps/cms/public/share/case-studies.jpg",
+  "pictureAlt": "Proof, not promises: RUN APPAREL case studies.",
+  "study": {
+    "title": "Team kits and windbreakers for a Dutch sports club",
+    "slug": "dutch-sports-club-team-kits-and-windbreakers",
+    "description": "Team kits and windbreakers for a sports club in the Netherlands: sizing fixed at sampling, delivered on time for the season, then re-ordered.",
+    "clientDescription": "A sports club in the Netherlands",
+    "clientNamed": false,
+    "whatWasMade": "Team kits and windbreakers",
+    "quantity": "250 to 500 pieces",
+    "timeline": "August 2026",
+    "challenge": "A strict delivery deadline: the club needed everything ready for its season.",
+    "whatWeDid": "We made physical samples first, to settle the sizing and fit. A sizing issue came up at that stage; our team adjusted the pattern and resolved it before bulk production began. Cutting, decoration, sewing and finishing then all ran under one roof, with no third party to wait for.",
+    "result": "The production run went through smoothly and was delivered on time for the club's season. The club has since placed its next order.",
+    "clientQuote": "We needed our team kits and outerwear ready for the season on a strict deadline. There were a few sizing adjustments needed during sampling, and the team sorted every one of them before bulk production started. Everything landed on time for the club, and we've already placed our next order.",
+    "quoteAttribution": "Sports club, Netherlands",
+    "clientPermission": true
+  }
+}

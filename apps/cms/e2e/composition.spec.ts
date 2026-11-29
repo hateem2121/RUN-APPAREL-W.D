@@ -1,6 +1,7 @@
 import { FAMILY_PAGE_SOURCES, GUIDE_PAGE_SOURCES } from '../publicViewerHeaders.mjs'
 import { FACTS } from '../src/lib/companyFacts'
 import { expect, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * Composition guards for the 2026-09-06 beta-website audit (kept privately).
@@ -674,6 +675,10 @@ test.describe('TY-12 / TY-13 — no headline strands its last word', () => {
    */
   test('the detector flags a planted stranded word (negative control)', async ({ page }) => {
     await page.goto('/')
+    // ⚠️ Planted only once the page's scripts have run (e2e/pageReady.ts): a heading planted before
+    // is removed when they start, and the detector then finds nothing. That failed both tries on
+    // #509's CI run (28 Nov 2026); played here with the page held busy, 3 of 3 were removed.
+    await scriptsHaveRun(page)
     await page.evaluate(() => {
       const planted = document.createElement('h2')
       planted.id = 'stranded-control'
@@ -1060,6 +1065,8 @@ test.describe('TY-12 — no heading splits a word across two lines', () => {
     page,
   }) => {
     await page.goto('/')
+    // Planted once the page's scripts have run, as the stranded-word control above says why.
+    await scriptsHaveRun(page)
     await page.evaluate(() => {
       for (const [id, width] of [
         ['split-control', 60],
@@ -1085,6 +1092,14 @@ test.describe('TY-12 — no heading splits a word across two lines', () => {
    */
   for (const width of [320, 340, 390, 900, 1024]) {
     test(`no heading on the site splits a word at ${width}px`, async ({ page }) => {
+      /*
+       * A sweep of 43 pages, not a speed test, so its budget follows its page count. CI's Firefox
+       * shard runs the 320, 340 and 390px sweeps at once on its three workers, against one server:
+       * on 28 Nov 2026 the three took about 26s together on #508's run (the 30s default), and on
+       * #509's, whose pages carry more, 340 and 390px ran out of time on both tries while one sweep
+       * on its own takes 4.1-4.6s here and 7.5s there.
+       */
+      test.setTimeout(90_000)
       await page.setViewportSize({ width, height: 844 })
       for (const path of [
         '/',

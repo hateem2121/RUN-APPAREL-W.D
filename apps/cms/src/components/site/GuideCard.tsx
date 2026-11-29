@@ -23,14 +23,24 @@ import type { Locale } from '../../lib/locale'
  * `aria-hidden` because the link already says where it goes, and a second spoken "Read this guide"
  * is exactly the repetition this card removes. No word here is new.
  */
-export function GuideCard({ guide, locale = 'en' }: { guide: Guide; locale?: Locale }) {
+export function GuideCard({
+  guide,
+  locale = 'en',
+  level = 'h2',
+}: {
+  guide: Guide
+  locale?: Locale
+  /** `h3` under a topic's own `h2` on the grouped index (owner, 28 Nov 2026), so no level is skipped. */
+  level?: 'h2' | 'h3'
+}) {
+  const Heading = level
   return (
     <li className="panel guide-card">
-      <h2 className="product-card__name">
+      <Heading className="product-card__name">
         <Link className="guide-card__link" href={guide.path}>
           {guide.title}
         </Link>
-      </h2>
+      </Heading>
       <p className="product-card__desc">{guide.description}</p>
       <span className="guide-card__cue" aria-hidden="true">
         {t(locale, 'Read this guide')} <b>→</b>

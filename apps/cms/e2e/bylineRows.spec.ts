@@ -22,7 +22,10 @@ async function bylineItems(page: import('@playwright/test').Page): Promise<Item[
 }
 
 test.describe('the byline under a guide', () => {
-  for (const width of [360, 412, 480, 559]) {
+  // From 1280px a guide's intro is a third and two thirds (owner's layout "C", 28 Nov 2026), and in
+  // the third the byline is stacked again (owner, that day): the third is 363px at 1280px and 416 at
+  // 1440, one row needs 401px in Archivo, so near 1400px the font would decide the rows again.
+  for (const width of [360, 412, 480, 559, 1280, 1400, 1920]) {
     test(`is one item per row at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/guides/private-label-packaging')
@@ -34,7 +37,7 @@ test.describe('the byline under a guide', () => {
     })
   }
 
-  for (const width of [560, 1280]) {
+  for (const width of [560, 1279]) {
     test(`keeps its two items on one row at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/guides/private-label-packaging')
@@ -45,4 +48,15 @@ test.describe('the byline under a guide', () => {
       expect(second.top).toBeCloseTo(first.top, 0)
     })
   }
+})
+
+// Only a guide's intro stacks it from 1280px: the careers page's byline keeps its one row there.
+test('the careers page keeps its byline on one row at 1280px', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/careers')
+  await page.evaluate(() => document.fonts.ready)
+  const items = await bylineItems(page)
+  expect(items, 'the byline was not drawn, so nothing was measured').toHaveLength(2)
+  const [first, second] = items as [Item, Item]
+  expect(second.top).toBeCloseTo(first.top, 0)
 })

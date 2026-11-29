@@ -86,7 +86,10 @@ export function WorkingBlock({
   const fraction = bytesTotal > 0 ? Math.min(1, bytesLoaded / bytesTotal) : 0
   const pending = !started && !preparing
   const sweep = showsIndeterminateSweep(preparing ? 'preparing' : 'downloading', reduceMotion)
-  const pick = (sweep || pending) && !reduceMotion
+  // The bar sweeps only while the mark weaves, from one second to six (audit 2026-11-28, WCAG 2.2.2):
+  // it ran `pick-loop` with `infinite` and the mark's rest never reached it. At rest it shows what a
+  // reduced-motion visitor sees, the real share or a still bar.
+  const pick = (sweep || pending) && !reduceMotion && waking && !resting
   const left = Math.max(0, bytesTotal - bytesLoaded)
   const when = preparing
     ? words().almostReady

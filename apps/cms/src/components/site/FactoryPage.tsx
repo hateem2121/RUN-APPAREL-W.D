@@ -7,6 +7,7 @@ import { FactoryFigure, FULL_COLUMN_SIZES, HALF_COLUMN_SIZES } from './FactoryFi
 import { FactoryPhotoViewer, type ViewerPhoto } from './FactoryPhotoViewer'
 import { JsonLd } from './JsonLd'
 import { Marquee } from './Marquee'
+import { PhotoHero } from './PhotoHero'
 import { FACTORY_PAGE } from '../../lib/aboutPages'
 import { FACTORY_PAGE_RU } from '../../lib/aboutPages.ru'
 import { HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
@@ -18,8 +19,6 @@ import {
   factoryPhotoImage,
   factoryPhotoSrc,
   factoryPhotoWidths,
-  FACTORY_HERO_CARD,
-  factoryHeroCardSrc,
   HERO_PHOTO,
   heroPhotoSrc,
 } from '../../lib/factoryPhotos'
@@ -28,6 +27,7 @@ import {
   factoryPageJsonLd,
   type FactoryPagePhoto,
 } from '../../lib/structuredData'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The /inside-the-factory page, still version (the about-factory build, 2026-10-09). Every word
@@ -41,15 +41,9 @@ import {
  * headings, and the photo viewer will show only "3 / 9". Alt text stays.
  */
 
-/** The two phone crops, named for `factoryPhotos.test.ts`'s AVIF-first check. */
+/** The home hero's crops (`HERO_PHOTO`), named for `factoryPhotos.test.ts`'s AVIF-first check. */
 const [tall640, tall1080] = HERO_PHOTO.widths.heroTall
-/**
- * The 4:5 card's own crop from 900px (2026-11-11): the part of the floor the 16:9 file showed in
- * that card, cut at the card's shape, so a 2x laptop gets a file it need not stretch (it stretched
- * the 1,280 file 2.2-2.4x). Same pixels shown; `FACTORY_HERO_CARD` in lib/factoryPhotos.ts.
- */
-const [card640, card1080, card1600] = FACTORY_HERO_CARD.widths
-const CARD_SIZES = '(max-width: 899px) calc(100vw - 40px), min(40vw, 560px)'
+const [wide1280, wide1920, wide2560] = HERO_PHOTO.widths.heroWide
 
 /** The photos the gallery shows, as the page's structured data names them (largest file). */
 function galleryJsonLdPhotos(gallery: typeof GALLERY): FactoryPagePhoto[] {
@@ -104,64 +98,50 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
       {/*
-       * The editorial hero: the words in the column, the stitching floor beside them. The photo
-       * is the page's largest paint, so it is eager with `fetchPriority="high"` on the `<img>`
-       * (never a preload link: `e2e/perfBudgets.spec.ts` pins one preload per page).
+       * The stitching floor behind the whole hero, as the home page opens (the audit of 28 Nov 2026;
+       * the owner: "the image must always be in the full background like at homepage", and keep this
+       * photo). The home page's own two crops and their AVIF twins, so a visitor who came from home
+       * has the files already. `PhotoHero.tsx` says why it is eager and needs no preload.
        */}
-      <section className="site-hero">
-        <div className="blueprint site-hero__grid" aria-hidden="true" />
-        <div className="site-container split-hero">
-          <div className="split-hero__words">
-            <Breadcrumb trail={trail} locale={locale} />
-            <p className="label">{page.label}</p>
-            <h1 className="display display--hero hero-legal">
-              {page.hero.heading} <span className="serif-accent">{page.hero.accent}</span>
-            </h1>
-            <p className="site-lede">{page.hero.subtitle}</p>
-            <Byline path={page.path} locale={locale} />
-          </div>
-          <figure className="split-hero__photo factory-hero">
-            <picture>
-              <source
-                type="image/avif"
-                media="(max-width: 899px)"
-                srcSet={`${heroPhotoSrc('heroTall', tall640, 'avif')} ${tall640}w, ${heroPhotoSrc('heroTall', tall1080, 'avif')} ${tall1080}w`}
-                sizes="(max-width: 899px) calc(100vw - 40px)"
-                width={tall640}
-                height={Math.round(tall640 / HERO_PHOTO.aspect.heroTall)}
-              />
-              <source
-                media="(max-width: 899px)"
-                srcSet={`${heroPhotoSrc('heroTall', tall640)} ${tall640}w, ${heroPhotoSrc('heroTall', tall1080)} ${tall1080}w`}
-                sizes="(max-width: 899px) calc(100vw - 40px)"
-                width={tall640}
-                height={Math.round(tall640 / HERO_PHOTO.aspect.heroTall)}
-              />
-              <source
-                type="image/avif"
-                srcSet={`${factoryHeroCardSrc(card640, 'avif')} ${card640}w, ${factoryHeroCardSrc(card1080, 'avif')} ${card1080}w, ${factoryHeroCardSrc(card1600, 'avif')} ${card1600}w`}
-                sizes={CARD_SIZES}
-                width={card640}
-                height={Math.round(card640 / FACTORY_HERO_CARD.aspect)}
-              />
-              {/* A plain <img>: pre-built crops picked by srcSet, as the home hero's note says. */}
-              <img
-                className="split-hero__img"
-                src={factoryHeroCardSrc(card640)}
-                srcSet={`${factoryHeroCardSrc(card640)} ${card640}w, ${factoryHeroCardSrc(card1080)} ${card1080}w, ${factoryHeroCardSrc(card1600)} ${card1600}w`}
-                sizes={CARD_SIZES}
-                width={card640}
-                height={Math.round(card640 / FACTORY_HERO_CARD.aspect)}
-                alt={ru ? HERO_PHOTO_ALT_RU : HERO_PHOTO.alt}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
-            </picture>
-            <span className="split-hero__corners" aria-hidden="true" />
-          </figure>
-        </div>
-      </section>
+      <PhotoHero
+        sources={[
+          {
+            type: 'image/avif',
+            media: '(max-width: 700px)',
+            srcSet: `${heroPhotoSrc('heroTall', tall640, 'avif')} ${tall640}w, ${heroPhotoSrc('heroTall', tall1080, 'avif')} ${tall1080}w`,
+            width: tall640,
+            height: Math.round(tall640 / HERO_PHOTO.aspect.heroTall),
+          },
+          {
+            media: '(max-width: 700px)',
+            srcSet: `${heroPhotoSrc('heroTall', tall640)} ${tall640}w, ${heroPhotoSrc('heroTall', tall1080)} ${tall1080}w`,
+            width: tall640,
+            height: Math.round(tall640 / HERO_PHOTO.aspect.heroTall),
+          },
+          {
+            type: 'image/avif',
+            srcSet: `${heroPhotoSrc('heroWide', wide1280, 'avif')} ${wide1280}w, ${heroPhotoSrc('heroWide', wide1920, 'avif')} ${wide1920}w, ${heroPhotoSrc('heroWide', wide2560, 'avif')} ${wide2560}w`,
+            width: wide1280,
+            height: Math.round(wide1280 / HERO_PHOTO.aspect.heroWide),
+          },
+        ]}
+        image={{
+          src: heroPhotoSrc('heroWide', wide1280),
+          srcSet: `${heroPhotoSrc('heroWide', wide1280)} ${wide1280}w, ${heroPhotoSrc('heroWide', wide1920)} ${wide1920}w, ${heroPhotoSrc('heroWide', wide2560)} ${wide2560}w`,
+          width: wide1280,
+          height: Math.round(wide1280 / HERO_PHOTO.aspect.heroWide),
+          alt: ru ? HERO_PHOTO_ALT_RU : HERO_PHOTO.alt,
+        }}
+      >
+        <Breadcrumb trail={trail} locale={locale} />
+        <p className="label">{page.label}</p>
+        <HeadlineFonts locale={locale} />
+        <h1 className="display display--hero hero-legal">
+          {page.hero.heading} <span className="serif-accent">{page.hero.accent}</span>
+        </h1>
+        <p className="site-lede">{page.hero.subtitle}</p>
+        <Byline path={page.path} locale={locale} />
+      </PhotoHero>
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">

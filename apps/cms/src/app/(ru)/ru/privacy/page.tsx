@@ -10,6 +10,7 @@ import { TranslationNotice } from '../../../../components/site/TranslationNotice
 import { getSiteSettings } from '../../../../lib/content'
 import { buildMetadata } from '../../../../lib/seo'
 import { formatAddress } from '../../../../lib/structuredData'
+import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,6 +59,7 @@ export default async function RussianPrivacyPage() {
         <div className="site-container">
           <p className="label">[ Конфиденциальность ]</p>
           {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+          <HeadlineFonts locale="ru" />
           <h1 className="display display--hero hero-legal">
             Мы не храним ничего, <span className="serif-accent">чего вы не&nbsp;выбрали.</span>
           </h1>

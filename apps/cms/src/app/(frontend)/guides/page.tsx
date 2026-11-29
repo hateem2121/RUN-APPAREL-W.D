@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { GuideCard } from '../../../components/site/GuideCard'
 import { GuideLinks } from '../../../components/site/GuidePage'
-import { GUIDES, GUIDES_INDEX } from '../../../lib/guides'
+import { GUIDES_INDEX } from '../../../lib/guides'
+import { guidesByTopic, topicId } from '../../../lib/guideTopics'
 import { buildMetadata, metaTitleOf } from '../../../lib/seo'
 
 /**
@@ -41,13 +42,22 @@ export default function GuidesPage() {
         </div>
       </section>
 
+      {/* Five groups under the owner's names (28 Nov 2026, `lib/guideTopics.ts`), in one section:
+          30 identical boxes in one block made a buyer read every title to find one. */}
       <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <ul className="guide-grid">
-            {GUIDES.map((guide) => (
-              <GuideCard key={guide.path} guide={guide} />
-            ))}
-          </ul>
+        <div className="site-container guide-topics">
+          {guidesByTopic().map((topic) => (
+            <section key={topic.name} className="guide-topic" aria-labelledby={topicId(topic.name)}>
+              <h2 className="subhead guide-topic__name" id={topicId(topic.name)}>
+                {topic.name}
+              </h2>
+              <ul className="guide-grid">
+                {topic.guides.map((guide) => (
+                  <GuideCard key={guide.path} guide={guide} level="h3" />
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </section>
 

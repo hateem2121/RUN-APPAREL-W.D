@@ -606,6 +606,32 @@
   }
 }
 
+/*
+ * ⚠️ WITH LARGE TEXT THE NAME WRAPS INSTEAD (audit 2026-11-28). The ellipsis is the owner's design at
+ * the default size, but with the text doubled on a 320px phone it left "VELOCITY PE…": 247px of a
+ * 415px name cut (WCAG 1.4.4 asks for every word at 200%). The query is in rem, like the HD label's
+ * (`.hd-image-btn__more`), so it asks "is the text large for this width?": no phone is narrower than
+ * 18rem (288px) at the default size, so the line there is exactly what the owner approved, and from
+ * about 1.15x text on a 320px phone the name takes the lines it needs. The code wraps under it.
+ * `.stage-block` is the container: inline-size only, it is a full-width block.
+ */
+.stage-block {
+  container: stageblock / inline-size;
+}
+
+@container stageblock (max-width: 18rem) {
+  .stage-block__title {
+    flex-wrap: wrap;
+  }
+
+  .stage-block__title-name {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
 /* ── Two columns when the screen has width to spare ────────────────── */
 
 /*
@@ -1391,8 +1417,14 @@ model-viewer.stage__model {
  * The camera buttons' own group inside the pill, so the HD IMAGE button can share the
  * pill without being announced as a fourth camera position (2026-09-27).
  */
+/* `wrap`: with large text the views wrap inside their pill rather than run past the screen. At
+   the default size they always fit one row (hd-image.spec.ts); with text doubled on a 320px phone
+   the Russian three needed 381px of 302 and the pill started 32px left of the screen (audit
+   2026-11-28). */
 .stage__views {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
@@ -1845,14 +1877,31 @@ model-viewer.stage__model {
 /* 16px from every edge, not the note's usual 72px from the foot: that gap is the camera buttons'
    room, and they are not drawn when 3D cannot run. Measured 2026-10-02 at 320x640, it was the
    difference between a 66px and a 106px-tall garment. */
-.stage__failure:has(.stage__picture) {
+/* ⚠️ AND WHEN THE PICTURE FAILS TOO, ITS "PICTURE FAILED" NOTE KEEPS THE PICTURE'S PLACE (audit
+   2026-11-28). The box matched `.stage__picture` alone, so the moment RecoverablePicture swapped
+   the picture for its recovery note the box fell back to its small no-picture place and the note
+   jumped: 99px at 390px, 56px at 1440px, a layout shift of 0.119 and 0.127, which is what PostHog
+   named on a Mac whose downloads the network reset (e2e/garment-audit-2026-11-28.spec.ts). */
+.stage__failure:has(.stage__picture, .stage__picture-recovery) {
   inset: 16px;
   max-width: none;
   transform: none;
 }
 
-.stage__failure:has(.stage__picture) > .stage__error {
+.stage__failure:has(.stage__picture, .stage__picture-recovery) > .stage__error {
   max-width: min(90%, 420px);
+}
+
+/* The picture's height, and the recovery's words and TRY AGAIN centred in it. */
+.stage__picture-recovery {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
 }
 
 .stage__picture {
@@ -1935,7 +1984,9 @@ model-viewer.stage__model {
  * The trail, Home › Products › <category> › <garment> (polish S5, GarmentTrail.tsx): the house
  * label's voice (mono capitals, 12px, the floor for read text, VA-11), muted, with the garment
  * itself in the page's text colour. Links are underlined at rest, so they never rest on colour
- * alone, and each is 24px tall (WCAG 2.5.8). A long garment name wraps onto its own line.
+ * alone, and each is 44px tall, the site's floor for a target (audit 2026-11-28: they were 24px,
+ * WCAG 2.5.8's minimum). The height is the link's own, so the trail is 44px tall and its row
+ * gap stays 0: a long garment name that wraps onto its own line sits 44px under the one before.
  */
 .trail__list {
   display: flex;
@@ -1962,7 +2013,7 @@ model-viewer.stage__model {
 .trail__list a {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: var(--target-min);
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -2073,12 +2124,15 @@ model-viewer.stage__model {
 }
 
 /* "Read more" / "Read less": the house tracked caps as a text button, close under the paragraph
-   it opens (the section's gap is between groups), and 24px tall at least (WCAG 2.5.8). */
+   it opens (the section's gap is between groups). 44px tall, the site's floor for a target
+   (docs/DESIGN.md §4), since the look-and-feel audit of 28 Nov 2026 measured it at 24px, which
+   meets WCAG 2.5.8's minimum and nothing more. The words sit centred in it, so the column under
+   the paragraph is 20px taller than before. */
 .product-info__more {
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: var(--target-min);
   margin-top: -8px;
   padding: 0;
   border: 0;
@@ -2090,8 +2144,18 @@ model-viewer.stage__model {
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
+  transition: text-decoration-thickness var(--ui) var(--ease);
+}
+
+/* It answers a resting pointer (audit 2026-11-28: it did nothing): the underline thickens, the
+   way a link says "this one". Colour stays, because the words are already ink. */
+@media (hover: hover) and (pointer: fine) {
+  .product-info__more:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 /*
@@ -2228,11 +2292,18 @@ model-viewer.stage__model {
   opacity: 0.45;
 }
 
+/* 44px tall, the site's floor for a target (audit 2026-11-28; 24px before). Real height, made of
+   padding above and below one line of words, so a single-line row centres its words and a row that
+   wraps keeps its bullet beside its first line. Over the 3D window the rows stay 24px: the owner's
+   call (28 Nov 2026), because there a taller row takes the garment's turning area
+   (`.spec-groups--corners .spec-item__row` below). */
 .spec-item__row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  min-height: 24px;
+  min-height: var(--target-min);
+  padding-block: max(0px, (var(--target-min) - 1.35em) / 2);
+  box-sizing: border-box;
   font-size: var(--text-sm);
   line-height: 1.35;
   color: var(--text);
@@ -2379,6 +2450,8 @@ summary.spec-item__row:focus-visible {
 
 /* The bullets' words in the window: the tracked capitals of the window's other labels. */
 .spec-groups--corners .spec-item__row {
+  min-height: 24px;
+  padding-block: 0;
   font-family: var(--font-mono);
   font-size: var(--text-mono-lg);
   letter-spacing: var(--tracking-caps-compact);
@@ -2909,6 +2982,13 @@ summary.spec-item__row:focus-visible {
 
 .action-bar .btn {
   flex: 1;
+  /* With text doubled on a 320px phone "WHATSAPP" alone was wider than its half of the bar, and a
+     flex item will not shrink below its longest word: the Russian button ran 84px past the screen
+     (audit 2026-11-28). It may shrink now, and a word that cannot fit breaks inside its own button.
+     At the default size no single word is wider than its button (the Russian label already takes two
+     lines there, breaking at its spaces), so nothing there changes. */
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 /* ⚠️ THE BAR STEPS ASIDE WHILE THE COOKIE QUESTION IS OPEN (2026-10-01). Both are fixed to
@@ -2964,6 +3044,14 @@ summary.spec-item__row:focus-visible {
 @media (max-width: 359.98px) {
   .action-bar .btn {
     padding-inline: 18px;
+  }
+
+  /* The new-tab arrow (audit 2026-11-28) wrapped "WHATSAPP US ↗" onto two lines here in all three
+     engines: the bar went from 65.6px to 84.2px and the garment gave the 18.6px back. Below 360px the
+     bar's button keeps its words alone; "(opens in a new tab)" is still spoken, and the page's own
+     WhatsApp button under the colours shows the arrow. */
+  .action-bar .btn [aria-hidden="true"] {
+    display: none;
   }
 }
 
@@ -3530,6 +3618,7 @@ summary.spec-item__row:focus-visible {
      10mm margins are what keep the sheet to one Letter page. */
   .spec-item__row {
     min-height: 0;
+    padding-block: 0;
   }
 
   .spec-group__items {

@@ -213,9 +213,48 @@ moved a word between lines (CLS 0.0384 at 390px in CI). The four family pages fo
 `.hero-family` (teamwear 0.063 at 1280px, casual-wear 0.028 at 368px), and the not-found page
 through `.hero-notfound` (polish X19). The home headline keeps `swap` by the owner's choice, as the
 first impression. CSS Fonts 4: an optional font not ready at first paint is not used on that page,
-and must never make it jump. The other headlines keep `swap` and the files they load are the same,
-so from the second page on everything is Archivo at first paint. The stack after an optional face
-must not name `Archivo Variable`, or a face that missed first paint falls through to the swapping one.
+and must never make it jump. The stack after an optional face must not name `Archivo Variable`, or
+a face that missed first paint falls through to the swapping one.
+
+**The no-swap headlines' fonts are asked for in the page's head (owner's decision, 28 Nov 2026:
+"load the headline font early and keep the no-jump rule").** Until then the rule cost the brand font:
+a font declared in a stylesheet is asked for only once that stylesheet has arrived, which on a first
+visit is after the moment `optional` allows, so those headlines were Arial and Georgia (the audit:
+5 of 5 loads per page live, fast and slow 4G, and still on the seventh page of a visit). Since
+Chrome 83 a *preloaded* optional font holds the first render until it arrives or about 100ms pass
+(web.dev, "Preload optional fonts"). So each component that draws a no-swap headline renders
+`<HeadlineFonts>` (`apps/cms/src/components/site/HeadlineFonts.tsx`), which puts
+`<link rel="preload" as="font">` for that headline's files in the head; the layout does not, so the
+swapping pages pay nothing. The files are small because the window is short: the 62 KB variable
+Archivo still missed it on slow 4G, so the latin no-swap face is one fixed cut at the only setting
+`.display` draws, weight 860 and width 122% (14.6 KB), made by `packages/ui/scripts/cut-archivo.py`;
+its lines are within 0.35px of the variable font's over 4,434px in three engines. English pages
+preload that and Instrument Serif's latin file (36.7 KB). Russian pages preload the Cyrillic
+companions (Roboto Flex cut the same way, 6.5 KB, and Cormorant, 13.5 KB) and, for the spaces,
+punctuation and the odd capital ("3D", "AQL") their headlines draw, two subsets of the brand files
+(5.8 + 6.6 KB), declared in `packages/ui/src/cyrillic.css`, which the Russian layout loads last
+because those faces overlap site.css's on purpose. Measured locally (fresh context per load, 20 page
+types × fast and slow 4G × 3 loads, `CSS.getPlatformFontsForNode` on `h1`): 40 of 40 rows drew the
+headline in web fonts only, none changed face after a resize or a theme switch; before, 24 of 40
+rows drew Arial and Georgia. The cost on slow 4G, median of 7 loads: first paint −4 to +40ms on
+the affected pages (largest paint equal to first paint, the headline itself), 14.6 KB more font on
+English ones and 2.6 KB less on Russian ones; the home pages unchanged. `apps/cms/e2e/headlineFonts.spec.ts`
+checks each page asks for its files, uses them and downloads none twice.
+
+**Russian pages have stand-ins of their own, letter by letter and space by space (28 Nov 2026).**
+A Russian page's Cyrillic is drawn by Roboto Flex and Cormorant, while the stand-ins were sized for
+Archivo and Instrument Serif: Arial Bold's Cyrillic set the home headline ~20% wider than Roboto
+Flex, it took one more line on a phone, and the page jumped 33px when the fonts arrived (CLS 0.2328
+at 390px, 4 of 4 loads; 0.21–0.24 live). A first fit of the letters alone measured 0.0001, but a
+space or comma on a Russian page is a *Latin* character, and Archivo's space is 23% narrower than
+its stand-in's while the Cyrillic letters ran ~2% wider: on average they cancel, mixed they do not.
+A visitor coming from an English page has Archivo already, and that mix cost 0.3578 at 390px in 5 of
+5 loads on slow 4G. So each body, display, card and serif stand-in has two Russian twins in
+`cyrillic.css`, its Cyrillic letters sized to the Cyrillic font and its spaces sized to the brand
+font's space, and any mix of arrived and pending fonts sets the same width. Measured: `/ru` 0.0006
+at 390px and 0.0028 at 1440px over 20 cold loads each, at most 0.0078 on slow 4G, 0.0006 after an
+English page (English home, the control: 0 and 0.0001); `fontSwap.spec.ts` holds it in four arrival
+orders. The Linux stand-ins (Liberation) have no Russian twins: not measured.
 
 **Body text swaps to Archivo when it lands (polish D11, the owner's "always our font", 2026-10-03).**
 From 2026-10-01 it used `Archivo Optional` too, and since every font was re-checked on each page
@@ -292,7 +331,11 @@ widths.
 2026-10-22).** `.career-path__name` is `min(var(--text-lead), 13cqi)`, each step its own
 container: with the root text at 200% on a 320px phone, SUPERVISOR needed 300px in a 164px step
 and ran off the screen, and a role's name never breaks inside a word (2026-10-07). At the usual
-size the lead size is the smaller from 320px up, so nothing moves there.
+size the lead size is the smaller from 320px up, so nothing moves there. The roles list below it
+does the same since each role became a link (28 Nov 2026): `.careers-roles__link` is
+`min(var(--text-lead), 10cqi)`, each group its own container, because the link's row grew to its
+longest word and the page scrolled 35px sideways at twice the text. The widest word, the Russian
+"Администраторы", needs 267px of a 280px row there.
 `apps/cms/e2e/bigText.spec.ts` holds seven pages at twice the text. A garment page's "More from this category" cards (polish S6,
 2026-10-04) are the same card two to a row, and `.related__body .related__name` takes the same
 range: its words have 112px at 320px, and `apps/viewer/e2e/related.spec.ts` checks five widths.
@@ -636,8 +679,25 @@ on below it. Three fifths, not half, because a heading's last two words are join
 by a no-break space (TY-12) and in half a column at 1024px "YOU'RE MAKING." no longer fit. A list
 under a heading takes halves, the heading at the top of the left one and the entries in the right,
 where running text needs the room (`.spread`: the category pages' lists and the guides' sections).
-The markup keeps its order (label, heading, words, buttons), so a screen reader and the Tab key
-meet them as before; below 900px they stack as they always did.
+From 1280px a guide's sections take a third and two thirds instead (owner's choice "C", 28 Nov 2026):
+the heading in the narrow third, staying in view under the bar while its words scroll past, and a run
+of small entries (`.guide-point`) two across in the wider part; the guide's intro and "On this page"
+(two columns) use the same split. The markup keeps its order (label, heading, words, buttons), so a
+screen reader and the Tab key meet them as before; below 900px they stack as they always did.
+
+### How much room between sections (look-and-feel audit, 28 Nov 2026)
+
+A section's padding is `clamp(64px, 5vw, 72px)` (it was up to 120px) and a words-only hero ends 80px
+below its last line (it was 158px). Two sections' paddings meet with only a faint rule between them,
+which a reader does not see as a break, so 120 + 120 read as one 240-290px empty band, 19 times down
+one guide. The owner: emptiness like that "does not look good at all". The target, from his best pages
+(products, home): no empty band over about 160px at 1440px (`e2e/emptySpace.spec.ts` allows 200px
+measured in the DOM), with phones exactly as roomy as before (64px). The photo heroes, the six buyer
+pages' heroes and the split heroes keep 158px. A page of plain text cannot reach the audit's 25% of
+blank rows, because the space between lines counts as blank (46-51% inside a block of text); the owner
+chose "no big gaps" as the measure there (28 Nov 2026). The guides index groups its guides under five
+topic headings (`lib/guideTopics.ts`, the owner's words) three to a row from 1280px, and the policies
+index puts its three lists side by side in one section.
 
 ### Long pages name their parts: privacy and terms
 
@@ -737,7 +797,8 @@ bar's clearance plus 8px for each card before it, the next slides up over it, an
 card sinks (to 94%, from its top edge) and darkens (an ink shade to 55%). The sink runs on the
 list's own scroll timeline (`view-timeline: --order-steps`), from the moment the next card
 touches the covered one's foot to the moment it stops over it. A browser without scroll
-timelines and animation ranges (Firefox today) stacks the cards without the sink; under reduced
+timelines and animation ranges (Firefox before 159, including the test suite's Firefox 157) stacks
+the cards without the sink; under reduced
 motion, on a shorter screen (a phone held sideways) and on paper, the eight are a plain list.
 The last card has an empty row of the list after it to stop in: a margin would not do, because
 a stopped card may not leave its list, margin and all. `apps/cms/e2e/orderTimeline.spec.ts`
@@ -883,6 +944,23 @@ itself (never a preload link: one per page is pinned), its space is reserved by 
 and the image's width and height so nothing moves when it lands, and its alt text is its own. A
 family with no picture at all keeps the hero it had, with nothing drawn.
 
+Since the look-and-feel audit of 28 November 2026 the frame is no box: no border, no fill, no
+rounded corners, and no inset inside it (owner: "it must feel like the garment lives in the hero
+section"). Where the garment has a 3D model it turns over the still, the home page's live garment
+(`apps/cms/src/components/site/HeroGarment.tsx`). It starts at the visitor's first movement, a
+pointer, wheel, scroll, key or touch, never at load (owner's choice, same day), so a reader who never
+moves, and Lighthouse, fetch none of the 3D. It is laid over the still, so nothing moves when it
+arrives; the still is what stays if it fails, and under reduced motion it never turns by itself.
+
+### Company pages open on a photo across the whole hero
+
+`/inside-the-factory`, `/careers`, `/press` and `/community` open as home, contact and about do:
+the page's photo behind the whole hero, under the ink wash of `.site-hero--photo`, with the words
+over it (`apps/cms/src/components/site/PhotoHero.tsx`; audit of 28 November 2026, owner's choice
+the same day). The factory page uses the home hero's own crops of the stitching floor; the other
+three use their photo's tall cut on a phone and its own files wider. The 4:5 card they wore
+(`.split-hero`) is gone.
+
 ### The margin inside a garment picture
 
 The renders are cropped tight, so in a box with no margin each garment ran to the edge (visual audit
@@ -963,9 +1041,9 @@ lists its sibling guides.
 
 №05's numbers end in one slab of two halves split by a hairline (`site.css`, `.works-slab`;
 `FactsBento.tsx`, on the home page and the four buyer pages). "Where we ship" draws the world in dots,
-from the land mask of the contact globe's library (`apps/cms/scripts/gen-world-map.mjs` writes
-`public/world-map.svg`), with the works pinned in volt where the CMS's `worksCoordinates` put them
-(no coordinates, no pin: the contact globe's rule, `lib/globe.ts`); the line under it is `SHIPS_TO`.
+from the same land mask as the contact globe (`apps/cms/src/lib/landMask.ts`;
+`apps/cms/scripts/gen-world-map.mjs` writes `public/world-map.svg`), with the works pinned in volt
+where the CMS's `worksCoordinates` put them (no coordinates, no pin: the contact globe's rule, `lib/globe.ts`); the line under it is `SHIPS_TO`.
 "Certification" is the footer's marks, at a 44px square's area (the footer's are 36), each group
 beside its one line (`CERTIFICATION_LINES`, held to the owner's paragraph by
 `companyFacts.test.ts`); the paragraph itself stays whole in `/llms.txt`. Until 2026-10-05 the two
@@ -1007,6 +1085,14 @@ at **2.0px wide on a 320px viewport** and 21.1px at 360px — under WCAG 2.5.8's
 24×24 minimum on the commonest Android width. The cause is that `width: 44px` on a
 flex child with the browser-default `flex-shrink: 1` is a **maximum**. Cite the
 token *and* set `flex-shrink: 0`. Measured on the live page 2026-08-14.
+
+On a garment page the trail's links and the spec bullets were 24px tall until the 28 November 2026
+audit; both are 44px now, as real height (the bullet row's padding sits around one line of words, so
+a row that wraps keeps its bullet beside its first line). **One exception, the owner's (28 Nov
+2026):** over the 3D window's four corners on a computer the bullets stay 24px, because a taller row
+there covers more of the garment and a drag that starts on it opens a note instead of turning the
+garment (corner blocks 79px tall instead of 113px). `e2e/garment-audit-2026-11-28.spec.ts` measures
+both.
 
 ### The menu bar
 
@@ -1202,7 +1288,7 @@ nothing moved — with one stated exception below.
 | `--z-hero-grid` | -1 | the site's `.site-hero__grid` — the blueprint grid behind the hero copy |
 | `--z-menu-dim` | -1 | `.notch-dim`, both hosts — the dim behind the open phone menu (polish X26, 2026-10-04); -1 inside the bar's own layer, so it covers the page and stays under the bar. Its own element since 2026-10-22, not the shell's `::before`: iPhone Safari kept the dimmed colour of the always-visible shell under its bar (site check-up) |
 | `--z-stage-control` | 1 | `.stage__ar` — inside the stage, above the canvas |
-| `--z-card-control` | 1 | the site's `.card-gallery__arrow` — previous / next over a gallery card's picture (VA-30) |
+| `--z-card-control` | 1 | the site's `.card-gallery__arrow` — previous / next over a gallery card's picture (VA-30); the home family card's colour dots, over its stretched link (audit of 28 Nov 2026) |
 | `--z-footer-tab` | 2 | the site's `.site-footer__tab` — seated on the footer slab's top edge |
 | `--z-footer-glow` | 6 | the site's `.footer-glow` — the light, blended over the slab's content |
 | `--z-header` | 40 | the bar; both hosts' `.notch-shell` share it since 2026-09-24 |
@@ -1380,8 +1466,10 @@ place as they scroll in, as the sections already do (`site-reveal`). `@keyframes
 - **No script, and only where it can work.** The rule sits under `prefers-reduced-motion:
   no-preference` and `@supports ((animation-timeline: view()) and (animation-range: entry))`;
   an engine with timelines but no ranges would otherwise run the rise across the whole page.
-  Firefox (5 Oct 2026) and a page without JavaScript show every card in place. Print sets the
-  animation to none.
+  A browser without them and a page without JavaScript show every card in place. Print sets the
+  animation to none. Firefox has both since version 159 (MDN browser-compat-data, read 28 Nov 2026),
+  and the audit of that day found Firefox 161 drawing the site's scroll animations as Chromium does;
+  the test suite's Firefox is 157, so the browser tests still see the still layout there.
 - **The order steps take nothing more:** their stack holds each card in place by exact arithmetic.
 - **A scroll-linked animation never finishes and stays in `getAnimations()`.** A test that waits
   for a card to be "settled" by counting its animations never reaches 0 with motion allowed
@@ -1394,8 +1482,8 @@ place as they scroll in, as the sections already do (`site-reveal`). `@keyframes
 
 All of it is CSS in `apps/cms/src/app/(frontend)/about-factory.css` (their own sheet, so every other
 page keeps D35's single file) under the `card-rise` guards, and the
-larger layouts also need a screen at least 700px tall. Firefox, reduced motion, print and short
-screens get the still layouts, which are complete pages. Text moves by `translate`, never fades.
+larger layouts also need a screen at least 700px tall. A browser without scroll timelines (Firefox
+before 159), reduced motion, print and short screens get the still layouts, which are complete pages. Text moves by `translate`, never fades.
 Movement that only follows the scroll is `linear` (D36). Tests: `apps/cms/e2e/aboutFactory.spec.ts`,
 in Chromium, Firefox and WebKit.
 
@@ -1467,6 +1555,17 @@ the clamp beside it. `apps/viewer/src/styles/fluidSpacing.test.ts` fails on a fl
 value without its twin, and both apps' `e2e/fluidSpacing.spec.ts` read the real paddings at
 widths where an unrounded value would be fractional.
 
+**The twelve steps are the FIXED sizes, not every size a page draws (look-and-feel audit, 28 Nov
+2026).** The audit counted 32 other paddings drawn on the pages; counted in the stylesheets the same
+day (site.css, about-factory.css, the viewer's page.css and packages/ui's base, notch and footer
+sheets, comments left out, `round()` twins not counted twice), spacing is written 21 distinct ways
+through `clamp()` and 35 through `var()`, from 25 custom properties such as `--site-gutter`,
+`--grid-gap`, `--target-min` and `--notch-clearance`. The gate above reads only plain pixel values,
+so those are held by their own rules instead: a fluid value keeps to the 2px grid (above), and a
+custom property is one name for a size that must agree in several places (the bar's height and the
+page's clearance, a touch target's 44px). Read the twelve steps as "the sizes you may type", and look
+for an existing custom property before writing a new fluid value.
+
 ## 7. Accessibility
 
 - `:focus-visible` — `2px solid var(--focus-ring)`, `2px` offset, applied globally. **No
@@ -1492,7 +1591,16 @@ widths where an unrounded value would be fractional.
   surface whose edge is a fill or a shadow gets a `1px solid CanvasText` border inside
   `@media (forced-colors: active)`: the light label chip (`base.css`), the menu bar, its open
   menu and the footer tab (`notch.css`, `footer-prompt.css`), and the product tickets
-  (`site.css`).
+  (`site.css`). A colour swatch is the one thing that keeps its own colour there
+  (`forced-color-adjust: none` on the painted dot only): the garment page's swatches, and since
+  28 Nov 2026 the product cards' and the home page's colour dots, which forced colours had turned
+  into one system colour each. `tokens.test.ts` holds that list to those three.
+- Every control sets `touch-action: manipulation` (`base.css`, 28 Nov 2026), so a phone answers a
+  tap at once instead of waiting to see whether it is a double-tap zoom; panning and pinch-zoom
+  stay. Never on the page or a 3D canvas, which set their own.
+- A garment card is three keyboard stops (picture, name, colours); the colour dots are one stop and
+  the arrow keys move between them, as the home page's colour pills (28 Nov 2026: /products took 476
+  Tab presses, 9 a card).
 - Touch targets ≥ 44px.
 - 60ch measure cap.
 - Enforced by `apps/viewer/e2e/a11y.spec.ts` (axe) and the Lighthouse

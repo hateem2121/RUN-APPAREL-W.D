@@ -27,6 +27,7 @@ import { FamilyHeroPicture } from './FamilyHeroPicture'
 import { GarmentGrid } from './GarmentGrid'
 import { JsonLd } from './JsonLd'
 import { PhotoStage } from './PhotoStage'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /** The guide that tells how an order works, once, for every buyer page (polish S4). */
 const ORDER_GUIDE = guideAt('/guides/how-a-private-label-order-works')
@@ -73,6 +74,9 @@ const BALL_PICTURE_RU = { ...BALL_PICTURE, alt: 'Оранжевый футбол
  * No text is ever over the picture, so the headline and lede keep the contrast they have on paper,
  * in both themes. A family with no picture at all (no garment yet, no photo of its own) keeps the
  * hero exactly as it was: the same words, in the same order, with nothing drawn.
+ * Since the look-and-feel audit of 28 Nov 2026 the picture has no box (owner: "it must feel like the
+ * garment lives in the hero section"), and a garment with a 3D model turns over it once the visitor
+ * moves (`HeroGarment.tsx` says why at the first movement and not at load).
  *
  * Renders the page without a garment grid when the family has no card to show (a database
  * wobble returns none): the words still stand, and no empty box is drawn.
@@ -117,6 +121,16 @@ export function FamilyLanding({
     found && ruAlt && found.alt === familyPictures([])[family.slug]?.alt
       ? { ...found, alt: ruAlt }
       : found
+  // The garment the picture shows, turning in 3D over it once the visitor moves (the audit of
+  // 28 Nov 2026). Only when the picture IS that garment's (its render or poster, never the ball's
+  // stand-in or the family's own photo) and the garment has a model; otherwise the still alone.
+  const shown = line ? garments[0] : products.find((product) => product.category === family.name)
+  const heroGarment =
+    shown?.model &&
+    found &&
+    (found.url === shown.colours[0]?.image?.url || found.url === shown.posterUrl)
+      ? { model: shown.model, label: `${shown.productCode} ${shown.productName}` }
+      : null
   const others = FAMILIES.filter(
     (entry) =>
       entry.slug !== family.slug && products.some((product) => product.category === entry.name),
@@ -197,6 +211,7 @@ export function FamilyLanding({
           <p className="label">{page.eyebrow}</p>
           {/* `hero-family`: this headline never swaps fonts mid-visit (site.css, 2026-10-01).
               `display--long`: 45-53 characters, so a phone sets it with more air (base.css, VA-45). */}
+          <HeadlineFonts locale={locale} />
           <h1
             className={`display display--hero display--long hero-family${page.headingWideWord ? ' hero-family--wide-word' : ''}`}
           >
@@ -205,7 +220,7 @@ export function FamilyLanding({
           {picture ? (
             <div className="family-hero__body">
               <div>{words}</div>
-              <FamilyHeroPicture picture={picture} />
+              <FamilyHeroPicture picture={picture} garment={heroGarment} />
             </div>
           ) : (
             words

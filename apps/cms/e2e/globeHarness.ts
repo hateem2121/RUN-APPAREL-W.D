@@ -1,5 +1,5 @@
 /**
- * The real `ContactGlobe`, the real stylesheets and the real cobe, on a page of their own.
+ * The real `ContactGlobe` and the real stylesheets, on a page of their own.
  *
  * ⚠️ WHY A HARNESS AND NOT THE CONTACT PAGE. The globe only mounts when the site settings hold
  * `worksCoordinates`, a claim field with NO default on purpose (`projectFooter()`), and this
@@ -51,7 +51,7 @@ async function bundle(): Promise<string> {
   return chunk.code
 }
 
-/** The complete HTML page. Built once per worker; the bundle is a few hundred KB of React + cobe. */
+/** The complete HTML page. Built once per worker; the bundle is a few hundred KB of React and the globe. */
 export function globeHarnessHtml(): Promise<string> {
   cached ??= bundle().then((code) => {
     const css = [

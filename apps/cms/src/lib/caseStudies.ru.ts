@@ -18,7 +18,7 @@ export const CASE_STUDY_FACT_LABELS_RU: Readonly<
   whatWasMade: 'Что сшили',
   clientDescription: 'Для кого',
   quantity: 'Сколько',
-  timeline: 'За какой срок',
+  timeline: 'Когда',
 }
 
 export const CASE_STUDY_STORY_LABELS_RU: Readonly<
@@ -87,5 +87,5 @@ export const CASE_STUDIES_HUB_RU: Widen<typeof CASE_STUDIES_HUB> = {
     },
   ],
   description:
-    'Кейсы RUN APPAREL из Сиалкота: что сшили, для кого, сколько, за какой срок и что мы сделали. Статьи на английском.',
+    'Кейсы RUN APPAREL из Сиалкота: что сшили, для кого, сколько, когда и что мы сделали. Статьи на английском.',
 }

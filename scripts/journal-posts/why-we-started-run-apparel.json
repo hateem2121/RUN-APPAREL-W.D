@@ -1,0 +1,52 @@
+{
+  "_approved": "Owner approved every word on 2026-11-28 (content-case-studies-journal session), from his teammate’s answers of that day: started January 2025; the reason in his words; founders not named (not confirmed); the picture is the site’s own showroom photo, chosen by the owner.",
+  "author": {
+    "name": "M. Hateem Jamshaid",
+    "role": "Business Development Director",
+    "bio": "Fourth generation of the founding family"
+  },
+  "post": {
+    "title": "Why we started RUN APPAREL in January 2025",
+    "slug": "why-we-started-run-apparel",
+    "description": "Our family has been in manufacturing in Sialkot since 1889. In January 2025 we started RUN APPAREL to make clothing. Here is why.",
+    "cluster": "sialkot-stories",
+    "picture": "journal-why-we-started-run-apparel.webp",
+    "pictureFile": "apps/cms/public/factory/showroom-1600.webp",
+    "pictureAlt": "The RUN APPAREL showroom: mannequins in black and blue compression wear and rails of garments in front of a concrete wall with the RUN APPAREL logo.",
+    "relatedPages": ["/guides/how-a-private-label-order-works", "/custom-activewear-manufacturer"],
+    "aiAssisted": true,
+    "body": [
+      {
+        "p": [
+          "In January 2025, members of our family started RUN APPAREL. The family has been in manufacturing in Sialkot since 1889, and ",
+          {
+            "link": "/about",
+            "text": "our About page"
+          },
+          " tells that story. This is its newest part."
+        ]
+      },
+      {
+        "h2": "Why clothing"
+      },
+      {
+        "p": "The market was growing and demand around the world was rising. It was the right time to go beyond sports equipment and make clothing, as a company of its own."
+      },
+      {
+        "h2": "How we make it"
+      },
+      {
+        "p": "We make our clothes in the buildings of our sister company, DURUS INDUSTRIES. Cutting, printing, embroidery and sewing all happen under one roof."
+      },
+      {
+        "h2": "Where we are now"
+      },
+      {
+        "p": "Since then we have made orders, and re-orders, for brands and sports clubs in the USA and Europe."
+      },
+      {
+        "p": "If you’re planning a range of your own, tell me what you need."
+      }
+    ]
+  }
+}

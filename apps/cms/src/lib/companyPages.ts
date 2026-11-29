@@ -84,6 +84,18 @@ export const ROLE_GROUPS = [
 ] as const
 
 /**
+ * ⚠️ EACH ROLE LEADS TO THE FORM (owner, 28 Nov 2026). The audit found the six rows drawn like
+ * links that did nothing; the owner chose to make them work. Pressing one goes to "What you do"
+ * with that answer chosen. "Cutters and printers" covers two answers, so it goes to the first and
+ * chooses neither. Laid out as `ROLE_GROUPS` is, row for row; the values are the form's own
+ * (`ROLE_OPTIONS` in `application.ts`), and `companyPages.test.ts` holds both.
+ */
+export const ROLE_ANSWERS: readonly (readonly (readonly string[])[])[] = [
+  [['Stitching and machining'], ['Cutting', 'Printing'], ['Quality checking']],
+  [['Merchandising and coordination'], ['Pattern making and design'], ['Administration']],
+]
+
+/**
  * The careers photos (C-8: floor and building photos only). The hero shows printing, a maker at
  * work; "Life at RUN APPAREL" shows the sewing, checking and packing its sentence names.
  */
@@ -196,8 +208,9 @@ export const COMMUNITY_PAGE: CompanyPage = {
     {
       id: 'work',
       heading: 'What work here means',
+      // The six benefits are listed on Careers only since 28 Nov 2026: the look-and-feel audit found
+      // this page repeating them line for line, and the owner chose a line pointing there instead.
       blocks: [
-        { kind: 'list', items: WORK_HERE },
         {
           kind: 'text',
           text: 'About 10–15% of the people who work here are women, and every role is open to them.',
@@ -205,6 +218,11 @@ export const COMMUNITY_PAGE: CompanyPage = {
         {
           kind: 'text',
           text: 'Senior stitchers and cutters train the next generation; many experienced people here started as trainees.',
+        },
+        {
+          kind: 'text',
+          text: 'What every job here comes with is listed on our careers page.',
+          links: [{ phrase: 'our careers page', href: '/careers' }],
         },
       ],
     },

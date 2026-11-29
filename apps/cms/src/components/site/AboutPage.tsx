@@ -1,12 +1,9 @@
 import { IntentLink as Link } from './IntentLink'
 import type { CSSProperties } from 'react'
-import { SiteClosing } from './ArticleParts'
 import { Byline } from './Byline'
 import { Breadcrumb } from './Breadcrumb'
-import { CountUp } from './CountUp'
 import { FootEdgeBox } from './FootEdgeBox'
 import { JsonLd } from './JsonLd'
-import { Marquee } from './Marquee'
 import { ABOUT_PAGE } from '../../lib/aboutPages'
 import { ABOUT_PAGE_RU } from '../../lib/aboutPages.ru'
 import { CERTIFICATION_LINES, CERTIFICATION_PROMISE } from '../../lib/companyFacts'
@@ -25,8 +22,9 @@ import { aboutPageJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData
 
 /**
  * The /about page, still version (the about-factory build, 2026-10-09). Every word is
- * `ABOUT_PAGE`'s, approved by the owner on 2026-10-09; the numbers are constants the module
- * imports. The scroll-expanding hero of section 8.3 arrives with the motion phase and only
+ * `ABOUT_PAGE`'s, approved by the owner on 2026-10-09 and cut down by him on 2026-11-28 (the
+ * look-and-feel audit: hero, opening, timeline, portraits, family line, certificates, one link
+ * to the factory). The scroll-expanding hero of section 8.3 arrives with the motion phase and only
  * inside the site's motion guards — this layout, complete in the server's HTML with the headline
  * over the photo and the site's ink wash, is what reduced motion, Firefox, no-JavaScript and
  * print keep.
@@ -148,48 +146,38 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
       </section>
 
       {/*
-       * ONE SECTION FOR THE OPENING WORDS (owner, 2026-10-26, site check Hallmark H-12): the
-       * opening answer, the categories and the mission were three bands of 25-40 words, each under
-       * half the width with 120px of paper above and below. Now the answer and the categories sit
-       * on the left and the mission on the right (`.about-intro`, about-factory.css); the words
-       * are unchanged.
+       * ONE SECTION FOR THE OPENING WORDS (owner, 2026-10-26, site check Hallmark H-12), now two
+       * paragraphs side by side on a wide screen (2026-11-28): the answer with its byline on the
+       * left, the categories on the right. The mission quote held the right column until the owner
+       * took it out that day (look-and-feel audit: "feels like AI slop"); one column alone left the
+       * right half of the screen blank. The word strip under this section went the same day: it
+       * repeated the categories as decoration.
        *
        * The byline sits directly under the opening paragraph, as on the guides, policies and
-       * careers (approved with the words). It was in the hero at first; there it did not
-       * fit beside the card on a phone's sticky screen.
-       *
-       * The mission, word for word (owner): `[data-quote]` is the readability exception the
-       * owner chose on 2026-10-09 — the sentence stays as written, and `legibility.spec.ts`
-       * skips it the way it skips the certificate lines.
+       * careers (approved with the words).
        */}
       <section className="site-section" data-site-reveal>
         <div className="site-container about-intro">
           <div className="about-intro__words">
             <p className="site-lede about-lead">{page.quickAnswer}</p>
             <Byline path={page.path} locale={locale} />
-            <p className="site-lede about-lead">
-              {lead}{' '}
-              {linked.map((link) => (
-                <span key={link.href}>
-                  <Link href={link.href}>{link.name}</Link>,{' '}
-                </span>
-              ))}
-              {last ? (
-                <>
-                  {ru ? 'и' : 'and'} <Link href={last.href}>{last.name}</Link>{' '}
-                </>
-              ) : null}
-              {close}
-            </p>
           </div>
-          <blockquote className="about-mission" data-quote>
-            <p>{page.mission}</p>
-          </blockquote>
+          <p className="site-lede about-lead">
+            {lead}{' '}
+            {linked.map((link) => (
+              <span key={link.href}>
+                <Link href={link.href}>{link.name}</Link>,{' '}
+              </span>
+            ))}
+            {last ? (
+              <>
+                {ru ? 'и' : 'and'} <Link href={last.href}>{last.name}</Link>{' '}
+              </>
+            ) : null}
+            {close}
+          </p>
         </div>
       </section>
-
-      {/* M1: the categories above, as a decorative row (their links are the real text). */}
-      <Marquee words={page.marquee} joiner="·" />
 
       {/*
        * The timeline. An `<ol>` in time order at every width. On a wide screen with
@@ -237,60 +225,29 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
         ))}
       </div>
 
+      {/*
+       * The family line (owner, 2026-11-28): the four generations, in his order, right under the two
+       * portraits of the first and the third. It replaced a name card beside three department cards
+       * (Merchandising, Production, HR) that named no one; the six-figure band and the facts table
+       * that followed left the page the same day, because the home page and the footer already say
+       * every figure and row. One rule runs under the four steps, so they read as one line from
+       * 1889 to today rather than four boxes.
+       */}
       <section className="site-section" data-site-reveal>
         <div className="site-container">
           <p className="label">{page.people.label}</p>
           <h2 className="display display--section">{page.people.heading}</h2>
-          <div className="about-people">
-            <div className="about-people__card about-people__card--name">
-              <h3 className="display display--section">{page.people.name.name}</h3>
-              <p className="label">{page.people.name.role}</p>
-              <p>{page.people.name.line}</p>
-            </div>
-            {page.people.cards.map((card) => (
-              <div className="about-people__card" key={card.title}>
-                <h3 className="about-people__role">{card.title}</h3>
-                <p>{card.body}</p>
-              </div>
+          <ol className="about-family">
+            {page.people.generations.map((step) => (
+              <li className="about-family__step" key={step.generation}>
+                <p className="mono about-family__when">
+                  {step.generation} · {step.when}
+                </p>
+                <h3 className="about-family__name">{step.name}</h3>
+                <p className="about-family__line">{step.line}</p>
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <dl className="facts-grid">
-            {page.factsBand.map((fact) =>
-              'labelFirst' in fact && fact.labelFirst ? (
-                <div className="fact fact--label-first" key={fact.label}>
-                  <dt className="fact__label">{fact.label}</dt>
-                  <dd className="fact__value display display--section">
-                    <CountUp value={fact.value} locale={locale} />
-                  </dd>
-                </div>
-              ) : (
-                <div className="fact" key={fact.label}>
-                  <dt className="fact__value display display--section">
-                    <CountUp value={fact.value} locale={locale} />
-                  </dt>
-                  <dd className="fact__label">{fact.label}</dd>
-                </div>
-              ),
-            )}
-          </dl>
-        </div>
-      </section>
-
-      <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <dl className="about-table">
-            {page.factsTable.map((row) => (
-              <div className="about-table__row" key={row.term}>
-                <dt className="about-table__term">{row.term}</dt>
-                <dd className="about-table__detail">{row.detail}</dd>
-              </div>
-            ))}
-          </dl>
+          </ol>
         </div>
       </section>
 
@@ -312,19 +269,14 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
               {ru ? CERTIFICATION_PROMISE_RU : CERTIFICATION_PROMISE}
             </p>
           </div>
-          {/* The link to the factory closes this section; it was a band of its own, one button in
-              about 310px of paper (site check, impeccable I-04, 2026-10-26). */}
+          {/* The link to the factory closes this section and the page (owner, 2026-11-28): the
+              "Tell us what you're making" block that followed it went, because the footer's own
+              prompt asks the same thing directly below. */}
           <div className="site-actions">
             <Link className="btn btn--ghost" href={page.crossLink.href}>
               {page.crossLink.name} <span aria-hidden="true">→</span>
             </Link>
           </div>
-        </div>
-      </section>
-
-      <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <SiteClosing locale={locale} />
         </div>
       </section>
     </>

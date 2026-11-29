@@ -1,7 +1,8 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { APPLICATION_FILE_ACCEPT } from '../../lib/applicationFileTypes'
+import { bringIntoView } from '../../lib/bringIntoView'
 import { CV_HELP, pickedCvProblem } from '../../lib/careersForm'
 import { CAREERS_LABELS_RU, CV_HELP_RU, pickedCvProblemRu } from '../../lib/careersForm.ru'
 import { useLocale } from '../../lib/i18n/uiClient'
@@ -21,6 +22,11 @@ export function CvPicker() {
   const ru = useLocale() === 'ru'
   const latest = useRef(0)
   const [problem, setProblem] = useState<string | null>(null)
+  const error = useRef<HTMLParagraphElement>(null)
+  // A refusal is shown where the applicant can see it, not under the screen's edge (audit 28 Nov).
+  useEffect(() => {
+    if (problem) bringIntoView(error.current)
+  }, [problem])
   return (
     <div className="inquiry-form__field">
       <label className="inquiry-form__label" htmlFor="application-cv">
@@ -51,7 +57,7 @@ export function CvPicker() {
           )
         }}
       />
-      <p className="inquiry-form__error" id="application-cv-error" hidden={!problem}>
+      <p className="inquiry-form__error" id="application-cv-error" hidden={!problem} ref={error}>
         {problem}
       </p>
     </div>

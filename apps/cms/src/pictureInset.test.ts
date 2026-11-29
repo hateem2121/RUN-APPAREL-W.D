@@ -15,8 +15,8 @@ import { escapeRegExp } from '../regexEscape.mjs'
  * the same in a real engine, with real pictures swapped in.
  *
  * What would have to break for these to fail: the margin shrinks below the owner's floor, the rule
- * stops reaching one of its two pictures (or reaches another — the home page's 3D section picture,
- * which a live model lies exactly over), the padding moves onto the slide and changes the swipe's
+ * stops reaching its picture (or reaches another — the home page's 3D section picture or the buyer
+ * page's hero, which a live model lies exactly over), the padding moves onto the slide and changes the swipe's
  * geometry, or the family tickets lose the margin they keep by position (polish D3).
  */
 
@@ -30,7 +30,7 @@ const declared = (selectorPattern: string) =>
   new RegExp(`(?:^|\\n)${selectorPattern}\\s*\\{([^}]*)\\}`).exec(SITE_CSS)?.[1] ?? ''
 
 /** The pictures padded in a 4:5 box. The family tickets' boxes are any shape: they keep it by position. */
-const PADDED = ['.card-gallery__slide .product-card__img', '.family-hero__frame .product-card__img']
+const PADDED = ['.card-gallery__slide .product-card__img']
 
 function insetRule() {
   const selector = PADDED.map((entry) => escapeRegExp(entry)).join(',\\s*')
@@ -113,6 +113,8 @@ describe('the margin is in the stylesheet and is the owner’s 6 to 8%', () => {
     // The three selectors are the whole list: no `.proof__frame` and no bare `.product-card__img`.
     expect(insetRule()).toMatch(/padding:/)
     expect(SITE_CSS).not.toMatch(/\.proof__frame[^{]*\.product-card__img[^{]*\{[^}]*padding/)
+    // Nor on the buyer page's hero since 28 Nov 2026: its garment turns in 3D over the still too.
+    expect(SITE_CSS).not.toMatch(/\.family-hero__frame[^{]*\.product-card__img[^{]*\{[^}]*padding/)
   })
 
   it('leaves the swipe’s geometry alone: the margin is on the picture, not on the slide', () => {

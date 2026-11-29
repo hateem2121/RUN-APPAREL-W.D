@@ -222,13 +222,24 @@
     U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
     U+A720-A7FF;
 }
+/*
+ * ⚠️ THE LATIN FACE IS ONE FIXED CUT, NOT THE VARIABLE FONT (look-and-feel audit, 2026-11-28).
+ * `.display` draws these headlines at exactly weight 860, width 122% (packages/ui/src/base.css), so
+ * `packages/ui/scripts/cut-archivo.py` makes that one instance: 14,616 B against the variable latin
+ * file's 62,492. That is what lets it be here by the first paint: preloaded
+ * (components/site/HeadlineFonts.tsx), the 62 KB file still missed it on a slowed connection on
+ * every such page. The range descriptors stay as they were, so this face, the two below and the
+ * Cyrillic companion (packages/ui/src/cyrillic.css) are one set (`cyrillicFaces.test.ts`); a style
+ * that asked these headlines for another weight or width would get 860 / 122% from this file.
+ * The latin-ext and Vietnamese faces stay variable: rare letters, not preloaded.
+ */
 @font-face {
   font-family: "Archivo Optional";
   font-style: normal;
   font-display: optional;
   font-weight: 100 900;
   font-stretch: 100% 125%;
-  src: url("@run-apparel/ui/fonts/archivo-latin-wdth-100-125.woff2") format("woff2-variations");
+  src: url("@run-apparel/ui/fonts/archivo-latin-860-122.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -731,15 +742,25 @@ html {
   outline: none;
 }
 
+/*
+ * ⚠️ 72px AT MOST, NOT 120px (the look-and-feel audit of 28 Nov 2026). Two sections meet with the
+ * bottom padding of one and the top of the next between them, and the rule between them (`--line`,
+ * 1.43:1) is too faint to break the gap, so a reader sees one empty band: 120 + 120 plus about 10-40px
+ * of a heading's leading was 248-288px at 1440px, 19 times down one guide (audit's `empty.py`). The
+ * owner: "emptiness like what is currently present at the site does not look good at all". At 72px a
+ * meeting is about 150-180px, the size of the owner's best pages' largest gaps (products 120px).
+ * 5vw reaches 72px at 1440px; below 1280px the 64px floor holds, so a phone keeps exactly the 64px
+ * it had (9vw passed 64px only from 711px wide).
+ */
 .site-section {
-  padding-block: clamp(64px, 9vw, 120px);
+  padding-block: clamp(64px, 5vw, 72px);
 }
 
 /* On the 2px scale where the browser can round, AFTER the rule it refines (visual audit VA-17;
    why, and why behind `@supports`: the note above `--site-gutter`'s rounding in tokens.css). */
 @supports (width: round(1px, 2px)) {
   .site-section {
-    padding-block: round(clamp(64px, 9vw, 120px), 2px);
+    padding-block: round(clamp(64px, 5vw, 72px), 2px);
   }
 }
 
@@ -763,6 +784,26 @@ html {
   .site-hero {
     padding-block-start: max(round(clamp(64px, 11vw, 160px), 2px), var(--notch-clearance));
     padding-block-end: round(clamp(64px, 11vw, 160px), 2px);
+  }
+}
+
+/*
+ * ⚠️ A WORDS-ONLY HERO ENDS 80px BELOW ITS LAST LINE, NOT 158px (audit of 28 Nov 2026). The hero's
+ * 158px and the first section's top padding met as one 270-290px empty band on every guide, the FAQ,
+ * the glossary, the policies, the journal and the case studies. The top keeps its value: it clears
+ * the fixed bar. Two kinds of hero keep 158px, on purpose: the photo heroes (home, contact, about,
+ * products, and since the hero rebuild of the same audit the factory, careers, press and community:
+ * the photo fills the padding, so nothing there is empty) and the six buyer pages' heroes
+ * (`.hero-family`). A phone keeps its 64px (5.5vw passes
+ * 64px only from 1164px wide).
+ */
+.site-hero:not(.site-hero--photo):not(:has(.hero-family)) {
+  padding-block-end: clamp(64px, 5.5vw, 80px);
+}
+
+@supports (width: round(1px, 2px)) {
+  .site-hero:not(.site-hero--photo):not(:has(.hero-family)) {
+    padding-block-end: round(clamp(64px, 5.5vw, 80px), 2px);
   }
 }
 
@@ -994,8 +1035,14 @@ html {
  * file arrives and after it (visual audit: nothing may shift). `max-width` stops it stretching to
  * the page's width between a phone and 900px, where a 4:5 box would be taller than the screen.
  * The 16px above the picture lines its top up with the lede's first line, which carries the same
- * 16px of margin (`.site-lede`). The frame is paper (`--bg`) with the line colour for its edge, as
- * every garment frame is, and no text sits over it.
+ * 16px of margin (`.site-lede`). No text sits over it.
+ *
+ * ⚠️ NO BOX (the look-and-feel audit of 28 Nov 2026; the owner: "it must feel like the garment lives
+ * in the hero section"). Until then the frame was paper with a 1px line and rounded corners, a
+ * 418 x 523 card. Now it has no border, no fill and no radius: the garment stands on the hero's own
+ * paper, and once the visitor moves it turns there in 3D (`HeroGarment.tsx`, `.hero-garment`
+ * below). The picture inside keeps no inset either: the model fills the whole frame, as on the home
+ * page's №03, so an inset still would make the garment jump larger as the 3D fades in.
  */
 .family-hero__body {
   display: grid;
@@ -1011,10 +1058,30 @@ html {
   position: relative;
   display: block;
   aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+}
+
+/*
+ * The 3D layer, exactly over the still (`HeroGarment.tsx`): absolutely placed, so the hero is the
+ * same height with it, without it and while it arrives. The live garment inside is the home page's
+ * (`.live-garment`, below), set edge to edge here because this frame has no 1px border to sit in.
+ * The still steps back once the model is shown (as №03's does, VA-28: two garments at once read as
+ * two logos), and is back if the 3D fails or before it arrives.
+ */
+.hero-garment {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The placeholder too: a still that failed to load draws the `[ 3D reference ]` panel, which would
+   otherwise sit as a gridded box behind the turning garment (seen in a local check, 28 Nov 2026). */
+.family-hero__frame > :is(img, picture, .product-card__placeholder) {
+  transition: opacity var(--settle) var(--ease);
+}
+
+.family-hero__frame:has(.live-garment[data-phase="shown"])
+  > :is(img, picture, .product-card__placeholder) {
+  opacity: 0;
 }
 
 @media (min-width: 900px) {
@@ -1358,8 +1425,9 @@ html {
  * at the top of this file). Padding on a replaced element insets the box `object-fit` fits the
  * picture into, so `contain` draws the garment inside the margin and the frame behind it, the
  * 4:5 box the card keeps (MDN, `object-fit`: it applies to the content box; read 2026-10-02), is
- * the same size it was. On exactly two pictures: the swipe gallery's slides on the product cards
- * (so /products and the buyer pages), and the buyer page's hero. The home family tickets keep the
+ * the same size it was. On one picture: the swipe gallery's slides on the product cards (so
+ * /products and the buyer pages). The buyer page's hero had it until 28 Nov 2026, when its garment
+ * started turning in 3D over the still (the same reason as the next paragraph). The home family tickets keep the
  * same 7% another way, since polish D3: their picture boxes are not 4:5 (`.family-card__img`).
  *
  * ⚠️ NOT ON `.product-card__img` ITSELF. That rule is also the home page's 3D section picture, and
@@ -1369,8 +1437,7 @@ html {
  * `lib/cardGallery.ts`), and the padding sits inside the picture, not on the slide. A broken
  * picture's alt text is inset by the same margin, which is a fine place for it.
  */
-.card-gallery__slide .product-card__img,
-.family-hero__frame .product-card__img {
+.card-gallery__slide .product-card__img {
   padding: calc(var(--picture-inset) * 1.25) var(--picture-inset);
 }
 
@@ -1619,14 +1686,25 @@ html {
  *
  * Fixed with SHAPE, which forced colours never touches, not colour: an unchosen dot has no outline
  * at all, and the chosen one has a 2px solid ring in `Highlight`, the system's own colour for what is
- * selected (the garment page's colour tab and camera buttons use it the same way). `forced-color-adjust:
- * none` is NOT used to keep the swatch colours: tokens.test.ts allows it on one selector, the garment
- * page's colour swatch, and a dot here would be the second. The chosen dot is found by `:not(…)` on the
- * unchosen side so both rules are equally specific. Written from the specification and shown in an
+ * selected (the garment page's colour tab and camera buttons use it the same way). The chosen dot is
+ * found by `:not(…)` on the unchosen side so both rules are equally specific.
+ *
+ * ⚠️ THE SWATCH KEEPS ITS COLOUR (look-and-feel audit, 28 Nov 2026). Until then every dot became the
+ * same system colour (measured: 40 of 40 painted `rgb(255, 255, 255)` in an emulated forced-colours
+ * Chromium), so the dots said how many colours but not which; the garment page's swatches kept theirs.
+ * `forced-color-adjust: none` on the painted dot only, as `.colourway-tab__swatch` has it: the button,
+ * its focus ring and the ring that marks the chosen one still follow the visitor's palette, and the
+ * dot's edge is `CanvasText`, so a swatch near the palette's own background still has an outline.
+ * tokens.test.ts holds the list of elements allowed this to three. Written from the specification and shown in an
  * emulated forced-colours browser (Chromium and Firefox; `e2e/pages.spec.ts`), never on a real
  * Windows machine.
  */
 @media (forced-colors: active) {
+  .card-gallery__dot::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+
   .card-gallery__dot:not([aria-pressed="true"])::before {
     outline-style: none;
   }
@@ -2472,28 +2550,18 @@ address.contact-block__value {
   aspect-ratio: 1;
   margin-inline: auto;
   /*
-   * ⚠️ A STILL GLOBE BEHIND THE LIVE ONE (2026-11-11). cobe's sphere is 80% of the canvas, and this
-   * disc is exactly that (`closest-side`, 80%), so the drawn globe covers it completely. It shows
-   * when the canvas cannot: a shader a strict GPU refuses leaves a blank square (taste-skill's
-   * gl-fallback check, measured on /contact), and for the moment before the land arrives. Its
-   * light is the token ground, so it follows the theme like everything else.
+   * ⚠️ A STILL BALL BEHIND THE DRAWN ONE (2026-11-11). The drawn ball's radius is 40% of the square
+   * (`BALL` in ContactGlobe.tsx), and this disc is exactly that (`closest-side`, 80%), so the drawing
+   * covers it completely. It shows for the moment before the canvas draws. Its light is the token
+   * ground, so it follows the theme like everything else.
+   *
+   * The dashed orbit ring that sat around the ball until 28 Nov 2026 is gone: the country names now
+   * reach out towards the edge of the square, and the ring ran through them (the owner's approved
+   * mock-up of that day has none).
    */
   background:
     radial-gradient(circle closest-side at 42% 38%, var(--raised) 0, transparent 45%),
     radial-gradient(circle closest-side at 50% 50%, var(--wash) 79%, transparent 80%);
-}
-
-/*
- * The orbit: one thin dashed ring around the globe, the brand's dimension line (DESIGN.md
- * motifs), so the picture reads as drawn on purpose rather than floating in an empty column.
- */
-.contact-globe__stage::before {
-  content: "";
-  position: absolute;
-  inset: 3%;
-  border: 1px dashed var(--line);
-  border-radius: 50%;
-  pointer-events: none;
 }
 
 .contact-globe__canvas {
@@ -3019,6 +3087,8 @@ a.contact-block__value:active {
  */
 .ship-map {
   position: relative;
+  /* The route names' two sets answer the map's own width (lib/shipMap.ts). */
+  container-type: inline-size;
 }
 
 .works-slab__half .ship-map {
@@ -3046,12 +3116,113 @@ a.contact-block__value:active {
 }
 
 /*
- * ⚠️ THE WORKS BREATHE (owner, 2026-10-16): one ring grows from the pin and fades, on a loop at the
- * showpiece speed (D26), the site's second loop after the 3D button's glow (base.css
- * `.btn--action-glow`). Scale and opacity only, so it costs no layout: measured 0 layout passes in
- * 3 seconds of it running, against 0 with it paused. None under reduced motion, where base.css
- * also stops every animation.
+ * ⚠️ THE ROUTES (owner, 28 Nov 2026: the flat dotted map WITH route lines on the home page). Drawn
+ * in the land picture's own units (lib/shipMap.ts) over it, so they sit on it at every width. Each
+ * COUNTRY name sits on a halo of the slab's colour (`paint-order`), so a line crossing it breaks
+ * round its letters.
+ *
+ * ⚠️ NO `vector-effect: non-scaling-stroke` ON A LINE: it measures the dash in screen pixels while
+ * `pathLength="1"` measures it along the path, and the draw-in's dash then broke every line into
+ * pieces at 1440px (first build's pictures, 28 Nov 2026). The line's width is set in the map's units
+ * for each map width instead, about one CSS pixel on both.
  */
+.ship-map__routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ship-map__route {
+  fill: none;
+  stroke: var(--volt);
+  /* 0.45 of the map's 256 units: 1.07px on a 608px map (1440px screen). */
+  stroke-width: 0.45;
+  stroke-linecap: round;
+  stroke-opacity: 0.7;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.ship-map__end {
+  fill: var(--volt);
+}
+
+.ship-map__labels {
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-caps-compact);
+  text-transform: uppercase;
+  fill: var(--slab-text);
+  stroke: var(--slab-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  dominant-baseline: central;
+}
+
+.ship-map__labels text {
+  vector-effect: non-scaling-stroke;
+}
+
+/* The computer's names from a map 520px wide, the phone's below it (lib/shipMap.ts sizes each). */
+.ship-map__labels--narrow {
+  display: none;
+}
+
+@container (width < 520px) {
+  /* 0.8 units: 0.94px on a 302px map (390px screen). */
+  .ship-map__route {
+    stroke-width: 0.8;
+  }
+
+  .ship-map__labels--wide {
+    display: none;
+  }
+
+  .ship-map__labels--narrow {
+    display: inline;
+  }
+}
+
+/*
+ * ⚠️ IT PLAYS ONCE, AS IT COMES INTO VIEW, THEN RESTS (audit of 28 Nov 2026, WCAG 2.2.2). The ring
+ * breathed for ever until then (owner, 2026-10-16; the audit's section 8 found the loop). Now
+ * `ShipMapPlay.tsx` marks the map `data-ready` (the lines wait, undrawn) and `data-seen` once a third
+ * of it is on screen: the lines draw out from the works one after another (`--showpiece`, 40ms
+ * apart), the names and end dots arrive as they land, and the ring pulses twice and stops, about
+ * 4.0 seconds in all (the ring stops at 1.22 + 2 x 1.4 s), under the criterion's five. Without the script, under reduced motion and when
+ * printed, the map is simply whole and nothing moves. Scale, opacity and a dash offset only: no
+ * layout.
+ */
+.ship-map[data-seen] .ship-map__route {
+  animation: ship-map-draw var(--showpiece) var(--ease) both;
+  animation-delay: calc(var(--route, 0) * var(--stagger));
+}
+
+.ship-map[data-seen] :is(.ship-map__end, .ship-map__labels) {
+  transition: opacity var(--settle) var(--ease) calc(var(--showpiece) * 0.6);
+}
+
+.ship-map[data-ready]:not([data-seen]) .ship-map__route {
+  stroke-dashoffset: 1;
+}
+
+.ship-map[data-ready]:not([data-seen]) :is(.ship-map__end, .ship-map__labels) {
+  opacity: 0;
+}
+
+@keyframes ship-map-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 .ship-map__pin::after {
   content: "";
   position: absolute;
@@ -3059,7 +3230,11 @@ a.contact-block__value:active {
   border: 1px solid var(--volt);
   border-radius: 50%;
   opacity: 0;
-  animation: ship-map-breathe var(--showpiece) var(--ease) infinite;
+}
+
+.ship-map[data-seen] .ship-map__pin::after {
+  animation: ship-map-breathe var(--showpiece) var(--ease) 2;
+  animation-delay: calc(var(--showpiece) * 0.5 + 13 * var(--stagger));
 }
 
 @keyframes ship-map-breathe {
@@ -3075,7 +3250,8 @@ a.contact-block__value:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ship-map__pin::after {
+  .ship-map[data-seen] .ship-map__pin::after,
+  .ship-map[data-seen] .ship-map__route {
     animation: none;
   }
 }
@@ -3272,6 +3448,19 @@ a.contact-block__value:active {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+}
+
+/*
+ * The policies index's lists, side by side in one section (PolicyIndex.tsx, audit of 28 Nov 2026).
+ * A list is all the page holds, so its links read at the body size, not the 15px of a guide's end
+ * links; each row stays a 44px target.
+ */
+.policy-groups {
+  margin-block-start: 0;
+}
+
+.policy-groups .see-also__list {
+  margin-block-start: 16px;
 }
 
 .filter-chip {
@@ -3708,6 +3897,12 @@ a.contact-block__value:active {
   }
 }
 
+/* The policies index's links at the body size (`.policy-groups`, above): the same weight as the rule
+   before it, so it wins by coming after, and no later link rule is outranked by it. */
+.policy-groups a {
+  font-size: var(--text-body);
+}
+
 @media (min-width: 900px) {
   .legal {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -3795,6 +3990,81 @@ a.contact-block__value:active {
     grid-row: 1 / span 2;
     position: static;
     margin-block-start: 16px;
+  }
+}
+
+/*
+ * ⚠️ FROM 1280px A GUIDE IS A THIRD AND TWO THIRDS, NOT TWO HALVES (owner's choice "C", 28 Nov 2026).
+ * In halves, the heading's half stood empty beside the words for 34% of the fabrics guide's height
+ * at 1440px (audit's `empty.py`). Now the heading takes a narrow third and stays in view while its
+ * words scroll past (sticky, under the bar), and the words take the wider two thirds, where a run of
+ * small entries (`.guide-point`: a fabric, a fibre, a test) sits two across. Measured on a mock-up
+ * that day: the left half empty for 5% of the page instead of 36%, the page 16% shorter. The words
+ * keep their 50ch measure, so no line gets longer. From 1280px only: at 900-1279 a third is 257-405px
+ * and a 46px heading's last two words are one piece (TY-12), which a third of 900 cannot hold, so
+ * there the halves stay. The hero's intro uses the same split, so "On this page" starts on the words'
+ * line (e2e/guideParts.spec.ts). A heading with a photo under it does not stick: the two can be taller
+ * than the screen.
+ */
+@media (min-width: 1280px) {
+  .prose--guide.spread,
+  .guide-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  /*
+   * In the third the byline is one item per row, as on a phone (owner, 28 Nov 2026). Measured that
+   * day: one row needs 401px in Archivo, and the third is 363px at 1280px, 389 at 1360 and 416 at
+   * 1440, so near 1400px "wrap if it does not fit" would let the font decide the row count again:
+   * the jump `.page-byline` below exists to prevent.
+   */
+  .guide-intro > .page-byline {
+    flex-direction: column;
+  }
+
+  .prose--guide.spread > h2 {
+    position: sticky;
+    top: var(--notch-clearance);
+  }
+
+  .prose--guide .spread__body:has(> .guide-point) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 64px;
+    row-gap: 24px;
+    align-items: start;
+  }
+
+  .prose--guide .spread__body:has(> .guide-point) > :not(.guide-point) {
+    grid-column: 1 / -1;
+  }
+
+  /* Side by side, two entries both start a row: neither heading takes the 24px a heading takes under
+     the paragraph before it (the row gap is that space now), and nothing else can either. */
+  .prose--guide .spread__body > .guide-point .prose__heading,
+  .prose--guide .spread__body:has(> .guide-point) > * {
+    margin-block-start: 0;
+  }
+}
+
+/*
+ * ⚠️ FROM 1280px THE LIST RUNS IN TWO COLUMNS (audit of 28 Nov 2026). In one, a 20-part guide's list
+ * was 620px tall beside a lede and byline of about 300, so the hero was 1,341px (1.49 screens at
+ * 1440 x 900) and the space under the lede stood empty. Two columns halve it. From 1280px only: the
+ * list sits in the two thirds (above), 832px at 1440, two 384px columns, and the longest part name
+ * ("Fabric and weight, garment by garment") fits one line; at 900-1279 the list is in a half and
+ * stays one column.
+ * The reading order is unchanged: down the first column, then the second.
+ */
+@media (min-width: 1280px) {
+  .guide-toc ol {
+    display: block;
+    columns: 2;
+    column-gap: 64px;
+  }
+
+  .guide-toc li {
+    break-inside: avoid;
   }
 }
 
@@ -4665,11 +4935,12 @@ a.contact-block__value:active {
  * already showing its name, so the switch moves nothing a visitor can see.
  */
 .proof__pills {
-  /* A dot's width: 44px, and 36px on a phone (below). `ProofShowcase.tsx` reads it to place the row. */
+  /* A dot's width: 44px, and 36px on a phone (below). `ProofShowcase.tsx` reads both to place the row. */
   --pill-dot: var(--target-min);
+  --pill-gap: 8px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--pill-gap);
 }
 
 /*
@@ -4681,6 +4952,21 @@ a.contact-block__value:active {
 @media (max-width: 559px) {
   .proof__pills {
     --pill-dot: 36px;
+  }
+}
+
+/*
+ * ⚠️ BELOW 400px THE PILL'S NAME WAS CUT (look-and-feel audit, 28 Nov 2026). Measured live with the home
+ * hoodie's five colours: at 320px the chosen pill is 104px wide, its name has about 50px, and "Bay Leaf /
+ * Matcha" read "LEAF / MATCH"; three of the five names were cut at 320-340px and "Black Cherry /
+ * Cranberry" still at 360px. The dots stay 36px (the owner's, 2026-10-16); only the room AROUND them
+ * narrows: 4px between buttons (`--pill-gap`, which the script reads), 4px between the dot and the
+ * name, 8px after it and none after that: 32px more name at 320px,
+ * and every live name fits in three lines (e2e/accessPolish.spec.ts).
+ */
+@media (max-width: 399px) {
+  .proof__pills {
+    --pill-gap: 4px;
   }
 }
 
@@ -4821,6 +5107,24 @@ a.contact-block__value:active {
 }
 
 /*
+ * The narrow phone's room round the name (see `--pill-gap` above): here, after the rules they change.
+ * 4px between the dot and the name, 8px after the name and none after that (the name's own 8px
+ * keeps it off the round end) leave "CRANBERRY", the longest word a live colour name holds (73.5px),
+ * 76px at 320px. With 6px and the pill's 6px end it had 72px and broke "CRANBERR / Y" (measured in
+ * the browser, 28 Nov 2026).
+ */
+@media (max-width: 399px) {
+  .proof__pill {
+    gap: 4px;
+    padding-inline-end: 0;
+  }
+
+  .proof__pill span {
+    padding-inline-end: 8px;
+  }
+}
+
+/*
  * ⚠️ THE FOCUS RING IS DRAWN INSIDE THE PILL. The `clip-path` that shapes it also clips anything
  * outside its edge, base.css's ring at a 2px offset included, so the ring sits 2px inside: ink with a
  * paper edge, which reads on any colour the pill can be. Focus is always on the chosen colour (the
@@ -4834,11 +5138,14 @@ a.contact-block__value:active {
 }
 
 /*
- * Forced colours repaint every swatch to one system colour, so the dots get an edge and the chosen
- * pill a ring in `Highlight`, inside its clip, as the gallery dots get one (VA-08 above).
+ * Forced colours: the dot keeps its garment's colour (`forced-color-adjust: none` on the dot only, as
+ * the gallery dots and the garment page's swatch have it; audit of 28 Nov 2026, when all five became
+ * one system colour), with a `CanvasText` edge, and the chosen pill a ring in `Highlight`, inside its
+ * clip (VA-08 above). The pill's own fill and its name still follow the visitor's palette.
  */
 @media (forced-colors: active) {
   .proof__pill i {
+    forced-color-adjust: none;
     border-color: CanvasText;
   }
 
@@ -5684,28 +5991,100 @@ a.contact-block__value:active {
   color: var(--paper);
 }
 
-/* The garment's colours, the one in the picture ringed: the row's opened card only. */
+/*
+ * The garment's colours, the one on show ringed: the row's opened card, and since 28 Nov 2026 a phone's
+ * sideways card too (owner: "Phones get tappable dots"), there only once FamilyDye.tsx has marked the
+ * first colour pressed (`data-dots`), so a card without scripting draws no dot that does nothing.
+ *
+ * ⚠️ EACH DOT IS A BUTTON THAT CHANGES THE COLOUR (audit of 28 Nov 2026, FamilyCard.tsx has why), so
+ * it is lifted over the title's stretched link (`z-index` inside the card's `isolation`), or a press
+ * on it would follow the link as it did. A 24px target round a 14px dot: WCAG 2.2's minimum target
+ * (2.5.8, Understanding page updated 2 November 2026), 4px apart. The micro-interactions: a dot grows
+ * under the pointer, the ring slides to the chosen dot, a press sinks it, and a colour with no picture
+ * is a dashed, unpressable ring. No `forced-color-adjust: none`: the site never forces its palette
+ * over a visitor's high-contrast colours (`publicSite.test.ts`); the audit's section 8 owns that call.
+ */
 .family-card__colour {
   display: none;
+  position: relative;
+  z-index: var(--z-card-control);
+}
+
+.family-grid[data-dots] .family-card__colour {
+  display: grid;
+  gap: 4px;
 }
 
 .family-card__dots {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
 }
 
-.family-card__dots i {
+/*
+ * On the sideways card, the /products phone dots' sizes and reasons ("THE DOTS FIT A PHONE'S
+ * TICKET"): 24 to 40px wide sharing the words' width, 44px tall; the row below sets 24px squares for
+ * a mouse.
+ */
+.family-card__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1 1 24px;
+  min-inline-size: 24px;
+  max-inline-size: 40px;
+  block-size: var(--target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.family-card__dot::before {
+  content: "";
   inline-size: 14px;
   block-size: 14px;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
   background: var(--swatch, transparent);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition:
+    scale var(--fast) var(--ease),
+    outline-color var(--fast) var(--ease),
+    outline-offset var(--fast) var(--ease);
 }
 
-.family-card__dots i.is-shown {
-  outline: 2px solid var(--headline);
+.family-card__dot[aria-pressed="true"]::before {
+  outline-color: var(--headline);
   outline-offset: 2px;
+}
+
+.family-card__dot:active:not(:disabled)::before {
+  scale: 0.85;
+}
+
+.family-card__dot:disabled {
+  cursor: not-allowed;
+}
+
+.family-card__dot:disabled::before {
+  border-style: dashed;
+  background: transparent;
+}
+
+.family-card__dot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .family-card__dot:hover:not(:disabled, [aria-pressed="true"])::before {
+    scale: 1.25;
+  }
 }
 
 .family-card__cue {
@@ -5926,6 +6305,13 @@ a.contact-block__value:active {
     margin: 0;
   }
 
+  .family-card__dot {
+    flex: none;
+    inline-size: 24px;
+    min-inline-size: 0;
+    block-size: 24px;
+  }
+
   /*
    * Open: the card in place, its sheet and words shown, the other colour, the garment's name.
    *
@@ -6140,6 +6526,30 @@ a.contact-block__value:active {
 @media (max-width: 559px) {
   .guide-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * The guides index in five groups, each under its own small heading (owner, 28 Nov 2026;
+ * `lib/guideTopics.ts`), and three boxes to a row from 1280px, where a box was 644px wide for a
+ * title and two lines. The odd last box no longer spans the row: in a group of five, a full-width
+ * last box read as a sixth kind of thing.
+ */
+.guide-topic + .guide-topic {
+  margin-block-start: 48px;
+}
+
+.guide-topic__name {
+  margin-block: 0 16px;
+}
+
+@media (min-width: 1280px) {
+  .guide-topics .guide-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .guide-topics .guide-grid > li:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 
@@ -6888,6 +7298,11 @@ a.contact-block__value:active {
   pointer-events: none;
 }
 
+/* A buyer page's hero frame has no 1px border to sit inside (`.hero-garment`, 28 Nov 2026). */
+.hero-garment .live-garment {
+  inset: 0;
+}
+
 .live-garment[data-phase="shown"] {
   pointer-events: auto;
   cursor: grab;
@@ -7096,6 +7511,16 @@ a.contact-block__value:active {
   font-size: var(--text-sm);
   color: var(--danger);
   animation: inquiry-note-in var(--ui) var(--ease) both;
+}
+
+/*
+ * A refused file's sentence is scrolled into sight when it appears (`bringIntoView`, audit of
+ * 28 Nov 2026: it was drawn below the screen's edge). This keeps a hand's width of room under it
+ * instead of leaving it flush with the bottom of the screen.
+ */
+.inquiry-form .form-notice--bad,
+.inquiry-form__error {
+  scroll-margin-block-end: 24px;
 }
 
 .inquiry-form__error[hidden] {
@@ -7415,9 +7840,17 @@ a.contact-block__value:active {
   gap: 8px;
 }
 
+/*
+ * ⚠️ A CHOICE IS A CONTROL, SO IT IS EDGED LIKE ONE (audit, 28 Nov 2026). The answers wore the
+ * filter chip's `--line` edge (1.43:1 on the paper) and `--muted` words, and read as switched off;
+ * WCAG 1.4.11 asks 3:1 of a control's edge. The form's own boxes use `--line-control`, and so do
+ * these now, with the words at full strength. The chosen one is still filled (above).
+ */
 .inquiry-form__answer {
   position: relative;
   block-size: var(--field-block);
+  color: var(--text);
+  border-color: var(--line-control);
   cursor: pointer;
 }
 
@@ -7654,67 +8087,6 @@ a.contact-block__value:active {
  * in place without it, and no keyframe on `opacity` (the axe contrast trap at `site-reveal`).
  */
 
-/* The hero: the words, and a maker at work in a framed photo beside them. */
-.split-hero {
-  display: grid;
-  gap: clamp(24px, 4vw, 48px);
-}
-
-.split-hero__photo {
-  position: relative;
-  margin: 0;
-  max-width: 560px;
-}
-
-.split-hero__img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: 50% 25%;
-  border-radius: var(--radius-card);
-}
-
-/* The blueprint's corner marks, set just outside the photo, as the footer's clock wears them. */
-.split-hero__corners {
-  position: absolute;
-  inset: -12px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--dimension), var(--dimension)) top left / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) top left / 1px 16px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) top right / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) top right / 1px 16px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom left / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom left / 1px 16px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom right / 16px 1px no-repeat,
-    linear-gradient(var(--dimension), var(--dimension)) bottom right / 1px 16px no-repeat;
-}
-
-@media (width >= 900px) {
-  .split-hero {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: end;
-    gap: 64px;
-  }
-
-  .split-hero__photo {
-    justify-self: end;
-    width: 100%;
-  }
-}
-
-@media (width < 900px) {
-  .split-hero__photo {
-    max-width: 420px;
-  }
-
-  .split-hero__img {
-    aspect-ratio: 5 / 4;
-  }
-}
-
 /* What we offer: six lines across the page, each under its own rule, a dimension tick on it. */
 .ruled-grid {
   display: grid;
@@ -7932,6 +8304,15 @@ a.contact-block__value:active {
   margin-block-start: clamp(24px, 4vw, 56px);
 }
 
+/*
+ * Each group is the width its rows measure against (below), so a long role cannot widen the
+ * column either: without it the grid's one column grew to its longest word and the page scrolled
+ * 35px sideways with text at twice the size on a 320px phone (e2e/bigText.spec.ts, 28 Nov 2026).
+ */
+.careers-roles__group {
+  container-type: inline-size;
+}
+
 .careers-roles__name {
   margin: 0 0 8px;
   font-family: var(--font-mono);
@@ -7948,16 +8329,79 @@ a.contact-block__value:active {
   list-style: none;
 }
 
-.careers-roles__list li {
+/*
+ * ⚠️ EACH ROW IS A LINK TO THE FORM (owner, 28 Nov 2026). The audit found these big ruled rows
+ * looked tappable and did nothing (CareersRoleList.tsx). The row is the link, the whole width and
+ * well over the 44px floor; the arrow says where it goes, and a mouse over it or the keyboard's
+ * focus turns the rule and the arrow to the accent and nudges the arrow down.
+ */
+.careers-roles__link {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
   padding-block: 16px;
   border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
   font-weight: 700;
   font-stretch: 105%;
-  font-size: var(--text-lead);
+  /*
+   * The lead size, or less when the row is too narrow for its longest word, as the career path's
+   * names above do (and for the same reason: a role's name never breaks inside a word). Measured
+   * 28 Nov 2026 in Chromium, Firefox and WebKit: the widest word is the Russian "Администраторы",
+   * 8.36em, plus the arrow's 0.58em and the 16px gap. With text at twice the size on a 320px phone
+   * the row is 280px and that needed 374px; at 10cqi it needs 267px. At the usual size the lead
+   * size is the smaller from 320px up, so nothing changes there.
+   */
+  font-size: min(var(--text-lead), 10cqi);
   line-height: 1.1;
   letter-spacing: var(--tracking-display-sm);
   color: var(--heading);
+  text-decoration: none;
+  /* A straight rule, not the rounded ends a link's focus shape would give it. */
+  border-radius: 0;
+  transition: border-color var(--ui) var(--ease);
+}
+
+.careers-roles__arrow {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--muted);
+  transition:
+    color var(--ui) var(--ease),
+    translate var(--ui) var(--ease);
+}
+
+.careers-roles__link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.careers-roles__link:focus-visible,
+.careers-roles__link:active {
+  border-color: var(--dimension);
+}
+
+.careers-roles__link:focus-visible .careers-roles__arrow,
+.careers-roles__link:active .careers-roles__arrow {
+  color: var(--dimension);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .careers-roles__link:hover {
+    border-color: var(--dimension);
+  }
+
+  .careers-roles__link:hover .careers-roles__arrow {
+    color: var(--dimension);
+  }
+}
+
+/* The arrow's nudge is motion: none for a visitor who asked for less. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .careers-roles__link:hover .careers-roles__arrow {
+    translate: 0 3px;
+  }
 }
 
 @media (width >= 900px) {
@@ -8287,12 +8731,12 @@ a.contact-block__value:active {
   text-decoration: none;
 }
 
-.faq-most__more span {
+.faq-most__more span[aria-hidden] {
   transition: translate var(--ui) var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .faq-most__more:hover span {
+  .faq-most__more:hover span[aria-hidden] {
     translate: 4px 0;
   }
 }
@@ -8357,6 +8801,18 @@ a.contact-block__value:active {
   display: grid;
   gap: 8px;
   max-width: 420px;
+}
+
+/* Holds its room before its script runs, unseen (GlossaryFilter.tsx: the 0.063 jump of 28 Nov 2026). */
+.glossary-filter:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* With scripting off it could never work: gone, room and all. */
+@media (scripting: none) {
+  .glossary-filter {
+    display: none;
+  }
 }
 
 .glossary-filter__count {
@@ -8429,11 +8885,26 @@ a.contact-block__value:active {
   scroll-margin-top: 72px;
 }
 
+/*
+ * `margin-bottom: -24px` gives back the last row's own 24px under its words (audit of 28 Nov 2026):
+ * stacked on the section's 72px and a link's 44px row, the gap between two letters' groups measured
+ * 184px at 1440px, eight times down the page. Nothing sits under the last row inside the section,
+ * so the pull overlaps nothing; the section's padding is still all there. From 1280px only: a phone
+ * keeps the room it had (the owner: phones read well today).
+ */
 .glossary-terms {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0 24px;
   margin: clamp(24px, 3vw, 40px) 0 0;
+}
+
+/* Two classes, so the 2px-scale twin of the margin above (a shorthand, later in this file, behind
+   `@supports`) does not reset it: it did, and the first build measured the same 184px. */
+@media (min-width: 1280px) {
+  .glossary-group .glossary-terms {
+    margin-block-end: -24px;
+  }
 }
 
 .glossary-term {
@@ -8540,11 +9011,6 @@ a.contact-block__value:active {
 }
 
 /* ------------------------------------------------ the company pages' shared shapes (CompanyParts.tsx) */
-
-/* A wide (8:5) photo in the split hero, the community's building, in the same 7 : 5 split. */
-.split-hero--wide .split-hero__img {
-  aspect-ratio: 8 / 5;
-}
 
 /* A section's heading beside its sentences, above whatever spans the page under them. */
 .company-head {
@@ -8678,6 +9144,25 @@ a.contact-block__value:active {
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--text);
+  /*
+   * A hover response (look-and-feel audit, 28 Nov 2026: zero pixels changed under the pointer). The
+   * contact page's links' treatment: a faint underline that darkens to the text's own colour, so only
+   * the decoration moves and the text's contrast never does.
+   */
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 5px;
+  transition: text-decoration-color var(--ui) var(--ease);
+}
+
+.press-photos__download:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .press-photos__download:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 @media (width >= 900px) {
@@ -8766,10 +9251,6 @@ a.contact-block__value:active {
  * declaration above, in the same order. `fluidSpacing.test.ts` fails one without its twin.
  */
 @supports (width: round(1px, 2px)) {
-  .split-hero {
-    gap: round(clamp(24px, 4vw, 48px), 2px);
-  }
-
   .ruled-grid {
     margin: round(clamp(24px, 4vw, 48px), 2px) 0 0;
   }
@@ -9117,7 +9598,8 @@ a.contact-block__value:active {
  * matches only on average, and each phone brings its own, so no size-adjust could promise those
  * 8px. Stacked, the row count is 2 in any font. From 560px up the one row has at least 71px to
  * spare, about seven times the 10px the two fonts differ by (measured on six pages at 560-1440px;
- * the least is /inside-the-factory at 900px, where its column narrows to 450px).
+ * the least is /inside-the-factory at 900px, where its column narrows to 450px). One exception: a
+ * guide's intro from 1280px, where the byline sits in a third and is stacked again (above).
  */
 .page-byline {
   display: flex;

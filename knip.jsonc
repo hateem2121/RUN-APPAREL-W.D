@@ -50,6 +50,9 @@
         "scripts/ingest-local-glb.mjs",
         "scripts/process-local.mjs",
         "scripts/publish-garment.mjs",
+        // The owner-approved case studies and journal posts are sent by hand (28 Nov 2026).
+        "scripts/publish-case-study.mjs",
+        "scripts/publish-journal-post.mjs",
         "scripts/swap-live-model.mjs",
         "scripts/upload-posters.mjs",
         // Hand-run site tools: the /products film, the docs screenshots, the SEO crawl.
@@ -91,15 +94,13 @@
       // site serves its own cut (#214), but gen-share-images.mjs and calibrate-fallback.mjs
       // read its woff2 from node_modules, src/archivoCut.test.ts compares the cut against it,
       // and packages/ui/scripts/cut-archivo.py is cut from it.
-      // `cloudflare` is the Workers RUNTIME, not an npm package: worker.mjs imports
-      // `cloudflare:workers` (the shared page store, 2026-10-25), which knip reads as a package
-      // named `cloudflare` and reported as unlisted once it blocked (measured on a trial merge).
+      // (`cloudflare` was listed here for worker.mjs's `cloudflare:workers` import until 28 Nov 2026,
+      // when knip 6.45.1 reported the entry as no longer needed: it reads `cloudflare:` as the runtime.)
       "ignoreDependencies": [
         "server-only",
         "sharp",
         "@fontsource/ibm-plex-mono",
-        "@fontsource-variable/archivo",
-        "cloudflare"
+        "@fontsource-variable/archivo"
       ],
       // Loaded by a path string, not an import: e2e/productsGroupsHarness.ts aliases
       // `next/link` to it for the harness build. `ignoreFiles` drops it from "unused files"

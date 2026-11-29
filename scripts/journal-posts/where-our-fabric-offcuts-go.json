@@ -1,0 +1,52 @@
+{
+  "_approved": "Owner approved every word on 2026-11-28 (content-case-studies-journal session), from his teammate’s answers of that day: offcuts sold to a local recycling / shoddy-yarn company, also reused or given away locally, for 3+ years at the works (RUN APPAREL began January 2025, so the practice is the works’, owner’s choice). No figure exists on record. The picture is the site’s own stitching-floor photo, chosen by the owner.",
+  "author": {
+    "name": "M. Hateem Jamshaid",
+    "role": "Business Development Director",
+    "bio": "Fourth generation of the founding family"
+  },
+  "post": {
+    "title": "Where the fabric offcuts from our cutting tables go",
+    "slug": "where-our-fabric-offcuts-go",
+    "description": "Offcuts from the works where we make our clothes go to a local recycler that spins them into yarn, or are reused nearby. It has been so for over three years.",
+    "cluster": "sustainability",
+    "picture": "journal-where-our-fabric-offcuts-go.webp",
+    "pictureFile": "apps/cms/public/factory/stitching-1600.webp",
+    "pictureAlt": "Rows of sewing machines with operators in red shirts and red crates of cut pieces in the aisle.",
+    "relatedPages": ["/guides/garment-cutting", "/custom-teamwear-manufacturer"],
+    "aiAssisted": true,
+    "body": [
+      {
+        "p": "Cutting a garment always leaves offcuts: the fabric around and between the pattern pieces. Here is what happens to ours."
+      },
+      {
+        "h2": "Sold for recycling"
+      },
+      {
+        "p": "At the DURUS INDUSTRIES works in Sialkot, where we make our clothes, offcuts are sold to a local company that recycles them into shoddy yarn."
+      },
+      {
+        "h2": "Reused nearby"
+      },
+      {
+        "p": "The rest are reused or given away locally: as stuffing, as cleaning rags, or to small workshops nearby."
+      },
+      {
+        "h2": "Since when"
+      },
+      {
+        "p": "The works have done this for more than three years, since before RUN APPAREL began."
+      },
+      {
+        "p": [
+          "How a cutting plan keeps offcuts down in the first place is in ",
+          {
+            "link": "/guides/garment-cutting",
+            "text": "our guide to garment cutting"
+          },
+          "."
+        ]
+      }
+    ]
+  }
+}

@@ -337,9 +337,12 @@ test.describe('№03 — the live 3D garment', () => {
     await page.evaluate(
       ({ ox, oy }) => {
         const w = window as unknown as {
-          __dye: { near: number; far: number; opaque: number }[]
+          __dye: { near: number; far: number; opaque: number; span: string }[]
         }
         w.__dye = []
+        // The two points on the garment, in CSS px across the layer: read once, from the first frame.
+        let points: { near: number; far: number } | null = null
+        let span = 'none'
         const start = performance.now()
         const tick = () => {
           const layer = document.querySelector<HTMLCanvasElement>('.live-garment .dye-layer')
@@ -353,15 +356,57 @@ test.describe('№03 — the live 3D garment', () => {
             // The garment band level with the dot, near it and at the far side.
             const row = Math.floor(Math.min(Math.max(oy, 8), height - 8) * ratio)
             const at = (x: number) => data[(row * layer.width + Math.floor(x * ratio)) * 4 + 3] ?? 0
-            const nearX = ox < width / 2 ? width * 0.3 : width * 0.7
-            const farX = ox < width / 2 ? width * 0.7 : width * 0.3
-            w.__dye.push({ near: at(nearX), far: at(farX), opaque })
+            /*
+             * Where the garment is on that row, from the old picture as the dye starts: the front is
+             * still at the dot. Fixed points at 30% and 70% of the frame both missed a garment that
+             * had turned 45° (PR #509), so the points are read off the cloth: 8% in from each end, as
+             * far apart as the garment allows. The dye's front eases out, so even slowed it crossed the
+             * 133 px between points a quarter in from each end in about 300 ms (the CPU at 6x, here),
+             * and CI's runner drew one frame with the near point at 2 of 255 and its next with both
+             * clear (run 46224055487). Facing the front, these read at 174 and 399 of 574 px.
+             */
+            if (!points) {
+              let left = -1
+              let right = -1
+              for (let x = 0; x < width; x++) {
+                if (at(x) < 200) continue
+                if (left < 0) left = x
+                right = x
+              }
+              if (left >= 0 && right - left >= 40) {
+                const inset = Math.max(6, (right - left) * 0.08)
+                points =
+                  ox < width / 2
+                    ? { near: left + inset, far: right - inset }
+                    : { near: right - inset, far: left + inset }
+                span = `${left}–${right} of ${Math.round(width)}px, read at ${Math.round(points.near)} and ${Math.round(points.far)}`
+              }
+            }
+            w.__dye.push({
+              near: points ? at(points.near) : 0,
+              far: points ? at(points.far) : 0,
+              opaque,
+              span,
+            })
           }
           if (performance.now() - start < 9000) requestAnimationFrame(tick)
         }
         requestAnimationFrame(tick)
       },
       { ox, oy },
+    )
+    /*
+     * Facing the front at the press. The garment turns by itself (12°/s), and CI's runner pressed so
+     * much later than a Mac that it had turned about 45° (run 46179563673, PR #509): seen that narrow,
+     * it covered neither of two points fixed at 30% and 70% of the frame, and every frame read 0/0.
+     * The points are now read off the garment itself (above), and the front view keeps them far apart.
+     */
+    await page.evaluate(() =>
+      (
+        document.querySelector('.live-garment model-viewer') as unknown as {
+          resetTurntableRotation(theta: number): void
+        }
+      ).resetTurntableRotation(0),
     )
     await target.click({ position: { x: 22, y: 22 } })
     await expect
@@ -378,16 +423,26 @@ test.describe('№03 — the live 3D garment', () => {
     })
     await page.waitForTimeout(2600)
     const dye = await page.evaluate(
-      () => (window as unknown as { __dye: { near: number; far: number; opaque: number }[] }).__dye,
+      () =>
+        (
+          window as unknown as {
+            __dye: { near: number; far: number; opaque: number; span: string }[]
+          }
+        ).__dye,
     )
     if (draws) {
       expect(dye.length, 'the dye never ran').toBeGreaterThan(3)
       // A real picture of the garment, not a blank copy.
       expect(Math.max(...dye.map((f) => f.opaque))).toBeGreaterThan(50)
+      // The dot's row crosses the garment in the old picture, so there are two points to read.
+      expect(dye.at(-1)?.span, 'no garment on the dot’s row in the dye’s first frame').not.toBe(
+        'none',
+      )
       // The garment's near side, level with the dot, clears while its far side is still covered.
+      // "Clear" leaves at most 16 of 255 (the front's soft tail): CI's one frame between read 2/255.
       expect(
-        dye.some((f) => f.near === 0 && f.far > 0),
-        `near/far alpha by frame: ${dye.map((f) => `${f.near}/${f.far}`).join(' ')}`,
+        dye.some((f) => f.near <= 16 && f.far > 0),
+        `garment ${dye.at(-1)?.span}; near/far alpha by frame: ${dye.map((f) => `${f.near}/${f.far}`).join(' ')}`,
       ).toBe(true)
       // Its own turning spins the garment, not the camera, so the camera moves by the pick's 0.5 rad.
       const turned = (await theta()) - before

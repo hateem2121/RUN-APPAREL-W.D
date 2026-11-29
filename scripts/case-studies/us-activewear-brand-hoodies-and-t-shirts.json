@@ -1,0 +1,22 @@
+{
+  "_approved": "Owner approved every word on 2026-11-28 (content-case-studies-journal session), from his teammate's answers and his own; one finished order for an independent US brand. The owner confirmed the same day that the buyer agreed IN WRITING to this text and its quote, unnamed. Records (PO, approvals, inspection report, shipping papers) are held privately.",
+  "picture": "case-studies-share.jpg",
+  "pictureFile": "apps/cms/public/share/case-studies.jpg",
+  "pictureAlt": "Proof, not promises: RUN APPAREL case studies.",
+  "study": {
+    "title": "Screen-printed hoodies and T-shirts for a US activewear brand",
+    "slug": "us-activewear-brand-hoodies-and-t-shirts",
+    "description": "Hoodies and T-shirts, screen printed, for an independent US sportswear brand: a print colour mismatch caught at sampling, delivered on time, re-ordered.",
+    "clientDescription": "An independent sportswear and activewear brand in the USA",
+    "clientNamed": false,
+    "whatWasMade": "Hoodies and T-shirts, screen printed",
+    "quantity": "250 to 1,000 pieces",
+    "timeline": "January 2026",
+    "challenge": "A tight launch deadline, with print colours that had to match and patterns that had to be graded for fit across the sizes.",
+    "whatWeDid": "We developed and graded the patterns, then made physical samples in-house, with cutting, printing and sewing under one roof, to check the fit and the colour before the buyer approved bulk. At sampling we found a colour and print mismatch. We corrected the print and colour setup before bulk was approved. Then we ran bulk production and a final inspection before shipping.",
+    "result": "The bulk run went through with no defects and was delivered on time. The buyer has since placed a re-order.",
+    "clientQuote": "We came to RUN with a tight launch window and a mix of activewear and casual pieces that needed accurate fit grading and clean print work. They caught a colour and print mismatch during sampling and fixed it before anything went into bulk. The production run arrived clean and on time, which is why we came back for a re-order.",
+    "quoteAttribution": "Independent sportswear brand, USA",
+    "clientPermission": true
+  }
+}

@@ -70,11 +70,16 @@ export default defineConfig({
           const files = Object.keys(ctx.bundle ?? {})
           // Not IBM Plex Mono (polish X5): the labels swap to it without moving anything, and a
           // preload would compete with the stylesheet for the slow-3G first paint (page.css).
+          // Not the fixed-weight headline cuts either (`-860-122`, 28 Nov 2026): they belong to the
+          // website's never-swap headlines and the Russian stand-ins in cyrillic.css. The filter
+          // matched `archivo-latin-860-122-caps` the day it was added and every garment page
+          // preloaded a third font (scripts/preload.test.ts counted 3 where it expects 2).
           const wanted = files.filter(
             (f) =>
               /\.woff2$/.test(f) &&
               /-latin-/.test(f) &&
               !/latin-ext/.test(f) &&
+              !/-860-122/.test(f) &&
               !/ibm-plex-mono/.test(f),
           )
           if (wanted.length === 0) return html

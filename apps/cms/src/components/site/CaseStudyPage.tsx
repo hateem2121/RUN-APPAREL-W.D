@@ -12,6 +12,7 @@ import { ArticleImage, LinkList, SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { LinkedWords } from './GuidePage'
 import { JsonLd } from './JsonLd'
+import { HeadlineFonts } from './HeadlineFonts'
 
 /**
  * The case studies (PLAN.md D9, Task 5.3): the hub at `/case-studies` and one case study at
@@ -51,6 +52,7 @@ export function CaseStudyIndex({
           <Breadcrumb trail={trail} locale={locale} />
           <p className="label">{hub.eyebrow}</p>
           {/* `hero-legal`: this headline never swaps fonts mid-visit (site.css, 2026-10-01). */}
+          <HeadlineFonts locale={locale} />
           <h1 className="display display--hero hero-legal">
             {hub.heading} <span className="serif-accent">{hub.headingAccent}</span>
           </h1>
@@ -228,6 +230,7 @@ export function CaseStudyPage({ study }: { study: CaseStudyView }) {
           <div className="site-container">
             <Breadcrumb trail={trail} />
             <p className="label">{CASE_STUDIES_HUB.eyebrow}</p>
+            <HeadlineFonts />
             <h1
               className={`display display--hero hero-legal${study.title.length >= 36 ? ' display--long' : ''}`}
             >

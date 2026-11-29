@@ -1,4 +1,9 @@
-import { GARMENT_PATH_PREFIX, RU_GARMENT_PATH_PREFIX } from '@run-apparel/shared'
+import {
+  GARMENT_PATH_PREFIX,
+  PAGE_TITLE_BRAND,
+  PAGE_TITLE_MAX,
+  RU_GARMENT_PATH_PREFIX,
+} from '@run-apparel/shared'
 import type { Metadata } from 'next'
 import { bylineFor } from './bylines'
 import { GUIDES_INDEX } from './guides'
@@ -138,8 +143,17 @@ export function buildMetadata({
         ...(byline.author.kind === 'person' ? { authors: [at(byline.author.path)] } : {}),
       }
     : { type: 'website' as const }
+  /*
+   * ⚠️ THE BRAND GOES WHEN THE WHOLE WOULD NOT FIT (look-and-feel audit, 28 Nov 2026). Both layouts add
+   * ` | RUN APPAREL` (`template`), and 13 pages then ran past the 60 characters a search result shows
+   * (10 Russian guides and policies, two case studies, a journal post), so the result cut them. The
+   * owner's rule for garment titles (15 Nov 2026, `garmentPageTitle`) is to lose the brand, which is
+   * beside every result anyway, before any word that says what the page is; the website follows it.
+   * `absolute` is Next's way past the template.
+   */
+  const branded = `${title} | ${PAGE_TITLE_BRAND}`
   return {
-    title,
+    title: branded.length <= PAGE_TITLE_MAX ? title : { absolute: title },
     description,
     alternates: languages ? { canonical: url, languages } : { canonical: url },
     openGraph: {

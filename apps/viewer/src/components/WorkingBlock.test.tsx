@@ -71,6 +71,35 @@ describe('the woven mark rests after five seconds (C1)', () => {
   })
 })
 
+/**
+ * The bar's sweep rests with the mark (audit 2026-11-28, WCAG 2.2.2). The mark rested after five
+ * seconds since C1, but the bar under it ran the same `pick-loop` with `infinite` and nothing
+ * stopped it: the audit found it still sweeping. It now moves only while the mark does, from one
+ * second to six, and then shows what a reduced-motion visitor sees.
+ */
+describe('the bar sweeps only while the mark weaves (WCAG 2.2.2)', () => {
+  const sweeping = () => host.querySelector('.stage__loading-bar--indeterminate') !== null
+  for (const [label, props] of [
+    ['while the file is being prepared', { phase: 'preparing' as const }],
+    ['before the first byte arrives', { bytesLoaded: 0, percent: 0 }],
+  ] as const) {
+    it(`${label}: sweeps after one second, rests five seconds later`, () => {
+      draw(props)
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+      act(() => {
+        vi.advanceTimersByTime(MOTION_REST_AFTER_MS - 100)
+      })
+      expect(sweeping(), 'the sweep never started, so the rest below proves nothing').toBe(true)
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
+      expect(sweeping(), 'the bar is still sweeping after the mark rested').toBe(false)
+    })
+  }
+})
+
 describe('the browser\x27s own progress bar, for assistive technology (C2)', () => {
   it('carries the download share and a name, outside the hidden block', () => {
     draw({ percent: 42 })

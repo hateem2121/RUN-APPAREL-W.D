@@ -173,6 +173,15 @@ test.describe('FA-I-11 — the copy stays readable by someone reading English se
    */
   const GRADE_CEILING = 11
   const EASE_FLOOR = 50
+  /**
+   * ONE PAGE IS ALLOWED DENSER, BY THE OWNER (2026-11-28). After the look-and-feel audit took the
+   * mission, the department cards, the facts table and the closing block off /about, its prose is
+   * mostly the owner's approved timeline, full of names (Allah Ditta Ghafuree, Loyal Sports, DURUS
+   * INDUSTRIES) that the syllable count reads as hard words: ease 46.4 (49.4 without the family
+   * line's name-only lines), grade 9.7. He chose this floor over rewording his history. The grade
+   * ceiling is unchanged.
+   */
+  const EASE_FLOOR_FOR: Readonly<Record<string, number>> = { '/about': 45 }
 
   for (const path of PAGES) {
     test(`${path} reads below grade ${GRADE_CEILING}`, async ({ page }) => {
@@ -186,12 +195,11 @@ test.describe('FA-I-11 — the copy stays readable by someone reading English se
           // names (SEDEX, SMETA, OEKO-TEX, the SECP), which the syllable count reads as hard words;
           // the home page shows the same lines in `.facts-grid`, skipped above for the same reason.
           // With them the hub scored 48.9 ease; without them 64.7. Its own sentences still count.
-          // `[data-quote]` (2026-10-09, owner's choice): /about's mission sentence stays word for
-          // word as the owner wrote it — it fails the grade on its own density, and rewording the
-          // owner's sentence was not on the table. The rest of the page still counts.
+          // No `[data-quote]` since 2026-11-28: /about's mission, the one sentence it skipped,
+          // left the page on the owner's word.
           if (
             el.closest(
-              '.product-card, .filter-bar, .facts-grid, .legal__toc, .faq-layout__index, [data-facts], [data-quote]',
+              '.product-card, .filter-bar, .facts-grid, .legal__toc, .faq-layout__index, [data-facts]',
             )
           ) {
             continue
@@ -228,7 +236,7 @@ test.describe('FA-I-11 — the copy stays readable by someone reading English se
           'words, or say here why this page has to be denser.',
       ).toBeLessThanOrEqual(GRADE_CEILING)
       expect(score?.ease, `${path} reading ease fell to ${score?.ease}`).toBeGreaterThanOrEqual(
-        EASE_FLOOR,
+        EASE_FLOOR_FOR[path] ?? EASE_FLOOR,
       )
     })
   }
