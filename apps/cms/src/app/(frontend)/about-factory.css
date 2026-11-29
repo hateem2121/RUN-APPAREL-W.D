@@ -372,6 +372,8 @@
      the spare height between its rows, so the titles sat at y 492, 501 and 509 (site check,
      Hallmark H-05, 2026-10-26). */
   align-content: start;
+  /* Its own width is what the title is sized against (`.about-timeline__title`). */
+  container-type: inline-size;
 }
 
 .about-timeline__year {
@@ -381,7 +383,16 @@
 
 .about-timeline__title {
   margin: 0;
-  font-size: var(--text-lead);
+  /*
+   * The lead size, or less when the entry is too narrow for its longest word, as the careers path's
+   * names do (and a title never breaks inside a word). Measured 29 Nov 2026 in Chromium, Firefox
+   * and WebKit: with text at twice the size on a 320px phone the Russian "производством." is 318px
+   * at 40px in a 280px entry, and the grid track grew to it, so /ru/about scrolled 18px sideways
+   * (65px on the live site the day before). It is 7.95em wide: at 12cqi it needs 267px of 280. At the
+   * usual size the lead size is the smaller from 320px up, so nothing changes there.
+   */
+  font-size: min(var(--text-lead), 12cqi);
+  overflow-wrap: normal;
   color: var(--heading);
 }
 
