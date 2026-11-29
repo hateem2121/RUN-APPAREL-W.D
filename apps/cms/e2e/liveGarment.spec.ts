@@ -2,7 +2,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { calibratedThrottleRate, cpuBenchmarkInPage, isReferenceClass } from '@run-apparel/shared'
+import {
+  calibratedThrottleRate,
+  cpuBenchmarkInPage,
+  isReferenceClass,
+  slowRunnerCeiling,
+} from '@run-apparel/shared'
 import { afterCurtain } from './curtain'
 import { expect, type Page, test } from './offlineMedia'
 import { slowDye } from './slowDye'
@@ -684,14 +689,17 @@ test.describe('№03 — the live 3D garment', () => {
     }
     const sorted = [...waits].sort((a, b) => a - b)
     const median = sorted[2] as number
-    // Printed on a pass too, so the numbers are readable in the job log.
-    console.log(
-      `№03 pick → first change: ${waits.map((w) => w.toFixed(0)).join(', ')} ms; median ${median.toFixed(0)} ms, worst ${(sorted[4] as number).toFixed(0)} ms (benchmark ${score}, throttle ${rate.toFixed(2)}x)`,
-    )
     // TWO TIERS, as perfBudgets.spec.ts: the owner's 100 ms on a reference-class machine (this Mac);
     // 200 on a slower one (CI's runner), whose software 3D the throttle cannot calibrate. A run beside
     // two other engines read 117 ms here on 2026-10-26 (74-86 alone): judge the number from a run alone.
-    expect(median).toBeLessThanOrEqual(isReferenceClass(score) ? 100 : 200)
+    // On a runner too slow to imitate the reference at all, the 200 grows with its slowness (owner,
+    // 29 Nov 2026; `slowRunnerCeiling` has the measurements): score 91 reads 319 ms.
+    const ceiling = isReferenceClass(score) ? 100 : slowRunnerCeiling(200, score)
+    // Printed on a pass too, so the numbers are readable in the job log.
+    console.log(
+      `№03 pick → first change: ${waits.map((w) => w.toFixed(0)).join(', ')} ms; median ${median.toFixed(0)} ms, worst ${(sorted[4] as number).toFixed(0)} ms (benchmark ${score}, throttle ${rate.toFixed(2)}x, ceiling ${ceiling} ms)`,
+    )
+    expect(median).toBeLessThanOrEqual(ceiling)
   })
 
   /*

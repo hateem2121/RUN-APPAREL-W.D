@@ -52,6 +52,26 @@ export function isReferenceClass(benchmarkScore: number): boolean {
 }
 
 /**
+ * A slower machine's ceiling, grown in proportion on a runner too slow to imitate the reference at
+ * all: below `REFERENCE_BENCHMARK / TARGET_SLOWDOWN` (145) the throttle is clamped at 1x
+ * (`calibratedThrottleRate`), so the page runs slower than the conditions the ceiling was set for,
+ * by exactly that ratio.
+ *
+ * ⚠️ WHY (owner, 29 Nov 2026: "scale it by speed"). №03's colour pick failed its 200 ms CI ceiling
+ * only on runners scoring 91, 107, 115 and 126 (179-202 ms); every run that passed before them scored
+ * 160-383. Before and after PR #509 the pick measured the same on the reference Mac at a forced 4x
+ * (medians 35-51 ms, six runs each, alternating), so the code had not slowed: the runner had.
+ * At or above 145 the ceiling is unchanged.
+ */
+export function slowRunnerCeiling(ceilingMs: number, benchmarkScore: number): number {
+  if (!(benchmarkScore > 0)) {
+    throw new Error(`benchmark score must be a positive number, got ${benchmarkScore}`)
+  }
+  const imitable = REFERENCE_BENCHMARK / TARGET_SLOWDOWN
+  return Math.round(ceilingMs * Math.max(1, imitable / benchmarkScore))
+}
+
+/**
  * The benchmark. SELF-CONTAINED on purpose: `page.evaluate` serialises the function's
  * source, so it may reference nothing outside its own body. Counts fixed string-and-sort
  * work units finished in 250ms; run it UNTHROTTLED. `performance` is reached through

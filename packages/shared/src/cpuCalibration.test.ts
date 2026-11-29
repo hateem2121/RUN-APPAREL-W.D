@@ -4,6 +4,7 @@ import {
   cpuBenchmarkInPage,
   isReferenceClass,
   REFERENCE_BENCHMARK,
+  slowRunnerCeiling,
   TARGET_SLOWDOWN,
 } from './cpuCalibration'
 
@@ -45,5 +46,29 @@ describe('isReferenceClass', () => {
     expect(isReferenceClass(104)).toBe(false)
     expect(isReferenceClass(171)).toBe(false)
     expect(calibratedThrottleRate(171)).toBeGreaterThan(1)
+  })
+})
+
+/*
+ * The colour pick's CI ceiling on a runner too slow to imitate (owner, 29 Nov 2026: "scale it by
+ * speed"). The four CI runs that failed its 200 ms scored 91, 107, 115 and 126; every run that passed
+ * before them scored 160-383, and the pick measured the same before and after PR #509 here.
+ */
+describe('slowRunnerCeiling', () => {
+  it('leaves the ceiling as it is on a runner the throttle can still imitate', () => {
+    const imitable = REFERENCE_BENCHMARK / TARGET_SLOWDOWN
+    expect(imitable).toBe(145)
+    expect(slowRunnerCeiling(200, imitable)).toBe(200)
+    expect(slowRunnerCeiling(200, 383)).toBe(200)
+  })
+  it('grows it in proportion below that, for the runners that failed', () => {
+    expect(slowRunnerCeiling(200, 126)).toBe(230)
+    expect(slowRunnerCeiling(200, 115)).toBe(252)
+    expect(slowRunnerCeiling(200, 107)).toBe(271)
+    expect(slowRunnerCeiling(200, 91)).toBe(319)
+  })
+  it('refuses a score that is not a positive number instead of granting any ceiling', () => {
+    expect(() => slowRunnerCeiling(200, 0)).toThrow()
+    expect(() => slowRunnerCeiling(200, Number.NaN)).toThrow()
   })
 })
