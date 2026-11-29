@@ -1,0 +1,24 @@
+{
+  "path": ["apps", "packages", "tools", "scripts", "infra"],
+  "format": ["typescript", "tsx", "javascript", "css"],
+  "ignoreIdentifiers": true,
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.next/**",
+    "**/.open-next/**",
+    "**/output/**",
+    "**/payload-types.ts",
+    "**/importMap.js",
+    "**/migrations/**",
+    "**/*.d.mts",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/e2e/**",
+    "**/fixtures/**"
+  ],
+  "reporters": ["console"],
+  "baseline": ".jscpd-baseline.json",
+  "failOnNewClones": 0,
+  "noTips": true
+}
