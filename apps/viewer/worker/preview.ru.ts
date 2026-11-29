@@ -9,6 +9,10 @@ export const PREVIEW_RU = {
   allColourwaysIn3d: (count: number) => `Все расцветки (${count}) в\u00a03D.`,
   rotateIn3d: 'Поверните и рассмотрите изделие в\u00a03D.',
   shownIn: (colour: string) => `Расцветка: ${colour}.`,
+  // The picture on a shared link's card (`og:image:alt`) and in the robot copy (29 Nov 2026), said
+  // as the garment page says it (`src/lib/words.ru.ts`, garmentInColour); preview.test.ts holds the
+  // two together.
+  imageAlt: (name: string, colour: string) => `${name}, расцветка ${colour}`,
   fabricComposition: 'Состав ткани',
   weight: 'Плотность',
   fit: 'Посадка',
