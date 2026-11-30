@@ -132,6 +132,22 @@ export const OWNER_EXCEPTIONS = [
     maxRatio: 3,
     reason: 'owner chose quality 75 on 2026-10-08: waffle-knit texture (2.28–2.67×)',
   },
+  /*
+   * 2026-11-30: three Casual Wear posters that went live with #489 measured just over 2× on the
+   * day's live run. The owner looked at all three side by side and accepted them: r-cso carries a
+   * dense full-colour front print (dove, wave pattern, small text), r-xmc a marl knit only just
+   * over the line. Each ceiling is 2.5×, as for the 29 Sep group, so a heavier re-export flags.
+   */
+  {
+    product: 'r-cso',
+    maxRatio: 2.5,
+    reason: 'owner accepted on 2026-11-30: dense full-colour print (blush 2.11×, sky 2.30×)',
+  },
+  {
+    product: 'r-xmc',
+    maxRatio: 2.5,
+    reason: 'owner accepted on 2026-11-30: marl knit, just over the line (aqua 2.01×)',
+  },
 ]
 
 /**
@@ -280,6 +296,66 @@ export function judgePosterContent({ head, contentType, cacheControl, cache }) {
 }
 
 /**
+ * One more try for a request whose CONNECTION dropped, then a sentence instead of a throw.
+ *
+ * WHY. The scheduled perf-watch run of 23 Nov 2026 (run 45237101298) ended `poster-sizes: fetch
+ * failed`, exit 2, with no table: one dropped connection among ~200 requests threw out of the loop,
+ * so the run named neither the request nor the poster, and the five manual runs that day passed.
+ * Now a dropped connection is retried once after a short pause, the same rule as
+ * scripts/smoke-retry.mjs ("only the network is retried"), and a second drop becomes an
+ * `unreadable` line naming the request and Node's cause code. The run still exits 2 (not
+ * checked), so heartbeat.yml's success watch still alarms if it keeps happening.
+ *
+ * @template T
+ * @param {string} what names the request in the sentence (`r-afp viewer payload`)
+ * @param {() => Promise<T>} attempt
+ * @param {(ms: number) => Promise<void>} [sleep]
+ * @returns {Promise<{ value: T } | { error: string }>}
+ */
+export async function readWithOneRetry(
+  what,
+  attempt,
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+) {
+  let firstCause = ''
+  for (let tryNumber = 1; tryNumber <= 2; tryNumber += 1) {
+    try {
+      return { value: await attempt() }
+    } catch (error) {
+      const cause = networkCause(error)
+      // Not a dropped connection (a bad JSON body, a bug): never retried, reported at once.
+      if (!cause) throw error
+      if (tryNumber === 2) {
+        return { error: `${what} could not be fetched (${firstCause}, then ${cause})` }
+      }
+      firstCause = cause
+      await sleep(3000)
+    }
+  }
+  /* c8 ignore next */
+  throw new Error('unreachable')
+}
+
+/**
+ * Pure: Node's code for a request that never got an answer, or '' when the error is anything else.
+ * undici throws `TypeError('fetch failed')` with the real reason on `.cause`; an abort is a timeout.
+ * @param {unknown} error
+ */
+export function networkCause(error) {
+  const err = /** @type {any} */ (error)
+  const code = err?.cause?.code ?? err?.code
+  if (
+    typeof code === 'string' &&
+    /^(ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|EPIPE|UND_ERR_[A-Z_]+)$/.test(code)
+  ) {
+    return code
+  }
+  if (err?.name === 'TimeoutError' || err?.name === 'AbortError') return 'timed out'
+  if (err instanceof TypeError && err.message === 'fetch failed') return 'fetch failed'
+  return ''
+}
+
+/**
  * All network lives here. Every LIVE_PRODUCTS row's viewer payload, then a plain
  * GET of each colourway's poster bytes — the same request shape a browser makes,
  * so `cf-cache-status` and friends read the way root CLAUDE.md says to trust them.
@@ -291,12 +367,23 @@ async function collectPosters() {
   const unreadable = []
   const contentProblems = []
   for (const { slug } of LIVE_PRODUCTS) {
-    const response = await publicClient().fetchRaw(`/api/public/viewer/${slug}`, { auth: false })
-    if (!response.ok) {
-      unreadable.push(`${slug}: viewer payload answered ${response.status}`)
+    const payload = await readWithOneRetry(`${slug} viewer payload`, async () => {
+      const response = await publicClient().fetchRaw(`/api/public/viewer/${slug}`, { auth: false })
+      return {
+        status: response.status,
+        ok: response.ok,
+        body: response.ok ? await response.json() : null,
+      }
+    })
+    if ('error' in payload) {
+      unreadable.push(payload.error)
       continue
     }
-    const body = await response.json()
+    if (!payload.value.ok) {
+      unreadable.push(`${slug}: viewer payload answered ${payload.value.status}`)
+      continue
+    }
+    const body = payload.value.body
     const family = String(body?.product?.category ?? '')
     for (const colourway of body?.colourways ?? []) {
       const colour = String(colourway?.slug ?? '')
@@ -305,19 +392,37 @@ async function collectPosters() {
         unreadable.push(`${slug} ${colour}: no poster url in the payload`)
         continue
       }
-      const posterResponse = await fetch(url)
-      if (!posterResponse.ok) {
+      const read = await readWithOneRetry(`${slug} ${colour} poster`, async () => {
+        const response = await fetch(url)
+        return {
+          response,
+          bytes: response.ok ? new Uint8Array(await response.arrayBuffer()) : null,
+        }
+      })
+      if ('error' in read) {
+        unreadable.push(read.error)
+        continue
+      }
+      const posterResponse = read.value.response
+      if (!posterResponse.ok || !read.value.bytes) {
         unreadable.push(`${slug} ${colour}: poster answered ${posterResponse.status}`)
         continue
       }
-      const body = new Uint8Array(await posterResponse.arrayBuffer())
+      const body = read.value.bytes
       // Read off this GET's own headers (root CLAUDE.md: never a HEAD). A first MISS only
       // means the file was cold; a second, one-byte GET must then come from the edge.
       const cache = [posterResponse.headers.get('cf-cache-status') ?? 'none']
       if (cache[0] !== 'HIT') {
-        const again = await fetch(url, { headers: { range: 'bytes=0-0' } })
-        cache.push(again.headers.get('cf-cache-status') ?? 'none')
-        await again.body?.cancel()
+        const again = await readWithOneRetry(`${slug} ${colour} poster repeat`, async () => {
+          const response = await fetch(url, { headers: { range: 'bytes=0-0' } })
+          await response.body?.cancel()
+          return response.headers.get('cf-cache-status') ?? 'none'
+        })
+        if ('error' in again) {
+          unreadable.push(again.error)
+          continue
+        }
+        cache.push(again.value)
       }
       const problems = judgePosterContent({
         head: body.slice(0, 64),

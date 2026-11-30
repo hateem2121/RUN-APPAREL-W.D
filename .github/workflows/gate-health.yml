@@ -33,6 +33,7 @@ jobs:
     permissions:
       contents: read
       actions: read # ci.yml's runs, their jobs and the kept lists of flaky tests
+      checks: read # the deploy job's warnings: a missed IndexNow ping (audit INF-18, 30 Nov 2026)
       issues: write # opens this week's issue and closes last week's
     steps:
       - name: Network guard (Harden-Runner, watch mode)

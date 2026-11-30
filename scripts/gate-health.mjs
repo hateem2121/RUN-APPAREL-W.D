@@ -30,6 +30,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { INDEXNOW_MISS_TITLE } from './ping-indexnow.mjs'
 
 export const WINDOW_DAYS = 7
 /** Medians of the 60 runs of 24–27 Nov 2026, before the browser tests were re-split. */
@@ -136,6 +137,30 @@ export function summariseRuns(entries) {
 }
 
 /**
+ * The IndexNow pings that did not land this week (audit INF-18, 30 Nov 2026). The deploy job's
+ * `ping-indexnow.mjs` stays green when Bing refuses or cannot be reached, and leaves a warning
+ * annotation titled INDEXNOW_MISS_TITLE instead; this reads them back off each run on main.
+ *
+ * @param {{ run: { id: number }, annotations?: { title?: string | null, message?: string | null }[] | null }[]} entries
+ *   `annotations` is the deploy job's list, `null` when it could not be read, absent when the run
+ *   had no deploy job.
+ * @returns {{ misses: { runId: number, message: string }[], unread: number[] }}
+ */
+export function indexNowMisses(entries) {
+  const misses = []
+  const unread = []
+  for (const entry of entries) {
+    if (entry.annotations === null) unread.push(entry.run.id)
+    for (const note of entry.annotations ?? []) {
+      if (note?.title === INDEXNOW_MISS_TITLE) {
+        misses.push({ runId: entry.run.id, message: String(note.message ?? '') })
+      }
+    }
+  }
+  return { misses, unread }
+}
+
+/**
  * @param {{ suite: string, tests: { status: string, project: string, file: string, title: string }[] }[]} files one per run and suite
  */
 export function summariseOutcomes(files) {
@@ -173,10 +198,10 @@ const clean = (text) =>
 const code = (text) => `\`${clean(text) || 'unnamed'}\``
 
 /**
- * @param {{ runs: ReturnType<typeof summariseRuns>, outcomes: ReturnType<typeof summariseOutcomes>, ech: { host: string, resolver: string, offers: boolean | null }[], from: string, to: string }} week
+ * @param {{ runs: ReturnType<typeof summariseRuns>, outcomes: ReturnType<typeof summariseOutcomes>, ech: { host: string, resolver: string, offers: boolean | null }[], from: string, to: string, indexNow?: ReturnType<typeof indexNowMisses> }} week
  * @returns {string} the issue body
  */
-export function render({ runs, outcomes, ech, from, to }) {
+export function render({ runs, outcomes, ech, from, to, indexNow = { misses: [], unread: [] } }) {
   const flags = []
   const echOn = [...new Set(ech.filter((e) => e.offers === true).map((e) => e.host))]
   const echUnread = ech.filter((e) => e.offers === null)
@@ -188,6 +213,11 @@ export function render({ runs, outcomes, ech, from, to }) {
   if (runs.main.suspectNoDeploy.length > 0) {
     flags.push(
       `**Merges passed their tests and nothing deployed all week** (runs ${runs.main.suspectNoDeploy.map((r) => r.id).join(', ')}; their browser tests were skipped on proof). On 27 Nov 2026 that was a fault in the deploy job's condition (run 45959048828). A week of documents only looks the same: check what merged.`,
+    )
+  }
+  if (indexNow.misses.length > 0) {
+    flags.push(
+      `**${indexNow.misses.length} IndexNow ping${indexNow.misses.length === 1 ? '' : 's'} did not reach Bing** after a deploy, so Bing heard about those pages only from its own crawl. The deploys stayed green on purpose; the runs are listed below. Run \`node scripts/ping-indexnow.mjs --all\` from a Mac to send the whole sitemap again.`,
     )
   }
   const repeat = outcomes.tests.filter((t) => t.flaky + t.failed >= 2)
@@ -234,6 +264,20 @@ export function render({ runs, outcomes, ech, from, to }) {
       lines.push(`| ${code(test.name)} | ${test.flaky} | ${test.failed} |`)
     }
     if (outcomes.tests.length > 25) lines.push('', `…and ${outcomes.tests.length - 25} more.`)
+  }
+  lines.push('', '## Search-engine pings after each deploy (IndexNow)', '')
+  if (indexNow.misses.length === 0) {
+    lines.push(`Every ping that was sent landed (${runs.main.deployed} deploys).`)
+  } else {
+    for (const miss of indexNow.misses.slice(0, 10)) {
+      lines.push(`- run ${miss.runId}: ${code(miss.message)}`)
+    }
+  }
+  if (indexNow.unread.length > 0) {
+    lines.push(
+      '',
+      `The deploy job's warnings could not be read for ${indexNow.unread.length} run${indexNow.unread.length === 1 ? '' : 's'} (${indexNow.unread.join(', ')}), so those were not checked.`,
+    )
   }
   lines.push('', '## Encrypted Client Hello (should be off)', '')
   if (echUnread.length === ech.length) {
@@ -311,7 +355,26 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const jobs = wantsJobs
         ? await listAll(get, `actions/runs/${run.id}/jobs?filter=latest`, 'jobs')
         : undefined
-      entries.push({ run, jobs })
+      const deployJob =
+        run.event === 'push' ? jobs?.find((job) => job.name === 'deploy') : undefined
+      let annotations
+      if (deployJob && deployJob.conclusion !== 'skipped') {
+        // A job's id is its check run's id. Read failure is "not checked", never "no misses".
+        try {
+          annotations = []
+          for (let page = 1; page <= 10; page += 1) {
+            const batch = await get(
+              `check-runs/${deployJob.id}/annotations?per_page=100&page=${page}`,
+            )
+            if (!Array.isArray(batch)) throw new Error('not a list')
+            annotations.push(...batch)
+            if (batch.length < 100) break
+          }
+        } catch {
+          annotations = null
+        }
+      }
+      entries.push({ run, jobs, annotations })
     }
     const files = []
     if (existsSync(folder)) {
@@ -351,6 +414,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ech,
         from: day(from),
         to: day(to),
+        indexNow: indexNowMisses(entries),
       }),
     )
   } catch (error) {
