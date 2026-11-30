@@ -3,11 +3,13 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { SECURITY_TXT } from '@run-apparel/shared'
 import { describe, expect, it, vi } from 'vitest'
+// GuessCounter from the MAIN module on purpose: Cloudflare finds a Durable Object class only there.
 import apexWorker, {
   CACHE_CONTROL,
   FILES,
   GUESS_MISS_WEIGHT,
   GUESS_WINDOW_SECONDS,
+  GuessCounter,
   createHandler,
 } from '../../../infra/apex-404/index.js'
 import { createVisitRecorder } from '../../../infra/apex-404/visits.js'
@@ -1271,6 +1273,101 @@ describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
     }
     expect((await send(catalogue(), FROM, { env: { GUESS_LIMIT: throwing } })).res.status).toBe(200)
     expect((await send(catalogue(), FROM)).res.status).toBe(200)
+  })
+})
+
+describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () => {
+  /** A real GuessCounter per name, over in-memory storage, as the Durable Object namespace hands out. */
+  function counters() {
+    const names: string[] = []
+    const objects = new Map<string, GuessCounter>()
+    const namespace = {
+      getByName: (name: string) => {
+        names.push(name)
+        if (!objects.has(name)) {
+          const data = new Map<string, unknown>()
+          const storage = {
+            get: async (k: string) => structuredClone(data.get(k)),
+            put: async (k: string, v: unknown) => void data.set(k, structuredClone(v)),
+            setAlarm: async () => undefined,
+            deleteAll: async () => data.clear(),
+          }
+          objects.set(name, new GuessCounter({ storage } as never))
+        }
+        const object = objects.get(name)!
+        return { fetch: (url: string, init?: RequestInit) => object.fetch(new Request(url, init)) }
+      },
+    }
+    return { names, namespace }
+  }
+  /** The binding as MEASURED live: it lets every request through (the worst case of its lag). */
+  const leaky = { limit: async () => ({ success: true }) }
+  const FROM = { headers: { 'cf-connecting-ip': '198.51.100.7' } }
+
+  it('the 16th wrong code in a minute is refused even when the binding lets it through', async () => {
+    const { namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    const statuses: number[] = []
+    for (let i = 0; i < 16; i += 1) {
+      statuses.push(
+        (await send(`https://catalogue.wear-run.help/guess-${i}`, FROM, { env })).res.status,
+      )
+    }
+    expect(statuses.slice(0, 15)).toEqual(Array(15).fill(404))
+    expect(statuses[15]).toBe(429)
+    // And a right code from the same address learns nothing: 429 too, R2 untouched.
+    const right = await send(catalogue(), FROM, { env })
+    expect(right.res.status).toBe(429)
+    expect(right.calls).toEqual([])
+  })
+
+  it('counts per visitor, under a hashed name: never the address itself', async () => {
+    const { names, namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    for (let i = 0; i < 16; i += 1)
+      await send(`https://catalogue.wear-run.help/g-${i}`, FROM, { env })
+    const other = { headers: { 'cf-connecting-ip': '203.0.113.9' } }
+    expect((await send(catalogue(), other, { env })).res.status).toBe(200)
+    expect(new Set(names).size).toBe(2)
+    for (const name of names) {
+      expect(name).toMatch(/^[0-9a-f]{64}$/)
+      expect(name).not.toContain('198.51.100.7')
+    }
+  })
+
+  it('three readers on one address, with pictures and markers, are never refused', async () => {
+    const { namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    for (let reader = 0; reader < 3; reader += 1) {
+      expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
+      for (let i = 0; i < 20; i += 1) {
+        const picture = catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`)
+        expect((await send(picture, FROM, { env })).res.status).toBe(200)
+      }
+      for (let page = 1; page <= 30; page += 1) {
+        expect((await send(catalogue(`/seen/${page}`), FROM, { env })).res.status).toBe(200)
+      }
+    }
+  })
+
+  it('the health address never reaches the strict count', async () => {
+    const { names, namespace } = counters()
+    await send('https://catalogue.wear-run.help/_health', FROM, {
+      env: { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace },
+    })
+    expect(names).toEqual([])
+  })
+
+  it('fails open: a counter that throws still opens a right code', async () => {
+    const broken = {
+      getByName: () => ({
+        fetch: async () => {
+          throw new Error('Durable Object unavailable')
+        },
+      }),
+    }
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: broken }
+    expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
   })
 })
 

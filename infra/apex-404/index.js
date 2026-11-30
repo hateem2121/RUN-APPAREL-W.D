@@ -35,6 +35,8 @@ import { HEALTH_PATH, healthProblems } from './health.js'
 import { pictureKey } from './manifest.js'
 import { contentSecurityPolicy, renderDocumentPage, renderMessagePage } from './page.js'
 import { createVisitRecorder } from './visits.js'
+// The Durable Object class must be exported from the Worker's main module (wrangler.jsonc).
+export { GuessCounter } from './guessCounter.js'
 import { runScheduled } from './weekly.js'
 
 /**
@@ -89,6 +91,7 @@ const SECURITY_TXT_PATH = '/.well-known/security.txt'
  *   PROFILE_CODE?: string,
  *   VISITS?: D1Database,
  *   GUESS_LIMIT?: RateLimit,
+ *   GUESS_COUNTER?: DurableObjectNamespace,
  *   RESEND_API_KEY?: string,
  *   VISITS_EMAIL_TO?: string,
  * }} ApexEnv
@@ -177,7 +180,10 @@ function finish(method, response) {
  * THE NUMBERS. GUESS_LIMIT in wrangler.jsonc allows 300 units per 60 s per visitor address.
  * A miss weighs 20, so about 15 wrong tries a minute; a match weighs 1, so a reader has room
  * for a page, every marker and every uncached picture. Counts are per Cloudflare location and
- * approximate (same page): a brake, not a wall — the codes were never a password (documents.js).
+ * approximate (same page): a brake, not a wall. MEASURED live 30 Nov 2026: ~80 wrong codes got
+ * through before it engaged, then about 1 in 3. So since that day a strict count stands behind it
+ * (guessCounter.js, the GUESS_COUNTER Durable Object): the binding turns a flood away cheaply, and
+ * the object makes the count exact for whatever the binding lets through.
  */
 export const GUESS_WINDOW_SECONDS = 60
 export const GUESS_MISS_WEIGHT = 20
@@ -192,15 +198,40 @@ export const GUESS_MISS_WEIGHT = 20
  * @param {Request} request
  * @param {number} weight
  */
-async function overGuessLimit(env, request, weight) {
-  if (!env.GUESS_LIMIT) return false
+async function overGuessLimit(env, request, weight, { strict = true } = {}) {
   const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
+  if (env.GUESS_LIMIT) {
+    try {
+      const { success } = await env.GUESS_LIMIT.limit({ key: `visitor:${visitor}`, delta: weight })
+      if (!success) return true
+    } catch {
+      // Fails open, like the strict count below.
+    }
+  }
+  if (!strict || !env.GUESS_COUNTER) return false
   try {
-    const { success } = await env.GUESS_LIMIT.limit({ key: `visitor:${visitor}`, delta: weight })
-    return !success
+    const counter = env.GUESS_COUNTER.getByName(await visitorName(visitor))
+    const answer = await counter.fetch(`https://guess-counter/charge?w=${weight}`, {
+      method: 'POST',
+    })
+    return answer.status === 429
   } catch {
     return false
   }
+}
+
+/**
+ * The strict counter's name for a visitor: a SHA-256 of the address, so no Durable Object name or
+ * stored key is ever the address itself (the privacy pages promise visit records hold no IP).
+ *
+ * @param {string} visitor
+ */
+async function visitorName(visitor) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`apex-guess:${visitor}`),
+  )
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**
@@ -275,7 +306,10 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
         headers.set('allow', 'GET, HEAD')
         return new Response(null, { status: 405, headers })
       }
-      if (await overGuessLimit(env, request, 1)) return finish(method, await messagePage(429))
+      // The binding only: a monitor every five minutes never needs the strict count.
+      if (await overGuessLimit(env, request, 1, { strict: false })) {
+        return finish(method, await messagePage(429))
+      }
       const problems = await healthProblems(env, doc)
       for (const problem of problems) console.error(`[apex] ${doc.id} health: ${problem}`)
       const headers = baseHeaders(CACHE_CONTROL.none)

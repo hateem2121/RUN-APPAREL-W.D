@@ -121,6 +121,7 @@ describe('apex Workers Caching', () => {
       'checks.js',
       'codes.js',
       'documents.js',
+      'guessCounter.js',
       'health.js',
       'index.js',
       'manifest.js',
@@ -522,6 +523,20 @@ describe('apex private-link hygiene (2026-11-30)', () => {
       simple: { limit: 300, period: 60 },
     })
     expect(read('infra/apex-404/index.js')).toContain('env.GUESS_LIMIT.limit(')
+  })
+
+  it('binds the STRICT guess count with its SQLite migration, and exports the class', () => {
+    const config = parsed(apex) as {
+      durable_objects?: { bindings?: { name: string; class_name: string }[] }
+      migrations?: { tag: string; new_sqlite_classes?: string[] }[]
+    }
+    expect(config.durable_objects?.bindings).toEqual([
+      { name: 'GUESS_COUNTER', class_name: 'GuessCounter' },
+    ])
+    expect(config.migrations).toEqual([{ tag: 'v1', new_sqlite_classes: ['GuessCounter'] }])
+    expect(read('infra/apex-404/index.js')).toContain(
+      "export { GuessCounter } from './guessCounter.js'",
+    )
   })
 
   it('negative control: a renamed binding is not found', () => {
