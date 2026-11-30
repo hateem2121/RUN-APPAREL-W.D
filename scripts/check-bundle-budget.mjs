@@ -287,12 +287,24 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   16.4 of 16.4 KB), so any next styling change would fail `verify` before its review. The trim was
  *   offered first and declined; this raise ships no CSS, so the page weight does not change today.
  *       stylesheet    budget 16,835 -> 17,859 (+1,024; CI headroom about 1.0 KB)
+ *   ⚠️ 2026-11-30, the 3D kept on a bad lighting file and brought back after a GPU reset (audit
+ *   VWR-01 and VWR-05, PR #529; the owner chose "Raise the limit by 637 B" over cutting code
+ *   elsewhere in the viewer). CI read the branch 526 B OVER (496.6 of 496.1 KB, run 46400819779).
+ *   Built from main (64efcc7e) and from this branch with a placeholder Sentry address, as production
+ *   builds carry one, gzip level 9, on this Mac, chunk by chunk:
+ *       script     index-*.js         32,612 -> 33,225 B  (+613: lib/environmentImage.ts,
+ *                  lib/contextRestore.ts and the restore step in stagePhase.ts)
+ *       script     model-viewer-*.js  285,631 -> 285,657 B  (+26); every other chunk -2 B in all
+ *       script total  +637 B gzip                     budget 507,994 -> 508,631
+ *   Moving the two helpers into a lazy chunk would not help: this gate counts every script chunk.
+ *   Expected CI headroom about 111 B, which is what main had (637 - 526); NOT MEASURED until the
+ *   next run.
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 507_994, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 508_631, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,

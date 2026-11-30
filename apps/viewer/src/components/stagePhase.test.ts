@@ -63,8 +63,8 @@ describe('stagePhase', () => {
 
   it('is terminal at poster — nothing revives a lost context by itself', () => {
     // A visitor whose GPU dropped the context does not get the model back from a
-    // later `load` event on a torn-down element; the page has to be reloaded.
-    // Modelling that explicitly stops a stray event resurrecting a dead stage.
+    // later `load` event on a torn-down element. Modelling that explicitly stops a
+    // stray event resurrecting a dead stage. Only the GPU's own restore does (below).
     const dead = stagePhase({ kind: 'live' }, { type: 'context-lost' })
     expect(stagePhase(dead, { type: 'loaded' }).kind).toBe('poster')
     expect(stagePhase(dead, { type: 'swap-started' }).kind).toBe('poster')
@@ -110,4 +110,39 @@ it('allows explicit retry of a connection failure but ignores late loader events
   const failed = { kind: 'poster', reason: 'connection-failed' } as const
   expect(stagePhase(failed, { type: 'loaded' })).toEqual(failed)
   expect(stagePhase(failed, { type: 'retry' })).toEqual({ kind: 'loading' })
+})
+
+/**
+ * The GPU handed the context back (audit VWR-05, 29 Nov 2026): the stage leaves the picture for
+ * `loading`, so the model returns without a reload. Only a LOST CONTEXT is revived this way — a
+ * restored GPU does not give a device WebGL it never had, nor a model that is not there.
+ */
+describe('context-restored', () => {
+  it('takes a lost-context poster back to loading', () => {
+    const lost = stagePhase({ kind: 'live' }, { type: 'context-lost' })
+    expect(stagePhase(lost, { type: 'context-restored' })).toEqual({ kind: 'loading' })
+  })
+
+  it.each([
+    'no-model',
+    'no-webgl',
+    'module-failed',
+    'load-failed',
+    'stalled',
+    'connection-failed',
+    'coming-soon',
+    'crawler',
+  ] as const)('leaves a %s poster where it is', (reason) => {
+    expect(stagePhase({ kind: 'poster', reason }, { type: 'context-restored' })).toEqual({
+      kind: 'poster',
+      reason,
+    })
+  })
+
+  it('changes nothing while the model is loading or live', () => {
+    expect(stagePhase({ kind: 'loading' }, { type: 'context-restored' })).toEqual({
+      kind: 'loading',
+    })
+    expect(stagePhase({ kind: 'live' }, { type: 'context-restored' })).toEqual({ kind: 'live' })
+  })
 })
