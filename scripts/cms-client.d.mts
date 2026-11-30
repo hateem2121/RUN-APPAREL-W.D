@@ -3,7 +3,9 @@
  * shape as `webdriver-client.d.mts`.
  */
 
+export declare const CMS_PRODUCTION_BASE: string
 export declare const CMS_DEFAULT_BASE: string
+export declare const CMS_PRODUCTION_FLAG: string
 export declare const CMS_BASE_ENV: string
 export declare const CMS_RENAMED_BASE_ENVS: readonly string[]
 export declare const CMS_KEY_ENV: string
@@ -21,13 +23,17 @@ type Env = Record<string, string | undefined>
 
 export declare function resolveCmsBase(options?: {
   env?: Env
+  argv?: readonly string[]
   note?: (message: string) => void
+  fallback?: string
 }): string
 export declare function defaultCmsBase(): string
 export declare function resolveCmsKey(options?: {
   env?: Env
   keychain?: boolean
   readKeychain?: () => string
+  base?: string
+  note?: (message: string) => void
 }): string
 
 export declare function assertSafeBase(base: string): void

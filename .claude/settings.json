@@ -26,7 +26,18 @@
       "Bash(rm -rf ./raw:*)",
       "Bash(rm -rf tools/asset-pipeline/raw:*)",
       "Bash(git push --force:*)",
-      "Bash(git push -f:*)"
+      "Bash(git push -f:*)",
+      "Read(//**/.env)",
+      "Read(//**/.env.local)",
+      "Read(//**/.env.development)",
+      "Read(//**/.env.development.local)",
+      "Read(//**/.env.production)",
+      "Read(//**/.env.production.local)",
+      "Read(//**/.env.test)",
+      "Read(//**/.env.test.local)",
+      "Read(//**/.env.staging)",
+      "Read(//**/.dev.vars)",
+      "Read(//**/.dev.vars.production)"
     ],
     "ask": [
       "Bash(wrangler d1 delete:*)",

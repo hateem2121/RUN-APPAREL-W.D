@@ -11,9 +11,18 @@
  *
  * WHAT IT GUARANTEES, in the order the rules in `.claude/rules/cms-scripted-writes.md` ask:
  *
- *   1. ONE NAME FOR THE ADDRESS: `CMS_API_BASE` (default https://cms.wear-run.help). The two
- *      older names still work as fallbacks and print one "renamed, use CMS_API_BASE" line, so
- *      nobody's shell setup breaks. `resolveCmsBase`.
+ *   1. ONE NAME FOR THE ADDRESS: `CMS_API_BASE`. The two older names still work as fallbacks
+ *      and print one "renamed, use CMS_API_BASE" line, so nobody's shell setup breaks.
+ *      `resolveCmsBase`.
+ *      LOCAL UNLESS YOU SAY OTHERWISE (since 30 Nov 2026, audit finding INF-13). With none of
+ *      them set, a script talks to the CMS on this machine (http://localhost:4174), never the
+ *      live one. Until then the default was production, and five scripts (attach-renders,
+ *      ingest-local-glb, publish-garment, swap-live-model, upload-posters) write unless given
+ *      `--dry-run`, so a command run in the wrong shell, or pasted from a note, changed live
+ *      garments. Production now takes one explicit act: `--production` on the command line, or
+ *      `CMS_API_BASE=https://cms.wear-run.help`. A client that may write to production prints
+ *      one line saying so. The one exception is `publicCmsClient`, below: keyless and
+ *      read-only, it exists to check the live site.
  *   2. ONE WAY TO FIND THE KEY: `CMS_API_KEY` from the environment; the macOS Keychain
  *      (service run-apparel-cms-api-key, account cms) only for a script that asks for it
  *      (`keychain: true`), because three scripts have always read it and ten never have, and a
@@ -43,7 +52,15 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
-export const CMS_DEFAULT_BASE = 'https://cms.wear-run.help'
+/** The live CMS. Reached only by `--production`, an address in the environment, or a public read. */
+export const CMS_PRODUCTION_BASE = 'https://cms.wear-run.help'
+/**
+ * What a script talks to when nothing names an address: the CMS a developer runs on this machine
+ * (`apps/cms`, port 4174), never production. Local since 30 Nov 2026 (INF-13).
+ */
+export const CMS_DEFAULT_BASE = 'http://localhost:4174'
+/** The command-line opt-in to the live CMS. Every script that uses this client accepts it. */
+export const CMS_PRODUCTION_FLAG = '--production'
 export const CMS_BASE_ENV = 'CMS_API_BASE'
 /** The two older names, in the order they win when `CMS_API_BASE` is not set. */
 export const CMS_RENAMED_BASE_ENVS = Object.freeze(['CMS_ORIGIN', 'CMS_URL'])
@@ -73,21 +90,43 @@ const isSet = (env, name) => typeof env[name] === 'string' && env[name].trim() !
 const printNote = (message) => console.error(`cms-client: ${message}`)
 
 /**
- * The CMS address: `CMS_API_BASE`, else `CMS_ORIGIN`, else `CMS_URL`, else production.
- * A renamed variable that is in use, or set beside the new one, prints one line saying so.
+ * The CMS address: `CMS_API_BASE`, else `CMS_ORIGIN`, else `CMS_URL`; else production when the
+ * command line says `--production`; else `fallback` (this machine, unless a caller states
+ * otherwise). A renamed variable that is in use, or set beside the new one, prints one line.
  *
- * @param {{ env?: Record<string, string | undefined>, note?: (message: string) => void }} [options]
+ * `--production` beside an address in the environment that is NOT production is refused: the
+ * two say different things, and guessing which one was meant is how a write lands in the
+ * wrong place.
+ *
+ * @param {{ env?: Record<string, string | undefined>, argv?: readonly string[],
+ *   note?: (message: string) => void, fallback?: string }} [options]
  * @returns {string} no trailing slash
  */
-export function resolveCmsBase({ env = process.env, note = printNote } = {}) {
+export function resolveCmsBase({
+  env = process.env,
+  argv = process.argv,
+  note = printNote,
+  fallback = CMS_DEFAULT_BASE,
+} = {}) {
   const winner = [CMS_BASE_ENV, ...CMS_RENAMED_BASE_ENVS].find((name) => isSet(env, name))
   for (const old of CMS_RENAMED_BASE_ENVS) {
     if (!isSet(env, old)) continue
     if (old === winner) note(`${old} is renamed, use ${CMS_BASE_ENV}. It still works for now.`)
     else note(`${old} is renamed to ${CMS_BASE_ENV} and is ignored: ${winner} is set.`)
   }
-  const chosen = winner ? String(env[winner]).trim() : CMS_DEFAULT_BASE
-  return chosen.replace(/\/+$/, '')
+  const wantsProduction = argv.includes(CMS_PRODUCTION_FLAG)
+  const trim = (value) => String(value).trim().replace(/\/+$/, '')
+  if (winner) {
+    const chosen = trim(env[winner])
+    if (wantsProduction && chosen !== CMS_PRODUCTION_BASE) {
+      throw new CmsConfigError(
+        `${CMS_PRODUCTION_FLAG} was given, but ${winner} points at ${chosen}. ` +
+          `Remove one of them so it is clear which CMS you mean.`,
+      )
+    }
+    return chosen
+  }
+  return wantsProduction ? CMS_PRODUCTION_BASE : trim(fallback)
 }
 
 let memoBase
@@ -117,15 +156,33 @@ function readKeychainKey() {
  * The API key, or '' when there is none. Environment first; the Keychain only when asked.
  * Never prints anything.
  *
- * @param {{ env?: Record<string, string | undefined>, keychain?: boolean, readKeychain?: () => string }} [options]
+ * @param {{ env?: Record<string, string | undefined>, keychain?: boolean, readKeychain?: () => string,
+ *   base?: string, note?: (message: string) => void }} [options]
+ *   `base` is the address the key is for (default: the script's own, `defaultCmsBase()`).
  */
 export function resolveCmsKey({
   env = process.env,
   keychain = false,
   readKeychain = readKeychainKey,
+  base,
+  note = printNote,
 } = {}) {
   if (isSet(env, CMS_KEY_ENV)) return String(env[CMS_KEY_ENV])
-  return keychain ? readKeychain() : ''
+  if (!keychain) return ''
+  // The Keychain holds the LIVE CMS's key. Since scripts talk to this machine by default
+  // (30 Nov 2026), reading it for any other address would hand the live admin key to whatever
+  // answers on that port, which is often another session's test server. So it is read only
+  // when the script is aimed at the live CMS (`--production` or CMS_API_BASE). A local CMS
+  // takes its own key in CMS_API_KEY.
+  const target = (base ?? defaultCmsBase()).replace(/\/+$/, '')
+  if (target !== CMS_PRODUCTION_BASE) {
+    note(
+      `the Keychain key is the live CMS's and is not used for ${target}. ` +
+        `Set ${CMS_KEY_ENV} for this CMS, or add ${CMS_PRODUCTION_FLAG} for the live one.`,
+    )
+    return ''
+  }
+  return readKeychain()
 }
 
 /** http:// to this machine only: the key never leaves it. */
@@ -274,6 +331,10 @@ export function createCmsClient({
   note = printNote,
 } = {}) {
   const origin = (base ?? resolveCmsBase({ env, note })).replace(/\/+$/, '')
+  // Said out loud, once per client: a write to the live CMS is never a surprise in the log.
+  if (apply && origin === CMS_PRODUCTION_BASE) {
+    note(`writing to the LIVE CMS (${CMS_PRODUCTION_BASE}).`)
+  }
   const doFetch = fetchImpl ?? ((...args) => globalThis.fetch(...args))
 
   /** The key can come back in an error body or a network message: scrub it from any text. */
@@ -660,11 +721,15 @@ export function createCmsClient({
 
 let memoPublic
 /**
- * A KEYLESS client on the default address, made once per process: for the read-only probes
- * (`poster-sizes`, `glb-provenance-probe`), which only read public endpoints and never write.
- * Made on first use, never at import, so a test that imports one of them reads nothing.
+ * A KEYLESS client, made once per process: for the read-only probes (`poster-sizes`,
+ * `glb-provenance-probe`), which only read public endpoints and never write. Its default is
+ * the LIVE CMS, on purpose and in code (owner's choice, 30 Nov 2026): these probes exist to
+ * check what visitors are served, and `perf-watch.yml` runs them weekly with no address set.
+ * A client made here holds no key and `apply` is false, so it cannot write anywhere.
+ * `CMS_API_BASE` still points it elsewhere. Made on first use, never at import, so a test that
+ * imports one of them reads nothing.
  */
 export function publicCmsClient() {
-  memoPublic ??= createCmsClient({ base: defaultCmsBase() })
+  memoPublic ??= createCmsClient({ base: resolveCmsBase({ fallback: CMS_PRODUCTION_BASE }) })
   return memoPublic
 }

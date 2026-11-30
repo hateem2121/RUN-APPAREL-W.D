@@ -286,14 +286,76 @@ describe('starting PostHog', () => {
 
   it('on wear-run.com it records, with typing hidden and no errors, surveys or profiles', () => {
     expect(posthogConfig('wear-run.com')).toEqual({
-      capture_performance: { web_vitals: true, web_vitals_attribution: true },
+      capture_performance: {
+        web_vitals: true,
+        web_vitals_attribution: true,
+        network_timing: false,
+      },
       api_host: '/rw',
       ui_host: 'https://us.posthog.com',
       defaults: '2026-05-30',
       person_profiles: 'identified_only',
       capture_exceptions: false,
       disable_surveys: true,
+      session_recording: { maskAllInputs: true, recordHeaders: false, recordBody: false },
+      enable_recording_console_log: false,
+    })
+  })
+
+  /*
+   * PRIV-01 (audit of 29 Nov 2026). These three rules are PostHog's own, copied from its
+   * recorder (posthog-recorder.js 1.456.0, read 30 Nov 2026): what a replay carries is this
+   * page's setting when it states one, and the project dashboard's otherwise. The test turns
+   * every dashboard switch ON — the case a stray click produces — and asks what gets recorded.
+   */
+  const ALL_ON_IN_DASHBOARD = {
+    consoleLogRecordingEnabled: true,
+    networkPayloadCapture: { recordHeaders: true, recordBody: true },
+    capturePerformance: { network_timing: true },
+  }
+  function whatPostHogRecords(config: Record<string, unknown>) {
+    const remote = ALL_ON_IN_DASHBOARD
+    const local = (config.session_recording ?? {}) as Record<string, unknown>
+    const perf = config.capture_performance
+    const localTiming =
+      perf !== null && typeof perf === 'object'
+        ? (perf as Record<string, unknown>).network_timing
+        : perf
+    return {
+      console: config.enable_recording_console_log ?? remote.consoleLogRecordingEnabled,
+      headers:
+        local.recordHeaders !== false &&
+        Boolean(local.recordHeaders || remote.networkPayloadCapture.recordHeaders),
+      bodies:
+        local.recordBody !== false &&
+        Boolean(local.recordBody || remote.networkPayloadCapture.recordBody),
+      networkTiming:
+        typeof localTiming === 'boolean' ? localTiming : remote.capturePerformance.network_timing,
+    }
+  }
+
+  it('a PostHog dashboard switch cannot add the console or network requests to a recording', () => {
+    expect(whatPostHogRecords(posthogConfig('wear-run.com'))).toEqual({
+      console: false,
+      headers: false,
+      bodies: false,
+      networkTiming: false,
+    })
+    // Web vitals are a different switch and stay on.
+    expect(posthogConfig('wear-run.com').capture_performance).toMatchObject({ web_vitals: true })
+    // Negative control: the config as it was before 30 Nov 2026 lets the dashboard decide, and
+    // with every switch on it records all four. If this stops failing the rules above are wrong.
+    const before = {
+      ...posthogConfig('wear-run.com'),
       session_recording: { maskAllInputs: true },
+      capture_performance: { web_vitals: true, web_vitals_attribution: true },
+    }
+    delete (before as Record<string, unknown>).enable_recording_console_log
+    expect(whatPostHogRecords(before)).toEqual({
+      console: true,
+      headers: true,
+      bodies: true,
+      networkTiming: true,
     })
   })
 
@@ -311,7 +373,12 @@ describe('starting PostHog', () => {
       expect(config.opt_out_capturing_by_default, String(host)).toBe(true)
       expect(config.disable_session_recording, String(host)).toBe(true)
       // Everything else, the privacy settings included, is the same as on the real site.
-      expect(config.session_recording).toEqual({ maskAllInputs: true })
+      expect(config.session_recording).toEqual({
+        maskAllInputs: true,
+        recordHeaders: false,
+        recordBody: false,
+      })
+      expect(config.enable_recording_console_log).toBe(false)
       expect(config.capture_exceptions).toBe(false)
     }
     // The negative control: the real site is NOT opted out, or the check above proves nothing.
@@ -333,6 +400,7 @@ describe('web vitals with attribution', () => {
       expect(posthogConfig(host).capture_performance).toEqual({
         web_vitals: true,
         web_vitals_attribution: true,
+        network_timing: false,
       })
     },
   )

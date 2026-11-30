@@ -560,6 +560,10 @@ describe('findExistingUpload', () => {
 // as a parameter for exactly this reason (see their doc comments in the .mjs).
 
 const CMS = 'https://cms.wear-run.help'
+// The script talks to the CMS on this machine unless told otherwise (scripts/cms-client.mjs,
+// since 30 Nov 2026), so the fake below says which CMS it stands for, the way the owner would.
+// Set at load, before any test asks: `defaultCmsBase()` keeps the first answer it gives.
+vi.stubEnv('CMS_API_BASE', CMS)
 
 /** One CMS request this batch of tests recorded — method + path, never the body,
  * so "no POST happened" is a fact about the request LIST, not an inference from

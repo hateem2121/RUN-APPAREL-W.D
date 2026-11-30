@@ -887,7 +887,11 @@ codebase is organised around.
    eval verifies it and refuses to run on a mismatch. A re-export from CLO lands
    at the same path with the same filename and different geometry; without this,
    every threshold in the eval would silently be applied to a garment nobody
-   calibrated it on.
+   calibrated it on. To check every export on the disk at once (not only the one
+   the eval reads), run `node scripts/check-canonical-raw.mjs` by hand before
+   trusting a calibration number and after copying exports onto a new machine: it
+   exits 1 if a file is present but changed. No workflow runs it, because no
+   runner can see this Mac's disk.
 2. **Camera framing.** The eval refuses to run if its camera is not pointed at
    the print. `render.ts`'s own `crop-chest` view was framed for a t-shirt; on
    this skinsuit it frames the torso and hips with the wordmark clipped off the
@@ -2189,13 +2193,13 @@ Recommendation 4, 2026-09-23).
 ```bash
 cd ~/Sites/Model-Viewer-main && git switch main && git pull --ff-only && \
   npx --yes pnpm@12.15.0 install --frozen-lockfile && \
-  node scripts/shrink-posters-gently.mjs
+  node scripts/shrink-posters-gently.mjs --production
 ```
 
 Once all seven read `done` or `ready`:
 
 ```bash
-node scripts/shrink-posters-gently.mjs --apply
+node scripts/shrink-posters-gently.mjs --apply --production
 ```
 
 **Do not edit `r-asb` or `r-wzu` in the admin while this runs.** Each product's
@@ -2206,6 +2210,30 @@ and the read-back would still pass, because it compares against what THIS run se
 Afterwards, `node scripts/poster-sizes.mjs` should exit 0 with 0
 flagged (how many it lists as excepted depends on the live posters; eight products may be). `apps/cms/src/shrinkPostersGently.test.ts` pins every settings/bytes/sha256
 triple above.
+
+## Which CMS a script talks to (since 30 Nov 2026)
+
+Every script in `scripts/` that talks to the CMS goes through `scripts/cms-client.mjs`, and
+**with nothing said it talks to the CMS on this Mac (`http://localhost:4174`), never the live
+one** (audit finding INF-13). Five of them write unless given `--dry-run` (`attach-renders`,
+`ingest-local-glb`, `publish-garment`, `swap-live-model`, `upload-posters`), so until then a
+command pasted into the wrong Terminal changed live garments.
+
+To work on the live CMS, say so once, either way:
+
+```bash
+CMS_API_KEY=… node scripts/swap-live-model.mjs <slug> --media <id> --report <report.json> --dry-run --production
+```
+
+or `export CMS_API_BASE=https://cms.wear-run.help` for the whole Terminal session. A client
+that may write to the live CMS prints `cms-client: writing to the LIVE CMS
+(https://cms.wear-run.help).` before it starts. `--production` beside a `CMS_API_BASE` that
+names another address is refused, rather than guessing which one you meant. The key kept in
+the Keychain (`run-apparel-cms-api-key`) is the live CMS's, so a script reads it only when aimed
+at the live CMS; for the CMS on this Mac, export that CMS's own key as `CMS_API_KEY`.
+
+The weekly live-site checks (`poster-sizes`, `glb-provenance-probe`) still read the live CMS by
+default: they hold no key, cannot write, and exist to check what visitors are served.
 
 ## Publishing a garment before its 3D file ("3D coming soon")
 
@@ -2233,7 +2261,8 @@ applies again, ticked or not.
 
 **When the 3D arrives:** run `scripts/process-local.mjs` (it only makes the Media file for a live
 garment), check it beside the pictures, then `scripts/swap-live-model.mjs`, which refuses a file
-whose colour names differ from the rows. Then untick the box, remove `modelComingSoon` from the
+whose colour names differ from the rows. Both talk to the CMS on this Mac unless told otherwise:
+add `--production` to each command for the live garment (next section). Then untick the box, remove `modelComingSoon` from the
 row (the smoke check prints a reminder once a model is there), and re-make the posters from the
 3D as for any garment.
 
@@ -2681,7 +2710,7 @@ page. A shared link's title (`og:title`) is separate and still leads with the pr
 The 40 owner-approved types are written by a script, once, after the deploy that adds the box:
 
 ```bash
-node scripts/apply-garment-types.mjs
+node scripts/apply-garment-types.mjs --production
 ```
 
 That is a dry run; it prints what it would write and needs no key. With `--apply` and

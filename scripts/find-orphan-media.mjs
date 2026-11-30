@@ -8,7 +8,8 @@
  *                                                      [--url https://cms.wear-run.help]
  *
  * The address is `--url`, else CMS_API_BASE (CMS_URL, its old name, still works), else
- * production — through scripts/cms-client.mjs, which reads every delete back (2026-10-25).
+ * `--production` for the live CMS, else the CMS on this machine (http://localhost:4174, since
+ * 30 Nov 2026) — through scripts/cms-client.mjs, which reads every delete back (2026-10-25).
  *
  * WHY THIS EXISTS. Until this session, every re-run of a shrink job created a
  * brand-new Media document and overwrote the raw upload's `resultGlb`, leaving
