@@ -764,34 +764,55 @@ test.describe('the factory photo viewer', () => {
    * to where it already stood, and the slide set off anyway and landed on the next photo. The viewer
    * was right ("4 / 8" on photo 4) and the test failed: main's run 38208752263, and 10 of 30
    * recorded copies on the investigation draft (#164, 12 Oct 2026). A cancel counts only once done.
+   *
+   * ⚠️ THE CANCEL IS MADE AT THE STRIP'S FIRST SCROLL EVENT, BEFORE THE VIEWER HEARS IT (30 Nov 2026).
+   * From 26 to 30 Nov the first test below failed its first try in 18 of 70 CI WebKit runs (both
+   * tries in 3, on main as well), and again on both tries of run 46371203227: "3 / 8" within half a
+   * second of the key, on photo 3. Checked once a frame, the cancel came too late on a busy runner.
+   * WebKit carries a smooth slide on while the page's own thread is busy, so the slide could arrive
+   * before the next frame; its scroll event reached the viewer first, which rightly settled on photo
+   * 4, and the "cancel" after it was a scroll back, which the viewer rightly followed to "3 / 8". In
+   * CI's image (Playwright 1.64.1's Linux WebKit) with the page's thread held 300ms after the slide
+   * started, the once-a-frame cancel failed 6 of 6 that way, one slide started. A listener on the
+   * document, as the event travels down (capture), runs before the strip's own (DOM, "dispatching
+   * events"), and scroll events come before animation frames (HTML, "update the rendering", steps 9
+   * and 14), so the viewer never hears a slide this cancels arrive. A newer scroll ends the watch,
+   * and the slides after the watched ones are made at once, so the browser cannot cut short the try
+   * the test waits for. The tests count the slides started, whoever cancelled them.
    */
   const cancelSlides = (page: import('@playwright/test').Page, times: number) =>
     page.locator('.photo-viewer__strip').evaluate((strip, times) => {
-      const counts = window as unknown as { slidesCancelled: number }
-      counts.slidesCancelled = 0
+      const counts = window as unknown as { slidesStarted: number }
+      counts.slidesStarted = 0
+      let watched = 0
+      // The slide under watch: cancelled at the first scroll event that finds it moved 2 px or more.
+      // A slide that never moves is not cancelled, and the test's count of slides then says so.
+      let watch: (() => void) | null = null
+      document.addEventListener(
+        'scroll',
+        (event) => {
+          if (event.target === strip) watch?.()
+        },
+        { capture: true },
+      )
       const scrollTo = strip.scrollTo.bind(strip) as (options: ScrollToOptions) => void
       strip.scrollTo = ((options: ScrollToOptions) => {
+        watch = null
         const from = strip.scrollLeft
+        if (options.behavior !== 'smooth') return scrollTo(options)
+        counts.slidesStarted += 1
+        if (watched >= times) return scrollTo({ ...options, behavior: 'instant' })
+        watched += 1
         scrollTo(options)
-        if (options.behavior !== 'smooth') return
-        // Checked each frame for up to 120 frames; a slide that never moves is not cancelled, and
-        // the test's count of cancels then says so.
-        let frames = 0
-        const cancelOnceMoving = () => {
-          if (counts.slidesCancelled >= times) return
-          if (Math.abs(strip.scrollLeft - from) < 2) {
-            frames += 1
-            if (frames < 120) requestAnimationFrame(cancelOnceMoving)
-            return
-          }
-          counts.slidesCancelled += 1
+        watch = () => {
+          if (Math.abs(strip.scrollLeft - from) < 2) return
+          watch = null
           scrollTo({ left: from, behavior: 'instant' })
         }
-        requestAnimationFrame(cancelOnceMoving)
       }) as typeof strip.scrollTo
     }, times)
-  const slidesCancelled = (page: import('@playwright/test').Page) =>
-    page.evaluate(() => (window as unknown as { slidesCancelled: number }).slidesCancelled)
+  const slidesStarted = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => (window as unknown as { slidesStarted: number }).slidesStarted)
 
   const openThird = async (page: import('@playwright/test').Page) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -832,8 +853,10 @@ test.describe('the factory photo viewer', () => {
       })
       .toBeLessThan(2)
     await expect(counter).toHaveText(`4 / ${count}`)
-    expect(await slidesCancelled(page), 'the slide was not cancelled, so nothing was tested').toBe(
-      1,
+    // Two slides: the first was cancelled (here, or by the browser before it had moved 2 px) and the
+    // second finished. One means nothing was cancelled, so nothing was tested.
+    expect(await slidesStarted(page), 'the viewer never tried again, so no cancel was tested').toBe(
+      2,
     )
   })
 
@@ -869,14 +892,16 @@ test.describe('the factory photo viewer', () => {
     expect(await strip.evaluate((s) => Math.abs(s.scrollLeft - 2 * s.clientWidth))).toBeLessThan(2)
     // Both tries have been made (asked until so: the second waits on frames, and a fixed second
     // was too short on CI's WebKit once in 55 runs), and a second later there is still no third.
+    // Counted as slides started, not cancels made: a slide the browser stopped first was cancelled
+    // all the same (30 Nov 2026, above).
     await expect
-      .poll(() => slidesCancelled(page), {
+      .poll(() => slidesStarted(page), {
         message: 'the viewer never tried again',
         timeout: 25_000,
       })
       .toBe(2)
     await page.waitForTimeout(1000)
-    expect(await slidesCancelled(page), 'the viewer kept asking for the slide').toBe(2)
+    expect(await slidesStarted(page), 'the viewer kept asking for the slide').toBe(2)
     await expect(counter).toHaveText(`3 / ${count}`)
   })
 
