@@ -1,4 +1,13 @@
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -24,11 +33,11 @@ const ROOT_PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')
 }
 
 /**
- * Known exceptions, each to be removed by the change that fixes it. The shrink's secret step is
- * a Worker-secret change (risk group 3), so it moves to `wrangler deploy --secrets-file` in its
- * own pull request; that PR deletes this entry.
+ * Known exceptions, each to be removed by the change that fixes it. Empty since 30 Nov 2026: the
+ * shrink's `wrangler secret put SENTRY_DSN`, the last one, became `wrangler deploy --secrets-file`
+ * (owner's yes, risk group 3). Add one only with the reason and the change that will remove it.
  */
-const KNOWN_UNTAGGED = ['wrangler secret put SENTRY_DSN']
+const KNOWN_UNTAGGED: string[] = []
 
 /** Pure: each version-making command in a workflow, joined across `\` continuations. */
 function versionCommands(workflow: string, scripts: Record<string, string>): string[] {
@@ -84,8 +93,111 @@ describe('every deploy tags the Worker version it makes (INF-03)', () => {
     expect(untagged(versionCommands(line, {}))).toHaveLength(1)
   })
 
+  it('negative control: the shrink secret step as it stood before 30 Nov is caught again', () => {
+    const line =
+      '          printf \'%s\' "$SHRINK_SENTRY_DSN" | pnpm --filter @run-apparel/shrink exec wrangler secret put SENTRY_DSN\n'
+    expect(untagged(versionCommands(line, {}))).toHaveLength(1)
+  })
+
+  it('the shrink deploy carries its secret in the same tagged version', () => {
+    const shrink = commands.filter((c) => c.includes('@run-apparel/shrink exec wrangler'))
+    expect(shrink, 'the shrink makes exactly one version per deploy').toHaveLength(1)
+    expect(shrink[0]).toMatch(
+      /wrangler deploy .*--tag "\$DEPLOY_TAG".*\$\{with_secret\[@\]\+"\$\{with_secret\[@\]\}"\}/,
+    )
+    expect(commands.filter((c) => /wrangler secret put/.test(c))).toEqual([])
+  })
+
   it('negative control: a multi-line upload with --tag on its second line passes', () => {
     const block = '          wrangler versions upload \\\n            --tag "$DEPLOY_TAG"\n'
     expect(untagged(versionCommands(block, {}))).toEqual([])
+  })
+})
+
+/**
+ * The shrink deploy step's own shell, run under `bash -e` with a stand-in `pnpm` that records what
+ * wrangler would receive. Written after this harness, run by hand on 30 Nov 2026, found the first
+ * draft dying on `with_secret[@]: unbound variable` whenever the DSN was unset (bash 3.2, set -u).
+ */
+describe('the shrink deploy step, run as GitHub runs it', () => {
+  const start = CI.indexOf(
+    '- name: Deploy shrink worker + container image (with its Sentry secret)',
+  )
+  const body = CI.slice(
+    CI.indexOf('        run: |\n', start) + 15,
+    CI.indexOf('\n      # ASSERT THE ARCH', start),
+  )
+  const script = body
+    .split('\n')
+    .map((line) => line.replace(/^ {10}/, ''))
+    .join('\n')
+  const STAND_IN = `#!/usr/bin/env node
+const { appendFileSync, readFileSync, statSync } = require('node:fs')
+const args = process.argv.slice(2)
+appendFileSync(process.env.LOG, 'ARGS ' + JSON.stringify(args) + '\\n')
+const i = args.indexOf('--secrets-file')
+if (i >= 0) {
+  const f = args[i + 1]
+  appendFileSync(process.env.LOG, 'MODE ' + (statSync(f).mode & 0o777).toString(8) + '\\n')
+  appendFileSync(process.env.LOG, 'FILE ' + readFileSync(f, 'utf8') + '\\n')
+}
+if (process.env.FAIL_DEPLOY) process.exit(1)
+`
+  const run = (dsn: string, failDeploy = false) => {
+    const dir = mkdtempSync(join(tmpdir(), 'shrink-step-'))
+    mkdirSync(join(dir, 'bin'))
+    mkdirSync(join(dir, 'rt'))
+    writeFileSync(join(dir, 'bin', 'pnpm'), STAND_IN)
+    chmodSync(join(dir, 'bin', 'pnpm'), 0o755)
+    writeFileSync(join(dir, 'step.sh'), script)
+    const log = join(dir, 'log.txt')
+    writeFileSync(log, '')
+    const result = spawnSync('bash', ['-e', join(dir, 'step.sh')], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+        LOG: log,
+        RUNNER_TEMP: join(dir, 'rt'),
+        SHRINK_SENTRY_DSN: dsn,
+        DEPLOY_TAG: 'r1a1',
+        GITHUB_SHA: 'abcdef0123',
+        GITHUB_REF_NAME: 'main',
+        FAIL_DEPLOY: failDeploy ? '1' : '',
+      },
+    })
+    return { result, log: readFileSync(log, 'utf8'), left: readdirSync(join(dir, 'rt')) }
+  }
+
+  it('found the step', () => {
+    expect(script).toContain('wrangler deploy')
+  })
+
+  it('with the DSN: one tagged deploy carrying the secret file, mode 600, removed after', () => {
+    const fake = 'https://fake@o1.ingest.example/9'
+    const { result, log, left } = run(fake)
+    expect(result.status, result.stderr).toBe(0)
+    expect(log).toContain('"--tag","r1a1"')
+    expect(log).toContain('"--secrets-file"')
+    expect(log).toContain('MODE 600')
+    expect(log).toContain(`FILE {"SENTRY_DSN":"${fake}"}`)
+    expect(`${result.stdout}${result.stderr}`).not.toContain('fake@o1')
+    expect(left).toEqual([])
+  })
+
+  it('a failed deploy fails the step and still removes the secret file (the trap)', () => {
+    const { result, log, left } = run('https://fake@o1.ingest.example/9', true)
+    expect(result.status).not.toBe(0)
+    expect(log).toContain('"--secrets-file"')
+    expect(left).toEqual([])
+  })
+
+  it('without the DSN: a loud warning, and the tagged deploy still runs with no file', () => {
+    const { result, log } = run('')
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain('SHRINK_SENTRY_DSN secret is not set')
+    expect(log).toContain('"--tag","r1a1"')
+    expect(log).not.toContain('--secrets-file')
   })
 })
