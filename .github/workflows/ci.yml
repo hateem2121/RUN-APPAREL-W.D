@@ -208,12 +208,13 @@ jobs:
           # 1.32.0 (2026-11-02): its experimental lockfile support reads .github/workflows/actions.lock,
           # which every workflow runs from since 2026-11-07. 1.31.1 does not, and failed every
           # lockfile-pinned tag as "not pinned to a hash" (PR #347's first run).
+          # 1.33.1 (released 2026-11-22) pinned 2026-11-30, after its 7-day wait (owner, 29 Nov).
           # tool-versions.yml says when a newer one has been out a week.
-          ZIZMOR_VERSION: 1.32.0
-          ZIZMOR_SHA256_X64: 84a6acb975accc13408786a2bd274b572537ca19c933ebbc13e78f3988562071
-          ZIZMOR_URL_X64: https://files.pythonhosted.org/packages/6f/b2/45f4fcb6f428e774750709ecf5320ba6d96393c03b941d9f37a4586f6924/zizmor-1.32.0-py3-none-manylinux_2_28_x86_64.whl
-          ZIZMOR_SHA256_ARM64: 0cdd38fca6eb34ceb567548548d706332e3535ea66894b9168c048e03207b68c
-          ZIZMOR_URL_ARM64: https://files.pythonhosted.org/packages/be/18/8d66db6e98c89f5d647236e282062d8ccc73f7ba759f7ef8dd6204683518/zizmor-1.32.0-py3-none-manylinux_2_24_aarch64.whl
+          ZIZMOR_VERSION: 1.33.1
+          ZIZMOR_SHA256_X64: 49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
+          ZIZMOR_URL_X64: https://files.pythonhosted.org/packages/49/bf/89961bcb9034e7c25af39f6e9d65d37eff9314b49034c2e2bb70ae42d818/zizmor-1.33.1-py3-none-manylinux_2_28_x86_64.whl
+          ZIZMOR_SHA256_ARM64: 0927b0f2f86d67a98444ae7fe2529963e29ffc3acff73e588f479f33361c926c
+          ZIZMOR_URL_ARM64: https://files.pythonhosted.org/packages/9f/34/17f1f41e41c9ca5a2f8e9f9b33a9f439d2838a339cf774ded871e69197b1/zizmor-1.33.1-py3-none-manylinux_2_24_aarch64.whl
           # For the online audits (impostor-commit, known-vulnerable-actions). The job's
           # own read-only token; nothing here writes.
           GH_TOKEN: ${{ github.token }}
