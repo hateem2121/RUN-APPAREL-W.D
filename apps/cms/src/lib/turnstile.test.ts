@@ -5,8 +5,11 @@ import {
   TURNSTILE_SCRIPT,
   TURNSTILE_SITEKEY,
   TURNSTILE_VERIFY_URL,
+  TURNSTILE_ACTION,
+  TURNSTILE_HOSTNAMES,
   turnstileSpamReasons,
 } from './turnstile'
+import { CMS_HOST, SITE_HOST, WWW_HOST } from '../../siteHostRules.mjs'
 
 /** A fake siteverify answering `body` with `status`, recording what it was asked. */
 function siteverify(body: unknown, status = 200) {
@@ -77,10 +80,51 @@ describe('checkTurnstile', () => {
   })
 })
 
+/*
+ * WEB-16 (audit, 29 Nov 2026; Cloudflare "Validate the token", updated 16 Nov 2026): siteverify
+ * answers with the `hostname` the widget ran on and the `action` it was given, and both are to be
+ * compared with what the site expects. ⚠️ A WRONG EXPECTED HOSTNAME WOULD HOLD EVERY REAL MESSAGE,
+ * the failure WEB-14 fixes, so a mismatch is HELD under its own reason (never refused), and the
+ * hostnames are pinned against every host the contact page is really served from.
+ */
+describe('checkTurnstile compares the hostname and the action (WEB-16)', () => {
+  const ask = (answer: Record<string, unknown>) =>
+    checkTurnstile({ token: 'tok', secret: 'sec', fetcher: siteverify(answer).fetcher })
+
+  it('passes a token from the site’s own address, with the contact form’s action', async () => {
+    expect(await ask({ success: true, hostname: 'wear-run.com', action: 'contact' })).toBe('passed')
+  })
+
+  it('holds a real token minted on another site, or for another action', async () => {
+    expect(await ask({ success: true, hostname: 'evil.example', action: 'contact' })).toBe(
+      'mismatch',
+    )
+    expect(await ask({ success: true, hostname: 'wear-run.com.evil.example' })).toBe('mismatch')
+    expect(await ask({ success: true, hostname: 'wear-run.com', action: 'login' })).toBe('mismatch')
+  })
+
+  it('passes a token with no action, from a page opened before the widget was given one', async () => {
+    expect(await ask({ success: true, hostname: 'wear-run.com', action: '' })).toBe('passed')
+  })
+
+  it('never holds a message because Cloudflare left a field out: only a wrong value holds', async () => {
+    expect(await ask({ success: true })).toBe('passed')
+  })
+
+  it('expects every host the contact page is served from, and no other (the control)', () => {
+    // The site's address and its www. form (which forwards, but a widget there would still be ours).
+    expect([...TURNSTILE_HOSTNAMES].sort()).toEqual([SITE_HOST, WWW_HOST].sort())
+    // Every other hostname forwards /contact to the site (siteHostRules.mjs), so no form is drawn there.
+    expect(TURNSTILE_HOSTNAMES).not.toContain(CMS_HOST)
+    expect(TURNSTILE_ACTION).toBe('contact')
+  })
+})
+
 describe('turnstileSpamReasons', () => {
-  it('holds a failed or missing token as spam, and nothing else', () => {
+  it('holds a failed, missing or mismatched token as spam, and nothing else', () => {
     expect(turnstileSpamReasons('failed')).toEqual(['turnstile-failed'])
     expect(turnstileSpamReasons('missing')).toEqual(['turnstile-missing'])
+    expect(turnstileSpamReasons('mismatch')).toEqual(['turnstile-mismatch'])
     expect(turnstileSpamReasons('passed')).toEqual([])
     expect(turnstileSpamReasons('unchecked')).toEqual([])
   })

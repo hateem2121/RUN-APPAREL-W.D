@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { __resetRefusalCounts } from '../../../../lib/formRefusals'
 import { __resetInquiryRate, MAX_PER_IP } from '../../../../lib/inquiryRate'
 
 /**
@@ -55,12 +56,18 @@ function post(
 }
 
 const where = (res: Response) => res.headers.get('location')
+/** Nothing stored but refusal counts (WEB-02): true too when nothing at all was written. */
+const storedOnlyRefusalCounts = () =>
+  payload.create.mock.calls.every(
+    ([args]) => args.collection === 'events' && args.data.event === 'form_refused',
+  )
 const rowsOf = (collection: string) =>
   payload.create.mock.calls.filter(([args]) => args.collection === collection)
 const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
 
 beforeEach(() => {
   __resetInquiryRate()
+  __resetRefusalCounts()
   payload.create.mockReset().mockResolvedValue({ id: 7 })
   payload.update.mockReset().mockResolvedValue({})
   payload.findGlobal.mockReset().mockResolvedValue({ email: ' sales@example.com ' })
@@ -189,7 +196,7 @@ describe('a bad or missing field', () => {
     expect(where(res)).toBe(
       'https://wear-run.com/contact?error=invalid&fields=name,email,message,phone#inquiry-problem',
     )
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -208,13 +215,13 @@ describe('a bad or missing field', () => {
       }) as NextRequest,
     )
     expect(where(res)).toBe('https://wear-run.com/contact?error=unreadable#inquiry-problem')
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
   })
 
   it('thanks a bot that fills the hidden field, and stores and sends nothing', async () => {
     const res = await post({ ...GOOD, website: 'https://spam.example' })
     expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
@@ -252,9 +259,43 @@ describe('a spam inquiry (owner, 2026-11-10)', () => {
     expect(rowsOf('events')).toHaveLength(0)
   })
 
-  it('stores none of its files', async () => {
+  /*
+   * WEB-14 (audit, 29 Nov 2026; owner, 30 Nov: keep the files of held messages too). A held message
+   * used to lose its files, so a real buyer caught by mistake could be let out of the hold without
+   * the tech pack they sent. The files go to the same PRIVATE collection, against the held row, and
+   * still nothing is emailed.
+   */
+  it('keeps its files, against the held row, in the private collection, and emails nothing', async () => {
+    payload.create.mockImplementation(async (args: { collection: string }) =>
+      args.collection === 'inquiries' ? { id: 41 } : { id: 1 },
+    )
     await post(ROBOT, { files: [new File([PDF], 'prices.pdf', { type: 'application/pdf' })] })
-    expect(rowsOf('inquiry-files')).toHaveLength(0)
+    expect(rowsOf('inquiry-files')).toHaveLength(1)
+    expect(rowsOf('inquiry-files')[0]?.[0]).toMatchObject({
+      collection: 'inquiry-files',
+      data: { inquiry: 41 },
+      file: { name: 'prices.pdf', mimetype: 'application/pdf' },
+      overrideAccess: true,
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(rowsOf('events')).toHaveLength(0)
+  })
+
+  it('writes a file that will not save onto the held row, and still thanks the sender', async () => {
+    payload.create.mockImplementation(async (args: { collection: string }) => {
+      if (args.collection === 'inquiry-files') throw new Error('R2 down')
+      return { id: 41 }
+    })
+    const res = await post(ROBOT, { files: [new File([PDF], 'prices.pdf')] })
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'inquiries',
+        id: 41,
+        data: { filesError: expect.stringContaining('R2 down') },
+      }),
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   // The control: the same post with ONE field made human is a normal, emailed inquiry.
@@ -270,7 +311,7 @@ describe('a refused file', () => {
     const exe = new File([new Uint8Array([0x4d, 0x5a, 0x90, 0x00])], 'tech.pdf')
     const res = await post(GOOD, { files: [exe] })
     expect(where(res)).toBe('https://wear-run.com/contact?error=files&reason=type#inquiry-problem')
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -278,7 +319,59 @@ describe('a refused file', () => {
     const files = Array.from({ length: 6 }, (_, i) => new File([PDF], `p${i}.pdf`))
     const res = await post(GOOD, { files })
     expect(where(res)).toContain('error=files&reason=too-many')
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
+  })
+})
+
+/*
+ * WEB-02 (audit, 29 Nov 2026): a refused attempt used to leave no trace, so a form refusing every
+ * buyer of one kind looked like a quiet week. Each refusal is now one `events` row with the reason
+ * code alone, which the weekly digest counts (`diagnosticsDigest.test.ts` runs that SQL).
+ */
+describe('a refusal is counted, by its reason alone (WEB-02)', () => {
+  const counts = () =>
+    rowsOf('events')
+      .map(([args]) => args.data)
+      .filter((data) => data.event === 'form_refused')
+
+  it('counts a refused file by its reason, and nothing the sender typed or named', async () => {
+    const exe = new File([new Uint8Array([0x4d, 0x5a, 0x90, 0x00])], 'Amy Buyer CV.pdf')
+    await post(GOOD, { files: [exe], ip: '203.0.113.50' })
+    expect(counts()).toEqual([
+      {
+        type: 'analytics',
+        event: 'form_refused',
+        placement: 'site-contact-form',
+        message: 'files-type',
+      },
+    ])
+    const stored = JSON.stringify(rowsOf('events'))
+    for (const personal of ['Amy', 'amy@example.com', 'Hoodies', 'CV.pdf', '203.0.113.50'])
+      expect(stored).not.toContain(personal)
+  })
+
+  it('counts a missing field with the field names only', async () => {
+    await post({ ...GOOD, email: 'nope', name: '' })
+    expect(counts()).toEqual([
+      expect.objectContaining({ message: 'invalid', variant: 'email,name' }),
+    ])
+  })
+
+  it('counts each kind of refusal under its own code', async () => {
+    await post(GOOD, { files: Array.from({ length: 6 }, (_, i) => new File([PDF], `p${i}.pdf`)) })
+    for (let i = 0; i <= MAX_PER_IP; i += 1) await post(GOOD, { ip: '203.0.113.51' })
+    expect(counts().map((row) => row.message)).toEqual(['files-too-many', 'too-many'])
+  })
+
+  it('a refusal still reaches the sender when the count cannot be written', async () => {
+    payload.create.mockRejectedValue(new Error('D1 down'))
+    const res = await post({ ...GOOD, email: 'nope' })
+    expect(where(res)).toContain('error=invalid')
+  })
+
+  it('counts at most 60 a minute in one Worker, so a robot cannot flood the table', async () => {
+    for (let i = 0; i < 65; i += 1) await post({ ...GOOD, email: 'nope' })
+    expect(counts()).toHaveLength(60)
   })
 })
 
@@ -456,6 +549,41 @@ describe('Turnstile on the contact form', () => {
       data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-missing).' },
     })
     expect(toCloudflare()).toHaveLength(0)
+  })
+
+  /*
+   * WEB-14's case from production: in November 1 of 25 held messages was held ONLY for
+   * `turnstile-missing`, a buyer-shaped message with no other spam sign. Its tech pack is kept,
+   * and it is a held row the daily list reads (`heldInquiryList.test.ts` runs that list's SQL).
+   */
+  it('a buyer-shaped message held only for a missing token keeps its tech pack', async () => {
+    vi.stubEnv('TURNSTILE_SECRET', 'secret')
+    cloudflareSays(true)
+    payload.create.mockImplementation(async (args: { collection: string }) =>
+      args.collection === 'inquiries' ? { id: 52 } : { id: 1 },
+    )
+    await post(GOOD, { files: [new File([PDF], 'Tech pack')] })
+    expect(rowsOf('inquiries')[0]?.[0].data.status).toBe('spam')
+    expect(rowsOf('inquiry-files')[0]?.[0]).toMatchObject({
+      data: { inquiry: 52 },
+      file: { name: 'Tech pack.pdf' },
+    })
+    expect(toResend()).toHaveLength(0)
+  })
+
+  it('a real token minted on another site (WEB-16): thanked, HELD with its own reason, never refused', async () => {
+    vi.stubEnv('TURNSTILE_SECRET', 'secret')
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url) === SITEVERIFY
+        ? new Response(JSON.stringify({ success: true, hostname: 'evil.example' }))
+        : new Response('{}', { status: 200 }),
+    )
+    const res = await post({ ...GOOD, 'cf-turnstile-response': 'borrowed' })
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
+      data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-mismatch).' },
+    })
+    expect(toResend()).toHaveLength(0)
   })
 
   it('Cloudflare down: the inquiry goes on as before Turnstile', async () => {

@@ -37,6 +37,9 @@ import {
  *
  * ⚠️ THE SERVER STILL DECIDES. `checkFiles` in the route re-checks everything.
  */
+/** A mouse or trackpad that hovers: where dragging a file onto a page is something people do. */
+const FINE_POINTER = '(hover: hover) and (pointer: fine)'
+
 export function FilePicker() {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
@@ -76,6 +79,17 @@ export function FilePicker() {
       window.removeEventListener('dragover', hold)
       window.removeEventListener('drop', hold)
     }
+  }, [])
+
+  /*
+   * ⚠️ "DROP … HERE" ONLY WHERE A FILE CAN BE DROPPED (WEB-09, audit 29 Nov 2026). A phone cannot drag
+   * a file onto a page, and the old words told every phone visitor to. The server draws the words that
+   * are true everywhere ("Add … / choose files"); a mouse-and-keyboard computer, where dragging is
+   * normal, is told it may drop once the script has run. The area takes a drop either way.
+   */
+  const [canDrop, setCanDrop] = useState(false)
+  useEffect(() => {
+    setCanDrop(window.matchMedia(FINE_POINTER).matches)
   }, [])
 
   return (
@@ -137,18 +151,26 @@ export function FilePicker() {
       >
         {ru ? (
           <>
-            <b className="inquiry-form__drop-title">Перетащите сюда эскизы, ТЗ или фото</b>
+            <b className="inquiry-form__drop-title">
+              {canDrop ? 'Перетащите сюда эскизы, ТЗ или фото' : 'Добавьте эскизы, ТЗ или фото'}
+            </b>
             <span className="inquiry-form__drop-line">
-              или <u>выберите файлы</u> · до {MAX_FILES} файлов, всего до{' '}
+              {canDrop ? 'или ' : ''}
+              <u>выберите файлы</u> · до {MAX_FILES} файлов, всего до{' '}
               {MAX_TOTAL_BYTES / (1024 * 1024)} МБ
             </span>
           </>
         ) : (
           <>
-            <b className="inquiry-form__drop-title">Drop sketches, tech packs or photos here</b>
+            <b className="inquiry-form__drop-title">
+              {canDrop
+                ? 'Drop sketches, tech packs or photos here'
+                : 'Add sketches, tech packs or photos'}
+            </b>
             <span className="inquiry-form__drop-line">
-              or <u>choose files</u> · up to {MAX_FILES} files, {MAX_TOTAL_BYTES / (1024 * 1024)} MB
-              in total
+              {canDrop ? 'or ' : ''}
+              <u>{canDrop ? 'choose files' : 'Choose files'}</u> · up to {MAX_FILES} files,{' '}
+              {MAX_TOTAL_BYTES / (1024 * 1024)} MB in total
             </span>
           </>
         )}

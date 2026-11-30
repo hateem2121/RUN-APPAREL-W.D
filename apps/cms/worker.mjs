@@ -48,6 +48,7 @@ import { createSiteFetch } from './siteEdge.mjs'
 import { keepableTapAnswer, keptTapHeaders } from './tapStore.mjs'
 import { keepableApiRequest, keepApiAnswer } from './viewerApiCache.mjs'
 import { reportToSentry } from './src/lib/sentry.ts'
+import { runHeldInquiryList } from './heldInquiryList.mjs'
 import { runTemplateRetention } from './templateDownloadRetention.mjs'
 import { SITE_ONLY_WORKER, workerName, workerVersionResponse } from './workerVersion.mjs'
 
@@ -143,16 +144,17 @@ export default {
    * logged by name only, and the Worker's other requests are unaffected.
    */
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(
-      runTemplateRetention(env, (error) =>
-        reportToSentry({
-          dsn: env.SENTRY_DSN,
-          error,
-          context: { routerKind: 'scheduled', routePath: 'template-retention', routeType: 'cron' },
-          environment: 'production',
-        }),
-      ),
-    )
+    const reporter = (routePath) => (error) =>
+      reportToSentry({
+        dsn: env.SENTRY_DSN,
+        error,
+        context: { routerKind: 'scheduled', routePath, routeType: 'cron' },
+        environment: 'production',
+      })
+    ctx.waitUntil(runTemplateRetention(env, reporter('template-retention')))
+    // The day's held contact-form messages, emailed to the team as a list with admin links and no
+    // message text (WEB-14, owner 30 Nov 2026; heldInquiryList.mjs). Reads only.
+    ctx.waitUntil(runHeldInquiryList(env, reporter('held-inquiries')))
   },
 
   /**

@@ -2,7 +2,15 @@ import config from '@payload-config'
 import type { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import { formResult } from '../../../../lib/formResult'
-import { clientAddress, completeSubmission, sendNotification } from '../../../../lib/formSubmission'
+import { countRefusal } from '../../../../lib/formRefusals'
+import {
+  annotate,
+  clientAddress,
+  completeSubmission,
+  type SubmissionStorage,
+  saveFiles,
+  sendNotification,
+} from '../../../../lib/formSubmission'
 import {
   formatInquiryEmail,
   inquiryRecipient,
@@ -18,6 +26,12 @@ import { spamReasons } from '../../../../lib/inquirySpam'
 import { checkTurnstile, TURNSTILE_FIELD, turnstileSpamReasons } from '../../../../lib/turnstile'
 
 export const dynamic = 'force-dynamic'
+
+const INQUIRY_STORAGE: SubmissionStorage = {
+  collection: 'inquiries',
+  filesCollection: 'inquiry-files',
+  ownerField: 'inquiry',
+}
 
 /**
  * `POST /contact/submit` — the contact form's only entry point.
@@ -82,8 +96,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let attached: unknown[] = []
   const lang = (): 'en' | 'ru' => (raw.lang === 'ru' ? 'ru' : 'en')
   const sent = (request: NextRequest) => back(request, '?sent=1', 'inquiry-done', lang())
-  const refused = (request: NextRequest, params: string) =>
-    back(request, params, 'inquiry-problem', lang())
+  // Every refusal is counted by its reason code alone (WEB-02, `countRefusal`).
+  const refused = async (request: NextRequest, params: string) => {
+    await countRefusal('site-contact-form', params)
+    return back(request, params, 'inquiry-problem', lang())
+  }
   try {
     const form = await request.formData()
     raw = Object.fromEntries(form.entries())
@@ -128,8 +145,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   /*
    * ⚠️ SPAM IS KEPT, NOT EMAILED, AND THANKED LIKE ANYONE ELSE (owner, 2026-11-10). 69 of the 75
    * inquiries in production were spam and every one reached the team's inbox. A caught one is
-   * stored with status "spam" and the reasons, its files are not stored, no email goes out and it
-   * is not counted — and it sees the same thank-you, for the honeypot's reason above.
+   * stored with status "spam" and the reasons, no email goes out and it is not counted — and it
+   * sees the same thank-you, for the honeypot's reason above.
+   *
+   * ⚠️ ITS FILES ARE KEPT TOO, AND THE TEAM IS TOLD EVERY DAY (WEB-14; owner, 30 Nov 2026). A held
+   * message used to lose its files, and nothing told anybody it was held: in November 1 of 25 held
+   * messages was held only for a missing Turnstile token, with no other spam sign. Now its files go
+   * to the same private collection against the held row, and the Worker's daily job emails the team
+   * a list of the day's held messages with links into the admin (`heldInquiryList.mjs`). That list
+   * carries no message text, so spam still never reaches the inbox.
    */
   /*
    * ⚠️ TURNSTILE JOINS THE SPAM CHECKS, NEVER THE REFUSALS (owner, 11 Nov 2026; `lib/turnstile.ts`).
@@ -145,7 +169,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (spam.length > 0) {
     try {
       const payload = await getPayload({ config })
-      await payload.create({
+      const held = await payload.create({
         collection: 'inquiries',
         data: {
           ...result.value,
@@ -155,6 +179,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         },
         overrideAccess: true,
       })
+      // The same saving as a sent inquiry's (`lib/formSubmission.ts`): never throws, and a file
+      // that will not save is written onto the row. No email and no count follow.
+      if (files.files.length > 0) {
+        const stored = await saveFiles(
+          INQUIRY_STORAGE,
+          Number(held.id),
+          files.files,
+          'inquiry',
+          'a file',
+        )
+        if (stored.filesError)
+          await annotate('inquiries', held.id, { filesError: stored.filesError })
+      }
     } catch (err) {
       console.error('[inquiry] could not store a spam catch:', err)
     }
@@ -197,7 +234,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // The files, the email, what happened to it and the count: `lib/formSubmission.ts`, shared with
   // the careers form. Never throws past here, and never changes what the visitor is told.
   await completeSubmission({
-    storage: { collection: 'inquiries', filesCollection: 'inquiry-files', ownerField: 'inquiry' },
+    storage: INQUIRY_STORAGE,
     id,
     files: files.files,
     logTag: 'inquiry',
