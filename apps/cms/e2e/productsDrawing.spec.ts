@@ -1,25 +1,31 @@
+import { DRAWN_UP_FRONT, NEAR_MARGIN } from '../src/lib/cardGallery'
 import { answerCardPictures } from './cardPictures'
 import { expect, type Page, test } from './offlineMedia'
 import { holdThePageBusy, scriptsHaveNotRun, scriptsHaveRun } from './pageReady'
 
 /**
- * /products skips drawing a card's OTHER colours until the card comes within two screens (site.css, at
- * `[data-far]`, 2026-10-21): 41 cards of up to five slides cost a
- * GitHub runner 1.1 s of style and layout on a phone, and Lighthouse live failed on it.
+ * /products skips drawing a card's OTHER colours until the card comes within four screens (site.css,
+ * at `[data-far]`, 2026-10-21): 41 cards of up to five slides cost a
+ * GitHub runner 1.1 s of style and layout on a phone, and Lighthouse live failed on it. Since
+ * 2026-11-30 the WHOLE far card waits (48 cards by then, and Lighthouse live failed again), its
+ * stand-in box watched by `CardGallery.tsx` so the mark goes four screens ahead.
  *
  * What would have to break for these to fail:
  * - the rule is dropped, so the far cards' colours are drawn again (the saving is gone);
- * - the rule is widened to the picture box or the card. Measured on the live page that day, the
- *   picture box version started every card picture only once it was 29-408px ON the screen instead
- *   of about 2,700px ahead, because a lazy picture inside an undrawn box has no position. Lighthouse
- *   scored that version HIGHER, so only a test like the second one sees it.
+ * - the rule is widened to the picture box. Measured on the live page that day, the picture box
+ *   version started every card picture only once it was 29-408px ON the screen instead of about
+ *   2,700px ahead, because a lazy picture inside an undrawn box has no position. Lighthouse scored
+ *   that version HIGHER, so only a test like the lead test sees it;
+ * - the observer watches the figure inside a waiting card instead of the card: the same trap,
+ *   23-312px on the screen (live /products, phone, 2026-11-30). Its negative control plants it.
  *
  * ⚠️ THE CARDS ARE COPIED IN THE BROWSER, as in productsGrid.spec.ts: CI's seed holds one garment
  * (five colours), and a page of one card has nothing far down it. Each copy's picture gets its own
  * address, so the browser fetches it rather than reusing the first card's. Copies carry the server's
- * mark but no script, so the observer that clears it (`CardGallery.tsx`) is NOT held here: the seed's
- * one card is the first, never marked. Its markup is held by `CardGallery.test.ts`, and the observer
- * on the live page, in WebKit, after the deploy (2026-10-21).
+ * mark but no script, so the observer that clears it (`CardGallery.tsx`) does not run on them: the
+ * seed's one card is the first, never marked. `watch` stands in for it, at the same `NEAR_MARGIN`, on
+ * the box `nearTarget` (lib/cardGallery.ts) picks; those two are held by `cardGallery.test.ts`, the
+ * markup by `CardGallery.test.ts`, and the real observer on the live page after the deploy.
  *
  * ⚠️ COPIED ONLY ONCE THE PAGE'S SCRIPTS HAVE RUN. Copies made before are wiped when React puts the
  * server's one card back: 41 cards became 1 again, no picture far down was fetched, and the tests
@@ -30,14 +36,21 @@ import { holdThePageBusy, scriptsHaveNotRun, scriptsHaveRun } from './pageReady'
 
 const COPIES = 41
 /** Switches the rule off, for the comparison and the negative control. */
-const ALL_DRAWN = '.card-gallery__slide { content-visibility: visible !important; }'
+const ALL_DRAWN = '.card-gallery__slide, .product-card { content-visibility: visible !important; }'
 /** The widened rule that measured as a regression. */
 const BOX_SKIPPED = '.product-card__figure { content-visibility: auto; }'
+
+/**
+ * What clears a copy's mark, standing in for `CardGallery.tsx`'s observer: the card (as it does),
+ * the figure inside it (the trap, for the negative control), or nothing.
+ */
+type Watch = 'card' | 'figure' | 'none'
 
 async function openWithCopies(
   page: Page,
   extraCss = '',
   arrive: (page: Page) => Promise<void> = async () => {},
+  watch: Watch = 'card',
 ) {
   await answerCardPictures(page)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -50,7 +63,7 @@ async function openWithCopies(
     test.skip(true, 'no garment in this local database')
   }
   const slides = await page.evaluate(
-    ({ copies, css }) => {
+    ({ copies, css, farFrom }) => {
       if (css)
         document.head.append(Object.assign(document.createElement('style'), { textContent: css }))
       const grid = document.querySelector('.product-grid') as HTMLElement
@@ -59,9 +72,12 @@ async function openWithCopies(
       for (let n = 1; n < copies; n++) {
         const copy = first.cloneNode(true) as HTMLElement
         copy.dataset.copy = String(n)
-        // The mark the server gives every card from the fifth on (`startsFar`, lib/cardGallery.ts). A copy
-        // has no script to clear it, so this holds the CSS and the pictures, not the observer.
-        copy.querySelector('.product-card__figure')?.setAttribute('data-far', '')
+        // The mark the server gives every card from the fifth on (`startsFar`, lib/cardGallery.ts), and
+        // only those: copy n is the card at position n. ⚠️ Until 2026-11-30 every copy was marked, the
+        // three on the first screen too, which the server never does. Once the whole card waited, CI's
+        // WebKit cleared those three only after the scrolling had begun, and their pictures read as
+        // 698px late (run 46481384398) while the page itself never holds a first-screen card back.
+        if (n >= farFrom) copy.querySelector('.product-card__figure')?.setAttribute('data-far', '')
         // Its own address per copy, lazy like every card below the first screen.
         for (const img of copy.querySelectorAll<HTMLImageElement>(
           '.card-gallery__slide:first-child img',
@@ -83,8 +99,27 @@ async function openWithCopies(
       }
       return first.querySelectorAll('.card-gallery__slide').length
     },
-    { copies: COPIES, css: extraCss },
+    { copies: COPIES, css: extraCss, farFrom: DRAWN_UP_FRONT },
   )
+  if (watch !== 'none')
+    await page.evaluate(
+      ({ margin, onCard }) => {
+        const near = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue
+              const card = entry.target.closest('.product-card')
+              card?.querySelector('.product-card__figure')?.removeAttribute('data-far')
+              near.unobserve(entry.target)
+            }
+          },
+          { rootMargin: margin },
+        )
+        for (const figure of document.querySelectorAll('[data-copy] .product-card__figure'))
+          near.observe(onCard ? (figure.closest('.product-card') ?? figure) : figure)
+      },
+      { margin: NEAR_MARGIN, onCard: watch === 'card' },
+    )
   return slides
 }
 
@@ -128,6 +163,23 @@ async function secondColourDrawn(page: Page) {
   })
 }
 
+/** One copy's picture: which copy (its position on the page), and how far below the screen it started. */
+type Lead = { copy: number; px: number }
+
+/** The latest-starting picture, named, so a failure says which card was late. */
+function latest(leads: Lead[]): Lead {
+  return leads.reduce((worst, lead) => (lead.px < worst.px ? lead : worst))
+}
+
+/** The middle lead: what the rule does to the cards, not to the one a slow frame caught. */
+function medianPx(leads: Lead[]): number {
+  const sorted = leads.map((lead) => lead.px).sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2
+    ? (sorted[mid] as number)
+    : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2
+}
+
 /**
  * How far below the screen each copy's picture was when the browser asked for it, scrolling down.
  *
@@ -137,7 +189,7 @@ async function secondColourDrawn(page: Page) {
  * picture that had started thousands of pixels ahead. Each scroll step is logged with the page's
  * clock and each request's start comes from the browser's own timing, both in epoch milliseconds.
  */
-async function pictureLeadPx(page: Page): Promise<number[]> {
+async function pictureLeadPx(page: Page): Promise<Lead[]> {
   const starts: { copy: string; at: number }[] = []
   page.on('requestfinished', (request) => {
     const copy = /[?&]copy=(\d+)/.exec(request.url())?.[1]
@@ -176,27 +228,37 @@ async function pictureLeadPx(page: Page): Promise<number[]> {
       ]),
     ),
   }))
+  /*
+   * ⚠️ ONLY CARDS THAT START OUT OF REACH COUNT (2026-11-30): below the screen plus `NEAR_MARGIN`, so
+   * only scrolling can bring them in. A card already on or near the first screen is a race with the
+   * first scroll step, not a lead. On CI's WebKit (run 46481384398) the latest picture in BOTH arms
+   * was such a card: 146px and 515px below the top of the screen when it was asked for, which read
+   * as -698 and -329px, and failed the page for a wait the rule does not add to far cards.
+   */
+  const reach = screen * (1 + Number.parseFloat(NEAR_MARGIN) / 100)
   return starts.flatMap(({ copy, at }) => {
     const step = steps.filter((s) => s.at <= at).at(-1)
     const top = tops[copy]
     // Asked for before the first step (on arrival) says nothing about scrolling; leave it out.
-    return step && top !== undefined && step.y > 0 ? [Math.round(top - step.y - screen)] : []
+    return step && top !== undefined && step.y > 0 && top > reach
+      ? [{ copy: Number(copy), px: Math.round(top - step.y - screen) }]
+      : []
   })
 }
 
-test.describe('far down /products a card waits to draw its other colours, and nothing else waits', () => {
-  test('a card on the screen draws every colour; the last card draws only its first', async ({
-    page,
-  }) => {
+test.describe('far down /products a card waits to be drawn, and its picture does not wait', () => {
+  test('a card on the screen draws every colour; the last card waits whole', async ({ page }) => {
     const slides = await openWithCopies(page)
     test.skip(slides < 2, 'the seeded garment has one colour, so there is no other colour to skip')
-    expect(await secondColourDrawn(page)).toEqual({ near: true, far: false, firstOfFar: true })
+    expect(await secondColourDrawn(page)).toEqual({ near: true, far: false, firstOfFar: false })
   })
 
   test('the check sees a page that draws everything (negative control)', async ({ page }) => {
     const slides = await openWithCopies(page, ALL_DRAWN)
     test.skip(slides < 2, 'the seeded garment has one colour')
-    expect((await secondColourDrawn(page)).far).toBe(true)
+    const drawn = await secondColourDrawn(page)
+    expect(drawn.far).toBe(true)
+    expect(drawn.firstOfFar).toBe(true)
   })
 
   test('a card’s picture starts as far ahead of the screen as it does with every colour drawn', async ({
@@ -213,7 +275,18 @@ test.describe('far down /products a card waits to draw its other colours, and no
     // The control that the measure measured: copies far down were fetched while scrolling.
     expect(without.length, 'no copy was fetched while scrolling').toBeGreaterThanOrEqual(10)
     expect(withRule.length).toBeGreaterThanOrEqual(10)
-    expect(Math.min(...withRule)).toBeGreaterThanOrEqual(Math.min(...without) - 100)
+    /*
+     * ⚠️ THE MIDDLE CARD, AND NO CARD ON THE SCREEN; NOT THE SINGLE LATEST CARD (2026-11-30). Each trap
+     * this file holds moves EVERY far picture: the picture box undrawn or the figure watched start
+     * them on the screen, and a three-screen margin started them ~400px late in Chromium (median
+     * shifted too). The latest single card is one scroll step's luck on a slow machine: CI's WebKit
+     * (run 46486142148) started copies 24 and 26 at 112 and 178px against 446px without the rule,
+     * while on this Mac all three engines gave the two arms IDENTICAL leads, card for card. The
+     * tolerance (100px) is under one scroll step (400px), so the single latest card failed on a frame.
+     */
+    expect(medianPx(withRule)).toBeGreaterThanOrEqual(medianPx(without) - 100)
+    const late = latest(withRule)
+    expect(late.px, `copy ${late.copy} started on the screen`).toBeGreaterThan(0)
   })
 
   test('the check sees a rule that holds the pictures back (negative control)', async ({
@@ -228,7 +301,23 @@ test.describe('far down /products a card waits to draw its other colours, and no
     const without = await pictureLeadPx(other)
     await other.close()
     expect(without.length).toBeGreaterThanOrEqual(10)
-    expect(Math.min(...boxSkipped)).toBeLessThan(Math.min(...without) - 100)
+    expect(latest(boxSkipped).px).toBeLessThan(latest(without).px - 100)
+  })
+
+  test('the check sees an observer that watches the figure inside a waiting card (negative control)', async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(90_000)
+    await openWithCopies(page, '', undefined, 'figure')
+    const onFigure = await pictureLeadPx(page)
+    const other = await context.newPage()
+    await openWithCopies(other, ALL_DRAWN)
+    const without = await pictureLeadPx(other)
+    await other.close()
+    expect(without.length).toBeGreaterThanOrEqual(10)
+    expect(onFigure.length, 'no copy was fetched while scrolling').toBeGreaterThanOrEqual(10)
+    expect(latest(onFigure).px).toBeLessThan(latest(without).px - 100)
   })
 
   test('the copies are still there once the page’s scripts have run (the control for the wait)', async ({

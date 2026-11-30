@@ -1558,8 +1558,9 @@ html {
 }
 
 /*
- * ⚠️ THE OTHER COLOURS OF A CARD FAR DOWN THE PAGE ARE NOT DRAWN UNTIL IT COMES WITHIN TWO SCREENS
- * (2026-10-21), AND ONLY THEY: NOT THE CARD, NOT THE PICTURE BOX, NOT THE FIRST SLIDE.
+ * ⚠️ THE OTHER COLOURS OF A CARD FAR DOWN THE PAGE ARE NOT DRAWN UNTIL IT COMES WITHIN FOUR SCREENS
+ * (2026-10-21), AND SINCE 2026-11-30 NEITHER IS THE REST OF THE CARD: see the rule after this one,
+ * which says why the card may wait while the picture box alone may not.
  *
  * Why: /products draws 41 cards of up to five slides, 2,449 elements, and a GitHub runner spent
  * 1.1 s of a phone load on style and layout (Lighthouse live, 440 reports, 11 runs from 18 Oct). The
@@ -1581,12 +1582,49 @@ html {
  * off screen behind the strip's clip, so on a card in view the next colour stayed undrawn, its picture
  * never loaded on a touch, and it was still undrawn a frame after a swipe began (Playwright WebKit,
  * live page). So `CardGallery.tsx` marks cards from the fifth on as far and clears the mark for good
- * once a card is within two screens (`NEAR_MARGIN`), long before a finger can reach it.
+ * once a card is within four screens (`NEAR_MARGIN`; two until 2026-11-30), long before a finger can reach it.
  * `e2e/productsDrawing.spec.ts` holds all of this in three engines, with negative controls.
  * Skipped slides stay in the page and the accessibility tree: links, names and find-in-page work.
  */
 .product-card__figure[data-far] .card-gallery__slide + .card-gallery__slide {
   content-visibility: auto;
+}
+
+/*
+ * ⚠️ A WHOLE CARD FAR DOWN THE PAGE WAITS TOO, UNTIL IT COMES WITHIN FOUR SCREENS (2026-11-30).
+ *
+ * Why: the page grows with the catalogue. 41 cards on 2026-10-21, 48 on 2026-11-30, and 2,588 ->
+ * 2,913 elements in the 12 days to 30 Nov; Lighthouse live's phone median for /products fell from
+ * 0.87 (1-8 Nov) to 0.81 (24-30 Nov) while the home page in the same jobs held, and failed the
+ * 0.74 floor twice on 30 Nov. Live page, phone, Lighthouse 13.6.0 simulated at 7x CPU on the Mac
+ * (about a runner's 4x), 20 back-to-back pairs: blocking time down a median 25% (50 ms there; the
+ * runner's is about three times longer), largest paint unchanged (+23 ms, inside the noise). Three
+ * screens saved 31% but started pictures late (`NEAR_MARGIN` says where). And the cards drawn on
+ * arrival now depend on the screen, not the catalogue: a card added later waits like the rest.
+ *
+ * Why the card may wait when the picture box alone could not (the rule above has that measurement):
+ * the box that waits keeps a stand-in size, so it has a position, and `CardGallery.tsx` watches THAT
+ * box and clears the mark four screens ahead (`NEAR_MARGIN`). The picture is then laid out in time
+ * and starts as early as it did before: 2,318 / 2,496 px ahead of the screen (p50 / max), both ways.
+ * Watching the figure inside it instead started every far picture 23-312px ON the screen.
+ *
+ * The stand-in is the card's measured height, so a card that is drawn late (a jump to the footer,
+ * then up) barely moves anything; `auto` keeps its real height once it has been drawn. Phone, a
+ * ticket row: the square picture is 44% of the card (142 / 155 / 171px at 360 / 390 / 430 wide,
+ * within 4px). Wider, the 4:5 picture over the words: the words measured 106-130px at 700-1600px.
+ * Without `:has()` (before Safari 15.4) the card is simply drawn, as before. While marked, a card
+ * also clips its own painting to its box (the rule's paint containment); scripted, the mark is gone
+ * four screens before anyone sees the card, so only a visitor without scripts meets that clip.
+ */
+.product-card:has(> .product-card__figure[data-far]) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(var(--card-w) * 0.44);
+}
+
+@media (min-width: 560px) {
+  .product-card:has(> .product-card__figure[data-far]) {
+    contain-intrinsic-block-size: auto calc(var(--card-w) * 1.25 + 120px);
+  }
 }
 
 /*
