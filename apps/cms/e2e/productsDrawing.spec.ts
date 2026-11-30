@@ -171,6 +171,15 @@ function latest(leads: Lead[]): Lead {
   return leads.reduce((worst, lead) => (lead.px < worst.px ? lead : worst))
 }
 
+/** The middle lead: what the rule does to the cards, not to the one a slow frame caught. */
+function medianPx(leads: Lead[]): number {
+  const sorted = leads.map((lead) => lead.px).sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2
+    ? (sorted[mid] as number)
+    : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2
+}
+
 /**
  * How far below the screen each copy's picture was when the browser asked for it, scrolling down.
  *
@@ -266,10 +275,18 @@ test.describe('far down /products a card waits to be drawn, and its picture does
     // The control that the measure measured: copies far down were fetched while scrolling.
     expect(without.length, 'no copy was fetched while scrolling').toBeGreaterThanOrEqual(10)
     expect(withRule.length).toBeGreaterThanOrEqual(10)
+    /*
+     * ⚠️ THE MIDDLE CARD, AND NO CARD ON THE SCREEN; NOT THE SINGLE LATEST CARD (2026-11-30). Each trap
+     * this file holds moves EVERY far picture: the picture box undrawn or the figure watched start
+     * them on the screen, and a three-screen margin started them ~400px late in Chromium (median
+     * shifted too). The latest single card is one scroll step's luck on a slow machine: CI's WebKit
+     * (run 46486142148) started copies 24 and 26 at 112 and 178px against 446px without the rule,
+     * while on this Mac all three engines gave the two arms IDENTICAL leads, card for card. The
+     * tolerance (100px) is under one scroll step (400px), so the single latest card failed on a frame.
+     */
+    expect(medianPx(withRule)).toBeGreaterThanOrEqual(medianPx(without) - 100)
     const late = latest(withRule)
-    expect(late.px, `copy ${late.copy} started latest`).toBeGreaterThanOrEqual(
-      latest(without).px - 100,
-    )
+    expect(late.px, `copy ${late.copy} started on the screen`).toBeGreaterThan(0)
   })
 
   test('the check sees a rule that holds the pictures back (negative control)', async ({
