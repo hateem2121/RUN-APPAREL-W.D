@@ -12,6 +12,7 @@ import {
 import { checkApplicationFiles } from '../../../../lib/applicationFileTypes'
 import { checkApplicationRate } from '../../../../lib/applicationRate'
 import { formResult } from '../../../../lib/formResult'
+import { countRefusal } from '../../../../lib/formRefusals'
 import { clientAddress, completeSubmission } from '../../../../lib/formSubmission'
 
 export const dynamic = 'force-dynamic'
@@ -57,8 +58,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let raw: Record<string, unknown> = {}
   const lang = (): 'en' | 'ru' => (raw.lang === 'ru' ? 'ru' : 'en')
   const sent = (request: NextRequest) => back(request, '?sent=1', 'application-done', lang())
-  const refused = (request: NextRequest, params: string) =>
-    back(request, params, 'application-problem', lang())
+  // Every refusal is counted by its reason code alone (WEB-02, `countRefusal`).
+  const refused = async (request: NextRequest, params: string) => {
+    await countRefusal('site-careers-form', params)
+    return back(request, params, 'application-problem', lang())
+  }
   let attached: unknown[] = []
   try {
     const form = await request.formData()

@@ -2,7 +2,12 @@
 
 import { useEffect, useRef } from 'react'
 import { useLocale } from '../../lib/i18n/uiClient'
-import { TURNSTILE_FIELD, TURNSTILE_SCRIPT, TURNSTILE_SITEKEY } from '../../lib/turnstile'
+import {
+  TURNSTILE_ACTION,
+  TURNSTILE_FIELD,
+  TURNSTILE_SCRIPT,
+  TURNSTILE_SITEKEY,
+} from '../../lib/turnstile'
 
 /**
  * Cloudflare Turnstile for the contact form, loaded only once the visitor starts filling it in
@@ -70,6 +75,8 @@ export function TurnstileOnInteract() {
         .then((api) =>
           api.render(el, {
             sitekey: TURNSTILE_SITEKEY,
+            // Checked on the server with the hostname (WEB-16, `lib/turnstile.ts`).
+            action: TURNSTILE_ACTION,
             // The widget in the page's language on /ru (Russian section); English pages pass
             // nothing, as before, so Cloudflare keeps choosing from the browser.
             ...(ru ? { language: 'ru' } : {}),

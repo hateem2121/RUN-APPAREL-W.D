@@ -139,7 +139,16 @@ export async function saveFiles(
       } as Parameters<typeof payload.create>[0])
       saved.push(file)
     } catch (err) {
-      console.error(`[${logTag}] stored, but ${fileNoun} was not:`, file.name, err)
+      /*
+       * ⚠️ NO FILE NAME, AND NO ERROR TEXT, IN THE LOG (INF-14, audit 29 Nov 2026). A CV is often
+       * named after the applicant ("Imran Bashir CV.pdf"), Workers Logs keep what is printed, and an
+       * upload error can repeat the name. The log says which file by position and the error's kind;
+       * the name and the reason are written onto the row and into the team's email, behind a login.
+       */
+      const kind = err instanceof Error ? err.name : typeof err
+      console.error(
+        `[${logTag}] stored, but ${fileNoun} was not (file ${saved.length + failed.length + 1} of ${files.length}, ${kind}); the reason is on the row`,
+      )
       failed.push(`${file.name} (${String(err).slice(0, 80)})`)
     }
   }

@@ -29,8 +29,10 @@
 
 import { SECURITY_TXT } from '../../packages/shared/src/securityTxt.ts'
 import { codesMatch, normaliseCode } from './codes.js'
+import { loadManifest, wordRuleProblem } from './checks.js'
 import { DOCUMENTS, RETIRED_HOSTS, RETIRED_PATH_NAMES, documentForHost } from './documents.js'
-import { pictureKey, validateManifest } from './manifest.js'
+import { HEALTH_PATH, healthProblems } from './health.js'
+import { pictureKey } from './manifest.js'
 import { contentSecurityPolicy, renderDocumentPage, renderMessagePage } from './page.js'
 import { createVisitRecorder } from './visits.js'
 import { runScheduled } from './weekly.js'
@@ -86,6 +88,7 @@ const SECURITY_TXT_PATH = '/.well-known/security.txt'
  *   CATALOGUE_CODE?: string,
  *   PROFILE_CODE?: string,
  *   VISITS?: D1Database,
+ *   GUESS_LIMIT?: RateLimit,
  *   RESEND_API_KEY?: string,
  *   VISITS_EMAIL_TO?: string,
  * }} ApexEnv
@@ -111,9 +114,10 @@ function baseHeaders(cacheControl) {
   })
 }
 
-/** @param {404 | 410} status */
+/** @param {404 | 410 | 429} status */
 async function messagePage(status) {
   const headers = baseHeaders(CACHE_CONTROL.none)
+  if (status === 429) headers.set('retry-after', String(GUESS_WINDOW_SECONDS))
   headers.set('content-type', 'text/html; charset=utf-8')
   headers.set('content-security-policy', await contentSecurityPolicy())
   return new Response(renderMessagePage(), { status, headers })
@@ -160,41 +164,43 @@ function finish(method, response) {
 }
 
 /**
- * Trim and lower-case a Worker secret for comparing it against the retired path names
- * and the other document's own secret. Never used against a request's candidate code —
- * that stays `codesMatch`'s job alone, unchanged (apps/cms/src/apexWorker.test.ts pins
- * its call site structurally).
+ * THE GUESS LIMIT (audit INF-12, owner's choice 30 Nov 2026). Nothing limited how fast
+ * someone could try codes: every wrong one cost a single constant-time comparison.
  *
- * @param {string | undefined} secret
- * @returns {string | null}
+ * WHY A WORKERS BINDING, NOT A ZONE RULE. Both zones are on the Free plan, which allows ONE
+ * rate-limiting rule per zone, and each already uses it (contact/careers posts on wear-run.com,
+ * admin logins on wear-run.help; read live 30 Nov 2026). A Free zone rule also counts every
+ * request, cached pictures included, at a 10-second period — a buyer scrolling the catalogue
+ * would be blocked. The binding is asked only here, with a weight
+ * (developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/, read 30 Nov 2026).
+ *
+ * THE NUMBERS. GUESS_LIMIT in wrangler.jsonc allows 300 units per 60 s per visitor address.
+ * A miss weighs 20, so about 15 wrong tries a minute; a match weighs 1, so a reader has room
+ * for a page, every marker and every uncached picture. Counts are per Cloudflare location and
+ * approximate (same page): a brake, not a wall — the codes were never a password (documents.js).
  */
-function normalisedSecret(secret) {
-  if (typeof secret !== 'string') return null
-  const trimmed = secret.trim().toLowerCase()
-  return trimmed === '' ? null : trimmed
-}
+export const GUESS_WINDOW_SECONDS = 60
+export const GUESS_MISS_WEIGHT = 20
 
 /**
+ * FAILS OPEN on purpose: with no binding (a test, a local run, a rollback) or a binding that
+ * throws, nothing is limited and a buyer's link still opens. ci.yml deploys from
+ * wrangler.jsonc, and apps/cms/src/workerConfigs.test.ts fails if the binding leaves it.
+ * Never logs: this request's URL may hold a code (health.js).
+ *
  * @param {ApexEnv} env
- * @param {import('./documents.js').DocumentConfig} doc
- * @returns {Promise<import('./manifest.js').Manifest | null>}
+ * @param {Request} request
+ * @param {number} weight
  */
-async function loadManifest(env, doc) {
-  const object = await env.ASSETS.get(doc.manifestKey)
-  if (!object) return null
-  let value
+async function overGuessLimit(env, request, weight) {
+  if (!env.GUESS_LIMIT) return false
+  const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
   try {
-    value = JSON.parse(await object.text())
+    const { success } = await env.GUESS_LIMIT.limit({ key: `visitor:${visitor}`, delta: weight })
+    return !success
   } catch {
-    console.error(`[apex] ${doc.id} manifest is not JSON`)
-    return null
+    return false
   }
-  const result = validateManifest(value, doc)
-  if (!result.ok) {
-    console.error(`[apex] ${doc.id} manifest rejected: ${result.reason}`)
-    return null
-  }
-  return result.manifest
 }
 
 /**
@@ -259,42 +265,51 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
       return finish(method, new Response(SECURITY_TXT, { status: 200, headers }))
     }
 
-    // ⚠️ THE WORD RULE (review Important 1, owner decision D18, 2026-09-15). Workers
-    // Caching keys on path, not host (file header above), and the four retired routes
-    // in wrangler.jsonc match any suffix — so a code shaped like a retired path name, or
-    // shared between the two documents, could be served from a cache entry the retired
-    // route still matches, or from the other document's host. Checked against the
-    // deployed secret itself, never the request, so a correctly-typed code is still
-    // refused when the SECRET is the misconfigured one — and it costs no R2 read either
-    // way. documents.js explains why these particular words. Never logs a secret's value.
-    // The prefix check runs whenever this document HAS a secret, whether or not there
-    // is another document to compare against — only the equals-check needs `other`.
-    // Before this change both checks sat behind `&& other`, which cannot go dark today
-    // (DOCUMENTS always holds two), but would have if it ever held one (re-review, New
-    // Breakage, 2026-09-15).
-    const other = Object.values(DOCUMENTS).find((candidate) => candidate.id !== doc.id)
-    const ownSecret = normalisedSecret(env[doc.secret])
-    if (ownSecret !== null) {
-      const badPrefix = RETIRED_PATH_NAMES.find((name) => ownSecret.startsWith(name))
-      const otherSecret = other ? normalisedSecret(env[other.secret]) : null
-      const reason = badPrefix
-        ? `starts with the retired path "${badPrefix}"`
-        : other && otherSecret !== null && ownSecret === otherSecret
-          ? `equals ${other.id}'s code`
-          : null
-      if (reason) {
-        console.error(`[apex] ${doc.id}'s code ${reason} and cannot be served`)
-        return finish(method, await messagePage(404))
+    // THE HEALTH ADDRESS (health.js): no code, so an outside monitor can watch it and its
+    // log lines hold no code. It names every problem in the log, here and only here.
+    // EXACTLY `/_health`, no query: this is the one path that logs, and Workers Logs keeps the
+    // whole URL, so `/_health?<anything>` falls through to a silent 404 (spec review, 30 Nov).
+    if (url.pathname === HEALTH_PATH && url.search === '') {
+      if (method !== 'GET' && method !== 'HEAD') {
+        const headers = baseHeaders(CACHE_CONTROL.none)
+        headers.set('allow', 'GET, HEAD')
+        return new Response(null, { status: 405, headers })
       }
+      if (await overGuessLimit(env, request, 1)) return finish(method, await messagePage(429))
+      const problems = await healthProblems(env, doc)
+      for (const problem of problems) console.error(`[apex] ${doc.id} health: ${problem}`)
+      const headers = baseHeaders(CACHE_CONTROL.none)
+      headers.set('content-type', 'text/plain; charset=utf-8')
+      const healthy = problems.length === 0
+      return finish(
+        method,
+        new Response(healthy ? 'ok\n' : 'not ok\n', { status: healthy ? 200 : 503, headers }),
+      )
     }
+
+    // ⚠️ THE WORD RULE (checks.js explains it). A misconfigured SECRET refuses even a
+    // correctly-typed code, at no R2 read. ⚠️ SILENT ON PURPOSE since 30 Nov 2026: this
+    // request's URL may hold a code, and Workers Logs attaches the URL to every line logged
+    // (health.js). The health address reports the same reason instead.
+    if (wordRuleProblem(env, doc) !== null) return finish(method, await messagePage(404))
 
     // Decided before anything touches R2. A wrong, missing or malformed code — or the
     // other document's — costs one constant-time comparison and nothing else.
     const [first = '', ...rest] = url.pathname.slice(1).split('/')
     const code = normaliseCode(first)
-    if (code === null || !codesMatch(code, env[doc.secret], timingSafeEqual)) {
-      return finish(method, await messagePage(404))
+    // NOT CODE-SHAPED: never a guess, so never charged. A browser asks for `/favicon.ico` and
+    // Safari for `/apple-touch-icon*.png` on its own; charging those as wrong guesses would
+    // spend a reader's allowance (spec review, 30 Nov 2026). Answered before the limit.
+    if (code === null) return finish(method, await messagePage(404))
+    const matched = codesMatch(code, env[doc.secret], timingSafeEqual)
+
+    // THE GUESS LIMIT (audit INF-12, owner's choice 30 Nov 2026). Asked for a match AND a
+    // miss, so an address over the limit learns nothing from a right guess either; a miss
+    // weighs GUESS_MISS_WEIGHT, so a reader's pictures and page markers barely count.
+    if (await overGuessLimit(env, request, matched ? 1 : GUESS_MISS_WEIGHT)) {
+      return finish(method, await messagePage(429))
     }
+    if (!matched) return finish(method, await messagePage(404))
 
     const isPage = rest.length === 0 || (rest.length === 1 && rest[0] === '')
     const isDownload = rest.length === 1 && rest[0] === 'download'
@@ -361,7 +376,8 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
       return finish(method, new Response(object.body, { status: 200, headers }))
     }
 
-    const manifest = await loadManifest(env, doc)
+    // No log line here: the health address says why (health.js).
+    const { manifest } = await loadManifest(env, doc)
     if (!manifest) return finish(method, unavailable())
 
     if (isPage) {
@@ -397,7 +413,16 @@ export default {
    * @param {ApexEnv} env
    * @param {ExecutionContext} ctx
    */
-  fetch: (request, env, ctx) => handle(request, env, ctx),
+  fetch: async (request, env, ctx) => {
+    // ⚠️ AN UNCAUGHT ERROR IS ANSWERED, NOT THROWN (30 Nov 2026). A thrown error is logged
+    // with this request's URL, which may hold a code (health.js). A failure a buyer can hit
+    // here — R2 or the database unreachable — is one the health address reports.
+    try {
+      return await handle(request, env, ctx)
+    } catch {
+      return unavailable()
+    }
+  },
   /**
    * The two cron triggers in wrangler.jsonc. runScheduled never throws, so a failed job is a
    * `failed` week in the database or one log line naming the error, never an exception.

@@ -175,6 +175,8 @@ jobs:
           # gate-health.yml (added 2026-11-27) is watched for SUCCESS: a finding goes into its
           # weekly issue and the run stays green; it fails only when GitHub's records of ci.yml
           # cannot be read whole, so a week of red is a dead watcher.
+          # private-links.yml (added 2026-11-30, SC-7) is watched for SUCCESS: a red run IS its
+          # alarm (a private-link code in a monitor or a log), and a run that stops is a dead one.
           # fault-drill.yml (added 2026-11-30, SC-2) is watched for SUCCESS: its failing IS the
           # alarm, since a red drill means a buyer no longer gets the degraded state it asserts.
           WATCHED="
@@ -192,6 +194,7 @@ jobs:
           actions-changelog.yml:192:success:weekly on Tuesdays
           guide-sources.yml:192:success:weekly on Sundays
           gate-health.yml:192:success:weekly on Mondays
+          private-links.yml:192:success:weekly on Mondays
           fault-drill.yml:192:success:weekly on Thursdays
           "
 

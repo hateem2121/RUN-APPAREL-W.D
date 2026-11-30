@@ -110,7 +110,7 @@ export function cleanFileName(raw: string): string {
  * ⚠️ A FILE WITH NO EXTENSION, NAMED BY ITS CONTENTS (audit, 28 Nov 2026). Android and Google Drive
  * often hand over a file called just "My cv", and the careers form refused every one of them, good
  * PDFs included, because there was no extension to hold the bytes to. For a rule set that allows it
- * (`namelessByContents`, the careers form only), the first allowed kind whose signature the bytes
+ * (`namelessByContents`: careers since #509, the contact form since WEB-01), the first allowed kind whose signature the bytes
  * carry names the file. A zip passes as Word only when its directory, at the end of the file, lists
  * `word/` (every .docx has `word/document.xml`, ECMA-376 Part 2): any other zip stays refused.
  */
@@ -151,6 +151,10 @@ export const INQUIRY_FILE_RULES: FileRules = {
   maxFiles: MAX_FILES,
   maxTotalBytes: MAX_TOTAL_BYTES,
   kinds: INQUIRY_FILE_KINDS,
+  // WEB-01 (audit, 29 Nov 2026): a tech pack called just "Tech pack" (Android, Google Drive) was
+  // refused while careers took the same file. Named by its contents, from the contact form's own
+  // kinds; xlsx, pptx and key stay refused, because their bytes say only "zip" (`sniffExtension`).
+  namelessByContents: true,
 }
 
 /**

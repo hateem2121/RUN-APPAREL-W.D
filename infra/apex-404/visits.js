@@ -5,9 +5,9 @@
  *
  * ⚠️ NEVER IN THE VISITOR'S WAY. `recordVisit` returns at once and hands the write to
  * `ctx.waitUntil`, so the response is sent without waiting for the database. A write that
- * fails logs one fixed line and the error's NAME — never its message, which is text this
- * Worker does not control — and the visitor's response is the same as if nothing had been
- * recorded.
+ * fails is SILENT (since 30 Nov 2026, audit INF-02): any line logged here would carry the
+ * visit's URL, code included (health.js). The health address reports an unreadable visit
+ * table instead, and the visitor's response is the same as if nothing had been recorded.
  *
  * ⚠️ ONE ROW PER DAY, DOCUMENT, VISITOR AND KIND. The table's unique index makes every write
  * an upsert, so a robot hammering the page raises a count and never adds rows. Empty text is
@@ -284,9 +284,10 @@ export function createVisitRecorder({ now = () => new Date(), randomHex = secure
     const db = env?.VISITS
     if (!db || typeof ctx?.waitUntil !== 'function') return
     ctx.waitUntil(
-      record(db, visit).catch((error) => {
-        console.error('[visits] could not record:', error?.name)
-      }),
+      // ⚠️ SILENT ON PURPOSE since 30 Nov 2026. This runs inside a link visit, and Workers
+      // Logs attaches the visit's URL — code included — to every line logged here (health.js).
+      // A missing or unreadable visit table is reported by the health address instead.
+      record(db, visit).catch(() => undefined),
     )
   }
 }

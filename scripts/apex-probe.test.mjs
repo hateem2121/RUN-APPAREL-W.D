@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { describe, it, test } from 'node:test'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { evaluate, TARGETS, probeHeaders } from './apex-probe.mjs'
@@ -58,4 +58,41 @@ test('negative control: the 404 page of 21 Nov fails, and so does a page sent wi
   ])
   assert.equal(aPage.ok, false)
   assert.match(aPage.failures[0], /expected an image/)
+})
+
+// The code-free health address (30 Nov 2026): every document host is asked, and a planted
+// "not ok", a wrong body or a missing 200 each fail — while a Bot Fight 503 stays inconclusive.
+describe('health targets', () => {
+  const health = TARGETS.filter((target) => target.kind === 'health')
+  it('asks all four document hosts at /_health and never a code', () => {
+    assert.deepEqual(health.map((t) => new URL(t.url).host).sort(), [
+      'catalogue.wear-run.com',
+      'catalogue.wear-run.help',
+      'profile.wear-run.com',
+      'profile.wear-run.help',
+    ])
+    for (const t of health) assert.equal(new URL(t.url).pathname, '/_health')
+  })
+  const seen = (over) => ({
+    name: 'catalogue health',
+    kind: 'health',
+    status: 200,
+    body: 'ok\n',
+    ...over,
+  })
+  it('200 "ok" passes', () => assert.equal(evaluate([seen({})]).ok, true))
+  it('the Worker\'s 503 "not ok" fails', () => {
+    const r = evaluate([seen({ status: 503, body: 'not ok\n' })])
+    assert.equal(r.ok, false)
+    assert.match(r.failures[0], /not ok/)
+  })
+  it('a 404 fails, a 200 with another body fails', () => {
+    assert.equal(evaluate([seen({ status: 404, body: 'x' })]).ok, false)
+    assert.equal(evaluate([seen({ body: '<html>' })]).ok, false)
+  })
+  it('a Bot Fight 503 page stays inconclusive', () => {
+    const r = evaluate([seen({ status: 503, body: '<html>challenge</html>' })])
+    assert.equal(r.ok, true)
+    assert.equal(r.inconclusive.length, 1)
+  })
 })

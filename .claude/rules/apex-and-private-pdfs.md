@@ -26,3 +26,14 @@ into the CMS database after each response, in
 `ctx.waitUntil`. The page's own `cache-control` is `no-store` so every open reaches the
 Worker, while pictures stay cached, so a cache hit still never runs it. How-tos:
 `docs/RUNBOOK.md`.
+
+🔴 **No log line on a link path (audit INF-02, owner decision 30 Nov 2026).** Workers Logs
+attaches the visited URL — the code — to EVERY line a request logs, not only to the automatic
+request log (measured that day: 82,708 of 83,102 own lines carried it). So the request log is
+off (`infra/apex-404/wrangler.jsonc`), nothing under `/<code>` calls `console.*` (the visit write
+included), an uncaught error is answered 503 rather than thrown, and every problem is named
+on the code-free `/_health` instead (`infra/apex-404/health.js`). `apps/cms/src/apexWorker.test.ts`
+fails on any console line outside `/_health`. Monitors watch `/_health`, never a link; the
+weekly SC-7 check (`scripts/check-private-links.mjs`) fails if one does, or if the setting
+or a new event slips. Wrong guesses are slowed by the `GUESS_LIMIT` binding, not a zone rule:
+each Free zone's one rate-limit rule is already in use.

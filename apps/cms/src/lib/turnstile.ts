@@ -31,7 +31,28 @@ export const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile
 /** Longer than this, checking costs the buyer more than the check is worth. */
 const VERIFY_TIMEOUT_MS = 3000
 
-export type TurnstileVerdict = 'passed' | 'failed' | 'missing' | 'unchecked'
+/**
+ * WEB-16 (audit, 29 Nov 2026; Cloudflare "Validate the token", updated 16 Nov 2026, read 30 Nov): the
+ * answer names the `hostname` the widget ran on and the `action` it was given, and a token is only
+ * ours if both are. The contact page is drawn on the site's address alone: every other hostname
+ * forwards /contact there (`siteHostRules.mjs`; the front door serves wear-run.com since 21 Nov).
+ * www. forwards too, and is listed because a widget there would still be ours.
+ *
+ * ⚠️ A WRONG LIST WOULD HOLD EVERY REAL MESSAGE (the failure WEB-14 fixed), so:
+ *   - a mismatch is HELD as spam under its own reason, `turnstile-mismatch`, never refused, and it
+ *     shows in the team's daily list of held messages (`heldInquiryList.mjs`);
+ *   - only a WRONG value holds: a field Cloudflare leaves out is not the sender's doing;
+ *   - an empty action passes, because a page opened before the widget was given its action sends one.
+ * `turnstile.test.ts` pins this list against `siteHostRules.mjs`.
+ */
+// Written out, not imported: this file reaches the browser through the widget, and siteHostRules.mjs
+// would bring its page tables with it. The test holds the two equal.
+export const TURNSTILE_HOSTNAMES: readonly string[] = ['wear-run.com', 'www.wear-run.com']
+
+/** The action `TurnstileOnInteract` gives the widget (Cloudflare: up to 32 of a-z, 0-9, - and _). */
+export const TURNSTILE_ACTION = 'contact'
+
+export type TurnstileVerdict = 'passed' | 'failed' | 'missing' | 'mismatch' | 'unchecked'
 
 /**
  * Ask Cloudflare whether the form's token is real (Turnstile, "Validate the token", read 11 Nov 2026:
@@ -67,8 +88,13 @@ export async function checkTurnstile({
       console.error(`[turnstile] siteverify answered ${res.status}; inquiry not judged`)
       return 'unchecked'
     }
-    const data = (await res.json()) as { success?: unknown }
-    return data.success === true ? 'passed' : 'failed'
+    const data = (await res.json()) as { success?: unknown; hostname?: unknown; action?: unknown }
+    if (data.success !== true) return 'failed'
+    const hostname = typeof data.hostname === 'string' ? data.hostname : ''
+    const action = typeof data.action === 'string' ? data.action : ''
+    if (hostname && !TURNSTILE_HOSTNAMES.includes(hostname)) return 'mismatch'
+    if (action && action !== TURNSTILE_ACTION) return 'mismatch'
+    return 'passed'
   } catch (error) {
     console.error('[turnstile] siteverify unreachable; inquiry not judged', error)
     return 'unchecked'
@@ -79,5 +105,7 @@ export async function checkTurnstile({
 
 /** The spam reasons a verdict adds (stored with the inquiry, so the admin shows why it was held). */
 export function turnstileSpamReasons(verdict: TurnstileVerdict): string[] {
-  return verdict === 'failed' || verdict === 'missing' ? [`turnstile-${verdict}`] : []
+  return verdict === 'failed' || verdict === 'missing' || verdict === 'mismatch'
+    ? [`turnstile-${verdict}`]
+    : []
 }
