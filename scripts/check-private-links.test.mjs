@@ -26,7 +26,7 @@ const HEALTHY = [
 ]
 
 /** A fake fetch for both APIs; records every URL it was asked for. */
-function fakeApis({ monitors = HEALTHY, observability, events = 0, pages } = {}) {
+function fakeApis({ monitors = HEALTHY, observability, events = 0, pages, abrLevel = 1 } = {}) {
   const asked = []
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
   const fetchImpl = async (url, init = {}) => {
@@ -53,9 +53,14 @@ function fakeApis({ monitors = HEALTHY, observability, events = 0, pages } = {})
       const body = JSON.parse(init.body)
       asked.at(-1).body = body
       // Health log lines (5) are always allowed; `events` more carry another URL.
-      const healthOnly = body.parameters.filters.some((f) => f.operation === 'in')
-      const value = healthOnly ? 5 : 5 + events
-      return json({ result: { calculations: [{ aggregates: [{ value }] }] } })
+      // `events` non-health events, all in the first day's window; exact unless planted.
+      const first = body.timeframe.from === Date.parse(DEPLOYED)
+      return json({
+        result: {
+          statistics: { abr_level: abrLevel },
+          calculations: [{ aggregates: [{ value: first ? events : 0 }] }],
+        },
+      })
     }
     return json({}, 404)
   }
@@ -167,6 +172,16 @@ describe('each planted failure turns it red, and no code is ever printed', () =>
     assert.equal(query.timeframe.from, Date.parse(DEPLOYED))
   })
 
+  it('a SAMPLED count is unreadable, never a pass (abr_level 10, as measured 30 Nov)', async () => {
+    const { fetchImpl } = fakeApis({ abrLevel: 10 })
+    const { ok, lines } = await run(fetchImpl, ENV, NOW)
+    assert.equal(ok, false)
+    assert.match(
+      lines.join('\n'),
+      /UNREADABLE: the Worker's log events \(a sampled count \(abr_level 10\)\)/,
+    )
+  })
+
   it('an API error is a failure', async () => {
     const fetchImpl = async () => new Response('', { status: 500 })
     const { ok, lines } = await run(fetchImpl, ENV, NOW)
@@ -219,9 +234,11 @@ describe('the parts', () => {
     assert.deepEqual(query.parameters.calculations, [{ operator: 'count' }])
     // Exactly the four bare health URLs — so `/<code>/_health` and `/_health?<code>` are
     // left in the "all" count and fail the check (spec review, 30 Nov 2026).
-    assert.deepEqual(eventCountQuery(0, NOW, true).parameters.filters.at(-1), {
+    // Everything but exactly the four bare health URLs — so `/<code>/_health` and
+    // `/_health?<code>` are counted and fail the check (spec review, 30 Nov 2026).
+    assert.deepEqual(eventCountQuery(0, NOW).parameters.filters.at(-1), {
       key: '$workers.event.request.url',
-      operation: 'in',
+      operation: 'not_in',
       type: 'string',
       value: [
         'https://catalogue.wear-run.help/_health',
@@ -230,10 +247,15 @@ describe('the parts', () => {
         'https://profile.wear-run.com/_health',
       ].join(','),
     })
-    assert.equal(
-      eventCountQuery(0, NOW).parameters.filters.some((f) => f.value === '/_health'),
-      false,
-    )
+    const windows = asked
+      .filter((x) => x.url.endsWith('/telemetry/query'))
+      .map((x) => x.body.timeframe)
+    assert.equal(windows[0].from, Date.parse(DEPLOYED))
+    assert.equal(windows.at(-1).to, NOW)
+    for (const [i, w] of windows.entries()) {
+      assert.ok(w.to - w.from <= 24 * 3600 * 1000, 'a window longer than a day')
+      if (i > 0) assert.equal(w.from, windows[i - 1].to, 'windows must not leave a gap')
+    }
     assert.throws(() => countFrom({ result: {} }))
   })
 

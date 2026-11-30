@@ -115,20 +115,19 @@ export function requestLogOff(observability) {
 }
 
 /**
- * A count query, never an events query: nothing it returns can hold a URL. Two are asked —
- * every event with a URL, and those whose URL is EXACTLY one of the four health addresses
- * (`in`, exact match; measured live 30 Nov 2026: `in` and `eq` both counted 163 for one URL,
- * and 0 for two absent ones) — and the difference is the finding. A looser match forgives a
- * code: `not_includes "/_health"` hid `/_health?<code>`, `ends_with` hid `/<code>/_health`
- * (spec review, 30 Nov 2026).
+ * A count query, never an events query: nothing it returns can hold a URL. It counts this
+ * Worker's events whose URL is anything but one of the four bare health addresses (`not_in`,
+ * exact match). Measured live 30 Nov 2026, count-only: `not_in` left exactly the rest
+ * (4,518 − 143 = 4,375) and `in` splits its comma list (143 + 130 = 273). A looser match
+ * forgives a code: `not_includes "/_health"` hid `/_health?<code>`, `ends_with` hid
+ * `/<code>/_health` (spec review, 30 Nov 2026).
  *
  * @param {number} from
  * @param {number} to
- * @param {boolean} [healthOnly]
  */
-export function eventCountQuery(from, to, healthOnly = false) {
+export function eventCountQuery(from, to) {
   return {
-    queryId: healthOnly ? 'sc7-health-urls' : 'sc7-all-urls',
+    queryId: 'sc7-non-health-urls',
     view: 'calculations',
     dry: true,
     ignoreSeries: true,
@@ -138,23 +137,29 @@ export function eventCountQuery(from, to, healthOnly = false) {
       filters: [
         { key: '$workers.scriptName', operation: 'eq', type: 'string', value: SCRIPT },
         { key: '$workers.event.request.url', operation: 'exists', type: 'string' },
-        ...(healthOnly
-          ? [
-              {
-                key: '$workers.event.request.url',
-                operation: 'in',
-                type: 'string',
-                value: HEALTH_URLS.join(','),
-              },
-            ]
-          : []),
+        {
+          key: '$workers.event.request.url',
+          operation: 'not_in',
+          type: 'string',
+          value: HEALTH_URLS.join(','),
+        },
       ],
     },
   }
 }
 
+/**
+ * ⚠️ A SAMPLED COUNT IS NOT A COUNT. The query API samples: `result.statistics.abr_level` came
+ * back 10 and even 1000 on 30 Nov 2026, and a rare path then read 0 although it had a real hit
+ * (project note "workers-logs-query-sampling"). One code-bearing line is exactly such a rare
+ * event, so only an exact answer (`abr_level` 1) is believed; anything else is UNREADABLE.
+ */
+export const DAY_MS = 24 * 3600 * 1000
+
 /** @param {any} body the query response */
 export function countFrom(body) {
+  const level = body?.result?.statistics?.abr_level
+  if (level !== 1) throw new Plain(`a sampled count (abr_level ${Number(level) || 'missing'})`)
   const aggregates = body?.result?.calculations?.[0]?.aggregates
   if (!Array.isArray(aggregates)) throw new Plain('count missing from the query response')
   return aggregates.reduce((sum, a) => sum + (Number(a?.value) || 0), 0)
@@ -267,14 +272,18 @@ export async function run(fetchImpl, env, now = Date.now()) {
       if (dates.length === 0) throw new Plain('no deployment date')
       const latest = Math.max(...dates)
       const from = Math.max(latest, now - 7 * 24 * 3600 * 1000)
-      const count = async (healthOnly) =>
-        countFrom(
+      // One query per day: a short window is what came back exact on 30 Nov (24 h at
+      // abr_level 1), and every window must be exact or the whole check is unreadable.
+      let total = 0
+      for (let start = from; start < now; start += DAY_MS) {
+        total += countFrom(
           await cf('/workers/observability/telemetry/query', {
             method: 'POST',
-            body: JSON.stringify(eventCountQuery(from, now, healthOnly)),
+            body: JSON.stringify(eventCountQuery(start, Math.min(start + DAY_MS, now))),
           }),
         )
-      events = (await count(false)) - (await count(true))
+      }
+      events = total
     } catch (error) {
       unreadable.push(`the Worker's log events (${describeError(error)})`)
     }
