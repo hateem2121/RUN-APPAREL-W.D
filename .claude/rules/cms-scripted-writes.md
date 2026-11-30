@@ -16,7 +16,11 @@ the files it governs (`docs/CLAUDE-MD-MAINTENANCE.md` explains the mechanism).
 `fetch` helper.** Fourteen scripts each did, under three names for the address, and two of them
 (`publish-garment`, `upload-posters`) never read a write back. The client's promises, each
 pinned by `apps/cms/src/cmsClient.test.ts` against a fake `fetch`:
-- **The address is `CMS_API_BASE`** (default production). `CMS_ORIGIN` and `CMS_URL` still work
+- **The address is `CMS_API_BASE`; with none set it is the CMS on this machine**
+  (`http://localhost:4174`, since 30 Nov 2026, audit finding INF-13). The live CMS takes one explicit
+  act: `--production` on the command line or `CMS_API_BASE=https://cms.wear-run.help`; a client that
+  may write there prints "writing to the LIVE CMS". Only the keyless read-only `publicCmsClient()`
+  defaults to the live CMS, because the live-site probes need it. `CMS_ORIGIN` and `CMS_URL` still work
   and print one "renamed, use CMS_API_BASE" line. The key is `CMS_API_KEY`; the Keychain
   (`run-apparel-cms-api-key`) only for a script that asks (`resolveCmsKey({ keychain: true })`).
   A test fails if a script reads either from `process.env` itself.

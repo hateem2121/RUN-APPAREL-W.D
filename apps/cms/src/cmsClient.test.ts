@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   assertSafeBase,
   CMS_DEFAULT_BASE,
+  CMS_PRODUCTION_BASE,
   CmsConfigError,
   CmsError,
   createCmsClient,
@@ -124,10 +125,68 @@ describe('resolveCmsBase — one name, the old two still work', () => {
     return { lines, note: (line: string) => lines.push(line) }
   }
 
-  it('defaults to production with no variable set, and says nothing', () => {
+  // INF-13 (audit of 29 Nov 2026): a command run in the wrong shell, or pasted from a note,
+  // must reach this machine's CMS, never the live one. Until 30 Nov the default was production.
+  it('defaults to the CMS on this machine with no variable and no flag, and says nothing', () => {
     const { lines, note } = notes()
-    expect(resolveCmsBase({ env: {}, note })).toBe(CMS_DEFAULT_BASE)
+    expect(CMS_DEFAULT_BASE).toBe('http://localhost:4174')
+    expect(resolveCmsBase({ env: {}, argv: ['node', 'script.mjs', 'rxps'], note })).toBe(
+      'http://localhost:4174',
+    )
     expect(lines).toEqual([])
+  })
+
+  it('reaches the live CMS only when asked: --production, or the address in the environment', () => {
+    const { note } = notes()
+    expect(CMS_PRODUCTION_BASE).toBe('https://cms.wear-run.help')
+    expect(resolveCmsBase({ env: {}, argv: ['node', 's.mjs', '--production'], note })).toBe(
+      CMS_PRODUCTION_BASE,
+    )
+    const env = { CMS_API_BASE: 'https://cms.wear-run.help/' }
+    expect(resolveCmsBase({ env, argv: [], note })).toBe(CMS_PRODUCTION_BASE)
+    // Both at once agree, so both are accepted.
+    expect(resolveCmsBase({ env, argv: ['--production'], note })).toBe(CMS_PRODUCTION_BASE)
+  })
+
+  it('refuses --production beside an address that is not production, rather than guess', () => {
+    const { note } = notes()
+    expect(() =>
+      resolveCmsBase({
+        env: { CMS_API_BASE: 'http://localhost:4174' },
+        argv: ['--production'],
+        note,
+      }),
+    ).toThrow(CmsConfigError)
+  })
+
+  it('a caller may state its own fallback (the keyless live-site probes do)', () => {
+    const { note } = notes()
+    expect(resolveCmsBase({ env: {}, argv: [], note, fallback: CMS_PRODUCTION_BASE })).toBe(
+      CMS_PRODUCTION_BASE,
+    )
+    // The environment still wins over a fallback.
+    const env = { CMS_API_BASE: 'http://localhost:4174' }
+    expect(resolveCmsBase({ env, argv: [], note, fallback: CMS_PRODUCTION_BASE })).toBe(
+      'http://localhost:4174',
+    )
+  })
+
+  it('a client that may write to the live CMS says so once; a local or read-only one does not', () => {
+    const { lines, note } = notes()
+    createCmsClient({ base: CMS_PRODUCTION_BASE, apply: true, note })
+    expect(lines).toEqual(['writing to the LIVE CMS (https://cms.wear-run.help).'])
+    lines.length = 0
+    createCmsClient({ base: CMS_PRODUCTION_BASE, apply: false, note })
+    createCmsClient({ base: CMS_DEFAULT_BASE, apply: true, note })
+    expect(lines).toEqual([])
+  })
+
+  it('a write script given no address sends its write to this machine, not production', async () => {
+    const { fetchImpl, calls } = fakeCms({ '/api/products/1': { id: 1, name: 'x' } })
+    const client = createCmsClient({ key: KEY, apply: true, fetchImpl, env: {} })
+    await client.patchDoc('products', 1, { name: 'x' })
+    expect(calls.length).toBeGreaterThan(0)
+    for (const call of calls) expect(call.url.startsWith('http://localhost:4174/')).toBe(true)
   })
 
   it('reads CMS_API_BASE, drops a trailing slash, and says nothing', () => {
@@ -170,7 +229,7 @@ describe('resolveCmsBase — one name, the old two still work', () => {
 
   it('treats an empty value as not set', () => {
     const { lines, note } = notes()
-    expect(resolveCmsBase({ env: { CMS_API_BASE: '  ', CMS_ORIGIN: '' }, note })).toBe(
+    expect(resolveCmsBase({ env: { CMS_API_BASE: '  ', CMS_ORIGIN: '' }, argv: [], note })).toBe(
       CMS_DEFAULT_BASE,
     )
     expect(lines).toEqual([])

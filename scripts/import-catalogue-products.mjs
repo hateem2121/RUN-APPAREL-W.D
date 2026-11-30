@@ -45,7 +45,8 @@
  *   CMS_API_KEY   required for --apply. A Payload API key on a user with the
  *                 editor or admin role: `Authorization: users API-Key <key>`,
  *                 the same form apps/shrink/src/cms.ts already uses.
- *   CMS_API_BASE  override the CMS origin (default https://cms.wear-run.help).
+ *   CMS_API_BASE  the CMS origin (default http://localhost:4174, this machine; add --production
+ *                 for the live CMS, https://cms.wear-run.help).
  */
 
 import { readFileSync } from 'node:fs'

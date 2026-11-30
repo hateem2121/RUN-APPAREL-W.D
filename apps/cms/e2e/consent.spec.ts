@@ -190,7 +190,11 @@ test.describe('the cookie choice', () => {
       api_host: '/rw',
       opt_out_capturing_by_default: true,
       disable_session_recording: true,
-      session_recording: { maskAllInputs: true },
+      session_recording: { maskAllInputs: true, recordHeaders: false, recordBody: false },
+      // PRIV-01: the page itself carries the pins, so a PostHog dashboard switch cannot add
+      // the console or network requests to a recording (consent.ts, posthogConfig).
+      enable_recording_console_log: false,
+      capture_performance: { network_timing: false, web_vitals: true },
     })
 
     outside.length = 0

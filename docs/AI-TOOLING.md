@@ -576,6 +576,24 @@ Two limits, stated because they are easy to over-trust:
   the only documented restore drill. Same reasoning as `findCrushedArtwork`: a
   gate that blocks the documented fix gets switched off.
 
+**Secret files (added 30 Nov 2026, audit finding CMS-10).** `deny` also holds one
+`Read(//**/<name>)` rule per secret file name: `.env`, `.env.local`,
+`.env.development(.local)`, `.env.production(.local)`, `.env.test(.local)`,
+`.env.staging`, `.dev.vars` and `.dev.vars.production`. Until then only the owner's
+personal settings on his Mac blocked them, so any other machine or account read them
+freely. A `Read` deny also blocks Edit and Write on the same path. The shape is
+deliberate:
+
+- **`//` plus a full name, one rule per name.** A relative pattern and a `!`
+  exception were both ignored when the owner tested them on 27 Nov 2026, and
+  Anthropic's permissions page (read 30 Nov 2026) says a `!` rule cannot carve
+  anything out of a `//` rule. So there is no `.env.*` wildcard: it would also hide
+  `.env.example`, which must stay readable. A new secret file name needs its own rule.
+- **It covers Claude's own file tools, not every program.** A Node script that
+  opens the file itself is not stopped; the sandbox is the boundary for that.
+- `scripts/claude-settings.test.mjs` fails if a rule goes missing or a wildcard
+  creeps in.
+
 ---
 
 ### The Impeccable design plugin (added 2026-10-03)

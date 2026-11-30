@@ -287,6 +287,20 @@ function loadScript(win: TrackerWindow, src: string, onload: (() => void) | null
  * - `disable_surveys: true`: no survey is planned, so its script is never fetched.
  * - `maskAllInputs`: what a visitor types into the contact form is replaced with `*` in the
  *   browser, before anything is sent. It is PostHog's default; stated so it cannot be lost.
+ * - NO CONSOLE, NO NETWORK IN A RECORDING (PRIV-01, engineering audit of 29 Nov 2026). Left
+ *   unset, three things follow PostHog's project settings, so a dashboard click would start
+ *   sending the browser console and every request's timing (and could add headers and bodies)
+ *   with each replay. Each is pinned here, read in PostHog's own recorder code, version 1.456.0,
+ *   on 30 Nov 2026 (`us-assets.i.posthog.com/static/posthog-recorder.js`, which the page loads
+ *   on demand):
+ *   - `enable_recording_console_log: false`: the recorder uses this value whenever it is set,
+ *     and the project's `consoleLogRecordingEnabled` only when it is not.
+ *   - `session_recording.recordHeaders` / `recordBody: false`: each is on only when it is not
+ *     `false` here AND is on here or in the project, so `false` here always wins.
+ *   - `capture_performance.network_timing: false`: the project's network timing is used only
+ *     when this one is not a boolean. Web vitals are a separate switch and stay ON.
+ *   The privacy page never claimed console or network capture, so its PostHog paragraph stays
+ *   true as written.
  * - `capture_performance.web_vitals_attribution`: web vitals stay ON and now carry their
  *   attribution, i.e. the LCP timing breakdown (server, network, render delay), which element
  *   and which handler an INP came from, and which elements shifted for CLS. WHY (measured
@@ -312,8 +326,9 @@ export function posthogConfig(hostname: string | undefined): Record<string, unkn
     person_profiles: 'identified_only',
     capture_exceptions: false,
     disable_surveys: true,
-    session_recording: { maskAllInputs: true },
-    capture_performance: { web_vitals: true, web_vitals_attribution: true },
+    session_recording: { maskAllInputs: true, recordHeaders: false, recordBody: false },
+    enable_recording_console_log: false,
+    capture_performance: { web_vitals: true, web_vitals_attribution: true, network_timing: false },
   }
   if (hostname === LIVE_HOSTNAME) return config
   return { ...config, opt_out_capturing_by_default: true, disable_session_recording: true }
