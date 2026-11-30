@@ -1562,18 +1562,19 @@ CSP auto-allows the DSN's ingest origin at build time.
 1. Create a free Sentry project (platform: `javascript-react`).
 2. **In Sentry project settings, before setting the DSN:** switch
    **"Prevent Storing of IP Addresses"** ON and leave **Session Replay** OFF.
-   Neither can be done from code — IP capture happens at Sentry's ingestion edge,
-   and Replay records the DOM.
+   The IP setting is Sentry's alone: the address arrives with every request, as with
+   any connection, and only this switch stops Sentry keeping it. Replay records the DOM.
 3. `gh variable set VITE_SENTRY_DSN --body "<dsn>"`
 4. For readable stack traces, also set all three of `SENTRY_ORG` /
    `SENTRY_PROJECT` (variables) and `SENTRY_AUTH_TOKEN` (**secret**, scoped to
    `project:releases`). Without all three, no maps are uploaded *and none are
    generated* — see the coupling note in `vite.config.ts`.
 
-**What the code already guarantees:** since the Sentry 11 upgrade (2026-09-26)
-`dataCollection` is left at Sentry's defaults by the owner's decision, so Sentry
-records the visitor's IP address (the privacy page says so; step 2's dashboard
-switch still decides whether it is stored); `beforeSend`
+**What the code already guarantees:** since 30 Nov 2026 (owner, audit PRIV-02)
+`dataCollection: { userInfo: false }`, so a report never asks Sentry to infer the visitor's
+IP (`infer_ip: "never"`), and step 2's switch (ON for the organisation and all three
+projects, read 30 Nov) stops Sentry storing the address that arrives with the request;
+the privacy pages say exactly this. `beforeSend`
 strips `user`, cookies, headers, request bodies, and reduces the URL to origin +
 pathname so query and fragment can never carry anything; `tracesSampleRate: 0`;
 tags limited to release, environment, product slug, colourway slug, WebGL

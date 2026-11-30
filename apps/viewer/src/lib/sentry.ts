@@ -24,9 +24,11 @@
  * are catalogue identifiers printed on physical QR tags.
  *
  * `scrub()` below keeps it that way by construction rather than by assumption.
- * Note what it CANNOT do: IP address capture happens at Sentry's ingestion edge,
- * not in this SDK, so "Prevent Storing of IP Addresses" must be switched on in the
- * Sentry PROJECT SETTINGS. There is no code change that substitutes for it.
+ * Note what it CANNOT do: the visitor's IP address reaches Sentry with every request,
+ * as with any connection, so keeping it out of what Sentry STORES is a setting on
+ * Sentry's side: "Prevent Storing of IP Addresses", ON for the organisation and all
+ * three projects (read 30 Nov 2026, audit evidence E-098). Since that day the SDK also
+ * stops asking Sentry to infer it (`dataCollection` below).
  *
  * Session Replay is deliberately not enabled. @sentry/browser ships it; it records
  * the DOM, which is the one thing here that could capture something like a
@@ -47,7 +49,7 @@ const MAX_BREADCRUMBS = 20
  * Written as belt-and-braces: no query string is used by this app today. Since the
  * Sentry 11 upgrade (2026-09-26) the SDK's wider defaults are on, so this is now the
  * ONLY thing keeping cookies, headers, bodies, `user` and the query string out of an
- * event — it does not stop the IP address, which Sentry infers at ingestion (see
+ * event — it cannot touch the IP address, which arrives with the request (see
  * `dataCollection` below). A future filter or share link in the URL would otherwise
  * start flowing to a third party silently.
  */
@@ -252,14 +254,17 @@ export function sentryOptions(dsn: string): BrowserOptions {
     // Errors only — no performance/replay traffic, to stay comfortably inside
     // the free tier and send nothing the viewer doesn't need.
     tracesSampleRate: 0,
-    // ⚠️ `dataCollection` IS LEFT UNSET ON PURPOSE — owner's decision, 2026-09-26, at the
-    // Sentry 10 -> 11 upgrade, asked twice. v11 removed `sendDefaultPii` and its defaults
-    // are wider: `userInfo: true` makes the browser client send `infer_ip: "auto"`, so
-    // Sentry's ingestion records the visitor's IP address (v10 with `sendDefaultPii: false`
-    // sent "never"). `scrub` below cannot undo that: the flag rides in the SDK metadata,
-    // not in the event it edits. The privacy page (apps/cms/src/app/(frontend)/privacy)
-    // says so in the same change. Setting `dataCollection: { userInfo: false }` restores
-    // the old behaviour — change that page back in the SAME commit if you do.
+    // ⚠️ THE SDK DOES NOT ASK SENTRY TO WORK OUT THE VISITOR'S IP (owner's decision, 30 Nov
+    // 2026, audit PRIV-02). v11 removed `sendDefaultPii` and its defaults are wider:
+    // `userInfo: true` (Sentry's Options page, `dataCollection.userInfo`, read 30 Nov 2026)
+    // makes the browser client send `infer_ip: "auto"`; `false` sends "never", as v10 with
+    // `sendDefaultPii: false` did. `scrub` below cannot do this: the flag rides in the SDK
+    // metadata, not in the event it edits. It was left at the default from 26 Sep (owner's
+    // call at the upgrade) and the privacy page said Sentry records the IP; Sentry's "Prevent
+    // Storing of IP Addresses" was found ON on 30 Nov (E-098), so the address was never kept
+    // and the page was corrected. The privacy pages (apps/cms/src/app/(frontend)/privacy and
+    // (ru)/ru/privacy) describe this: change them in the SAME commit as this line.
+    dataCollection: { userInfo: false },
     maxBreadcrumbs: MAX_BREADCRUMBS,
     // Crawler and extension noise, dropped by the SDK before it costs quota.
     ignoreErrors: IGNORED_ERRORS,

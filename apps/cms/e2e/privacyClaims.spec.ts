@@ -87,6 +87,23 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
       'Our 3D reference pages report technical faults to Sentry, a service based in the ' +
         'United States, so that we can fix them.',
     )
+    /*
+     * PRIV-02 (audit 29 Nov 2026; owner's decision 30 Nov): Sentry's "Prevent Storing of IP
+     * Addresses" is ON for the organisation and all three projects (read 30 Nov, E-098), and the
+     * viewer sends `dataCollection: { userInfo: false }` (apps/viewer/src/lib/sentry.ts). True only
+     * while both hold.
+     */
+    expect(body).toContain('Sentry is set not to store it')
+    expect(body).not.toContain('which Sentry records with the report')
+  })
+
+  test('PRIV-02: the Russian page says the same about Sentry and the IP address', async ({
+    request,
+  }) => {
+    const body = await (await request.get('/ru/privacy')).text()
+    expect(body).toContain('Sentry настроен так, чтобы его не сохранять')
+    // The claim it replaced (until 30 Nov 2026).
+    expect(body).not.toContain('который Sentry записывает вместе с сообщением')
   })
 
   test('SE-10: names what is kept when a visitor makes contact', async ({ request }) => {
