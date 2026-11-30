@@ -53,7 +53,7 @@ function fakeApis({ monitors = HEALTHY, observability, events = 0, pages } = {})
       const body = JSON.parse(init.body)
       asked.at(-1).body = body
       // Health log lines (5) are always allowed; `events` more carry another URL.
-      const healthOnly = body.parameters.filters.some((f) => f.operation === 'ends_with')
+      const healthOnly = body.parameters.filters.some((f) => f.operation === 'in')
       const value = healthOnly ? 5 : 5 + events
       return json({ result: { calculations: [{ aggregates: [{ value }] }] } })
     }
@@ -217,11 +217,18 @@ describe('the parts', () => {
     assert.equal(query.timeframe.from, Date.parse(DEPLOYED))
     assert.equal(query.view, 'calculations')
     assert.deepEqual(query.parameters.calculations, [{ operator: 'count' }])
+    // Exactly the four bare health URLs — so `/<code>/_health` and `/_health?<code>` are
+    // left in the "all" count and fail the check (spec review, 30 Nov 2026).
     assert.deepEqual(eventCountQuery(0, NOW, true).parameters.filters.at(-1), {
       key: '$workers.event.request.url',
-      operation: 'ends_with',
+      operation: 'in',
       type: 'string',
-      value: '/_health',
+      value: [
+        'https://catalogue.wear-run.help/_health',
+        'https://catalogue.wear-run.com/_health',
+        'https://profile.wear-run.help/_health',
+        'https://profile.wear-run.com/_health',
+      ].join(','),
     })
     assert.equal(
       eventCountQuery(0, NOW).parameters.filters.some((f) => f.value === '/_health'),

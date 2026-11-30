@@ -40,6 +40,11 @@ import { HEALTH_PATH } from '../infra/apex-404/health.js'
 
 export const SCRIPT = 'run-apparel-apex-404'
 
+/** The only URLs allowed in this Worker's log events: each host's bare health address. */
+export const HEALTH_URLS = Object.freeze(
+  DOCUMENT_HOSTS.map((host) => `https://${host}${HEALTH_PATH}`),
+)
+
 /**
  * An error this script raised itself, whose message is fixed text. ONLY its message is printed.
  * Any other error prints its name alone: a JSON parser's message quotes the body it choked on,
@@ -111,9 +116,11 @@ export function requestLogOff(observability) {
 
 /**
  * A count query, never an events query: nothing it returns can hold a URL. Two are asked —
- * every event with a URL, and those whose URL ENDS at `/_health` — and the difference is the
- * finding. One `not_includes "/_health"` would also hide `/_health?<code>` (spec review,
- * 30 Nov 2026); the API has no "does not end with".
+ * every event with a URL, and those whose URL is EXACTLY one of the four health addresses
+ * (`in`, exact match; measured live 30 Nov 2026: `in` and `eq` both counted 163 for one URL,
+ * and 0 for two absent ones) — and the difference is the finding. A looser match forgives a
+ * code: `not_includes "/_health"` hid `/_health?<code>`, `ends_with` hid `/<code>/_health`
+ * (spec review, 30 Nov 2026).
  *
  * @param {number} from
  * @param {number} to
@@ -135,9 +142,9 @@ export function eventCountQuery(from, to, healthOnly = false) {
           ? [
               {
                 key: '$workers.event.request.url',
-                operation: 'ends_with',
+                operation: 'in',
                 type: 'string',
-                value: HEALTH_PATH,
+                value: HEALTH_URLS.join(','),
               },
             ]
           : []),
