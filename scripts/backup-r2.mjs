@@ -20,10 +20,11 @@
  * Requires Cloudflare auth for --remote. Restore: docs/BACKUP-RESTORE.md.
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, statSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FILES as APEX_FILES } from '../infra/apex-404/index.js'
+import { redactPresignedUrls } from './backup-d1.mjs'
 import { INQUIRY_BUCKET, objectLabel, summaryLine } from './backup-log.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -182,32 +183,107 @@ let mismatched = 0
  *
  * Audit 2026-08-30 PM, finding L2-03.
  */
+/**
+ * ⚠️ A FAILED DOWNLOAD IS TRIED AGAIN, TWICE, AND A COPY THAT NEVER ARRIVES STILL TURNS THE RUN RED.
+ *
+ * 30 Nov 2026, run 46410677419 (the first Monday mirror under the network guard's block mode): 737
+ * of 738 media objects saved and `r-cats-denim-poster.webp` (24,046 B, served normally before and
+ * after) did not. The guard's own connection log shows why: that one wrangler process reached
+ * api.cloudflare.com at 11:52:59 on an allowed address that 133 other downloads used, then nothing
+ * happened for exactly 120 s until wrangler gave up at 11:54:59. A stalled answer from Cloudflare,
+ * not a block and not a missing object. One try per object turned that into a red backup.
+ *
+ * `wrangler r2 object get` has no retry or timeout option of its own (Cloudflare's wrangler R2
+ * command reference, read 30 Nov 2026), so the retry lives here. Every failure is retried the same
+ * way, a "not found" included: telling the two apart would mean trusting wrangler's wording, and a
+ * really missing object costs only the waits below before it is counted as failed. The run's exit
+ * code is decided exactly as before, by objects that were never saved.
+ *
+ * BACKUP_R2_RETRY_DELAYS_MS exists for `scripts/backup-r2.test.mjs`, which cannot wait 40 seconds.
+ */
+const RETRY_DELAYS_MS = (process.env.BACKUP_R2_RETRY_DELAYS_MS ?? '10000,30000')
+  .split(',')
+  .filter((part) => part.trim() !== '')
+  .map(Number)
+  .filter((ms) => Number.isFinite(ms) && ms >= 0)
+const ATTEMPTS = RETRY_DELAYS_MS.length + 1
+/** One attempt may take this long; the stall on 30 Nov ended after 120 s on its own. */
+const ATTEMPT_TIMEOUT_MS = 5 * 60_000
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+/**
+ * Why an attempt failed, in words that are safe in a public log. The run on 30 Nov printed only
+ * "failed to fetch" because wrangler's own message was thrown away, so nobody could tell a stall
+ * from a 404. Wrangler's last line is kept now, with any download link hidden and the key swapped
+ * for its label. For a buyer's file even that is too much (its name could be in the message in
+ * another spelling), so only the exit status is printed.
+ */
+const reasonFor = (error, bucket, key, label) => {
+  const status = error?.signal
+    ? `stopped by ${error.signal}${error.code === 'ETIMEDOUT' ? ' after the time limit' : ''}`
+    : `exit ${error?.status ?? '?'}`
+  if (bucket === INQUIRY_BUCKET) return status
+  const text = `${error?.stderr ?? ''}\n${error?.stdout ?? ''}`
+  const lastLine = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .at(-1)
+  if (!lastLine) return status
+  return `${status}: ${redactPresignedUrls(lastLine.split(key).join(label)).slice(0, 300)}`
+}
+
+/** One download. Returns the bytes written, or a reason it did not work. */
+const fetchOnce = (bucket, key, dest, label) => {
+  rmSync(dest, { force: true })
+  try {
+    wrangler(['r2', 'object', 'get', `${bucket}/${key}`, '--file', dest, mode], {
+      stdio: 'pipe',
+      timeout: ATTEMPT_TIMEOUT_MS,
+    })
+  } catch (error) {
+    return { reason: `failed to fetch (${reasonFor(error, bucket, key, label)})` }
+  }
+  let written
+  try {
+    written = statSync(dest).size
+  } catch {
+    return { reason: 'wrangler exited 0 but wrote no file' }
+  }
+  if (written === 0) return { reason: 'wrote ZERO bytes' }
+  return { written }
+}
+
 const save = (bucket, key, subdir, expectedSize = null, index = 0) => {
   const dest = join(outDir, subdir, key)
   // Never the raw key for a buyer's file: this log is public (scripts/backup-log.mjs).
   const label = objectLabel(bucket, key, index)
   mkdirSync(dirname(dest), { recursive: true })
-  try {
-    wrangler(['r2', 'object', 'get', `${bucket}/${key}`, '--file', dest, mode], { stdio: 'pipe' })
-  } catch {
-    fail += 1
-    console.warn(`[backup-r2]  ! failed to fetch: ${label}`)
-    return
-  }
 
   let written
-  try {
-    written = statSync(dest).size
-  } catch {
-    fail += 1
-    console.warn(`[backup-r2]  ! wrangler exited 0 but wrote no file: ${label}`)
-    return
-  }
-
-  if (written === 0) {
-    fail += 1
-    console.warn(`[backup-r2]  ! wrote ZERO bytes: ${label}`)
-    return
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
+    const result = fetchOnce(bucket, key, dest, label)
+    if (result.written !== undefined) {
+      written = result.written
+      if (attempt > 1) console.log(`[backup-r2]  + saved on attempt ${attempt}: ${label}`)
+      break
+    }
+    if (attempt < ATTEMPTS) {
+      const wait = RETRY_DELAYS_MS[attempt - 1]
+      console.warn(
+        `[backup-r2]  ? attempt ${attempt} of ${ATTEMPTS} ${result.reason}: ${label}; ` +
+          `trying again in ${wait / 1000} s`,
+      )
+      pause(wait)
+    } else {
+      fail += 1
+      console.warn(
+        `[backup-r2]  ! NOT SAVED after ${ATTEMPTS} attempt${ATTEMPTS === 1 ? '' : 's'}, the last ${result.reason}: ${label}`,
+      )
+      rmSync(dest, { force: true })
+      return
+    }
   }
 
   if (expectedSize === null) {
