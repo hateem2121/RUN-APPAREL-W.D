@@ -188,10 +188,16 @@ npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHar
   dialled 20.29.134.23, the agent had recorded 140.82.116.4) and the job then hung until
   cancelled (step-security/harden-runner#708). 🟡 **#708 was closed on 2026-11-06** ("create a new
   issue if you still face this problem after using v2.22.4"), so since 2026-11-07 (owner) the
-  `deploy` job runs in block mode on v2.22.4 with the 28-host allow-list; the step's comment says how
-  to back it out if a deploy fails on a blocked connection. Since 2026-11-13 (owner: "Low-risk two first")
+  `deploy` job runs in block mode with the 28-host allow-list (every guard step on v2.23.0 since
+  2026-11-30); the step's comment says how to back it out if a deploy fails on a blocked
+  connection. 🟡 **Block mode has stopped a deploy once:** on 2026-11-23 a new pre-live check
+  fetched Cloudflare's beacon host, which the list lacks, and #458 made the check ask our own pages
+  only. Since 2026-11-13 (owner: "Low-risk two first")
   `r2-budget` and `diagnostics-digest` block too, each with exactly the hosts Harden-Runner recorded on two
-  scheduled runs; `nightly-backup` and `deploy-shrink` wait for two clean weeks. Every other job stays in watch mode; the
+  scheduled runs, and since 2026-11-30 (owner) `nightly-backup` does, with the seven hosts its 13
+  reports from 13-29 Nov recorded. `deploy-shrink` stays in watch mode: on 2026-11-25 Docker served
+  a layer from an Amazon S3 host that Docker's own allow-list page does not name, so its hosts are
+  not stable yet. Every other job stays in watch mode; the
   tools `verify` downloads by version are watched by `tool-versions.yml` weekly,
   because Dependabot cannot see an `env:` pin — 🟡 and **since 2026-11-07 (owner) every workflow runs
   from GitHub's workflow lockfile**, `.github/workflows/actions.lock` (generally available since

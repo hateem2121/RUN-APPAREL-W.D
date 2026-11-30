@@ -47,10 +47,33 @@ jobs:
     # weekly digest while the deploys carried on looking fine.
     environment: production
     steps:
-      - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.22.4
+      # ⚠️ BLOCK MODE SINCE 2026-11-30 (owner), after two clean weeks in watch mode. The list is
+      # exactly what Harden-Runner recorded for this job (app.stepsecurity.io run insights, read
+      # 30 Nov): 13 of the 17 nightly runs from 13 to 29 Nov have a report (14, 15, 16 and 20 Nov
+      # have none), and all 13 name the same six hosts, with api.github.com in nine of them too:
+      # checkout, pnpm and the `age` download (GitHub, npm), the D1 export, the R2 copy and the
+      # expiry check (Cloudflare's API and this account's R2 storage), and wrangler's telemetry
+      # (sparrow). 23 Nov was a Monday, so the full R2 mirror is covered; the prune on the 1st is
+      # not (first one under the guard: 1 Dec), and it is a wrangler call like the export.
+      # The artifact uploads need no line here: the guard always allows GitHub's own artifact and
+      # results hosts (`addImplicitEndpoints` in step-security/agent's agent.go, read 30 Nov),
+      # which is also why no report lists them.
+      # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it): set
+      # `egress-policy: audit` again and find out why the host appeared before adding it. The
+      # heartbeat turns red when no nightly backup has succeeded for 36 hours. `>-`, not `>`: see
+      # ci.yml's deploy.
+      - name: Network guard (Harden-Runner, BLOCK mode)
+        uses: step-security/harden-runner@v2.23.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            release-assets.githubusercontent.com:443
+            registry.npmjs.org:443
+            api.cloudflare.com:443
+            sparrow.cloudflare.com:443
+            1ad59b064bfa3690063414a9906129e4.r2.cloudflarestorage.com:443
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
