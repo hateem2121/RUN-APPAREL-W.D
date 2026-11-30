@@ -267,7 +267,9 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
 
     // THE HEALTH ADDRESS (health.js): no code, so an outside monitor can watch it and its
     // log lines hold no code. It names every problem in the log, here and only here.
-    if (url.pathname === HEALTH_PATH) {
+    // EXACTLY `/_health`, no query: this is the one path that logs, and Workers Logs keeps the
+    // whole URL, so `/_health?<anything>` falls through to a silent 404 (spec review, 30 Nov).
+    if (url.pathname === HEALTH_PATH && url.search === '') {
       if (method !== 'GET' && method !== 'HEAD') {
         const headers = baseHeaders(CACHE_CONTROL.none)
         headers.set('allow', 'GET, HEAD')

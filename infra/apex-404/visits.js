@@ -5,9 +5,9 @@
  *
  * ⚠️ NEVER IN THE VISITOR'S WAY. `recordVisit` returns at once and hands the write to
  * `ctx.waitUntil`, so the response is sent without waiting for the database. A write that
- * fails logs one fixed line and the error's NAME — never its message, which is text this
- * Worker does not control — and the visitor's response is the same as if nothing had been
- * recorded.
+ * fails is SILENT (since 30 Nov 2026, audit INF-02): any line logged here would carry the
+ * visit's URL, code included (health.js). The health address reports an unreadable visit
+ * table instead, and the visitor's response is the same as if nothing had been recorded.
  *
  * ⚠️ ONE ROW PER DAY, DOCUMENT, VISITOR AND KIND. The table's unique index makes every write
  * an upsert, so a robot hammering the page raises a count and never adds rows. Empty text is

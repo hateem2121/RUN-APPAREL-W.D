@@ -63,7 +63,7 @@ const HOST_PATTERN = new RegExp(
 
 /**
  * Every place a document host appears in a value, with whether the path after it is code-free.
- * The path stops at `?` or `#`; a query on the health address is still the health address.
+ * The whole rest of the address counts, query and fragment included.
  *
  * @param {unknown} value any JSON value
  * @returns {{ codeFree: boolean }[]}
@@ -72,8 +72,9 @@ export function hostMentions(value) {
   const text = JSON.stringify(value ?? null).replaceAll('\\/', '/')
   const found = []
   for (const match of text.matchAll(HOST_PATTERN)) {
-    const path = (match[2] ?? '').split(/[?#]/)[0] ?? ''
-    found.push({ codeFree: CODE_FREE_PATHS.includes(path.toLowerCase()) })
+    // The WHOLE rest must be code-free: a query or fragment can carry a code too, and the
+    // Worker answers only a bare `/_health` (spec review, 30 Nov 2026).
+    found.push({ codeFree: CODE_FREE_PATHS.includes((match[2] ?? '').toLowerCase()) })
   }
   return found
 }
@@ -109,14 +110,18 @@ export function requestLogOff(observability) {
 }
 
 /**
- * The count query, never an events query: nothing it returns can hold a URL.
+ * A count query, never an events query: nothing it returns can hold a URL. Two are asked —
+ * every event with a URL, and those whose URL ENDS at `/_health` — and the difference is the
+ * finding. One `not_includes "/_health"` would also hide `/_health?<code>` (spec review,
+ * 30 Nov 2026); the API has no "does not end with".
  *
  * @param {number} from
  * @param {number} to
+ * @param {boolean} [healthOnly]
  */
-export function eventCountQuery(from, to) {
+export function eventCountQuery(from, to, healthOnly = false) {
   return {
-    queryId: 'sc7-private-link-urls',
+    queryId: healthOnly ? 'sc7-health-urls' : 'sc7-all-urls',
     view: 'calculations',
     dry: true,
     ignoreSeries: true,
@@ -126,12 +131,16 @@ export function eventCountQuery(from, to) {
       filters: [
         { key: '$workers.scriptName', operation: 'eq', type: 'string', value: SCRIPT },
         { key: '$workers.event.request.url', operation: 'exists', type: 'string' },
-        {
-          key: '$workers.event.request.url',
-          operation: 'not_includes',
-          type: 'string',
-          value: HEALTH_PATH,
-        },
+        ...(healthOnly
+          ? [
+              {
+                key: '$workers.event.request.url',
+                operation: 'ends_with',
+                type: 'string',
+                value: HEALTH_PATH,
+              },
+            ]
+          : []),
       ],
     },
   }
@@ -251,12 +260,14 @@ export async function run(fetchImpl, env, now = Date.now()) {
       if (dates.length === 0) throw new Plain('no deployment date')
       const latest = Math.max(...dates)
       const from = Math.max(latest, now - 7 * 24 * 3600 * 1000)
-      events = countFrom(
-        await cf('/workers/observability/telemetry/query', {
-          method: 'POST',
-          body: JSON.stringify(eventCountQuery(from, now)),
-        }),
-      )
+      const count = async (healthOnly) =>
+        countFrom(
+          await cf('/workers/observability/telemetry/query', {
+            method: 'POST',
+            body: JSON.stringify(eventCountQuery(from, now, healthOnly)),
+          }),
+        )
+      events = (await count(false)) - (await count(true))
     } catch (error) {
       unreadable.push(`the Worker's log events (${describeError(error)})`)
     }

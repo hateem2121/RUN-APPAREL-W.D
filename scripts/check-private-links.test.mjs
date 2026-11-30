@@ -50,8 +50,12 @@ function fakeApis({ monitors = HEALTHY, observability, events = 0, pages } = {})
       return json({ result: { deployments: [{ created_on: DEPLOYED }] } })
     }
     if (u.pathname.endsWith('/telemetry/query')) {
-      asked.at(-1).body = JSON.parse(init.body)
-      return json({ result: { calculations: [{ aggregates: [{ value: events }] }] } })
+      const body = JSON.parse(init.body)
+      asked.at(-1).body = body
+      // Health log lines (5) are always allowed; `events` more carry another URL.
+      const healthOnly = body.parameters.filters.some((f) => f.operation === 'ends_with')
+      const value = healthOnly ? 5 : 5 + events
+      return json({ result: { calculations: [{ aggregates: [{ value }] }] } })
     }
     return json({}, 404)
   }
@@ -96,6 +100,11 @@ describe('each planted failure turns it red, and no code is ever printed', () =>
         ],
       },
       /FAIL monitors: 8 /,
+    ],
+    [
+      'a monitor on the health address with a code in its query',
+      { monitors: [monitor(9, `https://profile.wear-run.help/_health?x=${CODE}`)] },
+      /FAIL monitors: 9 /,
     ],
     [
       'the automatic request log back on',
@@ -171,12 +180,16 @@ describe('the parts', () => {
     for (const url of [
       'https://catalogue.wear-run.help',
       'https://catalogue.wear-run.help/',
-      'https://profile.wear-run.com/_health?from=ur',
+      'https://profile.wear-run.com/_health',
       'https://profile.wear-run.help/.well-known/security.txt',
     ]) {
       assert.deepEqual(hostMentions({ url }), [{ codeFree: true }], url)
     }
     assert.deepEqual(hostMentions({ url: `https://catalogue.wear-run.help/${CODE}/_health` }), [
+      { codeFree: false },
+    ])
+    // A code in a query on the health address is still a code (spec review, 30 Nov 2026).
+    assert.deepEqual(hostMentions({ url: `https://catalogue.wear-run.help/_health?x=${CODE}` }), [
       { codeFree: false },
     ])
     // A look-alike host is not a document host.
@@ -204,7 +217,16 @@ describe('the parts', () => {
     assert.equal(query.timeframe.from, Date.parse(DEPLOYED))
     assert.equal(query.view, 'calculations')
     assert.deepEqual(query.parameters.calculations, [{ operator: 'count' }])
-    assert.deepEqual(eventCountQuery(0, NOW).parameters.filters.at(-1).value, '/_health')
+    assert.deepEqual(eventCountQuery(0, NOW, true).parameters.filters.at(-1), {
+      key: '$workers.event.request.url',
+      operation: 'ends_with',
+      type: 'string',
+      value: '/_health',
+    })
+    assert.equal(
+      eventCountQuery(0, NOW).parameters.filters.some((f) => f.value === '/_health'),
+      false,
+    )
     assert.throws(() => countFrom({ result: {} }))
   })
 

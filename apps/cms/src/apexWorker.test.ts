@@ -1139,6 +1139,19 @@ describe('the health address (audit INF-02, 30 Nov 2026)', () => {
     expect(res.status).toBe(200)
   })
 
+  it('/_health with a query is not the health address: a silent 404, R2 untouched', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      // Even when unhealthy, so a query would otherwise have been logged with the URL.
+      const { res, calls } = await send(`${health()}?x=${CATALOGUE_CODE}`, {}, { objects: {} })
+      expect(res.status).toBe(404)
+      expect(calls).toEqual([])
+      expect(log).not.toHaveBeenCalled()
+    } finally {
+      log.mockRestore()
+    }
+  })
+
   it('a wrong code still answers 404 next to it', async () => {
     const { res, calls } = await send('https://catalogue.wear-run.help/not-the-code')
     expect(res.status).toBe(404)
