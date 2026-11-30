@@ -142,7 +142,7 @@ describe('each planted failure turns it red, and no code is ever printed', () =>
   it('a malformed monitor list that quotes a code never reaches the output', async () => {
     const { fetchImpl } = fakeApis()
     const leaky = async (url, init) =>
-      String(url).startsWith('https://api.uptimerobot.com')
+      new URL(url).origin === 'https://api.uptimerobot.com'
         ? new Response(`{"data":[{"id":1,"url":"https://catalogue.wear-run.help/${CODE}"`, {
             status: 200,
           })
@@ -272,6 +272,6 @@ describe('the parts', () => {
     const foreign = fakeApis({ pages: [{ data: [], nextLink: 'https://evil.example/steal' }] })
     const result = await run(foreign.fetchImpl, ENV, NOW)
     assert.equal(result.ok, false)
-    assert.ok(!foreign.asked.some((a) => a.url.startsWith('https://evil.example')))
+    assert.ok(!foreign.asked.some((a) => new URL(a.url).origin === 'https://evil.example'))
   })
 })
