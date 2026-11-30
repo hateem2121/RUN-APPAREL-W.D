@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetApplicationRate, MAX_PER_IP } from '../../../../lib/applicationRate'
+import { __resetRefusalCounts } from '../../../../lib/formRefusals'
 import { __resetInquiryRate } from '../../../../lib/inquiryRate'
 
 /**
@@ -49,6 +50,11 @@ function post(
 }
 
 const where = (res: Response) => res.headers.get('location')
+/** Nothing stored but refusal counts (WEB-02): true too when nothing at all was written. */
+const storedOnlyRefusalCounts = () =>
+  payload.create.mock.calls.every(
+    ([args]) => args.collection === 'events' && args.data.event === 'form_refused',
+  )
 const rowsOf = (collection: string) =>
   payload.create.mock.calls.filter(([args]) => args.collection === collection)
 const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
@@ -56,6 +62,7 @@ const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
 beforeEach(() => {
   __resetApplicationRate()
   __resetInquiryRate()
+  __resetRefusalCounts()
   payload.create.mockReset().mockResolvedValue({ id: 9 })
   payload.update.mockReset().mockResolvedValue({})
   payload.findGlobal.mockReset().mockResolvedValue({ email: 'sales@example.com' })
@@ -177,7 +184,7 @@ describe('a bad or missing field', () => {
     expect(where(res)).toBe(
       'https://wear-run.com/careers?error=invalid&fields=name,phone,role,email#application-problem',
     )
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -196,13 +203,13 @@ describe('a bad or missing field', () => {
       }) as NextRequest,
     )
     expect(where(res)).toBe('https://wear-run.com/careers?error=unreadable#application-problem')
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
   })
 
   it('thanks a bot that fills the hidden field, and stores and sends nothing', async () => {
     const res = await post({ ...GOOD, website: 'https://spam.example' })
     expect(where(res)).toBe('https://wear-run.com/careers?sent=1#application-done')
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
@@ -214,14 +221,30 @@ describe('a refused CV', () => {
     expect(where(res)).toBe(
       'https://wear-run.com/careers?error=files&reason=type#application-problem',
     )
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('refuses a second file (one CV only)', async () => {
     const res = await post(GOOD, { cv: [new File([PDF], 'a.pdf'), new File([PDF], 'b.pdf')] })
     expect(where(res)).toContain('error=files&reason=too-many')
-    expect(payload.create).not.toHaveBeenCalled()
+    expect(storedOnlyRefusalCounts()).toBe(true)
+  })
+
+  // WEB-02: the careers form's refusals are counted too, under its own name, by reason alone.
+  it('counts a refusal as the careers form’s, with nothing the applicant typed', async () => {
+    await post({ ...GOOD, name: '' }, { cv: [new File([PDF], 'Imran Bashir CV.pdf')] })
+    const counted = rowsOf('events').map(([args]) => args.data)
+    expect(counted).toEqual([
+      {
+        type: 'analytics',
+        event: 'form_refused',
+        placement: 'site-careers-form',
+        message: 'invalid',
+        variant: 'name',
+      },
+    ])
+    expect(JSON.stringify(counted)).not.toMatch(/Imran|Bashir|300 1234567/)
   })
 
   it('refuses a design file the contact form would take', async () => {
@@ -326,6 +349,23 @@ describe('when something fails after the form is accepted', () => {
       overrideAccess: true,
     })
     expect(emailBody().text).toContain('CV NOT saved: Not saved: cv.pdf (Error: R2 refused)')
+  })
+
+  /*
+   * INF-14 (audit, 29 Nov 2026): a CV's file name is often the applicant's own name, and it reached
+   * the Worker's logs (Workers Logs, kept by Cloudflare) when the CV would not save. The row and the
+   * email to hr@ still name the file: they are where the team needs it, behind a login.
+   */
+  it('logs a CV that will not save WITHOUT its file name', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    payload.create.mockImplementation(async ({ collection }: { collection: string }) => {
+      if (collection === 'application-files') throw new Error('R2 refused')
+      return { id: 9 }
+    })
+    await post(GOOD, { cv: [new File([PDF], 'Imran Bashir CV.pdf')] })
+    const lines = logged.mock.calls.map((call) => call.map(String).join(' '))
+    expect(lines.some((line) => line.includes('the CV was not'))).toBe(true)
+    expect(lines.join('\n')).not.toContain('Imran Bashir')
   })
 
   it('still thanks the applicant when the row cannot be annotated or the count cannot be written', async () => {

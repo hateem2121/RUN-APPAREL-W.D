@@ -165,21 +165,20 @@ describe('saveFiles', () => {
     )
     expect(result.saved.map((f) => f.name)).toEqual(['good.pdf'])
     expect(result.filesError).toBe('Not saved: bad.pdf (Error: R2 refused)')
+    // INF-14: which file by position and the error's kind, never its name (the row has that).
     expect(console.error).toHaveBeenCalledWith(
-      '[inquiry] stored, but a file was not:',
-      'bad.pdf',
-      expect.any(Error),
+      '[inquiry] stored, but a file was not (file 1 of 2, Error); the reason is on the row',
     )
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('bad.pdf')
   })
 
   it('words the log for the CV the way the careers route always has', async () => {
     payload.create.mockRejectedValue(new Error('x'))
     await saveFiles(APPLICATION, 1, [checked('cv.pdf')], 'application', 'the CV')
     expect(console.error).toHaveBeenCalledWith(
-      '[application] stored, but the CV was not:',
-      'cv.pdf',
-      expect.any(Error),
+      '[application] stored, but the CV was not (file 1 of 1, Error); the reason is on the row',
     )
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('cv.pdf')
   })
 
   it('cuts each reason to 80 characters and the whole note to 500', async () => {

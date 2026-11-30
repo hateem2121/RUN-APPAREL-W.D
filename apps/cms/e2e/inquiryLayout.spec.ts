@@ -108,6 +108,35 @@ test.describe("the contact form in the owner's layout (D7)", () => {
     )
   })
 
+  /*
+   * WEB-09 (audit, 29 Nov 2026): the area told phone visitors to "Drop sketches, tech packs or photos
+   * here", and a phone cannot drop a file. On a touch screen it says "Add …" in both languages; the
+   * desktop test above is the control that "Drop … here" still shows where dropping works.
+   */
+  test.describe('on a phone', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+    test.skip(({ browserName }) => browserName === 'firefox', 'Firefox has no isMobile emulation')
+
+    for (const [path, title, wrong] of [
+      ['/contact', 'Add sketches, tech packs or photos', 'Drop'],
+      ['/ru/contact', 'Добавьте эскизы, ТЗ или фото', 'Перетащите'],
+    ] as const) {
+      test(`${path} never asks a phone to drop a file (WEB-09)`, async ({ page }) => {
+        await page.goto(path)
+        const form = page.locator('.inquiry-form')
+        await expect(form).toHaveAttribute('data-enhanced', '')
+        // Precondition: the emulation really is a touch screen, or this test measures nothing.
+        const fine = await page.evaluate(
+          () => window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+        )
+        expect(fine, 'the phone emulation did not apply').toBe(false)
+        const drop = form.locator('label.inquiry-form__drop')
+        await expect(drop).toContainText(title)
+        await expect(drop).not.toContainText(wrong)
+      })
+    }
+  })
+
   test('"Something else…" opens a box for the buyer’s own subject, and only that answer does', async ({
     page,
   }) => {

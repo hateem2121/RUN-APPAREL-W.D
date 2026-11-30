@@ -49,6 +49,7 @@ const DIGEST = commandOf('Read the last 7 days of diagnostics')
 const GROWTH = commandOf('Measure events growth')
 const VITALS = commandOf('Read the last 7 days of page speed')
 const MODELS = commandOf('Read the last 7 days of model loads')
+const REFUSALS = commandOf('Read the last 7 days of form refusals')
 
 // Production's DDL, as read from D1's sqlite_master on 2026-09-11.
 const EVENTS_DDL = `CREATE TABLE events (
@@ -66,6 +67,13 @@ const EVENTS_DDL = `CREATE TABLE events (
   cls numeric,
   inp_ms numeric
 )`
+// The columns of production's `inquiries` the growth step reads (CMS-04). The full table is
+// src/migrations/20260907_120000_add_inquiries.ts; heldInquiryList.test.ts runs against all of it.
+const INQUIRIES_DDL = `CREATE TABLE inquiries (
+  id integer PRIMARY KEY NOT NULL,
+  status text DEFAULT 'new' NOT NULL,
+  created_at text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+)`
 // lcp_ms and cls arrive with migration 20260917_120000_add_web_vitals_values (audit PF-05b),
 // inp_ms with 20261002_120000_add_web_vitals_inp (VA-14). ALTER TABLE ADD appends, which is
 // why they sit after created_at here as they do in D1.
@@ -80,6 +88,7 @@ interface Row {
   type?: string
   event: string
   product?: string
+  placement?: string
   message?: string
   ua?: string
   /** The three page-speed numbers; `web_vitals` rows only in real data. */
@@ -91,11 +100,21 @@ interface Row {
   ageMs?: number
 }
 
-function query(sql: string, rows: Row[]): Record<string, unknown>[] {
+function query(
+  sql: string,
+  rows: Row[],
+  inquiries: { status: string; ageMs: number }[] = [],
+): Record<string, unknown>[] {
   const db = new DatabaseSync(':memory:')
   db.exec(EVENTS_DDL)
+  db.exec(INQUIRIES_DDL)
+  for (const inquiry of inquiries)
+    db.prepare('INSERT INTO inquiries (status, created_at) VALUES (?, ?)').run(
+      inquiry.status,
+      new Date(Date.now() - inquiry.ageMs).toISOString(),
+    )
   const insert = db.prepare(
-    'INSERT INTO events (type, event, product, message, ua, lcp_ms, cls, inp_ms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO events (type, event, product, placement, message, ua, lcp_ms, cls, inp_ms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
   for (const r of rows) {
     const at = r.createdAt ?? new Date(Date.now() - (r.ageMs ?? HOUR)).toISOString()
@@ -103,6 +122,7 @@ function query(sql: string, rows: Row[]): Record<string, unknown>[] {
       r.type ?? 'diagnostic',
       r.event,
       r.product ?? null,
+      r.placement ?? null,
       r.message ?? null,
       r.ua ?? null,
       r.lcpMs ?? null,
@@ -191,7 +211,64 @@ describe('events growth query', () => {
       { type: 'analytics', event: 'viewer_page_loaded', createdAt: startOfYesterday },
       { type: 'analytics', event: 'viewer_page_loaded', ageMs: HOUR },
     ])
-    expect(counts).toEqual({ day: 1, week: 2, total: 2 })
+    expect(counts).toEqual({ day: 1, week: 2, total: 2, inquiries_stored: 0, inquiries_held: 0 })
+  })
+
+  it('counts the week’s inquiries, stored and held, and none older (CMS-04)', () => {
+    const [counts] = query(
+      GROWTH,
+      [],
+      [
+        { status: 'new', ageMs: HOUR },
+        { status: 'replied', ageMs: 6 * DAY },
+        { status: 'spam', ageMs: 2 * DAY },
+        { status: 'new', ageMs: 8 * DAY },
+        { status: 'spam', ageMs: 8 * DAY },
+      ],
+    )
+    expect(counts).toMatchObject({ inquiries_stored: 2, inquiries_held: 1 })
+  })
+})
+
+/**
+ * FORM REFUSALS (WEB-02, 30 Nov 2026). A refused contact or careers form is one `events` row,
+ * `form_refused`, with the form in `placement` and the reason code in `message`.
+ */
+describe('form refusals query (WEB-02)', () => {
+  const refused = (placement: string, message: string, extra: Partial<Row> = {}): Row => ({
+    type: 'analytics',
+    event: 'form_refused',
+    placement,
+    message,
+    ...extra,
+  })
+
+  it('counts a planted refusal by form and reason', () => {
+    const rows = query(REFUSALS, [
+      refused('site-contact-form', 'files-type'),
+      refused('site-contact-form', 'files-type'),
+      refused('site-careers-form', 'invalid'),
+    ])
+    expect(rows).toEqual([
+      { placement: 'site-contact-form', reason: 'files-type', n: 2 },
+      { placement: 'site-careers-form', reason: 'invalid', n: 1 },
+    ])
+  })
+
+  it('looks back seven days and reads no other event', () => {
+    const rows = query(REFUSALS, [
+      refused('site-contact-form', 'too-many', { ageMs: 8 * DAY }),
+      { type: 'analytics', event: 'inquiry_submitted', placement: 'site-contact-form' },
+      { type: 'diagnostic', event: 'form_refused', placement: 'x', message: 'y' },
+    ])
+    expect(rows).toEqual([])
+  })
+
+  it('reaches the weekly issue, and a failed read says so rather than hiding', () => {
+    expect(WORKFLOW).toMatch(/if: [^\n]*steps\.refusals\.outcome == 'failure'/)
+    expect(WORKFLOW).toContain('"$REFUSALS_SUMMARY"')
+    expect(WORKFLOW).toContain('Form refusals could not be read this week.')
+    expect(WORKFLOW).toContain('"$INQUIRIES_SUMMARY"')
   })
 })
 

@@ -246,6 +246,11 @@ jobs:
       # Growth counts EVERY row, our own checks included: it measures write volume, not
       # visitors. Its cutoffs are ISO for the reason given above the digest query — with
       # datetime() this line said "491 rows in 24h" on 2026-09-11, when the true count was 1.
+      #
+      # CMS-04 (audit, 29 Nov 2026): the contact form's inquiries are counted here too, stored and
+      # held as spam, over the same 7 days. Counts only: this issue is public, and an inquiry's
+      # content never leaves the admin. The held ones are listed to the team by email every day
+      # (apps/cms/heldInquiryList.mjs, WEB-14).
       - name: Measure events growth
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -254,7 +259,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm --filter @run-apparel/cms exec wrangler d1 execute run-apparel-viewer-db --remote \
-            --json --command "SELECT (SELECT count(*) FROM events WHERE created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')) AS day, (SELECT count(*) FROM events WHERE created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days')) AS week, (SELECT count(*) FROM events) AS total;" \
+            --json --command "SELECT (SELECT count(*) FROM events WHERE created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')) AS day, (SELECT count(*) FROM events WHERE created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days')) AS week, (SELECT count(*) FROM events) AS total, (SELECT count(*) FROM inquiries WHERE status <> 'spam' AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days')) AS inquiries_stored, (SELECT count(*) FROM inquiries WHERE status = 'spam' AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days')) AS inquiries_held;" \
             > growth.json
           # Integers straight out of count(*) — not attacker-controlled text, unlike
           # the digest table above. Number() regardless, so a malformed response
@@ -271,8 +276,13 @@ jobs:
           DAY=$(read_count day)
           WEEK=$(read_count week)
           TOTAL=$(read_count total)
+          STORED=$(read_count inquiries_stored)
+          HELD=$(read_count inquiries_held)
           THRESHOLD=5000
           echo "events rows — 24h: $DAY · 7d: $WEEK · all time: $TOTAL (threshold ${THRESHOLD}/24h)"
+          echo "inquiries — 7d: $STORED stored and emailed, $HELD held as spam"
+          echo "inquiries=$((STORED + HELD))" >> "$GITHUB_OUTPUT"
+          printf 'inquiries_summary=%s\n' "**Contact form, last 7 days:** $STORED inquiries stored and emailed to the team, $HELD held as spam (kept with their files, not emailed; the team gets a list of them by email each day). Held messages in the admin: https://cms.wear-run.help/admin/collections/inquiries?where%5Bstatus%5D%5Bequals%5D=spam" >> "$GITHUB_OUTPUT"
           if [ "$DAY" -gt "$THRESHOLD" ]; then
             echo "alert=true" >> "$GITHUB_OUTPUT"
             echo "::warning::events wrote $DAY rows in 24h, above the $THRESHOLD threshold"
@@ -281,6 +291,46 @@ jobs:
             echo "alert=false" >> "$GITHUB_OUTPUT"
             printf 'summary=%s\n' "Events growth normal — $DAY rows in 24h, $WEEK in 7d, $TOTAL all time (threshold $THRESHOLD/24h)." >> "$GITHUB_OUTPUT"
           fi
+
+      # ── WEB-02, 30 Nov 2026: what the website's forms refused ───────────────
+      # A refused form used to leave no trace, so a form that refused every phone buyer's file
+      # (WEB-01, the contact form until 30 Nov) looked exactly like a quiet week. Each refusal is
+      # now one `events` row (`countRefusal` in apps/cms/src/lib/formSubmission.ts): the form in
+      # `placement`, the reason code in `message`. No name, email, message, file name or IP is
+      # stored, so none can reach this public issue. Our own checks write no user-agent, like
+      # every server-written row, so nothing is filtered out here.
+      #
+      # The reason codes are the server's own words, and still pass the same allowlist as the
+      # digest table above before they reach the heredoc. apps/cms/src/diagnosticsDigest.test.ts
+      # runs this exact SQL. `continue-on-error`, like page speed: a failed read must not stop the
+      # issue, which says so in a fixed sentence instead.
+      - name: Read the last 7 days of form refusals
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        id: refusals
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          pnpm --filter @run-apparel/cms exec wrangler d1 execute run-apparel-viewer-db --remote \
+            --json --command "SELECT placement, message AS reason, count(*) AS n FROM events WHERE type = 'analytics' AND event = 'form_refused' AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days') GROUP BY placement, message ORDER BY n DESC LIMIT 30;" \
+            > refusals.json
+          total=$(node -e "const r=require('./refusals.json')[0]?.results??[];console.log(r.reduce((s,x)=>s+(Number(x.n)||0),0))")
+          echo "total=$total" >> "$GITHUB_OUTPUT"
+          {
+            echo 'summary<<REFUSALS'
+            node -e "
+              const rows = require('./refusals.json')[0]?.results ?? [];
+              const s = (v) => String(v ?? '').replace(/[^A-Za-z0-9 ._:-]/g, '?').slice(0, 40);
+              const form = (p) => (p === 'site-contact-form' ? 'contact form' : p === 'site-careers-form' ? 'careers form' : s(p));
+              if (!rows.length) { console.log('**Forms refused:** nothing in the last 7 days.'); process.exit(0) }
+              const lines = ['**Forms refused, last 7 days** (the visitor was told why and nothing was stored; counted by reason only):'];
+              for (const r of rows) lines.push('- ' + form(r.placement) + ': ' + Number(r.n) + ' × ' + s(r.reason));
+              lines.push('Codes: invalid = a field missing or wrong; files-type = a file of a kind we do not take, or whose contents did not match its name; files-too-big / files-too-many / files-empty = the file limits; too-many = the same sender too often; unreadable = not a form; storage = our database failed (the visitor was asked to try again).');
+              console.log(lines.join('\n'));
+            "
+            echo 'REFUSALS'
+          } >> "$GITHUB_OUTPUT"
 
       # ── PF-05b, 2026-09-17: how fast the viewer is for REAL visitors ─────────
       # The viewer has measured LCP and CLS on every visit since 2026-09-04. Until
@@ -412,7 +462,7 @@ jobs:
       # rows only, so an analytics flood leaves it at 0 and this step would never
       # run — which is precisely the gap H1 describes.
       - name: Open or update the digest issue
-        if: steps.read.outputs.rows != '0' || steps.growth.outputs.alert == 'true' || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
+        if: steps.read.outputs.rows != '0' || steps.growth.outputs.alert == 'true' || (steps.growth.outputs.inquiries != '' && steps.growth.outputs.inquiries != '0') || steps.refusals.outcome == 'failure' || (steps.refusals.outputs.total != '' && steps.refusals.outputs.total != '0') || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
         env:
           # Passed through the environment rather than interpolated with ${{ }},
           # for exactly the reason heartbeat.yml gives for its own STALE variable.
@@ -428,6 +478,8 @@ jobs:
           # both, since either alone would be enough only until someone edits it.
           DIGEST_TABLE: ${{ steps.read.outputs.table }}
           GROWTH_SUMMARY: ${{ steps.growth.outputs.summary }}
+          INQUIRIES_SUMMARY: ${{ steps.growth.outputs.inquiries_summary }}
+          REFUSALS_SUMMARY: ${{ steps.refusals.outcome == 'success' && steps.refusals.outputs.summary || 'Form refusals could not be read this week. See this run in the Actions tab.' }}
           # Numbers and fixed words only (see the step that builds it). A failed read
           # still reaches the issue as a sentence, so a dead query cannot pass for a
           # quiet week.
@@ -450,9 +502,11 @@ jobs:
                              --description "Weekly viewer diagnostics digest" 2>&1); then
             grep -qi 'already exists' <<<"$label_out" || echo "::warning::gh label create failed: $label_out"
           fi
-          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
             "Viewer diagnostics for the 7 days to $(date -u +%Y-%m-%d)." \
             "$DIGEST_TABLE" \
+            "$INQUIRIES_SUMMARY" \
+            "$REFUSALS_SUMMARY" \
             "$VITALS_SUMMARY" \
             "$MODELS_SUMMARY" \
             "$PAGE_STORE_SUMMARY" \

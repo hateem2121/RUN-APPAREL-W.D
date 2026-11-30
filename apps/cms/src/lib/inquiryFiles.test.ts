@@ -83,8 +83,44 @@ describe('checkFiles refuses', () => {
     expect(await checkFiles([file('pack.pdf', truncated)])).toMatchObject({ reason: 'type' })
   })
 
-  it('a file with no extension', async () => {
-    expect(await checkFiles([file('pack', PDF)])).toMatchObject({ ok: false, reason: 'type' })
+  /*
+   * WEB-01 (audit, 29 Nov 2026): a file with NO extension is named by its contents, as the careers
+   * form's CV has been since #509. Only the kinds the contact form allows, and never a zip that does
+   * not say it is Word (xlsx, pptx and key are zips the bytes cannot tell apart).
+   */
+  it('a file with no extension whose contents are none of the allowed kinds', async () => {
+    const DOCX = bytes([0x50, 0x4b, 0x03, 0x04], [0, 0, 0, 0], 'word/document.xml')
+    for (const [what, content] of [
+      ['a program', EXE],
+      ['an SVG', SVG],
+      ['a zip that is not Word', ZIP],
+      ['plain text', bytes('hello, this is just text')],
+    ] as const) {
+      expect(await checkFiles([file('pack', content)]), what).toMatchObject({
+        ok: false,
+        reason: 'type',
+      })
+    }
+    // Control: the same nameless file IS taken when it is a real Word file.
+    expect(await checkFiles([file('pack', DOCX)])).toMatchObject({
+      ok: true,
+      files: [{ name: 'pack.docx' }],
+    })
+  })
+})
+
+describe('checkFiles names a file with no extension by its contents (WEB-01)', () => {
+  it.each([
+    ['a PDF (Android, Google Drive)', PDF, 'pdf', 'application/pdf'],
+    ['a JPG', JPEG, 'jpg', 'image/jpeg'],
+    ['a PNG', PNG, 'png', 'image/png'],
+    ['a WebP', WEBP, 'webp', 'image/webp'],
+    ['an iPhone HEIC', HEIC, 'heic', 'image/heic'],
+    ['a Photoshop file', PSD, 'psd', 'image/vnd.adobe.photoshop'],
+    ['an old Illustrator file', bytes('%!PS-Adobe-3.0'), 'ai', 'application/postscript'],
+  ])('%s', async (_what, content, extension, type) => {
+    const result = await checkFiles([file('Tech pack', content)])
+    expect(result).toMatchObject({ ok: true, files: [{ name: `Tech pack.${extension}`, type }] })
   })
 
   it('a 6th file', async () => {
