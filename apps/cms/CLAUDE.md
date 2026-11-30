@@ -88,7 +88,10 @@ anything in the CMS"** (`.claude/rules/cms-media-deletion.md`), which also gover
   published garment's five posters left zero colourways and the endpoint **404'd it
   live** (2026-08-21, fixed in PR #40). Before relaxing any per-colourway
   requirement, grep all three. 🟡 `uptime.yml` cannot catch this — it probes an SPA
-  that returns 200 HTML for any path, so it stayed green throughout.
+  that returns 200 HTML for any path, so it stayed green throughout. Since 30 Nov 2026
+  (audit CMS-03) `src/colourRuleAgreement.test.ts` asks both gates about 4,000 generated
+  products: whatever the gate lets publish, the API must serve with an addressable colour.
+  Planting the 21 Aug line (`if (!doc.posterPreview) continue`) fails it.
 
 - **🟡 A PATCH naming a projected field returns 200 and stores nothing.** 2026-09-04: a
   script wrote `customisationIntroHtml` on all eleven live products, printed `✓ written`

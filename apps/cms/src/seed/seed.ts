@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { Payload } from 'payload'
+import { JOURNAL_CLUSTERS } from '../lib/journal'
 
 /**
  * Seed dataset: product N001 "Velocity Performance Tee" with five colours,
@@ -323,7 +325,75 @@ export async function seed(payload: Payload, assetsDir: string): Promise<void> {
     },
   })
 
+  await seedJournalPosts(payload)
+
   payload.logger.info(
     `Seed complete: N001 published as single-glb-variants with ${COLOURWAYS.length} inline colours; per-colour GLBs attached so separate-glb-per-colour also works. Try /api/public/viewer/n001/${COLOURWAYS[0]?.slug}`,
   )
+}
+
+/**
+ * ONE PUBLISHED JOURNAL POST PER TOPIC (audit WEB-15, 30 Nov 2026), so the browser suites see the
+ * Journal as it is once posts exist: the newest post large, the grid, and the topic filter.
+ *
+ * ⚠️ WHY. The filter draws only when the posts span two topics or more (`JournalIndex.tsx`), and
+ * this seed had no posts, so no test ever drew it. Live, `/journal` and `/ru/journal` were 197 and
+ * 201 px wider than a 320 px phone: `.journal-filter` (a fieldset) lacked the `min-inline-size: 0`
+ * its twin `.sport-filter` carries, and grew to the width of its chips. Five topics give the
+ * widest filter the site can draw (five chips and "All"), so `e2e/journalFilter.spec.ts` measures
+ * the worst case at 320 and 375 px on both hubs.
+ *
+ * The share picture is the site's own 1200 × 630 card (`public/share/home.jpg`), the smallest the
+ * collection accepts (`SHARE_IMAGE_MIN`). Publishing here pings no search engine: that needs the
+ * live admin's host on the request (`shouldPingIndexNow`), and a seed has no request.
+ * `e2e/journal.spec.ts` still writes and removes its own post and draft beside these.
+ */
+async function seedJournalPosts(payload: Payload): Promise<void> {
+  const shareCard = fileURLToPath(new URL('../../public/share/home.jpg', import.meta.url))
+  const picture = await payload.create({
+    collection: 'media',
+    data: { alt: 'A garment on paper: the picture on the seeded Journal posts' },
+    filePath: shareCard,
+  })
+  const paragraph = (text: string) => ({
+    root: {
+      type: 'root',
+      format: '' as const,
+      indent: 0,
+      version: 1,
+      direction: 'ltr' as const,
+      children: [
+        {
+          type: 'paragraph',
+          format: '' as const,
+          indent: 0,
+          version: 1,
+          direction: 'ltr' as const,
+          textFormat: 0,
+          children: [
+            { type: 'text', text, format: 0, detail: 0, mode: 'normal', style: '', version: 1 },
+          ],
+        },
+      ],
+    },
+  })
+  for (const [index, cluster] of JOURNAL_CLUSTERS.entries()) {
+    await payload.create({
+      collection: 'journal-posts',
+      draft: false,
+      data: {
+        title: `Seeded post: ${cluster.label}`,
+        slug: `seeded-${cluster.value}`,
+        description: `A seeded post in ${cluster.label}, so the Journal's filter is drawn.`,
+        cluster: cluster.value,
+        // A day apart, newest first in topic order, so the hub's order is the same every run.
+        publishedAt: new Date(Date.UTC(2026, 9, 20 - index, 9)).toISOString(),
+        heroImage: picture.id,
+        shareImage: picture.id,
+        body: paragraph('A short paragraph in a seeded post.'),
+        relatedPages: ['/guides/minimum-order-and-samples', '/custom-teamwear-manufacturer'],
+        _status: 'published',
+      },
+    })
+  }
 }

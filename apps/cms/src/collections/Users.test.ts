@@ -1,5 +1,6 @@
 import type { Access } from 'payload'
-import { describe, expect, it } from 'vitest'
+import { generatePayloadCookie } from 'payload/shared'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Users } from './Users'
 
 /**
@@ -113,5 +114,51 @@ describe('the lockout the unlock rule is protecting', () => {
 
   it('still issues API keys, which is why the advisory had a non-human principal', () => {
     expect((Users.auth as { useAPIKey?: boolean }).useAPIKey).toBe(true)
+  })
+})
+
+/**
+ * Audit CMS-08 (30 Nov 2026): the admin's sign-in cookie was never `Secure`, because Payload
+ * 3.94.0 defaults `auth.cookies.secure` to false. These read the actual `Set-Cookie` line
+ * Payload writes (`generatePayloadCookie`, the function its login route calls) from the config
+ * as each environment loads it, so a key spelled wrong or moved out of `auth` fails here.
+ */
+describe('the sign-in cookie (CMS-08)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  async function cookieLineUnder(nodeEnv: string): Promise<string> {
+    vi.stubEnv('NODE_ENV', nodeEnv)
+    vi.resetModules()
+    const { Users: fresh } = await import('./Users')
+    const auth = fresh.auth
+    if (typeof auth !== 'object') throw new Error('Users.auth must be an object')
+    return generatePayloadCookie({
+      // Payload merges its defaults in first (`addDefaultsToAuthConfig`, collections/config/
+      // defaults.js: cookies `{ sameSite: 'Lax', secure: false, ...auth.cookies }`, token 7200 s).
+      collectionAuthConfig: {
+        tokenExpiration: 7200,
+        ...auth,
+        cookies: { sameSite: 'Lax', secure: false, ...auth.cookies },
+      } as never,
+      cookiePrefix: 'payload',
+      token: 'test-token',
+    }) as string
+  }
+
+  it('is Secure, HttpOnly and SameSite=Lax in production', async () => {
+    const line = await cookieLineUnder('production')
+    expect(line).toMatch(/^payload-token=test-token;/)
+    expect(line).toContain('; Secure')
+    expect(line).toContain('; HttpOnly')
+    expect(line).toContain('; SameSite=Lax')
+  })
+
+  it('stays plain under `next dev`, so an http admin on a laptop still signs in — control', async () => {
+    const line = await cookieLineUnder('development')
+    expect(line).not.toContain('Secure')
+    expect(line).toContain('; SameSite=Lax')
   })
 })
