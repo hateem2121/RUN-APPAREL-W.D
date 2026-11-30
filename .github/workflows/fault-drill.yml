@@ -1,0 +1,57 @@
+name: Fault drill
+
+# SC-2 (audit 29 Nov 2026; the owner chose to build it, 30 Nov 2026).
+#
+# Breaks the live garment page IN THE RUNNER'S OWN BROWSER — the lighting file and the model
+# refused in its network layer, its GPU context lost and restored — and asserts what a buyer is
+# meant to get: the model kept in neutral light, the picture with its notice, the model back
+# after the GPU returns, and no per-visit Sentry session (apps/viewer/e2e/drill/live-faults.drill.ts).
+# Read-only: no form is filled, and every request that is not a GET, every analytics host and
+# every Sentry envelope is refused inside that browser, so nothing reaches a server's records.
+#
+# The alarm: heartbeat.yml watches this workflow for SUCCESS, so a drill that fails, or stops
+# running, opens a monitoring issue within its budget.
+#
+# Weekly, and by hand. Not on `workflow_run` after each deploy, as lighthouse-live.yml is: zizmor
+# rates that trigger high-risk (dangerous-triggers), and this drill needs no exception for it. After
+# a deploy that changes one of these degraded states, start it by hand (Actions → Fault drill →
+# Run workflow, or `gh workflow run fault-drill.yml`): that run is the proof on production.
+
+on:
+  schedule:
+    # Thursdays. GitHub starts scheduled runs 19-90 minutes late (.github/CLAUDE.md).
+    - cron: '29 6 * * 4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+cache-mode: none
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:47b510dd9230bf0b9bfc9b20102241e577ea7a99334ab4c3ca19f19770e9b8ea
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: ''
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: Break the live garment page in this browser, and check what a buyer gets
+        working-directory: apps/viewer
+        env:
+          HOME: /root
+        run: npx playwright test -c playwright.drill.config.ts

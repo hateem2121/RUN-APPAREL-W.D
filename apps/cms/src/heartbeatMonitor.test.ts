@@ -258,6 +258,16 @@ describe('heartbeat WATCHED list', () => {
     expect(uptime?.mode).toBe('completed')
   })
 
+  it.each(['tool-versions.yml', 'link-crawl.yml'])(
+    'asks whether %s SUCCEEDED, so a week of red alarms (audit INF-04, 30 Nov 2026)',
+    (file) => {
+      // Watched for `completed`, tool-versions' red runs of 16 and 23 Nov (a stale Trivy) and
+      // link-crawl's two CANCELLED runs (its own 10-minute limit) raised nothing: a cancelled or
+      // failed run still counts as completed.
+      expect(entries.find((e) => e.file === file)?.mode).toBe('success')
+    },
+  )
+
   it('gives every entry a budget above its own cadence', () => {
     for (const entry of entries) {
       expect(Number.isFinite(entry.hours), `$entry.filehas no numeric budget`).toBe(true)

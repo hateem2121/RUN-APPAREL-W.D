@@ -25,3 +25,21 @@ describe('IndexNow payload builder', () => {
     assert.equal(result.message, 'dry-run-ok')
   })
 })
+
+describe('a missed ping is a titled warning (audit INF-18)', () => {
+  it("writes GitHub's warning command with the title gate-health.mjs looks for", async () => {
+    const { INDEXNOW_MISS_TITLE, missAnnotation } = await import('./ping-indexnow.mjs')
+    assert.equal(
+      missAnnotation('IndexNow answered 429 for 4 URLs'),
+      `::warning title=${INDEXNOW_MISS_TITLE}::IndexNow answered 429 for 4 URLs`,
+    )
+  })
+
+  it('escapes a line break, so a long error cannot end the command early', async () => {
+    const { missAnnotation } = await import('./ping-indexnow.mjs')
+    assert.equal(
+      missAnnotation('a\nb 100%'),
+      '::warning title=IndexNow not delivered::a%0Ab 100%25',
+    )
+  })
+})

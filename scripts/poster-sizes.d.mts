@@ -71,3 +71,10 @@ export declare function medianLines(
   medians: Record<string, number>,
   posters: PosterSample[],
 ): string[]
+
+export declare function networkCause(error: unknown): string
+export declare function readWithOneRetry<T>(
+  what: string,
+  attempt: () => Promise<T>,
+  sleep?: (ms: number) => Promise<void>,
+): Promise<{ value: T } | { error: string }>

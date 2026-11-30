@@ -1,4 +1,12 @@
 import { devices, expect, test } from '@playwright/test'
+import {
+  breakLighting,
+  captureWebglContexts,
+  loseWebglContexts,
+  NOTICE,
+  restoreWebglContexts,
+  waitForModel,
+} from './faults'
 
 /**
  * The headline feature — real WebGL. Runs only in the `webgl` project (software
@@ -581,11 +589,126 @@ test('a lost WebGL context is reported as such, not as a failed colour swap', as
   // model that is gone. The webglcontextlost branch sets fallback and now also
   // clears modelLoaded — without the second half, `loading` stays false and the
   // region falls through to "Drag to rotate, use scroll or pinch to zoom".
+  //
+  // ⚠️ 30 Nov 2026: the words moved. The live region now says "Showing … in …" over a model and
+  // the keyboard instruction is its own paragraph (Stage.tsx), so "drag to rotate" could no longer
+  // appear at all and this check passed whatever the stage said. It asks for today's words.
   const announced = (await page.locator('.stage [role="status"]').allInnerTexts()).join(' ')
-  expect(announced.toLowerCase()).not.toContain('drag to rotate')
+  expect(announced).not.toMatch(/Showing/)
+  await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(0)
 
   // The part that only this change provides.
   expect(diagnostics.join('\n')).toContain('[viewer:webgl-context-lost]')
+})
+
+/**
+ * VWR-05 (audit, 29 Nov 2026, evidence E-059): when the GPU gives a lost context back, the 3D
+ * returns without a reload. Before, the stage kept the picture: on the live page, 8 s after
+ * `restoreContext()`, `<model-viewer>` was still absent.
+ *
+ * Unlike the test above, this loses the REAL context (faults.ts, `captureWebglContexts`), because
+ * the restore signal exists only on the real canvas — a dispatched `error` event has no GPU behind
+ * it to come back.
+ */
+test.describe('a lost WebGL context', () => {
+  test.beforeEach(async ({ page }) => {
+    await captureWebglContexts(page)
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+    expect(await loseWebglContexts(page), 'no WebGL context was captured to lose').toBeGreaterThan(
+      0,
+    )
+    // The deliberate fallback still happens first: the picture and the notice.
+    await expect(page.locator(NOTICE)).toBeVisible()
+    await expect(page.locator('model-viewer')).toHaveCount(0)
+  })
+
+  test('comes back as a turnable model when the GPU restores it', async ({ page }) => {
+    const diagnostics: string[] = []
+    page.on('console', (msg) => {
+      if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+    })
+    await restoreWebglContexts(page)
+    await waitForModel(page)
+    await expect(page.locator(NOTICE)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'front' })).toBeEnabled()
+    // The live region speaks for the model again, not for the picture (stagePhase.ts).
+    await expect
+      .poll(async () => (await page.locator('.stage [role="status"]').allInnerTexts()).join(' '))
+      .toMatch(/Showing .+ in .+\./)
+    await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(1)
+    expect(diagnostics.join('\n')).toContain('[viewer:webgl-context-restored]')
+  })
+
+  test('stays on the picture while the GPU has not restored it (control)', async ({ page }) => {
+    // Without the restore the picture must stay: proves the return above is caused by the
+    // GPU's signal, not by something that re-mounts the model regardless.
+    await page.waitForTimeout(5_000)
+    await expect(page.locator('model-viewer')).toHaveCount(0)
+    await expect(page.locator(NOTICE)).toBeVisible()
+    const announced = (await page.locator('.stage [role="status"]').allInnerTexts()).join(' ')
+    expect(announced).not.toMatch(/Showing/)
+    await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(0)
+  })
+})
+
+/**
+ * VWR-01 (audit, 29 Nov 2026; owner's decision 30 Nov): a lighting file that is not an HDR keeps the
+ * model, lit by model-viewer's neutral light. Before, the whole model failed (`loadfailure`) and the
+ * buyer got the picture; live as Sentry VIEWER-R. Planted in the browser's network layer.
+ */
+test.describe('the lighting file', () => {
+  test('when it fails, the model stays, in neutral light, with no uncaught error', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = []
+    const diagnostics: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(String(error)))
+    page.on('console', (msg) => {
+      if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+    })
+    await breakLighting(page)
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+    await expect(page.locator(NOTICE)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'front' })).toBeEnabled()
+    expect(
+      await page.evaluate(
+        () =>
+          (document.querySelector('model-viewer') as { environmentImage?: string } | null)
+            ?.environmentImage,
+      ),
+    ).toBe('neutral')
+    // Handled, so reported as a diagnostic and never as an uncaught rejection (VIEWER-R was one).
+    expect(pageErrors).toEqual([])
+    expect(diagnostics.join('\n')).toContain('[viewer:environment-fallback]')
+    expect(diagnostics.join('\n')).toContain('not-hdr')
+  })
+
+  test('when it is good, the studio light is used, fetched once, and nothing is reported (control)', async ({
+    page,
+  }) => {
+    // Once: the check hands model-viewer the bytes it fetched (lib/environmentImage.ts).
+    const lightingRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().endsWith('/env/studio-soft.hdr')) lightingRequests.push(request.url())
+    })
+    const diagnostics: string[] = []
+    page.on('console', (msg) => {
+      if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+    })
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+    expect(
+      await page.evaluate(
+        () =>
+          (document.querySelector('model-viewer') as { environmentImage?: string } | null)
+            ?.environmentImage,
+      ),
+    ).toMatch(/^blob:.*#studio-soft\.hdr$/)
+    expect(lightingRequests).toHaveLength(1)
+    expect(diagnostics.join('\n')).not.toContain('environment-fallback')
+  })
 })
 
 test.describe('the 3D view shows a focus ring', () => {

@@ -25,13 +25,20 @@
       ← every doc reachable, every picture described, every diagram draws
 - [ ] `pnpm --filter @run-apparel/viewer test:e2e` ← its OWN required check since
       2026-08-20, and the slowest gate in CI (split across machines there since
-      2026-09-29, eleven on trial since 2026-11-28; ~6 min locally — 1,936 viewer tests on four
-      engines, measured 2026-10-24)
+      2026-09-29, eleven on trial since 2026-11-28; ~6 min locally, measured 2026-10-24; 2,470
+      viewer tests listed 2026-11-30)
 - [ ] `pnpm seed:assets && pnpm build` ← the one that catches dependency breaks
 - [ ] `node scripts/check-bundle-budget.mjs`
 - [ ] `pnpm eval:artwork`
 - [ ] `cd apps/shrink/container && npm ci --no-audit --no-fund && npx tsc --noEmit`
       ← not a workspace member; `pnpm -r` skips it
+
+## 🧪 Planted fault
+
+<!-- Needed when this changes scripts/, .github/workflows/, apps/cms/*.mjs, apps/cms/src/app/
+     or apps/cms/src/components/ (the "Planted fault" check, SC-5, owner's choice of 30 Nov 2026;
+     scripts/check-planted-fault.mjs). Say what you broke on purpose, which check FAILED on it,
+     and that it passed again once you undid the break. Delete this section otherwise. -->
 
 ## ⚠️ Risk checklist
 

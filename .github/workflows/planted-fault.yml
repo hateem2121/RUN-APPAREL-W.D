@@ -1,0 +1,68 @@
+name: Planted fault
+
+# SC-5, a standing check the owner chose on 30 Nov 2026 (audit of 29 Nov). A pull request that
+# changes scripts/, .github/workflows/, apps/cms/*.mjs, apps/cms/src/app/ or
+# apps/cms/src/components/ (the five areas where most fixes land) must say in its description
+# what it broke on purpose and which check failed on it. scripts/check-planted-fault.mjs has
+# the rule and the plain-words message; scripts/check-planted-fault.test.mjs its controls.
+#
+# NOT A REQUIRED CHECK (yet). Making it one changes the `main` ruleset, which is the owner's
+# call (risk group 3). Until then a red run here is advice the reviewer sees, not a block.
+#
+# THE DESCRIPTION IS UNTRUSTED TEXT. It is fetched from GitHub's API into a file and read only
+# by the Node script; no `run:` line below contains `${{ }}` of anything a person typed (GitHub,
+# "Secure use reference": "use an intermediate environment variable", read 2026-11-30; zizmor and
+# apps/cms/src/workflowHardening.test.ts check it). The payload's own copy is not used: GitHub's
+# events page says the `pull_request` payload can be empty for a pull request from a fork.
+
+on:
+  pull_request:
+    # `edited` is not a default type (GitHub, "Events that trigger workflows", read 2026-11-30):
+    # without it, fixing the description would not re-run the check.
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+# No job here uses the Actions cache.
+cache-mode: none
+
+# One run per pull request; a newer edit or push replaces an older run.
+concurrency:
+  group: planted-fault-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the description and the list of changed files
+    steps:
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: ''
+          package-manager-cache: false
+      - name: Is there a planted-fault proof where one is needed?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          case "$PR_NUMBER" in ''|*[!0-9]*) echo "::error::no pull request number"; exit 2 ;; esac
+          gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}" --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+          gh api --paginate "repos/${GH_REPO}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --jq '.[].filename' > "$RUNNER_TEMP/files.txt"
+          echo "changed files: $(wc -l < "$RUNNER_TEMP/files.txt")"
+          PR_BODY_FILE="$RUNNER_TEMP/body.md" node scripts/check-planted-fault.mjs < "$RUNNER_TEMP/files.txt"

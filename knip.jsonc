@@ -109,7 +109,9 @@
       "ignoreFiles": ["e2e/fixtures/nextLinkShim.tsx", "e2e/fixtures/nextNavigationShim.ts"]
     },
     "apps/viewer": {
-      "entry": ["scripts/*.mjs"],
+      // The SC-2 fault drill runs from its own config (playwright.drill.config.ts, fault-drill.yml),
+      // which knip's Playwright plugin does not read.
+      "entry": ["scripts/*.mjs", "e2e/drill/*.drill.ts"],
       "ignore": ["scripts/*.d.mts"],
       // wrangler runs from the root (`pnpm --filter @run-apparel/viewer exec wrangler`, in
       // package.json and ci.yml). sharp is loaded by the hand-run gen-favicon.mjs from
