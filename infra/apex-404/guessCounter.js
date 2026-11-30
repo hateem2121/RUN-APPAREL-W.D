@@ -9,8 +9,8 @@
  * strict limit across all locations": every request for one visitor reaches the SAME object, which
  * runs one request at a time, so its count cannot lag.
  *
- * The binding stays in front (index.js): a flood is turned away there without reaching this
- * object, and this object makes the count exact for everything the binding lets through.
+ * It decides ALONE on the link paths (index.js says why the binding is not asked there); the
+ * binding is the fallback when this object is missing, and the health address's limit.
  *
  * WHAT IS KEPT. Only `{ start, total }` for the current minute, under a name that is a SHA-256 of
  * the visitor's address (index.js), never the address itself. An alarm two windows after the
@@ -22,7 +22,8 @@
  * needs no `cloudflare:workers` import, so the Node unit tests run this exact code.
  */
 
-/** Units allowed per window. A wrong code costs 20 (index.js), so 15 wrong codes a minute. */
+/** Units allowed per window. A wrong code costs 20 (index.js), so 15 wrong codes a minute; a right
+ * code costs nothing and only looks (weight 0). */
 export const GUESS_BUDGET = 300
 export const GUESS_WINDOW_MS = 60_000
 
@@ -34,18 +35,23 @@ export class GuessCounter {
 
   /**
    * `POST https://guess-counter/charge?w=<units>` → 200 within the budget, 429 over it. The address
-   * is internal and holds no code; the Worker's request is never passed through.
+   * is internal and holds no code; the Worker's request is never passed through. `w=0` only LOOKS:
+   * a right code is refused while the window is over budget, and never spends any of it.
    *
    * @param {Request} request
    */
   async fetch(request) {
     const weight = Number(new URL(request.url).searchParams.get('w'))
-    if (!Number.isInteger(weight) || weight < 1 || weight > GUESS_BUDGET) {
+    if (!Number.isInteger(weight) || weight < 0 || weight > GUESS_BUDGET) {
       return new Response('bad weight', { status: 400 })
     }
     const now = Date.now()
     /** @type {{ start: number, total: number } | undefined} */
     let window = await this.storage.get('window')
+    if (weight === 0) {
+      const over = !!window && now - window.start < GUESS_WINDOW_MS && window.total > GUESS_BUDGET
+      return new Response(over ? 'over' : 'ok', { status: over ? 429 : 200 })
+    }
     if (!window || now - window.start >= GUESS_WINDOW_MS) {
       window = { start: now, total: 0 }
       await this.storage.setAlarm(now + 2 * GUESS_WINDOW_MS)

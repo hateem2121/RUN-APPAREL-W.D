@@ -76,7 +76,21 @@ describe('the strict guess count', () => {
     expect(state.data.size).toBe(0)
   })
 
-  it.each([0, -1, 1.5, 'x', GUESS_BUDGET + 1])(
+  it('w=0 only looks: it stores nothing, and refuses only while the window is over budget', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-01T10:00:00Z') })
+    const state = fakeState()
+    const counter = new GuessCounter(state as never)
+    expect((await charge(counter, 0)).status).toBe(200)
+    expect(state.data.size).toBe(0)
+    for (let i = 0; i < 15; i += 1) await charge(counter, 20)
+    for (let i = 0; i < 500; i += 1) expect((await charge(counter, 0)).status).toBe(200)
+    await charge(counter, 20) // the 16th wrong code
+    expect((await charge(counter, 0)).status).toBe(429)
+    vi.advanceTimersByTime(GUESS_WINDOW_MS)
+    expect((await charge(counter, 0)).status).toBe(200)
+  })
+
+  it.each([-1, 1.5, 'x', GUESS_BUDGET + 1])(
     'a bad weight (%s) is refused, nothing counted',
     async (w) => {
       const state = fakeState()

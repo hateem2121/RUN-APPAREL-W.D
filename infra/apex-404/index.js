@@ -181,9 +181,9 @@ function finish(method, response) {
  * A miss weighs 20, so about 15 wrong tries a minute; a match weighs 1, so a reader has room
  * for a page, every marker and every uncached picture. Counts are per Cloudflare location and
  * approximate (same page): a brake, not a wall. MEASURED live 30 Nov 2026: ~80 wrong codes got
- * through before it engaged, then about 1 in 3. So since that day a strict count stands behind it
- * (guessCounter.js, the GUESS_COUNTER Durable Object): the binding turns a flood away cheaply, and
- * the object makes the count exact for whatever the binding lets through.
+ * through before it engaged, then about 1 in 3. So since that day the link paths ask a strict count
+ * instead (guessCounter.js, the GUESS_COUNTER Durable Object), and a right code only LOOKS at it
+ * (weight 0), so reading spends nothing. The binding stays as the fallback and the health limit.
  */
 export const GUESS_WINDOW_SECONDS = 60
 export const GUESS_MISS_WEIGHT = 20
@@ -199,39 +199,85 @@ export const GUESS_MISS_WEIGHT = 20
  * @param {number} weight
  */
 async function overGuessLimit(env, request, weight, { strict = true } = {}) {
-  const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
-  if (env.GUESS_LIMIT) {
+  const visitor = visitorKey(request.headers.get('cf-connecting-ip') ?? 'unknown')
+  if (strict && env.GUESS_COUNTER) {
+    // THE STRICT COUNT DECIDES ALONE (spec review, 30 Nov 2026). A miss is charged its weight; a
+    // match only LOOKS (weight 0), so reading never spends the allowance: a 68-page catalogue
+    // with cold pictures is ~206 requests per scroll, and two readers on one office address
+    // would otherwise be refused. The binding is not asked here: its uneven refusals would let a
+    // refused wrong code read differently from an allowed right one, which is a clue.
     try {
-      const { success } = await env.GUESS_LIMIT.limit({ key: `visitor:${visitor}`, delta: weight })
-      if (!success) return true
+      const counter = env.GUESS_COUNTER.getByName(await visitorName(env, visitor))
+      const charge = weight === 1 ? 0 : weight
+      const answer = await counter.fetch(`https://guess-counter/charge?w=${charge}`, {
+        method: 'POST',
+      })
+      return answer.status === 429
     } catch {
-      // Fails open, like the strict count below.
+      return false
     }
   }
-  if (!strict || !env.GUESS_COUNTER) return false
+  // The fallback without a counter (a rollback, a local run), and the health address.
+  if (!env.GUESS_LIMIT) return false
   try {
-    const counter = env.GUESS_COUNTER.getByName(await visitorName(visitor))
-    const answer = await counter.fetch(`https://guess-counter/charge?w=${weight}`, {
-      method: 'POST',
-    })
-    return answer.status === 429
+    const { success } = await env.GUESS_LIMIT.limit({ key: `visitor:${visitor}`, delta: weight })
+    return !success
   } catch {
     return false
   }
 }
 
 /**
- * The strict counter's name for a visitor: a SHA-256 of the address, so no Durable Object name or
- * stored key is ever the address itself (the privacy pages promise visit records hold no IP).
+ * The address the guess limit counts by. IPv4 as it is; IPv6 by its /64 network, because one home
+ * or phone line is usually handed a whole /64, so counting each IPv6 address apart would let a
+ * guesser rotate through millions of them for a fresh allowance each time (commit security review,
+ * 30 Nov 2026). Anything unparseable is counted as itself.
  *
- * @param {string} visitor
+ * @param {string} address the `cf-connecting-ip` header
+ * @returns {string}
  */
-async function visitorName(visitor) {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`apex-guess:${visitor}`),
+export function visitorKey(address) {
+  if (!address.includes(':')) return address
+  const [head = '', tail] = address.toLowerCase().split('::')
+  const left = head === '' ? [] : head.split(':')
+  const right = tail === undefined || tail === '' ? [] : tail.split(':')
+  if (right.some((part) => part.includes('.')) || left.some((part) => part.includes('.'))) {
+    return address // an IPv4-mapped form: rare enough to count as itself
+  }
+  const missing = 8 - left.length - right.length
+  if (tail === undefined ? left.length !== 8 : missing < 1) return address
+  const groups = [...left, ...Array(missing).fill('0'), ...right]
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return address
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.padStart(4, '0'))
+    .join(':')}::/64`
+}
+
+/**
+ * The strict counter's name for a visitor: an HMAC-SHA-256 of the visitor key, keyed with the two
+ * link secrets and today's UTC date. A plain hash of an IPv4 address can be reversed in minutes by
+ * hashing them all (spec review, 30 Nov 2026), so the key holds what no outsider has, and the name
+ * changes every day, like the visit records' daily salt (visits.js). At midnight UTC a visitor's
+ * count starts again, which costs at most one extra minute's allowance.
+ *
+ * @param {ApexEnv} env
+ * @param {string} visitor output of visitorKey
+ * @param {Date} [now]
+ */
+export async function visitorName(env, visitor, now = new Date()) {
+  const day = now.toISOString().slice(0, 10)
+  const material = `apex-guess|${env.CATALOGUE_CODE ?? ''}|${env.PROFILE_CODE ?? ''}|${day}`
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(material),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
   )
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+  const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(visitor))
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**

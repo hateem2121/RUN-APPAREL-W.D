@@ -11,6 +11,8 @@ import apexWorker, {
   GUESS_WINDOW_SECONDS,
   GuessCounter,
   createHandler,
+  visitorKey,
+  visitorName,
 } from '../../../infra/apex-404/index.js'
 import { createVisitRecorder } from '../../../infra/apex-404/visits.js'
 import { migratedDatabase } from './migrationReplay/migrated'
@@ -1280,6 +1282,7 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
   /** A real GuessCounter per name, over in-memory storage, as the Durable Object namespace hands out. */
   function counters() {
     const names: string[] = []
+    const charges: number[] = []
     const objects = new Map<string, GuessCounter>()
     const namespace = {
       getByName: (name: string) => {
@@ -1295,10 +1298,15 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
           objects.set(name, new GuessCounter({ storage } as never))
         }
         const object = objects.get(name)!
-        return { fetch: (url: string, init?: RequestInit) => object.fetch(new Request(url, init)) }
+        return {
+          fetch: (url: string, init?: RequestInit) => {
+            charges.push(Number(new URL(url).searchParams.get('w')))
+            return object.fetch(new Request(url, init))
+          },
+        }
       },
     }
-    return { names, namespace }
+    return { names, charges, namespace }
   }
   /** The binding as MEASURED live: it lets every request through (the worst case of its lag). */
   const leaky = { limit: async () => ({ success: true }) }
@@ -1336,7 +1344,7 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
   })
 
   it('three readers on one address, with pictures and markers, are never refused', async () => {
-    const { namespace } = counters()
+    const { charges, namespace } = counters()
     const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
     for (let reader = 0; reader < 3; reader += 1) {
       expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
@@ -1344,10 +1352,36 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
         const picture = catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`)
         expect((await send(picture, FROM, { env })).res.status).toBe(200)
       }
-      for (let page = 1; page <= 30; page += 1) {
+      for (let page = 1; page <= 68; page += 1) {
         expect((await send(catalogue(`/seen/${page}`), FROM, { env })).res.status).toBe(200)
       }
     }
+    // Reading only LOOKS (weight 0): the 68-page catalogue, read three times, spent nothing.
+    expect(charges.length).toBeGreaterThan(250)
+    expect(charges.every((w) => w === 0)).toBe(true)
+  })
+
+  it('the name is keyed with the link secrets and the day: not a plain hash, and new each day', async () => {
+    const env = { CATALOGUE_CODE, PROFILE_CODE }
+    const day1 = await visitorName(env as never, '198.51.100.7', new Date('2026-12-01T10:00:00Z'))
+    const sameDay = await visitorName(
+      env as never,
+      '198.51.100.7',
+      new Date('2026-12-01T23:59:00Z'),
+    )
+    const day2 = await visitorName(env as never, '198.51.100.7', new Date('2026-12-02T00:00:00Z'))
+    const otherKey = await visitorName(
+      { CATALOGUE_CODE: 'other-words', PROFILE_CODE } as never,
+      '198.51.100.7',
+      new Date('2026-12-01T10:00:00Z'),
+    )
+    const { createHash } = await import('node:crypto')
+    const plain = createHash('sha256').update('apex-guess:198.51.100.7').digest('hex')
+    expect(day1).toMatch(/^[0-9a-f]{64}$/)
+    expect(day1).toBe(sameDay)
+    expect(day2).not.toBe(day1)
+    expect(otherKey).not.toBe(day1)
+    expect(day1).not.toBe(plain)
   })
 
   it('the health address never reaches the strict count', async () => {
@@ -1356,6 +1390,35 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
       env: { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace },
     })
     expect(names).toEqual([])
+  })
+
+  it('IPv6: every address in one /64 shares ONE count (commit security review, 30 Nov)', async () => {
+    const { names, namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    const statuses: number[] = []
+    for (let i = 0; i < 16; i += 1) {
+      const from = {
+        headers: { 'cf-connecting-ip': `2001:db8:1:2:${(i + 1).toString(16)}::${i + 7}` },
+      }
+      statuses.push(
+        (await send(`https://catalogue.wear-run.help/v6-${i}`, from, { env })).res.status,
+      )
+    }
+    expect(statuses[15]).toBe(429)
+    expect(new Set(names).size).toBe(1)
+  })
+
+  it.each([
+    ['2001:db8:1:2:3:4:5:6', '2001:0db8:0001:0002::/64'],
+    ['2001:DB8:1:2::9', '2001:0db8:0001:0002::/64'],
+    ['2001:db8::1', '2001:0db8:0000:0000::/64'],
+    ['::1', '0000:0000:0000:0000::/64'],
+    ['198.51.100.7', '198.51.100.7'],
+    ['::ffff:198.51.100.7', '::ffff:198.51.100.7'],
+    ['not-an-address', 'not-an-address'],
+    ['1:2:3:4:5:6:7:8:9', '1:2:3:4:5:6:7:8:9'],
+  ])('visitorKey(%s) → %s', (address, key) => {
+    expect(visitorKey(address)).toBe(key)
   })
 
   it('fails open: a counter that throws still opens a right code', async () => {
