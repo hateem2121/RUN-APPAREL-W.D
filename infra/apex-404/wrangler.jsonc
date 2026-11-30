@@ -111,7 +111,22 @@
   // does not survive the next deploy, and a trigger removed here is gone.
   "triggers": { "crons": ["5 0 * * *", "0 4 * * MON"] },
 
-  "observability": { "enabled": true },
+  // ⚠️ NO AUTOMATIC REQUEST LOG (audit INF-02, owner decision 30 Nov 2026). Each request's
+  // log carried its full URL, and a link's URL IS its code: 9,040 apex events in 7 days held
+  // one (count-only query, 30 Nov). `invocation_logs: false` turns that log off
+  // (developers.cloudflare.com/workers/observability/logs/workers-logs/, read 30 Nov 2026).
+  // It is not enough alone: Workers Logs attaches the URL to the Worker's OWN lines too, so the
+  // link paths log nothing at all and problems are named at /_health (health.js). The weekly
+  // jobs' lines stay: a scheduled run has no URL. scripts/check-private-links.mjs (SC-7) fails
+  // weekly if this setting is lost or a new event carries a private-link URL.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+
+  // THE GUESS LIMIT (index.js explains the numbers; audit INF-12, owner's choice 30 Nov 2026).
+  // `namespace_id` is any integer unique in the account; none other is used in this repository.
+  // Period must be 10 or 60 (rate-limit binding docs, read 30 Nov 2026).
+  "ratelimits": [
+    { "name": "GUESS_LIMIT", "namespace_id": "4021130", "simple": { "limit": 300, "period": 60 } }
+  ],
   // Off, as before wrangler 4.150.0 made uploading them the default (why: apps/cms/wrangler.jsonc).
   "upload_source_maps": false
 }

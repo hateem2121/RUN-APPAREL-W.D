@@ -8,14 +8,19 @@
  * at `wear-run.help/catalogue` and `/profile`. Those addresses now answer 410, and the
  * documents live at `catalogue.wear-run.help/<code>` and `profile.wear-run.help/<code>`.
  * It holds NO code and must never be given one: GitHub Actions logs are public, and a
- * presigned D1 link already leaked through one (2026-09-11). UptimeRobot checks the real
- * links every five minutes instead (docs/RUNBOOK.md → "Private document links").
+ * presigned D1 link already leaked through one (2026-09-11). Since 30 Nov 2026 it also asks each
+ * document host's code-free health address (infra/apex-404/health.js), which proves the code is
+ * set and servable and the PDF and manifest are in R2 — the same address UptimeRobot watches,
+ * so no monitor needs a code (audit INF-02; docs/RUNBOOK.md → "Private document links").
  *
  * WHAT A FAILURE MEANS:
  *   retired — an old address answers anything but the 410 page. The worst case is a PDF:
  *             the guessable link is open again.
  *   refused — a private host without a code answers anything but the 404 page, or drops
  *             `x-robots-tag: noindex`.
+ *   health  — a document host's `/_health` does not answer 200 "ok": its code is unset or
+ *             unservable, or its PDF or manifest is missing. The Worker's log names which, on
+ *             that code-free address.
  *   site    — wear-run.com no longer serves the site (the CMS Worker lost its custom domain).
  *   redirect — `wear-run.help/map` or `/meeting` no longer redirects to its host. Both are
  *             Cloudflare redirect rules that exist in no file (docs/CLOUDFLARE-SETUP.md →
@@ -51,7 +56,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 307, 308])
  * @typedef {{
  *   name: string,
  *   url: string,
- *   kind: 'site' | 'file' | 'retired' | 'refused' | 'redirect',
+ *   kind: 'site' | 'file' | 'retired' | 'refused' | 'redirect' | 'health',
  *   to?: string,
  * }} ApexTarget
  */
@@ -105,6 +110,11 @@ export const TARGETS = [
   // that fails is inconclusive here, never a pass.
   { name: 'com catalogue host', url: 'https://catalogue.wear-run.com/', kind: 'refused' },
   { name: 'com profile host', url: 'https://profile.wear-run.com/', kind: 'refused' },
+  // The code-free health address on all four document hosts (30 Nov 2026).
+  { name: 'catalogue health', url: 'https://catalogue.wear-run.help/_health', kind: 'health' },
+  { name: 'profile health', url: 'https://profile.wear-run.help/_health', kind: 'health' },
+  { name: 'com catalogue health', url: 'https://catalogue.wear-run.com/_health', kind: 'health' },
+  { name: 'com profile health', url: 'https://profile.wear-run.com/_health', kind: 'health' },
   // A fixed, meaningless path: it must never become a real link's words.
   { name: 'wrong code', url: 'https://catalogue.wear-run.help/not-a-real-link', kind: 'refused' },
   // Old emails link to both, and the owner asked for them to be kept forever
@@ -133,6 +143,7 @@ export const TARGETS = [
  *   wordmark?: boolean,
  *   message?: boolean,
  *   robots?: string,
+ *   body?: string,
  *   cache?: string,
  *   location?: string,
  *   to?: string,
@@ -160,6 +171,15 @@ export function evaluate(observations) {
       continue
     }
 
+    // The Worker's own "not ok" is a finding, not Bot Fight Mode: that 503 says what it is.
+    if (o.kind === 'health' && o.status === 503 && o.body === 'not ok\n') {
+      const why =
+        'HTTP 503 "not ok": the code, the PDF, the manifest or the visit table is broken; the Worker log on /_health names which'
+      failures.push(`${o.name}: ${why}.`)
+      lines.push(`  ${label} ${o.status}    FAIL  ${why}`)
+      continue
+    }
+
     if (INCONCLUSIVE_STATUSES.has(o.status)) {
       inconclusive.push(
         `${o.name}: HTTP ${o.status} from a datacenter IP. Free-plan Bot Fight Mode ` +
@@ -172,7 +192,10 @@ export function evaluate(observations) {
     const problems = []
     const html = String(o.contentType ?? '').includes('text/html')
 
-    if (o.kind === 'redirect') {
+    if (o.kind === 'health') {
+      if (o.status !== 200) problems.push(`HTTP ${o.status}, expected 200`)
+      else if (o.body !== 'ok\n') problems.push('the body is not "ok"')
+    } else if (o.kind === 'redirect') {
       let host = ''
       try {
         host = new URL(o.location ?? '').hostname
@@ -272,6 +295,7 @@ async function probe(target) {
       message:
         target.kind === 'retired' || target.kind === 'refused' ? text.includes(MESSAGE) : undefined,
       robots: response.headers.get('x-robots-tag') ?? undefined,
+      body: target.kind === 'health' ? text : undefined,
       cache: response.headers.get('cf-cache-status') ?? '(none)',
       location: response.headers.get('location') ?? undefined,
       to: target.to,
@@ -317,7 +341,7 @@ async function main() {
     process.exit(1)
   }
   console.log(
-    '[apex-probe] the site answers, the old addresses stay retired, the private hosts refuse without a code, and the email redirects still point home.',
+    '[apex-probe] the site answers, the old addresses stay retired, the private hosts refuse without a code and report healthy, and the email redirects still point home.',
   )
 }
 

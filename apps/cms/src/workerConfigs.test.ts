@@ -118,8 +118,10 @@ describe('apex Workers Caching', () => {
 
   it('reads every Worker module, not just one', () => {
     expect(sources.map((s) => s.file).sort()).toEqual([
+      'checks.js',
       'codes.js',
       'documents.js',
+      'health.js',
       'index.js',
       'manifest.js',
       'page.js',
@@ -480,5 +482,51 @@ describe('the site Worker entry runs the script guard (SE-04, 2026-09-18)', () =
 
   it('the main reader can fail (negative control)', () => {
     expect('"main": ".open-next/worker.js"').not.toMatch(MAIN)
+  })
+})
+
+/**
+ * THE PRIVATE-LINK WORKER KEEPS CODES OUT OF ITS LOGS, AND LIMITS GUESSES (audit INF-02 and
+ * INF-12, owner decisions 30 Nov 2026). Both halves live in wrangler.jsonc, so a hand edit or a
+ * config rewrite could drop either silently: the Worker would still answer every link exactly
+ * as before. The weekly SC-7 check (scripts/check-private-links.mjs) reads the DEPLOYED
+ * setting; this pins the one CI deploys.
+ */
+describe('apex private-link hygiene (2026-11-30)', () => {
+  const apex = settings(read('infra/apex-404/wrangler.jsonc'))
+
+  /** The parsed config, so a value inside a comment or another block cannot satisfy a check. */
+  const parsed = (source: string) => JSON.parse(source) as Record<string, unknown>
+  const invocationLogs = (source: string) =>
+    (parsed(source).observability as { logs?: { invocation_logs?: unknown } } | undefined)?.logs
+      ?.invocation_logs
+  const guessLimit = (source: string) =>
+    ((parsed(source).ratelimits ?? []) as { name?: string; simple?: unknown }[]).find(
+      (binding) => binding.name === 'GUESS_LIMIT',
+    )
+
+  it('turns off the automatic request log, whose URL holds a code', () => {
+    expect(invocationLogs(apex)).toBe(false)
+  })
+
+  it('negative control: the same check reads a config without the setting as not off', () => {
+    const planted = apex.replace('"logs": { "invocation_logs": false }', '"logs": {}')
+    expect(planted).not.toBe(apex)
+    expect(invocationLogs(planted)).not.toBe(false)
+  })
+
+  it('binds the guess limit the Worker asks (index.js, GUESS_LIMIT)', () => {
+    expect(guessLimit(apex)).toEqual({
+      name: 'GUESS_LIMIT',
+      namespace_id: '4021130',
+      simple: { limit: 300, period: 60 },
+    })
+    expect(read('infra/apex-404/index.js')).toContain('env.GUESS_LIMIT.limit(')
+  })
+
+  it('negative control: a renamed binding is not found', () => {
+    const planted = apex.replace('"GUESS_LIMIT"', '"OTHER_LIMIT"')
+    expect(planted).not.toBe(apex)
+    expect(guessLimit(planted)).toBeUndefined()
   })
 })

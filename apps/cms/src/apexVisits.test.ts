@@ -730,7 +730,7 @@ describe('the recorder', () => {
     })
   })
 
-  it('a database that throws leaves the promise resolved and logs only the error name', async () => {
+  it('a database that throws leaves the promise resolved and logs nothing', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     try {
       const recordVisit = createVisitRecorder({ now: () => new Date(NOW) })
@@ -744,9 +744,9 @@ describe('the recorder', () => {
       recordVisit({ VISITS: broken as never }, ctx, open())
       expect(promises).toHaveLength(1)
       await expect(promises[0]).resolves.toBeUndefined()
-      expect(log).toHaveBeenCalledTimes(1)
-      expect(log).toHaveBeenCalledWith('[visits] could not record:', 'Error')
-      expect(log.mock.calls.flat().join(' ')).not.toContain(CODE)
+      // Silent since 30 Nov 2026: Workers Logs would attach this visit's URL, code included,
+      // to any line (infra/apex-404/health.js). The health address reports a broken table.
+      expect(log).not.toHaveBeenCalled()
     } finally {
       log.mockRestore()
     }
