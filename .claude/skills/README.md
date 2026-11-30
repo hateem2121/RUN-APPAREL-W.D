@@ -73,8 +73,8 @@ the keystroke point 4 is about.
 
 | Skill | Source | Licence |
 |---|---|---|
-| `performance-optimization` | `addyosmani/agent-skills` @ `301b02b12bff` | MIT |
-| `observability-and-instrumentation` | `addyosmani/agent-skills` @ `a06bc63b3f8b` | MIT |
+| `performance-optimization` | `addyosmani/agent-skills` @ `e997ac5b9a74` | MIT |
+| `observability-and-instrumentation` | `addyosmani/agent-skills` @ `e997ac5b9a74` | MIT |
 | `emil-design-eng` | `emilkowalski/skills` @ `64eb3deb9a5f` | MIT |
 | `review-animations` | `emilkowalski/skills` @ `64eb3deb9a5f` | MIT |
 | `vercel-react-best-practices` | `vercel-labs/agent-skills` @ `b8caa260a420` | MIT |
@@ -83,7 +83,7 @@ the keystroke point 4 is about.
 | `web-design-guidelines` | `vercel-labs/agent-skills` @ `b8caa260a420` | **unstated** — local only since 2026-09-10 |
 | `writing-guidelines` | `vercel-labs/agent-skills` @ `b8caa260a420` | **unstated** — local only since 2026-09-10 |
 | `motion` | `motiondivision/ai-kit` @ `1140efe9ad5e` | **unstated** — local only since 2026-09-10 |
-| `seo-audit` | `coreyhaines31/marketingskills` @ `5b2b400eec1e` | MIT |
+| `seo-audit` | `coreyhaines31/marketingskills` @ `2bf95edb4ebd` | MIT |
 | `ai-seo` | `coreyhaines31/marketingskills` @ `5b2b400eec1e` | MIT |
 | `schema` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
 | `site-architecture` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
