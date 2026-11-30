@@ -9,7 +9,8 @@ import { MESSAGE, RETRY_DELAYS_MS, TARGETS, evaluate } from '../../../scripts/ap
  * catalogue./profile.wear-run.help/<code>; the codes are Worker secrets, and GitHub
  * Actions logs are public. So this probe checks only what is safe to check from a public
  * log: the old addresses stay retired, the private hosts refuse without a code, and the
- * apex still serves the site. UptimeRobot checks the real links.
+ * apex still serves the site, and each document host's code-free /_health answers "ok".
+ * UptimeRobot watches that same address (since 30 Nov 2026), never a real link.
  *
  * THE MOST IMPORTANT NEGATIVE CONTROL is a retired address serving a PDF again — that is
  * the guessable link reopened, and it must fail even if the status and content-type

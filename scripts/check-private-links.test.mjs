@@ -1,0 +1,193 @@
+/**
+ * SC-7 (scripts/check-private-links.mjs) against fake APIs. Each failure it exists for is planted
+ * here and must turn it red — and the planted code must never reach its printed lines, because
+ * those lines land in a public Actions log. The code below is a non-word on purpose.
+ */
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import {
+  countFrom,
+  eventCountQuery,
+  hostMentions,
+  judgeMonitors,
+  requestLogOff,
+  run,
+} from './check-private-links.mjs'
+
+const CODE = 'zzzz-yyyy-xxxx-wwww'
+const NOW = Date.parse('2026-12-07T08:00:00Z')
+const DEPLOYED = '2026-12-01T10:00:00Z'
+
+const monitor = (id, url, extra = {}) => ({ id, friendlyName: `m${id}`, url, ...extra })
+const HEALTHY = [
+  monitor(803703437, 'https://catalogue.wear-run.help/_health'),
+  monitor(804007677, 'https://profile.wear-run.help/_health'),
+  monitor(111, 'https://wear-run.com/'),
+]
+
+/** A fake fetch for both APIs; records every URL it was asked for. */
+function fakeApis({ monitors = HEALTHY, observability, events = 0, pages } = {}) {
+  const asked = []
+  const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
+  const fetchImpl = async (url, init = {}) => {
+    asked.push({ url: String(url), auth: init.headers?.authorization ?? null })
+    const u = new URL(url)
+    if (u.origin === 'https://api.uptimerobot.com') {
+      if (pages) return json(pages[Number(u.searchParams.get('cursor') ?? 0)])
+      return json({ data: monitors, nextLink: null })
+    }
+    if (u.pathname.endsWith('/script-settings')) {
+      return json({
+        result: {
+          observability: observability ?? {
+            enabled: true,
+            logs: { enabled: true, invocation_logs: false },
+          },
+        },
+      })
+    }
+    if (u.pathname.endsWith('/deployments')) {
+      return json({ result: { deployments: [{ created_on: DEPLOYED }] } })
+    }
+    if (u.pathname.endsWith('/telemetry/query')) {
+      asked.at(-1).body = JSON.parse(init.body)
+      return json({ result: { calculations: [{ aggregates: [{ value: events }] }] } })
+    }
+    return json({}, 404)
+  }
+  return { fetchImpl, asked }
+}
+
+const ENV = {
+  CLOUDFLARE_API_TOKEN: 'cf-token',
+  CLOUDFLARE_ACCOUNT_ID: 'acct',
+  UPTIMEROBOT_READ_KEY: 'ur-key',
+}
+
+describe('SC-7 passes only when all three hold', () => {
+  it('health monitors, request log off, 0 events → PASS', async () => {
+    const { fetchImpl } = fakeApis()
+    const { ok, lines } = await run(fetchImpl, ENV, NOW)
+    assert.equal(ok, true, lines.join('\n'))
+    assert.match(lines.at(-1), /^PASS/)
+    assert.match(lines.join('\n'), /803703437, 804007677/)
+  })
+})
+
+describe('each planted failure turns it red, and no code is ever printed', () => {
+  const cases = [
+    [
+      'a monitor on a code path (as on 29 Nov 2026)',
+      { monitors: [monitor(803703437, `https://catalogue.wear-run.help/${CODE}`), HEALTHY[1]] },
+      /FAIL monitors: 803703437 /,
+    ],
+    [
+      'a code path on wear-run.com, upper case, HEAD request style',
+      { monitors: [monitor(7, `HTTPS://PROFILE.WEAR-RUN.COM/${CODE.toUpperCase()}/download`)] },
+      /FAIL monitors: 7 /,
+    ],
+    [
+      'a code hidden in a header, not the url field',
+      {
+        monitors: [
+          monitor(8, 'https://example.org/', {
+            customHttpHeaders: { referer: `https://catalogue.wear-run.help/${CODE}` },
+          }),
+        ],
+      },
+      /FAIL monitors: 8 /,
+    ],
+    [
+      'the automatic request log back on',
+      { observability: { enabled: true, logs: { enabled: true, invocation_logs: true } } },
+      /FAIL setting/,
+    ],
+    ['events that carry a link URL', { events: 3 }, /FAIL events: 3 /],
+  ]
+  for (const [label, planted, expected] of cases) {
+    it(label, async () => {
+      const { fetchImpl } = fakeApis(planted)
+      const { ok, lines } = await run(fetchImpl, ENV, NOW)
+      const printed = lines.join('\n')
+      assert.equal(ok, false, printed)
+      assert.match(printed, expected)
+      assert.ok(!printed.toLowerCase().includes(CODE), 'a code reached the printed output')
+      assert.ok(!/https?:\/\/(catalogue|profile)\./i.test(printed), 'a URL reached the output')
+    })
+  }
+
+  it('a missing input is a failure, never a skipped pass', async () => {
+    for (const missing of Object.keys(ENV)) {
+      const { fetchImpl } = fakeApis()
+      const { ok, lines } = await run(fetchImpl, { ...ENV, [missing]: undefined }, NOW)
+      assert.equal(ok, false, missing)
+      assert.match(lines.join('\n'), new RegExp(`UNREADABLE: .*${missing}`))
+    }
+  })
+
+  it('an API error is a failure', async () => {
+    const fetchImpl = async () => new Response('', { status: 500 })
+    const { ok, lines } = await run(fetchImpl, ENV, NOW)
+    assert.equal(ok, false)
+    assert.equal(lines.filter((l) => l.startsWith('UNREADABLE')).length, 3)
+  })
+})
+
+describe('the parts', () => {
+  it('code-free paths: bare host, /, /_health (query ignored), security.txt', () => {
+    for (const url of [
+      'https://catalogue.wear-run.help',
+      'https://catalogue.wear-run.help/',
+      'https://profile.wear-run.com/_health?from=ur',
+      'https://profile.wear-run.help/.well-known/security.txt',
+    ]) {
+      assert.deepEqual(hostMentions({ url }), [{ codeFree: true }], url)
+    }
+    assert.deepEqual(hostMentions({ url: `https://catalogue.wear-run.help/${CODE}/_health` }), [
+      { codeFree: false },
+    ])
+    // A look-alike host is not a document host.
+    assert.deepEqual(hostMentions({ url: `https://xcatalogue.wear-run.help/${CODE}` }), [])
+  })
+
+  it('monitors on other hosts are ignored', () => {
+    assert.deepEqual(judgeMonitors([monitor(1, 'https://wear-run.com/products')]), {
+      watched: [],
+      offending: [],
+    })
+  })
+
+  it('a missing log setting is judged NOT off', () => {
+    assert.equal(requestLogOff(undefined), false)
+    assert.equal(requestLogOff({ enabled: true }), false)
+    assert.equal(requestLogOff({ enabled: true, logs: { invocation_logs: false } }), true)
+    assert.equal(requestLogOff({ enabled: false }), true)
+  })
+
+  it('the events window starts at the latest deploy, at most 7 days back, and is count-only', async () => {
+    const { fetchImpl, asked } = fakeApis()
+    await run(fetchImpl, ENV, NOW)
+    const query = asked.find((a) => a.url.endsWith('/telemetry/query')).body
+    assert.equal(query.timeframe.from, Date.parse(DEPLOYED))
+    assert.equal(query.view, 'calculations')
+    assert.deepEqual(query.parameters.calculations, [{ operator: 'count' }])
+    assert.deepEqual(eventCountQuery(0, NOW).parameters.filters.at(-1).value, '/_health')
+    assert.throws(() => countFrom({ result: {} }))
+  })
+
+  it('pages through monitors, and never sends the key to a foreign nextLink', async () => {
+    const pages = [
+      {
+        data: [HEALTHY[0]],
+        nextLink: 'https://api.uptimerobot.com/v3/monitors?limit=200&cursor=1',
+      },
+      { data: [HEALTHY[1]], nextLink: null },
+    ]
+    const ok = await run(fakeApis({ pages }).fetchImpl, ENV, NOW)
+    assert.equal(ok.ok, true, ok.lines.join('\n'))
+    const foreign = fakeApis({ pages: [{ data: [], nextLink: 'https://evil.example/steal' }] })
+    const result = await run(foreign.fetchImpl, ENV, NOW)
+    assert.equal(result.ok, false)
+    assert.ok(!foreign.asked.some((a) => a.url.startsWith('https://evil.example')))
+  })
+})

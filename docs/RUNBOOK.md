@@ -1279,8 +1279,27 @@ answer 410 "no longer active". Code: `infra/apex-404/`.
 
 ⚠️ **A code is a password in a URL.** Never put one in this repository, a commit message,
 an issue, a CI log, a CMS field (the CMS refuses it, because the public API would publish
-it) or anywhere public. The full links live in the owner's Passwords and in the two
-external uptime monitors, nowhere else.
+it) or anywhere public. The full links live in the owner's Passwords and in the Worker's
+two secrets, nowhere else. Until 30 Nov 2026 they also sat in two UptimeRobot monitors and,
+with every visit, in Workers Logs (audit INF-02); both were closed by owner decision that day:
+
+- **Monitors watch `/_health`, never a link.** Each document host answers
+  `https://<host>/_health` with 200 `ok` when its code is set and servable, its PDF and
+  manifest are in R2, and the visit table reads; otherwise 503 `not ok`
+  (`infra/apex-404/health.js`). It holds no code. The deploy's probe asks it on all four hosts.
+- **No visit leaves its address in the logs.** The Worker's automatic request log is off
+  (`invocation_logs: false` in `infra/apex-404/wrangler.jsonc`), and the link paths write no
+  log line, because Workers Logs attaches the visited URL to every line. Visit counting is
+  unchanged: it is in the database. Problems are logged on `/_health` instead.
+- **Guessing is slowed.** About 15 wrong codes a minute per visitor address, then a minute of
+  429 for that address, right codes included. A reader's pictures and page markers barely
+  count (`GUESS_LIMIT`, `infra/apex-404/index.js`).
+- **A weekly check, SC-7** (`.github/workflows/private-links.yml`,
+  `scripts/check-private-links.mjs`), fails if a monitor watches anything but a code-free
+  path on these hosts, if the request log is back on, or if a log event since the latest
+  deploy carries a link URL. It prints monitor IDs and counts only. It reads UptimeRobot with
+  the read-only key `UPTIMEROBOT_READ_KEY` in the `production` environment, which the owner
+  created; a red run opens the heartbeat issue.
 
 ### Changing a link's words (a leaked or retired link)
 
@@ -1302,7 +1321,7 @@ external uptime monitors, nowhere else.
    ships the wrong code. Running it clears the old link regardless of what was cached:
    every deployment starts from a cold cache, and Workers Caching cannot be purged from
    outside a Worker.
-4. Update that document's uptime monitor, then give the owner the new link.
+4. Give the owner the new link. The uptime monitors watch `/_health`, so they need no change.
 
 ### Replacing the catalogue or profile PDF
 
@@ -1333,13 +1352,16 @@ external uptime monitors, nowhere else.
 
 - **The real link shows "not active" (404):** the secret is missing or different, or —
   the word rule, decided 2026-09-15 — it starts with the retired word `catalogue` or
-  `profile`, or equals the other document's own secret. Only the Worker's own
-  `[apex] … cannot be served` log line says which of these it is.
+  `profile`, or equals the other document's own secret. Open `https://<host>/_health`: a 503
+  means one of these, and the Worker's `[apex] <document> health: …` log line on that address
+  says which (the link itself logs nothing, since 30 Nov 2026).
   `npx wrangler@4.164.0 secret list --name run-apparel-apex-404` shows names only.
 - **"Temporarily unavailable" (503):** the manifest is missing or invalid, or a file it
-  lists is missing. Workers Logs carry the reason (`[apex] … manifest rejected: …`).
-  ⚠️ **Workers Logs' REQUEST lines carry the full address, words included** — if you
-  ever paste a log anywhere public, quote only the `[apex] …` reason line.
+  lists is missing. Open `/_health` on that host; its log line carries the reason
+  (`[apex] <document> health: manifest rejected: …`). Since 30 Nov 2026 no log line carries a
+  link's address; logs older than that may, so never paste one anywhere public.
+- **"Too many tries" (429):** this visitor address made about 15 wrong tries in a minute;
+  it clears within a minute.
 - **The old `/catalogue` serves a PDF again:** the Worker was rolled back. See "Undoing a
   bad deploy".
 
@@ -1655,7 +1677,8 @@ yourself muting UptimeRobot, add a second destination instead.
 > each live garment's model URL out of the API payload and fetches it, catching a
 > garment that silently lost its GLB, and `scripts/apex-probe.mjs` asserts the old PDF
 > addresses stay retired and the private document hosts refuse without a code. It holds
-> no code, because this log is public; the external monitor checks the real links.
+> no code, because this log is public; since 30 Nov 2026 it and the external monitor
+> both ask each document host's code-free `/_health` instead of a real link.
 >
 > ⚠️ **This said "the catalogue probe asserts the redirect still reaches the PDF"
 > until 2026-08-30. It never did.** The old check tested only that a 3xx carried a

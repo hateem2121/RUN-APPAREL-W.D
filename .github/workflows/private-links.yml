@@ -1,0 +1,62 @@
+name: Private links
+
+# SC-7 (audit INF-02, owner's choice 30 Nov 2026): no private-link code may sit in an outside
+# monitor or in the private-link Worker's logs. scripts/check-private-links.mjs says what it
+# checks and why; it prints monitor IDs and counts only, never a URL, because this log is public.
+#
+# A FAILED RUN IS THE ALARM. heartbeat.yml watches this workflow for SUCCESS, so a red run — or a
+# run that stops happening — opens the heartbeat issue within 192 hours.
+
+on:
+  schedule:
+    # Mondays. GitHub delivers scheduled runs 19-90 minutes late (.github/CLAUDE.md): a queue
+    # position, not a deadline.
+    - cron: '41 7 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# No job here uses the Actions cache (GitHub `cache-mode`, 2026-10-01: least privilege).
+cache-mode: none
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # Same gate as every other scheduled monitor in this repo.
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    # Every secret lives only in the production environment, which only `main` may use.
+    # UPTIMEROBOT_READ_KEY is a READ-ONLY key the owner created and saved there himself.
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      UPTIMEROBOT_READ_KEY: ${{ secrets.UPTIMEROBOT_READ_KEY }}
+    steps:
+      # WATCH mode, as every new job starts: block mode comes only after two scheduled runs have
+      # recorded the hosts it needs (.github/CLAUDE.md). Expected: GitHub, api.cloudflare.com and
+      # api.uptimerobot.com.
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          # ⚠️ NO CACHE: this job holds the production Cloudflare token (r2-budget.yml says why).
+          cache: ''
+          package-manager-cache: false
+
+      # Read-only: an UptimeRobot monitor list, the Worker's script settings and deployments, and a
+      # COUNT of log events. Exit 1 on a finding or on anything it could not read.
+      - name: No private-link code in a monitor or a log
+        run: node scripts/check-private-links.mjs

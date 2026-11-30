@@ -284,9 +284,10 @@ export function createVisitRecorder({ now = () => new Date(), randomHex = secure
     const db = env?.VISITS
     if (!db || typeof ctx?.waitUntil !== 'function') return
     ctx.waitUntil(
-      record(db, visit).catch((error) => {
-        console.error('[visits] could not record:', error?.name)
-      }),
+      // ⚠️ SILENT ON PURPOSE since 30 Nov 2026. This runs inside a link visit, and Workers
+      // Logs attaches the visit's URL — code included — to every line logged here (health.js).
+      // A missing or unreadable visit table is reported by the health address instead.
+      record(db, visit).catch(() => undefined),
     )
   }
 }

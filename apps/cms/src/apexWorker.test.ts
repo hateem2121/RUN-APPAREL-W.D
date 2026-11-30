@@ -3,7 +3,13 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { SECURITY_TXT } from '@run-apparel/shared'
 import { describe, expect, it, vi } from 'vitest'
-import { CACHE_CONTROL, FILES, createHandler } from '../../../infra/apex-404/index.js'
+import apexWorker, {
+  CACHE_CONTROL,
+  FILES,
+  GUESS_MISS_WEIGHT,
+  GUESS_WINDOW_SECONDS,
+  createHandler,
+} from '../../../infra/apex-404/index.js'
 import { createVisitRecorder } from '../../../infra/apex-404/visits.js'
 import { migratedDatabase } from './migrationReplay/migrated'
 import { d1From } from './migrationReplay/sqliteD1'
@@ -69,6 +75,32 @@ const captured: Captured[] = []
 const stored: StoredVisit[] = []
 
 /**
+ * Every console line the Worker wrote while answering a request, with that request's URL
+ * (30 Nov 2026). Workers Logs attaches the URL to every line a request logs, so a line written
+ * while serving a code-bearing path stores the code; the scan at the end allows lines only on
+ * the code-free health address.
+ */
+const LOG_METHODS = ['log', 'info', 'warn', 'error', 'debug'] as const
+const logged: { url: string; text: string }[] = []
+
+async function capturingLogs<T>(url: string, run: () => Promise<T>): Promise<T> {
+  const originals = LOG_METHODS.map((method) => console[method])
+  LOG_METHODS.forEach((method, index) => {
+    console[method] = (...args: unknown[]) => {
+      logged.push({ url, text: args.map(String).join(' ') })
+      originals[index]!(...args)
+    }
+  })
+  try {
+    return await run()
+  } finally {
+    LOG_METHODS.forEach((method, index) => {
+      console[method] = originals[index]!
+    })
+  }
+}
+
+/**
  * One handler for the whole file, with a fixed clock and a fixed salt so every stored row
  * is predictable. A request sent without a `ctx` records nothing at all, which is exactly
  * how the Worker behaved before visits, and what every older test below still checks.
@@ -98,6 +130,10 @@ async function send(
     PROFILE_CODE,
     ...over.env,
     ASSETS: {
+      head: async (key: string) => {
+        calls.push({ key, ranged: false })
+        return objects[key] === undefined ? null : { httpEtag: `"etag:${key}"` }
+      },
       get: async (key: string, options?: { range?: unknown }) => {
         calls.push({ key, ranged: options?.range !== undefined })
         const body = objects[key]
@@ -110,7 +146,7 @@ async function send(
   const request = new Request(url, init)
   // Cloudflare attaches `request.cf`; a Node Request has none, so a test lends it one.
   if (over.cf) Object.defineProperty(request, 'cf', { value: over.cf })
-  const res = await handle(request, env as never, over.ctx)
+  const res = await capturingLogs(url, () => handle(request, env as never, over.ctx))
   // Bytes, not text: a marker's GIF is compared byte for byte. A null body reads as none.
   const bytes = new Uint8Array(await res.arrayBuffer())
   const body = new TextDecoder().decode(bytes)
@@ -527,15 +563,15 @@ describe('methods', () => {
 })
 
 describe('a broken upload is diagnosable and never cached', () => {
-  // The Worker logs why it refused a manifest. The spy keeps that line out of the test
-  // output and proves the reason is there for whoever reads the Worker's logs.
-  it.each<[string, Record<string, string>, string | null]>([
-    ['a missing manifest', {}, null],
+  // The link path logs NOTHING (its URL holds the code, and Workers Logs attaches the URL to
+  // every line: health.js, 30 Nov 2026). The health address names the reason instead.
+  it.each<[string, Record<string, string>, string]>([
+    ['a missing manifest', {}, 'is missing from R2'],
     ['a manifest that is not JSON', { 'documents/catalogue/manifest.json': '{' }, 'is not JSON'],
     [
       "the profile's manifest under the catalogue's key",
       { 'documents/catalogue/manifest.json': OBJECTS['documents/profile/manifest.json']! },
-      'document must be catalogue',
+      'rejected: document must be catalogue',
     ],
   ])('%s → 503', async (_label, objects, logged) => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -543,8 +579,12 @@ describe('a broken upload is diagnosable and never cached', () => {
       const { res } = await send(catalogue(), {}, { objects })
       expect(res.status).toBe(503)
       expect(res.headers.get('cache-control')).toBe('no-store')
-      if (logged === null) expect(log).not.toHaveBeenCalled()
-      else expect(log).toHaveBeenCalledWith(expect.stringContaining(logged))
+      expect(log).not.toHaveBeenCalled()
+      const health = await send('https://catalogue.wear-run.help/_health', {}, { objects })
+      expect(health.res.status).toBe(503)
+      expect(log).toHaveBeenCalledWith(
+        expect.stringContaining(`catalogue health: manifest ${logged}`),
+      )
     } finally {
       log.mockRestore()
     }
@@ -566,13 +606,13 @@ describe('the word rule: a retired path word or a shared code refuses, before an
       'CATALOGUE_CODE is exactly the retired word "catalogue"',
       'https://catalogue.wear-run.help/catalogue',
       { CATALOGUE_CODE: 'catalogue' },
-      `[apex] catalogue's code starts with the retired path "catalogue" and cannot be served`,
+      `[apex] catalogue health: code starts with the retired path "catalogue"`,
     ],
     [
       'CATALOGUE_CODE starts with the retired word, e.g. "catalogue-2027"',
       'https://catalogue.wear-run.help/catalogue-2027',
       { CATALOGUE_CODE: 'catalogue-2027' },
-      `[apex] catalogue's code starts with the retired path "catalogue" and cannot be served`,
+      `[apex] catalogue health: code starts with the retired path "catalogue"`,
     ],
     [
       // 2026-09-16 (re-review, New Breakage): every existing prefix case used
@@ -582,25 +622,25 @@ describe('the word rule: a retired path word or a shared code refuses, before an
       'PROFILE_CODE starts with its OWN retired word, e.g. "profile-2027"',
       'https://profile.wear-run.help/profile-2027',
       { PROFILE_CODE: 'profile-2027' },
-      `[apex] profile's code starts with the retired path "profile" and cannot be served`,
+      `[apex] profile health: code starts with the retired path "profile"`,
     ],
     [
       "PROFILE_CODE starts with the OTHER document's retired word too",
       'https://profile.wear-run.help/catalogue-oops',
       { PROFILE_CODE: 'catalogue-oops' },
-      `[apex] profile's code starts with the retired path "catalogue" and cannot be served`,
+      `[apex] profile health: code starts with the retired path "catalogue"`,
     ],
     [
       'CATALOGUE_CODE equals PROFILE_CODE',
       'https://catalogue.wear-run.help/zzzz-shared-code',
       { CATALOGUE_CODE: 'zzzz-shared-code', PROFILE_CODE: 'zzzz-shared-code' },
-      `[apex] catalogue's code equals profile's code and cannot be served`,
+      `[apex] catalogue health: code equals profile's code`,
     ],
     [
       'the same shared code also refuses on the profile host',
       'https://profile.wear-run.help/zzzz-shared-code',
       { CATALOGUE_CODE: 'zzzz-shared-code', PROFILE_CODE: 'zzzz-shared-code' },
-      `[apex] profile's code equals catalogue's code and cannot be served`,
+      `[apex] profile health: code equals catalogue's code`,
     ],
     [
       // 2026-09-17: the rule is about the DOCUMENT, so a second address changes nothing —
@@ -608,13 +648,13 @@ describe('the word rule: a retired path word or a shared code refuses, before an
       'the retired-word rule holds on wear-run.com too',
       'https://catalogue.wear-run.com/catalogue-2027',
       { CATALOGUE_CODE: 'catalogue-2027' },
-      `[apex] catalogue's code starts with the retired path "catalogue" and cannot be served`,
+      `[apex] catalogue health: code starts with the retired path "catalogue"`,
     ],
     [
       'and so does the shared-code rule',
       'https://profile.wear-run.com/zzzz-shared-code',
       { CATALOGUE_CODE: 'zzzz-shared-code', PROFILE_CODE: 'zzzz-shared-code' },
-      `[apex] profile's code equals catalogue's code and cannot be served`,
+      `[apex] profile health: code equals catalogue's code`,
     ],
   ])('%s → the not-active page, no R2 read', async (_label, url, env, logged) => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -622,7 +662,11 @@ describe('the word rule: a retired path word or a shared code refuses, before an
       const { res, calls } = await send(url, {}, { env })
       expect(res.status).toBe(404)
       expect(calls).toEqual([])
-      expect(log).toHaveBeenCalledTimes(1)
+      // Silent on the link path since 30 Nov 2026; the health address names the reason.
+      expect(log).not.toHaveBeenCalled()
+      const health = await send(`${new URL(url).origin}/_health`, {}, { env })
+      expect(health.res.status).toBe(503)
+      expect(health.body).toBe('not ok\n')
       expect(log).toHaveBeenCalledWith(logged)
       // Never the secret's value — only the retired word or the other document's name.
       const loggedText = log.mock.calls.flat().join('\n')
@@ -982,7 +1026,7 @@ describe('visits: who is counted', () => {
 })
 
 describe('visits: a failing database changes nothing a visitor receives', () => {
-  it('same status, headers and bytes as with no database, and one fixed log line', async () => {
+  it('same status, headers and bytes as with no database, and no log line', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     try {
       const pending: Promise<unknown>[] = []
@@ -1011,15 +1055,209 @@ describe('visits: a failing database changes nothing a visitor receives', () => 
       expect(broken.bytes).toEqual(plain.bytes)
       // One write was attempted — the plain request has no database to try — and it failed.
       expect(pending).toHaveLength(1)
-      expect(log).toHaveBeenCalledTimes(1)
-      expect(log).toHaveBeenCalledWith('[visits] could not record:', 'Error')
+      // Silent since 30 Nov 2026: this write runs inside a link visit (health.js says why).
+      expect(log).not.toHaveBeenCalled()
     } finally {
       log.mockRestore()
     }
   })
 })
 
+describe('the health address (audit INF-02, 30 Nov 2026)', () => {
+  const health = (host = 'catalogue.wear-run.help') => `https://${host}/_health`
+
+  it.each([
+    'catalogue.wear-run.help',
+    'profile.wear-run.help',
+    'catalogue.wear-run.com',
+    'profile.wear-run.com',
+  ])(
+    '%s/_health: 200 "ok", no-store, no code, and it read its own PDF and manifest',
+    async (host) => {
+      const { res, body, calls } = await send(health(host))
+      expect(res.status).toBe(200)
+      expect(body).toBe('ok\n')
+      expect(res.headers.get('cache-control')).toBe('no-store')
+      const doc = host.startsWith('catalogue.') ? 'catalogue' : 'profile'
+      const pdf = doc === 'catalogue' ? 'RUN PRODUCT CATALOUGE.pdf' : 'Company Profile.pdf'
+      expect(calls.map((c) => c.key).sort()).toEqual([`documents/${doc}/manifest.json`, pdf].sort())
+    },
+  )
+
+  it('HEAD, as UptimeRobot sends it: same status, no body', async () => {
+    const { res, body } = await send(health(), { method: 'HEAD' })
+    expect(res.status).toBe(200)
+    expect(body).toBe('')
+  })
+
+  it('any other method → 405', async () => {
+    const { res, calls } = await send(health(), { method: 'POST' })
+    expect(res.status).toBe(405)
+    expect(calls).toEqual([])
+  })
+
+  it.each<[string, { objects?: Record<string, string>; env?: Record<string, unknown> }, string]>([
+    [
+      'the PDF missing from R2',
+      { objects: { ...OBJECTS, 'RUN PRODUCT CATALOUGE.pdf': undefined as never } },
+      'PDF missing from R2',
+    ],
+    ['the code not set', { env: { CATALOGUE_CODE: '' } }, 'code is not set'],
+    [
+      'the visit table unreadable',
+      {
+        env: {
+          VISITS: {
+            prepare: () => ({
+              all: async () => {
+                throw new Error('D1_ERROR: no such table: document_visits')
+              },
+            }),
+          },
+        },
+      },
+      'visit table unreadable: Error',
+    ],
+  ])(
+    '%s → 503 "not ok", and the reason is logged on this code-free address',
+    async (_l, over, why) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      try {
+        const { res, body } = await send(health(), {}, over)
+        expect(res.status).toBe(503)
+        expect(body).toBe('not ok\n')
+        expect(log).toHaveBeenCalledWith(`[apex] catalogue health: ${why}`)
+      } finally {
+        log.mockRestore()
+      }
+    },
+  )
+
+  it('a readable visit table is healthy', async () => {
+    const VISITS = { prepare: () => ({ all: async () => ({ results: [] }) }) }
+    const { res } = await send(health(), {}, { env: { VISITS } })
+    expect(res.status).toBe(200)
+  })
+
+  it('a wrong code still answers 404 next to it', async () => {
+    const { res, calls } = await send('https://catalogue.wear-run.help/not-the-code')
+    expect(res.status).toBe(404)
+    expect(calls).toEqual([])
+  })
+})
+
+describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
+  /** A limiter stub with a fixed budget per key, like the binding's per-location counter. */
+  function limiter(budget: number) {
+    const spent = new Map<string, number>()
+    const asked: { key: string; delta: number }[] = []
+    return {
+      asked,
+      binding: {
+        limit: async ({ key, delta = 1 }: { key: string; delta?: number }) => {
+          asked.push({ key, delta })
+          const total = (spent.get(key) ?? 0) + delta
+          spent.set(key, total)
+          return { success: total <= budget }
+        },
+      },
+    }
+  }
+  const FROM = { headers: { 'cf-connecting-ip': '198.51.100.7' } }
+
+  it('a miss weighs GUESS_MISS_WEIGHT and a match weighs 1, keyed on the visitor address', async () => {
+    const { asked, binding } = limiter(300)
+    await send('https://catalogue.wear-run.help/not-the-code', FROM, {
+      env: { GUESS_LIMIT: binding },
+    })
+    await send(catalogue(), FROM, { env: { GUESS_LIMIT: binding } })
+    expect(asked).toEqual([
+      { key: 'visitor:198.51.100.7', delta: GUESS_MISS_WEIGHT },
+      { key: 'visitor:198.51.100.7', delta: 1 },
+    ])
+  })
+
+  it('past the limit, a wrong AND a right code both get 429 — a right guess teaches nothing', async () => {
+    const { binding } = limiter(300)
+    const env = { GUESS_LIMIT: binding }
+    const misses = 300 / GUESS_MISS_WEIGHT
+    for (let i = 0; i < misses; i += 1) {
+      const { res } = await send(`https://catalogue.wear-run.help/guess-${i}`, FROM, { env })
+      expect(res.status).toBe(404)
+    }
+    const wrong = await send('https://catalogue.wear-run.help/guess-x', FROM, { env })
+    const right = await send(catalogue(), FROM, { env })
+    for (const { res, body, calls } of [wrong, right]) {
+      expect(res.status).toBe(429)
+      expect(res.headers.get('retry-after')).toBe(String(GUESS_WINDOW_SECONDS))
+      expect(res.headers.get('cache-control')).toBe('no-store')
+      expect(body).toBe(wrong.body)
+      expect(calls).toEqual([])
+    }
+  })
+
+  it('another visitor address is not affected', async () => {
+    const { binding } = limiter(0)
+    const blocked = await send(catalogue(), FROM, { env: { GUESS_LIMIT: binding } })
+    expect(blocked.res.status).toBe(429)
+    const { binding: fresh } = limiter(300)
+    const other = { headers: { 'cf-connecting-ip': '203.0.113.9' } }
+    const { res } = await send(catalogue(), other, { env: { GUESS_LIMIT: fresh } })
+    expect(res.status).toBe(200)
+  })
+
+  it('a reader opening a page, 60 markers and the download stays under the limit', async () => {
+    const { binding } = limiter(300)
+    const env = { GUESS_LIMIT: binding }
+    expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
+    for (let page = 1; page <= 60; page += 1) {
+      expect((await send(catalogue(`/seen/${page}`), FROM, { env })).res.status).toBe(200)
+    }
+    expect((await send(catalogue('/get'), FROM, { env })).res.status).toBe(302)
+  })
+
+  it('fails open: a binding that throws, or none, still opens a right code', async () => {
+    const throwing = {
+      limit: async () => {
+        throw new Error('rate limiter unavailable')
+      },
+    }
+    expect((await send(catalogue(), FROM, { env: { GUESS_LIMIT: throwing } })).res.status).toBe(200)
+    expect((await send(catalogue(), FROM)).res.status).toBe(200)
+  })
+})
+
+describe('an uncaught error is answered, never thrown (30 Nov 2026)', () => {
+  it('the deployed entry turns any thrown error into a silent 503', async () => {
+    const env = {
+      CATALOGUE_CODE,
+      PROFILE_CODE,
+      ASSETS: {
+        get: async () => {
+          throw new Error('R2 unreachable')
+        },
+      },
+    }
+    const url = catalogue()
+    const res = await capturingLogs(url, () =>
+      apexWorker.fetch(new Request(url), env as never, { waitUntil: () => undefined } as never),
+    )
+    expect(res.status).toBe(503)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+})
+
 describe('every response', () => {
+  it('no console line is written while serving anything but the health address', () => {
+    // The instrument works: the health tests above logged through it.
+    expect(logged.some((line) => new URL(line.url).pathname === '/_health')).toBe(true)
+    for (const line of logged) {
+      expect(new URL(line.url).pathname, line.text).toBe('/_health')
+      expect(line.text).not.toContain(CATALOGUE_CODE)
+      expect(line.text).not.toContain(PROFILE_CODE)
+    }
+  })
+
   it('asks not to be indexed, not to pass on the address, and not to be sniffed', () => {
     expect(captured.length).toBeGreaterThan(30)
     // The visit routes are inside this scan, not beside it.

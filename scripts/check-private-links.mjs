@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/**
+ * SC-7: no private-link code outside Cloudflare's secret store (audit INF-02, owner's choice
+ * 30 Nov 2026). Weekly, from .github/workflows/private-links.yml; watched for SUCCESS by
+ * heartbeat.yml, so a red run or a run that stops running both raise an alarm.
+ *
+ * WHY (29–30 Nov 2026). Two UptimeRobot monitors fetched code-bearing paths on the private
+ * document hosts ~566 times a day, and every visit's URL — the code is the path — was stored in
+ * Workers Logs (audit evidence E-036). The rule "never log or print a code" lived only in prose.
+ * This is the check behind it. It fails when:
+ *   monitors — an UptimeRobot monitor mentions a document host with any path other than a known
+ *              code-free one (the health address, security.txt, or the bare host). Every string
+ *              field of a monitor is searched, not only `url`: a header or keyword can hold one.
+ *   setting  — the private-link Worker's deployed log setting writes the automatic request log
+ *              again (`observability.logs.invocation_logs` not false). infra/apex-404/wrangler.jsonc
+ *              holds the intended value; this reads what is LIVE.
+ *   events   — a log event since the Worker's latest deployment (at most 7 days back) carries a
+ *              request URL other than the health address. Counted, never read.
+ *
+ * 🔴 IT NEVER PRINTS A URL, A PATH OR A MONITOR'S NAME. GitHub Actions logs are public (the
+ * 11 Sep 2026 presigned-link leak). It prints monitor IDs, counts and fixed sentences only; the
+ * tests in check-private-links.test.mjs feed it a code and assert the code never reaches output.
+ *
+ * Needs CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (CI's existing pair: it already queries
+ * Workers Logs in scripts/page-store-digest.mjs) and UPTIMEROBOT_READ_KEY, a READ-ONLY UptimeRobot
+ * key the owner creates and saves himself (owner's choice 30 Nov 2026). A missing input is a
+ * failure, never a skipped pass.
+ *
+ * APIs read 30 Nov 2026: UptimeRobot v3 `GET /v3/monitors` (cdn.uptimerobot.com/api/openapi.yaml,
+ * version 3.0: `limit` ≤ 200, `nextLink`, monitor `id`); Cloudflare script-settings, deployments and
+ * Workers observability telemetry query (Cloudflare OpenAPI).
+ *
+ * Usage: node scripts/check-private-links.mjs
+ */
+
+import { realpathSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { DOCUMENT_HOSTS } from '../infra/apex-404/documents.js'
+import { HEALTH_PATH } from '../infra/apex-404/health.js'
+
+export const SCRIPT = 'run-apparel-apex-404'
+
+/** Paths on a document host that can never hold a code (codes.js alphabet; index.js). */
+export const CODE_FREE_PATHS = Object.freeze(['', '/', HEALTH_PATH, '/.well-known/security.txt'])
+
+const HOST_PATTERN = new RegExp(
+  `(?:^|[^a-z0-9.-])(${DOCUMENT_HOSTS.map((h) => h.replaceAll('.', '\\.')).join('|')})(?::\\d+)?([^\\s"'<>]*)`,
+  'gi',
+)
+
+/**
+ * Every place a document host appears in a value, with whether the path after it is code-free.
+ * The path stops at `?` or `#`; a query on the health address is still the health address.
+ *
+ * @param {unknown} value any JSON value
+ * @returns {{ codeFree: boolean }[]}
+ */
+export function hostMentions(value) {
+  const text = JSON.stringify(value ?? null).replaceAll('\\/', '/')
+  const found = []
+  for (const match of text.matchAll(HOST_PATTERN)) {
+    const path = (match[2] ?? '').split(/[?#]/)[0] ?? ''
+    found.push({ codeFree: CODE_FREE_PATHS.includes(path.toLowerCase()) })
+  }
+  return found
+}
+
+/**
+ * @param {{ id?: unknown }[]} monitors
+ * @returns {{ watched: (string)[], offending: string[] }} monitor IDs only
+ */
+export function judgeMonitors(monitors) {
+  const watched = []
+  const offending = []
+  for (const monitor of monitors) {
+    const mentions = hostMentions(monitor)
+    if (mentions.length === 0) continue
+    const id = String(monitor.id ?? 'unknown')
+    watched.push(id)
+    if (mentions.some((m) => !m.codeFree)) offending.push(id)
+  }
+  return { watched, offending }
+}
+
+/**
+ * @param {unknown} observability the deployed script settings' `observability`
+ * @returns {boolean} true when no automatic request log can be written
+ */
+export function requestLogOff(observability) {
+  // A missing block is judged NOT off: the check must not pass on a shape it cannot read.
+  const o =
+    /** @type {{ enabled?: boolean, logs?: { enabled?: boolean, invocation_logs?: boolean } } | null} */ (
+      observability
+    )
+  return o?.enabled === false || o?.logs?.enabled === false || o?.logs?.invocation_logs === false
+}
+
+/**
+ * The count query, never an events query: nothing it returns can hold a URL.
+ *
+ * @param {number} from
+ * @param {number} to
+ */
+export function eventCountQuery(from, to) {
+  return {
+    queryId: 'sc7-private-link-urls',
+    view: 'calculations',
+    dry: true,
+    ignoreSeries: true,
+    timeframe: { from, to },
+    parameters: {
+      calculations: [{ operator: 'count' }],
+      filters: [
+        { key: '$workers.scriptName', operation: 'eq', type: 'string', value: SCRIPT },
+        { key: '$workers.event.request.url', operation: 'exists', type: 'string' },
+        {
+          key: '$workers.event.request.url',
+          operation: 'not_includes',
+          type: 'string',
+          value: HEALTH_PATH,
+        },
+      ],
+    },
+  }
+}
+
+/** @param {any} body the query response */
+export function countFrom(body) {
+  const aggregates = body?.result?.calculations?.[0]?.aggregates
+  if (!Array.isArray(aggregates)) throw new Error('count missing from the query response')
+  return aggregates.reduce((sum, a) => sum + (Number(a?.value) || 0), 0)
+}
+
+/**
+ * @param {{ monitors: { watched: string[], offending: string[] } | null, logOff: boolean | null, events: number | null, unreadable: string[] }} r
+ * @returns {{ ok: boolean, lines: string[] }}
+ */
+export function report(r) {
+  const lines = []
+  let ok = r.unreadable.length === 0
+  for (const what of r.unreadable)
+    lines.push(`UNREADABLE: ${what} could not be read (see this run).`)
+  if (r.monitors) {
+    lines.push(
+      `Monitors on the private document hosts: ${r.monitors.watched.length} (IDs ${r.monitors.watched.join(', ') || 'none'}).`,
+    )
+    if (r.monitors.offending.length > 0) {
+      ok = false
+      lines.push(
+        `FAIL monitors: ${r.monitors.offending.join(', ')} watch a path that is not code-free. Point them at ${HEALTH_PATH} (docs/RUNBOOK.md → "Private document links").`,
+      )
+    }
+  }
+  if (r.logOff === false) {
+    ok = false
+    lines.push(
+      `FAIL setting: ${SCRIPT} writes the automatic request log again (invocation_logs is not false).`,
+    )
+  }
+  if (r.events !== null && r.events > 0) {
+    ok = false
+    lines.push(
+      `FAIL events: ${r.events} log event(s) since the latest deploy carry a URL other than ${HEALTH_PATH}.`,
+    )
+  }
+  if (ok)
+    lines.push(
+      'PASS: no private-link path in a monitor, the request log is off, 0 events carry a link URL.',
+    )
+  return { ok, lines }
+}
+
+/** @param {typeof fetch} fetchImpl @param {Record<string, string | undefined>} env */
+export async function run(fetchImpl, env, now = Date.now()) {
+  /** @type {string[]} */
+  const unreadable = []
+  const token = env.CLOUDFLARE_API_TOKEN
+  const account = env.CLOUDFLARE_ACCOUNT_ID
+  const urKey = env.UPTIMEROBOT_READ_KEY
+  const cf = async (path, init = {}) => {
+    const response = await fetchImpl(
+      `https://api.cloudflare.com/client/v4/accounts/${account}${path}`,
+      {
+        ...init,
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(30_000),
+      },
+    )
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    return response.json()
+  }
+
+  let monitors = null
+  if (!urKey) unreadable.push('UptimeRobot (UPTIMEROBOT_READ_KEY is not set)')
+  else {
+    try {
+      const all = []
+      let next = 'https://api.uptimerobot.com/v3/monitors?limit=200'
+      for (let page = 0; next && page < 50; page += 1) {
+        // Follow only UptimeRobot's own API: the key must never go anywhere else.
+        if (new URL(next).origin !== 'https://api.uptimerobot.com')
+          throw new Error('foreign nextLink')
+        const response = await fetchImpl(next, {
+          headers: { authorization: `Bearer ${urKey}` },
+          signal: AbortSignal.timeout(30_000),
+        })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const body = await response.json()
+        if (!Array.isArray(body?.data)) throw new Error('no data array')
+        all.push(...body.data)
+        next = body.nextLink ?? null
+      }
+      if (next) throw new Error('more than 50 pages')
+      monitors = judgeMonitors(all)
+    } catch (error) {
+      unreadable.push(`UptimeRobot monitors (${/** @type {Error} */ (error)?.message})`)
+    }
+  }
+
+  let logOff = null
+  let events = null
+  if (!token || !account)
+    unreadable.push('Cloudflare (CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set)')
+  else {
+    try {
+      const settings = await cf(`/workers/scripts/${SCRIPT}/script-settings`)
+      logOff = requestLogOff(settings?.result?.observability)
+    } catch (error) {
+      unreadable.push(`the Worker's log setting (${/** @type {Error} */ (error)?.message})`)
+    }
+    try {
+      const deployments = await cf(`/workers/scripts/${SCRIPT}/deployments`)
+      const latest = Date.parse(deployments?.result?.deployments?.[0]?.created_on ?? '')
+      if (Number.isNaN(latest)) throw new Error('no deployment date')
+      const from = Math.max(latest, now - 7 * 24 * 3600 * 1000)
+      events = countFrom(
+        await cf('/workers/observability/telemetry/query', {
+          method: 'POST',
+          body: JSON.stringify(eventCountQuery(from, now)),
+        }),
+      )
+    } catch (error) {
+      unreadable.push(`the Worker's log events (${/** @type {Error} */ (error)?.message})`)
+    }
+  }
+  return report({ monitors, logOff, events, unreadable })
+}
+
+const invokedDirectly =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+if (invokedDirectly) {
+  const { ok, lines } = await run(fetch, process.env)
+  for (const line of lines) console.log(line)
+  process.exit(ok ? 0 : 1)
+}
