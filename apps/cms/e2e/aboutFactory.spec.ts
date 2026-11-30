@@ -765,51 +765,50 @@ test.describe('the factory photo viewer', () => {
    * was right ("4 / 8" on photo 4) and the test failed: main's run 38208752263, and 10 of 30
    * recorded copies on the investigation draft (#164, 12 Oct 2026). A cancel counts only once done.
    *
-   * ⚠️ A CANCEL MADE FOR ONE SLIDE NEVER TOUCHES ANOTHER, AND THE SLIDES AFTER THE WATCHED ONES ARE
-   * MADE AT ONCE (30 Nov 2026). From 26 to 30 Nov the first test below failed its first try in 18 of
-   * 70 CI WebKit runs (both tries in 3, on main as well), while the other slide tests here held.
-   * CI's failure record (run 46362818983) shows "3 / 8" within half a second of the key, with the
-   * strip on photo 3: the viewer had tried again and given up, as it is built to after two lost
-   * slides, and the counter named the photo shown. The record cannot say what stopped the second
-   * try. Two things can, and neither is the viewer's doing: (1) the watcher armed for the first slide
-   * waited on when the browser had already stopped that slide short of 2 px, and cancelled the second
-   * try instead (stopping the first slide 1 px in, by hand, failed 5 of 5 that way); (2) the second
-   * try is the only full smooth slide these tests depend on, and the browser can cut a smooth slide
-   * short. So a watcher stops once a newer scroll has replaced its slide, only the first `times`
-   * slides are watched, and a slide after them is made at once. The viewer's own steps are unchanged,
-   * and the tests count the slides it started, which does not depend on who cancelled them.
+   * ⚠️ THE CANCEL IS MADE AT THE STRIP'S FIRST SCROLL EVENT, BEFORE THE VIEWER HEARS IT (30 Nov 2026).
+   * From 26 to 30 Nov the first test below failed its first try in 18 of 70 CI WebKit runs (both
+   * tries in 3, on main as well), and again on both tries of run 46371203227: "3 / 8" within half a
+   * second of the key, on photo 3. Checked once a frame, the cancel came too late on a busy runner.
+   * WebKit carries a smooth slide on while the page's own thread is busy, so the slide could arrive
+   * before the next frame; its scroll event reached the viewer first, which rightly settled on photo
+   * 4, and the "cancel" after it was a scroll back, which the viewer rightly followed to "3 / 8". In
+   * CI's image (Playwright 1.64.1's Linux WebKit) with the page's thread held 300ms after the slide
+   * started, the once-a-frame cancel failed 6 of 6 that way, one slide started. A listener on the
+   * document, as the event travels down (capture), runs before the strip's own (DOM, "dispatching
+   * events"), and scroll events come before animation frames (HTML, "update the rendering", steps 9
+   * and 14), so the viewer never hears a slide this cancels arrive. A newer scroll ends the watch,
+   * and the slides after the watched ones are made at once, so the browser cannot cut short the try
+   * the test waits for. The tests count the slides started, whoever cancelled them.
    */
   const cancelSlides = (page: import('@playwright/test').Page, times: number) =>
     page.locator('.photo-viewer__strip').evaluate((strip, times) => {
-      const counts = window as unknown as { slidesCancelled: number; slidesStarted: number }
-      counts.slidesCancelled = 0
+      const counts = window as unknown as { slidesStarted: number }
       counts.slidesStarted = 0
-      let latest = 0
       let watched = 0
+      // The slide under watch: cancelled at the first scroll event that finds it moved 2 px or more.
+      // A slide that never moves is not cancelled, and the test's count of slides then says so.
+      let watch: (() => void) | null = null
+      document.addEventListener(
+        'scroll',
+        (event) => {
+          if (event.target === strip) watch?.()
+        },
+        { capture: true },
+      )
       const scrollTo = strip.scrollTo.bind(strip) as (options: ScrollToOptions) => void
       strip.scrollTo = ((options: ScrollToOptions) => {
-        latest += 1
-        const mine = latest
+        watch = null
         const from = strip.scrollLeft
         if (options.behavior !== 'smooth') return scrollTo(options)
         counts.slidesStarted += 1
         if (watched >= times) return scrollTo({ ...options, behavior: 'instant' })
         watched += 1
         scrollTo(options)
-        // Checked each frame for up to 120 frames, and only while no newer scroll has replaced this
-        // slide; a slide that never moves is not cancelled, and the test's counts then say so.
-        let frames = 0
-        const cancelOnceMoving = () => {
-          if (mine !== latest) return
-          if (Math.abs(strip.scrollLeft - from) < 2) {
-            frames += 1
-            if (frames < 120) requestAnimationFrame(cancelOnceMoving)
-            return
-          }
-          counts.slidesCancelled += 1
+        watch = () => {
+          if (Math.abs(strip.scrollLeft - from) < 2) return
+          watch = null
           scrollTo({ left: from, behavior: 'instant' })
         }
-        requestAnimationFrame(cancelOnceMoving)
       }) as typeof strip.scrollTo
     }, times)
   const slidesStarted = (page: import('@playwright/test').Page) =>
