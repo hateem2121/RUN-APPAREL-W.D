@@ -12,8 +12,8 @@
  * It decides ALONE on the link paths (index.js says why the binding is not asked there); the
  * binding is the fallback when this object is missing, and the health address's limit.
  *
- * WHAT IS KEPT. Only `{ start, total }` for the current minute, under a name that is a SHA-256 of
- * the visitor's address (index.js), never the address itself. An alarm two windows after the
+ * WHAT IS KEPT. Only `{ start, total }` for the current minute, under a name that is an HMAC of
+ * the visitor's address keyed with the link secrets and the day (index.js), never the address. An alarm two windows after the
  * window starts deletes everything (Cloudflare's "Durable Object Time To Live" example, updated
  * 12 Oct 2026), so a visitor who stops leaves nothing behind.
  *
@@ -48,11 +48,14 @@ export class GuessCounter {
     const now = Date.now()
     /** @type {{ start: number, total: number } | undefined} */
     let window = await this.storage.get('window')
-    if (weight === 0) {
-      const over = !!window && now - window.start < GUESS_WINDOW_MS && window.total > GUESS_BUDGET
-      return new Response(over ? 'over' : 'ok', { status: over ? 429 : 200 })
-    }
-    if (!window || now - window.start >= GUESS_WINDOW_MS) {
+    const live = !!window && now - window.start < GUESS_WINDOW_MS
+    // ⚠️ PAST THE BUDGET, EVERY ANSWER IS THE SAME WORK: one read, no write, whatever the weight.
+    // A wrong code that still wrote would answer its 429 a little later than a right code's, and
+    // timing many refused requests could tell the two apart (spec review, 30 Nov 2026). The window
+    // is fixed from its first charge, so not counting refused tries changes nothing.
+    if (live && window.total > GUESS_BUDGET) return new Response('over', { status: 429 })
+    if (weight === 0) return new Response('ok', { status: 200 })
+    if (!live) {
       window = { start: now, total: 0 }
       await this.storage.setAlarm(now + 2 * GUESS_WINDOW_MS)
     }

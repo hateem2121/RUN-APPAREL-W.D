@@ -90,6 +90,27 @@ describe('the strict guess count', () => {
     expect((await charge(counter, 0)).status).toBe(200)
   })
 
+  it('past the budget a wrong and a right code do the SAME storage work: one read, no write', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-01T10:00:00Z') })
+    const state = fakeState()
+    const calls: string[] = []
+    const traced = {
+      get: async (k: string) => (calls.push('get'), state.storage.get(k)),
+      put: async (k: string, v: unknown) => (calls.push('put'), state.storage.put(k, v)),
+      setAlarm: async (at: number) => (calls.push('setAlarm'), state.storage.setAlarm(at)),
+      deleteAll: state.storage.deleteAll,
+    }
+    const counter = new GuessCounter({ storage: traced } as never)
+    for (let i = 0; i < 16; i += 1) await charge(counter, 20)
+    calls.length = 0
+    expect((await charge(counter, 20)).status).toBe(429)
+    const miss = [...calls]
+    calls.length = 0
+    expect((await charge(counter, 0)).status).toBe(429)
+    expect(miss).toEqual(['get'])
+    expect(calls).toEqual(['get'])
+  })
+
   it.each([-1, 1.5, 'x', GUESS_BUDGET + 1])(
     'a bad weight (%s) is refused, nothing counted',
     async (w) => {

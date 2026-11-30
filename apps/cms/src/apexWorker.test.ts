@@ -1384,6 +1384,29 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
     expect(day1).not.toBe(plain)
   })
 
+  it('with a counter, the binding is never asked on a link path: a refusing binding blocks no reader', async () => {
+    const { namespace } = counters()
+    let asked = 0
+    const refusing = {
+      limit: async () => {
+        asked += 1
+        return { success: false }
+      },
+    }
+    const env = { GUESS_LIMIT: refusing, GUESS_COUNTER: namespace }
+    expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
+    expect(
+      (await send(catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`), FROM, { env })).res.status,
+    ).toBe(200)
+    expect((await send(catalogue('/seen/1'), FROM, { env })).res.status).toBe(200)
+    expect(asked).toBe(0)
+  })
+
+  it('control: WITHOUT a counter the same refusing binding does refuse (the fallback)', async () => {
+    const refusing = { limit: async () => ({ success: false }) }
+    expect((await send(catalogue(), FROM, { env: { GUESS_LIMIT: refusing } })).res.status).toBe(429)
+  })
+
   it('the health address never reaches the strict count', async () => {
     const { names, namespace } = counters()
     await send('https://catalogue.wear-run.help/_health', FROM, {

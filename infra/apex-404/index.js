@@ -178,7 +178,7 @@ function finish(method, response) {
  * (developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/, read 30 Nov 2026).
  *
  * THE NUMBERS. GUESS_LIMIT in wrangler.jsonc allows 300 units per 60 s per visitor address.
- * A miss weighs 20, so about 15 wrong tries a minute; a match weighs 1, so a reader has room
+ * A miss weighs 20, so about 15 wrong tries a minute; a match weighs 1 HERE, so a reader has room
  * for a page, every marker and every uncached picture. Counts are per Cloudflare location and
  * approximate (same page): a brake, not a wall. MEASURED live 30 Nov 2026: ~80 wrong codes got
  * through before it engaged, then about 1 in 3. So since that day the link paths ask a strict count
@@ -384,8 +384,9 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
     const matched = codesMatch(code, env[doc.secret], timingSafeEqual)
 
     // THE GUESS LIMIT (audit INF-12, owner's choice 30 Nov 2026). Asked for a match AND a
-    // miss, so an address over the limit learns nothing from a right guess either; a miss
-    // weighs GUESS_MISS_WEIGHT, so a reader's pictures and page markers barely count.
+    // miss, so an address over the limit learns nothing from a right guess either. A miss is
+    // charged GUESS_MISS_WEIGHT; a match only looks (the strict count, guessCounter.js), so a
+    // reader's pictures and page markers spend nothing.
     if (await overGuessLimit(env, request, matched ? 1 : GUESS_MISS_WEIGHT)) {
       return finish(method, await messagePage(429))
     }
