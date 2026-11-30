@@ -21,11 +21,13 @@ export const DSN = 'https://public@o0.ingest.us.sentry.io/0'
  */
 export const RELEASE = 'test-release'
 
-export function recordingTransport(sent: string[]) {
+/** Records each envelope's item types in `sent`, and each whole envelope in `bodies` if given. */
+export function recordingTransport(sent: string[], bodies: string[] = []) {
   return (options: Parameters<typeof Sentry.makeFetchTransport>[0]) =>
     Sentry.createTransport(options, async (request) => {
       const body =
         typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
+      bodies.push(body)
       // An envelope is newline-separated JSON: a header, then a header and a payload per item.
       for (const line of body.split('\n')) {
         try {

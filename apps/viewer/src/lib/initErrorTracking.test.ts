@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  * own comment block is the only thing currently asserting any of it. Three of those
  * options fail silently and irreversibly:
  *
- *   - `dataCollection` — unset since the Sentry 11 upgrade (2026-09-26, owner's call), so
- *     Sentry records the visitor's IP address and the privacy page says so. Changing it
+ *   - `dataCollection` — `userInfo: false` since 30 Nov 2026 (owner, audit PRIV-02), so the
+ *     SDK never asks Sentry to infer the visitor's IP, as the privacy page says. Changing it
  *     changes what a third party receives while nothing in the app looks different.
  *   - Session Replay — @sentry/browser SHIPS it, and enabling it records the DOM.
  *     The comment says it is "deliberately not enabled"; a comment cannot stop
@@ -75,12 +75,11 @@ describe('initErrorTracking', () => {
     })
   })
 
-  it('leaves dataCollection at the Sentry 11 defaults the privacy page describes', async () => {
+  it('never asks Sentry to infer the IP address, as the privacy page says (PRIV-02)', async () => {
     await loadWithDsn('https://key@example.ingest.sentry.io/1')
     const options = init.mock.calls[0]?.[0] as Record<string, unknown>
-    // Owner's decision at the v11 upgrade (2026-09-26): defaults, IP address included, and
-    // the privacy page says so. Either change here must move with that page's wording.
-    expect(options.dataCollection).toBeUndefined()
+    // Owner's decision, 30 Nov 2026. Any change here must move with the privacy pages' words.
+    expect(options.dataCollection).toEqual({ userInfo: false })
     // Removed in v11 and ignored if passed — its presence would read as a guarantee it no
     // longer gives.
     expect('sendDefaultPii' in options).toBe(false)
