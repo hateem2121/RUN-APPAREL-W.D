@@ -88,7 +88,7 @@ jobs:
       # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it): set `egress-policy: audit`
       # again and find out why the host appeared before adding it. `>-`, not `>`: see ci.yml's deploy.
       - name: Network guard (Harden-Runner, BLOCK mode)
-        uses: step-security/harden-runner@v2.22.4
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: block
           allowed-endpoints: >-
