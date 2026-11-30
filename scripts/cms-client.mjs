@@ -156,15 +156,33 @@ function readKeychainKey() {
  * The API key, or '' when there is none. Environment first; the Keychain only when asked.
  * Never prints anything.
  *
- * @param {{ env?: Record<string, string | undefined>, keychain?: boolean, readKeychain?: () => string }} [options]
+ * @param {{ env?: Record<string, string | undefined>, keychain?: boolean, readKeychain?: () => string,
+ *   base?: string, note?: (message: string) => void }} [options]
+ *   `base` is the address the key is for (default: the script's own, `defaultCmsBase()`).
  */
 export function resolveCmsKey({
   env = process.env,
   keychain = false,
   readKeychain = readKeychainKey,
+  base,
+  note = printNote,
 } = {}) {
   if (isSet(env, CMS_KEY_ENV)) return String(env[CMS_KEY_ENV])
-  return keychain ? readKeychain() : ''
+  if (!keychain) return ''
+  // The Keychain holds the LIVE CMS's key. Since scripts talk to this machine by default
+  // (30 Nov 2026), reading it for any other address would hand the live admin key to whatever
+  // answers on that port, which is often another session's test server. So it is read only
+  // when the script is aimed at the live CMS (`--production` or CMS_API_BASE). A local CMS
+  // takes its own key in CMS_API_KEY.
+  const target = (base ?? defaultCmsBase()).replace(/\/+$/, '')
+  if (target !== CMS_PRODUCTION_BASE) {
+    note(
+      `the Keychain key is the live CMS's and is not used for ${target}. ` +
+        `Set ${CMS_KEY_ENV} for this CMS, or add ${CMS_PRODUCTION_FLAG} for the live one.`,
+    )
+    return ''
+  }
+  return readKeychain()
 }
 
 /** http:// to this machine only: the key never leaves it. */

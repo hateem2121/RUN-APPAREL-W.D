@@ -2224,7 +2224,9 @@ CMS_API_KEY=… node scripts/swap-live-model.mjs <slug> --media <id> --report <r
 or `export CMS_API_BASE=https://cms.wear-run.help` for the whole Terminal session. A client
 that may write to the live CMS prints `cms-client: writing to the LIVE CMS
 (https://cms.wear-run.help).` before it starts. `--production` beside a `CMS_API_BASE` that
-names another address is refused, rather than guessing which one you meant.
+names another address is refused, rather than guessing which one you meant. The key kept in
+the Keychain (`run-apparel-cms-api-key`) is the live CMS's, so a script reads it only when aimed
+at the live CMS; for the CMS on this Mac, export that CMS's own key as `CMS_API_KEY`.
 
 The weekly live-site checks (`poster-sizes`, `glb-provenance-probe`) still read the live CMS by
 default: they hold no key, cannot write, and exist to check what visitors are served.

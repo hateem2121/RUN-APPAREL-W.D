@@ -32,6 +32,8 @@ export declare function resolveCmsKey(options?: {
   env?: Env
   keychain?: boolean
   readKeychain?: () => string
+  base?: string
+  note?: (message: string) => void
 }): string
 
 export declare function assertSafeBase(base: string): void

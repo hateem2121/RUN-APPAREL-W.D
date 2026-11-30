@@ -249,9 +249,31 @@ describe('resolveCmsKey — the environment, then the Keychain only when asked',
 
   it('falls back to the Keychain when asked, and the environment still wins over it', () => {
     const readKeychain = vi.fn(() => 'from-keychain')
-    expect(resolveCmsKey({ env: {}, keychain: true, readKeychain })).toBe('from-keychain')
-    expect(resolveCmsKey({ env: { CMS_API_KEY: KEY }, keychain: true, readKeychain })).toBe(KEY)
+    const base = CMS_PRODUCTION_BASE
+    expect(resolveCmsKey({ env: {}, keychain: true, readKeychain, base })).toBe('from-keychain')
+    expect(resolveCmsKey({ env: { CMS_API_KEY: KEY }, keychain: true, readKeychain, base })).toBe(
+      KEY,
+    )
     expect(readKeychain).toHaveBeenCalledTimes(1)
+  })
+
+  // Security review of 30 Nov 2026: the Keychain holds the LIVE CMS's admin key. Once scripts
+  // default to this machine, reading it for a local address would send it to whatever answers
+  // on port 4174 (often another session's server). It must stay in the Keychain then.
+  it('never reads the live key from the Keychain for any address but the live CMS', () => {
+    const readKeychain = vi.fn(() => 'from-keychain')
+    const lines: string[] = []
+    const note = (line: string) => lines.push(line)
+    for (const base of ['http://localhost:4174', 'http://127.0.0.1:4174/', 'https://cms.example']) {
+      expect(resolveCmsKey({ env: {}, keychain: true, readKeychain, base, note }), base).toBe('')
+    }
+    expect(readKeychain).not.toHaveBeenCalled()
+    expect(lines).toHaveLength(3)
+    expect(lines[0]).toContain('--production')
+    // Negative control: the same call aimed at the live CMS does read it.
+    expect(
+      resolveCmsKey({ env: {}, keychain: true, readKeychain, base: 'https://cms.wear-run.help/' }),
+    ).toBe('from-keychain')
   })
 })
 
