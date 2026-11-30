@@ -29,6 +29,8 @@ import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
 import { pictureHeadStart } from '../lib/pictureFirst'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
+import { chooseEnvironment } from '../lib/environmentImage'
+import { watchContextRestore } from '../lib/contextRestore'
 import { placeholderAsset, placeholderBlurPx, placeholderLeaveMs } from '../lib/placeholder'
 import { useCoarsePointer } from '../lib/useCoarsePointer'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
@@ -161,6 +163,15 @@ export function Stage({
   /** Last `panSensitivity` written. See PAN_SENS_STEP — one gesture fires ~165 events. */
   const panSensRef = useRef<number | null>(null)
   const [libReady, setLibReady] = useState(false)
+  /**
+   * The lighting model-viewer is given: the studio file once it has been checked, or model-viewer's
+   * built-in neutral light when the file is bad (audit VWR-01, lib/environmentImage.ts). Set in the
+   * same pass as `libReady`, so the element never mounts with a file that would fail the model.
+   */
+  const [environmentSrc, setEnvironmentSrc] = useState(ENVIRONMENT_IMAGE)
+  /** Stops listening for the GPU's restore (lib/contextRestore.ts) if the stage unmounts first. */
+  const stopRestoreWatchRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopRestoreWatchRef.current?.(), [])
   /**
    * ONE value, not three booleans. `fallback`, `modelLoaded` and `swapping` were
    * eight combinations of which one is actively wrong — `fallback &&
@@ -348,8 +359,10 @@ export function Stage({
     globalConfig.ModelViewerElement.dracoDecoderLocation = DRACO_DECODER_URL
     globalConfig.ModelViewerElement.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
 
-    import('@google/model-viewer')
-      .then(({ ModelViewerElement }) => {
+    // The lighting file is checked alongside the module download, not after it, and the check
+    // never rejects, so the `catch` below still means "the module failed" (audit VWR-01).
+    Promise.all([import('@google/model-viewer'), chooseEnvironment(ENVIRONMENT_IMAGE)])
+      .then(([{ ModelViewerElement }, lighting]) => {
         // Tell model-viewer where the Meshopt decoder lives, BEFORE any model
         // loads. Without this every production GLB fails outright with
         //   "THREE.GLTFLoader: setMeshoptDecoder must be called before loading
@@ -409,7 +422,16 @@ export function Stage({
         // It is NOT sufficient on its own — see the block above the import.
         element.dracoDecoderLocation = DRACO_DECODER_URL
         element.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
-        if (!cancelled) setLibReady(true)
+        if (cancelled) return
+        // Reported, and handled: the garment still turns, in neutral light (owner, 30 Nov 2026).
+        if (lighting.failure) {
+          diagnostic('environment-fallback', {
+            product: product.productCode,
+            reason: lighting.failure,
+          })
+        }
+        setEnvironmentSrc(lighting.src)
+        setLibReady(true)
       })
       .catch(() => {
         if (cancelled) return
@@ -601,6 +623,19 @@ export function Stage({
           dispatchPhase({ type: 'context-lost' })
           setNotice(null)
           diagnostic('webgl-context-lost', { product: product.productCode })
+          // …and back to the model when the GPU returns the context (audit VWR-05, 29 Nov 2026):
+          // until then the picture stayed until a reload. The watch is on model-viewer's shared
+          // canvas, which outlives this element (lib/contextRestore.ts).
+          stopRestoreWatchRef.current?.()
+          stopRestoreWatchRef.current = watchContextRestore(el, () => {
+            stopRestoreWatchRef.current = null
+            diagnostic('webgl-context-restored', { product: product.productCode })
+            dispatchPhase({ type: 'context-restored' })
+          })
+          // Silence here would hide a model-viewer upgrade that moved the renderer.
+          if (!stopRestoreWatchRef.current) {
+            diagnostic('context-restore-unwatchable', { product: product.productCode })
+          }
           return
         }
 
@@ -1376,7 +1411,7 @@ export function Stage({
               pan-sensitivity={PAN_SENSITIVITY}
               shadow-intensity="0.6"
               shadow-softness="0.8"
-              environment-image={ENVIRONMENT_IMAGE}
+              environment-image={environmentSrc}
               tone-mapping="neutral"
               exposure="1"
               loading="eager"

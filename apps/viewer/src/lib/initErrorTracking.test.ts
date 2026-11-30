@@ -98,8 +98,24 @@ describe('initErrorTracking', () => {
     // Replay records the DOM — the one thing on this page that could amount to a
     // screenshot of a visitor's session. Default integrations do not include it;
     // this fails the moment someone passes an explicit list containing one.
-    const names = JSON.stringify(options.integrations ?? [])
-    expect(names.toLowerCase()).not.toContain('replay')
+    //
+    // Since 30 Nov 2026 `integrations` is a FUNCTION of the SDK's defaults (WEB-13), so it is run
+    // on a stand-in list, and whatever it returns is what the SDK would install.
+    const defaults = [{ name: 'GlobalHandlers' }, { name: 'BrowserSession' }, { name: 'Dedupe' }]
+    const installed =
+      typeof options.integrations === 'function'
+        ? (options.integrations as (d: { name: string }[]) => { name: string }[])(defaults)
+        : (options.integrations ?? [])
+    expect(JSON.stringify(installed).toLowerCase()).not.toContain('replay')
+  })
+
+  it('installs no per-visit session tracking, and keeps the error handlers (WEB-13)', async () => {
+    await loadWithDsn('https://key@example.ingest.sentry.io/1')
+    const options = init.mock.calls[0]?.[0] as { integrations?: unknown }
+    expect(typeof options.integrations).toBe('function')
+    const run = options.integrations as (d: { name: string }[]) => { name: string }[]
+    const names = run([{ name: 'GlobalHandlers' }, { name: 'BrowserSession' }]).map((i) => i.name)
+    expect(names).toEqual(['GlobalHandlers'])
   })
 
   it('routes every event through scrub before sending', async () => {

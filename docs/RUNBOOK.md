@@ -1463,6 +1463,9 @@ What the events mean:
 | `model-missing` | A **published** product has no 3D file at all | Attach one, or move it to Draft |
 | `variant-missing` | A colour button pointed at a colour not inside the file | Re-answer "Which colour in your CLO file is this?" |
 | `webgl-context-lost` | The device gave up the GPU context mid-view — usually memory | Expect on older iPhones with heavy models; the lever is triangle count |
+| `webgl-context-restored` | The GPU gave a lost context back and the 3D returned without a reload (since 30 Nov 2026) | Nothing — a restore after each loss is the fallback working |
+| `context-restore-unwatchable` | A lost context happened and the page could not listen for its return, so the buyer keeps the picture until a reload | A model-viewer upgrade moved its renderer: fix `apps/viewer/src/lib/contextRestore.ts` |
+| `environment-fallback` | The 3D lighting file did not arrive as an HDR (`reason`: `not-hdr`, `http-…`, `timeout`, `network`), so the garment was lit by model-viewer's neutral light instead | Nothing for a few: a hotel Wi-Fi page or a blocker. Many at once: check `/env/studio-soft.hdr` on the live site |
 | `variants-unverified-while-published` | A re-upload renamed the colours under a live product | Re-map the colours on the Colours tab |
 | `render3d-unavailable` | The device or Data Saver refused 3D up front | Nothing — the poster fallback is working as intended |
 | `viewer-load-failed` | The product's details never reached the page — a server error or the visitor's connection | Look up that minute in the CMS Worker's logs; a 200 there means the visitor's side failed |

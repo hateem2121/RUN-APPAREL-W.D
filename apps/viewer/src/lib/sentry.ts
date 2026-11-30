@@ -32,6 +32,8 @@
  * the DOM, which is the one thing here that could capture something like a
  * screenshot of a visitor's session.
  */
+// A type only: erased at build, so @sentry/browser still enters the bundle only through the dynamic import.
+import type { BrowserOptions } from '@sentry/browser'
 import { canRender3D } from './capabilities'
 import { RESIZE_OBSERVER_NOTICE } from './harmlessErrors'
 import { currentRoute } from './router'
@@ -212,51 +214,78 @@ export function isPageUnloading(): boolean {
 export const TRANSPORT_ERRORS_PER_PAGELOAD = 1
 let transportErrorsSent = 0
 
+/**
+ * The name of the default integration that sends Sentry a `session` on every page view.
+ *
+ * ⚠️ TURNED OFF (audit WEB-13, 29 Nov 2026; owner's decision 30 Nov 2026). Release-health
+ * session tracking is ON by default in the browser SDK, so every garment visit sent Sentry a
+ * `session` envelope (status "ok") about 1.8 s after load, error or not, before any consent
+ * choice and again after Decline (evidence E-061). The privacy page says these pages talk to
+ * Sentry "when something breaks", and the owner chose to make the code match the page rather
+ * than the page match the code. Sentry's own instruction for v11, "Releases & Health" › Sessions
+ * (docs.sentry.io/platforms/javascript/configuration/releases, read 30 Nov 2026): "To disable
+ * the default sessions handling, disable the `BrowserSession` integration" — by filtering it out
+ * of the defaults. (v7's `autoSessionTracking: false` no longer exists.) Errors still report:
+ * `sentrySessions.test.ts` runs the real SDK both ways.
+ */
+export const SESSION_INTEGRATION = 'BrowserSession'
+
+export function withoutSessionTracking<T extends { name: string }>(defaults: T[]): T[] {
+  return defaults.filter((integration) => integration.name !== SESSION_INTEGRATION)
+}
+
+/** Everything `Sentry.init` is given except the transport: one object, so a test can run it for real. */
+export function sentryOptions(dsn: string): BrowserOptions {
+  return {
+    dsn,
+    // Explicit, NOT `import.meta.env.MODE`. MODE is 'production' for every
+    // `vite build`, so a preview or a local production build reported itself as
+    // production and mixed into the same issue stream. There are no preview
+    // deployments on this project (workers_dev and preview_urls are both off in
+    // apps/viewer/wrangler.jsonc), so in practice this is 'production' from CI
+    // and 'development' everywhere else.
+    environment: import.meta.env.VITE_SENTRY_ENVIRONMENT ?? 'development',
+    // CI sets this to the deploy commit SHA. It MUST match the release the
+    // source maps were uploaded under or every frame stays minified — that
+    // mismatch is the single most common cause of unsymbolicated traces.
+    release: import.meta.env.VITE_SENTRY_RELEASE,
+    // Errors only — no performance/replay traffic, to stay comfortably inside
+    // the free tier and send nothing the viewer doesn't need.
+    tracesSampleRate: 0,
+    // ⚠️ `dataCollection` IS LEFT UNSET ON PURPOSE — owner's decision, 2026-09-26, at the
+    // Sentry 10 -> 11 upgrade, asked twice. v11 removed `sendDefaultPii` and its defaults
+    // are wider: `userInfo: true` makes the browser client send `infer_ip: "auto"`, so
+    // Sentry's ingestion records the visitor's IP address (v10 with `sendDefaultPii: false`
+    // sent "never"). `scrub` below cannot undo that: the flag rides in the SDK metadata,
+    // not in the event it edits. The privacy page (apps/cms/src/app/(frontend)/privacy)
+    // says so in the same change. Setting `dataCollection: { userInfo: false }` restores
+    // the old behaviour — change that page back in the SAME commit if you do.
+    maxBreadcrumbs: MAX_BREADCRUMBS,
+    // Crawler and extension noise, dropped by the SDK before it costs quota.
+    ignoreErrors: IGNORED_ERRORS,
+    beforeSend: (event) => {
+      const candidate = event as unknown as Record<string, unknown>
+      // Returning null discards the event. The `!isHttpError` guard is what keeps
+      // this a CAUSE test: anything carrying a status code is reproducible from a
+      // terminal, so it passes through untouched however many arrive.
+      if (isNetworkError(candidate) && !isHttpError(candidate)) {
+        // Hidden covers the backgrounded tab a `pagehide` never follows.
+        if (pageIsUnloading || document.visibilityState === 'hidden') return null
+        if (transportErrorsSent >= TRANSPORT_ERRORS_PER_PAGELOAD) return null
+        transportErrorsSent += 1
+      }
+      return scrub(candidate) as never
+    },
+    // No per-visit `session` envelope; see SESSION_INTEGRATION.
+    integrations: withoutSessionTracking,
+  }
+}
+
 export function initErrorTracking(): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN
   if (!dsn) return
   void import('@sentry/browser').then((Sentry) => {
-    Sentry.init({
-      dsn,
-      // Explicit, NOT `import.meta.env.MODE`. MODE is 'production' for every
-      // `vite build`, so a preview or a local production build reported itself as
-      // production and mixed into the same issue stream. There are no preview
-      // deployments on this project (workers_dev and preview_urls are both off in
-      // apps/viewer/wrangler.jsonc), so in practice this is 'production' from CI
-      // and 'development' everywhere else.
-      environment: import.meta.env.VITE_SENTRY_ENVIRONMENT ?? 'development',
-      // CI sets this to the deploy commit SHA. It MUST match the release the
-      // source maps were uploaded under or every frame stays minified — that
-      // mismatch is the single most common cause of unsymbolicated traces.
-      release: import.meta.env.VITE_SENTRY_RELEASE,
-      // Errors only — no performance/replay traffic, to stay comfortably inside
-      // the free tier and send nothing the viewer doesn't need.
-      tracesSampleRate: 0,
-      // ⚠️ `dataCollection` IS LEFT UNSET ON PURPOSE — owner's decision, 2026-09-26, at the
-      // Sentry 10 -> 11 upgrade, asked twice. v11 removed `sendDefaultPii` and its defaults
-      // are wider: `userInfo: true` makes the browser client send `infer_ip: "auto"`, so
-      // Sentry's ingestion records the visitor's IP address (v10 with `sendDefaultPii: false`
-      // sent "never"). `scrub` below cannot undo that: the flag rides in the SDK metadata,
-      // not in the event it edits. The privacy page (apps/cms/src/app/(frontend)/privacy)
-      // says so in the same change. Setting `dataCollection: { userInfo: false }` restores
-      // the old behaviour — change that page back in the SAME commit if you do.
-      maxBreadcrumbs: MAX_BREADCRUMBS,
-      // Crawler and extension noise, dropped by the SDK before it costs quota.
-      ignoreErrors: IGNORED_ERRORS,
-      beforeSend: (event) => {
-        const candidate = event as unknown as Record<string, unknown>
-        // Returning null discards the event. The `!isHttpError` guard is what keeps
-        // this a CAUSE test: anything carrying a status code is reproducible from a
-        // terminal, so it passes through untouched however many arrive.
-        if (isNetworkError(candidate) && !isHttpError(candidate)) {
-          // Hidden covers the backgrounded tab a `pagehide` never follows.
-          if (pageIsUnloading || document.visibilityState === 'hidden') return null
-          if (transportErrorsSent >= TRANSPORT_ERRORS_PER_PAGELOAD) return null
-          transportErrorsSent += 1
-        }
-        return scrub(candidate) as never
-      },
-    })
+    Sentry.init(sentryOptions(dsn))
 
     watchPageUnloading()
 

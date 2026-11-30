@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { checkoutRoot, foreignServer } from '../../scripts/e2e-port-owner.mjs'
 
 // Optional pre-installed Chromium (CI/dev containers) instead of a download.
 //
@@ -45,6 +46,18 @@ const TWO_ENGINE_SUITE = /fontSwap\.spec\.ts/
  */
 const PORT = 4173
 const ORIGIN = `http://localhost:${PORT}`
+
+/*
+ * ⚠️ A SERVER ANOTHER CHECKOUT STARTED IS NEVER REUSED (30 Nov 2026). Locally `reuseExistingServer`
+ * takes whatever answers on 4173, and several sessions share this Mac: on 24 Nov a viewer run most
+ * likely tested another session's build. The website's config has refused one since 29 Nov (#515);
+ * this is the same check, shared from `scripts/e2e-port-owner.mjs`. Once, in the runner (not in each
+ * worker), and not in CI, where the port is always fresh.
+ */
+if (!process.env.CI && process.env.TEST_WORKER_INDEX === undefined) {
+  const foreign = foreignServer(PORT, checkoutRoot(import.meta.dirname))
+  if (foreign) throw new Error(foreign)
+}
 
 export default defineConfig({
   testDir: './e2e',
