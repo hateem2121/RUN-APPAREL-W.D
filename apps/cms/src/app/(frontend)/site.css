@@ -9433,6 +9433,9 @@ a.contact-block__value:active {
 
 /* The posts: cards of one link each, the newest one spanning the grid. */
 .journal-filter {
+  /* As `.sport-filter` (above): a fieldset is as wide as its content unless told otherwise, and
+     the chips made /journal 197 px wider than a 320 px phone (audit WEB-15, 30 Nov 2026). */
+  min-inline-size: 0;
   margin: 0 0 24px;
   padding: 0;
   border: 0;
@@ -9559,6 +9562,14 @@ a.contact-block__value:active {
   .journal-grid
   > li:not([data-cluster="company-news"]) {
   display: none;
+}
+
+/* As `.sport-filter__chip`: the chip holds its own hidden radio (`.visually-hidden` is absolutely
+   placed). Without this, Chromium and WebKit placed each radio against a far ancestor, outside the
+   scrolling row, and the page was 475-579 px wider than a phone even with the fieldset fixed
+   (measured 30 Nov 2026, audit WEB-15; Firefox kept them inside). */
+.journal-filter__chip {
+  position: relative;
 }
 
 .journal-filter__chip:has(.journal-filter__input:checked) {

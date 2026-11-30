@@ -117,7 +117,13 @@ test('the chosen colour pill shows its whole name on a 320px phone', async ({
   await scriptsHaveRun(page)
   const pills = page.locator('.proof__pill')
   const count = await pills.count()
-  if (count < 2) test.skip(true, 'no garment with colours on the home page here')
+  if (count < 2) {
+    // CI seeds N001 with five colours, and the home page draws one pill each, so fewer than two is
+    // the regression there, never an empty catalogue (audit XAP-08, 30 Nov 2026: this skipped
+    // quietly in CI). A local database with no garment may skip.
+    if (process.env.CI) throw new Error(`${count} colour pill(s) on the home page; CI seeds five`)
+    test.skip(true, 'no garment with colours on the home page here')
+  }
   // The longest names the live hoodie carries (read 28 Nov 2026), written into the first pill.
   const names = ['Black Cherry / Cranberry', 'Duck Egg / Bluebell', 'Bay Leaf / Matcha']
   await pills.first().scrollIntoViewIfNeeded()

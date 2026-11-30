@@ -3,6 +3,8 @@ import { normalizeSlug } from '@run-apparel/shared'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import type { Endpoint, PayloadRequest } from 'payload'
 import { drawingToKeep } from '../../pageCache.mjs'
+import { withViewerCors } from '../../publicCors.mjs'
+import { errorStatus, reportServerErrors } from '../lib/reportServerError'
 import { buildViewerResponse } from './projectViewer'
 import { pickRelated, publishedCards } from './relatedGarments'
 import { readViewerCache, viewerCacheKey, writeViewerCache } from './viewerCache'
@@ -44,9 +46,9 @@ const PUBLIC_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=300'
 
 /**
  * L1, 2026-08-18. `Vary` named only `Sec-CH-Prefers-Color-Scheme`, and this
- * response's `access-control-allow-origin` VARIES by request Origin — Payload's
- * `cors: allowedOrigins` is an allowlist, verified live: viewer.wear-run.help gets
- * an ACAO header and a hostile origin gets none.
+ * response's `access-control-allow-origin` VARIES by request Origin — the allowlist
+ * (`withPublicCors` below since CMS-02, Payload's `cors` before) grants viewer.wear-run.help
+ * an ACAO header and a hostile origin none, verified live.
  *
  * A shared cache keyed without Origin can therefore store the no-ACAO variant and
  * serve it to the viewer's cross-origin fetch, which the browser blocks — the page
@@ -232,15 +234,56 @@ const buildHandler =
     return Response.json(body, { headers: successHeaders() })
   }
 
+/**
+ * THIS ROUTE GRANTS ITS OWN CORS, WITHOUT CREDENTIALS (audit CMS-02, 30 Nov 2026). Payload's global
+ * `cors` list is empty (payload.config.ts says why), so the garment data, the one thing another
+ * origin reads, names its readers here: the origins in `config.custom.viewerOrigins`
+ * (VIEWER_ALLOWED_ORIGINS), by the rule in `publicCors.mjs`, which the edge's kept copies use too.
+ * Payload then adds no origin of its own: `headersWithCors` skips a response that already has one,
+ * and with an empty list it grants nothing anyway.
+ *
+ * ⚠️ AN ERROR ANSWER CARRIES THE GRANT TOO. A thrown error used to reach Payload's `routeError`,
+ * whose answer took its CORS from the global list; with that list empty the browser would block
+ * the 500 and the viewer would report "network" instead of "server" (`apps/viewer/src/lib/api.ts`).
+ * So the error is answered here, in Payload's own shape and status (`routeError`: the message
+ * hidden as "Something went wrong."), and still reported to Sentry by the same hook.
+ */
+function withPublicCors(handler: (req: PayloadRequest) => Promise<Response>) {
+  return async (req: PayloadRequest): Promise<Response> => {
+    let response: Response
+    try {
+      response = await handler(req)
+    } catch (error) {
+      console.error('[public viewer] answering an error', error)
+      await reportServerErrors({ error, req } as Parameters<typeof reportServerErrors>[0])
+      response = Response.json(
+        { errors: [{ message: 'Something went wrong.' }] },
+        { status: errorStatus(error), headers: { 'Cache-Control': 'no-store', Vary: ORIGIN_VARY } },
+      )
+    }
+    const custom = req.payload?.config?.custom as { viewerOrigins?: string[] } | undefined
+    const headers = withViewerCors(
+      response.headers,
+      req.headers?.get('origin') ?? null,
+      custom?.viewerOrigins ?? [],
+    )
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    })
+  }
+}
+
 export const publicViewerEndpoint: Endpoint = {
   path: '/public/viewer/:productSlug/:colourSlug',
   method: 'get',
-  handler: buildHandler(true),
+  handler: withPublicCors(buildHandler(true)),
 }
 
 /** GET /api/public/viewer/:productSlug — resolves to the product's default colour. */
 export const publicViewerDefaultColourEndpoint: Endpoint = {
   path: '/public/viewer/:productSlug',
   method: 'get',
-  handler: buildHandler(false),
+  handler: withPublicCors(buildHandler(false)),
 }

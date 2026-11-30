@@ -385,7 +385,9 @@ describe('CORS is worked out for each request, never kept (the Origin trap)', ()
     const { ask, draw, store } = setup()
     const first = await ask('/rxps/wine', from('https://wear-run.com'))
     expect(first?.headers.get('access-control-allow-origin')).toBe('https://wear-run.com')
-    expect(first?.headers.get('access-control-allow-credentials')).toBe('true')
+    // Never credentials (audit CMS-02, 30 Nov 2026; publicCors.mjs): the drawing above still
+    // carries Payload's old grant, so this also shows the edge removes one that arrives.
+    expect(first?.headers.has('access-control-allow-credentials')).toBe(false)
 
     // The kept copy carries no grant at all.
     const kept = store.only()

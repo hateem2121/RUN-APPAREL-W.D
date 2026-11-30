@@ -19,6 +19,24 @@ export const Users: CollectionConfig = {
     // instead (`isSignedInPerson`, `isAdminPerson` in access/roles.ts). Keys are
     // per-user and revocable. Humans still sign in with email/password.
     useAPIKey: true,
+    /*
+     * ⚠️ THE SIGN-IN COOKIE IS `Secure` IN PRODUCTION (audit CMS-08, 30 Nov 2026). With no
+     * `cookies` key, Payload 3.94.0's defaults applied (`collections/config/defaults.js`:
+     * `sameSite: 'Lax', secure: false`), and `auth/cookies.js` writes `Secure` only when it is
+     * configured (or SameSite is None). HSTS already sends browsers to https on
+     * cms.wear-run.help; this is the second lock, for a browser that has never seen that header,
+     * so the session token is never sent over plain http.
+     *
+     * Keyed on NODE_ENV, the same switch `csrf` uses in payload.config.ts. `next start` in the
+     * browser suite is a production build on plain http://localhost; it still signs in, because
+     * `e2e/journal.spec.ts` sends the token from the login's JSON as a header, never the cookie.
+     * `next dev` keeps a plain cookie so a developer's http admin works in every browser.
+     * `Users.test.ts` reads the real Set-Cookie line Payload writes from this config.
+     */
+    cookies: {
+      sameSite: 'Lax',
+      secure: process.env.NODE_ENV === 'production',
+    },
   },
   // Auth collections are the one place Payload v4 still defaults `versions` to
   // false, but stating it keeps every collection in this config consistent.
