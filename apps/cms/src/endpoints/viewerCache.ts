@@ -26,7 +26,7 @@
  *
  * ⚠️ THIS CACHES THE PROJECTED BODY, NOT THE `Response`, AND THAT CHOICE IS THE WHOLE
  * SAFETY ARGUMENT. This response's `Access-Control-Allow-Origin` VARIES by request Origin
- * — Payload's `cors: allowedOrigins` is an allowlist, verified live. `publicViewer.ts`
+ * — an allowlist (`withPublicCors` in `publicViewer.ts` since CMS-02), verified live. `publicViewer.ts`
  * states the consequence in advance: a cache keyed without Origin can store the no-ACAO
  * variant and serve it to the viewer's cross-origin fetch, which the browser blocks, and
  * the page renders "REFERENCE UNAVAILABLE" intermittently. Cloudflare's Cache API IGNORES

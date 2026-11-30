@@ -134,7 +134,14 @@ const mediaBaseUrl = (
  */
 const isProduction = process.env.NODE_ENV === 'production'
 
-const allowedOrigins = [
+/*
+ * The origins the garment data (`GET /api/public/viewer/*`) is shared with. Since audit CMS-02
+ * (30 Nov 2026) this list is NOT Payload's `cors`: that applied to every route and granted
+ * credentials with every origin (Payload 3.94.0 `headersWithCors`), so a page on wear-run.com was
+ * trusted with an admin's session on `users/login` and `inquiries`. The endpoint grants these
+ * origins itself, without credentials (`publicCors.mjs` says who calls and why none needs more).
+ */
+const viewerOrigins = [
   ...(env?.VIEWER_ALLOWED_ORIGINS ?? process.env.VIEWER_ALLOWED_ORIGINS ?? CMS_TRUSTED.viewer)
     .split(',')
     .map((origin) => origin.trim())
@@ -219,7 +226,18 @@ export default buildConfig({
   hooks: {
     afterError: [reportServerErrors],
   },
-  cors: allowedOrigins,
+  /*
+   * ⚠️ EMPTY ON PURPOSE (audit CMS-02, 30 Nov 2026). No route of Payload's is read from another
+   * origin with a cookie: the admin is same-origin, the robots call server to server, and the one
+   * cross-origin reader, the viewer, reads only the garment data, which grants its own origins
+   * (`viewerOrigins`, via `custom` below) without credentials. A non-empty list here would
+   * answer EVERY route, login included, with `Access-Control-Allow-Credentials: true`.
+   * `src/publicCors.test.ts` asks a built config what it answers, so a list put back fails.
+   */
+  cors: [],
+  // Server-only settings Payload carries for code that reads `req.payload.config`. Never sent to
+  // the admin's browser (that is `admin.custom`).
+  custom: { viewerOrigins },
   csrf: csrfOrigins,
   editor: lexicalEditor(),
   ...(resendApiKey

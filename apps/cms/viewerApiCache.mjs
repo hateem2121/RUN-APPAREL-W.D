@@ -22,16 +22,16 @@
  * same off switch puts the content version back in the key. Garment data, 25 Oct: p90 721 ms
  * against a 250 ms target, from the same per-region drawings as the pages.
  *
- * ⚠️ THE ANSWER'S CORS HEADERS ARE NEVER KEPT; THEY ARE WORKED OUT FOR EACH REQUEST. Payload
- * answers `Access-Control-Allow-Origin: <the visitor's Origin>` only to an origin on
- * VIEWER_ALLOWED_ORIGINS (wrangler.jsonc; payload.config.ts `cors`), and nothing to anyone else.
+ * ⚠️ THE ANSWER'S CORS HEADERS ARE NEVER KEPT; THEY ARE WORKED OUT FOR EACH REQUEST. The
+ * endpoint answers `Access-Control-Allow-Origin: <the visitor's Origin>` only to an origin on
+ * VIEWER_ALLOWED_ORIGINS (wrangler.jsonc; publicCors.mjs), and nothing to anyone else.
  * A kept copy carrying one visitor's header would be served to the next (the Cache API ignored
  * `Vary`; the shared store keys on none of the visitor's headers, because it is always asked with
  * the clean request): a browser on wear-run.com handed `viewer.wear-run.help`'s header refuses the answer,
  * and the garment page shows "REFERENCE UNAVAILABLE" (publicViewer.ts, the L1 incident of
  * 2026-08-18). So the copy is drawn from a CLEAN request carrying no Origin, kept with every
  * per-visitor header removed, and every answer this path sends gets `withViewerCors` for the
- * Origin of the request in hand, by Payload's own rule (exact match; credentials allowed).
+ * Origin of the request in hand (publicCors.mjs: exact match; no credentials since CMS-02, 30 Nov 2026).
  *
  * ⚠️ ONLY A WHOLE, REAL GARMENT IS KEPT. A 404, a 500, anything that is not JSON naming a
  * product and a colour, or an answer that went out without its "More from" list because the
@@ -67,15 +67,13 @@ import {
 } from './pageCopy.mjs'
 import { HEDGE_COPY_WAIT_MS, HEDGE_HEAD_START_MS, hedgedAnswer, hedgeOn } from './storeHedge.mjs'
 import { PUBLIC_VIEWER_VARY } from './publicViewerHeaders.mjs'
+import { allowedOrigins, withViewerCors as grantOrigin } from './publicCors.mjs'
 
 /** The admin and API host: the only one whose answers this keeps. */
 export const API_HOST = 'cms.wear-run.help'
 
 /** `/api/public/viewer/<product>` and `/api/public/viewer/<product>/<colour>`, nothing deeper. */
 const VIEWER_API_PATH = /^\/api\/public\/viewer\/[^/]+(?:\/[^/]+)?$/
-
-/** Payload's fallback when the variable is missing (payload.config.ts, CMS_TRUSTED.viewer). */
-const FALLBACK_ALLOWED_ORIGIN = 'https://wear-run.com'
 
 /** Never kept: they belong to one visitor or to the copy's bookkeeping. */
 const NEVER_KEPT_HEADERS = [
@@ -206,30 +204,16 @@ export async function answerFromApiCopy(request, env, timeoutMs = HEDGE_COPY_WAI
   return new Response(copy.text, { status: 200, headers: keptApiHeaders(copy.headers) })
 }
 
-/** The origins Payload answers with CORS headers: wrangler.jsonc's VIEWER_ALLOWED_ORIGINS. */
-export function allowedOrigins(env) {
-  return (env?.VIEWER_ALLOWED_ORIGINS ?? FALLBACK_ALLOWED_ORIGIN)
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
-}
+/** The origins the garment data is shared with (publicCors.mjs, one rule for the endpoint too). */
+export { allowedOrigins }
 
 /**
- * The answer's headers for THIS request: any CORS grant already on them removed, then granted
- * again only if this request's Origin is on the list, exactly as Payload's `headersWithCors`
- * does (payload 3.90.2: exact match; `Access-Control-Allow-Credentials: true` with it). `Vary`
- * always names Origin (publicViewerHeaders.mjs, PUBLIC_VIEWER_VARY).
+ * The answer's headers for THIS request: the shared rule (publicCors.mjs: the origin granted only
+ * if it is on the list, and never credentials since audit CMS-02, 30 Nov 2026), with `Vary` always
+ * naming Origin (publicViewerHeaders.mjs, PUBLIC_VIEWER_VARY).
  */
 export function withViewerCors(headers, requestOrigin, allowed) {
-  const out = new Headers(headers)
-  out.delete('access-control-allow-origin')
-  out.delete('access-control-allow-credentials')
-  if (requestOrigin && allowed.includes(requestOrigin)) {
-    out.set('access-control-allow-credentials', 'true')
-    out.set('access-control-allow-origin', requestOrigin)
-  }
-  out.set('vary', PUBLIC_VIEWER_VARY)
-  return out
+  return grantOrigin(headers, requestOrigin, allowed, PUBLIC_VIEWER_VARY)
 }
 
 /** Is this the whole answer for a real garment? Anything else is never kept. */
@@ -309,7 +293,7 @@ export async function keepApiAnswer(request, draw, copies) {
  * save still marks them stale at once (Cache-Tag, contentVersion.ts). The test recomputes the
  * fingerprint and fails until it is updated, so a changed answer can never meet an old copy.
  */
-export const VIEWER_DATA_SHAPE = 'shape-ebdeced0ea53ccdc'
+export const VIEWER_DATA_SHAPE = 'shape-fa69001f27b3c4bb'
 
 /**
  * For the network panel and a `curl -D -`: did this answer come from a kept copy, and where did

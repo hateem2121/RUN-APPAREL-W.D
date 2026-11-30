@@ -35,6 +35,21 @@ async function withPicture(page: Page): Promise<string[]> {
   return found
 }
 
+/**
+ * No picture anywhere: in CI that is the regression (the seed gives the activewear page one), so it
+ * fails loudly; a local database with no garment may skip (audit XAP-08, 30 Nov 2026: the tests
+ * below skipped quietly instead, and ten runs in CI never ran).
+ */
+function noPictureHere(found: string[]) {
+  if (found.length > 0) return
+  if (process.env.CI) {
+    throw new Error(
+      'no buyer page shows a hero picture, and CI seeds a Sportswear garment with one',
+    )
+  }
+  test.skip(true, 'no hero picture in this database')
+}
+
 test('at least one buyer page opens on a picture here', async ({ page }) => {
   const found = await withPicture(page)
   if (found.length === 0) {
@@ -99,38 +114,6 @@ for (const path of PATHS) {
       await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0)
     })
 
-    test('the hero picture causes no layout shift (Chromium)', async ({ page, browserName }) => {
-      test.skip(browserName !== 'chromium', 'only Chromium reports layout-shift entries')
-      await page.addInitScript(() => {
-        const w = window as unknown as { __heroShift: number }
-        w.__heroShift = 0
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            const shift = entry as PerformanceEntry & {
-              value: number
-              hadRecentInput: boolean
-              sources?: Array<{ node: Node | null }>
-            }
-            const inHero = (shift.sources ?? []).some((source) => {
-              const element =
-                source.node instanceof Element ? source.node : source.node?.parentElement
-              return Boolean(element?.closest('.site-hero'))
-            })
-            if (inHero && !shift.hadRecentInput) w.__heroShift += shift.value
-          }
-        }).observe({ type: 'layout-shift', buffered: true })
-      })
-      await page.goto(path)
-      if ((await page.locator('.family-hero__frame').count()) === 0)
-        test.skip(true, 'no hero picture here')
-      await page.waitForLoadState('load')
-      await page.waitForTimeout(800)
-      const shift = await page.evaluate(
-        () => (window as unknown as { __heroShift: number }).__heroShift,
-      )
-      expect(shift, `the hero moved by ${shift}`).toBeLessThanOrEqual(0.01)
-    })
-
     for (const scheme of ['light', 'dark'] as const) {
       test(`${scheme}: the headline and lede keep their contrast`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme })
@@ -150,13 +133,55 @@ for (const path of PATHS) {
   })
 }
 
+/**
+ * The picture causes no layout shift (Chromium, the one engine that reports layout-shift entries).
+ *
+ * ⚠️ ONE TEST OVER THE PAGES THAT HAVE A PICTURE, NOT ONE PER PAGE (audit XAP-08, 30 Nov 2026). It
+ * was one test per buyer page that skipped where there was no picture, and CI's seed pictures only
+ * the activewear page, so three of the four skipped on every run, quietly. Now it measures each page
+ * that has a picture and fails loudly in CI if none has.
+ */
+test('every hero picture causes no layout shift (Chromium)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium reports layout-shift entries')
+  const found = await withPicture(page)
+  noPictureHere(found)
+  await page.addInitScript(() => {
+    const w = window as unknown as { __heroShift: number }
+    w.__heroShift = 0
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & {
+          value: number
+          hadRecentInput: boolean
+          sources?: Array<{ node: Node | null }>
+        }
+        const inHero = (shift.sources ?? []).some((source) => {
+          const element = source.node instanceof Element ? source.node : source.node?.parentElement
+          return Boolean(element?.closest('.site-hero'))
+        })
+        if (inHero && !shift.hadRecentInput) w.__heroShift += shift.value
+      }
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+  for (const path of found) {
+    await page.goto(path)
+    await expect(page.locator('.family-hero__frame')).toHaveCount(1)
+    await page.waitForLoadState('load')
+    await page.waitForTimeout(800)
+    const shift = await page.evaluate(
+      () => (window as unknown as { __heroShift: number }).__heroShift,
+    )
+    expect(shift, `${path}: the hero moved by ${shift}`).toBeLessThanOrEqual(0.01)
+  }
+})
+
 test.describe('where the picture sits', () => {
   test('1440px: beside the lede and the buttons, below the full-width headline', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     const found = await withPicture(page)
-    if (found.length === 0) test.skip(true, 'no hero picture in this database')
+    noPictureHere(found)
     await page.goto(found[0] as string)
     const boxes = await page.evaluate(() => {
       const box = (selector: string) => {
@@ -195,7 +220,7 @@ test.describe('where the picture sits', () => {
   test('390px: the picture comes after the buttons, as wide as the column', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const found = await withPicture(page)
-    if (found.length === 0) test.skip(true, 'no hero picture in this database')
+    noPictureHere(found)
     await page.goto(found[0] as string)
     const boxes = await page.evaluate(() => {
       const box = (selector: string) => {

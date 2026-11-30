@@ -234,7 +234,10 @@ since 2026-09-28), and only production origins. It also still lists `https://wea
 `https://viewer.wear-run.help`. `http://localhost:5173` is added by `payload.config.ts` itself,
 outside production only: until 2026-09-26 it sat in this list, so the live CMS trusted a
 developer's laptop address with credentials. Redeploy the worker after changes. (`https://run-apparel-viewer.pages.dev` was removed 2026-07-22 when the
-Pages project was deleted.) The R2 bucket CORS policy mirrors this list — update
+Pages project was deleted.) Since 30 Nov 2026 (audit CMS-02) this list reaches only the
+garment data (`GET /api/public/viewer/*`), and without `Access-Control-Allow-Credentials`:
+Payload's own `cors` is empty, because it answered every route, the login included, with
+credentials. `apps/cms/publicCors.mjs` names every cross-origin caller. The R2 bucket CORS policy mirrors this list — update
 both together, and purge the `media.wear-run.help` hostname cache after editing
 the bucket policy.
 
