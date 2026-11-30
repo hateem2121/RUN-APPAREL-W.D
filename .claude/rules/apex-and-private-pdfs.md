@@ -35,5 +35,7 @@ included), an uncaught error is answered 503 rather than thrown, and every probl
 on the code-free `/_health` instead (`infra/apex-404/health.js`). `apps/cms/src/apexWorker.test.ts`
 fails on any console line outside `/_health`. Monitors watch `/_health`, never a link; the
 weekly SC-7 check (`scripts/check-private-links.mjs`) fails if one does, or if the setting
-or a new event slips. Wrong guesses are slowed by the `GUESS_LIMIT` binding, not a zone rule:
-each Free zone's one rate-limit rule is already in use.
+or a new event slips. Wrong guesses are counted exactly by the `GUESS_COUNTER` Durable Object
+(`infra/apex-404/guessCounter.js`; a right code only looks), not by the `GUESS_LIMIT` binding
+(measured ~1 in 3 through, 30 Nov 2026; now only the fallback) and not a zone rule: each Free
+zone's one rate-limit rule is in use.

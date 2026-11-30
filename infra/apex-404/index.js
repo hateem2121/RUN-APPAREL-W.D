@@ -35,6 +35,8 @@ import { HEALTH_PATH, healthProblems } from './health.js'
 import { pictureKey } from './manifest.js'
 import { contentSecurityPolicy, renderDocumentPage, renderMessagePage } from './page.js'
 import { createVisitRecorder } from './visits.js'
+// The Durable Object class must be exported from the Worker's main module (wrangler.jsonc).
+export { GuessCounter } from './guessCounter.js'
 import { runScheduled } from './weekly.js'
 
 /**
@@ -89,6 +91,7 @@ const SECURITY_TXT_PATH = '/.well-known/security.txt'
  *   PROFILE_CODE?: string,
  *   VISITS?: D1Database,
  *   GUESS_LIMIT?: RateLimit,
+ *   GUESS_COUNTER?: DurableObjectNamespace,
  *   RESEND_API_KEY?: string,
  *   VISITS_EMAIL_TO?: string,
  * }} ApexEnv
@@ -175,9 +178,12 @@ function finish(method, response) {
  * (developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/, read 30 Nov 2026).
  *
  * THE NUMBERS. GUESS_LIMIT in wrangler.jsonc allows 300 units per 60 s per visitor address.
- * A miss weighs 20, so about 15 wrong tries a minute; a match weighs 1, so a reader has room
+ * A miss weighs 20, so about 15 wrong tries a minute; a match weighs 1 HERE, so a reader has room
  * for a page, every marker and every uncached picture. Counts are per Cloudflare location and
- * approximate (same page): a brake, not a wall — the codes were never a password (documents.js).
+ * approximate (same page): a brake, not a wall. MEASURED live 30 Nov 2026: ~80 wrong codes got
+ * through before it engaged, then about 1 in 3. So since that day the link paths ask a strict count
+ * instead (guessCounter.js, the GUESS_COUNTER Durable Object), and a right code only LOOKS at it
+ * (weight 0), so reading spends nothing. The binding stays as the fallback and the health limit.
  */
 export const GUESS_WINDOW_SECONDS = 60
 export const GUESS_MISS_WEIGHT = 20
@@ -192,15 +198,86 @@ export const GUESS_MISS_WEIGHT = 20
  * @param {Request} request
  * @param {number} weight
  */
-async function overGuessLimit(env, request, weight) {
+async function overGuessLimit(env, request, weight, { strict = true } = {}) {
+  const visitor = visitorKey(request.headers.get('cf-connecting-ip') ?? 'unknown')
+  if (strict && env.GUESS_COUNTER) {
+    // THE STRICT COUNT DECIDES ALONE (spec review, 30 Nov 2026). A miss is charged its weight; a
+    // match only LOOKS (weight 0), so reading never spends the allowance: a 68-page catalogue
+    // with cold pictures is ~206 requests per scroll, and two readers on one office address
+    // would otherwise be refused. The binding is not asked here: its uneven refusals would let a
+    // refused wrong code read differently from an allowed right one, which is a clue.
+    try {
+      const counter = env.GUESS_COUNTER.getByName(await visitorName(env, visitor))
+      const charge = weight === 1 ? 0 : weight
+      const answer = await counter.fetch(`https://guess-counter/charge?w=${charge}`, {
+        method: 'POST',
+      })
+      return answer.status === 429
+    } catch {
+      return false
+    }
+  }
+  // The fallback without a counter (a rollback, a local run), and the health address.
   if (!env.GUESS_LIMIT) return false
-  const visitor = request.headers.get('cf-connecting-ip') ?? 'unknown'
   try {
     const { success } = await env.GUESS_LIMIT.limit({ key: `visitor:${visitor}`, delta: weight })
     return !success
   } catch {
     return false
   }
+}
+
+/**
+ * The address the guess limit counts by. IPv4 as it is; IPv6 by its /64 network, because one home
+ * or phone line is usually handed a whole /64, so counting each IPv6 address apart would let a
+ * guesser rotate through millions of them for a fresh allowance each time (commit security review,
+ * 30 Nov 2026). Anything unparseable is counted as itself.
+ *
+ * @param {string} address the `cf-connecting-ip` header
+ * @returns {string}
+ */
+export function visitorKey(address) {
+  if (!address.includes(':')) return address
+  const [head = '', tail] = address.toLowerCase().split('::')
+  const left = head === '' ? [] : head.split(':')
+  const right = tail === undefined || tail === '' ? [] : tail.split(':')
+  if (right.some((part) => part.includes('.')) || left.some((part) => part.includes('.'))) {
+    return address // an IPv4-mapped form: rare enough to count as itself
+  }
+  const missing = 8 - left.length - right.length
+  if (tail === undefined ? left.length !== 8 : missing < 1) return address
+  const groups = [...left, ...Array(missing).fill('0'), ...right]
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return address
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.padStart(4, '0'))
+    .join(':')}::/64`
+}
+
+/**
+ * The strict counter's name for a visitor: an HMAC-SHA-256 of the visitor key, keyed with the two
+ * link secrets and today's UTC date. A plain hash of an IPv4 address can be reversed in minutes by
+ * hashing them all (spec review, 30 Nov 2026), so the key holds what no outsider has, and the name
+ * changes every day, like the visit records' daily salt (visits.js). At midnight UTC a visitor's
+ * count starts again, which costs at most one extra minute's allowance.
+ *
+ * @param {ApexEnv} env
+ * @param {string} visitor output of visitorKey
+ * @param {Date} [now]
+ */
+export async function visitorName(env, visitor, now = new Date()) {
+  const day = now.toISOString().slice(0, 10)
+  const material = `apex-guess|${env.CATALOGUE_CODE ?? ''}|${env.PROFILE_CODE ?? ''}|${day}`
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(material),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(visitor))
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**
@@ -275,7 +352,10 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
         headers.set('allow', 'GET, HEAD')
         return new Response(null, { status: 405, headers })
       }
-      if (await overGuessLimit(env, request, 1)) return finish(method, await messagePage(429))
+      // The binding only: a monitor every five minutes never needs the strict count.
+      if (await overGuessLimit(env, request, 1, { strict: false })) {
+        return finish(method, await messagePage(429))
+      }
       const problems = await healthProblems(env, doc)
       for (const problem of problems) console.error(`[apex] ${doc.id} health: ${problem}`)
       const headers = baseHeaders(CACHE_CONTROL.none)
@@ -304,8 +384,9 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
     const matched = codesMatch(code, env[doc.secret], timingSafeEqual)
 
     // THE GUESS LIMIT (audit INF-12, owner's choice 30 Nov 2026). Asked for a match AND a
-    // miss, so an address over the limit learns nothing from a right guess either; a miss
-    // weighs GUESS_MISS_WEIGHT, so a reader's pictures and page markers barely count.
+    // miss, so an address over the limit learns nothing from a right guess either. A miss is
+    // charged GUESS_MISS_WEIGHT; a match only looks (the strict count, guessCounter.js), so a
+    // reader's pictures and page markers spend nothing.
     if (await overGuessLimit(env, request, matched ? 1 : GUESS_MISS_WEIGHT)) {
       return finish(method, await messagePage(429))
     }

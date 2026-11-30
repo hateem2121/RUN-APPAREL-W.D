@@ -1295,9 +1295,13 @@ with every visit, in Workers Logs (audit INF-02); both were closed by owner deci
   (`invocation_logs: false` in `infra/apex-404/wrangler.jsonc`), and the link paths write no
   log line, because Workers Logs attaches the visited URL to every line. Visit counting is
   unchanged: it is in the database. Problems are logged on `/_health` instead.
-- **Guessing is slowed.** About 15 wrong codes a minute per visitor address, then a minute of
-  429 for that address, right codes included. A reader's pictures and page markers barely
-  count (`GUESS_LIMIT`, `infra/apex-404/index.js`).
+- **Guessing is slowed.** About 15 wrong codes a minute per visitor address, then 429 for that
+  address until the minute is up, right codes included. Reading costs nothing: a right code only
+  checks the count. The count is exact, one Durable Object per visitor (an IPv6 visitor counts by
+  its /64), named by a keyed hash that changes daily and never the address, and it forgets the
+  visitor two minutes later (`infra/apex-404/guessCounter.js`). The `GUESS_LIMIT` rate-limit
+  binding was measured too loose on 30 Nov 2026 (~80 wrong codes through, then about 1 in 3), so
+  it is only the fallback and the limit on `/_health`.
 - **A weekly check, SC-7** (`.github/workflows/private-links.yml`,
   `scripts/check-private-links.mjs`), fails if a monitor watches anything but a code-free
   path on these hosts, if the request log is back on, or if a log event since the latest

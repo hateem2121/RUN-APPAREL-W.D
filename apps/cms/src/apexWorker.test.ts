@@ -3,12 +3,16 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { SECURITY_TXT } from '@run-apparel/shared'
 import { describe, expect, it, vi } from 'vitest'
+// GuessCounter from the MAIN module on purpose: Cloudflare finds a Durable Object class only there.
 import apexWorker, {
   CACHE_CONTROL,
   FILES,
   GUESS_MISS_WEIGHT,
   GUESS_WINDOW_SECONDS,
+  GuessCounter,
   createHandler,
+  visitorKey,
+  visitorName,
 } from '../../../infra/apex-404/index.js'
 import { createVisitRecorder } from '../../../infra/apex-404/visits.js'
 import { migratedDatabase } from './migrationReplay/migrated'
@@ -1271,6 +1275,185 @@ describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
     }
     expect((await send(catalogue(), FROM, { env: { GUESS_LIMIT: throwing } })).res.status).toBe(200)
     expect((await send(catalogue(), FROM)).res.status).toBe(200)
+  })
+})
+
+describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () => {
+  /** A real GuessCounter per name, over in-memory storage, as the Durable Object namespace hands out. */
+  function counters() {
+    const names: string[] = []
+    const charges: number[] = []
+    const objects = new Map<string, GuessCounter>()
+    const namespace = {
+      getByName: (name: string) => {
+        names.push(name)
+        if (!objects.has(name)) {
+          const data = new Map<string, unknown>()
+          const storage = {
+            get: async (k: string) => structuredClone(data.get(k)),
+            put: async (k: string, v: unknown) => void data.set(k, structuredClone(v)),
+            setAlarm: async () => undefined,
+            deleteAll: async () => data.clear(),
+          }
+          objects.set(name, new GuessCounter({ storage } as never))
+        }
+        const object = objects.get(name)!
+        return {
+          fetch: (url: string, init?: RequestInit) => {
+            charges.push(Number(new URL(url).searchParams.get('w')))
+            return object.fetch(new Request(url, init))
+          },
+        }
+      },
+    }
+    return { names, charges, namespace }
+  }
+  /** The binding as MEASURED live: it lets every request through (the worst case of its lag). */
+  const leaky = { limit: async () => ({ success: true }) }
+  const FROM = { headers: { 'cf-connecting-ip': '198.51.100.7' } }
+
+  it('the 16th wrong code in a minute is refused even when the binding lets it through', async () => {
+    const { namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    const statuses: number[] = []
+    for (let i = 0; i < 16; i += 1) {
+      statuses.push(
+        (await send(`https://catalogue.wear-run.help/guess-${i}`, FROM, { env })).res.status,
+      )
+    }
+    expect(statuses.slice(0, 15)).toEqual(Array(15).fill(404))
+    expect(statuses[15]).toBe(429)
+    // And a right code from the same address learns nothing: 429 too, R2 untouched.
+    const right = await send(catalogue(), FROM, { env })
+    expect(right.res.status).toBe(429)
+    expect(right.calls).toEqual([])
+  })
+
+  it('counts per visitor, under a hashed name: never the address itself', async () => {
+    const { names, namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    for (let i = 0; i < 16; i += 1)
+      await send(`https://catalogue.wear-run.help/g-${i}`, FROM, { env })
+    const other = { headers: { 'cf-connecting-ip': '203.0.113.9' } }
+    expect((await send(catalogue(), other, { env })).res.status).toBe(200)
+    expect(new Set(names).size).toBe(2)
+    for (const name of names) {
+      expect(name).toMatch(/^[0-9a-f]{64}$/)
+      expect(name).not.toContain('198.51.100.7')
+    }
+  })
+
+  it('three readers on one address, with pictures and markers, are never refused', async () => {
+    const { charges, namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    for (let reader = 0; reader < 3; reader += 1) {
+      expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
+      for (let i = 0; i < 20; i += 1) {
+        const picture = catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`)
+        expect((await send(picture, FROM, { env })).res.status).toBe(200)
+      }
+      for (let page = 1; page <= 68; page += 1) {
+        expect((await send(catalogue(`/seen/${page}`), FROM, { env })).res.status).toBe(200)
+      }
+    }
+    // Reading only LOOKS (weight 0): the 68-page catalogue, read three times, spent nothing.
+    expect(charges.length).toBeGreaterThan(250)
+    expect(charges.every((w) => w === 0)).toBe(true)
+  })
+
+  it('the name is keyed with the link secrets and the day: not a plain hash, and new each day', async () => {
+    const env = { CATALOGUE_CODE, PROFILE_CODE }
+    const day1 = await visitorName(env as never, '198.51.100.7', new Date('2026-12-01T10:00:00Z'))
+    const sameDay = await visitorName(
+      env as never,
+      '198.51.100.7',
+      new Date('2026-12-01T23:59:00Z'),
+    )
+    const day2 = await visitorName(env as never, '198.51.100.7', new Date('2026-12-02T00:00:00Z'))
+    const otherKey = await visitorName(
+      { CATALOGUE_CODE: 'other-words', PROFILE_CODE } as never,
+      '198.51.100.7',
+      new Date('2026-12-01T10:00:00Z'),
+    )
+    const { createHash } = await import('node:crypto')
+    const plain = createHash('sha256').update('apex-guess:198.51.100.7').digest('hex')
+    expect(day1).toMatch(/^[0-9a-f]{64}$/)
+    expect(day1).toBe(sameDay)
+    expect(day2).not.toBe(day1)
+    expect(otherKey).not.toBe(day1)
+    expect(day1).not.toBe(plain)
+  })
+
+  it('with a counter, the binding is never asked on a link path: a refusing binding blocks no reader', async () => {
+    const { namespace } = counters()
+    let asked = 0
+    const refusing = {
+      limit: async () => {
+        asked += 1
+        return { success: false }
+      },
+    }
+    const env = { GUESS_LIMIT: refusing, GUESS_COUNTER: namespace }
+    expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
+    expect(
+      (await send(catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`), FROM, { env })).res.status,
+    ).toBe(200)
+    expect((await send(catalogue('/seen/1'), FROM, { env })).res.status).toBe(200)
+    expect(asked).toBe(0)
+  })
+
+  it('control: WITHOUT a counter the same refusing binding does refuse (the fallback)', async () => {
+    const refusing = { limit: async () => ({ success: false }) }
+    expect((await send(catalogue(), FROM, { env: { GUESS_LIMIT: refusing } })).res.status).toBe(429)
+  })
+
+  it('the health address never reaches the strict count', async () => {
+    const { names, namespace } = counters()
+    await send('https://catalogue.wear-run.help/_health', FROM, {
+      env: { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace },
+    })
+    expect(names).toEqual([])
+  })
+
+  it('IPv6: every address in one /64 shares ONE count (commit security review, 30 Nov)', async () => {
+    const { names, namespace } = counters()
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
+    const statuses: number[] = []
+    for (let i = 0; i < 16; i += 1) {
+      const from = {
+        headers: { 'cf-connecting-ip': `2001:db8:1:2:${(i + 1).toString(16)}::${i + 7}` },
+      }
+      statuses.push(
+        (await send(`https://catalogue.wear-run.help/v6-${i}`, from, { env })).res.status,
+      )
+    }
+    expect(statuses[15]).toBe(429)
+    expect(new Set(names).size).toBe(1)
+  })
+
+  it.each([
+    ['2001:db8:1:2:3:4:5:6', '2001:0db8:0001:0002::/64'],
+    ['2001:DB8:1:2::9', '2001:0db8:0001:0002::/64'],
+    ['2001:db8::1', '2001:0db8:0000:0000::/64'],
+    ['::1', '0000:0000:0000:0000::/64'],
+    ['198.51.100.7', '198.51.100.7'],
+    ['::ffff:198.51.100.7', '::ffff:198.51.100.7'],
+    ['not-an-address', 'not-an-address'],
+    ['1:2:3:4:5:6:7:8:9', '1:2:3:4:5:6:7:8:9'],
+  ])('visitorKey(%s) → %s', (address, key) => {
+    expect(visitorKey(address)).toBe(key)
+  })
+
+  it('fails open: a counter that throws still opens a right code', async () => {
+    const broken = {
+      getByName: () => ({
+        fetch: async () => {
+          throw new Error('Durable Object unavailable')
+        },
+      }),
+    }
+    const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: broken }
+    expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
   })
 })
 

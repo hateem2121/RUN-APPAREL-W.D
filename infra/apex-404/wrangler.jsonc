@@ -127,6 +127,13 @@
   "ratelimits": [
     { "name": "GUESS_LIMIT", "namespace_id": "4021130", "simple": { "limit": 300, "period": 60 } }
   ],
+
+  // THE STRICT GUESS COUNT (guessCounter.js; owner's choice 30 Nov 2026, after the binding above
+  // was measured letting ~1 in 3 wrong codes through). One SQLite-backed Durable Object per visitor
+  // address (hashed). A new class needs a `new_sqlite_classes` migration in the same deploy
+  // (Cloudflare's "Durable Object Class Migrations" page, read 30 Nov 2026); a tag is never reused.
+  "durable_objects": { "bindings": [{ "name": "GUESS_COUNTER", "class_name": "GuessCounter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GuessCounter"] }],
   // Off, as before wrangler 4.150.0 made uploading them the default (why: apps/cms/wrangler.jsonc).
   "upload_source_maps": false
 }
