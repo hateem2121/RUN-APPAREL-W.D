@@ -13,8 +13,10 @@ import {
   judgePosters,
   median,
   modelUrlFromPayload,
+  networkCause,
   OWNER_EXCEPTIONS,
   type PosterSample,
+  readWithOneRetry,
   resolveLiveModelUrl,
   webpDimensions,
 } from '../../../scripts/poster-sizes.mjs'
@@ -120,11 +122,21 @@ describe('OWNER_EXCEPTIONS', () => {
 
   // 2026-10-08: Structure Polo Set's posters are brightened CLO renders (live as "3D coming
   // soon"); the owner chose quality 75 over quality 50, which cleared 2x by smoothing the knit.
-  it('records the Structure Polo exception the owner chose on 2026-10-08, and nothing after it', () => {
-    expect(OWNER_EXCEPTIONS.slice(7).map((row) => [row.product, row.maxRatio])).toEqual([
+  it('records the Structure Polo exception the owner chose on 2026-10-08', () => {
+    expect(OWNER_EXCEPTIONS.slice(7, 8).map((row) => [row.product, row.maxRatio])).toEqual([
       ['r-sps', 3],
     ])
     expect(OWNER_EXCEPTIONS[7]?.reason).toMatch(/2026-10-08/)
+  })
+
+  // 2026-11-30: the owner looked at r-xmc aqua (2.01x), r-cso blush (2.11x) and sky (2.30x) side
+  // by side, live, and accepted all three at 2.5x. Anything added after them fails here.
+  it('records the two products accepted on 2026-11-30, and nothing after them', () => {
+    expect(OWNER_EXCEPTIONS.slice(8).map((row) => [row.product, row.maxRatio])).toEqual([
+      ['r-cso', 2.5],
+      ['r-xmc', 2.5],
+    ])
+    for (const row of OWNER_EXCEPTIONS.slice(8)) expect(row.reason).toMatch(/2026-11-30/)
   })
 
   it('FLAG_AT is 2', () => {
@@ -550,5 +562,67 @@ describe('the live check uses the frozen medians, and its report says which is w
     const lines = medianLines(judged.medians, [...BEFORE, row('r-x', 'a', 100, 'Swimwear')])
     expect(lines.find((l) => l.includes('Sportswear'))).toContain(`frozen ${BASELINE_MEASURED}`)
     expect(lines.find((l) => l.includes('Swimwear'))).toContain('live')
+  })
+})
+
+/**
+ * The scheduled perf-watch run of 23 Nov 2026 (run 45237101298) printed only
+ * `poster-sizes: fetch failed`: one dropped connection threw out of the whole loop. The error
+ * below has undici's real shape — `TypeError('fetch failed')` with the reason on `.cause`.
+ */
+describe('a dropped connection is retried once, then named (perf-watch, 23 Nov)', () => {
+  const dropped = (code = 'ECONNRESET') =>
+    Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error(code), { code }),
+    })
+  const noSleep = async () => {}
+
+  it("reads the cause code off undici's error, and nothing off a non-network one", () => {
+    expect(networkCause(dropped('UND_ERR_SOCKET'))).toBe('UND_ERR_SOCKET')
+    expect(networkCause(new TypeError('fetch failed'))).toBe('fetch failed')
+    expect(networkCause(new SyntaxError('Unexpected token < in JSON'))).toBe('')
+  })
+
+  it('answers with the second try when only the first connection dropped', async () => {
+    let calls = 0
+    const result = await readWithOneRetry(
+      'r-afp viewer payload',
+      async () => {
+        calls += 1
+        if (calls === 1) throw dropped()
+        return 'payload'
+      },
+      noSleep,
+    )
+    expect(result).toEqual({ value: 'payload' })
+    expect(calls).toBe(2)
+  })
+
+  it('names the request and both causes when the connection drops twice', async () => {
+    const result = await readWithOneRetry(
+      'r-afp wine poster',
+      async () => {
+        throw dropped('ETIMEDOUT')
+      },
+      noSleep,
+    )
+    expect(result).toEqual({
+      error: 'r-afp wine poster could not be fetched (ETIMEDOUT, then ETIMEDOUT)',
+    })
+  })
+
+  it('negative control: a body that is not JSON is never retried and still throws', async () => {
+    let calls = 0
+    await expect(
+      readWithOneRetry(
+        'r-afp viewer payload',
+        async () => {
+          calls += 1
+          throw new SyntaxError('Unexpected token < in JSON')
+        },
+        noSleep,
+      ),
+    ).rejects.toThrow('Unexpected token')
+    expect(calls).toBe(1)
   })
 })

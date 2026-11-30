@@ -44,6 +44,21 @@ rule that `apps/shrink` must never reach `tools/asset-pipeline/src/validate.ts` 
   digest cannot), both bumped by hand in the same change, and `workflowHardening.test.ts`
   refuses an image without the digest. Dependabot's `needs-hand-sync` group proposes the
   `@playwright/test` bump; the session that finishes it moves the tag and digest with it.
+- **🟢 The container's `npm ci` warns "install scripts not yet covered by allowScripts:
+  esbuild@0.28.1", and that is safe to leave (audit INF-11, measured 2026-11-30).** esbuild comes
+  in through `tsx`, which starts `server.ts`. Run in the pinned base image on `linux/amd64`: npm
+  11.20.0 (the image's) only warns and still runs the script (`bin/esbuild` is a hard link to
+  `@esbuild/linux-x64`'s binary, 2 links); npm 12.2.3 blocks it (`bin/esbuild` stays the `#!`
+  shim, 1 link). Under both, `npx tsx` ran a TypeScript file and `require('esbuild').transformSync`
+  compiled one; with `@esbuild/linux-x64` deleted both failed (exit 1), so the check can see a
+  real break. esbuild's own page says the same: without the script the binary is still picked
+  from its optional dependency and the API is not slower (esbuild.github.io/getting-started,
+  read 2026-11-30). So no `allowScripts` entry was added; adding one would change
+  `apps/shrink/container/package.json` and redeploy the shrink for nothing. If a later esbuild
+  needs its script (the warning names a new package, or `tsx` fails at start in a shrink job),
+  add `"allowScripts"` with `npm install-scripts approve <pkg>` in a temp copy, never
+  `--allow-scripts` on `npm ci` (npm 11.20 refuses it: `EALLOWSCRIPTS`, "not allowed in
+  project-scoped installs").
 - **🟢 A CLO 7.0 export arrives as one GLB per colourway** (`_0.._N`); `pipeline merge`
   joins them, and **`apps/shrink` never calls it**. See `tools/asset-pipeline/CLAUDE.md`.
 

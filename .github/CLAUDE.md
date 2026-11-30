@@ -57,7 +57,15 @@ npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHar
   against the newest `main`: `main` then runs the browser tests itself, because
   `scripts/ci-already-tested.mjs` finds the files differ, and a clash shows there, before the
   deploy. To put it back, set the ruleset's `strict_required_status_checks_policy` to true
-  again. On 2026-10-25 GitHub
+  again. 🟡 **Kept on purpose, re-decided by the owner on 2026-11-30 (audit INF-08):** with
+  auto-merge on, two PRs can land minutes apart, each tested only against the `main` it
+  started from. The owner accepted that because `main`'s own CI run gates the deploy, so a
+  clash stops at `main` before it reaches a buyer, and because the record supports it: read on
+  2026-11-30, `main` had 0 failed runs from 23 Nov 05:07 UTC to 30 Nov, none since the policy
+  went off on 27 Nov, and 4 in its last 100 push runs (16–30 Nov: three `deploy`, one browser
+  shard, all while the policy was still on). Do not switch the policy back on without asking
+  him; re-read those numbers first (`gh run list --workflow=ci.yml --branch main --event push
+  --limit 100 --json conclusion,createdAt`). On 2026-10-25 GitHub
   accepted a PATCH turning on secret-scanning validity checks and generic patterns, answered
   200 and stored `disabled` for both: not on this plan. The rules below carry its history. It first existed as org ruleset
   `21016174` (applied 2026-08-19, while the repo sat in the RUN-APPAREL org on GitHub
@@ -396,16 +404,17 @@ npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHar
   nothing. So try it first, then read the run's `conclusion`. Push an empty commit only if
   it comes back `cancelled`.
 
-- **`DEPLOY_ENABLED=false` pauses nine workflows, not just deploys:** `ci`'s two deploy
+- **`DEPLOY_ENABLED=false` pauses ten workflows, not just deploys:** `ci`'s two deploy
   jobs (`deploy`, and `deploy-shrink` since it moved into ci.yml on 2026-09-29),
   `nightly-backup`, `uptime`, `heartbeat`, `diagnostics-digest`, `perf-watch`,
-  `lighthouse-live` (added 2026-09-16), `link-crawl` (added 2026-09-23) and `r2-budget`
-  (missing from this list until 2026-09-29). Off means no backups
-  and no monitoring — measured 2026-09-10, after the
+  `lighthouse-live` (added 2026-09-16), `link-crawl` (added 2026-09-23), `r2-budget`
+  (missing from this list until 2026-09-29) and `private-links` (#527, 2026-11-30). Off means no
+  backups and no monitoring — measured 2026-09-10, after the
   switch had been off since the public re-creation. Re-count with
   `grep -l 'vars.DEPLOY_ENABLED' .github/workflows/*.yml` — and discount
   `required-checks.yml`, `security-scans.yml` and `refresh-skills.yml`, which name it only
-  in a comment saying they are not gated by it.
+  in a comment saying they are not gated by it (counted both ways on 2026-11-30: ten files
+  name it outside a comment).
 
 - **🔴 On a public repo every Actions log is public, and `wrangler d1 export` prints a
   one-hour download link to the whole database.** 2026-09-11, the first nightly-backup

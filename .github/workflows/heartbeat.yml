@@ -24,16 +24,10 @@ name: Heartbeat
 
 on:
   schedule:
-    # Every 6 hours. This comment used to say "Uptime runs every 15 minutes, so 6
-    # hours is ~24 missed runs". Uptime is SCHEDULED every 15 minutes but measured
-    # 2026-08-10 GitHub delivers a median gap of ~45 min, so 6 hours is nearer ~8
-    # missed runs. Still far past ordinary skew, and it still caps how long a dead
-    # monitor can stay unnoticed at a quarter of the 23 hours it managed last time.
-    #
-    # The same measurement put the worst observed uptime gap at 6.1 h, twice the 3 h
-    # budget uptime.yml had then. Since 2026-09-29 uptime.yml runs every 6 hours and its
-    # budget in WATCHED below is 24 h, so the "several times its own interval" premise
-    # holds again; see docs/RUNBOOK.md → "Uptime alerts".
+    # Every 6 hours, at :43. uptime.yml also runs every 6 hours (at :23, since 2026-09-29), and
+    # GitHub delivers scheduled runs late and sometimes not at all (worst gap measured 13.6 h; see
+    # .github/CLAUDE.md), so each watched workflow's budget in WATCHED below is several of its own
+    # intervals, never one. This job's own gap is what Sentry's cron monitor watches.
     - cron: '43 */6 * * *'
   workflow_dispatch:
 
@@ -149,11 +143,12 @@ jobs:
           # r2-budget.yml is watched for COMPLETION for the same reason: failing is its
           # job when R2 would bill, and a month over the line must read as "usage is
           # high", never as "the check stopped running".
-          # link-crawl.yml (added 2026-09-23) is watched for COMPLETION for the same
-          # reason: `scripts/link-crawl-probe.mjs` exits 1 on a broken link or a
-          # mixed-content hit, so failing is its job. A link that stays broken past the
-          # budget must read as "the crawl found a broken link", never as "the crawl
-          # stopped running".
+          # link-crawl.yml (added 2026-09-23) is watched for SUCCESS since 2026-11-30 (audit INF-04).
+          # It was watched for completion because a broken link fails it on purpose, but a
+          # CANCELLED run counts as completed: the crawl hit its own 10-minute limit on 16 and 23
+          # Nov, named no link, and this list stayed quiet. Now eight days without a green crawl
+          # alarms, whether a link stayed broken or the crawl stopped finishing; the alert says
+          # to open the latest run, which tells the two apart.
           # required-checks.yml (added 2026-09-24) is watched for COMPLETION too: it
           # exits 1 when the main ruleset and ci.yml's deploy.needs disagree, and 2 when
           # it cannot compare them, so failing is its job; heartbeat owns only whether
@@ -164,9 +159,10 @@ jobs:
           # refresh-skills.yml (added 2026-10-03) is watched for COMPLETION too: it ends
           # red on purpose when its safety check blocks a skill, so that a person reads
           # why; heartbeat owns only whether its Monday schedule still runs at all.
-          # tool-versions.yml (added 2026-10-25) is watched for COMPLETION too: it ends red
-          # on purpose when a pinned tool is a week behind, naming the tool; heartbeat owns
-          # only whether its Monday schedule still runs at all.
+          # tool-versions.yml (added 2026-10-25) is watched for SUCCESS since 2026-11-30 (audit
+          # INF-04). It ends red on purpose when a pinned tool is a week behind, and it did so on 16
+          # and 23 Nov (Trivy 0.76.1 against 0.76.2); watched for completion, that red reached
+          # nobody but GitHub's own failure email. Eight days without a green run now alarms.
           # actions-changelog.yml (added 2026-11-08) is watched for SUCCESS: it fails only when
           # GitHub's changelog feed cannot be read, so a week of red is a dead watcher.
           # guide-sources.yml (added 2026-11-15) is watched for SUCCESS: a broken guide source
@@ -186,11 +182,11 @@ jobs:
           perf-watch.yml:192:success:weekly on Mondays
           lighthouse-live.yml:192:completed:weekly on Tuesdays, and after each deploy
           r2-budget.yml:192:completed:weekly on Mondays
-          link-crawl.yml:192:completed:weekly on Mondays
+          link-crawl.yml:192:success:weekly on Mondays (red = a broken link or a crawl that did not finish; open its latest run)
           required-checks.yml:36:completed:daily at 04:29 UTC, and after each ci.yml change on main
           security-scans.yml:192:completed:weekly on Wednesdays, and after each merge to main
           refresh-skills.yml:192:completed:weekly on Mondays
-          tool-versions.yml:192:completed:weekly on Mondays
+          tool-versions.yml:192:success:weekly on Mondays (red = a pinned tool a week behind; its latest run names it)
           actions-changelog.yml:192:success:weekly on Tuesdays
           guide-sources.yml:192:success:weekly on Sundays
           gate-health.yml:192:success:weekly on Mondays

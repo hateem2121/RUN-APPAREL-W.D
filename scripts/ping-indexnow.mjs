@@ -119,6 +119,28 @@ export async function submitIndexNow(payload, { dryRun = false } = {}) {
   }
 }
 
+/**
+ * The title of the warning a failed ping leaves on the deploy job (audit INF-18, 30 Nov 2026).
+ *
+ * WHY. A refused or unreachable IndexNow ping must not turn a good deploy red: the release is
+ * already live, and Bing finds the pages on its own crawl in time. But it used to print only
+ * "Non-fatal: …" in a log nobody opens. Now it is a GitHub warning annotation with this exact
+ * title, and scripts/gate-health.mjs reads the deploy job's annotations every week and lists
+ * each one in the "CI gate health" issue. Change the title in both places, or the weekly report
+ * goes quiet (scripts/gate-health.test.mjs imports it from here).
+ */
+export const INDEXNOW_MISS_TITLE = 'IndexNow not delivered'
+
+/**
+ * Pure: the workflow command for a missed ping. GitHub's workflow-command syntax is
+ * `::warning title=<title>::<message>`; a `%`, CR or LF in the message must be escaped.
+ * @param {string} reason
+ */
+export function missAnnotation(reason) {
+  const message = String(reason).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+  return `::warning title=${INDEXNOW_MISS_TITLE}::${message}`
+}
+
 // CLI execution
 if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1])) {
   const args = process.argv.slice(2)
@@ -159,14 +181,18 @@ if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1])) {
       )
       process.exit(0)
     } else {
-      console.warn(
-        `[indexnow] Non-fatal: IndexNow endpoint returned status ${result.status}: ${result.message}`,
+      console.log(
+        missAnnotation(
+          `IndexNow answered ${result.status} for ${urlList.length} URLs (${result.message}); the deploy stays green.`,
+        ),
       )
       process.exit(0)
     }
   } catch (err) {
-    console.warn(
-      `[indexnow] Non-fatal: Could not reach IndexNow endpoint: ${err instanceof Error ? err.message : String(err)}`,
+    console.log(
+      missAnnotation(
+        `IndexNow could not be reached for ${urlList.length} URLs (${err instanceof Error ? err.message : String(err)}); the deploy stays green.`,
+      ),
     )
     process.exit(0)
   }

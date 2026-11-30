@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { outcomes } from './e2e-outcomes.mjs'
-import { HOSTS, offersEch, render, summariseOutcomes, summariseRuns } from './gate-health.mjs'
+import {
+  HOSTS,
+  indexNowMisses,
+  offersEch,
+  render,
+  summariseOutcomes,
+  summariseRuns,
+} from './gate-health.mjs'
+import { INDEXNOW_MISS_TITLE, missAnnotation } from './ping-indexnow.mjs'
 
 /**
  * scripts/gate-health.mjs writes the weekly issue. Each finding it can raise is planted here and
@@ -46,6 +54,7 @@ const week = (entries, ech = echOff, files = []) =>
     ech,
     from: '2026-11-20',
     to: '2026-11-27',
+    indexNow: indexNowMisses(entries),
   })
 
 test('a quiet week says so, with its numbers', () => {
@@ -256,4 +265,39 @@ test('outcomes: a list that disagrees with the totals is an error, not a short l
   assert.throws(() => outcomes(report({ flaky: 2, unexpected: 1 }), 'site'), /totals say 2 and 1/)
   assert.throws(() => outcomes({ suites: [] }, 'site'), /not a Playwright JSON report/)
   assert.throws(() => outcomes(report({ flaky: undefined }), 'site'), /no "flaky" total/)
+})
+
+// Audit INF-18 (30 Nov 2026): a failed IndexNow ping keeps the deploy green and leaves a warning
+// annotation; this weekly issue is where someone reads it.
+test('a quiet week says every IndexNow ping landed', () => {
+  const entries = quietWeek()
+  entries[2].annotations = [{ title: 'some other warning', message: 'cache reservation failed' }]
+  const body = week(entries)
+  assert.match(body, /## Nothing needs attention/)
+  assert.match(body, /Every ping that was sent landed \(1 deploys\)/)
+})
+
+test('a missed IndexNow ping is flagged and named, with its run', () => {
+  const entries = quietWeek()
+  // The annotation exactly as ping-indexnow.mjs writes it, parsed back the way GitHub stores it.
+  const command = missAnnotation(
+    'IndexNow answered 403 for 3 URLs (Forbidden); the deploy stays green.',
+  )
+  const [, title, message] = /^::warning title=([^:]+)::(.*)$/.exec(command) ?? []
+  assert.equal(title, INDEXNOW_MISS_TITLE)
+  entries[2].annotations = [{ title, message }]
+  const body = week(entries)
+  assert.match(body, /## Look at this/)
+  assert.match(body, /1 IndexNow ping did not reach Bing/)
+  assert.match(
+    body,
+    /- run 3: `IndexNow answered 403 for 3 URLs \(Forbidden\); the deploy stays green\.`/,
+  )
+})
+
+test('negative control: unread warnings are "not checked", never "every ping landed" alone', () => {
+  const entries = quietWeek()
+  entries[2].annotations = null
+  const body = week(entries)
+  assert.match(body, /could not be read for 1 run \(3\), so those were not checked/)
 })
