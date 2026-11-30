@@ -1,18 +1,21 @@
 'use client'
 
 // The site's own look, imported here because this page replaces the root layout that normally
-// brings it: the same cascade, in the same order, as `not-found.tsx` (whose comment says why the
-// order is load-bearing). Next 16.4.6's `error.md`: "Global error UI must define its own <html> and
-// <body> tags, global styles, fonts, or other dependencies that your error page requires."
+// brings it (Next 16.4.6 `error.md`: "Global error UI must define its own <html> and <body> tags,
+// global styles, fonts, or other dependencies that your error page requires").
+// ⚠️ THE SAME EIGHT FILES, IN THE SAME ORDER, AS (frontend)/layout.tsx AND not-found.tsx. Turbopack
+// chunks the site's CSS by the set of files imported together, and Next links global-error's CSS on
+// EVERY page: a first version imported five of them, and every page linked a third render-blocking
+// stylesheet (e2e/firstPaint.spec.ts allows two; Chromium and Firefox, 30 Nov 2026). The same set
+// chunks into the same two files. `notch.css` also defines `--notch-h`: without it `.site-hero`'s
+// `max(…, var(--notch-clearance))` is void and the label touched the window's top edge.
 import '@run-apparel/ui/archivo.css'
 import '@fontsource/instrument-serif/400-italic.css'
 import '@run-apparel/ui/tokens.css'
 import '@run-apparel/ui/base.css'
-// The bar's own rules, AND `--notch-h`: `.site-hero` clears the bar with
-// `max(…, var(--notch-clearance))`, and without this file that variable is undefined, which voids
-// the whole declaration, so the hero lost its top padding and the label touched the window's edge
-// (seen in the planted-error check, 30 Nov 2026).
 import '@run-apparel/ui/notch.css'
+import '@run-apparel/ui/footer.css'
+import '@run-apparel/ui/footer-prompt.css'
 import './(frontend)/site.css'
 
 import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'

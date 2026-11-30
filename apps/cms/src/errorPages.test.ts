@@ -1,4 +1,4 @@
-import { readdirSync, existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
@@ -125,5 +125,20 @@ describe('the site-wide crash page (global-error.tsx)', () => {
     findButton(tree)?.props.onClick?.()
     expect(retry).toHaveBeenCalledTimes(1)
     expect(reset).not.toHaveBeenCalled()
+  })
+})
+
+describe('the site-wide crash page links no stylesheet of its own (firstPaint.spec’s two)', () => {
+  const cssImports = (file: string) =>
+    [...readFileSync(join(APP, file), 'utf8').matchAll(/^import '([^']+\.css)'$/gm)].map(
+      (match) => match[1],
+    )
+
+  // Next links global-error's CSS on EVERY page, and Turbopack chunks by the set imported together:
+  // a first version imported five of the eight files and every page linked a third render-blocking
+  // stylesheet (Chromium and Firefox, 30 Nov 2026). The root 404 imports the layout's set and adds none.
+  it('imports exactly the stylesheets the root 404 imports, in the same order', () => {
+    expect(cssImports('global-error.tsx')).toEqual(cssImports('not-found.tsx'))
+    expect(cssImports('global-error.tsx')).toHaveLength(8)
   })
 })
