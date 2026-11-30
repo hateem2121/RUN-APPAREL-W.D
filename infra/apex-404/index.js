@@ -295,7 +295,11 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
     // other document's — costs one constant-time comparison and nothing else.
     const [first = '', ...rest] = url.pathname.slice(1).split('/')
     const code = normaliseCode(first)
-    const matched = code !== null && codesMatch(code, env[doc.secret], timingSafeEqual)
+    // NOT CODE-SHAPED: never a guess, so never charged. A browser asks for `/favicon.ico` and
+    // Safari for `/apple-touch-icon*.png` on its own; charging those as wrong guesses would
+    // spend a reader's allowance (spec review, 30 Nov 2026). Answered before the limit.
+    if (code === null) return finish(method, await messagePage(404))
+    const matched = codesMatch(code, env[doc.secret], timingSafeEqual)
 
     // THE GUESS LIMIT (audit INF-12, owner's choice 30 Nov 2026). Asked for a match AND a
     // miss, so an address over the limit learns nothing from a right guess either; a miss
@@ -303,7 +307,7 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
     if (await overGuessLimit(env, request, matched ? 1 : GUESS_MISS_WEIGHT)) {
       return finish(method, await messagePage(429))
     }
-    if (!matched || code === null) return finish(method, await messagePage(404))
+    if (!matched) return finish(method, await messagePage(404))
 
     const isPage = rest.length === 0 || (rest.length === 1 && rest[0] === '')
     const isDownload = rest.length === 1 && rest[0] === 'download'

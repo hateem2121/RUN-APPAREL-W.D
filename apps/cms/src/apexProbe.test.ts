@@ -184,6 +184,9 @@ describe('TARGETS', () => {
     const paths = (TARGETS as { url: string }[]).map((t) => new URL(t.url).pathname)
     expect([...new Set(paths)].sort()).toEqual([
       '/',
+      // The code-free health address (30 Nov 2026): an underscore is outside a code's
+      // alphabet (infra/apex-404/codes.js), so no link can ever be this path.
+      '/_health',
       '/catalogue',
       // Two of the site's own static files (21 Nov 2026): public names, in apps/cms/public.
       '/factory/inspection-1536.webp',

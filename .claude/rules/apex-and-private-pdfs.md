@@ -30,7 +30,7 @@ Worker, while pictures stay cached, so a cache hit still never runs it. How-tos:
 🔴 **No log line on a link path (audit INF-02, owner decision 30 Nov 2026).** Workers Logs
 attaches the visited URL — the code — to EVERY line a request logs, not only to the automatic
 request log (measured that day: 82,708 of 83,102 own lines carried it). So the request log is
-off (`invocation_logs: false`), nothing under `/<code>` calls `console.*` (the visit write
+off (`infra/apex-404/wrangler.jsonc`), nothing under `/<code>` calls `console.*` (the visit write
 included), an uncaught error is answered 503 rather than thrown, and every problem is named
 on the code-free `/_health` instead (`infra/apex-404/health.js`). `apps/cms/src/apexWorker.test.ts`
 fails on any console line outside `/_health`. Monitors watch `/_health`, never a link; the

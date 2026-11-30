@@ -40,6 +40,19 @@ import { HEALTH_PATH } from '../infra/apex-404/health.js'
 
 export const SCRIPT = 'run-apparel-apex-404'
 
+/**
+ * An error this script raised itself, whose message is fixed text. ONLY its message is printed.
+ * Any other error prints its name alone: a JSON parser's message quotes the body it choked on,
+ * and UptimeRobot's body holds monitor URLs (spec review, 30 Nov 2026).
+ */
+class Plain extends Error {}
+
+/** @param {unknown} error */
+export function describeError(error) {
+  if (error instanceof Plain) return error.message
+  return error instanceof Error ? error.name : 'unknown error'
+}
+
 /** Paths on a document host that can never hold a code (codes.js alphabet; index.js). */
 export const CODE_FREE_PATHS = Object.freeze(['', '/', HEALTH_PATH, '/.well-known/security.txt'])
 
@@ -127,7 +140,7 @@ export function eventCountQuery(from, to) {
 /** @param {any} body the query response */
 export function countFrom(body) {
   const aggregates = body?.result?.calculations?.[0]?.aggregates
-  if (!Array.isArray(aggregates)) throw new Error('count missing from the query response')
+  if (!Array.isArray(aggregates)) throw new Plain('count missing from the query response')
   return aggregates.reduce((sum, a) => sum + (Number(a?.value) || 0), 0)
 }
 
@@ -186,7 +199,7 @@ export async function run(fetchImpl, env, now = Date.now()) {
         signal: AbortSignal.timeout(30_000),
       },
     )
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) throw new Plain(`HTTP ${response.status}`)
     return response.json()
   }
 
@@ -199,21 +212,21 @@ export async function run(fetchImpl, env, now = Date.now()) {
       for (let page = 0; next && page < 50; page += 1) {
         // Follow only UptimeRobot's own API: the key must never go anywhere else.
         if (new URL(next).origin !== 'https://api.uptimerobot.com')
-          throw new Error('foreign nextLink')
+          throw new Plain('foreign nextLink')
         const response = await fetchImpl(next, {
           headers: { authorization: `Bearer ${urKey}` },
           signal: AbortSignal.timeout(30_000),
         })
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        if (!response.ok) throw new Plain(`HTTP ${response.status}`)
         const body = await response.json()
-        if (!Array.isArray(body?.data)) throw new Error('no data array')
+        if (!Array.isArray(body?.data)) throw new Plain('no data array')
         all.push(...body.data)
         next = body.nextLink ?? null
       }
-      if (next) throw new Error('more than 50 pages')
+      if (next) throw new Plain('more than 50 pages')
       monitors = judgeMonitors(all)
     } catch (error) {
-      unreadable.push(`UptimeRobot monitors (${/** @type {Error} */ (error)?.message})`)
+      unreadable.push(`UptimeRobot monitors (${describeError(error)})`)
     }
   }
 
@@ -226,12 +239,17 @@ export async function run(fetchImpl, env, now = Date.now()) {
       const settings = await cf(`/workers/scripts/${SCRIPT}/script-settings`)
       logOff = requestLogOff(settings?.result?.observability)
     } catch (error) {
-      unreadable.push(`the Worker's log setting (${/** @type {Error} */ (error)?.message})`)
+      unreadable.push(`the Worker's log setting (${describeError(error)})`)
     }
     try {
       const deployments = await cf(`/workers/scripts/${SCRIPT}/deployments`)
-      const latest = Date.parse(deployments?.result?.deployments?.[0]?.created_on ?? '')
-      if (Number.isNaN(latest)) throw new Error('no deployment date')
+      // The newest by date, not by list position (the API's order was newest-first on 30 Nov
+      // 2026, but nothing promises it).
+      const dates = (deployments?.result?.deployments ?? [])
+        .map((d) => Date.parse(d?.created_on ?? ''))
+        .filter((t) => !Number.isNaN(t))
+      if (dates.length === 0) throw new Plain('no deployment date')
+      const latest = Math.max(...dates)
       const from = Math.max(latest, now - 7 * 24 * 3600 * 1000)
       events = countFrom(
         await cf('/workers/observability/telemetry/query', {
@@ -240,7 +258,7 @@ export async function run(fetchImpl, env, now = Date.now()) {
         }),
       )
     } catch (error) {
-      unreadable.push(`the Worker's log events (${/** @type {Error} */ (error)?.message})`)
+      unreadable.push(`the Worker's log events (${describeError(error)})`)
     }
   }
   return report({ monitors, logOff, events, unreadable })

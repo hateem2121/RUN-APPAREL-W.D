@@ -125,6 +125,39 @@ describe('each planted failure turns it red, and no code is ever printed', () =>
     }
   })
 
+  it('a malformed monitor list that quotes a code never reaches the output', async () => {
+    const { fetchImpl } = fakeApis()
+    const leaky = async (url, init) =>
+      String(url).startsWith('https://api.uptimerobot.com')
+        ? new Response(`{"data":[{"id":1,"url":"https://catalogue.wear-run.help/${CODE}"`, {
+            status: 200,
+          })
+        : fetchImpl(url, init)
+    const { ok, lines } = await run(leaky, ENV, NOW)
+    const printed = lines.join('\n')
+    assert.equal(ok, false)
+    assert.match(printed, /UNREADABLE: UptimeRobot monitors \(SyntaxError\)/)
+    assert.ok(!printed.includes(CODE), printed)
+    assert.ok(!printed.includes('wear-run.help/'), printed)
+  })
+
+  it('takes the newest deployment by date, whatever the list order', async () => {
+    const { fetchImpl, asked } = fakeApis()
+    const shuffled = async (url, init) =>
+      String(url).endsWith('/deployments')
+        ? new Response(
+            JSON.stringify({
+              result: {
+                deployments: [{ created_on: '2026-11-20T00:00:00Z' }, { created_on: DEPLOYED }],
+              },
+            }),
+          )
+        : fetchImpl(url, init)
+    await run(shuffled, ENV, NOW)
+    const query = asked.find((a) => a.url.endsWith('/telemetry/query')).body
+    assert.equal(query.timeframe.from, Date.parse(DEPLOYED))
+  })
+
   it('an API error is a failure', async () => {
     const fetchImpl = async () => new Response('', { status: 500 })
     const { ok, lines } = await run(fetchImpl, ENV, NOW)

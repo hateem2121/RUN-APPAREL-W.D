@@ -1216,6 +1216,40 @@ describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
     expect((await send(catalogue('/get'), FROM, { env })).res.status).toBe(302)
   })
 
+  it('three readers behind one office address, each with pictures and a favicon, stay under it', async () => {
+    const { asked, binding } = limiter(300)
+    const env = { GUESS_LIMIT: binding }
+    for (let reader = 0; reader < 3; reader += 1) {
+      expect((await send(catalogue(), FROM, { env })).res.status).toBe(200)
+      // The browser's own requests: never code-shaped, so never charged (spec review, 30 Nov).
+      for (const own of [
+        '/favicon.ico',
+        '/apple-touch-icon.png',
+        '/apple-touch-icon-precomposed.png',
+      ]) {
+        expect(
+          (await send(`https://catalogue.wear-run.help${own}`, FROM, { env })).res.status,
+        ).toBe(404)
+      }
+      for (let i = 0; i < 20; i += 1) {
+        const picture = catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`)
+        expect((await send(picture, FROM, { env })).res.status).toBe(200)
+      }
+      for (let page = 1; page <= 30; page += 1) {
+        expect((await send(catalogue(`/seen/${page}`), FROM, { env })).res.status).toBe(200)
+      }
+    }
+    // Only code-shaped requests were charged, each at 1: 3 × (1 + 20 + 30).
+    expect(asked.every((a) => a.delta === 1)).toBe(true)
+    expect(asked).toHaveLength(153)
+  })
+
+  it('negative control: a code-shaped wrong guess IS charged at the miss weight', async () => {
+    const { asked, binding } = limiter(300)
+    await send('https://catalogue.wear-run.help/favicon', FROM, { env: { GUESS_LIMIT: binding } })
+    expect(asked).toEqual([{ key: 'visitor:198.51.100.7', delta: GUESS_MISS_WEIGHT }])
+  })
+
   it('fails open: a binding that throws, or none, still opens a right code', async () => {
     const throwing = {
       limit: async () => {

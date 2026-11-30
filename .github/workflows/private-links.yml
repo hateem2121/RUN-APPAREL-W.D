@@ -32,11 +32,9 @@ jobs:
     timeout-minutes: 10
     # Every secret lives only in the production environment, which only `main` may use.
     # UPTIMEROBOT_READ_KEY is a READ-ONLY key the owner created and saved there himself.
+    # The keys are given to the ONE step that reads them, not the job, so the guard, checkout
+    # and setup-node never hold them (diagnostics-digest.yml learned this the same way).
     environment: production
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      UPTIMEROBOT_READ_KEY: ${{ secrets.UPTIMEROBOT_READ_KEY }}
     steps:
       # WATCH mode, as every new job starts: block mode comes only after two scheduled runs have
       # recorded the hosts it needs (.github/CLAUDE.md). Expected: GitHub, api.cloudflare.com and
@@ -59,4 +57,8 @@ jobs:
       # Read-only: an UptimeRobot monitor list, the Worker's script settings and deployments, and a
       # COUNT of log events. Exit 1 on a finding or on anything it could not read.
       - name: No private-link code in a monitor or a log
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          UPTIMEROBOT_READ_KEY: ${{ secrets.UPTIMEROBOT_READ_KEY }}
         run: node scripts/check-private-links.mjs
