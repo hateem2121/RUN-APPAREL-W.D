@@ -488,6 +488,18 @@
       "liveModel": true,
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-mxt": {
+      "description": "Raw CLO export: MOTION-X TRAINING ZIPPER (CLO Standalone OnlineAuth 2025.2.236, exported 2026-09-22, 5 colourways, 155,413,180 bytes), with ONE picture replaced on 2026-11-30 (audit VWR-06): image 12, the \"17\" graphic, was a 17787x18856 PNG (335 million pixels, past sharp's default input limit, so the pipeline kept the original in the 2026-09-28 model and refuses it today) and is now the same picture shrunk to 3864x4096 with sharp (fit inside 4096, lanczos3, the pipeline's own resize). The owner's 2026-11-08 \"17 number - 4096px for CLO.png\" was NOT used: same shape, but a darker grey (mean 236 vs 245 on the printed part). Byte-spliced: 687 of 687 other bufferViews byte-identical to the export, JSON identical apart from offsets and lengths, Khronos validator 0 errors and the same 20 warnings on both. Print approved by the owner on 2026-11-30 (renders against the old live model: front, chest and sleeve identical; the back changed on 0.16-0.39% of pixels, the edges of the 17). NOT CALIBRATED.",
+      "localFile": "raw/MOTION-X TRAINING ZIPPER (17 at 4096px).glb",
+      "bytes": 154049560,
+      "sha256": "33155d56945d3f85c1f5651c482e9293342204869f13daca7860086c455699c1",
+      "productSlug": "r-mxt",
+      "sourceFolder": "MOTION-X TRAINING ZIPPER - live source (17 at 4096px)",
+      "$sourceFolderComment": "The garment folder holding this export as its only zip. Pass it: process-local.mjs r-mxt --folder \"<this>\". The original folder (\"MOTION-X TRAINING ZIPPER -\") still holds the unmodified 2026-09-22 export, which this fingerprint refuses on purpose: the pipeline cannot open its 17. localFile is not on this Mac's raw/ (the session that made it could not write the main checkout); check-canonical-raw reports it missing, which is not a failure.",
+      "liveModel": false,
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
     }
   }
 }

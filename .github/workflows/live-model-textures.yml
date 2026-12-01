@@ -1,0 +1,58 @@
+name: Live model textures
+
+# VWR-06 (audit of 29 Nov; owner's decision of 30 Nov 2026): every live garment's model is
+# fetched the way a buyer's browser fetches it and checked against the repo's texture limit
+# (`checkModelTextures`: no picture edge over 4096 px, and the 256 MiB texture review budget).
+# The limit runs when a model is made; this re-checks the models already live, because r-mxt
+# served a 17,787 × 18,856 picture for two months while every check stayed green.
+# scripts/check-live-model-textures.mjs says what it checks and why; its tests hold the controls.
+#
+# A FAILED RUN IS THE ALARM. heartbeat.yml watches this workflow for SUCCESS, so a red run — or a
+# run that stops happening — opens the heartbeat issue within 192 hours. Exit 2 ("not checked",
+# e.g. Bot Fight Mode answering a runner 403 twice) is red on purpose: not checked is not a pass.
+
+on:
+  schedule:
+    # Wednesdays at 06:37 UTC: off the hour, which GitHub names as its busiest time for delayed or
+    # dropped scheduled runs ("Events that trigger workflows" → schedule, read 2026-11-30).
+    - cron: '37 6 * * 3'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# No job here uses the Actions cache (GitHub `cache-mode`, 2026-10-01: least privilege).
+cache-mode: none
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # Same gate as every other scheduled monitor in this repo.
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    # 48 models of 2-10 MB, one at a time: about 3 minutes on this Mac (30 Nov).
+    timeout-minutes: 15
+    steps:
+      # WATCH mode, as every new job starts (.github/CLAUDE.md). Expected hosts: GitHub,
+      # cms.wear-run.help, wear-run.com and media.wear-run.com.
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: ''
+          package-manager-cache: false
+
+      # No secrets and no install: public addresses only, and Node runs the shared TypeScript
+      # check directly. Exit 1 = a model over the limit or broken; 2 = something not checked.
+      - name: Every live model within the texture limit
+        run: node scripts/check-live-model-textures.mjs
