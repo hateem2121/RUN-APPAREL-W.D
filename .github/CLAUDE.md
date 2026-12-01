@@ -404,17 +404,18 @@ npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHar
   nothing. So try it first, then read the run's `conclusion`. Push an empty commit only if
   it comes back `cancelled`.
 
-- **`DEPLOY_ENABLED=false` pauses ten workflows, not just deploys:** `ci`'s two deploy
+- **`DEPLOY_ENABLED=false` pauses twelve workflows, not just deploys:** `ci`'s two deploy
   jobs (`deploy`, and `deploy-shrink` since it moved into ci.yml on 2026-09-29),
   `nightly-backup`, `uptime`, `heartbeat`, `diagnostics-digest`, `perf-watch`,
   `lighthouse-live` (added 2026-09-16), `link-crawl` (added 2026-09-23), `r2-budget`
-  (missing from this list until 2026-09-29) and `private-links` (#527, 2026-11-30). Off means no
+  (missing from this list until 2026-09-29), `private-links` (#527, 2026-11-30), `fault-drill`
+  (missing from this list until 2026-12-01) and `live-model-textures` (2026-12-01). Off means no
   backups and no monitoring — measured 2026-09-10, after the
   switch had been off since the public re-creation. Re-count with
   `grep -l 'vars.DEPLOY_ENABLED' .github/workflows/*.yml` — and discount
   `required-checks.yml`, `security-scans.yml` and `refresh-skills.yml`, which name it only
-  in a comment saying they are not gated by it (counted both ways on 2026-11-30: ten files
-  name it outside a comment).
+  in a comment saying they are not gated by it (counted on 2026-12-01 by stripping comment
+  lines first: twelve files name it outside a comment).
 
 - **🔴 On a public repo every Actions log is public, and `wrangler d1 export` prints a
   one-hour download link to the whole database.** 2026-09-11, the first nightly-backup

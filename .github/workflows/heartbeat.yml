@@ -175,6 +175,8 @@ jobs:
           # alarm (a private-link code in a monitor or a log), and a run that stops is a dead one.
           # fault-drill.yml (added 2026-11-30, SC-2) is watched for SUCCESS: its failing IS the
           # alarm, since a red drill means a buyer no longer gets the degraded state it asserts.
+          # live-model-textures.yml (added 2026-12-01, VWR-06) is watched for SUCCESS: its failing IS
+          # the alarm (a live model over the texture limit, or garments it could not check).
           WATCHED="
           uptime.yml:24:completed:every 6 hours, at :23
           nightly-backup.yml:36:success:nightly
@@ -192,6 +194,7 @@ jobs:
           gate-health.yml:192:success:weekly on Mondays
           private-links.yml:192:success:weekly on Mondays
           fault-drill.yml:192:success:weekly on Thursdays
+          live-model-textures.yml:192:success:weekly on Wednesdays (red = a live model over the texture limit, or not checked; its latest run names the garment)
           "
 
           # perf-watch.yml was NOT watched until 2026-08-30 — it could have stopped
