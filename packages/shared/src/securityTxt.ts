@@ -38,8 +38,6 @@ export const SECURITY_TXT_CANONICAL = [
   'wear-run.com',
   'cms.wear-run.help',
   'viewer.wear-run.help',
-  'catalogue.wear-run.help',
-  'profile.wear-run.help',
   'catalogue.wear-run.com',
   'profile.wear-run.com',
 ].map((host) => `https://${host}/.well-known/security.txt`)
