@@ -144,6 +144,15 @@ describe('index.ts registers the gateway in the form that works', () => {
     expect(source).toMatch(/^export \{ ContainerProxy \}/m)
   })
 
+  it('reads the raw file at the key the CMS sends, per-upload folder included (1 Dec 2026)', () => {
+    // Payload 3.94 stores a browser upload at `<_objectKey>/<filename>`; `prefix/filename` misses
+    // it. The key rule itself is tested in packages/shared (rawUploadKey.test.ts) and pinned to
+    // the storage plugin in apps/cms (rawUploadKey.test.ts); this pins the robot to using it.
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+    expect(code).toMatch(/const key = rawKeyOfJob\(job\)/)
+    expect(code).not.toMatch(/job\.prefix\s*\?\s*`\$\{job\.prefix\}\/\$\{job\.filename\}`/)
+  })
+
   it('sends the Container no S3 credentials any more', () => {
     expect(source).not.toMatch(/\bs3:\s*\{/)
     expect(source).not.toMatch(/R2_INGEST_ACCESS_KEY_ID|R2_INGEST_SECRET_ACCESS_KEY/)

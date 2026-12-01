@@ -5,6 +5,7 @@ import {
   type ShrinkDetailLevel,
   type ShrinkJobMessage,
   autoDetailFor,
+  rawUploadKey,
 } from '@run-apparel/shared'
 import { APIError, type CollectionConfig } from 'payload'
 import { isAdmin, isAdminOrEditor } from '../access/roles'
@@ -151,6 +152,14 @@ export const RawUploads: CollectionConfig = {
        * document create were reproduced end-to-end against a local CMS and
        * succeeded — so the realistic cause is an interrupted transfer. Fail it
        * here, loudly and in plain language, instead of letting it through.
+       *
+       * 🟡 ASK WHERE THE PLUGIN PUT IT, never `prefix/filename`. Since Payload 3.94
+       * the storage plugin stores each browser upload under a per-upload folder it
+       * records as `_objectKey` (Payload's create sets `data._objectKey` from the
+       * upload before any hook runs). On 1 Dec 2026 this check still asked for
+       * `prefix/filename` and refused a real 35 MB export whose bytes sat at
+       * `15f7c01c-…/X-MILO PRO SKIN-SUIT.glb`: every browser upload since that
+       * version was turned away as "did not finish uploading" (`rawUploadKey`).
        */
       async ({ data, operation, req }) => {
         if (operation !== 'create') return data
@@ -162,8 +171,11 @@ export const RawUploads: CollectionConfig = {
         // No binding (local dev without remote bindings) — nothing to verify.
         if (!bucket) return data
 
-        const prefix = (data?.prefix as string | undefined) ?? ''
-        const key = prefix ? `${prefix}/${filename}` : filename
+        const key = rawUploadKey({
+          filename,
+          prefix: data?.prefix as string | null | undefined,
+          objectKey: data?._objectKey as string | null | undefined,
+        })
         const head = await bucket.head(key).catch(() => null)
         if (head) return data
 
@@ -227,15 +239,20 @@ export const RawUploads: CollectionConfig = {
             | { SHRINK_QUEUE?: Queue<ShrinkJobMessage>; R2_INGEST?: R2Bucket }
             | undefined
 
+          // Where the file really is, per-upload folder included, exactly as the
+          // arrival check above finds it (`rawUploadKey`).
+          const rawKey = rawUploadKey({
+            filename: doc.filename as string,
+            prefix: doc.prefix as string | null | undefined,
+            objectKey: doc._objectKey as string | null | undefined,
+          })
+
           // CI-01 (fix plan Rank 12): the ingest bucket expires objects after 14 days.
           // A retry on a row whose file is gone used to queue a job that could only
           // fail twice and dead-letter, while the row still said "Ready to review".
           // Ask the bucket first; when the file is gone, say so and queue nothing.
           if (isRetry && bindings?.R2_INGEST) {
-            const key = doc.prefix
-              ? `${doc.prefix as string}/${doc.filename as string}`
-              : (doc.filename as string)
-            const head = await bindings.R2_INGEST.head(key).catch(() => null)
+            const head = await bindings.R2_INGEST.head(rawKey).catch(() => null)
             if (!head) {
               await req.payload.update({
                 collection: 'raw-uploads',
@@ -245,7 +262,7 @@ export const RawUploads: CollectionConfig = {
                 req,
               })
               req.payload.logger.warn(
-                `Retry refused on raw upload ${doc.id}: "${key}" has expired from the ingest bucket.`,
+                `Retry refused on raw upload ${doc.id}: "${rawKey}" has expired from the ingest bucket.`,
               )
               return doc
             }
@@ -268,6 +285,9 @@ export const RawUploads: CollectionConfig = {
             rawUploadId: doc.id,
             filename: doc.filename as string,
             prefix: (doc.prefix as string | undefined) ?? null,
+            // The robot reads exactly this; `prefix/filename` misses a browser upload's
+            // per-upload folder (Payload 3.94, 1 Dec 2026).
+            rawKey,
             /*
              * A small garment is processed at the HIGHEST quality automatically.
              *
