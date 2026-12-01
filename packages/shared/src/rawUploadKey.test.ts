@@ -29,6 +29,18 @@ describe('rawUploadKey — where the storage plugin put the bytes', () => {
       'raw/abc/x.glb',
     )
   })
+
+  it('trims in one pass, so a long run of slashes cannot stall the upload check', () => {
+    // The first version trimmed with /^\/+|\/+$/g (CodeQL js/polynomial-redos on PR #562): this
+    // input took 1,042 ms on the owner's Mac, quadratic in the run. The loop takes well under 1 ms,
+    // so 250 ms is a wide margin both ways, slow CI runners included.
+    const part = `x${'/'.repeat(50_000)}x`
+    // Date.now(), not performance.now(): this package is Worker code and its types have no DOM.
+    const started = Date.now()
+    const key = rawUploadKey({ filename: 'x.glb', prefix: part })
+    expect(Date.now() - started).toBeLessThan(250)
+    expect(key).toBe(`${part}/x.glb`)
+  })
 })
 
 describe('rawKeyOfJob — the key the robot reads', () => {

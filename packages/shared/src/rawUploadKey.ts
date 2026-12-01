@@ -25,10 +25,24 @@ export function rawUploadKey({
   objectKey?: string | null
 }): string {
   const folder = [prefix, objectKey]
-    .map((part) => (part ?? '').replace(/^\/+|\/+$/g, ''))
+    .map((part) => trimSlashes(part ?? ''))
     .filter((part) => part !== '')
     .join('/')
   return folder ? `${folder}/${filename}` : filename
+}
+
+/**
+ * Drops the slashes at either end of one part, walking in once from each end. Not a regex: the
+ * first version used `/^\/+|\/+$/g`, which CodeQL flagged on PR #562 (js/polynomial-redos). It took
+ * 1,042 ms on 50,000 slashes between two letters (owner's Mac, 1 Dec 2026), because `\/+$` rescans
+ * the run from every slash in it. The parts come from the upload's own document.
+ */
+function trimSlashes(part: string): string {
+  let start = 0
+  let end = part.length
+  while (start < end && part[start] === '/') start++
+  while (end > start && part[end - 1] === '/') end--
+  return part.slice(start, end)
 }
 
 /**
