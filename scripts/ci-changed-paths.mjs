@@ -47,9 +47,25 @@
  *   records read on 26 Oct were `main`), so the base stays at the last real deploy.
  *   Only a push to `main` can skip: a by-hand run always deploys.
  *
- * Environment: EVENT_NAME, BEFORE (push), BASE_SHA (pull_request), and for the site answer
- * REF, REPOSITORY and GH_TOKEN (needs `deployments: read`). Prints `shrink=…`, `site=…` and
- * `browser_paths=run|skip` (see `touchesBrowserTests`).
+ * BOTH DEPLOYS ARE JUDGED FROM THEIR OWN LAST DEPLOY, AND EACH READS ONLY ITS OWN JOB'S RECORDS
+ * (1 Dec 2026). Until then `shrink` was judged by the push's own range (`BEFORE`). Main's CI keeps
+ * one run going and one waiting, and a newer merge replaces the waiting run (GitHub's concurrency
+ * page, read 1 Dec 2026: `queue: single` is the default). That day #545, the robot reading raw
+ * uploads through its own bucket link, merged at 07:48:48Z and its run 46601458915 was replaced,
+ * as was #539's 46596965161 (an apps/shrink/package.json bump). No later push's own range held
+ * either change, so `deploy-shrink` would never have shipped them. Only #540 touching
+ * apps/shrink/package.json again saved it (run 46603945602: `base=e42df685… → shrink=true`).
+ * Five more workflow jobs write `production` records too (nightly backup, digest, R2 budget,
+ * private-links check, and `deploy-shrink` beside `deploy`): 41 of the newest 100 on 1 Dec. Each
+ * record's status links to the job that made it, so `lastDeployedShas` reads the job's name and
+ * keeps the newest record of `deploy` for the site and of `deploy-shrink` for the robot.
+ * Before this the site took ANY successful record, so a backup run on a commit whose deploy had
+ * failed would have hidden that failure from the next docs-only push.
+ *
+ * Environment: EVENT_NAME, BEFORE (push), BASE_SHA (pull_request), and on a push to main REF,
+ * REPOSITORY and GH_TOKEN (needs `deployments: read` and `actions: read`; GITHUB_API_URL is
+ * GitHub's own runner variable, and lets the test serve the records). Prints `shrink=…`,
+ * `site=…` and `browser_paths=run|skip` (see `touchesBrowserTests`).
  */
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -185,32 +201,59 @@ export function browserPaths({ onMainPush, site, changed }) {
   return 'skip'
 }
 
+/** The two jobs whose last deploy decides `site` and `shrink`: ci.yml's job ids. */
+export const DEPLOY_JOBS = { site: 'deploy', shrink: 'deploy-shrink' }
+
 /**
- * The commit of the newest `production` deploy whose latest status is `success`.
- * GitHub does not document the order of either list, so both are sorted here.
+ * Did this record ever reach `success`? Not "is its latest status `success`": when a newer record
+ * in the same environment succeeds, GitHub adds an `inactive` status to the older successful ones
+ * (all 41 older non-`deploy` records read on 1 Dec ended `inactive` or `failure`). While any
+ * successful record counted, the newest one was always still `success`; once only one job's
+ * records count, a backup that succeeded later has already turned it `inactive`. A deploy job
+ * cannot go from `success` to `failure`, so one `success` is enough.
  *
- * @param {{ sha: string, created_at: string, statuses: { state: string, created_at: string }[] }[]} deployments
+ * @param {{ state: string }[]} statuses
+ * @returns {boolean}
+ */
+export function everSucceeded(statuses) {
+  return statuses.some((status) => status.state === 'success')
+}
+
+/**
+ * The Actions job a record came from, read off its status link
+ * (`…/actions/runs/<run>/job/<job>`), or null.
+ *
+ * @param {{ log_url?: string, target_url?: string }[]} statuses
  * @returns {string | null}
  */
-export function latestSuccessfulSha(deployments) {
-  const newestFirst = (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
-  for (const deployment of [...deployments].sort(newestFirst)) {
-    const [latest] = [...deployment.statuses].sort(newestFirst)
-    if (latest?.state === 'success') return deployment.sha
+export function jobIdOf(statuses) {
+  for (const status of statuses) {
+    const match = /\/actions\/runs\/\d+\/job\/(\d+)$/.exec(status.log_url || status.target_url || '')
+    if (match) return match[1]
   }
   return null
 }
 
 /**
- * Reads GitHub's deploy records. Any failure answers null, which deploys.
+ * Reads GitHub's `production` records, newest first, and answers the commit each named job last
+ * deployed. It stops as soon as every job is found, so a normal push costs a few calls, not the
+ * 200 that reading all 100 records and their jobs would. A job not found among the newest 100
+ * answers null, and any failure answers null for every job: null deploys.
  *
- * @param {{ repository?: string, token?: string, fetchImpl?: typeof fetch }} opts
- * @returns {Promise<string | null>}
+ * @param {{ repository?: string, token?: string, jobs: string[], apiUrl?: string, fetchImpl?: typeof fetch }} opts
+ * @returns {Promise<Record<string, string | null>>}
  */
-export async function lastDeployedSha({ repository, token, fetchImpl = fetch }) {
-  if (!repository || !token) return null
+export async function lastDeployedShas({
+  repository,
+  token,
+  jobs,
+  apiUrl = 'https://api.github.com',
+  fetchImpl = fetch,
+}) {
+  const found = Object.fromEntries(jobs.map((job) => [job, null]))
+  if (!repository || !token) return found
   const get = async (path) => {
-    const response = await fetchImpl(`https://api.github.com/repos/${repository}/${path}`, {
+    const response = await fetchImpl(`${apiUrl}/repos/${repository}/${path}`, {
       headers: {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${token}`,
@@ -220,19 +263,26 @@ export async function lastDeployedSha({ repository, token, fetchImpl = fetch }) 
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     return response.json()
   }
+  const none = () => Object.fromEntries(jobs.map((job) => [job, null]))
   try {
-    const list = await get('deployments?environment=production&per_page=30')
-    if (!Array.isArray(list)) return null
-    const deployments = await Promise.all(
-      list.map(async (d) => ({
-        sha: d.sha,
-        created_at: d.created_at,
-        statuses: await get(`deployments/${d.id}/statuses?per_page=100`),
-      })),
+    const list = await get('deployments?environment=production&per_page=100')
+    if (!Array.isArray(list)) return none()
+    // GitHub does not document the list's order, so it is sorted here, newest first.
+    const newestFirst = [...list].sort(
+      (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
     )
-    return latestSuccessfulSha(deployments)
+    for (const deployment of newestFirst) {
+      if (jobs.every((job) => found[job] !== null)) break
+      const statuses = await get(`deployments/${deployment.id}/statuses?per_page=100`)
+      if (!Array.isArray(statuses) || !everSucceeded(statuses)) continue
+      const jobId = jobIdOf(statuses)
+      if (jobId === null) continue
+      const { name } = await get(`actions/jobs/${jobId}`)
+      if (jobs.includes(name) && found[name] === null) found[name] = deployment.sha
+    }
+    return found
   } catch {
-    return null
+    return none()
   }
 }
 
@@ -267,17 +317,40 @@ export function baseFor({ eventName, before, baseSha }) {
 }
 
 /**
- * @param {{ eventName?: string, before?: string, baseSha?: string }} event
+ * On a push to `main` the base is the last commit `deploy-shrink` deployed, not the push's own
+ * range: see "BOTH DEPLOYS ARE JUDGED FROM THEIR OWN LAST DEPLOY" at the top. With no such commit
+ * (the records unreadable, or none among the newest 100) it builds. A pull request, and a push
+ * anywhere else, is still judged by its own range: it deploys nothing, and `shrink-image-audit`
+ * only needs to know whether this change touched the image.
+ *
+ * @param {{ eventName?: string, before?: string, baseSha?: string, ref?: string }} event
  * @param {(base: string) => string[] | null} changedSince files changed since `base`,
  *   or null when git cannot answer (the base commit is not in this checkout)
+ * @param {string | null} [deployedSha] the last commit `deploy-shrink` deployed
  * @returns {boolean}
  */
-export function shrinkChanged(event, changedSince) {
-  const base = baseFor(event)
-  if (base === null) return true
+export function shrinkChanged(event, changedSince, deployedSha = null) {
+  const onMainPush = event.eventName === 'push' && event.ref === 'refs/heads/main'
+  const base = onMainPush ? deployedSha : baseFor(event)
+  if (!base) return true
   const files = changedSince(base)
   if (files === null) return true
   return files.some(touchesShrink)
+}
+
+/**
+ * `deploy-shrink` needs `deploy`, and a skipped need skips the job that needs it. Judged from
+ * their own last deploys the two can now differ: a robot change whose run was replaced is newer
+ * than the robot's last deploy but older than the site's, so a later docs-only push would say
+ * `site=false`, skip `deploy`, and skip the robot with it. So whenever the robot has something
+ * to ship, the site deploys too (it redeploys unchanged code, which costs one emptying of the
+ * page store; the robot's change otherwise never ships).
+ *
+ * @param {{ site: boolean, shrink: boolean }} answers
+ * @returns {boolean}
+ */
+export function siteMustDeploy({ site, shrink }) {
+  return site || shrink
 }
 
 function gitChangedSince(base) {
@@ -293,31 +366,52 @@ function gitChangedSince(base) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const ref = process.env.REF
   const event = {
     eventName: process.env.EVENT_NAME,
     before: process.env.BEFORE,
     baseSha: process.env.BASE_SHA,
+    ref,
   }
+  const onMainPush = event.eventName === 'push' && ref === 'refs/heads/main'
+  const deployed = onMainPush
+    ? await lastDeployedShas({
+        repository: process.env.REPOSITORY,
+        token: process.env.GH_TOKEN,
+        jobs: [DEPLOY_JOBS.site, DEPLOY_JOBS.shrink],
+        apiUrl: process.env.GITHUB_API_URL || undefined,
+      })
+    : {}
+  const robotDeployed = deployed[DEPLOY_JOBS.shrink] ?? null
+  const siteDeployed = deployed[DEPLOY_JOBS.site] ?? null
+
+  // The push's own range: what a pull request and the browser-test answer are judged by.
   const base = baseFor(event)
   const files = base === null ? null : gitChangedSince(base)
-  const shrink = shrinkChanged(event, () => files)
+  let shrinkFiles = null
+  const shrink = shrinkChanged(
+    event,
+    (sha) => {
+      shrinkFiles = sha === base ? files : gitChangedSince(sha)
+      return shrinkFiles
+    },
+    robotDeployed,
+  )
   console.error(
-    `event=${event.eventName ?? '?'} base=${base ?? 'none'} changed=${files === null ? 'unknown' : files.length} → shrink=${shrink}`,
+    onMainPush
+      ? `robot last deployed=${robotDeployed ?? 'none'} changed since=${shrinkFiles === null ? 'unknown' : shrinkFiles.length} → shrink=${shrink}`
+      : `event=${event.eventName ?? '?'} base=${base ?? 'none'} changed=${files === null ? 'unknown' : files.length} → shrink=${shrink}`,
   )
   console.log(`shrink=${shrink}`)
 
-  const ref = process.env.REF
-  const onMainPush = event.eventName === 'push' && ref === 'refs/heads/main'
-  const deployed = onMainPush
-    ? await lastDeployedSha({ repository: process.env.REPOSITORY, token: process.env.GH_TOKEN })
-    : null
   let siteFiles = null
-  const site = siteChanged({ eventName: event.eventName, ref }, deployed, (sha) => {
+  const siteOwn = siteChanged({ eventName: event.eventName, ref }, siteDeployed, (sha) => {
     siteFiles = gitChangedSince(sha)
     return siteFiles
   })
+  const site = siteMustDeploy({ site: siteOwn, shrink })
   console.error(
-    `last deployed=${deployed ?? 'none'} changed since=${siteFiles === null ? 'unknown' : siteFiles.length} → site=${site}`,
+    `site last deployed=${siteDeployed ?? 'none'} changed since=${siteFiles === null ? 'unknown' : siteFiles.length} → site=${site}${site && !siteOwn ? ' (only because the robot has something to ship, and deploy-shrink needs deploy)' : ''}`,
   )
   console.log(`site=${site}`)
 

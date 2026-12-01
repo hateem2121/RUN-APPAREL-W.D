@@ -120,7 +120,7 @@ the gates.
 ## Deploying the shrink container
 
 **GitHub CI deploys it, behind the same gates as the site.** The `deploy-shrink` job in
-`.github/workflows/ci.yml` runs on a push to `main` that changes `apps/shrink/`,
+`.github/workflows/ci.yml` runs on a push to `main` when, since its own last successful deploy, anything changed in `apps/shrink/`,
 `tools/asset-pipeline/` (not its Markdown), `packages/shared/`, the pnpm lockfile or
 workspace file, `ci.yml`, or `.trivyignore` (the image scan's waivers, since 2026-10-20) — and on any by-hand *Run workflow* of CI, which is the manual
 redeploy (it redeploys the unchanged site first). It waits for `verify`, `artwork`,

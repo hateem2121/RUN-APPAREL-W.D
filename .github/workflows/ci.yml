@@ -2356,8 +2356,10 @@ jobs:
   # `audit` and `secrets` the site does, and for the site's own `deploy` (owner decision:
   # the CMS that receives the shrink's writes goes first).
   #
-  # `changes` says whether anything the shrink is built from changed; the two jobs below
-  # it run only then. Since 2026-10-26 it also says whether `deploy` has anything to ship
+  # `changes` says whether anything the shrink is built from changed since `deploy-shrink` last
+  # deployed (since 1 Dec 2026; before, only since the previous push, so a robot change whose run
+  # was replaced never shipped); the two jobs below it run only then. Since 2026-10-26 it also
+  # says whether `deploy` has anything to ship
   # (`site`): a push to main that changes only documents, tests or other workflows no longer
   # redeploys, because every deploy empties the shared page store in every region. The
   # rules and their negative controls live in scripts/ci-changed-paths.mjs and
@@ -2380,7 +2382,7 @@ jobs:
     permissions:
       contents: read
       deployments: read # finds the last deployed commit
-      actions: read # reads the pull request's CI run and its jobs
+      actions: read # reads the pull request's CI run and its jobs, and which job made each deploy record
       pull-requests: read # finds the pull request a commit on main came from
     outputs:
       shrink: ${{ steps.paths.outputs.shrink }}
