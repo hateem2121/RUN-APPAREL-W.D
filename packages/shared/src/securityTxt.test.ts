@@ -41,8 +41,6 @@ describe('the security.txt every host serves', () => {
       'https://wear-run.com/.well-known/security.txt',
       'https://cms.wear-run.help/.well-known/security.txt',
       'https://viewer.wear-run.help/.well-known/security.txt',
-      'https://catalogue.wear-run.help/.well-known/security.txt',
-      'https://profile.wear-run.help/.well-known/security.txt',
       'https://catalogue.wear-run.com/.well-known/security.txt',
       'https://profile.wear-run.com/.well-known/security.txt',
     ])

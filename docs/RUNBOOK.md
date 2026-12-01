@@ -1262,18 +1262,17 @@ nothing on Chrome 158 (the log still showed an encrypted hello); and
 Decided 2026-09-11 and live from the merge that deploys it: the catalogue and the
 company profile have no guessable address. Each opens only from a private link:
 
-| Document | Links — the same words after either address | Worker secret |
+| Document | Link | Worker secret |
 |---|---|---|
-| Product catalogue | `https://catalogue.wear-run.help/<code>` and `https://catalogue.wear-run.com/<code>` | `CATALOGUE_CODE` |
-| Company profile | `https://profile.wear-run.help/<code>` and `https://profile.wear-run.com/<code>` | `PROFILE_CODE` |
+| Product catalogue | `https://catalogue.wear-run.com/<code>` | `CATALOGUE_CODE` |
+| Company profile | `https://profile.wear-run.com/<code>` | `PROFILE_CODE` |
 
-**Both addresses, one document (decided 2026-09-17, live from the merge that deploys it).**
-The `wear-run.com` addresses are additional; the `wear-run.help` ones must keep working
-forever, because links already sent use them. A visit to either counts as the same
-document, and the visit records store no hostname. ⚠️ `wear-run.com` accepts **TLS 1.3
-only** (a setting of that zone, which belongs to the email-signature project), so a visitor
-behind an old office security filter or antivirus may be able to open only the `.help`
-link. Give out whichever address suits; both open the same pages.
+**One address each (since 2026-12-01).** From 2026-09-17 the same words also opened the
+document on `catalogue.wear-run.help` and `profile.wear-run.help`. The owner retired that pair
+on 2026-12-01, after a 30-day count by host showed real browsers opening a `.help` link on
+about three days: an old `.help` link now stops opening (it no longer resolves). If a buyer
+says an old link fails, send the `wear-run.com` one; the words after the address are the
+same. Why, and how to undo it: `docs/CLOUDFLARE-SETUP.md` section 11.4.
 
 The words after each address are chosen by the owner. They keep out accidental visitors and
 search engines, and are **not** a password against someone determined to guess (owner
@@ -1290,7 +1289,7 @@ with every visit, in Workers Logs (audit INF-02); both were closed by owner deci
 - **Monitors watch `/_health`, never a link.** Each document host answers
   `https://<host>/_health` with 200 `ok` when its code is set and servable, its PDF and
   manifest are in R2, and the visit table reads; otherwise 503 `not ok`
-  (`infra/apex-404/health.js`). It holds no code. The deploy's probe asks it on all four hosts.
+  (`infra/apex-404/health.js`). It holds no code. The deploy's probe asks it on both document hosts.
 - **No visit leaves its address in the logs.** The Worker's automatic request log is off
   (`invocation_logs: false` in `infra/apex-404/wrangler.jsonc`), and the link paths write no
   log line, because Workers Logs attaches the visited URL to every line. Visit counting is

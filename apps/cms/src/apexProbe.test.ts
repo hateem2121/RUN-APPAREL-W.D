@@ -6,7 +6,7 @@ import { MESSAGE, RETRY_DELAYS_MS, TARGETS, evaluate } from '../../../scripts/ap
  * Tests for the public-side apex probe (rewritten 2026-09-11).
  *
  * THE PROBE HOLDS NO CODE, AND THESE TESTS ENFORCE IT. The documents now live at
- * catalogue./profile.wear-run.help/<code>; the codes are Worker secrets, and GitHub
+ * catalogue./profile.wear-run.com/<code> (the .help pair was retired 2026-12-01); the codes are Worker secrets, and GitHub
  * Actions logs are public. So this probe checks only what is safe to check from a public
  * log: the old addresses stay retired, the private hosts refuse without a code, and the
  * apex still serves the site, and each document host's code-free /_health answers "ok".
@@ -171,11 +171,11 @@ describe('evaluate', () => {
 })
 
 describe('TARGETS', () => {
-  it('covers the site, four retired addresses, five refusals and seven redirects', () => {
+  it('covers the site, four retired addresses, three refusals and seven redirects', () => {
     const kinds = TARGETS.map((t: { kind: string }) => t.kind)
     expect(kinds.filter((k: string) => k === 'site')).toHaveLength(1)
     expect(kinds.filter((k: string) => k === 'retired')).toHaveLength(4)
-    expect(kinds.filter((k: string) => k === 'refused')).toHaveLength(5)
+    expect(kinds.filter((k: string) => k === 'refused')).toHaveLength(3)
     // Two email redirects, the old site root, and the four paths wear-run.com hands back.
     expect(kinds.filter((k: string) => k === 'redirect')).toHaveLength(7)
   })
@@ -198,13 +198,11 @@ describe('TARGETS', () => {
     ])
   })
 
-  it('stays on the hostnames this Worker and the site answer — both families', () => {
+  it('stays on the hostnames this Worker and the site answer (no .help document host since 2026-12-01)', () => {
     const hosts = new Set((TARGETS as { url: string }[]).map((t) => new URL(t.url).hostname))
     expect([...hosts].sort()).toEqual([
       'catalogue.wear-run.com',
-      'catalogue.wear-run.help',
       'profile.wear-run.com',
-      'profile.wear-run.help',
       'wear-run.com',
       'wear-run.help',
       'www.wear-run.help',

@@ -195,7 +195,8 @@ jobs:
             SMOKE_COMPLETE_MODEL=1 node scripts/smoke-model-sample.mjs || ok=false
 
             # The apex, from the PUBLIC side only (rewritten 2026-09-11). The catalogue
-            # and profile moved to catalogue./profile.wear-run.help behind a code held
+            # and profile moved to catalogue./profile.wear-run.help (since 2026-12-01 only
+            # catalogue./profile.wear-run.com) behind a code held
             # as a Worker secret; this log is public, so the probe holds no code. It
             # asserts the old /catalogue and /profile stay retired (410, and never a
             # PDF), the private hosts refuse without a code (404 + noindex), and the
