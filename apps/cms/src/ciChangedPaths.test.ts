@@ -1,16 +1,21 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFile, execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import {
   baseFor,
   browserPaths,
   browserTestsChanged,
-  lastDeployedSha,
-  latestSuccessfulSha,
+  DEPLOY_JOBS,
+  everSucceeded,
+  jobIdOf,
+  lastDeployedShas,
   shrinkChanged,
   siteChanged,
+  siteMustDeploy,
   touchesBrowserTests,
   touchesShrink,
   touchesSite,
@@ -221,63 +226,159 @@ describe('the answer handed to the browser-test machines', () => {
   })
 })
 
-describe('the last commit that deployed', () => {
-  const at = (minute: number) => `2026-10-26T05:${String(minute).padStart(2, '0')}:00Z`
+describe('the last commit each deploy job shipped', () => {
+  const at = (minute: number) => `2026-12-01T07:${String(minute).padStart(2, '0')}:00Z`
+  const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
+  const jobs = [DEPLOY_JOBS.site, DEPLOY_JOBS.shrink]
 
-  it('is the newest record whose latest status is success, in any listed order', () => {
-    expect(
-      latestSuccessfulSha([
-        { sha: 'old', created_at: at(10), statuses: [{ state: 'success', created_at: at(11) }] },
-        {
-          sha: 'new',
-          created_at: at(30),
-          statuses: [
-            { state: 'in_progress', created_at: at(30) },
-            { state: 'success', created_at: at(40) },
-          ],
-        },
-      ]),
-    ).toBe('new')
-  })
-
-  it('passes over a failed or unfinished deploy, so its code is diffed again', () => {
-    // 25 Oct: three records of 40 ended `failure` or `error`.
-    expect(
-      latestSuccessfulSha([
-        { sha: 'good', created_at: at(10), statuses: [{ state: 'success', created_at: at(12) }] },
-        {
-          sha: 'failed',
-          created_at: at(20),
-          statuses: [
-            { state: 'failure', created_at: at(25) },
-            { state: 'in_progress', created_at: at(20) },
-          ],
-        },
-        { sha: 'running', created_at: at(30), statuses: [] },
-      ]),
-    ).toBe('good')
-    expect(latestSuccessfulSha([])).toBeNull()
-  })
-
-  it('reads the records through the API, and answers null on any failure (negative control)', async () => {
-    const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
-    const fetchImpl = (async (url: string) =>
-      url.includes('/statuses')
-        ? ok([{ state: url.includes('/7/') ? 'success' : 'failure', created_at: at(9) }])
-        : ok([
-            { id: 7, sha: 'deployed', created_at: at(1) },
-            { id: 8, sha: 'broken', created_at: at(2) },
-          ])) as unknown as typeof fetch
-    const opts = { repository: 'o/r', token: 't', fetchImpl }
-    expect(await lastDeployedSha(opts)).toBe('deployed')
-
-    const refused = (async () => new Response('', { status: 403 })) as unknown as typeof fetch
-    expect(await lastDeployedSha({ ...opts, fetchImpl: refused })).toBeNull()
-    const offline = (async () => {
-      throw new Error('ECONNRESET')
+  /**
+   * A fake of GitHub's three endpoints. Each record is made by one job; its statuses link to it the
+   * way Actions' records do (`…/actions/runs/<run>/job/<job>`, read off the live records 1 Dec).
+   */
+  function records(
+    list: { id: number; sha: string; minute: number; job: string; states: string[] }[],
+  ) {
+    const calls: string[] = []
+    const fetchImpl = (async (url: string) => {
+      calls.push(url)
+      const status = /deployments\/(\d+)\/statuses/.exec(url)
+      if (status) {
+        const d = list.find((r) => r.id === Number(status[1]))
+        const link = `https://github.com/o/r/actions/runs/1/job/${d?.id}0`
+        return ok(
+          d?.states.map((state, i) => ({ state, created_at: at(d.minute + i), log_url: link })),
+        )
+      }
+      const job = /actions\/jobs\/(\d+)0$/.exec(url)
+      if (job) return ok({ name: list.find((r) => r.id === Number(job[1]))?.job })
+      return ok(list.map((r) => ({ id: r.id, sha: r.sha, created_at: at(r.minute) })))
     }) as unknown as typeof fetch
-    expect(await lastDeployedSha({ ...opts, fetchImpl: offline })).toBeNull()
-    expect(await lastDeployedSha({ repository: 'o/r', fetchImpl })).toBeNull()
+    return { fetchImpl, calls }
+  }
+
+  it('keeps each job to its own records, newest first, in any listed order', async () => {
+    // The shape of 1 Dec: the robot last shipped at `robot`; the site since; a backup after both.
+    const { fetchImpl } = records([
+      {
+        id: 1,
+        sha: 'robot',
+        minute: 1,
+        job: 'deploy-shrink',
+        states: ['in_progress', 'success', 'inactive'],
+      },
+      { id: 3, sha: 'backup', minute: 20, job: 'backup', states: ['success'] },
+      {
+        id: 2,
+        sha: 'site',
+        minute: 10,
+        job: 'deploy',
+        states: ['in_progress', 'success', 'inactive'],
+      },
+    ])
+    expect(await lastDeployedShas({ repository: 'o/r', token: 't', jobs, fetchImpl })).toEqual({
+      deploy: 'site',
+      'deploy-shrink': 'robot',
+    })
+  })
+
+  it('passes over a failed or unfinished deploy, so its code is diffed again', async () => {
+    const { fetchImpl } = records([
+      { id: 1, sha: 'good', minute: 1, job: 'deploy', states: ['success', 'inactive'] },
+      { id: 2, sha: 'failed', minute: 10, job: 'deploy', states: ['in_progress', 'failure'] },
+      { id: 3, sha: 'running', minute: 20, job: 'deploy', states: ['in_progress'] },
+    ])
+    const found = await lastDeployedShas({ repository: 'o/r', token: 't', jobs, fetchImpl })
+    expect(found).toEqual({ deploy: 'good', 'deploy-shrink': null })
+  })
+
+  it('stops reading once every job is found', async () => {
+    const { fetchImpl, calls } = records([
+      { id: 9, sha: 'a', minute: 30, job: 'deploy-shrink', states: ['success'] },
+      { id: 8, sha: 'a', minute: 29, job: 'deploy', states: ['success'] },
+      { id: 1, sha: 'old', minute: 1, job: 'deploy', states: ['success'] },
+    ])
+    await lastDeployedShas({ repository: 'o/r', token: 't', jobs, fetchImpl })
+    expect(calls.some((url) => url.includes('/deployments/1/'))).toBe(false)
+  })
+
+  it('reads success anywhere in the history, and the job off the status link', () => {
+    expect(everSucceeded([{ state: 'inactive' }, { state: 'success' }])).toBe(true)
+    expect(everSucceeded([{ state: 'in_progress' }, { state: 'failure' }])).toBe(false)
+    expect(
+      jobIdOf([{ log_url: 'https://github.com/o/r/actions/runs/46601386132/job/142492418105' }]),
+    ).toBe('142492418105')
+    expect(jobIdOf([{ log_url: '', target_url: 'https://example.com/deploy/42' }])).toBeNull()
+  })
+
+  it('answers null for every job on any failure (negative control)', async () => {
+    const { fetchImpl } = records([
+      { id: 1, sha: 'x', minute: 1, job: 'deploy', states: ['success'] },
+    ])
+    const opts = { repository: 'o/r', token: 't', jobs, fetchImpl }
+    const none = { deploy: null, 'deploy-shrink': null }
+    expect(
+      await lastDeployedShas({
+        ...opts,
+        fetchImpl: (async () => new Response('', { status: 403 })) as unknown as typeof fetch,
+      }),
+    ).toEqual(none)
+    expect(
+      await lastDeployedShas({
+        ...opts,
+        fetchImpl: (async () => {
+          throw new Error('ECONNRESET')
+        }) as unknown as typeof fetch,
+      }),
+    ).toEqual(none)
+    expect(await lastDeployedShas({ ...opts, token: undefined })).toEqual(none)
+  })
+})
+
+describe('a robot change whose main run was replaced (1 Dec 2026, #545)', () => {
+  // History: the robot last deployed at A; B changes apps/shrink and its run is replaced; C is
+  // docs only. C's own range (B..C) holds no robot file, which is what the old code read.
+  function history() {
+    const dir = mkdtempSync(join(tmpdir(), 'ci-replaced-run-'))
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
+    git('init', '-q', '-b', 'main')
+    const commit = (file: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true })
+      writeFileSync(join(dir, file), `${Math.random()}\n`)
+      git('add', '-A')
+      git('-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '-m', file)
+      return git('rev-parse', 'HEAD')
+    }
+    const a = commit('apps/shrink/src/index.ts')
+    const b = commit('apps/shrink/container/server.ts')
+    commit('docs/RUNBOOK.md')
+    const changedSince = (base: string) =>
+      git('diff', '--name-only', `${base}...HEAD`).split('\n').filter(Boolean)
+    return { a, b, changedSince }
+  }
+  const push = (before: string) => ({ eventName: 'push', ref: 'refs/heads/main', before })
+
+  it('ships the robot from its last deploy, not from the last push', () => {
+    const { a, b, changedSince } = history()
+    // The old reading, C's own range: false, and the change would never ship.
+    expect(shrinkChanged({ eventName: 'push', before: b }, changedSince)).toBe(false)
+    // The new reading, since the robot's last deploy at A.
+    expect(shrinkChanged(push(b), changedSince, a)).toBe(true)
+  })
+
+  it('deploys the site too, or deploy-shrink is skipped with deploy', () => {
+    expect(siteMustDeploy({ site: false, shrink: true })).toBe(true)
+    expect(siteMustDeploy({ site: false, shrink: false })).toBe(false)
+  })
+
+  it('still skips when nothing reached the robot since its last deploy (negative control)', () => {
+    const { b, changedSince } = history()
+    expect(shrinkChanged(push(b), changedSince, b)).toBe(false)
+  })
+
+  it('builds on a main push when the robot has no deploy on record', () => {
+    const { b, changedSince } = history()
+    expect(shrinkChanged(push(b), changedSince, null)).toBe(true)
   })
 })
 
@@ -402,10 +503,86 @@ describe('the CLI against a real git history', () => {
     commit('docs/RUNBOOK.md')
     const env = { EVENT_NAME: 'push', BEFORE: first, REF: 'refs/heads/main', GH_TOKEN: '' }
     // And with something possibly waiting to deploy, the browser tests run too.
-    expect(run(dir, env)).toBe('shrink=false\nsite=true\nbrowser_paths=run')
+    // The robot's last deploy is unknown too, so it builds (1 Dec 2026: it used to read the push).
+    expect(run(dir, env)).toBe('shrink=true\nsite=true\nbrowser_paths=run')
     // The same notes-only change as a pull request is judged by its own files.
     expect(run(dir, { EVENT_NAME: 'pull_request', BASE_SHA: first })).toBe(
       'shrink=false\nsite=true\nbrowser_paths=skip',
     )
+  })
+
+  it('ships a robot change whose main run was replaced, read from served deploy records', async () => {
+    // A: the robot's last deploy. B: a robot change whose run was replaced (#545). C: docs only.
+    const { dir, commit } = repo()
+    const a = commit('apps/shrink/src/index.ts')
+    const b = commit('apps/shrink/container/server.ts')
+    commit('docs/RUNBOOK.md')
+    const serve = (robotAt: string) =>
+      new Promise<{ url: string; close: () => void }>((resolve) => {
+        const recs = [
+          { id: 3, sha: b, job: 'backup', minute: 30 },
+          { id: 2, sha: b, job: 'deploy', minute: 20 },
+          { id: 1, sha: robotAt, job: 'deploy-shrink', minute: 10 },
+        ]
+        const server = createServer((req, res) => {
+          const u = req.url ?? ''
+          const st = /deployments\/(\d+)\/statuses/.exec(u)
+          const job = /actions\/jobs\/(\d+)/.exec(u)
+          const body = st
+            ? [
+                {
+                  state: 'success',
+                  created_at: '2026-12-01T07:00:00Z',
+                  log_url: `https://github.com/o/r/actions/runs/1/job/${st[1]}`,
+                },
+              ]
+            : job
+              ? { name: recs.find((r) => r.id === Number(job[1]))?.job }
+              : recs.map((r) => ({
+                  id: r.id,
+                  sha: r.sha,
+                  created_at: `2026-12-01T07:${r.minute}:00Z`,
+                }))
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(body))
+        })
+        server.listen(0, '127.0.0.1', () => {
+          const address = server.address()
+          const port = typeof address === 'object' && address ? address.port : 0
+          resolve({ url: `http://127.0.0.1:${port}`, close: () => server.close() })
+        })
+      })
+    const cli = async (apiUrl: string) => {
+      const env = {
+        ...process.env,
+        EVENT_NAME: 'push',
+        BEFORE: b,
+        BASE_SHA: '',
+        REF: 'refs/heads/main',
+        REPOSITORY: 'o/r',
+        GH_TOKEN: 't',
+        GITHUB_API_URL: apiUrl,
+      }
+      const { stdout } = await promisify(execFile)('node', [SCRIPT], {
+        cwd: dir,
+        env,
+        encoding: 'utf8',
+      })
+      return stdout.trim()
+    }
+
+    const replaced = await serve(a)
+    try {
+      expect(await cli(replaced.url)).toBe('shrink=true\nsite=true\nbrowser_paths=run')
+    } finally {
+      replaced.close()
+    }
+    // Negative control: the robot did ship B, so the docs-only push deploys nothing.
+    const shipped = await serve(b)
+    try {
+      expect(await cli(shipped.url)).toBe('shrink=false\nsite=false\nbrowser_paths=skip')
+    } finally {
+      shipped.close()
+    }
   })
 })
