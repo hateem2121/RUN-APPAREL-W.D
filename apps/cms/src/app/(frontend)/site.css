@@ -7375,9 +7375,20 @@ a.contact-block__value:active {
  * X-MILO link at 1440x900 entirely covered when focused. For as long as the link has focus, the
  * poster it shows — the same garment, still — is what a keyboard user sees, ring and all; the
  * model is back the moment focus moves on. `:focus-visible`, so a mouse never sees it flicker.
+ *
+ * ⚠️ `display: none`, NOT `visibility: hidden` (issue #542, 1 Dec 2026). model-viewer decides what
+ * is on screen with an IntersectionObserver, and that ignores `visibility`, so a hidden layer kept
+ * drawing a turning garment nobody could see: 360–456 WebGL draws a second in CI's Playwright
+ * image beside two other browsers drawing 3D (as CI's other workers do), more than the 240–264 it
+ * drew while shown, because nothing waited for frames no one looked at. On a software GPU those
+ * frames piled up, and closing the page held the next page in the same browser without a single
+ * frame: about 7 s in CI run 46650032812, so the press test's curtain wait in
+ * e2e/liveGarment.spec.ts ran out in about half of all runs from 29 Nov. An element with no box is
+ * off screen to model-viewer, so it draws nothing until focus moves on, and its size is kept (it
+ * ignores a 0x0 resize).
  */
 .proof__figure:has(.proof__link:focus-visible) .live-garment {
-  visibility: hidden;
+  display: none;
 }
 
 /*
