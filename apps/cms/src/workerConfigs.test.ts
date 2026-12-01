@@ -235,12 +235,10 @@ describe('the apex route split (2026-09-06)', () => {
    * ships the new code: attached to the old code, `catalogue.wear-run.help/catalogue`
    * would have served the PDF.
    */
-  it('the PDF Worker holds the four private hosts and the four retired paths, and no wildcard', () => {
+  it('the PDF Worker holds the two private hosts and the four retired paths, and no wildcard', () => {
     expect(patterns(apex)).toEqual([
       'catalogue.wear-run.com',
-      'catalogue.wear-run.help',
       'profile.wear-run.com',
-      'profile.wear-run.help',
       'wear-run.help/catalogue*',
       'wear-run.help/profile*',
       'www.wear-run.help/catalogue*',
@@ -264,6 +262,23 @@ describe('the apex route split (2026-09-06)', () => {
     [...source.matchAll(/"pattern":\s*"([^"]+)",\s*"custom_domain":\s*true/g)]
       .map((m) => m[1])
       .sort()
+
+  /**
+   * RETIRED 2026-12-01 (owner's choice, asked with the measured visits): the documents open
+   * on catalogue./profile.wear-run.com only. In the 30 days before, real browsers opened a
+   * .help link on about three days, against most days for the .com pair, so the owner chose
+   * that an old .help link stops opening rather than forwarding. Re-adding either name here
+   * would attach it again on the next deploy, serving the private documents on an address
+   * nobody watches any more (the monitors and the weekly SC-7 check moved to .com on 30 Nov).
+   */
+  const RETIRED_DOCUMENT_HOSTS = ['catalogue.wear-run.help', 'profile.wear-run.help']
+
+  it('the retired .help document hosts are neither attached nor served', () => {
+    for (const host of RETIRED_DOCUMENT_HOSTS) {
+      expect(patterns(apex)).not.toContain(host)
+      expect(DOCUMENT_HOSTS).not.toContain(host)
+    }
+  })
 
   it('the custom domains are exactly the hosts documents.js serves', () => {
     expect(customDomains(apex)).toEqual([...DOCUMENT_HOSTS].sort())
