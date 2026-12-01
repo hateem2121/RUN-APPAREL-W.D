@@ -6,7 +6,7 @@
  * (pageCopy.mjs copyKey: `pages/<host>/<build>/<content version>/<path>`), and a build's copies
  * are never read again once the next build is live. About 10 builds a day reached the site on
  * 29–30 Nov, so the 8-day lifecycle rule let about 50 of them stack up: measured 1 Dec 2026 06:20
- * UTC, each bucket held 8,837 objects and 1.122 GB, of which the live build (23.6 MB) and the
+ * UTC, each bucket held 8,837 or 8,838 objects and 1.122 GB, of which the live build (23.6 MB) and the
  * live garment-data shape (3.5 MB) were all the site could still read. The account passed R2's
  * 10 GB free storage (weekly check, scripts/r2-budget-probe.mjs, run 46515812948: 10.20 GB).
  *
@@ -36,7 +36,7 @@
  * missing key or a failed read only REPORTS what it would delete. Undo: delete the key.
  */
 
-import { SITE_BUILD_PATTERN } from './pageCache.mjs'
+import { PER_DEPLOY, SITE_BUILD_PATTERN } from './pageCache.mjs'
 
 /** KV key (SITE_CACHE) whose value `delete` lets the clean-up delete; otherwise it reports. */
 export const CLEANUP_SWITCH_KEY = 'copy-cleanup'
@@ -50,7 +50,7 @@ export const DELETE_BATCH = 1000
 
 /**
  * More objects than this in one bucket and the bucket is left alone: 50,000 is over five times what
- * the backlog of 1 Dec 2026 held (8,838), so something is wrong and deleting would be a guess.
+ * the backlog of 1 Dec 2026 held (8,838 in the largest bucket), so something is wrong and deleting would be a guess.
  */
 export const MAX_LISTED_OBJECTS = 50_000
 
@@ -158,15 +158,19 @@ export function planCleanup(objects, live) {
 
 /**
  * The names that must be kept, or null when they cannot be trusted. Each read is a build-name file
- * (`/__site-build.txt`) answer: a build's name, `per-deploy` (that Worker keys by its version id,
- * which this file never deletes), or a failure. One failure, or no build named at all, is null.
+ * (`/__site-build.txt`) answer, which siteBuild.mjs writes as a build's name or exactly
+ * `per-deploy` (that Worker keys by its version id, which this file never deletes). ANYTHING ELSE
+ * is null: a failed read, an empty file, an HTML page, a name in a shape this file does not know.
+ * Dropping such an answer would leave that Worker's live build unprotected (spec review, 1 Dec 2026).
  *
  * @param {Array<string | null>} buildReads the two Workers' files, trimmed; null for a failed read
  * @param {string} shape VIEWER_DATA_SHAPE
  * @returns {Set<string> | null}
  */
 export function liveNames(buildReads, shape) {
-  if (buildReads.length === 0 || buildReads.some((text) => text === null)) return null
+  if (buildReads.length === 0) return null
+  const understood = (text) => text === PER_DEPLOY || SITE_BUILD_PATTERN.test(text ?? '')
+  if (!buildReads.every(understood)) return null
   const builds = buildReads.filter((text) => SITE_BUILD_PATTERN.test(text))
   if (builds.length === 0 || !SHAPE_PATTERN.test(shape)) return null
   return new Set([...builds, shape])

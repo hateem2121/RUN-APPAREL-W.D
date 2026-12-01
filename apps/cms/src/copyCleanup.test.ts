@@ -24,8 +24,11 @@ import { apiCopyName, VIEWER_DATA_SHAPE } from '../viewerApiCache.mjs'
  */
 const LIVE = 'site-c3468c998688dc1f414e.67e2cc7b0bf4'
 const PREVIOUS = 'site-015830b497ef6ba5ebc9.f278170c8d27'
-const OLDER = ['site-34fd785e54ff994900b3.51a08f2fe921', 'site-301dbcfc5bfc81724147.3aa6e882ebfd']
-const OLD_SHAPES = ['shape-ebdeced0ea53ccdc', 'shape-975bca44cd0f199d']
+const OLDER = [
+  'site-34fd785e54ff994900b3.51a08f2fe921',
+  'site-301dbcfc5bfc81724147.3aa6e882ebfd',
+] as const
+const OLD_SHAPES = ['shape-ebdeced0ea53ccdc', 'shape-975bca44cd0f199d'] as const
 const HOUR = 3_600_000
 const NOW = Date.parse('2026-12-01T06:00:00Z')
 
@@ -240,6 +243,11 @@ describe('liveNames', () => {
     expect(liveNames(['per-deploy', 'per-deploy'], VIEWER_DATA_SHAPE)).toBeNull()
     expect(liveNames(['<html>not found</html>'], VIEWER_DATA_SHAPE)).toBeNull()
     expect(liveNames([], VIEWER_DATA_SHAPE)).toBeNull()
+    // One Worker answering something it never writes, beside a good answer from the other: the
+    // first Worker's live build is unknown, so nothing may be deleted.
+    expect(liveNames(['<html>not found</html>', LIVE], VIEWER_DATA_SHAPE)).toBeNull()
+    expect(liveNames(['', LIVE], VIEWER_DATA_SHAPE)).toBeNull()
+    expect(liveNames([LIVE, 'site-new-format-name'], VIEWER_DATA_SHAPE)).toBeNull()
     expect(liveNames([LIVE], 'not-a-shape')).toBeNull()
   })
 })
@@ -355,7 +363,7 @@ describe('the door runs it every hour', () => {
           : new Response(`${value}\n`)
       },
     })
-    const buckets = [fakeBucket(productionObjects()), fakeBucket(productionObjects())]
+    const buckets = [fakeBucket(productionObjects()), fakeBucket(productionObjects())] as const
     const kvReads: string[] = []
     return {
       buckets,
@@ -387,6 +395,15 @@ describe('the door runs it every hour', () => {
     }
   })
 
+  it('deletes nothing when one build file answers 200 with something it never writes', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const { env, buckets } = doorEnv({ whole: '<!doctype html><title>404</title>' })
+    expect(await cleanUpCopies(env)).toEqual([
+      { copyCleanup: 'skipped', reason: 'live builds unknown' },
+    ])
+    for (const bucket of buckets) expect(bucket.store.size).toBe(productionObjects().length)
+  })
+
   it('deletes nothing when the site-only Worker’s build file does not answer', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const { env, buckets } = doorEnv({ siteOnly: 503 })
@@ -416,13 +433,14 @@ describe('the door runs it every hour', () => {
   it('`scheduled` hands the run to waitUntil', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const { env, buckets } = doorEnv()
+    const [first] = buckets
     const waited: Promise<unknown>[] = []
     await door.scheduled({}, env, {
       waitUntil: (promise: Promise<unknown>) => waited.push(promise),
     })
     expect(waited).toHaveLength(1)
     await waited[0]
-    expect(buckets[0].store.size).toBe(productionObjects().length - 566)
+    expect(first.store.size).toBe(productionObjects().length - 566)
   })
 
   it('wrangler.door.jsonc fires it at minute 23 of every hour', () => {
