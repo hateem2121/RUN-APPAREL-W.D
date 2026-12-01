@@ -942,12 +942,13 @@ describe('a guide’s sources (2026-10-08)', () => {
       'transition-pathways.europa.eu',
     ),
     // C1: a peer-reviewed study, three college course pages and two standards bodies (no seller).
+    // The Coast course page is read from its Internet Archive copy since 2026-12-01 (issue #452).
     '/guides/tech-pack-template': hosts(
-      'catalog.cccd.edu',
       'doi.org',
       'fitnyc.edu',
       'knowledge.bsigroup.com',
       'members.aatcc.org',
+      'web.archive.org',
       'westvalley.edu',
     ),
     // C2: standards bodies and the US federal rules that define the words (no inspection company).

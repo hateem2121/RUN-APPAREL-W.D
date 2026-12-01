@@ -2899,9 +2899,10 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
         kind: 'read',
       },
       {
-        name: 'Coast Community College District: FASH A155 Technical Packages, Course Outline of Record',
-        url: 'https://catalog.cccd.edu/courses/fash-a155/',
-        date: '2026-02-25',
+        // The same Archive copy as the English guide (issue #452): the live page answers 404.
+        name: 'Coast Community College District: FASH A155 Technical Packages, Course Outline of Record (Internet Archive copy)',
+        url: 'https://web.archive.org/web/20260714213416/https://catalog.cccd.edu/courses/fash-a155/',
+        date: '2026-12-01',
         kind: 'read',
       },
       {

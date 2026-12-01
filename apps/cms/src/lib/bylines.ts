@@ -165,6 +165,11 @@ const SEO_PASS = '2026-11-15T04:02:43+05:00'
  */
 const TRIMS_SOURCE = '2026-11-15T10:47:40+05:00'
 /**
+ * The tech pack guide's college course outline (owner, 2026-12-01, issue #452): the live page answers
+ * 404, so the source now goes to the Internet Archive's copy of the same page. No sentence changed.
+ */
+const TECH_PACK_COURSE_SOURCE = '2026-12-01T13:58:39+05:00'
+/**
  * Two guides worded for what buyers search (owner, 2026-11-15): the ball guide's title, opening
  * sentence and materials heading say what a ball is made of; the compliance guide's description and
  * opening sentence say "regulations". Search Console, 18 Aug–14 Nov, set the words.
@@ -330,8 +335,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    TECH_PACK_AND_TOOLS,
-    '90d1d0002502',
+    TECH_PACK_COURSE_SOURCE,
+    'e90f55b6034d',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.
