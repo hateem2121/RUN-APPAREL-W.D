@@ -412,8 +412,16 @@
   // last green run was 2026-11-30 19:15. 7.0.6 here, via audit-ci itself and other build tools;
   // patched 7.1.0 (published 2026-11-28, so past the 24 h cooldown; same three dependencies as
   // 7.0.6, no install script; Socket depscore 93-100 on every axis, read 2026-12-01). The
-  // override pins `cross-spawn@7: 7.1.0` EXACTLY: 7.1.1 and 7.1.2 (28-29 Nov) add a `prepare`
-  // script that 7.1.0 does not have, and a range took 7.1.2 unaudited on the first install.
+  // override pins an EXACT version, because a range took 7.1.2 unaudited on the first install.
+  // RAISED 7.1.0 -> 7.1.2 the same day, after an audit of 7.1.2 (PR #550): 7.1.1 fixes a second
+  // Windows injection 7.1.0 leaves open (GHSA-w3gc-668g-rf8f, rated high in the project's release
+  // notes; not yet in GitHub's advisory database on 2026-12-01, so it would turn this gate red
+  // again when listed), and 7.1.2 fixes a batch-file regression of 7.1.0. Same publisher and the
+  // same three dependencies as 7.0.6, no preinstall/install/postinstall, published 2026-11-29
+  // 03:57 UTC. Its new `prepare: husky` script does NOT run for us, measured 2026-12-01: pnpm
+  // 12.15.0 installing 7.1.2 by name into an empty folder ran nothing (no .husky, no error, and
+  // husky is not installed), while the same pnpm ran a `prepare` in the project's own
+  // package.json (the control). npm's scripts page says the same of a package installed by name.
   // Nothing here runs on Windows, but the gate cannot tell, and a patched version exists, so
   // override rather than excuse. DELETE it once every parent asks for cross-spawn >=7.1.0
   // itself (`pnpm why cross-spawn -r`).
