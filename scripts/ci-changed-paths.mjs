@@ -228,7 +228,9 @@ export function everSucceeded(statuses) {
  */
 export function jobIdOf(statuses) {
   for (const status of statuses) {
-    const match = /\/actions\/runs\/\d+\/job\/(\d+)$/.exec(status.log_url || status.target_url || '')
+    const match = /\/actions\/runs\/\d+\/job\/(\d+)$/.exec(
+      status.log_url || status.target_url || '',
+    )
     if (match) return match[1]
   }
   return null

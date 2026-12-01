@@ -235,7 +235,9 @@ describe('the last commit each deploy job shipped', () => {
    * A fake of GitHub's three endpoints. Each record is made by one job; its statuses link to it the
    * way Actions' records do (`…/actions/runs/<run>/job/<job>`, read off the live records 1 Dec).
    */
-  function records(list: { id: number; sha: string; minute: number; job: string; states: string[] }[]) {
+  function records(
+    list: { id: number; sha: string; minute: number; job: string; states: string[] }[],
+  ) {
     const calls: string[] = []
     const fetchImpl = (async (url: string) => {
       calls.push(url)
@@ -243,7 +245,9 @@ describe('the last commit each deploy job shipped', () => {
       if (status) {
         const d = list.find((r) => r.id === Number(status[1]))
         const link = `https://github.com/o/r/actions/runs/1/job/${d?.id}0`
-        return ok(d?.states.map((state, i) => ({ state, created_at: at(d.minute + i), log_url: link })))
+        return ok(
+          d?.states.map((state, i) => ({ state, created_at: at(d.minute + i), log_url: link })),
+        )
       }
       const job = /actions\/jobs\/(\d+)0$/.exec(url)
       if (job) return ok({ name: list.find((r) => r.id === Number(job[1]))?.job })
@@ -255,9 +259,21 @@ describe('the last commit each deploy job shipped', () => {
   it('keeps each job to its own records, newest first, in any listed order', async () => {
     // The shape of 1 Dec: the robot last shipped at `robot`; the site since; a backup after both.
     const { fetchImpl } = records([
-      { id: 1, sha: 'robot', minute: 1, job: 'deploy-shrink', states: ['in_progress', 'success', 'inactive'] },
+      {
+        id: 1,
+        sha: 'robot',
+        minute: 1,
+        job: 'deploy-shrink',
+        states: ['in_progress', 'success', 'inactive'],
+      },
       { id: 3, sha: 'backup', minute: 20, job: 'backup', states: ['success'] },
-      { id: 2, sha: 'site', minute: 10, job: 'deploy', states: ['in_progress', 'success', 'inactive'] },
+      {
+        id: 2,
+        sha: 'site',
+        minute: 10,
+        job: 'deploy',
+        states: ['in_progress', 'success', 'inactive'],
+      },
     ])
     expect(await lastDeployedShas({ repository: 'o/r', token: 't', jobs, fetchImpl })).toEqual({
       deploy: 'site',
@@ -288,18 +304,32 @@ describe('the last commit each deploy job shipped', () => {
   it('reads success anywhere in the history, and the job off the status link', () => {
     expect(everSucceeded([{ state: 'inactive' }, { state: 'success' }])).toBe(true)
     expect(everSucceeded([{ state: 'in_progress' }, { state: 'failure' }])).toBe(false)
-    expect(jobIdOf([{ log_url: 'https://github.com/o/r/actions/runs/46601386132/job/142492418105' }])).toBe(
-      '142492418105',
-    )
+    expect(
+      jobIdOf([{ log_url: 'https://github.com/o/r/actions/runs/46601386132/job/142492418105' }]),
+    ).toBe('142492418105')
     expect(jobIdOf([{ log_url: '', target_url: 'https://example.com/deploy/42' }])).toBeNull()
   })
 
   it('answers null for every job on any failure (negative control)', async () => {
-    const { fetchImpl } = records([{ id: 1, sha: 'x', minute: 1, job: 'deploy', states: ['success'] }])
+    const { fetchImpl } = records([
+      { id: 1, sha: 'x', minute: 1, job: 'deploy', states: ['success'] },
+    ])
     const opts = { repository: 'o/r', token: 't', jobs, fetchImpl }
     const none = { deploy: null, 'deploy-shrink': null }
-    expect(await lastDeployedShas({ ...opts, fetchImpl: (async () => new Response('', { status: 403 })) as unknown as typeof fetch })).toEqual(none)
-    expect(await lastDeployedShas({ ...opts, fetchImpl: (async () => { throw new Error('ECONNRESET') }) as unknown as typeof fetch })).toEqual(none)
+    expect(
+      await lastDeployedShas({
+        ...opts,
+        fetchImpl: (async () => new Response('', { status: 403 })) as unknown as typeof fetch,
+      }),
+    ).toEqual(none)
+    expect(
+      await lastDeployedShas({
+        ...opts,
+        fetchImpl: (async () => {
+          throw new Error('ECONNRESET')
+        }) as unknown as typeof fetch,
+      }),
+    ).toEqual(none)
     expect(await lastDeployedShas({ ...opts, token: undefined })).toEqual(none)
   })
 })
@@ -309,7 +339,8 @@ describe('a robot change whose main run was replaced (1 Dec 2026, #545)', () => 
   // docs only. C's own range (B..C) holds no robot file, which is what the old code read.
   function history() {
     const dir = mkdtempSync(join(tmpdir(), 'ci-replaced-run-'))
-    const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
     git('init', '-q', '-b', 'main')
     const commit = (file: string) => {
       mkdirSync(dirname(join(dir, file)), { recursive: true })
@@ -498,10 +529,20 @@ describe('the CLI against a real git history', () => {
           const st = /deployments\/(\d+)\/statuses/.exec(u)
           const job = /actions\/jobs\/(\d+)/.exec(u)
           const body = st
-            ? [{ state: 'success', created_at: '2026-12-01T07:00:00Z', log_url: `https://github.com/o/r/actions/runs/1/job/${st[1]}` }]
+            ? [
+                {
+                  state: 'success',
+                  created_at: '2026-12-01T07:00:00Z',
+                  log_url: `https://github.com/o/r/actions/runs/1/job/${st[1]}`,
+                },
+              ]
             : job
               ? { name: recs.find((r) => r.id === Number(job[1]))?.job }
-              : recs.map((r) => ({ id: r.id, sha: r.sha, created_at: `2026-12-01T07:${r.minute}:00Z` }))
+              : recs.map((r) => ({
+                  id: r.id,
+                  sha: r.sha,
+                  created_at: `2026-12-01T07:${r.minute}:00Z`,
+                }))
           res.setHeader('content-type', 'application/json')
           res.end(JSON.stringify(body))
         })
@@ -522,7 +563,11 @@ describe('the CLI against a real git history', () => {
         GH_TOKEN: 't',
         GITHUB_API_URL: apiUrl,
       }
-      const { stdout } = await promisify(execFile)('node', [SCRIPT], { cwd: dir, env, encoding: 'utf8' })
+      const { stdout } = await promisify(execFile)('node', [SCRIPT], {
+        cwd: dir,
+        env,
+        encoding: 'utf8',
+      })
       return stdout.trim()
     }
 
