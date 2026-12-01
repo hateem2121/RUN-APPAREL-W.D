@@ -757,6 +757,10 @@ test.describe('VA-43 — a hero label never leaves its last words alone', () => 
 
   test('the detector flags a planted stranded last line (negative control)', async ({ page }) => {
     await page.goto('/custom-teamwear-manufacturer')
+    // ⚠️ Planted only once the page's scripts have run, as the two heading controls above (8f51eeed).
+    // Planted before, it is removed when they start: this read no lines in all 7 of its CI failures
+    // (29 Nov - 1 Dec, issue #542), "Received array: []".
+    await scriptsHaveRun(page)
     await page.evaluate(() => {
       const planted = document.createElement('p')
       planted.id = 'label-control'
