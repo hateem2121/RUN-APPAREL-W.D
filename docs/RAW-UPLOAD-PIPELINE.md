@@ -240,10 +240,11 @@ CMS admin → RawUploads (private) → ingest R2 bucket (5 MB chunked clientUplo
    │  afterChange hook enqueues { rawUploadId, filename, prefix }
    ▼
 glb-shrink Queue → run-apparel-viewer-shrink Worker (consumer)
-   │  getContainer(...).fetch({ key, s3 creds })
+   │  getContainer(...).fetch({ key, flags })
    ▼
 ShrinkContainer (Node, standard-4)
-   • S3-GET raw from ingest (read-only token)
+   • GET http://ingest.r2/<key>, answered by the Worker from its R2_INGEST binding
+     (no key since 2026-12-01: apps/shrink/container/ingest.ts)
    • optimize --simplify 0.05 --meshopt (+ opaque)  ← reuses tools/asset-pipeline
    • validate → { size, variants, warnings }
    • returns shrunk GLB bytes + base64 report header
@@ -471,11 +472,11 @@ only products/colourways/media. Only the shrunk output re-enters Media, where th
    wrangler queues create glb-shrink-dlq
    ```
 
-3. **Create a read-only R2 API token** scoped to `run-apparel-viewer-ingest`
-   (R2 → Manage API tokens → **Object Read only**, this bucket). Note the
-   **Access Key ID**, **Secret Access Key**, and the S3 endpoint
-   `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`. Set the real endpoint in
-   `apps/shrink/wrangler.jsonc` (`R2_INGEST_S3_ENDPOINT`).
+3. **No R2 token is needed (since 2026-12-01).** The Container reads the raw export
+   through the shrink Worker's `R2_INGEST` binding (`apps/shrink/wrangler.jsonc`), so
+   there is no key to create, store or lose. Until then this step made a read-only R2
+   token whose S3 pair went into two Worker secrets; the token was removed in a key
+   clean-up twice (2026-08-31 and before 2026-12-01) and every upload would have failed.
 
 4. **Create the robot CMS user:** in the CMS, add a user with role **Admin**
    (e.g. `robot@wear-run.help`), open it, enable **API Key**, copy the key, and click
@@ -488,8 +489,6 @@ only products/colourways/media. Only the shrunk output re-enters Media, where th
 5. **Set the shrink worker secrets:**
    ```bash
    cd apps/shrink
-   printf '%s' "<r2-access-key-id>"     | wrangler secret put R2_INGEST_ACCESS_KEY_ID
-   printf '%s' "<r2-secret-access-key>" | wrangler secret put R2_INGEST_SECRET_ACCESS_KEY
    printf '%s' "<robot-api-key>"        | wrangler secret put CMS_ROBOT_API_KEY
    ```
 

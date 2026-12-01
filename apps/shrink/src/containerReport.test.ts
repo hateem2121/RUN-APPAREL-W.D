@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReportText, objectUrl, suggestedFilename } from '../container/report'
+import { buildReportText, suggestedFilename } from '../container/report'
 import type { GlbReport } from '../../../tools/asset-pipeline/src/glb-report'
 import type { OptimizeResult } from '../../../tools/asset-pipeline/src/optimize'
 
@@ -93,19 +93,7 @@ describe('suggestedFilename', () => {
   })
 })
 
-describe('objectUrl', () => {
-  it('encodes each segment but keeps the path separators', () => {
-    expect(objectUrl('https://r2.example.com', 'ingest', 'raw/cycling all colours.glb')).toBe(
-      'https://r2.example.com/ingest/raw/cycling%20all%20colours.glb',
-    )
-  })
-
-  it('tolerates a trailing slash on the endpoint', () => {
-    expect(objectUrl('https://r2.example.com/', 'ingest', 'a.glb')).toBe(
-      'https://r2.example.com/ingest/a.glb',
-    )
-  })
-})
+// objectUrl moved to container/ingest.ts as ingestObjectUrl (2026-12-01); tested in ingestGateway.test.ts.
 
 describe('buildReportText — the artwork block', () => {
   // THE line that matters. A published garment with a torn logo is worse than no

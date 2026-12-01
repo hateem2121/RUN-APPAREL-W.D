@@ -211,9 +211,6 @@ importers:
       audit-ci:
         specifier: 7.1.0
         version: 7.1.0
-      aws4fetch:
-        specifier: 1.0.20
-        version: 1.0.20
       jscpd:
         specifier: 5.4.3
         version: 5.4.3

@@ -77,9 +77,10 @@
   // export from ingest — which expires objects after 14 days and is in no backup — into
   // an off-machine archive bucket. That archive was retired 2026-09-24 (owner decision:
   // the master files now live on the owner's Mac only, no off-site copy — see
-  // docs/BACKUP-RESTORE.md), so this binding is currently unused; kept as the durable
-  // fix `src/index.ts` already names for the container's separate S3-credentials
-  // fragility. The container keeps reading ingest over S3 with the read-only key.
+  // docs/BACKUP-RESTORE.md). Since 2026-12-01 it is how the Container reads every raw
+  // export: `ShrinkContainer.outboundByHost` in src/index.ts answers the Container's GET from
+  // this binding, so no R2 key is needed (two keys were lost in clean-ups; see
+  // container/ingest.ts). Removing this binding fails every job with a 503.
   "r2_buckets": [{ "binding": "R2_INGEST", "bucket_name": "run-apparel-viewer-ingest" }],
 
   // ⚠️ THE `browser` BINDING WAS HERE UNTIL 2026-08-17, driving a headless
@@ -96,10 +97,11 @@
   // build, and that is what keeps the session open and billing.
 
   "vars": {
-    // R2 S3 endpoint + bucket for the private ingest bucket. The account-id host
-    // was a go-live placeholder and is filled in below. The read-only access key/secret are SECRETS:
-    //   wrangler secret put R2_INGEST_ACCESS_KEY_ID
-    //   wrangler secret put R2_INGEST_SECRET_ACCESS_KEY
+    // R2 S3 endpoint + bucket for the private ingest bucket. The Worker no longer reads
+    // them (2026-12-01: the Container reads through the R2_INGEST binding, no key); they
+    // stay because scripts/ingest-local-glb.mjs reads the endpoint from this file.
+    // R2_INGEST_ACCESS_KEY_ID / R2_INGEST_SECRET_ACCESS_KEY are no longer secrets here.
+    // The secret this Worker still needs:
     //   wrangler secret put CMS_ROBOT_API_KEY   (the Payload robot user's API key)
     //
     // ⚠️ OPTIONAL, AND ALERTING IS OFF UNTIL IT IS SET:

@@ -15,7 +15,7 @@ import { describeRawCensus } from '../../../tools/asset-pipeline/src/raw-census'
  * The words the owner actually reads, and the only pure part of the container.
  *
  * EXTRACTED FROM server.ts so it can be tested. `server.ts` calls
- * `server.listen()` at import time and pulls in node:http and aws4fetch, so no
+ * `server.listen()` at import time and pulls in node:http, so no
  * test could import it without starting a real HTTP server — which is why ~10 KB
  * of code that processes every single production garment had zero tests and only
  * a CI typecheck. Everything here is a pure function of the pipeline's own
@@ -35,12 +35,6 @@ export function suggestedFilename(key: string): string {
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
   return `${safe || 'garment'}-optimized.glb`
-}
-
-/** Build an R2/S3 object URL, encoding each path segment but keeping slashes. */
-export function objectUrl(endpoint: string, bucket: string, key: string): string {
-  const path = key.split('/').map(encodeURIComponent).join('/')
-  return `${endpoint.replace(/\/$/, '')}/${bucket}/${path}`
 }
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)

@@ -6,7 +6,9 @@ import {
   failureReport,
   outcomeFor,
 } from './queueDecisions'
-import { Container, getContainer } from '@cloudflare/containers'
+import { Container, ContainerProxy, getContainer } from '@cloudflare/containers'
+import { INGEST_HOST } from '../container/ingest'
+import { serveIngestObject } from './ingestGateway'
 import {
   DEFAULT_SHRINK_DETAIL,
   type ShrinkJobMessage,
@@ -66,9 +68,10 @@ const CONTAINER_TIMEOUT_MS = 600_000
  * the colourway carries, and `og:cards` reads the pipeline's local
  * `output/posters/` — neither ever touched Browser Rendering.
  *
- * The Container is stateless: the read-only R2 (S3) credentials and the object
- * key are passed per-request in the body, so no long-lived secrets live in the
- * image. CMS writes go through an internal service binding (no public internet,
+ * The Container is stateless and holds no credential: the object key is passed
+ * per request, and since 2026-12-01 the Container reads the object back through
+ * this Worker's `R2_INGEST` binding (`ShrinkContainer.outboundByHost`), not with
+ * an R2 key. CMS writes go through an internal service binding (no public internet,
  * so the cms.wear-run.help Bot Fight Mode challenge never applies).
  */
 
@@ -77,18 +80,12 @@ interface Env {
   CMS: Fetcher
   CMS_ORIGIN: string
   CMS_ROBOT_API_KEY: string
-  R2_INGEST_S3_ENDPOINT: string
-  R2_INGEST_BUCKET: string
-  R2_INGEST_ACCESS_KEY_ID: string
-  R2_INGEST_SECRET_ACCESS_KEY: string
   /**
-   * The ingest bucket, bound directly (fix plan Rank 12, audit CI-01). Added alongside
-   * `R2_ARCHIVE` so a successful run could stream the raw export into an off-machine
-   * archive bucket; that archive was retired 2026-09-24 (owner decision — the master
-   * files now live on the owner's Mac only, see docs/BACKUP-RESTORE.md), so this binding
-   * is currently unused. Kept rather than removed: the S3-credentials comment below
-   * already names it as the durable fix for a separate, still-open fragility. Optional so
-   * a Worker deployed from a wrangler.jsonc without it still runs every job.
+   * The ingest bucket, bound directly (fix plan Rank 12, audit CI-01). Since 2026-12-01
+   * it is how the Container reads every raw export (`serveIngestObject`, registered on
+   * `ShrinkContainer.outboundByHost`); before that it sat unused from 2026-09-24. Still
+   * typed optional: a missing binding answers 503 to the Container, which fails the job
+   * with that reason instead of crashing the Worker.
    */
   R2_INGEST?: R2Bucket
   /**
@@ -254,6 +251,29 @@ export class ShrinkContainer extends Container<Env> {
 }
 
 /**
+ * The Container's only way to the raw export (container/ingest.ts says why there is no key).
+ *
+ * ⚠️ ASSIGNED, NEVER DECLARED AS `static outboundByHost = …` IN THE CLASS BODY. In
+ * @cloudflare/containers 0.3.7 `outboundByHost` is a static SETTER on `Container` that files
+ * the handlers in a registry keyed by class name, and `ContainerProxy` reads only that
+ * registry (dist/lib/container.js, `outboundByHostRegistry`). This package compiles to
+ * ES2022, where a static class field is DEFINED on the subclass and never calls the
+ * inherited setter: the handler would sit on the class, the registry would stay empty, and
+ * every job would fail at the read. An assignment goes through the setter.
+ * `ingestGateway.test.ts` pins both this and the `ContainerProxy` export below.
+ */
+ShrinkContainer.outboundByHost = {
+  [INGEST_HOST]: (request: Request, env: Env) => serveIngestObject(request, env.R2_INGEST),
+}
+
+/**
+ * Required for outbound interception: Cloudflare hands the Container's requests to this
+ * entrypoint, which dispatches to the handlers above (the package README, "Outbound
+ * Interception"). Without it the Container's GET to INGEST_HOST goes nowhere.
+ */
+export { ContainerProxy }
+
+/**
  * Fire-and-forget alert. Awaited rather than dangling, because a Worker may be
  * torn down the instant the queue handler returns and an un-awaited fetch would
  * simply not happen — but it cannot throw, so awaiting costs only latency.
@@ -369,7 +389,7 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
   const key = job.prefix ? `${job.prefix}/${job.filename}` : job.filename
   const detail = job.detail ?? DEFAULT_SHRINK_DETAIL
 
-  // 1. Drive the container: it pulls the raw from ingest (S3, read-only), runs
+  // 1. Drive the container: it pulls the raw from ingest (through this Worker, GET only), runs
   //    the pipeline with the flags for this job's detail level, and returns the
   //    small GLB + a report. The flags are passed per job rather than baked into
   //    the image, so re-tuning a garment does not need a container rebuild.
@@ -392,46 +412,17 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
       body: JSON.stringify({
         key,
         flags: shrinkFlagsFor(detail),
-        /**
-         * ⚠️ THESE TWO SECRETS COME FROM ONE NAMED CLOUDFLARE KEY, AND SWITCHING IT
-         * OFF BREAKS EVERY SHRINK SILENTLY — it did, for four days, in 2026.
-         *
-         * Since 2026-09-11 they are the S3 credentials of the R2 account API token
-         * **`shrink-robot-ingest-read`**: "Object Read only", applied to
-         * `run-apparel-viewer-ingest` and nothing else. Its status shows on the
-         * dashboard's R2 API-tokens page, under Account API Tokens (an OAuth API
-         * session was refused that list, 9109, the same day). A finished job was
-         * retried through it that day and reached `ready`.
-         *
-         * The first key here was **"R2 User Token"** (id `efad459b…`, issued
-         * 2026-07-24, single permission group `Workers R2 Storage Bucket Item Read`).
-         * On 2026-08-31 the account's eleven keys were consolidated to two and that
-         * token was disabled as having "no identified consumer" — because a Worker
-         * secret's VALUE cannot be read back, so nothing on the Cloudflare side can
-         * point at this line.
-         *
-         * Measured 2026-09-04, on the first garment attempted since: every job failed
-         * with `Container returned 500: Could not read raw object "…" from ingest
-         * (401)`, three attempts then the dead-letter queue. Nothing else was wrong —
-         * the same file through the same pipeline locally produced a valid 3.79 MB GLB.
-         * No gate could have caught it: the only thing that exercises this credential
-         * is a real garment, and none had been processed in those four days.
-         *
-         * So: if a shrink fails with 401/403 here, check that token's STATUS on that
-         * page before anything else. Do not "fix" this by pasting the master key's
-         * own S3 credentials in here — that swaps a read-only, single-bucket
-         * credential for one with 384 permission groups. The durable fix is to
-         * delete these two secrets entirely and stream the object through the
-         * Worker's native `R2_INGEST` binding, already declared in wrangler.jsonc
-         * (unused since the raw-export archive step that exercised it was retired
-         * 2026-09-24).
-         */
-        s3: {
-          endpoint: env.R2_INGEST_S3_ENDPOINT,
-          bucket: env.R2_INGEST_BUCKET,
-          accessKeyId: env.R2_INGEST_ACCESS_KEY_ID,
-          secretAccessKey: env.R2_INGEST_SECRET_ACCESS_KEY,
-        },
+        // ⚠️ NO `s3` CREDENTIALS SINCE 2026-12-01. The Container read the raw export with
+        // the S3 key pair of a read-only R2 token, passed here per job from two Worker
+        // secrets. The token was removed in key clean-ups twice while its secrets stayed
+        // put — "R2 User Token" (2026-08-31; every job failed 401 on 2026-09-04, then the
+        // dead-letter queue) and `shrink-robot-ingest-read` (on neither key list on
+        // 2026-12-01; no garment had run since 25 Oct, so nothing had failed yet). A
+        // Worker secret's value cannot be read back, so nothing on the Cloudflare side can
+        // show that a key is in use here. Now the Container GETs `INGEST_HOST` and
+        // `ShrinkContainer.outboundByHost` (after the class, above) answers it from the `R2_INGEST` binding:
+        // no key exists to lose. Do not bring the S3 path back to "fix" a read error;
+        // see container/ingest.ts.
       }),
       // ⚠️ NO TIMEOUT UNTIL 2026-08-30. A container that hung produced no error and
       // no report: the fetch simply waited until the queue's own 15-minute ceiling

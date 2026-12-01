@@ -2,8 +2,8 @@
  * Shrink container HTTP server.
  *
  * Runs inside the Cloudflare Container (Linux/amd64, Node). It receives a job
- * from the shrink Worker, pulls the raw GLB straight from the private ingest
- * bucket over R2's S3 API (read-only creds passed per-request), runs the EXISTING
+ * from the shrink Worker, pulls the raw GLB from the private ingest bucket through
+ * the Worker's own R2 binding (container/ingest.ts says why: no key), runs the EXISTING
  * asset pipeline (optimize --simplify 0.05 --meshopt, opaque on by default; then
  * validate), and returns the shrunk GLB bytes with a base64 JSON report in the
  * `x-shrink-report` header.
@@ -19,8 +19,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { AwsClient } from 'aws4fetch'
-import { objectUrl } from './report'
+import { openRawObject } from './ingest'
 import { shrinkFile } from './shrink-file'
 import { containerFailureResponse } from './failure'
 
@@ -38,39 +37,21 @@ interface ShrinkRequest {
    * or a replayed message) falls back to the previous fixed behaviour.
    */
   flags?: string[]
-  s3: {
-    endpoint: string
-    bucket: string
-    accessKeyId: string
-    secretAccessKey: string
-  }
 }
 
 /** What this container did before flags were passed in; still the fallback. */
 const DEFAULT_FLAGS = ['--simplify', '0.05', '--meshopt']
 
 async function handleShrink(body: ShrinkRequest): Promise<{ bytes: Buffer; report: object }> {
-  const aws = new AwsClient({
-    accessKeyId: body.s3.accessKeyId,
-    secretAccessKey: body.s3.secretAccessKey,
-    service: 's3',
-    region: 'auto',
-  })
-
   const dir = await mkdtemp(join(tmpdir(), 'shrink-'))
   const rawPath = join(dir, 'raw.glb')
   const outPath = join(dir, 'out.glb')
 
   try {
     // 1. Pull the raw GLB from the ingest bucket → temp file (streamed, not buffered).
-    const getRes = await aws.fetch(objectUrl(body.s3.endpoint, body.s3.bucket, body.key), {
-      method: 'GET',
-    })
-    if (!getRes.ok || !getRes.body) {
-      throw new Error(`Could not read raw object "${body.key}" from ingest (${getRes.status}).`)
-    }
+    const raw = await openRawObject(body.key)
     await pipeline(
-      Readable.fromWeb(getRes.body as import('node:stream/web').ReadableStream),
+      Readable.fromWeb(raw as import('node:stream/web').ReadableStream),
       createWriteStream(rawPath),
     )
 
@@ -100,7 +81,7 @@ const server = createServer((req, res) => {
     void (async () => {
       try {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as ShrinkRequest
-        if (!body?.key || !body?.s3?.accessKeyId) throw new Error('Missing key or S3 credentials.')
+        if (!body?.key) throw new Error('Missing key.')
         const { bytes, report } = await handleShrink(body)
         res.writeHead(200, {
           'content-type': 'model/gltf-binary',

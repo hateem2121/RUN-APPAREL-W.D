@@ -1,0 +1,191 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { INGEST_HOST, ingestObjectUrl, openRawObject } from '../container/ingest'
+import { missingRawExport } from './containerFailure'
+import { serveIngestObject } from './ingestGateway'
+
+/**
+ * The Container's read of the raw CLO export, end to end minus Cloudflare's own routing.
+ *
+ * Why this exists: the read used an R2 key pair until 2026-12-01, and the key was lost
+ * twice in clean-ups (2026-08-31, then `shrink-robot-ingest-read` by 2026-12-01). No gate
+ * could see it, because only a real garment exercised the read. Here the Container's own
+ * client (`openRawObject`) is wired to the Worker's own gateway (`serveIngestObject`) over
+ * a fake bucket, so every way the read can fail is a test that goes red: the object is
+ * missing, the binding is missing, the intercept is missing, or the registration in
+ * index.ts is written in the form that silently registers nothing.
+ */
+
+function fakeBucket(objects: Record<string, Uint8Array>) {
+  const asked: string[] = []
+  return {
+    asked,
+    async get(key: string) {
+      asked.push(key)
+      const bytes = objects[key]
+      if (!bytes) return null
+      return {
+        size: bytes.byteLength,
+        body: new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(bytes)
+            c.close()
+          },
+        }),
+      } as unknown as R2ObjectBody
+    },
+  }
+}
+
+/** The Container's fetch, routed straight to the Worker's gateway as Cloudflare would. */
+function viaGateway(bucket: Pick<R2Bucket, 'get'> | undefined) {
+  return (url: string, init: RequestInit) => serveIngestObject(new Request(url, init), bucket)
+}
+
+async function readAll(stream: ReadableStream<Uint8Array>): Promise<string> {
+  return new TextDecoder().decode(await new Response(stream).arrayBuffer())
+}
+
+const KEY = 'uploads/X-MILO PRO BIB.glb'
+const BYTES = new TextEncoder().encode('glTF raw export bytes')
+
+describe('the Container reads the raw export through the Worker', () => {
+  it('returns the exact bytes for a key with a folder and spaces', async () => {
+    const bucket = fakeBucket({ [KEY]: BYTES })
+    const stream = await openRawObject(KEY, viaGateway(bucket))
+    expect(await readAll(stream)).toBe('glTF raw export bytes')
+    expect(bucket.asked).toEqual([KEY])
+  })
+
+  it('asks the virtual host, encoding each segment and keeping the slash', () => {
+    expect(INGEST_HOST).toBe('ingest.r2')
+    expect(ingestObjectUrl(KEY)).toBe('http://ingest.r2/uploads/X-MILO%20PRO%20BIB.glb')
+  })
+
+  it('PLANTED FAULT — a missing object fails the read, and reads as an expired upload', async () => {
+    const read = openRawObject(KEY, viaGateway(fakeBucket({})))
+    await expect(read).rejects.toThrow(`Could not read raw object "${KEY}" from ingest (404).`)
+    // The owner's sentence depends on that exact wording (containerFailure.ts).
+    const message = await read.then(
+      () => '',
+      (e: Error) => e.message,
+    )
+    expect(missingRawExport(message)).toMatch(/expired from the upload store/)
+  })
+
+  it('PLANTED FAULT — a missing binding fails the read, and is NOT called an expired upload', async () => {
+    const read = openRawObject(KEY, viaGateway(undefined))
+    await expect(read).rejects.toThrow('from ingest (503).')
+    expect(
+      missingRawExport(
+        await read.then(
+          () => '',
+          (e: Error) => e.message,
+        ),
+      ),
+    ).toBeNull()
+  })
+
+  it('PLANTED FAULT — no intercept (the name does not resolve) fails with a reason', async () => {
+    const noIntercept = async () => {
+      throw new TypeError('fetch failed')
+    }
+    await expect(openRawObject(KEY, noIntercept)).rejects.toThrow(
+      /Could not read raw object .* from ingest \(no answer from ingest\.r2: fetch failed\)/,
+    )
+  })
+
+  it('answers GET only, so the Container cannot write or delete', async () => {
+    const bucket = fakeBucket({ [KEY]: BYTES })
+    for (const method of ['PUT', 'POST', 'DELETE']) {
+      const res = await serveIngestObject(
+        new Request(ingestObjectUrl(KEY), { method, body: method === 'DELETE' ? null : 'x' }),
+        bucket,
+      )
+      expect(res.status).toBe(405)
+    }
+    expect(bucket.asked).toEqual([])
+  })
+
+  it('refuses an empty or malformed key without touching the bucket', async () => {
+    const bucket = fakeBucket({ [KEY]: BYTES })
+    expect((await serveIngestObject(new Request('http://ingest.r2/'), bucket)).status).toBe(400)
+    expect((await serveIngestObject(new Request('http://ingest.r2/%E0%A4%A'), bucket)).status).toBe(
+      400,
+    )
+    expect(bucket.asked).toEqual([])
+  })
+})
+
+/**
+ * index.ts cannot be imported under plain vitest (`@cloudflare/containers` needs the
+ * `cloudflare:workers` runtime; containerLifecycle.test.ts says the same), so its wiring is
+ * pinned by reading the source.
+ */
+describe('index.ts registers the gateway in the form that works', () => {
+  const HERE = import.meta.dirname
+  const source = readFileSync(join(HERE, 'index.ts'), 'utf8')
+  const wrangler = readFileSync(join(HERE, '..', 'wrangler.jsonc'), 'utf8')
+
+  it('assigns outboundByHost for INGEST_HOST to serveIngestObject with the R2_INGEST binding', () => {
+    expect(source).toMatch(
+      /ShrinkContainer\.outboundByHost = \{\s*\[INGEST_HOST\]: \([^)]*\) => serveIngestObject\(request, env\.R2_INGEST\)/,
+    )
+  })
+
+  it('never declares it as a static class field (that skips the registry)', () => {
+    // Comments stripped first: index.ts's own warning quotes the forbidden form.
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+    expect(code).not.toMatch(/static\s+(override\s+)?(readonly\s+)?outboundByHost\s*[=:]/)
+  })
+
+  it('exports ContainerProxy, without which nothing is intercepted', () => {
+    expect(source).toMatch(/^export \{ ContainerProxy \}/m)
+  })
+
+  it('sends the Container no S3 credentials any more', () => {
+    expect(source).not.toMatch(/\bs3:\s*\{/)
+    expect(source).not.toMatch(/R2_INGEST_ACCESS_KEY_ID|R2_INGEST_SECRET_ACCESS_KEY/)
+  })
+
+  it('binds R2_INGEST to the ingest bucket', () => {
+    expect(wrangler).toMatch(
+      /"binding":\s*"R2_INGEST",\s*"bucket_name":\s*"run-apparel-viewer-ingest"/,
+    )
+  })
+})
+
+/**
+ * Why the form matters, shown on this repo's own compiler rather than asserted. The library
+ * keeps `outboundByHost` behind a static setter that fills a registry keyed by class name.
+ * A static FIELD on the subclass is defined, not assigned, under ES2022 class fields, so the
+ * setter never runs. If this toolchain ever changes that, the first test below fails and
+ * the warning in index.ts can be revisited.
+ */
+describe('a static field does not reach an inherited static setter (the trap, measured)', () => {
+  const registry = new Map<string, unknown>()
+  class Base {
+    static get outboundByHost(): unknown {
+      return registry.get(this.name)
+    }
+    static set outboundByHost(handlers: unknown) {
+      registry.set(this.name, handlers)
+    }
+  }
+
+  it('a class-body field leaves the registry empty', () => {
+    class AsField extends Base {
+      // TypeScript accepts this form without a word (measured), so only a test can catch it.
+      static override outboundByHost = { 'ingest.r2': 1 }
+    }
+    expect(AsField.outboundByHost).toEqual({ 'ingest.r2': 1 })
+    expect(registry.has('AsField')).toBe(false)
+  })
+
+  it('an assignment after the class fills it', () => {
+    class Assigned extends Base {}
+    Assigned.outboundByHost = { 'ingest.r2': 1 }
+    expect(registry.get('Assigned')).toEqual({ 'ingest.r2': 1 })
+  })
+})
