@@ -108,8 +108,30 @@ export function judgeRouteOnly(verdict, body, worker) {
   return body?.worker === worker ? 'wrong' : 'unrouted'
 }
 
-/** Hosts whose requests carry the override header (both Workers answer on them). */
-export const OVERRIDE_HOSTS = ['wear-run.com', 'www.wear-run.com', 'cms.wear-run.help']
+/**
+ * Hosts whose requests carry the override header: every host a STAGED Worker answers.
+ * - The website Worker holds `cms.wear-run.help`, `wear-run.com` and `www.wear-run.com` as custom
+ *   domains, and `wear-run.help/*` and `www.wear-run.help/*` as routes (apps/cms/wrangler.jsonc).
+ * - The front door holds `wear-run.com/*`.
+ * - The viewer Worker answers on its custom domain, `viewer.wear-run.help` (apps/viewer/wrangler.jsonc).
+ * The apex Worker's hosts (catalogue./profile.wear-run.com) need none: CI deploys it whole before any
+ * check runs.
+ *
+ * ⚠️ THE THREE .help HOSTS WERE MISSING UNTIL 1 DEC 2026, AND IT STOPPED A DEPLOY. #544 changed the
+ * security.txt text. On main run 46592005565 the pre-live probe read it on wear-run.help,
+ * www.wear-run.help and viewer.wear-run.help WITHOUT the header, so those requests reached the live,
+ * OLD versions. That includes the 308 the first two follow to wear-run.com: a followed redirect
+ * keeps the first request's headers. They found the old text and stopped the deploy over text
+ * only the new versions serve. version-overrides.test.mjs checks this list against the probe's hosts.
+ */
+export const OVERRIDE_HOSTS = [
+  'wear-run.com',
+  'www.wear-run.com',
+  'cms.wear-run.help',
+  'wear-run.help',
+  'www.wear-run.help',
+  'viewer.wear-run.help',
+]
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
