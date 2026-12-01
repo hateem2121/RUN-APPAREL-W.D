@@ -421,6 +421,20 @@ data has a shared copy too since 21 Nov 2026 (`viewerApiCache.mjs` `apiCopyName`
 `dataCopy`): its name holds the data's shape and the content version, so a product save in the CMS
 makes every older copy unreadable within about 30 seconds.
 
+**Old builds' page copies are deleted every hour (1 Dec 2026).** Each website build writes its own
+copies, and about 10 builds a day stacked up in the 8 days the buckets' lifecycle rule keeps them:
+on 1 Dec each bucket held 1.122 GB, of which the live build and data shape were 27 MB, and the
+account passed R2's free 10 GB (weekly check `scripts/r2-budget-probe.mjs`). The front door
+(`apps/cms/door.mjs` `cleanUpCopies`, `apps/cms/copyCleanup.mjs`) runs at minute 23 of every hour:
+it reads both Workers' `/__site-build.txt`, then deletes from all three buckets every build and data
+shape except the live ones and the one before each (for a rollback). It deletes nothing when a
+build file does not answer, and never touches a name it does not recognise. **The switch, no
+deploy:** KV `copy-cleanup` in `SITE_CACHE` = `delete` deletes; with the key absent (or any other
+value) it only reports. To stop deleting at once, delete the key. In Workers Logs
+(`run-apparel-site-door`) each run prints one `{"copyCleanup": …}` line a bucket: `report` or
+`deleted`, with the objects and MB it removed (or would have) and the names it kept; `skipped`
+means the live builds could not be read; `failed` names the bucket.
+
 **If the site's own pictures answer 404 (21 Nov 2026).** Switch the door off first (way 1 above),
 then look. That day, from 09:52 to 11:05 UTC, every file in `apps/cms/public` (factory photos,
 the favicon, the standards logos) answered 404 on `wear-run.com` and 200 on `www.wear-run.help`,
