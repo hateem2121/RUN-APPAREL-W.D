@@ -45,6 +45,7 @@
  * is handed on with everything else that is never kept (`/_next`, `/api`, `/admin`, `/film`).
  * The door has an address of its own for the same proof (DOOR_VERSION_PATH, below).
  */
+import { CLEANUP_DELETES, CLEANUP_SWITCH_KEY, liveNames, runCopyCleanup } from './copyCleanup.mjs'
 import {
   CONTENT_VERSION_KEY,
   KEPT_FILES,
@@ -57,9 +58,11 @@ import {
   STORE_BUILD_KEY,
   STORE_MODE_KEY,
 } from './pageCache.mjs'
+import { copyBuckets } from './pageCopy.mjs'
 import { answerPosthog } from './posthogProxy.mjs'
 import { createSiteFetch } from './siteEdge.mjs'
 import { RSC_STORE_KEY } from './tapStore.mjs'
+import { VIEWER_DATA_SHAPE } from './viewerApiCache.mjs'
 import { forwardsToViewer } from './viewerForward.mjs'
 import { WORKER_VERSION_PATH } from './workerVersion.mjs'
 
@@ -566,7 +569,47 @@ export function doorVersionResponse(url, metadata) {
   })
 }
 
+/**
+ * One Worker's build-name file, as the clean-up reads it: the trimmed text of a 200, else null.
+ * Unlike buildFromSite, nothing is remembered and a 404 is NOT "no build": the clean-up deletes
+ * nothing unless both Workers answered (copyCleanup.mjs liveNames).
+ */
+export async function buildFileText(env, split) {
+  try {
+    const answer = await readBuildFile(env, split)
+    return answer.ok ? (await answer.text()).trim() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * THE HOURLY CLEAN-UP OF SUPERSEDED PAGE COPIES (wrangler.door.jsonc `triggers`; the rules, the
+ * reasons and the KV switch are in copyCleanup.mjs). The door is the one Worker that can read BOTH
+ * live builds' names (the CMS Worker's over SITE_FILES, the site-only Worker's over SITE_ONLY) and
+ * is bound to all three buckets. Never throws; one log line per bucket, counts and build names only.
+ */
+export async function cleanUpCopies(env) {
+  const reads = [buildFileText(env, false)]
+  if (hasSiteOnly(env)) reads.push(buildFileText(env, true))
+  const [texts, switchValue] = await Promise.all([
+    Promise.all(reads),
+    env.SITE_CACHE?.get(CLEANUP_SWITCH_KEY).catch(() => null) ?? null,
+  ])
+  const lines = await runCopyCleanup(
+    copyBuckets(env),
+    liveNames(texts, VIEWER_DATA_SHAPE),
+    switchValue === CLEANUP_DELETES,
+  )
+  for (const line of lines) console.log(line)
+  return lines
+}
+
 export default {
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(cleanUpCopies(env))
+  },
+
   async fetch(request, env, ctx) {
     try {
       const url = new URL(request.url)

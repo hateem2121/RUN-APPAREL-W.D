@@ -40,6 +40,12 @@
     { "pattern": "wear-run.com/*", "zone_name": "wear-run.com" },
     { "pattern": "cms.wear-run.help/api/public/viewer/*", "zone_name": "wear-run.help" }
   ],
+  // THE HOURLY CLEAN-UP OF SUPERSEDED PAGE COPIES (door.mjs cleanUpCopies, copyCleanup.mjs; R2 budget
+  // breach of 30 Nov 2026, owner's choice 1 Dec 2026: the door, hourly). At minute 23 of every hour,
+  // UTC, clear of the CMS Worker's "35 0 * * *". Applied by the deploy's `wrangler triggers deploy
+  // --config wrangler.door.jsonc` step, which PUTs exactly this list (an empty one removes it).
+  // It only REPORTS until KV `copy-cleanup` = `delete`. src/copyCleanup.test.ts pins this line.
+  "triggers": { "crons": ["23 * * * *"] },
   "services": [
     // The garment pages and the viewer's files, as the site's Worker forwards them.
     { "binding": "VIEWER", "service": "run-apparel-viewer-site" },
@@ -65,12 +71,14 @@
       "entrypoint": "SitePages"
     }
   ],
-  // The same namespace as the site's Worker: the store's switches, the content version, and the
-  // door's own off switch (`front-door` = `off`, door.mjs). Read only.
+  // The same namespace as the site's Worker: the store's switches, the content version, the
+  // door's own off switch (`front-door` = `off`, door.mjs) and the clean-up's (`copy-cleanup`,
+  // copyCleanup.mjs). Read only.
   "kv_namespaces": [{ "binding": "SITE_CACHE", "id": "68732140e2544366a8d0c0d0cc8a48cc" }],
   // The shared page copy (pageCopy.mjs): read when a region's store does not hold a page yet.
-  // Two buckets since 21 Nov 2026 (Asia-Pacific and Eastern North America): read at once, the
-  // first answer wins (pageCopy.mjs copyBuckets).
+  // Three buckets since 21 Nov 2026 (Asia-Pacific, Eastern North America, Eastern Europe): read at
+  // once, the first answer wins (pageCopy.mjs copyBuckets). Since 1 Dec 2026 the hourly clean-up
+  // also lists them and deletes superseded builds' copies (copyCleanup.mjs).
   "r2_buckets": [
     { "binding": "PAGE_COPIES", "bucket_name": "run-apparel-page-copies" },
     { "binding": "PAGE_COPIES_ENAM", "bucket_name": "run-apparel-page-copies-enam" },
