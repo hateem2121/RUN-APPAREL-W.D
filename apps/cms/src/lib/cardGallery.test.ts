@@ -3,6 +3,8 @@ import {
   afterScroll,
   colourHref,
   DRAWN_UP_FRONT,
+  NEAR_MARGIN,
+  nearTarget,
   restingTarget,
   slideAt,
   slidesToLoad,
@@ -232,5 +234,43 @@ describe('startsFar', () => {
     expect(DRAWN_UP_FRONT).toBe(4)
     expect([0, 1, 2, 3].map(startsFar)).toEqual([false, false, false, false])
     expect([4, 5, 40].map(startsFar)).toEqual([true, true, true])
+  })
+})
+
+/**
+ * Since 2026-11-30 the whole far card waits undrawn (site.css, at `[data-far]`), so what the
+ * observer watches decides when its picture starts: watched from inside the card, every far
+ * picture started 23-312px ON the screen; watched on the card, 2,318px ahead at p50 with four
+ * screens (live /products, phone 390x844). What would break these: observing the figure again,
+ * or shrinking the margin back to two screens (1,512px ahead, measured the same day).
+ */
+describe('nearTarget and NEAR_MARGIN', () => {
+  /** A stand-in for a DOM element: `closest` walks up the given chain of class names. */
+  type Box = { name: string; up: Box | null; closest(selector: string): Box | null }
+  const box = (name: string, up: Box | null): Box => ({
+    name,
+    up,
+    closest(selector) {
+      const wanted = selector.replace(/^\./, '')
+      for (let at: Box | null = this; at; at = at.up) if (at.name === wanted) return at
+      return null
+    },
+  })
+
+  it('watches the card around a figure, not the figure', () => {
+    const card = box('product-card', box('product-grid', null))
+    const figure = box('product-card__figure', card)
+    expect(nearTarget(figure)?.name).toBe('product-card')
+  })
+
+  // NEGATIVE CONTROL: the helper does read the chain — a figure with no card is watched itself.
+  it('falls back to the figure when it has no card around it', () => {
+    const figure = box('product-card__figure', box('family-row', null))
+    expect(nearTarget(figure)?.name).toBe('product-card__figure')
+    expect(nearTarget(null)).toBeNull()
+  })
+
+  it('draws a far card four screens ahead', () => {
+    expect(NEAR_MARGIN).toBe('400% 0px')
   })
 })

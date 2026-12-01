@@ -13,9 +13,11 @@ list or delete the email-signature project's records.
 
 🟡 **The apex serves the site; the PDFs are private links (decided 2026-09-11, live since
 2026-09-16).** `wear-run.help/*`
-and `www.` go to the CMS Worker. `infra/apex-404/` serves `catalogue.` and `profile.` on
-both `wear-run.help` and `wear-run.com` (`/<code>`; pictures + the PDF, from the **shared**
-`run-assets` bucket) and 410s the old `/catalogue` and `/profile`. The rest of
+and `www.` go to the CMS Worker. `infra/apex-404/` serves `catalogue.` and `profile.wear-run.com`
+(`/<code>`; pictures + the PDF, from the **shared** `run-assets` bucket) and 410s the old
+`/catalogue` and `/profile`. The `.help` pair of document hosts was retired on 2026-12-01 (owner):
+`apps/cms/src/workerConfigs.test.ts` refuses them, but the CMS guard and SC-7 still treat a
+`.help` link as holding a live code (`RETIRED_DOCUMENT_HOSTS` in `infra/apex-404/documents.js`). The rest of
 `wear-run.com`, `mta-sts.wear-run.help` and the `/map` + `/meeting` redirects belong to the
 email-signature project: never list or delete one (`docs/CLOUDFLARE-SETUP.md` 11.8). **Each code is a Worker secret:
 never commit, log or print one** — ci.yml refuses to deploy without both. Workers

@@ -340,7 +340,7 @@ step 10 is done (or via the manual commands above). Endpoints:
 | Piece | URL |
 |---|---|
 | Marketing site (CMS Worker, custom domains) | `https://wear-run.com` — `www.` redirects here; `/admin` and `/api` here answer the site's 404 (checked 2026-10-23). `wear-run.help` and `www.wear-run.help` forward here (308) |
-| Private catalogue and profile links (`run-apparel-apex-404`) | `https://catalogue.wear-run.help/<code>` and `https://profile.wear-run.help/<code>`, and the same two on `wear-run.com` (custom domains; each code is a Worker secret). The old `wear-run.help/catalogue` and `/profile` answer 410 |
+| Private catalogue and profile links (`run-apparel-apex-404`) | `https://catalogue.wear-run.com/<code>` and `https://profile.wear-run.com/<code>` (custom domains; each code is a Worker secret). The `.help` pair was retired on 2026-12-01 (section 11.4). The old `wear-run.help/catalogue` and `/profile` answer 410 |
 | CMS worker (`run-apparel-viewer-cms`) | `https://cms.wear-run.help` (custom domain) — the viewer calls the API here (the cutover is done: `VITE_API_BASE_URL` is this address and the CMS sets `workers_dev: false`; checked 2026-10-24) |
 | CMS admin | `https://cms.wear-run.help/admin` |
 | CMS health | `https://cms.wear-run.help/api/health` |
@@ -438,7 +438,7 @@ write only under `/tmp`.
 ### 11.4 The apex Worker (both private document links)
 
 `infra/apex-404/` is a deployed Worker (`run-apparel-apex-404`) with two custom domains,
-`catalogue.wear-run.help` and `profile.wear-run.help`, each opening only with a code held as
+`catalogue.wear-run.com` and `profile.wear-run.com`, each opening only with a code held as
 a Worker secret (`CATALOGUE_CODE`, `PROFILE_CODE`), and four narrow apex routes
 (`wear-run.help/catalogue*`, `/profile*`, and the `www.` pair) that answer 410. It reads the
 PDFs and the page pictures from the **shared** `run-assets` bucket. Since 2026-09-06 the
@@ -448,11 +448,9 @@ checked 2026-10-23, section 11.9). Cloudflare hands a request to the most specif
 BEFORE the CMS Worker because a route pattern belongs to one Worker at a time, and refuses to
 deploy it without both secrets. Operating it: `docs/RUNBOOK.md` → "Private document links".
 
-**The same two documents on `wear-run.com` (decided 2026-09-17, live from the merge that
-deploys it).** `catalogue.wear-run.com` and `profile.wear-run.com` are two more custom
-domains on this Worker, in the `wear-run.com` zone of the same account. The same words open
-the same document on either address, and the `.help` pair must keep working forever because
-links already sent use it. That zone's minimum is **TLS 1.2**, like `wear-run.help`. It was
+**The two documents on `wear-run.com` (decided 2026-09-17, live from the merge that
+deploys it).** `catalogue.wear-run.com` and `profile.wear-run.com` are custom domains on this
+Worker, in the `wear-run.com` zone of the same account. That zone's minimum is **TLS 1.2**, like `wear-run.help`. It was
 1.3-only for five hours on 2026-09-17, until the email-signature project set it back after the
 ruling in section 11.7. The zone audit log shows both changes.
 ⚠️ **The zone is shared** with the email-signature project (section 11.8), and in CI
@@ -461,16 +459,34 @@ ruling in section 11.7. The zone audit log shows both changes.
 may therefore name no other `wear-run.com` host, and `apps/cms/src/workerConfigs.test.ts`
 fails if one appears.
 
+**The `.help` pair is retired (owner's choice, 2026-12-01).** From 2026-09-11 the documents
+opened on `catalogue.wear-run.help` and `profile.wear-run.help` too. A count by host only
+(Cloudflare's `httpRequestsAdaptiveGroups`, sampled, 1 Nov to 1 Dec 2026) found real browsers
+opening a `.help` link on about three days, against most days for the `.com` pair; most `.help`
+traffic was the uptime monitor, moved to `.com` on 30 Nov. Offered forwarding, removal or
+keeping both, the owner chose removal: an old `.help` link stops opening. The deploy of that
+change detaches both custom domains (checked live afterwards; if one stays attached, it is
+detached by hand), and their two zone rules (below) are then deleted from `wear-run.help`.
+`infra/apex-404/wrangler.jsonc` no longer lists them, `apps/cms/src/workerConfigs.test.ts`
+refuses them, and the Worker answers a plain 404 if either is ever attached again. A `.help`
+link still carries the live code, so the CMS still refuses one in its public link fields and the
+weekly SC-7 check still fails a monitor that holds one. **To undo:** put both lines back in
+`infra/apex-404/wrangler.jsonc` and both names back in `infra/apex-404/documents.js` (the deploy re-creates the
+DNS records and certificates), and re-create the two rules on `wear-run.help` with the
+descriptions below and the expression `http.host in {"catalogue.wear-run.help"
+"profile.wear-run.help"}`.
+
 ⚠️ **The apex DNS record must stay proxied.** Zone routes require it; deleting it
 takes the forward to `wear-run.com` and the four retired PDF routes offline. The private links are not on
-it: `catalogue.` and `profile.wear-run.help` are custom domains whose DNS records
+it: `catalogue.` and `profile.wear-run.com` are custom domains whose DNS records
 `wrangler deploy` creates.
 
 ⚠️ **Two zone rules for the document hosts live only in Cloudflare, not in any wrangler
 file** (owner decisions D20, D21): created 2026-09-15 in `wear-run.help` for its two hosts,
 and copied on 2026-09-17, with the same descriptions and matching only its two hosts, into
-the `wear-run.com` zone. Named here by description, because no rule id may appear in this
-public repository:
+the `wear-run.com` zone. The `wear-run.help` copies are deleted with the retirement
+(2026-12-01); the `wear-run.com` pair stays. Named here by description, because no rule id
+may appear in this public repository:
 
 - the Configuration Rule **"Private document links: no Zaraz or Web Analytics
   injection (owner decision D20, 2026-09-15)"** — the pages allow no JavaScript at all;

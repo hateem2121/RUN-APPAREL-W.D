@@ -71,8 +71,6 @@ export const TARGETS = [
     'www.wear-run.help',
     'cms.wear-run.help',
     'viewer.wear-run.help',
-    'catalogue.wear-run.help',
-    'profile.wear-run.help',
     'catalogue.wear-run.com',
     'profile.wear-run.com',
   ].map((host) => ({

@@ -10,6 +10,7 @@ import {
   restingTarget,
   slideAt,
   slidesToLoad,
+  nearTarget,
   startsFar,
   dotKeyTarget,
   stepColour,
@@ -160,15 +161,21 @@ export function CardGallery({
   const href = colourHref(garmentPages, productSlug, showing?.slug ?? '')
 
   /**
-   * A card far down the page waits to draw its other colours (`data-far`, site.css has why). Once it
-   * comes within two screens the mark goes for good, so a card a visitor can touch is whole and its
-   * next colour loads ahead of a swipe in every engine, as before. Without scripting the mark stays;
-   * those slides have no picture to show then anyway (only the first loads, see above).
+   * A card far down the page waits to be drawn (`data-far`, site.css has why). Once it comes within
+   * four screens the mark goes for good, so a card a visitor can touch is whole, its picture has
+   * started loading as early as before, and its next colour loads ahead of a swipe in every engine.
+   * Without scripting the mark stays, and the browser draws the card as it nears the screen.
+   *
+   * ⚠️ THE OBSERVER WATCHES THE CARD, NEVER THIS FIGURE (2026-11-30). The whole card waits since then,
+   * and a box inside an undrawn card has no position: watched from in here, the mark went only once
+   * the browser drew the card on its own, and every far card's picture started 23-312px ON the
+   * screen instead of about 2,300px ahead (live /products, phone, measured that day). The card keeps
+   * a stand-in size while it waits, so it is always where the observer can see it.
    */
   const figure = useRef<HTMLElement>(null)
-  const [far, setFar] = useState(() => startsFar(index) && colours.length > 1)
+  const [far, setFar] = useState(() => startsFar(index))
   useEffect(() => {
-    const el = figure.current
+    const el = nearTarget(figure.current)
     if (!far || !el) return
     const near = new IntersectionObserver(
       (entries) => {

@@ -1550,8 +1550,6 @@ jobs:
             wear-run.help:443
             www.wear-run.help:443
             viewer.wear-run.help:443
-            catalogue.wear-run.help:443
-            profile.wear-run.help:443
             api.indexnow.org:443
             api.globalping.io:443
       - uses: actions/checkout@v7.0.1
@@ -1584,7 +1582,7 @@ jobs:
 
       # THE PRIVATE DOCUMENT CODES MUST EXIST BEFORE THE CODE THAT CHECKS THEM SHIPS.
       #
-      # catalogue.wear-run.help and profile.wear-run.help open only with a code held
+      # catalogue.wear-run.com and profile.wear-run.com open only with a code held
       # as a Worker secret, and codesMatch fails CLOSED without one — so a deploy with
       # a missing secret shows every customer "not active" while every gate here stays
       # green. This stops the deploy instead. The secrets are set by a person

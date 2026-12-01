@@ -343,7 +343,7 @@ const LAHORE = {
 describe('requestDetails', () => {
   it("maps Cloudflare's fields, the first language tag and the Referer's host", () => {
     const request = incoming(
-      `https://catalogue.wear-run.help/${CODE}`,
+      `https://catalogue.wear-run.com/${CODE}`,
       { 'accept-language': 'en-GB,en;q=0.9', referer: 'https://mail.google.com/mail/u/0/' },
       { ...LAHORE, colo: 'KHI' },
     )
@@ -359,7 +359,7 @@ describe('requestDetails', () => {
   })
 
   it('is all empty strings without request.cf, and when the Referer is not an address', () => {
-    const request = incoming(`https://catalogue.wear-run.help/${CODE}`, { referer: 'not a url' })
+    const request = incoming(`https://catalogue.wear-run.com/${CODE}`, { referer: 'not a url' })
     expect(requestDetails(request)).toEqual({
       country: '',
       region: '',
@@ -377,7 +377,7 @@ describe('requestDetails', () => {
     // address outright, and do not distinguish the referring server's from the visitor's own
     // (Task 5 review, 2026-09-16).
     const cameFromReferer = (referer: string) =>
-      requestDetails(incoming(`https://catalogue.wear-run.help/${CODE}`, { referer })).cameFrom
+      requestDetails(incoming(`https://catalogue.wear-run.com/${CODE}`, { referer })).cameFrom
     expect(cameFromReferer('http://192.168.1.50/intranet/page')).toBe('')
     expect(cameFromReferer('https://203.0.113.9:8443/x')).toBe('')
     expect(cameFromReferer('http://[2001:db8::1]/')).toBe('')
@@ -385,7 +385,7 @@ describe('requestDetails', () => {
 
   it('cuts a value to 100 characters', () => {
     const request = incoming(
-      `https://catalogue.wear-run.help/${CODE}`,
+      `https://catalogue.wear-run.com/${CODE}`,
       {},
       { city: 'x'.repeat(150) },
     )
@@ -409,7 +409,7 @@ function collectingCtx() {
 
 const pageRequest = (headers: Record<string, string> = {}) =>
   incoming(
-    `https://catalogue.wear-run.help/${CODE}`,
+    `https://catalogue.wear-run.com/${CODE}`,
     { 'user-agent': IPHONE_SAFARI, 'cf-connecting-ip': IP, ...NAVIGATION, ...headers },
     LAHORE,
   )
@@ -668,7 +668,7 @@ describe('the recorder', () => {
     }
     const scriptWith = (headers: Record<string, string>) =>
       incoming(
-        `https://catalogue.wear-run.help/${CODE}`,
+        `https://catalogue.wear-run.com/${CODE}`,
         { 'user-agent': IPHONE_SAFARI, 'cf-connecting-ip': IP, ...headers },
         LAHORE,
       )
@@ -777,12 +777,12 @@ describe('nothing a visitor could be traced by is stored', () => {
     // would copy it from.
     const request = pageRequest({
       'accept-language': 'en-GB,en;q=0.9',
-      referer: `https://catalogue.wear-run.help/${CODE}/`,
+      referer: `https://catalogue.wear-run.com/${CODE}/`,
     })
     recordVisit({ VISITS: d1From(database) as never }, ctx, open(request))
     await settled()
     expect(visitRows(database)).toEqual([
-      expect.objectContaining({ came_from: 'catalogue.wear-run.help', language: 'en-GB' }),
+      expect.objectContaining({ came_from: 'catalogue.wear-run.com', language: 'en-GB' }),
     ])
     const forbidden = [CODE, IP, IPHONE_SAFARI]
     expect(leaks(database, forbidden)).toEqual([])

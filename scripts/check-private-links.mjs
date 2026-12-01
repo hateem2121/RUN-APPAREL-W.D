@@ -35,7 +35,7 @@
 
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { DOCUMENT_HOSTS } from '../infra/apex-404/documents.js'
+import { DOCUMENT_HOSTS, RETIRED_DOCUMENT_HOSTS } from '../infra/apex-404/documents.js'
 import { HEALTH_PATH } from '../infra/apex-404/health.js'
 
 export const SCRIPT = 'run-apparel-apex-404'
@@ -61,8 +61,15 @@ export function describeError(error) {
 /** Paths on a document host that can never hold a code (codes.js alphabet; index.js). */
 export const CODE_FREE_PATHS = Object.freeze(['', '/', HEALTH_PATH, '/.well-known/security.txt'])
 
+/**
+ * The retired .help hosts too (2026-12-01): they no longer open anything, but a code written
+ * after one is still the LIVE code — the same words open the wear-run.com address — so a
+ * monitor holding one is still a leak.
+ */
+const MENTIONED_HOSTS = [...DOCUMENT_HOSTS, ...RETIRED_DOCUMENT_HOSTS]
+
 const HOST_PATTERN = new RegExp(
-  `(?:^|[^a-z0-9.-])(${DOCUMENT_HOSTS.map((h) => h.replaceAll('.', '\\.')).join('|')})(?::\\d+)?([^\\s"'<>]*)`,
+  `(?:^|[^a-z0-9.-])(${MENTIONED_HOSTS.map((h) => h.replaceAll('.', '\\.')).join('|')})(?::\\d+)?([^\\s"'<>]*)`,
   'gi',
 )
 
@@ -116,7 +123,7 @@ export function requestLogOff(observability) {
 
 /**
  * A count query, never an events query: nothing it returns can hold a URL. It counts this
- * Worker's events whose URL is anything but one of the four bare health addresses (`not_in`,
+ * Worker's events whose URL is anything but one of the bare health addresses (two since the .help pair was retired, 2026-12-01) (`not_in`,
  * exact match). Measured live 30 Nov 2026, count-only: `not_in` left exactly the rest
  * (4,518 − 143 = 4,375) and `in` splits its comma list (143 + 130 = 273). A looser match
  * forgives a code: `not_includes "/_health"` hid `/_health?<code>`, `ends_with` hid
