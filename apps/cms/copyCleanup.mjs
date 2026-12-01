@@ -18,8 +18,13 @@
  *     when KV `front-door` = `full`), read from their own `/__site-build.txt` by the door;
  *   - the live garment-data shape (viewerApiCache.mjs VIEWER_DATA_SHAPE: the door is deployed
  *     from the same commit as the CMS Worker that draws the data);
- *   - the PREVIOUS group of each kind on each host: the one written to most recently. A rollback
- *     (`wrangler rollback`) or a deploy in progress still finds its copies; about 27 MB a bucket.
+ *   - the PREVIOUS groups: on each host, of each kind, the most recently written groups that are
+ *     not live, ONE PER LIVE NAME of that kind (two Workers can each have a live build, and each
+ *     has its own rollback target) PLUS ONE SPARE: a deploy whose pre-live checks wrote copies
+ *     under its new build and then failed (ci.yml "Undo the staging") leaves a build that was
+ *     never live as the newest one, and it must not push out the real rollback target (spec
+ *     review, 1 Dec 2026). A rollback (`wrangler rollback`) or a deploy in progress still finds its
+ *     copies. With one live build that is at most 2 builds and 2 shapes, about 55 MB a bucket.
  * Everything else that IS a build or a data shape is deleted.
  *
  * ⚠️ A MISSING COPY IS SAFE, A MISSING LIVE COPY IS SLOW. pageCopy.mjs reads a missing copy as "no
@@ -29,7 +34,9 @@
  * ⚠️ A LIST CAN STOP SHORT WITHOUT SAYING SO, UNLESS YOU READ `truncated`. R2's `list()` "may
  * return less" than 1,000 even when more remain (Workers API reference, read 1 Dec 2026), so
  * listAll pages on `truncated` + `cursor`, never on a page's length. Listing is Class A
- * (1,000,000 a month free); with the buckets clean, one run is 3 calls, 2,160 a month. Delete is
+ * (1,000,000 a month free); while each bucket holds under 1,000 objects one run is 3 calls, 2,160
+ * a month, and even 10 calls a bucket would be 21,600 a month (CMS saves add content versions under
+ * the live build until the 8-day lifecycle rule removes them). Delete is
  * free (`DeleteObject`, R2 pricing, read 1 Dec 2026); up to 1,000 keys go in one call.
  *
  * THE SWITCH, NO DEPLOY: KV `copy-cleanup` (SITE_CACHE) = `delete` deletes; anything else, a
@@ -44,6 +51,9 @@ export const CLEANUP_DELETES = 'delete'
 
 /** A garment-data shape's name (viewerApiCache.mjs VIEWER_DATA_SHAPE). */
 export const SHAPE_PATTERN = /^shape-[0-9a-f]{16}$/
+
+/** Superseded groups kept beyond one per live name: room for a deploy that failed before going live. */
+export const SPARE_PREVIOUS = 1
 
 /** R2 deletes at most this many keys per call (Workers API reference, `delete`). */
 export const DELETE_BATCH = 1000
@@ -130,16 +140,25 @@ export function planCleanup(objects, live) {
     entry.newest = Math.max(entry.newest, object.uploaded)
     groups.set(id, entry)
   }
-  // The previous group of each kind on each host: the most recently written one that is not live.
-  /** @type {Map<string, { name: string, newest: number }>} */
-  const previous = new Map()
+  // The most recently written groups of each kind on each host that are not live: one for each live
+  // name of that kind (each Worker's rollback target), plus SPARE_PREVIOUS (see the note above).
+  const liveCount = {
+    build: [...live].filter((name) => SITE_BUILD_PATTERN.test(name)).length,
+    shape: [...live].filter((name) => SHAPE_PATTERN.test(name)).length,
+  }
+  /** @type {Map<string, Array<{ name: string, newest: number }>>} */
+  const superseded = new Map()
   for (const entry of groups.values()) {
     if (live.has(entry.name)) continue
     const slot = `${entry.host}/${entry.kind}`
-    const best = previous.get(slot)
-    if (!best || entry.newest > best.newest) previous.set(slot, entry)
+    superseded.set(slot, [...(superseded.get(slot) ?? []), entry])
   }
-  const keptNames = new Set([...previous.values()].map((entry) => entry.name))
+  const keptNames = new Set()
+  for (const entries of superseded.values()) {
+    const keep = liveCount[entries[0].kind] + SPARE_PREVIOUS
+    entries.sort((a, b) => b.newest - a.newest)
+    for (const entry of entries.slice(0, keep)) keptNames.add(entry.name)
+  }
   const deleteKeys = []
   let deleteBytes = 0
   let deletedGroups = 0

@@ -27,8 +27,16 @@ const PREVIOUS = 'site-015830b497ef6ba5ebc9.f278170c8d27'
 const OLDER = [
   'site-34fd785e54ff994900b3.51a08f2fe921',
   'site-301dbcfc5bfc81724147.3aa6e882ebfd',
+  'site-d346ef7a6b5860ed6a50.893898b54d33',
 ] as const
-const OLD_SHAPES = ['shape-ebdeced0ea53ccdc', 'shape-975bca44cd0f199d'] as const
+const OLD_SHAPES = [
+  'shape-ebdeced0ea53ccdc',
+  'shape-975bca44cd0f199d',
+  'shape-b7fa83099c7d1f25',
+] as const
+/** With one live build: the previous one plus the spare are kept, the rest go. */
+const DELETED = [OLDER[1], OLDER[2], OLD_SHAPES[2]] as const
+const DELETED_KEYS = 133 + 133 + 60
 const HOUR = 3_600_000
 const NOW = Date.parse('2026-12-01T06:00:00Z')
 
@@ -57,6 +65,7 @@ function productionObjects(): Stored[] {
   add(pageKeys(PREVIOUS, 133), 11, 177_000)
   add(pageKeys(OLDER[0], 133), 13, 177_000)
   add(pageKeys(OLDER[1], 133), 14, 177_000)
+  add(pageKeys(OLDER[2], 133), 20, 177_000)
   add(dataKeys('cv-1', 288), 1, 12_000)
   add(
     dataKeys('cv-1', 291).map((key) => key.replace(VIEWER_DATA_SHAPE, OLD_SHAPES[0])),
@@ -66,6 +75,11 @@ function productionObjects(): Stored[] {
   add(
     dataKeys('cv-2', 300).map((key) => key.replace(VIEWER_DATA_SHAPE, OLD_SHAPES[1])),
     50,
+    12_000,
+  )
+  add(
+    dataKeys('cv-3', 60).map((key) => key.replace(VIEWER_DATA_SHAPE, OLD_SHAPES[2])),
+    100,
     12_000,
   )
   // Never this file's to delete: a per-deploy key (a version id) and a stray object.
@@ -191,21 +205,21 @@ describe('listAll reads EVERY object, however R2 pages them', () => {
 })
 
 describe('planCleanup', () => {
-  it('keeps the live build and shape, and the previous of each, and deletes the rest', () => {
+  it('keeps the live build and shape, the previous of each plus one spare, and deletes the rest', () => {
     const objects = productionObjects().map((object) => ({
       ...object,
       uploaded: object.uploaded.getTime(),
     }))
     const plan = planCleanup(objects, liveSet())
-    expect(plan.kept).toEqual([LIVE, PREVIOUS, OLD_SHAPES[0], VIEWER_DATA_SHAPE].sort())
+    expect(plan.kept).toEqual(
+      [LIVE, PREVIOUS, OLDER[0], VIEWER_DATA_SHAPE, OLD_SHAPES[0], OLD_SHAPES[1]].sort(),
+    )
     expect(plan.deletedGroups).toBe(3)
-    expect(plan.deleteKeys).toHaveLength(133 + 133 + 300)
+    expect(plan.deleteKeys).toHaveLength(DELETED_KEYS)
     for (const key of plan.deleteKeys) {
-      expect([OLDER[0], OLDER[1], OLD_SHAPES[1]].some((name) => key.includes(`/${name}/`))).toBe(
-        true,
-      )
+      expect(DELETED.some((name) => key.includes(`/${name}/`))).toBe(true)
     }
-    expect(plan.deleteBytes).toBe(266 * 177_000 + 300 * 12_000)
+    expect(plan.deleteBytes).toBe(266 * 177_000 + 60 * 12_000)
   })
 
   it('never deletes a name it does not recognise (a per-deploy version id) or a non-copy', () => {
@@ -224,6 +238,41 @@ describe('planCleanup', () => {
       .map((object) => ({ ...object, uploaded: object.uploaded.getTime() }))
     const plan = planCleanup(objects, liveSet())
     expect(plan.kept).toContain(PREVIOUS)
+  })
+
+  it('a deploy whose checks wrote copies and then failed does not push out the rollback target', () => {
+    // ci.yml "Undo the staging": the new build drew pages for its pre-live checks, then never
+    // went live. It is the newest non-live group; the build before the live one must survive it.
+    const failed = 'site-aaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaa'
+    const objects = [
+      ...productionObjects(),
+      ...pageKeys(failed, 4).map((key) => ({ key, size: 177_000, uploaded: new Date(NOW) })),
+    ].map((object) => ({ ...object, uploaded: object.uploaded.getTime() }))
+    const plan = planCleanup(objects, liveSet())
+    expect(plan.kept).toContain(PREVIOUS)
+    expect(plan.kept).toContain(failed)
+    expect(plan.kept).toContain(LIVE)
+  })
+
+  it('with BOTH Workers live, each one’s previous build is kept', () => {
+    // The site-only Worker's build and the CMS Worker's build (KV front-door = full) are both live;
+    // each has its own rollback target, written at different times.
+    const whole = 'site-0123456789abcdef0123.0123456789ab'
+    const wholePrevious = 'site-bbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbb'
+    const objects = [
+      ...productionObjects(),
+      ...pageKeys(whole, 10).map((key) => ({ key, size: 1, uploaded: new Date(NOW - HOUR) })),
+      ...pageKeys(wholePrevious, 10).map((key) => ({
+        key,
+        size: 1,
+        uploaded: new Date(NOW - 12 * HOUR),
+      })),
+    ].map((object) => ({ ...object, uploaded: object.uploaded.getTime() }))
+    const plan = planCleanup(objects, new Set([LIVE, whole, VIEWER_DATA_SHAPE]))
+    for (const name of [LIVE, whole, PREVIOUS, wholePrevious]) expect(plan.kept).toContain(name)
+    // Two live builds: two previous plus the spare (PREVIOUS 11 h, wholePrevious 12 h, OLDER[0] 13 h).
+    expect(plan.kept).toContain(OLDER[0])
+    expect(plan.deleteKeys.some((key) => key.includes(`/${OLDER[1]}/`))).toBe(true)
   })
 })
 
@@ -260,26 +309,33 @@ describe('runCopyCleanup: the live build’s copies are never deleted', () => {
     for (const key of liveKeys(objects)) expect(bucket.store.has(key), key).toBe(true)
     for (const key of bucket.store.keys()) {
       expect(
-        [...OLDER, OLD_SHAPES[1]].some((name) => key.includes(`/${name}/`)),
+        DELETED.some((name) => key.includes(`/${name}/`)),
         key,
       ).toBe(false)
     }
-    expect(line).toMatchObject({ copyCleanup: 'deleted', bucket: 'apac', objects: 566, groups: 3 })
+    expect(line).toMatchObject({
+      copyCleanup: 'deleted',
+      bucket: 'apac',
+      objects: DELETED_KEYS,
+      groups: 3,
+    })
   })
 
   it('negative control: told the WRONG live name, the same check sees the live copies deleted', async () => {
     // Run both ways (.claude/rules/tests-and-fixtures.md): the check above must be able to fail.
     // A live set that misses the real build (the bug this guards against) deletes it, and the
     // assertion used above reports it.
-    // A newer build is planted so the "keep the previous one" rule cannot rescue LIVE by luck.
+    // Two newer builds are planted so "keep the previous one and a spare" cannot rescue LIVE by luck.
     const objects = productionObjects()
+    const newer = [
+      'site-eeeeeeeeeeeeeeeeeeee.eeeeeeeeeeee',
+      'site-dddddddddddddddddddd.dddddddddddd',
+    ]
     const bucket = fakeBucket([
       ...objects,
-      ...pageKeys('site-eeeeeeeeeeeeeeeeeeee.eeeeeeeeeeee', 5).map((key) => ({
-        key,
-        size: 1,
-        uploaded: new Date(NOW),
-      })),
+      ...newer.flatMap((build) =>
+        pageKeys(build, 5).map((key) => ({ key, size: 1, uploaded: new Date(NOW) })),
+      ),
     ])
     const wrong = new Set(['site-ffffffffffffffffffff.ffffffffffff', VIEWER_DATA_SHAPE])
     await runCopyCleanup([{ name: 'apac', bucket }], wrong, true)
@@ -294,7 +350,7 @@ describe('runCopyCleanup: the live build’s copies are never deleted', () => {
     const [line] = await runCopyCleanup([{ name: 'enam', bucket }], liveSet(), false)
     expect(bucket.store.size).toBe(objects.length)
     expect(bucket.deleteCalls).toEqual([])
-    expect(line).toMatchObject({ copyCleanup: 'report', objects: 566, groups: 3 })
+    expect(line).toMatchObject({ copyCleanup: 'report', objects: DELETED_KEYS, groups: 3 })
   })
 
   it('deletes nothing at all when the live builds are unknown', async () => {
@@ -307,7 +363,7 @@ describe('runCopyCleanup: the live build’s copies are never deleted', () => {
     expect(bucket.store.size).toBe(objects.length)
   })
 
-  it('deletes in calls of at most 1,000 keys (the 1 Dec backlog was 8,837 a bucket)', async () => {
+  it('deletes in calls of at most 1,000 keys (the 1 Dec backlog was 8,837 to 8,838 a bucket)', async () => {
     const backlog = Array.from({ length: 51 }, (_, b) =>
       pageKeys(`site-${String(b).padStart(20, '0')}.000000000000`, 133).map((key) => ({
         key,
@@ -320,8 +376,8 @@ describe('runCopyCleanup: the live build’s copies are never deleted', () => {
       ...backlog,
     ])
     await runCopyCleanup([{ name: 'eeur', bucket }], liveSet(), true)
-    // 51 old builds, the newest kept as previous: 50 x 133 = 6,650 keys, in 7 calls.
-    expect(bucket.deleteCalls).toEqual([1000, 1000, 1000, 1000, 1000, 1000, 650])
+    // 51 old builds, the newest two kept (previous + spare): 49 x 133 = 6,517 keys, in 7 calls.
+    expect(bucket.deleteCalls).toEqual([1000, 1000, 1000, 1000, 1000, 1000, 517])
   })
 
   it('one bucket failing leaves the others cleaned, and says so', async () => {
@@ -391,7 +447,7 @@ describe('the door runs it every hour', () => {
     expect(kvReads).toEqual([CLEANUP_SWITCH_KEY])
     expect(lines.map((line) => line.copyCleanup)).toEqual(['deleted', 'deleted'])
     for (const bucket of buckets) {
-      expect(bucket.store.size).toBe(productionObjects().length - 566)
+      expect(bucket.store.size).toBe(productionObjects().length - DELETED_KEYS)
     }
   })
 
@@ -440,7 +496,7 @@ describe('the door runs it every hour', () => {
     })
     expect(waited).toHaveLength(1)
     await waited[0]
-    expect(first.store.size).toBe(productionObjects().length - 566)
+    expect(first.store.size).toBe(productionObjects().length - DELETED_KEYS)
   })
 
   it('wrangler.door.jsonc fires it at minute 23 of every hour', () => {

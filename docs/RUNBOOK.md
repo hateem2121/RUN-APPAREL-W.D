@@ -427,7 +427,8 @@ on 1 Dec each bucket held 1.122 GB, of which the live build and data shape were 
 account passed R2's free 10 GB (weekly check `scripts/r2-budget-probe.mjs`). The front door
 (`apps/cms/door.mjs` `cleanUpCopies`, `apps/cms/copyCleanup.mjs`) runs at minute 23 of every hour:
 it reads both Workers' `/__site-build.txt`, then deletes from all three buckets every build and data
-shape except the live ones and the one before each (for a rollback). It deletes nothing when a
+shape except the live ones, the one before each (for a rollback) and one spare (a deploy whose
+checks failed after writing copies). It deletes nothing when a
 build file does not answer, and never touches a name it does not recognise. **The switch, no
 deploy:** KV `copy-cleanup` in `SITE_CACHE` = `delete` deletes; with the key absent (or any other
 value) it only reports. To stop deleting at once, delete the key. In Workers Logs
