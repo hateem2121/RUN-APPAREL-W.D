@@ -68,9 +68,10 @@ const CONTAINER_TIMEOUT_MS = 600_000
  * the colourway carries, and `og:cards` reads the pipeline's local
  * `output/posters/` — neither ever touched Browser Rendering.
  *
- * The Container is stateless: the read-only R2 (S3) credentials and the object
- * key are passed per-request in the body, so no long-lived secrets live in the
- * image. CMS writes go through an internal service binding (no public internet,
+ * The Container is stateless and holds no credential: the object key is passed
+ * per request, and since 2026-12-01 the Container reads the object back through
+ * this Worker's `R2_INGEST` binding (`ShrinkContainer.outboundByHost`), not with
+ * an R2 key. CMS writes go through an internal service binding (no public internet,
  * so the cms.wear-run.help Bot Fight Mode challenge never applies).
  */
 
@@ -388,7 +389,7 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
   const key = job.prefix ? `${job.prefix}/${job.filename}` : job.filename
   const detail = job.detail ?? DEFAULT_SHRINK_DETAIL
 
-  // 1. Drive the container: it pulls the raw from ingest (S3, read-only), runs
+  // 1. Drive the container: it pulls the raw from ingest (through this Worker, GET only), runs
   //    the pipeline with the flags for this job's detail level, and returns the
   //    small GLB + a report. The flags are passed per job rather than baked into
   //    the image, so re-tuning a garment does not need a container rebuild.
@@ -419,7 +420,7 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
         // 2026-12-01; no garment had run since 25 Oct, so nothing had failed yet). A
         // Worker secret's value cannot be read back, so nothing on the Cloudflare side can
         // show that a key is in use here. Now the Container GETs `INGEST_HOST` and
-        // `ShrinkContainer.outboundByHost` below answers it from the `R2_INGEST` binding:
+        // `ShrinkContainer.outboundByHost` (after the class, above) answers it from the `R2_INGEST` binding:
         // no key exists to lose. Do not bring the S3 path back to "fix" a read error;
         // see container/ingest.ts.
       }),
