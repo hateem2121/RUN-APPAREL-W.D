@@ -135,8 +135,9 @@ test('every host whose security.txt is checked before go-live reaches the new ve
   const apexHosts = [
     ...apexConfig.matchAll(/"pattern":\s*"([a-z0-9.-]+)",\s*"custom_domain":\s*true/g),
   ].map((m) => m[1])
-  // Guard the parse, or an empty list would let every host through.
-  assert.ok(apexHosts.includes('catalogue.wear-run.com'), `apex hosts read: ${apexHosts}`)
+  // Read from the config so the check follows it. A parse that found nothing makes this FAIL, never
+  // pass: the apex Worker's hosts would then count as missing below.
+  assert.ok(apexHosts.length > 0, 'no custom domains read from infra/apex-404/wrangler.jsonc')
   const probed = TARGETS.filter((t) => t.kind === 'security-txt').map(
     (t) => new URL(t.url).hostname,
   )
