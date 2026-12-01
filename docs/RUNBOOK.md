@@ -423,7 +423,8 @@ makes every older copy unreadable within about 30 seconds.
 
 **Old builds' page copies are deleted every hour (1 Dec 2026).** Each website build writes its own
 copies, and about 10 builds a day stacked up in the 8 days the buckets' lifecycle rule keeps them:
-on 1 Dec each bucket held 1.122 GB, of which the live build and data shape were 27 MB, and the
+on 1 Dec (a full listing of each bucket through the Cloudflare API, before 06:30 UTC) each bucket held
+1.122 GB, of which the live build and data shape were 27 MB, and the
 account passed R2's free 10 GB (weekly check `scripts/r2-budget-probe.mjs`). The front door
 (`apps/cms/door.mjs` `cleanUpCopies`, `apps/cms/copyCleanup.mjs`) runs at minute 23 of every hour:
 it reads both Workers' `/__site-build.txt`, then deletes from all three buckets every build and data

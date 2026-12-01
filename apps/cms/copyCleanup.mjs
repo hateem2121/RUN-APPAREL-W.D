@@ -5,9 +5,11 @@
  * WHY. Every website build writes its own copy of each page into the three page-copy buckets
  * (pageCopy.mjs copyKey: `pages/<host>/<build>/<content version>/<path>`), and a build's copies
  * are never read again once the next build is live. About 10 builds a day reached the site on
- * 29–30 Nov, so the 8-day lifecycle rule let about 50 of them stack up: measured 1 Dec 2026 06:20
- * UTC, each bucket held 8,837 or 8,838 objects and 1.122 GB, of which the live build (23.6 MB) and the
- * live garment-data shape (3.5 MB) were all the site could still read. The account passed R2's
+ * 29–30 Nov, so the 8-day lifecycle rule let about 50 of them stack up. Measured 1 Dec 2026 before 06:30
+ * UTC by a full listing of each bucket (Cloudflare API `GET /accounts/{id}/r2/buckets/{bucket}/objects`,
+ * 9 calls a bucket, summed by `pages/<host>/<name>`): each bucket held 8,837 or 8,838 objects and
+ * 1.122 GB, of which the live build (23.6 MB) and the live garment-data shape (3.5 MB) were all the
+ * site could still read. The account passed R2's
  * 10 GB free storage (weekly check, scripts/r2-budget-probe.mjs, run 46515812948: 10.20 GB).
  *
  * WHAT IS KEPT, per bucket:
