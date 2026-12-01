@@ -71,7 +71,11 @@
       // chrome-launcher: scripts/lighthouse-robot.mjs requires the copy Lighthouse installs,
       // on purpose — it must read the exact launch flags Lighthouse itself passes, so a
       // separately listed copy (another version) would measure the wrong browser (2026-10-23).
-      "ignoreDependencies": ["sharp", "@playwright/test", "vitest", "chrome-launcher"]
+      // aws4fetch: scripts/ingest-local-glb.mjs loads the robot container's own copy by path
+      // (apps/shrink/container/package.json keeps it). The root declared it from 2026-10-06 for
+      // the container's import. Since #545 (1 Dec 2026) no container file imports it, so knip
+      // reported a root entry as unused, and without one it reports the script's path as unlisted.
+      "ignoreDependencies": ["sharp", "@playwright/test", "vitest", "chrome-launcher", "aws4fetch"]
     },
     "apps/cms": {
       "entry": [
@@ -122,9 +126,9 @@
     },
     "apps/shrink": {
       // The container is plain Node outside the pnpm workspace, with its own
-      // package.json; its server is the entry. aws4fetch is declared at the root since
-      // 2026-10-06 (the container and scripts/ingest-local-glb.mjs both use it), so it
-      // resolves without an ignore entry here.
+      // package.json; its server is the entry. Since the container reads the raw upload
+      // through the Worker's own bucket link (#545, 1 Dec 2026), it no longer imports
+      // aws4fetch; the root block's ignoreDependencies says why aws4fetch is listed there.
       "entry": ["container/server.ts"]
     },
     "tools/asset-pipeline": {
