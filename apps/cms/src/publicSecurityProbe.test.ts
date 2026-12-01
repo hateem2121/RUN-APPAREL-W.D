@@ -26,6 +26,7 @@ type Observation = {
   status?: number
   expectStatus?: number
   expectLocation?: string
+  url?: string
   bodyContains?: string
   contentType?: string
   body?: string
@@ -137,6 +138,52 @@ describe('evaluate', () => {
 
     it('and a redirect missing its headers still FAILS daily', () => {
       expect(evaluate([redirect({ headers: {} })], NOW, { daily: true }).ok).toBe(false)
+    })
+  })
+
+  /**
+   * BEFORE THE SWITCH (ci.yml's pre-live step, 1 Dec 2026). The new versions sit at 0% and the
+   * override header reaches them only on OVERRIDE_HOSTS (scripts/version-overrides.mjs). On
+   * wear-run.help, www.wear-run.help and viewer.wear-run.help the LIVE version still answers, so
+   * a security.txt text change failed the deploy after #544 on the old text it was replacing
+   * (run 46592005565) and blocked every later deploy. There the text is judged after the switch.
+   */
+  describe('pre-live', () => {
+    const OLD_TEXT = `${SECURITY_TXT}Canonical: https://catalogue.wear-run.help/.well-known/security.txt\n`
+    const at = (host: string, over: Partial<Observation> = {}) =>
+      txt({
+        name: `${host} security.txt`,
+        url: `https://${host}/.well-known/security.txt`,
+        ...over,
+      })
+
+    it.each(['wear-run.help', 'www.wear-run.help', 'viewer.wear-run.help'])(
+      '%s still on the live text is "checked after the switch", not a failure',
+      (host) => {
+        const result = evaluate([at(host, { body: OLD_TEXT })], NOW, { preLive: true })
+        expect(result.ok).toBe(true)
+        expect(result.inconclusive[0]).toContain('after the switch')
+      },
+    )
+
+    it.each(['wear-run.com', 'www.wear-run.com', 'cms.wear-run.help', 'catalogue.wear-run.com'])(
+      'but %s, which the new versions answer before the switch, still FAILS on old text',
+      (host) => {
+        expect(evaluate([at(host, { body: OLD_TEXT })], NOW, { preLive: true }).ok).toBe(false)
+      },
+    )
+
+    it('and an unreachable host still FAILS on anything but the text (expired, wrong type)', () => {
+      const expired = evaluate([at('wear-run.help')], new Date('2027-09-02T00:00:00Z'), {
+        preLive: true,
+      })
+      expect(expired.ok).toBe(false)
+      const html = at('viewer.wear-run.help', { contentType: 'text/html', body: '<!doctype html>' })
+      expect(evaluate([html], NOW, { preLive: true }).ok).toBe(false)
+    })
+
+    it('after the switch the same old text FAILS again (the control)', () => {
+      expect(evaluate([at('wear-run.help', { body: OLD_TEXT })], NOW).ok).toBe(false)
     })
   })
 })

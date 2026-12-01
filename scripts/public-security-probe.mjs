@@ -27,6 +27,9 @@
  * the minutes between a merge and its deploy the new file is not live yet — an alarm there
  * would email the owner about an outage that is not one. A present-but-expiring file still
  * fails daily, which is the job the daily run is for.
+ * A third, BEFORE THE SWITCH (ci.yml's pre-live step, which sets CF_VERSION_PAIRS, since
+ * 2026-12-01): on a host the new versions cannot be reached through yet, security.txt's TEXT is
+ * left to the after-switch run; see answeredByLiveVersionUntilSwitch below.
  *
  * Same discipline as scripts/apex-probe.mjs: a 403/429/503 from a runner, or a request that
  * never completed, is INCONCLUSIVE, never a pass and never a failure.
@@ -37,6 +40,8 @@ import { TRAINING_ONLY_UAS } from '../apps/cms/htmlLimitedBots.mjs'
 import { RU_PAGE_SOURCES } from '../apps/cms/publicViewerHeaders.mjs'
 import { agentsOf, lower, robotsTxtGroups } from '../apps/cms/src/lib/robotsTxtParse.ts'
 import { realpathSync } from 'node:fs'
+import { DOCUMENT_HOSTS } from '../infra/apex-404/documents.js'
+import { OVERRIDE_HOSTS } from './version-overrides.mjs'
 
 const INCONCLUSIVE_STATUSES = new Set([403, 429, 503])
 
@@ -295,6 +300,7 @@ const scriptTags = (html) => html.match(/<script\b[^>]*>/gi) ?? []
  *   status?: number,
  *   expectStatus?: number,
  *   expectLocation?: string,
+ *   url?: string,
  *   bodyContains?: string,
  *   contentType?: string,
  *   body?: string,
@@ -306,14 +312,33 @@ const scriptTags = (html) => html.match(/<script\b[^>]*>/gi) ?? []
  */
 
 /**
+ * BEFORE THE SWITCH (1 Dec 2026). ci.yml runs this probe once with the new Worker versions
+ * staged at 0%, and the override header (scripts/version-overrides-preload.mjs) reaches them
+ * only on OVERRIDE_HOSTS. The document hosts are the apex Worker's, deployed live earlier in the
+ * same job. Every other host (wear-run.help, www.wear-run.help, viewer.wear-run.help) is still
+ * answered by the LIVE versions there, so a change to security.txt's text failed the deploy
+ * after #544 on the very text it was replacing (run 46592005565), and would have stopped every
+ * later deploy too. There, only the TEXT waits for the after-switch run (`Post-deploy
+ * security.txt …`, without the header), which judges it strictly; status, type and expiry are
+ * still judged now.
+ *
+ * @param {string | undefined} url
+ */
+function answeredByLiveVersionUntilSwitch(url) {
+  if (!url) return false // no host to judge by: stay strict
+  const host = new URL(url).hostname
+  return !OVERRIDE_HOSTS.includes(host) && !DOCUMENT_HOSTS.includes(host)
+}
+
+/**
  * Turn observations into a verdict. Pure — no network — so every branch is testable.
  *
  * @param {Observation[]} observations
  * @param {Date} now
- * @param {{ daily?: boolean }} [options]
+ * @param {{ daily?: boolean, preLive?: boolean }} [options]
  * @returns {{ ok: boolean, failures: string[], inconclusive: string[], lines: string[] }}
  */
-export function evaluate(observations, now, { daily = false } = {}) {
+export function evaluate(observations, now, { daily = false, preLive = false } = {}) {
   const failures = []
   const inconclusive = []
   const lines = []
@@ -334,6 +359,7 @@ export function evaluate(observations, now, { daily = false } = {}) {
     }
 
     const problems = []
+    let textAfterSwitch = false
     if (o.kind === 'security-txt') {
       const type = String(o.contentType ?? '').toLowerCase()
       // ⚠️ "Not served yet" has TWO shapes, measured 2026-09-18 before the deploy: a 404 on
@@ -354,9 +380,16 @@ export function evaluate(observations, now, { daily = false } = {}) {
         }
         problems.push(...securityTxtProblems(o.body ?? '', now))
         if ((o.body ?? '') !== SECURITY_TXT) {
-          problems.push(
-            'the text differs from packages/shared/src/securityTxt.ts — a stale deploy?',
-          )
+          if (preLive && answeredByLiveVersionUntilSwitch(o.url)) {
+            textAfterSwitch = true
+            inconclusive.push(
+              `${o.name}: still the live version's text — this host does not reach the new versions before the switch; its text is judged after the switch.`,
+            )
+          } else {
+            problems.push(
+              'the text differs from packages/shared/src/securityTxt.ts — a stale deploy?',
+            )
+          }
         }
       }
     } else if (o.kind === 'redirect') {
@@ -477,7 +510,9 @@ export function evaluate(observations, now, { daily = false } = {}) {
       failures.push(`${o.name}: ${problems.join('; ')}.`)
       lines.push(`  ${label} ${o.status ?? 'DNS'}    FAIL  ${problems.join('; ')}`)
     } else {
-      lines.push(`  ${label} ${o.status ?? 'DNS'}    ok`)
+      lines.push(
+        `  ${label} ${o.status ?? 'DNS'}    ok${textAfterSwitch ? ' (text: after the switch)' : ''}`,
+      )
     }
   }
 
@@ -522,6 +557,7 @@ async function probe(target) {
     return {
       name: target.name,
       kind: target.kind,
+      url: target.url,
       status: response.status,
       expectStatus: target.expectStatus,
       expectLocation: target.expectLocation,
@@ -543,10 +579,15 @@ async function probe(target) {
 
 async function main() {
   const daily = process.argv.includes('--daily')
+  // Only ci.yml's pre-live step sets it (the versions the override header names).
+  const preLive = Boolean(process.env.CF_VERSION_PAIRS)
   const observations = await Promise.all(TARGETS.map(probe))
-  const { ok, failures, inconclusive, lines } = evaluate(observations, new Date(), { daily })
+  const { ok, failures, inconclusive, lines } = evaluate(observations, new Date(), {
+    daily,
+    preLive,
+  })
   console.log(
-    `[public-security-probe] security.txt, the redirect headers and the script guard${daily ? ' (daily)' : ''}`,
+    `[public-security-probe] security.txt, the redirect headers and the script guard${daily ? ' (daily)' : ''}${preLive ? ' (before the switch)' : ''}`,
   )
   for (const line of lines) console.log(line)
   for (const note of inconclusive) console.log(`[public-security-probe] ${note}`)
