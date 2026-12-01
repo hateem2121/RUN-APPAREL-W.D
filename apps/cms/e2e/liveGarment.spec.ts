@@ -205,14 +205,24 @@ test.describe('№03 — the live 3D garment', () => {
      * ⚠️ AND WHILE IT IS ASIDE THE MODEL DRAWS NOTHING (issue #542, 1 Dec 2026). Hidden with
      * `visibility: hidden`, it went on drawing a turning garment nobody could see, every frame.
      * In CI's software GPU those frames piled up, and closing this page held the NEXT page in this
-     * browser without a frame for about 7 s, so the press test below, which this browser usually
-     * runs next, ran out of time waiting for its curtain in about half of all runs (site.css has
-     * the numbers).
+     * browser without a frame for about 7 s. The press test below, which this browser ran next on
+     * CI's three workers, then ran out of time waiting for its curtain in about half of all runs
+     * (site.css has the numbers).
      */
     if (webgl) {
       const aside = await draws()
       await animationFrames(page, 30)
       expect((await draws()) - aside, 'the 3D model kept drawing while it was hidden').toBe(0)
+    }
+    // And it is back the moment focus moves on: on top, the still faded out again, turning again.
+    // `display: none` relies on model-viewer seeing its element on screen again to start drawing.
+    await page.locator('.proof__link').blur()
+    await expect.poll(topmostAtLink, { timeout: 3000 }).toBe('model-viewer')
+    await expect.poll(() => stillOpacity(page), { timeout: 3000 }).toBe('0')
+    if (webgl) {
+      const back = await draws()
+      await animationFrames(page, 30)
+      expect(await draws(), 'the 3D model did not start drawing again').toBeGreaterThan(back)
     }
   })
 
