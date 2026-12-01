@@ -23,6 +23,28 @@ import { expect, type Page, test } from '@playwright/test'
  * scroller (Lenis) is off and reveals are instant, so a script scroll is the page scrolling.
  */
 
+/*
+ * ⚠️ NO 3D ON THESE PAGES (owner's choice, 1 Dec 2026, issue #542). Every test here is about the bar,
+ * and none about the garment. CI's WebKit draws the 3D in software, at the iPhone profile's 3x, and
+ * while it does the page's own drawing stalls for seconds: the bar's watcher fired up to 1.6 s after
+ * the scroll, and once marked, its fade sat at 0 ms for over a second (measured in CI's image). So
+ * "the bar never stepped aside" needed its retry in 20 of 73 CI runs from 28 Nov to 1 Dec, against 1
+ * of 60 from 24 to 28 Nov. In CI's image, 3 tests at once: 12 of 75 failed with the 3D, 0 of 30
+ * without; the 28 Nov page changes were ruled out (6 of 30 before them, 6 of 30 after). A phone's
+ * graphics chip does not stall the page like this, and the 3D keeps its own tests (webgl.spec.ts).
+ */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...args: Parameters<typeof original>
+    ) {
+      return /webgl/i.test(String(args[0])) ? null : original.apply(this, args)
+    } as typeof original
+  })
+})
+
 const PHONES = [
   { name: '402x874', width: 402, height: 874 },
   { name: '375x667', width: 375, height: 667 },
