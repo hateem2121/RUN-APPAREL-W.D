@@ -62,6 +62,13 @@ export interface ShrinkJobMessage {
   rawUploadId: number | string
   filename: string
   prefix: string | null
+  /**
+   * The raw file's exact key in the ingest bucket, worked out by the CMS from the document's
+   * `prefix` and `_objectKey` (`rawUploadKey`). Since Payload 3.94 a browser upload sits in a
+   * per-upload folder that `prefix/filename` misses (1 Dec 2026). Absent on messages queued
+   * before then; the robot falls back to `prefix/filename`, where those files are (`rawKeyOfJob`).
+   */
+  rawKey?: string
   /** Absent on messages enqueued before this field existed — treat as the default. */
   detail?: ShrinkDetailLevel
   /**

@@ -56,6 +56,14 @@ const reqWith = (over: { find?: ReturnType<typeof makeFind> } = {}) => ({
 })
 const makeFind = (docs: ProductDoc[]) => vi.fn(async (_args: FindArgs) => ({ docs }))
 
+/**
+ * The per-upload folder Payload 3.94.1 gave the real export refused on 1 Dec 2026. It is a
+ * folder name, not a credential, but gitleaks' generic-api-key rule reads "KEY" in the name and
+ * failed the `secrets` job on it (PR #562's first run), so the line carries gitleaks' own
+ * documented `gitleaks:allow` marker rather than an entry in `.gitleaks.toml`.
+ */
+const OBJECT_KEY_1_DEC = '15f7c01c-1cd1-49a1-83b0-e1444e8d28a4' // gitleaks:allow
+
 beforeEach(() => {
   head.mockReset()
   vi.mocked(getCloudflareContext).mockResolvedValue({
@@ -234,6 +242,29 @@ describe('RawUploads.beforeChange — did the bytes actually arrive?', () => {
     expect(req.payload.logger.error).toHaveBeenCalledOnce()
   })
 
+  it('finds a browser upload in its per-upload folder (Payload 3.94; refused live on 1 Dec 2026)', async () => {
+    /*
+     * The production shape: Payload's create sets `_objectKey` from the upload before any
+     * hook runs, and the storage plugin put the bytes at `<_objectKey>/<filename>`. The
+     * bucket holds ONLY that key, as R2 did on 1 Dec 2026, when this check asked for
+     * `X-MILO PRO SKIN-SUIT.glb` and turned a complete 35 MB export away.
+     */
+    const stored = `${OBJECT_KEY_1_DEC}/X-MILO PRO SKIN-SUIT.glb`
+    head.mockImplementation(async (key: string) => (key === stored ? { size: 35_330_244 } : null))
+
+    await expect(
+      create({ filename: 'X-MILO PRO SKIN-SUIT.glb', prefix: '', _objectKey: OBJECT_KEY_1_DEC }),
+    ).resolves.toBeDefined()
+    expect(head).toHaveBeenCalledWith(stored)
+  })
+
+  it('still refuses a browser upload whose per-upload folder is empty', async () => {
+    head.mockResolvedValue(null)
+    await expect(
+      create({ filename: 'x.glb', prefix: '', _objectKey: OBJECT_KEY_1_DEC }),
+    ).rejects.toThrow(/did not finish uploading/)
+  })
+
   it('treats a head() that throws as missing, rather than letting it through', async () => {
     head.mockRejectedValue(new Error('R2 unavailable'))
     await expect(create({ filename: 'x.glb', prefix: 'raw' })).rejects.toThrow(
@@ -357,6 +388,36 @@ describe('RawUploads.afterChange — Retry only when it can work', () => {
       prefix: 'uploads',
     })
     expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { retry: false, status: 'queued' } })
+  })
+
+  it("tells the robot the file's exact key, per-upload folder included (1 Dec 2026)", async () => {
+    // A browser upload since Payload 3.94: the robot used to read `prefix/filename` and would
+    // have found nothing, the same miss as the arrival check.
+    const stored = `${OBJECT_KEY_1_DEC}/X-MILO PRO BIB.glb`
+    head.mockImplementation(async (key: string) => (key === stored ? { size: 59_555_468 } : null))
+    await rawAfterChange({
+      doc: row({ prefix: '', _objectKey: OBJECT_KEY_1_DEC }),
+      previousDoc: row({ prefix: '', _objectKey: OBJECT_KEY_1_DEC, retry: false }),
+      operation: 'update',
+      req: reqFor(),
+      context: {},
+    })
+    // The retry's own existence check found it there, so the row was not marked expired…
+    expect(head).toHaveBeenCalledWith(stored)
+    // …and the job carries that key for the robot.
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls[0]?.[0]).toMatchObject({ rawKey: stored })
+  })
+
+  it('an upload with no per-upload folder (made before Payload 3.94) keeps prefix/filename', async () => {
+    await rawAfterChange({
+      doc: row({ status: 'queued', retry: false }),
+      previousDoc: undefined,
+      operation: 'create',
+      req: reqFor(),
+      context: {},
+    })
+    expect(send.mock.calls[0]?.[0]).toMatchObject({ rawKey: 'uploads/X-MILO PRO BIB.glb' })
   })
 
   it('a retry on a READY row is allowed too — re-running a finished garment after a pipeline fix', async () => {

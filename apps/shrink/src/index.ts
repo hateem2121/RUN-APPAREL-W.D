@@ -12,6 +12,7 @@ import { serveIngestObject } from './ingestGateway'
 import {
   DEFAULT_SHRINK_DETAIL,
   type ShrinkJobMessage,
+  rawKeyOfJob,
   shrinkFlagsFor,
   toFileColours,
 } from '@run-apparel/shared'
@@ -386,7 +387,9 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
   // and deciding whether it may attach itself (step 4c).
   const target = await readProductState(env, job.targetProductId)
 
-  const key = job.prefix ? `${job.prefix}/${job.filename}` : job.filename
+  // The CMS sends the file's exact key (`rawKey`): since Payload 3.94 a browser upload sits in a
+  // per-upload folder that `prefix/filename` misses (1 Dec 2026). Older messages fall back to it.
+  const key = rawKeyOfJob(job)
   const detail = job.detail ?? DEFAULT_SHRINK_DETAIL
 
   // 1. Drive the container: it pulls the raw from ingest (through this Worker, GET only), runs
