@@ -20,8 +20,8 @@ const DEPLOYED = '2026-12-01T10:00:00Z'
 
 const monitor = (id, url, extra = {}) => ({ id, friendlyName: `m${id}`, url, ...extra })
 const HEALTHY = [
-  monitor(803703437, 'https://catalogue.wear-run.help/_health'),
-  monitor(804007677, 'https://profile.wear-run.help/_health'),
+  monitor(803703437, 'https://catalogue.wear-run.com/_health'),
+  monitor(804007677, 'https://profile.wear-run.com/_health'),
   monitor(111, 'https://wear-run.com/'),
 ]
 
@@ -232,18 +232,15 @@ describe('the parts', () => {
     assert.equal(query.timeframe.from, Date.parse(DEPLOYED))
     assert.equal(query.view, 'calculations')
     assert.deepEqual(query.parameters.calculations, [{ operator: 'count' }])
-    // Exactly the four bare health URLs — so `/<code>/_health` and `/_health?<code>` are
-    // left in the "all" count and fail the check (spec review, 30 Nov 2026).
-    // Everything but exactly the four bare health URLs — so `/<code>/_health` and
-    // `/_health?<code>` are counted and fail the check (spec review, 30 Nov 2026).
+    // Everything but exactly the two bare health URLs — so `/<code>/_health` and
+    // `/_health?<code>` are counted and fail the check (spec review, 30 Nov 2026). Four
+    // until the .help pair was retired (2026-12-01): those hosts no longer reach the Worker.
     assert.deepEqual(eventCountQuery(0, NOW).parameters.filters.at(-1), {
       key: '$workers.event.request.url',
       operation: 'not_in',
       type: 'string',
       value: [
-        'https://catalogue.wear-run.help/_health',
         'https://catalogue.wear-run.com/_health',
-        'https://profile.wear-run.help/_health',
         'https://profile.wear-run.com/_health',
       ].join(','),
     })

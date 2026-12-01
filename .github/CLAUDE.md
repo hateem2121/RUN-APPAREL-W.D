@@ -196,7 +196,7 @@ npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHar
   dialled 20.29.134.23, the agent had recorded 140.82.116.4) and the job then hung until
   cancelled (step-security/harden-runner#708). 🟡 **#708 was closed on 2026-11-06** ("create a new
   issue if you still face this problem after using v2.22.4"), so since 2026-11-07 (owner) the
-  `deploy` job runs in block mode with the 28-host allow-list (every guard step on v2.23.0 since
+  `deploy` job runs in block mode with the 26-host allow-list (28 until 2026-12-01; every guard step on v2.23.0 since
   2026-11-30); the step's comment says how to back it out if a deploy fails on a blocked
   connection. 🟡 **Block mode has stopped a deploy once:** on 2026-11-23 a new pre-live check
   fetched Cloudflare's beacon host, which the list lacks, and #458 made the check ask our own pages

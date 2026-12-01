@@ -119,9 +119,11 @@ describe('CardGallery: a card far down the page starts marked far (site.css, `[d
     expect(figureOf(40, 2)).toContain('data-far=""')
   })
 
-  // NEGATIVE CONTROL for the marking: one colour has no other colour to hold back.
-  it('never marks a card of one colour', () => {
-    expect(figureOf(40, 1)).not.toContain('data-far')
+  // Since 2026-11-30 the whole card waits, not only its other colours, so a card of one colour far
+  // down the page waits too; until then it was never marked, having no other colour to hold back.
+  it('marks a far card of one colour too, and still leaves a near one whole', () => {
+    expect(figureOf(40, 1)).toContain('data-far=""')
+    expect(figureOf(0, 1)).not.toContain('data-far')
   })
 })
 

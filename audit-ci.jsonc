@@ -78,8 +78,7 @@
   // Two things worth carrying forward. **An advisory is not a fixed target**:
   // "we already fixed that one" is not a reason to skip reading the range. And
   // **`^3.3.17` already permitted 3.3.18** — the range was never the blocker,
-  // the LOCKFILE was, because a frozen install has no reason to re-resolve. The
-  // fix was `install --no-frozen-lockfile` after raising the floor to ^3.3.18,
+  // the LOCKFILE was, because a frozen install has no reason to re-resolve.   // fix was `install --no-frozen-lockfile` after raising the floor to ^3.3.18,
   // which is 157h old and clears the 24h `minimumReleaseAge` cooldown.
   //
   //   npm audit reports `"patched_versions": "<0.0.0"` for BOTH, which is how it
@@ -407,5 +406,16 @@
   // snapshot in pnpm-lock.yaml; `audit-ci --config audit-ci.jsonc` exited 0 and named all seven
   // path entries as "Consider not allowlisting". Both rules above said to delete on exactly this
   // condition. If either package returns, this gate FAILS the deploy (it is no longer excused).
+  // ── cross-spawn 7, fixed by OVERRIDE 2026-12-01 ─────────────────────────────
+  // GHSA-ghv9-86vm-4v8m (critical; command injection on Windows when spawning batch files),
+  // published 2026-12-01 02:58 UTC, failed `audit` on PR #544 with no dependency change: main's
+  // last green run was 2026-11-30 19:15. 7.0.6 here, via audit-ci itself and other build tools;
+  // patched 7.1.0 (published 2026-11-28, so past the 24 h cooldown; same three dependencies as
+  // 7.0.6, no install script; Socket depscore 93-100 on every axis, read 2026-12-01). The
+  // override pins `cross-spawn@7: 7.1.0` EXACTLY: 7.1.1 and 7.1.2 (28-29 Nov) add a `prepare`
+  // script that 7.1.0 does not have, and a range took 7.1.2 unaudited on the first install.
+  // Nothing here runs on Windows, but the gate cannot tell, and a patched version exists, so
+  // override rather than excuse. DELETE it once every parent asks for cross-spawn >=7.1.0
+  // itself (`pnpm why cross-spawn -r`).
   "allowlist": []
 }

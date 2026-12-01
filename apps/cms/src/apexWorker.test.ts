@@ -158,13 +158,14 @@ async function send(
   return { res, body, bytes, calls }
 }
 
-/** Both address families serve the same documents (decided 2026-09-17). */
-const FAMILIES = ['wear-run.help', 'wear-run.com'] as const
-type Family = (typeof FAMILIES)[number]
-const catalogue = (path = '', family: Family = 'wear-run.help') =>
-  `https://catalogue.${family}/${CATALOGUE_CODE}${path}`
-const profile = (path = '', family: Family = 'wear-run.help') =>
-  `https://profile.${family}/${PROFILE_CODE}${path}`
+/**
+ * The documents open on wear-run.com only: the first pair, catalogue./profile.wear-run.help,
+ * was retired 2026-12-01 (owner's choice; see "the retired .help addresses" below).
+ */
+const catalogue = (path = '', host = 'catalogue.wear-run.com') =>
+  `https://${host}/${CATALOGUE_CODE}${path}`
+const profile = (path = '', host = 'profile.wear-run.com') =>
+  `https://${host}/${PROFILE_CODE}${path}`
 const MESSAGE = 'This link is not complete or no longer active.'
 
 /** Safari on an iPhone (iOS 17.5), in the format WebKit sends. */
@@ -285,7 +286,7 @@ describe('a document page', () => {
   })
 
   it('forgives capitals, which a messaging app may add', async () => {
-    const url = `https://catalogue.wear-run.help/${CATALOGUE_CODE.toUpperCase()}`
+    const url = `https://catalogue.wear-run.com/${CATALOGUE_CODE.toUpperCase()}`
     expect((await send(url)).res.status).toBe(200)
   })
 
@@ -297,41 +298,61 @@ describe('a document page', () => {
 })
 
 /**
- * THE SAME DOCUMENTS ON wear-run.com (decided 2026-09-17, live from the merge that deploys
- * it). Same words, same pictures, same PDF — and the .help addresses keep working, because
- * links already sent use them.
+ * THE DOCUMENTS ON wear-run.com (decided 2026-09-17, live from the merge that deploys it).
  */
-describe('both address families open the same document', () => {
-  // `[...FAMILIES]`, not FAMILIES: it.each takes a mutable array, and a readonly tuple
-  // fails `tsc --noEmit`, which does check test files here.
-  it.each([...FAMILIES])(
-    'the catalogue opens on catalogue.%s, reading only its manifest',
-    async (family) => {
-      const { res, body, calls } = await send(catalogue('', family))
-      expect(res.status).toBe(200)
-      expect(res.headers.get('cache-control')).toBe(CACHE_CONTROL.page)
-      expect(body).toContain(`/${CATALOGUE_CODE}/p/${CATALOGUE_VERSION}/p001a-1600.webp`)
-      expect(calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
-    },
-  )
+describe('the documents open on wear-run.com', () => {
+  it('the catalogue opens on catalogue.wear-run.com, reading only its manifest', async () => {
+    const { res, body, calls } = await send(catalogue())
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe(CACHE_CONTROL.page)
+    expect(body).toContain(`/${CATALOGUE_CODE}/p/${CATALOGUE_VERSION}/p001a-1600.webp`)
+    expect(calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+  })
 
-  it.each([...FAMILIES])('the profile opens on profile.%s', async (family) => {
-    const { res, body } = await send(profile('', family))
+  it('the profile opens on profile.wear-run.com', async () => {
+    const { res, body } = await send(profile())
     expect(res.status).toBe(200)
     expect(body).toContain(`/${PROFILE_CODE}/p/${PROFILE_VERSION}/p001w-1600.webp`)
   })
 
-  it('serves the same picture and the same download on wear-run.com', async () => {
-    const picture = await send(catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`, 'wear-run.com'))
+  it('serves the picture and the download on wear-run.com', async () => {
+    const picture = await send(catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`))
     expect(picture.res.status).toBe(200)
     expect(picture.body).toBe('webp:catalogue:p001a')
     expect(picture.res.headers.get('cache-control')).toBe(CACHE_CONTROL.picture)
-    const download = await send(profile('/download', 'wear-run.com'))
+    const download = await send(profile('/download'))
     expect(download.res.status).toBe(200)
     expect(download.body).toBe('%PDF-profile')
     expect(download.res.headers.get('content-disposition')).toBe(
       'attachment; filename="RUN-Apparel-Company-Profile.pdf"',
     )
+  })
+})
+
+/**
+ * THE .help ADDRESSES ARE RETIRED (owner's choice, 2026-12-01): an old .help link stops
+ * opening. The deploy detaches both custom domains, so a request should never get here;
+ * this is the second wall. If either name were ever attached again (a dashboard click),
+ * the Worker must still serve nothing on it: the same answer as any host it does not know,
+ * with no R2 read and no visit row, even for the right code.
+ */
+describe('the retired .help addresses', () => {
+  it.each([
+    ['the catalogue', catalogue('', 'catalogue.wear-run.help')],
+    ['the profile', profile('', 'profile.wear-run.help')],
+    ['the catalogue download', catalogue('/download', 'catalogue.wear-run.help')],
+    ['the health address', 'https://catalogue.wear-run.help/_health'],
+  ])('%s with the right code → 404 "Not found.", no R2 read, no visit', async (_name, url) => {
+    const visits = await visitsDatabase()
+    const { res, body, calls } = await send(
+      url,
+      { headers: PERSON },
+      { env: visits.env, cf: CF, ctx: visits.ctx },
+    )
+    expect(res.status).toBe(404)
+    expect(body).toBe('Not found.')
+    expect(calls).toEqual([])
+    expect(await visits.rows()).toEqual([])
   })
 })
 
@@ -342,8 +363,6 @@ describe('both address families open the same document', () => {
  */
 describe('security.txt', () => {
   it.each([
-    'https://catalogue.wear-run.help/.well-known/security.txt',
-    'https://profile.wear-run.help/.well-known/security.txt',
     'https://catalogue.wear-run.com/.well-known/security.txt',
     'https://profile.wear-run.com/.well-known/security.txt',
   ])('%s is the shared text, as plain UTF-8, cacheable, with no R2 read', async (url) => {
@@ -367,7 +386,7 @@ describe('security.txt', () => {
   it('is never recorded as a visit', async () => {
     const visits = await visitsDatabase()
     const { res } = await send(
-      'https://profile.wear-run.help/.well-known/security.txt',
+      'https://profile.wear-run.com/.well-known/security.txt',
       { headers: PERSON },
       { env: visits.env, cf: CF, ctx: visits.ctx },
     )
@@ -376,7 +395,7 @@ describe('security.txt', () => {
   })
 
   it('only the exact path — anything else under .well-known is the not-active page', async () => {
-    const { res, calls } = await send('https://catalogue.wear-run.help/.well-known/other.txt')
+    const { res, calls } = await send('https://catalogue.wear-run.com/.well-known/other.txt')
     expect(res.status).toBe(404)
     expect(calls).toEqual([])
   })
@@ -403,12 +422,12 @@ describe('a host this Worker does not serve', () => {
 
 describe('refusals never touch R2', () => {
   const cases: [string, string][] = [
-    ['a code one letter away', 'https://catalogue.wear-run.help/zzzz-yyyy-xxxx-wwww-vvvv-uuut'],
-    ['the bare host', 'https://catalogue.wear-run.help/'],
-    ['five words', 'https://catalogue.wear-run.help/zzzz-yyyy-xxxx-wwww-vvvv'],
-    ['seven words', 'https://catalogue.wear-run.help/zzzz-yyyy-xxxx-wwww-vvvv-uuuu-tttt'],
-    ["the profile's code on the catalogue host", `https://catalogue.wear-run.help/${PROFILE_CODE}`],
-    ["the catalogue's code on the profile host", `https://profile.wear-run.help/${CATALOGUE_CODE}`],
+    ['a code one letter away', 'https://catalogue.wear-run.com/zzzz-yyyy-xxxx-wwww-vvvv-uuut'],
+    ['the bare host', 'https://catalogue.wear-run.com/'],
+    ['five words', 'https://catalogue.wear-run.com/zzzz-yyyy-xxxx-wwww-vvvv'],
+    ['seven words', 'https://catalogue.wear-run.com/zzzz-yyyy-xxxx-wwww-vvvv-uuuu-tttt'],
+    ["the profile's code on the catalogue host", `https://catalogue.wear-run.com/${PROFILE_CODE}`],
+    ["the catalogue's code on the profile host", `https://profile.wear-run.com/${CATALOGUE_CODE}`],
     [
       "the profile's code on catalogue.wear-run.com",
       `https://catalogue.wear-run.com/${PROFILE_CODE}`,
@@ -422,8 +441,8 @@ describe('refusals never touch R2', () => {
       'a code one letter away on wear-run.com',
       'https://profile.wear-run.com/tttt-ssss-rrrr-qqqq-pppp-ooon',
     ],
-    ['a percent-encoded code', 'https://catalogue.wear-run.help/zzzz%2Dyyyy-xxxx-wwww-vvvv-uuuu'],
-    ['an underscore in the code', 'https://catalogue.wear-run.help/zzzz_yyyy-xxxx-wwww-vvvv-uuuu'],
+    ['a percent-encoded code', 'https://catalogue.wear-run.com/zzzz%2Dyyyy-xxxx-wwww-vvvv-uuuu'],
+    ['an underscore in the code', 'https://catalogue.wear-run.com/zzzz_yyyy-xxxx-wwww-vvvv-uuuu'],
     ['an unknown sub-path', catalogue('/admin')],
     ['extra segments', catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp/more`)],
   ]
@@ -584,7 +603,7 @@ describe('a broken upload is diagnosable and never cached', () => {
       expect(res.status).toBe(503)
       expect(res.headers.get('cache-control')).toBe('no-store')
       expect(log).not.toHaveBeenCalled()
-      const health = await send('https://catalogue.wear-run.help/_health', {}, { objects })
+      const health = await send('https://catalogue.wear-run.com/_health', {}, { objects })
       expect(health.res.status).toBe(503)
       expect(log).toHaveBeenCalledWith(
         expect.stringContaining(`catalogue health: manifest ${logged}`),
@@ -608,13 +627,13 @@ describe('the word rule: a retired path word or a shared code refuses, before an
   it.each<[string, string, Record<string, string>, string]>([
     [
       'CATALOGUE_CODE is exactly the retired word "catalogue"',
-      'https://catalogue.wear-run.help/catalogue',
+      'https://catalogue.wear-run.com/catalogue',
       { CATALOGUE_CODE: 'catalogue' },
       `[apex] catalogue health: code starts with the retired path "catalogue"`,
     ],
     [
       'CATALOGUE_CODE starts with the retired word, e.g. "catalogue-2027"',
-      'https://catalogue.wear-run.help/catalogue-2027',
+      'https://catalogue.wear-run.com/catalogue-2027',
       { CATALOGUE_CODE: 'catalogue-2027' },
       `[apex] catalogue health: code starts with the retired path "catalogue"`,
     ],
@@ -624,25 +643,25 @@ describe('the word rule: a retired path word or a shared code refuses, before an
       // check would have stayed green. RETIRED_PATH_NAMES.find(...) is already generic,
       // so this passes today — it is the guard against that regression, not a fix.
       'PROFILE_CODE starts with its OWN retired word, e.g. "profile-2027"',
-      'https://profile.wear-run.help/profile-2027',
+      'https://profile.wear-run.com/profile-2027',
       { PROFILE_CODE: 'profile-2027' },
       `[apex] profile health: code starts with the retired path "profile"`,
     ],
     [
       "PROFILE_CODE starts with the OTHER document's retired word too",
-      'https://profile.wear-run.help/catalogue-oops',
+      'https://profile.wear-run.com/catalogue-oops',
       { PROFILE_CODE: 'catalogue-oops' },
       `[apex] profile health: code starts with the retired path "catalogue"`,
     ],
     [
       'CATALOGUE_CODE equals PROFILE_CODE',
-      'https://catalogue.wear-run.help/zzzz-shared-code',
+      'https://catalogue.wear-run.com/zzzz-shared-code',
       { CATALOGUE_CODE: 'zzzz-shared-code', PROFILE_CODE: 'zzzz-shared-code' },
       `[apex] catalogue health: code equals profile's code`,
     ],
     [
       'the same shared code also refuses on the profile host',
-      'https://profile.wear-run.help/zzzz-shared-code',
+      'https://profile.wear-run.com/zzzz-shared-code',
       { CATALOGUE_CODE: 'zzzz-shared-code', PROFILE_CODE: 'zzzz-shared-code' },
       `[apex] profile health: code equals catalogue's code`,
     ],
@@ -685,7 +704,7 @@ describe('the word rule: a retired path word or a shared code refuses, before an
 
   it('the control "zzzz-catalogue" — contains but does not START WITH the word — still opens', async () => {
     const { res, calls } = await send(
-      'https://catalogue.wear-run.help/zzzz-catalogue',
+      'https://catalogue.wear-run.com/zzzz-catalogue',
       {},
       {
         env: { CATALOGUE_CODE: 'zzzz-catalogue' },
@@ -776,16 +795,16 @@ describe('visits: opening the page', () => {
   })
 
   /**
-   * Owner decision W4, 2026-09-17: the two addresses are ONE document. A visit row is
-   * keyed on (day, document, visitor, kind) and carries no hostname, so the same reader
-   * opening each address is one row with two opens — not two rows, and not a second
-   * "document".
+   * A visit row is keyed on (day, document, visitor, kind) and carries no hostname, so the
+   * same reader opening the document twice is one row with two opens, not two rows. (Owner
+   * decision W4, 2026-09-17, counted the .help and .com addresses together this way; the
+   * .help pair was retired 2026-12-01.)
    */
-  it('an open on each address family is the same document, counted in one row', async () => {
+  it('two opens by the same reader are counted in one row', async () => {
     const visits = await visitsDatabase()
-    for (const family of FAMILIES) {
+    for (let open = 0; open < 2; open++) {
       const { res } = await send(
-        catalogue('', family),
+        catalogue(),
         { headers: PERSON },
         { objects: THREE_PAGES, env: visits.env, cf: CF, ctx: visits.ctx },
       )
@@ -838,7 +857,7 @@ describe('visits: opening the page', () => {
   it('a wrong code records nothing', async () => {
     const visits = await visitsDatabase()
     const { res } = await send(
-      'https://catalogue.wear-run.help/zzzz-yyyy-xxxx-wwww-vvvv-uuut',
+      'https://catalogue.wear-run.com/zzzz-yyyy-xxxx-wwww-vvvv-uuut',
       { headers: PERSON },
       { env: visits.env, ctx: visits.ctx },
     )
@@ -1068,14 +1087,9 @@ describe('visits: a failing database changes nothing a visitor receives', () => 
 })
 
 describe('the health address (audit INF-02, 30 Nov 2026)', () => {
-  const health = (host = 'catalogue.wear-run.help') => `https://${host}/_health`
+  const health = (host = 'catalogue.wear-run.com') => `https://${host}/_health`
 
-  it.each([
-    'catalogue.wear-run.help',
-    'profile.wear-run.help',
-    'catalogue.wear-run.com',
-    'profile.wear-run.com',
-  ])(
+  it.each(['catalogue.wear-run.com', 'profile.wear-run.com'])(
     '%s/_health: 200 "ok", no-store, no code, and it read its own PDF and manifest',
     async (host) => {
       const { res, body, calls } = await send(health(host))
@@ -1157,7 +1171,7 @@ describe('the health address (audit INF-02, 30 Nov 2026)', () => {
   })
 
   it('a wrong code still answers 404 next to it', async () => {
-    const { res, calls } = await send('https://catalogue.wear-run.help/not-the-code')
+    const { res, calls } = await send('https://catalogue.wear-run.com/not-the-code')
     expect(res.status).toBe(404)
     expect(calls).toEqual([])
   })
@@ -1184,7 +1198,7 @@ describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
 
   it('a miss weighs GUESS_MISS_WEIGHT and a match weighs 1, keyed on the visitor address', async () => {
     const { asked, binding } = limiter(300)
-    await send('https://catalogue.wear-run.help/not-the-code', FROM, {
+    await send('https://catalogue.wear-run.com/not-the-code', FROM, {
       env: { GUESS_LIMIT: binding },
     })
     await send(catalogue(), FROM, { env: { GUESS_LIMIT: binding } })
@@ -1199,10 +1213,10 @@ describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
     const env = { GUESS_LIMIT: binding }
     const misses = 300 / GUESS_MISS_WEIGHT
     for (let i = 0; i < misses; i += 1) {
-      const { res } = await send(`https://catalogue.wear-run.help/guess-${i}`, FROM, { env })
+      const { res } = await send(`https://catalogue.wear-run.com/guess-${i}`, FROM, { env })
       expect(res.status).toBe(404)
     }
-    const wrong = await send('https://catalogue.wear-run.help/guess-x', FROM, { env })
+    const wrong = await send('https://catalogue.wear-run.com/guess-x', FROM, { env })
     const right = await send(catalogue(), FROM, { env })
     for (const { res, body, calls } of [wrong, right]) {
       expect(res.status).toBe(429)
@@ -1244,9 +1258,9 @@ describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
         '/apple-touch-icon.png',
         '/apple-touch-icon-precomposed.png',
       ]) {
-        expect(
-          (await send(`https://catalogue.wear-run.help${own}`, FROM, { env })).res.status,
-        ).toBe(404)
+        expect((await send(`https://catalogue.wear-run.com${own}`, FROM, { env })).res.status).toBe(
+          404,
+        )
       }
       for (let i = 0; i < 20; i += 1) {
         const picture = catalogue(`/p/${CATALOGUE_VERSION}/p001a-1600.webp`)
@@ -1263,7 +1277,7 @@ describe('the guess limit (audit INF-12, 30 Nov 2026)', () => {
 
   it('negative control: a code-shaped wrong guess IS charged at the miss weight', async () => {
     const { asked, binding } = limiter(300)
-    await send('https://catalogue.wear-run.help/favicon', FROM, { env: { GUESS_LIMIT: binding } })
+    await send('https://catalogue.wear-run.com/favicon', FROM, { env: { GUESS_LIMIT: binding } })
     expect(asked).toEqual([{ key: 'visitor:198.51.100.7', delta: GUESS_MISS_WEIGHT }])
   })
 
@@ -1318,7 +1332,7 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
     const statuses: number[] = []
     for (let i = 0; i < 16; i += 1) {
       statuses.push(
-        (await send(`https://catalogue.wear-run.help/guess-${i}`, FROM, { env })).res.status,
+        (await send(`https://catalogue.wear-run.com/guess-${i}`, FROM, { env })).res.status,
       )
     }
     expect(statuses.slice(0, 15)).toEqual(Array(15).fill(404))
@@ -1333,7 +1347,7 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
     const { names, namespace } = counters()
     const env = { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace }
     for (let i = 0; i < 16; i += 1)
-      await send(`https://catalogue.wear-run.help/g-${i}`, FROM, { env })
+      await send(`https://catalogue.wear-run.com/g-${i}`, FROM, { env })
     const other = { headers: { 'cf-connecting-ip': '203.0.113.9' } }
     expect((await send(catalogue(), other, { env })).res.status).toBe(200)
     expect(new Set(names).size).toBe(2)
@@ -1409,7 +1423,7 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
 
   it('the health address never reaches the strict count', async () => {
     const { names, namespace } = counters()
-    await send('https://catalogue.wear-run.help/_health', FROM, {
+    await send('https://catalogue.wear-run.com/_health', FROM, {
       env: { GUESS_LIMIT: leaky, GUESS_COUNTER: namespace },
     })
     expect(names).toEqual([])
@@ -1424,7 +1438,7 @@ describe('the STRICT guess count behind the binding (owner, 30 Nov 2026)', () =>
         headers: { 'cf-connecting-ip': `2001:db8:1:2:${(i + 1).toString(16)}::${i + 7}` },
       }
       statuses.push(
-        (await send(`https://catalogue.wear-run.help/v6-${i}`, from, { env })).res.status,
+        (await send(`https://catalogue.wear-run.com/v6-${i}`, from, { env })).res.status,
       )
     }
     expect(statuses[15]).toBe(429)

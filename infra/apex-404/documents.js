@@ -8,9 +8,11 @@
  * this repository. They keep out accidental visitors and search engines; they are not a
  * password against someone determined to guess, and the owner accepted that knowingly.
  *
- * TWO HOSTS EACH (decided 2026-09-17, live from the merge that deploys it). The same
- * document, with the same words, also opens on the company's own `wear-run.com`. The
- * `.help` hosts must keep working forever: links already sent use them. `wear-run.com`'s
+ * ONE HOST EACH, ON wear-run.com (since 2026-12-01). From 2026-09-17 the same document, with
+ * the same words, also opened on `catalogue.`/`profile.wear-run.help`. The owner retired that
+ * pair on 2026-12-01 after a 30-day count by host showed real browsers opening a `.help` link on
+ * about three days, against most days for `.com`: an old `.help` link now stops opening
+ * (apps/cms/src/workerConfigs.test.ts refuses the names). `wear-run.com`'s
  * apex and `www.` belong to the separate email-signature project (Worker `run-domain-edge`)
  * and already redirect `/catalogue` and `/profile` to the `.help` 410, so RETIRED_HOSTS
  * stays `.help`-only. See docs/CLOUDFLARE-SETUP.md sections 11.4 and 11.8.
@@ -37,7 +39,7 @@
 export const DOCUMENTS = {
   catalogue: {
     id: 'catalogue',
-    hosts: ['catalogue.wear-run.help', 'catalogue.wear-run.com'],
+    hosts: ['catalogue.wear-run.com'],
     secret: 'CATALOGUE_CODE',
     pdfKey: 'RUN PRODUCT CATALOUGE.pdf',
     downloadName: 'RUN-Apparel-Catalogue.pdf',
@@ -47,7 +49,7 @@ export const DOCUMENTS = {
   },
   profile: {
     id: 'profile',
-    hosts: ['profile.wear-run.help', 'profile.wear-run.com'],
+    hosts: ['profile.wear-run.com'],
     secret: 'PROFILE_CODE',
     pdfKey: 'Company Profile.pdf',
     downloadName: 'RUN-Apparel-Company-Profile.pdf',
@@ -59,11 +61,22 @@ export const DOCUMENTS = {
 
 /**
  * Every hostname a document opens on, in DOCUMENTS order. `wrangler.jsonc` must attach
- * exactly these as custom domains, and the CMS must refuse exactly these in its public
- * link fields — `apps/cms/src/workerConfigs.test.ts` and
- * `apps/cms/src/lib/privateDocumentLinks.test.ts` pin both against this list.
+ * exactly these as custom domains (`apps/cms/src/workerConfigs.test.ts` pins it).
  */
 export const DOCUMENT_HOSTS = Object.values(DOCUMENTS).flatMap((doc) => doc.hosts)
+
+/**
+ * The document hosts retired on 2026-12-01 (owner's choice): no longer attached or served.
+ * They are still named because a link written with one still carries a LIVE code (the same
+ * words open the wear-run.com address). So the CMS still refuses them in its public link
+ * fields (`apps/cms/src/lib/privateDocumentLinks.test.ts` pins DOCUMENT_HOSTS plus these),
+ * and the weekly SC-7 check (`scripts/check-private-links.mjs`) still fails a monitor whose
+ * address holds a code on one.
+ */
+export const RETIRED_DOCUMENT_HOSTS = Object.freeze([
+  'catalogue.wear-run.help',
+  'profile.wear-run.help',
+])
 
 /**
  * The hosts whose `/catalogue*` and `/profile*` routes still reach this Worker, only so

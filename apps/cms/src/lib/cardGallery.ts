@@ -151,12 +151,33 @@ export function slidesToLoad(
 export const DRAWN_UP_FRONT = 4
 
 /**
- * How close a far card comes before its other colours are drawn: two screens, so a card is whole
- * long before a visitor can touch it, in every engine. WebKit counts the colours beside a card's
- * frame as off screen even on a card in view (measured 2026-10-21), so this, not the browser's own
- * nearness, decides it there.
+ * How close a far card comes before it is drawn: four screens, so a card is whole long before a
+ * visitor can touch it, in every engine. WebKit counts the colours beside a card's frame as off
+ * screen even on a card in view (measured 2026-10-21), so this, not the browser's own nearness,
+ * decides it there.
+ *
+ * ⚠️ FOUR, NOT TWO, SINCE THE WHOLE CARD WAITS (2026-11-30). An undrawn card's picture has no
+ * position, so its lazy picture can only start once the mark goes, and the mark must go before the
+ * browser would have asked for the picture anyway. Live /products, phone 390x844, where each far
+ * card's first picture started, ahead of the screen's bottom (p50 / max): 2,318 / 2,496 px before
+ * the change; 1,512 / 1,679 px with two screens; the same as before with three and with four. But in
+ * `e2e/productsDrawing.spec.ts` Playwright's Chromium asks for a lazy picture further out than three
+ * screens (2,613 px), and three started them up to 400px later (2,142 px); Chrome looks 2,500 px
+ * ahead on a slow connection, more than three screens of a 740px phone. Four passes in all three
+ * engines and still saves about 30% of the blocking time. site.css, at `[data-far]`, has the rest.
  */
-export const NEAR_MARGIN = '200% 0px'
+export const NEAR_MARGIN = '400% 0px'
+
+/**
+ * What the near-observer watches for a card's figure: the card around it, the box that waits
+ * undrawn with a stand-in size, never the figure inside it, which has no position while the card
+ * waits (`CardGallery.tsx` has the measurement). The figure itself only when it has no card.
+ */
+export function nearTarget<T extends { closest(selector: string): T | null }>(
+  figure: T | null,
+): T | null {
+  return figure?.closest('.product-card') ?? figure
+}
 
 /** Whether a card starts marked far: the same answer on the server and in the browser. */
 export function startsFar(index: number): boolean {
