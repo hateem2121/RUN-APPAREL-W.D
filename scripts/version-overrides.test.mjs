@@ -5,7 +5,9 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { TARGETS } from './public-security-probe.mjs'
 import {
+  OVERRIDE_HOSTS,
   OVERRIDE_WAITS_MS,
   ROUTE_ONLY_WORKERS,
   VERSION_URLS,
@@ -118,6 +120,32 @@ test('the preload adds the header to fetch only for our own hosts', () => {
     ['https://cms.wear-run.help/api/health', header],
     ['https://media.wear-run.com/x.glb', null],
   ])
+})
+
+test('every host whose security.txt is checked before go-live reaches the new versions (main run 46592005565)', () => {
+  // 1 Dec 2026: #544 changed the security.txt text, and the pre-live probe read it on wear-run.help,
+  // www.wear-run.help and viewer.wear-run.help without the header. Those requests, and the 308s the
+  // first two follow (a followed redirect keeps the first request's headers), reached the live OLD
+  // versions, and the deploy stopped on text only the new versions serve. The apex Worker's own hosts
+  // need no header: CI deploys it whole before any check runs, so they are read from its config.
+  const apexConfig = readFileSync(
+    join(import.meta.dirname, '..', 'infra', 'apex-404', 'wrangler.jsonc'),
+    'utf8',
+  )
+  const apexHosts = [
+    ...apexConfig.matchAll(/"pattern":\s*"([a-z0-9.-]+)",\s*"custom_domain":\s*true/g),
+  ].map((m) => m[1])
+  // Read from the config so the check follows it. A parse that found nothing makes this FAIL, never
+  // pass: the apex Worker's hosts would then count as missing below.
+  assert.ok(apexHosts.length > 0, 'no custom domains read from infra/apex-404/wrangler.jsonc')
+  const probed = TARGETS.filter((t) => t.kind === 'security-txt').map(
+    (t) => new URL(t.url).hostname,
+  )
+  assert.ok(probed.length >= 6, `security.txt hosts read: ${probed}`)
+  const missing = probed.filter(
+    (host) => !apexHosts.includes(host) && !OVERRIDE_HOSTS.includes(host),
+  )
+  assert.deepEqual(missing, [], 'these hosts would be checked against the OLD live version')
 })
 
 test('the preload adds the header to node:https-style requests too (the preview check uses them)', async () => {
