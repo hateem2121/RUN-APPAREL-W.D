@@ -25,24 +25,24 @@ const SECRET = 'zzzz-yyyy-xxxx-wwww-vvvv-uuuu'
 
 describe('documents', () => {
   it.each([
-    ['catalogue.wear-run.help', 'catalogue'],
     ['catalogue.wear-run.com', 'catalogue'],
-    ['profile.wear-run.help', 'profile'],
     ['profile.wear-run.com', 'profile'],
-    ['PROFILE.wear-run.help', 'profile'],
+    ['PROFILE.wear-run.com', 'profile'],
     ['Catalogue.Wear-Run.COM', 'catalogue'],
   ])('maps %s to the %s, case-insensitively', (host, id) => {
     expect(documentForHost(host)?.id).toBe(id)
   })
 
-  it('lists every document host in one place, .help first (decided 2026-09-17)', () => {
-    expect(DOCUMENT_HOSTS).toEqual([
-      'catalogue.wear-run.help',
-      'catalogue.wear-run.com',
-      'profile.wear-run.help',
-      'profile.wear-run.com',
-    ])
+  it('lists every document host in one place (the .help pair retired 2026-12-01)', () => {
+    expect(DOCUMENT_HOSTS).toEqual(['catalogue.wear-run.com', 'profile.wear-run.com'])
   })
+
+  it.each(['catalogue.wear-run.help', 'profile.wear-run.help', 'PROFILE.wear-run.help'])(
+    'maps nothing to the retired %s (owner, 2026-12-01)',
+    (host) => {
+      expect(documentForHost(host)).toBeUndefined()
+    },
+  )
 
   it.each([
     'wear-run.help',

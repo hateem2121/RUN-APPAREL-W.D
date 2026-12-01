@@ -14,7 +14,9 @@
  * the public answer (endpoints/projectViewer.ts). The validator stays on all three, so a field
  * shown again cannot start publishing a private link on its first save.
  *
- * ⚠️ The host list must match `infra/apex-404/documents.js`; a test pins it.
+ * ⚠️ The host list must match `infra/apex-404/documents.js` (DOCUMENT_HOSTS plus
+ * RETIRED_DOCUMENT_HOSTS); a test pins it. The .help pair stopped opening on 2026-12-01, but a
+ * link written with it still carries the live code, so it is still refused here.
  */
 
 export const PRIVATE_DOCUMENT_HOSTS = [
