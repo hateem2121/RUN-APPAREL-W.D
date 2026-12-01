@@ -64,12 +64,10 @@ test('negative control: the 404 page of 21 Nov fails, and so does a page sent wi
 // "not ok", a wrong body or a missing 200 each fail — while a Bot Fight 503 stays inconclusive.
 describe('health targets', () => {
   const health = TARGETS.filter((target) => target.kind === 'health')
-  it('asks all four document hosts at /_health and never a code', () => {
+  it('asks both document hosts at /_health and never a code', () => {
     assert.deepEqual(health.map((t) => new URL(t.url).host).sort(), [
       'catalogue.wear-run.com',
-      'catalogue.wear-run.help',
       'profile.wear-run.com',
-      'profile.wear-run.help',
     ])
     for (const t of health) assert.equal(new URL(t.url).pathname, '/_health')
   })

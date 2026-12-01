@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DOCUMENT_HOSTS } from '../../../../infra/apex-404/documents.js'
+import { DOCUMENT_HOSTS, RETIRED_DOCUMENT_HOSTS } from '../../../../infra/apex-404/documents.js'
 import { Products } from '../collections/Products'
 import { CatalogueDefaults } from '../globals/CatalogueDefaults'
 import { SiteSettings } from '../globals/SiteSettings'
@@ -39,12 +39,18 @@ function findField(fields: Field[], name: string): Field | undefined {
 const PRIVATE = 'https://catalogue.wear-run.help/zzzz-yyyy-xxxx-wwww-vvvv-uuuu'
 
 describe('privateDocumentLinkError', () => {
-  it('guards exactly the hosts the Worker serves — both address families', () => {
-    expect([...PRIVATE_DOCUMENT_HOSTS].sort()).toEqual([...DOCUMENT_HOSTS].sort())
+  it('guards exactly the hosts the Worker serves, plus the retired .help pair', () => {
+    expect([...PRIVATE_DOCUMENT_HOSTS].sort()).toEqual(
+      [...DOCUMENT_HOSTS, ...RETIRED_DOCUMENT_HOSTS].sort(),
+    )
     // Named, not only derived: a wear-run.com link in a public field would be published
-    // by the product API exactly as a wear-run.help one would (decided 2026-09-17).
+    // by the product API exactly as a wear-run.help one would (decided 2026-09-17). And a
+    // .help link still carries the live code after that pair was retired (2026-12-01): the
+    // same words open the wear-run.com address, so the guard keeps refusing it.
     expect(PRIVATE_DOCUMENT_HOSTS).toContain('catalogue.wear-run.com')
     expect(PRIVATE_DOCUMENT_HOSTS).toContain('profile.wear-run.com')
+    expect(PRIVATE_DOCUMENT_HOSTS).toContain('catalogue.wear-run.help')
+    expect(PRIVATE_DOCUMENT_HOSTS).toContain('profile.wear-run.help')
   })
 
   it.each([

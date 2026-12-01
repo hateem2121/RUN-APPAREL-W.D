@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Assert from outside: the apex serves the site, the two old PDF addresses stay retired,
- * the private document hosts refuse without a code — on wear-run.help and, since
- * 2026-09-17, on wear-run.com — and the two redirects old emails use still point home.
+ * the private document hosts on wear-run.com refuse without a code (the wear-run.help pair
+ * beside them was retired 2026-12-01) — and the two redirects old emails use still point home.
  *
  * WHY IT CHANGED (2026-09-11). This probe used to fetch the catalogue and profile PDFs
  * at `wear-run.help/catalogue` and `/profile`. Those addresses now answer 410, and the
- * documents live at `catalogue.wear-run.help/<code>` and `profile.wear-run.help/<code>`.
+ * documents live at `catalogue.wear-run.com/<code>` and `profile.wear-run.com/<code>`.
  * It holds NO code and must never be given one: GitHub Actions logs are public, and a
  * presigned D1 link already leaked through one (2026-09-11). Since 30 Nov 2026 it also asks each
  * document host's code-free health address (infra/apex-404/health.js), which proves the code is
@@ -103,20 +103,17 @@ export const TARGETS = [
   { name: 'old profile', url: 'https://wear-run.help/profile', kind: 'retired' },
   { name: 'old www catalogue', url: 'https://www.wear-run.help/catalogue', kind: 'retired' },
   { name: 'old www profile', url: 'https://www.wear-run.help/profile', kind: 'retired' },
-  { name: 'catalogue host', url: 'https://catalogue.wear-run.help/', kind: 'refused' },
-  { name: 'profile host', url: 'https://profile.wear-run.help/', kind: 'refused' },
-  // The same two documents on wear-run.com (decided 2026-09-17). Right after the deploy
-  // that creates them, a custom domain may still be issuing its certificate: a request
-  // that fails is inconclusive here, never a pass.
+  // The two documents on wear-run.com (decided 2026-09-17; the .help pair beside them was
+  // retired 2026-12-01 and is no longer probed: it has no address left to answer). Right
+  // after a deploy that creates a custom domain, it may still be issuing its certificate: a
+  // request that fails is inconclusive here, never a pass.
   { name: 'com catalogue host', url: 'https://catalogue.wear-run.com/', kind: 'refused' },
   { name: 'com profile host', url: 'https://profile.wear-run.com/', kind: 'refused' },
-  // The code-free health address on all four document hosts (30 Nov 2026).
-  { name: 'catalogue health', url: 'https://catalogue.wear-run.help/_health', kind: 'health' },
-  { name: 'profile health', url: 'https://profile.wear-run.help/_health', kind: 'health' },
+  // The code-free health address on both document hosts (30 Nov 2026).
   { name: 'com catalogue health', url: 'https://catalogue.wear-run.com/_health', kind: 'health' },
   { name: 'com profile health', url: 'https://profile.wear-run.com/_health', kind: 'health' },
   // A fixed, meaningless path: it must never become a real link's words.
-  { name: 'wrong code', url: 'https://catalogue.wear-run.help/not-a-real-link', kind: 'refused' },
+  { name: 'wrong code', url: 'https://catalogue.wear-run.com/not-a-real-link', kind: 'refused' },
   // Old emails link to both, and the owner asked for them to be kept forever
   // (2026-09-17). Checked by HOST only, so the target's path may change.
   {

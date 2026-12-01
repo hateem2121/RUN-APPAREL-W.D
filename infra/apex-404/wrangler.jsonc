@@ -35,15 +35,20 @@
   "workers_dev": false,
   "preview_urls": false,
 
-  // FOUR PRIVATE HOSTS AND FOUR RETIRED PATHS, DELIBERATELY NO WILDCARD (2026-09-11,
-  // two more hosts 2026-09-17).
+  // TWO PRIVATE HOSTS AND FOUR RETIRED PATHS, DELIBERATELY NO WILDCARD (2026-09-11; the
+  // wear-run.com pair added 2026-09-17; the first pair, catalogue./profile.wear-run.help,
+  // retired 2026-12-01).
   //
-  // catalogue.wear-run.help and profile.wear-run.help are CUSTOM DOMAINS: `wrangler
-  // deploy` creates their DNS records and certificates. Each opens only with a code held
-  // as a Worker secret (CATALOGUE_CODE / PROFILE_CODE); ci.yml refuses to deploy without
-  // both. ⚠️ They must be created by the same deploy that ships the code that checks
-  // them: attached to the pre-2026-09-11 script, `catalogue.wear-run.help/catalogue`
-  // would have served the PDF to anyone.
+  // The private hosts are CUSTOM DOMAINS: `wrangler deploy` creates their DNS records and
+  // certificates. Each opens only with a code held as a Worker secret (CATALOGUE_CODE /
+  // PROFILE_CODE); ci.yml refuses to deploy without both. ⚠️ A new one must be created by
+  // the same deploy that ships the code that checks it: attached to the pre-2026-09-11
+  // script, `catalogue.wear-run.help/catalogue` would have served the PDF to anyone.
+  //
+  // RETIRED 2026-12-01 (owner's choice): catalogue.wear-run.help and profile.wear-run.help.
+  // In the 30 days before, real browsers opened them on about three days, so an old .help
+  // link now stops opening instead of forwarding. apps/cms/src/workerConfigs.test.ts refuses
+  // both names here; docs/CLOUDFLARE-SETUP.md section 11.4 says how to undo it.
   //
   // The four apex routes stay only so the old guessable addresses answer "no longer
   // active" (410). The marketing site lived on `wear-run.help/*` and `www.wear-run.help/*` until it
@@ -55,10 +60,9 @@
   // collides with the CMS Worker's, and ci.yml deploys THIS Worker before the CMS Worker
   // for exactly that reason. Neither pattern matches viewer./cms./media.
   //
-  // THE SAME TWO DOCUMENTS ON wear-run.com (decided 2026-09-17, live from the merge that
+  // THE TWO DOCUMENTS ON wear-run.com (decided 2026-09-17, live from the merge that
   // deploys it). catalogue.wear-run.com and profile.wear-run.com are custom domains in the
-  // wear-run.com zone of the same account; documents.js lists them beside the .help pair,
-  // which must keep working forever because links already sent use it. No route is added on
+  // wear-run.com zone of the same account; documents.js lists them. No route is added on
   // wear-run.com's own apex: it belongs to the email-signature project's Worker
   // (run-domain-edge), which already redirects /catalogue and /profile to the .help 410.
   // That zone accepts TLS 1.3 only.
@@ -68,8 +72,6 @@
   // list a wear-run.com or mta-sts.* hostname that project owns;
   // apps/cms/src/workerConfigs.test.ts refuses any wear-run.com name but these two.
   "routes": [
-    { "pattern": "catalogue.wear-run.help", "custom_domain": true },
-    { "pattern": "profile.wear-run.help", "custom_domain": true },
     { "pattern": "catalogue.wear-run.com", "custom_domain": true },
     { "pattern": "profile.wear-run.com", "custom_domain": true },
     { "pattern": "wear-run.help/catalogue*", "zone_name": "wear-run.help" },

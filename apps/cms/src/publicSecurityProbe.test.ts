@@ -148,16 +148,14 @@ describe('TARGETS', () => {
     .filter((t): t is { url: string; kind: string } => typeof t.url === 'string')
     .map((t) => new URL(t.url))
 
-  it('checks security.txt on all ten addresses and all four redirects', () => {
+  it('checks security.txt on all eight addresses and all four redirects', () => {
     const kinds = (TARGETS as { kind: string }[]).map((t) => t.kind)
-    expect(kinds.filter((k) => k === 'security-txt')).toHaveLength(10)
+    expect(kinds.filter((k) => k === 'security-txt')).toHaveLength(8)
     expect(kinds.filter((k) => k === 'redirect')).toHaveLength(4)
     expect([...new Set(urls.map((u) => u.hostname))].sort()).toEqual([
       'catalogue.wear-run.com',
-      'catalogue.wear-run.help',
       'cms.wear-run.help',
       'profile.wear-run.com',
-      'profile.wear-run.help',
       'viewer.wear-run.help',
       'wear-run.com',
       'wear-run.help',
