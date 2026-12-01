@@ -518,6 +518,20 @@ test.describe('№03 — the live 3D garment', () => {
         }
         return { x: -1, y: -1, rgba: [0, 0, 0, 0] }
       }, at)
+    /*
+     * ⚠️ FACING THE FRONT AT THE FIRST PICK (1 Dec 2026, issue #542), as the dye test above. The garment
+     * turns by itself, and a slow machine picks later: in CI's image on 2 CPUs it had turned 95-112°
+     * by the read, side-on, covering 28-61% of the frame's width, so the patch read here (62-75%) held
+     * no cloth and the test failed in 4 of 6 runs as "the far side was not covered" (CI: 4 runs,
+     * 29 Nov-1 Dec). Facing the front, the cloth covers that patch whatever the machine's speed.
+     */
+    await page.evaluate(() =>
+      (
+        document.querySelector('.live-garment model-viewer') as unknown as {
+          resetTurntableRotation(theta: number): void
+        }
+      ).resetTurntableRotation(0),
+    )
     const pills = page.locator('.proof__pill')
     await pills.nth(1).click({ position: { x: 22, y: 22 } })
     await page.waitForTimeout(400)
