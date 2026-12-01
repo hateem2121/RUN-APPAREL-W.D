@@ -205,15 +205,27 @@ async function pictureLeadPx(page: Page): Promise<Lead[]> {
    * took about 82 s and the second tab's load met the 90 s limit (#509's second run and #511 failed on
    * both tries). The steps, the pauses and the page's own clock are as before; only the trips went.
    * (Before that, 2026-10-21: one pass timed out at 30 s, hence 400px and not finer.)
+   *
+   * ⚠️ EACH STEP WAITS FOR FOUR DRAWN FRAMES BEFORE ITS PAUSE (1 Dec 2026, issue #542). With the rule
+   * a far picture is asked for one hop later than without it: the observer sees the card in one
+   * frame, clears the mark, and the picture is laid out and found near in the next. A visitor never
+   * sees that hop, but on CI's WebKit a frame could take longer than the 120 ms pause, so the request
+   * landed after the NEXT step was logged and read a whole step (400px) late. The lead test below
+   * failed a first try in 15 of the 22 CI runs of 30 Nov-1 Dec, and the nine logs read all the same
+   * way: without the rule 644px every time, with it 512, 517, 416 or 285px (median of the far copies).
+   * Waiting for frames, not a longer clock, lets each step's
+   * chain finish on any machine; the traps below move pictures by screens, and still fail.
    */
   const steps = await page.evaluate(async () => {
     const log: { at: number; y: number }[] = []
     const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
     window.scrollTo(0, 0)
     const height = document.documentElement.scrollHeight
     for (let y = 0; y < height; y += 400) {
       window.scrollTo(0, y)
       log.push({ at: Date.now(), y: scrollY })
+      for (let n = 0; n < 4; n++) await frame()
       await pause(120)
     }
     await pause(500)

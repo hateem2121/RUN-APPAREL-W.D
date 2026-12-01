@@ -16,9 +16,22 @@ import { expect, type Page, test } from './offlineMedia'
  * trackers started itself (as `consent.test.ts` does) and reads Google's queue; nothing is sent.
  */
 
-/** Every `['event', name]` in Google's queue, once the page has loaded. */
-async function queuedEvents(page: Page): Promise<string[]> {
-  await page.waitForLoadState('load')
+/**
+ * Every `['event', name]` in Google's queue, once the panel's own script has run.
+ *
+ * ⚠️ READ AFTER THE TIDY, NOT AT `load` (1 Dec 2026, issue #542). The thank-you panel is the
+ * server's, so it shows before the page's scripts run, and the event is queued by the same call
+ * that tidies `?sent=1` out of the address (`useArrival` in InquiryOutcome.tsx and
+ * ApplicationOutcome.tsx). Read at `load`, a busy CI runner found the queue still empty: the two
+ * "queues once" tests needed their retry in 6 CI runs each between 29 Nov and 1 Dec, and the
+ * "nothing is queued" tests could pass without the script having run at all. The tidied address is
+ * that call's own mark, so waiting for it waits for the thing, on any machine.
+ */
+async function queuedEvents(page: Page, path: string): Promise<string[]> {
+  const tidied = path === '/careers' ? 'apply' : 'inquiry'
+  await expect(page, "the panel's script never tidied the address").toHaveURL(
+    new RegExp(`${path}#${tidied}$`),
+  )
   return page.evaluate(() =>
     ((window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
       .map((entry) => Array.from(entry))
@@ -43,19 +56,19 @@ test.describe('the forms tell Google Analytics a buyer or an applicant got throu
       await markTrackersStarted(page)
       await page.goto(`${path}?sent=1#${anchor}`)
       await expect(page.locator(`#${anchor}`)).toBeVisible()
-      expect(await queuedEvents(page)).toEqual([name])
+      expect(await queuedEvents(page, path)).toEqual([name])
     })
 
     test(`${path}: nothing is queued for a visitor who has not accepted`, async ({ page }) => {
       await page.goto(`${path}?sent=1#${anchor}`)
       await expect(page.locator(`#${anchor}`)).toBeVisible()
-      expect(await queuedEvents(page)).toEqual([])
+      expect(await queuedEvents(page, path)).toEqual([])
     })
   }
 
   test('a refused form counts nothing', async ({ page }) => {
     await markTrackersStarted(page)
     await page.goto('/careers?error=too-many#application-problem')
-    expect(await queuedEvents(page)).toEqual([])
+    expect(await queuedEvents(page, '/careers')).toEqual([])
   })
 })
