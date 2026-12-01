@@ -1,6 +1,6 @@
 /**
- * Private document links: catalogue./profile.wear-run.help/<code>, and the same two
- * documents on wear-run.com (decided 2026-09-17, live from the merge that deploys it;
+ * Private document links: catalogue./profile.wear-run.com/<code> (on wear-run.com since
+ * 2026-09-17; the first pair, catalogue./profile.wear-run.help, was retired 2026-12-01;
  * documents.js explains which hosts and why).
  *
  * WHAT THIS WORKER IS FOR (2026-09-11). It used to serve two PDFs at guessable apex
@@ -74,7 +74,7 @@ export const CACHE_CONTROL = Object.freeze({
  * ⚠️ CACHEABLE ON PURPOSE, although the file header says a host-agnostic path must be
  * `no-store`. That rule exists because Workers Caching keys on the path and NOT the host, so
  * a response that DIFFERS between the two documents' hosts could be handed to the wrong one.
- * This text is byte-identical on all four hosts (packages/shared/src/securityTxt.ts), so a
+ * This text is byte-identical on both document hosts (packages/shared/src/securityTxt.ts), so a
  * shared cache entry is exactly right.
  */
 const SECURITY_TXT_PATH = '/.well-known/security.txt'
