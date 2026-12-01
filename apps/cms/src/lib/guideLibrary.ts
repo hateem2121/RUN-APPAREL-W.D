@@ -6270,9 +6270,14 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         kind: 'read',
       },
       {
-        name: 'Coast Community College District: FASH A155 Technical Packages, Course Outline of Record',
-        url: 'https://catalog.cccd.edu/courses/fash-a155/',
-        date: '2026-02-25',
+        // The live page answers 404 since the district's catalogue moved to per-college addresses
+        // (issue #452, 2026-11-29). On 2026-12-01 every course page there, the new
+        // /orange-coast/courses/fash-a155/ its own search links to included, answered 404, and the live
+        // catalogue keeps only the one-line description, not the fit points this guide quotes. The
+        // Archive's 14 Jul 2026 copy of the same page holds every quoted term (owner chose it, 2026-12-01).
+        name: 'Coast Community College District: FASH A155 Technical Packages, Course Outline of Record (Internet Archive copy)',
+        url: 'https://web.archive.org/web/20260714213416/https://catalog.cccd.edu/courses/fash-a155/',
+        date: '2026-12-01',
         kind: 'read',
       },
       {
