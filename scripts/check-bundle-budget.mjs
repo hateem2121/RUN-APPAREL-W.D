@@ -299,12 +299,22 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   Moving the two helpers into a lazy chunk would not help: this gate counts every script chunk.
  *   Expected CI headroom about 111 B, which is what main had (637 - 526); NOT MEASURED until the
  *   next run.
+ *   ⚠️ 2026-12-02, the HD picture's first tap (#570; the owner chose "Raise by the 129 B" over a
+ *   1 KB raise or holding the PR). A first tap on HD IMAGE left the 3D window empty while the
+ *   picture downloaded (live, phone-sized: about 0.5 s on Wi-Fi, 1.7 s on Slow 4G), so the window's
+ *   picture is now fetched once the garment is in, and the garment stays until the picture can be
+ *   drawn. On CI's figures: main a2ce4ce5 had 41 B left (run 46839509767), the branch read 88 B
+ *   OVER (496.8 of 496.7 KB, run 46842744035). Built from main and from this branch, gzip level 9,
+ *   every .js in dist, on this Mac:
+ *       script     both halves  +127 B (HdImageButton.tsx's early fetch +71 alone, Stage.tsx's
+ *                  wait for the picture +71 alone)
+ *       script        budget 508,631 -> 508,760 (+129, CI's figure; headroom 41 B, unchanged)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 508_631, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 508_760, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,
