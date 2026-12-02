@@ -207,6 +207,8 @@ export function Stage({
    */
   const [cueVisible, setCueVisible] = useState(false)
   const cueSpentRef = useRef(false)
+  /** The cue has run: it never starts again by itself, though the HD picture re-runs its effect. */
+  const cueShownRef = useRef(false)
   /**
    * Once per visit, and permanently. A cue that returns after every colourway
    * switch punishes exactly the buyer who is comparing five colours — someone
@@ -1045,6 +1047,19 @@ export function Stage({
     track(`camera_${view}_selected`)
   }
 
+  /*
+   * POLISH D9 (owner-approved 2026-10-03): "HD IMAGE" shows the colour's studio render IN the
+   * 3D window, and the same button then reads "VIEW IN 3D". The model stays loaded underneath
+   * (`visibility: hidden`, page.css), so going back is instant; FRONT / BACK / SIDE step aside,
+   * because there is one picture, from the front; the colour dots switch the picture. The
+   * window shows the screen-sized copy (F16), and FULL SCREEN opens the zoomable full render.
+   * Not in a failure state: there the picture already IS the window (`fallbackPicture`).
+   * Declared up here because the idle cue below waits while the picture is up.
+   */
+  const [hdShown, setHdShown] = useState(false)
+  const hdPicture = selected.renderScreen ?? selected.render ?? null
+  const showHd = hdShown && hdPicture !== null && !fallback
+
   /**
    * Show the cue only if nobody has touched the garment for a few seconds, then
    * nudge it once.
@@ -1059,16 +1074,27 @@ export function Stage({
    * garment that turns on its own is a textbook vestibular trigger, and it is
    * the reinforcement here rather than the message — so removing it costs the
    * visitor nothing except the part they asked not to receive.
+   *
+   * ⚠️ AND NOTHING WHILE THE HD PICTURE IS UP (owner's choice, 2 Dec 2026). The picture hides the
+   * model with `visibility: hidden`, which model-viewer does not count as off screen, so it draws
+   * whatever moves: HD IMAGE pressed in the first 3 s left the sweep and its way back drawn under
+   * the picture, where nobody could see them (50 frames in Chromium and WebKit, 98 at Firefox's
+   * 120 Hz, measured on the e2e garment). So the pause starts again once the garment is back, and
+   * the hint is seen. Still once per visit (`cueShownRef`), however often the picture opens. A
+   * sweep cut short by the picture goes home at once (the cleanup), never left 14° off.
+   * e2e/hd-hint-webgl.spec.ts holds all three.
    */
   useEffect(() => {
-    if (fallback || !modelLoaded || swapping || cueSpentRef.current) return
+    if (fallback || !modelLoaded || swapping || showHd) return
+    if (cueSpentRef.current || cueShownRef.current) return
+    const home = product.camera.frontCameraOrbit
     const idle = window.setTimeout(() => {
       if (cueSpentRef.current) return
+      cueShownRef.current = true
       setCueVisible(true)
       if (prefersReducedMotion()) return
       const mv = mvRef.current
       if (!mv) return
-      const home = product.camera.frontCameraOrbit
       // null when the CMS value is not the "<deg> <deg> <radius>" this expects.
       // Skipping the sweep leaves the visitor exactly where they already were;
       // guessing would aim the camera somewhere nobody calibrated.
@@ -1076,6 +1102,7 @@ export function Stage({
       if (!turned) return
       mv.cameraOrbit = turned
       returnRef.current = window.setTimeout(() => {
+        returnRef.current = null
         // Only if they still have not touched it — otherwise this would drag the
         // camera back out from under someone who started exploring mid-sweep.
         if (!cueSpentRef.current && mvRef.current) mvRef.current.cameraOrbit = home
@@ -1083,9 +1110,19 @@ export function Stage({
     }, CUE_IDLE_MS)
     return () => {
       window.clearTimeout(idle)
-      if (returnRef.current !== null) window.clearTimeout(returnRef.current)
+      if (returnRef.current === null) return
+      // Cut short mid-sweep (the picture opened, or the model is changing): home at once, never
+      // left turned and never turning where nobody sees it. One line after the other, as in
+      // `applyView`: model-viewer jumps in a microtask after the update that takes in the new goal
+      // (`features/controls.js`, `updated`), which the spec checks by where the camera lands.
+      window.clearTimeout(returnRef.current)
+      returnRef.current = null
+      const mv = mvRef.current
+      if (!mv || cueSpentRef.current) return
+      mv.cameraOrbit = home
+      mv.jumpCameraToGoal?.()
     }
-  }, [fallback, modelLoaded, swapping, product.camera.frontCameraOrbit])
+  }, [fallback, modelLoaded, swapping, showHd, product.camera.frontCameraOrbit])
 
   /**
    * The photo appears ONLY when 3D cannot run at all.
@@ -1239,17 +1276,6 @@ export function Stage({
   }, [])
   const printing = usePrinting()
 
-  /*
-   * POLISH D9 (owner-approved 2026-10-03): "HD IMAGE" shows the colour's studio render IN the
-   * 3D window, and the same button then reads "VIEW IN 3D". The model stays loaded underneath
-   * (`visibility: hidden`, page.css), so going back is instant; FRONT / BACK / SIDE step aside,
-   * because there is one picture, from the front; the colour dots switch the picture. The
-   * window shows the screen-sized copy (F16), and FULL SCREEN opens the zoomable full render.
-   * Not in a failure state: there the picture already IS the window (`fallbackPicture`).
-   */
-  const [hdShown, setHdShown] = useState(false)
-  const hdPicture = selected.renderScreen ?? selected.render ?? null
-  const showHd = hdShown && hdPicture !== null && !fallback
   /*
    * The HD picture changes colour with the same dye (one colour change everywhere, 2026-10-26). React
    * swaps the picture's address in place, so the old pixels are gone by the time an effect runs: a

@@ -1929,7 +1929,12 @@ model-viewer.stage__model {
 }
 
 /* The model stays loaded under the picture, so "VIEW IN 3D" is instant; `visibility` takes it
-   out of sight AND out of the tab order, which `opacity` would not. */
+   out of sight AND out of the tab order, which `opacity` would not.
+   ⚠️ model-viewer still counts it as on screen and draws whatever moves it, so nothing may turn it
+   under here: Stage.tsx's idle cue waits (2 Dec 2026, e2e/hd-hint-webgl.spec.ts). Not `display:
+   none`, the home page's fix (#563): measured the same day, the garment then needs a redraw on the
+   way back, and after a colour picked under the picture it showed the old colour for about a frame
+   (Firefox, 2 of 3 runs). */
 .stage__canvas[data-hd] .stage__model {
   visibility: hidden;
 }
