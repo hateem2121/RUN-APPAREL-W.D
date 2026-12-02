@@ -438,14 +438,18 @@ test.describe('HD IMAGE shows the picture in the 3D window (D9)', () => {
    * value for its first frame (MDN "visibility", Interpolation). The picture went, and the garment
    * came one frame later: 6 of 6 runs in every engine; Chrome's own screencast showed the empty
    * window 30 ms after the click. page.css now turns that transition off on the way back.
-   * The way IN keeps its one frame of garment, because there it is wanted: the picture is decoded off
-   * the main thread and drawn a frame late, and with the garment gone at once Chrome's screencast
-   * showed an empty window there instead (6 of 6).
+   * The way IN must not empty it either: the picture is decoded off the main thread and drawn a frame
+   * late, and with the garment gone at once Chrome's screencast showed an empty window there instead
+   * (6 of 6). So the garment may go only once the picture can be drawn: Stage.tsx waits for its
+   * `decode()` (since #570), and this reads that decode for itself, from the moment the picture
+   * enters the page. ⚠️ NOT "the garment is still there in the picture's first frame": that held
+   * until #570, and then failed twice in CI's WebKit, where the picture, fetched early, could already
+   * be drawn by its first frame, so the garment rightly went at once.
    * Read inside the page on every animation frame: a screenshot is too slow to see one frame in
    * Chromium or WebKit. What is read is what the frame paints (a transition does not move within
    * a frame).
    */
-  test('the window is never empty: the garment comes back with the frame the picture goes, and stays the frame the picture comes', async ({
+  test('the window is never empty: the garment comes back with the frame the picture goes, and goes only once the picture can be drawn', async ({
     page,
   }) => {
     await openReady(page, 'wine')
@@ -456,14 +460,28 @@ test.describe('HD IMAGE shows the picture in the 3D window (D9)', () => {
     test.skip(await stageFallsBack(page), 'no 3D here: the window is the picture already')
     await expect(page.locator('model-viewer')).toHaveCount(1)
 
-    type Frame = { picture: boolean; garment: string }
+    type Frame = { picture: boolean; drawable: boolean; garment: string }
     await page.evaluate(() => {
-      const w = window as unknown as { __frames: Frame[] }
+      const w = window as unknown as { __frames: Frame[]; __drawable: boolean }
       const garment = document.querySelector('model-viewer') as HTMLElement
       w.__frames = []
+      w.__drawable = false
+      // The picture's own decode, asked for the moment it enters the page (a MutationObserver runs
+      // in the microtask right after the change): settled means it can be drawn.
+      const asked = new WeakSet<HTMLImageElement>()
+      new MutationObserver(() => {
+        const img = document.querySelector('img.stage__hd') as HTMLImageElement | null
+        if (!img || asked.has(img)) return
+        asked.add(img)
+        const settled = () => {
+          w.__drawable = true
+        }
+        img.decode().then(settled, settled)
+      }).observe(document.body, { childList: true, subtree: true })
       const read = () => {
         w.__frames.push({
           picture: document.querySelector('.stage__hd') !== null,
+          drawable: w.__drawable,
           garment: getComputedStyle(garment).visibility,
         })
         if (w.__frames.length < 3000) requestAnimationFrame(read)
@@ -505,16 +523,17 @@ test.describe('HD IMAGE shows the picture in the 3D window (D9)', () => {
     expect(garment(0, opened), 'the garment was not showing before HD IMAGE').not.toContain(
       'hidden',
     )
-    // Soft, so one run reports both switches. The way in: still there in the frame the picture
-    // arrives (Chromium kept it two frames when the picture was still loading), then hidden for good.
+    // Soft, so one run reports both switches. The way in: the garment goes only once the picture can
+    // be drawn, then stays gone.
     const underPicture = garment(opened, closed)
     const hiddenFrom = underPicture.indexOf('hidden')
     expect
       .soft(
-        underPicture[0],
-        'HD IMAGE hid the garment in the frame the picture arrived, before it could be drawn',
+        all.slice(opened, closed).filter((frame) => frame.garment === 'hidden' && !frame.drawable)
+          .length,
+        'HD IMAGE hid the garment before the picture could be drawn: the window was empty',
       )
-      .toBe('visible')
+      .toBe(0)
     expect.soft(hiddenFrom, 'the garment never went under the picture').toBeGreaterThanOrEqual(0)
     expect
       .soft(underPicture.slice(Math.max(hiddenFrom, 0)), 'the garment came back under the picture')
