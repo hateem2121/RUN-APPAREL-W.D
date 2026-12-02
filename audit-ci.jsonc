@@ -438,5 +438,23 @@
   // lower default limits on buffered chunks and fragments (8.21.1); nothing removed. Same publisher as 8.22.1, no dependencies (two optional peers), no install
   // script; Socket depscore 95-100 on every axis, read 2026-12-02. DELETE it once every parent
   // asks for ws >=8.23.0 itself (`pnpm why ws -r`).
+  // ── terser 5, fixed by OVERRIDE 2026-12-02 (medium: this gate does not fail on it) ──────
+  // GHSA-6jpm-p5cq-9q44 (medium; with an input source map, its sourcesContent leaked the original
+  // source into the output map), published 2026-12-01 18:35 UTC, covers >=5.0.0 <5.51.3. 5.46.0
+  // here, pinned EXACTLY by @node-minify/terser 10.5.0 (under @opennextjs/aws), so Dependabot's
+  // own update failed on main (2026-12-02 04:37 UTC, security_update_not_possible: latest
+  // resolvable 5.46.0); vite 8.3.8 also takes it as an optional peer (^5.16.0). Pinned EXACT at
+  // 5.51.4, the newest (2026-11-20 18:14 UTC, past the 24 h cooldown), for the reason the
+  // cross-spawn note gives. Changelog read 2026-12-02 for every version from 5.46.1 to 5.51.4:
+  // fixes and opt-in features; 5.51.0's scope deoptimisation was rolled back in 5.51.2; 5.51.3 is
+  // the leak fix (an input map's sources are kept only with `includeSources`); 5.51.4 drops the
+  // source maps 5.51.3 shipped by accident. Registry, same day: every version from 5.46.0 to
+  // 5.51.4 has the same four dependencies, the same publisher, no provenance and a `prepare`
+  // script, as 5.46.0 has (pnpm does not run it for a dependency; see the cross-spawn note);
+  // Socket depscore 92-100. Terser does not run in our builds: OpenNext minifies a server
+  // function only when its config sets `minify` (createServerBundle.js, in @opennextjs/aws and in
+  // the Cloudflare adapter), which apps/cms/open-next.config.ts never does, and
+  // apps/viewer/vite.config.ts does not pick terser. DELETE it once @node-minify/terser asks for
+  // terser >=5.51.3 itself (`pnpm why terser -r`).
   "allowlist": []
 }
