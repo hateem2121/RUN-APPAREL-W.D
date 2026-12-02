@@ -1934,9 +1934,24 @@ model-viewer.stage__model {
    under here: Stage.tsx's idle cue waits (2 Dec 2026, e2e/hd-hint-webgl.spec.ts). Not `display:
    none`, the home page's fix (#563): measured the same day, the garment then needs a redraw on the
    way back, and after a colour picked under the picture it showed the old colour for about a frame
-   (Firefox, 2 of 3 runs). */
+   (Firefox, 2 of 3 runs).
+   ⚠️ THE GARMENT COMES BACK IN THE FRAME THE PICTURE GOES (2 Dec 2026). Under reduced motion base.css
+   gives every element a 0.01ms transition on `all` (docs/DESIGN.md, "Reduced motion is a hard stop"),
+   and a `visibility` transition keeps its old value for its first frame: VIEW IN 3D left the window
+   empty for one frame, 6 of 6 runs in Chromium, WebKit and Firefox (Chrome's own screencast drew it
+   30 ms after the click). So no transition on the way back; the canvas still holds its last frame.
+   The way IN keeps it, on purpose: the picture is decoded off the main thread and Chromium draws it
+   a frame late, so that frame of garment under it is what stops the window going empty there instead
+   (screencast, 6 of 6 without it). A transition takes its settings from the style after the change,
+   hence one rule per direction. With motion allowed every duration is 0s and neither does anything.
+   e2e/hd-image.spec.ts reads both switches frame by frame. */
+.stage__model {
+  transition-property: none;
+}
+
 .stage__canvas[data-hd] .stage__model {
   visibility: hidden;
+  transition-property: visibility;
 }
 
 /* POLISH F14: the still picture a printed sheet shows in the window (Stage.tsx). Paper only; the

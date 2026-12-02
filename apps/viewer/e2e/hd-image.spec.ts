@@ -367,8 +367,9 @@ test.describe('HD IMAGE shows the picture in the 3D window (D9)', () => {
       'alt',
       'Velocity Performance Tee in Wine, studio render',
     )
-    // POLLED: under reduced motion every property carries a 0.01 ms transition (MO-03), so a
-    // change of `visibility` lands one frame after the attribute (read the same frame, 2026-10-04).
+    // POLLED out of caution. Under reduced motion every property carried a 0.01 ms transition (MO-03),
+    // so this `visibility` landed one frame after the attribute (read the same frame, 2026-10-04):
+    // a visible empty window on the way back, fixed 2 Dec 2026 (the next test reads every frame).
     await expect
       .poll(() => modelVisibility(page), { message: 'the garment still shows under the picture' })
       .toBe('hidden')
@@ -383,6 +384,102 @@ test.describe('HD IMAGE shows the picture in the 3D window (D9)', () => {
     await expect(page.getByRole('group', { name: 'Camera positions' })).toBeVisible()
     await expect(hdButton(page), 'focus left the switch').toBeFocused()
     await expect(fullButton(page)).toHaveCount(0)
+  })
+
+  /*
+   * ⚠️ THE WINDOW WAS EMPTY FOR A FRAME AFTER "VIEW IN 3D" (found 2 Dec 2026). Under reduced motion
+   * base.css gives every element `transition-duration: 0.01ms`, and `transition-property` starts as
+   * `all`, so the garment's `visibility` was a transition, and a `visibility` transition keeps its old
+   * value for its first frame (MDN "visibility", Interpolation). The picture went, and the garment
+   * came one frame later: 6 of 6 runs in every engine; Chrome's own screencast showed the empty
+   * window 30 ms after the click. page.css now turns that transition off on the way back.
+   * The way IN keeps its one frame of garment, because there it is wanted: the picture is decoded off
+   * the main thread and drawn a frame late, and with the garment gone at once Chrome's screencast
+   * showed an empty window there instead (6 of 6).
+   * Read inside the page on every animation frame: a screenshot is too slow to see one frame in
+   * Chromium or WebKit. What is read is what the frame paints (a transition does not move within
+   * a frame).
+   */
+  test('the window is never empty: the garment comes back with the frame the picture goes, and stays the frame the picture comes', async ({
+    page,
+  }) => {
+    await openReady(page, 'wine')
+    expect(
+      await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
+      'reduced motion was not actually emulated, so the 0.01 ms transitions are not there to find',
+    ).toBe(true)
+    test.skip(await stageFallsBack(page), 'no 3D here: the window is the picture already')
+    await expect(page.locator('model-viewer')).toHaveCount(1)
+
+    type Frame = { picture: boolean; garment: string }
+    await page.evaluate(() => {
+      const w = window as unknown as { __frames: Frame[] }
+      const garment = document.querySelector('model-viewer') as HTMLElement
+      w.__frames = []
+      const read = () => {
+        w.__frames.push({
+          picture: document.querySelector('.stage__hd') !== null,
+          garment: getComputedStyle(garment).visibility,
+        })
+        if (w.__frames.length < 3000) requestAnimationFrame(read)
+      }
+      requestAnimationFrame(read)
+    })
+    const frames = () => page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames)
+    /** The index of the last frame read with the picture up, or -1. */
+    const lastWithPicture = (all: Frame[]) => {
+      for (let i = all.length - 1; i >= 0; i--) if (all[i]?.picture) return i
+      return -1
+    }
+    /** Frames read since the last one with the picture (all of them while it never showed). */
+    const framesWithout = async () => {
+      const all = await frames()
+      return all.length - 1 - lastWithPicture(all)
+    }
+
+    await expect
+      .poll(framesWithout, { message: 'no frame was read before the press' })
+      .toBeGreaterThan(3)
+    await hdButton(page).click()
+    await expect(picture(page)).toBeVisible()
+    await expect
+      .poll(async () => (await frames()).filter((frame) => frame.picture).length, {
+        message: 'no frame was read with the picture up',
+      })
+      .toBeGreaterThan(3)
+    await view3d(page).click()
+    await expect(picture(page)).toHaveCount(0)
+    await expect
+      .poll(framesWithout, { message: 'no frame was read after VIEW IN 3D' })
+      .toBeGreaterThan(3)
+
+    const all = await frames()
+    const opened = all.findIndex((frame) => frame.picture)
+    const closed = lastWithPicture(all) + 1
+    const garment = (from: number, to: number) => all.slice(from, to).map((frame) => frame.garment)
+    expect(garment(0, opened), 'the garment was not showing before HD IMAGE').not.toContain(
+      'hidden',
+    )
+    // Soft, so one run reports both switches. The way in: still there in the frame the picture
+    // arrives (Chromium kept it two frames when the picture was still loading), then hidden for good.
+    const underPicture = garment(opened, closed)
+    const hiddenFrom = underPicture.indexOf('hidden')
+    expect
+      .soft(
+        underPicture[0],
+        'HD IMAGE hid the garment in the frame the picture arrived, before it could be drawn',
+      )
+      .toBe('visible')
+    expect.soft(hiddenFrom, 'the garment never went under the picture').toBeGreaterThanOrEqual(0)
+    expect
+      .soft(underPicture.slice(Math.max(hiddenFrom, 0)), 'the garment came back under the picture')
+      .not.toContain('visible')
+    expect
+      .soft(
+        garment(closed, all.length),
+        'VIEW IN 3D left the window empty: the picture had gone and the garment was still hidden',
+      )
+      .not.toContain('hidden')
   })
 
   /*

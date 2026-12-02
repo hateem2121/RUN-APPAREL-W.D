@@ -1420,6 +1420,15 @@ seconds on the live site, found 2026-10-01 by the screenshot suite). Anything th
 what it just sized gets `transition-property: none` on itself and on whatever inherits the
 size, as `.footer-mark` and `.footer-mark__layer` now do in `footer.css`.
 
+**So does anything whose old value must not be seen for that frame.** The 3D garment is hidden
+under the HD picture with `visibility`, and a `visibility` transition keeps its old value for its
+first frame, so under reduced motion VIEW IN 3D took the picture away one frame before the garment
+came back: an empty window, 6 of 6 runs in Chromium, WebKit and Firefox (found 2026-12-02).
+`.stage__model` carries `transition-property: none` in `apps/viewer/src/styles/page.css`, except
+on the way into the picture, where the one-frame transition is wanted: the picture is decoded off
+the main thread and drawn a frame late, and the garment covers that frame.
+`apps/viewer/e2e/hd-image.spec.ts` reads both switches frame by frame.
+
 ### A product card's picture grows into the garment page (polish MO3, 2026-10-05)
 
 The owner's choice, "grow into the loading screen": tap a product card and its picture spreads
