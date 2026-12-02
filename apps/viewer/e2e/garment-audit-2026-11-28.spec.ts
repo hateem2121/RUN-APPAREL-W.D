@@ -36,6 +36,16 @@ async function open(
  * collapsing from the whole stage to its small no-picture place once the picture gave up.
  */
 test.describe('the failure note keeps its place when the picture fails too', () => {
+  /*
+   * ⚠️ SERVICE WORKERS BLOCKED, as in every spec that holds requests back (2 Dec 2026). The production
+   * build's worker claims the page during the first visit (scripts/sw.mjs: `clients.claim()`), and in
+   * WebKit a page it controls stops reaching `page.route` (openingWaitsForPicture.spec.ts says how
+   * that was found). Measured here in WebKit: the worker controlled the page by the reset in 16 of 16
+   * runs, and the two pictures were held only because they had been asked for first. CI's WebKit lost
+   * that race in both tries of run 46848615460: nothing was held, the pictures arrived, and the
+   * recovery never showed ("element(s) not found").
+   */
+  test.use({ serviceWorkers: 'block' })
   for (const width of [390, 1440]) {
     test(`at ${width}px the note does not move when "picture failed" replaces the picture`, async ({
       page,
@@ -71,6 +81,10 @@ test.describe('the failure note keeps its place when the picture fails too', () 
       const before = await note.boundingBox()
 
       resetting = true
+      expect(
+        held.length,
+        'no picture was held back: something answered them before page.route',
+      ).toBeGreaterThan(0)
       for (const route of held.splice(0)) await route.abort('connectionreset')
       await expect(page.locator('.stage__picture-recovery')).toBeVisible({ timeout: 20_000 })
       // The second reading waits the same way: read in the transition's first frame, the note is
