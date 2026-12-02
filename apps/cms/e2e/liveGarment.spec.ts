@@ -88,6 +88,55 @@ const stillOpacity = (page: Page) =>
     return still ? getComputedStyle(still).opacity : 'no still'
   })
 
+/**
+ * Counts the page's WebGL draw calls from its first script on, and returns a reader. A browser with
+ * no WebGL (CI's Firefox) never draws, so the count stays 0 there.
+ */
+async function countDraws(page: Page) {
+  await page.addInitScript(() => {
+    const counted = window as unknown as { __draws: number }
+    counted.__draws = 0
+    for (const context of [globalThis.WebGLRenderingContext, globalThis.WebGL2RenderingContext]) {
+      if (!context) continue
+      const proto = context.prototype as unknown as Record<string, unknown>
+      for (const name of [
+        'drawElements',
+        'drawArrays',
+        'drawElementsInstanced',
+        'drawArraysInstanced',
+      ]) {
+        const draw = proto[name]
+        if (typeof draw !== 'function') continue
+        proto[name] = function (this: unknown, ...args: unknown[]) {
+          counted.__draws++
+          return draw.apply(this, args)
+        }
+      }
+    }
+  })
+  return () => page.evaluate(() => (window as unknown as { __draws: number }).__draws)
+}
+
+/**
+ * Settles after `count` animation frames. model-viewer draws once a frame while the garment turns,
+ * so "it drew nothing" is judged over frames it would have drawn in, not over a clock a slow
+ * machine stretches.
+ */
+const animationFrames = (page: Page, count: number) =>
+  page.evaluate(
+    (frames) =>
+      new Promise<void>((done) => {
+        let left = frames
+        const tick = () => {
+          left -= 1
+          if (left <= 0) done()
+          else requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      }),
+    count,
+  )
+
 test.describe('№03 — the live 3D garment', () => {
   test('a real Meshopt-compressed model loads and is shown', async ({ page }) => {
     const errors: string[] = []
@@ -118,6 +167,7 @@ test.describe('№03 — the live 3D garment', () => {
   test('with the model shown, a keyboard-focused poster link is not under it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await serveModel(page, true)
+    const draws = await countDraws(page)
     await openWithGarment(page)
     await page.locator('.proof__figure').scrollIntoViewIfNeeded()
     await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
@@ -131,13 +181,49 @@ test.describe('№03 — the live 3D garment', () => {
         const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
         return top && link.contains(top) ? 'link' : (top?.tagName.toLowerCase() ?? 'nothing')
       })
+    const webgl = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
+    })
     // The control: before focus, the model really is on top, so the check can see it.
     expect(await topmostAtLink()).toBe('model-viewer')
+    // And it draws every frame while it turns, so the count below can see a frame.
+    if (webgl) {
+      const turning = await draws()
+      await animationFrames(page, 30)
+      expect(
+        await draws(),
+        'the turning model drew nothing: the count proves nothing',
+      ).toBeGreaterThan(turning)
+    }
     await page.locator('.proof__link').focus()
     await expect(page.locator('.proof__link')).toBeFocused()
     expect(await topmostAtLink(), 'the focused link is under the 3D model').toBe('link')
     // With the model aside, the still comes back, so the focused link shows the garment.
     await expect.poll(() => stillOpacity(page), { timeout: 3000 }).toBe('1')
+    /*
+     * ⚠️ AND WHILE IT IS ASIDE THE MODEL DRAWS NOTHING (issue #542, 1 Dec 2026). Hidden with
+     * `visibility: hidden`, it went on drawing a turning garment nobody could see, every frame.
+     * In CI's software GPU those frames piled up, and closing this page held the NEXT page in this
+     * browser without a frame for about 7 s. The press test below, which this browser ran next on
+     * CI's three workers, then ran out of time waiting for its curtain in about half of all runs
+     * (site.css has the numbers).
+     */
+    if (webgl) {
+      const aside = await draws()
+      await animationFrames(page, 30)
+      expect((await draws()) - aside, 'the 3D model kept drawing while it was hidden').toBe(0)
+    }
+    // And it is back the moment focus moves on: on top, the still faded out again, turning again.
+    // `display: none` relies on model-viewer seeing its element on screen again to start drawing.
+    await page.locator('.proof__link').blur()
+    await expect.poll(topmostAtLink, { timeout: 3000 }).toBe('model-viewer')
+    await expect.poll(() => stillOpacity(page), { timeout: 3000 }).toBe('0')
+    if (webgl) {
+      const back = await draws()
+      await animationFrames(page, 30)
+      expect(await draws(), 'the 3D model did not start drawing again').toBeGreaterThan(back)
+    }
   })
 
   /*
