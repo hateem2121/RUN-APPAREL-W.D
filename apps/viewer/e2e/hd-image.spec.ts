@@ -55,7 +55,27 @@ test('the button is on a colour with a render, and absent on one without', async
   await expect(hdButton(page)).toHaveCount(0)
 })
 
-test('the page asks for no render until the visitor shows intent', async ({ page }) => {
+/*
+ * What the page downloads before anyone asks. The full render (1-3 MB) waits for intent, always.
+ * With 3D, the window's screen-sized copy no longer does (owner's choice, 2 Dec 2026): it comes once
+ * the garment is in, because a first tap on HD IMAGE used to find the window empty while it downloaded
+ * (HdImageButton.tsx says how long). Never before the garment: the two must not compete.
+ */
+test('the full render waits for intent; with 3D the window’s picture comes once the garment is in', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __garmentIn: number }
+    w.__garmentIn = -1
+    document.addEventListener(
+      'load',
+      (event) => {
+        if ((event.target as Element | null)?.tagName === 'MODEL-VIEWER' && w.__garmentIn < 0)
+          w.__garmentIn = performance.now()
+      },
+      true,
+    )
+  })
   const renderRequests: string[] = []
   page.on('request', (request) => {
     if (request.url().includes(RENDER_PATH)) renderRequests.push(request.url())
@@ -67,16 +87,41 @@ test('the page asks for no render until the visitor shows intent', async ({ page
   // intent. CI's Firefox has no WebGL (e2e/stage.ts): this failed there on PR #128 and passed on a
   // Mac, whose Firefox draws 3D.
   const fallback = await stageFallsBack(page)
-  const early = () =>
-    fallback ? renderRequests.filter((url) => !url.endsWith('-screen.png')) : renderRequests
+  const full = () => renderRequests.filter((url) => !url.endsWith('-screen.png'))
+  if (!fallback) {
+    await expect
+      .poll(() => renderRequests.length, {
+        message: 'the window’s picture was not fetched once the garment was in',
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(0)
+    expect(renderRequests).toEqual([expect.stringMatching(/n001-wine-screen\.png$/)])
+    const order = await page.evaluate(async () => {
+      const w = window as unknown as { __garmentIn: number }
+      for (let i = 0; i < 100; i++) {
+        const entry = performance
+          .getEntriesByType('resource')
+          .find((e) => e.name.endsWith('n001-wine-screen.png'))
+        if (entry) return { garmentIn: w.__garmentIn, asked: entry.startTime }
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      return { garmentIn: w.__garmentIn, asked: -1 }
+    })
+    expect(order.garmentIn, 'the 3D garment never loaded').toBeGreaterThan(0)
+    expect(order.asked, 'the picture was fetched before the garment was in').toBeGreaterThanOrEqual(
+      order.garmentIn,
+    )
+  }
   // Give any eager preload the chance to show itself before asserting there was none.
   await page.waitForTimeout(1000)
-  expect(early(), 'a render was fetched before anyone asked for it').toEqual([])
+  expect(full(), 'the full render was fetched before anyone asked for it').toEqual([])
 
-  await hdButton(page).hover()
-  await expect.poll(() => early().length).toBeGreaterThan(0)
-  // With 3D the switch warms the window's screen-sized copy; without, the full render.
-  expect(early()[0]).toMatch(fallback ? /n001-wine\.png$/ : /n001-wine(-screen)?\.png$/)
+  if (fallback) {
+    // Without 3D, intent on the button warms the full render.
+    await hdButton(page).hover()
+    await expect.poll(() => full().length).toBeGreaterThan(0)
+    expect(full()[0]).toMatch(/n001-wine\.png$/)
+  }
 })
 
 test('opens full screen, closes on Escape, and gives focus back to the button', async ({
@@ -480,6 +525,78 @@ test.describe('HD IMAGE shows the picture in the 3D window (D9)', () => {
         'VIEW IN 3D left the window empty: the picture had gone and the garment was still hidden',
       )
       .not.toContain('hidden')
+  })
+
+  /*
+   * ⚠️ A PICTURE STILL ON ITS WAY LEFT THE WINDOW EMPTY (owner's choice to fix, 2 Dec 2026). HD IMAGE
+   * hid the garment at once, so until the picture arrived the window showed nothing: on the live page
+   * with a phone-sized window, about 0.5 s on Wi-Fi and about 1.7 s on Lighthouse's "Slow 4G" for a
+   * first tap. Stage.tsx now keeps the garment until the picture can be drawn. Here the picture is
+   * held back until the test lets it through, and every animation frame is read meanwhile.
+   * Service workers blocked: the production build installs `/sw.js`, and in WebKit a page it controls
+   * stops reaching `page.route` (as the describe block further down says).
+   */
+  test.describe(() => {
+    test.use({ serviceWorkers: 'block' })
+
+    test('a picture still on its way: the garment stays in the window until the picture can be drawn', async ({
+      page,
+    }) => {
+      let letThrough = () => {}
+      const held = new Promise<void>((resolve) => {
+        letThrough = resolve
+      })
+      await page.route(/\/fixtures\/renders\/n001-wine-screen\.png$/, async (route) => {
+        await held
+        await route.continue()
+      })
+      await openReady(page, 'wine')
+      test.skip(await stageFallsBack(page), 'no 3D here: the window is the picture already')
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('model-viewer') as (HTMLElement & { loaded?: boolean }) | null)
+            ?.loaded === true,
+        undefined,
+        { timeout: 30_000 },
+      )
+
+      type Frame = { picture: boolean; arrived: boolean; garment: string }
+      await page.evaluate(() => {
+        const w = window as unknown as { __frames: Frame[] }
+        const garment = document.querySelector('model-viewer') as HTMLElement
+        w.__frames = []
+        const read = () => {
+          const img = document.querySelector('img.stage__hd') as HTMLImageElement | null
+          w.__frames.push({
+            picture: img !== null,
+            arrived: img?.complete === true && img.naturalWidth > 0,
+            garment: getComputedStyle(garment).visibility,
+          })
+          if (w.__frames.length < 3000) requestAnimationFrame(read)
+        }
+        requestAnimationFrame(read)
+      })
+      const frames = () =>
+        page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames)
+      const waiting = async () =>
+        (await frames()).filter((frame) => frame.picture && !frame.arrived)
+
+      await hdButton(page).click()
+      await expect(picture(page)).toBeAttached()
+      await expect
+        .poll(async () => (await waiting()).length, { message: 'the picture never had to wait' })
+        .toBeGreaterThan(10)
+      letThrough()
+      await expect
+        .poll(async () => (await frames()).at(-1)?.garment, {
+          message: 'the garment never went under the picture once it had arrived',
+        })
+        .toBe('hidden')
+      expect(
+        (await waiting()).map((frame) => frame.garment),
+        'the window was empty while the picture was on its way: the garment had gone',
+      ).not.toContain('hidden')
+    })
   })
 
   /*

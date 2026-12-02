@@ -1942,7 +1942,8 @@ model-viewer.stage__model {
    30 ms after the click). So no transition on the way back; the canvas still holds its last frame.
    The way IN keeps it, on purpose: the picture is decoded off the main thread and Chromium draws it
    a frame late, so that frame of garment under it is what stops the window going empty there instead
-   (screencast, 6 of 6 without it). A transition takes its settings from the style after the change,
+   (screencast, 6 of 6 without it); Stage.tsx also holds `data-hd` back until the picture has arrived
+   and can be drawn (`hdDrawable`). A transition takes its settings from the style after the change,
    hence one rule per direction. With motion allowed every duration is 0s and neither does anything.
    e2e/hd-image.spec.ts reads both switches frame by frame. */
 .stage__model {

@@ -1,6 +1,16 @@
 import type { ViewerColourway } from '@run-apparel/shared'
-import { Component, lazy, type ReactNode, Suspense, useCallback, useRef, useState } from 'react'
+import {
+  Component,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { track } from '../lib/analytics'
+import { savesData } from '../lib/capabilities'
 import { diagnostic } from '../lib/diagnostic'
 import { OfflineReloadNote, ReloadPageButton, useOnline } from './ReloadPageButton'
 import { words } from '../lib/words'
@@ -89,6 +99,11 @@ interface HdImageButtonProps {
    */
   shown?: boolean
   onShownChange?: (shown: boolean) => void
+  /**
+   * The 3D garment is in (and not changing): the window's picture may now be fetched without
+   * waiting for intent. Only with `shown` given; see the effect below.
+   */
+  warmEarly?: boolean
 }
 
 /**
@@ -103,11 +118,13 @@ interface HdImageButtonProps {
  * camera that does not exist yet; this shows a picture that does. On a slow connection
  * it is the fastest way to see the garment.
  *
- * ⚠️ NOTHING IS DOWNLOADED UNTIL INTENT. The render is 1-3 MB; a page that fetched it
- * for every scan would spend a buyer's data on a picture most never open. In the window the
+ * ⚠️ THE FULL RENDER IS DOWNLOADED ONLY ON INTENT. It is 1-3 MB; a page that fetched it for
+ * every scan would spend a buyer's data on a picture most never open. In the window the
  * picture is the colour's screen-sized copy (`renderScreen`, about a tenth of the bytes,
  * polish F16), so intent on the switch warms THAT, and only FULL SCREEN warms the full
- * render, which only the full-screen view draws.
+ * render, which only the full-screen view draws. Since 2 Dec 2026 (owner's choice) that
+ * screen-sized copy no longer waits for intent: it is fetched once the 3D garment is in
+ * (`warmEarly`, the effect below), because a first tap used to find the window empty.
  *
  * ⚠️ THE SWITCH'S NAME CHANGES WITH ITS WORDS, AND IT HAS NO `aria-pressed`. Its visible
  * label changes ("HD IMAGE" / "VIEW IN 3D"), and WCAG 2.5.3 wants the spoken name to contain
@@ -121,6 +138,7 @@ export function HdImageButton({
   onSelectColourway,
   shown,
   onShownChange,
+  warmEarly = false,
 }: HdImageButtonProps) {
   const render = selected.render
   const inWindow = selected.renderScreen ?? render
@@ -136,11 +154,12 @@ export function HdImageButton({
   const fullRef = useRef<HTMLButtonElement | null>(null)
   const warmed = useRef(new Set<string>())
 
-  const preload = useCallback((url: string | undefined) => {
+  const preload = useCallback((url: string | undefined, low = false) => {
     if (!url || warmed.current.has(url)) return
     warmed.current.add(url)
     const img = new Image()
     img.decoding = 'async'
+    if (low) img.fetchPriority = 'low'
     img.src = url
   }, [])
 
@@ -154,6 +173,26 @@ export function HdImageButton({
 
   /** Intent for the switch: only the picture the window will show. */
   const warmWindow = useCallback(() => preload(inWindow?.url), [preload, inWindow])
+
+  /*
+   * ⚠️ THE WINDOW'S PICTURE COMES EARLY, ONCE THE 3D GARMENT IS IN (owner's choice, 2 Dec 2026).
+   * Fetched only on intent, which on a phone is the finger touching the button, a first tap found
+   * the 3D window empty until the picture arrived: measured on the live garment page with a
+   * phone-sized window, about 0.5 s on Wi-Fi in Chrome, 0.15-0.25 s in WebKit, about 1.7 s on
+   * Lighthouse's "Slow 4G" (3 of 3 runs each; a second tap, the picture cached, waited for nothing
+   * but its decode). Only the screen-sized copy (184 KB for R-XPS in Wine); after the garment, so it
+   * never competes with it; at low priority, as an image shown only after a tap (modern-web-guidance
+   * "optimize-image-priority", read 2 Dec 2026); a background turn later (`setTimeout`, the fallback
+   * "schedule-tasks-by-priority" gives where `scheduler.postTask` is missing, as in Safari). Never
+   * under Save-Data, which has no 3D anyway (lib/capabilities.ts). Stage.tsx also keeps the garment
+   * until the picture can be drawn, for a tap that beats the download.
+   */
+  const earlyUrl = switches && !shown && warmEarly ? inWindow?.url : undefined
+  useEffect(() => {
+    if (!earlyUrl || savesData()) return
+    const timer = window.setTimeout(() => preload(earlyUrl, true), 0)
+    return () => window.clearTimeout(timer)
+  }, [earlyUrl, preload])
 
   if (!render) return null
 

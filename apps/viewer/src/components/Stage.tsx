@@ -1345,6 +1345,35 @@ export function Stage({
     if (!selected.render) setHdShown(false)
   }, [selected.render])
   /*
+   * ⚠️ THE GARMENT STAYS UNTIL THE PICTURE CAN BE DRAWN (owner's choice, 2 Dec 2026). `data-hd` hides
+   * the garment, and it used to go on the moment HD IMAGE was pressed: a picture still on its way
+   * left the 3D window empty until it arrived. Measured on the live garment page with a phone-sized
+   * window, a first tap showed nothing for about 0.5 s on Wi-Fi in Chrome, 0.15-0.25 s in WebKit and
+   * about 1.7 s on Lighthouse's "Slow 4G" (3 of 3 runs each). So it waits for the picture's
+   * `decode()`, which settles once the picture has arrived and can be drawn; until then the picture
+   * lies over the garment, still transparent. HdImageButton fetches it once the garment is in, so the
+   * wait is usually nil. A picture that fails ends the wait too: the window then shows what it always
+   * showed for one, never the garment held under a picture that will not come.
+   */
+  const [hdDrawable, setHdDrawable] = useState(false)
+  useEffect(() => {
+    const picture = hdRef.current
+    if (!showHd || !picture) {
+      setHdDrawable(showHd)
+      return
+    }
+    let current = true
+    // `Promise.resolve`: a stand-in `decode` can return nothing (VIEWER-N, 20 Nov 2026).
+    Promise.resolve(picture.decode?.())
+      .catch(() => undefined)
+      .then(() => {
+        if (current) setHdDrawable(true)
+      })
+    return () => {
+      current = false
+    }
+  }, [showHd])
+  /*
    * A cross-fade between the garment and the picture, with the browser's own view transition
    * (modern-web-guidance "same-document-transitions", read 2026-10-04: Baseline since
    * 2025-10-14, Chrome 111, Safari 18, Firefox 144). Where it is missing, or the visitor
@@ -1400,8 +1429,9 @@ export function Stage({
           className="stage__canvas"
           data-lenis-prevent
           ref={canvasRef}
-          // D9: the HD picture is showing; page.css hides the model under it, still loaded.
-          data-hd={showHd ? '' : undefined}
+          // D9: the HD picture is showing, and can be drawn (`hdDrawable`); page.css hides the
+          // model under it, still loaded.
+          data-hd={showHd && hdDrawable ? '' : undefined}
         >
           <svg
             className="stage__contours"
@@ -1832,7 +1862,14 @@ export function Stage({
                   colourways={data.colourways}
                   selected={selected}
                   onSelectColourway={onSelectColourway}
-                  {...(fallback ? {} : { shown: showHd, onShownChange: onHdShownChange })}
+                  {...(fallback
+                    ? {}
+                    : {
+                        shown: showHd,
+                        onShownChange: onHdShownChange,
+                        // The window's picture comes early, once the garment is in (2 Dec 2026).
+                        warmEarly: modelLoaded && !swapping,
+                      })}
                 />
               ) : null
             }
