@@ -89,14 +89,21 @@ open the files they govern (`docs/CLAUDE-MD-MAINTENANCE.md` explains the mechani
   out.** `disable-tap` is set since 2026-08-19; the reasoning, including why
   `disable-pan` is deliberately not used, is on `DISABLE_TAP` in `stageConfig.ts`.
 
-- **model-viewer's camera reads the attribute, and setting the property silently did
-  nothing.** Measured 2026-08-27 while framing a decal: `mv.cameraOrbit = '68deg 90deg
-  auto'` followed by `jumpCameraToGoal()` left `getCameraOrbit()` at the old value, so
-  a "grazing angle" comparison was really two head-on frames. It is a lit element —
-  `setAttribute('camera-orbit', …)`, then **`await mv.updateComplete`**, then
-  `jumpCameraToGoal()`. The reverse of the `src` trap below, which is why both are
-  here: **verify a camera move by reading `getCameraOrbit()` back** before trusting
-  any frame it produced.
+- **A camera jump lands a moment later: read `getCameraOrbit()` back in a later task,
+  never in the one that moved it.** On model-viewer 4.4.0 `jumpCameraToGoal()` only
+  flags the jump, which then runs in a microtask after lit's next update has taken in
+  the new goal (`jumpCameraToGoal` and the end of `updated` in the package's
+  `lib/features/controls.js`, read 2026-12-02; the local patch touches only
+  `Renderer.js`). So `mv.cameraOrbit = x; mv.jumpCameraToGoal()` in one task lands at
+  x: `applyView` in `Stage.tsx` does exactly that, and on 2026-12-02 #567's
+  `apps/viewer/e2e/hd-hint-webgl.spec.ts` passed with the jump written that way, reading
+  where the camera IS. Until 2026-12-02 this note said, from a 2026-08-27 probe while
+  framing a decal, that setting the property "silently did nothing" and prescribed
+  `setAttribute` plus `await mv.updateComplete` first; a read in the same task still
+  gives the old orbit, which may be what that probe saw (not re-checked). Its lesson
+  stands: a "grazing angle" comparison there was really two head-on frames, so
+  **verify a camera move by reading `getCameraOrbit()` back** before trusting any frame
+  it produced.
 
 - **🟡 React sets `src` on a custom element as a property, never an attribute.**
   `el.getAttribute('src')` on `<model-viewer>` is always `null` — its attribute
