@@ -10,6 +10,8 @@ import { HdImageButton } from './HdImageButton'
  * exists, and it downloads nothing until the visitor shows intent. Both are about a
  * QR scan on mobile data — a picture offered and missing is a broken promise, and a
  * picture fetched for every scan spends a buyer's data on something most never open.
+ * Since 2 Dec 2026 (owner's choice) one exception: with 3D, the window's screen-sized copy
+ * comes once the garment is in (`warmEarly`), because a first tap found the window empty.
  */
 
 const RENDER = {
@@ -37,19 +39,24 @@ const colourway = (slug: string, withRender: boolean): ViewerColourway =>
 let host: HTMLDivElement
 let root: Root
 const created: string[] = []
+// The priority each request was made at ('' = the browser's default).
+const priorities: string[] = []
 
 beforeEach(() => {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
   created.length = 0
+  priorities.length = 0
   // Count every image the component asks the browser for.
   vi.stubGlobal(
     'Image',
     class {
       decoding = ''
+      fetchPriority = ''
       set src(value: string) {
         created.push(value)
+        priorities.push(this.fetchPriority)
       }
     },
   )
@@ -212,5 +219,59 @@ describe('HdImageButton as the 3D window’s switch (D9)', () => {
     })
     expect(created).toContain(RENDER.url)
     await import('./HdImageDialog')
+  })
+
+  /** One background turn: the early fetch waits for it (`setTimeout`, HdImageButton.tsx). */
+  const nextTurn = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+  const mountEarly = (shown: boolean, warmEarly: boolean) =>
+    act(() =>
+      root.render(
+        <HdImageButton
+          productName="Velocity Performance Tee"
+          colourways={[wine]}
+          selected={wine}
+          shown={shown}
+          onShownChange={vi.fn()}
+          warmEarly={warmEarly}
+        />,
+      ),
+    )
+
+  it('once the garment is in: fetches the window’s copy without intent, at low priority, once', async () => {
+    mountEarly(false, false)
+    await nextTurn()
+    expect(created, 'fetched before the garment was in').toEqual([])
+    mountEarly(false, true)
+    await nextTurn()
+    expect(created).toEqual([SCREEN.url])
+    expect(priorities).toEqual(['low'])
+    // Intent afterwards is not a second download.
+    act(() => {
+      buttons()[0]!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    })
+    expect(created).toEqual([SCREEN.url])
+  })
+
+  it('never the full render early, nor while the picture already shows', async () => {
+    mountEarly(true, true)
+    await nextTurn()
+    expect(created).toEqual([])
+  })
+
+  it('not under Save-Data', async () => {
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true,
+      value: { saveData: true },
+    })
+    try {
+      mountEarly(false, true)
+      await nextTurn()
+      expect(created).toEqual([])
+    } finally {
+      Reflect.deleteProperty(navigator, 'connection')
+    }
   })
 })
