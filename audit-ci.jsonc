@@ -425,5 +425,18 @@
   // Nothing here runs on Windows, but the gate cannot tell, and a patched version exists, so
   // override rather than excuse. DELETE it once every parent asks for cross-spawn >=7.1.0
   // itself (`pnpm why cross-spawn -r`).
+  // ── ws 8, fixed by OVERRIDE 2026-12-02 ──────────────────────────────────────
+  // GHSA-37g9-w4hg-h9qr (high; memory exhaustion: a peer floods Ping frames while it stops
+  // reading, and the automatic Pong replies pile up until the process runs out of memory),
+  // published 2026-12-01 18:12 UTC. It failed `audit` on main right after PR #563 merged (run
+  // 46789995686, 2026-12-02 01:48 UTC), so that deploy was skipped; the PR's own run had passed
+  // at 16:52 the day before. 8.21.0 and 8.22.1 here, on 42 paths: Payload, wrangler/miniflare,
+  // happy-dom under vitest, and puppeteer-core under @lhci/cli. Patched in 8.23.0 (2026-11-12).
+  // The override asks for ^8.23.1, which resolved to 8.23.1 (2026-11-27, past the 24 h
+  // cooldown), the newest ws that day. Every release note from 8.21.1 to 8.23.1 was read on
+  // 2026-12-02: bug fixes, two new options, stricter parsing of malformed handshake values, and
+  // lower default limits on buffered chunks and fragments (8.21.1); nothing removed. Same publisher as 8.22.1, no dependencies (two optional peers), no install
+  // script; Socket depscore 95-100 on every axis, read 2026-12-02. DELETE it once every parent
+  // asks for ws >=8.23.0 itself (`pnpm why ws -r`).
   "allowlist": []
 }
