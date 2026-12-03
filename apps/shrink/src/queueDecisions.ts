@@ -66,11 +66,14 @@ export const RETRY_DELAY_SECONDS = 30
  *
  * `attempts` is the message's own count: "The number of times the consumer has attempted
  * to process this message. Starts at 1." (Cloudflare Queues, JavaScript APIs, read
- * 2026-12-03). Cloudflare's batching-and-retries page does not say whether `max_retries`
- * counts the first delivery; this repo has always read it as retries AFTER the first
- * (wrangler.jsonc: "the three attempts"; deadLetter.ts: "attempted three times"), so the
- * last attempt is MAX_RETRIES + 1. If that reading were one short, the cost is one
- * 'failed' shown before a final retry still arrives — the old behaviour, never worse.
+ * 2026-12-03). `max_retries` counts retries AFTER the first delivery: "the default
+ * behaviour is to retry delivery three times before marking the delivery as failed ...
+ * `max_retries` (defaults to 3)" (Cloudflare Queues, Batching, Retries and Delays, read
+ * 2026-12-03), as wrangler.jsonc ("the three attempts") and deadLetter.ts ("attempted three
+ * times") already said. So the last attempt is MAX_RETRIES + 1.
+ *
+ * The price: if a retry never arrives AND the dead-letter consumer's own write fails, the
+ * row stays 'queued' with the Retry box hidden; `docs/RUNBOOK.md` has the D1 way out.
  */
 export function failureWrite(
   error: unknown,

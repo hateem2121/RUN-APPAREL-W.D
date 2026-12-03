@@ -41,8 +41,9 @@ export type ProductReading = AttachState & {
  * and its category.
  *
  * Returns null on ANY failure, and every caller treats null as "do nothing special": the
- * Media doc falls back to its filename-based description, and the auto-attach and the
- * colour import are both skipped. Failing closed is the right direction — not acting
+ * Media doc falls back to its filename-based description, and a FRESH reading that comes
+ * back null skips the colour import or the auto-attach it was taken for. (A null first
+ * reading no longer skips them: the fresh reading decides, since 2026-12-03.) Failing closed is the right direction — not acting
  * leaves the owner where they were, while acting on a guess could change a live garment.
  */
 export async function readProductState(
