@@ -1,4 +1,4 @@
-import type { Access } from 'payload'
+import type { Access, FieldAccess } from 'payload'
 import { generatePayloadCookie } from 'payload/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Users } from './Users'
@@ -28,20 +28,28 @@ import { Users } from './Users'
  * on the config by name.
  */
 
-type Principal = { role?: string; id?: string } | null
+type Principal = { role?: string; id?: string; _strategy?: string } | null
 
 /** The shape Payload passes an `Access` function; only `req.user` is consulted. */
 const asUser = (user: Principal) => ({ req: { user } }) as unknown as Parameters<Access>[0]
 
-const ADMIN: Principal = { role: 'admin', id: '1' }
-const EDITOR: Principal = { role: 'editor', id: '2' }
-/** The shrink robot: a real, authenticated user with an API key and the editor role. */
-const ROBOT: Principal = { role: 'editor', id: '3' }
+/** People sign in through the admin: Payload's JWT strategy marks them `local-jwt`. */
+const ADMIN: Principal = { role: 'admin', id: '1', _strategy: 'local-jwt' }
+const EDITOR: Principal = { role: 'editor', id: '2', _strategy: 'local-jwt' }
+/**
+ * The shrink robot AS IT REALLY IS: an ADMIN user that signs in with `users API-Key`
+ * (D1 `users`, read 2026-10-26; it needs admin to delete media). Payload's
+ * `auth/strategies/apiKey.js` marks it `_strategy: 'api-key'`. Until the health check of
+ * 2026-12-03 this fixture was an EDITOR, so the tests refused it for its role and never
+ * noticed that `isAdmin` let the real, admin key create users, change the owner's
+ * password or role, delete users and clear lockouts.
+ */
+const ROBOT: Principal = { role: 'admin', id: '3', _strategy: 'api-key' }
 const ANONYMOUS: Principal = null
 
-const run = (rule: Access | undefined, user: Principal) => {
+const run = (rule: Access | FieldAccess | undefined, user: Principal) => {
   if (!rule) return undefined
-  return rule(asUser(user))
+  return (rule as Access)(asUser(user))
 }
 
 describe('unlock — the unpatched advisory (FA-O-71)', () => {
@@ -79,7 +87,7 @@ describe('the other four, so the fifth is not the only one anybody looks at', ()
     ['create', 'create'],
     ['update', 'update'],
     ['delete', 'delete'],
-  ])('%s is admin-only', (_name, key) => {
+  ])('%s is for an admin signed in as a person only', (_name, key) => {
     const rule = Users.access?.[key as 'create' | 'update' | 'delete']
     expect(run(rule, ADMIN)).toBe(true)
     expect(run(rule, EDITOR)).toBe(false)
@@ -97,6 +105,48 @@ describe('the other four, so the fifth is not the only one anybody looks at', ()
     expect(run(Users.access?.read, ANONYMOUS)).toBe(false)
     expect(run(Users.access?.read, EDITOR)).toEqual({ id: { equals: '2' } })
   })
+
+  // Owner, health check 2026-12-03: the robot's ADMIN key listed every account's name, email
+  // and role. It now gets its own row, as an editor does.
+  it('read gives the robot key its own record, never the list of accounts', () => {
+    expect(run(Users.access?.read, ROBOT)).toEqual({ id: { equals: '3' } })
+  })
+})
+
+/**
+ * Health check 2026-12-03: the robot's key is an ADMIN's, so every Users rule written as
+ * `isAdmin` (or `role === 'admin'` on the role field) let that key create a human admin,
+ * change the owner's email, password or role, delete a user or clear a lockout, then sign in
+ * as that person and read what `isSignedInPerson` keeps from keys. Each operation must refuse
+ * the robot as it really is while still admitting an admin person; on the old rules every
+ * robot assertion here fails.
+ */
+describe('the robot key manages no accounts (health check 2026-12-03)', () => {
+  it.each(['create', 'update', 'delete', 'unlock'] as const)(
+    '%s refuses the admin robot key',
+    (key) => {
+      expect(run(Users.access?.[key], ROBOT)).toBe(false)
+      expect(run(Users.access?.[key], ADMIN)).toBe(true)
+    },
+  )
+
+  const roleField = Users.fields.find((field) => 'name' in field && field.name === 'role') as
+    | { access?: { create?: FieldAccess; update?: FieldAccess } }
+    | undefined
+
+  it.each(['create', 'update'] as const)(
+    'the role field’s %s refuses the admin robot key',
+    (key) => {
+      const rule = roleField?.access?.[key]
+      expect(rule, `role field has no ${key} rule: Payload would then allow anyone`).toBeTypeOf(
+        'function',
+      )
+      expect(run(rule, ROBOT)).toBe(false)
+      expect(run(rule, ADMIN)).toBe(true)
+      expect(run(rule, EDITOR)).toBe(false)
+      expect(run(rule, ANONYMOUS)).toBe(false)
+    },
+  )
 })
 
 describe('the lockout the unlock rule is protecting', () => {

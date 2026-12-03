@@ -3,7 +3,7 @@ import type {
   CollectionBeforeDeleteHook,
   CollectionConfig,
 } from 'payload'
-import { isAdmin, isSignedInPerson } from '../access/roles'
+import { isAdminPerson, isSignedInPerson } from '../access/roles'
 
 /*
  * ⚠️ AN INQUIRY'S FILES GO WITH IT (owner, 2026-09-29: "keep until deleted"), IN TWO HALVES.
@@ -72,7 +72,9 @@ export const Inquiries: CollectionConfig = {
     // See the warning above — the form writes through the local API, not through this.
     create: () => false,
     update: isSignedInPerson,
-    delete: isAdmin,
+    // A person, never an API key (health check 2026-12-03): the robot's key is an admin's,
+    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
+    delete: isAdminPerson,
   },
   admin: {
     group: 'Content',

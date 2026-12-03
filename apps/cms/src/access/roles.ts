@@ -46,6 +46,19 @@ export const isAdminPerson: Access = (args) =>
 export const isAdminFieldLevel: FieldAccess = ({ req }) => roleOf(req.user) === 'admin'
 
 /**
+ * Field-level `isAdminPerson`: an admin signed in as a person, never an API key.
+ *
+ * WHY (health check 2026-12-03). The Users `role` field's create/update was `role === 'admin'`,
+ * and the shrink robot's key IS an admin's (see `isAdminPerson` above). So the key could make a
+ * new account an admin, or turn an editor into one, and that person could then sign in and read
+ * the inquiries and job applications `isSignedInPerson` keeps from keys. Payload's API-key
+ * strategy marks its user `_strategy: 'api-key'` (`auth/strategies/apiKey.js`, payload 3.94.1).
+ */
+export const isAdminPersonFieldLevel: FieldAccess = ({ req }) =>
+  roleOf(req.user) === 'admin' &&
+  (req.user as { _strategy?: string } | null)?._strategy !== 'api-key'
+
+/**
  * Field-level "signed in", for fields on an otherwise PUBLIC collection.
  *
  * `Media.access.read` is deliberately `() => true` — posters and models render on
