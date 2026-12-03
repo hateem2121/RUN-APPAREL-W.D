@@ -33,6 +33,12 @@ at **800ms**, so an agent applying that skill files two findings against the loc
 system. The three agree on mechanics — **expect the collision on duration and easing,
 not technique.** Full rulings in `.claude/skills/README.md`.
 
+🟡 **The owner's helper cap outranks `improve-animations`' fan-out** (owner, 2026-12-03).
+That skill says to start up to 4 helpers at `standard` and up to 8 at `deep`, one per
+category (`.claude/skills/improve-animations/SKILL.md`); in this repo at most 2 run at
+once, each in its own worktree, and the rest of the categories are done in the main
+conversation, one after another.
+
 ## No Tailwind here, and the skills will suggest it anyway
 
 🟡 **No Tailwind, no shadcn/ui, no component library. Do not add one.** Appearance is
