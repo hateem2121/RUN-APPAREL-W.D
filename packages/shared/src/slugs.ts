@@ -85,12 +85,30 @@ export function parseViewerPath(
   // The folder name alone is the website's listing page, never a garment called "products".
   const segments = !russian && `/${all[0]}` === GARMENT_PATH_PREFIX ? all.slice(1) : all
   if (segments.length < 1 || segments.length > 2) return null
-  const productSlug = normalizeSlug(decodeURIComponent(segments[0]!))
+  const productSlug = normalizeSlug(decodeSegment(segments[0]!))
   if (!productSlug) return null
   if (segments.length === 1) return { productSlug, colourSlug: null }
-  const colourSlug = normalizeSlug(decodeURIComponent(segments[1]!))
+  const colourSlug = normalizeSlug(decodeSegment(segments[1]!))
   if (!colourSlug) return null
   return { productSlug, colourSlug }
+}
+
+/**
+ * One path segment, decoded — or '' when it cannot be, which every caller reads as "no slug".
+ *
+ * ⚠️ `decodeURIComponent` THROWS on a malformed escape (a lone `%`, or `%E0%A4%A`): MDN, "URIError".
+ * Before the health check of 2026-12-03 the throw escaped `parseViewerPath`, which runs ahead of
+ * any try/catch in the viewer Worker, so `/products/rxps/wine%` answered Cloudflare's bare
+ * plain-text 500 instead of the branded not-found page (reproduced live that day). A QR scanner
+ * or chat app that clips a link mid-escape produces exactly that. A mangled segment is a broken
+ * link, so it gets the same answer as any other unparseable one.
+ */
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return ''
+  }
 }
 
 /**

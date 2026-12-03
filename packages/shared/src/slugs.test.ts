@@ -72,6 +72,29 @@ describe('parseViewerPath', () => {
     })
     expect(parseViewerPath('/products/n001')).toEqual({ productSlug: 'n001', colourSlug: null })
   })
+  // Health check 2026-12-03: `/products/rxps/wine%` answered a bare plain-text 500 live, because
+  // decodeURIComponent threw out of this function and the viewer Worker calls it before any
+  // try/catch. A clipped escape is a broken link: null, which the Worker answers with its
+  // branded not-found page. Each of these threw before the fix.
+  it('treats a malformed percent-escape as a broken link, never a crash', () => {
+    for (const path of [
+      '/products/rxps/wine%',
+      '/products/rxps%/wine',
+      '/products/rxps/wine%E0%A4%A',
+      '/rxps/%E0%A4%A',
+      '/rxps%',
+      '/ru/products/rxps/wine%',
+    ]) {
+      expect(() => parseViewerPath(path), path).not.toThrow()
+      expect(parseViewerPath(path), path).toBeNull()
+    }
+  })
+  it('still decodes a well-formed escape', () => {
+    expect(parseViewerPath('/products/rxps/wine%20')).toEqual({
+      productSlug: 'rxps',
+      colourSlug: 'wine',
+    })
+  })
   it('does not read the /products listing, or a third segment inside it, as a garment', () => {
     expect(parseViewerPath('/products')).toBeNull()
     expect(parseViewerPath('/products/')).toBeNull()

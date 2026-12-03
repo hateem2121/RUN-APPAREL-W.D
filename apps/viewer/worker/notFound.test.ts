@@ -29,6 +29,14 @@ describe('shouldReturnNotFound', () => {
     expect(decide('//'), 'empty segments cannot name a product').toBe(true)
   })
 
+  // Health check 2026-12-03: these answered Cloudflare's bare plain-text 500 live, because the
+  // shared parser threw on the clipped escape before the Worker could decide anything.
+  it('404s a link clipped mid-escape, instead of crashing the Worker', () => {
+    expect(decide('/products/rxps/wine%'), 'a lone % after the colour').toBe(true)
+    expect(decide('/products/rxps/wine%E0%A4%A'), 'a cut-off multi-byte escape').toBe(true)
+    expect(decide('/rxps/%E0%A4%A'), 'the old bare shape too').toBe(true)
+  })
+
   it('does NOT 404 a real product route', () => {
     expect(decide('/rxps/wine')).toBe(false)
     expect(decide('/rxps'), 'one segment is a product with no colour named').toBe(false)
