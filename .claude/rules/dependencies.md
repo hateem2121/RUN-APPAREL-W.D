@@ -71,4 +71,7 @@ Moved from the root `CLAUDE.md` on 2026-09-26, word for word except where marked
   it** (2026-10-02, visual audit VA-10). `pnpm-workspace.yaml` → `patchedDependencies` turns the
   library's last `console.log` call into a comment (nine on 4.3.1; 4.4.0 removed eight itself,
   2026-10-24); installing another version fails with `ERR_PNPM_UNUSED_PATCH`. What to do, and when to delete the patch: `docs/DEPENDENCY-HOLDS.md`.
-  `apps/cms/src/modelViewerQuiet.test.ts` guards it.
+  `apps/cms/src/modelViewerQuiet.test.ts` guards it. Since 2026-12-03 the same patch also makes the
+  garment's shaders compile in the background (three.js `compileAsync` at the end of
+  `ModelScene.setupScene()`, health check: a 978 ms main-thread wait on a cold load), guarded by
+  `apps/cms/src/modelViewerShaders.test.ts`; an upgrade must carry both changes over.

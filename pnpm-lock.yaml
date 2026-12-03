@@ -199,7 +199,7 @@ overrides:
   '@payloadcms/graphql>graphql-scalars': 2.0.1
 
 patchedDependencies:
-  '@google/model-viewer@4.4.0': 819b12ee9c4730167d123230200dcc9860986f0fd081e4c2ef92aedf0882d7d9
+  '@google/model-viewer@4.4.0': be7203d60a7c8444b89d0efac452948bee41822a28bea76419fd28b95a939b47
 
 importers:
 
@@ -240,7 +240,7 @@ importers:
         version: 5.3.0
       '@google/model-viewer':
         specifier: 4.4.0
-        version: 4.4.0(patch_hash=819b12ee9c4730167d123230200dcc9860986f0fd081e4c2ef92aedf0882d7d9)(three@0.183.2)
+        version: 4.4.0(patch_hash=be7203d60a7c8444b89d0efac452948bee41822a28bea76419fd28b95a939b47)(three@0.183.2)
       '@number-flow/react':
         specifier: 0.6.2
         version: 0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -374,7 +374,7 @@ importers:
         version: 5.3.0
       '@google/model-viewer':
         specifier: 4.4.0
-        version: 4.4.0(patch_hash=819b12ee9c4730167d123230200dcc9860986f0fd081e4c2ef92aedf0882d7d9)(three@0.183.2)
+        version: 4.4.0(patch_hash=be7203d60a7c8444b89d0efac452948bee41822a28bea76419fd28b95a939b47)(three@0.183.2)
       '@run-apparel/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -492,7 +492,7 @@ importers:
     devDependencies:
       '@google/model-viewer':
         specifier: 4.4.0
-        version: 4.4.0(patch_hash=819b12ee9c4730167d123230200dcc9860986f0fd081e4c2ef92aedf0882d7d9)(three@0.183.2)
+        version: 4.4.0(patch_hash=be7203d60a7c8444b89d0efac452948bee41822a28bea76419fd28b95a939b47)(three@0.183.2)
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
@@ -7952,7 +7952,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@google/model-viewer@4.4.0(patch_hash=819b12ee9c4730167d123230200dcc9860986f0fd081e4c2ef92aedf0882d7d9)(three@0.183.2)':
+  '@google/model-viewer@4.4.0(patch_hash=be7203d60a7c8444b89d0efac452948bee41822a28bea76419fd28b95a939b47)(three@0.183.2)':
     dependencies:
       '@monogrid/gainmap-js': 3.4.0(three@0.183.2)
       lit: 3.3.3

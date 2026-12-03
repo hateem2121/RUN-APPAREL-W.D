@@ -136,5 +136,10 @@ allowBuilds:
 # installing another one fails with ERR_PNPM_UNUSED_PATCH (measured 2026-10-02, pnpm 12.6.0), so an
 # upgrade cannot skip it either. How to redo it, and when to delete it: docs/DEPENDENCY-HOLDS.md.
 # apps/cms/src/modelViewerQuiet.test.ts guards it.
+# Since 2026-12-03 the same patch makes a second change: lib/three-components/ModelScene.js asks
+# three.js to compile the garment's shaders in the background (compileAsync) before the first draw,
+# appended to the setGroundedSkybox() line so again no line moves. A profile of the live garment had
+# 978 ms of main-thread wait in three.js's WebGLUniforms on the first, cold load (health check);
+# apps/cms/src/modelViewerShaders.test.ts guards it, so a model-viewer upgrade must carry it over.
 patchedDependencies:
   '@google/model-viewer@4.4.0': patches/@google__model-viewer@4.4.0.patch
