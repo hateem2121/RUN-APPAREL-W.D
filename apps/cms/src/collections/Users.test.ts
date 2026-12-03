@@ -105,6 +105,12 @@ describe('the other four, so the fifth is not the only one anybody looks at', ()
     expect(run(Users.access?.read, ANONYMOUS)).toBe(false)
     expect(run(Users.access?.read, EDITOR)).toEqual({ id: { equals: '2' } })
   })
+
+  // Owner, health check 2026-12-03: the robot's ADMIN key listed every account's name, email
+  // and role. It now gets its own row, as an editor does.
+  it('read gives the robot key its own record, never the list of accounts', () => {
+    expect(run(Users.access?.read, ROBOT)).toEqual({ id: { equals: '3' } })
+  })
 })
 
 /**

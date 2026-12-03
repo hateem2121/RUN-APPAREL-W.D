@@ -61,9 +61,14 @@ export const Users: CollectionConfig = {
     // these rules: Payload's `auth/strategies/apiKey.js` finds the key's user with
     // `overrideAccess: true`.
     create: isAdminPerson,
+    // Every account is readable by an admin signed in as a PERSON; the robot's admin key sees
+    // only its own record, like an editor (owner, health check 2026-12-03: with `role ===
+    // 'admin'` the key could list every account's name, email and role, and nothing reads that
+    // list by key).
     read: ({ req }) => {
       if (!req.user) return false
-      if (req.user.role === 'admin') return true
+      if (req.user.role === 'admin' && (req.user as { _strategy?: string })._strategy !== 'api-key')
+        return true
       return { id: { equals: req.user.id } }
     },
     update: isAdminPerson,
