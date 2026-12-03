@@ -680,7 +680,7 @@ setup, written down so a session can tell why something changed overnight.
 
 | What | How it updates | Where it is set |
 |---|---|---|
-| Claude plugins | In the background after a session starts | `~/.claude/settings.json`: `autoUpdate` on each `extraKnownMarketplaces` entry, plus `FORCE_AUTOUPDATE_PLUGINS=1` in its `env` |
+| Claude plugins | In the background after a session starts, for a marketplace with auto-update on: Anthropic's official one by default, a third-party one only where `autoUpdate` is set (Anthropic's discover-plugins page, read 2026-12-03) | Recorded per marketplace in `~/.claude/plugins/known_marketplaces.json`. The desktop app sets `DISABLE_AUTOUPDATER=1` in every session, which also stops plugin updates, so `~/.claude/settings.json` sets `FORCE_AUTOUPDATE_PLUGINS=1` in its `env` (found missing and put back 2026-12-03). The hallmark and claude-seo plugins (this project's `.claude/settings.local.json`) have no `autoUpdate`, so they do not update themselves |
 | The Impeccable plugin | The same, for this project only | `.claude/settings.json` (§4) |
 | MCP connectors started by npx, pipx or uvx | The newest release at each start (`@latest`; pipx reuses a download for up to 14 days) | `~/.claude.json` and the desktop app's `claude_desktop_config.json` |
 | Homebrew tools and apps | Daily at 11:00 | `brew autoupdate` (tap `domt4/autoupdate`) |
