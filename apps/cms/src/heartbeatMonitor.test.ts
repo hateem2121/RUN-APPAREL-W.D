@@ -84,7 +84,7 @@ describe('heartbeat Sentry cron monitor', () => {
     return typeof schedule.value === 'string' ? intervalHours(schedule.value) : undefined
   }
   const OLD_CRONTAB = '"schedule":{"type":"crontab","value":"43 */12 * * *"}'
-  const INTERVAL = '"schedule":{"type":"interval","value":12,"unit":"hour"}'
+  const INTERVAL = '"schedule":{"type":"interval","value":24,"unit":"hour"}'
 
   it('never expects a check-in sooner than the cron can deliver one', () => {
     const cron = intervalHours(workflowCron(yaml))
@@ -124,7 +124,7 @@ describe('heartbeat Sentry cron monitor', () => {
    * gap measurement is about.
    */
   it('tells Sentry an interval from the last check-in, not clock times', () => {
-    expect(monitorConfig(yaml)?.schedule).toEqual({ type: 'interval', value: 12, unit: 'hour' })
+    expect(monitorConfig(yaml)?.schedule).toEqual({ type: 'interval', value: 24, unit: 'hour' })
   })
 
   it('the schedule-type check can fail (negative control)', () => {
@@ -146,11 +146,16 @@ describe('heartbeat Sentry cron monitor', () => {
     // allows: its expected interval plus the margin.
     //   6h + 120 (the setting that alarmed from 2026-08-26) =  480 -> too small
     //   6h + 355 (the most a 6h schedule can carry)         =  715 -> still too small
-    //  12h + 360 (shipped)                                  = 1080 -> 149 min headroom
+    //  12h + 360 (23 Nov to 3 Dec)                          = 1080 -> alarmed again
+    //  24h + 720 (shipped 3 Dec)                            = 2160 -> 462 min headroom
+    //
+    // Re-measured 2026-12-03 over the last 80 scheduled runs (27 Oct to 3 Dec): gaps of 18.2 h,
+    // 24.4 h and an open 28.3 h (1698 minutes) at 07:50 UTC that day. VIEWER-4: 39 events in
+    // 30 days, every run green. That open gap is the number below.
     //
     // Re-measure the GAP before lowering either number:
     //   gh run list --workflow=heartbeat.yml --limit 60 --json createdAt,event
-    const WORST_OBSERVED_GAP_MINUTES = 931
+    const WORST_OBSERVED_GAP_MINUTES = 1698
     const config = monitorConfig(yaml)
     const window = (sentryHours(config?.schedule) as number) * 60 + (config?.checkin_margin ?? 0)
     expect(window).toBeGreaterThan(WORST_OBSERVED_GAP_MINUTES)
@@ -160,10 +165,21 @@ describe('heartbeat Sentry cron monitor', () => {
     // Reproduce the state this repo was actually in on 2026-08-30: 6h + 120.
     const previous = yaml
       .replace(INTERVAL, '"schedule":{"type":"interval","value":6,"unit":"hour"}')
-      .replace('"checkin_margin":360', '"checkin_margin":120')
+      .replace('"checkin_margin":720', '"checkin_margin":120')
     const config = monitorConfig(previous)
     const window = (sentryHours(config?.schedule) as number) * 60 + (config?.checkin_margin ?? 0)
-    expect(window).toBeLessThan(931)
+    expect(window).toBeLessThan(1698)
+  })
+
+  it('the 12-hour setting it replaced fails the same check (negative control, 3 Dec)', () => {
+    const previous = yaml
+      .replace(INTERVAL, '"schedule":{"type":"interval","value":12,"unit":"hour"}')
+      .replace('"checkin_margin":720', '"checkin_margin":360')
+    expect(previous).not.toBe(yaml)
+    const config = monitorConfig(previous)
+    const window = (sentryHours(config?.schedule) as number) * 60 + (config?.checkin_margin ?? 0)
+    expect(window).toBe(1080)
+    expect(window).toBeLessThan(1698)
   })
 })
 

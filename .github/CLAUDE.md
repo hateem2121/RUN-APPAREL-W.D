@@ -301,11 +301,15 @@ npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHar
   runs were dropped entirely**. A margin sized on lateness assumes every run happens.
   The quantity that matters is the **gap between consecutive check-ins** — worst
   observed **818 min (13.6 h)** against a 6-hour cron, median 364.
-  So `heartbeat.yml` now tells Sentry to expect a check-in every **12** hours while the
-  `cron:` stays at 6, and `apps/cms/src/heartbeatMonitor.test.ts` asserts Sentry is
-  never told to expect one sooner than the cron can deliver — it used to demand the two
-  be identical, which is the wrong invariant. Re-measure the gap, not the delay:
-  `gh run list --workflow=heartbeat.yml --limit 40 --json createdAt,event`
+  So `heartbeat.yml` tells Sentry to expect a check-in less often than the `cron:` (6
+  hours), and `apps/cms/src/heartbeatMonitor.test.ts` asserts Sentry is never told to
+  expect one sooner than the cron can deliver — it used to demand the two be identical,
+  which is the wrong invariant. 🟡 **12 hours was not enough either: re-measured
+  2026-12-03, the worst gap was 1,698 min (28.3 h)** and Sentry issue VIEWER-4 had 39
+  false alarms. Since then (owner) Sentry expects one a day with a 12-hour margin, and the
+  test fails if the window is not wider than that gap. Uptime itself is watched every 5
+  minutes by UptimeRobot, so this only tells you the robots stopped. Re-measure the gap,
+  not the delay: `gh run list --workflow=heartbeat.yml --limit 80 --json createdAt,event`
 
 - **The Sentry cron monitor's config lives in `heartbeat.yml`, not in the dashboard.**
   The check-in POSTs a `monitor_config` body and Sentry upserts it, so the schedule and

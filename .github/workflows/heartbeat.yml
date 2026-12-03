@@ -398,9 +398,19 @@ jobs:
           # "unit": "hour"}`; the page does not spell out the counting, so the proof is VIEWER-4
           # staying quiet). 12 h + 360 = 1080 minutes against a worst gap of 931 in those 60 runs.
           #
+          # ⚠️ 24 HOURS + 720 MINUTES SINCE 3 DEC 2026 (health check; owner chose "match Sentry to
+          # reality", risk group 2). GitHub's delivery fell again: re-measured that morning over the
+          # last 80 scheduled runs (27 Oct to 3 Dec), the gaps reached 18.2 h (1 Dec), 24.4 h (2 Dec)
+          # and an open 28.3 h (3 Dec 07:50 UTC), so 12 h + 360 alarmed: VIEWER-4 had 39 events in
+          # 30 days with the workflow green throughout. 24 h + 720 = 2160 minutes, 462 above that
+          # worst gap. The margin stays at half the interval: Sentry's Crons "HTTP" page (read 3 Dec)
+          # recommends a check-in margin "less than or equal to your interval". The price is a
+          # slower warning when the heartbeat really stops, up to 36 hours; a site outage is still
+          # caught by the 25 UptimeRobot monitors every 5 minutes, which do not depend on GitHub.
+          #
           # Re-measure both numbers before tightening either — the gap, not the delay:
-          #   gh run list --workflow=heartbeat.yml --limit 40 --json createdAt,event
-          payload='{"status":"ok","monitor_config":{"schedule":{"type":"interval","value":12,"unit":"hour"},"checkin_margin":360,"max_runtime":30,"timezone":"UTC","failure_issue_threshold":1,"recovery_threshold":1}}'
+          #   gh run list --workflow=heartbeat.yml --limit 80 --json createdAt,event
+          payload='{"status":"ok","monitor_config":{"schedule":{"type":"interval","value":24,"unit":"hour"},"checkin_margin":720,"max_runtime":30,"timezone":"UTC","failure_issue_threshold":1,"recovery_threshold":1}}'
           curl -fsS --max-time 15 --retry 2 --retry-delay 3 --retry-all-errors \
             -o /dev/null -X POST "${SENTRY_CRON_URL}" \
             -H 'Content-Type: application/json' -d "${payload}"
