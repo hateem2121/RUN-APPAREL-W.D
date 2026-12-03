@@ -1,10 +1,15 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PermanentJobError } from './permanentJobError'
 import {
+  MAX_RETRIES,
+  RETRY_DELAY_SECONDS,
   criticalDeadLetterFailure,
   criticalReportFailure,
   detailOf,
   failureReport,
+  failureWrite,
   outcomeFor,
 } from './queueDecisions'
 
@@ -69,6 +74,64 @@ describe('detailOf', () => {
 describe('failureReport', () => {
   it('labels the failure so the field is readable at a glance', () => {
     expect(failureReport('the model is 46 MB')).toBe('Automatic shrink failed:\nthe model is 46 MB')
+  })
+})
+
+describe('failureWrite — a retry is not a failure (health check 2026-12-03)', () => {
+  /*
+   * Every throw used to write status 'failed', which is one of the CMS's
+   * RETRYABLE_STATUSES: the "Try this again" box appeared during the 30-second wait
+   * before the automatic retry, and a tick queued a duplicate job. 'queued' keeps the
+   * box hidden and makes the CMS hook refuse a tick (rawUploadRetry.test.ts asserts
+   * `retryDecision(ticked('queued'))` is 'retry-while-running').
+   */
+  const temporary = new Error('Container returned 502: bad gateway')
+
+  it('writes queued, not failed, when an automatic retry is still to come', () => {
+    const first = failureWrite(temporary, 1)
+    expect(first.status).toBe('queued')
+    expect(first.report).toContain('attempt 1 of 3')
+    expect(first.report).toContain('attempt 2 of 3')
+    expect(first.report).toContain('about 30 seconds')
+    expect(first.report).toContain('bad gateway')
+    expect(first.report).not.toMatch(/failed/i)
+
+    expect(failureWrite(temporary, 2).status).toBe('queued')
+    expect(failureWrite(temporary, 2).report).toContain('attempt 3 of 3')
+  })
+
+  it('writes failed on the last attempt, when nothing further will happen on its own', () => {
+    expect(failureWrite(temporary, 3)).toEqual({
+      status: 'failed',
+      report: 'Automatic shrink failed:\nContainer returned 502: bad gateway',
+    })
+    // A count beyond the limit (a redelivery the platform did not count as a retry)
+    // is still the end, never a promise of another attempt.
+    expect(failureWrite(temporary, 4).status).toBe('failed')
+  })
+
+  it('writes failed at once for an error a retry cannot fix', () => {
+    const permanent = new PermanentJobError('the model is 46 MB')
+    expect(failureWrite(permanent, 1)).toEqual({
+      status: 'failed',
+      report: 'Automatic shrink failed:\nthe model is 46 MB',
+    })
+  })
+
+  it('reads a missing or nonsense attempt count as the first attempt', () => {
+    // Message.attempts "Starts at 1" (Cloudflare Queues JavaScript APIs, read 2026-12-03).
+    for (const odd of [0, -1, Number.NaN, 1.5]) {
+      expect(failureWrite(temporary, odd).report).toContain('attempt 1 of 3')
+    }
+  })
+
+  it('matches the glb-shrink consumer in wrangler.jsonc, so the promise in the text is kept', () => {
+    // Wrangler config is not importable; read the consumer block and compare.
+    const text = readFileSync(join(import.meta.dirname, '..', 'wrangler.jsonc'), 'utf8')
+    const block = text.slice(text.indexOf('"queue": "glb-shrink",'))
+    const consumer = block.slice(0, block.indexOf('}'))
+    expect(consumer).toMatch(new RegExp(`"max_retries": ${MAX_RETRIES},`))
+    expect(consumer).toMatch(new RegExp(`"retry_delay": ${RETRY_DELAY_SECONDS},`))
   })
 })
 

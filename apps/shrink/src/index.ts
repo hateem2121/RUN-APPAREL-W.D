@@ -3,7 +3,7 @@ import {
   criticalDeadLetterFailure,
   criticalReportFailure,
   detailOf,
-  failureReport,
+  failureWrite,
   outcomeFor,
 } from './queueDecisions'
 import { Container, ContainerProxy, getContainer } from '@cloudflare/containers'
@@ -14,11 +14,10 @@ import {
   type ShrinkJobMessage,
   rawKeyOfJob,
   shrinkFlagsFor,
-  toFileColours,
 } from '@run-apparel/shared'
-import { type ProductState, describeModel, planModelAttach } from './attach'
+import { describeModel } from './attach'
 import { cmsFetch, isMediaReferenced } from './cms'
-import { planColourImport } from './colourImport'
+import { importColoursAndAttach, patchProduct, readProductState } from './productWrites'
 import { DEAD_LETTER_QUEUE, deadLetterReport } from './deadLetter'
 import { type ShrinkFailure, reportFailure } from './sentry'
 import { decodeReportHeader, containerFailureError } from './containerFailure'
@@ -336,10 +335,15 @@ export default {
         // It still must not throw (that would lose the original error and
         // re-run the container), but it must leave a trace. Worker logs are
         // retained and searchable via `wrangler tail`; that is where this goes.
-        await patchRawUpload(env, message.body.rawUploadId, {
-          status: 'failed',
-          report: failureReport(detail),
-        }).catch((reportError: unknown) => {
+        //
+        // 'queued', not 'failed', while an automatic retry is still to come (health check
+        // 2026-12-03): 'failed' showed the Retry box, and a tick started a duplicate job.
+        // See queueDecisions.failureWrite.
+        await patchRawUpload(
+          env,
+          message.body.rawUploadId,
+          failureWrite(error, message.attempts),
+        ).catch((reportError: unknown) => {
           console.error(
             criticalReportFailure(message.body.rawUploadId, detail, detailOf(reportError)),
           )
@@ -381,10 +385,11 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
   const previousResultGlb = await readResultGlb(env, job.rawUploadId)
 
   // The target product's code, status, current model and colour-row count —
-  // read up front for the same reason as above, and used for three things:
-  // naming the Media doc so the library does not fill with identical-looking
-  // models, deciding whether this run may import the file's colours (step 4b),
-  // and deciding whether it may attach itself (step 4c).
+  // read up front for the same reason as above. Used to name the Media doc so the
+  // library does not fill with identical-looking models, and NOTHING ELSE that
+  // writes: steps 4b and 4c read the product again just before deciding (health
+  // check 2026-12-03, the stale read — see productWrites.ts). This reading only lets
+  // them tell the owner that the product changed while the container ran.
   const target = await readProductState(env, job.targetProductId)
 
   // The CMS sends the file's exact key (`rawKey`): since Payload 3.94 a browser upload sits in a
@@ -520,7 +525,6 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
           `The colours found are listed above — tell your developer this:\n${detail}`
       }
     }
-
     // 4b. Add the file's own colours to the product — but ONLY to a draft that
     //     has none yet.
     //
@@ -549,21 +553,14 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
     //     is what makes the product showable at all). Reports rather than
     //     throws, like both its neighbours: the shrink succeeded, and the owner
     //     can always press the button by hand.
-    const colourPlan = planColourImport(target, toFileColours(report.variantColours))
-    colourImportNote = colourPlan.rows === null ? colourPlan.note : ''
-    if (colourPlan.rows && colourPlan.rows.length > 0 && job.targetProductId != null) {
-      try {
-        await patchProduct(env, job.targetProductId, { colourways: colourPlan.rows })
-        colourImportNote = colourPlan.note ?? ''
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error)
-        colourImportNote =
-          '\n\n⚠️ Could not add the file’s colours to the product automatically. They are listed above ' +
-          '— open the Colours tab and press “Add the ticked colours” by hand. ' +
-          `Tell your developer this:\n${reason}`
-      }
-    }
-
+    //
+    //     THE STALE READ (health check 2026-12-03): both decisions below used to rest on
+    //     `target`, read BEFORE the container ran — up to ten minutes earlier. An owner
+    //     who added colours, attached a model or published in that window had their
+    //     rows replaced (a PATCH to an array replaces the whole array) or their model
+    //     swapped. `importColoursAndAttach` re-reads the product immediately before each
+    //     decision and keeps `target` only to say "it changed while this ran".
+    //
     // 4c. Attach the model to the product itself — but ONLY to a draft that has
     //     none yet.
     //
@@ -576,42 +573,21 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
     //     attached. The robot already knows exactly which document it just made and
     //     which product asked for it, so the safest thing it can do is say so.
     //
-    //     THE TWO CONDITIONS ARE THE WHOLE SAFETY ARGUMENT, not caution:
+    //     THE TWO CONDITIONS ARE THE WHOLE SAFETY ARGUMENT, not caution (attach.ts):
+    //     never write to a published product, and never swap a model the owner has
+    //     already attached.
     //
-    //     - `status !== 'published'`. `glbAsset` is in GATED_FIELDS, so writing it
-    //       re-runs the publish gate. On a draft `assertPublishable` returns on its
-    //       first line, so the write cannot throw. On a LIVE product it can — and a
-    //       gate rejecting the robot's own write is precisely the 2026-07-29 bug
-    //       that GATED_FIELDS exists to prevent. Never write to a published one.
-    //     - no model attached yet. Silently swapping the model under a garment the
-    //       owner has already set up is not a convenience, it is a surprise. A
-    //       deliberate re-run is what the Retry box and the picker are for.
-    //
-    //     A SEPARATE PATCH from the colour-list write and the colour import above,
+    //     SEPARATE PATCHES from the colour-list write above and from each other,
     //     deliberately. Bundled into one call, any failure here would also lose
     //     `fileColours` — the write that fills the colour dropdown and the one
-    //     thing that repairs a half-set-up product. Extra round trips are a cheap
-    //     price for keeping those failure modes apart. Like both writes above,
-    //     this one reports rather than throws: the shrink succeeded and the owner
-    //     can always attach by hand.
-    const plan = planModelAttach(job.targetProductId, target)
-    attachNote = plan.attach ? '' : plan.note
-    if (plan.attach && job.targetProductId != null) {
-      try {
-        await patchProduct(env, job.targetProductId, { glbAsset: mediaId })
-        attachNote =
-          '\n\nAttached to the product as its finished 3D file. ' +
-          'Nothing is public until you set Status to Published.'
-      } catch (error) {
-        // Named `reason` rather than `detail`: `detail` is the Detail LEVEL in
-        // this function's scope, and shadowing it here reads as the wrong thing.
-        const reason = error instanceof Error ? error.message : String(error)
-        attachNote =
-          '\n\n⚠️ Could not attach the model to the product automatically. It is saved and ' +
-          'unharmed — open the product’s “3D file” tab and pick it by hand. ' +
-          `Tell your developer this:\n${reason}`
-      }
-    }
+    //     thing that repairs a half-set-up product. Both report rather than throw:
+    //     the shrink succeeded and the owner can always do either by hand.
+    ;({ colourImportNote, attachNote } = await importColoursAndAttach(env, {
+      productId: job.targetProductId,
+      mediaId,
+      variantColours: report.variantColours,
+      firstRead: target,
+    }))
 
     // 5. Mark the raw upload ready for the owner to review + publish.
     await patchRawUpload(env, job.rawUploadId, {
@@ -636,65 +612,6 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
   }).catch(() => {
     // The model is saved and the status is 'ready'; these are notes, not state.
   })
-}
-
-/**
- * Read the target product's code, status, whether it already has a model, how
- * many colour rows it already has, the RAW colour rows themselves, and its
- * category (the colour import names a new garment's colours in its style).
- *
- * ⚠️ IT ALSO READ `frontCameraOrbit` AND `defaultFieldOfView` UNTIL 2026-08-17,
- * with their own schema-default constants. Those existed solely to aim the
- * automatic poster capture's headless browser; nothing else has ever read a
- * camera value in this Worker, so they went with it.
- *
- * Returns null on ANY failure, and every caller treats null as "do nothing
- * special": the Media doc falls back to its filename-based description, and the
- * auto-attach and the colour import are both skipped. Failing closed is the
- * right direction here — not acting leaves the owner exactly where they were
- * before this existed, while acting on a guess could change a live garment.
- */
-async function readProductState(
-  env: Env,
-  id: number | string | null | undefined,
-): Promise<
-  | (ProductState & {
-      colourwayCount: number
-      colourways: Record<string, unknown>[]
-      category: string | null
-    })
-  | null
-> {
-  if (id == null) return null
-  const res = await cmsFetch(env, `/api/products/${id}?depth=0`, { method: 'GET' }).catch(
-    () => null,
-  )
-  if (!res?.ok) return null
-  const doc = (await res.json().catch(() => null)) as {
-    productCode?: unknown
-    status?: unknown
-    glbAsset?: unknown
-    colourways?: unknown
-    category?: unknown
-  } | null
-  if (!doc) return null
-  // depth has no bearing on an array field's own rows, only on relationships
-  // nested inside them, so this is accurate at depth=0 — each row's OWN
-  // posterPreview/glbAsset still come back as bare ids, which is what
-  // planColourImport needs to decide.
-  const colourways = Array.isArray(doc.colourways)
-    ? (doc.colourways as Record<string, unknown>[])
-    : []
-  return {
-    productCode: typeof doc.productCode === 'string' ? doc.productCode : null,
-    status: typeof doc.status === 'string' ? doc.status : null,
-    // depth=0 gives a bare id, but a stray populated object must not read as empty.
-    hasGlbAsset: doc.glbAsset != null && doc.glbAsset !== '',
-    colourwayCount: colourways.length,
-    colourways,
-    // The colour import names a new garment's colours in this category's style (polish N2).
-    category: typeof doc.category === 'string' ? doc.category : null,
-  }
 }
 
 /** The Media doc this raw upload currently points at, if any. */
@@ -877,22 +794,6 @@ async function patchRawUpload(
   if (!res.ok) {
     const body = await res.text().catch(() => '')
     throw new Error(`Failed to update raw upload ${id} (${res.status}): ${body.slice(0, 300)}`)
-  }
-}
-
-async function patchProduct(
-  env: Env,
-  id: number | string,
-  data: Record<string, unknown>,
-): Promise<void> {
-  const res = await cmsFetch(env, `/api/products/${id}`, {
-    method: 'PATCH',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-  if (!res.ok) {
-    const body = await res.text().catch(() => '')
-    throw new Error(`Failed to update product ${id} (${res.status}): ${body.slice(0, 300)}`)
   }
 }
 
