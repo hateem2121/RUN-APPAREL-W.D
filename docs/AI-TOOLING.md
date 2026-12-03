@@ -514,7 +514,7 @@ the cookbook is the reference for how to call it — not a thing to copy wholesa
 | File | Committed | What it does |
 |---|---|---|
 | `launch.json` | yes | Dev-server definitions for viewer (5173) and cms (3000). Invokes pnpm via `npx --yes pnpm@12.15.0`, because pnpm is not necessarily on `PATH` — see the note under "Full-suite verification". |
-| `settings.json` | yes | Permission allowlist for read-only commands, the guard hook below, and the Impeccable design plugin (`enabledPlugins` and `extraKnownMarketplaces`) — see "The Impeccable design plugin" below. |
+| `settings.json` | yes | Permission allowlist for read-only commands, the guard hook below, and the Impeccable design plugin (`enabledPlugins` and `extraKnownMarketplaces`) — see "The Impeccable design plugin" below. Its `env` block caps helper agents at the owner's rule (2026-12-03): `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` `2` (at most two running at once) and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` `1` (a helper cannot start its own), both from Anthropic's environment-variables page (Claude Code 2.1.217+). |
 | `settings.local.json` | **no** (gitignored) | `CBM_ALLOWED_ROOT`. Machine-specific; see above. |
 | `hooks/guard-pipeline-input.mjs` | yes | The guard below. |
 | `skills/` | yes | Our own skills plus vendored third-party ones, each pinned to a commit. Provenance, licences, the reason for each, what was dropped and why, and a review date are in `.claude/skills/README.md`. |
