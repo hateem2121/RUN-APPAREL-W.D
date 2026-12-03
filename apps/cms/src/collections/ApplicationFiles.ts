@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isSignedInPerson } from '../access/roles'
+import { isAdminPerson, isSignedInPerson } from '../access/roles'
 import { APPLICATION_UPLOAD_MIME_TYPES } from '../lib/applicationFileTypes'
 
 /**
@@ -26,7 +26,9 @@ export const ApplicationFiles: CollectionConfig = {
     create: () => false,
     update: () => false,
     // Deleting the application deletes its file (`JobApplications` hooks); this is for one file.
-    delete: isAdmin,
+    // A person, never an API key (health check 2026-12-03): the robot's key is an admin's,
+    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
+    delete: isAdminPerson,
   },
   admin: {
     group: 'Content',

@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isAdminPerson } from '../access/roles'
+import { isAdminPerson } from '../access/roles'
 
 /**
  * One row per day, document, visitor code and kind — written only by the documents
@@ -40,7 +40,9 @@ export const DocumentVisits: CollectionConfig = {
     read: isAdminPerson,
     create: () => false,
     update: () => false,
-    delete: isAdmin,
+    // A person, never an API key (health check 2026-12-03): the robot's key is an admin's,
+    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
+    delete: isAdminPerson,
   },
   indexes: [{ fields: ['day', 'document', 'visitor', 'kind'], unique: true }],
   fields: [

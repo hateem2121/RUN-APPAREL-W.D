@@ -5,6 +5,7 @@ import {
   isAdminFieldLevel,
   isAdminOrEditor,
   isAdminPerson,
+  isAdminPersonFieldLevel,
   isAuthenticated,
   isSignedInPerson,
 } from './roles'
@@ -123,5 +124,18 @@ describe('role access matrix', () => {
     expect(call(isAdminPerson, { role: 'administrator' })).toBe(false)
     // Negative control: the rule it replaced lets the admin robot's key straight in.
     expect(call(isAdmin, adminRobot)).toBe(true)
+  })
+
+  /** Health check 2026-12-03: the Users `role` field, so the robot key cannot make anyone an admin. */
+  it('isAdminPersonFieldLevel matches isAdminPerson, field by field', () => {
+    const adminRobot = { role: 'admin', _strategy: 'api-key' }
+    expect(call(isAdminPersonFieldLevel, { role: 'admin', _strategy: 'local-jwt' })).toBe(true)
+    expect(call(isAdminPersonFieldLevel, { role: 'admin' })).toBe(true)
+    expect(call(isAdminPersonFieldLevel, adminRobot)).toBe(false)
+    expect(call(isAdminPersonFieldLevel, { role: 'editor', _strategy: 'local-jwt' })).toBe(false)
+    expect(call(isAdminPersonFieldLevel, null)).toBe(false)
+    expect(call(isAdminPersonFieldLevel, { role: 'administrator' })).toBe(false)
+    // Negative control: the field rule it replaced lets the admin robot's key straight in.
+    expect(call(isAdminFieldLevel, adminRobot)).toBe(true)
   })
 })

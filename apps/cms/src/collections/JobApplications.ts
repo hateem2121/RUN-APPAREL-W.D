@@ -3,7 +3,7 @@ import type {
   CollectionBeforeDeleteHook,
   CollectionConfig,
 } from 'payload'
-import { isAdmin, isSignedInPerson } from '../access/roles'
+import { isAdminPerson, isSignedInPerson } from '../access/roles'
 
 /*
  * ⚠️ AN APPLICATION'S CV GOES WITH IT, IN TWO HALVES — copied from `Inquiries.ts`, which says
@@ -82,7 +82,9 @@ export const JobApplications: CollectionConfig = {
     read: isSignedInPerson,
     create: () => false,
     update: isSignedInPerson,
-    delete: isAdmin,
+    // A person, never an API key (health check 2026-12-03): the robot's key is an admin's,
+    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
+    delete: isAdminPerson,
   },
   admin: {
     group: 'Content',

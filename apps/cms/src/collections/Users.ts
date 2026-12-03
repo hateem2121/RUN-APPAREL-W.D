@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin } from '../access/roles'
+import { isAdminPerson, isAdminPersonFieldLevel } from '../access/roles'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -51,14 +51,23 @@ export const Users: CollectionConfig = {
   access: {
     // Only Admin / Director manages users. Editors may read their own record
     // (needed for the admin UI session) but no one else's.
-    create: isAdmin,
+    //
+    // ⚠️ AN ADMIN SIGNED IN AS A PERSON, NEVER AN API KEY (health check 2026-12-03). The shrink
+    // robot's key belongs to an ADMIN user (comment under `auth` above), so with `isAdmin` that
+    // key could create a human admin account, change the owner's email, password or role, delete
+    // a user, or clear a lockout, then sign in as that person and read the inquiries and job
+    // applications that `isSignedInPerson` keeps from keys. The robot never calls `/api/users`
+    // (apps/shrink/src and scripts/ checked that day), and signing in by key does not go through
+    // these rules: Payload's `auth/strategies/apiKey.js` finds the key's user with
+    // `overrideAccess: true`.
+    create: isAdminPerson,
     read: ({ req }) => {
       if (!req.user) return false
       if (req.user.role === 'admin') return true
       return { id: { equals: req.user.id } }
     },
-    update: isAdmin,
-    delete: isAdmin,
+    update: isAdminPerson,
+    delete: isAdminPerson,
     /*
      * ⚠️ THE UNPATCHED PAYLOAD ADVISORY, CLOSED BY CONFIGURATION — audit FA-O-71.
      *
@@ -78,11 +87,13 @@ export const Users: CollectionConfig = {
      * with `users API-Key` — could clear the lockout on an admin account it was
      * protecting. A lockout anyone signed in can undo is not a lockout.
      *
-     * `isAdmin` and not `false`: an admin locking themselves out is the case this
+     * `isAdminPerson` and not `false`: an admin locking themselves out is the case this
      * operation exists for, and a second admin unlocking them is the intended recovery.
-     * With `false` the only route back would be a D1 write against production.
+     * With `false` the only route back would be a D1 write against production. A PERSON,
+     * not `isAdmin`, since the health check of 2026-12-03: the robot's key is an admin's,
+     * so `isAdmin` still let that key clear a lockout.
      */
-    unlock: isAdmin,
+    unlock: isAdminPerson,
   },
   fields: [
     {
@@ -100,9 +111,11 @@ export const Users: CollectionConfig = {
         { label: 'Editor', value: 'editor' },
       ],
       access: {
-        // Editors can never change roles (their own or anyone's).
-        create: ({ req }) => req.user?.role === 'admin',
-        update: ({ req }) => req.user?.role === 'admin',
+        // Editors can never change roles (their own or anyone's), and neither can an API
+        // key: the robot's key is an admin's, so `role === 'admin'` let it make anyone an
+        // admin (health check 2026-12-03; roles.ts, isAdminPersonFieldLevel).
+        create: isAdminPersonFieldLevel,
+        update: isAdminPersonFieldLevel,
       },
       admin: {
         description:
