@@ -514,7 +514,7 @@ the cookbook is the reference for how to call it — not a thing to copy wholesa
 | File | Committed | What it does |
 |---|---|---|
 | `launch.json` | yes | Dev-server definitions for viewer (5173) and cms (3000). Invokes pnpm via `npx --yes pnpm@12.15.0`, because pnpm is not necessarily on `PATH` — see the note under "Full-suite verification". |
-| `settings.json` | yes | Permission allowlist for read-only commands, the guard hook below, and the Impeccable design plugin (`enabledPlugins` and `extraKnownMarketplaces`) — see "The Impeccable design plugin" below. |
+| `settings.json` | yes | Permission allowlist for read-only commands, the guard hook below, and the Impeccable design plugin (`enabledPlugins` and `extraKnownMarketplaces`) — see "The Impeccable design plugin" below. Its `env` block caps helper agents at the owner's rule (2026-12-03): `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` `2` (at most two running at once) and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` `1` (a helper cannot start its own), both from Anthropic's environment-variables page (Claude Code 2.1.217+). |
 | `settings.local.json` | **no** (gitignored) | `CBM_ALLOWED_ROOT`. Machine-specific; see above. |
 | `hooks/guard-pipeline-input.mjs` | yes | The guard below. |
 | `skills/` | yes | Our own skills plus vendored third-party ones, each pinned to a commit. Provenance, licences, the reason for each, what was dropped and why, and a review date are in `.claude/skills/README.md`. |
@@ -680,7 +680,7 @@ setup, written down so a session can tell why something changed overnight.
 
 | What | How it updates | Where it is set |
 |---|---|---|
-| Claude plugins | In the background after a session starts | `~/.claude/settings.json`: `autoUpdate` on each `extraKnownMarketplaces` entry, plus `FORCE_AUTOUPDATE_PLUGINS=1` in its `env` |
+| Claude plugins | In the background after a session starts, for a marketplace with auto-update on: Anthropic's official one by default, a third-party one only where `autoUpdate` is set (Anthropic's discover-plugins page, read 2026-12-03) | Recorded per marketplace in `~/.claude/plugins/known_marketplaces.json`. The desktop app sets `DISABLE_AUTOUPDATER=1` in every session, which also stops plugin updates, so `~/.claude/settings.json` sets `FORCE_AUTOUPDATE_PLUGINS=1` in its `env` (found missing and put back 2026-12-03). The hallmark and claude-seo plugins (this project's `.claude/settings.local.json`) have no `autoUpdate`, so they do not update themselves |
 | The Impeccable plugin | The same, for this project only | `.claude/settings.json` (§4) |
 | MCP connectors started by npx, pipx or uvx | The newest release at each start (`@latest`; pipx reuses a download for up to 14 days) | `~/.claude.json` and the desktop app's `claude_desktop_config.json` |
 | Homebrew tools and apps | Daily at 11:00 | `brew autoupdate` (tap `domt4/autoupdate`) |
