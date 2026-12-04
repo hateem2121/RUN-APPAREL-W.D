@@ -2,7 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
     "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "2",
-    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
+    "ENABLE_CODE_SECURITY_REVIEW": "0"
   },
   "permissions": {
     "allow": [
@@ -61,19 +62,23 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-pipeline-input.mjs\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-pipeline-input.mjs\"",
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bare-pnpm.mjs\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bare-pnpm.mjs\"",
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-main-branch.mjs\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-main-branch.mjs\"",
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-live-form.mjs\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-live-form.mjs\"",
+            "onFailure": "block"
           },
           {
             "type": "command",
@@ -86,7 +91,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-coverage-floor.mjs\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-coverage-floor.mjs\"",
+            "onFailure": "block"
           }
         ]
       }
@@ -160,6 +166,8 @@
     }
   },
   "enabledPlugins": {
-    "impeccable@impeccable": true
+    "impeccable@impeccable": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true
   }
 }

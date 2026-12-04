@@ -209,7 +209,9 @@ process.stdin.on('end', () => {
     allow() // Never break the session over a parse failure in a guard.
   }
 
-  if (payload.tool_name !== 'Bash') allow()
+  // `?.`: JSON `null` parses to null, and since 4 Dec 2026 (`"onFailure": "block"`) a guard
+  // that throws refuses the command instead of letting it through.
+  if (payload?.tool_name !== 'Bash') allow()
   const toolInput = payload.tool_input ?? {}
   const command = toolInput.command
   if (typeof command !== 'string') allow()
