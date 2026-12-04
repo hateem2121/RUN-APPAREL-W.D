@@ -1,5 +1,8 @@
 /**
- * Generate `public/favicon.ico` and `public/apple-touch-icon.png` from `public/icon.svg`.
+ * Generate `public/favicon.ico`, `public/apple-touch-icon.png`, `public/favicon-96x96.png` and
+ * `public/logo-square.png` from `public/icon.svg`. The last three are the solid search-result
+ * square (2026-12-04, `renderSolid` below); copy the first three into `apps/viewer/public` after
+ * a run, because `viewerForward.test.ts` holds both apps' copies byte for byte.
  *
  * WHY THIS EXISTS. Measured live on 2026-09-16, before these files existed:
  *
@@ -86,6 +89,19 @@ const lightOf = (svg) => svg.replace(/@media[^{]*\{[\s\S]*?\}\s*\}/, '')
  */
 const darkOf = (svg) => svg.replace(/@media[^{]*\{([\s\S]*?\})\s*\}/, '$1')
 
+/**
+ * The ground of the solid square: `--ink` in packages/ui/src/tokens.css. The dark picture's own
+ * colours were chosen for a dark ground (owner, 2026-11-15, option 3), so they sit on it unchanged.
+ */
+const INK = { r: 0x1d, g: 0x1f, b: 0x1a, alpha: 1 }
+
+/**
+ * How wide the word is on the solid square. Google draws a result's favicon inside a CIRCLE, and
+ * the word is 35% as tall as it is wide, so at the word's top and bottom edges the circle is only
+ * about 94% of the square wide. 80% keeps every letter inside it with room to spare.
+ */
+const SOLID_MARK_WIDTH = 0.8
+
 async function main() {
   const svg = markup()
   const render = (size, picture = lightOf(svg)) =>
@@ -94,12 +110,43 @@ async function main() {
       .png({ compressionLevel: 9 })
       .toBuffer()
 
+  /**
+   * The search-result square (owner, 2026-12-04): the dark picture on a solid ink ground, nothing
+   * see-through. On 4 Dec Google showed the old see-through icon as pale volt letters on its light
+   * grey circle, and its favicon service drew `icon.svg` as a solid black block. Google asks for a
+   * square, and for a logo that "looks how you intend it to look on a purely white background"
+   * (Organization structured data guide, updated 2026-09-08); a solid square looks the same on
+   * every ground. The browser tab keeps `icon.svg`, with no background, as the owner chose on
+   * 2026-11-15: every current browser draws an SVG favicon (caniuse `link-icon-svg`, read
+   * 2026-12-04), so this square reaches the tab only in a browser too old to read one.
+   */
+  const renderSolid = async (size) => {
+    const markSize = Math.round(size * SOLID_MARK_WIDTH)
+    const mark = await render(markSize, darkOf(svg))
+    const offset = Math.round((size - markSize) / 2)
+    return (
+      sharp({ create: { width: size, height: size, channels: 4, background: INK } })
+        .composite([{ input: mark, left: offset, top: offset }])
+        .flatten({ background: INK })
+        // No alpha channel at all, so nothing can be see-through: `publicSite.test.ts` reads
+        // the PNG header and refuses a square that carries one.
+        .removeAlpha()
+        .png({ compressionLevel: 9 })
+        .toBuffer()
+    )
+  }
+
   const targets = [
     { name: 'favicon.ico', build: async () => icoFromPng(await render(32), 32) },
-    { name: 'apple-touch-icon.png', build: () => render(180, darkOf(svg)) },
+    // Google reads an apple-touch-icon as a favicon too ("Define a favicon to show in search
+    // results", updated 2026-10-27), and iOS fills a see-through one with black anyway.
+    { name: 'apple-touch-icon.png', build: () => renderSolid(180) },
     // Google Search reads no SVG favicon and asks for one larger than 48px ("Define a favicon to
     // show in search results", updated 2026-10-27), so it gets a 96px PNG (2026-11-15).
-    { name: 'favicon-96x96.png', build: () => render(96) },
+    { name: 'favicon-96x96.png', build: () => renderSolid(96) },
+    // The company logo in the structured data (`organizationJsonLd`). Google asks for at least
+    // 112x112 in a format Google Images reads; it was `icon.svg` until 2026-12-04.
+    { name: 'logo-square.png', build: () => renderSolid(480) },
   ]
 
   for (const { name, build } of targets) {

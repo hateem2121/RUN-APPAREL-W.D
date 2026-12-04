@@ -107,8 +107,11 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
     ...alternateNames(settings),
     url: SITE_ORIGIN,
     // The logo field is the owner's upload when set, and the shipped mark otherwise —
-    // the same precedence the browser tab icon uses.
-    logo: settings.logoUrl ? `${SITE_ORIGIN}${settings.logoUrl}` : `${SITE_ORIGIN}/icon.svg`,
+    // the same precedence the browser tab icon uses. The shipped mark here is the solid square
+    // (`public/logo-square.png`, 480px), not the tab's `icon.svg`: Google asks for a logo that
+    // looks right "on a purely white background", and the SVG is see-through and changes with the
+    // viewer's theme. On 4 Dec 2026 Google showed it as pale volt letters (owner, 2026-12-04).
+    logo: settings.logoUrl ? `${SITE_ORIGIN}${settings.logoUrl}` : `${SITE_ORIGIN}/logo-square.png`,
     // The home page's share picture (polish X14): `og-default.png` showed the old address.
     image: shareImageUrl(shareCardFor('/'), SITE_ORIGIN),
     email: settings.email,
