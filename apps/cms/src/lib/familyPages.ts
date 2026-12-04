@@ -23,7 +23,10 @@ import type { ProductCard } from './projectPublic'
  * ⚠️ EVERY CLAIM BELOW IS ALREADY ON THE SITE. Nothing here may state a fact the home page
  * does not: no printing method beyond what is pictured, no customer names, no lead time
  * (`companyFacts.ts` records the owner removing one). The numbers are read from `FACTS`,
- * never retyped, for the reason `orderProcess.ts` gives.
+ * never retyped, for the reason `orderProcess.ts` gives. Since 2026-12-04 (owner's approval of
+ * the search rewrite) a sentence may also come word for word from /about, /inside-the-factory or
+ * a case study; each was read on the live site that day. Monthly capacity and the bulk lead time
+ * stay off these pages (owner's decision 1, the same day).
  *
  * ⚠️ THE ADDRESS CANNOT LIVE UNDER `/products/`. `worker.mjs` hands every `/products/<x>`
  * to the viewer Worker before Next sees it (`viewerForward.mjs`), so a page there would be
@@ -171,6 +174,38 @@ const ACCESSORY_SHARED_QUESTIONS: readonly FamilyPageQuestion[] = SHARED_QUESTIO
   answer: entry.answer.replace('3D garments', '3D products'),
 }))
 
+/*
+ * ⚠️ THREE QUESTIONS THE HOME PAGE ANSWERS AND THE BUYER PAGES DID NOT (owner, 2026-12-04, "add all
+ * three"). Each answer is the home page's own words: №03 (the 3D reference of your garment), №04
+ * step 6 and /inside-the-factory stage 02 (the checks), and №04 steps 1 and 4 (your files). The
+ * first two speak of garments, so only the four clothing pages ask them; the third suits all six.
+ */
+const CLOTHING_QUESTIONS: readonly FamilyPageQuestion[] = [
+  {
+    question: 'Can you build a 3D reference of our own design?',
+    answer: 'Yes. We can build a 3D reference of your garment on request, before a sample is cut.',
+  },
+  {
+    question: 'How is an order checked?',
+    answer:
+      'Incoming fabric is checked for colorfastness, shrinkage and tensile strength before it reaches the floor. Every batch is inspected in line and again at AQL final inspection, and seams, measurements, print and color are checked before packing.',
+  },
+]
+
+const FILES_QUESTION: FamilyPageQuestion = {
+  question: 'Who else sees our designs?',
+  answer:
+    'Only the team on your order sees your files, and your patterns are never made for anyone else. We keep your patterns and samples for your next order.',
+}
+
+/**
+ * The family's story in one sentence, word for word from /about (`ABOUT_PAGE.quickAnswer` in
+ * `aboutPages.ts`; `familyPages.test.ts` holds the two together). Only the soccer ball page says it
+ * (owner's decision 3, 2026-12-04): the family began with leather footballs.
+ */
+export const BALL_LINEAGE =
+  "Since 1889, one family in Sialkot has made gear for the world's athletes: first leather footballs/soccer balls, today performance fabric."
+
 const TEAMWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'What should a football program send first?',
@@ -203,6 +238,12 @@ const TEAMWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'The cut stays the same. Only the place where teams want their marks changes. Tell us whether the shirt is for tennis, pickleball or both.',
   },
+  {
+    // The Dutch sports club case study (/case-studies/dutch-sports-club-team-kits-and-windbreakers).
+    question: 'Have you made team kit for a club?',
+    answer:
+      'Yes. One case study, from August 2026, covers 250 to 500 pieces of team kits and windbreakers for a sports club in the Netherlands that needed everything ready for its season. A sizing issue came up at the sample stage, and we adjusted the pattern before bulk production began. The club has since placed its next order.',
+  },
 ]
 
 const ACTIVEWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
@@ -231,6 +272,12 @@ const ACTIVEWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'Yes. The running shirt is 100% recycled polyester, and the zip-up vest is 85% recycled polyester with 15% spandex. We source recycled and organic fabrics from certified suppliers, and you get the certificates that prove it.',
   },
+  {
+    // The US activewear brand case study (/case-studies/us-activewear-brand-hoodies-and-t-shirts).
+    question: 'Have you made an order for an activewear brand?',
+    answer:
+      'Yes. One case study, from January 2026, covers 250 to 1,000 screen-printed hoodies and T-shirts for an independent sportswear and activewear brand in the USA. We graded the patterns for fit across the sizes and caught a color and print mismatch at sampling, before bulk was approved. The run was delivered on time with no defects, and the brand has since re-ordered.',
+  },
 ]
 
 const OUTERWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
@@ -253,6 +300,12 @@ const OUTERWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
     question: 'What should a jacket brief say first?',
     answer:
       'How and where the jacket will be worn, such as training, commuting or outdoor use, and your colors. For a tech jacket the hood system and cuffs are discussed first.',
+  },
+  {
+    // The Dutch sports club case study, told for the windbreakers.
+    question: 'Have you made windbreakers for a club?',
+    answer:
+      'Yes. One case study, from August 2026, covers 250 to 500 pieces of team kits and windbreakers for a sports club in the Netherlands that needed everything ready for its season. We settled the sizing on physical samples and adjusted the pattern before bulk, and the order was delivered on time. The club has since placed its next order.',
   },
 ]
 
@@ -281,6 +334,12 @@ const CASUAL_QUESTIONS: readonly FamilyPageQuestion[] = [
     question: 'Which decoration suits the polo?',
     answer:
       'Sublimation suits an all-over or tonal design. Embroidery suits a crest that should look stitched rather than printed.',
+  },
+  {
+    // Home page №04 step 3, and the US brand case study.
+    question: 'Can you match our brand colors?',
+    answer:
+      'Yes. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk. On one order of screen-printed hoodies and T-shirts for a US brand, a color and print mismatch was caught at sampling and corrected before bulk was approved.',
   },
 ]
 
@@ -321,11 +380,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-teamwear-manufacturer',
     familySlug: 'teamwear-uniforms',
     title: 'Custom Teamwear & Team Uniform Manufacturer',
-    description: `Custom teamwear and team uniforms made to order under your own label, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days. Inspect every garment in 3D.`,
+    description: `Custom team kit and uniforms for soccer, American football, tennis, cycling and more, made under your label in Sialkot, Pakistan, from ${MINIMUM} pieces per style.`,
     eyebrow: `[ Teamwear & Uniforms · From ${MINIMUM} pieces per style ]`,
     heading: 'Custom teamwear and team uniforms,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label teamwear manufacturer in Sialkot, Pakistan. You send a style, a quantity and a specification. We make team kit to that specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a private label teamwear manufacturer in Sialkot, Pakistan, making team kit and uniforms under your own label. Orders start at ${MINIMUM} pieces per style, and you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
     makesHeading: 'What we make for teams',
     makes: [
       {
@@ -342,7 +401,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Water sports', garments: 'Neoprene wetsuits.' },
     ],
     stepsHeading: 'How a team order works',
-    questions: [...TEAMWEAR_QUESTIONS, ...SHARED_QUESTIONS],
+    questions: [...TEAMWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
     closingHeading: 'Have a team that needs kit?',
   },
   /*
@@ -355,16 +414,20 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
    * casual-wear page (positions 60–90), the only page whose title said "private label". It was
    * "Custom Activewear & Sportswear Manufacturer"; "& Sportswear" went because the title has to
    * keep "Manufacturer" (the word buyers type) and fit 60 characters with the brand.
+   *
+   * "PAKISTAN" JOINED THE TITLE (owner's decision 2, 2026-12-04). Search Console that day: the page
+   * ranked 14.4 for "private label activewear manufacturer pakistan". With no comma it is exactly
+   * 60 characters with " | RUN APPAREL"; the comma would have made 61.
    */
   {
     path: '/custom-activewear-manufacturer',
     familySlug: 'sportswear',
-    title: 'Private Label Activewear Manufacturer',
-    description: `Custom activewear and sportswear made to order under your own label, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days. Inspect every garment in 3D.`,
+    title: 'Private Label Activewear Manufacturer Pakistan',
+    description: `Private label sports bras, tights, training tops and running shirts, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days.`,
     eyebrow: `[ Sportswear · From ${MINIMUM} pieces per style ]`,
-    heading: 'Custom activewear and sportswear',
+    heading: 'Private label activewear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label activewear manufacturer in Sialkot, Pakistan. You send a style, a quantity and a specification. We make sportswear to that specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a private label activewear manufacturer in Sialkot, Pakistan. We make sportswear to your specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days, and nothing goes into bulk until you sign it off.`,
     makesHeading: 'What we make for active brands',
     makes: [
       {
@@ -378,22 +441,22 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
       {
         group: 'Sets and layers',
-        garments: 'Crop top and shorts sets, and zip-up sports vests.',
+        garments: 'Crop top and shorts sets, zip-up sports vests and full-zip tracksuits.',
       },
     ],
     stepsHeading: 'How an order works',
-    questions: [...ACTIVEWEAR_QUESTIONS, ...SHARED_QUESTIONS],
+    questions: [...ACTIVEWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
     closingHeading: 'Have a range that needs making?',
   },
   {
     path: '/custom-outerwear-manufacturer',
     familySlug: 'outerwear',
     title: 'Custom Outerwear & Jacket Manufacturer',
-    description: `Custom jackets and outerwear made to order under your own label, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days. Inspect every garment in 3D.`,
+    description: `Custom windbreakers, softshell, fleece and leather jackets for training, commuting and outdoor use, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style.`,
     eyebrow: `[ Outerwear · From ${MINIMUM} pieces per style ]`,
     heading: 'Custom jackets and outerwear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label outerwear manufacturer in Sialkot, Pakistan. You send a style, a quantity and a specification. We make jackets to that specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a private label outerwear manufacturer in Sialkot, Pakistan. We make jackets to your specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk.`,
     makesHeading: 'What we make in outerwear',
     makes: [
       {
@@ -405,34 +468,36 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Leather', garments: 'Utility jackets.', garment: 'r-atj' },
     ],
     stepsHeading: 'How an order works',
-    questions: [...OUTERWEAR_QUESTIONS, ...SHARED_QUESTIONS],
+    questions: [...OUTERWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
     closingHeading: 'Have a jacket that needs making?',
   },
   {
     path: '/private-label-casual-wear-manufacturer',
     familySlug: 'casual-wear',
     title: 'Private Label Casual Wear Manufacturer',
-    description: `Private label casual wear made to order, from ${MINIMUM} pieces per style: hoodies, tracksuits, polos, fleece. Sample usually in ${SAMPLE_DAYS} working days. See each garment in 3D.`,
+    description: `Private label hoodies, tracksuits, polos, tees and fleece, made to order in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days.`,
     eyebrow: `[ Casual Wear · From ${MINIMUM} pieces per style ]`,
     heading: 'Private label casual wear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. You send a style, a quantity and a specification. We make everyday clothing to that specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing to your specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
     makesHeading: 'What we make in casual wear',
     makes: [
       { group: 'Hoodies', garments: 'Women’s crop hoodies.', garment: 'r-cch' },
       { group: 'Tracksuits', garments: 'Men’s tracksuits.', garment: 'r-et' },
       { group: 'Polos', garments: 'Half-zip polo shirts.' },
       { group: 'Fleece', garments: 'Half-zip fleece pullovers.', garment: 'r-csp' },
+      // Two garments (R-XMC, R-CSO), so no `garment`: the line jumps to the cards.
+      { group: 'T-shirts', garments: 'Oversized and heavyweight tees.' },
     ],
     stepsHeading: 'How an order works',
-    questions: [...CASUAL_QUESTIONS, ...SHARED_QUESTIONS],
+    questions: [...CASUAL_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
     closingHeading: 'Have a range that needs making?',
   },
   {
     path: '/custom-sports-accessories-manufacturer',
     familySlug: 'sports-accessories',
     title: 'Custom Sports Accessories Manufacturer',
-    description: `Custom sports accessories under your own label: soccer balls, bags, caps, socks and gloves, from ${MINIMUM} pieces per style. Made in Sialkot, Pakistan.`,
+    description: `Custom soccer balls, bags, caps, socks and gloves under your own label, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. See the four soccer balls in 3D.`,
     eyebrow: `[ Sports Accessories · From ${MINIMUM} pieces per style ]`,
     heading: 'Custom sports accessories,',
     headingAccent: 'made under your label.',
@@ -451,7 +516,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Socks and gloves', garments: '', plain: true },
     ],
     stepsHeading: 'How an accessories order works',
-    questions: [...ACCESSORIES_QUESTIONS, ...ACCESSORY_SHARED_QUESTIONS],
+    questions: [...ACCESSORIES_QUESTIONS, FILES_QUESTION, ...ACCESSORY_SHARED_QUESTIONS],
     closingHeading: 'Have a program to finish?',
     garmentsLede:
       'Each product below has its own 3D page. Turn it, zoom in and check the print and the specification. Share the link with your team before anyone pays for a sample.',
@@ -460,11 +525,13 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-soccer-ball-manufacturer',
     familySlug: 'sports-accessories',
     title: 'Custom Soccer Ball Manufacturer, Private Label',
-    description: `Custom soccer balls with your logo, made in bulk in Sialkot, Pakistan, from ${MINIMUM} pieces. Choose your colors, artwork and materials. See the ball in 3D first.`,
+    description: `Custom soccer balls with your logo, made in Sialkot, Pakistan, from ${MINIMUM} pieces. Four size 5 balls of 12 to 32 panels, each built in four stages. See each in 3D.`,
     eyebrow: `[ Soccer Balls · From ${MINIMUM} pieces per style ]`,
     heading: 'Custom soccer balls,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL makes match and training soccer balls under your label in Sialkot, Pakistan, with orders from ${MINIMUM} pieces. Turn any of our four balls in 3D, check every panel, then tell us what to change: the logo, the colors, the full artwork, the materials or the size.`,
+    // The family's first sentence opens the paragraph (owner's decision 3, 2026-12-04): it says why
+    // a ball comes from this family, and the paragraph then says what to do here.
+    lede: `${BALL_LINEAGE} RUN APPAREL makes match and training soccer balls under your label in Sialkot, Pakistan, with orders from ${MINIMUM} pieces. Turn any of our four balls in 3D, check every panel, then tell us what to change: the logo, the colors, the full artwork, the materials or the size.`,
     makesHeading: 'What you can change',
     makes: [
       { group: 'Your logo', garments: 'Your team, club or brand logo on the panels.', plain: true },
@@ -477,7 +544,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'How a ball order works',
-    questions: [...BALL_QUESTIONS, ...ACCESSORY_SHARED_QUESTIONS],
+    questions: [...BALL_QUESTIONS, FILES_QUESTION, ...ACCESSORY_SHARED_QUESTIONS],
     closingHeading: 'Have a ball to make?',
     productLine: { words: /\bball\b/i },
     garmentsLede:
