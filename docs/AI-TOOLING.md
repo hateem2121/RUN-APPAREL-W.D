@@ -514,7 +514,7 @@ the cookbook is the reference for how to call it — not a thing to copy wholesa
 | File | Committed | What it does |
 |---|---|---|
 | `launch.json` | yes | Dev-server definitions for viewer (5173) and cms (3000). Invokes pnpm via `npx --yes pnpm@12.15.0`, because pnpm is not necessarily on `PATH` — see the note under "Full-suite verification". |
-| `settings.json` | yes | Permission allowlist for read-only commands, the guard hook below, and the Impeccable design plugin (`enabledPlugins` and `extraKnownMarketplaces`) — see "The Impeccable design plugin" below. Its `env` block caps helper agents at the owner's rule (2026-12-03): `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` `2` (at most two running at once) and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` `1` (a helper cannot start its own), both from Anthropic's environment-variables page (Claude Code 2.1.217+). |
+| `settings.json` | yes | Permission allowlist for read-only commands, the guard hooks below (each with `"onFailure": "block"`, see "The guards fail closed"), the Impeccable design plugin (`enabledPlugins` and `extraKnownMarketplaces`) — see "The Impeccable design plugin" below — and two of Anthropic's own plugins, see "Two Anthropic plugins". Its `env` block caps helper agents at the owner's rule (2026-12-03): `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` `2` (at most two running at once) and `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` `1` (a helper cannot start its own), both from Anthropic's environment-variables page (Claude Code 2.1.217+), and holds `ENABLE_CODE_SECURITY_REVIEW` at `0`. |
 | `settings.local.json` | **no** (gitignored) | `CBM_ALLOWED_ROOT`. Machine-specific; see above. |
 | `hooks/guard-pipeline-input.mjs` | yes | The guard below. |
 | `skills/` | yes | Our own skills plus vendored third-party ones, each pinned to a commit. Provenance, licences, the reason for each, what was dropped and why, and a review date are in `.claude/skills/README.md`. |
@@ -638,6 +638,58 @@ shared. Its hook code has no network library; some design commands do fetch idea
 - **Ask the owner before `/impeccable init` or `/impeccable document` writes a root
   `PRODUCT.md` or `DESIGN.md`.** This repository is public, its design authority is
   `docs/DESIGN.md`, and every new document must pass the docs gates.
+
+### The guards fail closed (added 2026-12-04)
+
+**In plain words:** if a guard cannot run, the command it guards does not run either.
+
+On 4 Dec 2026 a guard script that could not be found exited 1, and Anthropic's hooks page
+(read that day, "Block the action when a hook fails") says a failed hook lets the action
+through. So the five guards (`guard-pipeline-input`, `guard-bare-pnpm`, `guard-main-branch`,
+`guard-live-form`, `guard-coverage-floor`) carry `"onFailure": "block"` (Claude Code
+2.1.295+). With it, a guard that cannot start, times out, or exits with anything but 0 or 2
+blocks the call. Each guard allows by exiting 0 and refuses with a JSON `deny` on exit 0, so
+a guard must never exit 1 to warn: that would now block. The other hooks only advise and stay
+fail-open. `scripts/claude-settings.test.mjs` fails if a guard loses the setting.
+
+### Two Anthropic plugins (added 2026-12-04)
+
+Both come from Anthropic's `claude-plugins-official` marketplace, which Claude Code
+registers by itself, and are switched on for this project in `.claude/settings.json`.
+
+**`typescript-lsp`: code intelligence.** Claude sees type errors right after an edit and
+can jump to a definition. It starts `typescript-language-server --stdio`, a program
+installed Mac-wide, not in this repository. That program drives TypeScript's `tsserver`,
+and **TypeScript 7 has none**: 7.0.2's package holds only `tsc` (checked 4 Dec 2026; its
+`lib/tsserver.js` answers 404 on unpkg, 6.0.3's answers 200). So the plugin's README line,
+`npm install -g typescript-language-server typescript`, would install a server with nothing
+to drive. This Mac has `typescript-language-server@6.1.0` and `typescript@6.0.3` instead,
+and the Monday update script (§6) skips `typescript`, so it is not moved to 7. The project
+itself still type-checks with its own TypeScript 7 (`pnpm typecheck`); the plugin is an aid,
+never the gate. When the plugin supports TypeScript 7 (whose own `tsc --lsp` speaks LSP
+directly), revisit this.
+
+**`security-guidance`: pattern warnings only.** After each edit it warns about some 25
+known-dangerous code patterns (raw `innerHTML`, hardcoded secrets, unsafe deserialisation).
+Its other two layers send the diff to the newest Opus after every turn and on every commit
+and push, counted against the subscription's limits (its README's example: about $0.19 at
+list price per turn-end review), and the commit review starts a second Claude Code run.
+The owner chose warnings only (4 Dec 2026), so `env` sets `ENABLE_CODE_SECURITY_REVIEW` to
+`0`; its `_base.py` then also skips building its Agent SDK install of a few hundred MB.
+`scripts/claude-settings.test.mjs` fails if the switch goes while the plugin is on.
+
+Its hooks were checked against ours on 4 Dec 2026: `SessionStart` and `Stop` (we have
+none), `UserPromptSubmit` (beside `recall-nested-instructions`), and `PostToolUse` on
+`Edit|Write` (beside `format-edited-file` and `check-doc-citations`) and on `Bash` for
+`git commit`/`git push`. It has no `PreToolUse` hook, so it cannot refuse or rewrite a tool
+call, and our guards still decide every command. Its hooks that send Claude back to work
+(an exit 2 on `Stop` and after a commit or push) serve the AI reviews, which are off here.
+
+- **Another machine** needs `claude plugin install <name>@claude-plugins-official --scope
+  project` once, and for `typescript-lsp` the two npm packages above.
+- **Remove either:** `claude plugin uninstall <name>@claude-plugins-official --scope
+  project`, then delete its `enabledPlugins` entry (and, for the security plugin, the `env`
+  switch and its test).
 
 ## 5. Cloudflare — account-scoped, deliberately not in `.mcp.json`
 
