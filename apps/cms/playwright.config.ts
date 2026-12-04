@@ -141,10 +141,12 @@ export default defineConfig({
     // fixed card by itself (measured for the cookie card), and the note leans on the fix for that.
     // `journalFilter` joined 2026-11-30 (audit WEB-15): WebKit, like Chromium, placed the chips' hidden
     // radios outside the scrolling row and the Journal was 475-579 px wider than a phone; Firefox did not.
+    // `yarnConverter` joined 2026-12-04: the yarn guide's converter, the first guide tool proven in
+    // WebKit (its controlled radio chips and `<output>` are what an iPhone visitor uses).
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

@@ -1938,6 +1938,8 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               'ASTM D2260 «Стандартные таблицы коэффициентов перевода и эквивалентных номеров пряжи, измеренных в различных системах нумерации» даёт коэффициенты для перевода номера пряжи из одной системы в другие.',
             ],
           },
+          // The converter, as on the English guide (2026-12-04).
+          { kind: 'tool', tool: 'yarn-count-converter' },
         ],
       },
       {

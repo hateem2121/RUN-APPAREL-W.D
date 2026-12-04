@@ -5,10 +5,12 @@ import {
   ballSizeRange,
   cartonVolume,
   convertWeight,
+  convertYarn,
   GSM_WORDS,
   measureError,
   readDecimal,
   toolWords,
+  YARN_WORDS,
 } from './guideTools'
 
 /**
@@ -188,6 +190,97 @@ describe('ball size for an age group', () => {
   })
 })
 
+/*
+ * The yarn count converter (2026-12-04). Every expected figure was worked OUTSIDE this code, in exact
+ * fractions (Python's `fractions`), from the definitions in ASTM D2260, Table 1 (read that day on
+ * https://store.astm.org/d2260-03r13.html): tex g per 1000 m, denier g per 9000 m, dtex tex × 10,
+ * cotton count 840 yd lengths per lb, metric count 1000 m per kg, 1 yd = 0.9144 m and 1 lb =
+ * 0.453 592 37 kg exactly. What would have to break for these to fail: a wrong or rounded factor, a
+ * direct and an indirect count mixed up, or a figure rounded before the last step.
+ */
+describe('yarn count converter', () => {
+  it('ASTM D2260’s own worked example: 30 tex is 19.7 cotton count', () => {
+    expect(convertYarn('30', 'tex')).toEqual({
+      result: '30 tex is 300.0 dtex, 270.0 denier, 19.7 Ne and 33.3 Nm.',
+    })
+  })
+
+  it.each([
+    // The guide's cotton count table (it rounds to whole numbers and one decimal of tex).
+    ['20', '20 Ne is 29.53 tex, 295.3 dtex, 265.7 denier and 33.9 Nm.'],
+    ['24', '24 Ne is 24.61 tex, 246.1 dtex, 221.5 denier and 40.6 Nm.'],
+    ['30', '30 Ne is 19.68 tex, 196.8 dtex, 177.2 denier and 50.8 Nm.'],
+    ['40', '40 Ne is 14.76 tex, 147.6 dtex, 132.9 denier and 67.7 Nm.'],
+  ])('%s Ne, a row of the guide’s table', (typed, shown) => {
+    expect(convertYarn(typed, 'ne')).toEqual({ result: shown })
+  })
+
+  it.each([
+    // The guide's denier table, every row: the same tex and dtex to the digit.
+    ['20', '20 denier is 2.22 tex, 22.2 dtex, 265.7 Ne and 450.0 Nm.'],
+    ['40', '40 denier is 4.44 tex, 44.4 dtex, 132.9 Ne and 225.0 Nm.'],
+    ['75', '75 denier is 8.33 tex, 83.3 dtex, 70.9 Ne and 120.0 Nm.'],
+    ['150', '150 denier is 16.67 tex, 166.7 dtex, 35.4 Ne and 60.0 Nm.'],
+  ])('%s denier, a row of the guide’s table', (typed, shown) => {
+    expect(convertYarn(typed, 'denier')).toEqual({ result: shown })
+  })
+
+  it('converts from decitex and from metric count', () => {
+    expect(convertYarn('167', 'dtex')?.result).toBe(
+      '167 dtex is 16.70 tex, 150.3 denier, 35.4 Ne and 59.9 Nm.',
+    )
+    expect(convertYarn('50', 'nm')?.result).toBe(
+      '50 Nm is 20.00 tex, 200.0 dtex, 180.0 denier and 29.5 Ne.',
+    )
+    // A comma reads as the decimal mark; thousands get commas.
+    expect(convertYarn('0,5', 'tex')?.result).toBe(
+      '0.5 tex is 5.0 dtex, 4.5 denier, 1,181.1 Ne and 2,000.0 Nm.',
+    )
+  })
+
+  it('uses the exact factor, not the guide’s rounded 590.5', () => {
+    expect(convertYarn('1', 'ne')?.result).toBe(
+      '1 Ne is 590.54 tex, 5,905.4 dtex, 5,314.9 denier and 1.7 Nm.',
+    )
+    // NEGATIVE CONTROL: the shortcut really does give a different figure (9 × 590.5 = 5,314.5).
+    expect(9 * 590.5).toBe(5314.5)
+  })
+
+  it('says "less than" rather than 0.00 for a figure too small to show', () => {
+    expect(convertYarn('1000000', 'ne')?.result).toBe(
+      '1,000,000 Ne is less than 0.01 tex, less than 0.1 dtex, less than 0.1 denier and 1,693,361.8 Nm.',
+    )
+  })
+
+  it('refuses what is not a count, and says nothing for an empty box', () => {
+    for (const typed of ['abc', '1.2.3', '30 Ne']) {
+      expect(convertYarn(typed, 'tex'), typed).toEqual({ error: YARN_WORDS.notANumber })
+    }
+    for (const typed of ['0', '-30', '0,0']) {
+      expect(convertYarn(typed, 'ne'), typed).toEqual({ error: YARN_WORDS.notPositive })
+    }
+    expect(convertYarn('', 'denier')).toBeNull()
+    expect(convertYarn('  ', 'nm')).toBeNull()
+  })
+
+  it('in Russian: a decimal comma, a no-break space for thousands, the same figures', () => {
+    const NBSP = String.fromCharCode(0xa0)
+    expect(convertYarn('30', 'tex', 'ru')?.result).toBe(
+      '30 текс — это 300,0 дтекс, 270,0 денье, 19,7 Ne и 33,3 Nm.',
+    )
+    expect(convertYarn('1', 'ne', 'ru')?.result).toBe(
+      `1 Ne — это 590,54 текс, 5${NBSP}905,4 дтекс, 5${NBSP}314,9 денье и 1,7 Nm.`,
+    )
+    expect(convertYarn('1000000', 'ne', 'ru')?.result).toMatch(
+      /^1 000 000 Ne — это менее 0,01 текс, менее 0,1 дтекс,/,
+    )
+    expect(convertYarn('x', 'denier', 'ru')?.error).toBe(
+      'Введите номер пряжи цифрами, например 30 или 16,7.',
+    )
+    expect(convertYarn('0', 'denier', 'ru')?.error).toBe('Номер пряжи должен быть больше 0.')
+  })
+})
+
 describe('reading a typed number', () => {
   it('reads digits with one decimal mark, and nothing else', () => {
     expect(readDecimal(' 5,3 ')).toEqual({ n: 53n, d: 10n })
@@ -255,7 +348,12 @@ describe('in Russian', () => {
   })
 
   it('has a Russian word for every English one, and no English left', () => {
-    for (const tool of ['gsm-converter', 'cbm-calculator', 'ball-size-lookup'] as const) {
+    for (const tool of [
+      'gsm-converter',
+      'cbm-calculator',
+      'ball-size-lookup',
+      'yarn-count-converter',
+    ] as const) {
       const english = toolWords(tool)
       const russian = toolWords(tool, 'ru')
       expect(russian.length, tool).toBe(english.length)

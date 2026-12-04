@@ -22,7 +22,7 @@ import {
   legalBlocksShown,
   legalLine,
 } from './guides'
-import { BALL_WORDS, CBM_WORDS, GSM_WORDS } from './guideTools'
+import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { ORDER_PHASES } from './orderProcess'
 import type { ProductCard } from './projectPublic'
 
@@ -41,6 +41,11 @@ const TOOL_WORDS: Record<GuideTool, { heading: string; lead: string; notes: read
     heading: BALL_WORDS.heading,
     lead: BALL_WORDS.lead,
     notes: [BALL_WORDS.range, BALL_WORDS.credit],
+  },
+  'yarn-count-converter': {
+    heading: YARN_WORDS.heading,
+    lead: YARN_WORDS.lead,
+    notes: [YARN_WORDS.rounding, YARN_WORDS.credit],
   },
 }
 

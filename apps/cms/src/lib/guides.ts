@@ -98,7 +98,11 @@ export function legalBlocksShown(
 }
 
 /** The guides' small calculators (C6), each named by its anchor on the page. */
-export type GuideTool = 'gsm-converter' | 'cbm-calculator' | 'ball-size-lookup'
+export type GuideTool =
+  | 'gsm-converter'
+  | 'cbm-calculator'
+  | 'ball-size-lookup'
+  | 'yarn-count-converter'
 
 /** The guides' charts (C7), each drawn from the one list its table and download read. */
 export type GuideChart = 'buyer-questions'
