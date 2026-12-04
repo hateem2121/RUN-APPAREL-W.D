@@ -8,7 +8,17 @@ import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts
 import { FACTS } from './companyFacts'
 import { FAMILIES } from './families'
 import { faqEntryById } from './faqs'
-import { FAMILY_PAGES, familyHref, familyOf, familyPageFor, rangeGuidePaths } from './familyPages'
+import { ABOUT_PAGE } from './aboutPages'
+import { ABOUT_PAGE_RU } from './aboutPages.ru'
+import {
+  BALL_LINEAGE,
+  FAMILY_PAGES,
+  familyHref,
+  familyOf,
+  familyPageFor,
+  rangeGuidePaths,
+} from './familyPages'
+import { BALL_LINEAGE_RU, FAMILY_PAGES_RU } from './familyPages.ru'
 import { guideAt } from './guides'
 import { buildLlmsTxt } from './llmsTxt'
 import { sitemapFor } from './searchVisibility'
@@ -167,18 +177,24 @@ describe('the words state only what the site already states', () => {
      * "certified suppliers" (the FAQ's answer F10, word for word). Anywhere else on a page each still
      * fails.
      */
+    /*
+     * Owner's decision 3, 2026-12-04: the /about page's own 1889 sentence opens the soccer ball page,
+     * word for word (`BALL_LINEAGE`). That exact sentence on that page is the one exception; any other
+     * wording of the year, or the sentence on another page, still fails.
+     */
     it(`${page.path}: no printing method, lead time, certificate or founding year is claimed`, () => {
       const elsewhere = everyWord({
         ...page,
         questions: page.questions.filter((entry) => !PRINTING_QUESTIONS.has(entry.question)),
       })
+      const withoutLineage = page.productLine ? words.split(BALL_LINEAGE).join('') : words
       expect(elsewhere).not.toMatch(/sublimat/i)
       expect(elsewhere).not.toMatch(/embroider/i)
       expect(words).not.toMatch(/\d+\s*(?:–|-|to)\s*\d+\s*days/i)
       expect(words.split(RECYCLED_ORGANIC).join('')).not.toMatch(
         /certified|OEKO|GOTS|SMETA|SEDEX|ISO\s?9001/i,
       )
-      expect(words).not.toMatch(/1889|since \d{4}|founded|established/i)
+      expect(withoutLineage).not.toMatch(/1889|since \d{4}|founded|established/i)
     })
 
     it(`${page.path}: no invented proof and no pressure`, () => {
@@ -191,6 +207,21 @@ describe('the words state only what the site already states', () => {
       expect(FAMILIES).toContain(familyOf(page))
     })
   }
+
+  it('the ball page’s 1889 sentence is /about’s, word for word, in both languages (2026-12-04)', () => {
+    const ball = FAMILY_PAGES.find((page) => page.productLine)
+    const ballRu = FAMILY_PAGES_RU.find((page) => page.productLine)
+    expect(ball?.lede.startsWith(`${BALL_LINEAGE} `)).toBe(true)
+    expect(ballRu?.lede.startsWith(`${BALL_LINEAGE_RU} `)).toBe(true)
+    expect(ABOUT_PAGE.quickAnswer).toContain(BALL_LINEAGE)
+    expect(ABOUT_PAGE_RU.quickAnswer).toContain(BALL_LINEAGE_RU)
+    // NEGATIVE CONTROL, run both ways: only the exact sentence is let through, on the ball page only.
+    const strip = (text: string) => text.split(BALL_LINEAGE).join('')
+    expect(strip(`${BALL_LINEAGE} Rest.`)).not.toMatch(/1889/)
+    expect(strip('Family-made since 1889.')).toMatch(/1889|since \d{4}/i)
+    for (const page of FAMILY_PAGES.filter((entry) => !entry.productLine))
+      expect(everyWord(page), page.path).not.toContain(BALL_LINEAGE)
+  })
 
   it('a planted claim is caught (negative control)', () => {
     const planted = `${everyWord(FAMILY_PAGES[0] as (typeof FAMILY_PAGES)[number])}\nFull sublimation, 15-20 days.`

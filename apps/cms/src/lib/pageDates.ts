@@ -70,10 +70,16 @@ const HEROES = '2026-11-28T21:20:04+05:00'
  */
 const RUSSIAN_PICTURES = '2026-11-29T17:22:07+05:00'
 
+/**
+ * The buyer pages' search rewrite (owner's approval, 4 Dec 2026): new descriptions and openings, three
+ * questions from the home page's own words, a case study each, and the /about 1889 sentence on the
+ * soccer ball page, in English and Russian. /journal moves too: its source reads the buyer pages. It
+ * was its date's last use (the hubs' new search wording, 2026-11-15), so that constant went.
+ */
+const BUYER_SEARCH_COPY = '2026-12-04T16:19:16+05:00'
+
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
-/** The hubs list the ball and compliance guides' new search wording (owner, 2026-11-15; bylines.ts). */
-const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 /**
@@ -92,12 +98,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(RUSSIAN_PICTURES, '7d955dcacf11'),
-  '/custom-activewear-manufacturer': page(RUSSIAN_PICTURES, '5acbb79f336d'),
-  '/custom-outerwear-manufacturer': page(RUSSIAN_PICTURES, '489f6031c665'),
-  '/custom-sports-accessories-manufacturer': page(RUSSIAN_PICTURES, '5376ec0aa9d2'),
-  '/custom-soccer-ball-manufacturer': page(RUSSIAN_PICTURES, 'f15ab8a346d4'),
-  '/private-label-casual-wear-manufacturer': page(RUSSIAN_PICTURES, '30a391bc8bd8'),
+  '/custom-teamwear-manufacturer': page(BUYER_SEARCH_COPY, 'bfdedf37fa1f'),
+  '/custom-activewear-manufacturer': page(BUYER_SEARCH_COPY, '7cf919c62a5d'),
+  '/custom-outerwear-manufacturer': page(BUYER_SEARCH_COPY, 'bbfa0a8ab7aa'),
+  '/custom-sports-accessories-manufacturer': page(BUYER_SEARCH_COPY, '352c287b6f10'),
+  '/custom-soccer-ball-manufacturer': page(BUYER_SEARCH_COPY, 'b0a583de5996'),
+  '/private-label-casual-wear-manufacturer': page(BUYER_SEARCH_COPY, '7f22543850e4'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
@@ -110,7 +116,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/fabrics-and-printing': page(ACCESS_POLISH, '271b76467042'),
   '/faq/working-with-us': page(ACCESS_POLISH, 'ed1992397f95'),
   '/glossary': page(GLOSSARY_SEVEN, '5e8264b7c1fd'),
-  '/journal': page(SEARCH_WORDING, '6b06a10fe777'),
+  '/journal': page(BUYER_SEARCH_COPY, '281249cef402'),
   '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),
   // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone

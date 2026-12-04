@@ -701,6 +701,11 @@
   },
   {
     "tool": "grammar",
+    "word": "Оверсайз-футболки",
+    "reason": "A hyphenated compound in everyday Russian retail use that the checker’s dictionary lacks; read in its sentence 2026-12-04 (buyer pages, owner-approved Russian)."
+  },
+  {
+    "tool": "grammar",
     "word": "однониточная",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },
@@ -1403,6 +1408,11 @@
     "tool": "grammar",
     "word": "филаменты",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
+  },
+  {
+    "tool": "grammar",
+    "word": "фитнес-одежды",
+    "reason": "A hyphenated compound in everyday Russian retail use that the checker’s dictionary lacks; read in its sentence 2026-12-04 (buyer pages, owner-approved Russian)."
   },
   {
     "tool": "grammar",

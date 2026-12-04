@@ -2761,7 +2761,9 @@ Sportswear family; "activewear" so it does not compete with the home page's titl
 `/custom-outerwear-manufacturer`, `/private-label-casual-wear-manufacturer`,
 `/custom-sports-accessories-manufacturer` and `/custom-soccer-ball-manufacturer`, the one page
 for a product line inside a family (`productLine` in `familyPages.ts`). The owner approves every page's words before it is
-built; nothing on one may state a fact the home page does not.
+built; nothing on one may state a fact the home page does not, except a sentence taken word for word from
+/about, /inside-the-factory or a case study (owner, 2026-12-04). Each page's words have a Russian twin in
+`familyPages.ru.ts`, which `apps/cms/src/ruParity.test.ts` holds to the same questions, lines and figures.
 
 To add one, after the owner has approved its text:
 
