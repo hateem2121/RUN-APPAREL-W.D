@@ -60,7 +60,11 @@ overrides:
   # vite 8.3.5 declares postcss ^8.5.30; an override REPLACES a dependency's own range, so the old
   # floor (^8.5.23) let the lockfile keep 8.5.28 under it (measured 2026-10-24).
   postcss: ^8.5.30
-  dompurify: ^3.4.17
+  # 3.5.0 is the first release fixed for GHSA-hrxw-jjj6-2g2j (high, a SAFE_FOR_TEMPLATES bypass),
+  # which failed the `audit` gate on 2026-12-04; dompurify reaches the CMS only through Payload's
+  # code editor (monaco-editor) and mermaid, never our own code. 3.5.1 (2 Dec) is the newest; both
+  # releases' notes were read that day, and DOMPurify says there will be no further 3.4.x.
+  dompurify: ^3.5.1
   brace-expansion@1: ^1.1.20
   brace-expansion@2: ^2.1.6
   brace-expansion@5: ^5.0.11
