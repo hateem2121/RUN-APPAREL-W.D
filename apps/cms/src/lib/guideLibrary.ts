@@ -1928,6 +1928,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'ASTM D2260, Standard Tables of Conversion Factors and Equivalent Yarn Numbers Measured in Various Numbering Systems, gives the factors to convert a yarn’s number in one system to its number in others.',
             ],
           },
+          // The converter (owner approved adding it, 2026-12-04): after the tables and their notes.
+          { kind: 'tool', tool: 'yarn-count-converter' },
         ],
       },
       {

@@ -19,6 +19,8 @@ import {
   gsmResultRu,
   LESS_THAN_RU,
   measureErrorRu,
+  YARN_SHORT_RU,
+  YARN_WORDS_RU,
 } from './guideTools.ru'
 import type { Locale } from './locale'
 
@@ -240,6 +242,147 @@ export function cartonVolume(
   return answer
 }
 
+// ------------------------------------------------------------------ yarn count converter
+
+/*
+ * The yarn guide's converter (2026-12-04, owner approved adding it that day: Search Console showed
+ * 236 impressions and 0 clicks in 90 days for searches such as "convert tex to denier"). Every unit
+ * goes through tex, in exact fractions, and only the shown figure is rounded.
+ *
+ * SOURCES, each read on 2026-12-04:
+ * - ASTM D2260-03(2013), Table 1, on ASTM's own page https://store.astm.org/d2260-03r13.html :
+ *   tex is g per 1000 m; denier g per 9000 m, so den = 9 × tex; decitex = tex × 10; cotton count is
+ *   840 yd lengths per lb; metric count is 1000 m per kg; "1 yard = 0.9144 m, exactly, and 1 lb
+ *   (avoirdupois) = 0.453 592 37 kg, exactly"; worked example "30 tex is 590.54 divided by 30, or
+ *   19.7 cotton count". The active edition is D2260-24 (https://store.astm.org/d2260-24.html); its
+ *   page shows the same scope but not the table, which is sold. Its factors cannot differ: they
+ *   follow from the definitions above and the exact yard and pound.
+ * - NIST Special Publication 811, Appendix B.8,
+ *   https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8 :
+ *   tex = 1.0 E-06 kg/m, denier = 1.111 111 E-04 g/m (1/9000), yard = 9.144 E-01 m.
+ * ISO 1144 (the Tex System), which the guide also cites, was not re-read: iso.org answered 403.
+ */
+
+export type YarnUnit = 'tex' | 'dtex' | 'denier' | 'ne' | 'nm'
+export const YARN_UNITS: readonly YarnUnit[] = ['tex', 'dtex', 'denier', 'ne', 'nm']
+
+/**
+ * Tex × cotton count, exactly: one pound (453.59237 g) over 840 yards (768.096 m), per 1000 m,
+ * = 453592370 / 768096 ≈ 590.5412. ASTM's example rounds it to 590.54; the guide's text to 590.5.
+ */
+const TEX_TIMES_NE: Fraction = { n: 453592370n, d: 768096n }
+/** Tex × metric count: a tex is grams per 1000 m, a metric count meters per gram. */
+const TEX_TIMES_NM: Fraction = { n: 1000n, d: 1n }
+
+/** Decimals shown for each unit: tex to two (2.22, as the guide's denier table), the rest to one. */
+const YARN_PLACES: Readonly<Record<YarnUnit, number>> = {
+  tex: 2,
+  dtex: 1,
+  denier: 1,
+  ne: 1,
+  nm: 1,
+}
+
+/** The yarn's tex for a count typed in any unit. Ne and Nm are indirect: a bigger number is finer. */
+function yarnToTex(value: Fraction, from: YarnUnit): Fraction {
+  if (from === 'tex') return value
+  if (from === 'dtex') return over(value, { n: 10n, d: 1n })
+  if (from === 'denier') return over(value, { n: 9n, d: 1n })
+  if (from === 'ne') return over(TEX_TIMES_NE, value)
+  return over(TEX_TIMES_NM, value)
+}
+
+function texToYarn(tex: Fraction, to: YarnUnit): Fraction {
+  if (to === 'tex') return tex
+  if (to === 'dtex') return times(tex, { n: 10n, d: 1n })
+  if (to === 'denier') return times(tex, { n: 9n, d: 1n })
+  if (to === 'ne') return over(TEX_TIMES_NE, tex)
+  return over(TEX_TIMES_NM, tex)
+}
+
+/** The short name after a figure: the same in English and Russian for Ne and Nm. */
+const YARN_SHORT: Readonly<Record<YarnUnit, string>> = {
+  tex: 'tex',
+  dtex: 'dtex',
+  denier: 'denier',
+  ne: 'Ne',
+  nm: 'Nm',
+}
+
+export const YARN_WORDS = {
+  heading: 'Yarn count converter',
+  lead: 'Type a yarn count in one unit to see it in the other four.',
+  legend: 'Convert from',
+  units: {
+    tex: {
+      choice: 'Tex',
+      label: 'Yarn count in tex',
+      hint: 'For example, 20',
+    },
+    dtex: {
+      choice: 'Decitex (dtex)',
+      label: 'Yarn count in decitex',
+      hint: 'For example, 167',
+    },
+    denier: {
+      choice: 'Denier',
+      label: 'Yarn count in denier',
+      hint: 'For example, 150',
+    },
+    ne: {
+      choice: 'Cotton count (Ne)',
+      label: 'Yarn count in Ne',
+      hint: 'For example, 30',
+    },
+    nm: {
+      choice: 'Metric count (Nm), kilometers per kilogram',
+      label: 'Yarn count in Nm',
+      hint: 'For example, 50',
+    },
+  },
+  notANumber: 'Type the yarn count in digits, like 30 or 16.7.',
+  notPositive: 'The yarn count must be more than 0.',
+  rounding:
+    'Tex is rounded to two decimal places and the other units to one (5 rounds up), so a result can differ slightly from the tables above.',
+  credit:
+    'Converter by the RUN APPAREL Content Team. It works in exact fractions from the definitions in ASTM D2260, Table 1, with the yard and the pound that standard takes as exact (the pound as 0.45359237 kilograms). NIST’s Special Publication 811, Appendix B.8, gives the same tex, denier and yard.',
+} as const satisfies {
+  units: Record<YarnUnit, { choice: string; label: string; hint: string }>
+  [key: string]: unknown
+}
+
+/** One converted figure with its unit, or "less than 0.01 tex" when it would round to nothing. */
+function yarnFigure(value: Fraction, unit: YarnUnit, locale: Locale): string {
+  const places = YARN_PLACES[unit]
+  const scaled = roundedScaled(value, places)
+  const shown =
+    scaled === 0n
+      ? `${locale === 'ru' ? LESS_THAN_RU : 'less than'} ${formatScaled(1n, places, locale)}`
+      : formatScaled(scaled, places, locale)
+  const name = locale === 'ru' ? YARN_SHORT_RU[unit] : YARN_SHORT[unit]
+  return `${shown} ${name}`
+}
+
+/**
+ * The converter's answer: "20 Ne is 29.53 tex, 295.3 dtex, 265.7 denier and 33.9 Nm.", an error,
+ * or nothing for an empty box. The four other units, always in the order of `YARN_UNITS`.
+ */
+export function convertYarn(raw: string, from: YarnUnit, locale: Locale = 'en'): ToolAnswer {
+  const words = locale === 'ru' ? YARN_WORDS_RU : YARN_WORDS
+  if (raw.trim() === '') return null
+  if (/^\s*-/.test(raw)) return { error: words.notPositive }
+  const value = readDecimal(raw)
+  if (!value) return { error: words.notANumber }
+  if (isZero(value)) return { error: words.notPositive }
+  const tex = yarnToTex(value, from)
+  const figures = YARN_UNITS.filter((unit) => unit !== from).map((unit) =>
+    yarnFigure(texToYarn(tex, unit), unit, locale),
+  )
+  const typed = `${echo(value, locale)} ${locale === 'ru' ? YARN_SHORT_RU[from] : YARN_SHORT[from]}`
+  const listed = `${figures.slice(0, -1).join(', ')} ${locale === 'ru' ? 'и' : 'and'} ${figures[figures.length - 1]}`
+  return { result: locale === 'ru' ? `${typed} — это ${listed}.` : `${typed} is ${listed}.` }
+}
+
 // ------------------------------------------------------------------ ball size for an age group
 
 export type BallCountry = 'england' | 'us'
@@ -302,17 +445,18 @@ export const BALL_WORDS = {
  * holds them to the site's refused words and to "nothing said twice on one page".
  */
 export function toolWords(
-  tool: 'gsm-converter' | 'cbm-calculator' | 'ball-size-lookup',
+  tool: 'gsm-converter' | 'cbm-calculator' | 'ball-size-lookup' | 'yarn-count-converter',
   locale: Locale = 'en',
 ): string[] {
   const GSM = locale === 'ru' ? GSM_WORDS_RU : GSM_WORDS
   const CBM = locale === 'ru' ? CBM_WORDS_RU : CBM_WORDS
   const BALL = locale === 'ru' ? BALL_WORDS_RU : BALL_WORDS
-  if (tool === 'gsm-converter') {
-    const { units, ...rest } = GSM
+  const YARN = locale === 'ru' ? YARN_WORDS_RU : YARN_WORDS
+  if (tool === 'gsm-converter' || tool === 'yarn-count-converter') {
+    const { units, ...rest } = tool === 'gsm-converter' ? GSM : YARN
     return [
       ...Object.values<string>(rest),
-      ...Object.values(units).flatMap((u) => Object.values<string>(u)),
+      ...Object.values<Record<string, string>>(units).flatMap((u) => Object.values<string>(u)),
     ]
   }
   if (tool === 'cbm-calculator') {

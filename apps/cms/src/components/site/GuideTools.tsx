@@ -15,14 +15,25 @@ import {
   type GsmUnit,
   MEASURES,
   type Measure,
+  convertYarn,
+  YARN_UNITS,
+  YARN_WORDS,
+  type YarnUnit,
 } from '../../lib/guideTools'
-import { BALL_WORDS_RU, ballOptionRu, CBM_WORDS_RU, GSM_WORDS_RU } from '../../lib/guideTools.ru'
+import {
+  BALL_WORDS_RU,
+  ballOptionRu,
+  CBM_WORDS_RU,
+  GSM_WORDS_RU,
+  YARN_WORDS_RU,
+} from '../../lib/guideTools.ru'
 import { useLocale } from '../../lib/i18n/uiClient'
 
 /**
- * The guides' three small tools (C6, owner approved every word on 6 Nov 2026), each a block in the
- * section that owns its topic, with an anchor (`#gsm-converter`, `#cbm-calculator`,
- * `#ball-size-lookup`). The sums and the words are `lib/guideTools.ts`, tested row by row.
+ * The guides' small tools (C6, owner approved every word on 6 Nov 2026; the yarn converter added
+ * 2026-12-04), each a block in the section that owns its topic, with an anchor (`#gsm-converter`,
+ * `#cbm-calculator`, `#ball-size-lookup`, `#yarn-count-converter`). The sums and the words are
+ * `lib/guideTools.ts`, tested row by row.
  *
  * ⚠️ NATIVE CONTROLS, NOTHING CUSTOM (W3C WAI and GOV.UK, the draft's build references): the units
  * and countries are radios in a fieldset, drawn as the contact form's chips; the age group is a
@@ -299,8 +310,64 @@ function BallSizeLookup() {
   )
 }
 
+/**
+ * The yarn guide's converter (2026-12-04): the GSM converter's shape with five units instead of two,
+ * so the same chips, one box and one settled `<output>`. The sums are `convertYarn` (ASTM D2260).
+ */
+function YarnCountConverter() {
+  const locale = useLocale()
+  const YARN = locale === 'ru' ? YARN_WORDS_RU : YARN_WORDS
+  const [unit, setUnit] = useState<YarnUnit>('tex')
+  const [typed, setTyped] = useState('')
+  const answer = convertYarn(typed, unit, locale)
+  const shown = useSettled(answer?.result ?? '')
+  const words = YARN.units[unit]
+  return (
+    <ToolFrame
+      id="yarn-count-converter"
+      heading={YARN.heading}
+      lead={YARN.lead}
+      notes={[YARN.rounding, YARN.credit]}
+    >
+      <Choices
+        name="yarn-unit"
+        legend={YARN.legend}
+        value={unit}
+        onChange={setUnit}
+        options={YARN_UNITS.map((value) => ({ value, label: YARN.units[value].choice }))}
+      />
+      <div className="inquiry-form__field">
+        <label className="inquiry-form__label" htmlFor="yarn-input">
+          {words.label}
+        </label>
+        <p className="guide-tool__hint" id="yarn-hint">
+          {words.hint}
+        </p>
+        <input
+          className="inquiry-form__input"
+          id="yarn-input"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          aria-describedby={answer?.error ? 'yarn-hint yarn-error' : 'yarn-hint'}
+          aria-invalid={answer?.error ? true : undefined}
+        />
+        <p className="inquiry-form__error" id="yarn-error" hidden={!answer?.error}>
+          {answer?.error}
+        </p>
+      </div>
+      <output className="guide-tool__result" htmlFor="yarn-input">
+        {shown}
+      </output>
+    </ToolFrame>
+  )
+}
+
 export function GuideToolBlock({ tool }: { tool: GuideTool }) {
   if (tool === 'gsm-converter') return <GsmConverter />
   if (tool === 'cbm-calculator') return <CbmCalculator />
+  if (tool === 'yarn-count-converter') return <YarnCountConverter />
   return <BallSizeLookup />
 }

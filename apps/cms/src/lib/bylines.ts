@@ -170,6 +170,12 @@ const TRIMS_SOURCE = '2026-11-15T10:47:40+05:00'
  */
 const TECH_PACK_COURSE_SOURCE = '2026-12-01T13:58:39+05:00'
 /**
+ * The yarn guide's converter (owner approved adding it, 2026-12-04): tex, decitex, denier, cotton count
+ * and metric count, in English and Russian. No sentence of the guide changed; the converter is part of
+ * what the page shows. The time the converter was committed.
+ */
+const YARN_CONVERTER = '2026-12-04T16:07:10+05:00'
+/**
  * Two guides worded for what buyers search (owner, 2026-11-15): the ball guide's title, opening
  * sentence and materials heading say what a ball is made of; the compliance guide's description and
  * opening sentence say "regulations". Search Console, 18 Aug–14 Nov, set the words.
@@ -278,8 +284,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_PHOTOS,
-    'a06d09e8b2fc',
+    YARN_CONVERTER,
+    '8d4f4784721f',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,

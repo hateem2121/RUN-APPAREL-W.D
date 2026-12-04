@@ -1,4 +1,4 @@
-import type { BallCountry, CartonUnit, GsmUnit, Measure } from './guideTools'
+import type { BallCountry, CartonUnit, GsmUnit, Measure, YarnUnit } from './guideTools'
 
 /**
  * Russian twin of the words in `guideTools.ts` (Russian section, 2026-11-15): the three guide tools
@@ -137,4 +137,59 @@ export const BALL_WORDS_RU = {
 /** «До 9 лет: размер 3 (таблица FutureFit The FA).» */
 export function ballResultRu(country: BallCountry, group: string, size: number): string {
   return `${ballOptionRu(group)}: размер ${size} (${BALL_WORDS_RU.source[country]}).`
+}
+
+/**
+ * The yarn guide's converter in Russian (2026-12-04). Every unit name after a figure is indeclinable
+ * («29,53 текс», «265,7 денье»), so no number needs its own ending; Ne and Nm stay as the guide
+ * writes them.
+ */
+export const YARN_SHORT_RU: Readonly<Record<YarnUnit, string>> = {
+  tex: 'текс',
+  dtex: 'дтекс',
+  denier: 'денье',
+  ne: 'Ne',
+  nm: 'Nm',
+}
+
+export const YARN_WORDS_RU = {
+  heading: 'Конвертер номера пряжи',
+  lead: 'Введите номер пряжи в одной единице, чтобы получить его в четырёх других.',
+  legend: 'Исходная единица',
+  units: {
+    tex: {
+      choice: 'Текс',
+      label: 'Номер пряжи в тексах',
+      hint: 'Например, 20',
+    },
+    dtex: {
+      choice: 'Децитекс (дтекс)',
+      label: 'Номер пряжи в децитексах',
+      hint: 'Например, 167',
+    },
+    denier: {
+      choice: 'Денье',
+      label: 'Номер пряжи, денье',
+      hint: 'Например, 150',
+    },
+    ne: {
+      choice: 'Хлопковый номер (Ne)',
+      label: 'Номер пряжи в Ne',
+      hint: 'Например, 30',
+    },
+    nm: {
+      choice: 'Метрический номер (Nm): километров в килограмме',
+      label: 'Номер пряжи в Nm',
+      hint: 'Например, 50',
+    },
+  },
+  notANumber: 'Введите номер пряжи цифрами, например 30 или 16,7.',
+  notPositive: 'Номер пряжи должен быть больше 0.',
+  rounding:
+    'Тексы округляются до двух знаков после запятой, остальные единицы — до одного (5 округляется в большую сторону), поэтому результат может немного отличаться от таблиц выше.',
+  credit:
+    'Конвертер подготовила контент-команда RUN APPAREL. Расчёт ведётся в точных дробях по определениям ASTM D2260, таблица 1, с ярдом и фунтом, которые этот стандарт считает точными (фунт — 0,45359237 килограмма). Special Publication 811 NIST, приложение B.8, даёт для этих единиц и ярда те же коэффициенты.',
+} as const satisfies {
+  units: Record<YarnUnit, { choice: string; label: string; hint: string }>
+  [key: string]: unknown
 }
