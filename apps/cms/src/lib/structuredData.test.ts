@@ -87,7 +87,8 @@ describe('organisation', () => {
   it('uses the owner uploaded logo when there is one, and the shipped mark otherwise', () => {
     // Same precedence as the browser tab icon, so the two cannot disagree about which
     // mark represents the company.
-    expect(organizationJsonLd(settings()).logo).toBe(`${SITE_ORIGIN}/icon.svg`)
+    // The solid square, not the see-through tab SVG (owner, 2026-12-04).
+    expect(organizationJsonLd(settings()).logo).toBe(`${SITE_ORIGIN}/logo-square.png`)
     expect(organizationJsonLd(settings({ logoUrl: '/api/media/file/logo.webp' })).logo).toBe(
       `${SITE_ORIGIN}/api/media/file/logo.webp`,
     )

@@ -310,6 +310,51 @@ describe('the owner can replace the tab icon from the CMS', () => {
     expect(existsSync(join(CMS_ROOT, 'public', 'apple-touch-icon.png'))).toBe(true)
   })
 
+  /**
+   * The pictures Google may show for the company are solid squares (owner, 2026-12-04). On
+   * 4 Dec Google showed the see-through icon as pale volt letters on its light grey circle, so
+   * a square that can be see-through, or is not square, fails here. Read from the PNG header
+   * (IHDR: width at byte 16, height at 20, colour type at 25; 2 is RGB with no alpha, 6 is
+   * RGBA), with the file of before the change as the negative control in `isSolidSquare`'s
+   * own test below.
+   */
+  const SEARCH_SQUARES = {
+    'favicon-96x96.png': 96,
+    'apple-touch-icon.png': 180,
+    'logo-square.png': 480,
+  }
+  const pngHeader = (bytes: Buffer) => ({
+    width: bytes.readUInt32BE(16),
+    height: bytes.readUInt32BE(20),
+    colourType: bytes[25],
+  })
+  const isSolidSquare = (bytes: Buffer, size: number) => {
+    const { width, height, colourType } = pngHeader(bytes)
+    return width === size && height === size && colourType === 2
+  }
+
+  it.each(Object.entries(SEARCH_SQUARES))(
+    'public/%s is a solid square with nothing see-through',
+    (name, size) => {
+      const bytes = readFileSync(join(CMS_ROOT, 'public', name))
+      expect(pngHeader(bytes), name).toEqual({ width: size, height: size, colourType: 2 })
+    },
+  )
+
+  it('a see-through square, the icon of before 2026-12-04, fails that check', () => {
+    // The old 96px icon: 96 x 96, RGBA. Built here rather than kept as a file, from the same
+    // header bytes, so the control cannot drift with a regenerated icon.
+    const old = Buffer.alloc(33)
+    old.writeUInt32BE(96, 16)
+    old.writeUInt32BE(96, 20)
+    old[25] = 6
+    expect(isSolidSquare(old, 96)).toBe(false)
+    const wide = Buffer.from(old)
+    wide.writeUInt32BE(288, 16)
+    wide[25] = 2
+    expect(isSolidSquare(wide, 96)).toBe(false)
+  })
+
   it('the layout picks the CMS logo when set and the built-in mark when not', () => {
     const layout = code(FRONTEND, 'layout.tsx')
     expect(layout).toContain('export async function generateMetadata')

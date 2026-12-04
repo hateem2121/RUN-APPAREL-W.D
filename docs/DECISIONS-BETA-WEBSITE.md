@@ -1602,6 +1602,38 @@ description.
 so a button that opens another address fails it, and checks that both allowed groups still open
 `/contact` and every real page. Three planted breaks, each run both ways, on 29 Nov.
 
+## 2026-12-04 — the logo Google shows
+
+### D53 · Google gets a solid square; the browser tab keeps the logo with no background
+
+**Decision: the pictures Google may show for the company are solid squares, the RUN logo's dark
+picture on the ink ground (`--ink`, `#1d1f1a`), the word 80% as wide as the square. The browser
+tab keeps `icon.svg` with no background, as chosen on 15 Nov (owner, 4 Dec 2026).**
+
+On 4 Dec Google's result for the site showed the logo as pale volt letters on a light grey circle.
+Three causes, all measured that day. The word is 35% as tall as it is wide, so at Google's size
+of about 28 px its letters were about 9 px tall. The icons were see-through, and Google's two
+favicon services drew `icon.svg` differently: one as the volt picture, one as a solid black block.
+And Google's favicon guide (updated 27 Oct 2026) lists no SVG among the formats it reads, while
+the company logo in the structured data was `icon.svg`; Google's Organization guide asks for a
+logo that "looks how you intend it to look on a purely white background".
+
+**What changed:** `favicon-96x96.png` (96 px), `apple-touch-icon.png` (180 px) and the new
+`logo-square.png` (480 px, the structured data's logo) are solid squares with no alpha channel,
+drawn by `renderSolid` in `apps/cms/scripts/gen-icons.mjs`. The viewer's copies are copied, not
+redrawn (`apps/viewer/scripts/gen-favicon.mjs`). Why 80%: Google draws the icon in a circle, which
+at the word's top and bottom edges is about 94% of the square wide.
+
+**What this removes:** nothing a visitor sees in a current browser, which draws the SVG in the
+tab (caniuse `link-icon-svg`, read 4 Dec: Chrome, Edge, Firefox, Safari and iOS Safari all do). A
+browser too old to read an SVG favicon shows the square; the iPhone home-screen icon becomes the
+square (iOS filled the see-through one with black already). Google shows the new icon only after
+it crawls the home page again, which its guide puts at days to weeks.
+
+**Guard:** `apps/cms/src/publicSite.test.ts` reads each square's PNG header and fails on a
+see-through or non-square one; the icon of before this change failed it when planted (4 Dec).
+`apps/cms/src/lib/structuredData.test.ts` pins the logo address.
+
 ## Closed since
 
 **`FA-B-73` — RESOLVED by D15, and its premise was wrong.** The audit reported a gap

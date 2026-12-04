@@ -46,6 +46,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const VIEWER = join(HERE, '..')
 const PUBLIC_DIR = join(VIEWER, 'public')
 const REPO = join(VIEWER, '..', '..')
+const CMS_PUBLIC = join(REPO, 'apps', 'cms', 'public')
 
 const force = process.argv.includes('--force')
 
@@ -87,18 +88,20 @@ async function main() {
   // case). The SVG output below keeps the query: it is what a modern browser
   // actually reads.
   const rasterSvg = svg.replace(/@media[^{]*\{[\s\S]*?\}\s*\}/, '')
-  // The home-screen icon takes the DARK picture: its rules unwrapped so they follow and win, because
-  // iOS fills a transparent touch icon with black (2026-11-15; gen-icons.mjs, `darkOf`).
-  const darkSvg = svg.replace(/@media[^{]*\{([\s\S]*?\})\s*\}/, '$1')
   mkdirSync(PUBLIC_DIR, { recursive: true })
 
   const targets = [
     { name: 'favicon.ico', build: async () => icoFromPng(await render(32)) },
     { name: 'favicon.svg', build: async () => Buffer.from(svg, 'utf8') },
-    { name: 'apple-touch-icon.png', build: () => render(180, darkSvg) },
-    // Google Search reads no SVG favicon and asks for one larger than 48px ("Define a favicon to
-    // show in search results", updated 2026-10-27), so it gets a 96px PNG (2026-11-15).
-    { name: 'favicon-96x96.png', build: () => render(96) },
+    // The solid search-result squares (owner, 2026-12-04) are drawn by the website's
+    // `apps/cms/scripts/gen-icons.mjs` (`renderSolid`) and COPIED here, never redrawn: the website
+    // answers these two addresses for garment pages too, and `apps/cms/src/viewerForward.test.ts`
+    // holds both apps' copies byte for byte. Run gen-icons.mjs first.
+    {
+      name: 'apple-touch-icon.png',
+      build: () => readFileSync(join(CMS_PUBLIC, 'apple-touch-icon.png')),
+    },
+    { name: 'favicon-96x96.png', build: () => readFileSync(join(CMS_PUBLIC, 'favicon-96x96.png')) },
   ]
 
   async function render(size, picture = rasterSvg) {
