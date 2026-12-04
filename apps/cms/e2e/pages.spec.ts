@@ -44,7 +44,7 @@ const PAGES = [
   {
     path: '/custom-activewear-manufacturer',
     name: 'sportswear buyer page',
-    heading: /Custom activewear and sportswear/i,
+    heading: /Private label activewear/i,
   },
   {
     path: '/custom-outerwear-manufacturer',

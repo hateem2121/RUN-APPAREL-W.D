@@ -277,7 +277,12 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'Как проходит заказ',
-    questions: [...ACTIVEWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...ACTIVEWEAR_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Нужно отшить коллекцию?',
   },
   {

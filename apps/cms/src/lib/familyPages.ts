@@ -445,7 +445,12 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'How an order works',
-    questions: [...ACTIVEWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...ACTIVEWEAR_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Have a range that needs making?',
   },
   {
