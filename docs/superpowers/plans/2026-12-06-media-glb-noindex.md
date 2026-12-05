@@ -2,6 +2,7 @@
 
 **Status: plan only. Nothing live was changed and nothing in Cloudflare was opened.**
 The owner asked for it on 2026-12-06 ("Yes, plan it") and reviews it before anything goes live.
+**Risk group 3** for the live step (owner, 2026-12-06): see section 9.
 
 **Goal:** a `.glb` file on the media host stops appearing as a search result, while posters and
 renders stay indexable (Google Images) and the 3D viewer loads exactly as it does today.
@@ -85,12 +86,17 @@ rule. `media.wear-run.help/robots.txt` answers 404.
   (2026-11-10): the stored HTTP headers are content type, language, disposition, encoding, cache
   control and expiry. `X-Robots-Tag` is not one.
 - [Snippets](https://developers.cloudflare.com/rules/snippets/) (2026-08-14): not on Free.
+- [Add a rule to a ruleset](https://developers.cloudflare.com/ruleset-engine/rulesets-api/add-rule/),
+  [delete a rule](https://developers.cloudflare.com/ruleset-engine/rulesets-api/delete-rule/) and
+  [update a ruleset](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/)
+  (all 2026-04-16): `POST …/rules` adds one rule, `DELETE …/rules/{rule_id}` removes one, and a
+  `PUT` on the ruleset **replaces the whole list**.
 
 ## 3. Options
 
 | Option | Verdict |
 |---|---|
-| **Response Header Transform Rule** | **Use this.** Free, applies at the edge, one switch to undo. Lives only in the dashboard, like the other media rules, so it needs a daily probe and a written record |
+| **Response Header Transform Rule** | **Use this.** Free, applies at the edge, one switch to undo. Lives only in Cloudflare, like the other media rules, so it needs a daily probe and a written record |
 | R2 object metadata | Cannot carry the header |
 | A Worker in front of the media host | Could be tested in git, but puts new code in the path of every model and poster |
 | Snippets | Not on the Free plan |
@@ -99,8 +105,9 @@ rule. `media.wear-run.help/robots.txt` answers 404.
 
 ## 4. The exact rule
 
-Cloudflare dashboard → the zone → **Rules** → **Overview** → **Create rule** →
-**Response Header Transform Rule**. Not in this repository: no file here creates it.
+A Response Header Transform Rule in each zone (phase `http_response_headers_transform`). It lives
+in Cloudflare only: no file in this repository creates it. The owner chose on 2026-12-06 that a
+session creates it through the API.
 
 | Field | Zone `wear-run.com` | Zone `wear-run.help` |
 |---|---|---|
@@ -122,6 +129,38 @@ was the public address until 2026-09-28, so it gets the same rule.
 
 **Leave every other rule alone.** The `wear-run.com` zone is shared with the email-signature
 project.
+
+### The API calls
+
+**Access first.** The session needs permission to edit Transform Rules on these two zones
+(Cloudflare lists "Zone Transform Rules Write" among the permissions that allow it). The owner
+either authorises the Cloudflare connector or creates a token limited to the two zones. Whether
+the connector can write rulesets was not checked. A token is never committed, logged or printed.
+
+Per zone, in this order:
+
+1. `GET /zones/{zone_id}/rulesets`, take the ruleset whose `phase` is
+   `http_response_headers_transform`, then `GET /zones/{zone_id}/rulesets/{ruleset_id}`. Save the
+   answer outside the repository: it is the "before" copy.
+2. Stop if a rule there already sets `X-Robots-Tag`, or if the zone has no room under the limit.
+3. Write the body to a file (below; change the host for `wear-run.help`) and send
+   `POST /zones/{zone_id}/rulesets/{ruleset_id}/rules` with `-d @<file>` (inline JSON is refused
+   by the auto-mode classifier, `.claude/rules/deploy-and-live-checks.md`). 🔴 **Never `PUT` the
+   ruleset**: it would drop the rule that sets CORP on every poster and model.
+4. Read the ruleset again. It must hold exactly one rule more than the "before" copy, with the
+   older rules' expressions and headers unchanged. Note the new rule's `id` for the undo.
+
+```json
+{
+  "description": "media: noindex on 3D model files",
+  "expression": "(http.host eq \"media.wear-run.com\" and ends_with(lower(http.request.uri.path), \".glb\"))",
+  "action": "rewrite",
+  "action_parameters": {
+    "headers": { "X-Robots-Tag": { "operation": "set", "value": "noindex" } }
+  },
+  "enabled": true
+}
+```
 
 ## 5. Why loading, CORS and caching are not affected
 
@@ -178,22 +217,23 @@ curl -sS -o /dev/null -D - -H 'Origin: https://wear-run.com' -H 'Referer: https:
 
 **Order of work**
 
-1. In each zone, count the active Transform Rules (limit 10). Not checked for this plan.
-2. Run the header check. Expect `FAIL` on the two `.glb` lines only.
-3. Create and deploy the `wear-run.com` rule. Run the header check: the `.com` lines all read `yes`.
-4. Create and deploy the `wear-run.help` rule. Run the header check: expect `PASS`.
-5. Run the second command, then `node .claude/skills/check-live/check-live.mjs` (exit 0).
-6. In a real browser, open `https://wear-run.com/products/rxps/wine`, turn the garment, change a
+1. A fresh review of this plan against the owner's brief (`spec-reviewer`, `GAPS: 0`).
+2. In each zone, count the active Transform Rules (limit 10). Not checked for this plan.
+3. Run the header check. Expect `FAIL` on the two `.glb` lines only.
+4. Show the owner both results and the two rule bodies. **Nothing is sent before their yes.**
+5. Add the `wear-run.com` rule (section 4). Run the header check: the `.com` lines all read `yes`.
+6. Add the `wear-run.help` rule. Run the header check: expect `PASS`.
+7. Run the second command, then `node .claude/skills/check-live/check-live.mjs` (exit 0).
+8. In a real browser, open `https://wear-run.com/products/rxps/wine`, turn the garment, change a
    colour, and open the same garment's media in the CMS admin (the `.help` host).
-7. Merge the follow-up in section 7.
+9. Merge the follow-up in section 7.
 
 If any line is wrong, undo (section 8) before looking for the cause.
 
 **Weeks later.** URL inspection of the kaizen model in Search Console should read as excluded by
 `noindex` after Google's next crawl. Count `.glb` results for `site:wear-run.com` in Bing monthly.
-Neither engine promises a date. If the owner wants them gone from Bing sooner, Bing Webmaster
-Tools → Block URLs hides each one for 90 days (whether the media host is covered by the verified
-Bing site was not checked).
+Neither engine promises a date. The owner decided against Bing's Block URLs tool (it lasts 90
+days) and will wait for the recrawl.
 
 ## 7. Follow-up in the repository (a pull request, after the rule is live)
 
@@ -208,24 +248,24 @@ Not before: the daily run in `.github/workflows/uptime.yml` runs from `main` and
 
 ## 8. Undo
 
-Dashboard → the zone → Rules → switch the rule off (or delete it), in both zones. Then one GET
-shows no `x-robots-tag`. No purge and no deploy. If section 7 has merged, revert it too, or the
-daily probe fails. Addresses an engine already dropped come back only when it crawls them again,
-which costs nothing here: they were never meant to be results.
+In each zone, `DELETE /zones/{zone_id}/rulesets/{ruleset_id}/rules/{rule_id}` with the id noted in
+section 4 (or switch the rule off in the dashboard: zone → Rules). Read the ruleset again: it must
+match the "before" copy's rules. Then one GET shows no `x-robots-tag`. No purge and no deploy. If
+section 7 has merged, revert it too, or the daily probe fails. Addresses an engine already dropped
+come back only when it crawls them again, which costs nothing here: they were never meant to be
+results.
 
-## 9. Risk group
+## 9. Risk group: 3
 
-The brief gives group 2 (the owner reviews). A rule on a live zone can also be read as a domain
-setting, which is group 3 (a fresh review against this plan, checks shown, then the owner's yes).
-The owner decides before section 6 step 3. See section 10.
+The brief said group 2. A rule on a live zone is also a domain setting, and the owner chose group 3
+on 2026-12-06. So before section 6 step 5: a fresh review against this plan, the checks with their
+output shown, and the owner's yes.
 
-## 10. Decisions for the owner
+## 10. The owner's decisions (2026-12-06)
 
-Open when this was written:
-
-1. Both zones, or `wear-run.com` only? Recommended: both.
-2. Group 2 or group 3 for the live step? Recommended: group 3.
-3. Who creates the rules: the owner in the dashboard, or a session through Cloudflare's API?
-   Recommended: the owner, in the dashboard. In Cloudflare's API example the update call sets the
-   ruleset's whole rule list, so a careless call would drop the CORP rule.
-4. Also use Bing's Block URLs tool? Recommended: no, wait for the recrawl.
+| Question | Decision |
+|---|---|
+| Which hosts get the rule? | Both: `media.wear-run.com` and `media.wear-run.help` |
+| Risk group of the live step | 3 |
+| Who creates the rules? | A session, through Cloudflare's API, once access is authorised |
+| Also use Bing's Block URLs tool? | No, wait for the recrawl |
