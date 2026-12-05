@@ -1,3 +1,16 @@
+diff --git a/lib/three-components/ModelScene.js b/lib/three-components/ModelScene.js
+index 7cc5157078b38d2a90c053f15751fea3cdf9af0b..0f3150409a005319362a77670f8cb65922615803 100644
+--- a/lib/three-components/ModelScene.js
++++ b/lib/three-components/ModelScene.js
+@@ -245,7 +245,7 @@ export class ModelScene extends Scene {
+         await this.updateFraming();
+         this.updateShadow();
+         this.setShadowIntensity(this.shadowIntensity);
+-        this.setGroundedSkybox();
++        this.setGroundedSkybox(); { const threeRenderer = this.element[$renderer]?.threeRenderer; if (threeRenderer != null && typeof threeRenderer.compileAsync === 'function') { try { await threeRenderer.compileAsync(this, this.camera); } catch (_) { /* a shader that fails here fails again, and is reported, on first draw */ } } } // (shaders compiled off the main thread by this repository's patch, health check 2026-12-03)
+     }
+     updateModelTransforms(index, offset, orientation, scale) {
+         const model = this._models[index];
 diff --git a/lib/three-components/Renderer.js b/lib/three-components/Renderer.js
 index cf288c8838a8f2b774b849782259fa0d4d9ead10..e9830387a0d433eff0338b63d66fbf65ee96282f 100644
 --- a/lib/three-components/Renderer.js

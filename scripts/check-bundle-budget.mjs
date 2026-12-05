@@ -309,12 +309,20 @@ const REPORT_ONLY = process.argv.includes('--report')
  *       script     both halves  +127 B (HdImageButton.tsx's early fetch +71 alone, Stage.tsx's
  *                  wait for the picture +71 alone)
  *       script        budget 508,631 -> 508,760 (+129, CI's figure; headroom 41 B, unchanged)
+ *   ⚠️ 2026-12-06, the garment's shaders compile in the background (#582; the owner chose "Raise by
+ *   the 47 B" over trimming the patch's safety check or holding the PR). model-viewer's patch now
+ *   calls three.js's compileAsync once the scene is set up: a cold load had spent 978 ms of
+ *   main-thread time waiting on shaders, and with the call the wait read 68 -> 14 ms (live rxps/wine,
+ *   CPU slowed 4x, shader cache warm, 7 runs each; the commit message). On CI's figures:
+ *   main d9ad4e86 had 34 B left (run 47397315063, job 145266187164), the branch merged onto it read
+ *   13 B OVER (496.8 of 496.8 KB, run 47483369727, job 145559243837), so the call costs 47 B gzip.
+ *       script        budget 508,760 -> 508,807 (+47, CI's figure; headroom 34 B, unchanged)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 508_760, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 508_807, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,

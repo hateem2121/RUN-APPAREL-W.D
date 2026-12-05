@@ -72,12 +72,28 @@ function scripts(dir: string, skip: string[] = []): string[] {
   })
 }
 
+/**
+ * The patch's second, deliberate change (health check 2026-12-03): the garment's shaders compile in
+ * the background (three.js `compileAsync`) before model-viewer first draws it, instead of the page
+ * freezing while they compile. It is appended to an existing line, so it is recognised by that line.
+ * `modelViewerShaders.test.ts` guards it; this file only keeps it from hiding a console change.
+ */
+const SHADER_LINE_REMOVED = /^-\s*this\.setGroundedSkybox\(\);$/
+const SHADER_LINE_ADDED = /^\+\s*this\.setGroundedSkybox\(\); .*compileAsync\(this, this\.camera\)/
+
 /** The patch's own lines, split into what it takes out and what it puts in. */
 function patchLines() {
   const lines = read(PATCH_FILE).split('\n')
+  const removed = lines.filter((line) => line.startsWith('-') && !line.startsWith('---'))
+  const added = lines.filter((line) => line.startsWith('+') && !line.startsWith('+++'))
   return {
-    removed: lines.filter((line) => line.startsWith('-') && !line.startsWith('---')),
-    added: lines.filter((line) => line.startsWith('+') && !line.startsWith('+++')),
+    // The console part of the patch: everything except the one shader line.
+    removed: removed.filter((line) => !SHADER_LINE_REMOVED.test(line)),
+    added: added.filter((line) => !SHADER_LINE_ADDED.test(line)),
+    shaderLines: {
+      removed: removed.filter((line) => SHADER_LINE_REMOVED.test(line)),
+      added: added.filter((line) => SHADER_LINE_ADDED.test(line)),
+    },
     files: lines.filter((line) => line.startsWith('+++ b/')).map((line) => line.slice(6)),
   }
 }
@@ -128,6 +144,15 @@ describe('the patch is registered, and does one thing (VA-10)', () => {
     // Both apps use the one version, so one patch covers both.
     const viewer = manifest(join(REPO_ROOT, 'apps', 'viewer', 'package.json'))
     expect(viewer.dependencies?.[PACKAGE]).toBe(VERSION)
+  })
+
+  it('besides the console line, changes only the one shader line, and touches no warning or error', () => {
+    // Without this, filtering the shader line out of the checks below could hide any change made on
+    // a line that merely looks like it.
+    const { shaderLines } = patchLines()
+    expect(shaderLines.removed, 'one original line is extended').toHaveLength(1)
+    expect(shaderLines.added, 'by one added line').toHaveLength(1)
+    expect(shaderLines.added[0]).not.toMatch(/console\.(warn|error|log)/)
   })
 
   it('takes out console.log lines and nothing else, in the library source only', () => {

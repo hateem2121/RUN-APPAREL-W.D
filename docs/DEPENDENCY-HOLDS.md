@@ -469,15 +469,34 @@ version of the package fails with `ERR_PNPM_UNUSED_PATCH`. Both were measured wi
 for anything but the console.log lines it removes (one now), and, in CI's built-config step, the
 website build for the message.
 
+**The second change: shaders compile in the background (2026-12-03, health check).** A CPU profile
+of the live garment (rxps/wine; real Chrome on the Mac's GPU, CPU slowed 4x, a phone screen) put
+978 ms of main-thread self time in three.js's `WebGLUniforms` constructor on the first, cold load:
+its `getProgramParameter(…, ACTIVE_UNIFORMS)` is the first question asked of a new shader program,
+so the page waits for the driver to finish compiling. model-viewer 4.4.0 never calls three.js's own
+`WebGLRenderer.compileAsync` (r183, which uses `KHR_parallel_shader_compile`), so the patch appends
+`await threeRenderer.compileAsync(this, this.camera)` to the `this.setGroundedSkybox();` line at
+the end of `ModelScene.setupScene()` in `lib/three-components/ModelScene.js`. Same line, so no line
+moves. Measured the same day by serving the live page with a locally built chunk (byte-identical to
+live apart from Sentry's stamp), seven alternating runs each with the shader cache warm: the
+`WebGLUniforms` wait 68 → 14 ms, the longest task about 276 → 184 ms, the garment shown at a median
+2.81 → 2.77 s, the print intact. The cold case could not be repeated on this Mac (the system keeps
+compiled shaders). The extension exists in Chrome on a GPU and in WebKit, not under software
+rendering (SwiftShader, the Lighthouse runner), where three.js resolves at once and nothing changes,
+so the lab score is not expected to move. `apps/cms/src/modelViewerShaders.test.ts` guards it, and
+that no hunk moves a line.
+
 **When model-viewer is upgraded.** pnpm refuses until the entry is dealt with:
 
 1. Change the version in `apps/cms`, `apps/viewer` and `tools/asset-pipeline`, delete the entry and
    the patch file, run `pnpm install`.
-2. Run `apps/cms/src/modelViewerQuiet.test.ts`. If the new version no longer prints through
-   `console.log`, nothing is left to patch: delete that test and stop.
-3. If it still prints: `pnpm patch @google/model-viewer@<new version>`, turn each `console.log(...)`
-   line in the folder's `lib/` (not `lib/test/`) into a one-line comment, then
-   `pnpm patch-commit '<the folder it printed>'`. Update the test's list of messages if they changed.
+2. Run `apps/cms/src/modelViewerQuiet.test.ts` and `apps/cms/src/modelViewerShaders.test.ts`. If the
+   new version no longer prints through `console.log` AND calls `compileAsync` itself, nothing is
+   left to patch: delete both tests and stop.
+3. Otherwise: `pnpm patch @google/model-viewer@<new version>`, turn each `console.log(...)` line in
+   the folder's `lib/` (not `lib/test/`) into a one-line comment, append the `compileAsync` call to
+   the last line of `ModelScene.setupScene()` (on that line, so nothing moves), then
+   `pnpm patch-commit '<the folder it printed>'`. Update the tests' lists if the text changed.
 
 The pipeline's own npm lockfile, which only Docker reads, lists model-viewer as a development
 dependency and is not patched.
