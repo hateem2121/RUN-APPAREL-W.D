@@ -131,7 +131,6 @@ export const AI_CRAWLER_UAS = [
  * every one of them has a SIBLING that does the answering:
  *
  *   GPTBot              trains OpenAI's models  ·  OAI-SearchBot cites you in ChatGPT
- *   Google-Extended     trains Gemini           ·  Googlebot ranks you and feeds AI Overviews
  *   Applebot-Extended   trains Apple's models   ·  Applebot serves Siri and Spotlight
  *   CCBot               fills a public dataset others train from
  *   Bytespider          ByteDance; mixed robots.txt compliance on the record
@@ -139,9 +138,18 @@ export const AI_CRAWLER_UAS = [
  * ⚠️ MEASURED BY OTHERS, NOT ASSUMED BY ME. Blocking GPTBot has no measurable effect on
  * ChatGPT citations — the two crawlers are independent access decisions, and it is
  * blocking OAI-SearchBot that removes you from ChatGPT answers
- * (https://cloro.dev/research/ai-crawler-blocks/). Blocking Google-Extended affects
- * neither Search ranking nor AI Overviews eligibility, both of which run off Googlebot
- * (https://aicrawlercheck.com/blog/google-extended-vs-googlebot).
+ * (https://cloro.dev/research/ai-crawler-blocks/).
+ *
+ * ⚠️ `Google-Extended` WAS ON THIS LIST FROM 2026-09-07 TO 2026-12-06, AND IT DOES NOT ONLY
+ * TRAIN. Google's own pages (both "Last updated 2026-11-24", read 2026-12-06) say the token
+ * also governs GROUNDING — reading a page live to answer — in Google's AI products outside
+ * Search, such as the Gemini app: https://developers.google.com/crawling/docs/google-extended
+ * and https://developers.google.com/search/docs/fundamentals/gen-ai-controls . Refusing it cost
+ * the site the Gemini app; it never touched ranking, AI Overviews or AI Mode, which run off
+ * Googlebot. The owner chose to allow it on 2026-12-06, accepting that Google may train on the
+ * content (docs/DECISIONS-BETA-WEBSITE.md, D54). It is a product token, not a crawler of its
+ * own, so with no group of its own it falls under `*`; `Content-Signal: ai-train=no` still
+ * states the objection there. Do not put it back here without asking the owner.
  *
  * ⚠️ SO THE DANGEROUS EDIT IS ADDING A SIBLING TO THIS LIST. `OAI-SearchBot`,
  * `Claude-SearchBot`, `PerplexityBot`, `ChatGPT-User` or `Claude-User` here would make
@@ -162,12 +170,12 @@ export const AI_CRAWLER_UAS = [
  * https://developers.facebook.com/documentation/sharing/webmasters/web-crawlers and
  * https://searchengineland.com/anthropic-claude-bots-470171 . This list was five until
  * then, and said ClaudeBot was left out until someone measured it; that is now done.
- * `apps/viewer/public/robots.txt` serves the same eight, and `src/viewerRobots.test.ts`
+ * SEVEN SINCE 2026-12-06, when Google-Extended left (above).
+ * `apps/viewer/public/robots.txt` serves the same seven, and `src/viewerRobots.test.ts`
  * fails if the two hosts drift.
  */
 export const TRAINING_ONLY_UAS = [
   'GPTBot',
-  'Google-Extended',
   'Applebot-Extended',
   'CCBot',
   'Bytespider',

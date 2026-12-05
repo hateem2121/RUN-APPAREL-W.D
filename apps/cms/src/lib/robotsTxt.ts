@@ -86,8 +86,9 @@ export const CRAWL_SKIP = ['/contact?', '/ru/contact?']
  * and Bing ignore the field outright; a badly-behaved scraper ignores everything. What it
  * does is put a reservation of rights in machine-readable form, which carries weight in
  * the EU. The stronger move — `Disallow: /` for the training-only crawlers — was then
- * taken as its own decision: five on 2026-09-07, eight on both hosts since 2026-09-11
- * (see the refused group in buildRobotsTxt).
+ * taken as its own decision: five on 2026-09-07, eight on both hosts since 2026-09-11,
+ * seven since 2026-12-06 when Google-Extended was let back in (see the refused group in
+ * buildRobotsTxt).
  *
  * ⚠️ AND CLOUDFLARE USED TO INJECT THE OPPOSITE OF THIS. Its managed robots.txt prepended
  * `Content-Signal: ai-train=no` plus nine `Disallow` lines to this host's file until the
@@ -174,10 +175,13 @@ ${group(ANSWERING_UAS)}
 # ⚠️ AND THESE READ ONLY TO TRAIN. Refused outright — owner decision 2026-09-07, widened to eight on both hosts 2026-09-11, taken
 # after the objection above was already on the record and they asked what would make it
 # effective. It costs nothing a buyer would notice, because every one of them has a
-# sibling above that does the answering: OAI-SearchBot cites you in ChatGPT, Googlebot
-# ranks you and feeds AI Overviews, Applebot serves Siri. Blocking GPTBot has no
-# measurable effect on ChatGPT citations, and blocking Google-Extended affects neither
-# Search ranking nor AI Overviews. htmlLimitedBots.mjs carries the sources.
+# sibling above that does the answering: OAI-SearchBot cites you in ChatGPT, Applebot
+# serves Siri. Blocking GPTBot has no measurable effect on ChatGPT citations.
+# htmlLimitedBots.mjs carries the sources.
+#
+# Google-Extended left this group on 2026-12-06 (owner decision D54): Google's pages, read
+# that day, say it also controls grounding in the Gemini app, not only training, so refusing
+# it hid the site from a place a buyer asks. With no group of its own it follows * above.
 #
 # ⚠️ NEVER PUT A SEARCH CRAWLER IN THIS GROUP. OAI-SearchBot, Claude-SearchBot,
 # PerplexityBot, ChatGPT-User or Claude-User here makes this site invisible to the answer

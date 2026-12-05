@@ -502,6 +502,9 @@ and `Amzn-User`. So the rule above still costs nothing a buyer would notice (che
 `apps/viewer/public/robots.txt`, names the site's sitemap as well as its own, and
 `apps/cms/src/viewerRobots.test.ts` fails if the two hosts drift.
 
+**Narrowed 2026-12-06, owner decision: seven.** `Google-Extended` left the refused list,
+because it does more than train. See D54.
+
 ### D21 · HSTS preload stays off — `FA-O-04`
 
 **Decision: do not submit. Owner confirmed 2026-09-07, on my advice.**
@@ -1633,6 +1636,45 @@ it crawls the home page again, which its guide puts at days to weeks.
 **Guard:** `apps/cms/src/publicSite.test.ts` reads each square's PNG header and fails on a
 see-through or non-square one; the icon of before this change failed it when planted (4 Dec).
 `apps/cms/src/lib/structuredData.test.ts` pins the logo address.
+
+## 2026-12-06 — Google's Gemini app
+
+### D54 · Google-Extended is no longer refused — amends D20
+
+**Decision: `robots.txt` on both hosts stops refusing `Google-Extended`. It is named in no group,
+so the wildcard group applies to it: `Allow: /`, the admin and API closed, and
+`Content-Signal: search=yes, ai-input=yes, ai-train=no` (owner, 6 Dec 2026). The other seven
+training-only crawlers stay refused.**
+
+**What the owner was told.** D20 refused `Google-Extended` on 7 Sep as a crawler that only
+"trains Gemini". Google's own pages, both last updated 24 Nov 2026 and read 6 Dec, say more: the
+token governs model training **and** grounding, which is Google reading a page live to answer a
+question, in its AI products outside Search, such as the Gemini app
+(https://developers.google.com/crawling/docs/google-extended,
+https://developers.google.com/search/docs/fundamentals/gen-ai-controls). So refusing it kept
+the site out of the Gemini app's answers. It never affected Search ranking, AI Overviews or AI
+Mode, which run off Googlebot, and it does not now. Google's control page offers no setting
+that allows grounding in the Gemini app while refusing training: one token covers both ("Limits
+how your content is used to train and ground"). The same page says Google intends to support a
+shared training-preference signal (`user-agent: __usage_ai-training`) in early 2027; once it
+does, refusing training alone may become possible, and that would be a new decision.
+
+**What the owner chose.** "Allow Google-Extended now", accepting the cost below. Not chosen, on
+the same day: changing any of the other seven refused crawlers, and adding `MistralAI-Training`
+or `KimiBot` to the refused list.
+
+**What this removes:** the refusal of Google's training. Google may now train its models on the
+site's copy and photography. The `ai-train=no` signal stays in every group as the owner's stated
+objection, but Google ignores that field (D20), so in practice it does not stop Google. In
+return, the Gemini app can read the site to answer a buyer and link to it. A page Google has
+already crawled under the refusal may take until its next crawl to change status.
+
+**Guard:** `apps/cms/src/lib/robotsTxt.test.ts` and `apps/cms/src/viewerRobots.test.ts` each fail
+if any group names `Google-Extended`, and pin the refused list to the seven. Planted on 6 Dec,
+run both ways: putting it back in the website's list failed 3 tests, and putting it back in the
+viewer's file alone failed 2. **Undo:** add `'Google-Extended'` back to `TRAINING_ONLY_UAS` in
+`apps/cms/htmlLimitedBots.mjs` and its `User-agent:` line to `apps/viewer/public/robots.txt`,
+and change the two tests back.
 
 ## Closed since
 

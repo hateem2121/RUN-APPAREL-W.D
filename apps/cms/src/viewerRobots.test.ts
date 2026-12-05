@@ -66,6 +66,15 @@ describe('the viewer host’s robots.txt matches the site’s policy (L-09, FI-0
     expect(lower(agentsOf(refused))).not.toContain(agent.toLowerCase())
   })
 
+  /*
+   * Owner decision 2026-12-06 (D54): Google-Extended also controls grounding in the Gemini
+   * app (Google's pages, read that day), and the owner chose to let it in on both hosts. It is
+   * a product token, so it must appear in no group and fall under `*`.
+   */
+  it('names Google-Extended in no group, so the wildcard group governs it', () => {
+    for (const lines of groups) expect(lower(agentsOf(lines))).not.toContain('google-extended')
+  })
+
   it('names its old sitemap, for the move, and the site that replaced it', () => {
     const sitemaps = text.split('\n').filter((line) => line.startsWith('Sitemap:'))
     expect(sitemaps).toContain('Sitemap: https://viewer.wear-run.help/sitemap.xml')
