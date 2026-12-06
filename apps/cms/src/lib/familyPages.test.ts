@@ -540,7 +540,9 @@ describe('the football kit page', () => {
     const kit = football?.questions.find((entry) => entry.question === 'What counts as a kit?')
     expect(kit?.answer).toMatch(/Socks come from our partner makers/)
     const ru = FAMILY_PAGES_RU.find((page) => page.path === FOOTBALL_PAGE)
-    expect(ru?.makes.find((entry) => entry.group === 'Гетры')?.garments).toMatch(/партнёров/)
+    expect(ru?.makes.find((entry) => entry.group === 'Гетры')?.garments).toMatch(
+      /партнёрских фабрик/,
+    )
   })
 
   it('opens and leads with "football kit", and says "soccer" in its words (owner, answer 3)', () => {
