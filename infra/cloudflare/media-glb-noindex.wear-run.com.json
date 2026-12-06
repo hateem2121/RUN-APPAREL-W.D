@@ -1,0 +1,9 @@
+{
+  "description": "media: noindex on 3D model files",
+  "expression": "(http.host eq \"media.wear-run.com\" and ends_with(lower(http.request.uri.path), \".glb\"))",
+  "action": "rewrite",
+  "action_parameters": {
+    "headers": { "X-Robots-Tag": { "operation": "set", "value": "noindex" } }
+  },
+  "enabled": true
+}

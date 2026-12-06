@@ -97,6 +97,7 @@ recurs and costs an afternoon each time it is answered from scratch.
 | UI libraries — and why not Tailwind | [DECISION-UI-LIBRARIES.md](DECISION-UI-LIBRARIES.md) |
 | Zaraz and Log Explorer — both declined | [DECISION-ZARAZ-AND-LOG-EXPLORER.md](DECISION-ZARAZ-AND-LOG-EXPLORER.md) |
 | Why the 90-day backup artifact stays | [DECISION-BACKUP-RETENTION.md](DECISION-BACKUP-RETENTION.md) |
+| 3D model files kept out of search results (`noindex` on `.glb`) | [DECISION-MEDIA-GLB-NOINDEX.md](DECISION-MEDIA-GLB-NOINDEX.md) |
 | Dependency versions held back on purpose | [DEPENDENCY-HOLDS.md](DEPENDENCY-HOLDS.md) |
 | The viewer's locked design system | [DESIGN.md](DESIGN.md) |
 
