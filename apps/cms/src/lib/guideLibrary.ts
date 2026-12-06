@@ -5,7 +5,7 @@ import {
   COUNT_DATE,
   CSV_PATH,
 } from './buyerQuestions'
-import { CUTTING_LINES, FACTS, PRECISION_MACHINES } from './companyFacts'
+import { CUTTING_LINES, FACTS, PRECISION_MACHINES, RELATIONSHIP } from './companyFacts'
 import type { Guide } from './guides'
 
 /**
@@ -282,7 +282,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'list',
             items: [
-              'Who makes your order. RUN APPAREL and DURUS INDUSTRIES are sister companies. The same family is behind both. Each one is its own company. We make our clothes in the DURUS INDUSTRIES buildings in Sialkot.',
+              // `RELATIONSHIP`, imported: the site says it one way (owner's plan, 2026-12-06).
+              `Who makes your order. ${RELATIONSHIP}`,
               'Company records. Each company is registered with the SECP. Ask us for our registration number and our tax number (NTN).',
               'Exporter. RUN APPAREL is the exporter on our shipments. Ask us for our REX number.',
               'Bank. Our bank can confirm our account name and IBAN in a letter.',

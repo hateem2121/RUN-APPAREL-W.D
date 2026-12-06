@@ -55,18 +55,9 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
- * The heroes of the look-and-feel audit (28 Nov 2026, owner's choices that day): the six buyer
- * pages' garment stands in the hero with no box and turns in 3D once the visitor moves, and /press
- * and /community open on their photo across the whole hero, as the home page does. It replaced the
- * buyer pages' dates of 2026-11-05 (wave 1) and 2026-11-21 (the four balls), their last uses, so
- * those constants went with it, and /press's and /community's own.
- */
-const HEROES = '2026-11-28T21:20:04+05:00'
-
-/**
  * The audit for AI-made mistakes (29 Nov 2026): a Russian page names a product picture in Russian,
  * so the home page's and the six buyer pages' source changed (`familyPictures(products, ru)`) and
- * with it their fingerprints. Their English words did not change. /press keeps HEROES.
+ * with it their fingerprints. Their English words did not change.
  */
 const RUSSIAN_PICTURES = '2026-11-29T17:22:07+05:00'
 
@@ -77,6 +68,13 @@ const RUSSIAN_PICTURES = '2026-11-29T17:22:07+05:00'
  * was its date's last use (the hubs' new search wording, 2026-11-15), so that constant went.
  */
 const BUYER_SEARCH_COPY = '2026-12-04T16:19:16+05:00'
+
+/**
+ * The relationship sentence on /press (owner's plan of 2026-12-06): `RELATIONSHIP` whole, then "RUN
+ * APPAREL makes … in those six buildings". The time of the change on its branch. It was the last
+ * use of HEROES (28 Nov 2026, the look-and-feel audit's heroes), so that constant went.
+ */
+const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
 
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
@@ -108,7 +106,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // A longer search description, approved by the owner on 20 Nov 2026 (Ahrefs "too short", 65 characters).
-  '/press': page(HEROES, '8f029a59febc'),
+  '/press': page(RELATIONSHIP_SENTENCE, '727172cfbdc5'),
   '/faq': page(ACCESS_POLISH, 'aa22e4656795'),
   '/faq/orders-and-samples': page(ACCESS_POLISH, '5da806d297c3'),
   '/faq/quality-and-certifications': page(ACCESS_POLISH, '7c1810ae713a'),

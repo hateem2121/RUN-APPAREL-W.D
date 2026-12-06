@@ -196,7 +196,8 @@ describe('one definition of the company, wherever the site summarizes itself', (
       `> ${SITE_NAME} is a B2B ${WHAT_WE_ARE}, making ${WHAT_WE_MAKE}`,
     ],
     ['the contact page description', CONTACT_DESCRIPTION, `${SITE_NAME}, a ${WHAT_WE_ARE}.`],
-    ['the press page About text', pressAbout, `It makes ${WHAT_WE_MAKE} to order`],
+    // "RUN APPAREL makes" since the relationship sentence came before it (owner, 2026-12-06).
+    ['the press page About text', pressAbout, `RUN APPAREL makes ${WHAT_WE_MAKE} to order`],
   ]
 
   it('is the phrase every profile opens with', () => {

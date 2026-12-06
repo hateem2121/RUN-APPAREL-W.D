@@ -195,8 +195,12 @@ const MAKING_STEPS = '2026-11-24T10:27:19+05:00'
  * what we can show (live since #331, 5 Nov; found 20 Nov 2026, owner approved the removal).
  */
 const STRAY_LINE_REMOVED = '2026-11-20T10:41:27+05:00'
-/** The about page reworked after the 28 November 2026 audit (owner's four answers; commit 62f082bb). */
-const ABOUT_REWORKED = '2026-11-28T15:35:43+05:00'
+/**
+ * The timeline's last entry says the relationship sentence whole (owner's plan of 2026-12-06), and
+ * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch. It was
+ * the last use of ABOUT_REWORKED (the 28 November 2026 rework, commit 62f082bb), so that went.
+ */
+const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
 /*
  * The fabrics guide's fiber list after the wave-2 fact check (owner approved, 2026-11-05): "bamboo" is
  * gone (the FTC: most bamboo textiles are rayon) and nylon is "strong and hard-wearing". Its date is
@@ -208,7 +212,7 @@ const ABOUT_REWORKED = '2026-11-28T15:35:43+05:00'
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': 'b7c9fea968b0',
+  '/about': 'f3b9dd3b8763',
   '/inside-the-factory': '3a4b67334341',
 } as const
 
@@ -382,7 +386,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/about': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    ABOUT_REWORKED,
+    RELATIONSHIP_SENTENCE,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
   ),
   '/inside-the-factory': byline(

@@ -8,6 +8,8 @@ import {
   POLICY_PAGE_SOURCES,
 } from '../publicViewerHeaders.mjs'
 import AxeBuilder from '@axe-core/playwright'
+import { RELATIONSHIP } from '../src/lib/companyFacts'
+import { RELATIONSHIP_RU } from '../src/lib/faqs.ru'
 import { GUIDES } from '../src/lib/guides'
 import { expect, test } from './offlineMedia'
 
@@ -163,6 +165,31 @@ const PAGES = [
   { path: '/journal', name: 'Journal hub', heading: /Notes from the works/i },
   { path: '/case-studies', name: 'case studies hub', heading: /Proof, not promises/i },
 ] as const
+
+/*
+ * THE RELATIONSHIP SENTENCE, AS A VISITOR AND A CRAWLER GET IT (owner's plan of 2026-12-06). Claude
+ * had called RUN "a division of Durus Industries"; the owner chose to say the one sentence whole on
+ * About and Press, and in the company data. Read from the drawn page and its JSON-LD, not the source.
+ */
+test.describe('the relationship sentence on /press and /ru/press', () => {
+  for (const [path, sentence] of [
+    ['/press', RELATIONSHIP],
+    ['/ru/press', RELATIONSHIP_RU],
+  ] as const) {
+    test(`${path} shows it whole and its company data says it`, async ({ page }) => {
+      await page.goto(path)
+      // textContent, not innerText: the check is about words, not how CSS draws them.
+      const visible = ((await page.locator('main').textContent()) ?? '').replace(/\s+/g, ' ')
+      expect(visible, `${path} does not show the sentence whole`).toContain(sentence)
+      const data = await page
+        .locator('script[type="application/ld+json"]')
+        .evaluateAll((tags) => tags.map((tag) => JSON.parse(tag.textContent ?? '{}')))
+      const company = data.find((node) => node['@id']?.endsWith('/#organization'))
+      expect(company, `${path} carries no company data`).toBeTruthy()
+      expect(company.disambiguatingDescription).toBe(sentence)
+    })
+  }
+})
 
 test.describe('every page renders real content', () => {
   for (const page of PAGES) {
