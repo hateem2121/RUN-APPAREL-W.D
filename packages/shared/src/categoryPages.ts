@@ -45,6 +45,18 @@ export const PRODUCT_LINE_PAGES: readonly ProductLinePage[] = [
     path: '/custom-soccer-ball-manufacturer',
     label: 'Custom soccer balls',
   },
+  /*
+   * The football kit page inside Teamwear (owner's plan, 2026-12-06): each soccer top's garment page
+   * links it beside "See all teamwear in 3D". The words pick the four types that say "Soccer" and the
+   * training bib, "Training Bib (Scrimmage Vest)", and no other of the 19 teamwear garments (types
+   * read live that day; `apps/cms/e2e/fixtures/teamwear.ts` holds the list).
+   */
+  {
+    category: 'Teamwear & Uniforms',
+    words: /\b(?:soccer|scrimmage)\b/i,
+    path: '/custom-football-kit-manufacturer',
+    label: 'Custom football kits',
+  },
 ]
 
 /** The product line page a garment belongs to, or null (most garments). */

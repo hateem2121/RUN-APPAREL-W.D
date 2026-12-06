@@ -1676,6 +1676,59 @@ viewer's file alone failed 2. **Undo:** add `'Google-Extended'` back to `TRAININ
 `apps/cms/htmlLimitedBots.mjs` and its `User-agent:` line to `apps/viewer/public/robots.txt`,
 and change the two tests back.
 
+## 2026-12-06 — football kit and streetwear
+
+### D55 · One football kit page; streetwear is a block on the casual-wear page
+
+**Decision: a new buyer page, `/custom-football-kit-manufacturer`, with its Russian twin, and no
+streetwear page: a streetwear block on `/private-label-casual-wear-manufacturer` instead. Owner,
+2026-12-06; the plan with his eight answers is
+`docs/superpowers/plans/2026-12-06-football-kit-and-streetwear-pages.md`.**
+
+Why: AI answers for "custom football kit manufacturer" (UK) and "custom streetwear manufacturer"
+named only other makers, and Yandex measured "custom football kit" at 2,521 searches a month in
+Russian. Google's spam policy (read 6 Dec) counts "pages targeted at specific regions or cities that
+funnel users to one page" and "substantially similar pages" as doorways, so there is one football
+page and no UK or EU copy; the UK and the EU are answered by its content.
+
+The owner's answers, as built:
+- **The minimum is 20 kits, a kit being a shirt and shorts; socks from 20 pairs, ordered with the
+  kits.** Everything else stays at 50 pieces per style. The figures live in
+  `apps/cms/src/lib/footballKit.ts`, read by the page, the FAQ's minimum answer and `/llms.txt`.
+- **Socks come from partner makers** (asked at the build): the team kits guide already said so, and
+  the owner chose that over saying we make them. The page lists socks as supplied, never made.
+- **"Football kit" leads; the text says "soccer".** Search title "Custom Football Kit Manufacturer
+  for Clubs".
+- **The page is a product line inside Teamwear** (`productLine`, as the soccer ball page is inside
+  Sports Accessories): it shows the five teamwear garments whose type says "Soccer" or
+  "Scrimmage". Shorts, socks and goalkeeper kit have no 3D reference yet, so their lines are words.
+- **The teamwear page's "Soccer" line opens it, and the soccer jersey question moved there.** Where
+  the teamwear page means the American game it now says "American football".
+- **No printing method in the shirts line** (asked at the build): "V-neck, polo-collar and
+  performance jerseys"; sublimation is named in the page's printing question only.
+- **The streetwear block:** a "Streetwear" line (heavyweight hoodies, sweatpants and joggers,
+  graphic and oversized tees, puff print and acid or enzyme washes), the question "Do you make
+  streetwear?" naming the three references, and "streetwear" in the description. "Heavyweight"
+  stays (asked at the build: R-XMC's own page calls it an ultra-heavyweight tee). The search title
+  does not change.
+- **Left for later, by the owner's choice:** the five soccer tops' own 3D pages still say an order
+  starts at 50 pieces, which stays true for a shirt ordered alone; a change there is a scripted
+  product write. A streetwear page of its own waits for more streetwear references and growing
+  Search Console impressions.
+
+Built with it: a line page draws no sport buttons and opens on its own first garment, never the
+family's; a line page names its own guides (`LINE_GUIDE_PATHS`) and fails loudly without them; the
+page links the Dutch sports club case study (case studies are English only, so the Russian page
+links the same address and says so); each soccer top's 3D page links the page
+(`PRODUCT_LINE_PAGES`); the team kits guide puts it first under "Read next"; and it has its own
+share picture of four soccer tops.
+
+**Guard:** `apps/cms/src/lib/familyPages.test.ts` ("the football kit page": the five garments the
+words pick, "American football" on the teamwear page, no own question asked on both pages, the
+guides, the case study, the socks; and the kit minimum on no other page), `apps/cms/src/footballKitPage.test.ts`
+(the page drawn with the 19 live teamwear garments) and `apps/cms/e2e/footballKit.spec.ts` (390 and
+1440 px, the Russian twin, and the pages that lead to it). Each was run with its defect planted.
+
 ## Closed since
 
 **`FA-B-73` — RESOLVED by D15, and its premise was wrong.** The audit reported a gap

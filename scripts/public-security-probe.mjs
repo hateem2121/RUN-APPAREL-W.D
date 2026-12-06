@@ -106,6 +106,7 @@ export const TARGETS = [
     '/private-label-casual-wear-manufacturer',
     '/custom-sports-accessories-manufacturer',
     '/custom-soccer-ball-manufacturer',
+    '/custom-football-kit-manufacturer',
     '/guides',
     '/guides/how-a-private-label-order-works',
     '/guides/3d-garment-reference',

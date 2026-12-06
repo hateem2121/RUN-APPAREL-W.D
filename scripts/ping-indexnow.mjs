@@ -48,6 +48,7 @@ const CORE_URLS = [
   '/private-label-casual-wear-manufacturer',
   '/custom-sports-accessories-manufacturer',
   '/custom-soccer-ball-manufacturer',
+  '/custom-football-kit-manufacturer',
   ...GUIDE_PAGE_SOURCES,
   '/contact',
 ]

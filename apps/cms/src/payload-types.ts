@@ -865,6 +865,7 @@ export interface JournalPost {
     | '/private-label-casual-wear-manufacturer'
     | '/custom-sports-accessories-manufacturer'
     | '/custom-soccer-ball-manufacturer'
+    | '/custom-football-kit-manufacturer'
   )[];
   aiAssisted?: boolean | null;
   /**

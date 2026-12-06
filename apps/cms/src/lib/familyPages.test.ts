@@ -4,10 +4,12 @@ import { CATEGORY_PAGE_PATHS, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import { FAMILY_PAGE_SOURCES, PUBLIC_PAGE_SOURCES } from '../../publicViewerHeaders.mjs'
 import { CMS_PUBLIC_PATHS } from '../../siteHostRules.mjs'
+import { LIVE_TEAMWEAR } from '../../e2e/fixtures/teamwear'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
 import { FACTS } from './companyFacts'
 import { FAMILIES } from './families'
 import { faqEntryById } from './faqs'
+import { FOOTBALL_KIT_MINIMUM } from './footballKit'
 import { ABOUT_PAGE } from './aboutPages'
 import { ABOUT_PAGE_RU } from './aboutPages.ru'
 import {
@@ -40,7 +42,15 @@ const LEADS_WITH_SEARCH_TERM = /^(?:custom|private label)/i
 const PRINTING_QUESTIONS = new Set([
   'Which printing methods suit team kit?',
   'Which decoration suits the polo?',
+  // The football kit page's own (owner's plan, 2026-12-06): the teamwear answer, told for a shirt.
+  'Which printing suits a football shirt?',
 ])
+
+/**
+ * The one buyer page whose minimum is not "from 50 pieces per style": a football kit starts at 20
+ * kits, a kit being a shirt and shorts (owner, 2026-12-06, answer 2; `footballKit.ts`).
+ */
+const FOOTBALL_PAGE = '/custom-football-kit-manufacturer'
 
 /** The FAQ's recycled-and-organic sentence (F10, 2026-10-07), as the pages use it. */
 const RECYCLED_ORGANIC = faqEntryById('recycled-organic').entry.answer.replace(/^Yes\. /, '')
@@ -156,13 +166,25 @@ describe('the words state only what the site already states', () => {
 
     // The sample time is the clothing's; the owner left the ball's time off the page (2026-10-31).
     it(`${page.path}: the minimum and the sample time are the confirmed ones`, () => {
-      expect(page.description).toContain(`from ${minimum} pieces`)
+      if (page.path === FOOTBALL_PAGE) {
+        expect(page.description).toContain(`from ${FOOTBALL_KIT_MINIMUM} kits`)
+        expect(page.eyebrow).toContain(`From ${FOOTBALL_KIT_MINIMUM} kits`)
+        expect(page.lede).toContain(`${FOOTBALL_KIT_MINIMUM} kits`)
+      } else expect(page.description).toContain(`from ${minimum} pieces`)
       if (CLOTHING_PAGES.includes(page)) {
-        expect(page.description).toContain(`from ${minimum} pieces per style`)
+        if (page.path !== FOOTBALL_PAGE)
+          expect(page.description).toContain(`from ${minimum} pieces per style`)
         expect(page.lede).toContain(`${sampleDays} working days`)
       } else {
         expect(page.lede).not.toMatch(/working days/i)
       }
+    })
+
+    // The kit minimum is the football page's alone: said anywhere else it would be a second minimum.
+    it(`${page.path}: says "kits" as a minimum only if it is the football kit page`, () => {
+      const kitMinimum = new RegExp(`\\b${FOOTBALL_KIT_MINIMUM} kits\\b`, 'i')
+      if (page.path === FOOTBALL_PAGE) expect(words).toMatch(kitMinimum)
+      else expect(words).not.toMatch(kitMinimum)
     })
 
     /*
@@ -221,6 +243,17 @@ describe('the words state only what the site already states', () => {
     expect(strip('Family-made since 1889.')).toMatch(/1889|since \d{4}/i)
     for (const page of FAMILY_PAGES.filter((entry) => !entry.productLine))
       expect(everyWord(page), page.path).not.toContain(BALL_LINEAGE)
+  })
+
+  it('the kit minimum on another page is caught (negative control)', () => {
+    const kitMinimum = new RegExp(`\\b${FOOTBALL_KIT_MINIMUM} kits\\b`, 'i')
+    const teamwear = FAMILY_PAGES.find((page) => page.path === '/custom-teamwear-manufacturer')
+    expect(teamwear, 'no teamwear page to plant on').toBeDefined()
+    if (!teamwear) return
+    expect(everyWord(teamwear)).not.toMatch(kitMinimum)
+    expect(everyWord({ ...teamwear, lede: `${teamwear.lede} Kits start at 20 kits.` })).toMatch(
+      kitMinimum,
+    )
   })
 
   it('a planted claim is caught (negative control)', () => {
@@ -414,5 +447,104 @@ describe('the questions on a buyer page (owner, 2026-10-26)', () => {
     ]) {
       expect(planted, planted).toMatch(counted)
     }
+  })
+})
+
+/*
+ * The football kit page (owner's plan, approved 2026-12-06). Each check is run both ways: the real
+ * page passes, and the defect it guards against, planted, fails.
+ */
+describe('the football kit page', () => {
+  const football = FAMILY_PAGES.find((page) => page.path === FOOTBALL_PAGE)
+  const teamwear = FAMILY_PAGES.find((page) => page.path === '/custom-teamwear-manufacturer')
+  const lineWords = football?.productLine?.words ?? /(?!)/
+
+  it('exists, inside Teamwear, as a product line page', () => {
+    expect(football?.familySlug).toBe('teamwear-uniforms')
+    expect(football?.productLine).toBeDefined()
+  })
+
+  // The 19 live teamwear garments and their types (`e2e/fixtures/teamwear.ts`, read from production).
+  it('its words pick exactly the five soccer tops, and no American football garment', () => {
+    const picked = LIVE_TEAMWEAR.filter(([, type]) => lineWords.test(type)).map(([name]) => name)
+    expect(picked.sort()).toEqual([
+      'CHEVRON V-NECK SOCCER JERSEY',
+      'CLASSIC SOCCER SHIRT',
+      'FLEX FITTED TRAINING VEST',
+      'SHORT RAGLAN SLEEVE',
+      'VELOCITY PERFORMANCE JERSEY',
+    ])
+    // NEGATIVE CONTROLS: "football" alone would take the American game, and without "scrimmage"
+    // the training bib is lost.
+    const loose = LIVE_TEAMWEAR.filter(([, type]) =>
+      /\b(?:soccer|scrimmage|football)\b/i.test(type),
+    )
+    expect(loose.length).toBeGreaterThan(5)
+    const noBib = LIVE_TEAMWEAR.filter(([, type]) => /\bsoccer\b/i.test(type))
+    expect(noBib.length).toBe(4)
+  })
+
+  it('the teamwear page says "American football" wherever it means the American game', () => {
+    const bare = (text: string) =>
+      [...text.matchAll(/\bfootball\b/gi)].filter(
+        (match) => !/American $/i.test(text.slice(0, match.index)),
+      ).length
+    expect(teamwear, 'no teamwear page').toBeDefined()
+    expect(bare(teamwear ? everyWord(teamwear) : '')).toBe(0)
+    // NEGATIVE CONTROL: the question as it read before 2026-12-06 is caught.
+    expect(bare('What should a football program send first?')).toBe(1)
+  })
+
+  it('no question is asked on both the teamwear page and the football page', () => {
+    // The questions every clothing page asks by design (3D reference, checks, files, stock,
+    // shipping) are left out; the pages' OWN questions must differ.
+    const onEveryClothingPage = (question: string) =>
+      CLOTHING_PAGES.every((page) => page.questions.some((entry) => entry.question === question))
+    const both = (a: readonly string[], b: readonly string[]) =>
+      a.filter((question) => b.includes(question) && !onEveryClothingPage(question))
+    const asked = (page: (typeof FAMILY_PAGES)[number] | undefined) =>
+      (page?.questions ?? []).map((entry) => entry.question)
+    expect(both(asked(teamwear), asked(football))).toEqual([])
+    // NEGATIVE CONTROL: the soccer jersey question left on the teamwear page is caught.
+    expect(both([...asked(teamwear), 'What are the jerseys made from?'], asked(football))).toEqual([
+      'What are the jerseys made from?',
+    ])
+  })
+
+  it('lists the team kits guide first, then the clothing guides; never the ball guides', () => {
+    expect(football && rangeGuidePaths(football)).toEqual([
+      '/guides/how-to-order-team-kits',
+      '/guides/garment-printing-methods',
+      '/guides/sportswear-fabrics-and-weights',
+      '/guides/pakistan-vs-china-vs-turkey',
+    ])
+    // A line page with no guides of its own fails loudly instead of borrowing the ball's.
+    expect(() =>
+      rangeGuidePaths({ ...(football as (typeof FAMILY_PAGES)[number]), path: '/new-line' }),
+    ).toThrow(/no guides/)
+  })
+
+  it('links a case study that is published from this repository', () => {
+    const slug = football?.caseStudy?.path.replace(/^\/case-studies\//, '') ?? 'missing'
+    const file = join(import.meta.dirname, '..', '..', '..', '..', 'scripts', 'case-studies')
+    expect(existsSync(join(file, `${slug}.json`)), slug).toBe(true)
+    // NEGATIVE CONTROL: a slug with no file is seen.
+    expect(existsSync(join(file, 'no-such-case-study.json'))).toBe(false)
+  })
+
+  // Owner, 2026-12-06: socks come from partner makers (the team kits guide says so), never "made".
+  it('says socks come from partner makers, in both languages', () => {
+    const socks = football?.makes.find((entry) => entry.group === 'Socks')
+    expect(socks?.garments).toMatch(/partner makers/)
+    expect(socks?.plain).toBe(true)
+    const kit = football?.questions.find((entry) => entry.question === 'What counts as a kit?')
+    expect(kit?.answer).toMatch(/Socks come from our partner makers/)
+    const ru = FAMILY_PAGES_RU.find((page) => page.path === FOOTBALL_PAGE)
+    expect(ru?.makes.find((entry) => entry.group === 'Гетры')?.garments).toMatch(/партнёров/)
+  })
+
+  it('opens and leads with "football kit", and says "soccer" in its words (owner, answer 3)', () => {
+    expect(football?.title).toBe('Custom Football Kit Manufacturer for Clubs')
+    expect(football?.lede).toMatch(/\bsoccer\b/)
   })
 })

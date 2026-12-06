@@ -141,6 +141,7 @@ export const CHROME: Readonly<Record<Locale, ChromeWords>> = { en: CHROME_EN, ru
  */
 export const PRODUCT_LINE_LABELS_RU: Readonly<Record<string, string>> = {
   '/custom-soccer-ball-manufacturer': 'Футбольные мячи на заказ',
+  '/custom-football-kit-manufacturer': 'Футбольная форма на заказ',
 }
 
 /**

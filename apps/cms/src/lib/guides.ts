@@ -3373,6 +3373,9 @@ export const GUIDES: readonly Guide[] = [
  */
 export const READ_NEXT_PAGE: Readonly<Record<string, string>> = {
   '/guides/how-soccer-balls-are-made': '/custom-soccer-ball-manufacturer',
+  // The football kit page, a product line of one too (owner's plan, 2026-12-06): the team kits
+  // guide is about a soccer kit from team list to reorder, and the page is where it is made.
+  '/guides/how-to-order-team-kits': '/custom-football-kit-manufacturer',
 }
 
 /**

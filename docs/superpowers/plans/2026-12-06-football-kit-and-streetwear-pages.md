@@ -1,6 +1,7 @@
 # Football kit page and streetwear block — plan
 
-Date: 2026-12-06. Owner: Hateem. Status: PLAN ONLY, nothing built. Risk group 2: Hateem reviews
+Date: 2026-12-06. Owner: Hateem. Status: BUILT on 2026-12-06 (decision D55 in
+`docs/DECISIONS-BETA-WEBSITE.md` records what changed at the build). Risk group 2: Hateem reviews
 the result before it is merged.
 
 **Goal behind it:** get RUN APPAREL named in Google and AI answers for football kit and streetwear,
