@@ -225,7 +225,7 @@ describe('the photo beside "How an order works" (2026-11-05)', () => {
     expect(repeated(Object.values(ORDER_PHOTO_BY_FAMILY))).toEqual([])
   })
 
-  it('gives each page its own, and the accessories and soccer ball pages none', () => {
+  it('gives each page its own, and the accessories, soccer ball and football kit pages none', () => {
     const bySlug = Object.fromEntries(
       FAMILY_PAGES.map((page) => [page.path, orderPhotoSlug(page)] as const),
     )
@@ -236,6 +236,7 @@ describe('the photo beside "How an order works" (2026-11-05)', () => {
       '/private-label-casual-wear-manufacturer': 'whole-tagging',
       '/custom-sports-accessories-manufacturer': null,
       '/custom-soccer-ball-manufacturer': null,
+      '/custom-football-kit-manufacturer': null,
     })
   })
 

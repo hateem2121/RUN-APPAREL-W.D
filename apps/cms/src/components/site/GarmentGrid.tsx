@@ -23,12 +23,15 @@ export function GarmentGrid({
   family,
   garments,
   locale = 'en',
+  divide = true,
 }: {
   family: Family
   garments: readonly ProductCard[]
   locale?: Locale
+  /** False on a product line page (the football kit page, 2026-12-06): one sport, no buttons. */
+  divide?: boolean
 }) {
-  const sports = sportsFor(family)
+  const sports = divide ? sportsFor(family) : []
   const places = sportPlaces(garments, sports)
   const counts = sportCounts(places, sports)
   const divided = counts.length >= 2

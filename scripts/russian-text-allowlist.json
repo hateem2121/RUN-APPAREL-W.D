@@ -2518,5 +2518,25 @@
     "tool": "speller",
     "word": "холод",
     "reason": "An ordinary Russian word form, correct in its sentence (read 2026-11-21 in the owner-approved product descriptions); the checker flags it out of context."
+  },
+  {
+    "tool": "grammar",
+    "word": "стритвир",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
+  },
+  {
+    "tool": "grammar",
+    "word": "Стритвир",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
+  },
+  {
+    "tool": "grammar",
+    "word": "оверсайз",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
+  },
+  {
+    "tool": "grammar",
+    "word": "джоггеры",
+    "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
   }
 ]

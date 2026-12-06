@@ -1,6 +1,7 @@
 import { colourHref } from './cardGallery'
 import { FACTS } from './companyFacts'
 import { FAMILIES, type Family, familyBySlug } from './families'
+import { FOOTBALL_KIT_MINIMUM, FOOTBALL_SOCKS_MINIMUM } from './footballKit'
 import type { ProductCard } from './projectPublic'
 
 /**
@@ -120,6 +121,12 @@ export type FamilyPage = {
   readonly headingWideWord?: boolean
   /** The paragraph over the 3D cards, where "fabric, weight and fit" would not describe them. */
   readonly garmentsLede?: string
+  /**
+   * A published case study the page links under its guides (the football kit page, 2026-12-06): its
+   * address and its own title and description, read on the live site that day, so the link adds no
+   * claim. Case studies are English only, so the Russian page links the same English address.
+   */
+  readonly caseStudy?: { readonly path: string; readonly title: string; readonly why: string }
 }
 
 const fact = (prefix: string): string =>
@@ -206,9 +213,14 @@ const FILES_QUESTION: FamilyPageQuestion = {
 export const BALL_LINEAGE =
   "Since 1889, one family in Sialkot has made gear for the world's athletes: first leather footballs/soccer balls, today performance fabric."
 
+/*
+ * ⚠️ "FOOTBALL" ALONE MEANS SOCCER HERE (owner, 2026-12-06, answer 6): where the teamwear page means the
+ * American game it says "American football", because the football kit page now answers "football".
+ * The soccer jersey question moved to that page (answer 5), so it is asked once on the site.
+ */
 const TEAMWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
-    question: 'What should a football program send first?',
+    question: 'What should an American football program send first?',
     answer:
       'A team sheet, a numbering font, sponsor artwork or a uniform you want matched. You do not need finished artwork. Most uniform programs begin with a color and a number font, and the panel layout is built around them. We develop the jersey and the padded trouser together.',
   },
@@ -221,12 +233,7 @@ const TEAMWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'Which printing methods suit team kit?',
     answer:
-      'Sublimation suits polyester and all-over designs, such as team jerseys. Heat transfer vinyl suits names and numbers. Embroidery suits logos and badges. On football jerseys, silicone printing adds raised numbers and marks with grip and depth.',
-  },
-  {
-    question: 'What are the soccer jerseys made from?',
-    answer:
-      'The V-neck jersey is 100% polyester at 140 to 180 GSM. The Velocity Performance Jersey is 90% polyester and 10% spandex at 150 to 180 GSM. The polo-collar jersey is a 50/50 polyester and cotton blend at 160 to 220 GSM. The training bib is 100% polyester at 80 to 100 GSM.',
+      'Sublimation suits polyester and all-over designs, such as team jerseys. Heat transfer vinyl suits names and numbers. Embroidery suits logos and badges. On American football jerseys, silicone printing adds raised numbers and marks with grip and depth.',
   },
   {
     question: 'Do we need a finished design to start a cycling order?',
@@ -341,6 +348,17 @@ const CASUAL_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'Yes. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk. On one order of screen-printed hoodies and T-shirts for a US brand, a color and print mismatch was caught at sampling and corrected before bulk was approved.',
   },
+  {
+    /*
+     * The streetwear block (owner, 2026-12-06, answer 7: no streetwear page, a block here). The
+     * "Streetwear" line above names what is made; this answer adds distressing and names the three
+     * references, each in its own page's words read live that day (R-CSO "Modern streetwear fit",
+     * R-XMC "Soft-touch enzyme wash", R-CCH "Women's Crop Hoodie"), so nothing is said twice.
+     */
+    question: 'Do you make streetwear?',
+    answer:
+      'Yes, to your spec like the rest of the range, with distressing where a design calls for it. In 3D below: the Core Slogan Oversize, a cropped long-sleeve tee in a streetwear fit; the X-Milo Core Oversize, an oversized tee with a soft-touch enzyme wash; and the Capsule Core Hoodie, a women’s crop hoodie.',
+  },
 ]
 
 /*
@@ -375,6 +393,56 @@ const ACCESSORIES_QUESTIONS: readonly FamilyPageQuestion[] = [
   },
 ]
 
+/*
+ * ⚠️ THE FOOTBALL KIT PAGE'S QUESTIONS (owner's plan, approved 2026-12-06). Each answer is words the
+ * site already says, or the owner's answers of that day:
+ * - the minimum: what a kit is, the socks, and every other piece (`footballKit.ts`); the opening
+ *   paragraph says only "from 20 kits", so the two do not repeat each other;
+ * - what a club sends first: the teamwear page's American football answer, told for a soccer club;
+ * - the name and number: the owner's answer of 2026-10-26 (fact 8a), said of a shirt;
+ * - the fabrics: moved from the teamwear page, each figure from that garment's own page, read live on
+ *   2026-12-06 (R-CVN, R-VPJ, R-CSS, R-SRS, R-FFT; the raglan tee joined that day);
+ * - the printing: the teamwear page's printing answer, as the printing guide says it;
+ * - the club in Europe: the Dutch sports club case study, as the teamwear page tells it;
+ * - the UK and the EU: the country guide's own description ("the duty in six markets").
+ */
+const FOOTBALL_QUESTIONS: readonly FamilyPageQuestion[] = [
+  {
+    question: 'What counts as a kit?',
+    answer: `A shirt and shorts. Socks come from our partner makers, from ${FOOTBALL_SOCKS_MINIMUM} pairs ordered with the kits. Every other piece starts at ${MINIMUM} pieces per style.`,
+  },
+  {
+    question: 'What should a club send first?',
+    answer:
+      'A team sheet, a numbering font, your crest and sponsor artwork, or a kit you want matched. You do not need finished artwork. Most kit orders begin with the club colors and a number font, and the panel layout is built around them.',
+  },
+  {
+    question: 'Can each shirt carry its own name and number?',
+    answer:
+      'Yes. Each shirt can carry its own name and number, and they count toward the same minimum.',
+  },
+  {
+    question: 'What are the jerseys made from?',
+    answer:
+      'The V-neck jersey is 100% polyester at 140 to 180 GSM. The Velocity Performance Jersey is 90% polyester and 10% spandex at 150 to 180 GSM. The polo-collar jersey is a 50/50 polyester and cotton blend at 160 to 220 GSM. The raglan tee is 100% recycled polyester at 140 to 180 GSM. The training bib is 100% polyester at 80 to 100 GSM.',
+  },
+  {
+    question: 'Which printing suits a football shirt?',
+    answer:
+      'Sublimation suits polyester and all-over designs, such as a match shirt. Heat transfer vinyl suits names and numbers. Embroidery suits crests and badges.',
+  },
+  {
+    question: 'Have you made kit for a club in Europe?',
+    answer:
+      'Yes. One case study, from August 2026, covers 250 to 500 pieces of team kits and windbreakers for a sports club in the Netherlands that needed everything ready for its season. A sizing issue came up at the sample stage, and we adjusted the pattern before bulk production began. The club has since placed its next order.',
+  },
+  {
+    question: 'Can you ship to the UK and the EU?',
+    answer:
+      'Yes. Our guide Pakistan vs China vs Turkey for Sportswear gives the import duty on sportswear in six markets, the UK and the EU among them, each from official sources.',
+  },
+]
+
 export const FAMILY_PAGES: readonly FamilyPage[] = [
   {
     path: '/custom-teamwear-manufacturer',
@@ -388,8 +456,10 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     makesHeading: 'What we make for teams',
     makes: [
       {
+        // Opens the football kit page (owner, 2026-12-06, answer 5): that page lists these garments.
         group: 'Soccer',
         garments: 'Jerseys (V-neck and polo collar), raglan tees and training bibs.',
+        href: '/custom-football-kit-manufacturer',
       },
       { group: 'American football', garments: 'Men’s and women’s jerseys, and full uniforms.' },
       {
@@ -480,7 +550,10 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/private-label-casual-wear-manufacturer',
     familySlug: 'casual-wear',
     title: 'Private Label Casual Wear Manufacturer',
-    description: `Private label hoodies, tracksuits, polos, tees and fleece, made to order in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days.`,
+    // "streetwear" joined on 2026-12-06 (owner, answer 7): Search Console sent "private label
+    // streetwear manufacturer pakistan" here, and the snippet now says the word. "to order" went to
+    // keep the 160 characters; "Made to order" is the site's own line elsewhere.
+    description: `Private label hoodies, tracksuits, polos, tees, fleece and streetwear, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days.`,
     eyebrow: `[ Casual Wear · From ${MINIMUM} pieces per style ]`,
     heading: 'Private label casual wear,',
     headingAccent: 'made to your spec.',
@@ -493,6 +566,13 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Fleece', garments: 'Half-zip fleece pullovers.', garment: 'r-csp' },
       // Two garments (R-XMC, R-CSO), so no `garment`: the line jumps to the cards.
       { group: 'T-shirts', garments: 'Oversized and heavyweight tees.' },
+      // The streetwear block (owner, 2026-12-06, answer 7). Three garments (R-CSO, R-XMC, R-CCH), so
+      // no `garment`: the line jumps to the cards. "Heavyweight" kept by the owner the same day.
+      {
+        group: 'Streetwear',
+        garments:
+          'Heavyweight hoodies, sweatpants and joggers, graphic and oversized tees, puff print and acid or enzyme washes.',
+      },
     ],
     stepsHeading: 'How an order works',
     questions: [...CASUAL_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
@@ -547,6 +627,12 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         garments: 'Other covers, foam, bladders or sizes.',
         plain: true,
       },
+      // The kit to go with the ball (owner's plan, 2026-12-06): one of the football kit page's links in.
+      {
+        group: 'Football kits',
+        garments: 'Match shirts, shorts and goalkeeper kit for your club.',
+        href: '/custom-football-kit-manufacturer',
+      },
     ],
     stepsHeading: 'How a ball order works',
     questions: [...BALL_QUESTIONS, FILES_QUESTION, ...ACCESSORY_SHARED_QUESTIONS],
@@ -554,6 +640,62 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     productLine: { words: /\bball\b/i },
     garmentsLede:
       'Turn each ball, zoom in and check the print on every panel. Each page lists the full specification. Share the link with your team before anyone pays for a sample.',
+  },
+  /*
+   * ⚠️ THE FOOTBALL KIT PAGE (owner's plan, approved 2026-12-06): a product line page inside Teamwear,
+   * as the soccer ball page is inside Sports Accessories. WHY: AI answers for "custom football kit
+   * manufacturer" named only other makers, and Yandex measured "custom football kit" at 2,521
+   * searches a month in Russian, the largest term measured. ONE page, no UK or EU copy: Google's spam
+   * policy counts pages "targeted at specific regions or cities that funnel users to one page" as
+   * doorways, so the UK and the EU are answered by real content here.
+   *
+   * "FOOTBALL KIT" LEADS and the text says "soccer" (answer 3); the minimum is 20 kits, not 50 pieces
+   * per style (answer 2, `footballKit.ts`), the one buyer page whose description does not say "from 50
+   * pieces per style". `words` picks exactly the five soccer tops of the 19 teamwear garments: the
+   * four whose type says "Soccer" and the training bib, "Training Bib (Scrimmage Vest)" (types read
+   * live on 2026-12-06). Shorts, socks and goalkeeper kit have no 3D reference yet, so their lines are
+   * plain words.
+   */
+  {
+    path: '/custom-football-kit-manufacturer',
+    familySlug: 'teamwear-uniforms',
+    title: 'Custom Football Kit Manufacturer for Clubs',
+    description: `Custom football kits for clubs: match shirts, shorts and goalkeeper kit, made under your label in Sialkot, Pakistan, from ${FOOTBALL_KIT_MINIMUM} kits. See the jerseys in 3D.`,
+    eyebrow: `[ Football Kit · From ${FOOTBALL_KIT_MINIMUM} kits ]`,
+    heading: 'Custom football kits,',
+    headingAccent: 'made to your spec.',
+    lede: `RUN APPAREL is a football kit manufacturer in Sialkot, Pakistan, making soccer kits for clubs under your own label. Orders start at ${FOOTBALL_KIT_MINIMUM} kits, and you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
+    makesHeading: 'What we make for clubs',
+    makes: [
+      // Three garments (R-CVN, R-CSS, R-VPJ), so the line jumps to the cards. No printing method in
+      // the words (owner, 2026-12-06): the printing question below names them.
+      { group: 'Match shirts', garments: 'V-neck, polo-collar and performance jerseys.' },
+      // Two garments (R-SRS, R-FFT): it jumps too.
+      { group: 'Training', garments: 'Raglan tees and training bibs.' },
+      { group: 'Shorts', garments: 'Match shorts in your club colors.', plain: true },
+      {
+        group: 'Socks',
+        garments: `Match socks from our partner makers, from ${FOOTBALL_SOCKS_MINIMUM} pairs.`,
+        plain: true,
+      },
+      { group: 'Goalkeeper kit', garments: 'Goalkeeper shirts and shorts.', plain: true },
+      {
+        group: 'Match balls',
+        garments: 'Match and training soccer balls under your label.',
+        href: '/custom-soccer-ball-manufacturer',
+      },
+    ],
+    stepsHeading: 'How a kit order works',
+    questions: [...FOOTBALL_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    closingHeading: 'Have a club that needs kit?',
+    productLine: { words: /\b(?:soccer|scrimmage)\b/i },
+    garmentsLede:
+      'Every top below has its own 3D page. Turn it, zoom in and check the print, the fabric composition, the weight and the fit. Share the link with your club before anyone pays for a sample.',
+    caseStudy: {
+      path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+      title: 'Team kits and windbreakers for a Dutch sports club',
+      why: 'Team kits and windbreakers for a sports club in the Netherlands: sizing fixed at sampling, delivered on time for the season, then re-ordered.',
+    },
   },
 ]
 
@@ -586,6 +728,16 @@ const FAMILY_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /**
+ * A product line page's guides, by address. The soccer ball page keeps the two about balls; the
+ * football kit page (owner's plan, 2026-12-06) speaks of cloth, so it lists the team kits guide first
+ * (colors, numbers, names and sizes for a squad), then the printing, fabrics and country guides.
+ */
+const LINE_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
+  '/custom-soccer-ball-manufacturer': BALL_GUIDE_PATHS,
+  '/custom-football-kit-manufacturer': ['/guides/how-to-order-team-kits', ...RANGE_GUIDE_PATHS],
+}
+
+/**
  * The factory photo that is the whole background of "How an order works" on four buyer pages
  * (owner, 2026-11-05: one different photo per page, picked from the pictures the site already has,
  * none repeated; then "I do not want the images to be cut" and the photo as the whole background,
@@ -612,7 +764,13 @@ export function orderPhotoSlug(page: FamilyPage): string | null {
 }
 
 export function rangeGuidePaths(page: FamilyPage): readonly string[] {
-  if (page.productLine) return BALL_GUIDE_PATHS
+  if (page.productLine) {
+    const paths = LINE_GUIDE_PATHS[page.path]
+    // A new line page with no guides named here fails loudly at build, rather than borrowing the
+    // ball's guides (which is what every line page got until the football page, 2026-12-06).
+    if (!paths) throw new Error(`familyPages: no guides for the product line page ${page.path}`)
+    return paths
+  }
   return [...RANGE_GUIDE_PATHS, ...(FAMILY_GUIDE_PATHS[page.familySlug] ?? [])]
 }
 

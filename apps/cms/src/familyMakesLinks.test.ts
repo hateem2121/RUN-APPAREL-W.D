@@ -135,10 +135,44 @@ describe('a line with nothing on the page to open stays words', () => {
     ])
   })
 
-  it('the ball page links none of its choices', () => {
-    for (const [group, href] of lines('/custom-soccer-ball-manufacturer')) {
-      expect(href, String(group)).toBeNull()
-    }
+  // Its four choices stay words; since 2026-12-06 (owner's plan) a fifth line opens the football
+  // kit page, a page of its own, never a card here.
+  it('the ball page links none of its choices, and its football kit line to that page', () => {
+    expect(lines('/custom-soccer-ball-manufacturer')).toEqual([
+      ['Your logo', null],
+      ['Colors', null],
+      ['Full artwork', null],
+      ['Materials and size', null],
+      ['Football kits', '/custom-football-kit-manufacturer'],
+    ])
+  })
+
+  /*
+   * The football kit page (2026-12-06): its shirts and training lines jump to the cards, shorts,
+   * socks and goalkeeper kit have no 3D reference yet and stay words, and its ball line opens the
+   * ball page. The teamwear page's Soccer line opens the football page (owner, answer 5).
+   */
+  it('the football kit page jumps only where its cards are, and opens the ball page', () => {
+    const jersey = card('r-cvn', 'Teamwear & Uniforms')
+    expect(
+      pageAt('/custom-football-kit-manufacturer').makes.map((entry) => [
+        entry.group,
+        makesHref(entry, [jersey], '/products'),
+      ]),
+    ).toEqual([
+      ['Match shirts', '#garments'],
+      ['Training', '#garments'],
+      ['Shorts', null],
+      ['Socks', null],
+      ['Goalkeeper kit', null],
+      ['Match balls', '/custom-soccer-ball-manufacturer'],
+    ])
+    const soccer = pageAt('/custom-teamwear-manufacturer').makes.find(
+      (entry) => entry.group === 'Soccer',
+    )
+    expect(soccer && makesHref(soccer, [jersey], '/products')).toBe(
+      '/custom-football-kit-manufacturer',
+    )
   })
 
   // NEGATIVE CONTROL: without `plain`, the same line would jump to the ball's card.
@@ -163,5 +197,15 @@ describe('a line on a Russian page opens the Russian page', () => {
     )
     expect(html).toContain('href="/ru/custom-soccer-ball-manufacturer"')
     expect(html).not.toMatch(/class="makes-link" href="\/custom-soccer-ball-manufacturer"/)
+  })
+
+  it('the teamwear page’s football line opens /ru/custom-football-kit-manufacturer', () => {
+    const page = FAMILY_PAGES_RU.find((entry) => entry.path === '/custom-teamwear-manufacturer')
+    if (!page) throw new Error('no Russian teamwear page')
+    const html = renderToStaticMarkup(
+      createElement(FamilyLanding, { page, products: [], settings, locale: 'ru' }),
+    )
+    expect(html).toContain('class="makes-link" href="/ru/custom-football-kit-manufacturer"')
+    expect(html).not.toMatch(/class="makes-link" href="\/custom-football-kit-manufacturer"/)
   })
 })

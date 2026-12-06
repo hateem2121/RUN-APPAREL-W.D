@@ -1,5 +1,6 @@
 import { FACTS, LEAD_TIME, PAYMENT_TERMS } from './companyFacts'
 import { FAQ_INDEX, type FaqTopic, OWNER_FIGURES } from './faqs'
+import { FOOTBALL_KIT_MINIMUM, FOOTBALL_SOCKS_MINIMUM } from './footballKit'
 
 /**
  * Russian twin of `faqs.ts`: same shape, same order, same ids and paths; prose translated only.
@@ -90,9 +91,9 @@ const ORDERS: FaqTopic = {
     {
       id: 'minimum-order',
       question: 'Какая минимальная партия у RUN APPAREL?',
-      answer: `Минимальная партия у RUN APPAREL — ${MINIMUM} изделий на модель.`,
+      answer: `Минимальная партия у RUN APPAREL — ${MINIMUM} изделий на модель. Футбольная форма — от ${FOOTBALL_KIT_MINIMUM} комплектов, комплект — это футболка и шорты. Гетры — от ${FOOTBALL_SOCKS_MINIMUM} пар вместе с комплектами.`,
       detail: `Заказ на сто изделий и на сто тысяч выполняют одна и та же площадка и одна команда, по одному стандарту. Мощность — ${ruFigure(CAPACITY)} изделий в месяц.`,
-      source: 'minimum-order guide, FACTS',
+      source: 'minimum-order guide, FACTS; football kit: owner (2026-12-06)',
     },
     {
       id: 'sample-time',

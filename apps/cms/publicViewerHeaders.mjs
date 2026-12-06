@@ -90,6 +90,8 @@ export const FAMILY_PAGE_SOURCES = [
   '/private-label-casual-wear-manufacturer',
   '/custom-sports-accessories-manufacturer',
   '/custom-soccer-ball-manufacturer',
+  // The football kit page (owner's plan, approved 2026-12-06).
+  '/custom-football-kit-manufacturer',
 ]
 
 /** The buyer guides and their index (2026-09-30). Held to `src/lib/guides.ts` by `guides.test.ts`. */

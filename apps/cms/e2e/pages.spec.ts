@@ -28,9 +28,10 @@ import { expect, test } from './offlineMedia'
  * thing both must satisfy — the page is not blank — is asserted unconditionally.
  */
 
-/** The pages a family links to: a product line's page (the soccer ball) is not one of them. */
+/** The pages a family links to: a product line's page (soccer ball, football kit) is not one. */
 const FAMILY_LINKS = FAMILY_PAGE_SOURCES.filter(
-  (path) => path !== '/custom-soccer-ball-manufacturer',
+  (path) =>
+    path !== '/custom-soccer-ball-manufacturer' && path !== '/custom-football-kit-manufacturer',
 )
 
 const PAGES = [
@@ -74,6 +75,11 @@ const PAGES = [
     path: '/custom-sports-accessories-manufacturer',
     name: 'accessories buyer page',
     heading: /Custom sports accessories/i,
+  },
+  {
+    path: '/custom-football-kit-manufacturer',
+    name: 'football kit buyer page',
+    heading: /Custom football kits/i,
   },
   {
     path: '/guides/minimum-order-and-samples',
