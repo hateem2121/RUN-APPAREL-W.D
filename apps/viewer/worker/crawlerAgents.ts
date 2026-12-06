@@ -20,8 +20,8 @@
  * `apps/cms/src/viewerCrawlerAgents.test.ts` fails if a name is added to the website's
  * `AI_CRAWLER_UAS` (apps/cms/htmlLimitedBots.mjs) and this list does not match it.
  *
- * Matching an agent here is not the same as welcoming it. robots.txt still refuses the eight
- * training-only crawlers on this host (`apps/viewer/public/robots.txt`); a crawler that
+ * Matching an agent here is not the same as welcoming it. robots.txt still refuses the seven
+ * training-only crawlers (eight until Google-Extended was let in on 2026-12-06, D54) on this host (`apps/viewer/public/robots.txt`); a crawler that
  * ignores that gets the same public sentence a person sees.
  */
 export const CRAWLER = new RegExp(

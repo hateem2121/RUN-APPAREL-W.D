@@ -226,11 +226,13 @@ describe('who is welcomed and who is refused', () => {
   })
 
   /*
-   * Owner decision 2026-09-11: both hosts refuse these eight. The last three joined the
+   * Owner decision 2026-09-11: both hosts refused eight. The last three joined the
    * original five after each operator's own documentation named them training crawlers
    * with a separate answering sibling (checked 2026-09-16; sources in htmlLimitedBots.mjs).
+   * Seven since 2026-12-06 (D54): Google-Extended left, because Google's pages say it also
+   * controls grounding in the Gemini app, not only training.
    */
-  it('refuses exactly the eight the owner named', () => {
+  it('refuses exactly the seven the owner named', () => {
     expect([...TRAINING_ONLY_UAS].sort()).toEqual(
       [
         'Amazonbot',
@@ -238,11 +240,25 @@ describe('who is welcomed and who is refused', () => {
         'Bytespider',
         'CCBot',
         'ClaudeBot',
-        'Google-Extended',
         'GPTBot',
         'meta-externalagent',
       ].sort(),
     )
+  })
+
+  /*
+   * ⚠️ OWNER DECISION 2026-12-06 (D54): GOOGLE MAY USE THE SITE, THE GEMINI APP INCLUDED.
+   * `Google-Extended` is a product token with no crawler of its own, so "allowed" means no
+   * named group mentions it and the wildcard group — `Allow: /`, the admin closed, and
+   * `ai-train=no` stated — is what applies. Putting it back in the refused group, or giving it
+   * a group of its own, fails here.
+   */
+  it('Google-Extended is named in no group, so the wildcard group governs it', () => {
+    for (const group of groups) {
+      expect(group.agents.map((a) => a.toLowerCase())).not.toContain('google-extended')
+    }
+    expect(groups[0]?.lines).toContain('Allow: /')
+    expect(groups[0]?.lines).toContain(`Content-Signal: ${CONTENT_SIGNAL}`)
   })
 
   /*

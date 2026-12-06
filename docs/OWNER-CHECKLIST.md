@@ -332,6 +332,10 @@ welcome.
 
 **To undo it**, tell me and I remove five lines. Nothing else changes.
 
+**Changed 6 Dec 2026:** Google-Extended is allowed again, by your choice. Google's pages say it
+also lets the Gemini app read the site to answer people, not only train. Google may now train on
+the site. `docs/DECISIONS-BETA-WEBSITE.md`, D54.
+
 ---
 
 ---
