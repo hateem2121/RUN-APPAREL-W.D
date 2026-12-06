@@ -108,6 +108,11 @@ describe('which files the deployed Workers are built from', () => {
       'scripts/warm-regions.mjs',
       'scripts/perf-probe.mjs.bak',
       'apps/cms/scripts/perf-probe.mjs',
+      'scripts/media-noindex-check.mjs.bak',
+      // infra/cloudflare/ holds rule bodies; the apex Worker next to it, and look-alikes, are code
+      'infra/apex-404/index.js',
+      'infra/cloudflare-worker/index.js',
+      'infra/cloudflare.json',
     ]) {
       expect(touchesSite(file), file).toBe(true)
     }
@@ -149,6 +154,11 @@ describe('which files the deployed Workers are built from', () => {
       // #459 (23 Nov 2026): one number in the speed guard's probe, and a full deploy ran for it
       'scripts/perf-probe.mjs',
       'scripts/first-visit-burst.mjs',
+      // #586 (6 Dec 2026): the hand-run media noindex check and the Cloudflare rule bodies it
+      // reads. Without these the merge would have run a full deploy for files no Worker reads
+      'scripts/media-noindex-check.mjs',
+      'infra/cloudflare/media-glb-noindex.wear-run.com.json',
+      'infra/cloudflare/media-glb-noindex.wear-run.help.json',
     ]) {
       expect(touchesSite(file), file).toBe(false)
     }
