@@ -1,5 +1,5 @@
 import { COUNTRY_NAME, POSTAL_ADDRESS } from '@run-apparel/shared'
-import { FACTS, SITE_COMPANY } from './companyFacts'
+import { FACTS, RELATIONSHIP, SITE_COMPANY } from './companyFacts'
 import { AUTHORS } from './bylines'
 import { FAMILY_SINCE } from './press'
 import { POLICIES } from './policies'
@@ -121,7 +121,10 @@ export const ABOUT_PAGE = {
       {
         year: 'Today',
         title: 'RUN.',
-        body: 'Members of the family start RUN APPAREL, a sister company of DURUS INDUSTRIES, for apparel, apart from sports equipment. It makes its clothes in the DURUS INDUSTRIES buildings. It is built for athletic brands, teams, corporate programs and fitness organizations. The fourth generation of the family leads the company today. The city is the same; the standard is too.',
+        // Its two sentences about DURUS INDUSTRIES became `RELATIONSHIP`, word for word, and "It is
+        // built" became "RUN APPAREL is built", so "It" does not read as the buildings (owner,
+        // 2026-12-06, question tool). The rest is the entry as it was.
+        body: `Members of the family start RUN APPAREL for apparel, apart from sports equipment. ${RELATIONSHIP} RUN APPAREL is built for athletic brands, teams, corporate programs and fitness organizations. The fourth generation of the family leads the company today. The city is the same; the standard is too.`,
       },
     ] as const satisfies readonly TimelineEntry[],
   },

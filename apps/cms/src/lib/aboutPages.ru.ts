@@ -2,6 +2,7 @@ import { COUNTRY_NAME, POSTAL_ADDRESS } from '@run-apparel/shared'
 import type { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { AUTHORS } from './bylines'
 import { FACTS, SITE_COMPANY } from './companyFacts'
+import { RELATIONSHIP_RU } from './companyFacts.ru'
 import { ruFigure } from './faqs.ru'
 import { POLICIES_RU } from './policies.ru'
 import { FAMILY_SINCE } from './press'
@@ -91,7 +92,8 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
       {
         year: 'Сегодня',
         title: 'RUN.',
-        body: 'Члены семьи основывают RUN APPAREL, родственную компанию DURUS INDUSTRIES, чтобы заниматься одеждой отдельно от спортивного инвентаря. Она шьёт свою одежду в зданиях DURUS INDUSTRIES. Компания создана для спортивных брендов, команд, корпоративных программ и фитнес-организаций. Сегодня ею руководит четвёртое поколение семьи. Город тот же; стандарт — тоже.',
+        // As the English (owner, 2026-12-06): `RELATIONSHIP_RU`, and «RUN APPAREL создана».
+        body: `Члены семьи основывают RUN APPAREL, чтобы заниматься одеждой отдельно от спортивного инвентаря. ${RELATIONSHIP_RU} RUN APPAREL создана для спортивных брендов, команд, корпоративных программ и фитнес-организаций. Сегодня ею руководит четвёртое поколение семьи. Город тот же; стандарт — тоже.`,
       },
     ],
   },

@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { ABOUT_PAGE } from '../src/lib/aboutPages'
+import { RELATIONSHIP } from '../src/lib/companyFacts'
 import { ABOUT_PORTRAITS, wholePhoto } from '../src/lib/factoryPhotos'
+import { RELATIONSHIP_RU } from '../src/lib/faqs.ru'
 import { PRELOADER_CEILING_MS, PRELOADER_FINISH_MS, PRELOADER_HOLD_MS } from '../src/lib/preloader'
 import { expect, test } from './offlineMedia'
 
@@ -600,6 +602,31 @@ test.describe('the factory walkthrough and the word rows', () => {
       expect(await at(), 'the row did not move with the scroll').toBeLessThan(first - 1)
     }
   })
+})
+
+/*
+ * THE RELATIONSHIP SENTENCE, AS A VISITOR AND A CRAWLER GET IT (owner's plan of 2026-12-06). Claude
+ * had called RUN "a division of Durus Industries"; the owner chose to say the one sentence whole on
+ * About and Press, and in the company data. Read from the drawn page and its JSON-LD, not the source.
+ */
+test.describe('the relationship sentence on /about and /ru/about', () => {
+  for (const [path, sentence] of [
+    ['/about', RELATIONSHIP],
+    ['/ru/about', RELATIONSHIP_RU],
+  ] as const) {
+    test(`${path} shows it whole and its company data says it`, async ({ page }) => {
+      await page.goto(path)
+      // textContent, not innerText: the check is about words, not how CSS draws them.
+      const visible = ((await page.locator('main').textContent()) ?? '').replace(/\s+/g, ' ')
+      expect(visible, `${path} does not show the sentence whole`).toContain(sentence)
+      const data = await page
+        .locator('script[type="application/ld+json"]')
+        .evaluateAll((tags) => tags.map((tag) => JSON.parse(tag.textContent ?? '{}')))
+      const company = data.find((node) => node['@id']?.endsWith('/#organization'))
+      expect(company, `${path} carries no company data`).toBeTruthy()
+      expect(company.disambiguatingDescription).toBe(sentence)
+    })
+  }
 })
 
 for (const path of ['/about', '/inside-the-factory']) {

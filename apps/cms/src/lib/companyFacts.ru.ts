@@ -1,11 +1,12 @@
 import { type CompanyFact, FACTS } from './companyFacts'
 import { FAMILY_SINCE } from './press'
 
-// Four sentences the FAQ already has are told once, there (faqs.ru.ts), and named here as well.
+// Five sentences the FAQ already has are told once, there (faqs.ru.ts), and named here as well.
 export {
   CERTIFICATION_LINES_RU,
   CERTIFICATION_PROMISE_RU,
   LEAD_TIME_RU,
+  RELATIONSHIP_RU,
   SHIPS_TO_RU,
 } from './faqs.ru'
 
@@ -17,7 +18,7 @@ export {
  * has it. Durus is «родственная компания» (owner, 2026-11-04), never «материнская» or «дочерняя»;
  * every certificate keeps its holder and SMETA stays an audit. The sentences that `faqs.ru.ts`
  * already says (`SHIPS_TO_RU`, `CERTIFICATION_LINES_RU`, `CERTIFICATION_PROMISE_RU`,
- * `LEAD_TIME_RU`) are word for word the same here, so the site says each one way. Only the twins a
+ * `LEAD_TIME_RU`, `RELATIONSHIP_RU`) are word for word the same here, so the site says each one way. Only the twins a
  * Russian page reads are here: `PRECISION_MACHINES`' and `CUTTING_LINES`' labels are written where
  * the about page shows them (`aboutPages.ru.ts`), and `CERTIFICATION` is read only by `llms.txt`,
  * which has no Russian twin (knip, 2026-11-15).

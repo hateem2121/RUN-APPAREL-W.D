@@ -1,3 +1,4 @@
+import { RELATIONSHIP_RU } from './companyFacts.ru'
 import type { Guide } from './guides'
 
 /**
@@ -274,7 +275,9 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
           {
             kind: 'list',
             items: [
-              'Кто шьёт ваш заказ. RUN APPAREL и DURUS INDUSTRIES — родственные компании. За обеими стоит одна семья. Каждая из них — отдельная компания. Мы шьём одежду в зданиях DURUS INDUSTRIES в Сиалкоте.',
+              // `RELATIONSHIP_RU`, imported: until 2026-12-06 this copy said «отдельная», the FAQ
+              // «самостоятельная» (owner's plan of that day: one sentence, one way).
+              `Кто шьёт ваш заказ. ${RELATIONSHIP_RU}`,
               'Данные о компаниях. Каждая компания зарегистрирована в SECP. Запросите у нас регистрационный номер и налоговый номер (NTN).',
               'Экспортёр. Экспортёр в наших отгрузках — RUN APPAREL. Запросите у нас номер REX.',
               'Банк. Наш банк может письмом подтвердить название нашего счёта и IBAN.',

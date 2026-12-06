@@ -1,6 +1,6 @@
 import { formatPhoneForDisplay, normalizeWhatsAppNumber, POSTAL_ADDRESS } from '@run-apparel/shared'
-import { LEGAL_NAME, WHAT_WE_ARE, WHAT_WE_MAKE } from './companyFacts'
-import { ORGANIZATION_DESCRIPTION_RU } from './companyFacts.ru'
+import { LEGAL_NAME, RELATIONSHIP, WHAT_WE_ARE, WHAT_WE_MAKE } from './companyFacts'
+import { ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { SITE_NAME, SITE_ORIGIN, garmentPagesFor } from './seo'
 import { bylineFor } from './bylines'
@@ -69,9 +69,14 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
    * organization"; a WhatsApp chat link is a way to send a message, not such a page. The
    * number itself is in `telephone` below.
    */
+  /*
+   * ⚠️ NEVER A DURUS INDUSTRIES PAGE (owner's plan, 2026-12-06). schema.org reads `sameAs` as "a
+   * reference Web page that unambiguously indicates the item's identity", so one there would say
+   * RUN APPAREL is DURUS INDUSTRIES. The footer may link the sister company; this node may not.
+   */
   const sameAs: string[] = []
   for (const link of settings.footer.socialLinks) {
-    if (!sameAs.includes(link.url)) sameAs.push(link.url)
+    if (!sameAs.includes(link.url) && !/durus/i.test(link.url)) sameAs.push(link.url)
   }
 
   /*
@@ -154,6 +159,14 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
         : `${SITE_NAME} is a ${WHAT_WE_ARE}. ${capitalized(WHAT_WE_MAKE)}, made to order from 50 ` +
           'pieces per style, with capacity for 100,000 pieces a month. A 3D reference a customer ' +
           'can turn and inspect before a sample is cut is available on request.',
+    /*
+     * How RUN APPAREL and DURUS INDUSTRIES relate, in the sentence the pages say (`RELATIONSHIP`;
+     * owner's plan, 2026-12-06: Claude had called RUN "a division of Durus Industries"). schema.org
+     * V30.1 has no sister-company property for an organisation; this one is "a short description of
+     * the item used to disambiguate from other, similar items". Google's Organization guide
+     * (updated 2026-09-08) does not read it; any other program gets the page's own words.
+     */
+    disambiguatingDescription: locale === 'ru' ? RELATIONSHIP_RU : RELATIONSHIP,
     numberOfEmployees: { '@type': 'QuantitativeValue', value: 200 },
     areaServed: 'Worldwide',
     // ⚠️ NO `parentOrganization` (removed 2026-11-04). It said DURUS INDUSTRIES, which is not RUN

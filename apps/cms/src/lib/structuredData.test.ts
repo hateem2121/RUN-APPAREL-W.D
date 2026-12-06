@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import { BYLINES } from './bylines'
+import { RELATIONSHIP } from './companyFacts'
+import { RELATIONSHIP_RU } from './faqs.ru'
 import { GUIDES } from './guides'
 import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from './projectPublic'
 import { GARMENT_PAGES, SITE_NAME, SITE_ORIGIN } from './seo'
@@ -442,6 +444,41 @@ describe('no parent company in the organisation data', () => {
   })
 })
 
+/*
+ * THE RELATIONSHIP, IN WORDS (owner's plan of 2026-12-06). schema.org V30.1 has no sister-company
+ * property for an organisation: the 13 that take one organisation as another's value all say
+ * parent, part, owner, member or the like. `disambiguatingDescription` ("a short description of the
+ * item used to disambiguate from other, similar items") carries the page's own sentence instead.
+ * Google's Organization guide does not read it; any other program gets the words the page says.
+ */
+describe('the relationship in the organisation data', () => {
+  it('says the relationship sentence, word for word, in the page’s language', () => {
+    expect(organizationJsonLd(settings()).disambiguatingDescription).toBe(RELATIONSHIP)
+    expect(organizationJsonLd(settings(), 'ru').disambiguatingDescription).toBe(RELATIONSHIP_RU)
+  })
+
+  /*
+   * `sameAs` is "a reference Web page that unambiguously indicates the item's identity", so a
+   * DURUS INDUSTRIES page there would say RUN APPAREL is DURUS INDUSTRIES. The list is the
+   * footer's (a CMS field), so a DURUS link added there must stop at this node.
+   */
+  it('never names a DURUS INDUSTRIES page as one of RUN’s own', () => {
+    const org = organizationJsonLd(
+      settings({
+        footer: {
+          ...EMPTY_FOOTER,
+          socialLinks: [
+            { label: 'LinkedIn', url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd' },
+            { label: 'Durus', url: 'https://www.linkedin.com/company/durus-industries' },
+            { label: 'Durus site', url: 'https://www.durusind.com/' },
+          ],
+        },
+      }),
+    )
+    expect(org.sameAs).toEqual(['https://www.linkedin.com/company/run-apparel-pvt-ltd'])
+  })
+})
+
 /**
  * PLAN.md E2: the Journal as a Blog, each post a BlogPosting, a case study an Article (Google's
  * Article guide, updated 2026-09-08: headline, image, datePublished, dateModified, author with
@@ -696,8 +733,10 @@ describe('the Organization node on a Russian page', () => {
         'per style, with capacity for 100,000 pieces a month. A 3D reference a customer can turn ' +
         'and inspect before a sample is cut is available on request.',
     )
-    // Everything but the description is the same node.
-    expect({ ...russian, description: '' }).toEqual({ ...english, description: '' })
+    // Everything but the two sentences in the page's language (the description, and the
+    // relationship since 2026-12-06) is the same node.
+    const bare = { description: '', disambiguatingDescription: '' }
+    expect({ ...russian, ...bare }).toEqual({ ...english, ...bare })
   })
 
   it('lists the garments at their Russian pages on a Russian page', () => {

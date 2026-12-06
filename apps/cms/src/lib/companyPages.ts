@@ -1,5 +1,5 @@
 import { ABOUT_FACTORY_PATHS } from './aboutPages'
-import { CERTIFICATION_LINES, LINEAGE, WHAT_WE_MAKE } from './companyFacts'
+import { CERTIFICATION_LINES, LINEAGE, RELATIONSHIP, WHAT_WE_MAKE } from './companyFacts'
 import type { GuideBlock } from './guides'
 
 /**
@@ -287,10 +287,13 @@ export const PRESS_PAGE: CompanyPage = {
       heading: 'About RUN APPAREL',
       blocks: [
         { kind: 'text', text: LINEAGE },
+        // How the two companies relate, word for word as every page says it (owner, 2026-12-06).
+        { kind: 'text', text: RELATIONSHIP },
         {
           kind: 'text',
-          // The families in the words every profile uses (`WHAT_WE_MAKE`, owner 2026-10-11).
-          text: `It makes ${WHAT_WE_MAKE} to order in the buildings of its sister company, DURUS INDUSTRIES: six buildings in Sialkot, where all cutting, printing, stitching, checking and packing happen.`,
+          // The families in the words every profile uses (`WHAT_WE_MAKE`, owner 2026-10-11); "those
+          // six buildings" are the ones the sentence above names (owner, 2026-12-06, question tool).
+          text: `RUN APPAREL makes ${WHAT_WE_MAKE} to order. All cutting, printing, stitching, checking and packing happen in those six buildings.`,
         },
         { kind: 'list', items: CERTIFICATION_LINES },
       ],

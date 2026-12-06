@@ -1,5 +1,5 @@
 import type { CAREER_PATH, CompanyPage, ROLE_GROUPS } from './companyPages'
-import { LINEAGE_RU } from './companyFacts.ru'
+import { LINEAGE_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import { CERTIFICATION_LINES_RU } from './faqs.ru'
 
 /**
@@ -218,9 +218,11 @@ export const PRESS_PAGE_RU: CompanyPage = {
       heading: 'О RUN APPAREL',
       blocks: [
         { kind: 'text', text: LINEAGE_RU },
+        // As the English (owner, 2026-12-06): the sentence, then «этих шести зданиях».
+        { kind: 'text', text: RELATIONSHIP_RU },
         {
           kind: 'text',
-          text: `Компания производит на заказ ${WHAT_WE_MAKE_ACCUSATIVE_RU} в зданиях своей родственной компании DURUS INDUSTRIES: это шесть зданий в Сиалкоте, где выполняются все операции: раскрой, печать, пошив, проверка и упаковка.`,
+          text: `RUN APPAREL производит на заказ ${WHAT_WE_MAKE_ACCUSATIVE_RU}. Все операции — раскрой, печать, пошив, проверка и упаковка — выполняются в этих шести зданиях.`,
         },
         { kind: 'list', items: CERTIFICATION_LINES_RU },
       ],
