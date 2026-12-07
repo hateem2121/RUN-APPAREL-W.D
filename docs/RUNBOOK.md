@@ -2036,6 +2036,83 @@ progress %/status in the admin. Both hinge on switching media uploads to
 `clientUploads: true` (direct browser→R2) so the Worker body/memory limits and the
 opaque "just loading" spinner stop applying. Not yet actioned.
 
+## Model files kept out of search results (`noindex` on `.glb`)
+
+**Why:** on 2026-12-06 Bing listed `.glb` model files as search results. The owner chose one
+Cloudflare Response Header Transform Rule per zone that adds `X-Robots-Tag: noindex` to `.glb`
+files on `media.wear-run.com` and `media.wear-run.help` only. Reasoning:
+`docs/DECISION-MEDIA-GLB-NOINDEX.md`. Risk group 3: nothing below is sent before a review
+reports `GAPS: 0`, the checks pass, and the owner says yes.
+
+**Is it working?** One command, plain GETs on both hosts:
+
+```bash
+node scripts/media-noindex-check.mjs
+```
+
+`PASS` (exit 0) means each model answers exactly `noindex` and each poster and render answers no
+`X-Robots-Tag`. Before the rules existed (2026-12-06) it printed `FAIL: 4 passed, 2 failed` with
+`got=absent` on the two model lines. A picture passes only when the header is missing: an
+`X-Robots-Tag: none` (which means "noindex, nofollow") fails it. A `?` line (403, 429, 503, a timeout) is not a pass: run it
+again.
+
+**Adding the rules (once, per zone).** Needs a token with *Zone Transform Rules Write* on that
+zone ([Create a response header transform rule via API](https://developers.cloudflare.com/rules/transform/response-header-modification/create-api/),
+last updated 2026-08-25, read 2026-12-06). The token is never committed, logged or printed. The
+bodies are the two files in `infra/cloudflare/`. Adding one rule is
+[`POST …/rules`](https://developers.cloudflare.com/ruleset-engine/rulesets-api/add-rule/) and
+removing one is [`DELETE …/rules/{rule_id}`](https://developers.cloudflare.com/ruleset-engine/rulesets-api/delete-rule/)
+(both last updated 2026-04-16, read 2026-12-06).
+
+1. `GET /zones/{zone_id}/rulesets`, take the ruleset whose `phase` is
+   `http_response_headers_transform`, then `GET /zones/{zone_id}/rulesets/{ruleset_id}` and save
+   the answer outside the repository: it is the "before" copy. Stop if any rule there already
+   sets `X-Robots-Tag`, or if the zone already has 10 active Transform Rules (the Free plan's
+   limit, [Transform Rules availability](https://developers.cloudflare.com/rules/transform/#availability),
+   read 2026-12-06).
+2. Validate without changing anything:
+   `POST /zones/{zone_id}/rulesets/{ruleset_id}/rules?dry_run=true` with
+   `-d @infra/cloudflare/media-glb-noindex.<zone>.json`. Cloudflare's
+   [Validate rule changes before deployment](https://developers.cloudflare.com/ruleset-engine/rulesets-api/dry-run/)
+   (last updated 2026-09-21, read 2026-12-06) says `dry_run=true` works with `POST`, `PUT`,
+   `PATCH` and `DELETE` "at the account or zone level", "performs the same authorization and
+   server-side validation checks as the requested operation", and "does not create, update,
+   delete, or publish any configuration". Its list of what validation includes names
+   "Expression syntax", "Permissions, plan entitlements, and rule quotas". Cloudflare's changelog
+   of 2026-09-17 adds that a successful dry run answers `result: null`.
+   Then read the ruleset again: it must still match the "before" copy exactly. If it gained a
+   rule, the dry run was not honoured: stop, delete that rule (Undo below) and do not run step 3,
+   or the zone ends up with two rules setting the same header. The body goes in a file, never
+   inline: the auto-mode classifier refuses inline JSON (`.claude/rules/deploy-and-live-checks.md`).
+3. The same `POST` without `dry_run`. 🔴 **Never `PUT` the ruleset**: a `PUT` replaces the whole
+   list and would drop the rule that sets CORP on every poster and model.
+4. Read the ruleset again: exactly one rule more than the "before" copy, every older rule's
+   expression and headers unchanged. Write down the new rule's `id`: the undo needs it.
+5. Do `wear-run.com` first and run the check: its three `.com` lines read `yes`. Then
+   `wear-run.help`, and the check prints `PASS`.
+6. One GET of the model as the viewer asks for it; everything except the new
+   `x-robots-tag: noindex` must match the "before" headers (CORS, CORP, `vary`, `cache-control`,
+   `content-encoding: gzip`):
+   ```bash
+   curl -sS -o /dev/null -D - -H 'Origin: https://wear-run.com' -H 'Referer: https://wear-run.com/products/rxps/wine' -H 'Accept-Encoding: gzip' https://media.wear-run.com/rxps-2026-09-28-optimized.glb
+   ```
+   Then `node .claude/skills/check-live/check-live.mjs` (exit 0), and in a real browser turn a
+   garment on `wear-run.com/products/rxps/wine` and open its media in the CMS admin.
+   No purge is needed: Cloudflare applies response header rules after its caching decision, so a
+   cached model carries the header at once.
+
+**Undo.** Per zone, `DELETE /zones/{zone_id}/rulesets/{ruleset_id}/rules/{rule_id}` with the id
+from step 4, or switch the rule off in the dashboard (zone → Rules → Overview). Read the ruleset
+again: it must match the "before" copy. The check then prints `got=absent` on the model lines. No
+purge, no deploy. If any line is wrong after adding a rule, undo first and look for the cause
+after.
+
+**Afterwards.** Search engines drop an address only when they crawl it again, which "may take
+months" (Google's "Block indexing with noindex" page). Search Console's URL inspection of a model
+should read as excluded by `noindex`; count `.glb` results for `site:wear-run.com` in Bing
+monthly. The daily `scripts/zone-security-probe.mjs` learns this header in a follow-up pull
+request only after the rules are live, or the daily run would go red (plan, section 7).
+
 ## Posters — the picture a visitor sees while the model downloads
 
 **Since 2026-09-03 (fix plan Rank 6)** the viewer paints the colourway's photo, blurred,
