@@ -62,12 +62,14 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
 const RUSSIAN_PICTURES = '2026-11-29T17:22:07+05:00'
 
 /**
- * The buyer pages' search rewrite (owner's approval, 4 Dec 2026): new descriptions and openings, three
- * questions from the home page's own words, a case study each, and the /about 1889 sentence on the
- * soccer ball page, in English and Russian. /journal moves too: its source reads the buyer pages. It
- * was its date's last use (the hubs' new search wording, 2026-11-15), so that constant went.
+ * The football kit page and the streetwear block (owner's plan, approved 6 Dec 2026; D55): the new
+ * page, the teamwear page's "American football" and its Soccer line, the casual page's streetwear
+ * line and question, the ball page's football kit line, and the FAQ's minimum answer. The other buyer
+ * pages move too: their shared layout (`FamilyLanding.tsx`) changed for line pages, and /journal
+ * reads the buyer pages. It replaced the date of the buyer pages' search rewrite (4 Dec 2026), whose
+ * last uses these were.
  */
-const BUYER_SEARCH_COPY = '2026-12-04T16:19:16+05:00'
+const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
 
 /**
  * The relationship sentence on /press (owner's plan of 2026-12-06): `RELATIONSHIP` whole, then "RUN
@@ -96,25 +98,27 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(BUYER_SEARCH_COPY, 'bfdedf37fa1f'),
-  '/custom-activewear-manufacturer': page(BUYER_SEARCH_COPY, '7cf919c62a5d'),
-  '/custom-outerwear-manufacturer': page(BUYER_SEARCH_COPY, 'bbfa0a8ab7aa'),
-  '/custom-sports-accessories-manufacturer': page(BUYER_SEARCH_COPY, '352c287b6f10'),
-  '/custom-soccer-ball-manufacturer': page(BUYER_SEARCH_COPY, 'b0a583de5996'),
-  '/private-label-casual-wear-manufacturer': page(BUYER_SEARCH_COPY, '7f22543850e4'),
+  '/custom-teamwear-manufacturer': page(FOOTBALL_KIT_PAGE, '0ee5d4fddab2'),
+  '/custom-activewear-manufacturer': page(FOOTBALL_KIT_PAGE, '6ead40fee616'),
+  '/custom-outerwear-manufacturer': page(FOOTBALL_KIT_PAGE, '8bf5db54ce5a'),
+  '/custom-sports-accessories-manufacturer': page(FOOTBALL_KIT_PAGE, '4e41cb452c90'),
+  '/custom-soccer-ball-manufacturer': page(FOOTBALL_KIT_PAGE, '8e4d63f29528'),
+  '/custom-football-kit-manufacturer': page(FOOTBALL_KIT_PAGE, 'e1d760edbeb1'),
+  '/private-label-casual-wear-manufacturer': page(FOOTBALL_KIT_PAGE, '203eef17243a'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // A longer search description, approved by the owner on 20 Nov 2026 (Ahrefs "too short", 65 characters).
   '/press': page(RELATIONSHIP_SENTENCE, '727172cfbdc5'),
   '/faq': page(ACCESS_POLISH, 'aa22e4656795'),
-  '/faq/orders-and-samples': page(ACCESS_POLISH, '5da806d297c3'),
+  // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
+  '/faq/orders-and-samples': page(FOOTBALL_KIT_PAGE, 'b6dae05eb335'),
   '/faq/quality-and-certifications': page(ACCESS_POLISH, '7c1810ae713a'),
   '/faq/shipping-and-importing': page(ACCESS_POLISH, '5ae1e1ee2a1e'),
   '/faq/fabrics-and-printing': page(ACCESS_POLISH, '271b76467042'),
   '/faq/working-with-us': page(ACCESS_POLISH, 'ed1992397f95'),
   '/glossary': page(GLOSSARY_SEVEN, '5e8264b7c1fd'),
-  '/journal': page(BUYER_SEARCH_COPY, '281249cef402'),
+  '/journal': page(FOOTBALL_KIT_PAGE, '0085e43cce21'),
   '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),
   // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone

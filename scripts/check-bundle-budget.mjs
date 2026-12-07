@@ -317,12 +317,19 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   main d9ad4e86 had 34 B left (run 47397315063, job 145266187164), the branch merged onto it read
  *   13 B OVER (496.8 of 496.8 KB, run 47483369727, job 145559243837), so the call costs 47 B gzip.
  *       script        budget 508,760 -> 508,807 (+47, CI's figure; headroom 34 B, unchanged)
+ *   ⚠️ 2026-12-06, the football kit link on the soccer tops' 3D pages (the football kit page PR; the
+ *   owner chose "Raise by 69 B", keeping the 34 B spare, over raising by 35 B or dropping the link).
+ *   `PRODUCT_LINE_PAGES` gained the football kit line and `PRODUCT_LINE_LABELS_RU` its Russian label
+ *   (packages/shared), so each soccer top links the page beside "See all teamwear in 3D". On CI's
+ *   figures: main 62b0ca9b had 34 B left (run 47630745460, job 146022499538), the branch read 35 B OVER (496.9 of
+ *   496.9 KB, run 47631192579, job 146023890394), so the link costs 69 B gzip.
+ *       script        budget 508,807 -> 508,876 (+69, CI's figure; headroom 34 B, unchanged)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 508_807, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 508_876, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,

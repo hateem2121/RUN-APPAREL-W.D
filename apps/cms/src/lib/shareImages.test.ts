@@ -82,8 +82,9 @@ describe('every website page shares a picture of its own type (X14, Q11)', () =>
     // and the country comparison. +2 on 2026-10-09: the about and factory pages. +2 on 2026-11-05:
     // the soccer-ball guide and the page on how the guides are written, wave 1 of the library.
     // +15 on 2026-11-06: the buyer library's new guides, waves 2 to 12. +1 the same day: the tech
-    // pack guide with its template, C1. +3 on 2026-11-06: the held guides, C2, C3 and C7.)
-    expect(OWN_PICTURE).toHaveLength(62)
+    // pack guide with its template, C1. +3 on 2026-11-06: the held guides, C2, C3 and C7. +1 on
+    // 2026-12-06: the football kit page, four soccer tops.)
+    expect(OWN_PICTURE).toHaveLength(63)
     expect(new Set(files).size, 'two page types share a picture').toBe(OWN_PICTURE.length)
   })
 
@@ -237,9 +238,11 @@ describe('the pictures on a card come from the repository, and say what they sho
 
   it('products shows one garment from each family that has a page', () => {
     const shown = garmentsOf('/products').map((garment) => categoryOf(garment.colour))
-    const families = FAMILY_PAGES.filter((page) => page.familySlug !== 'sports-accessories').map(
-      (page) => FAMILIES.find((family) => family.slug === page.familySlug)?.name,
-    )
+    // A family's own page, once: a product line page (the football kit page, 2026-12-06) is a
+    // second page of a family that already has one, not another family.
+    const families = FAMILY_PAGES.filter(
+      (page) => page.familySlug !== 'sports-accessories' && !page.productLine,
+    ).map((page) => FAMILIES.find((family) => family.slug === page.familySlug)?.name)
     expect([...shown].sort()).toEqual([...families].sort())
   })
 

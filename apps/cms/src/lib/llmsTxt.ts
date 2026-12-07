@@ -15,6 +15,7 @@ import { COMPANY_PATHS, PRESS_PAGE } from './companyPages'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES, familyHref, familyOf } from './familyPages'
 import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
+import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_INDEX } from './glossary'
 import { GUIDES } from './guides'
 import { POLICIES, POLICIES_INDEX } from './policies'
@@ -130,6 +131,7 @@ These are stated on ${siteOrigin} and were confirmed by the company on 2026-09-0
 are capacity figures, not offers, and any of them can be put in writing on request.
 
 ${facts}
+- Football kit minimum (confirmed 2026-12-06): ${FOOTBALL_KIT_MINIMUM_SENTENCE}
 
 Where we ship: ${SHIPS_TO}
 

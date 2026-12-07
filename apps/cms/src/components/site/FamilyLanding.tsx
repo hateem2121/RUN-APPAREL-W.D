@@ -107,13 +107,20 @@ export function FamilyLanding({
     (product) =>
       product.category === family.name && (!line || line.words.test(product.garmentType ?? '')),
   )
-  // The ball's page opens on the ball, even in the minutes before its product is published.
-  const found =
-    line && garments.length === 0
-      ? ru
-        ? BALL_PICTURE_RU
-        : BALL_PICTURE
-      : (familyPictures(products, ru)[family.slug] ?? null)
+  // A product line page opens on its own first garment, never on the family's (2026-12-06: the
+  // football kit page would otherwise open on whichever teamwear garment is first in CMS order, which
+  // need not be a soccer top).
+  // The ball's page opens on the ball even in the minutes before its product is published; another
+  // line page with nothing published opens on the family's own photo, or on none.
+  const found = line
+    ? garments.length > 0
+      ? (familyPictures(garments, ru)[family.slug] ?? null)
+      : family.slug === 'sports-accessories'
+        ? ru
+          ? BALL_PICTURE_RU
+          : BALL_PICTURE
+        : (familyPictures([], ru)[family.slug] ?? null)
+    : (familyPictures(products, ru)[family.slug] ?? null)
   // The one family photo whose alt is written in code has a Russian twin. A product's render or
   // poster is said in Russian from its name and colour (`familyPictures`, since 29 Nov 2026), since
   // the CMS types both by one English formula.
@@ -165,6 +172,14 @@ export function FamilyLanding({
             <p className="see-also__why">{guide.description}</p>
           </li>
         ))}
+      {/* A case study the page names (the football kit page): a plain <a>, because case studies are
+          English only and IntentLink would send the Russian page to a /ru address that has none. */}
+      {page.caseStudy ? (
+        <li>
+          <a href={page.caseStudy.path}>{page.caseStudy.title}</a>
+          <p className="see-also__why">{page.caseStudy.why}</p>
+        </li>
+      ) : null}
       {/* How every order is checked: the factory page, with its own approved description. */}
       <li>
         <Link href={factoryPage.path}>{factoryPage.title}</Link>
@@ -284,7 +299,10 @@ export function FamilyLanding({
               </p>
             </div>
             {/* On the Teamwear page, a button for each sport above the cards (polish S7). */}
-            <GarmentGrid family={family} garments={garments} locale={locale} />
+            {/* A product line is one sport already: the football kit page's five tops would split
+                into "Soccer 4" and "Training 1" (the bib), which its own "What we make" groups as
+                match shirts and training, so a line page draws no sport buttons. */}
+            <GarmentGrid family={family} garments={garments} locale={locale} divide={!line} />
           </div>
         </section>
       ) : null}

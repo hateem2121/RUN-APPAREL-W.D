@@ -152,6 +152,20 @@ const FAMILY_GARMENTS: Record<string, readonly ShareGarment[]> = {
   ],
 }
 
+/**
+ * A product line page's own four, where the family's would show another sport: the football kit page
+ * (2026-12-06) shows four soccer tops, not the teamwear card's tennis and cycling. Each colour is one
+ * the live site lists for that garment (read 2026-12-06); the ball page keeps its ball picture.
+ */
+const LINE_GARMENTS: Record<string, readonly ShareGarment[]> = {
+  '/custom-football-kit-manufacturer': [
+    { colour: 'r-cvn/terracotta', type: 'V-Neck Soccer Jersey' },
+    { colour: 'r-css/sky', type: 'Polo-Collar Soccer Jersey' },
+    { colour: 'r-vpj/orange', type: 'Soccer Jersey' },
+    { colour: 'r-srs/charcoal', type: 'Raglan Soccer Tee' },
+  ],
+}
+
 /** The file a page's own card is written to: its address, with `-` for `/`. */
 const fileFor = (path: string) => `${path === '/' ? 'home' : path.slice(1).replace(/\//g, '-')}.jpg`
 
@@ -212,7 +226,7 @@ const CARDS: ReadonlyMap<string, ShareCard> = new Map([
               page.eyebrow,
               page.heading,
               page.headingAccent,
-              FAMILY_GARMENTS[page.familySlug] ?? [],
+              LINE_GARMENTS[page.path] ?? FAMILY_GARMENTS[page.familySlug] ?? [],
             ),
       ] as const,
   ),

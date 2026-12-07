@@ -8,6 +8,7 @@ import {
   SAMPLE_TIME,
   SHIPS_TO,
 } from './companyFacts'
+import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 
 /**
  * The FAQ (PLAN.md D5), approved word for word by the owner on 2026-10-07.
@@ -108,9 +109,11 @@ const ORDERS: FaqTopic = {
     {
       id: 'minimum-order',
       question: 'What is RUN APPAREL’s minimum order?',
-      answer: `RUN APPAREL’s minimum order is ${MINIMUM} pieces per style.`,
+      // The football kit sentence joined on 2026-12-06 (owner's plan): the football kit page says
+      // "from 20 kits", so the FAQ and the page agree (`footballKit.ts`).
+      answer: `RUN APPAREL’s minimum order is ${MINIMUM} pieces per style. ${FOOTBALL_KIT_MINIMUM_SENTENCE}`,
       detail: `The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand. Capacity is ${CAPACITY} pieces per month.`,
-      source: 'minimum-order guide, FACTS',
+      source: 'minimum-order guide, FACTS; football kit: owner (2026-12-06)',
     },
     {
       id: 'sample-time',
