@@ -55,11 +55,12 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
- * The audit for AI-made mistakes (29 Nov 2026): a Russian page names a product picture in Russian,
- * so the home page's and the six buyer pages' source changed (`familyPictures(products, ru)`) and
- * with it their fingerprints. Their English words did not change.
+ * Meta's domain-verification tag on the home page (owner's choice, 8 Dec 2026): one more line in
+ * `app/(frontend)/page.tsx`'s metadata, so its fingerprint moved; the page's words did not change.
+ * It replaced the date of the Russian picture names (29 Nov 2026, `familyPictures(products, ru)`),
+ * whose last use this was.
  */
-const RUSSIAN_PICTURES = '2026-11-29T17:22:07+05:00'
+const META_DOMAIN_TAG = '2026-12-08T15:36:37+05:00'
 
 /**
  * The football kit page and the streetwear block (owner's plan, approved 6 Dec 2026; D55): the new
@@ -94,7 +95,7 @@ const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
   // routes with country names, and №03's first frame waits until it is on screen.
-  '/': page(RUSSIAN_PICTURES, 'c40a2142b1c5'),
+  '/': page(META_DOMAIN_TAG, 'f4c9b33ce322'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
