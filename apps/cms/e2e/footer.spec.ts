@@ -18,14 +18,16 @@ const SLAB = '.site-footer__slab'
  * ⚠️ THE FOOTER WITH THE LIVE SITE'S FACTS, NOT THIS SUITE'S EMPTY DATABASE (home page audit,
  * 2026-10-17). The one-screen and quiet-band tests below passed for weeks on an empty footer while
  * the live one, with its Capacity, Standards, Elsewhere and six marks, measured 1,052–1,146px on a
- * 900px screen. `fixtures/live-footer-facts-2026-10-17.html` is wear-run.com's `.footer-facts` that
- * day (public text, as the site prints it; its four Elsewhere links since given this build's new-tab
- * mark and words, and a fifth, the Facebook Page, added 2026-12-08); this build's own climate-commitment line and badge are
- * put back after it, as the build draws them. Refresh the file when the owner changes the facts.
+ * 900px screen. `fixtures/live-footer-facts-2026-12-08.html` is wear-run.com's `.footer-facts` that
+ * day, read in Chromium (public text, as the site prints it), less this build's own climate-commitment
+ * line and badge, which are put back after it as the build draws them. Refresh the file when the
+ * owner changes the facts. 🟡 A stale copy hides an overflow: the October copy, with three older
+ * Standards lines, four "What we make" links and the GOTS mark, kept LA-13 green while the live
+ * slab was 928px at 768x900 (measured 2026-12-08).
  */
 async function withLiveFacts(page: Page) {
   const facts = readFileSync(
-    new URL('./fixtures/live-footer-facts-2026-10-17.html', import.meta.url),
+    new URL('./fixtures/live-footer-facts-2026-12-08.html', import.meta.url),
     'utf8',
   )
   await page.locator('.footer-facts').evaluate((el, html) => {
@@ -35,9 +37,11 @@ async function withLiveFacts(page: Page) {
     el.querySelector('.footer-block--standards ul')?.insertAdjacentHTML('beforeend', ownLine)
     el.querySelector('.footer-marks')?.insertAdjacentHTML('beforeend', ownBadge)
   }, facts)
-  // The planted condition landed: the live footer's three claim blocks and all seven marks.
+  // The planted condition landed: the live footer's claim blocks, its four Standards lines and all
+  // six marks (five suppliers' and the climate badge), as wear-run.com drew them on 2026-12-08.
   await expect(page.locator('.footer-block--capacity, .footer-block--elsewhere')).toHaveCount(2)
-  await expect(page.locator('.footer-marks img')).toHaveCount(7)
+  await expect(page.locator('.footer-block--standards li')).toHaveCount(4)
+  await expect(page.locator('.footer-marks img')).toHaveCount(6)
 }
 
 /** Playwright sets navigator.webdriver; the cursor honours it, as the viewer's does. */
@@ -758,10 +762,11 @@ test.describe("the footer's content edge agrees with the page's (DS-06)", () => 
 test.describe("the footer's quiet band stays inside D7's documented range (DS-09)", () => {
   const CEILING_TOLERANCE_PX = 2
   const FLOOR_PX = 48
+  // 850, 899, 1180, 1279 and 1920 since 2026-12-08: the live footer's band was 24px at all but 1920.
   test('height stays within 48-323px across the documented width range', async ({ page }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
-    for (const width of [768, 1024, 1440]) {
+    for (const width of [768, 850, 899, 1024, 1180, 1279, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       await page.evaluate(() => document.fonts.ready)
       await page.evaluate(
@@ -838,10 +843,11 @@ test.describe("Elsewhere's two columns stay inside their own column", () => {
 })
 
 test.describe('LA-13 — the footer slab is one screen tall from 768px up', () => {
-  test('slab height equals the viewport height at 768, 1024, 1440, 1920', async ({ page }) => {
+  // 850, 899 and 1279 since 2026-12-08: live, the slab was 917, 902 and 912px there.
+  test('slab height equals the viewport height at 768-1920', async ({ page }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
-    for (const width of [768, 1024, 1440, 1920]) {
+    for (const width of [768, 850, 899, 1024, 1279, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       await page.evaluate(() => document.fonts.ready)
       const height = await page.locator(SLAB).evaluate((el) => el.getBoundingClientRect().height)

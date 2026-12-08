@@ -1373,7 +1373,8 @@ home footer is the same footer), `apps/cms/e2e/orderTimeline.spec.ts` (13 sizes,
 faults), `apps/cms/e2e/familyTickets.spec.ts` (no pause), and `apps/cms/e2e/liveGarment.spec.ts`
 (zoom after a click, the cross-fade); `standardsLogos.test.ts`, `SiteFooter.test.ts`, the viewer's
 `Footer.test.tsx` and `e2e/siteFooter.spec.ts` (the badge); `footer.spec.ts` DS-09 and LA-13 with
-`e2e/fixtures/live-footer-facts-2026-10-17.html` (one screen with the live facts).
+`e2e/fixtures/live-footer-facts-2026-12-08.html` (one screen with the live facts; the October copy
+it replaced had gone stale and hid a 928px slab at 768px).
 
 ## 2026-10-19 — the home page's motion
 
