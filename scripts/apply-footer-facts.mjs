@@ -88,14 +88,17 @@ export const FOOTER_FACTS = {
   // Kept equal to the CMS list, because --apply REPLACES the whole array: with only the first
   // two rows here, a re-run on 2026-10-11 would have deleted Google Maps and Crunchbase from
   // the footer and from the Organization `sameAs`. Read back from the CMS that day. Facebook
-  // was removed the same day by owner decision (the page's login was lost), so it stays out.
+  // was removed the same day by owner decision (the page's login was lost), and stayed out
+  // until the new Page below.
   // Instagram: Meta permanently disabled `run_apparel_` on 2026-11-25 (no appeal), so the
   // footer linked a dead profile. The owner made `runapparel.official` and chose to swap it in
   // (2026-12-08). The other three rows were read off the live footer that day, unchanged.
   // Facebook is back the same day: a new Page, facebook.com/runapparelofficial, owned by RUN's
   // Meta business portfolio rather than by one person's login (the way the old Page was lost).
   // The owner chose footer + `sameAs` (2026-12-08). Not facebook.com/run.apparel.pvt.ltd (the
-  // lost Page) and not facebook.com/runapparel (a different company).
+  // lost Page) and not facebook.com/runapparel (a different company). Third, after Instagram:
+  // the CMS row goes in the same place, because llms.txt promises the footer's order and the
+  // two-column Elsewhere (packages/ui/src/footer.css) was measured with Crunchbase in column one.
   socialLinks: [
     { label: 'LinkedIn', url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd' },
     { label: 'Instagram', url: 'https://www.instagram.com/runapparel.official' },

@@ -195,10 +195,14 @@
 
 /*
  * Elsewhere in two short columns from a tablet up (owner's choice, 2026-12-08), as Company above.
- * The new Facebook Page made it five 44px rows: with the live facts the slab measured 910px at
- * 1024x900, past the one-screen slab (LA-13), and the quiet band fell to 36px at 768 (DS-09's
- * floor is 48; apps/cms/e2e/footer.spec.ts). Two columns give it three rows, and every height
- * then equals or beats the four-link footer's. From 768px, where the one-screen rule starts.
+ * The new Facebook Page made it five 44px rows: with the test's saved footer (e2e fixture of
+ * 2026-10-17) the slab measured 910px at 1024x900, past the one-screen slab (LA-13), and the quiet
+ * band fell to 36px at 768 (DS-09's floor is 48; apps/cms/e2e/footer.spec.ts). Two columns give
+ * it three rows. Measured again with wear-run.com's own footer of 2026-12-08 plus the new row, in
+ * Chromium, Firefox and WebKit: no width got taller than that day's four-link footer, and 1024
+ * (910 -> 900px), 1180 (934 -> 900) and 1279 (946 -> 912) got shorter. That live footer was
+ * already 928px at 768 and 902 at 900, with or without this rule. From 768px, where the
+ * one-screen rule starts.
  *
  * ⚠️ NO COLUMN GAP, AND IT STILL BORROWS THE GRID'S GAP AT 768. `.footer-block ul` below sets
  * `gap: 0` and wins (same specificity, later); the space between two links in a row is the first
