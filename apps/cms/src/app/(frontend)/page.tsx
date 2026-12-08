@@ -14,10 +14,23 @@ export const dynamic = 'force-dynamic'
 
 const TITLE = HOME_TITLE
 
+/**
+ * Meta's domain-verification token for wear-run.com, copied from Meta Business Suite → Domains
+ * on 2026-12-08 (business portfolio "RUN Apparel"). The owner chose the meta tag over a DNS
+ * record that day. ⚠️ KEEP IT: Meta re-checks the tag later, and the domain falls back to "Not
+ * verified" when it is gone. It must be in the HTML the server sends for `/` (Meta's crawler
+ * runs no JavaScript); it is, because every visitor gets a finished `<head>`
+ * (`htmlLimitedBots` in next.config.mjs). Only the root page needs it: the English home, not /ru.
+ * Not exported: Next refuses extra exports from a page file. `e2e/metaDomainVerification.spec.ts`
+ * reads it off the wire.
+ */
+const FACEBOOK_DOMAIN_VERIFICATION = '0ayx7ip81xc3t4fccp0t02ek5qh7zc'
+
 export const metadata: Metadata = {
   ...buildMetadata({ title: TITLE, description: HOME_DESCRIPTION, path: '/' }),
   // The template in layout.tsx would render "RUN APPAREL — … — RUN APPAREL".
   title: { absolute: TITLE },
+  verification: { other: { 'facebook-domain-verification': FACEBOOK_DOMAIN_VERIFICATION } },
 }
 
 /**
