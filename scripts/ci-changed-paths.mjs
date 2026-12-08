@@ -124,12 +124,17 @@ const NOT_SHIPPED_FOLDERS = [
  * most of scripts/ is run BY the deploy job and a change to one should be proven on a real deploy.
  * `scripts/media-noindex-check.mjs` (6 Dec 2026, owner's choice) is run by hand against the live
  * media hosts; nothing imports it but its own test, and no workflow runs it (checked that day).
+ * `scripts/zone-security-probe.mjs` (8 Dec 2026, owner's choice) is run only by uptime.yml against
+ * the live hosts. Its one importer, `scripts/https-redirect-probe.mjs`, takes its host names and is
+ * itself run only by uptime.yml; no Worker build and no deploy step reads either (checked that
+ * day). #595 changed this probe alone, and the merge ran a full deploy for it.
  */
 const NOT_SHIPPED_FILES = [
   'skills-lock.json',
   'scripts/perf-probe.mjs',
   'scripts/first-visit-burst.mjs',
   'scripts/media-noindex-check.mjs',
+  'scripts/zone-security-probe.mjs',
 ]
 
 /**

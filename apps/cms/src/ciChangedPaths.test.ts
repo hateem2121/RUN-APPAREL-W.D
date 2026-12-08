@@ -109,6 +109,10 @@ describe('which files the deployed Workers are built from', () => {
       'scripts/perf-probe.mjs.bak',
       'apps/cms/scripts/perf-probe.mjs',
       'scripts/media-noindex-check.mjs.bak',
+      // the zone probe is exempt, its importer and its neighbours are not
+      'scripts/zone-security-probe.mjs.bak',
+      'scripts/https-redirect-probe.mjs',
+      'scripts/edge-headers-probe.mjs',
       // infra/cloudflare/ holds rule bodies; the apex Worker next to it, and look-alikes, are code
       'infra/apex-404/index.js',
       'infra/cloudflare-worker/index.js',
@@ -159,6 +163,9 @@ describe('which files the deployed Workers are built from', () => {
       'scripts/media-noindex-check.mjs',
       'infra/cloudflare/media-glb-noindex.wear-run.com.json',
       'infra/cloudflare/media-glb-noindex.wear-run.help.json',
+      // #595 (8 Dec 2026): the daily Cloudflare probe, run only by uptime.yml, and a full deploy
+      // ran for it
+      'scripts/zone-security-probe.mjs',
     ]) {
       expect(touchesSite(file), file).toBe(false)
     }
