@@ -735,6 +735,20 @@
   }
 }
 
+/*
+ * ⚠️ THE MARKS SIT BESIDE STANDARDS ON A TABLET TOO, NOT IN A ROW OF THEIR OWN (2026-12-08). The live
+ * footer had grown since the rules above were measured (a fourth Standards line, the climate badge,
+ * Sports Accessories as a fifth "What we make" link), and wear-run.com's slab measured 928px at
+ * 768x900, 917 at 850, 912 at 1279 and 902 at 900, with the quiet band at its 24px minimum (DS-09's
+ * floor is 48). The e2e fixture was the October footer, so the tests stayed green. On a tablet,
+ * Standards (four lines in a narrow column) set the second row, and under Elsewhere, Capacity and
+ * Company stood about 80px of empty column while the marks took a 44px row below. Now Standards runs
+ * down two rows in the last column and the marks fill that space, as they sit beside Standards from
+ * 1280px; from 1080px, where two columns hold all six marks (460px), Elsewhere runs down two rows
+ * too and the marks sit under Capacity and Company. Measured with the live facts every 4px from 768
+ * to 2560 in Chromium and Firefox: the slab is 900px at every width and the band never below 50.7px.
+ * The 8px row gap is 4px of that: without it the band was 46.7px at 824-847. Further rows above.
+ */
 @media (min-width: 720px) and (max-width: 1279px) {
   .footer-block--company:not(.footer-block--learn) {
     grid-row: span 2;
@@ -742,10 +756,16 @@
 
   .footer-block--standards {
     grid-column: auto;
+    grid-row: span 2;
+  }
+
+  .footer-marks {
+    grid-column: 1 / span 3;
+    align-self: end;
   }
 
   .footer-facts {
-    row-gap: 12px;
+    row-gap: 8px;
     padding-block-start: 12px;
   }
 
@@ -755,13 +775,33 @@
   }
 }
 
+@media (min-width: 1080px) and (max-width: 1279px) {
+  .footer-block--elsewhere {
+    grid-row: span 2;
+  }
+
+  .footer-marks {
+    grid-column: 2 / span 2;
+  }
+}
+
+/*
+ * From 1280px "What we make" runs down two rows (2026-12-08): its fifth link, Sports Accessories,
+ * made it the one 44px taller than every other group, and the quiet band fell to 39px at 1440x900
+ * and 31px at 1920x900 (DS-09's floor is 48). Its last link now sits beside the second row, as
+ * Company's do on a tablet, so Standards moves one column right and the marks take the last one.
+ */
 @media (min-width: 1280px) {
+  .footer-block--made {
+    grid-row: span 2;
+  }
+
   .footer-block--standards {
     grid-column: span 2;
   }
 
   .footer-marks {
-    grid-column: 4 / -1;
+    grid-column: 5 / -1;
     grid-row: 2;
     align-self: end;
   }
