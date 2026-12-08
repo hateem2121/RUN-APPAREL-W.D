@@ -89,9 +89,12 @@ export const FOOTER_FACTS = {
   // two rows here, a re-run on 2026-10-11 would have deleted Google Maps and Crunchbase from
   // the footer and from the Organization `sameAs`. Read back from the CMS that day. Facebook
   // was removed the same day by owner decision (the page's login was lost), so it stays out.
+  // Instagram: Meta permanently disabled `run_apparel_` on 2026-11-25 (no appeal), so the
+  // footer linked a dead profile. The owner made `runapparel.official` and chose to swap it in
+  // (2026-12-08). The other three rows were read off the live footer that day, unchanged.
   socialLinks: [
     { label: 'LinkedIn', url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd' },
-    { label: 'Instagram', url: 'https://www.instagram.com/run_apparel_' },
+    { label: 'Instagram', url: 'https://www.instagram.com/runapparel.official' },
     { label: 'Google Maps', url: 'https://www.google.com/maps?cid=4820576127932193003' },
     {
       label: 'Crunchbase',
@@ -326,8 +329,11 @@ async function main() {
       if (names(got.certifications).join('|') !== names(FOOTER_FACTS.certifications).join('|')) {
         mismatches.push(`certifications: stored ${JSON.stringify(names(got.certifications))}`)
       }
-      if (names(got.socialLinks).join('|') !== names(FOOTER_FACTS.socialLinks).join('|')) {
-        mismatches.push(`socialLinks: stored ${JSON.stringify(names(got.socialLinks))}`)
+      // Label AND address: until 2026-12-08 only the labels were compared, so a write that
+      // changed just the Instagram address could not have been seen to land or fail.
+      const links = (rows) => (rows ?? []).map((r) => `${r?.label} ${r?.url}`)
+      if (links(got.socialLinks).join('|') !== links(FOOTER_FACTS.socialLinks).join('|')) {
+        mismatches.push(`socialLinks: stored ${JSON.stringify(links(got.socialLinks))}`)
       }
       return mismatches
     },
