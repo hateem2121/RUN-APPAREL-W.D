@@ -793,15 +793,17 @@ test.describe("the footer's quiet band stays inside D7's documented range (DS-09
  */
 /**
  * Elsewhere in two columns from 768px (owner, 2026-12-08), so the fifth link, the Facebook Page,
- * costs no height. The columns have no gap of their own and at 768 the second one already uses
- * 23 of the 24px between blocks (`packages/ui/src/footer.css`), so a longer label in the CMS
- * would run into the Capacity column with nothing else to notice. This is that notice.
+ * costs no height. The columns have no gap of their own, so a longer label in the CMS would run
+ * into the next column with nothing else to notice. This is that notice. 🟡 It allows only HALF
+ * the gap between blocks: the first version allowed all 24px, passed on a Mac with 1px to spare,
+ * and failed on CI's Linux browsers, which set "Google Maps ↗" 9px wider (PR #601, 2026-12-08).
+ * 899 and 900 are the two sides of the band where the ↗ mark is hidden (`packages/ui/src/footer.css`).
  */
 test.describe("Elsewhere's two columns stay inside their own column", () => {
   test('three rows, links apart, and nothing past the gap at 768-1920', async ({ page }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
-    for (const width of [768, 1024, 1440, 1920]) {
+    for (const width of [768, 800, 899, 900, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       await page.evaluate(() => document.fonts.ready)
       const m = await page.locator('.footer-block--elsewhere').evaluate((block) => {
@@ -818,7 +820,7 @@ test.describe("Elsewhere's two columns stay inside their own column", () => {
         return {
           rows: tops.length,
           furthest: Math.max(...links.map((r) => r.right)),
-          limit: b.right + gridGap,
+          limit: b.right + gridGap / 2,
           tightest: Math.min(...spacing),
         }
       })

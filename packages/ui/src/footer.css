@@ -204,17 +204,29 @@
  * already 928px at 768 and 902 at 900, with or without this rule. From 768px, where the
  * one-screen rule starts.
  *
- * ⚠️ NO COLUMN GAP, AND IT STILL BORROWS THE GRID'S GAP AT 768. `.footer-block ul` below sets
- * `gap: 0` and wins (same specificity, later); the space between two links in a row is the first
- * column's slack (Crunchbase is its widest, 85px, so LinkedIn and Facebook have 14px after them).
- * At 768 the block is 155px and the two columns need 178px, so "Google Maps ↗" ends 1px before
- * the Capacity column, inside the 24px between blocks; from about 800px it sits inside the block.
- * Measured with the live facts in Chromium, Firefox and WebKit alike (the font is self-hosted).
- * `footer.spec.ts` ("Elsewhere's two columns…") fails if a longer label ever crosses that line.
+ * ⚠️ NO COLUMN GAP. `.footer-block ul` below sets `gap: 0` and wins (same specificity, later); the
+ * space between two links in a row is the first column's slack (Crunchbase is its widest, so
+ * LinkedIn and Facebook have 14px after them on a Mac). At 768 the block is 155px and the two
+ * columns need 178px with the ↗ mark, more on Linux, which is why the next rule hides the mark
+ * below 900px. `footer.spec.ts` ("Elsewhere's two columns…") fails if a link runs more than half
+ * the gap between blocks past its own block.
  */
 @media (min-width: 768px) {
   .footer-block--elsewhere ul {
     grid-template-columns: repeat(2, max-content);
+  }
+}
+
+/*
+ * ⚠️ THE TWO COLUMNS DO NOT FIT FROM 768 TO 899 WITH THE ↗ MARK (CI, PR #601, 2026-12-08). On CI's
+ * Linux browsers "Google Maps ↗" set 9px wider than on a Mac (225 vs 216px right edge at 768) and
+ * ran 8px into the Capacity column; the Mac's 1px clearance was luck. So in that band the mark is
+ * hidden (owner's choice, 2026-12-08): about 20px less per link. The words "opens in a new tab"
+ * stay for screen readers (the visually-hidden span), so the link still says where it goes.
+ */
+@media (min-width: 768px) and (max-width: 899px) {
+  .footer-block--elsewhere a > [aria-hidden="true"] {
+    display: none;
   }
 }
 
