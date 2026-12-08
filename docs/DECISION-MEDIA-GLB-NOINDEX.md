@@ -51,8 +51,8 @@ because this domain joins the same header from two rules with a comma. That rule
 whole host: putting `X-Robots-Tag` in it would take every poster out of Google Images, and
 narrowing it to `.glb` would strip CORP from every poster. The new rule sets one header that no
 media response carried on 2026-12-06, so nothing can be joined. The note in
-`docs/CLOUDFLARE-SETUP.md` is reworded to "never two rules that set the same header" in the
-follow-up pull request, after the rule is live.
+`docs/CLOUDFLARE-SETUP.md` now says "never two rules that set the same header" (reworded on
+2026-12-08, once the rules were live).
 
 ## How it is checked
 
@@ -64,6 +64,12 @@ it failed on the two model lines and passed the four picture lines (exit 1): its
 control. Its tests (`scripts/media-noindex-check.test.mjs`) also refuse a rule body widened to
 the whole host. The steps, the undo and the after-checks are in `docs/RUNBOOK.md`, "Model
 files kept out of search results".
+
+**Live since 2026-12-08**, after the owner's yes: both rules added through the API, each
+ruleset read again with exactly one rule more and every older rule unchanged, and the check
+printed `PASS: 6 passed, 0 failed` (exit 0). Since then `scripts/zone-security-probe.mjs` makes the
+same check every day from `.github/workflows/uptime.yml`, on both hosts. The rule ids, needed
+for the undo, are in the owner's private run notes, not in this public repository.
 
 ## What would change this decision
 

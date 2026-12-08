@@ -655,10 +655,11 @@ and each copy must follow any change to its original:
 | Cache rule, 30-day edge TTL on `media.wear-run.com` | the `.help` media cache rule |
 | `model/gltf-binary` compression | the `.help` compression rule |
 | Bucket CORS allows `https://wear-run.com` | (the bucket's CORS is shared by both names) |
+| Response-header Transform Rule "media: noindex on 3D model files" (`X-Robots-Tag: noindex` on `.glb` only, added 2026-12-08) | the same rule in the `wear-run.help` zone, added the same day: "Response-header Transform Rule — noindex on 3D model files" below |
 
 Checked daily by `scripts/zone-security-probe.mjs` (TLS floor, CORP, `no-store`,
-`Timing-Allow-Origin`) — an R2 custom domain carries its own minimum TLS, which read 1.2 on
-creation.
+`Timing-Allow-Origin`, and since 2026-12-08 `X-Robots-Tag` on a model and a poster on both
+media hosts) — an R2 custom domain carries its own minimum TLS, which read 1.2 on creation.
 
 **Zone differences, measured 2026-09-28 and deliberately not changed.** The `wear-run.com`
 zone's HSTS is a year WITHOUT `includeSubDomains` (the zone value wins over the site's own
@@ -728,9 +729,12 @@ domain `wear-run.help`, so the viewer's own fetches are allowed while a foreign 
 embedding a model is refused by the browser itself — the half a WAF rule cannot do,
 since a `Referer` is forgeable and this is not.
 
-⚠️ **ADD HEADERS TO THIS ONE RULE, NEVER A SECOND RULE ON THE SAME HOST.** This domain
-*joins* duplicate headers from every matching rule with a comma rather than picking a
-winner — the same trap `_headers` has, documented in `apps/viewer/CLAUDE.md`.
+⚠️ **NEVER TWO RULES THAT SET THE SAME HEADER ON THE SAME HOST.** This domain *joins*
+duplicate headers from every matching rule with a comma rather than picking a winner — the
+same trap `_headers` has, documented in `apps/viewer/CLAUDE.md`. So a header this rule sets
+(CORP, `Timing-Allow-Origin`) is changed in this rule. A second rule on the host is fine only
+when it sets a header no other rule sets: the noindex rule below is one, and the probe fails on
+`noindex, noindex`. (Until 2026-12-08 this note said "never a second rule on the same host".)
 
 ⚠️ **Verified before trusting it:** all 11 models still 206 with both headers,
 `Timing-Allow-Origin` survived the edit, and every `og:image` across the sampled pages
@@ -743,6 +747,33 @@ fails if either stops answering `Cross-Origin-Resource-Policy: same-site`. For t
 this header is the whole protection: the WAF rule above matches `.glb` only, and images are
 deliberately not gated. Measured that day, a page on another origin drew no poster in
 Chromium, Firefox or WebKit, and the owner chose this daily check over widening the WAF rule.
+
+### Response-header Transform Rule — noindex on 3D model files
+
+Added through the API on 2026-12-08, one rule in each zone (owner's yes, risk group 3).
+
+| Field | `wear-run.com` zone | `wear-run.help` zone |
+|---|---|---|
+| Name | `media: noindex on 3D model files` | the same |
+| If | `(http.host eq "media.wear-run.com" and ends_with(lower(http.request.uri.path), ".glb"))` | the same with `media.wear-run.help` |
+| Set static | `X-Robots-Tag` = `noindex` | the same |
+| Body | `infra/cloudflare/media-glb-noindex.wear-run.com.json` | `infra/cloudflare/media-glb-noindex.wear-run.help.json` |
+
+**Why.** On 2026-12-06 a Bing search listed raw `.glb` files from `media.wear-run.com` among the
+site's results, and a buyer who clicks one gets the hotlink block page. Posters and renders are
+deliberately left out: they belong in image search. Decision:
+`docs/DECISION-MEDIA-GLB-NOINDEX.md`; adding, checking and undoing it: `docs/RUNBOOK.md` →
+"Model files kept out of search results".
+
+**A new rule takes some seconds to reach every edge.** On 2026-12-08 the header was absent 2 s
+after the `wear-run.help` rule was added and present at 18 s; a check run straight after the
+first `wear-run.com` attempt read no header, and that rule was taken off and added again. Wait
+about 30 seconds before judging a change to this rule.
+
+**Watched daily since 2026-12-08.** `scripts/zone-security-probe.mjs` reads the live payload's
+model and poster on both media hosts and fails if a model does not answer exactly `noindex`, or
+if a poster answers any `X-Robots-Tag` at all (`none` included). `scripts/media-noindex-check.mjs`
+is the same test, run by hand.
 
 ### After changing an object in R2, PURGE
 

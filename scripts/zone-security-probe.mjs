@@ -49,6 +49,16 @@
  * drawing our pictures — measured that day, a page on another origin got nothing in
  * Chromium, Firefox and WebKit — and it comes from a Cloudflare Transform Rule this
  * repository cannot see. The owner chose this check over a WAF change.
+ *
+ * SINCE 2026-12-08 IT ALSO READS `X-Robots-Tag`, ON BOTH MEDIA HOSTS. On 2026-12-06 a Bing
+ * search listed raw `.glb` files from media.wear-run.com among the site's results, and a buyer
+ * who clicks one gets the hotlink block page. One Response Header Transform Rule per zone now
+ * adds `X-Robots-Tag: noindex` to `.glb` files only (bodies in `infra/cloudflare/`, added live
+ * on 2026-12-08). A model must answer exactly `noindex`; `noindex, noindex` means a second
+ * rule sets it, because this domain comma-joins a header two rules set. A poster must answer
+ * no `X-Robots-Tag` at all: `none` means "noindex, nofollow", and a rule widened past `.glb`
+ * would take our pictures out of image search. `scripts/media-noindex-check.mjs` is the same
+ * test run by hand; this is the daily one. Decision: `docs/DECISION-MEDIA-GLB-NOINDEX.md`.
  */
 
 import tls from 'node:tls'
@@ -121,7 +131,34 @@ export function samplesFromPayload(body) {
 }
 
 /**
- * @typedef {{ host: string, hsts: boolean, subdomains?: boolean, media?: boolean }} ZoneTarget
+ * The same two files on another name of the same bucket. The payload names only
+ * `media.wear-run.com`; `media.wear-run.help` is the admin's name for the very same objects
+ * (docs/CLOUDFLARE-SETUP.md section 11.9), and each zone carries its own copy of the media
+ * rules, so each is read. Only the host changes: the path is the object's key.
+ *
+ * @param {{ poster: string, model: string }} samples from `samplesFromPayload`
+ * @param {string} host
+ * @returns {{ poster: string, model: string }}
+ */
+export function samplesOnHost(samples, host) {
+  const move = (/** @type {string} */ url) => {
+    const moved = new URL(url)
+    moved.host = host
+    return moved.href
+  }
+  return { poster: move(samples.poster), model: move(samples.model) }
+}
+
+/** What a model must answer. Exactly this: `noindex, noindex` means two rules set it. */
+export const MODEL_ROBOTS = 'noindex'
+
+/**
+ * @typedef {{ host: string, hsts: boolean, subdomains?: boolean, media?: boolean, samples?: boolean }} ZoneTarget
+ *
+ * `media` asks for the Rank 8 headers (no-store on a miss, timing-allow-origin) AND reads a
+ * poster and a model. `samples` reads the poster and the model only (CORP and X-Robots-Tag):
+ * media.wear-run.help has its own copy of those rules, while its Rank 8 copies were never part
+ * of this probe.
  */
 
 /**
@@ -150,8 +187,9 @@ export const TARGETS = [
    * off other websites — see `MEDIA_CORP`.
    */
   { host: 'media.wear-run.com', hsts: true, subdomains: false, media: true },
-  // The admin's address for the same bucket (the site's moved to .com on 2026-09-28).
-  { host: 'media.wear-run.help', hsts: true },
+  // The admin's address for the same bucket (the site's moved to .com on 2026-09-28). Its
+  // poster and model are read too: its zone has its own CORP and noindex rules (2026-12-08).
+  { host: 'media.wear-run.help', hsts: true, samples: true },
   { host: 'wear-run.help', hsts: true },
   /**
    * ⚠️ `subdomains: false` ON wear-run.com, AND IT IS NOT AN OVERSIGHT. The zone's HSTS
@@ -222,13 +260,16 @@ export function parseHsts(header) {
  *   timingAllowOrigin?: string | null,
  *   posterStatus?: number,
  *   posterCorp?: string | null,
+ *   posterRobots?: string | null,
  *   posterError?: string,
  *   modelStatus?: number,
  *   modelCorp?: string | null,
+ *   modelRobots?: string | null,
  *   modelError?: string,
  *   expectHsts: boolean,
  *   expectSubdomains?: boolean,
  *   expectMedia?: boolean,
+ *   expectSamples?: boolean,
  * }[]} observations
  * @returns {{ ok: boolean, measured: number, failures: string[], inconclusive: string[], lines: string[] }}
  */
@@ -261,10 +302,10 @@ export function evaluate(observations) {
      * had a problem. It still prints its own explicit inconclusive line for
      * anything it cannot judge; it is never silently absent.
      */
-    if (o.expectMedia) {
-      for (const [what, status, corp, error] of [
-        ['poster', o.posterStatus, o.posterCorp, o.posterError],
-        ['model', o.modelStatus, o.modelCorp, o.modelError],
+    if (o.expectMedia || o.expectSamples) {
+      for (const [what, status, corp, error, robots] of [
+        ['poster', o.posterStatus, o.posterCorp, o.posterError, o.posterRobots],
+        ['model', o.modelStatus, o.modelCorp, o.modelError, o.modelRobots],
       ]) {
         if (error) {
           inconclusive.push(`${o.host}: could not read a ${what}'s headers (${error}). NOT a pass.`)
@@ -302,6 +343,35 @@ export function evaluate(observations) {
           lines.push(`  ${label} ${what} CORP ${corp ?? '(none)'}  FAIL`)
         } else {
           lines.push(`  ${label} ${what} CORP ${MEDIA_CORP} ok`)
+        }
+
+        // X-Robots-Tag (2026-12-08), judged on the same 2xx response as CORP above.
+        const zone = o.host.replace(/^media\./, '')
+        if (what === 'model') {
+          if (robots !== MODEL_ROBOTS) {
+            const twice = typeof robots === 'string' && robots.split(',').length > 1
+            failures.push(
+              `${o.host}: a model answered x-robots-tag: ${robots ?? '(none)'}, not ${MODEL_ROBOTS}, so ` +
+                'search engines may list the raw 3D file again. ' +
+                (twice
+                  ? `Two rules in the ${zone} zone set it (this domain comma-joins them): keep one. `
+                  : `Restore the Response Header Transform Rule "media: noindex on 3D model files" in the ${zone} zone. `) +
+                `Body: infra/cloudflare/media-glb-noindex.${zone}.json; steps: docs/RUNBOOK.md → "Model files kept out of search results".`,
+            )
+            lines.push(`  ${label} model X-Robots-Tag ${robots ?? '(none)'}  FAIL`)
+          } else {
+            lines.push(`  ${label} model X-Robots-Tag ${MODEL_ROBOTS} ok`)
+          }
+        } else if (robots !== null && robots !== undefined) {
+          // Any value fails, `none` included ("noindex, nofollow"): pictures must stay findable.
+          failures.push(
+            `${o.host}: a ${what} answered x-robots-tag: ${robots}, so search engines may drop our pictures. ` +
+              `The noindex rule in the ${zone} zone must match .glb files only ` +
+              `(infra/cloudflare/media-glb-noindex.${zone}.json).`,
+          )
+          lines.push(`  ${label} ${what} X-Robots-Tag ${robots}  FAIL`)
+        } else {
+          lines.push(`  ${label} ${what} X-Robots-Tag absent ok`)
         }
       }
     }
@@ -503,6 +573,8 @@ async function readCorp(url) {
     const result = {
       status: response.status,
       corp: response.headers.get('cross-origin-resource-policy'),
+      // `get` comma-joins a header sent twice, which is how a second rule shows (2026-12-08).
+      robots: response.headers.get('x-robots-tag'),
     }
     await response.body?.cancel()
     return result
@@ -511,8 +583,11 @@ async function readCorp(url) {
   }
 }
 
-/** A poster and a model from the live payload, with their CORP (IM-13). */
-async function readMediaSamples(product = DEFAULT_PRODUCT) {
+/**
+ * A poster and a model from the live payload, with their CORP (IM-13) and X-Robots-Tag, read on
+ * `host` (the payload names media.wear-run.com; media.wear-run.help serves the same objects).
+ */
+async function readMediaSamples(host = SITE_MEDIA_HOST, product = DEFAULT_PRODUCT) {
   let body
   try {
     const response = await fetch(
@@ -528,15 +603,18 @@ async function readMediaSamples(product = DEFAULT_PRODUCT) {
     const message = `the live payload could not be read (${error.message ?? String(error)})`
     return { posterError: message, modelError: message }
   }
-  const samples = samplesFromPayload(body)
-  if ('error' in samples) return { posterError: samples.error, modelError: samples.error }
+  const found = samplesFromPayload(body)
+  if ('error' in found) return { posterError: found.error, modelError: found.error }
+  const samples = samplesOnHost(found, host)
   const [poster, model] = await Promise.all([readCorp(samples.poster), readCorp(samples.model)])
   return {
     posterStatus: poster.status,
     posterCorp: poster.corp,
+    posterRobots: poster.robots,
     posterError: poster.error,
     modelStatus: model.status,
     modelCorp: model.corp,
+    modelRobots: model.robots,
     modelError: model.error,
   }
 }
@@ -550,7 +628,7 @@ export async function probe(targets = TARGETS) {
         handshake(target.host, 'TLSv1.1'),
         handshake(target.host, 'TLSv1.2'),
         target.hsts ? readHeaders(target.host) : Promise.resolve({}),
-        target.media ? readMediaSamples() : Promise.resolve({}),
+        target.media || target.samples ? readMediaSamples(target.host) : Promise.resolve({}),
       ])
       return {
         host: target.host,
@@ -560,6 +638,7 @@ export async function probe(targets = TARGETS) {
         expectHsts: target.hsts,
         expectSubdomains: target.subdomains !== false,
         expectMedia: target.media === true,
+        expectSamples: target.samples === true,
         ...headers,
         ...media,
       }
@@ -603,7 +682,8 @@ if (isMain) {
   } else {
     console.log(
       `\n✓ ${measured}/${observations.length} hosts measured: TLS 1.0 and 1.1 refused, ` +
-        `TLS 1.2 negotiates, HSTS in force, media CORP ${MEDIA_CORP} (M5).`,
+        `TLS 1.2 negotiates, HSTS in force, media CORP ${MEDIA_CORP} (M5), ` +
+        `models ${MODEL_ROBOTS} and pictures without X-Robots-Tag on both media hosts.`,
     )
   }
 }
