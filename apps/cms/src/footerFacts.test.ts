@@ -49,7 +49,11 @@ describe('the footer facts the owner supplied, 2026-09-16', () => {
     // the footer. facebook.com/run.apparel.pvt.ltd is the Page whose login was lost in October;
     // facebook.com/runapparel belongs to a different company. Exact match, so a typo that
     // drops "official" (and lands on that other company) fails here.
-    const facebook = FOOTER_FACTS.socialLinks.filter((l) => l.url.includes('facebook.com'))
+    // By host, not by substring: CodeQL (js/incomplete-url-substring-sanitization) flags a
+    // substring test, and facebook.com.example.test would pass one.
+    const facebook = FOOTER_FACTS.socialLinks.filter((l) =>
+      ['facebook.com', 'www.facebook.com', 'm.facebook.com'].includes(new URL(l.url).hostname),
+    )
     expect(facebook).toEqual([
       { label: 'Facebook', url: 'https://www.facebook.com/runapparelofficial' },
     ])
