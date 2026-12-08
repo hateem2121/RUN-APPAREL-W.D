@@ -132,7 +132,7 @@ describe('organisation', () => {
           ...EMPTY_FOOTER,
           socialLinks: [
             { label: 'LinkedIn', url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd' },
-            { label: 'Instagram', url: 'https://www.instagram.com/run_apparel_' },
+            { label: 'Instagram', url: 'https://www.instagram.com/runapparel.official' },
             {
               label: 'LinkedIn again',
               url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd',
@@ -143,7 +143,7 @@ describe('organisation', () => {
     )
     expect(org.sameAs).toEqual([
       'https://www.linkedin.com/company/run-apparel-pvt-ltd',
-      'https://www.instagram.com/run_apparel_',
+      'https://www.instagram.com/runapparel.official',
     ])
   })
 

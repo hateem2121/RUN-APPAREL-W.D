@@ -34,6 +34,15 @@ describe('the footer facts the owner supplied, 2026-09-16', () => {
     expect(problems()).toEqual([])
   })
 
+  it('link the Instagram account that exists, never the one Meta disabled', () => {
+    // Meta permanently disabled `run_apparel_` on 2026-11-25; the owner swapped in
+    // `runapparel.official` on 2026-12-08. A re-run of --apply with the old row would put the
+    // dead profile back in the footer and in the Organization `sameAs`.
+    const urls = FOOTER_FACTS.socialLinks.map((l) => l.url)
+    expect(urls).toContain('https://www.instagram.com/runapparel.official')
+    expect(urls.join(' ')).not.toContain('run_apparel_')
+  })
+
   it("carry the owner's own words, not the field help text's example", () => {
     // The field's description suggests "50 pcs per style"; the owner said "50 pieces per
     // style". Their words win — this is their company speaking to their buyers.
