@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   MEDIA_CORP,
+  MODEL_ROBOTS,
   TARGETS,
   classifyHandshake,
   evaluate,
   parseHsts,
   samplesFromPayload,
+  samplesOnHost,
 } from '../../../scripts/zone-security-probe.mjs'
 
 /**
@@ -173,13 +175,18 @@ const mediaHeaders = () => ({
   expectMedia: true,
 })
 
-/** The same host with a poster and a model measured too, as a browser's GET gets them (IM-13). */
+/**
+ * The same host with a poster and a model measured too, as a browser's GET gets them (IM-13),
+ * in the state measured live on 2026-12-08: the model says noindex, the poster says nothing.
+ */
 const healthyMedia = () => ({
   ...mediaHeaders(),
   posterStatus: 200,
   posterCorp: 'same-site' as string | null,
+  posterRobots: null as string | null,
   modelStatus: 200,
   modelCorp: 'same-site' as string | null,
+  modelRobots: 'noindex' as string | null,
 })
 
 describe('evaluate — the media host (Rank 8)', () => {
@@ -335,7 +342,9 @@ describe('evaluate — pictures and models refuse other sites (IM-13)', () => {
   })
 
   it('does not count a sample nobody measured as a pass', () => {
-    const result = evaluate([{ ...mediaHeaders(), modelStatus: 200, modelCorp: 'same-site' }])
+    const result = evaluate([
+      { ...mediaHeaders(), modelStatus: 200, modelCorp: 'same-site', modelRobots: 'noindex' },
+    ])
     expect(result.failures).toEqual([])
     expect(result.inconclusive.join(' ')).toContain('no poster was measured')
   })
@@ -377,6 +386,98 @@ describe('evaluate — pictures and models refuse other sites (IM-13)', () => {
     const result = evaluate([{ ...healthyMedia(), tls12: 'unknown' }])
     expect(result.lines.join('\n')).toContain('poster CORP same-site ok')
     expect(result.lines.join('\n')).toContain('model CORP same-site ok')
+  })
+})
+
+/**
+ * 2026-12-08. A Bing search on 2026-12-06 listed raw .glb files among the site's results; one
+ * Cloudflare rule per zone now adds `X-Robots-Tag: noindex` to .glb files only. Each test plants
+ * one way that rule can go wrong live.
+ */
+describe('evaluate — models stay out of search, pictures stay in (X-Robots-Tag)', () => {
+  it('passes a model that says noindex and a poster that says nothing', () => {
+    expect(MODEL_ROBOTS).toBe('noindex')
+    const result = evaluate([healthyMedia()])
+    expect(result.ok).toBe(true)
+    expect(result.lines.join('\n')).toContain('model X-Robots-Tag noindex ok')
+    expect(result.lines.join('\n')).toContain('poster X-Robots-Tag absent ok')
+  })
+
+  it('FAILS on a model with no X-Robots-Tag (the rule was deleted), and names the rule to restore', () => {
+    // The public name of the bucket: the message must name ITS zone's rule body.
+    const result = evaluate([{ ...healthyMedia(), host: 'media.wear-run.com', modelRobots: null }])
+    expect(result.ok).toBe(false)
+    const text = result.failures.join(' ')
+    expect(text).toContain('x-robots-tag: (none)')
+    expect(text).toContain('media: noindex on 3D model files')
+    expect(text).toContain('infra/cloudflare/media-glb-noindex.wear-run.com.json')
+  })
+
+  it('FAILS on noindex sent twice, which is what a second rule on this domain produces', () => {
+    const result = evaluate([
+      { ...healthyMedia(), host: 'media.wear-run.com', modelRobots: 'noindex, noindex' },
+    ])
+    expect(result.ok).toBe(false)
+    expect(result.failures.join(' ')).toContain('Two rules in the wear-run.com zone set it')
+  })
+
+  it.each([
+    ['noindex', 'a rule widened past .glb'],
+    ['none', '"none" means noindex, nofollow'],
+    ['', 'even an empty header is a header'],
+  ])('FAILS on a poster answering x-robots-tag: "%s" (%s)', (value) => {
+    const result = evaluate([{ ...healthyMedia(), posterRobots: value }])
+    expect(result.ok).toBe(false)
+    expect(result.failures.join(' ')).toContain('may drop our pictures')
+  })
+
+  it('reads a model that answered 403 as Bot Fight Mode, not as a missing header', () => {
+    const result = evaluate([{ ...healthyMedia(), modelStatus: 403, modelRobots: null }])
+    expect(result.ok).toBe(true)
+    expect(result.inconclusive.join(' ')).toContain('Bot Fight Mode')
+  })
+
+  it('judges media.wear-run.help on its own zone, without asking it for the Rank 8 headers', () => {
+    const help = {
+      ...healthy('media.wear-run.help'),
+      expectSamples: true,
+      posterStatus: 200,
+      posterCorp: 'same-site',
+      posterRobots: null,
+      modelStatus: 200,
+      modelCorp: 'same-site',
+      modelRobots: null,
+      cacheControl: 'max-age=31536000', // would fail DV-03 if Rank 8 were asked
+    }
+    const result = evaluate([help])
+    expect(result.ok).toBe(false)
+    expect(result.failures).toHaveLength(1)
+    expect(result.failures[0]).toContain('infra/cloudflare/media-glb-noindex.wear-run.help.json')
+    expect(evaluate([{ ...help, modelRobots: 'noindex' }]).ok).toBe(true)
+  })
+
+  it('asks no other host for X-Robots-Tag', () => {
+    const result = evaluate([
+      { ...healthy('cms.wear-run.help'), modelRobots: null, posterRobots: 'none' },
+    ])
+    expect(result.ok).toBe(true)
+  })
+})
+
+describe('samplesOnHost', () => {
+  it('reads the same objects on the other name of the bucket, path untouched', () => {
+    expect(
+      samplesOnHost(
+        {
+          poster: 'https://media.wear-run.com/rxps-wine-poster.webp',
+          model: 'https://media.wear-run.com/rxps-2026-09-28-optimized.glb',
+        },
+        'media.wear-run.help',
+      ),
+    ).toEqual({
+      poster: 'https://media.wear-run.help/rxps-wine-poster.webp',
+      model: 'https://media.wear-run.help/rxps-2026-09-28-optimized.glb',
+    })
   })
 })
 
@@ -452,6 +553,12 @@ describe('TARGETS', () => {
     expect(TARGETS.filter((t) => t.media === true).map((t) => t.host)).toEqual([
       'media.wear-run.com',
     ])
+  })
+
+  it('reads a poster and a model on both media hosts, each zone having its own rules (2026-12-08)', () => {
+    expect(
+      TARGETS.filter((t) => t.media === true || t.samples === true).map((t) => t.host),
+    ).toEqual(['media.wear-run.com', 'media.wear-run.help'])
   })
 
   it('includes media.wear-run.help — the host the zone setting does not govern', () => {
