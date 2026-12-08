@@ -93,7 +93,19 @@ export function touchesShrink(file) {
  * because Dependabot may not change npm files there (.github/dependabot.yml has the run); it is
  * listed so that the move does not turn its weekly update into a deploy of the site.
  */
-const NOT_SHIPPED_FOLDERS = ['docs/', '.claude/', '.agents/', '.github/', 'ci-installs/']
+/*
+ * `infra/cloudflare/` (6 Dec 2026) holds the bodies of Cloudflare rules a person adds through the
+ * API (docs/RUNBOOK.md, "Model files kept out of search results"); no Worker or deploy step reads
+ * them. `infra/apex-404/` beside it IS a Worker and still counts: the trailing slash keeps it so.
+ */
+const NOT_SHIPPED_FOLDERS = [
+  'docs/',
+  '.claude/',
+  '.agents/',
+  '.github/',
+  'ci-installs/',
+  'infra/cloudflare/',
+]
 
 /**
  * Files at the repo root that no Worker is built from. `skills-lock.json` records the
@@ -110,11 +122,19 @@ const NOT_SHIPPED_FOLDERS = ['docs/', '.claude/', '.agents/', '.github/', 'ci-in
  * perf-probe.mjs and its test, and the merge ran a full deploy that emptied the page store in
  * every region. Named by exact path, like the file above: any other script still counts, because
  * most of scripts/ is run BY the deploy job and a change to one should be proven on a real deploy.
+ * `scripts/media-noindex-check.mjs` (6 Dec 2026, owner's choice) is run by hand against the live
+ * media hosts; nothing imports it but its own test, and no workflow runs it (checked that day).
+ * `scripts/zone-security-probe.mjs` (8 Dec 2026, owner's choice) is run only by uptime.yml against
+ * the live hosts. Its one importer, `scripts/https-redirect-probe.mjs`, takes its host names and is
+ * itself run only by uptime.yml; no Worker build and no deploy step reads either (checked that
+ * day). #595 changed this probe alone, and the merge ran a full deploy for it.
  */
 const NOT_SHIPPED_FILES = [
   'skills-lock.json',
   'scripts/perf-probe.mjs',
   'scripts/first-visit-burst.mjs',
+  'scripts/media-noindex-check.mjs',
+  'scripts/zone-security-probe.mjs',
 ]
 
 /**
