@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FOOTER_FACTS, type FooterFacts, problems } from '../../../scripts/apply-footer-facts.mjs'
 import { LEAD_TIME } from './lib/companyFacts'
+import { buildLlmsTxt, PROFILES } from './lib/llmsTxt'
 
 /**
  * The owner's footer facts, checked BEFORE they are sent to the live CMS.
@@ -41,6 +42,31 @@ describe('the footer facts the owner supplied, 2026-09-16', () => {
     const urls = FOOTER_FACTS.socialLinks.map((l) => l.url)
     expect(urls).toContain('https://www.instagram.com/runapparel.official')
     expect(urls.join(' ')).not.toContain('run_apparel_')
+  })
+
+  it("link RUN's own Facebook Page, never the lost one or another company's", () => {
+    // 2026-12-08: the owner put the new Page (owned by RUN's Meta business portfolio) back in
+    // the footer. facebook.com/run.apparel.pvt.ltd is the Page whose login was lost in October;
+    // facebook.com/runapparel belongs to a different company. Exact match, so a typo that
+    // drops "official" (and lands on that other company) fails here.
+    // By host, not by substring: CodeQL (js/incomplete-url-substring-sanitization) flags a
+    // substring test, and facebook.com.example.test would pass one.
+    const facebook = FOOTER_FACTS.socialLinks.filter((l) =>
+      ['facebook.com', 'www.facebook.com', 'm.facebook.com'].includes(new URL(l.url).hostname),
+    )
+    expect(facebook).toEqual([
+      { label: 'Facebook', url: 'https://www.facebook.com/runapparelofficial' },
+    ])
+  })
+
+  it('are the same profiles, in the same order, that /llms.txt names', () => {
+    // llms.txt is built with no database, so it carries its own copy (`PROFILES`). This keeps
+    // that copy equal to the script, which the six-hourly probe keeps equal to the live footer.
+    expect(PROFILES).toEqual(FOOTER_FACTS.socialLinks)
+    const text = buildLlmsTxt('https://wear-run.com')
+    for (const { label, url } of FOOTER_FACTS.socialLinks) {
+      expect(text).toContain(`- [${label}](${url})`)
+    }
   })
 
   it("carry the owner's own words, not the field help text's example", () => {

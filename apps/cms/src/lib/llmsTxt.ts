@@ -54,8 +54,31 @@ import { POLICIES, POLICIES_INDEX } from './policies'
  * would mean it first appeared at launch, untested, on the day it mattered.
  */
 
+/**
+ * The company's own profiles elsewhere, in the order every page's footer lists them (owner,
+ * 2026-12-08: "Add the line", after the new Instagram and Facebook Page went live that day).
+ *
+ * ⚠️ A COPY OF A CMS LIST, SO IT IS HELD TO IT. The footer and the Organization `sameAs` print
+ * Settings → Social Links; this file is static (built with no database), so it cannot read
+ * them. `footerFacts.test.ts` fails when this list and `scripts/apply-footer-facts.mjs` differ,
+ * and the six-hourly footer probe (`scripts/footer-facts-probe.mjs`) fails when that script and
+ * the live footer differ. Instagram changed address on 2026-12-08; with no such chain this
+ * line would have gone on naming the disabled account.
+ */
+export const PROFILES: readonly { label: string; url: string }[] = [
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd' },
+  { label: 'Instagram', url: 'https://www.instagram.com/runapparel.official' },
+  { label: 'Facebook', url: 'https://www.facebook.com/runapparelofficial' },
+  { label: 'Google Maps', url: 'https://www.google.com/maps?cid=4820576127932193003' },
+  {
+    label: 'Crunchbase',
+    url: 'https://www.crunchbase.com/organization/run-apparel-private-limited',
+  },
+]
+
 /** American spelling throughout — owner decision, `docs/CUSTOMISATION-COPY-2026-09-04.md`. */
 export function buildLlmsTxt(siteOrigin: string): string {
+  const profiles = PROFILES.map((p) => `- [${p.label}](${p.url})`).join('\n')
   const facts = FACTS.map((fact) => `- ${fact.label}: ${fact.value}`).join('\n')
   // Each family's one list: its own page, or its group on the products page (polish S1). The
   // filter addresses this named until 2026-10-05 forward there now.
@@ -152,6 +175,12 @@ ${answers}
 ${caseStudies}- [Contact](${siteOrigin}/contact) — the addresses, and a form that reaches the company directly.
 - [Privacy](${siteOrigin}/privacy) and [Terms](${siteOrigin}/terms).
 ${journal}
+## Elsewhere
+
+The company's own profiles, the same list every page's footer links:
+
+${profiles}
+
 ## The 3D references
 
 Each reference garment has its own page on this site, in the shape
