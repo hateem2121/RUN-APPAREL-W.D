@@ -286,15 +286,15 @@ bad build on top of your rollback (a docs-only push deploys nothing since 2026-1
 
 ### The commands
 
-Verified against the pinned wrangler **4.166.0** (`wrangler rollback --help`, 2026-12-01), not
+Verified against the pinned wrangler **4.169.1** (`wrangler rollback --help`, 2026-12-08), not
 recalled:
 
 ```bash
 # 1. See what you can go back to (10 most recent):
-npx wrangler@4.166.0 versions list --name run-apparel-viewer-site
+npx wrangler@4.169.1 versions list --name run-apparel-viewer-site
 
 # 2. Roll back. Omit the version-id to take the previous one:
-npx wrangler@4.166.0 rollback <version-id> --name run-apparel-viewer-site -m "why"
+npx wrangler@4.169.1 rollback <version-id> --name run-apparel-viewer-site -m "why"
 ```
 
 The four Worker names:
@@ -537,7 +537,7 @@ likely to turn a visible outage into a data problem.** Check first:
 
 ```bash
 cd apps/cms   # where wrangler.jsonc declares the database, as for every D1 command here
-npx wrangler@4.166.0 d1 migrations list run-apparel-viewer-db --remote
+npx wrangler@4.169.1 d1 migrations list run-apparel-viewer-db --remote
 ```
 
 ### Not yet verified here
@@ -627,10 +627,10 @@ inspect what's applied, then re-run the migrate or apply the SQL by hand:
 ```bash
 node scripts/backup-d1.mjs
 cd apps/cms
-npx wrangler@4.166.0 d1 execute run-apparel-viewer-db --remote \
+npx wrangler@4.169.1 d1 execute run-apparel-viewer-db --remote \
   --command "SELECT id, name, batch, created_at FROM payload_migrations ORDER BY id"
 # last-resort manual apply of a specific migration's SQL:
-npx wrangler@4.166.0 d1 execute run-apparel-viewer-db --remote --file src/migrations/<file>.sql
+npx wrangler@4.169.1 d1 execute run-apparel-viewer-db --remote --file src/migrations/<file>.sql
 ```
 
 ### Canonicalising migration history
@@ -648,7 +648,7 @@ Verify the live table matches (run after a backup):
 
 ```bash
 cd apps/cms
-npx wrangler@4.166.0 d1 execute run-apparel-viewer-db --remote \
+npx wrangler@4.169.1 d1 execute run-apparel-viewer-db --remote \
   --command "SELECT id, name, batch FROM payload_migrations ORDER BY id"
 ```
 
@@ -657,7 +657,7 @@ If a `dev`/`NULL` marker row is present, or the batch numbers differ, reconcile 
 
 ```bash
 cd apps/cms
-npx wrangler@4.166.0 d1 execute run-apparel-viewer-db --remote --command "
+npx wrangler@4.169.1 d1 execute run-apparel-viewer-db --remote --command "
   DELETE FROM payload_migrations WHERE name IS NULL OR name = 'dev';
   UPDATE payload_migrations SET batch = 1 WHERE name = '20260720_185735_initial';
   UPDATE payload_migrations SET batch = 2 WHERE name = '20260721_084024_add_events';
@@ -1336,7 +1336,7 @@ with every visit, in Workers Logs (audit INF-02); both were closed by owner deci
 2. Set the secret to the chosen words — the words alone, not the whole link — through the
    Cloudflare API (`PUT /accounts/{account_id}/workers/scripts/run-apparel-apex-404/secrets`
    with `{"name": "CATALOGUE_CODE", "text": "<code>", "type": "secret_text"}`), or with
-   `npx wrangler@4.166.0 secret put CATALOGUE_CODE --name run-apparel-apex-404`. Either
+   `npx wrangler@4.169.1 secret put CATALOGUE_CODE --name run-apparel-apex-404`. Either
    creates and deploys a new Worker version.
 3. Check with a plain GET, never HEAD, **on both addresses** (`.help` and `.com`): the old
    link must answer **404** and the new one **200**. If the old one still opens, run `pnpm deploy:apex` from a clean, up-to-date
@@ -1353,7 +1353,7 @@ with every visit, in Workers Logs (audit INF-02); both were closed by owner deci
    Open `<dir>/contact-sheet.jpg`; if a spread's artwork crosses its red centre line,
    re-run with `--whole <page numbers>`.
 2. Upload every `<dir>/<version>/*.webp` to `run-assets/documents/<doc>/<version>/` with
-   `npx wrangler@4.166.0 r2 object put run-assets/<key> --file <file> --content-type image/webp --remote`,
+   `npx wrangler@4.169.1 r2 object put run-assets/<key> --file <file> --content-type image/webp --remote`,
    then list that prefix and check the count is three per part in the manifest.
 3. Upload the new PDF over the SAME key — `RUN PRODUCT CATALOUGE.pdf` or
    `Company Profile.pdf`, spelled exactly — and confirm its etag equals the `--md5` you
@@ -1378,7 +1378,7 @@ with every visit, in Workers Logs (audit INF-02); both were closed by owner deci
   `profile`, or equals the other document's own secret. Open `https://<host>/_health`: a 503
   means one of these, and the Worker's `[apex] <document> health: …` log line on that address
   says which (the link itself logs nothing, since 30 Nov 2026).
-  `npx wrangler@4.166.0 secret list --name run-apparel-apex-404` shows names only.
+  `npx wrangler@4.169.1 secret list --name run-apparel-apex-404` shows names only.
 - **"Temporarily unavailable" (503):** the manifest is missing or invalid, or a file it
   lists is missing. Open `/_health` on that host; its log line carries the reason
   (`[apex] <document> health: manifest rejected: …`). Since 30 Nov 2026 no log line carries a
