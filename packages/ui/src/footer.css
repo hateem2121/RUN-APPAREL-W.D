@@ -193,6 +193,27 @@
   }
 }
 
+/*
+ * Elsewhere in two short columns from a tablet up (owner's choice, 2026-12-08), as Company above.
+ * The new Facebook Page made it five 44px rows: with the live facts the slab measured 910px at
+ * 1024x900, past the one-screen slab (LA-13), and the quiet band fell to 36px at 768 (DS-09's
+ * floor is 48; apps/cms/e2e/footer.spec.ts). Two columns give it three rows, and every height
+ * then equals or beats the four-link footer's. From 768px, where the one-screen rule starts.
+ *
+ * ⚠️ NO COLUMN GAP, AND IT STILL BORROWS THE GRID'S GAP AT 768. `.footer-block ul` below sets
+ * `gap: 0` and wins (same specificity, later); the space between two links in a row is the first
+ * column's slack (Crunchbase is its widest, 85px, so LinkedIn and Facebook have 14px after them).
+ * At 768 the block is 155px and the two columns need 178px, so "Google Maps ↗" ends 1px before
+ * the Capacity column, inside the 24px between blocks; from about 800px it sits inside the block.
+ * Measured with the live facts in Chromium, Firefox and WebKit alike (the font is self-hosted).
+ * `footer.spec.ts` ("Elsewhere's two columns…") fails if a longer label ever crosses that line.
+ */
+@media (min-width: 768px) {
+  .footer-block--elsewhere ul {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
 @supports (width: round(1px, 2px)) {
   .footer-facts {
     padding-block-end: round(clamp(24px, 4vw, 64px), 2px);

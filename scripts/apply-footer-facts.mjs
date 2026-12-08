@@ -92,9 +92,14 @@ export const FOOTER_FACTS = {
   // Instagram: Meta permanently disabled `run_apparel_` on 2026-11-25 (no appeal), so the
   // footer linked a dead profile. The owner made `runapparel.official` and chose to swap it in
   // (2026-12-08). The other three rows were read off the live footer that day, unchanged.
+  // Facebook is back the same day: a new Page, facebook.com/runapparelofficial, owned by RUN's
+  // Meta business portfolio rather than by one person's login (the way the old Page was lost).
+  // The owner chose footer + `sameAs` (2026-12-08). Not facebook.com/run.apparel.pvt.ltd (the
+  // lost Page) and not facebook.com/runapparel (a different company).
   socialLinks: [
     { label: 'LinkedIn', url: 'https://www.linkedin.com/company/run-apparel-pvt-ltd' },
     { label: 'Instagram', url: 'https://www.instagram.com/runapparel.official' },
+    { label: 'Facebook', url: 'https://www.facebook.com/runapparelofficial' },
     { label: 'Google Maps', url: 'https://www.google.com/maps?cid=4820576127932193003' },
     {
       label: 'Crunchbase',
