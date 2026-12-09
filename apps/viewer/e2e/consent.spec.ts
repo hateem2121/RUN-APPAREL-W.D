@@ -527,11 +527,12 @@ test.describe('the cookie choice on a garment page', () => {
           `${width}px: line ${index + 1} has ${length} characters`,
         ).toBeLessThanOrEqual(75)
       }
-      // THREE OR FOUR (owner, 2026-10-05). The sentence naming PostHog is 214 characters with its
-      // link: three lines in Archivo, four in the ~6% wider stand-in a FIRST visit often keeps
-      // (`font-display: optional`), and a first visit is when this card shows. Both fonts keep
-      // every line inside 45-75, which is the readability rule; a fifth line would mean the cap
-      // had stopped holding.
+      // THREE OR FOUR (owner, 2026-10-05). Since the Meta Pixel (2026-12-09) the sentence is 180
+      // characters with its link, measured at three lines in Chromium, Firefox and WebKit (74, 67,
+      // 39 in five runs; 65, 56, 59 in one). The 214-character PostHog sentence was three lines in
+      // Archivo and four in the ~6% wider stand-in a FIRST visit often keeps
+      // (`font-display: optional`), which is why four stays allowed. A fifth line would mean the
+      // cap had stopped holding.
       expect(lines.length, `${width}px: ${lines.join(', ')} characters`).toBeGreaterThanOrEqual(3)
       expect(
         lines.length,

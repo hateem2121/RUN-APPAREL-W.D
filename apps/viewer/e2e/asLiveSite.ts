@@ -23,7 +23,8 @@ import type { BrowserContext, Page } from '@playwright/test'
  * origin (apps/viewer/e2e/serve.mjs). Each would leave the "live" address, where Meta never starts,
  * or be refused by the page's policy. So redirects are not followed here, and every local address
  * in a `Location` header or a text answer is rewritten to `https://wear-run.com`. ⚠️ WebKit cannot
- * be handed a redirect from a route at all ("Cannot fulfill with redirect status", a request-listing debug test, 9 Dec 2026), so
+ * be handed a redirect from a route at all ("Cannot fulfill with redirect status", a request-listing debug test run while
+ * writing this file, 9 Dec 2026; its output was not kept), so
  * a WebKit test must not depend on one; none of these tests posts a form.
  *
  * Tracker stubs stay with the specs (`page.route`). Page routes are asked before context routes;
@@ -50,8 +51,8 @@ export async function serveAsLiveSite(context: BrowserContext, localOrigin: stri
     const asked = new URL(route.request().url())
     /*
      * Cloudflare's image resizer lives at `/cdn-cgi/image/<options>/<source>` on the live host only;
-     * the local server has none, and WebKit and Firefox waited on it for good (a request-listing debug test, 9 Dec
-     * 2026, recorded in this file's first commit message). Answered with a 1x1 picture from the same origin: a redirect to the source picture
+     * the local server has none, and WebKit and Firefox waited on it for good (the same debug test, 9 Dec 2026;
+     * also named in commit b8589d3c's message). Answered with a 1x1 picture from the same origin: a redirect to the source picture
      * failed twice (WebKit refuses to fulfil a redirect from a route; Firefox refused the
      * cross-origin hop), and these tests are about the Pixel, not pictures.
      */
@@ -78,7 +79,7 @@ export async function serveAsLiveSite(context: BrowserContext, localOrigin: stri
       await route.fulfill({ status: answer.status(), headers, body })
     } catch {
       // The local server did not answer, or the test ended while it did ("Response has been
-      // disposed": the first Chromium run of the website's live-site tests, 9 Dec 2026): never fall through to the real site.
+      // disposed": the first Chromium run of the website's live-site tests, 9 Dec 2026, fixed in commit b8589d3c): never fall through to the real site.
       await route.abort().catch(() => {})
     }
   })
