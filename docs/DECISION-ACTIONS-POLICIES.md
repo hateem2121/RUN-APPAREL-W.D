@@ -13,13 +13,13 @@ without risking a deploy, and how to switch it off again.
 **Adopt in two steps; do not touch `ci.yml` first.** Put the policy on the harmless
 `planted-fault.yml` and prove it there, then move it to `ci.yml`. The honest case for it:
 
-- **Today it adds little.** One person can start a run (below), and the deploy is already limited to
+- **Today it adds little.** There is one collaborator, the owner (below), and the deploy is already limited to
   `main` by `ci.yml`, by the `production` environment, and by ruleset `22763709`.
 - **What it adds is a lock that a pull request cannot edit.** A policy lives in settings, so a
   workflow change cannot widen who or what starts it (the lockfile and the workflow files are repository
   files a pull request can edit; the policy is not). The useful parts are the **event list**, the
   **actor list keeping strangers' fork runs off our runners** on a public repository, and **Require
-  lockfile**, whose extra value is small and spelled out below.
+  lockfile**, whose extra value is unproven and spelled out below.
 - **The main risk is ours:** a wrong actor or event on `ci.yml` blocks the deploy path, and there is
   no shadow mode to catch it first (below). That is why the canary comes first.
 
@@ -51,7 +51,7 @@ without risking a deploy, and how to switch it off again.
 | Who can start a workflow today? | One person: `hateem2121` is the only collaborator, 0 invitations | `GET …/collaborators`, `…/invitations` |
 | Fork pull requests? | **0 of 300** pull requests (all states) came from a fork; fork-run approval is set to `all_external_contributors` | `gh pr list`; Settings → Actions |
 | Who started the last 1,000 runs (2026-11-26 to 2026-12-09)? | `hateem2121` for every `push`, `schedule`, `workflow_dispatch` and `workflow_run`. `ci.yml` pull-request runs: 147 by `hateem2121`, 11 by `dependabot[bot]`, 2 by `github-actions[bot]`. (264 of the 1,000 are GitHub's own "dynamic" runs, CodeQL and Dependabot updates, which the docs exempt; they are not counted here.) | `GET …/actions/runs`, 10 pages of 100 |
-| The weekly skills PR | Two PRs, two shapes: 2026-12-07 `actor` and `triggering_actor` both `github-actions[bot]`; 2026-11-30 `actor` `github-actions[bot]`, `triggering_actor` `hateem2121` | same |
+| The weekly skills PR | Two PRs, three shapes: 2026-12-07 `actor` and `triggering_actor` both `github-actions[bot]`; 2026-11-30 `actor` `github-actions[bot]`, `triggering_actor` `hateem2121`, and on 2026-12-01 a run on that same branch with both `hateem2121` | same |
 | Who is the `push` actor when a Dependabot or robot PR merges? | `hateem2121`, **7 of 7** merged bot pull requests (six Dependabot: #482, 483, 538, 539, 540, 583; one robot: #536), merged 2026-11-25 to 2026-12-05 | each merge commit's `ci.yml` push run, by `GET …/actions/runs?head_sha=<merge commit>&event=push` (the first two merged before the 1,000-run window above, so this is a separate query) |
 | Do all 23 workflow files sit in `.github/workflows/actions.lock`? | Yes, 23 of 23, none extra | file comparison |
 | What already guards a deploy? | `deploy` and `deploy-shrink` run only on `refs/heads/main`; the `production` environment accepts only `main`; ruleset `22763709` refuses a direct push; the lockfile and SHA pinning are on; `pull_request_target` is forbidden by `apps/cms/src/workflowHardening.test.ts` | `.github/CLAUDE.md`, `ci.yml`, API |
@@ -66,8 +66,10 @@ without risking a deploy, and how to switch it off again.
 - **Event list.** A second lock on what can start `ci.yml`.
 - **Require lockfile.** All 23 are onboarded, so it changes nothing today. It does **not** stop a
   pull request that adds a workflow and its `actions.lock` entry together (`.github/CODEOWNERS` names the
-  owner for `.github/workflows/`, and a pull request needs 0 approvals). What it adds: a workflow file
-  with **no** entry will not run. `.github/CLAUDE.md` records that GitHub already refuses a run whose
+  owner for `.github/workflows/`, and a pull request needs 0 approvals). What it adds: a **targeted**
+  workflow with **no** entry will not run. A policy names files (`ci.yml`, `planted-fault.yml`), both
+  already in the lockfile, so it cannot stop a new, unlisted workflow unless a policy also names that
+  path; whether a path pattern could cover future files is **not checked**. `.github/CLAUDE.md` records that GitHub already refuses a run whose
   lock is stale (HTTP 422 at dispatch, "repository identity has changed"); whether a workflow with no
   entry at all runs today is **not checked**, so the extra value is unproven. `verify` already catches
   a stale lockfile in CI.
