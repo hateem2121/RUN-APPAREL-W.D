@@ -744,7 +744,11 @@ export function forgetTrackers(storage: ConsentStorage, jar: CookieJar): void {
           name === '_ga' ||
           name.startsWith('_ga_') ||
           isPostHogName(name) ||
-          META_COOKIES.includes(name),
+          // Two `===`, not `META_COOKIES.includes(name)`: the viewer's script budget had 0 B
+          // spare after #616, and `.includes` put CI 6 B over (run 48298722023). Built three
+          // ways, gzip level 9 over every viewer script: `.includes` +8 B, this −3 B against main.
+          name === META_COOKIES[0] ||
+          name === META_COOKIES[1],
       )
     // Google, PostHog and Meta (`.wear-run.com`, measured) set these on the registrable domain; expire them there and on the
     // host itself.
