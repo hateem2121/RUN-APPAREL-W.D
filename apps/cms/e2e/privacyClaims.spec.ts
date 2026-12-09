@@ -45,11 +45,13 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).not.toContain('you are not being asked to accept anything')
   })
 
-  test('names the four consent-only services, what each learns, and that people are not identified', async ({
+  test('names the five consent-only services, what each learns, and that people are not identified', async ({
     request,
   }) => {
     const body = await (await request.get('/privacy')).text()
-    expect(body).toContain('Four more services start, and only then.')
+    expect(body).toContain('Five more services start, and only then.')
+    // The count it replaced on 2026-12-09, when the Meta Pixel joined the same question.
+    expect(body).not.toContain('Four more services start')
     expect(body).toContain('Google Analytics, from Google, sets cookies named')
     expect(body).toContain('We have switched off its advertising features.')
     expect(body).toContain(
@@ -70,7 +72,65 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
       'Ahrefs, a service based in Singapore, counts which pages are read without cookies and ' +
         'without keeping your IP address, and stores nothing in your browser.',
     )
-    expect(body).toContain('Declining after accepting removes what these services stored')
+    expect(body).toContain(
+      'Declining after accepting removes what these services stored in your browser for this ' +
+        'site. What Meta keeps on its own side is governed by its policy and your Facebook or ' +
+        'Instagram settings.',
+    )
+  })
+
+  /*
+   * The Meta Pixel (owner-approved word for word, 2026-12-09). True only while consent.ts starts
+   * Meta after Accept alone, with Automatic Configuration off and no Advanced Matching: "we do not
+   * send Meta your name" is a promise about that code. The opt-out links are asked for by Meta's
+   * Business Tools Terms.
+   */
+  test('names Meta, what its Pixel stores and receives, and how to stop it using the visit for ads', async ({
+    request,
+  }) => {
+    const body = await (await request.get('/privacy')).text()
+    expect(body).toContain(
+      'If you accept, Google Analytics, Apollo, PostHog, Ahrefs and Meta count your visit;',
+    )
+    expect(body).toContain(
+      'Meta, the company behind Facebook and Instagram, stores identifiers in your browser ' +
+        'through its Meta Pixel and can match your visit to your Facebook or Instagram account.',
+    )
+    expect(body).toContain(
+      'It tells us when a visit, an inquiry or a tap on our WhatsApp, phone or email link ' +
+        'follows one of our Facebook or Instagram ads, and it uses your visit to measure our ads ' +
+        'and to show you our ads.',
+    )
+    expect(body).toContain(
+      'It receives your IP address, your browser type and the pages you visit. We do not send ' +
+        'Meta your name, your email address or what you type into our forms.',
+    )
+    expect(body).toContain(
+      'You can stop Meta using this for ads by declining here, in your Facebook or Instagram ad ' +
+        'settings, or at',
+    )
+    expect(body).toContain('href="https://www.aboutads.info/choices/"')
+    expect(body).toContain('href="https://www.youronlinechoices.eu/"')
+    expect(body).toContain(
+      'Google Analytics, Apollo, PostHog, Ahrefs and Meta run only with your consent',
+    )
+    expect(body).toContain('Meta keeps what it receives under its own privacy policy (')
+    expect(body).toContain('href="https://www.facebook.com/privacy/policy/"')
+    // Google's own advertising features stay off; Meta is the one that advertises.
+    expect(body).toContain('We have switched off its advertising features.')
+  })
+
+  test('"Where it goes" says Meta receives the visit for ads after Accept, and nothing after Decline', async ({
+    request,
+  }) => {
+    const body = await (await request.get('/privacy')).text()
+    expect(body).toContain(
+      'We do not sell your data. If you accept the cookie question, Meta also receives your ' +
+        'visit, to measure our Facebook and Instagram ads and to show you our ads; if you ' +
+        'decline, nothing is shared for advertising.',
+    )
+    // False once the Pixel runs (until 2026-12-09).
+    expect(body).not.toContain('we do not share it for advertising')
   })
 
   test('SE-10: names what is collected on a plain visit, and by whom', async ({ request }) => {
@@ -104,6 +164,29 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).toContain('Sentry настроен так, чтобы его не сохранять')
     // The claim it replaced (until 30 Nov 2026).
     expect(body).not.toContain('который Sentry записывает вместе с сообщением')
+  })
+
+  test('the Russian page names Meta among the consent-only services, as the English does', async ({
+    request,
+  }) => {
+    // The plan's Russian, approved word for word 2026-12-09.
+    const body = await (await request.get('/ru/privacy')).text()
+    expect(body).toContain('Запускаются ещё пять сервисов — и только тогда.')
+    expect(body).not.toContain('Запускаются ещё четыре')
+    expect(body).toContain(
+      'Meta, компания, которой принадлежат Facebook и Instagram, через свой пиксель Meta ' +
+        'сохраняет в вашем браузере идентификаторы и может сопоставить ваше посещение с вашим ' +
+        'аккаунтом Facebook или Instagram.',
+    )
+    expect(body).toContain(
+      'Мы не передаём Meta ваше имя, адрес электронной почты или то, что вы вводите в наши формы.',
+    )
+    expect(body).toContain(
+      'Мы не продаём ваши данные. Если вы принимаете запрос о файлах cookie, Meta тоже получает ' +
+        'данные о вашем посещении, чтобы измерять нашу рекламу в Facebook и Instagram и ' +
+        'показывать вам нашу рекламу; если вы отказываетесь, ничего не передаётся для рекламы.',
+    )
+    expect(body).not.toContain('не передаём их для рекламы')
   })
 
   test('SE-10: names what is kept when a visitor makes contact', async ({ request }) => {

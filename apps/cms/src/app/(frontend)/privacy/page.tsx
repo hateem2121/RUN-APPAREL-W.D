@@ -72,6 +72,14 @@ export const metadata: Metadata = buildMetadata({
  * retention and "up to seven years" its plan's analytics retention, both read through
  * PostHog's API on 2026-10-04.
  *
+ * Meta's Pixel joined the same question on 2026-12-09 (owner decision; the plan was reviewed and
+ * every Meta sentence below, and the banner's, approved word for word that day). Under the same
+ * Accept: one question still covers every tracker. Meta's Business Tools Terms ask for the opt-out
+ * links (aboutads.info, youronlinechoices.eu). "Where it goes" no longer says nothing is shared for
+ * advertising, because Meta measures and shows ads; Google's "switched off its advertising
+ * features" is still true and stays. Meta is left out of "So do …": whether it works under such
+ * protections was not checked. No retention period is printed for Meta (not checked).
+ *
  * NOT LEGAL ADVICE. This is a factual account of what the software does, plus the
  * mainstream reading of the rules as of September 2026. Wording approved by the owner
  * 2026-09-07; a solicitor should review it before it carries any weight. Visit-records
@@ -135,11 +143,11 @@ export default async function PrivacyPage() {
           <p className="site-lede">
             Nothing is stored on your device, and no tracker runs, unless you choose it. We ask
             once, on this site and on our 3D reference pages alike. If you accept, Google Analytics,
-            Apollo, PostHog and Ahrefs count your visit; if you decline, or do not answer, none of
-            them ever loads. Your browser also keeps the light or dark setting, and only after you
-            press that switch. It keeps one more thing: that you closed the language note under the
-            menu, or chose a language. While the note is only shown, nothing is kept. Clearing this
-            site’s data in your browser removes both.
+            Apollo, PostHog, Ahrefs and Meta count your visit; if you decline, or do not answer,
+            none of them ever loads. Your browser also keeps the light or dark setting, and only
+            after you press that switch. It keeps one more thing: that you closed the language note
+            under the menu, or chose a language. While the note is only shown, nothing is kept.
+            Clearing this site’s data in your browser removes both.
           </p>
         </div>
       </section>
@@ -172,7 +180,7 @@ export default async function PrivacyPage() {
               .
             </p>
             <p id="cookies">
-              <strong>If you accept the cookie question.</strong> Four more services start, and only
+              <strong>If you accept the cookie question.</strong> Five more services start, and only
               then. Google Analytics, from Google, sets cookies named <code>_ga</code> so that it
               can tell us how many people visit, which pages they read, whether they tap our
               WhatsApp, phone or email link, which country they are in and which website sent them.
@@ -186,12 +194,28 @@ export default async function PrivacyPage() {
               form is hidden in your browser before the recording leaves it, and we never tell
               PostHog who you are. Ahrefs, a service based in Singapore, counts which pages are read
               without cookies and without keeping your IP address, and stores nothing in your
-              browser. If you decline, or never answer, none of these services is loaded and nothing
-              is stored.
+              browser. Meta, the company behind Facebook and Instagram, stores identifiers in your
+              browser through its Meta Pixel and can match your visit to your Facebook or Instagram
+              account. It tells us when a visit, an inquiry or a tap on our WhatsApp, phone or email
+              link follows one of our Facebook or Instagram ads, and it uses your visit to measure
+              our ads and to show you our ads. It receives your IP address, your browser type and
+              the pages you visit. We do not send Meta your name, your email address or what you
+              type into our forms. You can stop Meta using this for ads by declining here, in your
+              Facebook or Instagram ad settings, or at{' '}
+              <a className="prose__link" href="https://www.aboutads.info/choices/">
+                aboutads.info/choices
+              </a>{' '}
+              or{' '}
+              <a className="prose__link" href="https://www.youronlinechoices.eu/">
+                youronlinechoices.eu
+              </a>
+              . If you decline, or never answer, none of these services is loaded and nothing is
+              stored.
             </p>
             <p>
               You can change your mind at any time. Declining after accepting removes what these
-              services stored in your browser.
+              services stored in your browser for this site. What Meta keeps on its own side is
+              governed by its policy and your Facebook or Instagram settings.
             </p>
             <p>
               <ConsentChange />
@@ -381,8 +405,8 @@ export default async function PrivacyPage() {
             <p>
               To run and secure the website, to see how the documents we share are used, and to
               answer business inquiries — our legitimate interests — and to perform a contract where
-              one follows. Google Analytics, Apollo, PostHog and Ahrefs run only with your consent,
-              which you can withdraw above.
+              one follows. Google Analytics, Apollo, PostHog, Ahrefs and Meta run only with your
+              consent, which you can withdraw above.
             </p>
 
             {heading('how-long-we-keep-it')}
@@ -392,7 +416,12 @@ export default async function PrivacyPage() {
               Technical logs and error reports are kept briefly by our providers and then deleted.
               Records of visits to our shared documents for 12 months, after which they are deleted
               automatically. Google Analytics keeps visit data for 14 months. PostHog keeps
-              recordings for 30 days and other visit data for up to seven years.
+              recordings for 30 days and other visit data for up to seven years. Meta keeps what it
+              receives under its own privacy policy (
+              <a className="prose__link" href="https://www.facebook.com/privacy/policy/">
+                facebook.com/privacy/policy
+              </a>
+              ).
             </p>
 
             {heading('where-it-goes')}
@@ -401,8 +430,9 @@ export default async function PrivacyPage() {
               data outside Pakistan, including in the United States and the European Union, under
               their standard contractual protections. So do Google, PostHog and Ahrefs (in
               Singapore) if you accepted the cookie question, and Apollo if you accepted it or
-              booked a call through it. We do not sell your data and we do not share it for
-              advertising.
+              booked a call through it. We do not sell your data. If you accept the cookie question,
+              Meta also receives your visit, to measure our Facebook and Instagram ads and to show
+              you our ads; if you decline, nothing is shared for advertising.
             </p>
 
             {heading('your-rights')}
