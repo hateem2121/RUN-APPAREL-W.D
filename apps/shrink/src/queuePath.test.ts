@@ -41,7 +41,7 @@ function base64(text: string): string {
  * container/server.ts does first, with the Container's own client: GET the raw export from
  * INGEST_HOST, which only the registered intercept can answer.
  */
-function fakeContainer(opts: { diesAtBoot?: boolean } = {}) {
+function fakeContainer(opts: { diesAtBoot?: boolean; diesMidJob?: boolean } = {}) {
   const events: string[] = []
   const intercepts = new Map<string, Fetcher>()
   let running = false
@@ -55,7 +55,6 @@ function fakeContainer(opts: { diesAtBoot?: boolean } = {}) {
       events.push(`start ${JSON.stringify(options)}`)
       running = true
     },
-    monitor: () => new Promise<void>(() => {}),
     setInactivityTimeout: async (ms: number) => {
       events.push(`timeout ${ms}`)
     },
@@ -76,6 +75,10 @@ function fakeContainer(opts: { diesAtBoot?: boolean } = {}) {
             return new Response('ok')
           }
           events.push(`port ${port} ${request.method} ${pathname}`)
+          if (opts.diesMidJob) {
+            running = false
+            throw new Error('Network connection lost.')
+          }
           const job = (await request.json()) as { key: string; flags: string[] }
           const gateway = intercepts.get(INGEST_HOST)
           const stream = await openRawObject(job.key, async (url, req) => {
@@ -132,6 +135,7 @@ function fakeBucket(objects: Record<string, Uint8Array>) {
 /** Wires the Durable Object the way the runtime does: one object per name. */
 function buildEnv(fake: ReturnType<typeof fakeContainer>, cms: ReturnType<typeof fakeCms>) {
   const names: string[] = []
+  const aborts: string[] = []
   const env: Record<string, unknown> = {
     CMS: cms.CMS,
     CMS_ORIGIN: 'https://cms.example',
@@ -154,6 +158,7 @@ function buildEnv(fake: ReturnType<typeof fakeContainer>, cms: ReturnType<typeof
           },
           blockConcurrencyWhile: (fn: () => Promise<unknown>) => fn(),
           waitUntil: () => {},
+          abort: (reason?: string) => aborts.push(String(reason)),
         } as unknown as DurableObjectState
         object = new ShrinkContainer(ctx, env as never)
         objects.set(name, object)
@@ -162,7 +167,7 @@ function buildEnv(fake: ReturnType<typeof fakeContainer>, cms: ReturnType<typeof
       return { fetch: (request: Request) => target.fetch(request) }
     },
   }
-  return { env, names }
+  return { env, names, aborts }
 }
 
 function queueMessage(body: ShrinkJobMessage) {
@@ -256,13 +261,23 @@ describe('a queue message through the migrated container', () => {
   it('PLANTED FAULT — a container that dies at boot is retried and reported, nothing saved', async () => {
     const fake = fakeContainer({ diesAtBoot: true })
     const cms = fakeCms()
-    const { env } = buildEnv(fake, cms)
+    const { env, aborts } = buildEnv(fake, cms)
     const { message, outcome } = queueMessage(JOB)
 
-    await worker.queue({ queue: 'glb-shrink', messages: [message] } as never, env as never)
+    // The two 4 s pauses before the restarts (RESTART_DELAY_MS) run on a fake clock.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      const run = worker.queue({ queue: 'glb-shrink', messages: [message] } as never, env as never)
+      await vi.advanceTimersByTimeAsync(20_000)
+      await run
+    } finally {
+      vi.useRealTimers()
+    }
 
     expect(outcome).toEqual(['retry'])
     expect(fake.events.filter((e) => e.startsWith('start'))).toHaveLength(3)
+    // A lost link resets the object (ctx.abort), so the retry reconnects from scratch.
+    expect(aborts).toHaveLength(1)
     expect(cms.media).toEqual([])
     const failure = cms.patches.at(-1) as { status: string; error?: string; report?: string }
     // 'queued' while an automatic retry is still to come (queueDecisions.failureWrite).
@@ -270,5 +285,22 @@ describe('a queue message through the migrated container', () => {
     expect(JSON.stringify(failure)).toContain(
       'Container returned 503: The shrink container did not start: it stopped 3 times',
     )
+  })
+
+  it('PLANTED FAULT — a container that dies mid-job is retried with the reason, nothing saved', async () => {
+    const fake = fakeContainer({ diesMidJob: true })
+    const cms = fakeCms()
+    const { env, aborts } = buildEnv(fake, cms)
+    const { message, outcome } = queueMessage(JOB)
+
+    await worker.queue({ queue: 'glb-shrink', messages: [message] } as never, env as never)
+
+    expect(outcome).toEqual(['retry'])
+    expect(cms.media).toEqual([])
+    expect(JSON.stringify(cms.patches.at(-1))).toContain(
+      'Container returned 500: Container suddenly disconnected, try again',
+    )
+    // Mid-job the old class answered without resetting; so does this.
+    expect(aborts).toEqual([])
   })
 })

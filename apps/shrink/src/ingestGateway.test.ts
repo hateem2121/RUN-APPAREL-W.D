@@ -158,7 +158,9 @@ describe('index.ts answers the Container through IngestGateway', () => {
     expect(code).toMatch(
       /\(ctx\.exports as unknown as \{ IngestGateway: Fetcher \}\)\.IngestGateway/,
     )
-    expect(code).toMatch(/new ShrinkContainerRuntime\(container, \(\) => ingestGatewayOf\(ctx\)\)/)
+    expect(code).toMatch(
+      /new ShrinkContainerRuntime\(\s*container,\s*\(\) => ingestGatewayOf\(ctx\),/,
+    )
   })
 
   it('no longer depends on the deprecated package or its ContainerProxy', () => {

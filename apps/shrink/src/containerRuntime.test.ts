@@ -6,6 +6,7 @@ import {
   MAX_STARTS,
   PROBE_INTERVAL_MS,
   READY_TIMEOUT_MS,
+  RESTART_DELAY_MS,
   type RuntimeClock,
   SHRINK_PORT,
   ShrinkContainerRuntime,
@@ -14,47 +15,52 @@ import {
 /**
  * The container's lifecycle, as the deprecated `Container` class ran it until 9 Dec 2026
  * and as containerRuntime.ts now runs it by hand: start, readiness, the 3-minute idle stop,
- * and the ingest intercept. Each test is one thing that class did silently and that the
- * hand-written version could forget; the planted faults show each check can go red.
+ * the ingest intercept and recovery. Each test is one thing that class did silently and
+ * that the hand-written version could forget; the planted faults show each check can go red.
  *
  * The fake follows the documented runtime (developers.cloudflare.com/containers/api/
  * durable-object-container/, read 9 Dec 2026): `start()` returns before the server listens
  * and throws if a container is already running; `running` is true from `start()` until
- * the container stops; `monitor()` settles when it stops; intercepts last until it stops.
+ * the container stops; intercepts last until it stops; and a pending `monitor()` holds the
+ * object awake for up to 15 minutes, which is why the fake records every call to it.
  */
 
 /** What `/health` does on each probe: answer, or throw (an Error, or anything else). */
 type Probe = (attempt: number) => Response | Error | string
 
-function fakeContainer(health: Probe = () => new Response('ok')) {
+function fakeContainer(
+  health: Probe = () => new Response('ok'),
+  job: (request: Request) => Promise<Response> = async (request) =>
+    new Response(`job ${await request.text()}`),
+) {
   const events: string[] = []
   let running = false
   let probes = 0
+  let monitorCalls = 0
   let gateway: Fetcher | undefined
-  const exits: ((reason: Error | undefined) => void)[] = []
 
-  const container: ContainerControl = {
+  const container = {
     get running() {
       return running
     },
-    start(options) {
+    start(options?: ContainerStartupOptions) {
       if (running) throw new Error('Container is already running')
       events.push(`start ${JSON.stringify(options)}`)
       running = true
     },
+    /** Never part of ContainerControl; here only so a call to it can be counted. */
     monitor() {
-      return new Promise<void>((resolve, reject) => {
-        exits.push((reason) => (reason ? reject(reason) : resolve()))
-      })
+      monitorCalls++
+      return new Promise<void>(() => {})
     },
-    async setInactivityTimeout(ms) {
+    async setInactivityTimeout(ms: number | bigint) {
       events.push(`timeout ${ms}`)
     },
-    async interceptOutboundHttp(addr, binding) {
+    async interceptOutboundHttp(addr: string, binding: Fetcher) {
       events.push(`intercept ${addr}`)
       gateway = binding
     },
-    getTcpPort(port) {
+    getTcpPort(port: number) {
       return {
         fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
           const request = new Request(input, init)
@@ -65,25 +71,27 @@ function fakeContainer(health: Probe = () => new Response('ok')) {
             if (!(answer instanceof Response)) throw answer
             return answer
           }
-          return new Response(`job ${await request.text()}`, { status: 200 })
+          return job(request)
         },
       } as unknown as Fetcher
     },
   }
 
   return {
-    container,
+    container: container as ContainerControl & { getTcpPort: typeof container.getTcpPort },
     events,
     get probes() {
       return probes
+    },
+    get monitorCalls() {
+      return monitorCalls
     },
     get gateway() {
       return gateway
     },
     /** The container stops, as after the idle timeout or a crash. */
-    stop(reason?: Error) {
+    stop() {
       running = false
-      for (const exit of exits.splice(0)) exit(reason)
     },
   }
 }
@@ -92,24 +100,31 @@ function fakeContainer(health: Probe = () => new Response('ok')) {
 function fakeClock() {
   let now = 0
   const logs: string[] = []
+  const sleeps: number[] = []
   const clock: RuntimeClock = {
     now: () => now,
     sleep: async (ms) => {
+      sleeps.push(ms)
       now += ms
     },
     log: (message) => logs.push(message),
   }
-  return { clock, logs }
+  return { clock, logs, sleeps }
 }
 
 const GATEWAY = { fetch: async () => new Response('gateway') } as unknown as Fetcher
 
 function runtimeFor(fake: ReturnType<typeof fakeContainer>) {
-  const { clock, logs } = fakeClock()
-  return { runtime: new ShrinkContainerRuntime(fake.container, () => GATEWAY, clock), logs }
+  const { clock, logs, sleeps } = fakeClock()
+  const resets: string[] = []
+  const runtime = new ShrinkContainerRuntime(
+    fake.container,
+    () => GATEWAY,
+    (reason) => resets.push(reason),
+    clock,
+  )
+  return { runtime, logs, sleeps, resets }
 }
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('start', () => {
   it('registers the ingest intercept BEFORE starting, with the Internet on as before', async () => {
@@ -147,7 +162,6 @@ describe('start', () => {
     const { runtime } = runtimeFor(fake)
     await runtime.ensureReady()
     fake.stop()
-    await settle()
     await runtime.ensureReady()
     expect(fake.events.filter((e) => e.startsWith('start'))).toHaveLength(2)
     expect(fake.events.filter((e) => e.startsWith('intercept'))).toHaveLength(2)
@@ -175,28 +189,20 @@ describe('readiness', () => {
     expect(fake.probes).toBe(READY_TIMEOUT_MS / PROBE_INTERVAL_MS + 1)
   })
 
-  it('PLANTED FAULT — a container that keeps stopping fails after MAX_STARTS, with why', async () => {
-    const fake = fakeContainer(() => new Error('connection refused'))
-    const { runtime } = runtimeFor(fake)
-    // Each probe that fails is followed by the container dying, as on an exit at boot.
-    const realFetch = fake.container.getTcpPort
-    fake.container.getTcpPort = (port) => {
-      const fetcher = realFetch(port)
-      return {
-        fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-          try {
-            return await fetcher.fetch(input, init)
-          } finally {
-            fake.stop(Object.assign(new Error('exit code 1'), { exitCode: 1 }))
-            await settle()
-          }
-        },
-      } as unknown as Fetcher
-    }
+  it('PLANTED FAULT — a container that keeps dying fails after MAX_STARTS, 8 s of retries', async () => {
+    // Every probe fails and the container is gone after it, as on an exit at boot.
+    const fake = fakeContainer(() => {
+      fake.stop()
+      return new Error('exit code 1')
+    })
+    const { runtime, sleeps } = runtimeFor(fake)
     await expect(runtime.ensureReady()).rejects.toThrow(
       `stopped ${MAX_STARTS} times before answering (exit code 1)`,
     )
     expect(fake.events.filter((e) => e.startsWith('start'))).toHaveLength(MAX_STARTS)
+    // The old class retried allocation for about 8 s; two pauses before the two restarts.
+    expect(sleeps.filter((ms) => ms === RESTART_DELAY_MS)).toHaveLength(MAX_STARTS - 1)
+    expect(RESTART_DELAY_MS * (MAX_STARTS - 1)).toBeGreaterThanOrEqual(8_000)
   })
 
   it('a failed wait can be retried by the next job', async () => {
@@ -237,17 +243,16 @@ describe('idle stop', () => {
     expect(fake.events).toEqual([])
   })
 
-  it('logs how the container stopped (monitor), for exit and for error', async () => {
+  it('never leaves a monitor() pending: that would hold the container up to 15 more minutes', async () => {
+    // Spec review, 9 Dec 2026: "A pending monitor can keep the Durable Object active for up
+    // to 15 minutes", and the inactivity timeout only starts once the object is inactive.
     const fake = fakeContainer()
-    const { runtime, logs } = runtimeFor(fake)
+    const { runtime } = runtimeFor(fake)
     await runtime.ensureReady()
     fake.stop()
-    await settle()
-    await runtime.ensureReady()
-    fake.stop(new Error('out of memory'))
-    await settle()
-    expect(logs).toContain('shrink container: exited')
-    expect(logs).toContain('shrink container: stopped with an error: out of memory')
+    await runtime.forward(new Request('http://shrink-container/shrink', { method: 'POST' }))
+    await runtimeFor(fake).runtime.wake()
+    expect(fake.monitorCalls).toBe(0)
   })
 })
 
@@ -265,7 +270,7 @@ describe('forward', () => {
   it('PLANTED FAULT — a container that never gets ready answers 503 with the reason', async () => {
     // A thrown non-Error, as a runtime can throw: the reason must still read as text.
     const fake = fakeContainer(() => 'socket closed')
-    const { runtime } = runtimeFor(fake)
+    const { runtime, resets } = runtimeFor(fake)
     const res = await runtime.forward(new Request('http://shrink-container/shrink'))
     expect(res.status).toBe(503)
     expect(await res.text()).toBe(
@@ -273,5 +278,33 @@ describe('forward', () => {
         `${READY_TIMEOUT_MS / 1000} s (socket closed).`,
     )
     expect(fake.events.some((e) => e.includes('POST'))).toBe(false)
+    // An ordinary failure does not reset the object.
+    expect(resets).toEqual([])
+  })
+
+  it('PLANTED FAULT — a lost link to the container service resets the object, as the old class did', async () => {
+    const fake = fakeContainer(() => new Error('Network connection lost.'))
+    const { runtime, resets } = runtimeFor(fake)
+    const res = await runtime.forward(new Request('http://shrink-container/shrink'))
+    expect(res.status).toBe(503)
+    expect(await res.text()).toMatch(/did not start: .*Network connection lost/)
+    expect(resets).toHaveLength(1)
+    expect(resets[0]).toMatch(/Network connection lost/)
+  })
+
+  it('PLANTED FAULT — a container that drops mid-job answers 500 in the old words', async () => {
+    const lost = fakeContainer(undefined, async () => {
+      throw new Error('Network connection lost.')
+    })
+    const lostRes = await runtimeFor(lost).runtime.forward(new Request('http://c/shrink'))
+    expect(lostRes.status).toBe(500)
+    expect(await lostRes.text()).toBe('Container suddenly disconnected, try again')
+
+    const crashed = fakeContainer(undefined, async () => {
+      throw new Error('out of memory')
+    })
+    const crashedRes = await runtimeFor(crashed).runtime.forward(new Request('http://c/shrink'))
+    expect(crashedRes.status).toBe(500)
+    expect(await crashedRes.text()).toBe('Error proxying request to container: out of memory')
   })
 })

@@ -233,7 +233,13 @@ export class ShrinkContainer extends DurableObject<Env> {
       // wrangler.jsonc has nothing to drive, and every job would fail later and less clearly.
       throw new Error('ShrinkContainer has no container: check "containers" in wrangler.jsonc.')
     }
-    this.runtime = new ShrinkContainerRuntime(container, () => ingestGatewayOf(ctx))
+    this.runtime = new ShrinkContainerRuntime(
+      container,
+      () => ingestGatewayOf(ctx),
+      // The old class's answer to a broken link to the container service (containerRuntime.ts,
+      // CONNECTION_LOST): reset this object so the next attempt reconnects from scratch.
+      (reason) => ctx.abort(reason),
+    )
     // After a deploy the object restarts while its container may still be running.
     void ctx.blockConcurrencyWhile(() =>
       this.runtime.wake().catch((error: unknown) => {

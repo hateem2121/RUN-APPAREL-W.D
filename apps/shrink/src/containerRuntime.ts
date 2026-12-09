@@ -14,7 +14,7 @@
  * | starts the container on the first request  | `ensureReady()`, one shared startup promise |
  * | waits for the port (a `ping` fetch)        | polls the server's own `GET /health`        |
  * | `enableInternet = true` by default         | `start({ enableInternet: true })`           |
- * | `sleepAfter = '3m'`                        | `setInactivityTimeout(INACTIVITY_TIMEOUT_MS)` |
+ * | `sleepAfter = '3m'`                        | `setInactivityTimeout(INACTIVITY_TIMEOUT_MS)`, and no pending `monitor()` |
  * | `outboundByHost` + `ContainerProxy` export | `interceptOutboundHttp(INGEST_HOST, …)`     |
  * | `getContainer(SHRINK, 'shrink')`           | `SHRINK.getByName('shrink')`, same object   |
  *
@@ -23,9 +23,10 @@
  * index.ts only hands this module `ctx.container` and the gateway entrypoint.
  *
  * Nothing here touches the image, the Container's own code or the pipeline, so the same
- * raw export still produces the same file. Before the change merged, a raw CLO export ran
- * through the live robot, and the same export ran again after the deploy (owner's choice,
- * 9 Dec 2026): judged by the rendered print, not by file size.
+ * raw export should still produce the same file. The check the owner chose on 9 Dec 2026:
+ * one raw CLO export through the live robot just before the merge, the same export again
+ * after the deploy, pass = byte-identical GLBs and unchanged print crops (judged by the
+ * rendered print, not by file size). Its result is recorded on the pull request.
  */
 import { INGEST_HOST } from '../container/ingest'
 
@@ -87,10 +88,38 @@ export const PROBE_INTERVAL_MS = 300
  */
 export const MAX_STARTS = 3
 
-/** The parts of `ctx.container` this module uses, so a test can stand in for it. */
+/**
+ * The pause before a SECOND or third start. Without it the three starts could all land
+ * within a second of each other, which is a shorter window than the old class gave an
+ * instance to free up: it retried allocation for about 8 s (`TIMEOUT_TO_GET_CONTAINER_MS`).
+ * Two pauses of 4 s give the same 8 s (spec review, 9 Dec 2026).
+ */
+export const RESTART_DELAY_MS = 4_000
+
+/**
+ * The error the Workers runtime gives when the object's link to the container service is
+ * broken. The old class answered it by resetting the Durable Object (`this.ctx.abort()`),
+ * "so it retries to reconnect from scratch" — the same object kept in memory keeps the same
+ * broken link, and all three queue attempts would hit it (its dist/lib/container.js).
+ */
+const CONNECTION_LOST = 'Network connection lost'
+
+/**
+ * The parts of `ctx.container` this module uses, so a test can stand in for it.
+ *
+ * ⚠️ `monitor()` IS LEFT OUT ON PURPOSE (spec review, 9 Dec 2026). Cloudflare: "A pending
+ * `monitor()` call prevents eviction until the container exits or for up to 15 minutes",
+ * and "the inactivity timeout starts after the Durable Object becomes inactive, not … after
+ * the last HTTP request" (the API reference and the status-hooks example, read 9 Dec 2026).
+ * A monitor kept pending to log exits would therefore stretch the 3-minute idle stop to as
+ * much as 15 + 3 minutes of a standard-4 container after every job. The old class stopped
+ * the container itself 3 minutes after the last request; here the timeout must be the only
+ * thing that decides. Its lifecycle hooks were never overridden, so nothing is lost.
+ * containerRuntime.test.ts fails if `monitor()` is ever called.
+ */
 export type ContainerControl = Pick<
   Container,
-  'running' | 'start' | 'monitor' | 'getTcpPort' | 'setInactivityTimeout' | 'interceptOutboundHttp'
+  'running' | 'start' | 'getTcpPort' | 'setInactivityTimeout' | 'interceptOutboundHttp'
 >
 
 /** Waiting and logging, injected so a test runs the whole readiness loop in milliseconds. */
@@ -117,8 +146,6 @@ function messageOf(error: unknown): string {
 export class ShrinkContainerRuntime {
   /** The startup in progress, shared by every request that arrives while it runs. */
   private starting: Promise<void> | undefined
-  /** Why the last container stopped, from `monitor()`; the reason a start is reported. */
-  private lastExit: string | undefined
 
   constructor(
     private readonly container: ContainerControl,
@@ -128,6 +155,8 @@ export class ShrinkContainerRuntime {
      * the new version's entrypoint, not the one the object was built with.
      */
     private readonly gateway: () => Fetcher,
+    /** Resets the Durable Object (`ctx.abort` in index.ts); see CONNECTION_LOST. */
+    private readonly resetObject: (reason: string) => void,
     private readonly clock: RuntimeClock = realClock,
   ) {}
 
@@ -141,7 +170,6 @@ export class ShrinkContainerRuntime {
    */
   async wake(): Promise<void> {
     if (!this.container.running) return
-    this.watch()
     await this.container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS)
     await this.container.interceptOutboundHttp(INGEST_HOST, this.gateway())
   }
@@ -164,22 +192,42 @@ export class ShrinkContainerRuntime {
   /**
    * Forward one request to the shrink server inside the container.
    *
-   * A container that does not become ready answers 503 with the reason, as the old class
-   * answered its start failures with a 5xx: `containerFailureError` (containerFailure.ts)
-   * reports the text and the queue retries, because the status is not the 422 refusal.
+   * Every failure comes back as a 5xx with the reason, never as a bare exception, as the
+   * old class's `containerFetch` did: `containerFailureError` (containerFailure.ts) puts the
+   * text in the owner's report and the queue retries, because the status is not the 422
+   * refusal. The texts for a container that drops mid-job are the old class's own.
    */
   async forward(request: Request): Promise<Response> {
     try {
       await this.ensureReady()
     } catch (error) {
-      return new Response(`The shrink container did not start: ${messageOf(error)}`, {
-        status: 503,
-      })
+      const reason = messageOf(error)
+      if (reason.includes(CONNECTION_LOST)) {
+        // Reset AFTER the answer is built: the runtime may end this object as it resets.
+        const answer = new Response(`The shrink container did not start: ${reason}`, {
+          status: 503,
+        })
+        this.clock.log('shrink container: link lost while starting; resetting the object')
+        this.resetObject(`shrink container: ${reason}`)
+        return answer
+      }
+      return new Response(`The shrink container did not start: ${reason}`, { status: 503 })
     }
     const url = new URL(request.url)
     url.protocol = 'http:'
     url.host = 'container'
-    return this.container.getTcpPort(SHRINK_PORT).fetch(new Request(url, request))
+    try {
+      return await this.container.getTcpPort(SHRINK_PORT).fetch(new Request(url, request))
+    } catch (error) {
+      const reason = messageOf(error)
+      // A container that crashes or runs out of memory mid-shrink lands here.
+      return new Response(
+        reason.includes(CONNECTION_LOST)
+          ? 'Container suddenly disconnected, try again'
+          : `Error proxying request to container: ${reason}`,
+        { status: 500 },
+      )
+    }
   }
 
   private async startAndWait(): Promise<void> {
@@ -195,10 +243,9 @@ export class ShrinkContainerRuntime {
     for (;;) {
       if (!this.container.running) {
         if (starts >= MAX_STARTS) {
-          throw new Error(
-            `it stopped ${starts} times before answering (${this.lastExit ?? lastProblem}).`,
-          )
+          throw new Error(`it stopped ${starts} times before answering (${lastProblem}).`)
         }
+        if (starts > 0) await this.clock.sleep(RESTART_DELAY_MS)
         starts++
         await this.start()
       }
@@ -234,31 +281,10 @@ export class ShrinkContainerRuntime {
    * the Container can reach, and that is a separate decision from this migration.
    */
   private async start(): Promise<void> {
-    this.lastExit = undefined
     await this.container.interceptOutboundHttp(INGEST_HOST, this.gateway())
     this.container.start({ enableInternet: true })
-    this.watch()
     await this.container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS)
     this.clock.log('shrink container: started')
-  }
-
-  /**
-   * `start()` returns before the container is up and reports nothing that goes wrong
-   * after; `monitor()` is where an exit or a failed start shows up. Kept so the readiness
-   * error can say WHY the container stopped instead of only that it did. Not waitUntil'd,
-   * like the old class's own `monitor()` call: it must not hold the object awake.
-   */
-  private watch(): void {
-    this.container.monitor().then(
-      () => {
-        this.lastExit = 'it exited'
-        this.clock.log('shrink container: exited')
-      },
-      (error: unknown) => {
-        this.lastExit = messageOf(error)
-        this.clock.log(`shrink container: stopped with an error: ${this.lastExit}`)
-      },
-    )
   }
 }
 
