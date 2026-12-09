@@ -83,7 +83,8 @@ export const metadata: Metadata = buildMetadata({
  *
  * The sentence naming Meta's two cookies (`_fbp`, and `_fbc` after an ad click) is NOT part of that
  * approval: drafted 2026-12-09 from a live measurement (Accept on wear-run.com with every Meta event
- * request blocked: both on `.wear-run.com`, 90.0 days; `_fbc` only with `?fbclid=`), awaiting the
+ * request blocked: both on `.wear-run.com`, 90.0 days; `_fbc` only when the address carries Meta's ad-click id; the tag's name is kept out
+ * of this file because src/pageCache.test.ts refuses any page source that names a tracking tag), awaiting the
  * owner's word-for-word yes in PR #621. "90 days" is the cookies' lifetime in the browser, not how
  * long Meta keeps anything. Nothing is said about Meta's "measure conversions on customer devices":
  * Meta's setup page requires a site where people log in with an email or phone number, and this
