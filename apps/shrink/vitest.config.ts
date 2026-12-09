@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { coverage } from '../../vitest.coverage.mjs'
 import { defineConfig } from 'vitest/config'
 
@@ -26,12 +27,24 @@ import { defineConfig } from 'vitest/config'
  * `specGate.ts`, `containerFailure.ts` (the expired upload), `orphanGuard.ts`,
  * `attach.ts`, `colourImport.ts`, `queueDecisions.ts`. What index.ts
  * still holds is TRANSPORT — the container call, the CMS reads and writes, the R2
- * streams — and the order they run in. It cannot be imported under plain Node at all
- * (`@cloudflare/containers` pulls in `cloudflare:workers`), so covering the transport
- * needs `@cloudflare/vitest-pool-workers`, a dependency decision, not a test one. The
- * rule stands: a new decision goes in a module beside these, never inline.
+ * streams — and the order they run in. The rule stands: a new decision goes in a module
+ * beside these, never inline.
+ *
+ * SINCE 9 DEC 2026 index.ts CAN BE LOADED IN A TEST. It imports `cloudflare:workers`
+ * (it used to reach it through `@cloudflare/containers`, deprecated and removed that
+ * day), and only the Workers runtime provides that module, so the alias below points it
+ * at test/cloudflare-workers.ts: the two base classes, nothing more. queuePath.test.ts
+ * uses it to run a real queue message through the real handler and container class.
+ * index.ts stays out of the coverage floor all the same: one end-to-end path covers its
+ * order of calls, not every branch of its transport, and a floor measured over it would
+ * be a new number nobody measured.
  */
 export default defineConfig({
+  resolve: {
+    alias: {
+      'cloudflare:workers': fileURLToPath(new URL('./test/cloudflare-workers.ts', import.meta.url)),
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

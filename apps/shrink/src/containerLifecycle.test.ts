@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { CONTAINER_TIMEOUT_MS, SHRINK_CONTAINER_ID, sendToShrinkContainer } from './containerRuntime'
 
 /**
  * Two defects fixed on 2026-08-30, and the invariant that keeps the first fix safe.
@@ -16,13 +17,12 @@ import { describe, expect, it } from 'vitest'
  *    it, and the message retried into the same hang. The owner saw a garment that
  *    never appeared, with nothing anywhere saying why.
  *
- * ⚠️ THIS TEST READS THE SOURCE RATHER THAN IMPORTING IT, deliberately. `src/index.ts`
- * imports `@cloudflare/containers`, which needs the `cloudflare:workers` runtime and
- * throws under plain vitest — which is also why that file is the one entry in this
- * package's coverage `exclude`. A source assertion is what is available here, and it
- * is enough to catch the regression: both defects were a single expression.
+ * SINCE 9 DEC 2026 THESE CALL THE CODE instead of reading index.ts as text. The name,
+ * the request and the timeout moved into `sendToShrinkContainer` (containerRuntime.ts)
+ * when the deprecated `@cloudflare/containers` package was removed, and that module loads
+ * under plain vitest. A fake namespace records what the queue side actually asks for.
  *
- * ⚠️ THE THIRD TEST IS THE IMPORTANT ONE. The shared id is only safe because jobs are
+ * ⚠️ THE LAST TEST IS THE IMPORTANT ONE. The shared id is only safe because jobs are
  * serialised, and the fix and its precondition live in DIFFERENT FILES — index.ts and
  * wrangler.jsonc — so nothing else connects them.
  */
@@ -30,36 +30,76 @@ const HERE = import.meta.dirname
 const INDEX = join(HERE, 'index.ts')
 const WRANGLER = join(HERE, '..', 'wrangler.jsonc')
 
+/** A namespace that records every name asked for and every request sent. */
+function recordingNamespace() {
+  const names: string[] = []
+  const requests: Request[] = []
+  return {
+    names,
+    requests,
+    getByName(name: string) {
+      names.push(name)
+      return {
+        fetch: async (request: Request) => {
+          requests.push(request)
+          return new Response('ok')
+        },
+      }
+    },
+  }
+}
+
 /** The queue's hard invocation ceiling. A timeout at or above it can never fire. */
 const QUEUE_INVOCATION_CEILING_MS = 15 * 60 * 1000
 
 describe('shrink container lifecycle', () => {
-  const source = readFileSync(INDEX, 'utf8')
-
-  it('uses a STABLE container id, not one derived from the job', () => {
+  it('uses a STABLE container name, not one derived from the job', async () => {
+    const namespace = recordingNamespace()
+    await sendToShrinkContainer(namespace, { key: 'uploads/a.glb', flags: [] })
+    await sendToShrinkContainer(namespace, { key: 'uploads/b.glb', flags: ['--x'] })
     expect(
-      source,
-      'The container id is derived from the job again. With max_instances: 1 that ' +
-        'dead-letters the second garment without ever attempting it.',
-    ).not.toMatch(/getContainer\([^)]*job\./)
-    expect(source).toContain('getContainer(env.SHRINK, SHRINK_CONTAINER_ID)')
+      namespace.names,
+      'Two jobs asked for different containers. With max_instances: 1 that dead-letters ' +
+        'the second garment without ever attempting it.',
+    ).toEqual([SHRINK_CONTAINER_ID, SHRINK_CONTAINER_ID])
+    // The name the old getContainer(env.SHRINK, 'shrink') used, so the same object is reached.
+    expect(SHRINK_CONTAINER_ID).toBe('shrink')
   })
 
-  it('passes a timeout to the container fetch — not merely declaring one', () => {
+  it('index.ts sends every job through that helper, with the SHRINK binding', () => {
+    const code = readFileSync(INDEX, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '')
+    expect(code).toMatch(/sendToShrinkContainer\(env\.SHRINK, \{/)
+    expect(code, 'index.ts reaches the namespace directly again').not.toMatch(/getByName\(/)
+  })
+
+  it('passes a timeout to the container fetch — not merely declaring one', async () => {
     // A constant nothing uses is the failure shape this repo keeps recording.
-    expect(source).toContain('signal: AbortSignal.timeout(CONTAINER_TIMEOUT_MS)')
+    const namespace = recordingNamespace()
+    await sendToShrinkContainer(namespace, { key: 'k', flags: [] }, 1)
+    const signal = namespace.requests[0]?.signal
+    expect(signal?.aborted).toBe(false)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(signal?.aborted, 'the request carries no working timeout').toBe(true)
   })
 
   it('times out below the queue ceiling, so the abort is REPORTED not killed', () => {
-    const declared = source.match(/const CONTAINER_TIMEOUT_MS = ([\d_]+)/)?.[1]
-    expect(declared, 'CONTAINER_TIMEOUT_MS is no longer a literal this test can read').toBeDefined()
-    const ms = Number(String(declared).replace(/_/g, ''))
-    expect(ms).toBeGreaterThan(0)
+    expect(CONTAINER_TIMEOUT_MS).toBeGreaterThan(0)
     expect(
-      ms,
+      CONTAINER_TIMEOUT_MS,
       'A timeout at or above the queue ceiling can never fire — the platform kills ' +
         'the invocation first, with nothing reported.',
     ).toBeLessThan(QUEUE_INVOCATION_CEILING_MS)
+  })
+
+  it('sends the key and flags, and no S3 credentials (2026-12-01)', async () => {
+    const namespace = recordingNamespace()
+    await sendToShrinkContainer(namespace, { key: 'uploads/x.glb', flags: ['--simplify'] })
+    const request = namespace.requests[0] as Request
+    expect(request.method).toBe('POST')
+    expect(new URL(request.url).pathname).toBe('/shrink')
+    expect(await request.json()).toEqual({ key: 'uploads/x.glb', flags: ['--simplify'] })
   })
 
   it('keeps the consumer serialised — the precondition for sharing one instance', () => {

@@ -20,7 +20,7 @@
  * not.
  *
  * Separate from index.ts for the reason cms.ts gives: index.ts imports
- * `@cloudflare/containers`, which cannot load under plain vitest, and a guard around an
+ * `cloudflare:workers`, which plain Node cannot load, and a guard around an
  * irreversible DELETE is the last thing that should be untestable.
  */
 import { type CmsEnv, cmsFetch, isMediaReferenced } from './cms'

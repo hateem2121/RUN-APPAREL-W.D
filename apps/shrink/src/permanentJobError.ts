@@ -6,9 +6,10 @@
  * (container 5xx, a dropped CMS call) still retry.
  *
  * Lives in its own module so `queueDecisions.ts` can import it without pulling in
- * `index.ts`, which imports `@cloudflare/containers` and therefore `cloudflare:workers`
- * — a Workers-runtime module that cannot resolve under plain Node. That single import
- * is why the queue handler could not be unit-tested at all.
+ * `index.ts`, which imports `cloudflare:workers` — a Workers-runtime module that cannot
+ * resolve under plain Node. That single import is why the queue handler could not be
+ * unit-tested at all until 9 Dec 2026, when vitest.config.ts aliased in a stand-in
+ * (queuePath.test.ts).
  */
 export class PermanentJobError extends Error {
   readonly permanent = true

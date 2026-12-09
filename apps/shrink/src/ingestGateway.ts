@@ -1,7 +1,8 @@
 /**
  * The Worker's half of the Container's raw-export read (see `container/ingest.ts` for why
- * there is no key any more). Registered for `INGEST_HOST` by `ShrinkContainer.outboundByHost`
- * in `index.ts`; Cloudflare routes the Container's GET here.
+ * there is no key any more). Served by the `IngestGateway` entrypoint in `index.ts`, which
+ * containerRuntime.ts registers for `INGEST_HOST` before every container start; Cloudflare
+ * routes the Container's GET here.
  *
  * Read-only by construction: it answers GET and nothing else, and the binding it is given
  * is the ingest bucket alone. The answer streams: a raw CLO export is up to ~1.3 GB

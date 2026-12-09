@@ -119,82 +119,66 @@ describe('the Container reads the raw export through the Worker', () => {
 })
 
 /**
- * index.ts cannot be imported under plain vitest (`@cloudflare/containers` needs the
- * `cloudflare:workers` runtime; containerLifecycle.test.ts says the same), so its wiring is
- * pinned by reading the source.
+ * The wiring in index.ts. Until 9 Dec 2026 it was a `ShrinkContainer.outboundByHost` table
+ * read by the deprecated package's `ContainerProxy` export, pinned here by reading the
+ * source (with a measured trap: a static class field never reached the package's setter).
+ * Now it is an `IngestGateway` entrypoint, registered for INGEST_HOST before every start
+ * by containerRuntime.ts (containerRuntime.test.ts covers the registration), and index.ts
+ * loads in a test through the `cloudflare:workers` alias in vitest.config.ts, so the
+ * entrypoint is called rather than read.
  */
-describe('index.ts registers the gateway in the form that works', () => {
+describe('index.ts answers the Container through IngestGateway', () => {
   const HERE = import.meta.dirname
   const source = readFileSync(join(HERE, 'index.ts'), 'utf8')
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
   const wrangler = readFileSync(join(HERE, '..', 'wrangler.jsonc'), 'utf8')
 
-  it('assigns outboundByHost for INGEST_HOST to serveIngestObject with the R2_INGEST binding', () => {
-    expect(source).toMatch(
-      /ShrinkContainer\.outboundByHost = \{\s*\[INGEST_HOST\]: \([^)]*\) => serveIngestObject\(request, env\.R2_INGEST\)/,
-    )
+  it('serves the exact bytes from the R2_INGEST binding', async () => {
+    const { IngestGateway } = await import('./index')
+    const bucket = fakeBucket({ [KEY]: BYTES })
+    const gateway = new IngestGateway({} as ExecutionContext, {
+      R2_INGEST: bucket as unknown as R2Bucket,
+    } as never)
+    const stream = await openRawObject(KEY, (url, init) => gateway.fetch(new Request(url, init)))
+    expect(await readAll(stream)).toBe('glTF raw export bytes')
+    expect(bucket.asked).toEqual([KEY])
   })
 
-  it('never declares it as a static class field (that skips the registry)', () => {
-    // Comments stripped first: index.ts's own warning quotes the forbidden form.
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
-    expect(code).not.toMatch(/static\s+(override\s+)?(readonly\s+)?outboundByHost\s*[=:]/)
+  it('PLANTED FAULT — without the binding it answers 503, not an expired upload', async () => {
+    const { IngestGateway } = await import('./index')
+    const gateway = new IngestGateway({} as ExecutionContext, {} as never)
+    expect((await gateway.fetch(new Request(ingestObjectUrl(KEY)))).status).toBe(503)
   })
 
-  it('exports ContainerProxy, without which nothing is intercepted', () => {
-    expect(source).toMatch(/^export \{ ContainerProxy \}/m)
+  it('hands the runtime ctx.exports.IngestGateway, the entrypoint Cloudflare can call', () => {
+    expect(code).toMatch(/export class IngestGateway extends WorkerEntrypoint<Env>/)
+    expect(code).toMatch(/\(ctx\.exports as unknown as \{ IngestGateway: Fetcher \}\)\.IngestGateway/)
+    expect(code).toMatch(/new ShrinkContainerRuntime\(container, \(\) => ingestGatewayOf\(ctx\)\)/)
+  })
+
+  it('no longer depends on the deprecated package or its ContainerProxy', () => {
+    expect(code).not.toMatch(/@cloudflare\/containers|ContainerProxy|outboundByHost/)
   })
 
   it('reads the raw file at the key the CMS sends, per-upload folder included (1 Dec 2026)', () => {
     // Payload 3.94 stores a browser upload at `<_objectKey>/<filename>`; `prefix/filename` misses
     // it. The key rule itself is tested in packages/shared (rawUploadKey.test.ts) and pinned to
     // the storage plugin in apps/cms (rawUploadKey.test.ts); this pins the robot to using it.
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
     expect(code).toMatch(/const key = rawKeyOfJob\(job\)/)
     expect(code).not.toMatch(/job\.prefix\s*\?\s*`\$\{job\.prefix\}\/\$\{job\.filename\}`/)
   })
 
   it('sends the Container no S3 credentials any more', () => {
-    expect(source).not.toMatch(/\bs3:\s*\{/)
-    expect(source).not.toMatch(/R2_INGEST_ACCESS_KEY_ID|R2_INGEST_SECRET_ACCESS_KEY/)
+    const runtime = readFileSync(join(HERE, 'containerRuntime.ts'), 'utf8')
+    for (const file of [source, runtime]) {
+      expect(file).not.toMatch(/\bs3:\s*\{/)
+      expect(file).not.toMatch(/R2_INGEST_ACCESS_KEY_ID|R2_INGEST_SECRET_ACCESS_KEY/)
+    }
   })
 
   it('binds R2_INGEST to the ingest bucket', () => {
     expect(wrangler).toMatch(
       /"binding":\s*"R2_INGEST",\s*"bucket_name":\s*"run-apparel-viewer-ingest"/,
     )
-  })
-})
-
-/**
- * Why the form matters, shown on this repo's own compiler rather than asserted. The library
- * keeps `outboundByHost` behind a static setter that fills a registry keyed by class name.
- * A static FIELD on the subclass is defined, not assigned, under ES2022 class fields, so the
- * setter never runs. If this toolchain ever changes that, the first test below fails and
- * the warning in index.ts can be revisited.
- */
-describe('a static field does not reach an inherited static setter (the trap, measured)', () => {
-  const registry = new Map<string, unknown>()
-  class Base {
-    static get outboundByHost(): unknown {
-      return registry.get(this.name)
-    }
-    static set outboundByHost(handlers: unknown) {
-      registry.set(this.name, handlers)
-    }
-  }
-
-  it('a class-body field leaves the registry empty', () => {
-    class AsField extends Base {
-      // TypeScript accepts this form without a word (measured), so only a test can catch it.
-      static override outboundByHost = { 'ingest.r2': 1 }
-    }
-    expect(AsField.outboundByHost).toEqual({ 'ingest.r2': 1 })
-    expect(registry.has('AsField')).toBe(false)
-  })
-
-  it('an assignment after the class fills it', () => {
-    class Assigned extends Base {}
-    Assigned.outboundByHost = { 'ingest.r2': 1 }
-    expect(registry.get('Assigned')).toEqual({ 'ingest.r2': 1 })
   })
 })

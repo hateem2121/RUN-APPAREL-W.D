@@ -7,8 +7,8 @@
  * answer once as a PermanentJobError, because the same input would produce the same
  * verdict on a retry.
  *
- * Extracted so they are covered: index.ts cannot load under plain vitest
- * (`@cloudflare/containers` imports `cloudflare:workers`), and its exclusion from the
+ * Extracted so they are covered: index.ts could not load under plain vitest
+ * (it imports `cloudflare:workers`), and its exclusion from the
  * coverage floor was justified by "every decision is delegated" — which these verdicts
  * made untrue. Same move as specGate.ts and queueDecisions.ts.
  */
