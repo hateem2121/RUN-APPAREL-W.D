@@ -1,4 +1,11 @@
 import { FAMILY_PAGE_SOURCES, GUIDE_PAGE_SOURCES } from '../publicViewerHeaders.mjs'
+import {
+  META_HOSTS,
+  META_SCRIPT,
+  metaCalls,
+  openAsLiveSite,
+  serveAsLiveSite,
+} from '../../viewer/e2e/asLiveSite'
 import { afterCurtain } from './curtain'
 import { expect, type Page, test } from './offlineMedia'
 
@@ -24,6 +31,9 @@ const TRACKER_HOSTS = [
   'www.google-analytics.com',
   'region1.google-analytics.com',
   'analytics.ahrefs.com',
+  // The Meta Pixel (owner, 2026-12-09): it starts only on wear-run.com, so only the live-site
+  // tests below ever ask for these.
+  ...META_HOSTS,
 ]
 /*
  * PostHog is reached through the site's own `/rw` since 26 Nov 2026 (consent.ts
@@ -43,9 +53,12 @@ const liftAutomationGate = (context: ReturnType<Page['context']>) =>
   })
 
 /** Answer the trackers locally and record every request that leaves the site. */
-async function watch(page: Page) {
+async function watch(page: Page, { live = false } = {}) {
   const origin = new URL(test.info().project.use.baseURL ?? 'http://localhost:4174')
   const firstParty = [origin.host, 'media.wear-run.com', 'media.wear-run.help']
+  // As the live site the page's own address is wear-run.com (answered locally, asLiveSite.ts).
+  // Only then: anywhere else a request to the real site must stay visible as "outside".
+  if (live) firstParty.push('wear-run.com')
   const outside: string[] = []
   await page.route(
     (url) => TRACKER_HOSTS.includes(url.host) || url.pathname.startsWith(POSTHOG_PROXY),
@@ -874,5 +887,132 @@ test.describe('the room kept for the cookie question (VA-25, polish M2)', () => 
       // NEGATIVE CONTROL for the change itself: the page still paints its paper, as an image.
       expect(look.bodyImage).toBe(`linear-gradient(${look.paper}, ${look.paper})`)
     })
+  })
+})
+
+/*
+ * ⚠️ AS THE LIVE SITE (Meta Pixel, owner 2026-12-09). Meta starts only when the page's address is
+ * exactly wear-run.com, so these tests open https://wear-run.com/... answered by the local server
+ * (apps/viewer/e2e/asLiveSite.ts: never the real site, every answer marked, service workers off).
+ * Meta's script is answered with an empty stub like every tracker, so what is read is the queue
+ * this site built: Meta's real script sends nothing to an automated browser anyway (measured).
+ */
+test.describe('as the live site: the Meta Pixel', () => {
+  test.use({ serviceWorkers: 'block' })
+  test.beforeEach(async ({ context }) => {
+    await liftAutomationGate(context)
+    await serveAsLiveSite(context, test.info().project.use.baseURL ?? 'http://localhost:4174')
+  })
+  const tracks = async (page: Page) => (await metaCalls(page)).filter((call) => call[0] === 'track')
+
+  test('the tracker stubs answer before the live-site route, so no tracker file is forwarded', async ({
+    page,
+  }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    const answer = await page.evaluate(async () => {
+      const response = await fetch('/rw/static/array.js')
+      return {
+        length: (await response.text()).length,
+        marker: response.headers.get('x-run-local-test'),
+      }
+    })
+    expect(answer).toEqual({ length: 0, marker: null })
+  })
+
+  test('ACCEPT: Meta starts with autoConfig off, no matching data and one PageView, then loads', async ({
+    page,
+  }) => {
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => outside, { timeout: 15_000 }).toContain(META_SCRIPT)
+    expect(await metaCalls(page)).toEqual([
+      ['set', 'autoConfig', false, expect.any(String)],
+      ['init', expect.any(String)],
+      ['track', 'PageView'],
+    ])
+  })
+
+  test('DECLINE: nothing of Meta loads, on this page, the next or a reload', async ({
+    page,
+    context,
+  }) => {
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await expect(banner(page)).toHaveCount(0)
+    await openAsLiveSite(page, '/products')
+    await page.waitForLoadState('networkidle')
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    // Past the 3 s start and every quiet moment after it, had anything started.
+    await page.waitForTimeout(4_000)
+    expect(outside, 'a tracker ran after Decline').toEqual([])
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    expect(await context.cookies()).toEqual([])
+  })
+
+  test("the page policy admits Meta's script and its image requests", async ({ page, context }) => {
+    await context.addInitScript(() => {
+      const blocked: string[] = []
+      ;(window as unknown as { blockedByPolicy: string[] }).blockedByPolicy = blocked
+      document.addEventListener('securitypolicyviolation', (event) => {
+        blocked.push(event.blockedURI)
+      })
+    })
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => outside, { timeout: 15_000 }).toContain(META_SCRIPT)
+    // Meta sends its events as images to www.facebook.com (measured): the policy must admit one.
+    await page.evaluate(() => {
+      const image = new Image()
+      image.src = 'https://www.facebook.com/tr/?id=0&ev=PolicyCheck&noscript=1'
+    })
+    await expect.poll(() => outside).toContain('www.facebook.com/tr/')
+    await page.waitForLoadState('networkidle')
+    const blocked = await page.evaluate(
+      () => (window as unknown as { blockedByPolicy: string[] }).blockedByPolicy,
+    )
+    expect(blocked, 'the policy blocked something on the live-site page').toEqual([])
+  })
+
+  test('a sent inquiry reaches Meta as exactly one Lead, though it fires before the trackers start', async ({
+    page,
+  }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    // The thank-you page a sent form lands on (contact/submit → 303), without sending anything.
+    await openAsLiveSite(page, '/contact?sent=1#inquiry-done')
+    await expect(page).toHaveURL(/\/contact#inquiry$/)
+    await expect
+      .poll(() => tracks(page), { timeout: 15_000 })
+      .toEqual([
+        ['track', 'PageView'],
+        ['track', 'Lead'],
+      ])
+  })
+
+  test('a WhatsApp tap reaches Meta as one Contact', async ({ page }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/contact')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => tracks(page), { timeout: 15_000 }).toEqual([['track', 'PageView']])
+    // A tap must not leave the page: wa.me is outside the test (contactClicks.spec.ts).
+    await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault()))
+    await page.locator('a[href^="https://wa.me/"]').first().click()
+    await expect
+      .poll(() => tracks(page))
+      .toEqual([
+        ['track', 'PageView'],
+        ['track', 'Contact'],
+      ])
   })
 })
