@@ -267,16 +267,19 @@ export const PUBLIC_PAGE_SOURCES = [
  * `analytics.ahrefs.com`, in script-src and connect-src.
  */
 /*
+ * The Meta Pixel joined on 2026-12-09 under the same Accept, live site only: its code from
+ * `connect.facebook.net`, its events as images to `www.facebook.com` (consent.ts META_PIXEL_ID).
+ *
  * ⚠️ TURNSTILE JOINED ON 2026-11-11 (owner): `challenges.cloudflare.com` in script-src for its
  * api.js and in frame-src for the invisible challenge it runs in a frame. Nothing loads it on a
  * plain visit; `TurnstileOnInteract.tsx` adds it once a visitor starts filling in the contact form.
  */
 export const PUBLIC_PAGE_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://assets.apollo.io https://analytics.ahrefs.com https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://assets.apollo.io https://analytics.ahrefs.com https://connect.facebook.net https://challenges.cloudflare.com",
   'frame-src https://challenges.cloudflare.com',
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://media.wear-run.com https://media.wear-run.help https://*.google-analytics.com https://*.googletagmanager.com",
+  "img-src 'self' data: blob: https://media.wear-run.com https://media.wear-run.help https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com",
   "font-src 'self'",
   "connect-src 'self' blob: https://media.wear-run.com https://cloudflareinsights.com https://static.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://aplo-evnt.com https://analytics.ahrefs.com",
   "worker-src 'self' blob:",

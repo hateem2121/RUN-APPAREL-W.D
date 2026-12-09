@@ -10,6 +10,8 @@ import {
   followOtherTab,
   forgetTrackers,
   loaderTiming,
+  META_EVENTS,
+  META_PIXEL_ID,
   GA_MEASUREMENT_ID,
   parseConsent,
   POSTHOG_API_HOST,
@@ -137,12 +139,14 @@ describe('reaching the browser storage', () => {
 })
 
 describe('the words on the choice', () => {
-  // The privacy page names all four; the short form must not say less than is true.
+  // The privacy page names all five; the short form must not say less than is true.
   it('names every company and says nothing is stored before choosing', () => {
     expect(CONSENT_COPY.text).toContain('Google Analytics')
     expect(CONSENT_COPY.text).toContain('Apollo')
     expect(CONSENT_COPY.text).toContain('PostHog')
     expect(CONSENT_COPY.text).toContain('Ahrefs')
+    // Meta's Business Tools Terms (3 Nov 2025): the notice must say Meta is used for ads.
+    expect(CONSENT_COPY.text).toContain('Meta may show you our ads')
     expect(CONSENT_COPY.text).toMatch(/nothing is stored until you choose/i)
   })
 })
@@ -476,12 +480,19 @@ describe('forgetting the trackers', () => {
 })
 
 describe('the hosts the security policy must admit', () => {
-  it('names Google, Apollo and Ahrefs, each host exactly (PostHog needs none)', () => {
+  it('names Google, Apollo, Ahrefs and Meta, each host exactly (PostHog needs none)', () => {
     expect(TRACKER_CSP.script).toEqual([
       'https://www.googletagmanager.com',
       'https://assets.apollo.io',
       'https://analytics.ahrefs.com',
+      'https://connect.facebook.net',
     ])
+    // Meta sends every event as an image to www.facebook.com (measured 2026-12-09), and nothing
+    // else: no wider Facebook host, and none for fetch or beacons.
+    expect(TRACKER_CSP.img).toContain('https://www.facebook.com')
+    const all = [...TRACKER_CSP.script, ...TRACKER_CSP.connect, ...TRACKER_CSP.img].join(' ')
+    expect(all).not.toMatch(/\*\.facebook|\*\.fbcdn/)
+    expect(TRACKER_CSP.connect.join(' ')).not.toMatch(/facebook/)
     expect(TRACKER_CSP.connect).toContain('https://analytics.ahrefs.com')
     expect(TRACKER_CSP.connect).not.toContain('https://*.ahrefs.com')
     expect(TRACKER_CSP.connect).toContain('https://aplo-evnt.com')
@@ -858,6 +869,9 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     goIdle()
     expect(hosts()).toHaveLength(4)
     expect(hosts()[3]).toBe('analytics.ahrefs.com')
+    // The fifth moment is Meta's file, which loads only on the live site: none here.
+    goIdle()
+    expect(hosts()).toHaveLength(4)
     expect(win.runTrackersPending).toBeUndefined()
   })
 
@@ -1014,6 +1028,161 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     trackerEvent(win, 'contact_click', { method: 'email' })
     const last = Array.from((win.dataLayer ?? []).at(-1) as ArrayLike<unknown>)
     expect(last).toEqual(['event', 'contact_click', { method: 'email' }])
+  })
+})
+
+/** Every call made to Meta's queue, as plain arrays, oldest first. */
+function metaCalls(win: TrackerWindow): unknown[][] {
+  const fbq = win.fbq as { queue?: ArrayLike<unknown>[] } | undefined
+  return (fbq?.queue ?? []).map((entry) => Array.from(entry))
+}
+const liveJar = { hostname: 'wear-run.com', readCookies: () => '', writeCookie: () => {} }
+
+/*
+ * The Meta Pixel (owner, 2026-12-09). Each test is a way it could break its promise without anyone
+ * seeing it: starting before Accept or off the live site, losing the inquiry that matters most,
+ * sending more than the three events, or staying after Decline.
+ */
+describe('the Meta Pixel', () => {
+  function liveWindow() {
+    const made = fakeWindow()
+    made.win.location = { hostname: 'wear-run.com' }
+    return made
+  }
+
+  it('never starts off the live site, so no test or preview reaches the real dataset', () => {
+    for (const hostname of [
+      undefined,
+      'localhost',
+      '127.0.0.1',
+      'wear-run.help',
+      'cms.wear-run.help',
+    ]) {
+      const { win, scripts } = fakeWindow()
+      if (hostname) win.location = { hostname }
+      startTrackers(win)
+      expect(win.fbq).toBeUndefined()
+      expect(scripts).toHaveLength(4)
+      expect(scripts.some((s) => s.src.includes('facebook'))).toBe(false)
+    }
+  })
+
+  it('never starts before Accept: an event alone starts nothing', () => {
+    const { win, scripts } = liveWindow()
+    trackerEvent(win, 'inquiry_sent')
+    trackerEvent(win, 'contact_click', { method: 'whatsapp' })
+    expect(win.fbq).toBeUndefined()
+    expect(scripts).toHaveLength(0)
+  })
+
+  it('on the live site after Accept: autoConfig off, init with no matching data, one PageView, then its file', () => {
+    const { win, scripts } = liveWindow()
+    startTrackers(win)
+    expect(metaCalls(win)).toEqual([
+      ['set', 'autoConfig', false, META_PIXEL_ID],
+      ['init', META_PIXEL_ID],
+      ['track', 'PageView'],
+    ])
+    expect(scripts).toHaveLength(5)
+    expect(scripts[4]?.src).toBe('https://connect.facebook.net/en_US/fbevents.js')
+    expect(scripts[4]?.async).toBe(true)
+  })
+
+  /*
+   * ⚠️ THE INQUIRY. `inquiry_sent` fires on the page after Send, before the 3 s delay runs out, so it
+   * waits in the queue; the queue is emptied when Google starts. Meta must be there by then.
+   */
+  it('a sent inquiry that waited for the start reaches Meta as exactly one Lead', () => {
+    const { win } = liveWindow()
+    let held: (() => void) | undefined
+    win.setTimeout = (callback) => {
+      held = callback
+      return 0
+    }
+    startTrackers(win)
+    trackerEvent(win, 'inquiry_sent')
+    delete win.setTimeout // the quiet moments then run at once
+    held?.()
+    const tracks = metaCalls(win).filter((c) => c[0] === 'track')
+    expect(tracks).toEqual([
+      ['track', 'PageView'],
+      ['track', 'Lead'],
+    ])
+  })
+
+  it('after the start: an inquiry is a Lead, a contact tap is a Contact, and nothing else is sent', () => {
+    const { win } = liveWindow()
+    startTrackers(win)
+    trackerEvent(win, 'inquiry_sent')
+    trackerEvent(win, 'contact_click', { method: 'email' })
+    for (const other of [
+      'ask_about_garment',
+      'job_application_sent',
+      'garment_3d_engaged',
+      'page_view',
+      'toString',
+      '__proto__',
+    ]) {
+      trackerEvent(win, other, { garment_code: 'R-SNP' })
+    }
+    const tracks = metaCalls(win).filter((c) => c[0] === 'track')
+    expect(tracks).toEqual([
+      ['track', 'PageView'],
+      ['track', 'Lead'],
+      ['track', 'Contact'],
+    ])
+    // No parameters ever go with them: no garment, no method, nothing typed.
+    expect(tracks.every((c) => c.length === 2)).toBe(true)
+    expect(META_EVENTS).toEqual({ inquiry_sent: 'Lead', contact_click: 'Contact' })
+  })
+
+  it('Decline after Accept tells Meta to stop before the reload', () => {
+    const { win } = liveWindow()
+    startTrackers(win)
+    expect(declineTrackers(win, fakeStorage(), liveJar)).toBe(true)
+    expect(metaCalls(win).at(-1)).toEqual(['consent', 'revoke'])
+  })
+
+  it('a Decline made in another tab tells Meta to stop too', () => {
+    const { win } = liveWindow()
+    startTrackers(win)
+    const storage = fakeStorage({ [CONSENT_STORAGE_KEY]: 'declined' })
+    expect(followOtherTab({ key: CONSENT_STORAGE_KEY }, win, storage, liveJar)?.reload).toBe(true)
+    expect(metaCalls(win).at(-1)).toEqual(['consent', 'revoke'])
+  })
+
+  // Meta counts a pushState move itself (measured 2026-12-09); a back/forward restore is not one,
+  // so the site sends that PageView (the plan's rule; Meta's own handling of a restore is not measured).
+  it('a page restored by Back or Forward is one more PageView; a declined restore revokes', () => {
+    const accepted = liveWindow()
+    startTrackers(accepted.win)
+    restoreTrackers(accepted.win, fakeStorage({ [CONSENT_STORAGE_KEY]: 'accepted' }), liveJar)
+    expect(metaCalls(accepted.win).filter((c) => c[0] === 'track')).toEqual([
+      ['track', 'PageView'],
+      ['track', 'PageView'],
+    ])
+    const declined = liveWindow()
+    startTrackers(declined.win)
+    restoreTrackers(declined.win, fakeStorage({ [CONSENT_STORAGE_KEY]: 'declined' }), liveJar)
+    expect(metaCalls(declined.win).at(-1)).toEqual(['consent', 'revoke'])
+  })
+
+  it('Decline removes what Meta stored on this site (measured: _fbp, two localStorage keys)', () => {
+    const storage = fakeStorage({
+      lastExternalReferrer: 'facebook',
+      lastExternalReferrerTime: '1',
+      'run-theme': 'dark',
+      [CONSENT_STORAGE_KEY]: 'declined',
+    })
+    const cookies: string[] = []
+    forgetTrackers(storage, {
+      hostname: 'wear-run.com',
+      readCookies: () => '_fbp=fb.1.1.1; other=1',
+      writeCookie: (value) => void cookies.push(value),
+    })
+    expect([...storage.data.keys()].sort()).toEqual([CONSENT_STORAGE_KEY, 'run-theme'].sort())
+    expect(cookies).toContain('_fbp=; Max-Age=0; Path=/; Domain=.wear-run.com')
+    expect(cookies.some((c) => c.startsWith('other='))).toBe(false)
   })
 })
 

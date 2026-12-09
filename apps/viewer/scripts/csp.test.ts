@@ -154,6 +154,10 @@ describe('buildCsp — third-party allow-list (PF-15)', () => {
     'https://analytics.ahrefs.com',
     'https://aplo-evnt.com',
     'https://assets.apollo.io',
+    // The Meta Pixel, after Accept and on wear-run.com only (owner, 2026-12-09): its code, and
+    // its events as images (measured).
+    'https://connect.facebook.net',
+    'https://www.facebook.com',
     'https://www.google.com',
     'https://www.googletagmanager.com',
   ]

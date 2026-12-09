@@ -17,6 +17,8 @@ import { expect, type Page, test } from '@playwright/test'
  * visit in the owner's real reports. The request is still made, which is what is asserted.
  */
 
+import { META_HOSTS, META_SCRIPT, metaCalls, openAsLiveSite, serveAsLiveSite } from './asLiveSite'
+
 const TRACKER_HOSTS = [
   'www.googletagmanager.com',
   'assets.apollo.io',
@@ -24,6 +26,9 @@ const TRACKER_HOSTS = [
   'www.google-analytics.com',
   'region1.google-analytics.com',
   'analytics.ahrefs.com',
+  // The Meta Pixel (owner, 2026-12-09): it starts only on wear-run.com, so only the live-site
+  // tests at the end of this file ever ask for these.
+  ...META_HOSTS,
 ]
 /*
  * PostHog is reached through the site's own `/rw` since 26 Nov 2026 (consent.ts
@@ -84,7 +89,9 @@ const banner = (page: Page) => page.getByRole('region', { name: 'Cookie choice' 
  */
 // Hosts a real tracker SENDS to. Compared whole, never by prefix: `seen` holds `host` + path,
 // and a prefix match would also accept `aplo-evnt.com.example` (CodeQL, PR #127).
-const SENDING_HOSTS = ['aplo-evnt.com']
+// Meta's real script sends every event as an image to www.facebook.com (measured 2026-12-09);
+// its stand-in sends nothing, and `connect.facebook.net` is only its code.
+const SENDING_HOSTS = ['aplo-evnt.com', 'www.facebook.com']
 const POSTHOG_CODE = ['/rw/static/', '/rw/array/']
 const postHogSends = (entry: string) =>
   entry.startsWith(POSTHOG_PROXY) && !POSTHOG_CODE.some((code) => entry.startsWith(code))
@@ -520,16 +527,154 @@ test.describe('the cookie choice on a garment page', () => {
           `${width}px: line ${index + 1} has ${length} characters`,
         ).toBeLessThanOrEqual(75)
       }
-      // THREE OR FOUR (owner, 2026-10-05). The sentence naming PostHog is 214 characters with its
-      // link: three lines in Archivo, four in the ~6% wider stand-in a FIRST visit often keeps
-      // (`font-display: optional`), and a first visit is when this card shows. Both fonts keep
-      // every line inside 45-75, which is the readability rule; a fifth line would mean the cap
-      // had stopped holding.
+      // THREE OR FOUR (owner, 2026-10-05). Since the Meta Pixel (2026-12-09) the sentence is 180
+      // characters with its link, measured at three lines in Chromium, Firefox and WebKit (74, 67,
+      // 39 in five runs; 65, 56, 59 in one). The 214-character PostHog sentence was three lines in
+      // Archivo and four in the ~6% wider stand-in a FIRST visit often keeps
+      // (`font-display: optional`), which is why four stays allowed. A fifth line would mean the
+      // cap had stopped holding.
       expect(lines.length, `${width}px: ${lines.join(', ')} characters`).toBeGreaterThanOrEqual(3)
       expect(
         lines.length,
         `${width}px: ${lines.join(', ')} characters; a fifth line is a taller card`,
       ).toBeLessThanOrEqual(4)
     }
+  })
+})
+
+/*
+ * ⚠️ AS THE LIVE SITE (Meta Pixel, owner 2026-12-09). Meta starts only on wear-run.com, so these
+ * tests open https://wear-run.com/<garment> answered by the local server (asLiveSite.ts: never the
+ * real site, every answer marked, the server's own links rewritten to the live address). The
+ * shipped policy is the one this server sends, so a Meta host missing from it shows here.
+ */
+test.describe('as the live site: the Meta Pixel on a garment page', () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    await context.addInitScript(asAHuman)
+    await serveAsLiveSite(context, baseURL ?? 'http://localhost:4173')
+  })
+
+  /*
+   * The garment's own files must reach the "live" address too (the test server prints its own
+   * origin into them, asLiveSite.ts rewrites it): proven by one of them, the model or its picture,
+   * arriving from wear-run.com, answered locally, before anything is counted. Model OR picture:
+   * CI's Firefox has no WebGL, so there the page shows the picture and never asks for the model
+   * (PR #603's first CI run timed out waiting for a model in all five tests).
+   */
+  async function openLiveGarment(page: Page) {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const garmentFile = page.waitForResponse(
+      (response) =>
+        response.url().startsWith('https://wear-run.com/fixtures/') && response.status() === 200,
+    )
+    await openAsLiveSite(page, '/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await garmentFile
+  }
+
+  test('the tracker stubs answer before the live-site route', async ({ page }) => {
+    await watchTrackers(page)
+    await openLiveGarment(page)
+    const answer = await page.evaluate(async () => {
+      const response = await fetch('/rw/static/array.js')
+      return {
+        length: (await response.text()).length,
+        marker: response.headers.get('x-run-local-test'),
+      }
+    })
+    expect(answer).toEqual({ length: 0, marker: null })
+  })
+
+  test('ACCEPT: Meta starts with autoConfig off and one PageView; nothing real is sent', async ({
+    page,
+  }) => {
+    const seen = await watchTrackers(page)
+    await openLiveGarment(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => seen, { timeout: 15_000 }).toContain(META_SCRIPT)
+    expect(await metaCalls(page)).toEqual([
+      ['set', 'autoConfig', false, expect.any(String)],
+      ['init', expect.any(String)],
+      ['track', 'PageView'],
+    ])
+    await page.waitForLoadState('networkidle')
+    assertNothingReal(seen)
+  })
+
+  test('DECLINE: nothing of Meta loads, here or after a reload', async ({ page }) => {
+    const seen = await watchTrackers(page)
+    await openLiveGarment(page)
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await expect(banner(page)).toHaveCount(0)
+    // On the SAME page first, past the 3 s start: a Meta started by the click itself shows here.
+    await page.waitForTimeout(4_000)
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    // Past the 3 s start and every quiet moment after it, had anything started.
+    await page.waitForTimeout(4_000)
+    expect(seen, 'a tracker ran after Decline').toEqual([])
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+  })
+
+  /*
+   * Accept, then Decline before the 3 s start: nothing has started, so no reload, and the waiting
+   * start must be cancelled (consent.ts cancelTrackers). If it were not, Meta would start on this
+   * very page after the visitor said no. A first-time Decline cannot show this: it starts nothing.
+   */
+  test('Accept then Decline inside the 3 s start: Meta never starts on this page', async ({
+    page,
+  }) => {
+    const seen = await watchTrackers(page)
+    await openLiveGarment(page)
+    // A marker on THIS document: a reload (Meta started, so Decline reloads) would wipe it and
+    // pass with the fault in place on a slow machine, so the marker must survive.
+    await page.evaluate(() => {
+      ;(window as unknown as { samePage: boolean }).samePage = true
+    })
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await page.waitForTimeout(5_000)
+    expect(
+      await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage),
+      'the page reloaded: the three clicks took longer than the 3 s start, so this run proves nothing',
+    ).toBe(true)
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    expect(seen.filter((entry) => entry.includes('facebook'))).toEqual([])
+  })
+
+  test("the shipped policy admits Meta's script and its image requests, and the page's own files", async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(() => {
+      const blocked: string[] = []
+      ;(window as unknown as { blockedByPolicy: string[] }).blockedByPolicy = blocked
+      document.addEventListener('securitypolicyviolation', (event) => {
+        blocked.push(event.blockedURI)
+      })
+    })
+    const seen = await watchTrackers(page)
+    await openLiveGarment(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => seen, { timeout: 15_000 }).toContain(META_SCRIPT)
+    await page.evaluate(() => {
+      const image = new Image()
+      image.src = 'https://www.facebook.com/tr/?id=0&ev=PolicyCheck&noscript=1'
+    })
+    await expect.poll(() => seen).toContain('www.facebook.com/tr/')
+    await page.waitForLoadState('networkidle')
+    const blocked = await page.evaluate(
+      () => (window as unknown as { blockedByPolicy: string[] }).blockedByPolicy,
+    )
+    // Meta, the trackers, and the local files rewritten to the live address: none refused.
+    expect(
+      blocked.filter((uri) =>
+        /facebook|google|apollo|aplo-evnt|ahrefs|\/rw\/|wear-run\.com|localhost/.test(uri),
+      ),
+      'the policy blocked something on the live-site garment page',
+    ).toEqual([])
   })
 })

@@ -1,7 +1,8 @@
 // The Russian twin of app/(frontend)/privacy/page.tsx (Russian section, 2026-11-15): the same notice,
 // the same sections, ids, links and figures, every visible word in Russian. Every claim, retention
 // period and provider is the English page's; read the English page's comments for why each sentence
-// says what it says and which test pins it. NOT LEGAL ADVICE, as the English: a solicitor should
+// says what it says and which test pins it. The Meta Pixel sentences (owner-approved word for word,
+// 2026-12-09, under the same Accept) are the English page's, in the plan's Russian. NOT LEGAL ADVICE, as the English: a solicitor should
 // review both before either carries any weight.
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../../components/site/ConsentChange'
@@ -66,8 +67,8 @@ export default async function RussianPrivacyPage() {
           <p className="site-lede">
             На вашем устройстве ничего не сохраняется и никакие трекеры не запускаются, пока вы сами
             этого не выберете. Мы спрашиваем один раз — и на этом сайте, и на наших страницах с
-            3D-моделями изделий. Если вы соглашаетесь, Google Analytics, Apollo, PostHog и Ahrefs
-            учитывают ваше посещение; если вы отказываетесь или не отвечаете, ни один из них не
+            3D-моделями изделий. Если вы соглашаетесь, Google Analytics, Apollo, PostHog, Ahrefs и
+            Meta учитывают ваше посещение; если вы отказываетесь или не отвечаете, ни один из них не
             загружается. Кроме того, ваш браузер запоминает светлую или тёмную тему — и только после
             того, как вы нажмёте этот переключатель. Ещё браузер запоминает лишь одно: что вы
             закрыли подсказку о языке под меню сайта или выбрали язык. Пока подсказка просто
@@ -107,8 +108,8 @@ export default async function RussianPrivacyPage() {
               .
             </p>
             <p id="cookies">
-              <strong>Если вы принимаете запрос о файлах cookie.</strong> Запускаются ещё четыре
-              сервиса — и только тогда. Google Analytics от Google устанавливает файлы cookie с
+              <strong>Если вы принимаете запрос о файлах cookie.</strong> Запускаются ещё пять
+              сервисов — и только тогда. Google Analytics от Google устанавливает файлы cookie с
               именем <code>_ga</code>, чтобы сообщать нам, сколько людей заходит на сайт, какие
               страницы они читают, нажимают ли они на нашу ссылку на WhatsApp, телефон или
               электронную почту, в какой стране они находятся и с какого сайта пришли. Его рекламные
@@ -122,13 +123,30 @@ export default async function RussianPrivacyPage() {
               наших страниц неудобно пользоваться. Всё, что вы вводите в форму, скрывается в вашем
               браузере до того, как запись его покинет, и мы никогда не сообщаем PostHog, кто вы.
               Ahrefs, сервис, базирующийся в Сингапуре, считает, какие страницы читают, без файлов
-              cookie и без сохранения вашего IP-адреса и ничего не сохраняет в вашем браузере. Если
-              вы отказываетесь или так и не отвечаете, ни один из этих сервисов не загружается и
-              ничего не сохраняется.
+              cookie и без сохранения вашего IP-адреса и ничего не сохраняет в вашем браузере. Meta,
+              компания, которой принадлежат Facebook и Instagram, через свой пиксель Meta сохраняет
+              в вашем браузере идентификаторы и может сопоставить ваше посещение с вашим аккаунтом
+              Facebook или Instagram. Она сообщает нам, когда посещение, запрос или нажатие на нашу
+              ссылку на WhatsApp, телефон или электронную почту следует за одним из наших объявлений
+              в Facebook или Instagram, и использует ваше посещение, чтобы измерять нашу рекламу и
+              показывать вам нашу рекламу. Она получает ваш IP-адрес, тип браузера и страницы,
+              которые вы посещаете. Мы не передаём Meta ваше имя, адрес электронной почты или то,
+              что вы вводите в наши формы. Вы можете запретить Meta использовать это для рекламы:
+              откажитесь здесь, в настройках рекламы Facebook или Instagram либо на{' '}
+              <a className="prose__link" href="https://www.aboutads.info/choices/">
+                aboutads.info/choices
+              </a>{' '}
+              или{' '}
+              <a className="prose__link" href="https://www.youronlinechoices.eu/">
+                youronlinechoices.eu
+              </a>
+              . Если вы отказываетесь или так и не отвечаете, ни один из этих сервисов не
+              загружается и ничего не сохраняется.
             </p>
             <p>
               Вы можете передумать в любой момент. Отказ после согласия удаляет то, что эти сервисы
-              сохранили в вашем браузере.
+              сохранили в вашем браузере для этого сайта. То, что Meta хранит у себя, регулируется
+              её политикой и вашими настройками Facebook или Instagram.
             </p>
             <p>
               <ConsentChange />
@@ -311,8 +329,8 @@ export default async function RussianPrivacyPage() {
             <p>
               Обеспечение работы и безопасности сайта, понимание того, как используются документы,
               которыми мы делимся, и ответы на деловые запросы — это наши законные интересы; кроме
-              того — исполнение договора, если он будет заключён. Google Analytics, Apollo, PostHog
-              и Ahrefs работают только с вашего согласия, которое вы можете отозвать с помощью
+              того — исполнение договора, если он будет заключён. Google Analytics, Apollo, PostHog,
+              Ahrefs и Meta работают только с вашего согласия, которое вы можете отозвать с помощью
               кнопки выше.
             </p>
 
@@ -324,7 +342,12 @@ export default async function RussianPrivacyPage() {
               а затем удаляют. Записи о посещениях документов, которыми мы делимся, — 12 месяцев,
               после чего они удаляются автоматически. Google Analytics хранит данные о посещениях 14
               месяцев. PostHog хранит записи сеансов 30 дней, а другие данные о посещениях — до семи
-              лет.
+              лет. Meta хранит полученные данные в соответствии со своей политикой
+              конфиденциальности (
+              <a className="prose__link" href="https://www.facebook.com/privacy/policy/">
+                facebook.com/privacy/policy
+              </a>
+              ).
             </p>
 
             {heading('where-it-goes')}
@@ -333,8 +356,10 @@ export default async function RussianPrivacyPage() {
               обрабатывают данные за пределами Пакистана, в том числе в США и Европейском союзе, на
               основе своих стандартных договорных мер защиты. Так же поступают Google, PostHog и
               Ahrefs (в Сингапуре), если вы приняли запрос о файлах cookie, и Apollo, если вы
-              приняли его или забронировали через него звонок. Мы не продаём ваши данные и не
-              передаём их для рекламы.
+              приняли его или забронировали через него звонок. Мы не продаём ваши данные. Если вы
+              принимаете запрос о файлах cookie, Meta тоже получает данные о вашем посещении, чтобы
+              измерять нашу рекламу в Facebook и Instagram и показывать вам нашу рекламу; если вы
+              отказываетесь, ничего не передаётся для рекламы.
             </p>
 
             {heading('your-rights')}

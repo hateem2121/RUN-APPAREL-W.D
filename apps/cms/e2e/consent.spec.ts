@@ -1,4 +1,11 @@
 import { FAMILY_PAGE_SOURCES, GUIDE_PAGE_SOURCES } from '../publicViewerHeaders.mjs'
+import {
+  META_HOSTS,
+  META_SCRIPT,
+  metaCalls,
+  openAsLiveSite,
+  serveAsLiveSite,
+} from '../../viewer/e2e/asLiveSite'
 import { afterCurtain } from './curtain'
 import { expect, type Page, test } from './offlineMedia'
 
@@ -24,6 +31,9 @@ const TRACKER_HOSTS = [
   'www.google-analytics.com',
   'region1.google-analytics.com',
   'analytics.ahrefs.com',
+  // The Meta Pixel (owner, 2026-12-09): it starts only on wear-run.com, so only the live-site
+  // tests below ever ask for these.
+  ...META_HOSTS,
 ]
 /*
  * PostHog is reached through the site's own `/rw` since 26 Nov 2026 (consent.ts
@@ -43,9 +53,12 @@ const liftAutomationGate = (context: ReturnType<Page['context']>) =>
   })
 
 /** Answer the trackers locally and record every request that leaves the site. */
-async function watch(page: Page) {
+async function watch(page: Page, { live = false } = {}) {
   const origin = new URL(test.info().project.use.baseURL ?? 'http://localhost:4174')
   const firstParty = [origin.host, 'media.wear-run.com', 'media.wear-run.help']
+  // As the live site the page's own address is wear-run.com (answered locally, asLiveSite.ts).
+  // Only then: anywhere else a request to the real site must stay visible as "outside".
+  if (live) firstParty.push('wear-run.com')
   const outside: string[] = []
   await page.route(
     (url) => TRACKER_HOSTS.includes(url.host) || url.pathname.startsWith(POSTHOG_PROXY),
@@ -598,8 +611,9 @@ test.describe('the cookie choice', () => {
    * COUNTED from Range rects, as `legibility.spec.ts` counts the prose and never `width / one
    * character's width`: `ch` is the width of a zero, which renders more characters than it names.
    * The cap was chosen so the sentence is still THREE lines, so the card does not grow taller.
-   * Since 2026-10-04 (the PostHog sentence, 214 characters) it is three in Archivo and four in the
-   * wider stand-in a first visit often keeps; the owner chose to allow four (2026-10-05).
+   * Since 2026-10-04 (the PostHog sentence, 214 characters) it was three in Archivo and four in the
+   * wider stand-in a first visit often keeps; the owner chose to allow four (2026-10-05). Since
+   * 2026-12-09 (the short Meta sentence, 180 characters with its link) it measures three.
    * The card is absent under automation, so the gate is lifted here as in every test above.
    */
   test('the sentence keeps to 45-75 characters a line, in three or four lines, from 1024px up (VA-18)', async ({
@@ -646,11 +660,12 @@ test.describe('the cookie choice', () => {
           `${width}px: line ${index + 1} has ${length} characters`,
         ).toBeLessThanOrEqual(75)
       }
-      // THREE OR FOUR (owner, 2026-10-05). The sentence naming PostHog is 214 characters with its
-      // link: three lines in Archivo, four in the ~6% wider stand-in a FIRST visit often keeps
-      // (`font-display: optional`), and a first visit is when this card shows. Both fonts keep
-      // every line inside 45-75, which is the readability rule; a fifth line would mean the cap
-      // had stopped holding.
+      // THREE OR FOUR (owner, 2026-10-05). Since the Meta Pixel (2026-12-09) the sentence is 180
+      // characters with its link, measured at three lines in Chromium, Firefox and WebKit (74, 67,
+      // 39 in five runs; 65, 56, 59 in one). The 214-character PostHog sentence was three lines in
+      // Archivo and four in the ~6% wider stand-in a FIRST visit often keeps
+      // (`font-display: optional`), which is why four stays allowed. A fifth line would mean the
+      // cap had stopped holding.
       expect(lines.length, `${width}px: ${lines.join(', ')} characters`).toBeGreaterThanOrEqual(3)
       expect(
         lines.length,
@@ -874,5 +889,188 @@ test.describe('the room kept for the cookie question (VA-25, polish M2)', () => 
       // NEGATIVE CONTROL for the change itself: the page still paints its paper, as an image.
       expect(look.bodyImage).toBe(`linear-gradient(${look.paper}, ${look.paper})`)
     })
+  })
+})
+
+/*
+ * ⚠️ AS THE LIVE SITE (Meta Pixel, owner 2026-12-09). Meta starts only when the page's address is
+ * exactly wear-run.com, so these tests open https://wear-run.com/... answered by the local server
+ * (apps/viewer/e2e/asLiveSite.ts: never the real site, every answer marked, service workers off).
+ * Meta's script is answered with an empty stub like every tracker, so what is read is the queue
+ * this site built: Meta's real script sends nothing to an automated browser anyway (measured).
+ */
+test.describe('as the live site: the Meta Pixel', () => {
+  test.use({ serviceWorkers: 'block' })
+  test.beforeEach(async ({ context }) => {
+    await liftAutomationGate(context)
+    await serveAsLiveSite(context, test.info().project.use.baseURL ?? 'http://localhost:4174')
+  })
+  const tracks = async (page: Page) => (await metaCalls(page)).filter((call) => call[0] === 'track')
+
+  test('the tracker stubs answer before the live-site route, so no tracker file is forwarded', async ({
+    page,
+  }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    const answer = await page.evaluate(async () => {
+      const response = await fetch('/rw/static/array.js')
+      return {
+        length: (await response.text()).length,
+        marker: response.headers.get('x-run-local-test'),
+      }
+    })
+    expect(answer).toEqual({ length: 0, marker: null })
+  })
+
+  test('ACCEPT: Meta starts with autoConfig off, no matching data and one PageView, then loads', async ({
+    page,
+  }) => {
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => outside, { timeout: 15_000 }).toContain(META_SCRIPT)
+    expect(await metaCalls(page)).toEqual([
+      ['set', 'autoConfig', false, expect.any(String)],
+      ['init', expect.any(String)],
+      ['track', 'PageView'],
+    ])
+  })
+
+  test('DECLINE: nothing of Meta loads, on this page, the next or a reload', async ({
+    page,
+    context,
+  }) => {
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await expect(banner(page)).toHaveCount(0)
+    // On the SAME page first, past the 3 s start: a Meta started by the click itself shows here.
+    await page.waitForTimeout(4_000)
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    await openAsLiveSite(page, '/products')
+    await page.waitForLoadState('networkidle')
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    // Past the 3 s start and every quiet moment after it, had anything started.
+    await page.waitForTimeout(4_000)
+    expect(outside, 'a tracker ran after Decline').toEqual([])
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    expect(await context.cookies()).toEqual([])
+  })
+
+  /*
+   * Accept, then Decline before the 3 s start: nothing has started, so no reload, and the waiting
+   * start must be cancelled (consent.ts cancelTrackers). If it were not, Meta would start on this
+   * very page after the visitor said no. A first-time Decline cannot show this: it starts nothing.
+   */
+  test('Accept then Decline inside the 3 s start: Meta never starts on this page', async ({
+    page,
+  }) => {
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    // A marker on THIS document: a reload (Meta started, so Decline reloads) would wipe it and
+    // pass with the fault in place on a slow machine, so the marker must survive.
+    await page.evaluate(() => {
+      ;(window as unknown as { samePage: boolean }).samePage = true
+    })
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await page.waitForTimeout(5_000)
+    expect(
+      await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage),
+      'the page reloaded: the three clicks took longer than the 3 s start, so this run proves nothing',
+    ).toBe(true)
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    expect(outside.filter((entry) => entry.includes('facebook'))).toEqual([])
+  })
+
+  test("the page policy admits Meta's script and its image requests", async ({ page, context }) => {
+    await context.addInitScript(() => {
+      const blocked: string[] = []
+      ;(window as unknown as { blockedByPolicy: string[] }).blockedByPolicy = blocked
+      document.addEventListener('securitypolicyviolation', (event) => {
+        blocked.push(event.blockedURI)
+      })
+    })
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => outside, { timeout: 15_000 }).toContain(META_SCRIPT)
+    // Meta sends its events as images to www.facebook.com (measured): the policy must admit one.
+    await page.evaluate(() => {
+      const image = new Image()
+      image.src = 'https://www.facebook.com/tr/?id=0&ev=PolicyCheck&noscript=1'
+    })
+    await expect.poll(() => outside).toContain('www.facebook.com/tr/')
+    await page.waitForLoadState('networkidle')
+    const blocked = await page.evaluate(
+      () => (window as unknown as { blockedByPolicy: string[] }).blockedByPolicy,
+    )
+    expect(blocked, 'the policy blocked something on the live-site page').toEqual([])
+  })
+
+  test('a sent inquiry reaches Meta as exactly one Lead, though it fires before the trackers start', async ({
+    page,
+  }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    // The thank-you page a sent form lands on (contact/submit → 303), without sending anything.
+    await openAsLiveSite(page, '/contact?sent=1#inquiry-done')
+    await expect(page).toHaveURL(/\/contact#inquiry$/)
+    await expect
+      .poll(() => tracks(page), { timeout: 15_000 })
+      .toEqual([
+        ['track', 'PageView'],
+        ['track', 'Lead'],
+      ])
+  })
+
+  /*
+   * Meta's own script counts a move between pages without a reload (`history.pushState`) as a
+   * PageView (measured 2026-12-09). Its stand-in here counts nothing, so this holds the SITE to
+   * sending no PageView of its own on a move: one would be counted twice live.
+   */
+  test('a move to another page without a reload adds no PageView of the site’s own', async ({
+    page,
+  }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => tracks(page), { timeout: 15_000 }).toEqual([['track', 'PageView']])
+    const before = await page.evaluate(() => performance.getEntriesByType('navigation').length)
+    await page.locator('a[href="/products"]').first().click()
+    await expect(page).toHaveURL(`${'https://wear-run.com'}/products`)
+    // Still the same document (a client-side move), so the queue is the one Accept started.
+    expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(
+      before,
+    )
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('function')
+    await page.waitForTimeout(2_000)
+    expect(await tracks(page)).toEqual([['track', 'PageView']])
+  })
+
+  test('a WhatsApp tap reaches Meta as one Contact', async ({ page }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/contact')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => tracks(page), { timeout: 15_000 }).toEqual([['track', 'PageView']])
+    // A tap must not leave the page: wa.me is outside the test (contactClicks.spec.ts).
+    await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault()))
+    await page.locator('a[href^="https://wa.me/"]').first().click()
+    await expect
+      .poll(() => tracks(page))
+      .toEqual([
+        ['track', 'PageView'],
+        ['track', 'Contact'],
+      ])
   })
 })
