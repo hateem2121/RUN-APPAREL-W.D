@@ -4,9 +4,11 @@
 This note says whether we turn it on for `ci.yml` (the file that deploys), how to try it
 without risking a deploy, and how to switch it off again.
 
-> **STATUS: PROPOSED, 2026-12-09. Nothing is switched on.** Turning a policy on is a GitHub
-> setting (risk group 3), so it waits for the owner's yes. When he decides, replace this
-> block with the date and the outcome, and update any row in "Measured" that changed.
+> **STATUS, 2026-12-09: step 1 (the canary) is DONE and ACTIVE; step 2 (`ci.yml`) is NOT done.**
+> The owner said yes in chat to the canary only (risk group 3). Policy `canary B — planted-fault`
+> (id 27643) is active on `.github/workflows/planted-fault.yml` and nothing else. `ci.yml` has no
+> policy; putting one there needs a new yes, after Dependabot's and the robot's next pull requests
+> (Mondays) have passed under the canary.
 
 ## Recommendation
 
@@ -45,7 +47,9 @@ without risking a deploy, and how to switch it off again.
 | Question | Answer | How |
 |---|---|---|
 | Does the page and the read API exist here? | Yes: Settings → Actions → Policies shows **New policy** (no upgrade prompt), the form lists Active, Evaluate and Disabled, and `GET …/actions/policies` answers 200 with `total_count: 0` | the page; one GET |
-| Can a policy be **created** on Free? | **Not checked**: creating one is a write. Likely, unproven until the canary is created | — |
+| Can a policy be **created** on Free? | **Yes.** Three were created and two deleted on 2026-12-09 (ids 27641, 27642, 27643; the body below was accepted as written; `DELETE` answered 204 both times) | `POST` / `DELETE …/actions/policies`, with the owner's yes |
+| What did the canary show? | Variant A (event `push` only): the next `planted-fault` run, started by the owner, ended `startup_failure` with 0 jobs and 0 check runs, error *Event 'pull_request' is not allowed to trigger Actions workflows. Workflow file: '.github/workflows/planted-fault.yml'.* (run 48261217796). Variant A2 (owner left out): same outcome, error *Actor is not allowed to trigger Actions workflows. Workflow file: '.github/workflows/planted-fault.yml'.* (run 48261456384). Variant B (right body): the owner's run started and passed (run 48261626910). A run already queued before a policy existed was not stopped by it | the three runs; each run page |
+| Which pieces does that prove? | The event list refuses, the actor list refuses, the owner as `User` id `206670534` is accepted, and `require_lockfile` did not block a file that is in the lockfile. **Not proven:** the two `Bot` entries (a Dependabot or robot pull request), and any push to `main` | — |
 | Is shadow mode (`evaluate`) usable? | **Treat as no.** The form lists it, but the REST page and the lockfile guide both say Enterprise. Whether it saves on Free is **not checked** | docs; the form |
 | Is **Require lockfile** usable on Free? | **Not checked.** Its guide is headed "GitHub Enterprise Cloud" | docs |
 | Who can start a workflow today? | One person: `hateem2121` is the only collaborator, 0 invitations | `GET …/collaborators`, `…/invitations` |
@@ -81,15 +85,15 @@ without risking a deploy, and how to switch it off again.
 
 ## Proposal
 
-1. **Canary on `.github/workflows/planted-fault.yml`.** It runs on every pull request, so it
-   meets all three kinds of starter (owner, Dependabot, the weekly robot PR), it deploys nothing, and it
-   is not one of the six required checks. Create it **wrong on purpose** (variant A) and confirm the
-   next pull request's `planted-fault` run is refused with an error like the docs' example: the negative
-   control for the **event** list. Delete it and create variant A2 (right event, owner left out of the
-   actor list) and confirm the owner's next run is refused: the negative control for the **actor**
-   list. Delete it and create variant B; confirm the owner's run passes. Dependabot's and the robot's
-   identities are proved by their next pull requests (Mondays).
-2. **Only after step 1 passed for all three, variant C on `ci.yml`.**
+1. **Canary on `.github/workflows/planted-fault.yml`. DONE 2026-12-09 for the owner; the two bots wait
+   for Monday.** It runs on every pull request, so it meets all three kinds of starter (owner,
+   Dependabot, the weekly robot PR), it deploys nothing, and it is not one of the six required checks.
+   Variant A (wrong event) was refused, variant A2 (owner left out) was refused, and variant B passed
+   the owner's run (results in the table above). Variant B stays active. Dependabot's and the robot's
+   identities are proved by their next pull requests; read them with
+   `gh api "repos/hateem2121/RUN-APPAREL-W.D/actions/workflows/planted-fault.yml/runs?per_page=20" --jq '.workflow_runs[]|[.id,.event,.conclusion,.head_branch,.actor.login,.triggering_actor.login]|@tsv'`
+   and expect `success`, not `startup_failure`, for the `dependabot[bot]` and `github-actions[bot]` rows.
+2. **Only after step 1 passed for all three, variant C on `ci.yml`, with a new yes from the owner.**
 
 The four other workflows that declare `environment: production` (`nightly-backup`, `r2-budget`,
 `diagnostics-digest`, `private-links`) can follow later with events `schedule` and `workflow_dispatch`
@@ -101,10 +105,10 @@ stay unrestricted.
 ### The body, and the three variants
 
 The body below is copied from the REST page's create example and field list; the rule type names
-(`restrict_actions_actors` but `restrict_action_events`) are spelled that way there. **Its shape is not
-proven by a write.** The ids are `hateem2121`, `dependabot[bot]` and `github-actions[bot]` (read
+(`restrict_actions_actors` but `restrict_action_events`) are spelled that way there. **It was accepted
+as written by a `POST` on 2026-12-09** (and the three variants behaved as listed above). The ids are `hateem2121`, `dependabot[bot]` and `github-actions[bot]` (read
 2026-12-09 with `gh api users/<login>`). Whether a bot is a `Bot` or an `App` (Dependabot's app id
-is 29110, GitHub Actions' is 15368) is **not checked**; the canary proves it. The docs do not say whether
+is 29110, GitHub Actions' is 15368) is **not checked**; the first Dependabot or robot pull request under the canary proves it. The docs do not say whether
 the actor rule reads `actor` or `triggering_actor`, so both identities are listed.
 
 ```json
@@ -148,7 +152,7 @@ Take `POLICY_ID` from:
 gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies --jq '.policies[]|[.id,.name]'
 ```
 
-Delete it (the REST page's `DELETE` example returns 204):
+Delete it (answered 204 twice on 2026-12-09):
 
 ```text
 gh api -X DELETE -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies/POLICY_ID
@@ -158,11 +162,16 @@ Or, in the page: Settings → Actions → Policies → the policy → Enforcemen
 `enforcement=disabled` is a third way, but the REST page's only example sends `name` and `enforcement`
 together, and whether `name` is required is **not checked**, so do not rely on the bare form.
 
-## What a blocked run looks like (not checked)
+## What a blocked run looks like
 
-The docs' example refusal: *Event 'workflow_dispatch' is not allowed to trigger Actions workflows.
-Workflow file: '.github/workflows/0-welcome.yml'.* What the merge box shows for a blocked `ci.yml`
-pull-request run (the six required checks missing and waiting, or something that passes) and what a
-blocked **push to `main`** looks like (no deploy, and does anything alert?) are both **not checked**.
-Step 1 shows the first on a harmless workflow; the second can only be seen on `ci.yml` itself, so the
-owner must be ready to run the undo before the first merge after step 2.
+Measured on the canary (2026-12-09): the run's conclusion is **`startup_failure`**, it has **0 jobs**,
+and its check suite holds **0 check runs**, so a blocked run shows no red or green check of its own;
+`gh run view` says only "likely failed because of a workflow file issue", and the real reason is the
+one annotation on the run page (the two messages in the table above). Anything that reads run
+conclusions must treat `startup_failure` as "refused", not as a test failure.
+
+Still **not checked**: what the merge box shows for a blocked `ci.yml` pull-request run (the six
+required checks should stay missing and wait, since the run makes none, but that was not seen: on the
+canary the pull request still had an older check on the same commit), and what a blocked **push to
+`main`** does (no deploy, and does anything alert?). The second can only be seen on `ci.yml` itself,
+so the owner must be ready to run the undo before the first merge after step 2.
