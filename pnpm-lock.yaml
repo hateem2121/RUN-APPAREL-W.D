@@ -383,8 +383,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       '@sentry/browser':
-        specifier: 11.21.0
-        version: 11.21.0
+        specifier: 11.24.0
+        version: 11.24.0
       lenis:
         specifier: 1.3.29
         version: 1.3.29(react@19.3.1)
@@ -411,8 +411,8 @@ importers:
         specifier: 1.64.1
         version: 1.64.1
       '@sentry/vite-plugin':
-        specifier: 11.21.0
-        version: 11.21.0
+        specifier: 11.24.0
+        version: 11.24.0
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
@@ -2728,12 +2728,12 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@sentry/browser-utils@11.21.0':
-    resolution: {integrity: sha512-CrZuns/+eL6YTeOClYkkjWhaYqJks3t1B7+mb7R1iLK5WRVd4rL0nToNbrhaFDihOgjBbIaOyWk/Vv9O9oY3ng==}
+  '@sentry/browser-utils@11.24.0':
+    resolution: {integrity: sha512-l4BdNeou22JbZAa3C9v8H/cqtvnIFB9sf2AxA25pu6SPBA6+Eleys9JjqUNP8baaFUT9pW2Lv9gKLoh88oTplg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/browser@11.21.0':
-    resolution: {integrity: sha512-hlgAT/dCWk7AaDX5plIdDWEHQ2XXRZf3iAPDawJ8jclQ2oCZnD3TMyhY/MfX08wkJKMFrPjU5mMTGTIGPRUuMw==}
+  '@sentry/browser@11.24.0':
+    resolution: {integrity: sha512-BDfNBIo9TNcoLFz1Fa0Ca0CB6OAbDsZNdyibxWsXdmDviGsFUy8zopbR5/AbpZPpLY/pJtLJlywgFxXq4jnfvQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/bundler-plugins@11.10.0':
@@ -2748,8 +2748,8 @@ packages:
       webpack:
         optional: true
 
-  '@sentry/bundler-plugins@11.21.0':
-    resolution: {integrity: sha512-Jzsm/lV6rCtNv8y8a1b8qOa8+acVdNOh3mVYoLYwv7NmrCcNRVTswzS22AZo0OuWhPQck0ZTRQjXUvoiOaI0bA==}
+  '@sentry/bundler-plugins@11.24.0':
+    resolution: {integrity: sha512-6MHOy8QzlQ6ZMo0BahyakjNAgJUFRZfs+7Vy/DvkYb7ka7al2q21BQQfXb0p1Nv6EYtGpDJLoVccngqmVOF3cQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       rollup: '>=3.2.0'
@@ -2764,20 +2764,20 @@ packages:
     resolution: {integrity: sha512-kYq9/HJ/l6MYP/srIc20dy1W4mWyJfCF0OWFF+RhBGZwyr/wCmtabRFKyw7kqM+DTwZXQOjSTSZUcJhDowcInQ==}
     engines: {node: '>=14'}
 
-  '@sentry/conventions@0.36.0':
-    resolution: {integrity: sha512-FedIjtJSiTZa3VARAds2ok7Q9Xt2LjrZJ1SeaxMvGhRgMw4V+eOaECGa/JbJWe30tw6yehE1W7T4HmgK5XJRTQ==}
+  '@sentry/conventions@0.37.0':
+    resolution: {integrity: sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ==}
     engines: {node: '>=14'}
 
   '@sentry/core@11.10.0':
     resolution: {integrity: sha512-l/OtTo1v+TQgZtHG2Q5N4IX+gFdAE1tZ27K/P21UCzJglWk54TPEm+d9T2lulPqMK06kZcLwDgRAhE2GO4YS5w==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/core@11.21.0':
-    resolution: {integrity: sha512-uF5NIMt/DASCC8aA/Ml2n3etoypEsQ2SHhwASieM1qkMeenEQgStRm+OCgyHniLgs3U8zeh2HBZGKFkfeXQ5Ow==}
+  '@sentry/core@11.24.0':
+    resolution: {integrity: sha512-iDz/1vLF9CmJlZhhiK8I8lr6T2F0o+1A6SiniP65rnYc/3HmYJkwIeQtEGoDLN7KnHwAHH3UQKCMqz44/gzgAA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/feedback@11.21.0':
-    resolution: {integrity: sha512-g4BDpuxsnV7NBFQlP3bFVVDnk+5BwCI3qtEvhQo4mombLsGf3541DplkKBwo3iuz0Wsb5JPSUwrwSGMyHMfDrw==}
+  '@sentry/feedback@11.24.0':
+    resolution: {integrity: sha512-gkDb4phOcMyTLakBAAa3MVPKe3CJkS/8xGrV4uOiJ4izzHYPJBbc05YMpQTtdcka5VONBxjtJqaeTqvzf7jaqw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/node@11.10.0':
@@ -2790,12 +2790,12 @@ packages:
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
 
-  '@sentry/replay-canvas@11.21.0':
-    resolution: {integrity: sha512-XaZe7yxd0pLqf/xj0I4yJrB8VvT3gpyMT4pDk9LBAaETkgl9b0ZrMvVQ1JuicQcUlh1Ob192QYXCR39HJc7mQw==}
+  '@sentry/replay-canvas@11.24.0':
+    resolution: {integrity: sha512-NhpJWVErV9LXgNJ7U+4ufrYeyjjChPB+NhYmdqLmyY4zv3/ckLHYseRhkLZx3uayyK41+Fn/gbHBwkV/Fte0WQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/replay@11.21.0':
-    resolution: {integrity: sha512-dD/B7ZV1rf0KoSNwV5o4UwaXu2j4dl6HqyUzCHjKH2KMS8XUhDEJGfzmL22sXzXVJ4mmJ4jkdEAk68OnNKq01A==}
+  '@sentry/replay@11.24.0':
+    resolution: {integrity: sha512-ASqeb0sWFgq6J+qyKiUSMwR/Y4Qz8adE+mYWGapSLPQtJ+DlbHui3mYMjeHz0RD//C4e81r/aaKXQegfrrAiZg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/server-runtime-injection@11.10.0':
@@ -2806,8 +2806,8 @@ packages:
     resolution: {integrity: sha512-m/MVCvPzQJJZZCTFlVPCrTuoncT7SR80+QKg1K7ul25AsL0byABr5KsHCbXVpOYXLVz04Omk+pOOR5Cv2IAlrA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/vite-plugin@11.21.0':
-    resolution: {integrity: sha512-oqIVuZ7BmNKNJCUBxInP4ePr0gZk2dPGB2uWZbFEK/N5KoX+apHd4V84CWUJWA2i9ZlntiE5PKepjG/rBDzbpQ==}
+  '@sentry/vite-plugin@11.24.0':
+    resolution: {integrity: sha512-Tr7MjG+gfoMIlnr1mVKkkHDbQeifilBhsGncyyqGEUvf6CmHjl2tkwhvbUxB1Zgsexu0ToIrtqf8pcJWm5ECYw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sindresorhus/is@7.2.0':
@@ -9135,20 +9135,20 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@sentry/browser-utils@11.21.0':
+  '@sentry/browser-utils@11.24.0':
     dependencies:
-      '@sentry/conventions': 0.36.0
-      '@sentry/core': 11.21.0
+      '@sentry/conventions': 0.37.0
+      '@sentry/core': 11.24.0
       web-vitals: 6.2.3
 
-  '@sentry/browser@11.21.0':
+  '@sentry/browser@11.24.0':
     dependencies:
-      '@sentry/browser-utils': 11.21.0
-      '@sentry/conventions': 0.36.0
-      '@sentry/core': 11.21.0
-      '@sentry/feedback': 11.21.0
-      '@sentry/replay': 11.21.0
-      '@sentry/replay-canvas': 11.21.0
+      '@sentry/browser-utils': 11.24.0
+      '@sentry/conventions': 0.37.0
+      '@sentry/core': 11.24.0
+      '@sentry/feedback': 11.24.0
+      '@sentry/replay': 11.24.0
+      '@sentry/replay-canvas': 11.24.0
 
   '@sentry/bundler-plugins@11.10.0':
     dependencies:
@@ -9160,10 +9160,9 @@ snapshots:
       sentry: 0.45.0
       supports-color: 8.1.1
 
-  '@sentry/bundler-plugins@11.21.0':
+  '@sentry/bundler-plugins@11.24.0':
     dependencies:
-      '@sentry/core': 11.21.0
-      dotenv: 17.4.2
+      '@sentry/core': 11.24.0
       glob: 14.0.7
       magic-string: 1.4.5
       oxc-parser: 0.152.0
@@ -9171,19 +9170,19 @@ snapshots:
 
   '@sentry/conventions@0.29.0': {}
 
-  '@sentry/conventions@0.36.0': {}
+  '@sentry/conventions@0.37.0': {}
 
   '@sentry/core@11.10.0':
     dependencies:
       '@sentry/conventions': 0.29.0
 
-  '@sentry/core@11.21.0':
+  '@sentry/core@11.24.0':
     dependencies:
-      '@sentry/conventions': 0.36.0
+      '@sentry/conventions': 0.37.0
 
-  '@sentry/feedback@11.21.0':
+  '@sentry/feedback@11.24.0':
     dependencies:
-      '@sentry/core': 11.21.0
+      '@sentry/core': 11.24.0
 
   '@sentry/node@11.10.0':
     dependencies:
@@ -9204,15 +9203,16 @@ snapshots:
       '@sentry/conventions': 0.29.0
       '@sentry/core': 11.10.0
 
-  '@sentry/replay-canvas@11.21.0':
+  '@sentry/replay-canvas@11.24.0':
     dependencies:
-      '@sentry/core': 11.21.0
-      '@sentry/replay': 11.21.0
+      '@sentry/browser-utils': 11.24.0
+      '@sentry/core': 11.24.0
+      '@sentry/replay': 11.24.0
 
-  '@sentry/replay@11.21.0':
+  '@sentry/replay@11.24.0':
     dependencies:
-      '@sentry/browser-utils': 11.21.0
-      '@sentry/core': 11.21.0
+      '@sentry/browser-utils': 11.24.0
+      '@sentry/core': 11.24.0
 
   '@sentry/server-runtime-injection@11.10.0':
     dependencies:
@@ -9225,9 +9225,9 @@ snapshots:
       '@sentry/conventions': 0.29.0
       '@sentry/core': 11.10.0
 
-  '@sentry/vite-plugin@11.21.0':
+  '@sentry/vite-plugin@11.24.0':
     dependencies:
-      '@sentry/bundler-plugins': 11.21.0
+      '@sentry/bundler-plugins': 11.24.0
     transitivePeerDependencies:
       - rollup
       - webpack
