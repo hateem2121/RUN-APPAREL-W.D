@@ -600,7 +600,10 @@ describe('no fetch `cache` option in any Worker (cache_option_preserves_cache_co
     readdirSync(join(REPO_ROOT, rel), { withFileTypes: true }).flatMap((entry) => {
       const path = `${rel}/${entry.name}`
       if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : sourceFiles(path)
-      return SOURCE.test(entry.name) && !/\.test\.|\.spec\.|\.d\.ts$/.test(entry.name) ? [path] : []
+      // Two plain checks, not one alternation that anchors only its last branch: CodeQL read
+      // `/\.test\.|\.spec\.|\.d\.ts$/` as a missing anchor (high, PR #604, 9 Dec 2026).
+      const isTestOrTypes = /\.(?:test|spec)\./.test(entry.name) || entry.name.endsWith('.d.ts')
+      return SOURCE.test(entry.name) && !isTestOrTypes ? [path] : []
     })
 
   /** Code only: block and line comments removed, so a note quoting the option is not a use of it. */
