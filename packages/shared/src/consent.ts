@@ -80,7 +80,8 @@ export const AHREFS_ANALYTICS_KEY = 'oY2SvYisD3eLxX6gb5IkrQ'
  *
  * Measured on 2026-12-09 (Chromium, fbevents 2.9.444, every event request blocked before it left):
  * it loads `connect.facebook.net/en_US/fbevents.js` and `/signals/config/<id>`, sends every event
- * as an image request to `www.facebook.com/tr/`, keeps the `_fbp` cookie (about 90 days) and
+ * as an image request to `www.facebook.com/tr/`, keeps the `_fbp` cookie (90 days; `_fbc` too, also
+ * 90 days, when the visit came from an ad with `?fbclid=`, re-measured live the same day) and
  * `lastExternalReferrer` / `lastExternalReferrerTime` in localStorage, and counts a move between
  * pages without a reload (`history.pushState`) as a PageView by itself. ⚠️ It sent NOTHING to a
  * browser announcing `HeadlessChrome` or `navigator.webdriver`, so a browser test can only check
@@ -693,8 +694,12 @@ export interface CookieJar {
 /** PostHog's names start with one of these, in storage and in cookies (array.js 1.435.8). */
 const POSTHOG_PREFIXES = ['ph_', '__ph_']
 const isPostHogName = (name: string) => POSTHOG_PREFIXES.some((prefix) => name.startsWith(prefix))
-/** Meta's, as measured on 2026-12-09 (META_PIXEL_ID): one cookie and two localStorage keys. */
-const META_COOKIE = '_fbp'
+/**
+ * Meta's, as measured on 2026-12-09 (META_PIXEL_ID): two cookies and two localStorage keys. `_fbc`
+ * is set only for a visit that arrives from an ad (`?fbclid=`), which is why the first measurement,
+ * on plain visits, missed it and Decline left it behind until the live re-test of 9 Dec 2026.
+ */
+const META_COOKIES = ['_fbp', '_fbc']
 const META_STORAGE_KEYS = ['lastExternalReferrer', 'lastExternalReferrerTime']
 
 /**
@@ -704,8 +709,8 @@ const META_STORAGE_KEYS = ['lastExternalReferrer', 'lastExternalReferrerTime']
  * Apollo keeps `apolloAnonId` and keys prefixed with its app id in localStorage (read out of
  * its script, 2026-09-30); Google keeps `_ga` and `_ga_<stream>` cookies. PostHog keeps
  * `ph_<token>_posthog` as a cookie and in localStorage, and `__ph_opt_in_out_<token>` (read
- * out of its script, 2026-10-04). Meta keeps the `_fbp` cookie and `lastExternalReferrer` /
- * `lastExternalReferrerTime` in localStorage (measured 2026-12-09). Nothing else is touched: the
+ * out of its script, 2026-10-04). Meta keeps the `_fbp` cookie, the `_fbc` cookie after an ad click,
+ * and `lastExternalReferrer` / `lastExternalReferrerTime` in localStorage (measured 2026-12-09). Nothing else is touched: the
  * theme choice and the consent choice itself stay. What Meta keeps on its own domains is not this
  * site's to remove; the privacy page says so.
  */
@@ -736,7 +741,10 @@ export function forgetTrackers(storage: ConsentStorage, jar: CookieJar): void {
       .map((pair) => pair.split('=')[0]?.trim() ?? '')
       .filter(
         (name) =>
-          name === '_ga' || name.startsWith('_ga_') || isPostHogName(name) || name === META_COOKIE,
+          name === '_ga' ||
+          name.startsWith('_ga_') ||
+          isPostHogName(name) ||
+          META_COOKIES.includes(name),
       )
     // Google, PostHog and Meta (`.wear-run.com`, measured) set these on the registrable domain; expire them there and on the
     // host itself.

@@ -1188,6 +1188,27 @@ describe('the Meta Pixel', () => {
     expect(cookies).toContain('_fbp=; Max-Age=0; Path=/; Domain=.wear-run.com')
     expect(cookies.some((c) => c.startsWith('other='))).toBe(false)
   })
+
+  /*
+   * ⚠️ `_fbc` WAS LEFT BEHIND (measured live on wear-run.com, 9 Dec 2026, every Meta event request
+   * blocked before it left): a visit carrying `?fbclid=…`, as every click on a Facebook or Instagram
+   * ad does, made fbevents set `_fbc=fb.1.<time>.<fbclid>` on `.wear-run.com` for 90 days beside
+   * `_fbp`. Accept, then Decline, removed `_fbp` and the two localStorage keys and kept `_fbc`, while
+   * the privacy page says declining removes what these services stored in your browser.
+   */
+  it('Decline removes the ad-click cookie _fbc too (left behind until 9 Dec 2026)', () => {
+    const cookies: string[] = []
+    forgetTrackers(fakeStorage({}), {
+      hostname: 'wear-run.com',
+      readCookies: () => '_fbc=fb.1.1796817572970.IwAR0abc; _fbp=fb.1.1.1; _fbcx=keep',
+      writeCookie: (value) => void cookies.push(value),
+    })
+    expect(cookies).toContain('_fbc=; Max-Age=0; Path=/; Domain=.wear-run.com')
+    expect(cookies).toContain('_fbc=; Max-Age=0; Path=/')
+    expect(cookies).toContain('_fbp=; Max-Age=0; Path=/; Domain=.wear-run.com')
+    // Exact names only: a cookie that merely starts with "_fbc" is not Meta's and stays.
+    expect(cookies.some((c) => c.startsWith('_fbcx='))).toBe(false)
+  })
 })
 
 describe('loaderTiming: how long a loading screen showed, after Accept only (12 Nov 2026, F3)', () => {
