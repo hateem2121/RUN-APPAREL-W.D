@@ -150,6 +150,7 @@ export const AI_CRAWLER_UAS = [
  * content (docs/DECISIONS-BETA-WEBSITE.md, D54). It is a product token, not a crawler of its
  * own, so with no group of its own it falls under `*`; `Content-Signal: ai-train=no` still
  * states the objection there. Do not put it back here without asking the owner.
+ * SINCE 2026-12-09 (D56) IT HAS A GROUP OF ITS OWN, AN ALLOWING ONE: see `GOOGLE_EXTENDED` below.
  *
  * ⚠️ SO THE DANGEROUS EDIT IS ADDING A SIBLING TO THIS LIST. `OAI-SearchBot`,
  * `Claude-SearchBot`, `PerplexityBot`, `ChatGPT-User` or `Claude-User` here would make
@@ -183,6 +184,29 @@ export const TRAINING_ONLY_UAS = [
   'meta-externalagent',
   'Amazonbot',
 ]
+
+/**
+ * The shared "no AI training" policy token, published as a `User-agent` in robots.txt
+ * (IETF AIPREF Internet-Draft). It is NOT a crawler and is NOT in `TRAINING_ONLY_UAS`: no
+ * request ever carries it, it is a standing sign that applies to every provider that reads it.
+ * Owner decision 2026-12-09 (docs/DECISIONS-BETA-WEBSITE.md, D56), read the same day:
+ *   Microsoft honours it from 2027-02-01 (blogs.bing.com, 2026-10-30), Anthropic since 2026-10-30
+ *   (support.claude.com article 8896518), and Google aims to in 2027 and will read an opt-out
+ *   made with it, without a `Google-Extended` group, as a refusal of `Google-Extended`
+ *   (developers.google.com/search/blog/2026/10/ai-training-control, 2026-10-30).
+ * It is a robots.txt group only, so `AI_CRAWLER_UAS` (a list of user agents a request can carry)
+ * does not take it.
+ */
+export const AI_TRAINING_TOKEN = '__usage_ai-training'
+
+/**
+ * Google's product token for Gemini. D54 (2026-12-06) allowed it; D56 (2026-12-09) keeps it allowed
+ * but now NAMES it, in a group of its own that repeats the wildcard group. Without that group,
+ * Google would read the `AI_TRAINING_TOKEN` refusal as a refusal of this too, and lose the site
+ * its place in Gemini app answers (Google: "Websites that specifically allow Google-Extended
+ * are eligible to appear in responses and receive clicks via grounding in Gemini Apps").
+ */
+export const GOOGLE_EXTENDED = 'Google-Extended'
 
 /**
  * Every agent that needed a complete head before 2026-10-02: Next's default plus the AI crawlers.
