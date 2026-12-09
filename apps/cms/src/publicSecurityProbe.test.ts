@@ -547,7 +547,7 @@ describe('the script guard, seen from outside (SE-04)', () => {
   })
 })
 
-/** A robots.txt with the wildcard group and a refused group naming exactly TRAINING_ONLY_UAS. */
+/** A robots.txt with the wildcard group, Google-Extended, a refused group naming exactly TRAINING_ONLY_UAS, and the training token (D56). */
 const LIVE_ROBOTS_TXT = [
   '# What may be done with this content: search=yes, ai-input=yes, ai-train=no',
   '',
@@ -556,7 +556,15 @@ const LIVE_ROBOTS_TXT = [
   'Allow: /',
   'Disallow: /admin',
   '',
+  'User-agent: Google-Extended',
+  'Content-Signal: search=yes, ai-input=yes, ai-train=no',
+  'Allow: /',
+  '',
   ...TRAINING_ONLY_UAS.map((agent) => `User-agent: ${agent}`),
+  'Content-Signal: search=yes, ai-input=yes, ai-train=no',
+  'Disallow: /',
+  '',
+  'User-agent: __usage_ai-training',
   'Content-Signal: search=yes, ai-input=yes, ai-train=no',
   'Disallow: /',
   '',
@@ -589,6 +597,29 @@ describe('evaluate — robots-txt-parity (FI-07)', () => {
     expect(result.ok).toBe(false)
     expect(result.failures[0]?.toLowerCase()).toContain(dropped.toLowerCase())
     expect(result.failures[0]).toContain('missing')
+  })
+
+  /*
+   * D56 (2026-12-09): the token's group also says `Disallow: /`. The probe used to take the FIRST
+   * group with that line as "the refused one", so a file that wrote the token first compared the
+   * seven crawlers against the token alone and failed on a correct file (planted: this test failed
+   * before the probe skipped the token's group).
+   */
+  it('passes whichever of the two refusing groups the file writes first', () => {
+    const tokenGroup = [
+      'User-agent: __usage_ai-training',
+      'Content-Signal: search=yes, ai-input=yes, ai-train=no',
+      'Disallow: /',
+      '',
+    ].join('\n')
+    const tokenFirst = LIVE_ROBOTS_TXT.replace(tokenGroup, '').replace(
+      'User-agent: GPTBot',
+      `${tokenGroup}\nUser-agent: GPTBot`,
+    )
+    expect(tokenFirst.indexOf('__usage_ai-training')).toBeLessThan(tokenFirst.indexOf('GPTBot'))
+    const result = evaluate([robotsParity({ body: tokenFirst })], NOW)
+    expect(result.failures).toEqual([])
+    expect(result.ok).toBe(true)
   })
 
   it('FAILS a missing robots.txt', () => {
