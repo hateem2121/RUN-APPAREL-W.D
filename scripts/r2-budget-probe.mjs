@@ -8,10 +8,16 @@
  * free tier, checked against a real published price list rather than a guess.
  *
  * R2 pricing, read from https://developers.cloudflare.com/r2/pricing/ 2026-09-24 and re-read
- * 2026-09-25 (page last updated 2026-08-07; every list below unchanged)
- * (Standard storage; this account uses no Infrequent Access class):
+ * 2026-09-25 (page last updated 2026-08-07; every list below unchanged), and again 2026-12-09
+ * (page last updated 2026-12-08) together with the changelog post
+ * https://developers.cloudflare.com/changelog/post/2026-12-08-r2-pricing-update/ : Standard
+ * storage goes from $0.015 to $0.0185 / GB-month, on 15 March 2027 for an existing pay-as-you-go
+ * subscription like this account's (1 January 2027 for a new one). Every other rate is unchanged.
+ * `PRICE.perGBMonth` holds the NEW rate: until 15 March 2027 the bill is lower than this check
+ * says, so it can only over-warn, never miss a cost (Standard storage; this account uses no
+ * Infrequent Access class):
  *
- *   Storage              10 GB-month / month free, then $0.015 / GB-month
+ *   Storage              10 GB-month / month free, then $0.0185 / GB-month (was $0.015)
  *   Class A operations   1,000,000 / month free, then $4.50 / million
  *   Class B operations   10,000,000 / month free, then $0.36 / million
  *   Egress               Free, unconditionally — R2 charges nothing for bandwidth
@@ -58,9 +64,12 @@ export const FREE_TIER = {
   classB: 10_000_000,
 }
 
-/** US dollars, developers.cloudflare.com/r2/pricing/ (Standard). */
+/**
+ * US dollars, developers.cloudflare.com/r2/pricing/ (Standard), read 2026-12-09. Storage is the
+ * rate from 15 March 2027 ($0.015 before it; changelog post 2026-12-08-r2-pricing-update).
+ */
 export const PRICE = {
-  perGBMonth: 0.015,
+  perGBMonth: 0.0185,
   perMillionClassA: 4.5,
   perMillionClassB: 0.36,
 }

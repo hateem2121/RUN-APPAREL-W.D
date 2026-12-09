@@ -177,6 +177,10 @@ jobs:
           # alarm, since a red drill means a buyer no longer gets the degraded state it asserts.
           # live-model-textures.yml (added 2026-12-01, VWR-06) is watched for SUCCESS: its failing IS
           # the alarm (a live model over the texture limit, or garments it could not check).
+          # platform-changelog.yml (added 2026-12-09) is watched for SUCCESS: it fails only when
+          # one of its three feeds (Cloudflare, Google's documentation updates, Google's blog)
+          # could not be read, or Cloudflare renamed a product category it follows, so a week of
+          # red is a watcher that is no longer looking.
           WATCHED="
           uptime.yml:24:completed:every 6 hours, at :23
           nightly-backup.yml:36:success:nightly
@@ -195,6 +199,7 @@ jobs:
           private-links.yml:192:success:weekly on Mondays
           fault-drill.yml:192:success:weekly on Thursdays
           live-model-textures.yml:192:success:weekly on Wednesdays (red = a live model over the texture limit, or not checked; its latest run names the garment)
+          platform-changelog.yml:192:success:weekly on Fridays (red = a feed not read; its latest run names it)
           "
 
           # perf-watch.yml was NOT watched until 2026-08-30 — it could have stopped

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Google Search Central Documentation Updates</title>
+    <link>https://developers.google.com/search/updates</link>
+    <description>The latest major updates made to the Google Search Central documentation.</description>
+    <item>
+      <title>Ported still-relevant guidance from 2006 blog posts</title>
+      <link>https://developers.google.com/search/updates#december-2026</link>
+      <description>&lt;p&gt;
+          &lt;b&gt;What&lt;/b&gt;: Ported still-relevant guidance from our 2006 blog posts
+          to our documentation, including how redirects to
+          &lt;code&gt;robots.txt&lt;/code&gt;</description>
+      <pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate>
+      <guid isPermaLink="false">2026-12-07-Ported-still-relevant-guidance-from-2006-blog-posts</guid>
+    </item>
+    <item>
+      <title>Added button label options and a new button attribute to the favorites documentation</title>
+      <link>https://developers.google.com/search/updates#december-2026</link>
+      <description>&lt;p&gt;
+          &lt;b&gt;What&lt;/b&gt;: Added a section to the
+          &lt;a href=&quot;https://developers.google.com/search/docs/appearance/favorites#button-label&quot;&gt;favorites documentation&lt;/a&gt;
+          about customizing the &quot;Add to favorites&quot; button label with the
+          &lt;code&gt;data-label&lt;/code&gt; attribute (&lt;code&gt;</description>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 +0000</pubDate>
+      <guid isPermaLink="false">2026-12-04-Added-button-label-options-and-a-new-button-attribute-to-the-favorites-documentation</guid>
+    </item>
+    <item>
+      <title>Bringing the aggregator and supplier features to AI Mode and AI Overviews</title>
+      <link>https://developers.google.com/search/updates#december-2026</link>
+      <description>&lt;p&gt;
+          &lt;b&gt;What&lt;/b&gt;: Updated the
+          &lt;a href=&quot;https://developers.google.com/search/docs/appearance/aggregator-feature&quot;&gt;aggregator feature&lt;/a&gt; and
+          &lt;a href=&quot;https://developers.google.com/search/docs/appearance/supplier-feature&quot;&gt;supplier feature&lt;/a&gt;</description>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 +0000</pubDate>
+      <guid isPermaLink="false">2026-12-04-Bringing-the-aggregator-and-supplier-features-to-AI-Mode-and-AI-Overviews</guid>
+    </item>
+    <item>
+      <title>Added &quot;things to do&quot; query support to the aggregator and supplier units</title>
+      <link>https://developers.google.com/search/updates#november-2026</link>
+      <description>&lt;p&gt;
+          &lt;b&gt;What&lt;/b&gt;: Updated the &lt;a href=&quot;https://developers.google.com/search/docs/appearance/aggregator-feature&quot;&gt;aggregator unit&lt;/a&gt; and
+          &lt;a href=&quot;https://developers.google.com/search/docs/appearance/supplier-feature&quot;&gt;supplier unit&lt;/a&gt;</description>
+      <pubDate>Mon, 09 Nov 2026 00:00:00 +0000</pubDate>
+      <guid isPermaLink="false">2026-11-09-Added-&quot;things-to-do&quot;-query-support-to-the-aggregator-and-supplier-units</guid>
+    </item>
+    <item>
+      <title>Site move guidance now includes information on domain variants</title>
+      <link>https://developers.google.com/search/updates#june-2026</link>
+      <description>&lt;p&gt;
+          &lt;b&gt;What&lt;/b&gt;: The &lt;a href=&quot;https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes&quot;&gt;site move guide&lt;/a&gt;
+          now includes information on using the Change of Address tool for all subdomain variants
+          (including www and non-www) during domain migrations.
+        &lt;/p&gt;&lt;p&gt;</description>
+      <pubDate>Wed, 17 Jun 2026 00:00:00 +0000</pubDate>
+      <guid isPermaLink="false">2026-06-17-Site-move-guidance-now-includes-information-on-domain-variants</guid>
+    </item>
+    </channel></rss>

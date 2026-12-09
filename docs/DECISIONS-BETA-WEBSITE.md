@@ -504,6 +504,7 @@ and `Amzn-User`. So the rule above still costs nothing a buyer would notice (che
 
 **Narrowed 2026-12-06, owner decision: seven.** `Google-Extended` left the refused list,
 because it does more than train. See D54.
+**Added 2026-12-09, owner decision: the shared training token.** See D56.
 
 ### D21 · HSTS preload stays off — `FA-O-04`
 
@@ -1670,7 +1671,10 @@ objection, but Google ignores that field (D20), so in practice it does not stop 
 return, the Gemini app can read the site to answer a buyer and link to it. A page Google has
 already crawled under the refusal may take until its next crawl to change status.
 
-**Guard:** `apps/cms/src/lib/robotsTxt.test.ts` and `apps/cms/src/viewerRobots.test.ts` each fail
+**Amended 9 Dec 2026 by D56:** `Google-Extended` is now NAMED, in a group of its own that allows;
+it stays allowed. The guard sentence below describes 6 Dec and no longer holds.
+
+**Guard (6 Dec; replaced by D56's):** `apps/cms/src/lib/robotsTxt.test.ts` and `apps/cms/src/viewerRobots.test.ts` each fail
 if any group names `Google-Extended`, and pin the refused list to the seven. Planted on 6 Dec,
 run both ways: putting it back in the website's list failed 3 tests, and putting it back in the
 viewer's file alone failed 2. **Undo:** add `'Google-Extended'` back to `TRAINING_ONLY_UAS` in
@@ -1809,3 +1813,56 @@ the counter counts finished files, not bytes, because no page knows its byte tot
 largest paint does not move: live Home on Slow 4G measured 1,268 ms with and without a curtain, against
 4,104 ms when the page itself is hidden (control). **Guard:** `apps/cms/e2e/firstArrival.spec.ts`, 11
 screen sizes.
+
+## 2026-12-09 — the shared "no AI training" token
+
+### D56 · robots.txt refuses AI training with the shared token, and names Google-Extended to keep it allowed — amends D54
+
+**Decision: `robots.txt` on both hosts gets a group `User-agent: __usage_ai-training` with
+`Disallow: /`, and an explicit `User-agent: Google-Extended` group that allows (it repeats the
+wildcard group's lines). No `ai-grounding` refusal anywhere. The seven refused crawlers, the
+`Content-Signal` and D54's choice (Google may use the site, the Gemini app included) are unchanged
+(owner, 9 Dec 2026).**
+
+**Why now (sources read 9 Dec 2026).**
+- Microsoft: "Starting February 1, 2027, Microsoft will honor the new preferences as it crawls";
+  whole-site training refusal is exactly this robots.txt group; the page has no temporary training
+  setting in Bing Webmaster Tools, and asks for the robots.txt group by 1 March 2027
+  (https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/,
+  30 Oct 2026). The same page says there is no site-wide robots.txt grounding setting; grounding
+  is a per-page tag, and none is added.
+- Google: "We aim to support this new control along with other AI providers in 2027"; a site that
+  opts out with the token, "and Google-Extended is not explicitly specified", is read as if it had
+  disallowed Google-Extended; "Websites that specifically allow Google-Extended are eligible to
+  appear in responses and receive clicks via grounding in Gemini Apps"
+  (https://developers.google.com/search/blog/2026/10/ai-training-control, 30 Oct 2026). That is
+  why `Google-Extended` has to be named: without its own group, the token alone would undo D54.
+- Anthropic: "As of October 30, 2026, Anthropic has begun recognizing" the signal, rolling out
+  "across all of our services over time"; a rule that names ClaudeBot still wins for ClaudeBot,
+  and ClaudeBot is already refused (https://support.claude.com/en/articles/8896518).
+- The token is an IETF AIPREF Internet-Draft, so its wording may still change.
+
+**What this changes.** Any provider that reads the token (Anthropic now, Microsoft from 1 Feb 2027,
+others later) is told not to train on the site, without a line per provider. Google keeps D54's
+state: allowed for training and Gemini-app grounding. `ai-train=no` stays in every group as the
+owner's stated objection. **What it does not change:** answering crawlers, AI citations and Search
+ranking. Not chosen: an `ai-grounding` refusal (it would cut AI citations, and Microsoft's page
+says there is no site-wide robots.txt grounding preference anyway).
+
+**Spelling.** `User-agent:` as in the rest of both files (field names are case-insensitive;
+Microsoft's page writes `User-Agent:`), and the token's own spelling `__usage_ai-training`.
+
+**Order.** The token's group comes last, after the seven. `scripts/public-security-probe.mjs` used
+to take the first group holding `Disallow: /` as "the refused seven"; it now skips the token's
+group, so a file that wrote the token first still compares correctly.
+
+**Guard:** `apps/cms/src/lib/robotsTxt.test.ts` (five groups; the Google-Extended group equals the
+wildcard group line for line and allows; the token group refuses with no `Allow`; no line anywhere
+mentions grounding) and `apps/cms/src/viewerRobots.test.ts` (the same on the viewer's file), plus
+`src/publicSecurityProbe.test.ts` for the probe. Planted on 9 Dec, run both ways: 13 regressions
+(Google-Extended group removed, token group removed or given an `Allow`, Google-Extended moved
+into the refused list or its group dropping a wildcard line, a grounding refusal added, on each
+host, and the probe's old first-match finder) each failed 1 to 16 tests, and the restored files
+pass all 129 in those three suites. **Undo:** delete the token's group and Google-Extended's group
+in `apps/cms/src/lib/robotsTxt.ts` and `apps/viewer/public/robots.txt`, and change the tests back.
+**Revisit** when Google ships support (2027) or the IETF draft changes the token's name.

@@ -50,8 +50,8 @@ For each claim you check:
 **`INCONCLUSIVE` is not a soft `STALE`, and this rule is load-bearing.** The
 2026-08-17 audit tried to reproduce the `workers-types` break in a synthetic harness,
 could not reproduce the PASSING baseline, and correctly threw its own result away. A
-`403` from a `wear-run.help` host on a runner is Bot Fight Mode, not a failed
-assertion. Report what you could not establish as loudly as what you could.
+`403` from a `wear-run.help` host on a runner is inconclusive, not a failed
+assertion (Bot Fight Mode was off on 2026-12-09, so its cause is not established). Report what you could not establish as loudly as what you could.
 
 **A negative control is required before you call anything STALE.** If you claim a
 version breaks a typecheck, first show the held version passing. A failure with no

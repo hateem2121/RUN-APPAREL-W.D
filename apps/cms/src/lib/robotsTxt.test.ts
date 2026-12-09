@@ -1,6 +1,11 @@
 import { askAboutGarmentPath } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
-import { AI_CRAWLER_UAS, TRAINING_ONLY_UAS } from '../../htmlLimitedBots.mjs'
+import {
+  AI_CRAWLER_UAS,
+  AI_TRAINING_TOKEN,
+  GOOGLE_EXTENDED,
+  TRAINING_ONLY_UAS,
+} from '../../htmlLimitedBots.mjs'
 import {
   ANSWERING_UAS,
   buildRobotsTxt,
@@ -39,15 +44,28 @@ const groups = text
     lines: block.split('\n').filter((line) => !line.startsWith('#')),
   }))
 
+/*
+ * The five groups, in the order the file writes them (D56, 2026-12-09). Allowed groups are the
+ * first three (`*`, the answering crawlers, Google-Extended); the last two refuse everything.
+ */
+const WILDCARD = 0
+const ANSWERING = 1
+const GOOGLE = 2
+const REFUSED = 3
+const TOKEN = 4
+const ALLOWED = [WILDCARD, ANSWERING, GOOGLE]
+
 describe('the groups', () => {
-  it('there are three: wildcard, the answering crawlers, the training-only ones', () => {
-    expect(groups).toHaveLength(3)
-    expect(groups[0]?.agents).toEqual(['*'])
-    expect(groups[1]?.agents).toEqual([...ANSWERING_UAS])
-    expect(groups[2]?.agents).toEqual([...TRAINING_ONLY_UAS])
+  it('there are five: wildcard, answering, Google-Extended, training-only, the training token', () => {
+    expect(groups).toHaveLength(5)
+    expect(groups[WILDCARD]?.agents).toEqual(['*'])
+    expect(groups[ANSWERING]?.agents).toEqual([...ANSWERING_UAS])
+    expect(groups[GOOGLE]?.agents).toEqual([GOOGLE_EXTENDED])
+    expect(groups[REFUSED]?.agents).toEqual([...TRAINING_ONLY_UAS])
+    expect(groups[TOKEN]?.agents).toEqual([AI_TRAINING_TOKEN])
   })
 
-  it.each([0, 1])('allowed group %i refuses the admin and the API', (index) => {
+  it.each(ALLOWED)('allowed group %i refuses the admin and the API', (index) => {
     const lines = groups[index]?.lines ?? []
     for (const path of DISALLOW) {
       expect(lines, `group ${index} does not disallow ${path}`).toContain(`Disallow: ${path}`)
@@ -64,7 +82,7 @@ describe('the groups', () => {
    * LONGEST matching rule, so the Allow has to be longer than `Disallow: /api/`, and it has
    * to be in every allowed group because a named group replaces the wildcard one.
    */
-  it.each([0, 1])('allowed group %i lets a renderer read the garment data', (index) => {
+  it.each(ALLOWED)('allowed group %i lets a renderer read the garment data', (index) => {
     const lines = groups[index]?.lines ?? []
     for (const path of RENDER_ALLOW) {
       expect(lines, `group ${index} does not allow ${path}`).toContain(`Allow: ${path}`)
@@ -84,11 +102,14 @@ describe('the groups', () => {
    * consistency" with the two groups above quietly re-opens the crawl, while the file
    * still reads as a refusal.
    */
-  it('the training-only group refuses everything, with nothing that re-allows it', () => {
-    const lines = groups[2]?.lines ?? []
-    expect(lines).toContain('Disallow: /')
-    expect(lines.some((line) => line.startsWith('Allow:'))).toBe(false)
-  })
+  it.each([REFUSED, TOKEN])(
+    'group %i refuses everything, with nothing that re-allows it',
+    (index) => {
+      const lines = groups[index]?.lines ?? []
+      expect(lines).toContain('Disallow: /')
+      expect(lines.some((line) => line.startsWith('Allow:'))).toBe(false)
+    },
+  )
 
   /*
    * An agent in two groups is a state where what a crawler does is anybody's guess, and
@@ -96,7 +117,7 @@ describe('the groups', () => {
    * than typed out, so this asserts the derivation still holds.
    */
   it('no crawler appears in more than one group', () => {
-    const named = [...(groups[1]?.agents ?? []), ...(groups[2]?.agents ?? [])]
+    const named = groups.slice(1).flatMap((g) => g.agents)
     expect(new Set(named).size).toBe(named.length)
   })
 
@@ -106,7 +127,7 @@ describe('the groups', () => {
    * allows everything it should, and simply stops expressing the owner's objection to the
    * only agents that objection is about.
    */
-  it.each([0, 1, 2])('group %i carries the content signal', (index) => {
+  it.each([0, 1, 2, 3, 4])('group %i carries the content signal', (index) => {
     expect(groups[index]?.lines).toContain(`Content-Signal: ${CONTENT_SIGNAL}`)
   })
 })
@@ -144,7 +165,7 @@ describe('the contact page’s per-garment copies', () => {
    * (lib/robotsTxt.ts has the account). If "Ask about this garment" ever opens another
    * address, this fails, rather than the copies quietly becoming crawlable again.
    */
-  it.each([0, 1])(
+  it.each(ALLOWED)(
     'allowed group %i skips the copy each "Ask about this garment" opens',
     (index) => {
       const lines = groups[index]?.lines ?? []
@@ -156,7 +177,7 @@ describe('the contact page’s per-garment copies', () => {
     },
   )
 
-  it.each([0, 1])('allowed group %i still opens the contact page and every real page', (index) => {
+  it.each(ALLOWED)('allowed group %i still opens the contact page and every real page', (index) => {
     const lines = groups[index]?.lines ?? []
     for (const path of [
       '/',
@@ -217,12 +238,14 @@ describe('who is welcomed and who is refused', () => {
     'Amzn-SearchBot',
     'Amzn-User',
   ])('%s is WELCOME', (agent) => {
-    expect(groups[1]?.agents, `${agent} is not in the allowed group`).toContain(agent)
-    expect(groups[2]?.agents, `${agent} has been moved to the refused group`).not.toContain(agent)
+    expect(groups[ANSWERING]?.agents, `${agent} is not in the allowed group`).toContain(agent)
+    expect(groups[REFUSED]?.agents, `${agent} has been moved to the refused group`).not.toContain(
+      agent,
+    )
   })
 
   it.each([...TRAINING_ONLY_UAS])('%s is refused', (agent) => {
-    expect(groups[2]?.agents).toContain(agent)
+    expect(groups[REFUSED]?.agents).toContain(agent)
   })
 
   /*
@@ -232,7 +255,7 @@ describe('who is welcomed and who is refused', () => {
    * Seven since 2026-12-06 (D54): Google-Extended left, because Google's pages say it also
    * controls grounding in the Gemini app, not only training.
    */
-  it('refuses exactly the seven the owner named', () => {
+  it('refuses exactly the seven crawlers the owner named, and the training token besides', () => {
     expect([...TRAINING_ONLY_UAS].sort()).toEqual(
       [
         'Amazonbot',
@@ -247,18 +270,40 @@ describe('who is welcomed and who is refused', () => {
   })
 
   /*
-   * ⚠️ OWNER DECISION 2026-12-06 (D54): GOOGLE MAY USE THE SITE, THE GEMINI APP INCLUDED.
-   * `Google-Extended` is a product token with no crawler of its own, so "allowed" means no
-   * named group mentions it and the wildcard group — `Allow: /`, the admin closed, and
-   * `ai-train=no` stated — is what applies. Putting it back in the refused group, or giving it
-   * a group of its own, fails here.
+   * ⚠️ OWNER DECISIONS 2026-12-06 (D54) AND 2026-12-09 (D56): GOOGLE MAY USE THE SITE, THE GEMINI
+   * APP INCLUDED, AND THE SITE REFUSES TRAINING WITH THE SHARED TOKEN. Google will read the token
+   * without a Google-Extended group as a refusal of Google-Extended
+   * (developers.google.com/search/blog/2026/10/ai-training-control, 2026-10-30), so
+   * `Google-Extended` is named, in a group of its own that allows. A named group REPLACES `*` for
+   * that agent, so the group must repeat every line of `*`: asserted as equality, not by
+   * listing lines, so a rule added to `*` later cannot be missing here.
    */
-  it('Google-Extended is named in no group, so the wildcard group governs it', () => {
+  it('Google-Extended has its own group, which allows and repeats the wildcard group exactly', () => {
+    const body = (index: number) =>
+      (groups[index]?.lines ?? []).filter((l) => !/^User-agent:/.test(l))
+    expect(groups[GOOGLE]?.agents).toEqual([GOOGLE_EXTENDED])
+    expect(body(GOOGLE)).toEqual(body(WILDCARD))
+    expect(body(GOOGLE)).toContain('Allow: /')
+    expect(body(GOOGLE)).not.toContain('Disallow: /')
+    expect(groups[REFUSED]?.agents.map((a) => a.toLowerCase())).not.toContain('google-extended')
+    expect(groups[TOKEN]?.agents.map((a) => a.toLowerCase())).not.toContain('google-extended')
+  })
+
+  /*
+   * ⚠️ THE SHARED TOKEN REFUSES TRAINING, AND NOTHING ELSE. Anthropic honours it since
+   * 2026-10-30, Microsoft from 2027-02-01, Google aims to in 2027. It is a `User-agent` value that
+   * no request carries, so it is its own group and not a member of the training-only list. And
+   * there is NO grounding refusal: `ai-grounding` anywhere in a group would cut the site out of AI
+   * answers (Bing's own page says there is no site-wide robots.txt grounding setting).
+   */
+  it('refuses training with the shared token, in its own group, and never names grounding', () => {
+    expect(AI_TRAINING_TOKEN).toBe('__usage_ai-training')
+    expect(groups[TOKEN]?.agents).toEqual([AI_TRAINING_TOKEN])
+    expect(TRAINING_ONLY_UAS).not.toContain(AI_TRAINING_TOKEN)
+    expect(AI_CRAWLER_UAS).not.toContain(AI_TRAINING_TOKEN)
     for (const group of groups) {
-      expect(group.agents.map((a) => a.toLowerCase())).not.toContain('google-extended')
+      for (const line of group.lines) expect(line, line).not.toMatch(/grounding/i)
     }
-    expect(groups[0]?.lines).toContain('Allow: /')
-    expect(groups[0]?.lines).toContain(`Content-Signal: ${CONTENT_SIGNAL}`)
   })
 
   /*
@@ -267,7 +312,9 @@ describe('who is welcomed and who is refused', () => {
    * a finished `<head>`.
    */
   it('the welcomed list is the metadata list minus the refused', () => {
-    expect(groups[1]?.agents).toEqual(AI_CRAWLER_UAS.filter((a) => !TRAINING_ONLY_UAS.includes(a)))
+    expect(groups[ANSWERING]?.agents).toEqual(
+      AI_CRAWLER_UAS.filter((a) => !TRAINING_ONLY_UAS.includes(a)),
+    )
   })
 })
 
