@@ -217,8 +217,8 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
       'If your browser sends Global Privacy Control and you have not accepted the cookie ' +
         'question, we treat it as declining: the question is not shown, none of these services ' +
         'is loaded, and anything they stored in your browser for this site is removed. To ' +
-        // A non-breaking space between "off" and "in" keeps the 768px line within 75 characters.
-        'accept, switch that setting off in your browser.',
+        // A non-breaking space between "in" and "your" keeps the longest line at 73 characters.
+        'accept, switch that setting off in your browser.',
     )
     const russian = await (await request.get('/ru/privacy')).text()
     expect(russian).toContain(

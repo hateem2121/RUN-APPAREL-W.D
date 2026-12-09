@@ -214,14 +214,16 @@ export default async function PrivacyPage() {
             </p>
             {/* Global Privacy Control, owner 2026-12-09: these words approved word for word that day,
                 held to the code by `effectiveConsent` / `questionAvailable` (packages/shared/src/
-                consent.ts) and pinned by e2e/privacyClaims.spec.ts. The space in "off&nbsp;in" does
-                not break (same words): at 768px CI wrapped "…switch that setting off in" onto one
-                76-character line, one past the 75 that e2e/legibility.spec.ts allows (#616). */}
+                consent.ts) and pinned by e2e/privacyClaims.spec.ts. The space in "in&nbsp;your" does
+                not break (same words): Chromium and Firefox wrapped "…switch that setting off in" onto
+                one 76-character line, one past the 75 that e2e/legibility.spec.ts allows (#616). The
+                break was AFTER "in", so gluing "off in" moved nothing; this one sends "in" down
+                (longest line 73 in both, WebKit 68, at 768/1180/1440px, measured 9 Dec 2026). */}
             <p id="gpc">
               If your browser sends Global Privacy Control and you have not accepted the cookie
               question, we treat it as declining: the question is not shown, none of these services
               is loaded, and anything they stored in your browser for this site is removed. To
-              accept, switch that setting off&nbsp;in your browser.
+              accept, switch that setting off in&nbsp;your browser.
             </p>
             <p>
               You can change your mind at any time. Declining after accepting removes what these
