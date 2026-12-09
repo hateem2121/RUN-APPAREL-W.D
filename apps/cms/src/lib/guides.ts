@@ -1230,6 +1230,8 @@ export const GUIDES: readonly Guide[] = [
 
       {
         heading: 'How fabric weight is measured',
+        // The GSM cutter on our own floor (owner's camera photo, 2026-12-09).
+        photo: 'gsm-cutter',
         blocks: [
           {
             kind: 'text',
@@ -1292,6 +1294,8 @@ export const GUIDES: readonly Guide[] = [
 
       {
         heading: 'Stretch and recovery',
+        // A sports top stretched by hand (owner, 2026-12-09).
+        stage: 'whole-stretch',
         blocks: [
           {
             kind: 'text',
@@ -1452,6 +1456,8 @@ export const GUIDES: readonly Guide[] = [
         // The factory page's lines word for word (`aboutPages.ts`, stages 2 and 3), and the policies
         // page's "dyeing and finishing at our fabric suppliers".
         heading: 'What happens when fabric arrives',
+        // The cutting room, as the factory page's stage 3 (owner's camera photo, 2026-12-09).
+        photo: 'cutting',
         blocks: [
           {
             kind: 'text',

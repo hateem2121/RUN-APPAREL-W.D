@@ -211,12 +211,6 @@ export const WHOLE_SOURCES = [
     widths: [400, 800, 1600, 2400],
   },
   {
-    slug: 'whole-screen-printing',
-    file: 'SCREEN PRINTING.png',
-    original: [1536, 2816],
-    widths: [400, 800, 1536],
-  },
-  {
     slug: 'whole-inspection',
     file: 'QC.png',
     original: [1536, 2816],
@@ -278,6 +272,31 @@ export const WHOLE_SOURCES = [
     file: 'Different Neck Labels.png',
     original: [2070, 1544],
     widths: [640, 1280, 2070],
+  },
+  /*
+   * Three buyer pages' garment photos (owner, 2026-12-09), replacing the room photos that
+   * `ORDER_PHOTO_BY_FAMILY` waited to swap "when garment-specific photos exist". The owner ruled the
+   * same day that every file in the media folder counts as real media. Two originals are small
+   * (766 and 1,172 px wide), so their widest file is the original's own width, as for Ghafuree's
+   * portrait: a little soft on a sharp laptop, the owner's file and not a choice.
+   */
+  {
+    slug: 'whole-print-sweatshirt',
+    file: 'Screen Printing 1.png',
+    original: [1172, 654],
+    widths: [640, 1172],
+  },
+  {
+    slug: 'whole-stretch',
+    file: 'Stretch.jpeg',
+    original: [2496, 1664],
+    widths: [640, 1280, 1920, 2496],
+  },
+  {
+    slug: 'whole-finished-hoodies',
+    file: 'Finished Pcs at Packaging.png',
+    original: [766, 952],
+    widths: [400, 766],
   },
 ]
 
@@ -398,6 +417,64 @@ export const SOURCES = [
     shape: 'single',
     widths: [400, 800, 1200],
     focus: [0.55, 0.5],
+  },
+  /*
+   * The factory page's new rooms (owner, 2026-12-09). Four are the owner's Nikon camera originals:
+   * the cutting room, which fills the Cutting stage that had a drawn panel since 2026-10-09 (the
+   * AI-made cutting picture stays out, ruled out 2026-11-19); a sewing machine and a hand at the
+   * needle; the GSM cutter and the lab's specimen rack. Two are the owner's own smaller files, so
+   * their widths stop at what each 4:5 crop holds (794 and 882 px).
+   */
+  {
+    slug: 'cutting',
+    file: 'DSC_0104.jpg',
+    original: [4928, 3264],
+    shape: 'wide',
+    focus: [0.45, 0.5],
+  },
+  {
+    slug: 'sewing-machine',
+    file: 'DSC_2148.JPG',
+    original: [3696, 2448],
+    shape: 'wide',
+    focus: [0.5, 0.5],
+  },
+  {
+    slug: 'sewing-closeup',
+    file: 'DSC_2150.JPG',
+    original: [3696, 2448],
+    shape: 'wide',
+    focus: [0.5, 0.5],
+  },
+  {
+    slug: 'gsm-cutter',
+    file: 'DSC_0282.JPG',
+    original: [4928, 3264],
+    shape: 'wide',
+    focus: [0.5, 0.55],
+  },
+  {
+    slug: 'specimen-rack',
+    file: 'DSC_0283.JPG',
+    original: [3264, 4928],
+    shape: 'single',
+    focus: [0.5, 0.5],
+  },
+  {
+    slug: 'embroidery',
+    file: 'Embroidery.png',
+    original: [794, 992],
+    shape: 'single',
+    widths: [400, 794],
+    focus: [0.5, 0.5],
+  },
+  {
+    slug: 'hand-inspection',
+    file: 'Quality Inspection.png',
+    original: [888, 1102],
+    shape: 'single',
+    widths: [400, 800],
+    focus: [0.5, 0.5],
   },
 ]
 

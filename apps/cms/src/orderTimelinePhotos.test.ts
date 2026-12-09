@@ -7,7 +7,7 @@ import { AboutSection } from './components/site/AboutSection'
 import { GuidePage } from './components/site/GuidePage'
 import { OrderSteps } from './components/site/OrderSteps'
 import { OrderTimeline } from './components/site/OrderTimeline'
-import { FACTORY_PHOTOS, factoryPhotoWidths } from './lib/factoryPhotos'
+import { FACTORY_PHOTOS, factoryPhotoWidths, OFF_HOME_PAGE } from './lib/factoryPhotos'
 import { guideAt } from './lib/guides'
 import { ORDER_PHASES } from './lib/orderProcess'
 
@@ -344,7 +344,7 @@ describe('no photo appears twice on the home page (VA-34)', () => {
   it('uses every photo but the stitching floor once, and the hero keeps that one', () => {
     expect([...slugs].sort()).toEqual(
       FACTORY_PHOTOS.map((photo) => photo.slug)
-        .filter((slug) => slug !== 'stitching')
+        .filter((slug) => slug !== 'stitching' && !OFF_HOME_PAGE.has(slug))
         .sort(),
     )
   })

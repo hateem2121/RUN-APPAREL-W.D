@@ -3736,6 +3736,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'Straight knife or band knife: what is the difference?',
+        // A straight knife in our cutting room (owner's camera photo, 2026-12-09).
+        photo: 'cutting',
         blocks: [
           {
             kind: 'text',
@@ -4839,6 +4841,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'On our floor',
+        // A sewing machine on our floor (owner's camera photo, 2026-12-09).
+        photo: 'sewing-machine',
         blocks: [
           {
             kind: 'text',

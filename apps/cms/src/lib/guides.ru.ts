@@ -905,6 +905,7 @@ export const GUIDES_RU: readonly Guide[] = [
       },
       {
         heading: 'Как измеряют плотность ткани',
+        photo: 'gsm-cutter',
         blocks: [
           {
             kind: 'text',
@@ -976,6 +977,7 @@ export const GUIDES_RU: readonly Guide[] = [
       },
       {
         heading: 'Растяжимость и восстановление',
+        stage: 'whole-stretch',
         blocks: [
           {
             kind: 'text',
@@ -1139,6 +1141,7 @@ export const GUIDES_RU: readonly Guide[] = [
       },
       {
         heading: 'Что происходит, когда приходит ткань',
+        photo: 'cutting',
         blocks: [
           {
             kind: 'text',

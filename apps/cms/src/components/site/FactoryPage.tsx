@@ -14,6 +14,7 @@ import { HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
 import { POLICIES } from '../../lib/policies'
 import { POLICIES_RU } from '../../lib/policies.ru'
+import { STAGE_FILM, STAGE_FILM_SLOT } from '../../lib/productsFilm'
 import {
   FACTORY_PHOTO_ASPECT,
   factoryPhotoImage,
@@ -28,11 +29,12 @@ import {
   type FactoryPagePhoto,
 } from '../../lib/structuredData'
 import { HeadlineFonts } from './HeadlineFonts'
+import { StageFilm } from './StageFilm'
 
 /**
  * The /inside-the-factory page, still version (the about-factory build, 2026-10-09). Every word
  * is `FACTORY_PAGE`'s, approved by the owner on 2026-10-09; the photos are the factory photo
- * library, and stage 3 shows a drawn panel until the owner sends a cutting photo. The pinned
+ * library; a stage with no photo would show a drawn panel (stage 3's until 2026-12-09). The pinned
  * walkthrough and the gallery's wipes and viewer arrive with the motion phase, inside the site's
  * motion guards — this layout, stacked stages and a plain gallery of links to the largest files,
  * is what every visitor can read with scripting off.
@@ -168,6 +170,16 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
                     {stage.photos.length > 0 ? (
                       stage.photos.map((slug) => {
                         const photo = localPhoto(slug)
+                        // The embroidery film plays in stage 4 in place of its photo (2026-12-09).
+                        if (slug === STAGE_FILM_SLOT)
+                          return (
+                            <StageFilm
+                              key={slug}
+                              name={STAGE_FILM}
+                              photo={photo}
+                              sizes={HALF_COLUMN_SIZES}
+                            />
+                          )
                         return (
                           <FactoryFigure
                             key={slug}
@@ -178,8 +190,8 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
                         )
                       })
                     ) : (
-                      // Stage 3 has no cutting photo yet (owner, 2026-10-09): a drawn panel, the
-                      // blueprint grid with corner marks, until one arrives.
+                      // A stage with no photo: a drawn panel, the blueprint grid with corner marks
+                      // (stage 3's from 2026-10-09 until the owner's cutting photo, 2026-12-09).
                       <span className="factory-panel" aria-hidden="true" />
                     )}
                   </div>

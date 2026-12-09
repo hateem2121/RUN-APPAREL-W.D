@@ -69,10 +69,16 @@ test.describe('the factory page', () => {
         photos.filter((photo) => photo.pieces !== 1),
         'a gallery photo drawn in more than one piece',
       ).toEqual([])
-      // Not vacuous: the pair of tall photos is still side by side (one top, two photos).
+      // Not vacuous: tall photos are still drawn side by side (two or more sharing a top). At least
+      // one pair, not exactly one: the gallery gained three tall photos on 2026-12-09 (embroidery,
+      // the seam check, the specimen rack), and WebKit then set three pairs across (CI, 1100px:
+      // tops 5109, 5109, 7293, 7587, 7587, 5109, 9549) where it had set one.
       const singles = photos.filter((photo) => photo.shape === 'single')
       const tops = singles.map((photo) => photo.top)
-      expect(tops.length - new Set(tops).size, `tall photo tops ${tops.join(', ')}`).toBe(1)
+      expect(
+        tops.length - new Set(tops).size,
+        `tall photo tops ${tops.join(', ')}`,
+      ).toBeGreaterThanOrEqual(1)
     })
   }
 })

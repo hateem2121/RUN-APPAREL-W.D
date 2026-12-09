@@ -519,9 +519,6 @@ export interface Product {
   sideCameraOrbit: string;
   cameraTarget: string;
   defaultFieldOfView: string;
-  /**
-   * Kept on record only. The website has had no “Catalogue” button since 4 September 2026 — these product pages are indexed by Google and the catalogue is a 54 MB trade PDF. Changing this does not change anything a visitor sees.
-   */
   catalogueUrl: string;
   /**
    * Shown when someone scans a QR code for a colour that has been switched off.
@@ -902,6 +899,9 @@ export interface CaseStudy {
   clientName?: string | null;
   whatWasMade: string;
   quantity: string;
+  /**
+   * A month and year, for example "August 2026".
+   */
   timeline: string;
   challenge: string;
   whatWeDid: string;
@@ -1548,9 +1548,6 @@ export interface SiteSetting {
    * International format; the viewer builds wa.me links from the digits.
    */
   whatsappNumber: string;
-  /**
-   * Kept on record only. The website has had no “Catalogue” button since 4 September 2026 — these product pages are indexed by Google and the catalogue is a 54 MB trade PDF. Changing this does not change anything a visitor sees.
-   */
   catalogueUrl: string;
   /**
    * The little picture on the browser tab. Leave this empty and the built-in RUN mark is used. A SQUARE picture works best — a wide logo gets squashed into a tiny square and becomes unreadable. Around 512 x 512 is plenty. Upload it under Photos & 3D files first, then pick it here.

@@ -25,7 +25,10 @@ export const FILM_SOURCES: readonly FilmSource[] = [
   { src: '/film/tie-dye-hoodie-h264.mp4', type: 'video/mp4; codecs="avc1.640028"' },
 ]
 
-/** Bytes per file, as written on 2026-10-02 (the owner was shown these and chose the sharper H.264). */
+/**
+ * Bytes per file: the tie-dye film's as written on 2026-10-02 (the owner was shown these and chose
+ * the sharper H.264), the embroidery film's as written on 2026-12-09 by the same script and settings.
+ */
 export const FILM_FILE_BYTES: Readonly<Record<string, number>> = {
   'tie-dye-hoodie-av1.mp4': 310_115,
   'tie-dye-hoodie-h264.mp4': 899_427,
@@ -33,17 +36,44 @@ export const FILM_FILE_BYTES: Readonly<Record<string, number>> = {
   'tie-dye-hoodie-540.webp': 25_886,
   'tie-dye-hoodie-720.avif': 20_607,
   'tie-dye-hoodie-720.webp': 36_440,
+  'embroidery-av1.mp4': 447_819,
+  'embroidery-h264.mp4': 540_249,
+  'embroidery-540.avif': 29_403,
+  'embroidery-540.webp': 57_192,
+  'embroidery-720.avif': 45_581,
+  'embroidery-720.webp': 89_612,
 }
 
 /** The film's frame, and the widths its still is written at. */
 export const FILM_FRAME = { width: 720, height: 1280 } as const
 export const FILM_STILL_WIDTHS = [540, 720] as const
 
-export const filmStillSrc = (width: number, format: 'avif' | 'webp') =>
-  `/film/tie-dye-hoodie-${width}.${format}`
+/** A film's files: `<name>-av1.mp4`, `<name>-h264.mp4` and `<name>-<width>.<avif|webp>`. */
+export type FilmName = 'tie-dye-hoodie' | 'embroidery'
 
-export const filmStillSrcSet = (format: 'avif' | 'webp') =>
-  FILM_STILL_WIDTHS.map((width) => `${filmStillSrc(width, format)} ${width}w`).join(', ')
+export const filmSources = (name: FilmName): readonly FilmSource[] =>
+  FILM_SOURCES.map((source) => ({
+    ...source,
+    src: source.src.replace('tie-dye-hoodie', name),
+  }))
+
+export const filmStillSrc = (
+  width: number,
+  format: 'avif' | 'webp',
+  name: FilmName = 'tie-dye-hoodie',
+) => `/film/${name}-${width}.${format}`
+
+export const filmStillSrcSet = (format: 'avif' | 'webp', name: FilmName = 'tie-dye-hoodie') =>
+  FILM_STILL_WIDTHS.map((width) => `${filmStillSrc(width, format, name)} ${width}w`).join(', ')
+
+/**
+ * The factory page's embroidery film (owner, 2026-12-09: "Factory page instead"): it plays in stage
+ * 4, "Assembly, Finishing & Customization", in place of the embroidery photo, under the same rules
+ * as the /products film (`useFilm` in `ProductsFilm.tsx`). The original is the owner's 4 s,
+ * 2160x3840 Embroidery.mp4, scaled to this film's 720x1280 frame and looped by the same script.
+ */
+export const STAGE_FILM: FilmName = 'embroidery'
+export const STAGE_FILM_SLOT = 'embroidery'
 
 /** What the page knows about the visitor when it decides whether the film may start by itself. */
 export type FilmVisit = {
