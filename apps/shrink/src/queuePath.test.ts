@@ -133,7 +133,11 @@ function fakeBucket(objects: Record<string, Uint8Array>) {
 }
 
 /** Wires the Durable Object the way the runtime does: one object per name. */
-function buildEnv(fake: ReturnType<typeof fakeContainer>, cms: ReturnType<typeof fakeCms>) {
+function buildEnv(
+  fake: ReturnType<typeof fakeContainer>,
+  cms: ReturnType<typeof fakeCms>,
+  opts: { abortThrows?: boolean } = {},
+) {
   const names: string[] = []
   const aborts: string[] = []
   const env: Record<string, unknown> = {
@@ -158,7 +162,11 @@ function buildEnv(fake: ReturnType<typeof fakeContainer>, cms: ReturnType<typeof
           },
           blockConcurrencyWhile: (fn: () => Promise<unknown>) => fn(),
           waitUntil: () => {},
-          abort: (reason?: string) => aborts.push(String(reason)),
+          abort: (reason?: string) => {
+            aborts.push(String(reason))
+            // The real runtime may end the object here rather than return; see the test below.
+            if (opts.abortThrows) throw new Error(`Durable Object reset: ${reason}`)
+          },
         } as unknown as DurableObjectState
         object = new ShrinkContainer(ctx, env as never)
         objects.set(name, object)
@@ -302,5 +310,51 @@ describe('a queue message through the migrated container', () => {
     )
     // Mid-job the old class answered without resetting; so does this.
     expect(aborts).toEqual([])
+  })
+
+  it('PLANTED FAULT — if the reset itself throws, the job is still retried with nothing saved', async () => {
+    // Whether the real ctx.abort() returns or throws in its caller is not documented on the
+    // pages read (spec review, 9 Dec 2026). If it throws, the 503 is never returned and the
+    // stub's fetch rejects instead: the outcome must be the same retry.
+    const fake = fakeContainer({ diesAtBoot: true })
+    const cms = fakeCms()
+    const { env, aborts } = buildEnv(fake, cms, { abortThrows: true })
+    const { message, outcome } = queueMessage(JOB)
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      const run = worker.queue({ queue: 'glb-shrink', messages: [message] } as never, env as never)
+      await vi.advanceTimersByTimeAsync(20_000)
+      await run
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(aborts).toHaveLength(1)
+    expect(outcome).toEqual(['retry'])
+    expect(cms.media).toEqual([])
+    expect((cms.patches.at(-1) as { status: string }).status).toBe('queued')
+  })
+})
+
+/**
+ * The old class kept a Durable Object alarm set while its container ran. The first deploy of
+ * this version can therefore find one pending, and it fires into ShrinkContainer.alarm().
+ * That handler must exist and must not set another one, or the object wakes for nothing.
+ */
+describe('a leftover alarm from the old class', () => {
+  it('is received, ends, and schedules nothing', async () => {
+    const setAlarm: unknown[] = []
+    const ctx = {
+      container: fakeContainer().container,
+      exports: { IngestGateway: { fetch: async () => new Response('') } },
+      blockConcurrencyWhile: (fn: () => Promise<unknown>) => fn(),
+      waitUntil: () => {},
+      abort: () => {},
+      storage: { setAlarm: (at: unknown) => setAlarm.push(at) },
+    } as unknown as DurableObjectState
+    const object = new ShrinkContainer(ctx, {} as never)
+    await expect(Promise.resolve(object.alarm())).resolves.toBeUndefined()
+    expect(setAlarm).toEqual([])
   })
 })
