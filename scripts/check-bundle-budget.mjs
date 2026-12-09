@@ -334,12 +334,20 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   On CI's figures: main ef1e619a had 34 B left (run 48002743394, job 147261569597), the branch
  *   read 152 B OVER (497.1 of 496.9 KB, run 48006435570, job 147273682720), so it costs 186 B gzip.
  *       script        budget 508,876 -> 509,062 (+186, CI's figure; headroom 34 B, unchanged)
+ *   ⚠️ 2026-12-09, the Meta Pixel (#603; the owner chose "Raise by 299 B", keeping the 31 B spare,
+ *   over trimming the code first or holding the PR). consent.ts gained Meta's queue, its three
+ *   set-up calls, the Lead/Contact mapping, revoke on Decline and the forgetting of `_fbp`; it runs
+ *   only after Accept and only on wear-run.com, but it is bundled with the rest. Built on this Mac
+ *   with main's two shipped files and with the branch's: script 495.1 -> 495.4 KB. On CI's figures:
+ *   main 16a77cf0 had 31 B left (run 48116714574, job 147655989900), the branch read 268 B OVER
+ *   (497.4 of 497.1 KB, run 48232951386, job 148061023765), so the Pixel costs 299 B gzip.
+ *       script        budget 509,062 -> 509,361 (+299, CI's figure; headroom 31 B, unchanged)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 509_062, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 509_361, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,

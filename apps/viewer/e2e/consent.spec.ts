@@ -555,21 +555,21 @@ test.describe('as the live site: the Meta Pixel on a garment page', () => {
   })
 
   /*
-   * The garment's model link must reach the "live" address too (the test server prints its own
-   * origin into it, asLiveSite.ts rewrites it): proven by the model arriving from wear-run.com,
-   * answered locally, before anything is counted.
+   * The garment's own files must reach the "live" address too (the test server prints its own
+   * origin into them, asLiveSite.ts rewrites it): proven by one of them, the model or its picture,
+   * arriving from wear-run.com, answered locally, before anything is counted. Model OR picture:
+   * CI's Firefox has no WebGL, so there the page shows the picture and never asks for the model
+   * (PR #603's first CI run timed out waiting for a model in all five tests).
    */
   async function openLiveGarment(page: Page) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    const model = page.waitForResponse(
+    const garmentFile = page.waitForResponse(
       (response) =>
-        response.url().startsWith('https://wear-run.com/') &&
-        new URL(response.url()).pathname.endsWith('.glb') &&
-        response.status() === 200,
+        response.url().startsWith('https://wear-run.com/fixtures/') && response.status() === 200,
     )
     await openAsLiveSite(page, '/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await model
+    await garmentFile
   }
 
   test('the tracker stubs answer before the live-site route', async ({ page }) => {
