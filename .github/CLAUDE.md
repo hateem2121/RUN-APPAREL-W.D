@@ -123,7 +123,12 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   up job). `verify` runs `gh actions-lock --verify`, judged by `scripts/check-actions-lock.mjs`, so
   GitHub not answering fails as "not checked", never as a pass. 🟢 `actions-changelog.yml` opens one
   issue a week for new Actions changelog entries (`scripts/check-actions-changelog.mjs`); close it
-  with what each entry means here. 🟡 The price, accepted: Scorecard's Pinned-Dependencies does not
+  with what each entry means here. 🟢 `platform-changelog.yml` (Fridays, since 2026-12-09) is the same
+  for Cloudflare's changelog (its products are `CLOUDFLARE_CATEGORIES` in
+  `scripts/check-platform-changelog.mjs`; a product with no category of its own is filed under another,
+  e.g. Static Assets under Workers) and Google Search Central's documentation updates and blog. 🟡 Google's
+  documentation feed gives every entry of a month one link, so those entries are keyed by `guid` (printed in
+  a code span); a feed that does not answer fails the run, and `heartbeat.yml` watches it. 🟡 The price, accepted: Scorecard's Pinned-Dependencies does not
   read the lockfile (measured 2 against 9 with SHA pins). 🟡 A `run:` step that goes through
   `pnpm --filter <pkg> exec …` executes with its cwd in that package, so anchor repo-relative paths
   on `$GITHUB_WORKSPACE` (nightly-backup's R2 copy failed every night from 2026-09-01 while
