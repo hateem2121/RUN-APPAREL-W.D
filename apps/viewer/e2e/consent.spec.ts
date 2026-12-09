@@ -618,6 +618,24 @@ test.describe('as the live site: the Meta Pixel on a garment page', () => {
     expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
   })
 
+  /*
+   * Accept, then Decline before the 3 s start: nothing has started, so no reload, and the waiting
+   * start must be cancelled (consent.ts cancelTrackers). If it were not, Meta would start on this
+   * very page after the visitor said no. A first-time Decline cannot show this: it starts nothing.
+   */
+  test('Accept then Decline inside the 3 s start: Meta never starts on this page', async ({
+    page,
+  }) => {
+    const seen = await watchTrackers(page)
+    await openLiveGarment(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await page.waitForTimeout(5_000)
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    expect(seen.filter((entry) => entry.includes('facebook'))).toEqual([])
+  })
+
   test("the shipped policy admits Meta's script and its image requests, and the page's own files", async ({
     page,
     context,
