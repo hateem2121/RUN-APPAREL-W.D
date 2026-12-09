@@ -97,6 +97,22 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
       'Meta, the company behind Facebook and Instagram, stores identifiers in your browser ' +
         'through its Meta Pixel and can match your visit to your Facebook or Instagram account.',
     )
+    // Which identifiers (a DRAFT awaiting the owner's word-for-word yes in PR #621, not part of the
+    // approval above), measured live 9 Dec 2026: `_fbp` on every accepted visit, `_fbc` after an ad
+    // click (`?fbclid=`), both on `.wear-run.com` for 90 days; `forgetTrackers` removes both. The
+    // English is pinned in two parts because React puts a `<!-- -->` between "days:" and the space
+    // before `<code>`; the Russian has no such seam and is pinned whole.
+    expect(body).toContain('They are two cookies that belong to this site and last 90 days:')
+    expect(body).toContain(
+      '<code>_fbp</code>, and <code>_fbc</code> if you arrived from one of our Facebook or ' +
+        'Instagram ads.',
+    )
+    const russian = await (await request.get('/ru/privacy')).text()
+    expect(russian).toContain(
+      'Это два файла cookie, которые принадлежат этому сайту и хранятся 90 дней: ' +
+        '<code>_fbp</code> и, если вы пришли по одному из наших объявлений в Facebook или ' +
+        'Instagram, <code>_fbc</code>.',
+    )
     expect(body).toContain(
       'It tells us when a visit, an inquiry or a tap on our WhatsApp, phone or email link ' +
         'follows one of our Facebook or Instagram ads, and it uses your visit to measure our ads ' +
