@@ -240,7 +240,7 @@ CMS admin → RawUploads (private) → ingest R2 bucket (5 MB chunked clientUplo
    │  afterChange hook enqueues { rawUploadId, filename, prefix }
    ▼
 glb-shrink Queue → run-apparel-viewer-shrink Worker (consumer)
-   │  getContainer(...).fetch({ key, flags })
+   │  SHRINK.getByName('shrink').fetch({ key, flags })  (apps/shrink/src/containerRuntime.ts)
    ▼
 ShrinkContainer (Node, standard-4)
    • GET http://ingest.r2/<key>, answered by the Worker from its R2_INGEST binding

@@ -6,8 +6,8 @@ import {
   failureWrite,
   outcomeFor,
 } from './queueDecisions'
-import { Container, ContainerProxy, getContainer } from '@cloudflare/containers'
-import { INGEST_HOST } from '../container/ingest'
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers'
+import { ShrinkContainerRuntime, sendToShrinkContainer } from './containerRuntime'
 import { serveIngestObject } from './ingestGateway'
 import {
   DEFAULT_SHRINK_DETAIL,
@@ -23,27 +23,6 @@ import { type ShrinkFailure, reportFailure } from './sentry'
 import { decodeReportHeader, containerFailureError } from './containerFailure'
 import { appendToError, retireOrphanedMedia } from './orphanGuard'
 import { firstRefusal } from './refusals'
-
-/**
- * One container instance, shared by every job.
- *
- * `wrangler.jsonc` sets `max_instances: 1`, and the queue consumer sets
- * `max_concurrency: 1`, so jobs are serialised and a shared instance is never asked
- * to run two at once. Using the job id here instead — as this did until 2026-08-30 —
- * meant a second garment arriving while the first instance was still warm could not
- * get an instance at all, and dead-lettered without ever being attempted.
- */
-const SHRINK_CONTAINER_ID = 'shrink'
-
-/**
- * Ceiling on one container run, comfortably under the queue's own 15-minute
- * invocation limit so the abort lands in this Worker's catch rather than being
- * killed by the platform with nothing reported.
- *
- * The measured worst case is far below it: a 1.31 GB CLO export took 32.5 s through
- * the whole pipeline. This is a hang detector, not a budget.
- */
-const CONTAINER_TIMEOUT_MS = 600_000
 
 /**
  * Shrink service Worker.
@@ -70,7 +49,7 @@ const CONTAINER_TIMEOUT_MS = 600_000
  *
  * The Container is stateless and holds no credential: the object key is passed
  * per request, and since 2026-12-01 the Container reads the object back through
- * this Worker's `R2_INGEST` binding (`ShrinkContainer.outboundByHost`), not with
+ * this Worker's `R2_INGEST` binding (the `IngestGateway` entrypoint below), not with
  * an R2 key. CMS writes go through an internal service binding (no public internet,
  * so the cms.wear-run.help Bot Fight Mode challenge never applies).
  */
@@ -82,8 +61,8 @@ interface Env {
   CMS_ROBOT_API_KEY: string
   /**
    * The ingest bucket, bound directly (fix plan Rank 12, audit CI-01). Since 2026-12-01
-   * it is how the Container reads every raw export (`serveIngestObject`, registered on
-   * `ShrinkContainer.outboundByHost`); before that it sat unused from 2026-09-24. Still
+   * it is how the Container reads every raw export (`serveIngestObject`, behind the
+   * `IngestGateway` entrypoint); before that it sat unused from 2026-09-24. Still
    * typed optional: a missing binding answers 503 to the Container, which fails the job
    * with that reason instead of crashing the Worker.
    */
@@ -233,45 +212,74 @@ interface ShrinkReport {
 }
 
 /**
- * The container instance. Extends DurableObject via @cloudflare/containers; the
- * DO handles lifecycle, the image runs the Node shrink server on port 8080.
+ * The container instance: a plain Durable Object driving `ctx.container` since 9 Dec 2026.
+ *
+ * ⚠️ IT EXTENDED `Container` FROM `@cloudflare/containers` UNTIL THEN, which Cloudflare
+ * deprecated (maintained through 31 Dec 2026, no updates after). The NAME, the `SHRINK`
+ * binding, the image and the `v1` migration in wrangler.jsonc are unchanged on purpose: the
+ * guide says changing the base class needs no new Durable Object migration, and the same
+ * class name keeps the same container definition and the same stored object. What the old
+ * class did by itself (the port, the start, the readiness wait, the 3-minute sleep, the
+ * ingest intercept) is now written out in containerRuntime.ts, which a test can load.
  */
-export class ShrinkContainer extends Container<Env> {
-  // `override` is required by `noImplicitOverride`, which this package only
-  // started inheriting on 2026-08-12 when it began extending tsconfig.base.json.
-  // It is not ceremony here: both of these are configuration the BASE class reads,
-  // so if @cloudflare/containers ever renames one, an unmarked property would
-  // silently stop overriding anything and quietly revert to the library default —
-  // a container that listens on the wrong port, or never sleeps and bills for it.
-  // Marked, that same rename is a compile error.
-  override defaultPort = 8080
-  // A shrink is a few minutes at most; let the instance sleep soon after so we
-  // only pay for active time.
-  override sleepAfter = '3m'
+export class ShrinkContainer extends DurableObject<Env> {
+  private readonly runtime: ShrinkContainerRuntime
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env)
+    const container = ctx.container
+    if (!container) {
+      // The old class threw the same way: a Durable Object with no `containers` entry in
+      // wrangler.jsonc has nothing to drive, and every job would fail later and less clearly.
+      throw new Error('ShrinkContainer has no container: check "containers" in wrangler.jsonc.')
+    }
+    this.runtime = new ShrinkContainerRuntime(
+      container,
+      () => ingestGatewayOf(ctx),
+      // The old class's answer to a broken link to the container service (containerRuntime.ts,
+      // CONNECTION_LOST): reset this object so the next attempt reconnects from scratch.
+      (reason) => ctx.abort(reason),
+    )
+    // After a deploy the object restarts while its container may still be running.
+    void ctx.blockConcurrencyWhile(() =>
+      this.runtime.wake().catch((error: unknown) => {
+        // Logged, not thrown: a throw here resets the object, and the next job's own start
+        // registers the intercept and the timeout again anyway.
+        console.error(`shrink container: could not re-arm a running container: ${detailOf(error)}`)
+      }),
+    )
+  }
+
+  override fetch(request: Request): Promise<Response> {
+    return this.runtime.forward(request)
+  }
+
+  /**
+   * Nothing is scheduled here any more. The old class kept an alarm set while its container
+   * ran (it checked `sleepAfter` on it), so the first deploy of this version can find one
+   * still pending; it fires into this handler and simply ends, and nothing sets another.
+   */
+  override alarm(): void {}
 }
 
 /**
  * The Container's only way to the raw export (container/ingest.ts says why there is no key).
- *
- * ⚠️ ASSIGNED, NEVER DECLARED AS `static outboundByHost = …` IN THE CLASS BODY. In
- * @cloudflare/containers 0.3.7 `outboundByHost` is a static SETTER on `Container` that files
- * the handlers in a registry keyed by class name, and `ContainerProxy` reads only that
- * registry (dist/lib/container.js, `outboundByHostRegistry`). This package compiles to
- * ES2022, where a static class field is DEFINED on the subclass and never calls the
- * inherited setter: the handler would sit on the class, the registry would stay empty, and
- * every job would fail at the read. An assignment goes through the setter.
- * `ingestGateway.test.ts` pins both this and the `ContainerProxy` export below.
+ * `ShrinkContainerRuntime` registers this entrypoint for `INGEST_HOST` before every start
+ * (`interceptOutboundHttp`); Cloudflare then runs this `fetch` for the Container's GET. It
+ * replaced the old package's `ShrinkContainer.outboundByHost` table and its `ContainerProxy`
+ * export on 9 Dec 2026. `ctx.exports` needs a compatibility date of 2025-11-17 or later
+ * (Cloudflare's "Handle outbound traffic" page); wrangler.jsonc has 2026-10-23.
  */
-ShrinkContainer.outboundByHost = {
-  [INGEST_HOST]: (request: Request, env: Env) => serveIngestObject(request, env.R2_INGEST),
+export class IngestGateway extends WorkerEntrypoint<Env> {
+  override fetch(request: Request): Promise<Response> {
+    return serveIngestObject(request, this.env.R2_INGEST)
+  }
 }
 
-/**
- * Required for outbound interception: Cloudflare hands the Container's requests to this
- * entrypoint, which dispatches to the handlers above (the package README, "Outbound
- * Interception"). Without it the Container's GET to INGEST_HOST goes nowhere.
- */
-export { ContainerProxy }
+/** `ctx.exports.IngestGateway`, typed: this package does not generate `Cloudflare.Exports`. */
+function ingestGatewayOf(ctx: DurableObjectState): Fetcher {
+  return (ctx.exports as unknown as { IngestGateway: Fetcher }).IngestGateway
+}
 
 /**
  * Fire-and-forget alert. Awaited rather than dangling, because a Worker may be
@@ -412,35 +420,14 @@ async function processJob(job: ShrinkJobMessage, env: Env): Promise<void> {
   // serialised; a shared instance is never asked to do two at once. The DLQ consumer
   // does not touch the container at all — it patches status and alerts. Reusing one
   // warm instance also removes a per-job cold start.
-  const container = getContainer(env.SHRINK, SHRINK_CONTAINER_ID)
-  const containerRes = await container.fetch(
-    new Request('http://shrink-container/shrink', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        key,
-        flags: shrinkFlagsFor(detail),
-        // ⚠️ NO `s3` CREDENTIALS SINCE 2026-12-01. The Container read the raw export with
-        // the S3 key pair of a read-only R2 token, passed here per job from two Worker
-        // secrets. The token was removed in key clean-ups twice while its secrets stayed
-        // put — "R2 User Token" (2026-08-31; every job failed 401 on 2026-09-04, then the
-        // dead-letter queue) and `shrink-robot-ingest-read` (on neither key list on
-        // 2026-12-01; no garment had run since 25 Oct, so nothing had failed yet). A
-        // Worker secret's value cannot be read back, so nothing on the Cloudflare side can
-        // show that a key is in use here. Now the Container GETs `INGEST_HOST` and
-        // `ShrinkContainer.outboundByHost` (after the class, above) answers it from the `R2_INGEST` binding:
-        // no key exists to lose. Do not bring the S3 path back to "fix" a read error;
-        // see container/ingest.ts.
-      }),
-      // ⚠️ NO TIMEOUT UNTIL 2026-08-30. A container that hung produced no error and
-      // no report: the fetch simply waited until the queue's own 15-minute ceiling
-      // killed the invocation, at which point the message retried into the same hang.
-      // The owner saw nothing — not a failure, not an alert, just a garment that
-      // never appeared. Ten minutes sits comfortably under that ceiling, so the
-      // abort throws into the catch below and the failure is REPORTED instead.
-      signal: AbortSignal.timeout(CONTAINER_TIMEOUT_MS),
-    }),
-  )
+  //
+  // The name, the request (no `s3` credentials since 2026-12-01) and the ten-minute
+  // timeout live in `sendToShrinkContainer` (containerRuntime.ts) since 9 Dec 2026, where
+  // containerLifecycle.test.ts and containerRuntime.test.ts can call them.
+  const containerRes = await sendToShrinkContainer(env.SHRINK, {
+    key,
+    flags: shrinkFlagsFor(detail),
+  })
 
   if (!containerRes.ok) {
     // Reads `x-shrink-report` first, then the body. The container's body is generic

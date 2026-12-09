@@ -2,10 +2,10 @@
  * CMS access for the shrink service, and the one definition of "is this Media
  * document still in use".
  *
- * SEPARATE FROM index.ts ON PURPOSE. The Worker entry imports
- * `@cloudflare/containers`, which pulls in the `cloudflare:workers` runtime
- * module and cannot load outside workerd — so anything living there is
- * untestable without the Workers vitest pool. The reference check guards an
+ * SEPARATE FROM index.ts ON PURPOSE. The Worker entry imports the
+ * `cloudflare:workers` runtime module (through `@cloudflare/containers` until
+ * 9 Dec 2026), which only workerd provides — so anything living there is testable
+ * only through the stand-in that vitest.config.ts aliases in, never directly. The reference check guards an
  * irreversible DELETE against production media, which makes it the last thing
  * in this service that should be hard to test.
  */

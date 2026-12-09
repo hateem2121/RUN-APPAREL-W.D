@@ -21,7 +21,7 @@
  * closed entirely from here.
  *
  * Separate from index.ts for the reason cms.ts gives: index.ts imports
- * `@cloudflare/containers`, which cannot load under plain vitest, and the rules that stop
+ * `cloudflare:workers`, which plain Node cannot load, and the rules that stop
  * a robot overwriting a garment the owner set up must be testable.
  */
 import { type FileColour, toFileColours } from '@run-apparel/shared'

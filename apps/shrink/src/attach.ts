@@ -6,7 +6,7 @@ import { SHRINK_DETAIL_LEVELS, formatMb } from '@run-apparel/shared'
  * Both were inline in `index.ts` when they were written on 2026-08-09 and both
  * moved out immediately, for the reason `containerReport.test.ts` already
  * records about `container/server.ts`: `index.ts` declares a Durable Object and
- * imports `@cloudflare/containers`, so importing it from a test drags the whole
+ * imports `cloudflare:workers`, so importing it from a test drags the whole
  * Workers surface in. The rules that decide whether a robot may write to a live
  * garment should be checkable without any of that — same argument as
  * `apps/cms/src/collections/publishGating.ts`.
