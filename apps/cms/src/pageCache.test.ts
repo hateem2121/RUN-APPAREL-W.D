@@ -112,6 +112,11 @@ describe('which requests may be answered from a kept copy', () => {
     '/products?utm_source=ig&utm_medium=social&utm_content=link_in_bio',
     '/?gclid=x&srsltid=y&msclkid=z',
     '/?UTM_SOURCE=upper',
+    // Google's AI features add googsrc=ai-uk for UK visitors (Google's "Identify Google Search
+    // traffic" page, read 9 Dec 2026). Until then each such visit missed the store: live that
+    // day `/?googsrc=ai-uk` took 2.34 and 4.05 s to the first byte, `/` 0.40 s from the store.
+    '/?googsrc=ai-uk',
+    '/custom-outerwear-manufacturer?googsrc=ai-uk',
   ])('keeps the tagged link %s as the plain page', (path) => {
     expect(keepablePageRequest(page(path))).toBe(true)
   })
@@ -143,7 +148,7 @@ describe('which requests may be answered from a kept copy', () => {
         else if (/\.tsx?$/.test(entry.name) && !/\.test\./.test(entry.name)) {
           const source = readFileSync(path, 'utf8')
           if (/searchParams|useSearchParams/.test(source)) readers.push(path.slice(root.length + 1))
-          expect(source, path).not.toMatch(/utm_|fbclid|gclid|srsltid|msclkid/)
+          expect(source, path).not.toMatch(/utm_|fbclid|gclid|srsltid|msclkid|googsrc/)
         }
       }
     }
