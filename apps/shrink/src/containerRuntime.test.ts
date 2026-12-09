@@ -134,7 +134,9 @@ describe('start', () => {
   })
 
   it('shares one start between jobs that arrive together (start() throws if run twice)', async () => {
-    const fake = fakeContainer((attempt) => (attempt < 3 ? new Error('not listening') : new Response('ok')))
+    const fake = fakeContainer((attempt) =>
+      attempt < 3 ? new Error('not listening') : new Response('ok'),
+    )
     const { runtime } = runtimeFor(fake)
     await Promise.all([runtime.ensureReady(), runtime.ensureReady(), runtime.ensureReady()])
     expect(fake.events.filter((e) => e.startsWith('start'))).toHaveLength(1)

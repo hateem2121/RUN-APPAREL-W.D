@@ -136,9 +136,12 @@ describe('index.ts answers the Container through IngestGateway', () => {
   it('serves the exact bytes from the R2_INGEST binding', async () => {
     const { IngestGateway } = await import('./index')
     const bucket = fakeBucket({ [KEY]: BYTES })
-    const gateway = new IngestGateway({} as ExecutionContext, {
-      R2_INGEST: bucket as unknown as R2Bucket,
-    } as never)
+    const gateway = new IngestGateway(
+      {} as ExecutionContext,
+      {
+        R2_INGEST: bucket as unknown as R2Bucket,
+      } as never,
+    )
     const stream = await openRawObject(KEY, (url, init) => gateway.fetch(new Request(url, init)))
     expect(await readAll(stream)).toBe('glTF raw export bytes')
     expect(bucket.asked).toEqual([KEY])
@@ -152,7 +155,9 @@ describe('index.ts answers the Container through IngestGateway', () => {
 
   it('hands the runtime ctx.exports.IngestGateway, the entrypoint Cloudflare can call', () => {
     expect(code).toMatch(/export class IngestGateway extends WorkerEntrypoint<Env>/)
-    expect(code).toMatch(/\(ctx\.exports as unknown as \{ IngestGateway: Fetcher \}\)\.IngestGateway/)
+    expect(code).toMatch(
+      /\(ctx\.exports as unknown as \{ IngestGateway: Fetcher \}\)\.IngestGateway/,
+    )
     expect(code).toMatch(/new ShrinkContainerRuntime\(container, \(\) => ingestGatewayOf\(ctx\)\)/)
   })
 

@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CONTAINER_TIMEOUT_MS, SHRINK_CONTAINER_ID, sendToShrinkContainer } from './containerRuntime'
+import {
+  CONTAINER_TIMEOUT_MS,
+  SHRINK_CONTAINER_ID,
+  sendToShrinkContainer,
+} from './containerRuntime'
 
 /**
  * Two defects fixed on 2026-08-30, and the invariant that keeps the first fix safe.
