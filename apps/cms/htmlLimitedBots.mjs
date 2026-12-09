@@ -77,7 +77,8 @@ export const NEXT_DEFAULT_HTML_LIMITED_BOTS =
  * scrapers would cost a regex alternative each and change nothing a buyer sees.
  *
  * `Google-Extended`, `GoogleOther` and `Applebot-Extended` are NOT here because Next's
- * default already matches them (`Google-[\w-]+` and `applebot` respectively).
+ * default already matches them (`Google-[\w-]+` and `applebot` respectively). `Google-Agent` is
+ * the one exception, on purpose: see its entry below.
  */
 export const AI_CRAWLER_UAS = [
   // OpenAI — training, the ChatGPT search index, and the user-triggered fetcher.
@@ -107,6 +108,11 @@ export const AI_CRAWLER_UAS = [
   'Amazonbot',
   'Amzn-SearchBot',
   'Amzn-User',
+  // Google's agent that browses on a person's behalf (2026-12-09). It ignores robots.txt, so the
+  // answering group below it is a statement of welcome, not a control. Next's default list
+  // already matches it (`Google-[\w-]+`); it is named so `viewerCrawlerAgents.test.ts` holds the
+  // garment pages' own list to it, instead of the list matching by a word in its help link.
+  'Google-Agent',
   // Mistral.
   'MistralAI-User',
   'MistralAI-Index',

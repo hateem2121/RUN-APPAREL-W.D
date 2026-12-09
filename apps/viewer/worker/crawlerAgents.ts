@@ -55,6 +55,12 @@ export const CRAWLER = new RegExp(
     'mistralai-user',
     'meta-externalfetcher',
     'kagi-fetcher',
+    // Added 2026-12-09. Google's agent that browses on a person's behalf. Its two published strings
+    // (developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers, "Last
+    // updated 2026-11-27 UTC") both carry `compatible; Google-Agent;`, and it matched this list
+    // before only because its help link reads `.../crawlers-fetchers/google-agent`: the word
+    // "crawler" inside a URL. Google may change that link, and the name is the stable part.
+    'google-agent',
     // Indexers and the rest.
     'mistralai-index',
     'meta-webindexer',
