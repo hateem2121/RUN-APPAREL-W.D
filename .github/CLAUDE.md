@@ -93,6 +93,12 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   42344834070 and 42344944030); a job declaring it on another branch fails before any step runs.
   Read it: `gh api repos/hateem2121/RUN-APPAREL-W.D/environments/production/deployment-branch-policies`.
   Undo: Settings → Environments → production → Deployment branches → No restriction.
+  🟡 **Since 2026-12-09 (owner's yes, canary only) an Actions policy, "canary B — planted-fault",
+  limits who and what may start `planted-fault.yml`** (actors: the owner, `dependabot[bot]`,
+  `github-actions[bot]`; event: `pull_request`). `ci.yml` has no policy yet. A refused run ends
+  `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
+  bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
+  `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
 - **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — eighteen rules, twelve
   with their own negative control.** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
