@@ -560,3 +560,85 @@ describe('apex private-link hygiene (2026-11-30)', () => {
     expect(guessLimit(planted)).toBeUndefined()
   })
 })
+
+/**
+ * No Worker passes a `cache` option to fetch() or a Request (compatibility dates, 2026-12-09).
+ *
+ * Cloudflare's compatibility-flags page (read 2026-12-09), "cache option does not override the
+ * origin's Cache-Control": from compatibility date 2026-11-17 (`cache_option_preserves_cache_control`)
+ * `cache: 'no-cache'` and `cache: 'no-store'` stop rewriting the Cache-Control the edge stores a
+ * response under. Before that date `cache: 'no-store'` stored the response AS IF the origin had sent
+ * `Cache-Control: no-store`. So the same line of code means a different thing on each side of the
+ * date, and moving a Worker's date silently moves what it caches.
+ *
+ * None of the four Workers had such a line on 2026-12-09, which is why moving their dates changes no
+ * caching. This test keeps it that way: the day someone adds one, it names the date it depends on, and
+ * the person decides on purpose (omit `cache` and set `cf: { cacheControl }` to override the origin, as
+ * the page says, or keep `cache` and accept the origin's own header). `cacheTtl` on a KV read and
+ * `cacheControl` on an R2 object are different things and are not matched.
+ */
+describe('no fetch `cache` option in any Worker (cache_option_preserves_cache_control)', () => {
+  const SKIP_DIRS = new Set([
+    'node_modules',
+    '.next',
+    '.open-next',
+    '.wrangler',
+    'e2e',
+    'scripts',
+    'dist',
+  ])
+  const SOURCE = /\.(?:ts|tsx|mjs|js)$/
+  const WORKER_DIRS = [
+    'apps/viewer/worker',
+    'apps/cms',
+    'apps/shrink/src',
+    'infra/apex-404',
+  ] as const
+
+  /** Every non-test source file under `rel`, skipping build output and tooling folders. */
+  const sourceFiles = (rel: string): string[] =>
+    readdirSync(join(REPO_ROOT, rel), { withFileTypes: true }).flatMap((entry) => {
+      const path = `${rel}/${entry.name}`
+      if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : sourceFiles(path)
+      // Two plain checks, not one alternation that anchors only its last branch: CodeQL read
+      // `/\.test\.|\.spec\.|\.d\.ts$/` as a missing anchor (high, PR #604, 9 Dec 2026).
+      const isTestOrTypes = /\.(?:test|spec)\./.test(entry.name) || entry.name.endsWith('.d.ts')
+      return SOURCE.test(entry.name) && !isTestOrTypes ? [path] : []
+    })
+
+  /** Code only: block and line comments removed, so a note quoting the option is not a use of it. */
+  const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+
+  const CACHE_OPTION =
+    /\bcache\s*:\s*['"`](?:no-store|no-cache|force-cache|reload|only-if-cached|default)['"`]/
+
+  it.each(WORKER_DIRS)('%s has none', (dir) => {
+    const files = sourceFiles(dir)
+    expect(
+      files.length,
+      `${dir}: no source files found, so this check read nothing`,
+    ).toBeGreaterThan(0)
+    const hits = files.filter((file) => CACHE_OPTION.test(code(read(file))))
+    expect(
+      hits,
+      'A `cache` option on fetch() or a Request means something different from compatibility date ' +
+        "2026-11-17 (cache_option_preserves_cache_control): it no longer rewrites the origin's " +
+        'Cache-Control. To override the origin, omit `cache` and set cf: { cacheControl }. ' +
+        'Read the "cache option does not override the origin\'s Cache-Control" entry on ' +
+        'developers.cloudflare.com/workers/configuration/compatibility-flags/ before adding one.',
+    ).toEqual([])
+  })
+
+  it('the detector can fail (negative control, both ways)', () => {
+    const planted = "const r = await fetch(url, { cache: 'no-store' })"
+    expect(CACHE_OPTION.test(code(planted))).toBe(true)
+    expect(CACHE_OPTION.test(code('new Request(url, {\n  cache: "no-cache",\n})'))).toBe(true)
+    // Prose and unrelated keys must not trip it.
+    expect(
+      CACHE_OPTION.test(code("// fetch(url, { cache: 'no-store' }) is what it replaced")),
+    ).toBe(false)
+    expect(CACHE_OPTION.test(code("/* cache: 'no-store' */ const a = 1"))).toBe(false)
+    expect(CACHE_OPTION.test(code('await kv.get(key, { cacheTtl: 60 })'))).toBe(false)
+    expect(CACHE_OPTION.test(code('{ cacheControl: "no-store" }'))).toBe(false)
+  })
+})
