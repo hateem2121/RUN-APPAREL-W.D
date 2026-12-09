@@ -129,9 +129,14 @@ export const SIGNED_IN_OR_DRAFT = /(?:^|;\s*)(?:payload-token|__prerender_bypass
  * `utm_source` deleted (read 3 Nov 2026). Only these exact names are removed: any other
  * parameter still skips the store, so nothing that might change a page is served from the
  * plain copy. The visitor's own address keeps its tags, so analytics still sees the source.
+ *
+ * `googsrc` since 9 Dec 2026: Google adds `googsrc=ai-uk` to links from its AI features for UK
+ * visitors, and says it "doesn't affect how Google crawls, indexes, or ranks your pages" and must
+ * not be stripped before analytics records the visit ("Identify Google Search traffic", read that
+ * day). Live that day `/?googsrc=ai-uk` missed the store at 2.34 and 4.05 s; `/` was 0.40 s.
  */
 export const TRACKING_PARAM =
-  /^(?:utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|msclkid|srsltid|li_fat_id|mc_cid|mc_eid|ttclid|igshid)$/i
+  /^(?:utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|msclkid|srsltid|googsrc|li_fat_id|mc_cid|mc_eid|ttclid|igshid)$/i
 
 /** The address with its tracking tags removed; every other parameter stays, in its order. */
 export function withoutTracking(address) {
