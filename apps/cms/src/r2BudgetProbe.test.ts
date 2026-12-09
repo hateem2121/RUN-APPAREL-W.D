@@ -99,13 +99,14 @@ describe('estimateMonthlyCost', () => {
   })
 
   it('charges only the part over each allowance, at the published prices', () => {
-    // 2 GB over at $0.015, 1M Class A over at $4.50, 1M Class B over at $0.36.
+    // 2 GB over at $0.0185 (Cloudflare's rate from 15 March 2027; it was $0.015, so this pin
+    // fails if the old price comes back), 1M Class A over at $4.50, 1M Class B over at $0.36.
     const dollars = estimateMonthlyCost({
       storageBytes: 12 * GB,
       classA: 2_000_000,
       classB: 11_000_000,
     })
-    expect(dollars).toBeCloseTo(0.03 + 4.5 + 0.36, 10)
+    expect(dollars).toBeCloseTo(0.037 + 4.5 + 0.36, 10)
   })
 })
 
