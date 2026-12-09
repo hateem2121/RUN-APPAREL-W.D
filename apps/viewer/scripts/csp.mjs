@@ -59,12 +59,16 @@ const CF_CONNECT = 'https://cloudflareinsights.com https://static.cloudflareinsi
  * by `worker-src` below.
  *
  * Ahrefs Web Analytics joined on 2026-11-26 under the same Accept, by its one exact host.
+ *
+ * The Meta Pixel joined on 2026-12-09 under the same Accept, live site only: its code from
+ * `connect.facebook.net`, its events as images to `www.facebook.com` (consent.ts META_PIXEL_ID).
  */
 const TRACKER_SCRIPT =
-  'https://www.googletagmanager.com https://assets.apollo.io https://analytics.ahrefs.com'
+  'https://www.googletagmanager.com https://assets.apollo.io https://analytics.ahrefs.com https://connect.facebook.net'
 const TRACKER_CONNECT =
   'https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://aplo-evnt.com https://analytics.ahrefs.com'
-const TRACKER_IMG = 'https://*.google-analytics.com https://*.googletagmanager.com'
+const TRACKER_IMG =
+  'https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com'
 
 /**
  * Covers media served from cms/api/media.wear-run.help regardless of which host the

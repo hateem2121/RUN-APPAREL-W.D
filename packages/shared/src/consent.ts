@@ -1,6 +1,7 @@
 /**
- * The cookie choice and the four trackers it gates: Google Analytics, Apollo's website
- * visitor tracker, PostHog and (since 2026-11-26) Ahrefs Web Analytics. Shared, because the website (apps/cms) and the garment pages
+ * The cookie choice and the five trackers it gates: Google Analytics, Apollo's website
+ * visitor tracker, PostHog, (since 2026-11-26) Ahrefs Web Analytics and (since 2026-12-09, on the
+ * live site only) the Meta Pixel. Shared, because the website (apps/cms) and the garment pages
  * (apps/viewer) are one origin, `wear-run.com`, so one stored choice must cover both.
  *
  * PostHog joined on 2026-10-04 (owner decision) for ONE job the other two cannot do: session
@@ -71,12 +72,40 @@ export const POSTHOG_UI_HOST = 'https://us.posthog.com'
  */
 export const AHREFS_ANALYTICS_KEY = 'oY2SvYisD3eLxX6gb5IkrQ'
 
+/**
+ * The Meta Pixel joined on 2026-12-09 (owner decision, plan reviewed to no gaps), under the same
+ * Accept, so Facebook and Instagram ads can be judged by inquiries. Its ID is public like the tags
+ * above (Business Suite → Datasets and pixels, dataset "wear-run.com", created 2026-12-09 with
+ * automatic advanced matching, automatic events and AI page details OFF in Events Manager).
+ *
+ * Measured on 2026-12-09 (Chromium, fbevents 2.9.444, every event request blocked before it left):
+ * it loads `connect.facebook.net/en_US/fbevents.js` and `/signals/config/<id>`, sends every event
+ * as an image request to `www.facebook.com/tr/`, keeps the `_fbp` cookie (about 90 days) and
+ * `lastExternalReferrer` / `lastExternalReferrerTime` in localStorage, and counts a move between
+ * pages without a reload (`history.pushState`) as a PageView by itself. ⚠️ It sent NOTHING to a
+ * browser announcing `HeadlessChrome` or `navigator.webdriver`, so a browser test can only check
+ * the calls this file makes, never Meta's own requests.
+ *
+ * Only three things ever reach it (owner's choice, 2026-12-09): PageView, `Lead` for a sent
+ * inquiry and `Contact` for a tap on the WhatsApp, phone or email link (`META_EVENTS`). Never a
+ * name, an email or what is typed: no advanced matching, and `autoConfig` off, which stops it
+ * reading buttons and page details (Meta's "Advanced" guide, read 2026-12-09).
+ */
+export const META_PIXEL_ID = '1448198843963792'
+
+/** The site's own event names that Meta hears, and what Meta calls them. Nothing else is sent. */
+export const META_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  inquiry_sent: 'Lead',
+  contact_click: 'Contact',
+})
+
 const GA_SCRIPT = 'https://www.googletagmanager.com/gtag/js'
 const APOLLO_SCRIPT = 'https://assets.apollo.io/micro/website-tracker/tracker.iife.js'
 // The file PostHog's own snippet loads, through the site's address (`/static/*` goes to its
 // asset host: posthogProxy.mjs).
 const POSTHOG_SCRIPT = `${POSTHOG_PROXY_PATH}/static/array.js`
 const AHREFS_HOST = 'https://analytics.ahrefs.com'
+const META_SCRIPT = 'https://connect.facebook.net/en_US/fbevents.js'
 
 /**
  * The hosts each page's Content-Security-Policy must admit for the trackers to work. Both
@@ -108,12 +137,17 @@ const AHREFS_HOST = 'https://analytics.ahrefs.com'
  * already allows that, for the 3D decoders.
  *
  * Ahrefs' is its one exact host, `analytics.ahrefs.com`: it loads from there and sends there.
+ *
+ * Meta's are its two exact hosts as measured on 2026-12-09 (META_PIXEL_ID): code from
+ * `connect.facebook.net`, which Meta's "Advanced" guide names for a CSP, and events as images to
+ * `www.facebook.com`. No fetch, beacon or XHR was seen, so it gets no `connect-src`.
  */
 export const TRACKER_CSP = {
   script: [
     'https://www.googletagmanager.com',
     'https://assets.apollo.io',
     'https://analytics.ahrefs.com',
+    'https://connect.facebook.net',
   ],
   connect: [
     'https://*.google-analytics.com',
@@ -123,7 +157,11 @@ export const TRACKER_CSP = {
     'https://aplo-evnt.com',
     'https://analytics.ahrefs.com',
   ],
-  img: ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+  img: [
+    'https://*.google-analytics.com',
+    'https://*.googletagmanager.com',
+    'https://www.facebook.com',
+  ],
 } as const
 
 /** Dispatched on `document` to show the choice again (the privacy page's button does it). */
@@ -139,7 +177,7 @@ export const CONSENT_OPEN_EVENT = 'run:consent-open'
  * visitor chooses (`consent.test.ts`).
  */
 export const CONSENT_COPY = {
-  text: 'May we count your visit? If you accept, Google Analytics, Apollo, PostHog and Ahrefs tell us which pages are read, which companies visit, and how our 3D viewer is used. Nothing is stored until you choose.',
+  text: 'May we count your visit? If you accept, Google Analytics, Apollo, PostHog and Ahrefs tell us which pages are read, which companies visit, and how our 3D viewer is used, and Meta measures our Facebook and Instagram ads and may show you our ads there. Nothing is stored until you choose.',
   accept: 'Accept',
   decline: 'Decline',
   more: 'Privacy notice',
@@ -238,6 +276,9 @@ export interface TrackerWindow {
   trackingFunctions?: { onLoad(options: { appId: string }): unknown }
   /** PostHog's queue until its script arrives; its script replaces it with the real thing. */
   posthog?: unknown
+  /** Meta's queue until its script arrives (`startMeta`), then its script's own `fbq`. */
+  fbq?: unknown
+  _fbq?: unknown
   runTrackersStarted?: boolean
   /** Set while the trackers wait for an idle moment; `cancelTrackers` clears it. */
   runTrackersPending?: PendingTrackers
@@ -372,7 +413,9 @@ export function startTrackers(win: TrackerWindow): void {
   // cancelIdleCallback/clearTimeout put the viewer's scripts 103 B (gzip) over budget in CI.
   const pending: PendingTrackers = []
   win.runTrackersPending = pending
-  const steps = [startGoogle, startApollo, startPostHog, startAhrefs]
+  // Meta's queue starts INSIDE startGoogle (an event waiting there must reach it too); only its
+  // file waits for the last quiet moment.
+  const steps = [startGoogle, startApollo, startPostHog, startAhrefs, loadMetaScript]
   const next = (i: number) => {
     const run = () => {
       if (win.runTrackersPending !== pending) return
@@ -420,7 +463,70 @@ function startGoogle(win: TrackerWindow, pending: PendingTrackers): void {
   if (win.location?.hostname === LIVE_HOSTNAME) gtag('config', GA_MEASUREMENT_ID)
   else gtag('config', GA_MEASUREMENT_ID, { traffic_type: 'internal' })
   loadScript(win, `${GA_SCRIPT}?id=${GA_MEASUREMENT_ID}`)
-  for (const [name, params] of pending.splice(0)) gtag('event', name, params)
+  // ⚠️ META'S QUEUE BEFORE THE WAITING EVENTS ARE SENT, NOT IN A LATER STEP. `inquiry_sent` fires on
+  // the page after Send, before the 3 s delay has run out, so it waits here; emptied into Google
+  // alone, it would never reach Meta as a Lead (plan review, 2026-12-09).
+  startMeta(win)
+  for (const [name, params] of pending.splice(0)) {
+    gtag('event', name, params)
+    metaEvent(win, name)
+  }
+}
+
+/** Meta's `fbq`, or null when it has not started on this page (no Accept, or not the live site). */
+type Fbq = ((...args: unknown[]) => void) & {
+  callMethod?: (...args: unknown[]) => void
+  queue: unknown[]
+  push: unknown
+  loaded: boolean
+  version: string
+}
+function metaOn(win: TrackerWindow): Fbq | null {
+  return typeof win.fbq === 'function' ? (win.fbq as Fbq) : null
+}
+
+/**
+ * Meta's queue and its three set-up calls, in the order Meta's guides give: `autoConfig` off before
+ * `init`, `init` with no third argument (that is where advanced matching would go), then the
+ * PageView. The stand-in does what Meta's own snippet does, written here so no inline script is
+ * needed: calls wait in `queue` until `fbevents.js` arrives and sets `callMethod`.
+ *
+ * ⚠️ ONLY ON THE LIVE SITE. Anywhere else (a developer's machine, a preview, a test) Meta never
+ * starts, so no test run can reach the real dataset; Google and PostHog stay quiet there too.
+ */
+function startMeta(win: TrackerWindow): void {
+  if (win.location?.hostname !== LIVE_HOSTNAME || metaOn(win)) return
+  const fbq = function () {
+    // biome-ignore lint/complexity/noArguments: Meta's queue holds the Arguments object, as its snippet does
+    if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments as unknown as unknown[])
+    // biome-ignore lint/complexity/noArguments: Meta's queue holds the Arguments object, as its snippet does
+    else fbq.queue.push(arguments)
+  } as Fbq
+  fbq.queue = []
+  fbq.push = fbq
+  fbq.loaded = true
+  fbq.version = '2.0'
+  win.fbq = fbq
+  if (!win._fbq) win._fbq = fbq
+  fbq('set', 'autoConfig', false, META_PIXEL_ID)
+  fbq('init', META_PIXEL_ID)
+  fbq('track', 'PageView')
+}
+
+/** Meta's file, last: until it arrives `fbq` only queues. Nothing to load where Meta did not start. */
+function loadMetaScript(win: TrackerWindow): void {
+  if (metaOn(win)) loadScript(win, META_SCRIPT)
+}
+
+/** One of the site's events, for Meta, if it is one of the three Meta hears (`META_EVENTS`). */
+function metaEvent(win: TrackerWindow, name: string): void {
+  const metaName = Object.hasOwn(META_EVENTS, name) ? META_EVENTS[name] : undefined
+  if (metaName) metaOn(win)?.('track', metaName)
+}
+
+/** Meta's GDPR guide: `revoke` stops a running Pixel sending, for the moments before the reload. */
+function revokeMeta(win: TrackerWindow): void {
+  metaOn(win)?.('consent', 'revoke')
 }
 
 function startApollo(win: TrackerWindow): void {
@@ -506,7 +612,10 @@ export function trackerEvent(
 ): void {
   // Before Google's tag has started a tap waits in the queue; once it has, it goes straight in.
   if (!win.runTrackersStarted) win.runTrackersPending?.push([name, params])
-  else gtagOn(win)('event', name, params)
+  else {
+    gtagOn(win)('event', name, params)
+    metaEvent(win, name)
+  }
 }
 
 /** How `forgetTrackers` reaches cookies, so it can be tested without a browser. */
@@ -519,6 +628,9 @@ export interface CookieJar {
 /** PostHog's names start with one of these, in storage and in cookies (array.js 1.435.8). */
 const POSTHOG_PREFIXES = ['ph_', '__ph_']
 const isPostHogName = (name: string) => POSTHOG_PREFIXES.some((prefix) => name.startsWith(prefix))
+/** Meta's, as measured on 2026-12-09 (META_PIXEL_ID): one cookie and two localStorage keys. */
+const META_COOKIE = '_fbp'
+const META_STORAGE_KEYS = ['lastExternalReferrer', 'lastExternalReferrerTime']
 
 /**
  * Remove what the three trackers stored, for a visitor who accepted and later declines.
@@ -527,8 +639,10 @@ const isPostHogName = (name: string) => POSTHOG_PREFIXES.some((prefix) => name.s
  * Apollo keeps `apolloAnonId` and keys prefixed with its app id in localStorage (read out of
  * its script, 2026-09-30); Google keeps `_ga` and `_ga_<stream>` cookies. PostHog keeps
  * `ph_<token>_posthog` as a cookie and in localStorage, and `__ph_opt_in_out_<token>` (read
- * out of its script, 2026-10-04). Nothing else is touched: the theme choice and the consent
- * choice itself stay.
+ * out of its script, 2026-10-04). Meta keeps the `_fbp` cookie and `lastExternalReferrer` /
+ * `lastExternalReferrerTime` in localStorage (measured 2026-12-09). Nothing else is touched: the
+ * theme choice and the consent choice itself stay. What Meta keeps on its own domains is not this
+ * site's to remove; the privacy page says so.
  */
 export function forgetTrackers(storage: ConsentStorage, jar: CookieJar): void {
   try {
@@ -537,7 +651,10 @@ export function forgetTrackers(storage: ConsentStorage, jar: CookieJar): void {
       const key = storage.key(index)
       if (
         key &&
-        (key === 'apolloAnonId' || key.startsWith(`${APOLLO_APP_ID}_`) || isPostHogName(key))
+        (key === 'apolloAnonId' ||
+          key.startsWith(`${APOLLO_APP_ID}_`) ||
+          isPostHogName(key) ||
+          META_STORAGE_KEYS.includes(key))
       ) {
         doomed.push(key)
       }
@@ -552,8 +669,11 @@ export function forgetTrackers(storage: ConsentStorage, jar: CookieJar): void {
       .readCookies()
       .split(';')
       .map((pair) => pair.split('=')[0]?.trim() ?? '')
-      .filter((name) => name === '_ga' || name.startsWith('_ga_') || isPostHogName(name))
-    // Google and PostHog set these on the registrable domain; expire them there and on the
+      .filter(
+        (name) =>
+          name === '_ga' || name.startsWith('_ga_') || isPostHogName(name) || name === META_COOKIE,
+      )
+    // Google, PostHog and Meta (`.wear-run.com`, measured) set these on the registrable domain; expire them there and on the
     // host itself.
     const domains = [jar.hostname, `.${jar.hostname.split('.').slice(-2).join('.')}`]
     for (const name of names) {
@@ -587,6 +707,7 @@ export function declineTrackers(
 ): boolean {
   writeConsent(storage, 'declined')
   cancelTrackers(win)
+  revokeMeta(win)
   forgetTrackers(storage, jar)
   return win.runTrackersStarted === true
 }
@@ -615,12 +736,18 @@ export function restoreTrackers(
 ): { answered: boolean; reload: boolean } {
   const choice = readConsent(storage)
   if (choice === 'declined') {
-    if (win.runTrackersStarted === true) return { answered: true, reload: true }
+    if (win.runTrackersStarted === true) {
+      revokeMeta(win)
+      return { answered: true, reload: true }
+    }
     cancelTrackers(win)
     forgetTrackers(storage, jar)
   } else if (choice === 'accepted') {
-    if (win.runTrackersStarted === true) gtagOn(win)('event', 'page_view')
-    else startTrackers(win)
+    if (win.runTrackersStarted === true) {
+      gtagOn(win)('event', 'page_view')
+      // A restore is not a `pushState`, so Meta does not count it by itself (measured 2026-12-09).
+      metaOn(win)?.('track', 'PageView')
+    } else startTrackers(win)
   }
   return { answered: choice !== null, reload: false }
 }
@@ -653,6 +780,7 @@ export function followOtherTab(
   const choice = readConsent(storage)
   if (choice === 'declined') {
     cancelTrackers(win)
+    revokeMeta(win)
     forgetTrackers(storage, jar)
     return { answered: true, reload: win.runTrackersStarted === true }
   }
