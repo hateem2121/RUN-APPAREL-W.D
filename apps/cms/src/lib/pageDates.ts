@@ -125,9 +125,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone
   // number (2026-10-26T20:13:15+05:00).
   '/contact': page('2026-11-11T09:35:13+00:00', 'a3ccf58e950d'),
-  // The Meta Pixel named (owner, 2026-12-09). Before: Sentry and the IP address (#530,
-  // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/privacy': page('2026-12-09T09:03:27+05:00', '4559a9c14f5f'),
+  // The Global Privacy Control sentence (owner, 2026-12-09; the time `date` printed when the words
+  // changed, on the GPC branch). Before: the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00),
+  // Sentry and the IP address (#530, 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note
+  // (#413) and Turnstile (#376).
+  '/privacy': page('2026-12-09T13:37:54+05:00', '072201cdc429'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 

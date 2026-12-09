@@ -212,6 +212,15 @@ export default async function PrivacyPage() {
               . If you decline, or never answer, none of these services is loaded and nothing is
               stored.
             </p>
+            {/* Global Privacy Control, owner 2026-12-09: these words approved word for word that day,
+                held to the code by `effectiveConsent` / `questionAvailable` (packages/shared/src/
+                consent.ts) and pinned by e2e/privacyClaims.spec.ts. */}
+            <p id="gpc">
+              If your browser sends Global Privacy Control and you have not accepted the cookie
+              question, we treat it as declining: the question is not shown, none of these services
+              is loaded, and anything they stored in your browser for this site is removed. To
+              accept, switch that setting off in your browser.
+            </p>
             <p>
               You can change your mind at any time. Declining after accepting removes what these
               services stored in your browser for this site. What Meta keeps on its own side is
