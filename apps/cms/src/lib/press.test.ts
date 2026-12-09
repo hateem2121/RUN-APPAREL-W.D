@@ -45,7 +45,12 @@ describe('the press page’s facts', () => {
 
 describe('the press page’s photo downloads', () => {
   it('offers every factory photo (owner, 2026-10-07: all of them, with consent)', () => {
-    expect(PRESS_PHOTOS.map((photo) => photo.slug)).toEqual(FACTORY_PHOTOS.map((p) => p.slug))
+    // All but the two small originals of 2026-12-09, too small to print (`PRESS_MIN_WIDTH`).
+    expect(PRESS_PHOTOS.map((photo) => photo.slug)).toEqual(
+      FACTORY_PHOTOS.map((p) => p.slug).filter(
+        (slug) => !['embroidery', 'hand-inspection'].includes(slug),
+      ),
+    )
   })
 
   for (const photo of PRESS_PHOTOS) {

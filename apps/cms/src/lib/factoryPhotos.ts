@@ -170,6 +170,54 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
     alt: 'A gloved hand slides a black T-shirt with a RUN label into a clear bag.',
     caption: 'Packing',
   },
+  // The factory page's new rooms (owner, 2026-12-09; `SOURCES` in the script says which file is
+  // which). Shown by /inside-the-factory and the guides, never by an order step, so no `focus`.
+  {
+    slug: 'cutting',
+    shape: 'wide',
+    alt: 'A cutter in a face mask guides a straight-knife machine through a stack of striped fabric, a second cutter behind him.',
+    caption: 'The cutting room',
+  },
+  {
+    slug: 'sewing-machine',
+    shape: 'wide',
+    alt: 'An operator feeds a red garment through a white multi-needle sewing machine, red thread running from its cones.',
+    caption: 'Machine floor',
+  },
+  {
+    slug: 'sewing-closeup',
+    shape: 'wide',
+    alt: 'Hands guide black fabric under a sewing machine’s needle beside a blue work lamp.',
+    caption: 'At the needle',
+  },
+  {
+    slug: 'gsm-cutter',
+    shape: 'wide',
+    alt: 'A round blue cutter on a yellow pad that cuts a fixed area of fabric for weighing, labeled GSM cutter.',
+    caption: 'Fabric weight',
+  },
+  {
+    slug: 'specimen-rack',
+    shape: 'single',
+    alt: 'A metal rack of mesh shelves holding red, green and navy fabric specimens, labeled before process.',
+    caption: 'Specimen rack',
+  },
+  {
+    slug: 'embroidery',
+    shape: 'single',
+    // Its original's 4:5 crop is 794 px wide, so that is its widest file.
+    widths: [400, 794],
+    alt: 'An embroidery machine’s needle stitches two lime stripes onto dark olive fleece held in a hoop.',
+    caption: 'Logo embroidery',
+  },
+  {
+    slug: 'hand-inspection',
+    shape: 'single',
+    // Its original's 4:5 crop is 882 px wide, so no 1,200 file.
+    widths: [400, 800],
+    alt: 'Hands check the seam of an olive hoodie on a white table, thread clippers beside it.',
+    caption: 'Seam check',
+  },
 ]
 
 /**
@@ -220,12 +268,6 @@ export const WHOLE_PHOTOS: readonly WholePhoto[] = [
     alt: 'Black-and-white portrait of M. Iqbal Sandal.',
   },
   {
-    slug: 'whole-screen-printing',
-    ratio: [1536, 2816],
-    widths: [400, 800, 1536],
-    alt: altOf('screen-printing'),
-  },
-  {
     slug: 'whole-inspection',
     ratio: [1536, 2816],
     widths: [400, 800, 1536],
@@ -272,6 +314,27 @@ export const WHOLE_PHOTOS: readonly WholePhoto[] = [
     ratio: [2070, 1544],
     widths: [640, 1280, 2070],
     alt: 'Three RUN APPAREL neck labels side by side: a woven label, a printed satin label and a tagless label printed inside the collar.',
+  },
+  // Three buyer pages' garment photos (owner, 2026-12-09), each the whole background of "How an
+  // order works" on its page (`ORDER_PHOTO_BY_FAMILY`). Two originals are small, so their widest
+  // file is the original's own width (`WHOLE_SOURCES` in the script).
+  {
+    slug: 'whole-print-sweatshirt',
+    ratio: [1172, 654],
+    widths: [640, 1172],
+    alt: 'A printer lifts a screen off a dark olive sweatshirt, a lime logo freshly printed on its front.',
+  },
+  {
+    slug: 'whole-stretch',
+    ratio: [2496, 1664],
+    widths: [640, 1280, 1920, 2496],
+    alt: 'Two hands stretch the chest of a sage long-sleeve sports top printed with the RUN logo.',
+  },
+  {
+    slug: 'whole-finished-hoodies',
+    ratio: [766, 952],
+    widths: [400, 766],
+    alt: 'Two folded stacks of finished sweatshirts, olive and cream, beside an open carton on a packing table.',
   },
 ]
 

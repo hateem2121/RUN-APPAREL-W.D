@@ -749,12 +749,16 @@ const LINE_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
  * of the factory, it is not a photo of a team shirt being made (the owner accepted this for now,
  * 2026-11-05; swap a slug here when garment-specific photos exist). A test fails if a slug names
  * no whole photo, or two pages share one.
+ *
+ * Three of the four were swapped on 2026-12-09 (owner, "Build all of it"), when garment photos
+ * came: a print on a sweatshirt for teamwear, a sports top stretched for sportswear, finished
+ * sweatshirts for casual wear. Outerwear keeps its room photo: no outerwear garment photo yet.
  */
 export const ORDER_PHOTO_BY_FAMILY: Readonly<Record<string, string>> = {
-  'teamwear-uniforms': 'whole-screen-printing',
-  sportswear: 'whole-stitching',
+  'teamwear-uniforms': 'whole-print-sweatshirt',
+  sportswear: 'whole-stretch',
   outerwear: 'whole-inspection',
-  'casual-wear': 'whole-tagging',
+  'casual-wear': 'whole-finished-hoodies',
 }
 
 /** The slug of the whole photo a buyer page draws behind its order block, or null for none. */

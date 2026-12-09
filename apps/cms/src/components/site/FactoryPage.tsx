@@ -32,7 +32,7 @@ import { HeadlineFonts } from './HeadlineFonts'
 /**
  * The /inside-the-factory page, still version (the about-factory build, 2026-10-09). Every word
  * is `FACTORY_PAGE`'s, approved by the owner on 2026-10-09; the photos are the factory photo
- * library, and stage 3 shows a drawn panel until the owner sends a cutting photo. The pinned
+ * library; a stage with no photo would show a drawn panel (stage 3's until 2026-12-09). The pinned
  * walkthrough and the gallery's wipes and viewer arrive with the motion phase, inside the site's
  * motion guards — this layout, stacked stages and a plain gallery of links to the largest files,
  * is what every visitor can read with scripting off.
@@ -178,8 +178,8 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
                         )
                       })
                     ) : (
-                      // Stage 3 has no cutting photo yet (owner, 2026-10-09): a drawn panel, the
-                      // blueprint grid with corner marks, until one arrives.
+                      // A stage with no photo: a drawn panel, the blueprint grid with corner marks
+                      // (stage 3's from 2026-10-09 until the owner's cutting photo, 2026-12-09).
                       <span className="factory-panel" aria-hidden="true" />
                     )}
                   </div>

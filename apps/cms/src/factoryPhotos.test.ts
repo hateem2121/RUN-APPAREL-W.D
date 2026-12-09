@@ -404,6 +404,20 @@ describe('the factory photos (OI-3)', () => {
  * `e2e/homePicture.spec.ts`). What would have to break: a width removed, a hint that grew past
  * the files, or a new place that draws a photo larger than its files.
  */
+/**
+ * The factory page's and the guides' rooms (owner, 2026-12-09): in `FACTORY_PHOTOS` but never on
+ * the home page, which keeps its nine.
+ */
+const NOT_ON_HOME = new Set([
+  'cutting',
+  'sewing-machine',
+  'sewing-closeup',
+  'gsm-cutter',
+  'specimen-rack',
+  'embroidery',
+  'hand-inspection',
+])
+
 describe('a sharp screen gets a file as wide as the picture asks (X16)', () => {
   /** Phones at 2x and 3x, tablets and computers at 2x: the widths a 1x screen asks are all covered. */
   const SCREENS: readonly (readonly [width: number, density: number])[] = [
@@ -471,7 +485,7 @@ describe('a sharp screen gets a file as wide as the picture asks (X16)', () => {
   it('reads all nine photos off the page, each with its widths and its hint', () => {
     expect(pictures.map((picture) => picture.slug).sort()).toEqual(
       FACTORY_PHOTOS.map((photo) => photo.slug)
-        .filter((slug) => slug !== 'stitching')
+        .filter((slug) => slug !== 'stitching' && !NOT_ON_HOME.has(slug))
         .sort(),
     )
     for (const picture of pictures) {
@@ -687,14 +701,15 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
     }
   })
 
-  // NEGATIVE CONTROL: the check sees a cut file. The screen-printing photo's ordinary file is the
-  // 4:5 cut of a 0.545:1 original, so it does not have the whole picture's shape.
+  // NEGATIVE CONTROL: the check sees a cut file. The inspection photo's ordinary file is the 4:5
+  // cut of a 0.545:1 original, so it does not have the whole picture's shape. (The screen-printing
+  // pair was the control until its whole copy left the buyer pages, 2026-12-09.)
   it('sees a picture cut to 4:5', () => {
-    const cut = webpSize(readFileSync(join(DIR, 'screen-printing-800.webp')))
+    const cut = webpSize(readFileSync(join(DIR, 'inspection-800.webp')))
     expect(cut.width / cut.height).toBeCloseTo(0.8, 2)
-    expect(hasShape(cut, wholePhoto('whole-screen-printing').ratio)).toBe(false)
-    const whole = webpSize(readFileSync(join(DIR, 'whole-screen-printing-800.webp')))
-    expect(hasShape(whole, wholePhoto('whole-screen-printing').ratio)).toBe(true)
+    expect(hasShape(cut, wholePhoto('whole-inspection').ratio)).toBe(false)
+    const whole = webpSize(readFileSync(join(DIR, 'whole-inspection-800.webp')))
+    expect(hasShape(whole, wholePhoto('whole-inspection').ratio)).toBe(true)
   })
 
   it('the build script and the page list the same pictures, shapes and widths', () => {
@@ -748,8 +763,8 @@ describe('the whole pictures are never cut (2026-11-05)', () => {
   })
 
   it('a buyer photo has the alt text of the factory picture it is a whole copy of', () => {
+    // Whole copies only: the three garment photos of 2026-12-09 have no cut twin.
     const copies = {
-      'whole-screen-printing': 'screen-printing',
       'whole-inspection': 'inspection',
       'whole-stitching': 'stitching',
       'whole-tagging': 'tagging',

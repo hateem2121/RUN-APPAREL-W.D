@@ -73,11 +73,12 @@ const META_DOMAIN_TAG = '2026-12-08T15:36:37+05:00'
 const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
 
 /**
- * The relationship sentence on /press (owner's plan of 2026-12-06): `RELATIONSHIP` whole, then "RUN
- * APPAREL makes … in those six buildings". The time of the change on its branch. It was the last
- * use of HEROES (28 Nov 2026, the look-and-feel audit's heroes), so that constant went.
+ * The owner's new factory photos (2026-12-09): the press page offers the camera photos of the
+ * cutting room, the sewing floor and the lab for download (consent given that day), the same time
+ * as `bylines.ts`'s date for the factory page and guides that show them. It replaced the date of
+ * the relationship sentence on /press (2026-12-06), whose last use that was.
  */
-const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
+const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
 
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
@@ -109,8 +110,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
-  // A longer search description, approved by the owner on 20 Nov 2026 (Ahrefs "too short", 65 characters).
-  '/press': page(RELATIONSHIP_SENTENCE, '727172cfbdc5'),
+  // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
+  '/press': page(NEW_FACTORY_MEDIA, 'b505f50d4e2d'),
   '/faq': page(ACCESS_POLISH, 'aa22e4656795'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
   '/faq/orders-and-samples': page(FOOTBALL_KIT_PAGE, 'b6dae05eb335'),

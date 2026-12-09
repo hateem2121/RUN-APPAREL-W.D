@@ -369,6 +369,19 @@ describe('a guide shows a factory photo only beside words that name it (polish X
   const NAMED_BY = [
     ['/guides/minimum-order-and-samples', 'The minimum order', 'stitching', 'the same team'],
     ['/guides/garment-printing-methods', 'The seven methods', 'screen-printing', 'Screen printing'],
+    // The owner's camera photos (2026-12-09): the GSM cutter and the cutting room.
+    [
+      '/guides/sportswear-fabrics-and-weights',
+      'How fabric weight is measured',
+      'gsm-cutter',
+      'We check fabric weight on our own floor',
+    ],
+    [
+      '/guides/sportswear-fabrics-and-weights',
+      'What happens when fabric arrives',
+      'cutting',
+      'our cutting room',
+    ],
     [
       '/guides/sportswear-fabrics-and-weights',
       'Confirmed on a sample',
@@ -398,6 +411,19 @@ describe('a guide shows a factory photo only beside words that name it (polish X
       'From your color to the bulk fabric',
       'lab',
       'our color cabinet',
+    ],
+    // The owner's camera photos (2026-12-09): a straight knife, and a sewing machine.
+    [
+      '/guides/garment-cutting',
+      'Straight knife or band knife: what is the difference?',
+      'cutting',
+      'straight knife',
+    ],
+    [
+      '/guides/apparel-manufacturing-machinery',
+      'On our floor',
+      'sewing-machine',
+      'precision machines',
     ],
     ['/guides/how-to-order-team-kits', 'On our floor', 'stitching', 'sewn on our one site'],
     [
@@ -448,6 +474,13 @@ describe('a guide shows a factory photo only beside words that name it (polish X
    * background), held to the same idea as the cut photos above: only beside words that name it.
    */
   const STAGED_BY = [
+    // A sports top stretched by hand (owner, 2026-12-09).
+    [
+      '/guides/sportswear-fabrics-and-weights',
+      'Stretch and recovery',
+      'whole-stretch',
+      'Stretch is how far a fabric extends',
+    ],
     // The cost guide's price section, behind the words "hang tags" (buyer library, 2026-11-06).
     [
       '/guides/cost-to-start-an-activewear-brand',

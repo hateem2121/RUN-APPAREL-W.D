@@ -342,9 +342,19 @@ describe('no photo appears twice on the home page (VA-34)', () => {
   // The stitching floor is the hero's photo, so №04 shows the front of the works instead (owner,
   // 2026-10-17); until then the front of the building was the one left out.
   it('uses every photo but the stitching floor once, and the hero keeps that one', () => {
+    // The factory page's and the guides' rooms of 2026-12-09 are not the home page's.
+    const homeless = new Set([
+      'cutting',
+      'sewing-machine',
+      'sewing-closeup',
+      'gsm-cutter',
+      'specimen-rack',
+      'embroidery',
+      'hand-inspection',
+    ])
     expect([...slugs].sort()).toEqual(
       FACTORY_PHOTOS.map((photo) => photo.slug)
-        .filter((slug) => slug !== 'stitching')
+        .filter((slug) => slug !== 'stitching' && !homeless.has(slug))
         .sort(),
     )
   })
