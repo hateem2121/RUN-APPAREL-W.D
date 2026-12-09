@@ -78,7 +78,16 @@ export const metadata: Metadata = buildMetadata({
  * links (aboutads.info, youronlinechoices.eu). "Where it goes" no longer says nothing is shared for
  * advertising, because Meta measures and shows ads; Google's "switched off its advertising
  * features" is still true and stays. Meta is left out of "So do …": whether it works under such
- * protections was not checked. No retention period is printed for Meta (not checked).
+ * protections was not checked. How long Meta keeps data on its own side is not printed (not
+ * checked).
+ *
+ * The sentence naming Meta's two cookies (`_fbp`, and `_fbc` after an ad click) is NOT part of that
+ * approval: drafted 2026-12-09 from a live measurement (Accept on wear-run.com with every Meta event
+ * request blocked: both on `.wear-run.com`, 90.0 days; `_fbc` only with `?fbclid=`), awaiting the
+ * owner's word-for-word yes in PR #621. "90 days" is the cookies' lifetime in the browser, not how
+ * long Meta keeps anything. Nothing is said about Meta's "measure conversions on customer devices":
+ * Meta's setup page requires a site where people log in with an email or phone number, and this
+ * site has none. Pinned by e2e/privacyClaims.spec.ts; `forgetTrackers` removes both cookies.
  *
  * NOT LEGAL ADVICE. This is a factual account of what the software does, plus the
  * mainstream reading of the rules as of September 2026. Wording approved by the owner
