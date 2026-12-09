@@ -3,8 +3,8 @@
 // period and provider is the English page's; read the English page's comments for why each sentence
 // says what it says and which test pins it. The Meta Pixel sentences (owner-approved word for word,
 // 2026-12-09, under the same Accept) are the English page's, in the plan's Russian. The sentence naming
-// Meta's two cookies (`_fbp`, `_fbc`) is not part of that approval: a draft of 9 Dec 2026 awaiting
-// the owner's word-for-word yes in PR #621 (the English page's comment has the measurement). NOT LEGAL ADVICE, as the English: a solicitor should
+// Meta's two cookies (`_fbp`, `_fbc`) was approved word for word on 9 Dec 2026, after #621 merged
+// (the English page's comment has the measurement). NOT LEGAL ADVICE, as the English: a solicitor should
 // review both before either carries any weight.
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../../components/site/ConsentChange'

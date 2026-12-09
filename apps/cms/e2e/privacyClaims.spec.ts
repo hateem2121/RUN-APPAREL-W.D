@@ -97,8 +97,8 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
       'Meta, the company behind Facebook and Instagram, stores identifiers in your browser ' +
         'through its Meta Pixel and can match your visit to your Facebook or Instagram account.',
     )
-    // Which identifiers (a DRAFT awaiting the owner's word-for-word yes in PR #621, not part of the
-    // approval above), measured live 9 Dec 2026: `_fbp` on every accepted visit, `_fbc` after an ad
+    // Which identifiers (approved word for word by the owner on 9 Dec 2026, after #621 merged),
+    // measured live 9 Dec 2026: `_fbp` on every accepted visit, `_fbc` after an ad
     // click (`?fbclid=`), both on `.wear-run.com` for 90 days; `forgetTrackers` removes both. The
     // English is pinned in two parts because React puts a `<!-- -->` between "days:" and the space
     // before `<code>`; the Russian has no such seam and is pinned whole.

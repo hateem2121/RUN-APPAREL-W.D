@@ -81,14 +81,17 @@ export const metadata: Metadata = buildMetadata({
  * protections was not checked. How long Meta keeps data on its own side is not printed (not
  * checked).
  *
- * The sentence naming Meta's two cookies (`_fbp`, and `_fbc` after an ad click) is NOT part of that
- * approval: drafted 2026-12-09 from a live measurement (Accept on wear-run.com with every Meta event
- * request blocked: both on `.wear-run.com`, 90.0 days; `_fbc` only when the address carries Meta's ad-click id; the tag's name is kept out
- * of this file because src/pageCache.test.ts refuses any page source that names a tracking tag), awaiting the
- * owner's word-for-word yes in PR #621. "90 days" is the cookies' lifetime in the browser, not how
- * long Meta keeps anything. Nothing is said about Meta's "measure conversions on customer devices":
- * Meta's setup page requires a site where people log in with an email or phone number, and this
- * site has none. Pinned by e2e/privacyClaims.spec.ts; `forgetTrackers` removes both cookies.
+ * The sentence naming Meta's two cookies (`_fbp`, and `_fbc` after an ad click) was written the same
+ * day from a live measurement (Accept on wear-run.com with every Meta event request blocked: both on
+ * `.wear-run.com`, 90.0 days; `_fbc` only when the address carries Meta's ad-click id; the tag's name
+ * is kept out of this file because src/pageCache.test.ts refuses any page source that names a
+ * tracking tag) and approved by the owner word for word on 2026-12-09, after #621 merged. "90 days"
+ * is the cookies' lifetime in the browser, not how long Meta keeps anything. Nothing is said about
+ * Meta's "measure conversions on customer devices": Meta's help page "How to turn on measuring
+ * conversions on customer devices" (facebook.com/business/help/2192875204996675, read 2026-12-09)
+ * says "Your website must require people to log in to an account using an email address or mobile
+ * phone number", and this site has no visitor login. Pinned by e2e/privacyClaims.spec.ts;
+ * `forgetTrackers` removes both cookies.
  *
  * NOT LEGAL ADVICE. This is a factual account of what the software does, plus the
  * mainstream reading of the rules as of September 2026. Wording approved by the owner
