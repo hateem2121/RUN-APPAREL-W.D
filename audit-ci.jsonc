@@ -348,6 +348,19 @@
   // and glob 7 calls it as one. Medium does not fail this gate, so no allowlist entry.
   // DELETE these four once OpenNext, @node-minify/core and Sentry ask for glob ≥14.0.2.
   //
+  // ── glob 7 REMOVED instead of overridden, 2026-12-09 ──
+  // GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, medium; Dependabot alert #17, open since 2026-12-05)
+  // could not be fixed by a glob override above: glob 7 is a callback API that rimraf 3 calls.
+  // So the parent went instead. `pnpm why glob@7.2.3 -r` showed one path only,
+  // @lhci/cli 0.16.1 > chrome-launcher 0.13.4 > rimraf 3.0.2 > glob 7.2.3 (0.16.1 is the newest
+  // @lhci/cli; it asks for chrome-launcher ^0.13.4). `'@lhci/cli>chrome-launcher': ^0.15.2` in
+  // pnpm-workspace.yaml: chrome-launcher dropped rimraf and mkdirp in 0.14.0, 0.15.2 is its last
+  // CommonJS release (1.0.0 is ESM-only; @lhci/cli require()s it), and @lhci/cli uses only
+  // `Launcher.getInstallations()`. Socket depscore of 0.15.2 (2026-12-09): vulnerability 100,
+  // supply chain 93, quality 99, maintenance 85, licence 100. The lockfile lost glob 7, rimraf 3,
+  // minimatch 3, mkdirp 0.5, brace-expansion 1.1.21 and five small helpers (+2 -11 packages).
+  // DELETE the override once @lhci/cli asks for chrome-launcher ≥0.14 itself.
+  //
   // ── undici + body-parser + happy-dom + zod 4, fixed by OVERRIDE 2026-10-24 ──
   // Four high advisories stopped the deploy of PR #233's merge (run 40046490551,
   // 2026-10-24 00:45 UTC) with no dependency change: three were published

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+  <title>Google Search Central Blog</title>
+  <link>https://developers.google.com/search/blog/</link>
+  <description>Official news for web professionals about Google Search, related products, and events</description>
+  <item>
+    <title>How to be heard within the AI search conversation</title>
+    <link>https://developers.google.com/search/blog/2026/12/the-ai-search-conversation</link>
+    <description><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></description>
+    <content:encoded><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></content:encoded>
+    <pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>
+    <guid isPermaLink="false">2026-12-01-How-to-be-heard-within-the-AI-search-conversation</guid>
+  </item>
+  <item>
+    <title>Deeper insights into your Search generative AI and property group performance in Search Console</title>
+    <link>https://developers.google.com/search/blog/2026/12/search-generative-ai-insights</link>
+    <description><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></description>
+    <content:encoded><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></content:encoded>
+    <pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>
+    <guid isPermaLink="false">2026-12-01-Deeper-insights-into-your-Search-generative-AI-and-property-group-performance-in-Search-Console</guid>
+  </item>
+  <item>
+    <title>New filtering and reporting capabilities in the Search Analytics API</title>
+    <link>https://developers.google.com/search/blog/2026/11/search-analytics-api-update</link>
+    <description><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></description>
+    <content:encoded><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></content:encoded>
+    <pubDate>Mon, 16 Nov 2026 00:00:00 +0000</pubDate>
+    <guid isPermaLink="false">2026-11-16-New-filtering-and-reporting-capabilities-in-the-Search-Analytics-API</guid>
+  </item>
+  <item>
+    <title>Moving to a CDN without overwhelming your origin (or blocking Googlebot)</title>
+    <link>https://developers.google.com/search/blog/2026/11/crawling-cdn</link>
+    <description><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></description>
+    <content:encoded><![CDATA[<p>Shortened for the fixture; the real body is a full HTML post.</p>]]></content:encoded>
+    <pubDate>Wed, 11 Nov 2026 00:00:00 +0000</pubDate>
+    <guid isPermaLink="false">2026-11-11-Moving-to-a-CDN-without-overwhelming-your-origin-(or-blocking-Googlebot)</guid>
+  </item>
+  </channel>
+</rss>

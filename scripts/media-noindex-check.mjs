@@ -9,8 +9,11 @@
  * `docs/superpowers/plans/2026-12-06-media-glb-noindex.md`; decision:
  * `docs/DECISION-MEDIA-GLB-NOINDEX.md`). The rules live in Cloudflare only, so this script is
  * how anyone can see whether they are in force. Their bodies are kept, for the record and for
- * the API call, in `infra/cloudflare/media-glb-noindex.*.json`, and the hosts checked here are
- * read from those files, so the record and the check cannot name different hosts.
+ * the API call, in `infra/cloudflare/media-glb-noindex.*.json`. The hosts fetched here are the
+ * fixed list `MEDIA_HOSTS` below, NOT text read from those files (CodeQL alert 211,
+ * `js/file-access-to-http`, 2026-12-06: file data reached `fetch`). A rule naming any other host
+ * throws, and the test file checks that the two lists match, so the record and the check still
+ * cannot name different hosts.
  *
  * It must fail in TWO directions, and the second is the one that costs money:
  * - a model WITHOUT `noindex` (the rule is missing or switched off), and
@@ -48,11 +51,33 @@ const API_BASE = 'https://cms.wear-run.help'
 /** Statuses that mean "ask again later", not "the header is wrong". */
 const INCONCLUSIVE_STATUSES = new Set([403, 429, 503])
 
-/** One file per zone. The host each one names is a host this script checks. */
+/** One file per zone. The host each one names must be one of `MEDIA_HOSTS`. */
 export const RULE_FILES = [
   'media-glb-noindex.wear-run.com.json',
   'media-glb-noindex.wear-run.help.json',
 ]
+
+/**
+ * The only hosts this script ever fetches, one per zone. Written here rather than read from the
+ * rule files, so no file data reaches an outbound request; `knownMediaHost` is the one door
+ * between a rule's host and a URL.
+ */
+export const MEDIA_HOSTS = ['media.wear-run.com', 'media.wear-run.help']
+
+/**
+ * The entry of `MEDIA_HOSTS` that equals `host`. The returned string comes from the list, never
+ * from the argument, which is what keeps a rule file's text out of the URL.
+ *
+ * @param {string} host
+ * @returns {string}
+ */
+export function knownMediaHost(host) {
+  const known = MEDIA_HOSTS.find((candidate) => candidate === host)
+  if (known === undefined) {
+    throw new Error(`a rule names "${host}", which is not one of the media hosts this check reads`)
+  }
+  return known
+}
 
 /**
  * The one expression shape these rules may have. Anything else (a whole-host rule, a `contains`,
@@ -141,7 +166,7 @@ export function expectations(samples, rules) {
   const paths = [samples.model, samples.poster, samples.render].map((url) => new URL(url).pathname)
   const out = []
   for (const rule of rules) {
-    const { host } = parseRule(rule)
+    const host = knownMediaHost(parseRule(rule).host)
     for (const path of paths) {
       out.push({
         url: `https://${host}${path}`,

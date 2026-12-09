@@ -93,6 +93,12 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   42344834070 and 42344944030); a job declaring it on another branch fails before any step runs.
   Read it: `gh api repos/hateem2121/RUN-APPAREL-W.D/environments/production/deployment-branch-policies`.
   Undo: Settings → Environments → production → Deployment branches → No restriction.
+  🟡 **Since 2026-12-09 (owner's yes, canary only) an Actions policy, "canary B — planted-fault",
+  limits who and what may start `planted-fault.yml`** (actors: the owner, `dependabot[bot]`,
+  `github-actions[bot]`; event: `pull_request`). `ci.yml` has no policy yet. A refused run ends
+  `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
+  bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
+  `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
 - **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — eighteen rules, twelve
   with their own negative control.** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
@@ -123,15 +129,31 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   up job). `verify` runs `gh actions-lock --verify`, judged by `scripts/check-actions-lock.mjs`, so
   GitHub not answering fails as "not checked", never as a pass. 🟢 `actions-changelog.yml` opens one
   issue a week for new Actions changelog entries (`scripts/check-actions-changelog.mjs`); close it
-  with what each entry means here. 🟡 The price, accepted: Scorecard's Pinned-Dependencies does not
+  with what each entry means here. 🟢 `platform-changelog.yml` (Fridays, since 2026-12-09) is the same
+  for Cloudflare's changelog (its products are `CLOUDFLARE_CATEGORIES` in
+  `scripts/check-platform-changelog.mjs`; a product with no category of its own is filed under another,
+  e.g. Static Assets under Workers) and Google Search Central's documentation updates and blog. 🟡 Google's
+  documentation feed gives every entry of a month one link, so those entries are keyed by `guid` (printed in
+  a code span); a feed that does not answer fails the run, and `heartbeat.yml` watches it. 🟡 The price, accepted: Scorecard's Pinned-Dependencies does not
   read the lockfile (measured 2 against 9 with SHA pins). 🟡 A `run:` step that goes through
   `pnpm --filter <pkg> exec …` executes with its cwd in that package, so anchor repo-relative paths
   on `$GITHUB_WORKSPACE` (nightly-backup's R2 copy failed every night from 2026-09-01 while
   everything else passed).
-- **🟡 Anything CI fetches from a `wear-run.help` host can 403 from a runner.** Free-plan Bot Fight
-  Mode intermittently blocks datacenter traffic — it forced the `cms.wear-run.help` API cutover to
-  be rolled back within the hour, and it later failed a deploy through a new post-deploy check that
-  treated the 403 as "no model". Treat such a 403 as *inconclusive*, never as a failed assertion.
+- **🟡 A 403 or 429 from a runner is *inconclusive*, never a failed assertion — but Bot Fight
+  Mode is no longer the explanation.** Free-plan Bot Fight Mode did 403 datacenter traffic in July
+  and early August 2026: it forced the `cms.wear-run.help` API cutover to be rolled back within the
+  hour, and it failed a deploy through a post-deploy check that treated the 403 as "no model".
+  `docs/RUNBOOK.md` records it switched **off** on 2026-08-06 (read through the zone's
+  `bot_management` endpoint), and the owner read it off on both zones in the dashboard on
+  2026-12-09, with AI Labyrinth off too. ✅ **Re-tested from runners 2026-12-09:** the log of every
+  uptime run from 2026-11-11 to 2026-12-08 (53 runs: 45 success, 7 failure, 1 cancelled) holds no
+  403 or 429 line outside the script text it echoes, and the 7 failures were a header assertion
+  and a beacon check, not a 403. A run started by hand that day (48259053305, 08:14–08:16 UTC)
+  got `cms.wear-run.help` health 200, the viewer 200 and 51 model checks OK, with no 403 or 429.
+  So a 403 today is **not** known to be Bot Fight Mode: a WAF custom rule, the login rate limit or
+  an AI-bot rule could still send one, and the probes' wording says "cause not established".
+  Keep the inconclusive handling (listed in the 2026-12-09 entry of `docs/HARDENING-LOG.md`).
+  🟡 Not checked: runs before 2026-11-11, and when Bot Fight Mode was last on.
   And use `HEAD`: a `GET` on the model is **1.9-8.2 MB** per garment (measured 2026-09-05; it was
   ~27 MB before the 2026-09-03 re-exports), pointless weight on a job that ran every 15 minutes then
   (every 6 hours since 2026-09-29). (It is not an R2 bill: R2 egress is free, re-read on its pricing

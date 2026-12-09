@@ -60,12 +60,17 @@
  */
 
 /**
- * Next 16.3.0's own default, copied verbatim from
+ * Next 16.5.1's own default, copied verbatim from
  * `next/dist/shared/lib/router/utils/html-bots.js`. Do not edit by hand — the test
  * compares it against the installed package.
+ *
+ * 2026-12-09, Next 16.4.6 -> 16.5.1: Next changed `[\w-]+-Google|Google-[\w-]+` to
+ * `[\w-]-Google|Google-[\w-]`. The patterns are unanchored, so they match the same
+ * strings (11 sample agents, 0 differences); the `+` only made a long agent cost
+ * quadratic time (a 40,000-character agent: 729 ms before, 0 ms after).
  */
 export const NEXT_DEFAULT_HTML_LIMITED_BOTS =
-  '[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight'
+  '[\\w-]-Google|Google-[\\w-]|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight'
 
 /**
  * The AI crawlers this site wants to be legible to.
@@ -77,7 +82,8 @@ export const NEXT_DEFAULT_HTML_LIMITED_BOTS =
  * scrapers would cost a regex alternative each and change nothing a buyer sees.
  *
  * `Google-Extended`, `GoogleOther` and `Applebot-Extended` are NOT here because Next's
- * default already matches them (`Google-[\w-]+` and `applebot` respectively).
+ * default already matches them (`Google-[\w-]+` and `applebot` respectively). `Google-Agent` is
+ * the one exception, on purpose: see its entry below.
  */
 export const AI_CRAWLER_UAS = [
   // OpenAI — training, the ChatGPT search index, and the user-triggered fetcher.
@@ -107,6 +113,11 @@ export const AI_CRAWLER_UAS = [
   'Amazonbot',
   'Amzn-SearchBot',
   'Amzn-User',
+  // Google's agent that browses on a person's behalf (2026-12-09). It ignores robots.txt, so the
+  // answering group below it is a statement of welcome, not a control. Next's default list
+  // already matches it (`Google-[\w-]+`); it is named so `viewerCrawlerAgents.test.ts` holds the
+  // garment pages' own list to it, instead of the list matching by a word in its help link.
+  'Google-Agent',
   // Mistral.
   'MistralAI-User',
   'MistralAI-Index',
@@ -150,6 +161,7 @@ export const AI_CRAWLER_UAS = [
  * content (docs/DECISIONS-BETA-WEBSITE.md, D54). It is a product token, not a crawler of its
  * own, so with no group of its own it falls under `*`; `Content-Signal: ai-train=no` still
  * states the objection there. Do not put it back here without asking the owner.
+ * SINCE 2026-12-09 (D56) IT HAS A GROUP OF ITS OWN, AN ALLOWING ONE: see `GOOGLE_EXTENDED` below.
  *
  * ⚠️ SO THE DANGEROUS EDIT IS ADDING A SIBLING TO THIS LIST. `OAI-SearchBot`,
  * `Claude-SearchBot`, `PerplexityBot`, `ChatGPT-User` or `Claude-User` here would make
@@ -183,6 +195,29 @@ export const TRAINING_ONLY_UAS = [
   'meta-externalagent',
   'Amazonbot',
 ]
+
+/**
+ * The shared "no AI training" policy token, published as a `User-agent` in robots.txt
+ * (IETF AIPREF Internet-Draft). It is NOT a crawler and is NOT in `TRAINING_ONLY_UAS`: no
+ * request ever carries it, it is a standing sign that applies to every provider that reads it.
+ * Owner decision 2026-12-09 (docs/DECISIONS-BETA-WEBSITE.md, D56), read the same day:
+ *   Microsoft honours it from 2027-02-01 (blogs.bing.com, 2026-10-30), Anthropic since 2026-10-30
+ *   (support.claude.com article 8896518), and Google aims to in 2027 and will read an opt-out
+ *   made with it, without a `Google-Extended` group, as a refusal of `Google-Extended`
+ *   (developers.google.com/search/blog/2026/10/ai-training-control, 2026-10-30).
+ * It is a robots.txt group only, so `AI_CRAWLER_UAS` (a list of user agents a request can carry)
+ * does not take it.
+ */
+export const AI_TRAINING_TOKEN = '__usage_ai-training'
+
+/**
+ * Google's product token for Gemini. D54 (2026-12-06) allowed it; D56 (2026-12-09) keeps it allowed
+ * but now NAMES it, in a group of its own that repeats the wildcard group. Without that group,
+ * Google would read the `AI_TRAINING_TOKEN` refusal as a refusal of this too, and lose the site
+ * its place in Gemini app answers (Google: "Websites that specifically allow Google-Extended
+ * are eligible to appear in responses and receive clicks via grounding in Gemini Apps").
+ */
+export const GOOGLE_EXTENDED = 'Google-Extended'
 
 /**
  * Every agent that needed a complete head before 2026-10-02: Next's default plus the AI crawlers.

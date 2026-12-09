@@ -336,6 +336,11 @@ welcome.
 also lets the Gemini app read the site to answer people, not only train. Google may now train on
 the site. `docs/DECISIONS-BETA-WEBSITE.md`, D54.
 
+**Added 9 Dec 2026:** both robots.txt files now carry the shared "no AI training" sign
+(`__usage_ai-training`), which Anthropic honours now and Microsoft from 1 Feb 2027, and Google
+aims to in 2027. Google-Extended is named and stays allowed, so Google's side is unchanged.
+Nothing that cites you is refused. `docs/DECISIONS-BETA-WEBSITE.md`, D56.
+
 ---
 
 ---
