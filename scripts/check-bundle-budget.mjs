@@ -342,12 +342,19 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   main 16a77cf0 had 31 B left (run 48116714574, job 147655989900), the branch read 268 B OVER
  *   (497.4 of 497.1 KB, run 48232951386, job 148061023765), so the Pixel costs 299 B gzip.
  *       script        budget 509,062 -> 509,361 (+299, CI's figure; headroom 31 B, unchanged)
+ *   ⚠️ 2026-12-09, Global Privacy Control read as Decline (#616; the owner chose "Raise the budget
+ *   by 54 B" over trimming the code). consent.ts reads `navigator.globalPrivacyControl` and skips the
+ *   question for a browser that sends it. On CI's figures: main 16816151 had 31 B left (run
+ *   48239851031, job 148083946704), the branch read 54 B OVER (497.5 of 497.4 KB, run 48265290994,
+ *   job 148169029295), so GPC costs 85 B gzip. Raised by the 54 B chosen, which spends the 31 B
+ *   spare: the next script byte added fails this check until the budget is raised again.
+ *       script        budget 509,361 -> 509,415 (+54, as chosen; headroom 0 B, was 31)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 509_361, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 509_415, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,
