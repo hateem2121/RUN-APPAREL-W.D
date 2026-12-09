@@ -146,7 +146,7 @@ describe('the words on the choice', () => {
     expect(CONSENT_COPY.text).toContain('PostHog')
     expect(CONSENT_COPY.text).toContain('Ahrefs')
     // Meta's Business Tools Terms (3 Nov 2025): the notice must say Meta is used for ads.
-    expect(CONSENT_COPY.text).toContain('Meta measures our Facebook and Instagram ads')
+    expect(CONSENT_COPY.text).toContain('Meta may show you our ads')
     expect(CONSENT_COPY.text).toMatch(/nothing is stored until you choose/i)
   })
 })
@@ -1151,7 +1151,8 @@ describe('the Meta Pixel', () => {
     expect(metaCalls(win).at(-1)).toEqual(['consent', 'revoke'])
   })
 
-  // Meta counts a pushState move itself (measured 2026-12-09), but not a back/forward restore.
+  // Meta counts a pushState move itself (measured 2026-12-09); a back/forward restore is not one,
+  // so the site sends that PageView (the plan's rule; Meta's own handling of a restore is not measured).
   it('a page restored by Back or Forward is one more PageView; a declined restore revokes', () => {
     const accepted = liveWindow()
     startTrackers(accepted.win)

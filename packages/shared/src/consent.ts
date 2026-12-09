@@ -172,12 +172,16 @@ export const CONSENT_OPEN_EVENT = 'run:consent-open'
  * different things. The privacy page (`apps/cms`, `/privacy`) explains the detail; this is
  * the short form a visitor reads before deciding.
  *
- * Approved by the owner on 2026-09-30, and with PostHog named on 2026-10-04. It must stay
+ * Approved by the owner on 2026-09-30, and with PostHog named on 2026-10-04.
+ * ⚠️ SHORT SINCE 2026-12-09 (owner's choice, Meta Pixel): the first Meta wording (285 characters)
+ * broke the garment card's three layout rules (5 lines at 1024px, 78.75 of 72px on a sideways phone,
+ * the garment's name under the card); this one (167) passed all three in four engines. The detail
+ * lives on the privacy page the card links. It must stay
  * TRUE: it names every company, says what they learn, and says nothing is stored until the
  * visitor chooses (`consent.test.ts`).
  */
 export const CONSENT_COPY = {
-  text: 'May we count your visit? If you accept, Google Analytics, Apollo, PostHog and Ahrefs tell us which pages are read, which companies visit, and how our 3D viewer is used, and Meta measures our Facebook and Instagram ads and may show you our ads there. Nothing is stored until you choose.',
+  text: 'May we count your visit? If you accept, Google Analytics, Apollo, PostHog, Ahrefs and Meta count it, and Meta may show you our ads. Nothing is stored until you choose.',
   accept: 'Accept',
   decline: 'Decline',
   more: 'Privacy notice',
@@ -492,7 +496,8 @@ function metaOn(win: TrackerWindow): Fbq | null {
  * needed: calls wait in `queue` until `fbevents.js` arrives and sets `callMethod`.
  *
  * ⚠️ ONLY ON THE LIVE SITE. Anywhere else (a developer's machine, a preview, a test) Meta never
- * starts, so no test run can reach the real dataset; Google and PostHog stay quiet there too.
+ * starts, so no test run can reach the real dataset. (Google still loads there, marked
+ * `traffic_type: internal`; PostHog loads opted out.)
  */
 function startMeta(win: TrackerWindow): void {
   if (win.location?.hostname !== LIVE_HOSTNAME || metaOn(win)) return
@@ -560,7 +565,7 @@ function startPostHog(win: TrackerWindow): void {
   loadScript(win, POSTHOG_SCRIPT)
 }
 
-/** Ahrefs last: its script is the smallest of the four and it starts nothing else. */
+/** Ahrefs after the other three: its script is the smallest and it starts nothing else. Only Meta's file comes later. */
 function startAhrefs(win: TrackerWindow): void {
   const script = win.document.createElement('script')
   script.src = `${AHREFS_HOST}/analytics.js`
@@ -745,7 +750,8 @@ export function restoreTrackers(
   } else if (choice === 'accepted') {
     if (win.runTrackersStarted === true) {
       gtagOn(win)('event', 'page_view')
-      // A restore is not a `pushState`, so Meta does not count it by itself (measured 2026-12-09).
+      // Meta counts a `pushState` move by itself (measured 2026-12-09); a restore is not one, so
+      // the site sends it, by the plan's rule (whether Meta would count it too is not measured).
       metaOn(win)?.('track', 'PageView')
     } else startTrackers(win)
   }

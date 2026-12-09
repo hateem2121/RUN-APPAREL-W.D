@@ -127,7 +127,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/contact': page('2026-11-11T09:35:13+00:00', 'a3ccf58e950d'),
   // The Meta Pixel named (owner, 2026-12-09). Before: Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/privacy': page('2026-12-09T09:01:10+05:00', '4559a9c14f5f'),
+  '/privacy': page('2026-12-09T09:03:27+05:00', '4559a9c14f5f'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 

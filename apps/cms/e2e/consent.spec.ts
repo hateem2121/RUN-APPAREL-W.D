@@ -944,6 +944,9 @@ test.describe('as the live site: the Meta Pixel', () => {
     await afterCurtain(page)
     await banner(page).getByRole('button', { name: 'Decline' }).click()
     await expect(banner(page)).toHaveCount(0)
+    // On the SAME page first, past the 3 s start: a Meta started by the click itself shows here.
+    await page.waitForTimeout(4_000)
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
     await openAsLiveSite(page, '/products')
     await page.waitForLoadState('networkidle')
     await page.reload()
@@ -997,6 +1000,31 @@ test.describe('as the live site: the Meta Pixel', () => {
         ['track', 'PageView'],
         ['track', 'Lead'],
       ])
+  })
+
+  /*
+   * Meta's own script counts a move between pages without a reload (`history.pushState`) as a
+   * PageView (measured 2026-12-09). Its stand-in here counts nothing, so this holds the SITE to
+   * sending no PageView of its own on a move: one would be counted twice live.
+   */
+  test('a move to another page without a reload adds no PageView of the site’s own', async ({
+    page,
+  }) => {
+    await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect.poll(() => tracks(page), { timeout: 15_000 }).toEqual([['track', 'PageView']])
+    const before = await page.evaluate(() => performance.getEntriesByType('navigation').length)
+    await page.locator('a[href="/products"]').first().click()
+    await expect(page).toHaveURL(`${'https://wear-run.com'}/products`)
+    // Still the same document (a client-side move), so the queue is the one Accept started.
+    expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(
+      before,
+    )
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('function')
+    await page.waitForTimeout(2_000)
+    expect(await tracks(page)).toEqual([['track', 'PageView']])
   })
 
   test('a WhatsApp tap reaches Meta as one Contact', async ({ page }) => {

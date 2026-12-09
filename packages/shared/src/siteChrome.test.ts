@@ -47,14 +47,12 @@ describe('the site chrome in two languages', () => {
     expect(FAMILY_RU.Sportswear).toBe('Спортивная одежда')
   })
 
-  // The Meta Pixel joined the one cookie question on 2026-12-09 (owner-approved wording). Until
+  // The Meta Pixel joined the one cookie question on 2026-12-09 (owner-approved; the short form since the same day, for the card's layout rules). Until
   // then nothing checked the Russian banner beyond "is Cyrillic", so a banner that left Meta out
   // while the Pixel ran would have passed.
   it('the Russian cookie question names Meta and what it does with the visit', () => {
     expect(CHROME_RU.consent.text).toContain('Meta')
-    expect(CHROME_RU.consent.text).toContain(
-      'а Meta будет измерять нашу рекламу в Facebook и Instagram и сможет показывать вам там нашу рекламу.',
-    )
+    expect(CHROME_RU.consent.text).toContain('а Meta сможет показывать вам нашу рекламу.')
   })
 
   it('writes the loading and opening lines in each language', () => {

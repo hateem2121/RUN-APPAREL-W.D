@@ -553,10 +553,22 @@ test.describe('as the live site: the Meta Pixel on a garment page', () => {
     await serveAsLiveSite(context, baseURL ?? 'http://localhost:4173')
   })
 
+  /*
+   * The garment's model link must reach the "live" address too (the test server prints its own
+   * origin into it, asLiveSite.ts rewrites it): proven by the model arriving from wear-run.com,
+   * answered locally, before anything is counted.
+   */
   async function openLiveGarment(page: Page) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    const model = page.waitForResponse(
+      (response) =>
+        response.url().startsWith('https://wear-run.com/') &&
+        new URL(response.url()).pathname.endsWith('.glb') &&
+        response.status() === 200,
+    )
     await openAsLiveSite(page, '/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await model
   }
 
   test('the tracker stubs answer before the live-site route', async ({ page }) => {
@@ -593,6 +605,9 @@ test.describe('as the live site: the Meta Pixel on a garment page', () => {
     await openLiveGarment(page)
     await banner(page).getByRole('button', { name: 'Decline' }).click()
     await expect(banner(page)).toHaveCount(0)
+    // On the SAME page first, past the 3 s start: a Meta started by the click itself shows here.
+    await page.waitForTimeout(4_000)
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
     await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.waitForLoadState('networkidle')
