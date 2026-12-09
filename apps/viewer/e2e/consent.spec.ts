@@ -628,10 +628,19 @@ test.describe('as the live site: the Meta Pixel on a garment page', () => {
   }) => {
     const seen = await watchTrackers(page)
     await openLiveGarment(page)
+    // A marker on THIS document: a reload (Meta started, so Decline reloads) would wipe it and
+    // pass with the fault in place on a slow machine, so the marker must survive.
+    await page.evaluate(() => {
+      ;(window as unknown as { samePage: boolean }).samePage = true
+    })
     await banner(page).getByRole('button', { name: 'Accept' }).click()
     await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
     await banner(page).getByRole('button', { name: 'Decline' }).click()
     await page.waitForTimeout(5_000)
+    expect(
+      await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage),
+      'the page reloaded: the three clicks took longer than the 3 s start, so this run proves nothing',
+    ).toBe(true)
     expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
     expect(seen.filter((entry) => entry.includes('facebook'))).toEqual([])
   })
