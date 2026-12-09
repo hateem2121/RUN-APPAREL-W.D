@@ -1,4 +1,9 @@
-import { AI_CRAWLER_UAS, TRAINING_ONLY_UAS } from '../../htmlLimitedBots.mjs'
+import {
+  AI_CRAWLER_UAS,
+  AI_TRAINING_TOKEN,
+  GOOGLE_EXTENDED,
+  TRAINING_ONLY_UAS,
+} from '../../htmlLimitedBots.mjs'
 import { SITE_ORIGIN } from './seo'
 
 /**
@@ -88,7 +93,8 @@ export const CRAWL_SKIP = ['/contact?', '/ru/contact?']
  * the EU. The stronger move — `Disallow: /` for the training-only crawlers — was then
  * taken as its own decision: five on 2026-09-07, eight on both hosts since 2026-09-11,
  * seven since 2026-12-06 when Google-Extended was let back in (see the refused group in
- * buildRobotsTxt).
+ * buildRobotsTxt). Since 2026-12-09 (D56) the shared `__usage_ai-training` token refuses
+ * training for every provider that reads it, and Google-Extended is named so it stays allowed.
  *
  * ⚠️ AND CLOUDFLARE USED TO INJECT THE OPPOSITE OF THIS. Its managed robots.txt prepended
  * `Content-Signal: ai-train=no` plus nine `Disallow` lines to this host's file until the
@@ -172,6 +178,13 @@ ${group(['*'])}
 # render to: a crawler we invite is a crawler we owe a finished <head>.
 ${group(ANSWERING_UAS)}
 
+# ⚠️ GOOGLE-EXTENDED IS NAMED, AND IT IS ALLOWED (owner decisions D54, 2026-12-06, and D56,
+# 2026-12-09). Google says it will read an opt-out made with the shared token below, when
+# Google-Extended is not named, as a refusal of Google-Extended; and a site that allows it is
+# eligible to be answered from in the Gemini app. So it has a group of its own, which repeats
+# the wildcard group's lines because a named group replaces the wildcard one.
+${group([GOOGLE_EXTENDED])}
+
 # ⚠️ AND THESE READ ONLY TO TRAIN. Refused outright — owner decision 2026-09-07, widened to eight on both hosts 2026-09-11, taken
 # after the objection above was already on the record and they asked what would make it
 # effective. It costs nothing a buyer would notice, because every one of them has a
@@ -181,12 +194,19 @@ ${group(ANSWERING_UAS)}
 #
 # Google-Extended left this group on 2026-12-06 (owner decision D54): Google's pages, read
 # that day, say it also controls grounding in the Gemini app, not only training, so refusing
-# it hid the site from a place a buyer asks. With no group of its own it follows * above.
+# it hid the site from a place a buyer asks. Its allowing group is above.
 #
 # ⚠️ NEVER PUT A SEARCH CRAWLER IN THIS GROUP. OAI-SearchBot, Claude-SearchBot,
 # PerplexityBot, ChatGPT-User or Claude-User here makes this site invisible to the answer
 # engines a buyer actually asks — and it would read as tightening security.
 ${refusedGroup(TRAINING_ONLY_UAS)}
+
+# ⚠️ THE SHARED "NO AI TRAINING" TOKEN (owner decision D56, 2026-12-09). It is not a crawler: it
+# is one standing sign for every AI provider that reads it, from the IETF AIPREF draft. Anthropic
+# has honoured it since 2026-10-30, Microsoft does from 2027-02-01, and Google aims to in 2027.
+# It refuses training only. There is deliberately NO grounding refusal anywhere in this file:
+# that would remove the site from AI answers, which is what the answering crawlers above are for.
+${refusedGroup([AI_TRAINING_TOKEN])}
 
 # ONE SITEMAP SINCE THE DOMAIN MOVE OF 2026-09-28. Owner decision D11 (2026-09-07) named a
 # second one here because the garments then lived on another host with its own sitemap. They

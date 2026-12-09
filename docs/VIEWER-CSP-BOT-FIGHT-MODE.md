@@ -8,6 +8,17 @@ here is the diagnosis, the API fix, and the two alternatives that were rejected.
 
 Read this before touching CSP, Bot Fight Mode, or the zone's bot settings.
 
+> **Status, 2026-12-09 — read this before the text below, which is the 2026-08 record.**
+> The "RESOLVED 2026-08-06" below was **wrong**: the injection went on, and on 2026-09-04
+> it was traced to Cloudflare **Precursor**, not JavaScript Detections (`enable_js: false`
+> was Precursor's fingerprint). The live rule is the first trap in
+> `.claude/rules/viewer-headers.md`. On 2026-12-09 the dashboard showed Precursor and Bot
+> Fight Mode **off** on both zones, and a navigation-shaped request to every host found no
+> injected script (measurements in the rule and in the 2026-12-09 entry of
+> [HARDENING-LOG.md](HARDENING-LOG.md)). When Precursor went off is not known. Nothing below
+> was edited, so the diagnosis of 2026-08-05 and 2026-08-06 stays readable as it was
+> believed then.
+
 ---
 
 - **The CSP violation on every page load is Bot Fight Mode, NOT Web Analytics.**
