@@ -678,3 +678,187 @@ test.describe('as the live site: the Meta Pixel on a garment page', () => {
     ).toEqual([])
   })
 })
+
+/*
+ * GLOBAL PRIVACY CONTROL (owner decision, 9 Dec 2026). A browser sending it, with no stored answer,
+ * is treated as having declined: no question, no tracker, nothing written (consent.ts
+ * `effectiveConsent`). A stored Accept still wins and can still be withdrawn (`questionAvailable`).
+ *
+ * The signal is set the way the spec defines it, `navigator.globalPrivacyControl === true`, because
+ * that is all the site reads: the question is drawn in the browser, so the `Sec-GPC: 1` header a real
+ * GPC browser also sends never reaches a decision. (It is not added here: an extra request header
+ * makes some engines send a CORS preflight the real browser would not.)
+ *
+ * ⚠️ EACH CLAIM IS PROVEN BOTH WAYS. The same tracker watcher that stays silent under GPC must hear
+ * all four trackers under GPC with a stored Accept, or its silence proves nothing; the question that
+ * stays away under GPC must show for the same browser without it.
+ */
+const asGpc = `Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', {
+  get: () => true,
+  configurable: true,
+})`
+
+test.describe('Global Privacy Control on a garment page', () => {
+  test('GPC, no answer: no question, no tracker, nothing stored; without GPC the same visit is asked', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await context.addInitScript(asGpc)
+    const seen = await watchTrackers(page)
+    await openGarment(page)
+    expect(
+      await page.evaluate(
+        () => (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl,
+      ),
+    ).toBe(true)
+    await page.waitForLoadState('networkidle')
+    // Past the 3 s start and its quiet moments, had anything been started.
+    await page.waitForTimeout(4_000)
+    await expect(banner(page)).toHaveCount(0)
+    expect(seen, 'a tracker ran for a GPC browser').toEqual([])
+    const kept = await keys(page)
+    expect(kept.local).toEqual({})
+    expect(kept.cookie).toBe('')
+    expect((await context.cookies()).map((cookie) => cookie.name)).toEqual([])
+
+    // Negative control, same page, same watcher: without the signal the question is asked.
+    const plain = await context.browser()?.newContext({ baseURL: test.info().project.use.baseURL })
+    if (!plain) throw new Error('no browser to open a second context')
+    await plain.addInitScript(asAHuman)
+    const other = await plain.newPage()
+    await watchTrackers(other)
+    await openGarment(other)
+    await expect(banner(other)).toBeVisible()
+    await plain.close()
+  })
+
+  test("GPC, no answer: the footer's Cookies link goes to the privacy notice instead of a question", async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await context.addInitScript(asGpc)
+    await watchTrackers(page)
+    // The privacy notice is the website's page (wear-run.com): answered here, never fetched.
+    await page.route(
+      (url) => url.pathname === '/privacy',
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: '<p id="cookies">notice</p>',
+        }),
+    )
+    await openGarment(page)
+    await page.waitForLoadState('networkidle')
+    const link = page.locator('.footer-legal').getByRole('link', { name: 'Cookies' })
+    await link.click()
+    await page.waitForURL('**/privacy#cookies')
+    await expect(banner(page)).toHaveCount(0)
+  })
+
+  test('GPC with an earlier Accept: the four trackers run, the question still opens, and Decline ends them', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await context.addInitScript(asGpc)
+    // An Accept from an earlier visit, kept unless something has since replaced it.
+    await context.addInitScript(() => {
+      if (localStorage.getItem('run-consent') === null)
+        localStorage.setItem('run-consent', 'accepted')
+    })
+    const seen = await watchTrackers(page)
+    await openGarment(page)
+    await expect(banner(page)).toHaveCount(0)
+    // The control for every "nothing loads" above: this watcher hears trackers in a GPC browser.
+    await expect.poll(() => seen, { timeout: 15_000 }).toContain(GA_SCRIPT)
+    await expect.poll(() => seen).toContain(APOLLO_SCRIPT)
+    await expect.poll(() => seen).toContain(POSTHOG_SCRIPT)
+    await expect.poll(() => seen).toContain(AHREFS_SCRIPT)
+
+    // Withdrawing stays as easy as giving: the footer link opens the question.
+    await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
+    await expect(banner(page)).toBeVisible()
+    await Promise.all([
+      page.waitForEvent('load'),
+      banner(page).getByRole('button', { name: 'Decline' }).click(),
+    ])
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    seen.length = 0
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(4_000)
+    expect(seen, 'a tracker ran after Decline').toEqual([])
+    expect((await keys(page)).local).toEqual({ 'run-consent': 'declined' })
+    await expect(banner(page)).toHaveCount(0)
+  })
+
+  test('GPC, no answer: what trackers stored on an earlier visit is removed on load', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await context.addInitScript(asGpc)
+    await watchTrackers(page)
+    await openGarment(page)
+    await page.evaluate(() => {
+      localStorage.setItem('apolloAnonId', 'planted-by-the-test')
+      // biome-ignore lint/suspicious/noDocumentCookie: planting what an earlier Accept left behind
+      document.cookie = '_ga=GA1.1.planted-by-the-test; path=/; max-age=3600'
+    })
+    const gaCookies = async () =>
+      (await context.cookies())
+        .map((cookie) => cookie.name)
+        .filter((name) => name.startsWith('_ga'))
+    await expect.poll(gaCookies, 'the plant did not land').toEqual(['_ga'])
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect.poll(gaCookies, 'a Google cookie outlived GPC').toEqual([])
+    await expect.poll(async () => (await keys(page)).local).toEqual({})
+  })
+})
+
+test.describe('as the live site: Global Privacy Control and the Meta Pixel on a garment page', () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    await context.addInitScript(asAHuman)
+    await serveAsLiveSite(context, baseURL ?? 'http://localhost:4173')
+  })
+
+  /*
+   * The required check (task of 9 Dec 2026): on the live address, where Meta would start, a GPC
+   * browser fetches NONE of the tracker hosts. The second test is its control: the same live page,
+   * the same watcher, with a stored Accept, does fetch Meta's script, so the silence is real.
+   */
+  test('GPC: none of the tracker hosts is fetched, Meta included, and no question shows', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asGpc)
+    const seen = await watchTrackers(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openAsLiveSite(page, '/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(5_000)
+    await expect(banner(page)).toHaveCount(0)
+    expect(seen, 'a GPC browser fetched a tracker host').toEqual([])
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    expect(await context.cookies('https://wear-run.com')).toEqual([])
+  })
+
+  test('control: the same live page with GPC and a stored Accept does load Meta', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asGpc)
+    await context.addInitScript(() => localStorage.setItem('run-consent', 'accepted'))
+    const seen = await watchTrackers(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openAsLiveSite(page, '/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect.poll(() => seen, { timeout: 15_000 }).toContain(META_SCRIPT)
+    await page.waitForLoadState('networkidle')
+    assertNothingReal(seen)
+  })
+})

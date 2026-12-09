@@ -1,3 +1,4 @@
+import { GPC_SUPPORT } from '@run-apparel/shared'
 import { expect, test } from './offlineMedia'
 
 /**
@@ -187,6 +188,45 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
         'показывать вам нашу рекламу; если вы отказываетесь, ничего не передаётся для рекламы.',
     )
     expect(body).not.toContain('не передаём их для рекламы')
+  })
+
+  /*
+   * Global Privacy Control (owner, 9 Dec 2026): the English approved word for word that day. Each
+   * clause is held to the code in e2e/consent.spec.ts ("Global Privacy Control"): no question,
+   * nothing loaded, earlier storage removed, and an earlier Accept still wins (hence "and you have
+   * not accepted").
+   */
+  /*
+   * The site says it honours GPC at the address the spec names (owner, 9 Dec 2026). Fetched from
+   * the running site, not the route function, so a route Next never registered, or a page answering
+   * it as HTML, fails here (third fresh review). The spec reads `gpc` only as `true` or `false`.
+   */
+  test('serves /.well-known/gpc.json as JSON saying the site honours GPC', async ({ request }) => {
+    const response = await request.get('/.well-known/gpc.json')
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toMatch(/^application\/json/)
+    expect(await response.json()).toEqual(GPC_SUPPORT)
+    expect(GPC_SUPPORT.gpc).toBe(true)
+  })
+
+  test('says how a Global Privacy Control signal is treated, in both languages', async ({
+    request,
+  }) => {
+    const english = await (await request.get('/privacy')).text()
+    expect(english).toContain(
+      'If your browser sends Global Privacy Control and you have not accepted the cookie ' +
+        'question, we treat it as declining: the question is not shown, none of these services ' +
+        'is loaded, and anything they stored in your browser for this site is removed. To ' +
+        // A non-breaking space between "in" and "your" keeps the longest line at 73 characters.
+        'accept, switch that setting off in your browser.',
+    )
+    const russian = await (await request.get('/ru/privacy')).text()
+    expect(russian).toContain(
+      'Если ваш браузер передаёт сигнал Global Privacy Control и вы не приняли запрос о файлах ' +
+        'cookie, мы считаем это отказом: запрос не показывается, ни один из этих сервисов не ' +
+        'загружается, а то, что они сохранили в вашем браузере для этого сайта, удаляется. ' +
+        'Чтобы принять, отключите эту настройку в браузере.',
+    )
   })
 
   test('SE-10: names what is kept when a visitor makes contact', async ({ request }) => {

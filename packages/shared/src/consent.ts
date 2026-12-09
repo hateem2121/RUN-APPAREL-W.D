@@ -168,6 +168,15 @@ export const TRACKER_CSP = {
 export const CONSENT_OPEN_EVENT = 'run:consent-open'
 
 /**
+ * Dispatched on `document` by the website's question after Accept or Decline, so the privacy
+ * page's button (`ConsentChange.tsx`) can ask `questionAvailable` again: under Global Privacy
+ * Control a Decline that needs no reload (made before the trackers started) leaves nothing to
+ * reopen, and a button that then did nothing is the failure `CONSENT_COPY.change` warns of (fresh
+ * review, 9 Dec 2026).
+ */
+export const CONSENT_ANSWERED_EVENT = 'run:consent-answered'
+
+/**
  * The words on the choice, in one place so the website and the garment pages cannot say
  * different things. The privacy page (`apps/cms`, `/privacy`) explains the detail; this is
  * the short form a visitor reads before deciding.
@@ -246,6 +255,55 @@ export function readConsent(storage: ConsentStorage): ConsentChoice | null {
   }
 }
 
+/**
+ * Whether the browser sends Global Privacy Control (owner decision, 9 Dec 2026). The W3C spec
+ * (w3c.github.io/gpc, read 2026-12-09) defines `navigator.globalPrivacyControl` as a read-only
+ * boolean, sent with every request as `Sec-GPC: 1`. ⚠️ ONLY THE EXACT `true` COUNTS: a browser
+ * without it has no property (undefined), and the header is never read here because the question
+ * is drawn in the browser, never on the server.
+ *
+ * No vendor here reads it for us: PostHog's `respect_dnt` names only Do Not Track, and neither
+ * Google's consent-mode guide nor Meta's Pixel docs mention it (read 2026-12-09). So the site
+ * honours it by never loading them.
+ *
+ * Typed `unknown` because the DOM library's `Navigator` has no such field yet, and `apps/shrink`
+ * compiles this package without the DOM library at all.
+ */
+export function sendsGpc(nav: unknown): boolean {
+  return (
+    (nav as { globalPrivacyControl?: unknown } | null | undefined)?.globalPrivacyControl === true
+  )
+}
+
+/**
+ * The answer that applies on this page. ⚠️ A STORED ANSWER WINS OVER GPC (owner's choice,
+ * 9 Dec 2026): a visitor who pressed Accept keeps it until they press Decline. With no stored
+ * answer, GPC reads as Decline, which is never written down: "nothing is stored until you choose"
+ * stays true, and switching GPC off brings the question back.
+ */
+export function effectiveConsent(storage: ConsentStorage, nav: unknown): ConsentChoice | null {
+  const stored = readConsent(storage)
+  if (stored !== null) return stored
+  return sendsGpc(nav) ? 'declined' : null
+}
+
+/**
+ * Whether the question may be opened by hand (the footer's "Cookies" link, the privacy page's
+ * button). Under GPC only a visitor who accepted may open it, so they can withdraw; everyone else
+ * with GPC has nothing to answer, the link goes on to `/privacy#cookies`, which explains why, and
+ * the privacy page's button is hidden (owner's choice, 9 Dec 2026).
+ */
+export function questionAvailable(storage: ConsentStorage, nav: unknown): boolean {
+  return !sendsGpc(nav) || readConsent(storage) === 'accepted'
+}
+
+/**
+ * `/.well-known/gpc.json`, the spec's optional "GPC support resource" (owner's choice, 9 Dec 2026):
+ * `gpc: true` says this origin knows the signal and honours it. `lastUpdate` is the day that became
+ * true; change it only when the handling changes.
+ */
+export const GPC_SUPPORT = Object.freeze({ gpc: true, lastUpdate: '2026-12-09' })
+
 export function writeConsent(storage: ConsentStorage, choice: ConsentChoice): void {
   try {
     storage.setItem(CONSENT_STORAGE_KEY, choice)
@@ -295,6 +353,8 @@ export interface TrackerWindow {
   }
   /** Where the page is being served from; absent in a test that does not care. */
   location?: { hostname: string }
+  /** For Global Privacy Control (`sendsGpc`); absent in a test that does not care. */
+  navigator?: unknown
 }
 
 /** The one hostname whose visits are real visitors'. Every other host forwards here. */
@@ -732,14 +792,15 @@ export function declineTrackers(
  * - Accepted on another page, nothing running here: start all three; Google's `config`
  *   counts the view itself.
  *
- * `answered` lets the component close the question it put up unasked.
+ * `answered` lets the component close the question it put up unasked. Under GPC with no stored
+ * answer it counts as Decline (`effectiveConsent`).
  */
 export function restoreTrackers(
   win: TrackerWindow,
   storage: ConsentStorage,
   jar: CookieJar,
 ): { answered: boolean; reload: boolean } {
-  const choice = readConsent(storage)
+  const choice = effectiveConsent(storage, win.navigator)
   if (choice === 'declined') {
     if (win.runTrackersStarted === true) {
       revokeMeta(win)
@@ -774,7 +835,8 @@ export function restoreTrackers(
  *   not come back to this page, an answer arrived.
  * - No answer: nothing happens and the question stays.
  *
- * `answered` lets the component close the question it put up unasked.
+ * `answered` lets the component close the question it put up unasked. Under GPC, a cleared
+ * storage reads as Decline (`effectiveConsent`), so a tab running on an earlier Accept stops.
  */
 export function followOtherTab(
   change: { key: string | null },
@@ -783,7 +845,7 @@ export function followOtherTab(
   jar: CookieJar,
 ): { answered: boolean; reload: boolean } | null {
   if (change.key !== null && change.key !== CONSENT_STORAGE_KEY) return null
-  const choice = readConsent(storage)
+  const choice = effectiveConsent(storage, win.navigator)
   if (choice === 'declined') {
     cancelTrackers(win)
     revokeMeta(win)

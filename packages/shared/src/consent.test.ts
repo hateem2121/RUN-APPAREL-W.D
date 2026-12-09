@@ -7,20 +7,24 @@ import {
   CONSENT_STORAGE_KEY,
   cancelTrackers,
   declineTrackers,
+  effectiveConsent,
   followOtherTab,
   forgetTrackers,
   loaderTiming,
   META_EVENTS,
   META_PIXEL_ID,
   GA_MEASUREMENT_ID,
+  GPC_SUPPORT,
   parseConsent,
   POSTHOG_API_HOST,
   POSTHOG_PROJECT_TOKEN,
   POSTHOG_UI_HOST,
   posthogConfig,
+  questionAvailable,
   readConsent,
   restoreTrackers,
   safeStorage,
+  sendsGpc,
   startTrackers,
   TRACKER_CSP,
   TRACKERS_DELAY_MS,
@@ -1226,5 +1230,134 @@ describe('loaderTiming: how long a loading screen showed, after Accept only (12 
     queue.capture = (name: string, props: Record<string, unknown>) => seen.push([name, props])
     timers.shift()?.()
     expect(seen).toEqual([['loader_timing', { loader: 'curtain', shown_ms: 1600, reason: 'cap' }]])
+  })
+})
+
+/**
+ * Global Privacy Control (owner decision, 9 Dec 2026): with no stored answer, a browser sending it
+ * is treated as having declined, the question is not shown and cannot be opened by hand. A stored
+ * Accept wins, and its question stays reachable so the visitor can withdraw. Every case below runs
+ * twice, with and without the signal, so each proves the signal is what changed the answer.
+ */
+describe('Global Privacy Control', () => {
+  const jar = { hostname: 'wear-run.com', readCookies: () => '', writeCookie: () => {} }
+  const gpc = { globalPrivacyControl: true }
+  const noGpc = { globalPrivacyControl: false }
+
+  it('counts only the exact `true` the spec defines; absent, false or junk is no signal', () => {
+    expect(sendsGpc(gpc)).toBe(true)
+    for (const nav of [
+      noGpc,
+      {},
+      undefined,
+      null,
+      { globalPrivacyControl: 'true' },
+      { globalPrivacyControl: 1 },
+    ]) {
+      expect(sendsGpc(nav)).toBe(false)
+    }
+  })
+
+  it('no stored answer: GPC reads as Decline, without it the question is asked', () => {
+    expect(effectiveConsent(fakeStorage(), gpc)).toBe('declined')
+    expect(effectiveConsent(fakeStorage(), noGpc)).toBeNull()
+    expect(effectiveConsent(fakeStorage(), undefined)).toBeNull()
+  })
+
+  it('writes nothing: "nothing is stored until you choose" stays true under GPC', () => {
+    const storage = fakeStorage()
+    effectiveConsent(storage, gpc)
+    questionAvailable(storage, gpc)
+    expect(storage.length).toBe(0)
+  })
+
+  it('a stored Accept wins over GPC, and a stored Decline stays a Decline', () => {
+    expect(effectiveConsent(fakeStorage({ [CONSENT_STORAGE_KEY]: 'accepted' }), gpc)).toBe(
+      'accepted',
+    )
+    expect(effectiveConsent(fakeStorage({ [CONSENT_STORAGE_KEY]: 'declined' }), gpc)).toBe(
+      'declined',
+    )
+  })
+
+  it('junk under the key is no answer, so GPC still decides (fails closed)', () => {
+    expect(effectiveConsent(fakeStorage({ [CONSENT_STORAGE_KEY]: 'yes please' }), gpc)).toBe(
+      'declined',
+    )
+  })
+
+  it('the question can be opened by hand under GPC only by a visitor who accepted, to withdraw', () => {
+    expect(questionAvailable(fakeStorage(), gpc)).toBe(false)
+    expect(questionAvailable(fakeStorage({ [CONSENT_STORAGE_KEY]: 'declined' }), gpc)).toBe(false)
+    expect(questionAvailable(fakeStorage({ [CONSENT_STORAGE_KEY]: 'accepted' }), gpc)).toBe(true)
+    // Without GPC it always can, whatever the answer.
+    for (const seed of [
+      {},
+      { [CONSENT_STORAGE_KEY]: 'declined' },
+      { [CONSENT_STORAGE_KEY]: 'accepted' },
+    ]) {
+      expect(questionAvailable(fakeStorage(seed), noGpc)).toBe(true)
+    }
+  })
+
+  it('a Back restore with no answer: GPC closes the question as declined and clears; without it nothing changes', () => {
+    const withGpc = fakeWindow()
+    withGpc.win.navigator = gpc
+    const storage = fakeStorage({ apolloAnonId: 'x' })
+    expect(restoreTrackers(withGpc.win, storage, jar)).toEqual({ answered: true, reload: false })
+    expect(storage.getItem('apolloAnonId')).toBeNull()
+    expect(withGpc.scripts).toHaveLength(0)
+
+    const without = fakeWindow()
+    without.win.navigator = noGpc
+    const kept = fakeStorage({ apolloAnonId: 'x' })
+    expect(restoreTrackers(without.win, kept, jar)).toEqual({ answered: false, reload: false })
+    expect(kept.getItem('apolloAnonId')).toBe('x')
+  })
+
+  it('a Back restore with a stored Accept under GPC still starts the four trackers', () => {
+    const { win, scripts } = fakeWindow()
+    win.navigator = gpc
+    const storage = fakeStorage({ [CONSENT_STORAGE_KEY]: 'accepted' })
+    expect(restoreTrackers(win, storage, jar)).toEqual({ answered: true, reload: false })
+    expect(scripts).toHaveLength(4)
+  })
+
+  it('another tab cleared the storage while this one runs on an Accept: GPC stops it (reload), without GPC it keeps asking', () => {
+    const withGpc = fakeWindow()
+    withGpc.win.navigator = gpc
+    const storage = fakeStorage()
+    acceptTrackers(withGpc.win, storage)
+    storage.removeItem(CONSENT_STORAGE_KEY)
+    expect(followOtherTab({ key: null }, withGpc.win, storage, jar)).toEqual({
+      answered: true,
+      reload: true,
+    })
+
+    const without = fakeWindow()
+    without.win.navigator = noGpc
+    const other = fakeStorage()
+    acceptTrackers(without.win, other)
+    other.removeItem(CONSENT_STORAGE_KEY)
+    expect(followOtherTab({ key: null }, without.win, other, jar)).toEqual({
+      answered: false,
+      reload: false,
+    })
+  })
+
+  it('another tab accepted under GPC: that explicit Accept starts the trackers here too', () => {
+    const { win, scripts } = fakeWindow()
+    win.navigator = gpc
+    const storage = fakeStorage({ [CONSENT_STORAGE_KEY]: 'accepted' })
+    expect(followOtherTab({ key: CONSENT_STORAGE_KEY }, win, storage, jar)).toEqual({
+      answered: true,
+      reload: false,
+    })
+    expect(scripts).toHaveLength(4)
+  })
+
+  it('gpc.json says the site honours it, in the shape the spec reads', () => {
+    expect(GPC_SUPPORT).toEqual({ gpc: true, lastUpdate: '2026-12-09' })
+    expect(Object.isFrozen(GPC_SUPPORT)).toBe(true)
   })
 })
