@@ -60,12 +60,17 @@
  */
 
 /**
- * Next 16.3.0's own default, copied verbatim from
+ * Next 16.5.1's own default, copied verbatim from
  * `next/dist/shared/lib/router/utils/html-bots.js`. Do not edit by hand — the test
  * compares it against the installed package.
+ *
+ * 2026-12-09, Next 16.4.6 -> 16.5.1: Next changed `[\w-]+-Google|Google-[\w-]+` to
+ * `[\w-]-Google|Google-[\w-]`. The patterns are unanchored, so they match the same
+ * strings (11 sample agents, 0 differences); the `+` only made a long agent cost
+ * quadratic time (a 40,000-character agent: 729 ms before, 0 ms after).
  */
 export const NEXT_DEFAULT_HTML_LIMITED_BOTS =
-  '[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight'
+  '[\\w-]-Google|Google-[\\w-]|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight'
 
 /**
  * The AI crawlers this site wants to be legible to.
