@@ -33,7 +33,7 @@
  */
 import { resolveTxt } from 'node:dns/promises'
 import { SECURITY_TXT, securityTxtProblems } from '../packages/shared/src/securityTxt.ts'
-import { TRAINING_ONLY_UAS } from '../apps/cms/htmlLimitedBots.mjs'
+import { AI_TRAINING_TOKEN, TRAINING_ONLY_UAS } from '../apps/cms/htmlLimitedBots.mjs'
 import { RU_PAGE_SOURCES } from '../apps/cms/publicViewerHeaders.mjs'
 import { agentsOf, lower, robotsTxtGroups } from '../apps/cms/src/lib/robotsTxtParse.ts'
 import { realpathSync } from 'node:fs'
@@ -441,7 +441,12 @@ export function evaluate(observations, now, { daily = false } = {}) {
         problems.push(`HTTP ${o.status}, expected 200`)
       } else {
         const groups = robotsTxtGroups(o.body ?? '')
-        const refused = groups.find((lines2) => lines2.includes('Disallow: /')) ?? []
+        // The token's group refuses too (D56), so take the one that is NOT it, not the first.
+        const refused =
+          groups.find(
+            (lines2) =>
+              lines2.includes('Disallow: /') && !agentsOf(lines2).includes(AI_TRAINING_TOKEN),
+          ) ?? []
         const live = lower(agentsOf(refused))
         const expected = lower(TRAINING_ONLY_UAS)
         const missing = expected.filter((agent) => !live.includes(agent))

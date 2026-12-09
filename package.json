@@ -30,11 +30,11 @@
     "copycheck": "jscpd --baseline-from-ref origin/main --fail-on-empty"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@lhci/cli": "0.16.1",
     "audit-ci": "7.1.0",
     "jscpd": "5.4.3",
-    "knip": "6.49.0",
+    "knip": "6.53.0",
     "lighthouse": "13.6.0"
   }
 }

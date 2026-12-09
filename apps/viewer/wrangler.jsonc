@@ -48,11 +48,22 @@
    * it must be deployed against a confirmed `https://viewer.wear-run.help/rxps/wine`
    * 200 with the garment payload — a plain GET, never a HEAD.
    */
-  // 2026-10-23 since 2026-10-27: the newest date wrangler 4.153.0's bundled workerd
-  // (1.20261023.1) knows, and no default changes between it and that day. `no_nodejs_compat`
-  // keeps this Worker as it was: from 2026-08-04 the runtime turns Node.js APIs on by
-  // default, and lint already bars Node builtins from worker/ and src/.
-  "compatibility_date": "2026-10-23",
+  // 2026-12-04 since 2026-12-09 (2026-10-23 before): the newest date the pinned wrangler 4.169.1's
+  // workerd (1.20261127.1) accepts. Measured 2026-12-09: a run at 2026-12-09 stopped with "newest
+  // date supported by this server binary is 2026-12-04". So what the tests run locally is what
+  // production runs, and no flag defaults between 2026-12-04 and 2026-12-09 (Cloudflare's
+  // compatibility-flags page, read 2026-12-09). Defaults that turned on since 2026-10-23, and why none
+  // touches this Worker: new_module_registry, enable_request_signal, pipe_to_backward_propagation and
+  // cache_option_preserves_cache_control (all 2026-11-17: one bundled module, no `request.signal`, no
+  // stream of its own, and no `cache` option on any fetch), nodejs_process_version_24 (2026-11-24; needs
+  // nodejs_compat, which is off), udp_ingress (2026-11-26), temporal and wasm_source_url_support
+  // (2026-12-01). NOT yet on at this date: fetch_redirect_error (2026-12-22) and rpc_dispose_cancels_call
+  // and webcrypto_ed25519_spec_verify (2027-01-12); none is used here either. Proof: the built Worker run
+  // in workerd at 2026-10-23 and at 2026-12-04 answered 13 of 13 requests byte for byte alike (PR text).
+  // apps/cms/src/workerConfigs.test.ts keeps the `cache` option out of every Worker.
+  // `no_nodejs_compat` keeps this Worker as it was: from 2026-08-04 the runtime turns Node.js APIs on
+  // by default, and lint already bars Node builtins from worker/ and src/.
+  "compatibility_date": "2026-12-04",
   "compatibility_flags": ["no_nodejs_compat"],
   // ⚠️ MISSING UNTIL 2026-08-30, ON THE ONLY PUBLIC-FACING WORKER. `apps/cms`,
   // `apps/shrink` and `infra/apex-404` all declared this; the viewer — the one a

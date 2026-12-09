@@ -73,6 +73,13 @@ overrides:
   cross-spawn@7: 7.1.2
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
   '@lhci/cli>uuid': ^11.1.1
+  # GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, medium, Dependabot alert #17, 2026-12-05): glob 7.2.3 came
+  # only through @lhci/cli>chrome-launcher 0.13.4>rimraf 3, and glob 7 cannot take the glob@14
+  # override below. chrome-launcher 0.14.0 dropped rimraf; 0.15.2 is the last CommonJS release
+  # (1.0.0 is ESM-only, and @lhci/cli require()s it), and the only call @lhci/cli makes,
+  # `Launcher.getInstallations()`, exists in it. Notes of 0.14.0 to 1.2.3 read 2026-12-09.
+  # DELETE it once @lhci/cli itself asks for chrome-launcher >=0.14 (0.16.1 asks for ^0.13.4).
+  '@lhci/cli>chrome-launcher': ^0.15.2
   fast-uri: ^3.1.9
   ip-address: ^10.7.4
   # ^6.16.1 since 2026-10-27: GHSA-6pq8-jhm2-2vcw (stringify DoS, published that day) covers
@@ -94,7 +101,8 @@ overrides:
   # These overrides are why Dependabot calls glob "no longer updatable": raise them here by hand.
   # glob@14 too: @sentry/bundler-plugins asks for ^14.0.3 itself, and its locked 14.0.3 stayed behind.
   # The callers (OpenNext, @node-minify/core, Sentry's bundler plugin) use only glob()/globSync().
-  # glob@7 (rimraf 3 under @lhci/cli, a CI tool) is outside the glob range and needs minimatch 3.
+  # glob@7 is not overridden (it needs minimatch 3, and glob 14 is a different API); since
+  # 2026-12-09 nothing installs it: the `@lhci/cli>chrome-launcher` override above removed rimraf 3.
   glob@10: ^14.0.6
   glob@13: ^14.0.6
   glob@14: ^14.0.6

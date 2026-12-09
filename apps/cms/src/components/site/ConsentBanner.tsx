@@ -2,13 +2,15 @@
 
 import {
   acceptTrackers,
+  CONSENT_ANSWERED_EVENT,
   CONSENT_COPY,
   CONSENT_OPEN_EVENT,
   type CookieJar,
   declineTrackers,
+  effectiveConsent,
   followOtherTab,
   forgetTrackers,
-  readConsent,
+  questionAvailable,
   restoreTrackers,
   safeStorage,
   startTrackers,
@@ -42,6 +44,8 @@ const cookieJar = (): CookieJar => ({
  *   - a visitor who has not chosen is asked, and NOTHING loads or is stored meanwhile;
  *   - Accept starts both trackers; Decline starts neither;
  *   - the choice is remembered, so nobody is asked twice;
+ *   - a browser sending Global Privacy Control with no stored answer is treated as Decline: no
+ *     question, nothing loads, nothing is written (owner, 9 Dec 2026; a stored Accept still wins);
  *   - the privacy page's button brings the question back, and a Decline after an Accept
  *     removes what was stored and reloads the page without the trackers.
  *
@@ -78,7 +82,9 @@ export function ConsentBanner({
 
   useEffect(() => {
     if (navigator.webdriver) return
-    const choice = readConsent(storage())
+    // Global Privacy Control with no stored answer reads as Decline, and the question never shows
+    // (owner, 9 Dec 2026); a stored Accept still wins (`effectiveConsent`, consent.ts).
+    const choice = effectiveConsent(storage(), navigator)
     if (choice === 'accepted') startTrackers(trackerWindow())
     if (choice === null) setOpen(true)
     /*
@@ -91,8 +97,11 @@ export function ConsentBanner({
      */
     if (choice === 'declined') forgetTrackers(storage(), cookieJar())
 
-    // Cancelled so the footer's link knows a question opened and does not navigate away.
+    // Cancelled so the footer's link knows a question opened and does not navigate away. Under GPC
+    // without an Accept there is nothing to answer: left uncancelled, the link goes to
+    // /privacy#cookies, which says why.
     const reopen = (event: Event) => {
+      if (!questionAvailable(storage(), navigator)) return
       event.preventDefault()
       returnTo.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -185,6 +194,8 @@ export function ConsentBanner({
     returnTo.current?.focus()
     returnTo.current = null
     setOpen(false)
+    // The privacy page's button asks again whether there is still a question to reopen.
+    document.dispatchEvent(new Event(CONSENT_ANSWERED_EVENT))
   }
 
   const accept = () => {

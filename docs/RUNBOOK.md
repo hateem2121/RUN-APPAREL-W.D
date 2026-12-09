@@ -1896,7 +1896,10 @@ UptimeRobot polls from datacenters, and free-plan Bot Fight Mode on this zone ha
 blocked datacenter traffic before — it forced the `cms.wear-run.help` cutover to
 be rolled back within the hour. A 403 in the monitor's log means "we were
 challenged", not "the site is down". Bot Fight Mode is currently OFF (verified
-2026-08-06, and both URLs above answered 200 from a plain client on 2026-08-09).
+2026-08-06, and both URLs above answered 200 from a plain client on 2026-08-09; the
+owner read it off in the dashboard again on 2026-12-09, and 53 uptime runs from
+2026-11-11 to 2026-12-08 hold no 403, so a 403 now is not known to be Bot Fight Mode —
+see `.github/CLAUDE.md`).
 
 ## Uploading GLB assets to the CMS (and why an upload fails)
 

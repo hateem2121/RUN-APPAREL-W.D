@@ -1766,3 +1766,70 @@ it replaced is recorded here, word for word. The other seven traps were only re-
   default setup and Socket's check started without the button. Opening the PR at all needed
   the repository setting *Allow GitHub Actions to create and approve pull requests*,
   switched on 2026-10-03 by owner decision (the ruleset still requires 0 approvals).
+
+## Two Cloudflare bot settings were off, and two notes still blamed them (2026-12-09)
+
+Re-tested on the owner's decision of the same day, after a setup audit found the dashboard
+showing **Precursor off and Bot Fight Mode off on both `wear-run.com` and `wear-run.help`**
+(AI Labyrinth off too). *When either was switched off is not known.* Nothing was changed in
+Cloudflare; the notes below were updated to what was measured. The old text is kept here, not
+deleted.
+
+**What the notes said before.**
+
+- `.claude/rules/viewer-headers.md`, first trap: "The inline-script CSP violation is Cloudflare
+  Precursor, and it is not fixed" — Sentry VIEWER-8, archived not resolved; only
+  `sec-fetch-mode: navigate` reproduces it, plain `curl` reports it fixed.
+- `.github/CLAUDE.md`: "Anything CI fetches from a `wear-run.help` host can 403 from a runner" —
+  free-plan Bot Fight Mode intermittently blocks datacenter traffic.
+
+**Test 1 — the navigate-mode request, the way the note says (08:10–08:13 UTC).**
+`curl` with `sec-fetch-mode: navigate`, `sec-fetch-dest: document`, `sec-fetch-site: none`,
+`sec-fetch-user: ?1`, an `accept` for HTML and a Chrome user-agent, and a fresh `?x=<random>` on
+every URL, redirects followed, each beside a control without the `sec-fetch` headers:
+
+| URL | final page | `challenge-platform` | `precursor` | `__CF$cv$params` |
+|---|---|---|---|---|
+| `wear-run.com/products/rxps/wine` | 200, 94,532 bytes | 0 | 0 | 0 |
+| `viewer.wear-run.help/rxps/wine` | 301 to the line above, same | 0 | 0 | 0 |
+| `cms.wear-run.help/admin/login` | 200, 60,756 bytes | 0 | 0 | 0 |
+| `wear-run.com/` (through `www.`) | 200, 236,039 bytes | 0 | 0 | 0 |
+
+The control (no `sec-fetch`) matched the navigate request on every row, as it did on 2026-09-04
+for the opposite reason: that day only the navigate request showed an injected script.
+`wear-run.help/rxps/wine` answers 308 to `wear-run.com/rxps/wine`, which is a 404 page (34,149
+bytes, no injection); that URL shape is not a garment page. On the garment page the three inline
+scripts without a `src` each carry a `sha256` that the `content-security-policy` header lists
+(3 of 3). The home page's CSP uses a per-request nonce, so a hash check does not apply to it.
+A real Chrome load of the garment page (a navigation, `type` "navigate") found 0 scripts and 0
+resource requests naming `challenge-platform` or `precursor`, and no console CSP message.
+
+**Test 2 — Sentry, read through the Sentry connector.** `VIEWER-8` answers **404**. A `csp` search in
+the `viewer` project over 90 days returns no issue. The org's `logger:csp` events over 90 days:
+**1**, `VIEWER-S`, 2026-12-01, `connect-src` blocked from `viewer.wear-run.help/sw.js` by a
+service worker on Chrome Mobile 158 — not an inline script, and proof that CSP reports reach
+Sentry. The `viewer` project's oldest error event is 2026-11-20 and its oldest issue
+2026-11-09 (`VIEWER-4`, the heartbeat monitor), so the 404 fits VIEWER-8's events having aged
+out of retention and says nothing about September to mid-November. **No negative control:**
+Precursor was not switched back on to prove the probe can see it.
+
+**Test 3 — a runner against the `wear-run.help` hosts.** The log of every `Uptime` run from
+2026-11-11 19:42 to 2026-12-08 18:47 UTC (53 runs: 45 success, 7 failure, 1 cancelled) holds
+no 403 or 429 line outside the workflow's own echoed script text; the 7 failures were a
+header assertion on the garment page's cache control (six runs, 15–17 Nov) and a missing
+beacon tag (22 Nov), not a 403. A run started with `workflow_dispatch` (48259053305, 08:14–08:16
+UTC, success): `cms.wear-run.help` health 200, viewer 200, 51 model checks "OK", a poster check
+OK, no 403 or 429; the only "inconclusive" line was a DNS TXT lookup (`ENODATA`), unrelated.
+Not read: uptime runs before 2026-11-11 (the scan was stopped at 53 of 100), and the other
+scheduled probes' logs.
+
+**What is now true.**
+
+- Precursor's inline script is not injected on any host today, and nothing in this repository
+  made that so. The rule keeps its re-test recipe in case the dashboard switch is flipped back.
+- Bot Fight Mode was already **off since 2026-08-06** according to `docs/RUNBOOK.md` (read
+  through the API that day). So the "403 from a runner" note kept blaming a setting that was off
+  for four months of its life; the July rollback and the 5 August failed deploy were real, but
+  later 403s have no recorded cause. The note now says "cause not established".
+- Code written because of these behaviours was **left in place** in this change. The list is in
+  the pull request.

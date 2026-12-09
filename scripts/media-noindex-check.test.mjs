@@ -4,7 +4,9 @@ import {
   evaluate,
   expectations,
   judge,
+  knownMediaHost,
   loadRules,
+  MEDIA_HOSTS,
   parseRule,
   ruleMatches,
   samplesFromPayload,
@@ -30,6 +32,26 @@ test('one rule per zone, each on its own media host, both chosen by the owner', 
     'media.wear-run.com',
     'media.wear-run.help',
   ])
+})
+
+// The fetched hosts are a fixed list, not file text (CodeQL alert 211). This is the test that
+// keeps that list and the rule files, the record of what Cloudflare holds, from drifting apart.
+test('MEDIA_HOSTS is exactly the hosts the rule files name, one rule each', () => {
+  assert.deepEqual([...MEDIA_HOSTS].sort(), rules.map((rule) => parseRule(rule).host).sort())
+})
+
+// NEGATIVE CONTROL: a rule file naming any other host must stop the check, not be fetched.
+test('a rule naming a host outside MEDIA_HOSTS throws instead of reaching a URL', () => {
+  const samples = /** @type {any} */ (samplesFromPayload(PAYLOAD))
+  for (const host of ['evil.example', 'media.wear-run.com.evil.example', 'wear-run.com', '']) {
+    assert.throws(() => knownMediaHost(host), /not one of the media hosts/)
+    const stray = {
+      ...rules[0],
+      expression: `(http.host eq "${host || 'x'}" and ends_with(lower(http.request.uri.path), ".glb"))`,
+    }
+    if (host) assert.throws(() => expectations(samples, [stray]), /not one of the media hosts/)
+  }
+  for (const host of MEDIA_HOSTS) assert.equal(knownMediaHost(host), host)
 })
 
 test('each rule sets exactly one header, X-Robots-Tag: noindex, and is switched on', () => {

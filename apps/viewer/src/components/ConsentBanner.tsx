@@ -3,9 +3,10 @@ import {
   CONSENT_OPEN_EVENT,
   type CookieJar,
   declineTrackers,
+  effectiveConsent,
   followOtherTab,
   forgetTrackers,
-  readConsent,
+  questionAvailable,
   restoreTrackers,
   safeStorage,
   startTrackers,
@@ -60,15 +61,20 @@ export function ConsentBanner() {
 
   useEffect(() => {
     if (navigator.webdriver) return
-    const choice = readConsent(storage())
+    // Global Privacy Control with no stored answer reads as Decline, and the question never shows
+    // (owner, 9 Dec 2026); a stored Accept still wins (`effectiveConsent`, consent.ts).
+    const choice = effectiveConsent(storage(), navigator)
     if (choice === 'accepted') startTrackers(trackerWindow())
     if (choice === null) setOpen(true)
     // ⚠️ Every load, not only at the click: Google's script was measured writing its cookie
     // again after Decline expired it (live site, 2026-10-01).
     if (choice === 'declined') forgetTrackers(storage(), cookieJar())
 
-    // Cancelled so the footer's link knows a question opened and does not navigate away.
+    // Cancelled so the footer's link knows a question opened and does not navigate away. Under GPC
+    // without an Accept there is nothing to answer: left uncancelled, the link goes to the site's
+    // /privacy#cookies, which says why.
     const reopen = (event: Event) => {
+      if (!questionAvailable(storage(), navigator)) return
       event.preventDefault()
       returnTo.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null
