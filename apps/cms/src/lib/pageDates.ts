@@ -128,8 +128,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // The Global Privacy Control sentence (owner, 2026-12-09; the time `date` printed when the words
   // changed, on the GPC branch). Before: the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00),
   // Sentry and the IP address (#530, 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note
-  // (#413) and Turnstile (#376).
-  '/privacy': page('2026-12-09T13:37:54+05:00', '072201cdc429'),
+  // (#413) and Turnstile (#376). The fingerprint moved again the same day for a non-breaking
+  // space in the GPC sentence ("off in", #616): the same words, so the date stays.
+  '/privacy': page('2026-12-09T13:37:54+05:00', '38b1c622d559'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 
