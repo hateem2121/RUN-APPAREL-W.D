@@ -14,6 +14,7 @@ import { HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
 import type { Locale } from '../../lib/locale'
 import { POLICIES } from '../../lib/policies'
 import { POLICIES_RU } from '../../lib/policies.ru'
+import { STAGE_FILM, STAGE_FILM_SLOT } from '../../lib/productsFilm'
 import {
   FACTORY_PHOTO_ASPECT,
   factoryPhotoImage,
@@ -28,6 +29,7 @@ import {
   type FactoryPagePhoto,
 } from '../../lib/structuredData'
 import { HeadlineFonts } from './HeadlineFonts'
+import { StageFilm } from './StageFilm'
 
 /**
  * The /inside-the-factory page, still version (the about-factory build, 2026-10-09). Every word
@@ -168,6 +170,16 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
                     {stage.photos.length > 0 ? (
                       stage.photos.map((slug) => {
                         const photo = localPhoto(slug)
+                        // The embroidery film plays in stage 4 in place of its photo (2026-12-09).
+                        if (slug === STAGE_FILM_SLOT)
+                          return (
+                            <StageFilm
+                              key={slug}
+                              name={STAGE_FILM}
+                              photo={photo}
+                              sizes={HALF_COLUMN_SIZES}
+                            />
+                          )
                         return (
                           <FactoryFigure
                             key={slug}

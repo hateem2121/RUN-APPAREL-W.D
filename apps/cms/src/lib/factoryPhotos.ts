@@ -60,6 +60,20 @@ export type FactoryPhoto = {
 }
 
 /**
+ * The photos of `FACTORY_PHOTOS` the home page does not draw: the factory page's and the guides'
+ * rooms of 2026-12-09. The home page keeps its nine; its tests read every other photo off it.
+ */
+export const OFF_HOME_PAGE: ReadonlySet<string> = new Set([
+  'cutting',
+  'sewing-machine',
+  'sewing-closeup',
+  'gsm-cutter',
+  'specimen-rack',
+  'embroidery',
+  'hand-inspection',
+])
+
+/**
  * Widths written per shape; the height follows from the file's ratio.
  *
  * ⚠️ SIZED FOR SHARP SCREENS AT THE WIDEST EACH PHOTO IS DRAWN (polish X16, 2026-10-05). Until then
@@ -171,7 +185,8 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
     caption: 'Packing',
   },
   // The factory page's new rooms (owner, 2026-12-09; `SOURCES` in the script says which file is
-  // which). Shown by /inside-the-factory and the guides, never by an order step, so no `focus`.
+  // which). Shown by /inside-the-factory and the guides, never by an order step, so no `focus`;
+  // `OFF_HOME_PAGE` lists them for the tests that read the home page.
   {
     slug: 'cutting',
     shape: 'wide',

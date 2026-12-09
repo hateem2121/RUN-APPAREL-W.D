@@ -5661,6 +5661,16 @@ a.contact-block__value:active {
   object-fit: cover;
 }
 
+/* The factory page's stage film (2026-12-09): the video lies over its still, in the same frame. */
+.photo-figure__frame--film {
+  position: relative;
+}
+
+.photo-figure__film {
+  position: absolute;
+  inset: 0;
+}
+
 /*
  * A guide section's factory photo goes under its heading (polish X22): from 900px that is the
  * heading's half of the `.spread`, which stood empty beside the words, and on a phone it comes

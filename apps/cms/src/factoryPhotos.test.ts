@@ -41,6 +41,7 @@ import {
   HERO_PHOTO,
   HERO_SHAPES,
   heroPhotoSrc,
+  OFF_HOME_PAGE,
   WHOLE_PHOTOS,
   wholePhoto,
   wholePhotoImage,
@@ -404,20 +405,6 @@ describe('the factory photos (OI-3)', () => {
  * `e2e/homePicture.spec.ts`). What would have to break: a width removed, a hint that grew past
  * the files, or a new place that draws a photo larger than its files.
  */
-/**
- * The factory page's and the guides' rooms (owner, 2026-12-09): in `FACTORY_PHOTOS` but never on
- * the home page, which keeps its nine.
- */
-const NOT_ON_HOME = new Set([
-  'cutting',
-  'sewing-machine',
-  'sewing-closeup',
-  'gsm-cutter',
-  'specimen-rack',
-  'embroidery',
-  'hand-inspection',
-])
-
 describe('a sharp screen gets a file as wide as the picture asks (X16)', () => {
   /** Phones at 2x and 3x, tablets and computers at 2x: the widths a 1x screen asks are all covered. */
   const SCREENS: readonly (readonly [width: number, density: number])[] = [
@@ -485,7 +472,7 @@ describe('a sharp screen gets a file as wide as the picture asks (X16)', () => {
   it('reads all nine photos off the page, each with its widths and its hint', () => {
     expect(pictures.map((picture) => picture.slug).sort()).toEqual(
       FACTORY_PHOTOS.map((photo) => photo.slug)
-        .filter((slug) => slug !== 'stitching' && !NOT_ON_HOME.has(slug))
+        .filter((slug) => slug !== 'stitching' && !OFF_HOME_PAGE.has(slug))
         .sort(),
     )
     for (const picture of pictures) {
