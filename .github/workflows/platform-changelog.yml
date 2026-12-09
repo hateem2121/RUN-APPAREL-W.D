@@ -1,0 +1,79 @@
+name: Platform changelog
+
+# Opens one issue when Cloudflare's changelog or Google Search Central's documentation updates or
+# blog have entries this repository has not been told about (owner, 9 Dec 2026: the audit of that
+# day read June to December of both by hand, because nothing watched them). The rule is in
+# scripts/check-platform-changelog.mjs: the last 14 days, minus any entry an earlier issue of this
+# workflow already carries, and for Cloudflare only the products this repository uses. It decides
+# nothing: a person reads the entries and closes the issue with what each one means here.
+# actions-changelog.yml is the same watcher for GitHub; tool-versions.yml watches the tools CI
+# downloads.
+#
+# Not gated by DEPLOY_ENABLED: it reads three public feeds and touches nothing of the site's.
+#
+# A feed that does not answer FAILS the run (heartbeat.yml watches it for success), and the issue,
+# when there is one, says what was not checked: "nothing new" is only ever said when every feed was
+# read.
+
+on:
+  schedule:
+    - cron: '17 7 * * 5' # Fridays, 07:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# No job here uses the Actions cache (GitHub `cache-mode`, as in every other workflow).
+cache-mode: none
+
+concurrency:
+  group: platform-changelog
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    # Three feeds, three tries each, 60 seconds a try (Cloudflare's is 10 MB): 9.5 minutes at worst.
+    timeout-minutes: 15
+    # The one job here files an issue, so it alone gets `issues: write`. A job-level block
+    # REPLACES the workflow's, so `contents: read` is restated.
+    permissions:
+      contents: read
+      issues: write # opens the weekly issue and reads earlier ones to skip reported entries
+    steps:
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: ''
+          package-manager-cache: false
+      - name: New changelog entries, and an issue if there are any
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Every earlier issue of this workflow, open or closed: entries already reported. Only
+          # issues github-actions opened: on a public repo anyone can open one with this title, and
+          # its links would otherwise silence real entries (the same security review as
+          # actions-changelog.yml, 2026-11-08). `author:app/github-actions` is the qualifier that
+          # works; `--app github-actions` matched none of the robot's issues.
+          gh issue list \
+            --search 'author:app/github-actions in:title "Cloudflare and Google Search changes to review"' --state all \
+            --limit 200 --json body --jq '.[].body' > "$RUNNER_TEMP/reported.txt"
+          # The script exits 1 when a feed could not be read, AFTER writing the issue for the feeds
+          # that could. Open that issue first, then fail the run, so a week of entries is not lost
+          # and the failure is not silent.
+          status=0
+          node scripts/check-platform-changelog.mjs "$RUNNER_TEMP/reported.txt" > "$RUNNER_TEMP/issue.md" || status=$?
+          # The feeds' text reaches the issue only as a file, never through the shell.
+          if [ -s "$RUNNER_TEMP/issue.md" ]; then
+            gh issue create --title "Cloudflare and Google Search changes to review" --body-file "$RUNNER_TEMP/issue.md"
+          fi
+          exit "$status"
