@@ -97,8 +97,9 @@ removed each missing field. On 2026-10-26 the before-capture read 98 bytes short
 only the two `catalogueUrl` fields, removed by #249 the day before on the owner's decision.
 
 ⚠️ A **403 from a `wear-run.help` host is inconclusive, not a failure** — free-plan
-Bot Fight Mode intermittently blocks datacenter traffic. From a laptop it should be
-fine; if you get one, retry rather than concluding anything.
+Bot Fight Mode blocked datacenter traffic in July 2026 but was off when re-read on
+2026-12-09, so the cause is not established (`.github/CLAUDE.md`). From a laptop it
+should be fine; if you get one, retry rather than concluding anything.
 
 ### 3. Verify the branch is actually green
 

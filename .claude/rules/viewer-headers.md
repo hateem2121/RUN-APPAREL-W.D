@@ -11,14 +11,34 @@ Moved here from `apps/viewer/CLAUDE.md` on 2026-09-26, word for word.
 
 ## Traps
 
-- **🟡 The inline-script CSP violation is Cloudflare Precursor, and it is not fixed.**
+- **🟡 The inline-script CSP violation was Cloudflare Precursor. It did not reproduce on
+  2026-12-09, but nothing in the code fixed it, so test it again before you rely on that.**
   Called Web Analytics (wrong), then JavaScript Detections and "resolved 2026-08-06"
   (also wrong — `enable_js:false` is Precursor's fingerprint; Cloudflare disables JSD
-  when Precursor is on). Root-caused 2026-09-04, live as Sentry VIEWER-8, **archived not
-  resolved** because it still fires. No hash can cover it (per-request ray id) and
+  when Precursor is on). Root-caused 2026-09-04 as Sentry VIEWER-8, kept **archived, not
+  resolved** while it still fired. No hash can cover it (per-request ray id) and
   nonces are impossible from a static `_headers`; never widen to `'unsafe-inline'`.
-  🟡 **Only `sec-fetch-mode: navigate` reproduces it — plain `curl` reports it fixed.**
-  Nothing visitor-facing is broken. `docs/VIEWER-CSP-BOT-FIGHT-MODE.md`.
+  ✅ **Re-tested 2026-12-09, 08:10–08:13 UTC.** The owner read Precursor **Off** on
+  `wear-run.com` and `wear-run.help` in the dashboard; *when* it went off is not known.
+  Requests carrying `sec-fetch-mode: navigate` plus the `sec-fetch-dest`,
+  `sec-fetch-site` and `sec-fetch-user` headers a browser sends on a typed address, and a
+  Chrome user-agent, each with a fresh query string, to
+  `wear-run.com/products/rxps/wine`, `viewer.wear-run.help/rxps/wine` (redirects to it),
+  `cms.wear-run.help/admin/login` and `wear-run.com/`: **0** matches for
+  `cdn-cgi/challenge-platform`, `precursor` and `__CF$cv$params`, in all four. All 3 inline
+  scripts on the garment page carry a CSP `sha256` that the response header lists. A real
+  Chrome load of the garment page made 0 requests to `challenge-platform`.
+  🟡 **Not established.** There is no negative control (Precursor was not switched back on
+  to prove this probe can see an injection; the same request shape did on 2026-09-04), and
+  Sentry is weak evidence: VIEWER-8 now answers 404, which fits its
+  events aging out, and the `viewer` project holds no error event older than 2026-11-20, so
+  it says nothing about September to mid-November. Its `logger:csp` search finds 1 event
+  in 90 days, VIEWER-S (2026-12-01, a service worker's `connect-src`, not an inline
+  script) — so CSP reports do reach Sentry.
+  🟡 **If it comes back** (a Sentry CSP event whose blocked inline script is not ours, or
+  `challenge-platform` in a garment page): **only `sec-fetch-mode: navigate` reproduces it —
+  plain `curl` reports it fixed.** Check the dashboard's Precursor switch first.
+  `docs/VIEWER-CSP-BOT-FIGHT-MODE.md`, and the dated entry in `docs/HARDENING-LOG.md`.
 
 - **`_headers` rules that both match are combined, not overridden — duplicate
   headers are joined with a comma.** There is no "most specific wins" here, and

@@ -128,10 +128,21 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `pnpm --filter <pkg> exec …` executes with its cwd in that package, so anchor repo-relative paths
   on `$GITHUB_WORKSPACE` (nightly-backup's R2 copy failed every night from 2026-09-01 while
   everything else passed).
-- **🟡 Anything CI fetches from a `wear-run.help` host can 403 from a runner.** Free-plan Bot Fight
-  Mode intermittently blocks datacenter traffic — it forced the `cms.wear-run.help` API cutover to
-  be rolled back within the hour, and it later failed a deploy through a new post-deploy check that
-  treated the 403 as "no model". Treat such a 403 as *inconclusive*, never as a failed assertion.
+- **🟡 A 403 or 429 from a runner is *inconclusive*, never a failed assertion — but Bot Fight
+  Mode is no longer the explanation.** Free-plan Bot Fight Mode did 403 datacenter traffic in July
+  and early August 2026: it forced the `cms.wear-run.help` API cutover to be rolled back within the
+  hour, and it failed a deploy through a post-deploy check that treated the 403 as "no model".
+  `docs/RUNBOOK.md` records it switched **off** on 2026-08-06 (read through the zone's
+  `bot_management` endpoint), and the owner read it off on both zones in the dashboard on
+  2026-12-09, with AI Labyrinth off too. ✅ **Re-tested from runners 2026-12-09:** the log of every
+  uptime run from 2026-11-11 to 2026-12-08 (53 runs: 45 success, 7 failure, 1 cancelled) holds no
+  403 or 429 line outside the script text it echoes, and the 7 failures were a header assertion
+  and a beacon check, not a 403. A run started by hand that day (48259053305, 08:14–08:16 UTC)
+  got `cms.wear-run.help` health 200, the viewer 200 and 51 model checks OK, with no 403 or 429.
+  So a 403 today is **not** known to be Bot Fight Mode: a WAF custom rule, the login rate limit or
+  an AI-bot rule could still send one, and the probes' wording says "cause not established".
+  Keep the inconclusive handling (listed in the 2026-12-09 entry of `docs/HARDENING-LOG.md`).
+  🟡 Not checked: runs before 2026-11-11, and when Bot Fight Mode was last on.
   And use `HEAD`: a `GET` on the model is **1.9-8.2 MB** per garment (measured 2026-09-05; it was
   ~27 MB before the 2026-09-03 re-exports), pointless weight on a job that ran every 15 minutes then
   (every 6 hours since 2026-09-29). (It is not an R2 bill: R2 egress is free, re-read on its pricing
