@@ -6,7 +6,11 @@
   // writes results back to the CMS via an internal service binding.
   "name": "run-apparel-viewer-shrink",
   "main": "src/index.ts",
-  "compatibility_date": "2026-10-23",
+  // 2026-12-04 since 10 Dec 2026 (2026-10-23 before), the date the apex and viewer Workers already
+  // run (#622, #604; their configs list the defaults that turned on after 2026-10-23, from
+  // Cloudflare's compatibility-flags page read 2026-12-09). The robot uses no request.signal and no fetch `cache` option; its container is unaffected. The pinned wrangler 4.172.1's
+  // workerd accepts it. Measured in workerd at both dates: see the pull request that moved it.
+  "compatibility_date": "2026-12-04",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   // Off, as before wrangler 4.150.0 made uploading them the default (why: apps/cms/wrangler.jsonc).

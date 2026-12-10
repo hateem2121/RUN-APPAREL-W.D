@@ -1597,7 +1597,10 @@ jobs:
         run: |
           names=$(pnpm --filter @run-apparel/viewer exec wrangler secret list --name run-apparel-apex-404)
           for secret in CATALOGUE_CODE PROFILE_CODE; do
-            if echo "$names" | grep -q "\"name\": *\"$secret\""; then
+            # `<<<`, not `echo | grep -q`: under pipefail, grep -q quits at the first match and echo
+            # can then die of a closed pipe, failing a check that found its secret (shellcheck
+            # SC2337, flagged by shellcheck 0.12.0 on 10 Dec 2026).
+            if grep -q "\"name\": *\"$secret\"" <<<"$names"; then
               echo "$secret: present"
             else
               echo "::error::The apex Worker has no $secret secret, so that private document link would show 'not active'. Set it (docs/RUNBOOK.md → Private document links), then re-run this job."
@@ -2126,7 +2129,8 @@ jobs:
         run: |
           names=$(pnpm --filter @run-apparel/cms exec wrangler secret list)
           echo "$names"
-          echo "$names" | grep -q '"name": *"SENTRY_DSN"' || {
+          # `<<<`, not a pipe: see "Assert the apex Worker holds both private document codes" (SC2337).
+          grep -q '"name": *"SENTRY_DSN"' <<<"$names" || {
             echo "::error::The CMS Worker has no SENTRY_DSN secret. The CMS is reporting no errors to Sentry (L6-03). Check the CMS_SENTRY_DSN repository secret."
             exit 1
           }

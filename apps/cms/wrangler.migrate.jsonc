@@ -12,7 +12,11 @@
   // proxy authenticates with it to reach the live database by id.
   // ─────────────────────────────────────────────────────────────────────────
   "name": "run-apparel-viewer-cms-migrate",
-  "compatibility_date": "2026-10-23",
+  // 2026-12-04 since 10 Dec 2026 (2026-10-23 before), the date the apex and viewer Workers already
+  // run (#622, #604; their configs list the defaults that turned on after 2026-10-23, from
+  // Cloudflare's compatibility-flags page read 2026-12-09). Kept equal to wrangler.jsonc: this file only opens the live database for migrations. The pinned wrangler 4.172.1's
+  // workerd accepts it. Measured in workerd at both dates: see the pull request that moved it.
+  "compatibility_date": "2026-12-04",
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [
     {

@@ -28,7 +28,11 @@
   "minify": true,
   "workers_dev": false,
   "preview_urls": false,
-  "compatibility_date": "2026-10-23",
+  // 2026-12-04 since 10 Dec 2026 (2026-10-23 before), the date the apex and viewer Workers already
+  // run (#622, #604; their configs list the defaults that turned on after 2026-10-23, from
+  // Cloudflare's compatibility-flags page read 2026-12-09). Kept equal to wrangler.jsonc (src/workerConfigs.test.ts). The pinned wrangler 4.172.1's
+  // workerd accepts it. Measured in workerd at both dates: see the pull request that moved it.
+  "compatibility_date": "2026-12-04",
   "compatibility_flags": ["nodejs_compat"],
   // The page store: Workers Cache in front of SitePages only, never `default` (wrangler.jsonc says
   // why). A Worker's cache is its own (Cloudflare, Workers Cache "Purge", read 22 Nov 2026), so the

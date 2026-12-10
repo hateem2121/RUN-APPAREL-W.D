@@ -235,18 +235,35 @@ jobs:
       # no Cloudflare credentials at all, and this one already declares
       # `environment: production`.
       #
-      # `|| true` on purpose: the probe exits 2 for INCONCLUSIVE — no credentials, an
-      # auth error, or an empty queue list — and an unreadable setting must never be
-      # reported as a drifted one. It exits 1, and fails this step, only on a reading
-      # that actually contradicts the documented value.
+      # The probe exits 2 for INCONCLUSIVE — no credentials, an auth error, or an empty queue
+      # list — and an unreadable setting must never be reported as a drifted one. It exits 1
+      # only on a reading that actually contradicts the documented value.
+      # THIS STEP NEVER STOPS THE JOB (owner, 10 Dec 2026, the same treatment the zone step got that
+      # day): until then an exit 1 here skipped the zone check, the growth alarm and the digest
+      # issue for the week. Both outcomes are written into the weekly issue, and a drift turns the
+      # run red in the LAST step, "A weekly setting check failed". The script is the zone step's,
+      # with `queue` for `zones`; apps/cms/src/zoneSettingsProbe.test.ts runs both.
       - name: Queue retention has not drifted
+        id: queue
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          node scripts/queue-settings-probe.mjs || code=$?
-          if [ "${code:-0}" = "1" ]; then exit 1; fi
+          code=0
+          node scripts/queue-settings-probe.mjs > "$RUNNER_TEMP/queue.log" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/queue.log"
+          if [ "$code" = "1" ]; then
+            # The probe's first named failure (`• …`), one line.
+            reason=$(grep -m1 -o '• .*' "$RUNNER_TEMP/queue.log" || echo "exit 1")
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            printf 'summary=%s\n' "❌ **Queue check FAILED** (message retention, scripts/queue-settings-probe.mjs): ${reason} This run is marked failed; see it in the Actions tab." >> "$GITHUB_OUTPUT"
+          elif [ "$code" != "0" ]; then
+            # The probe's own one-line reason (`INCONCLUSIVE — …`), or its exit code if it printed none.
+            reason=$(grep -m1 -o 'INCONCLUSIVE — .*' "$RUNNER_TEMP/queue.log" || echo "exit $code")
+            echo "inconclusive=true" >> "$GITHUB_OUTPUT"
+            printf 'summary=%s\n' "⚠️ **Queue check could not run this week** (message retention, scripts/queue-settings-probe.mjs): ${reason}. Nothing was checked; see this run in the Actions tab." >> "$GITHUB_OUTPUT"
+          fi
 
       # ⚠️ THE SAME KIND OF SETTING, ON THE ZONES. "Share site and page insights": OFF on
       # wear-run.help (owner, 2026-12-09) and ON on wear-run.com (owner, 2026-12-10, for AI
@@ -259,8 +276,8 @@ jobs:
       # owner's choice, or the shield is missing) and exit 2 (something could not be read) are each
       # written into the weekly digest issue, which they open on a quiet week, so the rest of the
       # digest (the growth alarm included) still runs and "could not check" never looks like
-      # "checked" where the owner reads. Exit 1 then fails the run in the LAST step, "Zone check
-      # failed". Pinned by apps/cms/src/zoneSettingsProbe.test.ts, which runs this script. The CI
+      # "checked" where the owner reads. Exit 1 then fails the run in the LAST step, "A weekly
+      # setting check failed". Pinned by apps/cms/src/zoneSettingsProbe.test.ts, which runs this script. The CI
       # token has read-only zone permissions for this since 2026-12-10 (docs/CLOUDFLARE-SETUP.md 11.7).
       - name: Zone insight sharing is as chosen, and the private links are shielded
         id: zones
@@ -502,7 +519,7 @@ jobs:
       # rows only, so an analytics flood leaves it at 0 and this step would never
       # run — which is precisely the gap H1 describes.
       - name: Open or update the digest issue
-        if: steps.read.outputs.rows != '0' || steps.zones.outputs.failed == 'true' || steps.zones.outputs.inconclusive == 'true' || steps.growth.outputs.alert == 'true' || (steps.growth.outputs.inquiries != '' && steps.growth.outputs.inquiries != '0') || steps.refusals.outcome == 'failure' || (steps.refusals.outputs.total != '' && steps.refusals.outputs.total != '0') || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
+        if: steps.read.outputs.rows != '0' || steps.queue.outputs.failed == 'true' || steps.queue.outputs.inconclusive == 'true' || steps.zones.outputs.failed == 'true' || steps.zones.outputs.inconclusive == 'true' || steps.growth.outputs.alert == 'true' || (steps.growth.outputs.inquiries != '' && steps.growth.outputs.inquiries != '0') || steps.refusals.outcome == 'failure' || (steps.refusals.outputs.total != '' && steps.refusals.outputs.total != '0') || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
         env:
           # Passed through the environment rather than interpolated with ${{ }},
           # for exactly the reason heartbeat.yml gives for its own STALE variable.
@@ -526,7 +543,8 @@ jobs:
           VITALS_SUMMARY: ${{ steps.vitals.outcome == 'success' && steps.vitals.outputs.summary || 'Page speed could not be read this week. See this run in the Actions tab.' }}
           MODELS_SUMMARY: ${{ steps.models.outcome == 'success' && steps.models.outputs.summary || '3D model load rate could not be read this week. See this run in the Actions tab.' }}
           PAGE_STORE_SUMMARY: ${{ steps.pagestore.outcome == 'success' && steps.pagestore.outputs.summary || 'Page store speed could not be read this week. See this run in the Actions tab.' }}
-          # Empty when the zone check passed, so a good week prints the one-line default below.
+          # Empty when each check passed, so a good week prints the one-line defaults below.
+          QUEUE_SUMMARY: ${{ steps.queue.outputs.summary }}
           ZONES_SUMMARY: ${{ steps.zones.outputs.summary }}
         run: |
           set -euo pipefail
@@ -544,8 +562,9 @@ jobs:
                              --description "Weekly viewer diagnostics digest" 2>&1); then
             grep -qi 'already exists' <<<"$label_out" || echo "::warning::gh label create failed: $label_out"
           fi
-          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
             "Viewer diagnostics for the 7 days to $(date -u +%Y-%m-%d)." \
+            "${QUEUE_SUMMARY:-Queue check: message retention as documented.}" \
             "${ZONES_SUMMARY:-Zone check: insight sharing as chosen, private links shielded.}" \
             "$DIGEST_TABLE" \
             "$INQUIRIES_SUMMARY" \
@@ -564,10 +583,15 @@ jobs:
               --body "$body"
           fi
 
-      # LAST, so the digest above was written first (the zone step never stops the job). A real
-      # zone failure still turns the run red, which heartbeat.yml and GitHub's failure email see.
-      - name: Zone check failed
-        if: steps.zones.outputs.failed == 'true'
+      # LAST, so the digest above was written first (the queue and zone steps never stop the job).
+      # A real failure of either still turns the run red, which heartbeat.yml and GitHub's failure
+      # email see.
+      - name: A weekly setting check failed
+        if: steps.queue.outputs.failed == 'true' || steps.zones.outputs.failed == 'true'
+        env:
+          QUEUE_FAILED: ${{ steps.queue.outputs.failed }}
+          ZONES_FAILED: ${{ steps.zones.outputs.failed }}
         run: |
-          echo "::error::The zone check failed: see the step \"Zone insight sharing is as chosen, and the private links are shielded\" above, and this week's digest issue."
+          if [ "$QUEUE_FAILED" = "true" ]; then echo "::error::The queue check failed: see the step \"Queue retention has not drifted\" above, and this week's digest issue."; fi
+          if [ "$ZONES_FAILED" = "true" ]; then echo "::error::The zone check failed: see the step \"Zone insight sharing is as chosen, and the private links are shielded\" above, and this week's digest issue."; fi
           exit 1
