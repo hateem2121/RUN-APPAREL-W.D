@@ -78,6 +78,11 @@ const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
  * companions. It replaced the date of the camera photos of 2026-12-09, whose last use that was.
  */
 const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
+/**
+ * The guides index shows the five guides' new descriptions (owner, 2026-12-10, search titles review),
+ * the same time as `bylines.ts`'s date for those guides.
+ */
+const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
 
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
@@ -106,7 +111,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(FOOTBALL_KIT_PAGE, '8e4d63f29528'),
   '/custom-football-kit-manufacturer': page(FOOTBALL_KIT_PAGE, 'e1d760edbeb1'),
   '/private-label-casual-wear-manufacturer': page(FOOTBALL_KIT_PAGE, '203eef17243a'),
-  '/guides': page(EMPTY_SPACE, '900f8ab00627'),
+  '/guides': page(SEARCH_TITLES, 'a39041d77a00'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
