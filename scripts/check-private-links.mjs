@@ -9,7 +9,7 @@
  * Workers Logs (audit evidence E-036). The rule "never log or print a code" lived only in prose.
  * This is the check behind it. It fails when:
  *   monitors — an UptimeRobot monitor mentions a document host with any path other than a known
- *              code-free one (the health address, security.txt, or the bare host). Every string
+ *              code-free one (the health address, security.txt, robots.txt, or the bare host). Every string
  *              field of a monitor is searched, not only `url`: a header or keyword can hold one.
  *   setting  — the private-link Worker's deployed log setting writes the automatic request log
  *              again (`observability.logs.invocation_logs` not false). infra/apex-404/wrangler.jsonc
@@ -59,7 +59,14 @@ export function describeError(error) {
 }
 
 /** Paths on a document host that can never hold a code (codes.js alphabet; index.js). */
-export const CODE_FREE_PATHS = Object.freeze(['', '/', HEALTH_PATH, '/.well-known/security.txt'])
+export const CODE_FREE_PATHS = Object.freeze([
+  '',
+  '/',
+  HEALTH_PATH,
+  '/.well-known/security.txt',
+  // Since 2026-12-10 (the Cloudflare-Verifier shield, index.js ROBOTS_TXT): a monitor may watch it.
+  '/robots.txt',
+])
 
 /**
  * The retired .help hosts too (2026-12-01): they no longer open anything, but a code written

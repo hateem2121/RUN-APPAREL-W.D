@@ -191,12 +191,15 @@ describe('each planted failure turns it red, and no code is ever printed', () =>
 })
 
 describe('the parts', () => {
-  it('code-free paths: bare host, /, /_health (query ignored), security.txt', () => {
+  it('code-free paths: bare host, /, /_health (query ignored), security.txt, robots.txt', () => {
     for (const url of [
       'https://catalogue.wear-run.help',
       'https://catalogue.wear-run.help/',
       'https://profile.wear-run.com/_health',
       'https://profile.wear-run.help/.well-known/security.txt',
+      // Since 2026-12-10 (the Cloudflare-Verifier shield). No code can look like it: CODE_SHAPE
+      // (infra/apex-404/codes.js) has no ".".
+      'https://catalogue.wear-run.com/robots.txt',
     ]) {
       assert.deepEqual(hostMentions({ url }), [{ codeFree: true }], url)
     }

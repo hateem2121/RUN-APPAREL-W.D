@@ -546,13 +546,25 @@ on the wire).
 ⚠️ `security_level: essentially_off` is **deliberate** and must not be "fixed":
 Cloudflare's bot challenge has broken this viewer before.
 
-**"Share site and page insights" (`site_insights_sharing`) is OFF on wear-run.com and
-wear-run.help** since 2026-12-09 (owner; dashboard → the domain → Agent Readiness → Overview).
-From 15 Jan 2027 Cloudflare shares each page's hostname and path with search and AI services
-where it is on, and the private document links carry their code in the path. Watched weekly by
-`scripts/zone-settings-probe.mjs` from `diagnostics-digest.yml`; it reports "inconclusive" until
-the CI token has read-only Zone → Zone and Zone → Zone Settings on the two zones. The account's
-third domain, durusind.info, is not part of this project and was left on.
+**"Share site and page insights" (`site_insights_sharing`): ON for wear-run.com, OFF for
+wear-run.help** (dashboard → the domain → Agent Readiness → Overview). From 15 Jan 2027
+Cloudflare shares page addresses (hostname and path) with search and AI services for a domain
+where it is on. Both were switched off on 2026-12-09 (owner); wear-run.com was switched back on
+on 2026-12-10 at 04:06:47 UTC (owner: so more AI services refer people to the company; both times
+from the account's audit log, resource `site_insights_sharing`).
+The setting is one per domain and covers every hostname in it, including the private document
+links on `catalogue.` and `profile.wear-run.com`, whose code is in the path. Cloudflare leaves out
+pages whose robots.txt names its verifier (`Cloudflare-Verifier`; a `User-agent: *` rule does
+not count), so both document hosts answer `/robots.txt` with exactly that (`ROBOTS_TXT` in
+`infra/apex-404/index.js`, since 2026-12-10).
+Watched weekly by `scripts/zone-settings-probe.mjs` from `diagnostics-digest.yml`: it fails
+when either zone differs from the owner's choice, or when wear-run.com shares and a document
+host's live robots.txt does not block the verifier. The CI token
+(`run-apparel-ci-2026-10-25`) holds a second Zone policy for this, scoped to wear-run.com and
+wear-run.help: every zone permission at Read, except Logs and Analytics, which can list visited
+paths and so link codes (added 2026-12-10; 45 permissions, all Read, from the dashboard's
+"Add all Read-only permissions"). The account's third domain, durusind.info, is not part of
+this project and was left on.
 
 Cache and firewall rules are recorded with their rollback JSON in
 the private audit's live-changes record.

@@ -120,7 +120,9 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   file and line. Full text in the log. 🟡 **Harden-Runner blocks** on ci.yml's `deploy` (since
   2026-11-07, owner; the 26-host allow-list; the step's comment says how to back it out),
   `r2-budget` and `diagnostics-digest` (2026-11-13) and `nightly-backup` (2026-11-30), each with
-  exactly the hosts it was recorded using. Block mode stopped a deploy once (2026-11-23, #458), so a
+  exactly the hosts it was recorded using (one exception: diagnostics-digest also lists
+  `catalogue.` and `profile.wear-run.com` since 2026-12-10, added by hand for the zone probe's
+  robots.txt reads, and `zoneSettingsProbe.test.ts` keeps them there). Block mode stopped a deploy once (2026-11-23, #458), so a
   new connection needs its host listed. `deploy-shrink` and every other job stay in watch mode.
   `tool-versions.yml` watches the tools `verify` downloads by version weekly, because Dependabot
   cannot see an `env:` pin. 🟡 **Since 2026-11-07 (owner) every workflow runs from GitHub's workflow
