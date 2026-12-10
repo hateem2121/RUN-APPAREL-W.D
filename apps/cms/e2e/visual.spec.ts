@@ -45,9 +45,14 @@ async function settle(page: Page, path: string) {
   await page.evaluate(async () => {
     await document.fonts.ready
     for (const img of document.images) img.loading = 'eager'
-    await Promise.all(
-      [...document.images].map((img) => (img.complete ? null : img.decode().catch(() => null))),
-    )
+    // EVERY picture is decoded, not only the ones still downloading (10 Dec 2026). A picture that
+    // has arrived is `complete` but, with `decoding="async"` (the step photos), not yet painted.
+    // On PR #614's CI runner (runs 48275201679 and 48458500155) the four step photos on the home
+    // page had all arrived during the reload, so they were skipped here, and the first full-page
+    // shot drew those cards blank. Each shot of that 8,388px page took about 7 s there, so only two
+    // fitted in the 15 s timeout and the test failed with "Failed to take two consecutive stable
+    // screenshots". The trace showed every photo fetched 160 ms before the first shot.
+    await Promise.all([...document.images].map((img) => img.decode().catch(() => null)))
   })
 }
 
