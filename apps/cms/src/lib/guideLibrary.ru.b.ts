@@ -764,6 +764,8 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
       },
       {
         heading: 'На нашем производстве',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'lab-samples-ai',
         blocks: [
           {
             kind: 'text',
@@ -1519,6 +1521,8 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
     sections: [
       {
         heading: 'Какие программы используют при разработке изделия — от эскиза до фабрики?',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'design-class',
         blocks: [
           {
             kind: 'text',

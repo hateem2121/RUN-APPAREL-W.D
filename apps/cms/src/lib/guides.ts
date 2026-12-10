@@ -168,6 +168,9 @@ export type GuideSection = {
    * One of the owner's factory photos (a slug in `FACTORY_PHOTOS`), drawn under the heading
    * (polish X22). Only where the section's own words name what it shows, so the photo illustrates
    * a sentence and claims nothing new; `guides.test.ts` lists each one with those words.
+   * Two exceptions, both the owner's (2026-12-10): an AI-made picture, drawn with its visible "AI
+   * illustration" label (`aiLabel`), and a classroom photo the owner holds the rights to, placed
+   * only beside general words, never in an "On our floor" section.
    */
   photo?: string
   /**

@@ -10,7 +10,7 @@
  * because a test holds each name to the timeline's text; a Cyrillic spelling is the owner's call.
  */
 
-export type FactoryPhotoTextRu = { alt: string; caption?: string }
+export type FactoryPhotoTextRu = { alt: string; caption?: string; aiLabel?: string }
 
 const SCREEN_PRINTING_ALT =
   'Печатник протягивает краску ракелем по трафаретной сетке, рядом банки с цветной краской.'
@@ -78,6 +78,20 @@ export const FACTORY_PHOTO_TEXT_RU: Readonly<Record<string, FactoryPhotoTextRu>>
   'hand-inspection': {
     alt: 'Руки проверяют шов оливкового худи на белом столе, рядом ножницы для ниток.',
     caption: 'Проверка шва',
+  },
+  // The three guide pictures of 2026-12-10, as in English (never naming the 3D program).
+  'pattern-screen': {
+    alt: 'Монитор показывает синюю куртку-пуховик в 3D рядом с её плоскими лекалами, возле чёрного системного блока.',
+    caption: 'Лекала на экране',
+  },
+  'design-class': {
+    alt: 'Дизайнер за компьютером работает над свитшотом в 3D-программе: изделие на аватаре рядом с плоскими лекалами.',
+    caption: '3D-программа для одежды',
+  },
+  'lab-samples-ai': {
+    alt: 'Иллюстрация, созданная ИИ: два образца ткани в пакетах с пометкой для сторонней лаборатории рядом с протоколом испытаний на планшете.',
+    caption: 'Образцы для лаборатории',
+    aiLabel: 'Иллюстрация, созданная ИИ',
   },
   // WHOLE_PHOTOS, in its order.
   'portrait-ghafuree': { alt: 'Чёрно-белый портрет: Allah Ditta Ghafuree.' },

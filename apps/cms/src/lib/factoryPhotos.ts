@@ -57,6 +57,13 @@ export type FactoryPhoto = {
    * photo keeps its own files, so the home page's step 05 downloads nothing new.
    */
   fullWidths?: readonly number[]
+  /**
+   * Set only on a picture made by AI, and drawn under it as a visible label wherever it is shown
+   * (`FactoryFigure`), never left to the alt text alone. The owner's rule of 2026-12-10: AI media
+   * carry a caption on each picture (EU AI Act Art. 50(4)-(5): disclosed "at the latest at the time
+   * of the first exposure"). The Russian twin has its own words.
+   */
+  aiLabel?: string
 }
 
 /**
@@ -71,6 +78,10 @@ export const OFF_HOME_PAGE: ReadonlySet<string> = new Set([
   'specimen-rack',
   'embroidery',
   'hand-inspection',
+  // The three guide pictures of 2026-12-10.
+  'pattern-screen',
+  'design-class',
+  'lab-samples-ai',
 ])
 
 /**
@@ -232,6 +243,29 @@ export const FACTORY_PHOTOS: readonly FactoryPhoto[] = [
     widths: [400, 800],
     alt: 'Hands check the seam of an olive hoodie on a white table, thread clippers beside it.',
     caption: 'Seam check',
+  },
+  // Three guide pictures (owner, 2026-12-10). Their words never name the 3D program (owner, same day:
+  // no enterprise plan).
+  {
+    slug: 'pattern-screen',
+    shape: 'wide',
+    alt: 'A monitor shows a blue puffer jacket in 3D beside its flat pattern pieces, next to a black computer tower.',
+    caption: 'Pattern on screen',
+  },
+  {
+    // Not taken on our floor: drawn only beside general words about 3D software, never "On our floor".
+    slug: 'design-class',
+    shape: 'wide',
+    alt: 'A designer at a computer works on a sweatshirt in 3D software, the garment on an avatar beside its flat pattern.',
+    caption: '3D garment software',
+  },
+  {
+    slug: 'lab-samples-ai',
+    shape: 'wide',
+    widths: [640, 1200],
+    alt: 'AI illustration: two bagged fabric samples labeled for third-party lab testing, beside a lab test report on a clipboard.',
+    caption: 'Samples for the lab',
+    aiLabel: 'AI illustration',
   },
 ]
 

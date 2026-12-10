@@ -2379,6 +2379,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'On our floor',
+        // The owner's pick (10 Dec 2026, guide photos): the pattern screen, beside "a 2D pattern system".
+        photo: 'pattern-screen',
         blocks: [
           {
             kind: 'text',
@@ -4220,6 +4222,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'On our floor',
+        // The owner's pick (10 Dec 2026, guide photos): an AI illustration of samples bagged for the lab, beside "Third-party lab tests"; labeled on the page (aiLabel).
+        photo: 'lab-samples-ai',
         blocks: [
           {
             kind: 'text',
@@ -4967,6 +4971,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     sections: [
       {
         heading: 'What software is used to develop a garment, from sketch to factory?',
+        // The owner's pick (10 Dec 2026, guide photos): a designer at 3D software, beside "3D software turns them into a garment on screen".
+        photo: 'design-class',
         blocks: [
           {
             kind: 'text',

@@ -421,6 +421,9 @@ describe('a guide shows a factory photo only beside words that name it (polish X
       'work done on our floor',
     ],
     ['/guides/sportswear-fibers', 'From fiber to your garment', 'cutting', 'we cut and sew'],
+    // Three more (owner, 2026-12-10): the pattern screen, an AI illustration labeled as one on the page
+    // (`aiLabel`), and a classroom photo the owner holds the rights to, beside general words only.
+    ['/guides/sportswear-pattern-making', 'On our floor', 'pattern-screen', 'a 2D pattern system'],
     [
       '/guides/dyeing-and-color-matching',
       'From your color to the bulk fabric',
@@ -435,10 +438,22 @@ describe('a guide shows a factory photo only beside words that name it (polish X
       'straight knife',
     ],
     [
+      '/guides/sportswear-compliance-by-market',
+      'On our floor',
+      'lab-samples-ai',
+      'Third-party lab tests',
+    ],
+    [
       '/guides/apparel-manufacturing-machinery',
       'On our floor',
       'sewing-machine',
       'precision machines',
+    ],
+    [
+      '/guides/apparel-design-software',
+      'What software is used to develop a garment, from sketch to factory?',
+      'design-class',
+      '3D software turns them into a garment on screen',
     ],
     ['/guides/how-to-order-team-kits', 'On our floor', 'stitching', 'sewn on our one site'],
     [

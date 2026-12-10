@@ -5639,6 +5639,20 @@ a.contact-block__value:active {
   margin: 0;
 }
 
+/*
+ * The label under an AI-made picture ("AI illustration"; owner, 2026-12-10). The only words drawn
+ * under a photo since the owner removed the room names (2026-10-05), because this one is a
+ * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).
+ */
+.photo-figure__ai {
+  margin-block-start: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .photo-figure__frame {
   display: block;
   overflow: hidden;

@@ -160,6 +160,14 @@ const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
  */
 const GUIDE_PHOTOS_SIX = '2026-12-10T13:24:58+05:00'
 /**
+ * Three more guide pictures (owner, 2026-12-10): the pattern screen in the pattern-making guide, a
+ * classroom photo in the design software guide and an AI illustration, labeled as one, in the
+ * compliance guide. The words did not change. The time from `date` as it was built.
+ * It replaced the last use of the 2026-11-15 search wording date (the compliance guide), which went
+ * with it.
+ */
+const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
+/**
  * The SEO pass (owner, 2026-11-15): the three hubs' search titles, and two guides' mended sources
  * (the Green Claims link's lost bracket; two papers whose DOIs failed, now at their journals' homes).
  */
@@ -170,12 +178,6 @@ const SEO_PASS = '2026-11-15T04:02:43+05:00'
  * what the page shows. The time the converter was committed.
  */
 const YARN_CONVERTER = '2026-12-04T16:07:10+05:00'
-/**
- * Two guides worded for what buyers search (owner, 2026-11-15): the ball guide's title, opening
- * sentence and materials heading say what a ball is made of; the compliance guide's description and
- * opening sentence say "regulations". Search Console, 18 Aug–14 Nov, set the words.
- */
-const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
 /**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
@@ -294,8 +296,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    TECH_PACK_AND_TOOLS,
-    'd07809665122',
+    GUIDE_PHOTOS_THREE,
+    '60a74896a480',
   ),
   '/guides/stitch-and-seam-types': byline(AUTHORS.production, LIBRARY, SEO_PASS, 'f05fc0f0f6a5'),
   '/guides/outerwear-and-waterproof-fabrics': byline(
@@ -314,8 +316,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    SEARCH_WORDING,
-    '2fef2d41a529',
+    GUIDE_PHOTOS_THREE,
+    '1e48eb8a2d92',
   ),
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
@@ -326,8 +328,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    TECH_PACK_AND_TOOLS,
-    '68ac190a4b52',
+    GUIDE_PHOTOS_THREE,
+    '20275144425f',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
