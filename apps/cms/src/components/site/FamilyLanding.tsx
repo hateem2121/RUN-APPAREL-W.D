@@ -94,7 +94,8 @@ export function FamilyLanding({
   settings: PublicSiteSettings
   /**
    * The clients' words from the case studies (owner's choice, 10 Dec 2026), drawn after how an order
-   * works and before the questions. The English pages pass them; the Russian twins draw none.
+   * works and before the questions. Every page passes them; a Russian twin shows the same English
+   * quotes, marked as English (owner's decision, 10 Dec 2026; `ClientQuotes.tsx`).
    */
   quotes?: readonly ClientQuote[]
   /**

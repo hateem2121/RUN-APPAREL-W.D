@@ -130,12 +130,12 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
    * once either page has been served, and both helpers degrade to a safe default rather
    * than throwing — a database wobble costs this section, not the page.
    */
-  // A third read since 10 Dec 2026: the clients' words (`ClientQuotes`), English only, so /ru asks
-  // nothing of the database for a block it does not draw.
+  // A third read since 10 Dec 2026: the clients' words (`ClientQuotes`). /ru reads them too and
+  // shows the same English quotes, marked as English (owner's decision, 10 Dec 2026).
   const [settings, products, quotes] = await Promise.all([
     getSiteSettings(),
     getProductCards(),
-    ru ? [] : getClientQuotes(),
+    getClientQuotes(),
   ])
   const proof = pickProofGarment(products)
   const pictures = familyPictures(products, ru)

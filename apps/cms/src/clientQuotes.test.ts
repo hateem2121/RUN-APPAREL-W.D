@@ -6,9 +6,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ClientQuotes } from './components/site/ClientQuotes'
 import { FamilyLanding } from './components/site/FamilyLanding'
+import { CASE_STUDIES_HUB_RU } from './lib/caseStudies.ru'
 import { type ClientQuote, clientQuotes, toCaseStudy } from './lib/caseStudyPublic'
 import { FAMILY_PAGES } from './lib/familyPages'
 import { FAMILY_PAGES_RU } from './lib/familyPages.ru'
+import { localHref } from './lib/i18n/localHref'
+import { t } from './lib/i18n/ui'
+import { IN_ENGLISH_RU } from './lib/journal.ru'
 import { EMPTY_FOOTER, type PublicSiteSettings } from './lib/projectPublic'
 
 vi.mock('next/link', () => ({
@@ -18,7 +22,9 @@ vi.mock('next/link', () => ({
 
 /**
  * The clients' words from the case studies on the home page and the seven buyer pages (owner's
- * choice, 10 Dec 2026), each linking to its case study, anonymous only, English only.
+ * choice, 10 Dec 2026), each linking to its case study, anonymous only, in English. The Russian twins
+ * show the same English quotes, marked as English (owner's decision, 10 Dec 2026), as the Russian
+ * case-study hub marks its English cards: «на английском», `lang="en"`, the link `hrefLang="en"`.
  *
  * The quotes are the two the owner approved and published (`scripts/case-studies/*.json`, read
  * by the page's own `toCaseStudy` as `caseStudyFiles.test.ts` does), so the block is tested with
@@ -26,8 +32,9 @@ vi.mock('next/link', () => ({
  *
  * What would have to break for these to fail: a buyer page or the home page that stops passing
  * the quotes or drawing the block, a block that draws an empty box with none, a quote that loses
- * its link or its signature, a client's name on the page, or a Russian page that shows English
- * quotes the owner has not decided on.
+ * its link or its signature, a client's name on the page, or a Russian page that drops the quotes,
+ * shows them without saying they are English, or sends the link to a Russian address that has no
+ * page.
  */
 
 const CMS = join(import.meta.dirname, '..')
@@ -107,10 +114,9 @@ describe('the quote block', () => {
     expect(renderToStaticMarkup(createElement(ClientQuotes, { quotes: [] }))).toBe('')
   })
 
-  it('draws nothing on a Russian page: the quotes are English and Russian is the owner’s call', () => {
-    expect(
-      renderToStaticMarkup(createElement(ClientQuotes, { quotes: QUOTES, locale: 'ru' })),
-    ).toBe('')
+  it('says nothing about language on an English page', () => {
+    expect(html).not.toContain('lang=')
+    expect(html).not.toContain(IN_ENGLISH_RU)
   })
 
   it('leaves out an empty signature rather than drawing an empty caption', () => {
@@ -118,6 +124,53 @@ describe('the quote block', () => {
     expect(renderToStaticMarkup(createElement(ClientQuotes, { quotes: unsigned }))).not.toContain(
       '<figcaption',
     )
+  })
+})
+
+/**
+ * The Russian twins (owner's decision, 10 Dec 2026): the same English quotes under the Russian hub's
+ * name, each marked as English the way the Russian case-study hub marks its English cards
+ * (`CaseStudyPage.tsx`: «на английском», the title `lang="en"` and `hrefLang="en"`).
+ */
+describe('the quote block on a Russian page', () => {
+  const html = renderToStaticMarkup(createElement(ClientQuotes, { quotes: QUOTES, locale: 'ru' }))
+
+  it('is labelled with the Russian hub’s own name, never the English one', () => {
+    expect(CASE_STUDIES_HUB_RU.title).toBe('Кейсы')
+    expect(html).toContain(`<p class="subhead">${CASE_STUDIES_HUB_RU.title}</p>`)
+    expect(html).not.toContain('Case studies')
+  })
+
+  it('draws every quote whole in English, says so in Russian, and links the English case study', () => {
+    expect(IN_ENGLISH_RU).toBe('на английском')
+    for (const quote of QUOTES) {
+      const words = quote.text.replace(/'/g, '&#x27;')
+      expect(html).toContain(
+        `<blockquote lang="en"><p class="client-quotes__words">${words}</p></blockquote>`,
+      )
+      expect(html).toContain(
+        `<figcaption><span lang="en">${quote.attribution}</span> · ${IN_ENGLISH_RU}</figcaption>`,
+      )
+      expect(html).toContain(
+        `<a class="client-quotes__link" hrefLang="en" lang="en" href="${quote.path}">${quote.title} <span aria-hidden="true">→</span></a>`,
+      )
+      // On a Russian page `IntentLink` turns a path into its /ru twin; a case study has none, so the
+      // link must stay on the English page (a /ru/case-studies/<slug> address would be a 404).
+      expect(localHref(quote.path, '/ru/custom-teamwear-manufacturer')).toBe(quote.path)
+    }
+    expect(html.match(/<figure class="case-quote">/g)).toHaveLength(QUOTES.length)
+    expect(html.match(new RegExp(IN_ENGLISH_RU, 'g'))).toHaveLength(QUOTES.length)
+  })
+
+  it('still says the words are English when a quote has no signature', () => {
+    const unsigned = [{ ...(QUOTES[0] as ClientQuote), attribution: '' }]
+    expect(
+      renderToStaticMarkup(createElement(ClientQuotes, { quotes: unsigned, locale: 'ru' })),
+    ).toContain(`<figcaption>${IN_ENGLISH_RU}</figcaption>`)
+  })
+
+  it('draws nothing at all with no quote: no label, no empty box', () => {
+    expect(renderToStaticMarkup(createElement(ClientQuotes, { quotes: [], locale: 'ru' }))).toBe('')
   })
 })
 
@@ -161,37 +214,72 @@ describe('the seven buyer pages', () => {
     })
   }
 
-  it('the Russian twins show none, even when handed the quotes', () => {
-    for (const page of FAMILY_PAGES_RU) {
-      const html = drawPage(page, QUOTES, 'ru')
-      expect(html, page.path).not.toContain('client-quotes')
-      for (const quote of QUOTES) expect(html).not.toContain(quote.attribution)
-    }
+  it('the Russian twins are the same seven', () => {
+    expect(FAMILY_PAGES_RU.map((page) => page.path).sort()).toEqual(
+      FAMILY_PAGES.map((page) => page.path).sort(),
+    )
   })
+
+  for (const page of FAMILY_PAGES_RU) {
+    describe(`${page.path} in Russian`, () => {
+      const html = drawPage(page, QUOTES, 'ru')
+
+      it('shows every quote once, marked as English, in the same place as the English page', () => {
+        const quotes = block(html)
+        for (const quote of QUOTES) {
+          expect(quotes).toContain(`hrefLang="en" lang="en" href="${quote.path}"`)
+          expect(quotes).toContain(`<span lang="en">${quote.attribution}</span> · ${IN_ENGLISH_RU}`)
+        }
+        expect(quotes.match(/<blockquote lang="en">/g)).toHaveLength(QUOTES.length)
+        expect(html.match(/class="client-quotes"/g)).toHaveLength(1)
+        expect(html).toContain(`<p class="subhead">${CASE_STUDIES_HUB_RU.title}</p>`)
+        const at = html.indexOf('class="client-quotes"')
+        const orderEnds = html.indexOf('class="see-also__list"')
+        const questions = html.indexOf(t('ru', 'Questions buyers ask'))
+        expect(orderEnds).toBeGreaterThan(0)
+        expect(questions).toBeGreaterThan(0)
+        expect(at).toBeGreaterThan(orderEnds)
+        expect(at).toBeLessThan(questions)
+      })
+
+      it('shows no block without quotes (none published, or the database busy)', () => {
+        expect(drawPage(page, [], 'ru')).not.toContain('client-quotes')
+        expect(
+          renderToStaticMarkup(
+            createElement(FamilyLanding, { page, products: [], settings, locale: 'ru' }),
+          ),
+        ).not.toContain('client-quotes')
+      })
+    })
+  }
 })
 
 /**
- * The pages' own files: each English buyer page and the home page read the quotes and hand them
- * on; the Russian twins read none (no database read for a block they do not draw).
+ * The pages' own files: each buyer page, English and Russian, and the home page in both languages
+ * read the quotes through the same reader (`getClientQuotes`: the same memory, failure report and
+ * kept-copy spoiling) and hand them on.
  */
 describe('the pages read the quotes', () => {
   const APP = join(CMS, 'src', 'app')
   const source = (...parts: string[]) => readFileSync(join(...parts), 'utf8')
 
   for (const page of FAMILY_PAGES) {
-    it(`${page.path} reads them and passes them on; its Russian twin does not`, () => {
+    it(`${page.path} and its Russian twin read them and pass them on`, () => {
       const en = source(APP, '(frontend)', page.path.slice(1), 'page.tsx')
       expect(en).toMatch(/getClientQuotes\(\),?\s*\]\)/)
       expect(en).toContain('quotes={quotes}')
       const ru = source(APP, '(ru)', 'ru', page.path.slice(1), 'page.tsx')
-      expect(ru).not.toContain('getClientQuotes')
+      expect(ru).toMatch(/getClientQuotes\(\),?\s*\]\)/)
+      expect(ru).toContain('quotes={quotes}')
       expect(ru).toContain('locale="ru"')
     })
   }
 
-  it('the home page reads them in English only and draws them between №04 and №05', () => {
+  it('the home page reads them in both languages and draws them between №04 and №05', () => {
     const home = source(CMS, 'src', 'components', 'site', 'HomePage.tsx')
-    expect(home).toContain('ru ? [] : getClientQuotes()')
+    expect(home).toMatch(/getProductCards\(\),\s*getClientQuotes\(\),?\s*\]\)/)
+    expect(home).not.toContain('ru ? [] : getClientQuotes()')
+    expect(source(APP, '(ru)', 'ru', 'page.tsx')).toContain('<HomePageView locale="ru" />')
     const at = home.indexOf('<ClientQuotes quotes={quotes} locale={locale} />')
     expect(at).toBeGreaterThan(home.indexOf('<OrderTimeline locale={locale} />'))
     expect(at).toBeLessThan(home.indexOf('№05 · The works'))

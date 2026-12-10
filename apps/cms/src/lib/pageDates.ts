@@ -79,8 +79,14 @@ const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
  * more line in its metadata), whose last use that was; on the buyer pages FOOTBALL_KIT_PAGE, which
  * /journal and the FAQ keep. The quotes themselves are CMS rows, so a saved quote dates these pages
  * through the sitemap (`sitemapFor`).
+ *
+ * Then the same quotes on the Russian twins (owner's decision, 10 Dec 2026): `ClientQuotes.tsx`
+ * marks them as English there (`lang="en"`, `hrefLang="en"`, the Russian hub's label and
+ * «на английском»), and the home page reads them for /ru too, so the eight pages' markup moved
+ * again, though no English word did. This date replaced CLIENT_QUOTES (2026-12-10T15:15:15+05:00),
+ * whose last use that was; it never reached `main` on its own.
  */
-const CLIENT_QUOTES = '2026-12-10T15:15:15+05:00'
+const CLIENT_QUOTES_RU = '2026-12-10T15:28:49+05:00'
 
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
@@ -96,21 +102,23 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 10 Dec 2026: the clients' words between №04 and №05 (CLIENT_QUOTES). Before: Meta's domain tag
-  // (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping map
-  // draws its routes with country names, and №03's first frame waits until it is on screen).
-  '/': page(CLIENT_QUOTES, '711fef69006f'),
+  // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (CLIENT_QUOTES_RU). Before:
+  // Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment,
+  // the shipping map draws its routes with country names, and №03's first frame waits until it is
+  // on screen).
+  '/': page(CLIENT_QUOTES_RU, '289f56b38570'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  // 10 Dec 2026: the clients' words before the questions (CLIENT_QUOTES; FOOTBALL_KIT_PAGE before).
-  '/custom-teamwear-manufacturer': page(CLIENT_QUOTES, 'ff77fe280833'),
-  '/custom-activewear-manufacturer': page(CLIENT_QUOTES, '101d0fdfb26f'),
-  '/custom-outerwear-manufacturer': page(CLIENT_QUOTES, '0ba5c702b22d'),
-  '/custom-sports-accessories-manufacturer': page(CLIENT_QUOTES, '33b9d2a1df58'),
-  '/custom-soccer-ball-manufacturer': page(CLIENT_QUOTES, '7fb932c8d7b9'),
-  '/custom-football-kit-manufacturer': page(CLIENT_QUOTES, '089acd7bfad6'),
-  '/private-label-casual-wear-manufacturer': page(CLIENT_QUOTES, '99211367da85'),
+  // 10 Dec 2026: the clients' words before the questions, on the Russian twins too
+  // (CLIENT_QUOTES_RU; FOOTBALL_KIT_PAGE before).
+  '/custom-teamwear-manufacturer': page(CLIENT_QUOTES_RU, 'f8d779e8acfb'),
+  '/custom-activewear-manufacturer': page(CLIENT_QUOTES_RU, '74118bd90d1b'),
+  '/custom-outerwear-manufacturer': page(CLIENT_QUOTES_RU, '07d07e2fb92e'),
+  '/custom-sports-accessories-manufacturer': page(CLIENT_QUOTES_RU, 'f713b4d59c74'),
+  '/custom-soccer-ball-manufacturer': page(CLIENT_QUOTES_RU, '5d89fa0b7f1e'),
+  '/custom-football-kit-manufacturer': page(CLIENT_QUOTES_RU, '1aa222796722'),
+  '/private-label-casual-wear-manufacturer': page(CLIENT_QUOTES_RU, 'a213a08fbe98'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
