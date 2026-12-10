@@ -3035,9 +3035,9 @@ hubs straight away (2026-10-07): with nothing published, `/journal` and `/case-s
 200 with their hub words, are indexable, and are listed in the sitemap and `/llms.txt`
 (`sitemapFor` in `apps/cms/src/lib/searchVisibility.ts`, `buildLlmsTxt` in
 `apps/cms/src/lib/llmsTxt.ts`, a static file). Each published entry adds its own page to the
-sitemap, and the Journal's feed link appears with the first post. A publish from the live admin
-also tells IndexNow the page and its hub (`pingIndexNowWhenPublished`); a save from a local
-server never does.
+sitemap, and the Journal's feed link appears with the first post. A publish changes the page's date in the
+sitemap, and within the hour `.github/workflows/indexnow-cms.yml` tells IndexNow (below, "Bing
+hears when a garment changes").
 
 **Drafts stay private in two places.** The collections' `read` lets an anonymous REST reader
 see published rows only, and the site's own readers (`apps/cms/src/lib/journalPublic.ts`,
@@ -3108,9 +3108,14 @@ script: Vite moves an inline `type="module"` script out of the page, where
 from `index.html` (`apps/viewer/scripts/htmlComments.mjs`): 19,603 bytes became 7,664. Nothing in
 the Worker uses a comment as a marker; keep it that way.
 
-**Bing hears when a garment changes.** Saving a garment in the live admin sends its colour pages
-and `/products` to IndexNow (`apps/cms/src/lib/garmentIndexNow.ts`, the same sender as the
-Journal's in `apps/cms/src/lib/journalHooks.ts`). A save from a local server never does.
+**Bing hears when a garment, a Journal post or a case study changes.** Since 10 Dec 2026 the CMS
+sends nothing itself: from its Worker every IndexNow request got 525 (Sentry CMS-F and CMS-K, 20
+events from 21 Nov), Cloudflare's own answer when its secure connection to Microsoft's server does not
+complete. Instead `.github/workflows/indexnow-cms.yml` runs hourly and sends every sitemap address
+whose date is later than its last successful run (`scripts/ping-indexnow.mjs --since`). A red run
+leaves those pages to the next one. To send a stretch again by hand: Actions → "IndexNow for CMS
+saves" → Run workflow, with a `since` time. A page taken off the site is not announced; search
+engines find its 404 on their next visit.
 
 **The scanner rule.** A Cloudflare custom rule on the wear-run.com zone, "Block secret-file
 probes" (Security → WAF → Custom rules, the third rule), refuses paths no real page uses:

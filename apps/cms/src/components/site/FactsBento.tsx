@@ -29,7 +29,7 @@ const MARK_AREA_HERE = 44 * 44
 export const WORKS_ASK = {
   heading: 'Tell us what you’re making.',
   action: 'Start a conversation',
-  call: 'Or book a call',
+  call: 'Or book a video call from our floor',
   clock: 'Local time',
 } as const
 
@@ -39,6 +39,10 @@ export const WORKS_ASK = {
  * calendar without a code change (`HANDED_BACK_TO_HELP` in `siteHostRules.mjs` hands `/meeting` to
  * wear-run.help, which the email-signature project owns). On 2026-10-16 it led to a scheduler
  * offering a 30-minute sourcing call and a 60-minute production brief.
+ * On 2026-12-10 (read in the owner's Chrome) it offered three: a 15-minute partnership introduction, a
+ * 30-minute sourcing discussion and a 60-minute production brief. Since that day the button says
+ * "video call from our floor" (owner, 2026-12-10: calls booked this way can be held on video from the
+ * factory floor, about 15 minutes), and `FloorCall.tsx` offers the same page under "On our floor".
  */
 export const BOOKING_URL = 'https://wear-run.com/meeting'
 
@@ -46,7 +50,7 @@ export const BOOKING_URL = 'https://wear-run.com/meeting'
 export const WORKS_ASK_RU: { readonly [K in keyof typeof WORKS_ASK]: string } = {
   heading: 'Расскажите, что вам нужно сшить.',
   action: 'Обсудить проект',
-  call: 'Или запишитесь на звонок',
+  call: 'Или запишитесь на видеозвонок из цеха',
   clock: 'Местное время',
 }
 

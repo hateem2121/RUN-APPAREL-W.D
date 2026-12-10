@@ -5,7 +5,6 @@ import { cameraFields } from '../fields/camera'
 import { colourwaysField } from '../fields/colourways'
 import { deriveSlug } from '../fields/deriveSlug'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
-import { pingIndexNowForGarment } from '../lib/garmentIndexNow'
 import { validateCatalogueUrl } from '../lib/privateDocumentLinks'
 import { GARMENT_PAGES } from '../lib/seo'
 import { IMAGE_MIME_TYPES, MODEL_MIME_TYPES } from './mediaRules'
@@ -227,9 +226,9 @@ export const Products: CollectionConfig = {
       },
     ],
     // Every product change reaches the website's kept pages (pageCache.mjs, polish X15).
-    // The garment's pages to IndexNow on every save of a live garment, and on its unpublish
-    // (2026-10-08; `lib/garmentIndexNow.ts`).
-    afterChange: [keptPagesAfterChange, pingIndexNowForGarment],
+    // IndexNow is sent from GitHub since 10 Dec 2026, off the sitemap's dates: from this Worker
+    // every request got 525 (`.github/workflows/indexnow-cms.yml`).
+    afterChange: [keptPagesAfterChange],
     afterDelete: [keptPagesAfterDelete],
   },
   fields: [

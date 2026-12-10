@@ -1,17 +1,10 @@
-import { getCloudflareContext } from '@opennextjs/cloudflare'
-import {
-  type CollectionAfterChangeHook,
-  type CollectionBeforeChangeHook,
-  ValidationError,
-} from 'payload'
+import { type CollectionBeforeChangeHook, ValidationError } from 'payload'
 import { JOURNAL_RELATED_PAGES } from './journal'
-import { reportCaught } from './reportCaught'
-import { SITE_ORIGIN } from './seo'
 
 /**
  * The rules a Journal post and a case study are saved under (PLAN.md E7, E10). Both are
  * written in the CMS and published by the owner; these hooks keep the published address
- * stable, the share picture large enough, and tell search engines when something new is up.
+ * stable, the share picture large enough, and the client's permission recorded.
  */
 
 type Doc = Record<string, unknown>
@@ -191,156 +184,9 @@ export function clientPermissionRequired(
 }
 
 // ---------------------------------------------------------------------------------------------
-// IndexNow (E10, T10): tell Bing and the other IndexNow engines when a post is published.
-
-export const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow'
-
-/**
- * The site's IndexNow key. ⚠️ PUBLIC BY DESIGN, NOT A SECRET: the protocol verifies it by
- * fetching `https://wear-run.com/<key>.txt`, which `apps/cms/public/` serves. It is the key
- * `scripts/ping-indexnow.mjs` sends on deploy; `journalHooks.test.ts` holds the two and the
- * file together.
- */
-export const INDEXNOW_KEY = 'c7e4b2d9a1f83c5e6d0a7b4f2e9c1a3d'
-
-/** The addresses a publish changed: the page itself and its hub. None for a draft. */
-export function indexNowUrls(basePath: string, doc: Doc, origin: string): string[] {
-  if (doc._status !== 'published' || typeof doc.slug !== 'string' || !doc.slug) return []
-  return [`${origin}${basePath}/${doc.slug}`, `${origin}${basePath}`]
-}
-
-/**
- * ⚠️ ONLY FROM THE LIVE ADMIN, ON A SITE OPEN TO SEARCH ENGINES. `next dev`, the browser
- * suite's `next start` and a local preview all carry wrangler's vars (SITE_INDEXING is
- * `visible` there too), so the vars alone would let a local test post tell Bing about a
- * wear-run.com address that does not exist. The save's own host is what differs: the live
- * admin's requests arrive on `CMS_PUBLIC_URL`'s host, a local one on localhost.
- */
-export function shouldPingIndexNow({
-  siteIndexing,
-  requestHost,
-  cmsPublicUrl,
-}: {
-  siteIndexing: unknown
-  requestHost: string | null | undefined
-  cmsPublicUrl: unknown
-}): boolean {
-  if (siteIndexing !== 'visible' || !requestHost || typeof cmsPublicUrl !== 'string') return false
-  try {
-    return new URL(cmsPublicUrl).host === requestHost
-  } catch {
-    return false
-  }
-}
-
-/** The protocol's JSON body (indexnow.org/documentation, read 2026-10-07). */
-export function indexNowBody(host: string, urlList: readonly string[]) {
-  return {
-    host,
-    key: INDEXNOW_KEY,
-    keyLocation: `https://${host}/${INDEXNOW_KEY}.txt`,
-    urlList: [...urlList],
-  }
-}
-
-type Post = (url: string, init: RequestInit) => Promise<Response>
-type Report = (where: string, error: unknown) => Promise<void>
-type Pause = (ms: number) => Promise<void>
-
-/** How long to wait before the one second try (`sendIndexNow`). */
-const INDEXNOW_RETRY_PAUSE_MS = 2_000
-
-/**
- * Sends the list. 200 and 202 are success (202: the key is still being checked). Anything
- * else, and any network failure, is reported and answered `false`. ⚠️ NEVER THROWS: it runs
- * after the owner's save has already succeeded, and a search engine being unreachable must
- * never look like a failed publish.
- *
- * ⚠️ ONE SECOND TRY, ONLY WHEN THE CONNECTION FAILED (Sentry CMS-F, 21 Nov 2026). Three garment
- * saves in 15 seconds each got 525, and those pages were never announced: nothing sends a save's
- * addresses again. 525 is Cloudflare's answer when its secure connection to the other server did
- * not complete (its "Error 525" page); api.indexnow.org is Microsoft's server, and IndexNow's
- * documentation lists 200, 202, 400, 403, 422 and 429 only. So a 5xx or a thrown request is tried
- * once more after a pause, and IndexNow's own refusals (4xx) are not: the same request gets the
- * same answer, and 429 means "too often". Two tries of 10 s and the pause stay inside the 30 s a
- * Worker's `waitUntil` is given after the response.
- */
-export async function sendIndexNow(
-  urlList: readonly string[],
-  post: Post = fetch,
-  report: Report = reportCaught,
-  pause: Pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-): Promise<boolean> {
-  const ask = async (): Promise<number | Error> => {
-    try {
-      const host = new URL(urlList[0] ?? SITE_ORIGIN).host
-      const res = await post(INDEXNOW_ENDPOINT, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json; charset=utf-8' },
-        body: JSON.stringify(indexNowBody(host, urlList)),
-        signal: AbortSignal.timeout(10_000),
-      })
-      return res.status
-    } catch (error) {
-      return error instanceof Error ? error : new Error(String(error))
-    }
-  }
-  const sent = (answer: number | Error) => answer === 200 || answer === 202
-  const connectionFailed = (answer: number | Error) => answer instanceof Error || answer >= 500
-  try {
-    let answer = await ask()
-    if (!sent(answer) && connectionFailed(answer)) {
-      await pause(INDEXNOW_RETRY_PAUSE_MS)
-      answer = await ask()
-    }
-    if (sent(answer)) return true
-    await report(
-      'indexnow.publish',
-      answer instanceof Error ? answer : new Error(`IndexNow answered ${answer}`),
-    )
-    return false
-  } catch (error) {
-    // Only `pause` or `report` can throw here; the rule above still holds.
-    await report('indexnow.publish', error).catch(() => {})
-    return false
-  }
-}
-
-/**
- * The afterChange hook: on a publish, sends the page and its hub inside `waitUntil`, after
- * the response, so a publish is never slowed or failed by it.
- */
-export const pingIndexNowWhenPublished =
-  (basePath: string): CollectionAfterChangeHook =>
-  async ({ doc, req }) => {
-    await pingIndexNowFromLiveAdmin(indexNowUrls(basePath, doc as Doc, SITE_ORIGIN), req, 'publish')
-    return doc
-  }
-
-/**
- * Hand `urls` to IndexNow after the save, from the live admin only (`shouldPingIndexNow`), on the
- * Worker's `waitUntil` so the owner's save never waits on a search engine. Shared since
- * 2026-10-08 by the Journal and case-study hook above and the garment hook
- * (`garmentIndexNow.ts`), so the "only from the live admin" rule lives in one place. Never throws.
- */
-export async function pingIndexNowFromLiveAdmin(
-  urls: readonly string[],
-  req: { headers?: { get?: (name: string) => string | null } },
-  where: string,
-): Promise<void> {
-  try {
-    if (urls.length === 0) return
-    const context = await getCloudflareContext({ async: true }).catch(() => null)
-    const env = context?.env as Record<string, unknown> | undefined
-    const requestHost = req.headers?.get?.('host') ?? null
-    if (!context?.ctx || !shouldPingIndexNow({ ...pickEnv(env), requestHost })) return
-    context.ctx.waitUntil(sendIndexNow(urls))
-  } catch (error) {
-    void reportCaught(`indexnow.${where}`, error)
-  }
-}
-
-const pickEnv = (env: Record<string, unknown> | undefined) => ({
-  siteIndexing: env?.SITE_INDEXING,
-  cmsPublicUrl: env?.CMS_PUBLIC_URL,
-})
+// IndexNow is not sent from here any more (owner, 10 Dec 2026). From the CMS Worker every request
+// to api.indexnow.org got 525, Cloudflare's own answer when its secure connection to the other server
+// does not complete (Sentry CMS-F and CMS-K: 20 events from 21 Nov to 10 Dec, a second try included; CMS-B
+// before them), while the same request from GitHub Actions got 200. A scheduled GitHub job now announces
+// the pages a CMS save changed, read off the sitemap's dates: `.github/workflows/indexnow-cms.yml`
+// running `scripts/ping-indexnow.mjs --since`.

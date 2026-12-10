@@ -40,6 +40,7 @@ import {
 import { t } from '../../lib/i18n/ui'
 import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
+import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
 import type { TemplateNotice } from '../../lib/templateDownload'
 import { guideArticleJsonLd, guideBreadcrumbJsonLd } from '../../lib/structuredData'
@@ -925,7 +926,7 @@ export function GuidePage({
         // The section's words, built once for whichever layout draws them below (the photo stage or
         // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
         // check found the pair.
-        const body = legalBlocksShown(section.blocks, legalDate).map((block) => (
+        const blocks = legalBlocksShown(section.blocks, legalDate).map((block) => (
           <Block
             key={blockKey(block)}
             block={block}
@@ -934,6 +935,15 @@ export function GuidePage({
             locale={locale}
           />
         ))
+        // Under every "On our floor", the floor offered live (owner, 2026-12-10; `FloorCall.tsx`).
+        const body = FLOOR_HEADINGS.has(section.heading) ? (
+          <>
+            {blocks}
+            <FloorCall locale={locale} />
+          </>
+        ) : (
+          blocks
+        )
         /*
          * A section with a whole photo (the owner's rule of 2026-11-05: a new picture is never cut and
          * is the whole background of its screen): the photo fills the stage and the section's heading

@@ -55,6 +55,14 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
+ * The home page with both changes of 10 Dec 2026, merged: its booking button says "Or book a video
+ * call from our floor" (owner: calls can be held on video from the factory floor, about 15 minutes;
+ * 15:20:48+05:00), and the clients' words between №04 and №05 (CLIENT_QUOTES_RU, 15:28:49+05:00).
+ * The time from `date` when the two met in one page. The video-call date had no other use and went.
+ */
+const HOME_CALL_AND_QUOTES = '2026-12-10T16:51:42+05:00'
+
+/**
  * The football kit page and the streetwear block (owner's plan, approved 6 Dec 2026; D55): the new
  * page, the teamwear page's "American football" and its Soccer line, the casual page's streetwear
  * line and question, the ball page's football kit line, and the FAQ's minimum answer. The other buyer
@@ -84,6 +92,12 @@ const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
  */
 const PARSER_FINGERPRINT = '2026-12-10T15:30:20+05:00'
 
+/**
+ * The guides index shows the five guides' new descriptions (owner, 2026-12-10, search titles review),
+ * the same time as `bylines.ts`'s date for those guides.
+ */
+const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
+
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 /**
@@ -100,12 +114,12 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 const CASE_RENDERS = '2026-12-10T16:04:01+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (CLIENT_QUOTES_RU, 15:28:49),
-  // then dated again by the parser-based fingerprint (PARSER_FINGERPRINT). Before:
+  // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
+  // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
   // Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment,
   // the shipping map draws its routes with country names, and №03's first frame waits until it is
   // on screen).
-  '/': page(PARSER_FINGERPRINT, '9d6b485499f4'),
+  '/': page(HOME_CALL_AND_QUOTES, 'd91ff67fb191'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
@@ -119,7 +133,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, '0607456b213d'),
   '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '08a6391b5954'),
   '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, 'dda9bdbf9956'),
-  '/guides': page(EMPTY_SPACE, '900f8ab00627'),
+  '/guides': page(SEARCH_TITLES, 'a39041d77a00'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.

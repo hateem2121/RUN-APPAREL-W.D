@@ -174,16 +174,17 @@ const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
  */
 const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
 /**
+ * New search titles and descriptions for five guides (owner, 2026-12-10, search titles review: the words
+ * people search, Search Console 11 Sep-10 Dec 2026); each guide keeps its card name. The time from `date`.
+ * It replaced the last uses of two older dates, which went with them: the yarn guide's converter
+ * (2026-12-04) and the ball guide's making steps (2026-11-24).
+ */
+const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
+/**
  * The SEO pass (owner, 2026-11-15): the three hubs' search titles, and two guides' mended sources
  * (the Green Claims link's lost bracket; two papers whose DOIs failed, now at their journals' homes).
  */
 const SEO_PASS = '2026-11-15T04:02:43+05:00'
-/**
- * The yarn guide's converter (owner approved adding it, 2026-12-04): tex, decitex, denier, cotton count
- * and metric count, in English and Russian. No sentence of the guide changed; the converter is part of
- * what the page shows. The time the converter was committed.
- */
-const YARN_CONVERTER = '2026-12-04T16:07:10+05:00'
 /**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
@@ -191,8 +192,6 @@ const YARN_CONVERTER = '2026-12-04T16:07:10+05:00'
 const PHOTOS_PLACED = '2026-11-24T10:38:07+05:00'
 /** Two more of the owner's photos: the showroom in the cost guide, an inspection in the testing guide (owner, 2026-11-25). */
 const PHOTOS_PLACED_2 = '2026-11-25T08:07:54+05:00'
-/** The ball guide's making steps, eight lines the owner approved (2026-11-24; `guides.ts`). */
-const MAKING_STEPS = '2026-11-24T10:27:19+05:00'
 /**
  * A stray paragraph removed from the vetting guide, "activewear brand." on its own after the list of
  * what we can show (live since #331, 5 Nov; found 20 Nov 2026, owner approved the removal).
@@ -269,8 +268,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    MAKING_STEPS,
-    '83e9d14145e4',
+    SEARCH_TITLES,
+    '620c1cfe2ed1',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -285,7 +284,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     STRAY_LINE_REMOVED,
     '36a13e31ea22',
   ),
-  '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, GUIDE_PHOTOS, '55969ba4932a'),
+  '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, SEARCH_TITLES, '573ae53e0e16'),
   '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_PHOTOS_SIX, 'f5c8aaab5c00'),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
@@ -296,8 +295,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    YARN_CONVERTER,
-    '8d4f4784721f',
+    SEARCH_TITLES,
+    '8516b2dd5d08',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
@@ -334,8 +333,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    NO_PROGRAM_NAME,
-    '88b894d81b4e',
+    SEARCH_TITLES,
+    'b4ce65958704',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -367,8 +366,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    PHOTOS_PLACED_2,
-    '8a074947aa65',
+    SEARCH_TITLES,
+    '1ba7b9eb3b8e',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
