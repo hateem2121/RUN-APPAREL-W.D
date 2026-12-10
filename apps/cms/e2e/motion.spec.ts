@@ -784,6 +784,37 @@ test.describe('№05 — the numbers count up, and only when they may', () => {
   })
 
   /*
+   * 10 Dec 2026: the served stylesheet writes `--showpiece` as "1.4s", CountUp read it with parseFloat
+   * as 1.4, and the digits rolled for 1.4ms on the live site (measured in the browser that day: the
+   * digit animations' duration was 1.4). Every test above still passed. This one reads the rolling
+   * digits' own animations, inside NumberFlow's open shadow root, and asks for the token's 1400ms.
+   */
+  test('the digits roll for --showpiece, about 1.4 seconds, not 1.4ms', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', { get: () => false })
+    })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await page.locator(feature).scrollIntoViewIfNeeded()
+    const roll = page.locator(`${feature} number-flow-react`)
+    await expect(roll).toHaveCount(1, { timeout: 3000 })
+    await expect
+      .poll(
+        () =>
+          roll.evaluate((host) =>
+            Math.max(
+              0,
+              ...(host.shadowRoot?.getAnimations() ?? []).map((animation) =>
+                Number((animation.effect as KeyframeEffect).getComputedTiming().duration),
+              ),
+            ),
+          ),
+        { timeout: 3000 },
+      )
+      .toBeGreaterThanOrEqual(1000)
+  })
+
+  /*
    * Home page audit, 2026-10-17: as the figures rolled, they changed size and pushed №05's slab
    * down, a layout shift of 0.057 on a phone. Every shift from the moment the figures are in view
    * until the roll has ended is added up; the figures and the slab under them must not move.

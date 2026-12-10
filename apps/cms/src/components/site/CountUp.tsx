@@ -2,6 +2,7 @@
 
 import NumberFlow from '@number-flow/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { cssTimeMs } from '../../lib/cssTime'
 import { type FactPart, parseFactValue } from '../../lib/factValue'
 
 /**
@@ -32,9 +33,10 @@ import { type FactPart, parseFactValue } from '../../lib/factValue'
  */
 function motionTokens(): { duration: number; easing: string } {
   const root = getComputedStyle(document.documentElement)
-  const ms = Number.parseFloat(root.getPropertyValue('--showpiece'))
+  // ⚠️ The served stylesheet writes "1.4s", not "1400ms": until 10 Dec 2026 this read it with
+  // parseFloat as 1.4, and the roll ran for 1.4ms on the live site. `cssTimeMs` reads the unit.
   return {
-    duration: Number.isFinite(ms) && ms > 0 ? ms : 1400,
+    duration: cssTimeMs(root.getPropertyValue('--showpiece'), 1400),
     easing: root.getPropertyValue('--ease-out-expo').trim() || 'ease-out',
   }
 }
