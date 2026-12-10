@@ -191,10 +191,9 @@ export function TemplateDownload({
       }
       if (!res.ok) throw new Error(`answered ${res.status}`)
       setDone({ href: URL.createObjectURL(await res.blob()) })
-      // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted.
-      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
-        template: 'tech-pack',
-      })
+      // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted, with
+      // this form's template, so the four templates are counted apart.
+      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, { template })
     } catch {
       setFailed(true)
     } finally {
