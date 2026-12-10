@@ -65,6 +65,7 @@ export const CACHE_CONTROL = Object.freeze({
   download: 'public, max-age=3600',
   none: 'no-store',
   securityTxt: 'public, max-age=3600',
+  robotsTxt: 'public, max-age=3600',
 })
 
 /**
@@ -78,6 +79,29 @@ export const CACHE_CONTROL = Object.freeze({
  * shared cache entry is exactly right.
  */
 const SECURITY_TXT_PATH = '/.well-known/security.txt'
+
+/**
+ * robots.txt on both document hosts: it keeps Cloudflare's "Share site and page insights" away
+ * from the link codes (10 Dec 2026, owner: sharing stays ON for wear-run.com so AI services find
+ * the website, and the private links are shielded).
+ *
+ * WHY. The setting is one per domain and covers every hostname in it, these two included. From
+ * 15 Jan 2027 Cloudflare passes page addresses it samples from real requests to search and AI
+ * services, and here the address IS the key: `/<code>`. Cloudflare's page "Share site and page
+ * insights" (developers.cloudflare.com/agent-readiness, read 9 Dec 2026): sharing "will exclude
+ * sites or pages where the verifier is blocked by a WAF rule or robots.txt rules explicitly
+ * targeting its user agent", and the verifier "will ignore wildcard disallows", so the group must
+ * name `Cloudflare-Verifier` itself; `User-agent: *` alone would not count.
+ *
+ * Nothing else is disallowed: link previews of a shared document fetch the page, and the page's
+ * own `noindex, nofollow` already keeps it out of search. `scripts/zone-settings-probe.mjs` reads
+ * this file live every Monday and fails while wear-run.com shares without it (`verifierBlocked`).
+ *
+ * Answered like security.txt: before the word check (never a code), no R2 read, no visit, no log
+ * line; byte-identical on both hosts, so cacheable despite Workers Caching keying on the path.
+ */
+const ROBOTS_TXT_PATH = '/robots.txt'
+export const ROBOTS_TXT = 'User-agent: Cloudflare-Verifier\nDisallow: /\n'
 
 /**
  * `VISITS` is optional on purpose. Without it nothing is recorded, and every response is
@@ -340,6 +364,18 @@ export function createHandler({ timingSafeEqual, recordVisit = createVisitRecord
       const headers = baseHeaders(CACHE_CONTROL.securityTxt)
       headers.set('content-type', 'text/plain; charset=utf-8')
       return finish(method, new Response(SECURITY_TXT, { status: 200, headers }))
+    }
+
+    // robots.txt, for the same reasons and in the same way (ROBOTS_TXT above says why it exists).
+    if (url.pathname === ROBOTS_TXT_PATH) {
+      if (method !== 'GET' && method !== 'HEAD') {
+        const headers = baseHeaders(CACHE_CONTROL.none)
+        headers.set('allow', 'GET, HEAD')
+        return new Response(null, { status: 405, headers })
+      }
+      const headers = baseHeaders(CACHE_CONTROL.robotsTxt)
+      headers.set('content-type', 'text/plain; charset=utf-8')
+      return finish(method, new Response(ROBOTS_TXT, { status: 200, headers }))
     }
 
     // THE HEALTH ADDRESS (health.js): no code, so an outside monitor can watch it and its

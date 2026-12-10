@@ -10,6 +10,7 @@ import apexWorker, {
   GUESS_MISS_WEIGHT,
   GUESS_WINDOW_SECONDS,
   GuessCounter,
+  ROBOTS_TXT,
   createHandler,
   visitorKey,
   visitorName,
@@ -266,6 +267,7 @@ describe('CACHE_CONTROL is pinned to literal strings', () => {
       download: 'public, max-age=3600',
       none: 'no-store',
       securityTxt: 'public, max-age=3600',
+      robotsTxt: 'public, max-age=3600',
     })
   })
 })
@@ -398,6 +400,64 @@ describe('security.txt', () => {
     const { res, calls } = await send('https://catalogue.wear-run.com/.well-known/other.txt')
     expect(res.status).toBe(404)
     expect(calls).toEqual([])
+  })
+})
+
+/**
+ * robots.txt on every document host (10 Dec 2026): it names Cloudflare's verifier so "Share site
+ * and page insights", left ON for wear-run.com, leaves the link codes out. Answered like
+ * security.txt. Until this, `/robots.txt` fell through to the "not a code" page and the live file
+ * was only Cloudflare's content-signals comments, with no rule (fetched 10 Dec 2026).
+ */
+describe('robots.txt', () => {
+  it.each(['https://catalogue.wear-run.com/robots.txt', 'https://profile.wear-run.com/robots.txt'])(
+    '%s blocks Cloudflare-Verifier by name, as plain UTF-8, cacheable, with no R2 read',
+    async (url) => {
+      const { res, body, calls } = await send(url)
+      expect(res.status).toBe(200)
+      expect(body).toBe(ROBOTS_TXT)
+      expect(body).toBe('User-agent: Cloudflare-Verifier\nDisallow: /\n')
+      expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+      expect(res.headers.get('cache-control')).toBe('public, max-age=3600')
+      expect(calls).toEqual([])
+    },
+  )
+
+  it('HEAD gets the same headers and no body', async () => {
+    const { res, body } = await send('https://profile.wear-run.com/robots.txt', { method: 'HEAD' })
+    expect(res.status).toBe(200)
+    expect(body).toBe('')
+    expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+  })
+
+  it('refuses other methods', async () => {
+    const { res, calls } = await send('https://catalogue.wear-run.com/robots.txt', {
+      method: 'POST',
+    })
+    expect(res.status).toBe(405)
+    expect(res.headers.get('allow')).toBe('GET, HEAD')
+    expect(calls).toEqual([])
+  })
+
+  it('is never recorded as a visit', async () => {
+    const visits = await visitsDatabase()
+    const { res } = await send(
+      'https://catalogue.wear-run.com/robots.txt',
+      { headers: PERSON },
+      { env: visits.env, cf: CF, ctx: visits.ctx },
+    )
+    expect(res.status).toBe(200)
+    expect(visits.pending).toEqual([])
+  })
+
+  it('only the exact path — /robots.txt/x and /ROBOTS.TXT are not it', async () => {
+    for (const url of [
+      'https://catalogue.wear-run.com/robots.txt/x',
+      'https://catalogue.wear-run.com/ROBOTS.TXT',
+    ]) {
+      const { res } = await send(url)
+      expect(res.status, url).not.toBe(200)
+    }
   })
 })
 
