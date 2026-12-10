@@ -228,7 +228,7 @@ const study: CaseStudyView = {
   quote: null,
   images: [picture],
   share: null,
-  garments: [{ name: 'Velocity Performance Tee', href: '/products/rxps/wine' }],
+  garments: [{ name: 'Velocity Performance Tee', href: '/products/rxps/wine', slug: 'rxps' }],
 }
 
 describe('the case-study hub', () => {

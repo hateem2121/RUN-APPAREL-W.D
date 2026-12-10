@@ -50,7 +50,7 @@ export type CaseStudyView = {
   quote: { text: string; attribution: string } | null
   images: PublicImage[]
   share: PublicImage | null
-  garments: Array<{ name: string; href: string }>
+  garments: Array<{ name: string; href: string; slug: string }>
 }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
@@ -65,13 +65,15 @@ const paragraphs = (value: unknown) =>
     .filter(Boolean)
 
 /** A related garment as a link to its default colour's page; only a published garment. */
-function garmentLink(value: unknown): { name: string; href: string } | null {
+function garmentLink(value: unknown): { name: string; href: string; slug: string } | null {
   if (!value || typeof value !== 'object' || (value as Doc).status !== 'published') return null
   const card = toProductCard(value as Doc)
   if (!card?.defaultColourSlug) return null
   return {
     name: card.productName,
     href: buildViewerPath(card.slug, card.defaultColourSlug, GARMENT_PATH_PREFIX),
+    // The garment's slug, so a page can find its card and studio render (case-study renders, 10 Dec 2026).
+    slug: card.slug,
   }
 }
 
@@ -109,7 +111,7 @@ export function toCaseStudy(doc: unknown): CaseStudyView | null {
     share: publicImage(row.shareImage),
     garments: (Array.isArray(row.relatedProducts) ? row.relatedProducts : [])
       .map(garmentLink)
-      .filter((link): link is { name: string; href: string } => link !== null),
+      .filter((link): link is { name: string; href: string; slug: string } => link !== null),
   }
 }
 
