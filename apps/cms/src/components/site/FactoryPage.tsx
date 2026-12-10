@@ -28,6 +28,7 @@ import {
   factoryPageJsonLd,
   type FactoryPagePhoto,
 } from '../../lib/structuredData'
+import { FloorCall } from './FloorCall'
 import { HeadlineFonts } from './HeadlineFonts'
 import { StageFilm } from './StageFilm'
 
@@ -306,6 +307,10 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
+          {/* The floor, offered live before the closing ask (owner, 2026-12-10; `FloorCall.tsx`). */}
+          <div className="prose">
+            <FloorCall locale={locale} />
+          </div>
           <SiteClosing locale={locale} />
         </div>
       </section>
