@@ -267,12 +267,14 @@ describe('attachReadBackProblems', () => {
 })
 
 describe('comingSoonRows (a garment going live on its renders, 2026-12-10)', () => {
-  const plan = {
-    colours: [
-      { variantId: 'Colorway 1', displayName: 'Terracotta', slug: 'terracotta', hex: '#aa6452' },
-      { variantId: 'Colorway 2', displayName: 'Burgundy', slug: 'burgundy', hex: '#6B323C' },
-    ],
+  const one = {
+    variantId: 'Colorway 1',
+    displayName: 'Terracotta',
+    slug: 'terracotta',
+    hex: '#aa6452',
   }
+  const two = { variantId: 'Colorway 2', displayName: 'Burgundy', slug: 'burgundy', hex: '#6B323C' }
+  const plan = { colours: [one, two] }
 
   it('builds one switched-on row per planned colour, in plan order, with no id', () => {
     expect(comingSoonRows(plan, 'MATRIX-PUFF JACKET')).toEqual({
@@ -301,32 +303,20 @@ describe('comingSoonRows (a garment going live on its renders, 2026-12-10)', () 
     ['an empty plan', { colours: [] }, 'names no colours'],
     [
       'a slug that is not a web-address word',
-      { colours: [{ ...plan.colours[0], slug: 'Ice Blue' }] },
+      { colours: [{ ...one, slug: 'Ice Blue' }] },
       'not a web-address word',
     ],
-    [
-      'a colour with no name',
-      { colours: [{ ...plan.colours[0], displayName: ' ' }] },
-      'has no name',
-    ],
+    ['a colour with no name', { colours: [{ ...one, displayName: ' ' }] }, 'has no name'],
     [
       'a colour with no CLO colour name',
-      { colours: [{ ...plan.colours[0], variantId: '' }] },
+      { colours: [{ ...one, variantId: '' }] },
       'no CLO colour name',
     ],
-    [
-      'a hex that is not #RRGGBB',
-      { colours: [{ ...plan.colours[0], hex: 'AA6452' }] },
-      'not a #RRGGBB',
-    ],
-    [
-      'the same slug twice',
-      { colours: [plan.colours[0], { ...plan.colours[1], slug: 'terracotta' }] },
-      'used twice',
-    ],
+    ['a hex that is not #RRGGBB', { colours: [{ ...one, hex: 'AA6452' }] }, 'not a #RRGGBB'],
+    ['the same slug twice', { colours: [one, { ...two, slug: 'terracotta' }] }, 'used twice'],
     [
       'the same CLO colour twice',
-      { colours: [plan.colours[0], { ...plan.colours[1], variantId: 'Colorway 1' }] },
+      { colours: [one, { ...two, variantId: 'Colorway 1' }] },
       'names "Colorway 1" twice',
     ],
   ])('refuses %s', (_, bad, message) => {
