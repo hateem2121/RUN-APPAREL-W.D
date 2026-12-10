@@ -1,4 +1,15 @@
-import { buildXlsx, type Cell, type CellStyle, columnName, type Sheet } from './xlsxWriter'
+import {
+  blank,
+  c,
+  fields,
+  fitHeadersAndNotes,
+  range,
+  spacer,
+  spanEnd,
+  TEMPLATE_LICENCE,
+  table,
+} from './templateSheets'
+import { buildXlsx, type Cell, type Sheet } from './xlsxWriter'
 
 /**
  * The free tech-pack template (C1, owner approved every word on 6 Nov 2026).
@@ -15,10 +26,9 @@ import { buildXlsx, type Cell, type CellStyle, columnName, type Sheet } from './
  * ⚠️ AMERICAN SPELLING, as on the website (owner, 2026-09-04): color, colorway, centimeters.
  */
 
-export const TEMPLATE_FILE_NAME = 'RUN-APPAREL-tech-pack-template.xlsx'
-export const TEMPLATE_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-export const TEMPLATE_LICENCE =
-  '© RUN APPAREL. Free to use for your own products; all rights reserved.'
+// Its file name is in `templateCatalog.ts`; the pieces its pages are made of, and the licence and
+// file type every template shares, in `templateSheets.ts` (10 Dec 2026, when three more joined it).
+export { TEMPLATE_LICENCE, TEMPLATE_MIME } from './templateSheets'
 /** The day the template's words were approved: the file's date, fixed so its bytes never drift. */
 const TEMPLATE_DATE = '2026-11-06T00:00:00Z'
 
@@ -38,24 +48,8 @@ export const TEMPLATE_PAGES = [
   'Revision log',
 ] as const
 
-const c = (text: string, style: CellStyle = 'plain'): Cell => ({ text, style })
-const blank = (style: CellStyle): Cell => ({ text: '', style })
-
 /** A label needs about this many characters of width to sit on one line. */
 const LABEL_WIDTH = 24
-
-/** The first column at or after `from` where the columns since `from` add up to `wide` characters. */
-function spanEnd(widths: readonly number[], from: number, wide: number): number {
-  let sum = 0
-  for (let i = from; i < widths.length; i++) {
-    sum += widths[i] as number
-    if (sum >= wide) return i + 1
-  }
-  return widths.length
-}
-
-const range = (from: number, to: number, row: number) =>
-  `${columnName(from)}${row}:${columnName(to - 1)}${row}`
 
 /**
  * The band and the style line every page starts with, two rows kept on screen and on paper. The style
@@ -102,50 +96,6 @@ function top(
   return { rows: [band, style], merges, tall }
 }
 
-/** Lines a header needs in its column, at about one character per unit of width (bold Arial 10). */
-const headerHeight = (text: string, width: number) =>
-  Math.max(18, Math.ceil(text.length / Math.max(width - 1, 1)) * 12.5 + 5)
-
-/** A table: one header row, then `count` empty rows (or the given first-column labels). */
-function table(
-  headers: readonly string[],
-  count: number,
-  labels: readonly string[] = [],
-): Cell[][] {
-  const rows: Cell[][] = [headers.map((h) => c(h, 'header'))]
-  const n = Math.max(count, labels.length)
-  for (let r = 0; r < n; r++) {
-    const label = labels[r]
-    rows.push(
-      headers.map((_, i) => (i === 0 && label !== undefined ? c(label, 'label') : blank('input'))),
-    )
-  }
-  return rows
-}
-
-/** Two columns: a label and the buyer's answer, merged across the rest of the page. */
-function fields(
-  labels: readonly string[],
-  width: number,
-  startRow: number,
-): {
-  rows: Cell[][]
-  merges: string[]
-} {
-  const last = columnName(width - 1)
-  const rows: Cell[][] = []
-  const merges: string[] = []
-  labels.forEach((label, i) => {
-    const row: Cell[] = [c(label, 'label')]
-    for (let k = 1; k < width; k++) row.push(blank('input'))
-    rows.push(row)
-    merges.push(`B${startRow + i}:${last}${startRow + i}`)
-  })
-  return { rows, merges }
-}
-
-const spacer = (): Cell[] => []
-
 function page(
   number: number,
   widths: number[],
@@ -163,16 +113,7 @@ function page(
   const rows = [...head.rows, spacer(), ...made.rows]
   const heights: Record<number, number> = { 0: 26, 1: head.tall ? 30 : 20 }
   const merges = [...head.merges, ...(made.merges ?? [])]
-  rows.forEach((row, r) => {
-    // A header row is as tall as its longest heading needs: a set height never grows on its own,
-    // and a wrapped heading in a 15pt row showed one line of three (LibreOffice render, 6 Nov).
-    const header = row.flatMap((cell, i) =>
-      cell?.style === 'header' && cell.text ? [headerHeight(cell.text, widths[i] ?? 10)] : [],
-    )
-    if (header.length > 0) heights[r] = Math.max(...header)
-    // A note is one sentence across the page: on its own it wrapped inside the first column.
-    if (row.length === 1 && row[0]?.style === 'note') merges.push(range(0, widths.length, r + 1))
-  })
+  fitHeadersAndNotes(rows, widths, heights, merges)
   for (const [r, h] of Object.entries(made.heights ?? {})) heights[Number(r)] = h
   return {
     name: `${number} ${name}`,

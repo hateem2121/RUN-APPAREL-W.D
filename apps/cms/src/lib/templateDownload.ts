@@ -5,9 +5,11 @@ import {
   TEMPLATE_NOTICES_RU,
 } from './templateDownload.ru'
 import { clean, LOOKS_LIKE_EMAIL, MAX_LENGTHS } from './inquiry'
+import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
 
 /**
- * The tech-pack template's download form (C1, owner approved 6 Nov 2026).
+ * The free templates' download form (C1, owner approved 6 Nov 2026 for the tech-pack template; the
+ * same form, word for word, for the three templates approved on 10 Dec 2026, `templateCatalog.ts`).
  *
  * Four details are required, two are optional, and a separate box starts unticked (the owner's
  * answers of 5 Nov: "Name, Job title, Company Email, whatsapp number company, country"; the split
@@ -16,8 +18,6 @@ import { clean, LOOKS_LIKE_EMAIL, MAX_LENGTHS } from './inquiry'
  * refuse and accept the same input.
  */
 
-export const TEMPLATE_PAGE = '/guides/tech-pack-template'
-export const TEMPLATE_DOWNLOAD_ACTION = `${TEMPLATE_PAGE}/download`
 /** The form's anchor on the guide, and the two result panels' (the contact form's pattern). */
 export const TEMPLATE_FORM_ID = 'template-download'
 export const TEMPLATE_PROBLEM_ID = 'template-problem'
@@ -70,20 +70,23 @@ export function templateDownloadSubject(value: TemplateDownloadInput): string {
 
 /**
  * The notice, as plain text, for the reason `formatInquiryEmail` gives: every value is typed by a
- * stranger, and plain text cannot carry their markup into a mail client.
+ * stranger, and plain text cannot carry their markup into a mail client. Its first line names the
+ * template that was downloaded, and its last the guide it came from.
  */
 export function formatTemplateDownloadEmail(
   value: TemplateDownloadInput,
   receivedAt: Date,
   adminUrl: string,
   locale: Locale = 'en',
+  template: TemplateId = 'tech-pack',
 ): string {
+  const entry = TEMPLATE_CATALOG[template]
   const optional: [string, string][] = [
     ['Job:      ', value.jobTitle],
     ['WhatsApp: ', value.whatsapp],
   ]
   return [
-    'The tech pack template was downloaded.',
+    `The ${entry.name} was downloaded.`,
     '',
     `Name:      ${value.name}`,
     `Company:   ${value.company}`,
@@ -94,11 +97,11 @@ export function formatTemplateDownloadEmail(
     `Updates:   ${value.updates ? 'YES, they asked for occasional updates' : 'no — send them nothing unless they write to us first'}`,
     // The team's email stays English; it says when the form was the Russian page's (Russian
     // section, 2026-11-15), as the contact form's does (`RUSSIAN_FORM_LINE`, inquiry.ts).
-    ...(locale === 'ru' ? [`Language:  Russian (/ru${TEMPLATE_PAGE})`] : []),
+    ...(locale === 'ru' ? [`Language:  Russian (/ru${entry.page})`] : []),
     `When:      ${receivedAt.toISOString()}`,
     `Open:      ${adminUrl}`,
     '',
-    '— sent from the tech pack guide on wear-run.com',
+    `— sent from the ${entry.guide} on wear-run.com`,
   ].join('\n')
 }
 

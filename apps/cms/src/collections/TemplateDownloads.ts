@@ -1,6 +1,15 @@
 import type { CollectionConfig, Field } from 'payload'
 import { isAdmin, isSignedInPerson } from '../access/roles'
 import { addCalendarYears, KEEP_YEARS } from '../../templateDownloadRetention.mjs'
+import { TEMPLATE_IDS, type TemplateId } from '../lib/templateCatalog'
+
+/** Each template's name in the admin's list and filters. */
+const TEMPLATE_LABELS: Record<TemplateId, string> = {
+  'tech-pack': 'Tech pack template',
+  'size-chart': 'Size chart and grading template',
+  'costing-sheet': 'Costing sheet',
+  'factory-checklist': 'Factory checklist',
+}
 
 /**
  * ⚠️ A RECORD, NOT A FORM: NO SAVE MAY CHANGE IT (security review of afba25d2, 6 Nov 2026).
@@ -42,7 +51,8 @@ export const setDeleteAfter = ({ data, operation, now }: DeleteAfterArgs) => {
 
 /**
  * Who downloaded the free tech-pack template (C1, owner approved 6 Nov 2026: "each email is saved in
- * the CMS and also emailed to the owner").
+ * the CMS and also emailed to the owner"), and since 10 Dec 2026 the three templates beside it
+ * (`templateCatalog.ts`); `template` says which.
  *
  * The posture is `Inquiries.ts`' word for word, for the same reasons: **stored first, emailed
  * second**, so a mail outage costs a notification and never the record; `create` closed to everyone
@@ -69,7 +79,7 @@ export const TemplateDownloads: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'company', 'email', 'country', 'updates', 'createdAt', 'deleteAfter'],
     description:
-      'Who downloaded the free tech pack template. Each is saved here BEFORE the notification email is attempted. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.',
+      'Who downloaded each free template (the tech pack template, the size chart and grading template, the costing sheet and the factory checklist). Each is saved here BEFORE the notification email is attempted. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.',
     disableCopyToLocale: true,
   },
   hooks: {
@@ -84,7 +94,13 @@ export const TemplateDownloads: CollectionConfig = {
         type: 'select',
         required: true,
         defaultValue: 'tech-pack',
-        options: [{ label: 'Tech pack template', value: 'tech-pack' }],
+        // ⚠️ NO MIGRATION FOR A NEW OPTION (10 Dec 2026). Payload's D1 adapter keeps a select in a
+        // plain `text` column: drizzle's `text(name, { enum })` gives the SQL type `text` and no CHECK
+        // (`@payloadcms/drizzle` sqlite `buildDrizzleTable`; the 20261106 migration's column, read out
+        // of `generate:db-schema`, is `text DEFAULT 'tech-pack' NOT NULL`). The options are checked
+        // here, in Payload's own validation, so a value outside them is refused before any write.
+        // `templateDownloads.test.ts` stores each option in the migrated table to prove it.
+        options: TEMPLATE_IDS.map((value) => ({ label: TEMPLATE_LABELS[value], value })),
         admin: { readOnly: true, description: 'Which template they downloaded.' },
       },
       { name: 'name', type: 'text', required: true, admin: { readOnly: true } },

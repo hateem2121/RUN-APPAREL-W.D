@@ -4,9 +4,12 @@ import { TEMPLATE_DOWNLOADED_EVENT, type TrackerWindow, trackerEvent } from '@ru
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { HONEYPOT_FIELD, MAX_LENGTHS } from '../../lib/inquiry'
 import { PROGRESS_HEADER } from '../../lib/inquiryForm'
-import { TEMPLATE_FILE_NAME } from '../../lib/techPackTemplate'
 import {
-  TEMPLATE_DOWNLOAD_ACTION,
+  TEMPLATE_CATALOG,
+  type TemplateId,
+  templateDownloadAction,
+} from '../../lib/templateCatalog'
+import {
   TEMPLATE_FORM_ID,
   TEMPLATE_FORM_WORDS,
   TEMPLATE_PROBLEM_ID,
@@ -21,7 +24,9 @@ import { ruPath } from '../../lib/locale'
 
 /**
  * The free tech-pack template's download form (C1, owner approved 6 Nov 2026), in the guide's "The
- * free template" section.
+ * free template" section. Since 10 Dec 2026 the same form, word for word, offers the size chart and
+ * grading template, the costing sheet and the factory checklist on their guides (`template` says
+ * which; `templateCatalog.ts`), and each posts to its own guide's `download` route.
  *
  * ⚠️ IT WORKS WITH SCRIPTING OFF, as the contact form does (`contact/page.tsx` says why): a plain
  * `<form method="post">`, `required` and `type="email"` checked by the browser, and the answer to a
@@ -110,7 +115,14 @@ function Tick() {
 
 type Done = { href: string } | null
 
-export function TemplateDownload({ notice }: { notice: TemplateNotice | null }) {
+export function TemplateDownload({
+  notice,
+  template,
+}: {
+  notice: TemplateNotice | null
+  /** Which template this form gives (the guide's `download` block). */
+  template: TemplateId
+}) {
   const locale = useLocale()
   const WORDS = locale === 'ru' ? TEMPLATE_FORM_WORDS_RU : TEMPLATE_FORM_WORDS
   const form = useRef<HTMLFormElement>(null)
@@ -179,10 +191,9 @@ export function TemplateDownload({ notice }: { notice: TemplateNotice | null }) 
       }
       if (!res.ok) throw new Error(`answered ${res.status}`)
       setDone({ href: URL.createObjectURL(await res.blob()) })
-      // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted.
-      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
-        template: 'tech-pack',
-      })
+      // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted, with
+      // this form's template, so the four templates are counted apart.
+      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, { template })
     } catch {
       setFailed(true)
     } finally {
@@ -209,7 +220,7 @@ export function TemplateDownload({ notice }: { notice: TemplateNotice | null }) 
         className="inquiry-form template-form"
         id={TEMPLATE_FORM_ID}
         method="post"
-        action={TEMPLATE_DOWNLOAD_ACTION}
+        action={templateDownloadAction(template)}
         onSubmit={onSubmit}
       >
         <p className="inquiry-form__key">
@@ -311,7 +322,7 @@ export function TemplateDownload({ notice }: { notice: TemplateNotice | null }) 
         {done ? (
           <p className="form-notice form-notice--ok">
             {WORDS.downloading}{' '}
-            <a ref={again} href={done.href} download={TEMPLATE_FILE_NAME}>
+            <a ref={again} href={done.href} download={TEMPLATE_CATALOG[template].fileName}>
               {WORDS.again}
             </a>
           </p>

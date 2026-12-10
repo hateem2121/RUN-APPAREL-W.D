@@ -192,13 +192,14 @@ const SEO_PASS = '2026-11-15T04:02:43+05:00'
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
  */
 const PHOTOS_PLACED = '2026-11-24T10:38:07+05:00'
-/** Two more of the owner's photos: the showroom in the cost guide, an inspection in the testing guide (owner, 2026-11-25). */
-const PHOTOS_PLACED_2 = '2026-11-25T08:07:54+05:00'
 /**
- * A stray paragraph removed from the vetting guide, "activewear brand." on its own after the list of
- * what we can show (live since #331, 5 Nov; found 20 Nov 2026, owner approved the removal).
+ * Three free templates, each offered under its guide's sentence that names it (owner approved every
+ * word on 10 Dec 2026): the size chart and grading template in the pattern-making guide, the costing
+ * sheet in the cost guide and the factory checklist in the vetting guide. The time from `date` as it
+ * was built. It replaced the last uses of two older dates, which went with them: the cost guide's
+ * showroom photo (2026-11-25) and the vetting guide's removed stray line (2026-11-20).
  */
-const STRAY_LINE_REMOVED = '2026-11-20T10:41:27+05:00'
+const FREE_TEMPLATES = '2026-12-10T20:17:28+05:00'
 /**
  * The timeline's last entry says the relationship sentence whole (owner's plan of 2026-12-06), and
  * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch. It was
@@ -258,8 +259,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    PHOTOS_PLACED_2,
-    '7309275afd15',
+    FREE_TEMPLATES,
+    '773f1fbf73e4',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -285,8 +286,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    STRAY_LINE_REMOVED,
-    '36a13e31ea22',
+    FREE_TEMPLATES,
+    'e8be5ff9e0cc',
   ),
   '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, SEARCH_TITLES, '573ae53e0e16'),
   '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_PHOTOS_SIX, 'f5c8aaab5c00'),
@@ -305,8 +306,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    NO_PROGRAM_NAME,
-    '7f726fc3d872',
+    FREE_TEMPLATES,
+    '5910b1c6576b',
   ),
   '/guides/stitch-and-seam-types': byline(AUTHORS.production, LIBRARY, SEO_PASS, 'f05fc0f0f6a5'),
   '/guides/outerwear-and-waterproof-fabrics': byline(

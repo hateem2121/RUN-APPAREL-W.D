@@ -81,6 +81,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               },
             ],
           },
+          // The free factory checklist (owner approved every word on 10 Dec 2026).
+          {
+            kind: 'text',
+            text: 'Free factory checklist. A spreadsheet to compare up to three factories: the papers to ask for and where to check each one, the questions to ask, and your decision.',
+          },
+          { kind: 'download', template: 'factory-checklist' },
         ],
       },
       {
@@ -2361,6 +2367,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               { phrase: 'Our minimum order guide', href: '/guides/minimum-order-and-samples' },
             ],
           },
+          // The free size chart and grading template (owner approved every word on 10 Dec 2026).
+          {
+            kind: 'text',
+            text: 'Free size chart and grading template. A spreadsheet with a page for your body-size chart, the step between sizes, and each fit check. Fill it in and send it with your inquiry.',
+          },
+          { kind: 'download', template: 'size-chart' },
         ],
       },
       {

@@ -436,7 +436,8 @@ export function Block({
 }) {
   // The home page's eight cards, not a copy (polish D4, the owner's answer Q41).
   if (block.kind === 'orderSteps') return <OrderSteps locale={locale} />
-  if (block.kind === 'download') return <TemplateDownload notice={notice} />
+  if (block.kind === 'download')
+    return <TemplateDownload notice={notice} template={block.template} />
   if (block.kind === 'tool') return <GuideToolBlock tool={block.tool} />
   if (block.kind === 'chart') return <BuyerQuestionsChart />
   if (block.kind === 'table') return <GuideTable block={block} cards={cards} locale={locale} />
@@ -870,7 +871,7 @@ export function GuidePage({
 }: {
   guide: Guide
   cards?: readonly ProductCard[]
-  /** A refused template download's message (`templateNotice`), for the tech-pack guide's form. */
+  /** A refused template download's message (`templateNotice`), for the guide's template form. */
   notice?: TemplateNotice | null
   /**
    * The page's language (Russian section, 2026-11-15). A Russian page passes its Russian `guide`
