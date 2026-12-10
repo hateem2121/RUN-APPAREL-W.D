@@ -191,9 +191,15 @@ export function sitemapFor(
   content: {
     posts?: ReadonlyArray<SitemapArticle>
     caseStudies?: ReadonlyArray<SitemapArticle>
+    /**
+     * The clients' words the home page and the buyer pages show (`clientQuotes`, 10 Dec 2026): a
+     * save of one changes those pages' words, so its date dates them too, as a garment's does.
+     */
+    quotes?: ReadonlyArray<{ updatedAt?: string | null }>
   } = {},
 ): MetadataRoute.Sitemap {
   if (visibility === 'hidden') return []
+  const quoted = (content.quotes ?? []).map((quote) => quote.updatedAt)
   const saved = garments.map((garment) => garment.updatedAt)
   const familySaved = (slug: string) => {
     const name = FAMILIES.find((family) => family.slug === slug)?.name
@@ -202,7 +208,12 @@ export function sitemapFor(
       .map((garment) => garment.updatedAt)
   }
   return withRussianTwins(origin, [
-    { url: origin, changeFrequency: 'monthly', priority: 1, ...wordsChanged('/', saved) },
+    {
+      url: origin,
+      changeFrequency: 'monthly',
+      priority: 1,
+      ...wordsChanged('/', [...saved, ...quoted]),
+    },
     {
       url: `${origin}/products`,
       changeFrequency: 'weekly',
@@ -215,7 +226,7 @@ export function sitemapFor(
       url: `${origin}${page.path}`,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
-      ...wordsChanged(page.path, familySaved(page.familySlug)),
+      ...wordsChanged(page.path, [...familySaved(page.familySlug), ...quoted]),
     })),
     ...GUIDE_PATHS.map((path) => ({
       url: `${origin}${path}`,

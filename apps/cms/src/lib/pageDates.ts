@@ -55,14 +55,6 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
- * Meta's domain-verification tag on the home page (owner's choice, 8 Dec 2026): one more line in
- * `app/(frontend)/page.tsx`'s metadata, so its fingerprint moved; the page's words did not change.
- * It replaced the date of the Russian picture names (29 Nov 2026, `familyPictures(products, ru)`),
- * whose last use this was.
- */
-const META_DOMAIN_TAG = '2026-12-08T15:36:37+05:00'
-
-/**
  * The football kit page and the streetwear block (owner's plan, approved 6 Dec 2026; D55): the new
  * page, the teamwear page's "American football" and its Soccer line, the casual page's streetwear
  * line and question, the ball page's football kit line, and the FAQ's minimum answer. The other buyer
@@ -80,6 +72,16 @@ const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
  */
 const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
 
+/**
+ * The clients' words from the case studies on the home page and the seven buyer pages (owner's
+ * choice, 10 Dec 2026; `ClientQuotes.tsx`): one new block on each, so their markup moved. On the
+ * home page it replaced the date of Meta's domain-verification tag (2026-12-08T15:36:37+05:00, one
+ * more line in its metadata), whose last use that was; on the buyer pages FOOTBALL_KIT_PAGE, which
+ * /journal and the FAQ keep. The quotes themselves are CMS rows, so a saved quote dates these pages
+ * through the sitemap (`sitemapFor`).
+ */
+const CLIENT_QUOTES = '2026-12-10T15:15:15+05:00'
+
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
@@ -94,19 +96,21 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
-  // routes with country names, and №03's first frame waits until it is on screen.
-  '/': page(META_DOMAIN_TAG, 'f4c9b33ce322'),
+  // 10 Dec 2026: the clients' words between №04 and №05 (CLIENT_QUOTES). Before: Meta's domain tag
+  // (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping map
+  // draws its routes with country names, and №03's first frame waits until it is on screen).
+  '/': page(CLIENT_QUOTES, '711fef69006f'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(FOOTBALL_KIT_PAGE, '0ee5d4fddab2'),
-  '/custom-activewear-manufacturer': page(FOOTBALL_KIT_PAGE, '6ead40fee616'),
-  '/custom-outerwear-manufacturer': page(FOOTBALL_KIT_PAGE, '8bf5db54ce5a'),
-  '/custom-sports-accessories-manufacturer': page(FOOTBALL_KIT_PAGE, '4e41cb452c90'),
-  '/custom-soccer-ball-manufacturer': page(FOOTBALL_KIT_PAGE, '8e4d63f29528'),
-  '/custom-football-kit-manufacturer': page(FOOTBALL_KIT_PAGE, 'e1d760edbeb1'),
-  '/private-label-casual-wear-manufacturer': page(FOOTBALL_KIT_PAGE, '203eef17243a'),
+  // 10 Dec 2026: the clients' words before the questions (CLIENT_QUOTES; FOOTBALL_KIT_PAGE before).
+  '/custom-teamwear-manufacturer': page(CLIENT_QUOTES, 'ff77fe280833'),
+  '/custom-activewear-manufacturer': page(CLIENT_QUOTES, '101d0fdfb26f'),
+  '/custom-outerwear-manufacturer': page(CLIENT_QUOTES, '0ba5c702b22d'),
+  '/custom-sports-accessories-manufacturer': page(CLIENT_QUOTES, '33b9d2a1df58'),
+  '/custom-soccer-ball-manufacturer': page(CLIENT_QUOTES, '7fb932c8d7b9'),
+  '/custom-football-kit-manufacturer': page(CLIENT_QUOTES, '089acd7bfad6'),
+  '/private-label-casual-wear-manufacturer': page(CLIENT_QUOTES, '99211367da85'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),

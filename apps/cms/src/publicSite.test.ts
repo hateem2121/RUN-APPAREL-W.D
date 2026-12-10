@@ -133,8 +133,9 @@ describe('the public site is indexable and the admin is not exposed by it', () =
     // e2e/pages.spec.ts proves it on a server with no var), so the file must name the
     // value it means rather than rely on a default.
     expect(read(CMS_ROOT, 'wrangler.jsonc')).toMatch(/"SITE_INDEXING":\s*"visible"/)
+    // The clients' quotes joined the call on 10 Dec 2026 (they date the pages that show them).
     expect(code(join(CMS_ROOT, 'src', 'app'), 'sitemap.ts')).toMatch(
-      /sitemapFor\(await searchVisibility\(\), SITE_ORIGIN, garments, \{ posts, caseStudies \}\)/,
+      /sitemapFor\(await searchVisibility\(\), SITE_ORIGIN, garments, \{\s*posts,\s*caseStudies,\s*quotes: clientQuotes\(caseStudies\),?\s*\}\)/,
     )
   })
 
