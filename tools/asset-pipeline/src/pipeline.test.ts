@@ -7,6 +7,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { prune } from '@gltf-transform/functions'
 import { srgbToLinear } from './colour-name'
+import { type SolidSplitResult, splitSharedSolidTextures } from './solid-texture-split'
 import { createIO, readGlb } from './io'
 import { mergeVariants, parseMergeArgs } from './merge-variants'
 import { ASSET_COPYRIGHT } from './strip-root-extras'
@@ -2300,11 +2301,100 @@ describe('a solid picture shared by several materials', () => {
 
   it('negative control: the library default on the same fixture chains the colours', async () => {
     // If this ever starts failing, gltf-transform has fixed `applyMaterialFactor`, and
-    // PRUNE_OPTIONS.keepSolidTextures can be reconsidered (optimize.ts says why it is set).
+    // splitSharedSolidTextures (solid-texture-split.ts) can go.
     const doc = await sharedSolidDocument()
     await doc.transform(prune({ keepExtras: true }))
     const second = colourOf(doc, 'FRENTE/COSTAS/MANGAS_2999')!
     // Orange times the pink before it: red falls from 0.78 to ~0.68, green from 0.15 to ~0.03.
     expect(second[1]).toBeLessThan(expected(BODY_COLOURS[1]![1]) / 2)
   })
+
+  it('splits only a SHARED single-colour picture: a shared detailed one and a lone solid one stay as they are', async () => {
+    const doc = await sharedSolidDocument()
+    const solid = doc.getRoot().listTextures()[0]!
+    // A detailed picture shared by two materials, and a solid one used by one.
+    const noisy = Buffer.alloc(32 * 32 * 3)
+    for (let i = 0; i < noisy.length; i++) noisy[i] = (i * 37) % 256
+    const detailed = doc
+      .createTexture('detailed')
+      .setMimeType('image/png')
+      .setImage(
+        new Uint8Array(
+          await sharp(noisy, { raw: { width: 32, height: 32, channels: 3 } })
+            .png()
+            .toBuffer(),
+        ),
+      )
+    const materials = doc.getRoot().listMaterials()
+    materials[0]!.setNormalTexture(detailed)
+    materials[1]!.setNormalTexture(detailed)
+    const lone = doc.createTexture('lone').setMimeType('image/png').setImage(solid.getImage()!)
+    materials[2]!.setOcclusionTexture(lone)
+    let split: SolidSplitResult | undefined
+    await doc.transform(splitSharedSolidTextures({ onResult: (r) => (split = r) }))
+    expect(split?.split).toEqual([{ name: '#0', bindings: 3 }])
+    const base = materials.map((m) => m.getBaseColorTexture())
+    expect(new Set(base).size, 'each material has its own copy of the shared solid picture').toBe(3)
+    expect(
+      base.every((t) => t?.getImage() === solid.getImage()),
+      'copies share the bytes',
+    ).toBe(true)
+    expect(materials[0]!.getNormalTexture()).toBe(materials[1]!.getNormalTexture())
+    expect(materials[2]!.getOcclusionTexture()).toBe(lone)
+  })
+
+  it('still folds a lone solid metal/roughness picture BEFORE the metalness fix, so fabric ships matte', async () => {
+    // Spec review, 2026-12-10: the first fix (prune keepSolidTextures) let this picture reach
+    // normalizePbr still attached; normalizePbr skips a material with one, and the fabric
+    // shipped metallic. Through the real chain, the fold must happen where it always did.
+    const doc = new Document()
+    const buffer = doc.createBuffer()
+    const raw = Buffer.alloc(16 * 16 * 3)
+    for (let i = 0; i < raw.length; i += 3) raw.set([0, 200, 255], i) // roughness 200, metal 255
+    const mr = doc
+      .createTexture('')
+      .setMimeType('image/png')
+      .setImage(
+        new Uint8Array(
+          await sharp(raw, { raw: { width: 16, height: 16, channels: 3 } })
+            .png()
+            .toBuffer(),
+        ),
+      )
+    const cloth = doc
+      .createMaterial('Cotton_Jersey_1')
+      .setBaseColorFactor([0.5, 0.5, 0.5, 1])
+      .setMetallicFactor(1)
+      .setMetallicRoughnessTexture(mr)
+    const position = doc
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]))
+      .setBuffer(buffer)
+    const uv = doc
+      .createAccessor()
+      .setType('VEC2')
+      .setArray(new Float32Array([0, 0, 120, 0, 0, 120]))
+      .setBuffer(buffer)
+    const prim = doc
+      .createPrimitive()
+      .setAttribute('POSITION', position)
+      .setAttribute('TEXCOORD_0', uv)
+      .setMaterial(cloth)
+    doc
+      .createScene('s')
+      .addChild(doc.createNode('n').setMesh(doc.createMesh('m').addPrimitive(prim)))
+    const src = join(dir, 'mr-src.glb')
+    const out = join(dir, 'mr-out.glb')
+    await writeFile(src, await (await createIO()).writeBinary(doc))
+    const { options } = parseOptimizeArgs([src, '--out', out, ...shrinkFlagsFor('balanced')])
+    await optimizeGlb(src, out, options)
+    const { document: written } = await readGlb(out)
+    const shipped = written
+      .getRoot()
+      .listMaterials()
+      .find((m) => m.getName() === 'Cotton_Jersey_1')
+    expect(shipped?.getMetallicRoughnessTexture()).toBeNull()
+    expect(shipped?.getMetallicFactor(), 'fabric shipped metallic').toBe(0)
+  }, 60_000)
 })

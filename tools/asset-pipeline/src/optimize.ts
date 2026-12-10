@@ -15,6 +15,7 @@ import {
 } from './texture-fold'
 import { censusRawDocument, type RawCensus, THREAD_MATERIAL_NAME } from './raw-census'
 import type { DeadTextureRepair } from './repair-dead-textures'
+import { splitSharedSolidTextures } from './solid-texture-split'
 import { remapUvRanges, UV_QUANTIZE_BITS, type UvRemapResult } from './uv-remap'
 import { alignVariantTexCoords } from './variant-texcoord'
 import { DEFAULT_STITCH_PATTERN, type TopstitchResult, reduceTopstitch } from './topstitch'
@@ -209,26 +210,15 @@ export interface OptimizeOptions {
 }
 
 /**
- * The options for BOTH `prune()` calls in the chain.
- *
- * ⚠️ `keepSolidTextures: true` IS A BUG WORKAROUND, NOT A PREFERENCE (2026-12-10). With it
- * off (gltf-transform's default), prune folds every single-colour picture into the
- * factors of the materials using it — and in 4.5.1 its `applyMaterialFactor` writes
- * `mul(factor, factor, material.getBaseColorFactor())`, i.e. the product back INTO the
- * shared `factor`, so every further material bound to that picture is multiplied by the
- * colours of all the ones before it. Measured on Upward Momentum Jersey (r-umj): one
- * near-white fabric picture behind 40 body materials, five colourways, came out as one
- * long chain — pink #F07E8C → #E77986 → #DA3847 … → #000000 — so the five colourways
- * rendered red, maroon, maroon, black and black against CLO's pink, orange, sand, olive
- * and teal. Still unfixed on the library's main branch the same day.
- *
- * Nothing is lost by keeping them: `foldConstantTextures` (texture-fold.ts) folds the
- * same pictures correctly — measured on the same file, 40 bindings, each material its
- * own colour — and also leaves printed artwork alone, which prune never knew to do.
- * Pinned by "keeps each material's own colour when several share one solid picture" in
- * pipeline.test.ts, whose negative control runs the library default on the same fixture.
+ * The options for BOTH `prune()` calls in the chain. Each call is preceded by
+ * `splitSharedSolidTextures()` (solid-texture-split.ts), which works around a gltf-transform
+ * 4.5.1 bug in prune's single-colour fold: shared pictures chained their materials' colours
+ * (Upward Momentum Jersey, 2026-12-10: pink, orange, sand, olive and teal rendered red, maroon,
+ * maroon, black and black). `keepSolidTextures: true` was the first fix and was withdrawn the
+ * same day: it moved the fold after `normalizePbr` and `solidifyMaterials`, which read it.
+ * Pinned by "a solid picture shared by several materials" in pipeline.test.ts.
  */
-export const PRUNE_OPTIONS = { keepExtras: true, keepSolidTextures: true } as const
+export const PRUNE_OPTIONS = { keepExtras: true } as const
 
 export const DEFAULT_MAX_TEXTURE = 2048
 export const DEFAULT_TEXTURE_QUALITY = 82
@@ -535,6 +525,7 @@ export async function buildOptimizeTransforms(
       },
     }),
     dedup(),
+    splitSharedSolidTextures(),
     prune(PRUNE_OPTIONS),
     // Immediately after prune, because prune is what renumbers UV sets — and it
     // updates only the material bound as each primitive's DEFAULT, leaving every
@@ -690,7 +681,7 @@ export async function buildOptimizeTransforms(
   // the raw export, where two copies of one picture can differ by a byte of metadata;
   // after both are re-encoded they are byte-identical, and the live skinsuit shipped a
   // 640x640 twin (the bib a 2048x1863 normal map) that only a second pass sees.
-  transforms.push(dedup(), prune(PRUNE_OPTIONS))
+  transforms.push(dedup(), splitSharedSolidTextures(), prune(PRUNE_OPTIONS))
   /**
    * ⚠️ AFTER the final prune, and NOT by changing `keepExtras` above.
    *

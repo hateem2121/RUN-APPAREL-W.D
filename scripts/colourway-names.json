@@ -34,8 +34,8 @@
     "2026-09-27 delegation) and approved by the owner on the launch sheet the same day, together with",
     "the order (the first row is the default). r-tt and r-umj: `hex` and `robotName` are the sampler's",
     "reading of the processed file; it named r-tt Colorway A \"Optic White\" (a heather grey) and",
-    "Colorway 3 \"Magenta\" (a crimson), and read r-umj as red and black until the prune fix in",
-    "tools/asset-pipeline/src/optimize.ts (PRUNE_OPTIONS). r-mpj and r-avn go live as \"3D coming soon\"",
+    "Colorway 3 \"Magenta\" (a crimson), and read r-umj as red and black until the shared-picture split in",
+    "tools/asset-pipeline/src/solid-texture-split.ts. r-mpj and r-avn go live as \"3D coming soon\"",
     "on their CLO renders, so their `hex` is measured off the render (Matrix-Puff: the largest colour",
     "group of the garment; Athletic V-Neck: the commonest colour of the shoulders, the print hides the",
     "cloth elsewhere) and `robotName` is absent: no robot read them."
