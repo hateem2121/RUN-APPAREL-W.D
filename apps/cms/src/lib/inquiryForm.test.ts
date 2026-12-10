@@ -5,6 +5,7 @@ import {
   fieldError,
   inquiryAdminUrl,
   inquiryNotice,
+  linkedSubjectId,
   NEED_US_SOONER,
   pickedFileProblem,
   pickProblem,
@@ -12,8 +13,11 @@ import {
   SEND_ANOTHER,
   REQUIRED_KEY,
   SENDING_LABEL,
+  SUBJECT_IDS,
   SUBJECT_OTHER_LABEL,
   SUBJECTS,
+  subjectFromHash,
+  subjectHref,
   SUMMARY_HEADING,
   UPLOAD_DROPPED,
   UPLOAD_FINISHING,
@@ -250,5 +254,58 @@ describe("the upload's words (U1–U4)", () => {
     expect(UPLOAD_DROPPED).toContain('nothing was sent')
     expect(UPLOAD_UNCONFIRMED).toContain('before sending again')
     expect(UPLOAD_UNCONFIRMED).not.toMatch(/press Send again/)
+  })
+})
+
+/*
+ * A link that opens the form with its subject chosen (owner, 10 Dec 2026: "Request a sample"). What
+ * would have to break for these to fail: a subject with no id, or two sharing one (the link would
+ * choose the wrong answer), an id the browser cannot land on, or a `#` the visitor typed being
+ * accepted. `components/site/requestSample.test.ts` holds the form's radios to the same ids.
+ */
+describe('a link can open the form on one subject, and only on one the form offers', () => {
+  it('gives every subject its own id, safe to use as an address and a selector', () => {
+    expect(Object.keys(SUBJECT_IDS)).toEqual([...SUBJECTS])
+    const ids = Object.values(SUBJECT_IDS)
+    expect(new Set(ids).size).toBe(SUBJECTS.length)
+    for (const id of ids) expect(id).toMatch(/^inquiry-subject-[a-z]+(?:-[a-z]+)*$/)
+  })
+
+  it('writes the samples link the buyer pages and the samples guide use', () => {
+    expect(subjectHref('Samples')).toBe('/contact#inquiry-subject-samples')
+  })
+
+  it('reads back each subject from its own address', () => {
+    for (const subject of SUBJECTS) {
+      expect(subjectFromHash(new URL(subjectHref(subject), 'https://wear-run.com').hash)).toBe(
+        subject,
+      )
+    }
+  })
+
+  // NEGATIVE CONTROL: anything else a visitor could put after the `#` chooses nothing.
+  it.each([
+    '',
+    '#',
+    '#inquiry',
+    '#samples',
+    '#Samples',
+    '#inquiry-subject-Samples',
+    '#inquiry-subject-samples ',
+    '#inquiry-subject-samples&x=1',
+    '#inquiry-subject-other',
+    '#constructor',
+    '#__proto__',
+    'inquiry-subject-samples',
+    '?subject=samples',
+  ])('chooses nothing for %j', (hash) => {
+    expect(subjectFromHash(hash)).toBeNull()
+    expect(linkedSubjectId(hash, false)).toBeNull()
+  })
+
+  it('chooses the linked answer only when none is chosen yet', () => {
+    expect(linkedSubjectId('#inquiry-subject-samples', false)).toBe('inquiry-subject-samples')
+    // A reload, Back, or a tap before the script arrived keeps the visitor's own answer.
+    expect(linkedSubjectId('#inquiry-subject-samples', true)).toBeNull()
   })
 })

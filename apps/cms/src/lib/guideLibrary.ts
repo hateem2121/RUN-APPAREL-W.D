@@ -6,6 +6,7 @@ import {
   CSV_PATH,
 } from './buyerQuestions'
 import { CUTTING_LINES, FACTS, PRECISION_MACHINES, RELATIONSHIP } from './companyFacts'
+import { subjectHref } from './inquiryForm'
 import type { Guide } from './guides'
 
 /**
@@ -5166,6 +5167,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               { phrase: 'our printing guide', href: '/guides/garment-printing-methods' },
               { phrase: 'The minimum order guide', href: '/guides/minimum-order-and-samples' },
               { phrase: 'inquiry form', href: '/contact' },
+              // The sentence says the form opens on its topic, and since 10 Dec 2026 it does: the owner
+              // chose "Develop a new product" for files sent to start a garment (`subjectHref`).
+              { phrase: 'Send us your files', href: subjectHref('Develop a new product') },
             ],
           },
         ],

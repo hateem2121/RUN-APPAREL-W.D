@@ -89,6 +89,9 @@ const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
  * Merged after the clients' words (#637), it also replaced CLIENT_QUOTES_RU (2026-12-10T15:28:49+05:00,
  * the quotes on the home page and the seven buyer pages, English and Russian), whose last use that
  * was: the parser dates those eight pages 91 seconds later, with the quotes in them.
+ * And after "Request a sample" (#636) it replaced SUBJECT_LINKS (2026-12-10T15:15:55+05:00, the
+ * subjects' link ids on /contact): the parser saw the button that change added to the seven buyer
+ * pages' closing row, which the old pattern had cut out, so their fingerprints moved too.
  */
 const PARSER_FINGERPRINT = '2026-12-10T15:30:20+05:00'
 
@@ -123,16 +126,16 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (CLIENT_QUOTES_RU,
-  // 15:28:49), then dated again by the parser-based fingerprint (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE
-  // before).
-  '/custom-teamwear-manufacturer': page(PARSER_FINGERPRINT, '546c18dc4520'),
-  '/custom-activewear-manufacturer': page(PARSER_FINGERPRINT, '4cd797ad7e2c'),
-  '/custom-outerwear-manufacturer': page(PARSER_FINGERPRINT, '8a9162d18aba'),
-  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '6e63560654c0'),
-  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, '0607456b213d'),
-  '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '08a6391b5954'),
-  '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, 'dda9bdbf9956'),
+  // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
+  // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
+  // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
+  '/custom-teamwear-manufacturer': page(PARSER_FINGERPRINT, '6daddbad4947'),
+  '/custom-activewear-manufacturer': page(PARSER_FINGERPRINT, 'ffc390e2eda3'),
+  '/custom-outerwear-manufacturer': page(PARSER_FINGERPRINT, '3cebc492a748'),
+  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '458130e457b7'),
+  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
+  '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '707d8bddaec3'),
+  '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, 'a4e19d46e036'),
   '/guides': page(SEARCH_TITLES, 'a39041d77a00'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
@@ -148,10 +151,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(PARSER_FINGERPRINT, '9d8dbfc5d313'),
   '/journal': page(FOOTBALL_KIT_PAGE, '0085e43cce21'),
   '/case-studies': page(CASE_RENDERS, 'c6855e01690b'),
-  // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
-  // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone
-  // number (2026-10-26T20:13:15+05:00).
-  '/contact': page(PARSER_FINGERPRINT, 'e07918648905'),
+  // The subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
+  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00),
+  // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
+  // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
+  '/contact': page(PARSER_FINGERPRINT, '93549f088340'),
   // Meta's two cookies named, `_fbp` and `_fbc` (2026-12-09; the time `date` printed when the words
   // changed). Before: the Global Privacy Control sentence (#616, 2026-12-09T13:37:54+05:00; its
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { renderRows, swapProblems } from '../../../scripts/live-garment-writes-lib.mjs'
+import {
+  attachReadBackProblems,
+  renderFolderProblems,
+  renderRows,
+  screenCopyFor,
+  screenCopyProblem,
+  swapProblems,
+} from '../../../scripts/live-garment-writes-lib.mjs'
+import { screenCopyName, toScreenCopy } from './endpoints/projectViewer'
+
+const ORIGIN = 'https://media.wear-run.com'
+/** A stored media document as the page reads it: it needs a url to be served at all. */
+const stored = (filename: string) => ({ filename, url: `${ORIGIN}/${filename}` })
 
 /**
  * The two writes the 2026-09-27 rollout makes to garments that are ALREADY LIVE: pointing a
@@ -87,5 +99,168 @@ describe('renderRows', () => {
   it('refuses rows that carry no id — sending them would re-create, not update', () => {
     const noId = live.colourways.map(({ id: _id, ...row }) => row)
     expect(renderRows(noId, { blush: 301 })).toHaveProperty('error')
+  })
+
+  // 2026-12-10: 49 brightened renders replace live ones. A replaced render keeps its OLD screen
+  // copy linked, which the page then ignores, so the new copy must be attached in the same write.
+  it('sets renderScreen beside renderImage for a colour that has a new screen copy', () => {
+    const before = [
+      { ...live.colourways[0], renderImage: 11, renderScreen: 12 },
+      { ...live.colourways[1], renderImage: 13, renderScreen: 14 },
+    ]
+    const rows = renderRows(before, { blush: 301, butter: 302 }, { blush: 401 })
+    if ('error' in rows) throw new Error(rows.error)
+    expect(rows).toEqual([
+      { ...before[0], renderImage: 301, renderScreen: 401 },
+      // no new copy: the old one stays linked (the page ignores it by name) rather than guessed
+      { ...before[1], renderImage: 302 },
+    ])
+  })
+
+  it('refuses a screen copy for a colour that gets no new render, or does not exist', () => {
+    // It would pair a new copy with the old picture: the 3D window and full screen would differ.
+    expect(renderRows(live.colourways, { blush: 301 }, { butter: 402 })).toHaveProperty(
+      'error',
+      expect.stringContaining('butter'),
+    )
+    expect(renderRows(live.colourways, { blush: 301 }, { butterr: 402 })).toHaveProperty(
+      'error',
+      expect.stringContaining('butterr'),
+    )
+  })
+})
+
+describe('screenCopyFor', () => {
+  it('names the copy exactly as the page expects, for a fresh and a re-uploaded render', () => {
+    // Payload 3.95 stores a re-uploaded taken name as `…-render-1.webp` (getSafeFileName).
+    for (const name of [
+      'r-aj-indigo-render.webp',
+      'r-aj-indigo-render-1.webp',
+      'r-gtd-optic-white-render-12.webp',
+    ]) {
+      expect(screenCopyFor(name)).toBe(screenCopyName(name))
+      expect(toScreenCopy(stored(name), stored(screenCopyFor(name)), ORIGIN)).not.toBeNull()
+    }
+  })
+
+  it('negative control: a copy named from the WANTED name, not the stored one, is ignored by the page', () => {
+    // The trap this guards: naming the copy from the file on disk (`…-render.webp`) after Payload
+    // stored the render as `…-render-1.webp` would attach a copy the garment page never shows.
+    const render = stored('r-aj-indigo-render-1.webp')
+    const fromDisk = stored(screenCopyFor('r-aj-indigo-render.webp'))
+    expect(toScreenCopy(render, fromDisk, ORIGIN)).toBeNull()
+    // ...and the same copy named from the stored name IS shown: the control runs both ways.
+    expect(toScreenCopy(render, stored(screenCopyFor(render.filename)), ORIGIN)).not.toBeNull()
+  })
+})
+
+// The three checks attach-renders.mjs runs, made testable after the review of 2026-12-10.
+describe('renderFolderProblems', () => {
+  const colours = ['indigo', 'lime', 'bottle-green']
+  it('accepts renders with or without a screen copy, and ignores .DS_Store', () => {
+    expect(
+      renderFolderProblems(
+        [
+          '.DS_Store',
+          'r-aj-indigo-render.webp',
+          'r-aj-indigo-render-screen.webp',
+          'r-aj-lime-render.webp',
+          'r-aj-bottle-green-render.webp',
+        ],
+        'r-aj',
+        colours,
+      ),
+    ).toEqual([])
+  })
+
+  it('refuses a misspelt colour, which the plan would otherwise skip while reporting success', () => {
+    expect(renderFolderProblems(['r-aj-limee-render.webp'], 'r-aj', colours)).toEqual([
+      expect.stringContaining('no colour "limee"'),
+    ])
+  })
+
+  it('refuses a screen copy with no render, another product, and any stray file', () => {
+    const problems = renderFolderProblems(
+      ['r-aj-lime-render-screen.webp', 'r-ajm-lime-render.webp', 'notes.txt'],
+      'r-aj',
+      colours,
+    )
+    expect(problems).toHaveLength(3)
+    expect(problems[2]).toContain('screen copy with no render')
+  })
+})
+
+describe('screenCopyProblem', () => {
+  it('passes the pair the page shows and stops on any other stored name', () => {
+    expect(
+      screenCopyProblem('r-aj-lime-render-1.webp', 'r-aj-lime-render-1-screen.webp'),
+    ).toBeNull()
+    // Payload renamed the copy too (its name was taken): the page would never show it.
+    expect(
+      screenCopyProblem('r-aj-lime-render-1.webp', 'r-aj-lime-render-1-screen-1.webp'),
+    ).toContain('r-aj-lime-render-1-screen.webp')
+    // Named from the file on disk, not the stored render.
+    expect(
+      screenCopyProblem('r-aj-lime-render-1.webp', 'r-aj-lime-render-screen.webp'),
+    ).not.toBeNull()
+  })
+})
+
+describe('attachReadBackProblems', () => {
+  const blush = {
+    id: 'a',
+    slug: 'blush',
+    variantId: 'Colorway 1',
+    hexSwatch: '#f7cdcd',
+    renderImage: 11,
+    renderScreen: 12,
+  }
+  const butter = {
+    id: 'b',
+    slug: 'butter',
+    variantId: 'Colorway 2',
+    hexSwatch: '#fdfdc8',
+    renderImage: 13,
+    renderScreen: 14,
+  }
+  const before = [blush, butter]
+  const newBlush = { ...blush, renderImage: 301, renderScreen: 401 }
+  const good = [newBlush, { ...butter }]
+
+  it('passes a write that changed exactly the two render fields of the given colour', () => {
+    expect(attachReadBackProblems(before, good, { blush: 301 }, { blush: 401 })).toEqual([])
+  })
+
+  it('catches a render that did not land, on the colour given or on one left alone', () => {
+    expect(
+      attachReadBackProblems(
+        before,
+        [{ ...newBlush, renderImage: 11 }, butter],
+        { blush: 301 },
+        { blush: 401 },
+      ),
+    ).toEqual([expect.stringContaining('blush: renderImage')])
+    expect(
+      attachReadBackProblems(
+        before,
+        [newBlush, { ...butter, renderScreen: null }],
+        { blush: 301 },
+        { blush: 401 },
+      ),
+    ).toEqual([expect.stringContaining('butter: renderScreen')])
+  })
+
+  it('catches any OTHER field a save rewrote, and a changed order', () => {
+    expect(
+      attachReadBackProblems(
+        before,
+        [{ ...newBlush, hexSwatch: '#000000' }, butter],
+        { blush: 301 },
+        { blush: 401 },
+      ),
+    ).toEqual([expect.stringContaining('blush: hexSwatch')])
+    expect(
+      attachReadBackProblems(before, [butter, newBlush], { blush: 301 }, { blush: 401 }),
+    ).toEqual([expect.stringContaining('ORDER OR IDS CHANGED')])
   })
 })

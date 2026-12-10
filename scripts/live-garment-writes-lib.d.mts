@@ -15,4 +15,18 @@ export function swapProblems(input: {
 export function renderRows<R extends Record<string, unknown>>(
   rows: R[],
   bySlug: Record<string, number>,
-): Array<R & { renderImage?: number }> | { error: string }
+  screenBySlug?: Record<string, number>,
+): Array<R & { renderImage?: number; renderScreen?: number }> | { error: string }
+
+export function screenCopyFor(renderFilename: string): string
+
+export function renderFolderProblems(files: string[], slug: string, colourSlugs: string[]): string[]
+
+export function screenCopyProblem(storedRender: string, storedCopy: string): string | null
+
+export function attachReadBackProblems(
+  before: Array<Record<string, unknown>>,
+  after: Array<Record<string, unknown>>,
+  bySlug: Record<string, number>,
+  screenBySlug?: Record<string, number>,
+): string[]

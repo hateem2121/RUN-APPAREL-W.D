@@ -57,17 +57,133 @@ export function swapProblems({ product, mediaId, media, servedBytes, fileColours
  * had; a slug in the map that the product does not have is refused, because a typo would
  * otherwise attach nothing and report success.
  *
+ * `screenBySlug` sets `renderScreen` the same way (2026-12-10, the 49 brightened renders): a
+ * replaced render keeps its OLD screen copy linked, which the page then ignores because the
+ * names no longer match (`toScreenCopy`, apps/cms/src/endpoints/projectViewer.ts), so the 3D
+ * window downloads the full render until a new copy is attached. A screen copy for a colour
+ * that gets no new render is refused: it would pair a new copy with the old picture.
+ *
  * @param {Array<Record<string, unknown>>} rows
  * @param {Record<string, number>} bySlug
+ * @param {Record<string, number>} [screenBySlug]
  * @returns {Array<Record<string, unknown>> | { error: string }}
  */
-export function renderRows(rows, bySlug) {
+export function renderRows(rows, bySlug, screenBySlug = {}) {
   if (rows.some((row) => typeof row.id !== 'string' || row.id === ''))
     return { error: 'a colour row has no id — sending it would re-create the row, not update it' }
   const slugs = new Set(rows.map((row) => row.slug))
-  const unknown = Object.keys(bySlug).filter((slug) => !slugs.has(slug))
-  if (unknown.length) return { error: `no colour with the slug ${unknown.join(', ')}` }
-  return rows.map((row) =>
-    Object.hasOwn(bySlug, String(row.slug)) ? { ...row, renderImage: bySlug[row.slug] } : row,
+  const unknown = [...Object.keys(bySlug), ...Object.keys(screenBySlug)].filter(
+    (slug) => !slugs.has(slug),
   )
+  if (unknown.length)
+    return { error: `no colour with the slug ${[...new Set(unknown)].join(', ')}` }
+  const orphan = Object.keys(screenBySlug).filter((slug) => !Object.hasOwn(bySlug, slug))
+  if (orphan.length) return { error: `a screen copy without a new render for ${orphan.join(', ')}` }
+  return rows.map((row) => {
+    const slug = String(row.slug)
+    if (!Object.hasOwn(bySlug, slug)) return row
+    return Object.hasOwn(screenBySlug, slug)
+      ? { ...row, renderImage: bySlug[slug], renderScreen: screenBySlug[slug] }
+      : { ...row, renderImage: bySlug[slug] }
+  })
+}
+
+/**
+ * The screen copy's file name for a render's STORED file name: the render's with `-screen`
+ * added. Must equal `screenCopyName` in apps/cms/src/endpoints/projectViewer.ts, or the page
+ * ignores the copy (a test compares the two). Built from the name Payload STORED, because a
+ * render re-uploaded under a taken name is stored as `…-render-1.webp` (Payload 3.95,
+ * `getSafeFileName`), and its copy must then be `…-render-1-screen.webp`.
+ *
+ * @param {string} renderFilename
+ * @returns {string}
+ */
+export const screenCopyFor = (renderFilename) =>
+  `${renderFilename.replace(/\.[^.]+$/, '')}-screen.webp`
+
+/**
+ * What is wrong with a renders folder for `attach-renders.mjs`, before anything is uploaded.
+ * The folder alone decides what changes on a live garment, so a file the plan would skip must
+ * stop the run instead: a misspelt colour would leave an approved render unattached while the
+ * run reported success (review of 2026-12-10). Refused: a render or screen copy for a colour
+ * the product lacks, a screen copy with no render beside it, and any other file.
+ *
+ * @param {string[]} files the folder's file names
+ * @param {string} slug the product's slug
+ * @param {string[]} colourSlugs the product's colour slugs
+ * @returns {string[]}
+ */
+export function renderFolderProblems(files, slug, colourSlugs) {
+  const problems = []
+  const colours = new Set(colourSlugs)
+  const renders = new Set()
+  const copies = []
+  for (const file of files) {
+    if (file.startsWith('.')) continue // .DS_Store
+    const match = file.startsWith(`${slug}-`)
+      ? /^(.+)-render(-screen)?\.webp$/.exec(file.slice(slug.length + 1))
+      : null
+    if (!match) {
+      problems.push(`${file}: not a <product>-<colour>-render[-screen].webp for ${slug}`)
+      continue
+    }
+    const [, colour, screen] = match
+    if (!colours.has(colour)) {
+      problems.push(`${file}: ${slug} has no colour "${colour}"`)
+      continue
+    }
+    if (screen) copies.push({ file, colour })
+    else renders.add(colour)
+  }
+  for (const copy of copies)
+    if (!renders.has(copy.colour)) problems.push(`${copy.file}: a screen copy with no render`)
+  return problems
+}
+
+/**
+ * The stop before the PATCH: Payload must have stored the screen copy under the name the page
+ * pairs with the render's stored name, or the 3D window would never show it. `null` when right.
+ *
+ * @param {string} storedRender
+ * @param {string} storedCopy
+ * @returns {string | null}
+ */
+export function screenCopyProblem(storedRender, storedCopy) {
+  const want = screenCopyFor(storedRender)
+  return storedCopy === want ? null : `screen copy stored as ${storedCopy}, the page needs ${want}`
+}
+
+/**
+ * The read-back check for an attach: same rows, same ids, same order; `renderImage` and
+ * `renderScreen` what they should now be; and EVERY other field of every row exactly as read
+ * before the PATCH, so a save hook that rewrote one cannot pass unseen (review of 2026-12-10).
+ *
+ * @param {Array<Record<string, unknown>>} before the rows read just before the PATCH (depth=0)
+ * @param {Array<Record<string, unknown>>} after the rows read back (depth=0)
+ * @param {Record<string, number>} bySlug
+ * @param {Record<string, number>} [screenBySlug]
+ * @returns {string[]}
+ */
+export function attachReadBackProblems(before, after, bySlug, screenBySlug = {}) {
+  const order = (list) => list.map((r) => `${r.id}:${r.slug}`).join(',')
+  if (order(after) !== order(before))
+    return [`ORDER OR IDS CHANGED: ${order(before)} -> ${order(after)}`]
+  const problems = []
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+  for (const row of after) {
+    const was = before.find((r) => r.id === row.id) ?? {}
+    const slug = String(row.slug)
+    const want = {
+      renderImage: Object.hasOwn(bySlug, slug) ? bySlug[slug] : was.renderImage,
+      renderScreen: Object.hasOwn(screenBySlug, slug) ? screenBySlug[slug] : was.renderScreen,
+    }
+    for (const key of new Set([...Object.keys(was), ...Object.keys(row)])) {
+      const expected = Object.hasOwn(want, key) ? want[key] : was[key]
+      if (!same(row[key], expected))
+        problems.push(
+          `${slug}: ${key} read back ${JSON.stringify(row[key])}, wanted ${JSON.stringify(expected)}`,
+        )
+    }
+  }
+  return problems
 }

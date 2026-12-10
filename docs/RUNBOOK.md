@@ -2224,6 +2224,16 @@ im.save(sys.argv[2], 'WEBP', quality=82, method=6)" r-xyz-wine-render.webp r-xyz
 
 Upload it in Photos & 3D files, then pick it on the colour, under the HD render.
 
+**Replacing many renders at once: `scripts/attach-renders.mjs`** (since 2026-12-10, when 49
+brightened renders replaced live ones). Put `<product>-<colour>-render.webp` and its
+`<product>-<colour>-render-screen.webp` in one folder per product and run
+`node scripts/attach-renders.mjs <product> --dir <folder> --dry-run`, then again with
+`--production` and without `--dry-run`. It uploads both and sets `renderImage` and `renderScreen`
+in one write. A replaced render's name is already taken, so Payload stores it as
+`<product>-<colour>-render-1.webp`; the script names the copy from that stored name, and stops
+before writing to the garment if the copy is stored under any other name. A stray or misspelt
+file in the folder stops the run before anything is uploaded. The old pictures are not deleted.
+
 ### Is a poster too heavy? — `scripts/poster-sizes.mjs`
 
 Since 2026-09-17 (audit L-11/IM-02) this reads every live product's poster and judges

@@ -833,6 +833,14 @@ export function GuideLinks({
 }
 
 /**
+ * The guides whose closing block also offers "Request a sample" (owner, 10 Dec 2026): the form opens
+ * with "Samples" chosen (`SiteClosing`, `subjectHref`).
+ */
+export const REQUEST_SAMPLE_GUIDES: ReadonlySet<string> = new Set([
+  '/guides/minimum-order-and-samples',
+])
+
+/**
  * `cards` is the live catalogue, for the guides that link reference garments (the 3D, printing
  * and fabrics guides' routes read it); without it those links are simply not drawn.
  */
@@ -1010,7 +1018,7 @@ export function GuidePage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} />
+          <SiteClosing locale={locale} requestSample={REQUEST_SAMPLE_GUIDES.has(guide.path)} />
           <GuideLinks current={guide.path} locale={locale} />
         </div>
       </section>

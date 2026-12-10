@@ -7,6 +7,7 @@ import {
   TOTAL_INQUIRIES,
 } from './buyerQuestions'
 import { CUTTING_LINES, FACTS, PRECISION_MACHINES } from './companyFacts'
+import { subjectHref } from './inquiryForm'
 import type { Guide, GuideLink } from './guides'
 
 /**
@@ -1750,6 +1751,8 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
                 href: '/guides/minimum-order-and-samples',
               },
               { phrase: 'Форма запроса', href: '/contact' },
+              // As in English (owner, 10 Dec 2026): the form opens on "Develop a new product".
+              { phrase: 'Пришлите нам файлы', href: subjectHref('Develop a new product') },
             ],
           },
         ],
