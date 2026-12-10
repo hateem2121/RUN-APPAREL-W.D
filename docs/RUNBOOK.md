@@ -815,6 +815,10 @@ you need a picture of a page no test has failed on yet.
    one-line node relay forwards `localhost:4174` to `host.docker.internal:4174`, then run
    `node /repo/apps/cms/node_modules/@playwright/test/cli.js test e2e/visual.spec.ts
    --project=chromium --update-snapshots --output /tmp/pw` from `/repo/apps/cms`.
+   On an Apple Silicon Mac pass `--platform linux/amd64` to `docker run`: the arm64
+   variant of the same image rendered every page differently, while amd64 under
+   emulation matched CI (identical on the privacy pages, within 3 px elsewhere;
+   measured 2026-12-10).
 4. **Run it again without `--update-snapshots`, twice.** Both must pass, or something on
    the page is still moving. Mask it, never raise `maxDiffPixelRatio`.
 
