@@ -393,10 +393,11 @@ export default async function PrivacyPage() {
              */}
             {heading('template-downloads')}
             <p>
-              <strong>When you download a template.</strong> To download our tech pack template, you
-              give us your name, company email address, company and country, and, if you choose,
-              your WhatsApp number and job title. The first four are required; without them, we
-              cannot give you the template.
+              <strong>When you download a template.</strong> To download one of our free templates
+              (the tech pack, the size chart and grading template, the costing sheet or the factory
+              checklist), you give us your name, company email address, company and country, and, if
+              you choose, your WhatsApp number and job title. The first four are required; without
+              them, we cannot give you the template.
             </p>
             <p>
               <strong>What we do with them.</strong> We give you the template, keep your details in

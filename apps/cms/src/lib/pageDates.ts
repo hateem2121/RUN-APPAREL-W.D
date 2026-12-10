@@ -156,12 +156,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
   // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
   '/contact': page(PARSER_FINGERPRINT, '93549f088340'),
-  // Meta's two cookies named, `_fbp` and `_fbc` (2026-12-09; the time `date` printed when the words
-  // changed). Before: the Global Privacy Control sentence (#616, 2026-12-09T13:37:54+05:00; its
+  // The template paragraph names all four free templates (owner, 2026-12-10; the time `date` printed
+  // when the words changed). Before: Meta's two cookies named, `_fbp` and `_fbc`
+  // (2026-12-09T17:02:32+05:00), the Global Privacy Control sentence (#616, 2026-12-09T13:37:54+05:00; its
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/privacy': page('2026-12-09T17:02:32+05:00', '60e08fa3f162'),
+  '/privacy': page('2026-12-10T20:33:18+05:00', 'e7352b9480d5'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 
