@@ -146,3 +146,6 @@ export const DIAGRAM_WORDS_RU: Readonly<Record<GuideDiagram, DiagramWords>> = {
     ],
   },
 }
+
+/** The replay button's name on a Russian page, followed by the panel's name («Показать ещё раз: Челночный стежок»). */
+export const DIAGRAM_REPLAY_RU = 'Показать ещё раз'

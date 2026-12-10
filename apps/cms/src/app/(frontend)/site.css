@@ -10596,6 +10596,59 @@ html[data-preload="lifting"] .preloader__lockup {
 }
 
 /*
+ * The diagrams' motion (owner, 10 Dec 2026; `DiagramMotion.tsx`, `lib/diagramMotion.ts`): each moving
+ * part scales and moves about its own box, so a raised print grows up from the fabric, not from the
+ * panel's corner. The replay button is drawn only where the drawing moves (never under reduced
+ * motion): a 44px target in the panel's top corner, over the tag line's empty end.
+ */
+.guide-diagram__motion {
+  position: relative;
+}
+
+.guide-diagram__svg [data-motion] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.guide-diagram__replay {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--ui) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .guide-diagram__replay:hover {
+    color: var(--text);
+  }
+}
+
+.guide-diagram__replay:focus-visible {
+  outline: 2px solid var(--dimension);
+  outline-offset: -4px;
+}
+
+.guide-diagram__replay svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
  * THE BAR HAS NO LANGUAGE LINK, WIDE OR IN THE PHONE MENU (owner, 2026-11-18). From 2026-11-15 a
  * rule here showed «Русский» / «English» inline from `208px + 19.75rem`, a width measured with the
  * link (PR #404), and the phone menu held it below that. The owner took it out of both: the
