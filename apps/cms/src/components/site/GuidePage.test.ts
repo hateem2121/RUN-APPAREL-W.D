@@ -30,6 +30,7 @@ import {
   fitLetters,
   garmentPreview,
   GuidePage,
+  isShortToken,
   isWideTable,
   LinkedWords,
   longestWord,
@@ -642,6 +643,37 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
   })
 
   // NEGATIVE CONTROL, run both ways: each reason to stack is seen, and a short table is left alone.
+  /*
+   * 10 Dec 2026: on a 320px phone the stitch guide's class table read "60" over "0", in English and
+   * Russian: under 420px a cell may break anywhere (site.css), and the class column was squeezed.
+   * What would have to break for this to fail: a short row heading losing its class, the class
+   * spreading to headings that must still break, or the Russian twin left out.
+   */
+  it('keeps a short row heading such as a stitch class whole, in English and Russian', () => {
+    const classes = ['100', '200', '300', '400', '500', '600']
+    const ru = [...GUIDES_RU, ...LIBRARY_GUIDES_RU].find(
+      (g) => g.path === '/guides/stitch-and-seam-types',
+    )
+    expect(ru).toBeDefined()
+    for (const html of [
+      render(guideAt('/guides/stitch-and-seam-types')),
+      renderToStaticMarkup(
+        createElement(GuidePage, { guide: ru as Guide, cards: [], locale: 'ru' }),
+      ),
+    ]) {
+      for (const number of classes) {
+        expect(html).toContain(`<th scope="row" class="guide-table__token">${number}</th>`)
+      }
+      // Its column heading too: once the column was only as wide as "600", «Класс» broke.
+      expect(html).toMatch(/<th scope="col" class="guide-table__token">(Class|Класс)<\/th>/)
+    }
+    // NEGATIVE CONTROL: a heading with a space, or longer than six letters, may still break.
+    expect(isShortToken('600')).toBe(true)
+    expect(isShortToken('ISO 8')).toBe(false)
+    expect(isShortToken('D1907/D1907M-12(2025)')).toBe(false)
+    expect(isShortToken(undefined)).toBe(false)
+  })
+
   it('stacks for a long cell or a long word with three columns, and never for two', () => {
     const table = (columns: string[], rows: string[][]) =>
       ({ kind: 'table', caption: 'x', columns, rows }) as const
