@@ -57,19 +57,16 @@ function inconclusive(reason) {
 }
 
 /**
- * Does this robots.txt keep Cloudflare's verifier off the whole host? True only for a group
- * whose `User-agent` lines name the verifier itself (a `*` does not count: the verifier ignores
- * wildcard disallows) and which holds `Disallow: /`. Groups follow RFC 9309: consecutive
- * `User-agent` lines start one, and its rules run until the next `User-agent` after a rule.
+ * A robots.txt as RFC 9309 groups it: consecutive `User-agent` lines start a group, and its
+ * `Allow`/`Disallow` rules run until the next `User-agent` that follows a rule. Comments and
+ * other fields are dropped; agents are lower-cased.
  *
- * @param {unknown} text
- * @returns {boolean}
+ * @param {string} text
+ * @returns {{ agents: string[], rules: { allow: boolean, path: string }[] }[]}
  */
-export function verifierBlocked(text) {
-  if (typeof text !== 'string') return false
-  let agents = []
-  let inRules = false
-  let blocked = false
+function robotsGroups(text) {
+  const groups = []
+  let group = null
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/#.*$/, '').trim()
     const match = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(line)
@@ -77,19 +74,53 @@ export function verifierBlocked(text) {
     const field = match[1].toLowerCase()
     const value = match[2].trim()
     if (field === 'user-agent') {
-      if (inRules) {
-        agents = []
-        inRules = false
+      if (!group || group.rules.length > 0) {
+        group = { agents: [], rules: [] }
+        groups.push(group)
       }
-      agents.push(value.toLowerCase())
-    } else if (field === 'allow' || field === 'disallow') {
-      inRules = true
-      if (field === 'disallow' && value === '/' && agents.includes(VERIFIER.toLowerCase())) {
-        blocked = true
-      }
+      group.agents.push(value.toLowerCase())
+    } else if ((field === 'allow' || field === 'disallow') && group) {
+      group.rules.push({ allow: field === 'allow', path: value })
     }
   }
-  return blocked
+  return groups
+}
+
+/** Every rule that applies to `agent`, all of its groups combined (RFC 9309 §2.2.1). */
+function rulesFor(groups, agent) {
+  return groups.filter((g) => g.agents.includes(agent)).flatMap((g) => g.rules)
+}
+
+/**
+ * Does this robots.txt keep Cloudflare's verifier off the WHOLE host? Only when the groups that
+ * name the verifier itself (a `*` does not count: the verifier ignores wildcard disallows) hold
+ * `Disallow: /` and no non-empty `Allow`: under RFC 9309 §2.2.2 the longest match wins and an
+ * equal Allow beats a Disallow, so `Allow: /` reopens everything and `Allow: /a` reopens every
+ * code that starts with "a" (spec review, 10 Dec 2026).
+ *
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function verifierBlocked(text) {
+  if (typeof text !== 'string') return false
+  const rules = rulesFor(robotsGroups(text), VERIFIER.toLowerCase())
+  return (
+    rules.some((r) => !r.allow && r.path === '/') && !rules.some((r) => r.allow && r.path !== '')
+  )
+}
+
+/**
+ * Does this robots.txt shut out EVERY crawler (`User-agent: *` with `Disallow: /`)? The shield
+ * must not: link previews of a shared document fetch the page. It could happen without anyone
+ * writing it, if a line `User-agent: *` were put directly in front of the verifier's group,
+ * which RFC 9309 then reads as one group (spec review, 10 Dec 2026).
+ *
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function everyoneBlocked(text) {
+  if (typeof text !== 'string') return false
+  return rulesFor(robotsGroups(text), '*').some((r) => !r.allow && r.path === '/')
 }
 
 /**
@@ -97,8 +128,8 @@ export function verifierBlocked(text) {
  * (apps/cms/src/zoneSettingsProbe.test.ts).
  *
  * @param {Record<string, unknown>} readings zone name → the `value` the API returned
- * @param {Record<string, unknown>} [robots] shielded host → its robots.txt text (anything not a
- *   string means it could not be fetched)
+ * @param {Record<string, unknown>} [robots] shielded host → its robots.txt text (`''` for a 4xx,
+ *   which RFC 9309 reads as "no rules"; anything not a string means it could not be fetched)
  * @returns {{ ok: boolean, inconclusive: string | null, failures: string[], checked: number }}
  */
 export function evaluateZones(readings, robots = {}) {
@@ -128,9 +159,14 @@ export function evaluateZones(readings, robots = {}) {
           unknown.push(`${host}/robots.txt: not fetched`)
         } else if (!verifierBlocked(text)) {
           failures.push(
-            `${host}/robots.txt does not block ${VERIFIER}, while ${zone} shares page addresses: ` +
-              'the private link codes could be shared from 15 Jan 2027. Deploy infra/apex-404 ' +
-              '(ROBOTS_TXT), or switch the setting off.',
+            `${host}/robots.txt does not block ${VERIFIER}${text === '' ? ' (empty or missing)' : ''}, ` +
+              `while ${zone} shares page addresses: the private link codes could be shared from ` +
+              '15 Jan 2027. Deploy infra/apex-404 (ROBOTS_TXT), or switch the setting off.',
+          )
+        } else if (everyoneBlocked(text)) {
+          failures.push(
+            `${host}/robots.txt shuts out every crawler (User-agent: * with Disallow: /), so link ` +
+              `previews of a shared document stop working; only ${VERIFIER} should be blocked.`,
           )
         }
       }
@@ -160,11 +196,17 @@ async function getJson(url, token) {
   return { result: payload.result }
 }
 
-/** robots.txt as a visitor gets it; null when it cannot be read (status, network). */
+/**
+ * robots.txt as a visitor gets it. A 4xx is a real answer, not a failure to read: RFC 9309
+ * §2.3.1.3 lets a crawler take the whole host then, so it comes back as `''` (no rules, the
+ * verifier not blocked: a FAILURE). A 5xx, a redirect loop or a network error is `null`
+ * (INCONCLUSIVE): nothing was learned.
+ */
 async function getRobots(host) {
   try {
     const res = await fetch(`https://${host}/robots.txt`, { signal: AbortSignal.timeout(20_000) })
-    return res.ok ? await res.text() : null
+    if (res.ok) return await res.text()
+    return res.status >= 400 && res.status < 500 ? '' : null
   } catch {
     return null
   }

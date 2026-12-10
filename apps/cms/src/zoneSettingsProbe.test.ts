@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ROBOTS_TXT } from '../../../infra/apex-404/index.js'
 import {
@@ -6,8 +8,19 @@ import {
   SETTING,
   SHIELDED_HOSTS,
   evaluateZones,
+  everyoneBlocked,
   verifierBlocked,
 } from '../../../scripts/zone-settings-probe.mjs'
+
+/**
+ * What both document hosts actually served at /robots.txt on 10 Dec 2026, before the shield: 1,248
+ * bytes of Cloudflare's content-signals comments and not one rule (catalogue. and profile. were
+ * byte-identical). Saved as fetched, not retyped.
+ */
+const LIVE_BEFORE = readFileSync(
+  join(import.meta.dirname, '..', 'e2e', 'fixtures', 'live-document-robots-2026-12-10.txt'),
+  'utf8',
+)
 
 /**
  * Tests for the zone-settings probe (scripts/zone-settings-probe.mjs).
@@ -56,18 +69,30 @@ describe('evaluateZones', () => {
     expect(verdict.failures[0]).toMatch(/wear-run\.com: site_insights_sharing is OFF/)
   })
 
-  it('FAILS while wear-run.com shares and a document host does not block the verifier', () => {
-    // The real 9 Dec reading: Cloudflare's content-signals comments and no rules at all.
-    const contentSignalsOnly =
-      '# As a condition of accessing this website, you agree...\n# ai-train: ...\n'
+  it('FAILS on the live file from before the shield (10 Dec 2026), while wear-run.com shares', () => {
     const verdict = evaluateZones(asChosen(), {
       ...shielded(),
-      'profile.wear-run.com': contentSignalsOnly,
+      'profile.wear-run.com': LIVE_BEFORE,
     })
     expect(verdict.ok).toBe(false)
     expect(verdict.inconclusive).toBeNull()
     expect(verdict.failures).toHaveLength(1)
-    expect(verdict.failures[0]).toContain('profile.wear-run.com/robots.txt')
+    expect(verdict.failures[0]).toContain('profile.wear-run.com/robots.txt does not block')
+  })
+
+  it('FAILS, not inconclusive, on a 4xx (no robots.txt: RFC 9309 lets a crawler take everything)', () => {
+    const verdict = evaluateZones(asChosen(), { ...shielded(), 'catalogue.wear-run.com': '' })
+    expect(verdict.inconclusive).toBeNull()
+    expect(verdict.failures[0]).toContain('(empty or missing)')
+  })
+
+  it('FAILS when the shield shuts out every crawler too (link previews would stop)', () => {
+    const verdict = evaluateZones(asChosen(), {
+      ...shielded(),
+      'catalogue.wear-run.com': `User-agent: *\n${ROBOTS_TXT}`,
+    })
+    expect(verdict.ok).toBe(false)
+    expect(verdict.failures[0]).toContain('shuts out every crawler')
   })
 
   it('is INCONCLUSIVE when a document host’s robots.txt could not be fetched, never a pass', () => {
@@ -122,8 +147,20 @@ describe('verifierBlocked', () => {
     expect(verifierBlocked(ROBOTS_TXT)).toBe(true)
   })
 
-  it('still accepts it with Cloudflare’s content-signals comments put in front', () => {
-    expect(verifierBlocked(`# content signals\n# ai-train: ...\n\n${ROBOTS_TXT}`)).toBe(true)
+  it('still accepts it with the live content-signals comments put in front, as Cloudflare may', () => {
+    expect(verifierBlocked(`${LIVE_BEFORE}\n${ROBOTS_TXT}`)).toBe(true)
+    expect(everyoneBlocked(`${LIVE_BEFORE}\n${ROBOTS_TXT}`)).toBe(false)
+  })
+
+  it('refuses the live file from before the shield', () => {
+    expect(verifierBlocked(LIVE_BEFORE)).toBe(false)
+  })
+
+  it('the shield blocks only the verifier, never every crawler', () => {
+    expect(everyoneBlocked(ROBOTS_TXT)).toBe(false)
+    expect(everyoneBlocked('User-agent: *\nDisallow: /\n')).toBe(true)
+    // RFC 9309 reads consecutive User-agent lines as ONE group.
+    expect(everyoneBlocked(`User-agent: *\n${ROBOTS_TXT}`)).toBe(true)
   })
 
   it('accepts the verifier named in a shared group and in any letter case', () => {
@@ -144,6 +181,17 @@ describe('verifierBlocked', () => {
     ],
     ['an empty file', ''],
     ['nothing fetched', null],
+    // RFC 9309 §2.2.2: the longest match wins and an equal Allow beats a Disallow.
+    ['Disallow: / undone by Allow: /', 'User-agent: Cloudflare-Verifier\nDisallow: /\nAllow: /\n'],
+    [
+      'Disallow: / with an Allow reopening codes that start with "a"',
+      'User-agent: Cloudflare-Verifier\nDisallow: /\nAllow: /a\n',
+    ],
+    [
+      // §2.2.1: every group naming the same agent is combined.
+      'an Allow in a SECOND group naming the verifier',
+      'User-agent: Cloudflare-Verifier\nDisallow: /\n\nUser-agent: Cloudflare-Verifier\nAllow: /a\n',
+    ],
   ])('refuses %s', (_label, text) => {
     expect(verifierBlocked(text)).toBe(false)
   })

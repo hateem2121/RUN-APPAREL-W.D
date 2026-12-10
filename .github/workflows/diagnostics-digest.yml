@@ -87,6 +87,9 @@ jobs:
       # checkout (GitHub), npx wrangler (npm), the D1 read (Cloudflare API) and wrangler's telemetry (sparrow).
       # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it): set `egress-policy: audit`
       # again and find out why the host appeared before adding it. `>-`, not `>`: see ci.yml's deploy.
+      # catalogue. and profile.wear-run.com were added on 2026-12-10 for one request each: the zone
+      # probe below reads their public /robots.txt (no code in the path). Without them every run
+      # was inconclusive by construction (spec review, 10 Dec).
       - name: Network guard (Harden-Runner, BLOCK mode)
         uses: step-security/harden-runner@v2.23.0
         with:
@@ -98,6 +101,8 @@ jobs:
             registry.npmjs.org:443
             api.cloudflare.com:443
             sparrow.cloudflare.com:443
+            catalogue.wear-run.com:443
+            profile.wear-run.com:443
       # Aligned to the versions every other workflow here already proves in
       # production: ci.yml and nightly-backup.yml (and deploy-shrink.yml, until its job
       # moved into ci.yml on 2026-09-29) all run green
@@ -243,14 +248,17 @@ jobs:
           node scripts/queue-settings-probe.mjs || code=$?
           if [ "${code:-0}" = "1" ]; then exit 1; fi
 
-      # ⚠️ THE SAME KIND OF SETTING, ON THE ZONES (2026-12-09, owner). "Share site and page
-      # insights" is OFF on wear-run.com and wear-run.help: from 15 Jan 2027 Cloudflare shares
-      # each page's hostname and path with search and AI services where it is on, and the
-      # private document links carry their secret code in the path. It lives in no file, so a
-      # dashboard click could turn it back on unseen. Exit 1 (a real "on") fails this step; exit
-      # 2 (unreadable: until the CI token has Zone → Zone → Read and Zone → Zone Settings → Read
-      # on the two zones, every run is this) is a warning, as for the queue probe above.
-      - name: Zone insight sharing is still off
+      # ⚠️ THE SAME KIND OF SETTING, ON THE ZONES. "Share site and page insights": OFF on
+      # wear-run.help (owner, 2026-12-09) and ON on wear-run.com (owner, 2026-12-10, for AI
+      # referrals). From 15 Jan 2027 Cloudflare shares page addresses for a domain where it is on,
+      # every hostname in it, and the private document links (catalogue./profile.wear-run.com)
+      # carry their secret code in the path, so while wear-run.com shares, both hosts' robots.txt
+      # must name Cloudflare-Verifier (infra/apex-404 ROBOTS_TXT). The setting lives in no file, so
+      # a dashboard click could change it unseen. Exit 1 (a zone differs from the owner's choice,
+      # or the shield is missing) fails this step; exit 2 (something could not be read) is a
+      # warning, as for the queue probe above. The CI token has read-only zone permissions for
+      # this since 2026-12-10 (docs/CLOUDFLARE-SETUP.md 11.7).
+      - name: Zone insight sharing is as chosen, and the private links are shielded
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |

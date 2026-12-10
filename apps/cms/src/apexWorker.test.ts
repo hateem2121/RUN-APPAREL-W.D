@@ -450,6 +450,27 @@ describe('robots.txt', () => {
     expect(visits.pending).toEqual([])
   })
 
+  it.each([
+    [
+      'CATALOGUE_CODE is the retired word "catalogue" (the word rule refuses)',
+      { CATALOGUE_CODE: 'catalogue' },
+    ],
+    ['CATALOGUE_CODE is missing', { CATALOGUE_CODE: undefined }],
+  ])(
+    'still answers when %s: it comes BEFORE the word check (spec review, 10 Dec)',
+    async (_why, env) => {
+      // A misconfigured secret takes the documents down on purpose; it must not take the shield too.
+      const { res, body, calls } = await send(
+        'https://catalogue.wear-run.com/robots.txt',
+        {},
+        { env },
+      )
+      expect(res.status).toBe(200)
+      expect(body).toBe(ROBOTS_TXT)
+      expect(calls).toEqual([])
+    },
+  )
+
   it('only the exact path — /robots.txt/x and /ROBOTS.TXT are not it', async () => {
     for (const url of [
       'https://catalogue.wear-run.com/robots.txt/x',
