@@ -21,6 +21,7 @@ import {
   type View,
 } from '../../lib/globe'
 import { useLocale } from '../../lib/i18n/uiClient'
+import { cssTimeMs } from '../../lib/cssTime'
 import { landShare } from '../../lib/landMask'
 
 /**
@@ -113,10 +114,11 @@ function startGlobe(
   probe.style.display = 'none'
   holder.appendChild(probe)
 
-  const showpiece = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue('--showpiece'),
-  )
-  const drawIn = still ? 0 : Number.isFinite(showpiece) && showpiece > 0 ? showpiece : 1400
+  // ⚠️ The served stylesheet writes "1.4s": read with parseFloat (until 10 Dec 2026) it was 1.4, and
+  // the routes drew in 1.4ms on the live site. `cssTimeMs` reads the unit (lib/cssTime.ts).
+  const drawIn = still
+    ? 0
+    : cssTimeMs(getComputedStyle(document.documentElement).getPropertyValue('--showpiece'), 1400)
   const worksAt = unitVector(works)
   const land = landDots(SAMPLES, landShare).map(unitVector)
   const routes: Route[] = ROUTES.map((route) => {

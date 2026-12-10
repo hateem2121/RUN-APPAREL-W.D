@@ -156,7 +156,11 @@ describe('which requests may be answered from a kept copy', () => {
     expect(readers.sort()).toEqual([
       'careers/page.tsx',
       'contact/page.tsx',
-      // The tech pack guide reads `error` alone, a refused download's code (C1, 2026-11-06).
+      // The four guides with a free template read `error` alone, a refused download's code (C1,
+      // 2026-11-06; the size chart, costing sheet and factory checklist, 2026-12-10).
+      'guides/cost-to-start-an-activewear-brand/page.tsx',
+      'guides/how-to-vet-a-clothing-manufacturer/page.tsx',
+      'guides/sportswear-pattern-making/page.tsx',
       'guides/tech-pack-template/page.tsx',
       'products/page.tsx',
     ])

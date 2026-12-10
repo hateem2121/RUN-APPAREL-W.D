@@ -61,7 +61,7 @@ export const NOT_ON_SITE_ONLY = Object.freeze({
   },
   TEMPLATE_NOTICE_OWNER: {
     why: 'The owner is told about a template download only while answering that post.',
-    readers: ['src/app/(frontend)/guides/tech-pack-template/download/route.ts'],
+    readers: ['src/lib/templateDownloadRoute.ts'],
   },
 })
 

@@ -14,6 +14,7 @@ import { ballSizeRange } from './guideTools'
 import { LIBRARY_GUIDES } from './guideLibrary'
 import { MAX_FILES } from './inquiryFiles'
 import { ACCEPTED_KINDS, LIMIT } from './inquiryForm'
+import type { TemplateId } from './templateCatalog'
 
 /**
  * The buyer guides: short pages that answer one question a buyer asks before writing in.
@@ -129,11 +130,13 @@ export type GuideBlock =
    */
   | { kind: 'orderSteps' }
   /**
-   * The free tech-pack template's download form (C1, owner approved 6 Nov 2026), drawn where the
+   * A free template's download form (C1, owner approved 6 Nov 2026), drawn where the tech pack
    * guide's "The free template" section says "fill in the short form below" (`TemplateDownload.tsx`;
-   * the route is `guides/tech-pack-template/download`). Its words live with the form, not here.
+   * the route is `guides/tech-pack-template/download`). Its words live with the form, not here. Since
+   * 10 Dec 2026 three more guides offer one each, under the guide's sentence that names it
+   * (`templateCatalog.ts`), each posting to its own guide's `download` route.
    */
-  | { kind: 'download'; template: 'tech-pack' }
+  | { kind: 'download'; template: TemplateId }
   /**
    * A small calculator in the section that owns its topic (C6, owner approved 6 Nov 2026: "one
    * topic, one URL"), with an anchor so it can be linked: the GSM converter in the fabrics guide,
@@ -193,8 +196,23 @@ export type GuideSection = {
    * background of its screen. `guides.test.ts` lists each one with the words that name it.
    */
   stage?: string
+  /**
+   * One of the catalogue's reference garments, turning in live 3D under the heading (owner,
+   * 2026-12-10: the site's live 3D garment inside the guides, where it shows the guide's point).
+   * Drawn by `GuideLiveGarment.tsx`: the garment's still, with the 3D laid over it at the visitor's
+   * first movement, as on the buyer pages. Held to the photos' rule: only where the section's own
+   * words name what it shows (`GuideLiveGarment.test.ts` lists each with those words), at most one
+   * per guide, and never with `photo` or `stage`.
+   */
+  live?: GuideLive
   blocks: readonly GuideBlock[]
 }
+
+/**
+ * A live 3D garment in a guide (`GuideSection.live`): the garment's catalogue slug, and what the
+ * caption says it shows after its name and type, as a `GuideGarments` pick's `shows` reads.
+ */
+export type GuideLive = { readonly slug: string; readonly shows?: string }
 
 /**
  * Reference garments whose own published words show a guide's subject (the owner's picks,
@@ -468,6 +486,14 @@ export const GUIDES: readonly Guide[] = [
     sections: [
       {
         heading: 'What it shows',
+        /*
+         * A 3D reference, live, beside the words that say what one shows (owner, 2026-12-10). The
+         * X-Milo Pro Skin-Suit: the live product, the guide's first "Turn one now" pick, and its
+         * model carries four placed pieces of artwork (two logos, a front label and a slogan, read
+         * from its GLB's materials on 2026-12-10), so turning it shows "where each print and logo
+         * sits". 3.8 MB, loaded only after the visitor moves (`GuideLiveGarment.tsx`).
+         */
+        live: { slug: 'rxps' },
         blocks: [
           {
             kind: 'list',
@@ -1149,6 +1175,13 @@ export const GUIDES: readonly Guide[] = [
     sections: [
       {
         heading: 'Ten common fabrics',
+        /*
+         * One of the ten on a garment you can turn (owner, 2026-12-10): the Apex Flex Pullover, whose
+         * own page names a "Waffle knit" (public garment data, read 2026-12-10) and whose model's body
+         * is a waffle fabric with its texture in a normal map (its GLB's materials, same day). It is
+         * the guide's own pick for "Waffle" below, and 1.9 MB, the lightest of the three picks' models.
+         */
+        live: { slug: 'r-afp', shows: 'Waffle' },
         blocks: [
           {
             kind: 'point',
@@ -2449,6 +2482,12 @@ export const GUIDES: readonly Guide[] = [
             ],
           },
           { kind: 'legal', checked: '5 November 2026' },
+          // The free costing sheet (owner approved every word on 10 Dec 2026), after this section.
+          {
+            kind: 'text',
+            text: 'Free costing sheet. A spreadsheet to set out what moves the price of one piece, your landed cost, and quotes at several quantities. It holds no prices: each comes from your written quote.',
+          },
+          { kind: 'download', template: 'costing-sheet' },
         ],
       },
 

@@ -94,13 +94,6 @@ const SIX_BUILDINGS = '2026-10-15T15:41:44+05:00'
  */
 const SITE_CHECK = '2026-10-26T16:22:42+05:00'
 /**
- * "Eco-poly" gone (owner, 2026-11-05/06): the Apex Flex Pullover is 88% recycled polyester, and EU law
- * has banned generic environmental words such as "eco" since 27 Sep 2026. On the 3D guide it replaced
- * the date of the line on sports accessories (the Kaizen, 2026-10-31), so that constant went with it;
- * on the fabrics guide (the garment table's pullover row) it replaced the fiber-lines date.
- */
-const RECYCLED_POLY = '2026-11-06T00:58:56+05:00'
-/**
  * Wave 1 of the buyer library (owner approved the words, 2026-11-05): the soccer-ball guide and the
  * page on how the guides are written are new; the order and minimum-order guides gained sections;
  * and a sample "usually" takes its days on every page that says so (owner: sample time varies).
@@ -181,6 +174,15 @@ const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
  */
 const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
 /**
+ * The site's live 3D garment in two guides (owner, 2026-12-10): the fabrics guide turns the Apex Flex
+ * Pullover beside its ten fabrics, the 3D reference guide the X-Milo Pro Skin-Suit beside "What it
+ * shows". No word of either guide changed; a page's date follows what it shows. The time from `date`.
+ * It replaced the last use of the 2026-11-06 "eco-poly" date (the 3D guide; its fabrics-guide use had
+ * already gone to the factory media of 2026-12-09), which went with it, and with that date the note
+ * on the fabrics guide's fiber list, which pointed at it.
+ */
+const GUIDE_LIVE_3D = '2026-12-10T19:53:38+05:00'
+/**
  * The two guides' drawn diagrams, checked against the real thing and set moving (owner, 10 Dec 2026:
  * "Check how close are the diagrams against the realities ... can we animate"): embroidery's bobbin
  * thread, DTF's white base, seam class 6 drawn as a hem, the screen and DTG notes naming the ink and
@@ -196,13 +198,14 @@ const GUIDE_DIAGRAMS = '2026-12-10T22:10:49+05:00'
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
  */
 const PHOTOS_PLACED = '2026-11-24T10:38:07+05:00'
-/** Two more of the owner's photos: the showroom in the cost guide, an inspection in the testing guide (owner, 2026-11-25). */
-const PHOTOS_PLACED_2 = '2026-11-25T08:07:54+05:00'
 /**
- * A stray paragraph removed from the vetting guide, "activewear brand." on its own after the list of
- * what we can show (live since #331, 5 Nov; found 20 Nov 2026, owner approved the removal).
+ * Three free templates, each offered under its guide's sentence that names it (owner approved every
+ * word on 10 Dec 2026): the size chart and grading template in the pattern-making guide, the costing
+ * sheet in the cost guide and the factory checklist in the vetting guide. The time from `date` as it
+ * was built. It replaced the last uses of two older dates, which went with them: the cost guide's
+ * showroom photo (2026-11-25) and the vetting guide's removed stray line (2026-11-20).
  */
-const STRAY_LINE_REMOVED = '2026-11-20T10:41:27+05:00'
+const FREE_TEMPLATES = '2026-12-10T20:17:28+05:00'
 /**
  * The timeline's last entry says the relationship sentence whole (owner's plan of 2026-12-06), and
  * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch. It was
@@ -216,11 +219,6 @@ const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
  * 15:16:02+05:00). The time from `date` when the two met in one guide.
  */
 const FILES_LINK_AND_TITLE = '2026-12-10T17:30:29+05:00'
-/*
- * The fabrics guide's fiber list after the wave-2 fact check (owner approved, 2026-11-05): "bamboo" is
- * gone (the FTC: most bamboo textiles are rayon) and nylon is "strong and hard-wearing". Its date is
- * RECYCLED_POLY above, the same branch's later change to this guide.
- */
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -238,7 +236,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     PRICE_TERMS,
     'b0ead3f206e3',
   ),
-  '/guides/3d-garment-reference': byline(AUTHORS.hateem, GUIDES_1, RECYCLED_POLY, '36ec04abfa9a'),
+  '/guides/3d-garment-reference': byline(AUTHORS.hateem, GUIDES_1, GUIDE_LIVE_3D, 'c2519e3ad821'),
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
@@ -254,8 +252,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    NEW_FACTORY_MEDIA,
-    'f40db216917d',
+    GUIDE_LIVE_3D,
+    '022eda17602c',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
@@ -272,8 +270,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    PHOTOS_PLACED_2,
-    '7309275afd15',
+    FREE_TEMPLATES,
+    '773f1fbf73e4',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -299,8 +297,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    STRAY_LINE_REMOVED,
-    '36a13e31ea22',
+    FREE_TEMPLATES,
+    'e8be5ff9e0cc',
   ),
   '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, SEARCH_TITLES, '573ae53e0e16'),
   '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_PHOTOS_SIX, 'f5c8aaab5c00'),
@@ -319,8 +317,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    NO_PROGRAM_NAME,
-    '7f726fc3d872',
+    FREE_TEMPLATES,
+    '5910b1c6576b',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,

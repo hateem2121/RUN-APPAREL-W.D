@@ -1,5 +1,6 @@
-import type { Access, PayloadRequest } from 'payload'
+import { type Access, type PayloadRequest, validations } from 'payload'
 import { describe, expect, it } from 'vitest'
+import { TEMPLATE_IDS } from '../lib/templateCatalog'
 import { migratedDatabase } from '../migrationReplay/migrated'
 import { KEEP_YEARS } from '../../templateDownloadRetention.mjs'
 import { setDeleteAfter, TemplateDownloads } from './TemplateDownloads'
@@ -106,6 +107,55 @@ describe('who downloaded the tech-pack template', () => {
     // NEGATIVE CONTROL: the same reading sees a default where there is one.
     expect(String(defaultOf('created_at'))).toContain('strftime')
     database.close()
+  })
+
+  /*
+   * Three templates joined the tech pack's on 10 Dec 2026 with NO migration. That is honest only if
+   * the column holds any of them: Payload's D1 adapter writes a select as plain `text` (drizzle's
+   * `text(name, { enum })` adds no CHECK), and the options are checked in Payload's validation. This
+   * writes every option into the table the migrations really build, and reads each one back.
+   */
+  it('the table stores every template id as it is, with no migration and no CHECK to refuse one', async () => {
+    const field = TemplateDownloads.fields.find((f) => 'name' in f && f.name === 'template') as {
+      options: { value: string }[]
+    }
+    expect(field.options.map((option) => option.value)).toEqual(TEMPLATE_IDS)
+    const database = await migratedDatabase()
+    const table = database
+      .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'template_downloads'")
+      .get() as { sql: string }
+    expect(table.sql).toMatch(/`template` text DEFAULT 'tech-pack' NOT NULL/)
+    expect(table.sql).not.toMatch(/CHECK/i)
+    const insert = database.prepare(
+      'INSERT INTO template_downloads (template, name, email, company, country) VALUES (?, ?, ?, ?, ?)',
+    )
+    for (const id of TEMPLATE_IDS) insert.run(id, 'A', 'a@b.example', 'C', 'D')
+    const stored = (
+      database.prepare('SELECT template FROM template_downloads ORDER BY id').all() as {
+        template: string
+      }[]
+    ).map((row) => row.template)
+    expect(stored).toEqual(TEMPLATE_IDS)
+    database.close()
+
+    // NEGATIVE CONTROL: had the column carried a CHECK on the old option, the same insert is refused,
+    // so the reading above would have seen a migration was needed.
+    const checked = await migratedDatabase()
+    checked.exec("CREATE TABLE checked (template text NOT NULL CHECK (template IN ('tech-pack')))")
+    expect(() =>
+      checked.prepare('INSERT INTO checked (template) VALUES (?)').run('costing-sheet'),
+    ).toThrow(/CHECK constraint failed/)
+    checked.close()
+
+    // What does refuse an unknown id is Payload's own select check, run on every save, with these
+    // options: each id passes, and a made-up one is refused.
+    const check = (value: string) =>
+      validations.select(value, {
+        options: field.options,
+        req: { t: (key: string) => key },
+      } as unknown as Parameters<typeof validations.select>[1])
+    for (const id of TEMPLATE_IDS) expect(check(id), id).toBe(true)
+    expect(check('price-list')).toBe('validation:invalidSelection')
   })
 
   it('every field the collection names has its column', async () => {

@@ -123,21 +123,25 @@ test.describe('X22 — every guide’s table fits a phone', () => {
 /** Where each section's photo is drawn, against its heading and the words beside it. */
 const photoPlaces = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('main .spread__head')].map((head) => {
-      const heading = head.querySelector('h2')?.getBoundingClientRect()
-      const figure = head.querySelector('figure')?.getBoundingClientRect()
-      const body = head.parentElement?.querySelector('.spread__body')?.getBoundingClientRect()
-      return {
-        section: head.querySelector('h2')?.textContent?.trim() ?? '',
-        // From 900px: the photo starts where the heading starts and stops before the words.
-        alignedLeft: heading && figure ? Math.abs(figure.left - heading.left) : 99,
-        roomBeforeWords: body && figure ? body.left - figure.right : -99,
-        // On a phone: heading, then photo, then words, top to bottom.
-        belowHeading: heading && figure ? figure.top - heading.bottom : -99,
-        wordsBelowPhoto: body && figure ? body.top - figure.bottom : -99,
-        drawnWidth: figure?.width ?? 0,
-      }
-    }),
+    // Factory photos only: a section can also hold a garment turning in 3D (10 Dec 2026), which is
+    // not a photo and has its own checks (`GuideLiveGarment.test.ts`).
+    [...document.querySelectorAll<HTMLElement>('main .spread__head')]
+      .filter((head) => head.querySelector('.photo-figure'))
+      .map((head) => {
+        const heading = head.querySelector('h2')?.getBoundingClientRect()
+        const figure = head.querySelector('.photo-figure')?.getBoundingClientRect()
+        const body = head.parentElement?.querySelector('.spread__body')?.getBoundingClientRect()
+        return {
+          section: head.querySelector('h2')?.textContent?.trim() ?? '',
+          // From 900px: the photo starts where the heading starts and stops before the words.
+          alignedLeft: heading && figure ? Math.abs(figure.left - heading.left) : 99,
+          roomBeforeWords: body && figure ? body.left - figure.right : -99,
+          // On a phone: heading, then photo, then words, top to bottom.
+          belowHeading: heading && figure ? figure.top - heading.bottom : -99,
+          wordsBelowPhoto: body && figure ? body.top - figure.bottom : -99,
+          drawnWidth: figure?.width ?? 0,
+        }
+      }),
   )
 
 test.describe('X22 — a factory photo in the heading’s half, beside the words', () => {

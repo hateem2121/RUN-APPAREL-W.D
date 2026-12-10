@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   TEMPLATE_LICENCE,
@@ -71,6 +72,20 @@ describe('the tech-pack template file', () => {
     const b = buildXlsx({ ...book, sheets: TEMPLATE_SHEETS })
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true)
     expect(Buffer.from(techPackTemplate()).equals(Buffer.from(a))).toBe(true)
+  })
+
+  /*
+   * The approved file, byte for byte (10 Dec 2026). Its pieces moved to `templateSheets.ts` and the
+   * writer learned formulas and two number styles for the costing sheet; neither may move a byte of
+   * this file, because buyers already hold it and its words were approved on 6 Nov 2026. The hash is
+   * main's output at b7f85f37, measured before either change (73,107 bytes).
+   */
+  it('is still the approved file, byte for byte', () => {
+    const bytes = techPackTemplate()
+    expect(bytes.length).toBe(73107)
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(
+      'e524919730077a0d8cdb26c6c7b284e3ff0562760e48cd6007435b99a0725338',
+    )
   })
 
   it('names the garment and the licence on every page', () => {

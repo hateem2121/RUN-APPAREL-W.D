@@ -56,6 +56,13 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               },
             ],
           },
+          // The free factory checklist (English approved 10 Dec 2026; this Russian is a draft for
+          // the owner's approval). The file itself is English, as the tech pack template is.
+          {
+            kind: 'text',
+            text: 'Бесплатный чек-лист проверки фабрики. Электронная таблица, чтобы сравнить до трёх фабрик: какие документы запросить и где проверить каждый, какие вопросы задать и какое решение вы приняли.',
+          },
+          { kind: 'download', template: 'factory-checklist' },
         ],
       },
       {
@@ -2381,6 +2388,13 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               },
             ],
           },
+          // The free size chart and grading template (English approved 10 Dec 2026; this Russian is
+          // a draft for the owner's approval). The file itself is English.
+          {
+            kind: 'text',
+            text: 'Бесплатный шаблон размерной таблицы и градации. Электронная таблица со страницей для вашей таблицы размерных признаков тела, для шага между размерами и для каждой проверки посадки. Заполните её и пришлите вместе с запросом.',
+          },
+          { kind: 'download', template: 'size-chart' },
         ],
       },
       {

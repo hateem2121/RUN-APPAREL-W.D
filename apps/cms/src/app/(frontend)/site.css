@@ -4358,6 +4358,17 @@ a.contact-block__value:active {
   }
 }
 
+/*
+ * A row heading of one short token ("600", "301"; `isShortToken` in GuidePage.tsx) is never broken:
+ * the rule above let the stitch guide's class column shrink until "600" read "60" over "0" on a 320px
+ * phone (10 Dec 2026). Two classes outweigh `.guide-table :is(th, td)`, so this wins at every width.
+ */
+.guide-table .guide-table__token {
+  overflow-wrap: normal;
+  hyphens: manual;
+  white-space: nowrap;
+}
+
 .guide-table thead th {
   padding-block: 8px;
   font-family: var(--font-mono);
@@ -5756,6 +5767,53 @@ a.contact-block__value:active {
  */
 .spread__head > .photo-figure {
   margin-block-start: 24px;
+}
+
+/*
+ * A guide's live 3D garment (`GuideLiveGarment.tsx`, owner 2026-12-10), under its section's heading
+ * where a photo would sit. It is the buyer pages' hero garment in a guide: a 4:5 frame with no box
+ * (the garment stands on the page, as there since 28 Nov 2026), the still inside it and the 3D layer
+ * (`.hero-garment`, above) laid exactly over it, so nothing moves when the 3D arrives. 420px at most,
+ * the buyer pages' frame, so the still asks for the same card sizes (`HERO_PICTURE_SIZES`).
+ */
+.guide-live {
+  max-width: 420px;
+}
+
+.guide-live__frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+}
+
+/*
+ * The still steps back once the model is shown (VA-28: one garment on screen, not two), and is back
+ * whenever the model is not. On the `<img>` itself: a resized still sits in a `<picture>` with
+ * `display: contents` (`.product-card__picture`), which has no box for an opacity to act on.
+ */
+.guide-live__frame .product-card__img {
+  transition: opacity var(--settle) var(--ease);
+}
+
+.guide-live__frame:has(.live-garment[data-phase="shown"]) .product-card__img {
+  opacity: 0;
+}
+
+/* The caption: the garment's name, a 44px link to its page, then its type and what it shows. */
+.guide-live__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.guide-live__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  color: var(--text);
 }
 
 /*

@@ -203,6 +203,8 @@ export const GUIDES_RU: readonly Guide[] = [
     sections: [
       {
         heading: 'Что она показывает',
+        // The English twin's live 3D garment (owner, 2026-12-10): guides.ts says why this one.
+        live: { slug: 'rxps' },
         blocks: [
           {
             kind: 'list',
@@ -811,6 +813,9 @@ export const GUIDES_RU: readonly Guide[] = [
     sections: [
       {
         heading: 'Десять распространённых полотен',
+        // The English twin's live 3D garment (owner, 2026-12-10); `shows` is this guide's own word
+        // for its "Waffle" pick below.
+        live: { slug: 'r-afp', shows: 'Вафельное полотно' },
         blocks: [
           {
             kind: 'point',
@@ -2075,6 +2080,13 @@ export const GUIDES_RU: readonly Guide[] = [
             ],
           },
           { kind: 'legal', checked: '5 November 2026' },
+          // The free costing sheet (English approved 10 Dec 2026; this Russian is a draft for the
+          // owner's approval). The file itself is English.
+          {
+            kind: 'text',
+            text: 'Бесплатный лист расчёта стоимости. Электронная таблица, чтобы расписать, что меняет цену одного изделия, полную стоимость с доставкой и предложения на разные объёмы. Цен в ней нет: каждая берётся из вашего письменного коммерческого предложения.',
+          },
+          { kind: 'download', template: 'costing-sheet' },
         ],
       },
       {
