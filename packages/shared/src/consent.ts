@@ -532,10 +532,10 @@ function startGoogle(win: TrackerWindow, pending: PendingTrackers): void {
   // the page after Send, before the 3 s delay has run out, so it waits here; emptied into Google
   // alone, it would never reach Meta as a Lead (plan review, 2026-12-09).
   startMeta(win)
-  for (const [name, params] of pending.splice(0)) {
-    gtag('event', name, params)
-    metaEvent(win, name)
-  }
+  // Each waiting event goes the way of a later one (`trackerEvent`: Google, Meta, PostHog's leads);
+  // `runTrackersStarted` is already set above, so none is queued again. One path keeps the garment
+  // viewer's scripts within budget (10 Dec 2026: three copies of the sends ran it 49 B over in CI).
+  for (const [name, params] of pending.splice(0)) trackerEvent(win, name, params)
 }
 
 /** Meta's `fbq`, or null when it has not started on this page (no Accept, or not the live site). */
@@ -650,19 +650,48 @@ export function loaderTiming(
   loader: LoaderName,
   shownMs: number,
   reason: string,
+): void {
+  posthogCapture(win, 'loader_timing', { loader, shown_ms: Math.round(shownMs), reason })
+}
+
+/** One event to PostHog once it has started: after Accept only, waiting up to 20 s (above). */
+function posthogCapture(
+  win: TrackerWindow,
+  name: string,
+  props: Record<string, unknown>,
   tries = 40,
 ): void {
   const posthog = win.posthog as {
     capture?: (name: string, props: Record<string, unknown>) => void
   }
   if (typeof posthog?.capture === 'function') {
-    posthog.capture('loader_timing', { loader, shown_ms: Math.round(shownMs), reason })
+    posthog.capture(name, props)
     return
   }
   if (!win.runTrackersStarted && !win.runTrackersPending) return
   if (tries <= 0 || !win.setTimeout) return
-  win.setTimeout(() => loaderTiming(win, loader, shownMs, reason, tries - 1), 500)
+  win.setTimeout(() => posthogCapture(win, name, props, tries - 1), 500)
 }
+
+/**
+ * The template form's event: the file was saved (owner, 10 Dec 2026, with "Count leads in PostHog").
+ * A plain post with scripting off saves it too, and is not counted: nothing runs to see it.
+ */
+export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
+
+/**
+ * The site's events PostHog hears: the three that mean a buyer reached out (owner, 10 Dec 2026,
+ * "Count leads in PostHog"; the media report found PostHog had page views but no lead event).
+ * Google's names, sent by the same path (`trackerEvent`, and the queue `startGoogle` empties), so
+ * ⚠️ ONLY AFTER ACCEPT, like everything here. PostHog adds the page and the visit, which is what
+ * shows the page a lead came from. Nothing typed is sent: the only values are a contact `method`
+ * or a template's id. The privacy page's "records how you use our pages" covers it.
+ */
+export const POSTHOG_LEAD_EVENTS: readonly string[] = [
+  'inquiry_sent',
+  'contact_click',
+  TEMPLATE_DOWNLOADED_EVENT,
+]
 
 /**
  * One named event for Google Analytics, such as the owner's key event `ask_about_garment` (Q37,
@@ -681,6 +710,7 @@ export function trackerEvent(
   else {
     gtagOn(win)('event', name, params)
     metaEvent(win, name)
+    if (POSTHOG_LEAD_EVENTS.includes(name)) posthogCapture(win, name, params)
   }
 }
 

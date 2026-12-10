@@ -1,5 +1,6 @@
 'use client'
 
+import { TEMPLATE_DOWNLOADED_EVENT, type TrackerWindow, trackerEvent } from '@run-apparel/shared'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { HONEYPOT_FIELD, MAX_LENGTHS } from '../../lib/inquiry'
 import { PROGRESS_HEADER } from '../../lib/inquiryForm'
@@ -178,6 +179,10 @@ export function TemplateDownload({ notice }: { notice: TemplateNotice | null }) 
       }
       if (!res.ok) throw new Error(`answered ${res.status}`)
       setDone({ href: URL.createObjectURL(await res.blob()) })
+      // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted.
+      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
+        template: 'tech-pack',
+      })
     } catch {
       setFailed(true)
     } finally {
