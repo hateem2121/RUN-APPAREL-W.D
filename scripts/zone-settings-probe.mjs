@@ -4,9 +4,12 @@
  * WHAT IT GUARDS. "Share site and page insights" (`site_insights_sharing`). From 15 January 2027
  * Cloudflare shares, for every domain where it is on, page addresses (hostname and path) with
  * search and AI services (blog.cloudflare.com/ai-discovery, 8 Dec 2026). The owner's choices:
- * - wear-run.help OFF (2026-12-09, switched in the dashboard at 15:27-15:28 UTC that day);
- * - wear-run.com ON (2026-12-10, switched back on in the dashboard at 04:06:47 UTC "in hope that
- *   more AI will refer to our company"), with the private document links SHIELDED.
+ * - wear-run.help OFF (2026-12-09, switched in the dashboard);
+ * - wear-run.com ON (2026-12-10, switched back on in the dashboard "in hope that more AI will
+ *   refer to our company"), with the private document links SHIELDED.
+ * Both changes are in the account's Cloudflare audit log (Manage account → Audit logs, resource
+ * `site_insights_sharing`): wear-run.com's on 2026-12-09 at 15:27:50 UTC and 2026-12-10 at
+ * 04:06:47 UTC (read 10 Dec 2026).
  *
  * THE SHIELD. The setting is one per domain and covers every hostname in it, and the private
  * document links (catalogue./profile.wear-run.com/<code>) are in wear-run.com and put their
@@ -50,10 +53,15 @@ export const VERIFIER = 'Cloudflare-Verifier'
 
 const INCONCLUSIVE = 2
 
+/** The answer for "nothing was measured": exit 2 and the reason, in the workflow's words. */
 function inconclusive(reason) {
-  console.log(`::warning::zone-settings-probe INCONCLUSIVE — ${reason}`)
-  console.log('   Not a pass and not a failure. Nothing was measured.')
-  process.exit(INCONCLUSIVE)
+  return {
+    code: INCONCLUSIVE,
+    lines: [
+      `::warning::zone-settings-probe INCONCLUSIVE — ${reason}`,
+      '   Not a pass and not a failure. Nothing was measured.',
+    ],
+  }
 }
 
 /**
@@ -128,9 +136,10 @@ export function everyoneBlocked(text) {
  * (apps/cms/src/zoneSettingsProbe.test.ts).
  *
  * @param {Record<string, unknown>} readings zone name → the `value` the API returned
- * @param {Record<string, unknown>} [robots] shielded host → its robots.txt text (`''` for a 4xx,
- *   which RFC 9309 reads as "no rules"; anything not a string means it could not be fetched)
- * @returns {{ ok: boolean, inconclusive: string | null, failures: string[], checked: number }}
+ * @param {Record<string, unknown>} [robots] shielded host → its robots.txt text (`''` for a 404
+ *   or 410, which RFC 9309 reads as "no rules"; anything not a string means it was not read)
+ * @returns {{ ok: boolean, inconclusive: string | null, failures: string[], unread: string[],
+ *   checked: number }}
  */
 export function evaluateZones(readings, robots = {}) {
   const failures = []
@@ -156,7 +165,7 @@ export function evaluateZones(readings, robots = {}) {
       for (const host of SHIELDED_HOSTS) {
         const text = robots?.[host]
         if (typeof text !== 'string') {
-          unknown.push(`${host}/robots.txt: not fetched`)
+          unknown.push(`${host}/robots.txt: not read (refused, server error or not plain text)`)
         } else if (!verifierBlocked(text)) {
           failures.push(
             `${host}/robots.txt does not block ${VERIFIER}${text === '' ? ' (empty or missing)' : ''}, ` +
@@ -177,14 +186,15 @@ export function evaluateZones(readings, robots = {}) {
       ok: false,
       inconclusive: `no reading for ${unknown.join('; ')}`,
       failures: [],
+      unread: unknown,
       checked,
     }
   }
-  return { ok: failures.length === 0, inconclusive: null, failures, checked }
+  return { ok: failures.length === 0, inconclusive: null, failures, unread: unknown, checked }
 }
 
-async function getJson(url, token) {
-  const res = await fetch(url, {
+async function getJson(fetchImpl, url, token) {
+  const res = await fetchImpl(url, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20_000),
   })
@@ -197,78 +207,113 @@ async function getJson(url, token) {
 }
 
 /**
- * robots.txt as a visitor gets it. A 4xx is a real answer, not a failure to read: RFC 9309
- * §2.3.1.3 lets a crawler take the whole host then, so it comes back as `''` (no rules, the
- * verifier not blocked: a FAILURE). A 5xx, a redirect loop or a network error is `null`
- * (INCONCLUSIVE): nothing was learned.
+ * robots.txt as a visitor gets it.
+ * - 2xx plain text: the file.
+ * - 404 or 410: `''`. The host has no robots.txt, and RFC 9309 §2.3.1.3 lets a crawler take
+ *   the whole host then, so the verifier is NOT blocked: a FAILURE. (The Worker answers 404
+ *   when its robots path is gone, e.g. after a rollback.)
+ * - Anything else is `null`, INCONCLUSIVE: a 403 or 429 (`.github/CLAUDE.md`: a refusal sent to
+ *   a runner says nothing about what Cloudflare's verifier gets, spec review 10 Dec 2026), a
+ *   5xx, a 2xx that is not plain text (a challenge page), or a network error.
+ *
+ * @param {string} host
+ * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<string | null>}
  */
-async function getRobots(host) {
+export async function getRobots(host, fetchImpl = fetch) {
   try {
-    const res = await fetch(`https://${host}/robots.txt`, { signal: AbortSignal.timeout(20_000) })
-    if (res.ok) return await res.text()
-    return res.status >= 400 && res.status < 500 ? '' : null
+    const res = await fetchImpl(`https://${host}/robots.txt`, {
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (res.status === 404 || res.status === 410) return ''
+    const type = res.headers.get('content-type') ?? ''
+    if (res.ok && type.startsWith('text/plain')) return await res.text()
+    return null
   } catch {
     return null
   }
 }
 
-async function main() {
-  const TOKEN = process.env.CLOUDFLARE_API_TOKEN
-  if (!TOKEN) inconclusive('CLOUDFLARE_API_TOKEN is not set')
+/**
+ * The whole probe, with `fetch` passed in so every path from a live answer to a verdict can be
+ * tested (apps/cms/src/zoneSettingsProbe.test.ts). Prints nothing and never exits.
+ *
+ * @param {{ token?: string, fetchImpl?: typeof fetch }} options
+ * @returns {Promise<{ code: 0 | 1 | 2, lines: string[] }>}
+ */
+export async function runProbe({ token, fetchImpl = fetch }) {
+  if (!token) return inconclusive('CLOUDFLARE_API_TOKEN is not set')
 
   const readings = {}
   try {
     for (const zone of REQUIRED_ZONES) {
       const found = await getJson(
+        fetchImpl,
         `https://api.cloudflare.com/client/v4/zones?name=${encodeURIComponent(zone)}`,
-        TOKEN,
+        token,
       )
       if (found.error) {
-        inconclusive(
+        return inconclusive(
           `could not look up ${zone} (${found.error}); the token needs Zone → Zone → Read`,
         )
       }
       const id =
         Array.isArray(found.result) && found.result.length === 1 ? found.result[0]?.id : null
       if (!id) {
-        inconclusive(
+        return inconclusive(
           `${zone}: the API returned ${Array.isArray(found.result) ? found.result.length : 'no'} ` +
             'zones for that name, so nothing was checked',
         )
       }
       const setting = await getJson(
+        fetchImpl,
         `https://api.cloudflare.com/client/v4/zones/${id}/settings/${SETTING}`,
-        TOKEN,
+        token,
       )
       if (setting.error) {
-        inconclusive(
+        return inconclusive(
           `could not read ${SETTING} on ${zone} (${setting.error}); the token needs Zone → Zone Settings → Read`,
         )
       }
       readings[zone] = setting.result?.value
     }
   } catch (error) {
-    inconclusive(`the request failed: ${error instanceof Error ? error.message : String(error)}`)
+    return inconclusive(
+      `the request failed: ${error instanceof Error ? error.message : String(error)}`,
+    )
   }
 
   const robots = {}
-  for (const host of SHIELDED_HOSTS) robots[host] = await getRobots(host)
+  for (const host of SHIELDED_HOSTS) robots[host] = await getRobots(host, fetchImpl)
 
   const verdict = evaluateZones(readings, robots)
-  if (verdict.inconclusive) inconclusive(verdict.inconclusive)
+  if (verdict.inconclusive) return inconclusive(verdict.inconclusive)
   if (!verdict.ok) {
-    console.error(`\n::error::${SETTING} is not as the owner chose, or the shield is missing:`)
-    for (const line of verdict.failures) console.error(`   • ${line}`)
-    process.exit(1)
+    return {
+      code: 1,
+      lines: [
+        `::error::${SETTING} is not as the owner chose, or the shield is missing:`,
+        ...verdict.failures.map((line) => `   • ${line}`),
+        // Said, not dropped, when a real failure and an unread item meet in one run.
+        ...verdict.unread.map((item) => `   (also not read: ${item})`),
+      ],
+    }
   }
-  for (const zone of REQUIRED_ZONES) {
-    console.log(`   ${zone.padEnd(14)} ${SETTING} ${EXPECTED[zone].padEnd(3)}  OK`)
+  return {
+    code: 0,
+    lines: [
+      ...REQUIRED_ZONES.map(
+        (zone) => `   ${zone.padEnd(14)} ${SETTING} ${EXPECTED[zone].padEnd(3)}  OK`,
+      ),
+      ...SHIELDED_HOSTS.map((host) => `   ${host} blocks ${VERIFIER}  OK`),
+      'OK    "Share site and page insights" is as chosen, and the private links are shielded.',
+    ],
   }
-  for (const host of SHIELDED_HOSTS) console.log(`   ${host} blocks ${VERIFIER}  OK`)
-  console.log(
-    'OK    "Share site and page insights" is as chosen, and the private links are shielded.',
-  )
 }
 
 const isMain = process.argv[1] && import.meta.filename === realpathSync(process.argv[1])
-if (isMain) await main()
+if (isMain) {
+  const { code, lines } = await runProbe({ token: process.env.CLOUDFLARE_API_TOKEN })
+  for (const line of lines) (code === 1 ? console.error : console.log)(line)
+  process.exit(code)
+}

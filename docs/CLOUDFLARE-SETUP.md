@@ -550,7 +550,8 @@ Cloudflare's bot challenge has broken this viewer before.
 wear-run.help** (dashboard → the domain → Agent Readiness → Overview). From 15 Jan 2027
 Cloudflare shares page addresses (hostname and path) with search and AI services for a domain
 where it is on. Both were switched off on 2026-12-09 (owner); wear-run.com was switched back on
-on 2026-12-10 at 04:06:47 UTC (owner: so more AI services refer people to the company).
+on 2026-12-10 at 04:06:47 UTC (owner: so more AI services refer people to the company; both times
+from the account's audit log, resource `site_insights_sharing`).
 The setting is one per domain and covers every hostname in it, including the private document
 links on `catalogue.` and `profile.wear-run.com`, whose code is in the path. Cloudflare leaves out
 pages whose robots.txt names its verifier (`Cloudflare-Verifier`; a `User-agent: *` rule does

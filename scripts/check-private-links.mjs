@@ -59,7 +59,14 @@ export function describeError(error) {
 }
 
 /** Paths on a document host that can never hold a code (codes.js alphabet; index.js). */
-export const CODE_FREE_PATHS = Object.freeze(['', '/', HEALTH_PATH, '/.well-known/security.txt'])
+export const CODE_FREE_PATHS = Object.freeze([
+  '',
+  '/',
+  HEALTH_PATH,
+  '/.well-known/security.txt',
+  // Since 2026-12-10 (the Cloudflare-Verifier shield, index.js ROBOTS_TXT): a monitor may watch it.
+  '/robots.txt',
+])
 
 /**
  * The retired .help hosts too (2026-12-01): they no longer open anything, but a code written

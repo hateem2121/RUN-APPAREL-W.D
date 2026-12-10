@@ -255,16 +255,27 @@ jobs:
       # carry their secret code in the path, so while wear-run.com shares, both hosts' robots.txt
       # must name Cloudflare-Verifier (infra/apex-404 ROBOTS_TXT). The setting lives in no file, so
       # a dashboard click could change it unseen. Exit 1 (a zone differs from the owner's choice,
-      # or the shield is missing) fails this step; exit 2 (something could not be read) is a
-      # warning, as for the queue probe above. The CI token has read-only zone permissions for
-      # this since 2026-12-10 (docs/CLOUDFLARE-SETUP.md 11.7).
+      # or the shield is missing) fails this step; exit 2 (something could not be read) leaves the
+      # step green, as for the queue probe above, BUT is written into the weekly digest issue, and
+      # opens one on a quiet week, so "could not check" never looks like "checked" where the owner
+      # reads (spec review, 10 Dec 2026). The CI token has read-only zone permissions for this since
+      # 2026-12-10 (docs/CLOUDFLARE-SETUP.md 11.7).
       - name: Zone insight sharing is as chosen, and the private links are shielded
+        id: zones
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
-          node scripts/zone-settings-probe.mjs || code=$?
-          if [ "${code:-0}" = "1" ]; then exit 1; fi
+          code=0
+          node scripts/zone-settings-probe.mjs > "$RUNNER_TEMP/zones.log" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/zones.log"
+          if [ "$code" = "1" ]; then exit 1; fi
+          if [ "$code" != "0" ]; then
+            # The probe's own one-line reason (`INCONCLUSIVE — …`), or its exit code if it printed none.
+            reason=$(grep -m1 -o 'INCONCLUSIVE — .*' "$RUNNER_TEMP/zones.log" || echo "exit $code")
+            echo "inconclusive=true" >> "$GITHUB_OUTPUT"
+            printf 'summary=%s\n' "⚠️ **Zone check could not run this week** (insight sharing and the private-link shield, scripts/zone-settings-probe.mjs): ${reason}. Nothing was checked; see this run in the Actions tab." >> "$GITHUB_OUTPUT"
+          fi
 
       # Growth counts EVERY row, our own checks included: it measures write volume, not
       # visitors. Its cutoffs are ISO for the reason given above the digest query — with
@@ -485,7 +496,7 @@ jobs:
       # rows only, so an analytics flood leaves it at 0 and this step would never
       # run — which is precisely the gap H1 describes.
       - name: Open or update the digest issue
-        if: steps.read.outputs.rows != '0' || steps.growth.outputs.alert == 'true' || (steps.growth.outputs.inquiries != '' && steps.growth.outputs.inquiries != '0') || steps.refusals.outcome == 'failure' || (steps.refusals.outputs.total != '' && steps.refusals.outputs.total != '0') || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
+        if: steps.read.outputs.rows != '0' || steps.zones.outputs.inconclusive == 'true' || steps.growth.outputs.alert == 'true' || (steps.growth.outputs.inquiries != '' && steps.growth.outputs.inquiries != '0') || steps.refusals.outcome == 'failure' || (steps.refusals.outputs.total != '' && steps.refusals.outputs.total != '0') || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
         env:
           # Passed through the environment rather than interpolated with ${{ }},
           # for exactly the reason heartbeat.yml gives for its own STALE variable.
@@ -509,6 +520,8 @@ jobs:
           VITALS_SUMMARY: ${{ steps.vitals.outcome == 'success' && steps.vitals.outputs.summary || 'Page speed could not be read this week. See this run in the Actions tab.' }}
           MODELS_SUMMARY: ${{ steps.models.outcome == 'success' && steps.models.outputs.summary || '3D model load rate could not be read this week. See this run in the Actions tab.' }}
           PAGE_STORE_SUMMARY: ${{ steps.pagestore.outcome == 'success' && steps.pagestore.outputs.summary || 'Page store speed could not be read this week. See this run in the Actions tab.' }}
+          # Empty when the zone check passed (it fails the run otherwise), so a good week adds nothing.
+          ZONES_SUMMARY: ${{ steps.zones.outputs.summary }}
         run: |
           set -euo pipefail
           # The label has to exist before EITHER command below touches it: `gh issue
@@ -525,8 +538,9 @@ jobs:
                              --description "Weekly viewer diagnostics digest" 2>&1); then
             grep -qi 'already exists' <<<"$label_out" || echo "::warning::gh label create failed: $label_out"
           fi
-          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
             "Viewer diagnostics for the 7 days to $(date -u +%Y-%m-%d)." \
+            "${ZONES_SUMMARY:-Zone check: insight sharing as chosen, private links shielded.}" \
             "$DIGEST_TABLE" \
             "$INQUIRIES_SUMMARY" \
             "$REFUSALS_SUMMARY" \
