@@ -289,6 +289,19 @@ describe('runProbe: every path from Cloudflare’s answers to an exit code', () 
     }
   })
 
+  it('exits 1 on a mismatch even when the OTHER zone’s API call fails (spec review, 10 Dec)', async () => {
+    for (const lookups of [
+      { 'wear-run.help': { status: 503, payload: { success: false, errors: [] } } },
+      { 'wear-run.help': { status: 200, payload: { success: true, result: [] } } },
+    ]) {
+      const { impl } = fakeCloudflare({ zones: { 'wear-run.com': 'off' }, lookups })
+      const result = await runProbe({ token: 't', fetchImpl: impl })
+      expect(result.code).toBe(1)
+      expect(result.lines.join('\n')).toContain('wear-run.com: site_insights_sharing is OFF')
+      expect(result.lines.join('\n')).toMatch(/also not read: .*wear-run\.help/)
+    }
+  })
+
   it('exits 1 and still says what it could not read when both happen', async () => {
     const { impl } = fakeCloudflare({
       robots: {

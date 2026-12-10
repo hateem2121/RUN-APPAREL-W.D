@@ -244,26 +244,31 @@ export async function getRobots(host, fetchImpl = fetch) {
 export async function runProbe({ token, fetchImpl = fetch }) {
   if (!token) return inconclusive('CLOUDFLARE_API_TOKEN is not set')
 
+  // EACH ZONE IS READ ON ITS OWN, AND AN ERROR ON ONE DOES NOT END THE RUN (spec review, 10 Dec
+  // 2026): giving up at the first error threw away a mismatch already read on the other zone, and
+  // the weekly issue then said "nothing was checked". Errors are kept per zone, and evaluateZones
+  // ranks a measured failure above anything unread, as it does for robots.txt.
   const readings = {}
-  try {
-    for (const zone of REQUIRED_ZONES) {
+  const reasons = {}
+  for (const zone of REQUIRED_ZONES) {
+    try {
       const found = await getJson(
         fetchImpl,
         `https://api.cloudflare.com/client/v4/zones?name=${encodeURIComponent(zone)}`,
         token,
       )
       if (found.error) {
-        return inconclusive(
-          `could not look up ${zone} (${found.error}); the token needs Zone → Zone → Read`,
-        )
+        reasons[zone] =
+          `could not look up ${zone} (${found.error}); the token needs Zone → Zone → Read`
+        continue
       }
       const id =
         Array.isArray(found.result) && found.result.length === 1 ? found.result[0]?.id : null
       if (!id) {
-        return inconclusive(
+        reasons[zone] =
           `${zone}: the API returned ${Array.isArray(found.result) ? found.result.length : 'no'} ` +
-            'zones for that name, so nothing was checked',
-        )
+          'zones for that name, so nothing was checked'
+        continue
       }
       const setting = await getJson(
         fetchImpl,
@@ -271,23 +276,27 @@ export async function runProbe({ token, fetchImpl = fetch }) {
         token,
       )
       if (setting.error) {
-        return inconclusive(
-          `could not read ${SETTING} on ${zone} (${setting.error}); the token needs Zone → Zone Settings → Read`,
-        )
+        reasons[zone] =
+          `could not read ${SETTING} on ${zone} (${setting.error}); the token needs Zone → Zone Settings → Read`
+        continue
       }
       readings[zone] = setting.result?.value
+    } catch (error) {
+      reasons[zone] =
+        `${zone}: the request failed: ${error instanceof Error ? error.message : String(error)}`
     }
-  } catch (error) {
-    return inconclusive(
-      `the request failed: ${error instanceof Error ? error.message : String(error)}`,
-    )
   }
 
   const robots = {}
   for (const host of SHIELDED_HOSTS) robots[host] = await getRobots(host, fetchImpl)
 
   const verdict = evaluateZones(readings, robots)
-  if (verdict.inconclusive) return inconclusive(verdict.inconclusive)
+  /** An unread item, with the API's own reason when there is one. */
+  const explain = (item) => {
+    const zone = REQUIRED_ZONES.find((z) => item.startsWith(`${z}:`) && reasons[z])
+    return zone ? reasons[zone] : item
+  }
+  if (verdict.inconclusive) return inconclusive(verdict.unread.map(explain).join('; '))
   if (!verdict.ok) {
     return {
       code: 1,
@@ -295,7 +304,7 @@ export async function runProbe({ token, fetchImpl = fetch }) {
         `::error::${SETTING} is not as the owner chose, or the shield is missing:`,
         ...verdict.failures.map((line) => `   • ${line}`),
         // Said, not dropped, when a real failure and an unread item meet in one run.
-        ...verdict.unread.map((item) => `   (also not read: ${item})`),
+        ...verdict.unread.map((item) => `   (also not read: ${explain(item)})`),
       ],
     }
   }
