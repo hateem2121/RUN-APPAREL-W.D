@@ -51,6 +51,7 @@ import { JsonLd } from './JsonLd'
 import { LinkPreview, type LinkPreviewData } from './LinkPreview'
 import { OnThisPage, type PageSection } from './OnThisPage'
 import { BuyerQuestionsChart } from './BuyerQuestionsChart'
+import { GuideLiveGarment, liveGarmentCard } from './GuideLiveGarment'
 import { GuideToolBlock } from './GuideTools'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
@@ -500,7 +501,12 @@ function GuideTable({
       <thead>
         <tr>
           {block.columns.map((column) => (
-            <th key={column} scope="col">
+            // A short heading too: with its column as narrow as "600", «Класс» broke to «Клас / с».
+            <th
+              key={column}
+              scope="col"
+              className={isShortToken(column) ? 'guide-table__token' : undefined}
+            >
               {column}
             </th>
           ))}
@@ -509,7 +515,9 @@ function GuideTable({
       <tbody>
         {block.rows.map(([head, ...cells]) => (
           <tr key={head}>
-            <th scope="row">{head}</th>
+            <th scope="row" className={isShortToken(head) ? 'guide-table__token' : undefined}>
+              {head}
+            </th>
             {cells.map((cell, index) => (
               // In the stacked layout each cell names its column (the header row is hidden there).
               // Keyed by its column, which is unique in a row: two cells can hold the same words.
@@ -528,6 +536,16 @@ function GuideTable({
   // The stacked layout answers to the table's own width (a container query), not the screen's.
   return stack ? <div className="guide-table-wrap">{table}</div> : table
 }
+
+/**
+ * A row heading that is one short token, such as a stitch class "600" (10 Dec 2026): under 420px a
+ * table cell may break anywhere (site.css, for long standard numbers), and the stitch guide's class
+ * column was squeezed until "600" read "60" over "0" on a 320px phone, English and Russian. Such a
+ * heading is kept whole (`.guide-table__token`); a longer one still breaks where it must.
+ */
+export const SHORT_TOKEN_CHARACTERS = 6
+export const isShortToken = (text: string | undefined) =>
+  !!text && text.length <= SHORT_TOKEN_CHARACTERS && !/\s/.test(text)
 
 /**
  * ⚠️ A WIDE TABLE IS STACKED (the buyer library, 2026-11-06): three or more columns with a sentence in
@@ -842,8 +860,8 @@ export const REQUEST_SAMPLE_GUIDES: ReadonlySet<string> = new Set([
 ])
 
 /**
- * `cards` is the live catalogue, for the guides that link reference garments (the 3D, printing
- * and fabrics guides' routes read it); without it those links are simply not drawn.
+ * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
+ * 3D, printing and fabrics guides' routes read it); without it those are simply not drawn.
  */
 export function GuidePage({
   guide,
@@ -1003,6 +1021,13 @@ export function GuidePage({
                         starts below the first screen, and an eager photo there took bandwidth from
                         the fonts (GuidePage.test.ts has the measurements). */}
                     <SectionPhoto slug={section.photo} locale={locale} />
+                  </div>
+                ) : section.live && liveGarmentCard(section.live, cards) ? (
+                  // A garment turning in 3D, where a photo would sit (owner, 2026-12-10): its still
+                  // is lazy as the photos are, and its 3D waits for the visitor's first movement.
+                  <div className="spread__head">
+                    {heading}
+                    <GuideLiveGarment live={section.live} cards={cards} locale={locale} />
                   </div>
                 ) : (
                   heading

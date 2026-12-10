@@ -203,6 +203,8 @@ export const GUIDES_RU: readonly Guide[] = [
     sections: [
       {
         heading: 'Что она показывает',
+        // The English twin's live 3D garment (owner, 2026-12-10): guides.ts says why this one.
+        live: { slug: 'rxps' },
         blocks: [
           {
             kind: 'list',
@@ -810,6 +812,9 @@ export const GUIDES_RU: readonly Guide[] = [
     sections: [
       {
         heading: 'Десять распространённых полотен',
+        // The English twin's live 3D garment (owner, 2026-12-10); `shows` is this guide's own word
+        // for its "Waffle" pick below.
+        live: { slug: 'r-afp', shows: 'Вафельное полотно' },
         blocks: [
           {
             kind: 'point',
