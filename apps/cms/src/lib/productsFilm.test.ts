@@ -7,21 +7,24 @@ import {
   FILM_SOURCES,
   FILM_STILL_WIDTHS,
   filmMayAutoplay,
+  filmSources,
   filmStillSrc,
   filmStillSrcSet,
+  STAGE_FILM,
 } from './productsFilm'
 
 const PUBLIC = join(import.meta.dirname, '..', '..', 'public')
 
 describe('the /products film files', () => {
   it('every file the page names exists, at the size it was written', () => {
-    const named = [
-      ...FILM_SOURCES.map((source) => source.src),
+    // The /products film and the factory page's stage film (2026-12-09).
+    const named = (['tie-dye-hoodie', STAGE_FILM] as const).flatMap((film) => [
+      ...filmSources(film).map((source) => source.src),
       ...FILM_STILL_WIDTHS.flatMap((width) => [
-        filmStillSrc(width, 'avif'),
-        filmStillSrc(width, 'webp'),
+        filmStillSrc(width, 'avif', film),
+        filmStillSrc(width, 'webp', film),
       ]),
-    ]
+    ])
     expect(named.map((src) => src.replace('/film/', '')).sort()).toEqual(
       Object.keys(FILM_FILE_BYTES).sort(),
     )
@@ -43,9 +46,35 @@ describe('the /products film files', () => {
     }
   })
 
-  it('stays light: under 1 MB per video and under 40 KB per still', () => {
+  /*
+   * 40 KB is the /products still's limit: it is that page's first paint. The factory page's
+   * embroidery still (2026-12-09) is lazy and below the fold, and its stitch detail weighs more
+   * (57-90 KB as WebP), so it has its own 100 KB limit; the hero's stays where it was.
+   */
+  it('stays light: under 1 MB per video, 40 KB per hero still and 100 KB per stage still', () => {
     for (const [name, bytes] of Object.entries(FILM_FILE_BYTES)) {
-      expect(bytes, name).toBeLessThan(name.endsWith('.mp4') ? 1_000_000 : 40_000)
+      const limit = name.endsWith('.mp4')
+        ? 1_000_000
+        : name.startsWith(`${STAGE_FILM}-`)
+          ? 100_000
+          : 40_000
+      expect(bytes, name).toBeLessThan(limit)
+    }
+  })
+
+  it('the stage film names its own files, in the hero film’s order and codecs (2026-12-09)', () => {
+    const stage = filmSources(STAGE_FILM)
+    expect(stage.map((source) => source.type)).toEqual(FILM_SOURCES.map((source) => source.type))
+    for (const source of stage) {
+      expect(source.src.startsWith(`/film/${STAGE_FILM}-`), source.src).toBe(true)
+      expect(statSync(join(PUBLIC, source.src)).size, source.src).toBeGreaterThan(0)
+    }
+    for (const width of FILM_STILL_WIDTHS) {
+      for (const format of ['avif', 'webp'] as const) {
+        expect(
+          statSync(join(PUBLIC, filmStillSrc(width, format, STAGE_FILM))).size,
+        ).toBeGreaterThan(0)
+      }
     }
   })
 

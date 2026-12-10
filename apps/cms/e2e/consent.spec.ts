@@ -7,6 +7,7 @@ import {
   serveAsLiveSite,
 } from '../../viewer/e2e/asLiveSite'
 import { afterCurtain } from './curtain'
+import { scriptsHaveRun } from './pageReady'
 import { expect, type Page, test } from './offlineMedia'
 
 /**
@@ -1072,5 +1073,224 @@ test.describe('as the live site: the Meta Pixel', () => {
         ['track', 'PageView'],
         ['track', 'Contact'],
       ])
+  })
+})
+
+/*
+ * GLOBAL PRIVACY CONTROL (owner decision, 9 Dec 2026). A browser sending it, with no stored answer,
+ * is treated as having declined: no question, no tracker, nothing written (consent.ts
+ * `effectiveConsent`), the footer's "Cookies" link goes to the notice and the notice's button is
+ * hidden. A stored Accept still wins and can still be withdrawn (`questionAvailable`).
+ *
+ * The signal is set as the spec defines it, `navigator.globalPrivacyControl === true`: the site reads
+ * nothing else, because the question is drawn in the browser. (The `Sec-GPC: 1` header is not added:
+ * an extra request header makes some engines send a CORS preflight a real browser would not.)
+ *
+ * ⚠️ EACH CLAIM IS PROVEN BOTH WAYS: the watcher that stays silent under GPC must hear every tracker
+ * under GPC with a stored Accept, and the question that stays away must show without GPC.
+ */
+const sendGpc = (context: ReturnType<Page['context']>) =>
+  context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', {
+      get: () => true,
+      configurable: true,
+    })
+  })
+
+test.describe('Global Privacy Control', () => {
+  test('GPC, no answer: no question, nothing contacted or stored on any page; without GPC it is asked', async ({
+    page,
+    context,
+    browser,
+  }) => {
+    await liftAutomationGate(context)
+    await sendGpc(context)
+    const outside = await watch(page)
+    for (const path of ['/', '/products', '/contact', '/privacy']) {
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      await page.waitForLoadState('networkidle')
+      await expect(banner(page), `a question on ${path}`).toHaveCount(0)
+    }
+    // Past the 3 s start and its quiet moments, had anything been started.
+    await page.waitForTimeout(4_000)
+    expect(outside, 'a tracker ran for a GPC browser').toEqual([])
+    expect(await context.cookies(), 'a cookie was set for a GPC browser').toEqual([])
+    const kept = await stored(page)
+    expect(kept.local).toEqual({})
+    expect(kept.session).toEqual([])
+
+    // Negative control: the same browser without the signal is asked.
+    const plain = await browser.newContext({ baseURL: test.info().project.use.baseURL })
+    await liftAutomationGate(plain)
+    const other = await plain.newPage()
+    await watch(other)
+    await other.goto('/')
+    await expect(banner(other)).toBeVisible()
+    await plain.close()
+  })
+
+  test("GPC, no answer: the footer's Cookies link goes to the notice, which says why and hides its button", async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await sendGpc(context)
+    await watch(page)
+    await page.goto('/products')
+    await afterCurtain(page)
+    // Hydrated, so the banner is listening: a click before that would navigate either way.
+    await scriptsHaveRun(page)
+    await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
+    await page.waitForURL('**/privacy#cookies')
+    await expect(banner(page)).toHaveCount(0)
+    await expect(page.locator('#gpc')).toContainText('If your browser sends Global Privacy Control')
+    await scriptsHaveRun(page)
+    await expect(page.getByRole('button', { name: 'Change your cookie choice' })).toHaveCount(0)
+  })
+
+  test('GPC with an earlier Accept: the trackers run, the notice keeps its button, and Decline ends them', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await sendGpc(context)
+    // An Accept from an earlier visit, kept unless something has since replaced it.
+    await context.addInitScript(() => {
+      if (localStorage.getItem('run-consent') === null)
+        localStorage.setItem('run-consent', 'accepted')
+    })
+    const outside = await watch(page)
+    await page.goto('/privacy')
+    await afterCurtain(page)
+    await expect(banner(page)).toHaveCount(0)
+    // The control for every "nothing loads" above: this watcher hears trackers in a GPC browser.
+    await expect.poll(() => outside, { timeout: 15_000 }).toContain(GA_SCRIPT)
+    await expect.poll(() => outside).toContain(APOLLO_SCRIPT)
+    await expect.poll(() => outside).toContain(POSTHOG_SCRIPT)
+    await expect.poll(() => outside).toContain(AHREFS_SCRIPT)
+
+    await page.getByRole('button', { name: 'Change your cookie choice' }).click()
+    await expect(banner(page)).toBeVisible()
+    await Promise.all([
+      page.waitForEvent('load'),
+      banner(page).getByRole('button', { name: 'Decline' }).click(),
+    ])
+    outside.length = 0
+    await scriptsHaveRun(page)
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(4_000)
+    expect(outside, 'a tracker loaded after Decline').toEqual([])
+    expect((await stored(page)).local).toEqual({ 'run-consent': 'declined' })
+    // Declined under GPC: nothing left to open, so the button goes.
+    await expect(page.getByRole('button', { name: 'Change your cookie choice' })).toHaveCount(0)
+  })
+
+  /*
+   * Fresh review, 9 Dec 2026: a Decline made before the trackers start (3 s after a load with a
+   * stored Accept) needs no reload, so a button asked only once on load stayed, and did nothing. The
+   * marker on THIS document proves no reload happened; without it a slow run (trackers started, so
+   * a reload) would pass with the fault in place.
+   *
+   * ⚠️ REDUCED MOTION, SO NO CURTAIN (second fresh review): with the automation flag lifted, the
+   * first-arrival curtain plays for about 2.2 s and swallows a tap (`lib/preloader.ts`), which would
+   * eat both the click and most of the 3 s this test has.
+   */
+  test('GPC with an earlier Accept: a Decline before the trackers start hides the button on the same page', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await sendGpc(context)
+    await context.addInitScript(() => {
+      if (localStorage.getItem('run-consent') === null)
+        localStorage.setItem('run-consent', 'accepted')
+    })
+    await watch(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/privacy')
+    await scriptsHaveRun(page)
+    await page.evaluate(() => {
+      ;(window as unknown as { samePage: boolean }).samePage = true
+    })
+    const change = page.getByRole('button', { name: 'Change your cookie choice' })
+    await change.click()
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await expect(banner(page)).toHaveCount(0)
+    expect(
+      await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage),
+      'the page reloaded: the trackers had started, so this run proves nothing',
+    ).toBe(true)
+    await expect(change, 'a button that can no longer open anything').toHaveCount(0)
+  })
+
+  test('GPC, no answer: what trackers stored on an earlier visit is removed on load', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await sendGpc(context)
+    await watch(page)
+    await page.goto('/')
+    await scriptsHaveRun(page)
+    await page.evaluate(() => {
+      localStorage.setItem('apolloAnonId', 'planted-by-the-test')
+      localStorage.setItem('ph_phc_test_posthog', 'planted-by-the-test')
+      // biome-ignore lint/suspicious/noDocumentCookie: planting what an earlier Accept left behind
+      document.cookie = '_ga=GA1.1.planted-by-the-test; path=/; max-age=3600'
+    })
+    const gaCookies = async () =>
+      (await context.cookies())
+        .map((cookie) => cookie.name)
+        .filter((name) => name.startsWith('_ga'))
+    await expect.poll(gaCookies, 'the plant did not land').toEqual(['_ga'])
+    await page.goto('/products')
+    await scriptsHaveRun(page)
+    await expect.poll(gaCookies, 'a Google cookie outlived GPC').toEqual([])
+    await expect.poll(async () => (await stored(page)).local).toEqual({})
+  })
+})
+
+test.describe('as the live site: Global Privacy Control and the Meta Pixel', () => {
+  test.use({ serviceWorkers: 'block' })
+  test.beforeEach(async ({ context }) => {
+    await liftAutomationGate(context)
+    await serveAsLiveSite(context, test.info().project.use.baseURL ?? 'http://localhost:4174')
+  })
+
+  /*
+   * The required check (task of 9 Dec 2026): on the live address, where Meta would start, a GPC
+   * browser fetches NONE of the tracker hosts. The second test is its control: the same page and
+   * watcher with a stored Accept does fetch Meta's script, so the silence is real.
+   */
+  test('GPC: none of the tracker hosts is fetched, Meta included, on two pages and a reload', async ({
+    page,
+    context,
+  }) => {
+    await sendGpc(context)
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await afterCurtain(page)
+    await expect(banner(page)).toHaveCount(0)
+    await openAsLiveSite(page, '/products')
+    await page.waitForLoadState('networkidle')
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(5_000)
+    await expect(banner(page)).toHaveCount(0)
+    expect(outside, 'a GPC browser fetched a tracker host').toEqual([])
+    expect(await page.evaluate(() => typeof (window as { fbq?: unknown }).fbq)).toBe('undefined')
+    expect(await context.cookies()).toEqual([])
+  })
+
+  test('control: the same live page with GPC and a stored Accept does load Meta', async ({
+    page,
+    context,
+  }) => {
+    await sendGpc(context)
+    await context.addInitScript(() => localStorage.setItem('run-consent', 'accepted'))
+    const outside = await watch(page, { live: true })
+    await openAsLiveSite(page, '/')
+    await expect.poll(() => outside, { timeout: 15_000 }).toContain(META_SCRIPT)
   })
 })

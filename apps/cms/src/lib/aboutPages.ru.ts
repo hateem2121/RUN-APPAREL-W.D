@@ -172,20 +172,20 @@ export const FACTORY_PAGE_RU: Widen<typeof FACTORY_PAGE> = {
         title: 'Подготовка и закупка материалов',
         body: 'Поступающую ткань проверяют на устойчивость окраски, усадку и прочность на разрыв, а затем проводят её предварительную обработку — прежде чем что-либо попадёт в цех.',
         badge: 'Материалы допущены в цех.',
-        photos: ['lab'],
+        photos: ['lab', 'gsm-cutter'],
       },
       {
         title: 'Раскрой и первичная обработка',
         // The owner's choice of 2026-11-06 (see `aboutPages.ts`): no percentage of fabric used.
         body: 'Программа раскладки размещает лекала так, чтобы использовать как можно больше ткани, а наш раскройный цех кроит по ним детали на автоматическом раскройном комплексе или ножом.',
         badge: 'Точность размеров подтверждена.',
-        photos: [],
+        photos: ['cutting'],
       },
       {
         title: 'Сборка, отделка и персонализация',
         body: 'Изделия шьются оверлочными, распошивальными и плоскими (флэтлок) швами, укрепляются и проходят отделку. Сублимационная печать и точная вышивка добавляют индивидуальное оформление.',
         badge: 'Качество сборки подтверждено.',
-        photos: ['stitching', 'screen-printing'],
+        photos: ['stitching', 'sewing-machine', 'screen-printing', 'embroidery'],
       },
       {
         title: 'Контроль качества, упаковка и отгрузка',
@@ -206,9 +206,21 @@ export const FACTORY_PAGE_RU: Widen<typeof FACTORY_PAGE> = {
   gallery: {
     heading: 'Пройдитесь по цеху.',
     sets: [
+      { label: 'Раскрой', photos: ['cutting'] },
       { label: 'Печать', photos: ['screen-printing'] },
-      { label: 'Пошив', photos: ['stitching'] },
-      { label: 'Контроль качества', photos: ['inspection', 'final-check', 'lab'] },
+      { label: 'Вышивка', photos: ['embroidery'] },
+      { label: 'Пошив', photos: ['stitching', 'sewing-machine', 'sewing-closeup'] },
+      {
+        label: 'Контроль качества',
+        photos: [
+          'inspection',
+          'hand-inspection',
+          'final-check',
+          'lab',
+          'gsm-cutter',
+          'specimen-rack',
+        ],
+      },
       { label: 'Упаковка', photos: ['tagging', 'packing'] },
       { label: 'Здание', photos: ['exterior'], full: true },
     ],

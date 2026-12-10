@@ -39,8 +39,9 @@ it.each([false, true])(
  * Worker's non-OK branch never read that header before this module existed.
  *
  * Why this is a separate module rather than a test on index.ts: that file imports
- * @cloudflare/containers, which imports `cloudflare:workers`. Measured — a probe
- * importing './index' fails with "Cannot find package 'cloudflare:workers'". Same
+ * `cloudflare:workers` (through @cloudflare/containers until 9 Dec 2026). Measured — a
+ * probe importing './index' failed with "Cannot find package 'cloudflare:workers'" until
+ * vitest.config.ts aliased in a stand-in that day. Same
  * constraint that put the container's pure half in container/report.ts.
  */
 describe('readContainerFailure', () => {

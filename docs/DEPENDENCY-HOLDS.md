@@ -75,6 +75,15 @@ said 1.65.1 did not exist; npm's `dist-tags` and GitHub's release page show it d
 the Linux runs were arm64 under Docker on this Mac, and GitHub's runners are amd64. The crash itself
 was not diagnosed (what in those two pages Firefox 159 trips on) and not reported upstream.
 
+**Tried again 2026-12-09: 1.65.2 (1 Dec) still fails, so the hold stays.** PR #617 moved every
+pin to 1.65.2 as a CI-only trial (CI run 48265399170, on GitHub's own runners). The same two viewer
+tests failed on `viewer-firefox` (job 148172333726: 2 failed, 554 passed), and the trial also
+failed three `/privacy` whole-page pictures on the site's Chromium at 390, 768 and 1440 px
+(`e2e/visual.spec.ts:63`, job 148172333629) and the Russian guide list's font test on the site's
+Firefox (`e2e/guideParts.spec.ts:394`, job 148172333669: 1 failed, 667 passed). The owner closed
+#617 the same day. `.github/dependabot.yml` still ignores only 1.65.0 and 1.65.1, so Dependabot may
+propose 1.65.2 on its own; expect the same result.
+
 **What changed.** The three `package.json` files that declare it, both lockfiles, and the Playwright
 container image in `ci.yml` (two jobs) and `perf-watch.yml` are back at 1.64.1 with the digest
 `47b510dd…`. (Microsoft has since republished the 1.64.1 tag, but the digest still serves the

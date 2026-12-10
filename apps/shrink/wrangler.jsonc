@@ -78,7 +78,8 @@
   // an off-machine archive bucket. That archive was retired 2026-09-24 (owner decision:
   // the master files now live on the owner's Mac only, no off-site copy — see
   // docs/BACKUP-RESTORE.md). Since 2026-12-01 it is how the Container reads every raw
-  // export: `ShrinkContainer.outboundByHost` in src/index.ts answers the Container's GET from
+  // export: the `IngestGateway` entrypoint in src/index.ts, registered for the Container's
+  // ingest host before every start (src/containerRuntime.ts), answers its GET from
   // this binding, so no R2 key is needed (two keys were lost in clean-ups; see
   // container/ingest.ts). Removing this binding fails every job with a 503.
   "r2_buckets": [{ "binding": "R2_INGEST", "bucket_name": "run-apparel-viewer-ingest" }],

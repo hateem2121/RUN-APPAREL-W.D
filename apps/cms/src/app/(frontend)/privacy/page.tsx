@@ -78,7 +78,20 @@ export const metadata: Metadata = buildMetadata({
  * links (aboutads.info, youronlinechoices.eu). "Where it goes" no longer says nothing is shared for
  * advertising, because Meta measures and shows ads; Google's "switched off its advertising
  * features" is still true and stays. Meta is left out of "So do …": whether it works under such
- * protections was not checked. No retention period is printed for Meta (not checked).
+ * protections was not checked. How long Meta keeps data on its own side is not printed (not
+ * checked).
+ *
+ * The sentence naming Meta's two cookies (`_fbp`, and `_fbc` after an ad click) was written the same
+ * day from a live measurement (Accept on wear-run.com with every Meta event request blocked: both on
+ * `.wear-run.com`, 90.0 days; `_fbc` only when the address carries Meta's ad-click id; the tag's name
+ * is kept out of this file because src/pageCache.test.ts refuses any page source that names a
+ * tracking tag) and approved by the owner word for word on 2026-12-09, after #621 merged. "90 days"
+ * is the cookies' lifetime in the browser, not how long Meta keeps anything. Nothing is said about
+ * Meta's "measure conversions on customer devices": Meta's help page "How to turn on measuring
+ * conversions on customer devices" (facebook.com/business/help/2192875204996675, read 2026-12-09)
+ * says "Your website must require people to log in to an account using an email address or mobile
+ * phone number", and this site has no visitor login. Pinned by e2e/privacyClaims.spec.ts;
+ * `forgetTrackers` removes both cookies.
  *
  * NOT LEGAL ADVICE. This is a factual account of what the software does, plus the
  * mainstream reading of the rules as of September 2026. Wording approved by the owner
@@ -196,12 +209,14 @@ export default async function PrivacyPage() {
               without cookies and without keeping your IP address, and stores nothing in your
               browser. Meta, the company behind Facebook and Instagram, stores identifiers in your
               browser through its Meta Pixel and can match your visit to your Facebook or Instagram
-              account. It tells us when a visit, an inquiry or a tap on our WhatsApp, phone or email
-              link follows one of our Facebook or Instagram ads, and it uses your visit to measure
-              our ads and to show you our ads. It receives your IP address, your browser type and
-              the pages you visit. We do not send Meta your name, your email address or what you
-              type into our forms. You can stop Meta using this for ads by declining here, in your
-              Facebook or Instagram ad settings, or at{' '}
+              account. They are two cookies that belong to this site and last 90 days:{' '}
+              <code>_fbp</code>, and <code>_fbc</code> if you arrived from one of our Facebook or
+              Instagram ads. It tells us when a visit, an inquiry or a tap on our WhatsApp, phone or
+              email link follows one of our Facebook or Instagram ads, and it uses your visit to
+              measure our ads and to show you our ads. It receives your IP address, your browser
+              type and the pages you visit. We do not send Meta your name, your email address or
+              what you type into our forms. You can stop Meta using this for ads by declining here,
+              in your Facebook or Instagram ad settings, or at{' '}
               <a className="prose__link" href="https://www.aboutads.info/choices/">
                 aboutads.info/choices
               </a>{' '}
@@ -211,6 +226,19 @@ export default async function PrivacyPage() {
               </a>
               . If you decline, or never answer, none of these services is loaded and nothing is
               stored.
+            </p>
+            {/* Global Privacy Control, owner 2026-12-09: these words approved word for word that day,
+                held to the code by `effectiveConsent` / `questionAvailable` (packages/shared/src/
+                consent.ts) and pinned by e2e/privacyClaims.spec.ts. The space in "in&nbsp;your" does
+                not break (same words): Chromium and Firefox wrapped "…switch that setting off in" onto
+                one 76-character line, one past the 75 that e2e/legibility.spec.ts allows (#616). The
+                break was AFTER "in", so gluing "off in" moved nothing; this one sends "in" down
+                (longest line 73 in both, WebKit 68, at 768/1180/1440px, measured 9 Dec 2026). */}
+            <p id="gpc">
+              If your browser sends Global Privacy Control and you have not accepted the cookie
+              question, we treat it as declining: the question is not shown, none of these services
+              is loaded, and anything they stored in your browser for this site is removed. To
+              accept, switch that setting off in&nbsp;your browser.
             </p>
             <p>
               You can change your mind at any time. Declining after accepting removes what these

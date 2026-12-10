@@ -265,6 +265,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
       },
       {
         heading: 'Вертикальный или ленточный нож: в чём разница?',
+        photo: 'cutting',
         blocks: [
           {
             kind: 'text',
@@ -1395,6 +1396,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
       },
       {
         heading: 'На нашем производстве',
+        photo: 'sewing-machine',
         blocks: [
           {
             kind: 'text',

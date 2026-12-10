@@ -25,6 +25,11 @@
  *
  * Usage:
  *   node scripts/build-products-film.mjs "<path to Purple_white_tie-dye_hoodie.mp4>"
+ *   node scripts/build-products-film.mjs "<path to Embroidery.mp4>" embroidery 96
+ * The second and third arguments name the files and give the original's frame count; both default
+ * to the tie-dye film's. The factory page's embroidery film (owner, 2026-12-09) is a 2160x3840
+ * original of 96 frames: its last frame differs from its first by 8.5 (its neighbouring frames
+ * 0.6-9.1, median 3.8), and it gets the same loop, scaled to the same 720x1280 frame.
  * The page's list of these files: apps/cms/src/lib/productsFilm.ts. Its unit test fails if one is
  * missing or the wrong size.
  */
@@ -47,11 +52,13 @@ const ffmpeg = (args) =>
 
 // 1. The loop, kept lossless (FFV1) so both encodes start from the same frames.
 const FADE_FRAMES = 10
-const LAST_FRAME = 118
+const NAME = process.argv[3] ?? 'tie-dye-hoodie'
+const LAST_FRAME = Number(process.argv[4] ?? 118)
 const FPS = 24
 const body = LAST_FRAME - FADE_FRAMES
 const loop = [
-  '[0:v]split=2[a][b]',
+  // Every film to the tie-dye film's 720x1280 frame (that one is already that size).
+  '[0:v]scale=720:1280:flags=lanczos,split=2[a][b]',
   `[a]trim=start_frame=${FADE_FRAMES}:end_frame=${LAST_FRAME},setpts=PTS-STARTPTS[body]`,
   `[b]trim=start_frame=0:end_frame=${FADE_FRAMES},setpts=PTS-STARTPTS[head]`,
   `[body][head]xfade=transition=fade:duration=${FADE_FRAMES / FPS}:offset=${(body - FADE_FRAMES) / FPS},format=yuv420p[v]`,
@@ -60,12 +67,12 @@ const master = join(work, 'master.mkv')
 ffmpeg(['-i', source, '-filter_complex', loop, '-map', '[v]', '-an', '-c:v', 'ffv1', master])
 
 // 2. The two web files.
-const av1 = join(out, 'tie-dye-hoodie-av1.mp4')
+const av1 = join(out, `${NAME}-av1.mp4`)
 ffmpeg([
   ...['-i', master, '-an', '-c:v', 'libsvtav1', '-preset', '4', '-crf', '38'],
   ...['-pix_fmt', 'yuv420p', '-movflags', '+faststart', av1],
 ])
-const h264 = join(out, 'tie-dye-hoodie-h264.mp4')
+const h264 = join(out, `${NAME}-h264.mp4`)
 ffmpeg([
   ...['-i', master, '-an', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '26'],
   ...[
@@ -92,20 +99,20 @@ for (const width of [540, 720]) {
   const resized = () => sharp(frame).resize({ width })
   await resized()
     .avif({ quality: 45, effort: 6 })
-    .toFile(join(out, `tie-dye-hoodie-${width}.avif`))
+    .toFile(join(out, `${NAME}-${width}.avif`))
   await resized()
     .webp({ quality: 72, effort: 6, smartSubsample: true })
-    .toFile(join(out, `tie-dye-hoodie-${width}.webp`))
+    .toFile(join(out, `${NAME}-${width}.webp`))
 }
 rmSync(work, { recursive: true, force: true })
 
 for (const name of [
-  'tie-dye-hoodie-av1.mp4',
-  'tie-dye-hoodie-h264.mp4',
-  'tie-dye-hoodie-540.avif',
-  'tie-dye-hoodie-540.webp',
-  'tie-dye-hoodie-720.avif',
-  'tie-dye-hoodie-720.webp',
+  `${NAME}-av1.mp4`,
+  `${NAME}-h264.mp4`,
+  `${NAME}-540.avif`,
+  `${NAME}-540.webp`,
+  `${NAME}-720.avif`,
+  `${NAME}-720.webp`,
 ]) {
   console.log(`${name}  ${statSync(join(out, name)).size} bytes`)
 }

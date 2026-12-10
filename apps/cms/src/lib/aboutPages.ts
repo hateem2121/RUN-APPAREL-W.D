@@ -217,7 +217,8 @@ export const FACTORY_PAGE = {
         title: 'Material Preparation & Sourcing',
         body: 'Incoming fabric is checked for colorfastness, shrinkage and tensile strength, and pre-treated before anything reaches the floor.',
         badge: 'Materials approved for the floor.',
-        photos: ['lab'],
+        // The GSM cutter beside the lab (owner's camera photo, 2026-12-09).
+        photos: ['lab', 'gsm-cutter'],
       },
       {
         title: 'Cutting & Initial Processing',
@@ -228,15 +229,16 @@ export const FACTORY_PAGE = {
          */
         body: 'Marker software nests the patterns to use as much of the fabric as it can, and our cutting room cuts them on an automatic cutter or by knife.',
         badge: 'Dimensional accuracy verified.',
-        // No cutting photo yet (owner, 2026-10-09): the stage shows a drawn panel, and Cutting
-        // returns to the gallery when the owner sends photos.
-        photos: [],
+        // The owner's cutting photo (2026-12-09) replaces the drawn panel of 2026-10-09, and Cutting
+        // returns to the gallery below, as that note promised.
+        photos: ['cutting'],
       },
       {
         title: 'Assembly, Finishing & Customization',
         body: 'Garments are sewn with overlock, cover-stitch and flatlock seams, reinforced and finished. Sublimation printing and precision embroidery add the custom work.',
         badge: 'Assembly quality verified.',
-        photos: ['stitching', 'screen-printing'],
+        // Four, as stage 5: the stitching floor, a sewing machine, printing and embroidery (2026-12-09).
+        photos: ['stitching', 'sewing-machine', 'screen-printing', 'embroidery'],
       },
       {
         title: 'Quality Assurance, Packaging & Delivery',
@@ -265,9 +267,22 @@ export const FACTORY_PAGE = {
     heading: 'Walk the floor.',
     // No captions anywhere (owner, 2026-10-05, confirmed 2026-10-09): labels name each set.
     sets: [
+      // Cutting and Embroidery joined on 2026-12-09 with the owner's new photos.
+      { label: 'Cutting', photos: ['cutting'] },
       { label: 'Printing', photos: ['screen-printing'] },
-      { label: 'Stitching', photos: ['stitching'] },
-      { label: 'Quality Control', photos: ['inspection', 'final-check', 'lab'] },
+      { label: 'Embroidery', photos: ['embroidery'] },
+      { label: 'Stitching', photos: ['stitching', 'sewing-machine', 'sewing-closeup'] },
+      {
+        label: 'Quality Control',
+        photos: [
+          'inspection',
+          'hand-inspection',
+          'final-check',
+          'lab',
+          'gsm-cutter',
+          'specimen-rack',
+        ],
+      },
       { label: 'Packing', photos: ['tagging', 'packing'] },
       // Closes the gallery across the page: the two columns above then end within 133px of each
       // other, against 482px with it at the foot of the right one (measured 2026-10-26, 1440px).

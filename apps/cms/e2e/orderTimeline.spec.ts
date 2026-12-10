@@ -1,5 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import { FACTORY_PHOTOS, factoryPhotoWidths, STEP_CROP_WIDTHS } from '../src/lib/factoryPhotos'
+import {
+  FACTORY_PHOTOS,
+  factoryPhotoWidths,
+  OFF_HOME_PAGE,
+  STEP_CROP_WIDTHS,
+} from '../src/lib/factoryPhotos'
 import { ORDER_PHASES } from '../src/lib/orderProcess'
 import { expect, type Page, test } from './offlineMedia'
 import { hintedWidth } from './sizesHint'
@@ -912,7 +917,7 @@ test.describe('VA-34 — the "Inside the factory" strip is gone, and no photo is
     )
     expect(slugs.sort(), 'a factory photo is missing, or drawn twice').toEqual(
       FACTORY_PHOTOS.map((photo) => photo.slug)
-        .filter((slug) => slug !== 'stitching')
+        .filter((slug) => slug !== 'stitching' && !OFF_HOME_PAGE.has(slug))
         .sort(),
     )
   })

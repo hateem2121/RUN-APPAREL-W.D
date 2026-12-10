@@ -143,17 +143,19 @@ const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
  */
 const GUIDE_PHOTOS = '2026-11-19T19:44:55+05:00'
 /**
- * The three held guides (C2, C3, C7) and the links to them that came back in the stitches and
- * machinery guides (owner approved every word on 2026-11-06). The time the words were committed on
- * `site/held-guides`; it moves again when a team fact is filled in, as the test says.
- */
-const HELD_GUIDES = '2026-11-06T22:45:00+05:00'
-/**
  * C2, C3 and C7 go live with the team's facts in (owner, 2026-11-08, question tool rounds 1-3: the
  * QC checklist's defect examples, the six check methods, and the C7 counts to 8 November 2026,
  * email and form only). First live AND last changed then; the time the facts were committed.
  */
 const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
+/**
+ * The owner's new factory media (2026-12-09, "Build all of it"): the cutting room fills the factory
+ * page's stage 3, new photos join its stages and gallery, and the fabrics, cutting and machinery
+ * guides show a camera photo beside the words that name it. The time from `date` as it was built.
+ * It replaced the date of the held guides' links in the machinery guide (2026-11-06), whose last
+ * use that was.
+ */
+const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
 /**
  * The SEO pass (owner, 2026-11-15): the three hubs' search titles, and two guides' mended sources
  * (the Green Claims link's lost bracket; two papers whose DOIs failed, now at their journals' homes).
@@ -213,7 +215,7 @@ const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
   '/about': 'f3b9dd3b8763',
-  '/inside-the-factory': '3a4b67334341',
+  '/inside-the-factory': 'bffa7d396844',
 } as const
 
 export const BYLINES: Readonly<Record<string, Byline>> = {
@@ -234,8 +236,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    TECH_PACK_AND_TOOLS,
-    'c61d9b0785e3',
+    NEW_FACTORY_MEDIA,
+    'f40db216917d',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
@@ -310,7 +312,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     PHOTOS_PLACED,
     '2ae23df749a8',
   ),
-  '/guides/garment-cutting': byline(AUTHORS.production, LIBRARY, LIBRARY, '639a05723561'),
+  '/guides/garment-cutting': byline(AUTHORS.production, LIBRARY, NEW_FACTORY_MEDIA, '356f732b8042'),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
@@ -320,8 +322,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
     LIBRARY,
-    HELD_GUIDES,
-    '8b889da72798',
+    NEW_FACTORY_MEDIA,
+    'c725b665d40f',
   ),
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
@@ -392,7 +394,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    SOLAR_83,
+    NEW_FACTORY_MEDIA,
     ABOUT_FACTORY_FINGERPRINTS['/inside-the-factory'],
   ),
 }

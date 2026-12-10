@@ -2,7 +2,9 @@
 // the same sections, ids, links and figures, every visible word in Russian. Every claim, retention
 // period and provider is the English page's; read the English page's comments for why each sentence
 // says what it says and which test pins it. The Meta Pixel sentences (owner-approved word for word,
-// 2026-12-09, under the same Accept) are the English page's, in the plan's Russian. NOT LEGAL ADVICE, as the English: a solicitor should
+// 2026-12-09, under the same Accept) are the English page's, in the plan's Russian. The sentence naming
+// Meta's two cookies (`_fbp`, `_fbc`) was approved word for word on 9 Dec 2026, after #621 merged
+// (the English page's comment has the measurement). NOT LEGAL ADVICE, as the English: a solicitor should
 // review both before either carries any weight.
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../../components/site/ConsentChange'
@@ -126,13 +128,16 @@ export default async function RussianPrivacyPage() {
               cookie и без сохранения вашего IP-адреса и ничего не сохраняет в вашем браузере. Meta,
               компания, которой принадлежат Facebook и Instagram, через свой пиксель Meta сохраняет
               в вашем браузере идентификаторы и может сопоставить ваше посещение с вашим аккаунтом
-              Facebook или Instagram. Она сообщает нам, когда посещение, запрос или нажатие на нашу
-              ссылку на WhatsApp, телефон или электронную почту следует за одним из наших объявлений
-              в Facebook или Instagram, и использует ваше посещение, чтобы измерять нашу рекламу и
-              показывать вам нашу рекламу. Она получает ваш IP-адрес, тип браузера и страницы,
-              которые вы посещаете. Мы не передаём Meta ваше имя, адрес электронной почты или то,
-              что вы вводите в наши формы. Вы можете запретить Meta использовать это для рекламы:
-              откажитесь здесь, в настройках рекламы Facebook или Instagram либо на{' '}
+              Facebook или Instagram. Это два файла cookie, которые принадлежат этому сайту и
+              хранятся 90 дней: <code>_fbp</code> и, если вы пришли по одному из наших объявлений в
+              Facebook или Instagram, <code>_fbc</code>. Она сообщает нам, когда посещение, запрос
+              или нажатие на нашу ссылку на WhatsApp, телефон или электронную почту следует за одним
+              из наших объявлений в Facebook или Instagram, и использует ваше посещение, чтобы
+              измерять нашу рекламу и показывать вам нашу рекламу. Она получает ваш IP-адрес, тип
+              браузера и страницы, которые вы посещаете. Мы не передаём Meta ваше имя, адрес
+              электронной почты или то, что вы вводите в наши формы. Вы можете запретить Meta
+              использовать это для рекламы: откажитесь здесь, в настройках рекламы Facebook или
+              Instagram либо на{' '}
               <a className="prose__link" href="https://www.aboutads.info/choices/">
                 aboutads.info/choices
               </a>{' '}
@@ -142,6 +147,14 @@ export default async function RussianPrivacyPage() {
               </a>
               . Если вы отказываетесь или так и не отвечаете, ни один из этих сервисов не
               загружается и ничего не сохраняется.
+            </p>
+            {/* Global Privacy Control, owner 2026-12-09: the English sentence on /privacy was
+                approved word for word that day, and this Russian the same day (e2e/privacyClaims.spec.ts). */}
+            <p id="gpc">
+              Если ваш браузер передаёт сигнал Global Privacy Control и вы не приняли запрос о
+              файлах cookie, мы считаем это отказом: запрос не показывается, ни один из этих
+              сервисов не загружается, а то, что они сохранили в вашем браузере для этого сайта,
+              удаляется. Чтобы принять, отключите эту настройку в браузере.
             </p>
             <p>
               Вы можете передумать в любой момент. Отказ после согласия удаляет то, что эти сервисы

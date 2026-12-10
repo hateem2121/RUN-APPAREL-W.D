@@ -230,10 +230,10 @@ describe('the photo beside "How an order works" (2026-11-05)', () => {
       FAMILY_PAGES.map((page) => [page.path, orderPhotoSlug(page)] as const),
     )
     expect(bySlug).toEqual({
-      '/custom-teamwear-manufacturer': 'whole-screen-printing',
-      '/custom-activewear-manufacturer': 'whole-stitching',
+      '/custom-teamwear-manufacturer': 'whole-print-sweatshirt',
+      '/custom-activewear-manufacturer': 'whole-stretch',
       '/custom-outerwear-manufacturer': 'whole-inspection',
-      '/private-label-casual-wear-manufacturer': 'whole-tagging',
+      '/private-label-casual-wear-manufacturer': 'whole-finished-hoodies',
       '/custom-sports-accessories-manufacturer': null,
       '/custom-soccer-ball-manufacturer': null,
       '/custom-football-kit-manufacturer': null,

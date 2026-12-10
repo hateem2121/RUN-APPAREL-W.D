@@ -243,6 +243,21 @@ jobs:
           node scripts/queue-settings-probe.mjs || code=$?
           if [ "${code:-0}" = "1" ]; then exit 1; fi
 
+      # ⚠️ THE SAME KIND OF SETTING, ON THE ZONES (2026-12-09, owner). "Share site and page
+      # insights" is OFF on wear-run.com and wear-run.help: from 15 Jan 2027 Cloudflare shares
+      # each page's hostname and path with search and AI services where it is on, and the
+      # private document links carry their secret code in the path. It lives in no file, so a
+      # dashboard click could turn it back on unseen. Exit 1 (a real "on") fails this step; exit
+      # 2 (unreadable: until the CI token has Zone → Zone → Read and Zone → Zone Settings → Read
+      # on the two zones, every run is this) is a warning, as for the queue probe above.
+      - name: Zone insight sharing is still off
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          node scripts/zone-settings-probe.mjs || code=$?
+          if [ "${code:-0}" = "1" ]; then exit 1; fi
+
       # Growth counts EVERY row, our own checks included: it measures write volume, not
       # visitors. Its cutoffs are ISO for the reason given above the digest query — with
       # datetime() this line said "491 rows in 24h" on 2026-09-11, when the true count was 1.

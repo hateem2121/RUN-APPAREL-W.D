@@ -80,7 +80,8 @@ export const AHREFS_ANALYTICS_KEY = 'oY2SvYisD3eLxX6gb5IkrQ'
  *
  * Measured on 2026-12-09 (Chromium, fbevents 2.9.444, every event request blocked before it left):
  * it loads `connect.facebook.net/en_US/fbevents.js` and `/signals/config/<id>`, sends every event
- * as an image request to `www.facebook.com/tr/`, keeps the `_fbp` cookie (about 90 days) and
+ * as an image request to `www.facebook.com/tr/`, keeps the `_fbp` cookie (90 days; `_fbc` too, also
+ * 90 days, when the visit came from an ad with `?fbclid=`, re-measured live the same day) and
  * `lastExternalReferrer` / `lastExternalReferrerTime` in localStorage, and counts a move between
  * pages without a reload (`history.pushState`) as a PageView by itself. ⚠️ It sent NOTHING to a
  * browser announcing `HeadlessChrome` or `navigator.webdriver`, so a browser test can only check
@@ -168,6 +169,15 @@ export const TRACKER_CSP = {
 export const CONSENT_OPEN_EVENT = 'run:consent-open'
 
 /**
+ * Dispatched on `document` by the website's question after Accept or Decline, so the privacy
+ * page's button (`ConsentChange.tsx`) can ask `questionAvailable` again: under Global Privacy
+ * Control a Decline that needs no reload (made before the trackers started) leaves nothing to
+ * reopen, and a button that then did nothing is the failure `CONSENT_COPY.change` warns of (fresh
+ * review, 9 Dec 2026).
+ */
+export const CONSENT_ANSWERED_EVENT = 'run:consent-answered'
+
+/**
  * The words on the choice, in one place so the website and the garment pages cannot say
  * different things. The privacy page (`apps/cms`, `/privacy`) explains the detail; this is
  * the short form a visitor reads before deciding.
@@ -246,6 +256,55 @@ export function readConsent(storage: ConsentStorage): ConsentChoice | null {
   }
 }
 
+/**
+ * Whether the browser sends Global Privacy Control (owner decision, 9 Dec 2026). The W3C spec
+ * (w3c.github.io/gpc, read 2026-12-09) defines `navigator.globalPrivacyControl` as a read-only
+ * boolean, sent with every request as `Sec-GPC: 1`. ⚠️ ONLY THE EXACT `true` COUNTS: a browser
+ * without it has no property (undefined), and the header is never read here because the question
+ * is drawn in the browser, never on the server.
+ *
+ * No vendor here reads it for us: PostHog's `respect_dnt` names only Do Not Track, and neither
+ * Google's consent-mode guide nor Meta's Pixel docs mention it (read 2026-12-09). So the site
+ * honours it by never loading them.
+ *
+ * Typed `unknown` because the DOM library's `Navigator` has no such field yet, and `apps/shrink`
+ * compiles this package without the DOM library at all.
+ */
+export function sendsGpc(nav: unknown): boolean {
+  return (
+    (nav as { globalPrivacyControl?: unknown } | null | undefined)?.globalPrivacyControl === true
+  )
+}
+
+/**
+ * The answer that applies on this page. ⚠️ A STORED ANSWER WINS OVER GPC (owner's choice,
+ * 9 Dec 2026): a visitor who pressed Accept keeps it until they press Decline. With no stored
+ * answer, GPC reads as Decline, which is never written down: "nothing is stored until you choose"
+ * stays true, and switching GPC off brings the question back.
+ */
+export function effectiveConsent(storage: ConsentStorage, nav: unknown): ConsentChoice | null {
+  const stored = readConsent(storage)
+  if (stored !== null) return stored
+  return sendsGpc(nav) ? 'declined' : null
+}
+
+/**
+ * Whether the question may be opened by hand (the footer's "Cookies" link, the privacy page's
+ * button). Under GPC only a visitor who accepted may open it, so they can withdraw; everyone else
+ * with GPC has nothing to answer, the link goes on to `/privacy#cookies`, which explains why, and
+ * the privacy page's button is hidden (owner's choice, 9 Dec 2026).
+ */
+export function questionAvailable(storage: ConsentStorage, nav: unknown): boolean {
+  return !sendsGpc(nav) || readConsent(storage) === 'accepted'
+}
+
+/**
+ * `/.well-known/gpc.json`, the spec's optional "GPC support resource" (owner's choice, 9 Dec 2026):
+ * `gpc: true` says this origin knows the signal and honours it. `lastUpdate` is the day that became
+ * true; change it only when the handling changes.
+ */
+export const GPC_SUPPORT = Object.freeze({ gpc: true, lastUpdate: '2026-12-09' })
+
 export function writeConsent(storage: ConsentStorage, choice: ConsentChoice): void {
   try {
     storage.setItem(CONSENT_STORAGE_KEY, choice)
@@ -295,6 +354,8 @@ export interface TrackerWindow {
   }
   /** Where the page is being served from; absent in a test that does not care. */
   location?: { hostname: string }
+  /** For Global Privacy Control (`sendsGpc`); absent in a test that does not care. */
+  navigator?: unknown
 }
 
 /** The one hostname whose visits are real visitors'. Every other host forwards here. */
@@ -633,8 +694,12 @@ export interface CookieJar {
 /** PostHog's names start with one of these, in storage and in cookies (array.js 1.435.8). */
 const POSTHOG_PREFIXES = ['ph_', '__ph_']
 const isPostHogName = (name: string) => POSTHOG_PREFIXES.some((prefix) => name.startsWith(prefix))
-/** Meta's, as measured on 2026-12-09 (META_PIXEL_ID): one cookie and two localStorage keys. */
-const META_COOKIE = '_fbp'
+/**
+ * Meta's, as measured on 2026-12-09 (META_PIXEL_ID): two cookies and two localStorage keys. `_fbc`
+ * is set only for a visit that arrives from an ad (`?fbclid=`), which is why the first measurement,
+ * on plain visits, missed it and Decline left it behind until the live re-test of 9 Dec 2026.
+ */
+const META_COOKIES = ['_fbp', '_fbc']
 const META_STORAGE_KEYS = ['lastExternalReferrer', 'lastExternalReferrerTime']
 
 /**
@@ -644,8 +709,8 @@ const META_STORAGE_KEYS = ['lastExternalReferrer', 'lastExternalReferrerTime']
  * Apollo keeps `apolloAnonId` and keys prefixed with its app id in localStorage (read out of
  * its script, 2026-09-30); Google keeps `_ga` and `_ga_<stream>` cookies. PostHog keeps
  * `ph_<token>_posthog` as a cookie and in localStorage, and `__ph_opt_in_out_<token>` (read
- * out of its script, 2026-10-04). Meta keeps the `_fbp` cookie and `lastExternalReferrer` /
- * `lastExternalReferrerTime` in localStorage (measured 2026-12-09). Nothing else is touched: the
+ * out of its script, 2026-10-04). Meta keeps the `_fbp` cookie, the `_fbc` cookie after an ad click,
+ * and `lastExternalReferrer` / `lastExternalReferrerTime` in localStorage (measured 2026-12-09). Nothing else is touched: the
  * theme choice and the consent choice itself stay. What Meta keeps on its own domains is not this
  * site's to remove; the privacy page says so.
  */
@@ -676,7 +741,14 @@ export function forgetTrackers(storage: ConsentStorage, jar: CookieJar): void {
       .map((pair) => pair.split('=')[0]?.trim() ?? '')
       .filter(
         (name) =>
-          name === '_ga' || name.startsWith('_ga_') || isPostHogName(name) || name === META_COOKIE,
+          name === '_ga' ||
+          name.startsWith('_ga_') ||
+          isPostHogName(name) ||
+          // Two `===`, not `META_COOKIES.includes(name)`: the viewer's script budget had 0 B
+          // spare after #616, and `.includes` put CI 6 B over (run 48298722023). Built three
+          // ways, gzip level 9 over every viewer script: `.includes` +8 B, this −3 B against main.
+          name === META_COOKIES[0] ||
+          name === META_COOKIES[1],
       )
     // Google, PostHog and Meta (`.wear-run.com`, measured) set these on the registrable domain; expire them there and on the
     // host itself.
@@ -732,14 +804,15 @@ export function declineTrackers(
  * - Accepted on another page, nothing running here: start all three; Google's `config`
  *   counts the view itself.
  *
- * `answered` lets the component close the question it put up unasked.
+ * `answered` lets the component close the question it put up unasked. Under GPC with no stored
+ * answer it counts as Decline (`effectiveConsent`).
  */
 export function restoreTrackers(
   win: TrackerWindow,
   storage: ConsentStorage,
   jar: CookieJar,
 ): { answered: boolean; reload: boolean } {
-  const choice = readConsent(storage)
+  const choice = effectiveConsent(storage, win.navigator)
   if (choice === 'declined') {
     if (win.runTrackersStarted === true) {
       revokeMeta(win)
@@ -774,7 +847,8 @@ export function restoreTrackers(
  *   not come back to this page, an answer arrived.
  * - No answer: nothing happens and the question stays.
  *
- * `answered` lets the component close the question it put up unasked.
+ * `answered` lets the component close the question it put up unasked. Under GPC, a cleared
+ * storage reads as Decline (`effectiveConsent`), so a tab running on an earlier Accept stops.
  */
 export function followOtherTab(
   change: { key: string | null },
@@ -783,7 +857,7 @@ export function followOtherTab(
   jar: CookieJar,
 ): { answered: boolean; reload: boolean } | null {
   if (change.key !== null && change.key !== CONSENT_STORAGE_KEY) return null
-  const choice = readConsent(storage)
+  const choice = effectiveConsent(storage, win.navigator)
   if (choice === 'declined') {
     cancelTrackers(win)
     revokeMeta(win)

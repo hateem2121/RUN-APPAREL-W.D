@@ -27,9 +27,18 @@ export const PRESS_HERO_PHOTO = 'showroom'
  * ⚠️ EVERY FACTORY PHOTO ON THE SITE, FOR REUSE (owner, 2026-10-07, choosing "All factory photos
  * on the site: the people in them have agreed to press use"). Some show workers' faces; that
  * answer is the consent this list rests on (PLAN.md G19). A photo added to `FACTORY_PHOTOS` joins
- * here, so a new photo with a person in it needs the same answer first.
+ * here, so a new photo with a person in it needs the same answer first. The owner gave it again on
+ * 2026-12-09 for the new camera photos of the cutting room and the sewing floor ("Yes, they agreed").
+ *
+ * Only a photo with a file at least `PRESS_MIN_WIDTH` wide is offered: a journalist downloads for
+ * print. Two of 2026-12-09 (embroidery, 794 px; the seam check, 800 px) are smaller originals, so
+ * they show on the site and stay off this list.
  */
-export const PRESS_PHOTOS: readonly FactoryPhoto[] = FACTORY_PHOTOS
+export const PRESS_MIN_WIDTH = 1200
+
+export const PRESS_PHOTOS: readonly FactoryPhoto[] = FACTORY_PHOTOS.filter(
+  (photo) => Math.max(...factoryPhotoWidths(photo)) >= PRESS_MIN_WIDTH,
+)
 
 /** The usage line under the photos, as approved. */
 export const PRESS_PHOTO_USAGE =

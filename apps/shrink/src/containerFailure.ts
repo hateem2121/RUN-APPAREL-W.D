@@ -1,10 +1,11 @@
 /**
  * Reads the reason a shrink container returned a non-OK response.
  *
- * Separate from index.ts on purpose: that file imports @cloudflare/containers,
- * which imports `cloudflare:workers`, so it cannot be loaded in plain vitest —
- * measured, a probe importing it fails with "Cannot find package
- * 'cloudflare:workers'". Same reason the container's pure half lives in
+ * Separate from index.ts on purpose: that file imports `cloudflare:workers` (through
+ * @cloudflare/containers until 9 Dec 2026), so it could not be loaded in plain vitest —
+ * measured, a probe importing it failed with "Cannot find package
+ * 'cloudflare:workers'". Since 9 Dec 2026 a test stand-in is aliased in
+ * (vitest.config.ts), but a decision still belongs in a module like this one. Same reason the container's pure half lives in
  * container/report.ts.
  */
 import { PermanentJobError } from './permanentJobError'

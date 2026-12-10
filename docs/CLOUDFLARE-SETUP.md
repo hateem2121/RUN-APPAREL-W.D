@@ -546,6 +546,14 @@ on the wire).
 ⚠️ `security_level: essentially_off` is **deliberate** and must not be "fixed":
 Cloudflare's bot challenge has broken this viewer before.
 
+**"Share site and page insights" (`site_insights_sharing`) is OFF on wear-run.com and
+wear-run.help** since 2026-12-09 (owner; dashboard → the domain → Agent Readiness → Overview).
+From 15 Jan 2027 Cloudflare shares each page's hostname and path with search and AI services
+where it is on, and the private document links carry their code in the path. Watched weekly by
+`scripts/zone-settings-probe.mjs` from `diagnostics-digest.yml`; it reports "inconclusive" until
+the CI token has read-only Zone → Zone and Zone → Zone Settings on the two zones. The account's
+third domain, durusind.info, is not part of this project and was left on.
+
 Cache and firewall rules are recorded with their rollback JSON in
 the private audit's live-changes record.
 
