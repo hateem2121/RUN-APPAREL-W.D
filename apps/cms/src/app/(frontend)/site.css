@@ -9966,6 +9966,64 @@ a.contact-block__value:active {
   text-transform: uppercase;
 }
 
+/*
+ * The clients' words on the home page and the buyer pages (ClientQuotes.tsx, owner's choice,
+ * 10 Dec 2026): the case study's own `.case-quote`, one per case study, each with the link to it.
+ * Side by side from 900px when there are two or more; one quote alone takes the row, its words
+ * held to the reading measure so the line stays short. Each item is a column, so the rules of
+ * quotes side by side line up whatever their length and every link sits on the same line.
+ */
+.client-quotes {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (width >= 900px) {
+  .client-quotes {
+    /* `auto-fit` folds the empty columns away: two quotes take half each, one takes the row. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    /* The questions' column gap (`.faq-most__row`), a documented step. */
+    gap: 24px 64px;
+  }
+}
+
+.client-quotes__item {
+  display: flex;
+  flex-direction: column;
+}
+
+.client-quotes__item .case-quote {
+  flex: 1;
+}
+
+.client-quotes__words {
+  margin: 0;
+  max-width: var(--site-measure);
+}
+
+/* A real 44px row (navbar.spec.ts measures every link on the page), in the words' own size. */
+.client-quotes__link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: var(--target-min);
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .client-quotes__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 /* ------------------------------------------------ the loading line (NavProgress.tsx) */
 
 /*

@@ -5,6 +5,8 @@ import { getPayload } from 'payload'
 import { drawingToKeep, spoilKeptRender } from '../../pageCache.mjs'
 import {
   type CaseStudyView,
+  type ClientQuote,
+  clientQuotes,
   readPublishedCaseStudies,
   readPublishedCaseStudy,
 } from './caseStudyPublic'
@@ -41,7 +43,7 @@ import {
  * fully, with the defaults and an empty gallery, and logged the cause once per read.
  */
 
-export type { CaseStudyView, JournalPostView, ProductCard, PublicSiteSettings }
+export type { CaseStudyView, ClientQuote, JournalPostView, ProductCard, PublicSiteSettings }
 
 /**
  * A SHORT IN-PROCESS CACHE, and the honest limits of it.
@@ -232,6 +234,18 @@ export async function getCaseStudies(): Promise<CaseStudyView[]> {
     console.error('[content] case studies unavailable:', err)
     return []
   }
+}
+
+/**
+ * The clients' words for the home page and the buyer pages (owner's choice, 10 Dec 2026), read
+ * through `getCaseStudies` on purpose: the same memory, the same draft refusal, and the same
+ * failure policy. A database wobble gives no quotes (the page draws without its block, never an
+ * error), is reported as `content.case-studies`, and spoils the kept copy, so a page drawn without
+ * its quotes is not kept for a day. A case-study save already marks every kept page stale
+ * (`CaseStudies.ts` → `keptPagesAfterChange`), and these pages are kept under that same tag.
+ */
+export async function getClientQuotes(): Promise<ClientQuote[]> {
+  return clientQuotes(await getCaseStudies())
 }
 
 /** One published case study, as `getJournalPost`. */

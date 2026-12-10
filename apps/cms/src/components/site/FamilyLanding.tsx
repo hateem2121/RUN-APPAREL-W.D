@@ -1,6 +1,6 @@
 import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
-import type { ProductCard, PublicSiteSettings } from '../../lib/content'
+import type { ClientQuote, ProductCard, PublicSiteSettings } from '../../lib/content'
 import { FACTORY_PAGE } from '../../lib/aboutPages'
 import { FACTORY_PAGE_RU } from '../../lib/aboutPages.ru'
 import { wholePhoto } from '../../lib/factoryPhotos'
@@ -24,6 +24,7 @@ import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 import { garmentPagesFor } from '../../lib/seo'
 import { breadcrumbJsonLd, faqJsonLd, productListJsonLd } from '../../lib/structuredData'
+import { ClientQuotes } from './ClientQuotes'
 import { FamilyHeroPicture } from './FamilyHeroPicture'
 import { GarmentGrid } from './GarmentGrid'
 import { JsonLd } from './JsonLd'
@@ -86,11 +87,18 @@ export function FamilyLanding({
   page,
   products,
   settings,
+  quotes = [],
   locale = 'en',
 }: {
   page: FamilyPage
   products: ProductCard[]
   settings: PublicSiteSettings
+  /**
+   * The clients' words from the case studies (owner's choice, 10 Dec 2026), drawn after how an order
+   * works and before the questions. Every page passes them; a Russian twin shows the same English
+   * quotes, marked as English (owner's decision, 10 Dec 2026; `ClientQuotes.tsx`).
+   */
+  quotes?: readonly ClientQuote[]
   /**
    * Russian section (2026-11-15): `page` is then the Russian page (familyPages.ru.ts) and every word
    * this file writes itself is Russian; the garments' own CMS words stay English.
@@ -336,6 +344,9 @@ export function FamilyLanding({
           </div>
         </section>
       )}
+
+      {/* What buyers said about orders that went that way, before the questions (10 Dec 2026). */}
+      <ClientQuotes quotes={quotes} locale={locale} />
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">

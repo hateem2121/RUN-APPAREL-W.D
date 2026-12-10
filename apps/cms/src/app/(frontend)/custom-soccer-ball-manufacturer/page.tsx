@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { FamilyLanding } from '../../../components/site/FamilyLanding'
-import { getProductCards, getSiteSettings } from '../../../lib/content'
+import { getClientQuotes, getProductCards, getSiteSettings } from '../../../lib/content'
 import { FAMILY_PAGES } from '../../../lib/familyPages'
 import { buildMetadata } from '../../../lib/seo'
 
@@ -31,6 +31,10 @@ export const metadata: Metadata = buildMetadata({
 })
 
 export default async function BallPage() {
-  const [settings, products] = await Promise.all([getSiteSettings(), getProductCards()])
-  return <FamilyLanding page={thisPage()} products={products} settings={settings} />
+  const [settings, products, quotes] = await Promise.all([
+    getSiteSettings(),
+    getProductCards(),
+    getClientQuotes(),
+  ])
+  return <FamilyLanding page={thisPage()} products={products} settings={settings} quotes={quotes} />
 }
