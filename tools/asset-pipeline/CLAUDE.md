@@ -187,7 +187,7 @@ flags are literals from `shrinkFlagsFor` (`packages/shared/src/shrink.ts`).
 
 | Rule in `.claude/rules/` | Traps | What it covers |
 |---|---|---|
-| `pipeline-materials.md` | 9 | alpha modes, cut-outs, texture sizes, colour names, the print's ink colour |
+| `pipeline-materials.md` | 10 | alpha modes, cut-outs, texture sizes, colour names, the print's ink colour |
 | `pipeline-geometry.md` | 8 | decimation, thread, UV remap, compression, the robot's flags, CLO 7 exports |
 | `pipeline-evals.md` | 7 | `eval:artwork`, rendering and cameras, the review server |
 

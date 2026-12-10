@@ -5,6 +5,8 @@ import { Accessor, Document, type Material } from '@gltf-transform/core'
 import type { MappingList } from '@gltf-transform/extensions'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { prune } from '@gltf-transform/functions'
+import { srgbToLinear } from './colour-name'
 import { createIO, readGlb } from './io'
 import { mergeVariants, parseMergeArgs } from './merge-variants'
 import { ASSET_COPYRIGHT } from './strip-root-extras'
@@ -2206,5 +2208,103 @@ describe('fabric whose alpha is only anti-aliasing must not stay see-through', (
     const result = await solidifyMaterials(document)
     expect(sheer.getAlphaMode()).toBe('BLEND')
     expect(result.keptBlend).toBe(1)
+  })
+})
+
+/**
+ * 2026-12-10, Upward Momentum Jersey (r-umj): gltf-transform 4.5.1's `prune()` folds a
+ * single-colour picture into its materials by writing each product back into ONE shared
+ * factor, so the Nth material sharing the picture is multiplied by the colours of the N-1
+ * before it. 40 body materials behind one near-white picture came out as a chain from
+ * pink to #000000. The fixture has the same shape: several body materials in different
+ * colours, one solid near-white fabric picture between them, a fabric-sized UV span (the
+ * artwork classifier must not claim it), run through the robot's own flags.
+ */
+describe('a solid picture shared by several materials', () => {
+  const NEAR_WHITE = 245
+  const BODY_COLOURS: [number, number, number][] = [
+    [0.871, 0.212, 0.262], // CLO's pink, #F07E8C in sRGB
+    [0.807, 0.159, 0.064], // orange, #E86F48
+    [0.08, 0.292, 0.366], // teal, #3C95A3
+  ]
+  let dir = ''
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'solid-shared-'))
+  })
+  afterAll(async () => {
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  async function sharedSolidDocument(): Promise<Document> {
+    const doc = new Document()
+    const buffer = doc.createBuffer()
+    const raw = Buffer.alloc(64 * 64 * 3, NEAR_WHITE)
+    const png = await sharp(raw, { raw: { width: 64, height: 64, channels: 3 } })
+      .png()
+      .toBuffer()
+    const picture = doc.createTexture('').setImage(new Uint8Array(png)).setMimeType('image/png')
+    const mesh = doc.createMesh('Cloth_mesh')
+    BODY_COLOURS.forEach(([r, g, b], i) => {
+      const material = doc
+        .createMaterial(`FRENTE/COSTAS/MANGAS_${2998 + i}`)
+        .setBaseColorFactor([r, g, b, 1])
+        .setBaseColorTexture(picture)
+      const x = i * 2
+      const position = doc
+        .createAccessor()
+        .setType('VEC3')
+        .setArray(new Float32Array([x, 0, 0, x + 1, 0, 0, x, 1, 0]))
+        .setBuffer(buffer)
+      const uv = doc
+        .createAccessor()
+        .setType('VEC2')
+        .setArray(new Float32Array([0, 0, 120, 0, 0, 120]))
+        .setBuffer(buffer)
+      mesh.addPrimitive(
+        doc
+          .createPrimitive()
+          .setAttribute('POSITION', position)
+          .setAttribute('TEXCOORD_0', uv)
+          .setMaterial(material),
+      )
+    })
+    doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh))
+    return doc
+  }
+
+  const expected = (c: number) => c * srgbToLinear(NEAR_WHITE / 255)
+  const colourOf = (doc: Document, name: string) =>
+    doc
+      .getRoot()
+      .listMaterials()
+      .find((m) => m.getName() === name)
+      ?.getBaseColorFactor()
+
+  it("keeps each material's own colour when several share one solid picture", async () => {
+    const src = join(dir, 'shared-src.glb')
+    const out = join(dir, 'shared-out.glb')
+    await writeFile(src, await (await createIO()).writeBinary(await sharedSolidDocument()))
+    const { options } = parseOptimizeArgs([src, '--out', out, ...shrinkFlagsFor('balanced')])
+    await optimizeGlb(src, out, options)
+    const { document: written } = await readGlb(out)
+    BODY_COLOURS.forEach((colour, i) => {
+      const got = colourOf(written, `FRENTE/COSTAS/MANGAS_${2998 + i}`)
+      expect(got, `material ${i} is missing`).toBeDefined()
+      for (let c = 0; c < 3; c++)
+        expect(got![c], `material ${i} channel ${c} took another colourway's colour`).toBeCloseTo(
+          expected(colour[c]!),
+          2,
+        )
+    })
+  }, 60_000)
+
+  it('negative control: the library default on the same fixture chains the colours', async () => {
+    // If this ever starts failing, gltf-transform has fixed `applyMaterialFactor`, and
+    // PRUNE_OPTIONS.keepSolidTextures can be reconsidered (optimize.ts says why it is set).
+    const doc = await sharedSolidDocument()
+    await doc.transform(prune({ keepExtras: true }))
+    const second = colourOf(doc, 'FRENTE/COSTAS/MANGAS_2999')!
+    // Orange times the pink before it: red falls from 0.78 to ~0.68, green from 0.15 to ~0.03.
+    expect(second[1]).toBeLessThan(expected(BODY_COLOURS[1]![1]) / 2)
   })
 })

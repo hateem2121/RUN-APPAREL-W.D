@@ -99,6 +99,17 @@ rendered print is the only judge (its "Before you change the pipeline").
   the fabric did not — seen only by cropping the same region from both renders.
   Judge it on the fabric, not the size — the older "KTX2 is larger on disk" argument
   would have led the wrong way here.
+- **🟡 `prune()` must keep solid textures: `PRUNE_OPTIONS` in `optimize.ts` (2026-12-10).**
+  gltf-transform 4.5.1 folds a single-colour picture into its materials by writing each
+  product back into one shared factor, so every material after the first that shares the
+  picture takes the colours of all the ones before it. Upward Momentum Jersey: one near-white
+  fabric picture behind 40 body materials, and five colourways rendered red, maroon, maroon,
+  black and black against CLO's pink, orange, sand, olive and teal — the export itself was
+  right, which drawing it unprocessed showed. `foldConstantTextures` does the same fold
+  correctly (and leaves prints alone). A census of the 43 live garments' raw exports that day
+  found the shape only on Armor-Tech's zip teeth, which are fully transparent: nothing
+  visible changed. 🟡 **Bisect by running the chain one transform at a time** and printing the
+  value that is wrong after each — the culprit was a library step nobody would suspect.
 
 ## From the 2026-08-27 session
 
