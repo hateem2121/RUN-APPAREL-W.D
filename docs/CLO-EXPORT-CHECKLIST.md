@@ -18,7 +18,9 @@ In CLO's Colorway editor, check that each colourway really changes the fabric co
 - **Why:** the website reads each colour out of the file. If the colourways all point
   at the same fabric, all five buttons show the same garment.
 - **Seen on:** *Matrix-Puff Jacket* and *Structure Polo Set* — five colourways each, but
-  no fabric attached to any of them. Matrix-Puff stays a draft until it is re-exported.
+  no fabric attached to any of them. Matrix-Puff went live as "3D coming soon" on its five
+  studio pictures on 2026-12-10 (the same file, still 0 colour links); its 3D waits for an
+  export that carries them.
   Structure Polo's re-export of 2026-10-08 had the same fault (31 materials, one per panel,
   0 colour links), so it went live as "3D coming soon" on its studio pictures (RUNBOOK,
   "Publishing a garment before its 3D file"); the 3D is added once an export carries the links.
@@ -97,8 +99,15 @@ Before exporting, shrink very large texture pictures (or export them as JPEG) so
   4 GB. CLO writes a bigger export anyway, and silently leaves out whatever does not fit —
   the file opens, but those pictures are simply not in it, so nothing can process it.
 - **Seen on:** *Athletic V-Neck Jersey* (2026-09-27) — its pictures add up to 4,318,896,259
-  bytes, over the 4,294,967,296 limit; CLO kept 256 MB and dropped 91 of its 103 textures. It
-  stays a draft until it is re-exported.
+  bytes, over the 4,294,967,296 limit; CLO kept 256 MB and dropped 91 of its 103 textures.
+  Went live as "3D coming soon" on its studio pictures on 2026-12-10; its 3D waits for a
+  smaller export.
+- **One picture can be too big on its own, too.** Keep every picture under 16,384 px on its
+  longest side: the robot cannot open one over about 268 million pixels. *Upward Momentum
+  Jersey* (2026-12-10) carried the same "17" number print at 17,787 × 18,856 that *Motion-X
+  Training Zipper* and *Velocity Performance Jersey* did; like theirs, it was swapped for a
+  3,864 × 4,096 copy in a copy of the export (`raw/CANONICAL.json` records each), and the
+  original stays as exported. Export the print at 4,096 px in CLO and none of this is needed.
 
 ### 10. Faded prints come out bold
 

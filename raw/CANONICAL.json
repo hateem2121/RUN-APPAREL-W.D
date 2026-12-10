@@ -500,6 +500,18 @@
       "liveModel": false,
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
+    },
+    "r-umj": {
+      "description": "Raw CLO export: UPWARD MOMENTUM JERSEY (exported 2026-10-02, 5 colourways, 86,283,376 bytes), with ONE picture replaced on 2026-12-10: image 14, the \"17\" graphic, was 17787x18856 (335 million pixels, past sharp's input limit, so the robot refuses the export) and is byte-identical to Motion-X's original (sha256 968e9824…); it is now the SAME 3864x4096 replacement r-mxt's live source carries (sha256 643ac9bd…, approved by the owner on 2026-11-30). Byte-spliced: 641 of 641 other bufferViews byte-identical to the export; the robot's spec check 0 errors. Rendered against a copy shrunk only to 15455x16384: 0.000% of pixels differ in all five colours (the site never shows a print above 4096 px). Built with the prune fix (PRUNE_OPTIONS in tools/asset-pipeline/src/optimize.ts): without it the five colourways render red, maroon, maroon, black and black. NOT CALIBRATED.",
+      "localFile": "raw/UPWARD MOMENTUM JERSEY (17 at 4096px).glb",
+      "bytes": 84919800,
+      "sha256": "eb4ce91d869877fcddd5164d2dcc9c260c6023bb64ff6c55dc2ad04462ea220e",
+      "productSlug": "r-umj",
+      "sourceFolder": "UPWARD MOMENTUM JERSEY - live source (17 at 4096px)",
+      "$sourceFolderComment": "The garment folder holding this export as its only zip. Pass it: process-local.mjs r-umj --folder \"<this>\". The original folder (\"UPWARD MOMENTUM JERSEY 00\") still holds the unmodified 2026-10-02 export, which this fingerprint refuses on purpose: the pipeline cannot open its 17. localFile is not on this Mac's raw/; check-canonical-raw reports it missing, which is not a failure.",
+      "liveModel": false,
+      "calibrated": false,
+      "$calibratedComment": "eval:artwork:real has never been run against this garment."
     }
   }
 }

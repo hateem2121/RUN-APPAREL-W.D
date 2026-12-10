@@ -28,7 +28,17 @@
     "chosen by LOOKING at a front render of that colourway beside CLO's own render where one exists;",
     "`hex` is the fabric colour measured off the file and `robotName` the palette's nearest word, kept",
     "for the record. The sampler read two garments (r-kmj, r-mss) as \"Black #000000\" on all five",
-    "colourways at high confidence — see withNamePlan in scripts/process-local-lib.mjs."
+    "colourways at high confidence — see withNamePlan in scripts/process-local-lib.mjs.",
+    "",
+    "ADDED 2026-12-10: four garments, colour words chosen by Claude by LOOKING at each colour (the",
+    "2026-09-27 delegation) and approved by the owner on the launch sheet the same day, together with",
+    "the order (the first row is the default). r-tt and r-umj: `hex` and `robotName` are the sampler's",
+    "reading of the processed file; it named r-tt Colorway A \"Optic White\" (a heather grey) and",
+    "Colorway 3 \"Magenta\" (a crimson), and read r-umj as red and black until the prune fix in",
+    "tools/asset-pipeline/src/optimize.ts (PRUNE_OPTIONS). r-mpj and r-avn go live as \"3D coming soon\"",
+    "on their CLO renders, so their `hex` is measured off the render (Matrix-Puff: the largest colour",
+    "group of the garment; Athletic V-Neck: the commonest colour of the shoulders, the print hides the",
+    "cloth elsewhere) and `robotName` is absent: no robot read them."
   ],
   "products": {
     "r-afp": {
@@ -2302,6 +2312,176 @@
           "displayName": "Stride Tan",
           "slug": "tan",
           "hex": "#A4876B",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-tt": {
+      "productName": "TRAINING TROUSER",
+      "colours": [
+        {
+          "variantId": "Colorway A",
+          "displayName": "Heather Grey",
+          "slug": "heather-grey",
+          "hex": "#FFFFFF",
+          "robotName": "Optic White",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Charcoal",
+          "slug": "charcoal",
+          "hex": "#504F4F",
+          "robotName": "Charcoal",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Royal Blue",
+          "slug": "royal-blue",
+          "hex": "#090099",
+          "robotName": "Indigo",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Crimson",
+          "slug": "crimson",
+          "hex": "#A12044",
+          "robotName": "Magenta",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Lilac",
+          "slug": "lilac",
+          "hex": "#9386D8",
+          "robotName": "Lilac",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-umj": {
+      "productName": "UPWARD MOMENTUM JERSEY",
+      "colours": [
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Pink",
+          "slug": "pink",
+          "hex": "#E77986",
+          "robotName": "Fuchsia",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Orange",
+          "slug": "orange",
+          "hex": "#DF6A45",
+          "robotName": "Terracotta",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Butter",
+          "slug": "butter",
+          "hex": "#F5D979",
+          "robotName": "Butter",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Olive",
+          "slug": "olive",
+          "hex": "#6C6D1D",
+          "robotName": "Olive",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Teal",
+          "slug": "teal",
+          "hex": "#398F9D",
+          "robotName": "Teal",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-mpj": {
+      "productName": "MATRIX-PUFF JACKET",
+      "colours": [
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Terracotta",
+          "slug": "terracotta",
+          "hex": "#AA6452",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Burgundy",
+          "slug": "burgundy",
+          "hex": "#6B323C",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "Cream",
+          "slug": "cream",
+          "hex": "#D1C4AF",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Olive",
+          "slug": "olive",
+          "hex": "#4C5B38",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Teal",
+          "slug": "teal",
+          "hex": "#24738F",
+          "needsOwnerEye": false
+        }
+      ]
+    },
+    "r-avn": {
+      "productName": "ATHLETIC V-NECK JERSEY",
+      "colours": [
+        {
+          "variantId": "Colorway 1",
+          "displayName": "Black",
+          "slug": "black",
+          "hex": "#353434",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 2",
+          "displayName": "Ice Blue",
+          "slug": "ice-blue",
+          "hex": "#A5B9C2",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 3",
+          "displayName": "White",
+          "slug": "white",
+          "hex": "#C5C6C6",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 4",
+          "displayName": "Navy",
+          "slug": "navy",
+          "hex": "#293344",
+          "needsOwnerEye": false
+        },
+        {
+          "variantId": "Colorway 5",
+          "displayName": "Blush",
+          "slug": "blush",
+          "hex": "#BA7C7C",
           "needsOwnerEye": false
         }
       ]
