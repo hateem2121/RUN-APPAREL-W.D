@@ -21,8 +21,21 @@
  * served openly at https://<host>/<key>.txt, which is how IndexNow checks it. The key file and
  * `keyLocation` are unchanged.
  *
+ * `--since <time>` (owner, 10 Dec 2026): THE PAGES A CMS SAVE CHANGED. A deploy sees only code;
+ * a case study, a Journal post or a garment saved in the CMS changes no file. The CMS Worker used
+ * to send those itself, and every request it made got 525, Cloudflare's own answer when its secure
+ * connection to the other server does not complete (Sentry CMS-F and CMS-K: 20 events, 21 Nov to
+ * 10 Dec), while this script's requests from GitHub got 200. So `.github/workflows/indexnow-cms.yml`
+ * runs this every hour with the start of its last successful run, and it sends every sitemap address
+ * whose `<lastmod>` is later: a save moves its page's date there within the minute (measured 10 Dec:
+ * a case study saved at 11:15:00Z read `2026-12-10T11:15:00.014Z`). In this mode a failure is a
+ * failure (exit 1, a red run), and the next run's `since` is still the last success, so the pages
+ * are sent again. Not covered: a page taken off the site leaves the sitemap, so it is not announced;
+ * a search engine finds the 404 on its next visit.
+ *
  * Usage:
  *   node scripts/ping-indexnow.mjs [--dry-run] [--all] [--host wear-run.com]
+ *   node scripts/ping-indexnow.mjs --since 2026-12-10T11:00:00Z [--dry-run]
  *   (in CI: EVENT_NAME and BEFORE come from the push event, as for ci-changed-paths.mjs)
  */
 
@@ -31,7 +44,8 @@ import { GUIDE_PAGE_SOURCES } from '../apps/cms/publicViewerHeaders.mjs'
 import { gitChangedFiles, indexNowSelection } from './indexnow-paths.mjs'
 
 const DEFAULT_HOST = 'wear-run.com'
-const DEFAULT_KEY = 'c7e4b2d9a1f83c5e6d0a7b4f2e9c1a3d'
+/** Public by design: IndexNow checks it at https://wear-run.com/<key>.txt (apps/cms/public/). */
+export const DEFAULT_KEY = 'c7e4b2d9a1f83c5e6d0a7b4f2e9c1a3d'
 const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow'
 
 /**
@@ -71,6 +85,24 @@ export async function getSubmissionUrls(origin) {
   }
 
   return CORE_URLS.map((path) => `${origin}${path === '/' ? '' : path}`)
+}
+
+/**
+ * Pure: the sitemap addresses whose `<lastmod>` is later than `since` (`--since`). An entry with
+ * no date or a date that does not parse is left out: it cannot be shown to have changed (every one
+ * of the 231 live entries carried a full time on 10 Dec 2026).
+ * @param {string} xml the sitemap
+ * @param {number} since milliseconds since 1970
+ */
+export function urlsChangedSince(xml, since) {
+  if (!Number.isFinite(since)) throw new Error('since is not a time')
+  const changed = []
+  for (const [, entry] of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const loc = entry.match(/<loc>(https:\/\/[^<]+)<\/loc>/)?.[1]
+    const lastmod = Date.parse(entry.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1] ?? '')
+    if (loc && lastmod > since) changed.push(loc)
+  }
+  return changed
 }
 
 /**
@@ -150,6 +182,47 @@ if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1])) {
   const host = hostIndex !== -1 && args[hostIndex + 1] ? args[hostIndex + 1] : DEFAULT_HOST
   const key = process.env.INDEXNOW_KEY || DEFAULT_KEY
   const origin = `https://${host}`
+
+  const sinceIndex = args.indexOf('--since')
+  if (sinceIndex !== -1) {
+    // The scheduled run for CMS saves (header). Here a miss must be red, never a quiet warning:
+    // nothing else would ever send these pages, and a red run keeps `since` where it was.
+    const since = Date.parse(args[sinceIndex + 1] ?? '')
+    if (!Number.isFinite(since)) {
+      console.log('::error::--since needs a time, e.g. 2026-12-10T11:00:00Z')
+      process.exit(1)
+    }
+    let xml
+    try {
+      const res = await fetch(`${origin}/sitemap.xml`, { signal: AbortSignal.timeout(15_000) })
+      if (!res.ok) throw new Error(`the sitemap answered ${res.status}`)
+      xml = await res.text()
+    } catch (err) {
+      console.log(`::error::Not checked: ${err instanceof Error ? err.message : String(err)}`)
+      process.exit(1)
+    }
+    const urlList = urlsChangedSince(xml, since)
+    const sinceText = new Date(since).toISOString()
+    if (urlList.length === 0) {
+      console.log(`[indexnow] No page changed since ${sinceText}; nothing to submit.`)
+      process.exit(0)
+    }
+    console.log(`[indexnow] ${urlList.length} pages changed since ${sinceText}:`)
+    for (const url of urlList) console.log(`  ${new URL(url).pathname}`)
+    try {
+      const result = await submitIndexNow(buildIndexNowPayload(host, key, urlList), { dryRun })
+      if (result.ok) {
+        console.log(`[indexnow] Success (${result.status}): ${urlList.length} URLs submitted.`)
+        process.exit(0)
+      }
+      console.log(`::error::IndexNow answered ${result.status} for ${urlList.length} URLs.`)
+    } catch (err) {
+      console.log(
+        `::error::IndexNow could not be reached: ${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+    process.exit(1)
+  }
 
   const selection = args.includes('--all')
     ? { mode: 'all', paths: [] }

@@ -1,12 +1,10 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isAdminOrEditor, isSignedInPerson } from '../access/roles'
-import { CASE_STUDIES_PATH } from '../lib/caseStudies'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
 import {
   clientPermissionRequired,
   lockPublishedSlug,
   markFirstPublished,
-  pingIndexNowWhenPublished,
   requireShareImageSize,
   validSlug,
 } from '../lib/journalHooks'
@@ -41,7 +39,7 @@ export const CaseStudies: CollectionConfig = {
   },
   hooks: {
     beforeChange: [lockPublishedSlug, markFirstPublished, requireShareImageSize],
-    afterChange: [keptPagesAfterChange, pingIndexNowWhenPublished(CASE_STUDIES_PATH)],
+    afterChange: [keptPagesAfterChange],
     afterDelete: [keptPagesAfterDelete],
   },
   fields: [

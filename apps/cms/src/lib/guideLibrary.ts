@@ -530,8 +530,11 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
   {
     path: '/guides/clothing-labels',
     title: 'Clothing Label Requirements and Label Types',
+    // The search result's own title and description (owner, 2026-12-10, search titles review: the
+    // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
+    metaTitle: 'Clothing Labeling Requirements by Country',
     description:
-      'The rules for a clothing label in the US, EU, UK, Canada and Australia, plus woven, printed and tagless labels, hang tags, care symbols and QR codes.',
+      'The labeling rules for clothing in the US, EU, UK, Canada and Australia, plus woven, printed and tagless labels, hang tags, care symbols and QR codes.',
     heading: 'Clothing labels and the law,',
     headingAccent: 'market by market.',
     lede: 'A clothing label tells your customer what a garment is made of and how to look after it, and it has to meet the law of the country where it is sold. This guide sets out what five markets ask for, the labels we supply, and what a QR code can add.',
@@ -1869,8 +1872,11 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
   {
     path: '/guides/yarn-count-and-denier',
     title: 'Yarn Count, Tex and Denier, Explained',
+    // The search result's own title and description (owner, 2026-12-10, search titles review: the
+    // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
+    metaTitle: 'Yarn Count Converter: Ne, Nm, Tex and Denier',
     description:
-      'What Ne, tex and denier mean, a table to convert cotton count to denier, ring-spun, combed and textured yarn, and which yarn tests to ask for.',
+      'Convert yarn count between Ne, Nm, tex, dtex and denier, see what each unit means, and which yarn tests to ask for.',
     heading: 'Yarn count, tex and denier,',
     headingAccent: 'in plain words.',
     lede: 'Yarn is what a fabric is knitted or woven from, and its thickness, spinning and texture change how the fabric feels and wears. This guide explains each unit, how to convert between them, and what each yarn choice changes.',
@@ -4940,8 +4946,11 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
   {
     path: '/guides/apparel-design-software',
     title: 'Apparel Design Software: CAD, 3D and PLM',
+    // The search result's own title and description (owner, 2026-12-10, search titles review: the
+    // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
+    metaTitle: 'Apparel CAD, 3D and PLM Software Explained',
     description:
-      'What pattern CAD, 3D garment software and PLM each do, which pattern and 3D files to send a factory, and how our 3D pages are made.',
+      'What 2D pattern CAD, 3D garment software and PLM each do, which pattern and 3D files to send a factory, and how 3D garment pages are made.',
     heading: 'The software behind a garment,',
     headingAccent: 'file by file.',
     lede: 'Several kinds of software carry a garment from a sketch to the factory floor. This guide explains what each one does and which files move between them, then covers who can open each file and which files to send us.',
@@ -6590,8 +6599,11 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
   {
     path: '/guides/fabric-and-garment-testing',
     title: 'Fabric and Garment Testing, Explained',
+    // The search result's own title and description (owner, 2026-12-10, search titles review: the
+    // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
+    metaTitle: 'Fabric, Textile and Garment Testing Guide',
     description:
-      'Which lab tests answer shrinkage, twist, pilling, bursting, seam and wash questions, what a test leaves to you, and how to check a lab report.',
+      'Which lab tests check shrinkage, twist, pilling, bursting strength, seams and washing, what each test leaves to you, and how to read a lab report.',
     heading: 'Fabric and garment testing,',
     headingAccent: 'test by test.',
     lede: 'A test method tells a lab exactly how to measure one property of a fabric or garment, such as shrinkage or pilling. This guide names the methods buyers ask for, says what each one covers, and sets out the tests we run on your order.',

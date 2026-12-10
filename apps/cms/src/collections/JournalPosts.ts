@@ -15,12 +15,11 @@ import {
 import type { Access, CollectionConfig } from 'payload'
 import { isAdmin, isAdminOrEditor, isSignedInPerson } from '../access/roles'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
-import { JOURNAL_CLUSTERS, JOURNAL_PATH, JOURNAL_RELATED_PAGES } from '../lib/journal'
+import { JOURNAL_CLUSTERS, JOURNAL_RELATED_PAGES } from '../lib/journal'
 import {
   checkedByRequired,
   lockPublishedSlug,
   markFirstPublished,
-  pingIndexNowWhenPublished,
   relatedPagesRequired,
   requireShareImageSize,
   validSlug,
@@ -101,7 +100,7 @@ export const JournalPosts: CollectionConfig = {
   },
   hooks: {
     beforeChange: [lockPublishedSlug, markFirstPublished, requireShareImageSize],
-    afterChange: [keptPagesAfterChange, pingIndexNowWhenPublished(JOURNAL_PATH)],
+    afterChange: [keptPagesAfterChange],
     afterDelete: [keptPagesAfterDelete],
   },
   fields: [

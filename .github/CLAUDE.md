@@ -244,16 +244,17 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   run 35311293630 succeeded): try it first, then read the run's `conclusion`. Only if it comes back
   `cancelled`, push an empty commit and read the fresh run — confirm nothing is in flight first,
   because a push during a run cancels that one too (root `CLAUDE.md`). Full text in the log.
-- **`DEPLOY_ENABLED=false` pauses twelve workflows, not just deploys:** `ci`'s two deploy jobs
+- **`DEPLOY_ENABLED=false` pauses thirteen workflows, not just deploys:** `ci`'s two deploy jobs
   (`deploy`, and `deploy-shrink` since it moved into ci.yml on 2026-09-29), `nightly-backup`,
   `uptime`, `heartbeat`, `diagnostics-digest`, `perf-watch`, `lighthouse-live` (added 2026-09-16),
   `link-crawl` (added 2026-09-23), `r2-budget` (missing from this list until 2026-09-29),
-  `private-links` (#527, 2026-11-30), `fault-drill` (missing from this list until 2026-12-01) and
-  `live-model-textures` (2026-12-01). Off means no backups and no monitoring — measured 2026-09-10,
+  `private-links` (#527, 2026-11-30), `fault-drill` (missing from this list until 2026-12-01),
+  `live-model-textures` (2026-12-01) and `indexnow-cms` (2026-12-10: the only sender of CMS saves
+  to IndexNow). Off means no backups and no monitoring — measured 2026-09-10,
   after the switch had been off since the public re-creation. Re-count with
   `grep -l 'vars.DEPLOY_ENABLED' .github/workflows/*.yml` — and discount `required-checks.yml`,
   `security-scans.yml` and `refresh-skills.yml`, which name it only in a comment saying they are not
-  gated by it (counted on 2026-12-01 by stripping comment lines first: twelve files name it outside
+  gated by it (counted on 2026-12-10 by stripping comment lines first: thirteen files name it outside
   a comment).
 - **🔴 On a public repo every Actions log is public, and `wrangler d1 export` prints a one-hour
   download link to the whole database.** 2026-09-11, the first nightly-backup run here: its log

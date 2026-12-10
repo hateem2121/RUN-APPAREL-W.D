@@ -1,0 +1,98 @@
+name: IndexNow for CMS saves
+
+# The owner's choice of 10 Dec 2026: tell Bing and the other IndexNow engines about the pages a
+# CMS save changed (a case study, a Journal post, a garment), from here and not from the CMS.
+# From the CMS Worker every request to api.indexnow.org got 525, Cloudflare's own answer when its
+# secure connection to the other server does not complete (Sentry CMS-F and CMS-K: 20 events,
+# 21 Nov to 10 Dec, a second try included); the deploy's own ping from a runner got 200 the same
+# day. A deploy announces only pages whose code changed, so without this a CMS save is never sent.
+#
+# HOW. `scripts/ping-indexnow.mjs --since <time>` sends every sitemap address whose <lastmod> is
+# later than <time>; a save moves its page's date there within the minute. <time> is the start of
+# this workflow's last SUCCESSFUL run, less 10 minutes, so a red run (IndexNow refused, the sitemap
+# unread) leaves those pages to the next one. With no successful run on record: the last 3 hours.
+#
+# A FAILED RUN IS THE ALARM. heartbeat.yml watches this workflow for SUCCESS.
+
+on:
+  schedule:
+    # Hourly, off the hour, which GitHub names as its busiest time for delayed or dropped
+    # scheduled runs ("Events that trigger workflows" → schedule, read 2026-11-30). A late or
+    # dropped run loses nothing: the next one starts from the last success.
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Send pages changed after this time (e.g. 2026-12-10T11:00:00Z). Empty: since the last successful run.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# No job here uses the Actions cache (GitHub `cache-mode`, 2026-10-01: least privilege).
+cache-mode: none
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  send:
+    # Same gate as every other scheduled job in this repo.
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    # A job-level block REPLACES the workflow's, so `contents: read` is restated.
+    permissions:
+      contents: read
+      actions: read # this workflow's own last successful run (`gh run list`)
+    steps:
+      # WATCH mode, as every new job starts (.github/CLAUDE.md). Expected hosts: GitHub,
+      # wear-run.com (the sitemap) and api.indexnow.org.
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: ''
+          package-manager-cache: false
+
+      - name: Where the last successful run left off
+        id: since
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GIVEN: ${{ inputs.since }}
+        run: |
+          set -euo pipefail
+          if [ -n "$GIVEN" ]; then
+            # Written to $GITHUB_OUTPUT below, so only a plain UTC time gets through.
+            if ! [[ "$GIVEN" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z$ ]]; then
+              echo "::error::since must look like 2026-12-10T11:00:00Z"
+              exit 1
+            fi
+            since="$GIVEN"
+          else
+            last="$(gh run list --workflow indexnow-cms.yml --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')"
+            if [ -n "$last" ]; then
+              since="$(date -u -d "$last 10 minutes ago" +%Y-%m-%dT%H:%M:%SZ)"
+            else
+              since="$(date -u -d '3 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+            fi
+          fi
+          echo "since=$since" >> "$GITHUB_OUTPUT"
+          echo "Sending pages changed since $since"
+
+      # No secrets and no install: public addresses only. The script prints public page paths and
+      # counts; the key it sends is the one served openly at https://wear-run.com/<key>.txt.
+      - name: Announce the pages changed since then
+        env:
+          SINCE: ${{ steps.since.outputs.since }}
+        run: node scripts/ping-indexnow.mjs --since "$SINCE"

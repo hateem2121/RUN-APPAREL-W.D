@@ -2998,8 +2998,11 @@ export const GUIDES: readonly Guide[] = [
     // "Materials" (owner, 2026-11-15): searches for what a ball is MADE OF ranked 9–60 with no
     // title word to match (Search Console, 18 Aug–14 Nov). 60 characters with the brand.
     title: 'How Soccer Balls Are Made: Materials and Sizes',
+    // The search result's own title and description (owner, 2026-12-10, search titles review: the
+    // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
+    metaTitle: 'Soccer Balls: What They Are Made Of and How',
     description:
-      'Hand-stitched, machine-stitched, thermobonded and hybrid soccer balls: what each is made of, the ball size for each age, and what FIFA’s quality marks test.',
+      'What a soccer ball is made of, how hand-stitched, machine-stitched, thermobonded and hybrid balls are built, the size for each age, and FIFA’s quality marks.',
     heading: 'How a soccer ball is made,',
     headingAccent: 'panel by panel.',
     // The first sentence answers "how is a soccer ball made" outright, with the parts named in

@@ -5640,6 +5640,15 @@ a.contact-block__value:active {
 }
 
 /*
+ * "See it live" under each guide's "On our floor" and above the factory page's closing ask
+ * (`FloorCall.tsx`, owner 2026-12-10): one quiet line in the guide's own text style, set off a
+ * little from the section's words above it.
+ */
+.floor-call {
+  margin-block-start: 16px;
+}
+
+/*
  * A case study's garments as studio renders (owner, 2026-12-10): small 4:5 cards like the
  * catalogue's, linked to each garment, with the approved note under them saying they are renders
  * of similar garments, not the order. Two across on a phone, three from 900px.
