@@ -535,6 +535,7 @@ function startGoogle(win: TrackerWindow, pending: PendingTrackers): void {
   for (const [name, params] of pending.splice(0)) {
     gtag('event', name, params)
     metaEvent(win, name)
+    leadEvent(win, name, params)
   }
 }
 
@@ -650,18 +651,51 @@ export function loaderTiming(
   loader: LoaderName,
   shownMs: number,
   reason: string,
+): void {
+  posthogCapture(win, 'loader_timing', { loader, shown_ms: Math.round(shownMs), reason })
+}
+
+/** One event to PostHog once it has started: after Accept only, waiting up to 20 s (above). */
+function posthogCapture(
+  win: TrackerWindow,
+  name: string,
+  props: Record<string, unknown>,
   tries = 40,
 ): void {
   const posthog = win.posthog as {
     capture?: (name: string, props: Record<string, unknown>) => void
   }
   if (typeof posthog?.capture === 'function') {
-    posthog.capture('loader_timing', { loader, shown_ms: Math.round(shownMs), reason })
+    posthog.capture(name, props)
     return
   }
   if (!win.runTrackersStarted && !win.runTrackersPending) return
   if (tries <= 0 || !win.setTimeout) return
-  win.setTimeout(() => loaderTiming(win, loader, shownMs, reason, tries - 1), 500)
+  win.setTimeout(() => posthogCapture(win, name, props, tries - 1), 500)
+}
+
+/**
+ * The template form's event: the file was saved (owner, 10 Dec 2026, with "Count leads in PostHog").
+ * A plain post with scripting off saves it too, and is not counted: nothing runs to see it.
+ */
+export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
+
+/**
+ * The site's events PostHog hears: the three that mean a buyer reached out (owner, 10 Dec 2026,
+ * "Count leads in PostHog"; the media report found PostHog had page views but no lead event).
+ * Google's names, sent by the same path (`trackerEvent`, and the queue `startGoogle` empties), so
+ * ⚠️ ONLY AFTER ACCEPT, like everything here. PostHog adds the page and the visit, which is what
+ * shows the page a lead came from. Nothing typed is sent: the only values are a contact `method`
+ * or a template's id. The privacy page's "records how you use our pages" covers it.
+ */
+export const POSTHOG_LEAD_EVENTS: readonly string[] = Object.freeze([
+  'inquiry_sent',
+  'contact_click',
+  TEMPLATE_DOWNLOADED_EVENT,
+])
+
+function leadEvent(win: TrackerWindow, name: string, params: Record<string, string>): void {
+  if (POSTHOG_LEAD_EVENTS.includes(name)) posthogCapture(win, name, params)
 }
 
 /**
@@ -681,6 +715,7 @@ export function trackerEvent(
   else {
     gtagOn(win)('event', name, params)
     metaEvent(win, name)
+    leadEvent(win, name, params)
   }
 }
 

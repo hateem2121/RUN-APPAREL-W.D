@@ -30,6 +30,8 @@ import {
   TRACKERS_DELAY_MS,
   TRACKERS_IDLE_TIMEOUT_MS,
   type TrackerWindow,
+  POSTHOG_LEAD_EVENTS,
+  TEMPLATE_DOWNLOADED_EVENT,
   trackerEvent,
   writeConsent,
 } from './consent'
@@ -1251,6 +1253,91 @@ describe('loaderTiming: how long a loading screen showed, after Accept only (12 
     queue.capture = (name: string, props: Record<string, unknown>) => seen.push([name, props])
     timers.shift()?.()
     expect(seen).toEqual([['loader_timing', { loader: 'curtain', shown_ms: 1600, reason: 'cap' }]])
+  })
+})
+
+/**
+ * Leads in PostHog (owner, 10 Dec 2026, "Count leads in PostHog"): the media report found PostHog
+ * had page views but no lead event, so which page brought a lead could not be read. What would have
+ * to break for these to fail: a lead that never reaches PostHog, one sent before Accept, any other
+ * event leaking into it, or a lead made before the trackers start and lost in their queue.
+ */
+describe('lead events reach PostHog after Accept, and only those', () => {
+  type Captured = Array<[string, Record<string, unknown>]>
+  const started = (seen: Captured) => {
+    const timers: Array<() => void> = []
+    const win = {
+      runTrackersStarted: true,
+      setTimeout: (fn: () => void) => timers.push(fn),
+      posthog: {
+        capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
+      },
+      dataLayer: [] as unknown[],
+      document: { createElement: () => ({}), head: { appendChild: () => {} } },
+    }
+    return { win: win as unknown as Parameters<typeof trackerEvent>[0], timers }
+  }
+
+  it('names the three that mean a buyer reached out', () => {
+    expect([...POSTHOG_LEAD_EVENTS].sort()).toEqual(
+      ['contact_click', 'inquiry_sent', TEMPLATE_DOWNLOADED_EVENT].sort(),
+    )
+  })
+
+  it('sends each lead to PostHog with only its own small values', () => {
+    const seen: Captured = []
+    const { win } = started(seen)
+    trackerEvent(win, 'inquiry_sent')
+    trackerEvent(win, 'contact_click', { method: 'whatsapp' })
+    trackerEvent(win, TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' })
+    expect(seen).toEqual([
+      ['inquiry_sent', {}],
+      ['contact_click', { method: 'whatsapp' }],
+      [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
+    ])
+  })
+
+  it('keeps every other event out of PostHog (Google still hears it)', () => {
+    const seen: Captured = []
+    const { win } = started(seen)
+    trackerEvent(win, 'ask_about_garment', { garment: 'rxps' })
+    trackerEvent(win, 'garment_3d_engaged')
+    expect(seen).toEqual([])
+    expect((win as unknown as { dataLayer: unknown[] }).dataLayer.length).toBeGreaterThan(0)
+  })
+
+  it('sends nothing, and waits for nothing, for a visitor who has not accepted', () => {
+    const seen: Captured = []
+    const { win, timers } = started(seen)
+    const declined = win as unknown as { runTrackersStarted: boolean }
+    declined.runTrackersStarted = false
+    trackerEvent(win, 'inquiry_sent')
+    expect(seen).toEqual([])
+    expect(timers).toHaveLength(0)
+  })
+
+  it('a lead made before the trackers start reaches PostHog once it has started', () => {
+    const seen: Captured = []
+    const queue: { capture?: unknown } = {}
+    const timers: Array<() => void> = []
+    const win = {
+      setTimeout: (fn: () => void) => timers.push(fn),
+      posthog: queue,
+      document: { createElement: () => ({}), head: { appendChild: () => {} } },
+    } as unknown as Parameters<typeof startTrackers>[0]
+    startTrackers(win)
+    trackerEvent(win, 'inquiry_sent')
+    expect(seen).toEqual([])
+    // Run the start-up steps (Google empties the queue first), then PostHog arrives.
+    for (let guard = 0; guard < 20 && timers.length > 0 && !queue.capture; guard += 1) {
+      timers.shift()?.()
+      if ((win as unknown as { posthog?: unknown }).posthog !== queue) {
+        ;(win as unknown as { posthog: unknown }).posthog = queue
+      }
+    }
+    queue.capture = (name: string, props: Record<string, unknown>) => seen.push([name, props])
+    while (timers.length > 0 && seen.length === 0) timers.shift()?.()
+    expect(seen).toEqual([['inquiry_sent', {}]])
   })
 })
 
