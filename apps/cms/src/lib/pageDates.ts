@@ -78,6 +78,9 @@ const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
  * photo in the press downloads (2026-12-10T14:38:23+05:00), and the seven glossary terms
  * (2026-11-06T22:35:29+05:00). The buyer pages and the FAQ's minimum answer were FOOTBALL_KIT_PAGE,
  * the FAQ's other pages ACCESS_POLISH, and /contact 2026-11-11T09:35:13+00:00.
+ * Merged after the clients' words (#637), it also replaced CLIENT_QUOTES_RU (2026-12-10T15:28:49+05:00,
+ * the quotes on the home page and the seven buyer pages, English and Russian), whose last use that
+ * was: the parser dates those eight pages 91 seconds later, with the quotes in them.
  */
 const PARSER_FINGERPRINT = '2026-12-10T15:30:20+05:00'
 
@@ -89,23 +92,33 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
  * question for a screen reader. The FAQ topic pages share the hub's component file, so they move too.
  */
 const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
-/** The case-studies hub says "when", not "how long" (owner, 28 Nov 2026; commit 9c7a94ff). */
-const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
+/**
+ * The case studies show their garments as studio renders, with the owner's approved note that they are
+ * renders of similar catalogue garments, not the order (2026-12-10). The time from `date`.
+ * It replaced the date of the hub saying "when", not "how long" (28 Nov 2026), whose last use this was.
+ */
+const CASE_RENDERS = '2026-12-10T16:04:01+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
-  // routes with country names, and №03's first frame waits until it is on screen.
-  '/': page(PARSER_FINGERPRINT, 'a1ae32330a1a'),
+  // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (CLIENT_QUOTES_RU, 15:28:49),
+  // then dated again by the parser-based fingerprint (PARSER_FINGERPRINT). Before:
+  // Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment,
+  // the shipping map draws its routes with country names, and №03's first frame waits until it is
+  // on screen).
+  '/': page(PARSER_FINGERPRINT, '9d6b485499f4'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(PARSER_FINGERPRINT, 'f84f890f9db0'),
-  '/custom-activewear-manufacturer': page(PARSER_FINGERPRINT, '763b0b00259e'),
-  '/custom-outerwear-manufacturer': page(PARSER_FINGERPRINT, 'd199882529ff'),
-  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, 'ddc9fd5a39d2'),
-  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, '5130594bca45'),
-  '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '31060e51083e'),
-  '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, '80c2c2245012'),
+  // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (CLIENT_QUOTES_RU,
+  // 15:28:49), then dated again by the parser-based fingerprint (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE
+  // before).
+  '/custom-teamwear-manufacturer': page(PARSER_FINGERPRINT, '546c18dc4520'),
+  '/custom-activewear-manufacturer': page(PARSER_FINGERPRINT, '4cd797ad7e2c'),
+  '/custom-outerwear-manufacturer': page(PARSER_FINGERPRINT, '8a9162d18aba'),
+  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '6e63560654c0'),
+  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, '0607456b213d'),
+  '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '08a6391b5954'),
+  '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, 'dda9bdbf9956'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
@@ -120,7 +133,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
   '/glossary': page(PARSER_FINGERPRINT, '9d8dbfc5d313'),
   '/journal': page(FOOTBALL_KIT_PAGE, '0085e43cce21'),
-  '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),
+  '/case-studies': page(CASE_RENDERS, 'c6855e01690b'),
   // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone
   // number (2026-10-26T20:13:15+05:00).

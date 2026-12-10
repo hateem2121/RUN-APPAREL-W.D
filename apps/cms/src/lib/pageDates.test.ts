@@ -131,8 +131,11 @@ const WORDS: Readonly<Record<string, string>> = {
       'FamilyCard',
       'OrderTimeline',
       'ViewerCue',
+      // The clients' words (10 Dec 2026), under the case-study hub's name as their label.
+      'ClientQuotes',
     ),
     copy: [aboutCopy, companyFacts, pageDescriptions, ORDER_PHASES, FAMILIES],
+    quotesLabel: CASE_STUDIES_HUB.title,
   }),
   '/products': sha({
     page: pageCode('products'),
@@ -148,7 +151,12 @@ const WORDS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(
     FAMILY_PAGES.map(({ path, ...words }) => [
       path,
-      sha({ words, family: familyName(words.familySlug), parts: components('FamilyLanding') }),
+      sha({
+        words,
+        family: familyName(words.familySlug),
+        parts: components('FamilyLanding', 'ClientQuotes'),
+        quotesLabel: CASE_STUDIES_HUB.title,
+      }),
     ]),
   ),
   '/guides': sha({

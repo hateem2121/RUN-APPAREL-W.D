@@ -2,7 +2,7 @@
 // the Russian words (lib/familyPages.ru.ts) and locale="ru". Made from it by script.
 import type { Metadata } from 'next'
 import { FamilyLanding } from '../../../../components/site/FamilyLanding'
-import { getProductCards, getSiteSettings } from '../../../../lib/content'
+import { getClientQuotes, getProductCards, getSiteSettings } from '../../../../lib/content'
 import { FAMILY_PAGES_RU as FAMILY_PAGES } from '../../../../lib/familyPages.ru'
 import { buildMetadata } from '../../../../lib/seo'
 
@@ -34,6 +34,18 @@ export const metadata: Metadata = buildMetadata({
 })
 
 export default async function RussianActivewearPage() {
-  const [settings, products] = await Promise.all([getSiteSettings(), getProductCards()])
-  return <FamilyLanding page={thisPage()} products={products} settings={settings} locale="ru" />
+  const [settings, products, quotes] = await Promise.all([
+    getSiteSettings(),
+    getProductCards(),
+    getClientQuotes(),
+  ])
+  return (
+    <FamilyLanding
+      page={thisPage()}
+      products={products}
+      settings={settings}
+      quotes={quotes}
+      locale="ru"
+    />
+  )
 }

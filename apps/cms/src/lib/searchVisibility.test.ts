@@ -1,4 +1,5 @@
 import { BYLINES } from './bylines'
+import { FAMILY_PAGES } from './familyPages'
 import { PAGE_DATES } from './pageDates'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -360,6 +361,30 @@ describe('the dated website pages', () => {
     }
     expect(on('/custom-teamwear-manufacturer')?.lastModified).toEqual(
       new Date(PAGE_DATES['/custom-teamwear-manufacturer']?.on ?? ''),
+    )
+  })
+
+  // 10 Dec 2026: the home page and the seven buyer pages show the clients' words (ClientQuotes.tsx),
+  // so a saved quote changes their words; the hub and every other page keep their own date.
+  it('take a newer quote’s date on the home page and every buyer page only', () => {
+    const later = '2099-01-01T00:00:00.000Z'
+    const dated = sitemapFor('visible', 'https://wear-run.com', [], {
+      quotes: [{ updatedAt: later }],
+    })
+    const on = (path: string) => dated.find((entry) => entry.url === `https://wear-run.com${path}`)
+    for (const path of ['', ...FAMILY_PAGES.map((page) => page.path)]) {
+      expect(on(path)?.lastModified, path || '/').toEqual(new Date(later))
+    }
+    expect(on('/ru/custom-teamwear-manufacturer')?.lastModified).toEqual(new Date(later))
+    for (const path of ['/products', '/case-studies', '/contact']) {
+      expect(on(path)?.lastModified, path).toEqual(new Date(PAGE_DATES[path]?.on ?? ''))
+    }
+    // An older quote moves nothing.
+    const older = sitemapFor('visible', 'https://wear-run.com', [], {
+      quotes: [{ updatedAt: '2020-01-01T00:00:00.000Z' }],
+    })
+    expect(older.find((entry) => entry.url === 'https://wear-run.com')?.lastModified).toEqual(
+      new Date(PAGE_DATES['/']?.on ?? ''),
     )
   })
 

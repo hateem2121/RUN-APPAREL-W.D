@@ -50,7 +50,7 @@ export type CaseStudyView = {
   quote: { text: string; attribution: string } | null
   images: PublicImage[]
   share: PublicImage | null
-  garments: Array<{ name: string; href: string }>
+  garments: Array<{ name: string; href: string; slug: string }>
 }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
@@ -65,13 +65,15 @@ const paragraphs = (value: unknown) =>
     .filter(Boolean)
 
 /** A related garment as a link to its default colour's page; only a published garment. */
-function garmentLink(value: unknown): { name: string; href: string } | null {
+function garmentLink(value: unknown): { name: string; href: string; slug: string } | null {
   if (!value || typeof value !== 'object' || (value as Doc).status !== 'published') return null
   const card = toProductCard(value as Doc)
   if (!card?.defaultColourSlug) return null
   return {
     name: card.productName,
     href: buildViewerPath(card.slug, card.defaultColourSlug, GARMENT_PATH_PREFIX),
+    // The garment's slug, so a page can find its card and studio render (case-study renders, 10 Dec 2026).
+    slug: card.slug,
   }
 }
 
@@ -109,12 +111,51 @@ export function toCaseStudy(doc: unknown): CaseStudyView | null {
     share: publicImage(row.shareImage),
     garments: (Array.isArray(row.relatedProducts) ? row.relatedProducts : [])
       .map(garmentLink)
-      .filter((link): link is { name: string; href: string } => link !== null),
+      .filter((link): link is { name: string; href: string; slug: string } => link !== null),
   }
 }
 
 const studies = (docs: readonly unknown[]) =>
   docs.map(toCaseStudy).filter((study): study is CaseStudyView => study !== null)
+
+/**
+ * One client's words, as the home page and the buyer pages show them, with its case study. Its
+ * `updatedAt` dates those pages in the sitemap (`sitemapFor`): a saved quote changes their words.
+ */
+export type ClientQuote = {
+  text: string
+  attribution: string
+  path: string
+  title: string
+  updatedAt: string
+}
+
+/**
+ * The quotes the home page and the seven buyer pages show (owner's choice, 10 Dec 2026): every
+ * published case study's quote, in the hub's order (newest first), each with the address and title
+ * of the case study it links to.
+ *
+ * Only what `toCaseStudy` already lets through: `quote` is null without the client's permission.
+ * ⚠️ AND NEVER FROM A CASE STUDY THAT NAMES ITS CLIENT. The owner's standing choice is anonymous
+ * proof only, on every page; a case study saved with a shown name keeps it on its own page, but its
+ * quote is not carried to pages that never mention case studies, where the name would travel
+ * further than the one page the client agreed to. `ClientQuotes.tsx` draws the result.
+ */
+export function clientQuotes(studies: readonly CaseStudyView[]): ClientQuote[] {
+  return studies.flatMap((study) =>
+    study.quote && study.clientName === null
+      ? [
+          {
+            text: study.quote.text,
+            attribution: study.quote.attribution,
+            path: study.path,
+            title: study.title,
+            updatedAt: study.updatedAt,
+          },
+        ]
+      : [],
+  )
+}
 
 export async function readPublishedCaseStudies(find: Find): Promise<CaseStudyView[]> {
   const { docs } = await find(caseStudiesQuery())

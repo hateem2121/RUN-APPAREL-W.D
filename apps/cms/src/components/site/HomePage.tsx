@@ -5,6 +5,7 @@
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
 import { AboutSection } from './AboutSection'
+import { ClientQuotes } from './ClientQuotes'
 import { FactsBento } from './FactsBento'
 import { FamilyCard } from './FamilyCard'
 import { FamilyDye } from './FamilyDye'
@@ -14,7 +15,7 @@ import { OrderTimeline } from './OrderTimeline'
 import { type ProofDetails, type ProofProduct, ProofShowcase } from './ProofShowcase'
 import { TicketDismiss } from './TicketDismiss'
 import { ViewerCue } from './ViewerCue'
-import { getProductCards, type ProductCard } from '../../lib/content'
+import { getClientQuotes, getProductCards, type ProductCard } from '../../lib/content'
 import { getSiteSettings } from '../../lib/content'
 import { FAMILIES, familyGarments, familyPictures } from '../../lib/families'
 import { familyColours } from '../../lib/familyColours'
@@ -129,7 +130,13 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
    * once either page has been served, and both helpers degrade to a safe default rather
    * than throwing — a database wobble costs this section, not the page.
    */
-  const [settings, products] = await Promise.all([getSiteSettings(), getProductCards()])
+  // A third read since 10 Dec 2026: the clients' words (`ClientQuotes`). /ru reads them too and
+  // shows the same English quotes, marked as English (owner's decision, 10 Dec 2026).
+  const [settings, products, quotes] = await Promise.all([
+    getSiteSettings(),
+    getProductCards(),
+    getClientQuotes(),
+  ])
   const proof = pickProofGarment(products)
   const pictures = familyPictures(products, ru)
   const garments = familyGarments(products, ru)
@@ -325,6 +332,13 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
       </section>
 
       <OrderTimeline locale={locale} />
+
+      {/*
+        The clients' words, between how an order works and the numbers (owner's choice, 10 Dec
+        2026): what buyers said about orders that went that way, before the page's one ask. Not
+        numbered, so №01–№05 keep their order and the page still ends on №05.
+      */}
+      <ClientQuotes quotes={quotes} locale={locale} />
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
