@@ -70,19 +70,18 @@ describe('the guides draw their diagrams, named and described, in both languages
       })
     }
 
-    it(`ru ${path}: no English panel words on the Russian page`, () => {
+    it(`ru ${path}: every name and note drawn on the Russian page is Russian`, () => {
       const html = decode(render(path, 'ru'))
-      for (const diagram of diagrams)
-        for (const panel of diagramWords(diagram, 'en').panels)
-          for (const line of [...panel.heading, ...panel.note]) {
-            // Lines the two languages share (a code such as "DTF") are not English left behind.
-            const russian = diagramWords(diagram, 'ru').panels.flatMap((entry) => [
-              ...entry.heading,
-              ...entry.note,
-            ])
-            if (russian.includes(line)) continue
-            expect(html, `ru: «${line}»`).not.toContain(`>${line}</text>`)
-          }
+      const drawn = [...html.matchAll(/<text class="gd__(?:name|note)"[^>]*>([^<]*)<\/text>/g)].map(
+        (match) => match[1] ?? '',
+      )
+      const expected = diagrams.flatMap((diagram) =>
+        diagramWords(diagram, 'ru').panels.flatMap((panel) => [...panel.heading, ...panel.note]),
+      )
+      expect(drawn.length).toBe(expected.length)
+      // The codes over each name ("ISO 1 · ASTM SS") are drawn as tags, not names, so every name and
+      // note drawn on the Russian page holds a Russian word.
+      for (const line of drawn) expect(line, `ru: «${line}»`).toMatch(/[А-яЁё]/)
     })
 
     it(`${path}: no id is used twice on the page, in either language`, () => {
