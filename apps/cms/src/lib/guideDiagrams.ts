@@ -12,14 +12,24 @@ import { DIAGRAM_WORDS_RU } from './guideDiagrams.ru'
  * 10 Dec 2026: "a wrong stitch drawing teaches buyers something false"). Each panel's `heading` is
  * words its section already says (`guides.test.ts` holds every panel to it, as it holds a photo to
  * the words that name it), and each `note` restates the source in a line:
- * - stitch classes: ISO 4915:1991, clauses 2 and 3 (the class definitions), read 10 Dec 2026 in the
- *   standard's own preview pages;
+ * - stitch classes: ISO 4915:1991, clauses 2 and 3 (the class definitions) and clause 6 (type 101), read
+ *   10 Dec 2026 in the standard's own sample pages (cdn.standards.iteh.ai); each class is drawn by one
+ *   common type, its threads counted from Coats' "Basic Stitch Types" (301: needle and bobbin; 401:
+ *   needle and looper; 504: one needle and two loopers; 602: two needles, one looper and a top cover
+ *   thread), read the same day, and GOST 12807-2003 (the Russian twin of ISO 4915) for the Russian
+ *   thread names ("покровная нить") and for 301, 401 and 504 joining parts;
  * - seam classes: ISO 4916:1991, clause 4 and Table 1 (each class's basic material configuration,
- *   wavy for an edge that goes on and straight for a cut one, clause 6), read the same day;
+ *   wavy for an edge that goes on and straight for a cut one, 6.3 and 6.4), and 6.5 and 6.8 for the
+ *   needle line (a straight line through every layer; examples 1.01.01 and 4.01.01), read the same
+ *   day in its sample pages; Coats' "Seam Types" for what each class sews;
  * - print layers: Epson for DTG and DTF ("DTG & DTFilm Printing Made Simple", 24 Mar 2025), Sawgrass
- *   for sublimation (its print-shop glossary, 15 Jun 2026), Stahls' for heat transfer vinyl ("What
- *   Is HTV?", updated 7 Sep 2022) and International Coatings for puff ink (its additives sheet), all
- *   read 10 Dec 2026. Screen printing and embroidery draw the guide's own sentence.
+ *   for sublimation (its print-shop glossary, 15 Jun 2026: dye "turns into a gas" and "bonds directly
+ *   into polyester fibers"; "transfer paper"), Stahls' for heat transfer vinyl ("What Is HTV?",
+ *   updated 7 Sep 2022: "peel the carrier away from the vinyl"), Madeira USA for embroidery backing
+ *   ("a material placed underneath the fabric being embroidered") and International Coatings for puff
+ *   ink (Puff Additive 220: "a raised or puff effect"), all read 10 Dec 2026. Screen printing draws
+ *   the guide's own sentence: no ink maker's own page was found saying where plastisol and water-based
+ *   ink sit, so the panel does not pick one.
  *
  * ⚠️ SHORT LINES, NO WRAPPING: SVG text does not wrap, so each line is written to fit a panel 240
  * units wide (`MAX_LINE`, held by the tests in both languages), which a 320px phone draws at about
@@ -48,13 +58,13 @@ export const MAX_LINE = 28
 export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
   'stitch-classes': {
     caption:
-      'The six stitch classes, drawn as schematics after ISO 4915. Classes 100 to 400 are seen from the side of the seam, 500 and 600 across it. The plain line is the needle thread; the colored line is any other thread.',
+      'The six stitch classes, drawn as schematics after ISO 4915, each by one common type (101, 301, 401, 504, 602). Classes 100 to 400 are seen along the seam, 500 and 600 across it; each joins two plies of fabric. The plain line is the needle thread; the colored line is any other thread.',
     panels: [
       {
         key: '100',
         tag: '100',
         heading: ['Chain stitch with one', 'needle thread'],
-        note: ['One thread loops through', 'itself underneath'],
+        note: ['101: one thread loops', 'through itself underneath'],
       },
       {
         key: '200',
@@ -66,31 +76,31 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
         key: '300',
         tag: '300',
         heading: ['Lockstitch'],
-        note: ['Needle and bobbin threads', 'interlace inside the fabric'],
+        note: ['301: needle and bobbin', 'threads interlace midway'],
       },
       {
         key: '400',
         tag: '400',
         heading: ['Multi-thread chain stitch'],
-        note: ['Needle thread loops hold a', 'looper thread underneath'],
+        note: ['401: needle loops pass', 'through looper loops below'],
       },
       {
         key: '500',
         tag: '500',
         heading: ['Overlock stitch'],
-        note: ['Thread loops pass around', 'the edge of the fabric'],
+        note: ['504: one needle thread; two', 'looper threads wrap the edge'],
       },
       {
         key: '600',
         tag: '600',
         heading: ['Covering chain stitch'],
-        note: ['Threads cover both', 'surfaces of the fabric'],
+        note: ['602: two needles; a cover', 'thread on top, looper below'],
       },
     ],
   },
   'seam-classes': {
     caption:
-      'Each seam class as a cross-section of its layers, after the table of classes in ISO 4916. A wavy end means the fabric goes on; a straight end is a cut edge.',
+      'Each seam class as a cross-section of its layers, after the table of classes in ISO 4916. A wavy end means the fabric goes on; a straight end is a cut edge. The colored line marks where the needle passes through, in one common seam of each class.',
     panels: [
       {
         key: '1',
@@ -144,7 +154,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
   },
   'print-layers': {
     caption:
-      'Where each print sits, drawn as a schematic cross-section of the fabric. The colored part is the print.',
+      'Where each print sits, drawn as a schematic cross-section of the fabric. The colored part is the print; a gray band is glue or a backing; a dashed line is the screen, paper, film or carrier, which does not stay on the garment.',
     panels: [
       {
         key: 'screen',
@@ -154,7 +164,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'sublimation',
         heading: ['Sublimation'],
-        note: ['The dye goes into', 'the fibers themselves'],
+        note: ['Dye turns to gas and goes', 'into the polyester fibers'],
       },
       {
         key: 'dtf',
@@ -169,12 +179,12 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'vinyl',
         heading: ['Heat transfer vinyl'],
-        note: ['Cut vinyl pressed', 'on top'],
+        note: ['Cut vinyl pressed on top;', 'its carrier peels away'],
       },
       {
         key: 'embroidery',
         heading: ['Embroidery'],
-        note: ['Thread stitched', 'through the fabric'],
+        note: ['Thread stitched through the', 'fabric and a backing below'],
       },
       {
         key: 'special',

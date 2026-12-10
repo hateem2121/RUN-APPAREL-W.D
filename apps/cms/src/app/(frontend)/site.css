@@ -10469,7 +10469,8 @@ html[data-preload="lifting"] .preloader__lockup {
 /*
  * THE GUIDES' DIAGRAMS (owner, 10 Dec 2026; `GuideDiagrams.tsx`): the stitch classes, the seam classes
  * and where each print sits. Paper & Ink only: fabric and needle thread in the text colour, any other
- * thread and the print in `--dimension`, the one accent, so both themes follow the tokens.
+ * thread, a seam's needle line and the print in `--dimension`, the one accent, so both themes follow
+ * the tokens. Glue and an embroidery backing are `--muted`; a sheet that does not stay is dashed.
  * Columns at least 15rem wide: one on a 320px phone, where a 240-unit panel is drawn near its own
  * size and its 13px words stay about 13px; two or three beside each other on a wider column.
  */
@@ -10535,6 +10536,7 @@ html[data-preload="lifting"] .preloader__lockup {
 
 .gd__needle,
 .gd__other,
+.gd__pass,
 .gd__edge,
 .gd__ply,
 .gd__mesh,
@@ -10553,6 +10555,11 @@ html[data-preload="lifting"] .preloader__lockup {
 .gd__stitch {
   stroke: var(--dimension);
   stroke-width: 2.5;
+}
+
+.gd__pass {
+  stroke: var(--dimension);
+  stroke-width: 2;
 }
 
 .gd__ply {
@@ -10583,7 +10590,8 @@ html[data-preload="lifting"] .preloader__lockup {
   fill: var(--dimension);
 }
 
-.gd__glue {
+.gd__glue,
+.gd__backing {
   fill: var(--muted);
 }
 

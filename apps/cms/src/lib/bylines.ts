@@ -181,13 +181,14 @@ const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
  */
 const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
 /**
- * Drawn diagrams in two guides (owner, 10 Dec 2026: "clear diagrams"): the stitch classes and seam
- * classes in the stitch guide, and where each print sits in the printing guide, drawn in code with
- * their words in English and Russian (`guideDiagrams.ts`). The time from `date` as it was built.
- * It replaced the last use of the SEO pass date (2026-11-15, the stitch guide's mended sources),
- * which went with it.
+ * The two guides' drawn diagrams, rechecked against open sources (owner, 10 Dec 2026: "Recheck all the
+ * diagrams"): each stitch class names and draws one common type (101, 301, 401, 504, 602) on two
+ * plies, each seam class marks where its needle passes, and the print layers show the backing, the
+ * glue and the sheet that is peeled away (`guideDiagrams.ts`). The time from `date` as it was built.
+ * It replaced the first diagrams' date (2026-12-10 20:01, never live), which went with it; that had
+ * replaced the last use of the SEO pass date (2026-11-15, the stitch guide's mended sources).
  */
-const GUIDE_DIAGRAMS = '2026-12-10T20:01:19+05:00'
+const GUIDE_DIAGRAMS = '2026-12-10T20:37:13+05:00'
 /**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
@@ -246,7 +247,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     AUTHORS.production,
     GUIDES_2,
     GUIDE_DIAGRAMS,
-    '2d885902d153',
+    'b8da63a40941',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
@@ -323,7 +324,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     AUTHORS.production,
     LIBRARY,
     GUIDE_DIAGRAMS,
-    '0816e336899e',
+    'fa6d9730c075',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
