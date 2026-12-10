@@ -83,10 +83,14 @@ describe('--since: the pages a CMS save changed, read off the sitemap (10 Dec 20
 
   it('never reads an hreflang link as a page, and leaves out an entry with no date', async () => {
     const { urlsChangedSince } = await import('./ping-indexnow.mjs')
-    const all = urlsChangedSince(sitemap, 0)
-    assert.equal(all.includes('https://wear-run.com/ru/case-studies'), false)
-    assert.equal(all.includes('https://wear-run.com/no-date'), false)
-    assert.equal(all.length, 3)
+    // The whole list, in order: the hub's Russian hreflang link and the undated entry are absent,
+    // and nothing else got in. (Compared whole rather than with `includes`, which CodeQL reads as
+    // a URL check on a string: alerts 214 and 215, 10 Dec 2026.)
+    assert.deepEqual(urlsChangedSince(sitemap, 0), [
+      'https://wear-run.com/case-studies',
+      'https://wear-run.com/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+      'https://wear-run.com/journal/why-we-started-run-apparel',
+    ])
   })
 
   it('refuses a cut-off that is not a time, rather than sending everything or nothing', async () => {
