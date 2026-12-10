@@ -130,7 +130,7 @@ describe('a case study as the page sees it', () => {
 
   it('links only published garments, at their default colour’s page', () => {
     expect(toCaseStudy(published)?.garments).toEqual([
-      { name: 'Velocity Performance Tee', href: '/products/rxps/wine' },
+      { name: 'Velocity Performance Tee', href: '/products/rxps/wine', slug: 'rxps' },
     ])
   })
 

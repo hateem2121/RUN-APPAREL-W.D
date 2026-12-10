@@ -13,6 +13,9 @@ import { Breadcrumb } from './Breadcrumb'
 import { LinkedWords } from './GuidePage'
 import { JsonLd } from './JsonLd'
 import { HeadlineFonts } from './HeadlineFonts'
+import { cardImage } from '../../lib/cardImage'
+import type { ProductCard } from '../../lib/projectPublic'
+import { ProductPoster } from './ProductPoster'
 
 /**
  * The case studies (PLAN.md D9, Task 5.3): the hub at `/case-studies` and one case study at
@@ -198,7 +201,39 @@ function CaseStudyCard({
  * long), the photos, then the story in three parts side by side on a wide screen, the client's
  * words when they agreed, and the garments it was made of.
  */
-export function CaseStudyPage({ study }: { study: CaseStudyView }) {
+/**
+ * The label under a case study's garment renders, approved word for word by the owner (2026-12-10):
+ * the pictures are studio renders of catalogue garments like the order, never the client's own.
+ */
+export const CASE_RENDERS_NOTE =
+  'Studio renders of similar garments from our catalogue, not the client’s order.'
+
+/**
+ * Each related garment with a studio render, read from its catalogue card (owner, 2026-12-10: the
+ * case studies show renders, labelled, as there are no photos of the orders). The default colour's
+ * render, else the first colour that has one; never a 3D poster, which is not a studio render.
+ */
+export function caseStudyRenders(
+  garments: CaseStudyView['garments'],
+  cards: readonly ProductCard[],
+): Array<{ name: string; href: string; url: string; alt: string }> {
+  return garments.flatMap((garment) => {
+    const card = cards.find((entry) => entry.slug === garment.slug)
+    const colours = card?.colours ?? []
+    const own = colours.find((colour) => colour.slug === card?.defaultColourSlug)
+    const image = [own, ...colours].find((colour) => colour?.image?.kind === 'render')?.image
+    return image ? [{ name: garment.name, href: garment.href, url: image.url, alt: image.alt }] : []
+  })
+}
+
+export function CaseStudyPage({
+  study,
+  cards = [],
+}: {
+  study: CaseStudyView
+  cards?: readonly ProductCard[]
+}) {
+  const renders = caseStudyRenders(study.garments, cards)
   const trail = [
     { name: CASE_STUDIES_HUB.title, path: CASE_STUDIES_PATH },
     { name: study.title, path: study.path },
@@ -312,6 +347,23 @@ export function CaseStudyPage({ study }: { study: CaseStudyView }) {
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
+          {renders.length > 0 ? (
+            <figure className="case-renders">
+              <ul className="case-renders__list">
+                {renders.map((render) => (
+                  <li key={render.href}>
+                    <a className="case-renders__link" href={render.href}>
+                      <span className="case-renders__frame">
+                        <ProductPoster {...cardImage(render.url)} alt={render.alt} />
+                      </span>
+                      <span className="case-renders__name">{render.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <figcaption className="case-renders__note">{CASE_RENDERS_NOTE}</figcaption>
+            </figure>
+          ) : null}
           <LinkList id="case-garments" title="Garments" links={study.garments} plain />
           <SiteClosing />
         </div>
