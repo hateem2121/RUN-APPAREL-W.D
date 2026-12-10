@@ -168,6 +168,12 @@ const GUIDE_PHOTOS_SIX = '2026-12-10T13:24:58+05:00'
  */
 const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
 /**
+ * No visitor-facing text names the 3D program the team uses (owner, 2026-12-10: no enterprise plan;
+ * every one of the 29 wording changes approved that day on the review page). Five guides changed
+ * words, and the sources that were the program maker's own help pages went. The time from `date`.
+ */
+const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
+/**
  * The SEO pass (owner, 2026-11-15): the three hubs' search titles, and two guides' mended sources
  * (the Green Claims link's lost bracket; two papers whose DOIs failed, now at their journals' homes).
  */
@@ -296,8 +302,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_PHOTOS_THREE,
-    '60a74896a480',
+    NO_PROGRAM_NAME,
+    '7f726fc3d872',
   ),
   '/guides/stitch-and-seam-types': byline(AUTHORS.production, LIBRARY, SEO_PASS, 'f05fc0f0f6a5'),
   '/guides/outerwear-and-waterproof-fabrics': byline(
@@ -322,14 +328,14 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
     LIBRARY,
-    NEW_FACTORY_MEDIA,
-    'c725b665d40f',
+    NO_PROGRAM_NAME,
+    '93c12ebe43b6',
   ),
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_PHOTOS_THREE,
-    '20275144425f',
+    NO_PROGRAM_NAME,
+    '88b894d81b4e',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -340,15 +346,15 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_PHOTOS_SIX,
-    '0ab2c05014fc',
+    NO_PROGRAM_NAME,
+    '0b3d05611bd7',
   ),
   // C1, signed by the merchandiser (owner, 2026-11-06).
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    GUIDE_PHOTOS_SIX,
-    '3540b5a97a43',
+    NO_PROGRAM_NAME,
+    '5f47411616c8',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.
