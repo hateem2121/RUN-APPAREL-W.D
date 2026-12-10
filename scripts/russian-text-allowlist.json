@@ -2538,5 +2538,15 @@
     "tool": "grammar",
     "word": "джоггеры",
     "reason": "A sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-06 (the football kit page and the casual page's streetwear block)."
+  },
+  {
+    "tool": "grammar",
+    "word": "куртку-пуховик",
+    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-10."
+  },
+  {
+    "tool": "grammar",
+    "word": "свитшотом",
+    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-10."
   }
 ]
