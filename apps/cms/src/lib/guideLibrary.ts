@@ -2262,7 +2262,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'How we grade. We grade each style in software. The size chart is yours; where a buyer has none, we use our own house chart.',
               'Where the steps between body sizes come from. ISO 8559-3 sets out how tables of body measurements, and the intervals between sizes, are built. ISO 8559-4 works out how much of a target population a table covers.',
               'Athletic bodies. A 2023 study scanned 63 athletic women in 3D and compared them with the size charts of compression leggings from three brands. Nearly half of the women scanned fell between sizes for at least one measurement, and the authors conclude that current products do not cater for athletic women.',
-              'Grading in 3D. In CLO 3D, grading rules are set and edited on the 3D garment itself.',
+              'Grading in 3D. In the 3D software we use, grading rules are set and edited on the 3D garment itself.',
               'Sizes to order. Splitting the minimum, a section of our guide to minimum orders, covers planning the sizes in your order, the largest included.',
             ],
             links: [
@@ -2297,7 +2297,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'On screen first. Before a sample is made, we fit the garment in CLO 3D on an avatar sized to your size chart, and we read three of the program’s maps. Each map shows a different side of the fit, as the list below explains, so a problem can be fixed in the pattern before any fabric is cut.',
+            text: 'On screen first. Before a sample is made, we fit the garment in our 3D software on an avatar sized to your size chart, and we read three of the program’s maps. Each map shows a different side of the fit, as the list below explains, so a problem can be fixed in the pattern before any fabric is cut.',
           },
           {
             kind: 'list',
@@ -2305,7 +2305,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Strain map. How far the garment stretches under force, shown in percent.',
               'Fit map. How tightly the garment sits, in steps up to areas shown in red and marked "Can’t Wear".',
               'Pressure map. The pressure the garment puts on the avatar.',
-              'Every size at once. CLO’s grading review puts all graded sizes, garments and avatars, on one screen.',
+              'Every size at once. The program’s grading review puts all graded sizes, garments and avatars, on one screen.',
               'What our 3D pages show you. That is explained in our 3D garment reference guide.',
             ],
             links: [
@@ -2324,8 +2324,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'list',
             items: [
-              'Resizing the avatar. In CLO, changing the avatar’s size leaves the pattern’s size as it was. CLO says its default avatar can be adjusted and used when its size can come close to your fit model’s.',
-              'Pressure as an estimate. One 2026 study built its own pressure estimate from CLO’s garment meshes, rather than treat the software’s pressure maps as physical measurements.',
+              'Resizing the avatar. In our 3D software, changing the avatar’s size leaves the pattern’s size as it was, and the default avatar can be adjusted to come close to your fit model’s size.',
+              'Pressure as an estimate. One 2026 study built its own pressure estimate from a 3D garment program’s meshes, rather than treat the software’s pressure maps as physical measurements.',
               'A standard for digital fitting. ISO 20947-3:2023 sets a protocol for judging the gap between a virtual garment and a virtual body or fit mannequin.',
               'Fit rounds on samples. Each fit round on a sample ends with photos and measurements sent to you. The samples themselves, from the first sample to the size set, are listed in our minimum order guide.',
             ],
@@ -2380,10 +2380,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'On our floor',
+        // The owner's pick (10 Dec 2026, guide photos): the pattern screen, beside "a 2D pattern system".
+        photo: 'pattern-screen',
         blocks: [
           {
             kind: 'text',
-            text: 'Our patterns are made in-house, with CLO 3D for the 3D fit and a 2D pattern system for the production pattern. The garment below is a close-fitting style, built the same way, whose page lists its fit as Race fit. Open it to turn it in 3D and see how close that pattern sits.',
+            text: 'Our patterns are made in-house, with 3D garment software for the 3D fit and a 2D pattern system for the production pattern. The garment below is a close-fitting style, built the same way, whose page lists its fit as Race fit. Open it to turn it in 3D and see how close that pattern sits.',
           },
         ],
       },
@@ -2506,30 +2508,6 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         url: 'https://doi.org/10.14502/tekstilec2020.63.166-184',
         date: '2020-09-28',
         kind: 'published',
-      },
-      {
-        name: 'CLO Help Center, Garment Fit Maps',
-        url: 'https://support.clo3d.com/hc/en-us/articles/360000436368-Garment-Fit-Maps',
-        date: '2026-08-14',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, Does the Pattern change if I change the size of the Avatar?',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115013820488',
-        date: '2024-05-29',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, Is it possible to have an Avatar that has the exact specs as my fit model?',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115013660427',
-        date: '2026-07-19',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, Grading; and Grading Review',
-        url: 'https://support.clo3d.com/hc/en-us/articles/360000742668-Grading',
-        date: '2026-10-25',
-        kind: 'updated',
       },
       {
         name: 'ISO 20947-3:2023, Performance evaluation protocol for digital fitting systems, Part 3: Digital fitting performance, Gap',
@@ -4221,6 +4199,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'On our floor',
+        // The owner's pick (10 Dec 2026, guide photos): an AI illustration of samples bagged for the lab, beside "Third-party lab tests"; labeled on the page (aiLabel).
+        photo: 'lab-samples-ai',
         blocks: [
           {
             kind: 'text',
@@ -4649,7 +4629,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             rows: [
               [
                 'Pattern and 3D',
-                'CLO 3D and a 2D pattern CAD system',
+                '3D garment software and a 2D pattern CAD system',
                 'Software guide; pattern-making guide',
               ],
               [
@@ -4968,6 +4948,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     sections: [
       {
         heading: 'What software is used to develop a garment, from sketch to factory?',
+        // The owner's pick (10 Dec 2026, guide photos): a designer at 3D software, beside "3D software turns them into a garment on screen".
+        photo: 'design-class',
         blocks: [
           {
             kind: 'text',
@@ -4991,7 +4973,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               [
                 'Tech-pack tools',
                 'Gathers the garment’s specification',
-                'PDF, spreadsheets, or a tech pack made in CLO',
+                'PDF, spreadsheets, or a tech pack made in 3D garment software',
               ],
               [
                 'PLM',
@@ -5023,12 +5005,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Pattern CAD is where flat pattern pieces are drawn and corrected; NC State and FIT teach systems such as Gerber AccuMark and Lectra. CLO and Browzwear both import DXF patterns in the AAMA or ASTM form, and Browzwear notes that a standard DXF holds less information.',
+            text: 'Pattern CAD is where flat pattern pieces are drawn and corrected; NC State and FIT teach systems such as Gerber AccuMark and Lectra. 3D garment programs such as Browzwear import DXF patterns in the AAMA or ASTM form, and Browzwear notes that a standard DXF holds less information.',
           },
           {
             kind: 'list',
             items: [
-              'Grade rules. They can sit inside the DXF file or travel beside it as a separate rule file. CLO exports one size group per DXF file, so a style graded in several size groups comes as several files. Grading itself is explained in our pattern-making guide.',
+              'Grade rules. They can sit inside the DXF file or travel beside it as a separate rule file. Grading itself is explained in our pattern-making guide.',
               'The standard behind it. ASTM D6673 set out how CAD systems exchange pattern pieces: DXF for the pieces, and a formatted text file for the grade rule tables. ASTM withdrew it in 2019 with no replacement.',
               'What a pattern file leaves out. The standard did not carry cutter or plotter instructions, or a complete plan for laying out a marker.',
               'Style3D. Its help center says it reads DXF files made by its home market’s CAD software, except in special cases.',
@@ -5040,19 +5022,17 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         ],
       },
       {
-        heading: 'CLO 3D, Browzwear, Style3D or Marvelous Designer: what is the difference?',
+        heading: 'Browzwear, Style3D or Marvelous Designer: what is the difference?',
         blocks: [
           {
             kind: 'text',
-            text: 'CLO and Marvelous Designer come from one maker and share their core technology. The maker designed Marvelous Designer for entertainment and CLO for fashion, and lists features CLO adds, such as DXF-AAMA patterns and avatars that change size. FIT teaches 3D fitting in Browzwear. We found no independent comparison of these programs, so this page ranks none.',
+            text: 'FIT teaches 3D fitting in Browzwear. We found no independent comparison of these programs, so this page ranks none.',
           },
           {
             kind: 'list',
             items: [
-              'More that CLO adds. Its maker also lists tailor-style avatar measuring, a tech pack feature, stitching visuals and advanced CAD tools.',
-              'Native files. A CLO project file (ZPRJ) bundles the avatar and the garment, and a CLO garment file (ZPAC) holds the simulated garment with its 2D patterns, seamlines and fabrics. Browzwear’s BW is one file with all the relevant information about the garment.',
-              'Exports for the web. CLO exports glTF, with all colorways in one file or a file for each. Browzwear’s VStitcher and Lotta export glTF version 2. Style3D Studio exports a garment as OBJ or FBX, and its fabrics as GLB.',
-              'Patterns for production. CLO’s maker says its DXF-AAMA and DXF-ASTM import and export is what lets production-ready patterns go to a manufacturer.',
+              'Native files. Browzwear’s BW is one file with all the relevant information about the garment.',
+              'Exports for the web. Browzwear’s VStitcher and Lotta export glTF version 2. Style3D Studio exports a garment as OBJ or FBX, and its fabrics as GLB.',
             ],
           },
         ],
@@ -5062,7 +5042,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'That depends on the file. A CLO file can be viewed and shared on CLO-SET, CLO’s separate cloud service, after a free sign-up for simple use and sharing, with only an email address. A Browzwear BW file needs no special preparation to email or link. A GLB file uses glTF, a royalty-free format for 3D models in engines and apps.',
+            text: 'That depends on the file. A Browzwear BW file needs no special preparation to email or link. A GLB file uses glTF, a royalty-free format for 3D models in engines and apps.',
           },
           {
             kind: 'list',
@@ -5099,14 +5079,14 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'More than one kind of program can make a tech pack. FIT teaches technical design students to build full tech packages with digital imaging and software, and CLO can turn a 3D garment into a tech pack through CLO-SET. PLM goes wider: it shares product data among the people and processes across a product’s life.',
+            text: 'More than one kind of program can make a tech pack. FIT teaches technical design students to build full tech packages with digital imaging and software. PLM goes wider: it shares product data among the people and processes across a product’s life.',
           },
           {
             kind: 'list',
             items: [
               'What researchers report. PLM comes in modules for many industry processes, and the authors of a 2015 study say it shortens lead times and cuts inventory.',
               'The risk. A 2021 study describes fashion as new to PLM, and warns that a lack of clear implementation guidelines significantly raises the risk of failure.',
-              'On our floor. We do not use a PLM system. Our tech packs are made in spreadsheets, as PDF files or with CLO’s tech pack.',
+              'On our floor. We do not use a PLM system. Our tech packs are made in spreadsheets, as PDF files or with our 3D software’s tech pack feature.',
               // Back with the tech pack guide (C1, 2026-11-06), in the draft's place.
               'What goes in one. Our tech pack guide lists what a tech pack holds and has a free template.',
             ],
@@ -5126,7 +5106,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             items: [
               'Fabric data. A 2020 paper says virtual fit and drape are not yet fully validated, and that experts report the same fabric simulating very differently in different makers’ software. Fabric measurements are not standardized, so fabric data does not carry over cleanly between programs and test devices.',
               'Moving a 3D garment. A garment moved from one program to another may drape differently there.',
-              'Fit on screen. How we check fit in CLO before a sample, and the limits of that check, are in our pattern-making guide.',
+              'Fit on screen. How we check fit in 3D before a sample, and the limits of that check, are in our pattern-making guide.',
               'Color. Color is confirmed on a physical sample, for the reasons our 3D guide gives.',
             ],
             links: [
@@ -5137,18 +5117,18 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         ],
       },
       {
-        heading: 'From CLO 3D to a garment page',
+        heading: 'From a 3D design to a garment page',
         blocks: [
           {
             kind: 'text',
-            text: 'Our 3D garment pages are made from CLO 3D files. Each colorway is exported from CLO 3D, combined into one 3D file in the open glTF format, made smaller, and its print is checked before it goes on the garment page. The pages show the garment only, without an avatar.',
+            text: 'Our 3D garment pages are made from our 3D design files. Each colorway is exported from our 3D software, combined into one 3D file in the open glTF format, made smaller, and its print is checked before it goes on the garment page. The pages show the garment only, without an avatar.',
           },
           {
             kind: 'list',
             items: [
-              'Our pattern tools. We draft production patterns in a 2D pattern CAD system and fit them in CLO 3D, as our pattern-making guide explains.',
-              'Your garment in 3D. On request, we build a 3D page of your garment, from your own CLO file or from our pattern for it.',
-              'Our soccer ball. The Kaizen ball’s 3D page was made in Rhino, Blender and other tools rather than in CLO 3D.',
+              'Our pattern tools. We draft production patterns in a 2D pattern CAD system and fit them in 3D software, as our pattern-making guide explains.',
+              'Your garment in 3D. On request, we build a 3D page of your garment, from your own 3D garment file or from our pattern for it.',
+              'Our soccer ball. The Kaizen ball’s 3D page was made in Rhino, Blender and other tools rather than in our garment software.',
               'Marker making. Marker software lays out our pattern pieces for cutting. We use no AI tool in our pattern work, from drafting to marker making.',
               'Using a 3D page. What you can check on one of our 3D pages, and how, is in our 3D guide.',
             ],
@@ -5164,7 +5144,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Send the files your team already works in. We take CLO projects, DXF patterns with their grade rules, and flat drawings as PDF or Illustrator files, and other 3D files on request. CLO projects come to us through a WeTransfer or Drive share link.',
+            text: 'Send the files your team already works in. We take 3D garment projects, DXF patterns with their grade rules, and flat drawings as PDF or Illustrator files. 3D projects come to us through a WeTransfer or Drive share link.',
           },
           {
             kind: 'list',
@@ -5197,66 +5177,6 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         name: 'Fashion Institute of Technology, Undergraduate Catalog 2026-27, Technical Design (TC) courses',
         url: 'https://catalog.fitnyc.edu/undergraduate/courses/tc/',
         date: '2026-09-01',
-        kind: 'updated',
-      },
-      {
-        name: 'Fashion Institute of Technology, Catalog, NCC 010 Introduction to CLO’s 3D Garment Visualization',
-        url: 'https://catalog.fitnyc.edu/search/?search=CLO+3D',
-        date: '2026-11-06',
-        kind: 'read',
-      },
-      {
-        name: 'CLO Help Center, What is the difference between CLO and Marvelous Designer?',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115012666547-What-is-the-difference-between-CLO-and-Marvelous-Designer',
-        date: '2026-10-06',
-        kind: 'updated',
-      },
-      {
-        name: 'Marvelous Designer Help Center, There is another similar software called CLO, what is the difference?',
-        url: 'https://support.marvelousdesigner.com/hc/en-us/articles/47358306734361-There-is-another-similar-software-called-CLO-what-is-the-difference',
-        date: '2026-09-29',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, CLO File Formats',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115000470688-CLO-File-Formats',
-        date: '2026-09-22',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, glTF 2.0 (GLTF/GLB) File',
-        url: 'https://support.clo3d.com/hc/en-us/articles/360051525034-glTF-2-0-GLTF-GLB-File',
-        date: '2026-08-14',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, 2D Pattern (DXF) Import/Export',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115000493067-2D-Pattern-DXF-Import-Export',
-        date: '2026-11-04',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, using CLO with another company’s 2D CAD system',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115013367108-I-use-a-2D-CAD-system-from-another-software-company-Can-I-still-use-CLO',
-        date: '2025-10-17',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, sharing CLO files with people who do not use CLO',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115013360027',
-        date: '2026-10-01',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, CLO-SET and CLO’s other services',
-        url: 'https://support.clo3d.com/hc/en-us/articles/115012666347-What-other-services-do-you-have-other-than-CLO',
-        date: '2026-09-30',
-        kind: 'updated',
-      },
-      {
-        name: 'CLO Help Center, Tech Pack via CLO-SET',
-        url: 'https://support.clo3d.com/hc/en-us/articles/360013304233--CLOSET-Techpack',
-        date: '2026-09-24',
         kind: 'updated',
       },
       {
@@ -5756,7 +5676,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'list',
             items: [
               'What it cannot settle. Color still needs a physical sample, as our 3D guide explains.',
-              'On our floor. Our patterns are drawn in-house and fitted on screen in CLO 3D, and our pattern making guide describes the fit checks. Our software guide tells how a 3D page is built, one of your own garment included, and which files you can send.',
+              'On our floor. Our patterns are drawn in-house and fitted on screen in 3D software, and our pattern making guide describes the fit checks. Our software guide tells how a 3D page is built, one of your own garment included, and which files you can send.',
               'For your order. Fit and print placement checked on screen first.',
               'When. Now.',
               'Status. In use at RUN.',
@@ -6256,7 +6176,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'You do not need a tech pack to get a quote. Send a sketch or a reference garment, and we complete the tech pack for you, free of charge, with your order. If you work in CLO 3D, send its file with your tech pack by a share link, such as WeTransfer or Drive.',
+            text: 'You do not need a tech pack to get a quote. Send a sketch or a reference garment, and we complete the tech pack for you, free of charge, with your order. If you work in 3D garment software, send its file with your tech pack by a share link, such as WeTransfer or Drive.',
           },
           {
             kind: 'list',

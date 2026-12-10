@@ -73,12 +73,11 @@ const META_DOMAIN_TAG = '2026-12-08T15:36:37+05:00'
 const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
 
 /**
- * The owner's new factory photos (2026-12-09): the press page offers the camera photos of the
- * cutting room, the sewing floor and the lab for download (consent given that day), the same time
- * as `bylines.ts`'s date for the factory page and guides that show them. It replaced the date of
- * the relationship sentence on /press (2026-12-06), whose last use that was.
+ * The press page's downloads gain the pattern-screen photo (owner, 2026-12-10: a factory photo joins the
+ * press list), the same time as `bylines.ts`'s date for the three guides that show it and its two
+ * companions. It replaced the date of the camera photos of 2026-12-09, whose last use that was.
  */
-const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
+const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
 
 /**
  * "Request a sample" (owner, 10 Dec 2026): each subject's radio on /contact carries the id a link
@@ -118,7 +117,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(NEW_FACTORY_MEDIA, 'b505f50d4e2d'),
+  '/press': page(GUIDE_PHOTOS_THREE, '2e5dc370354d'),
   '/faq': page(ACCESS_POLISH, 'aa22e4656795'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
   '/faq/orders-and-samples': page(FOOTBALL_KIT_PAGE, 'b6dae05eb335'),

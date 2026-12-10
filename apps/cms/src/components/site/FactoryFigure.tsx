@@ -60,6 +60,8 @@ export const FULL_COLUMN_SIZES =
  * NO LABEL UNDER THE PHOTO (the owner, 2026-10-05: "remove all the image names"). Each one said
  * which room it was (`caption` in lib/factoryPhotos.ts, kept there); the picture's `alt` still
  * describes it to a screen reader.
+ * One exception (owner, 2026-12-10): a picture made by AI carries its `aiLabel` under it, a disclosure
+ * that must be seen, not a room name.
  *
  * The frame takes the file's own shape (8:5 or 4:5). The order timeline's square frame went with
  * the timeline (polish D4, 2026-10-05): the order steps are photo cards now (`OrderSteps.tsx`).
@@ -99,6 +101,8 @@ export function FactoryFigure({
           decoding="async"
         />
       </span>
+      {/* A disclosure, not a caption (`aiLabel`, owner 2026-12-10): seen, not only heard. */}
+      {photo.aiLabel ? <figcaption className="photo-figure__ai">{photo.aiLabel}</figcaption> : null}
     </figure>
   )
 }
