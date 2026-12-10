@@ -51,6 +51,7 @@ import { JsonLd } from './JsonLd'
 import { LinkPreview, type LinkPreviewData } from './LinkPreview'
 import { OnThisPage, type PageSection } from './OnThisPage'
 import { BuyerQuestionsChart } from './BuyerQuestionsChart'
+import { GuideLiveGarment } from './GuideLiveGarment'
 import { GuideToolBlock } from './GuideTools'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
@@ -841,8 +842,8 @@ export const REQUEST_SAMPLE_GUIDES: ReadonlySet<string> = new Set([
 ])
 
 /**
- * `cards` is the live catalogue, for the guides that link reference garments (the 3D, printing
- * and fabrics guides' routes read it); without it those links are simply not drawn.
+ * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
+ * 3D, printing and fabrics guides' routes read it); without it those are simply not drawn.
  */
 export function GuidePage({
   guide,
@@ -1002,6 +1003,13 @@ export function GuidePage({
                         starts below the first screen, and an eager photo there took bandwidth from
                         the fonts (GuidePage.test.ts has the measurements). */}
                     <SectionPhoto slug={section.photo} locale={locale} />
+                  </div>
+                ) : section.live ? (
+                  // A garment turning in 3D, where a photo would sit (owner, 2026-12-10): its still
+                  // is lazy as the photos are, and its 3D waits for the visitor's first movement.
+                  <div className="spread__head">
+                    {heading}
+                    <GuideLiveGarment live={section.live} cards={cards} locale={locale} />
                   </div>
                 ) : (
                   heading
