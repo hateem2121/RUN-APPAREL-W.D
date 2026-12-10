@@ -41,6 +41,10 @@ workflows:
         - 'step-security/harden-runner@v2.23.0'
     '.github/workflows/heartbeat.yml':
         - 'step-security/harden-runner@v2.23.0'
+    '.github/workflows/indexnow-cms.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.1.0'
+        - 'step-security/harden-runner@v2.23.0'
     '.github/workflows/lighthouse-live.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.1.0'
