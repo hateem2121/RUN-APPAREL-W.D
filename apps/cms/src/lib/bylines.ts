@@ -196,6 +196,12 @@ const STRAY_LINE_REMOVED = '2026-11-20T10:41:27+05:00'
  * the last use of ABOUT_REWORKED (the 28 November 2026 rework, commit 62f082bb), so that went.
  */
 const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
+/**
+ * The design-software guide's "Send us your files" opens the inquiry form on "Develop a new product"
+ * (owner, 2026-12-10), so its sentence "opens with this topic already chosen" is true at last. The time
+ * from `date`.
+ */
+const FILES_LINK = '2026-12-10T15:26:57+05:00'
 /*
  * The fabrics guide's fiber list after the wave-2 fact check (owner approved, 2026-11-05): "bamboo" is
  * gone (the FTC: most bamboo textiles are rayon) and nylon is "strong and hard-wearing". Its date is
@@ -326,8 +332,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    TECH_PACK_AND_TOOLS,
-    '68ac190a4b52',
+    FILES_LINK,
+    'd0156c108ad1',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
