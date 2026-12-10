@@ -30,3 +30,21 @@ export function attachReadBackProblems(
   bySlug: Record<string, number>,
   screenBySlug?: Record<string, number>,
 ): string[]
+
+export function comingSoonRows(
+  plan: {
+    colours?: Array<{ variantId?: unknown; displayName?: unknown; slug?: unknown; hex?: unknown }>
+  },
+  productName: string,
+):
+  | {
+      rows: Array<{
+        variantId: string
+        displayName: string
+        slug: string
+        hexSwatch: string
+        altText: string
+        active: true
+      }>
+    }
+  | { error: string }

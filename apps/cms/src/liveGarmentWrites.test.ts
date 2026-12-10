@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   attachReadBackProblems,
+  comingSoonRows,
   renderFolderProblems,
   renderRows,
   screenCopyFor,
@@ -262,5 +263,92 @@ describe('attachReadBackProblems', () => {
     expect(
       attachReadBackProblems(before, [butter, newBlush], { blush: 301 }, { blush: 401 }),
     ).toEqual([expect.stringContaining('ORDER OR IDS CHANGED')])
+  })
+})
+
+describe('comingSoonRows (a garment going live on its renders, 2026-12-10)', () => {
+  const plan = {
+    colours: [
+      { variantId: 'Colorway 1', displayName: 'Terracotta', slug: 'terracotta', hex: '#aa6452' },
+      { variantId: 'Colorway 2', displayName: 'Burgundy', slug: 'burgundy', hex: '#6B323C' },
+    ],
+  }
+
+  it('builds one switched-on row per planned colour, in plan order, with no id', () => {
+    expect(comingSoonRows(plan, 'MATRIX-PUFF JACKET')).toEqual({
+      rows: [
+        {
+          variantId: 'Colorway 1',
+          displayName: 'Terracotta',
+          slug: 'terracotta',
+          hexSwatch: '#AA6452',
+          altText: 'MATRIX-PUFF JACKET in Terracotta',
+          active: true,
+        },
+        {
+          variantId: 'Colorway 2',
+          displayName: 'Burgundy',
+          slug: 'burgundy',
+          hexSwatch: '#6B323C',
+          altText: 'MATRIX-PUFF JACKET in Burgundy',
+          active: true,
+        },
+      ],
+    })
+  })
+
+  it.each([
+    ['an empty plan', { colours: [] }, 'names no colours'],
+    [
+      'a slug that is not a web-address word',
+      { colours: [{ ...plan.colours[0], slug: 'Ice Blue' }] },
+      'not a web-address word',
+    ],
+    [
+      'a colour with no name',
+      { colours: [{ ...plan.colours[0], displayName: ' ' }] },
+      'has no name',
+    ],
+    [
+      'a colour with no CLO colour name',
+      { colours: [{ ...plan.colours[0], variantId: '' }] },
+      'no CLO colour name',
+    ],
+    [
+      'a hex that is not #RRGGBB',
+      { colours: [{ ...plan.colours[0], hex: 'AA6452' }] },
+      'not a #RRGGBB',
+    ],
+    [
+      'the same slug twice',
+      { colours: [plan.colours[0], { ...plan.colours[1], slug: 'terracotta' }] },
+      'used twice',
+    ],
+    [
+      'the same CLO colour twice',
+      { colours: [plan.colours[0], { ...plan.colours[1], variantId: 'Colorway 1' }] },
+      'names "Colorway 1" twice',
+    ],
+  ])('refuses %s', (_, bad, message) => {
+    const out = comingSoonRows(bad, 'X')
+    expect('error' in out && out.error).toContain(message)
+  })
+
+  it('accepts the two plans approved on 2026-12-10, five colours each, slugs as approved', async () => {
+    const { readFileSync } = await import('node:fs')
+    const names = JSON.parse(
+      readFileSync(new URL('../../../scripts/colourway-names.json', import.meta.url), 'utf8'),
+    )
+    for (const [slug, expected] of [
+      ['r-mpj', ['terracotta', 'burgundy', 'cream', 'olive', 'teal']],
+      ['r-avn', ['black', 'ice-blue', 'white', 'navy', 'blush']],
+    ] as const) {
+      const out = comingSoonRows(names.products[slug], names.products[slug].productName)
+      if ('error' in out) throw new Error(`${slug}: ${out.error}`)
+      expect(
+        out.rows.map((r) => r.slug),
+        slug,
+      ).toEqual(expected)
+    }
   })
 })
