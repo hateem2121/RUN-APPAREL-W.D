@@ -5644,12 +5644,17 @@ a.contact-block__value:active {
  * under a photo since the owner removed the room names (2026-10-05), because this one is a
  * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).
  */
+/*
+ * As small as the scale allows (owner, 2026-12-10: "very small"): `--text-mono`, 11px at every
+ * width, the smallest fixed size (`--text-mono-sm` grows to 12-13px from 1280px). Sentence case
+ * and no tracking, which reads smaller than the tracked capitals of the other labels. Smaller than
+ * this would leave the scale, and the disclosure must stay readable (Art. 50(5), "clear").
+ */
 .photo-figure__ai {
-  margin-block-start: 8px;
+  margin-block-start: 6px;
   font-family: var(--font-mono);
   font-size: var(--text-mono);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  line-height: 1.3;
   color: var(--muted);
 }
 
