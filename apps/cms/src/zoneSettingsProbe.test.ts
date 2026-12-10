@@ -418,93 +418,109 @@ describe('the probe inside the diagnostics-digest job', () => {
 })
 
 /**
- * HOW EACH EXIT CODE REACHES THE OWNER (spec review, 10 Dec 2026). The zone step's own shell
- * script is cut out of the workflow and run here, with the probe replaced by a stub that prints
- * what the real one prints and exits 0, 1 or 2. So swapping its branches, or stopping the job on
- * exit 1 (which skipped the rest of the digest, the growth alarm included), fails a test.
+ * HOW EACH EXIT CODE REACHES THE OWNER (spec review, 10 Dec 2026; the queue step joined it the
+ * same day, owner's choice). Each step's own shell script is cut out of the workflow and run here,
+ * with its probe replaced by a stub that prints what the real one prints and exits 0, 1 or 2. So
+ * swapping its branches, or stopping the job on exit 1 (which skipped the rest of the digest, the
+ * growth alarm included), fails a test.
  */
-describe('the zone step’s script, as the workflow runs it', () => {
-  const workflow = readFileSync(
-    join(import.meta.dirname, '../../../.github/workflows/diagnostics-digest.yml'),
-    'utf8',
-  )
-  const step = workflow.slice(workflow.indexOf('        id: zones\n'))
-  const script = (/ {8}run: \|\n((?: {10}.*\n|\n)+)/.exec(step)?.[1] ?? '')
-    .split('\n')
-    .map((line) => line.replace(/^ {10}/, ''))
-    .join('\n')
+const DIGEST = readFileSync(
+  join(import.meta.dirname, '../../../.github/workflows/diagnostics-digest.yml'),
+  'utf8',
+)
 
-  function runStep(code: number, printed: string) {
-    const dir = mkdtempSync(join(tmpdir(), 'zones-step-'))
-    const stub = join(dir, 'probe.sh')
-    writeFileSync(stub, `#!/bin/sh\nprintf '%s\\n' "$STUB_PRINT"\nexit ${code}\n`)
-    chmodSync(stub, 0o755)
-    const output = join(dir, 'output')
-    writeFileSync(output, '')
-    const body = script.replace('node scripts/zone-settings-probe.mjs', `"${stub}"`)
-    let exit = 0
-    try {
-      execFileSync('bash', ['-c', body], {
-        env: {
-          PATH: process.env.PATH,
-          RUNNER_TEMP: dir,
-          GITHUB_OUTPUT: output,
-          STUB_PRINT: printed,
-        } as unknown as NodeJS.ProcessEnv,
-        stdio: 'pipe',
-      })
-    } catch (error) {
-      exit = (error as { status?: number }).status ?? -1
+describe.each([
+  {
+    id: 'zones',
+    probe: 'node scripts/zone-settings-probe.mjs',
+    label: 'Zone',
+    failure: '::error::not as chosen:\n   • wear-run.help: site_insights_sharing is ON',
+    reason: '• wear-run.help: site_insights_sharing is ON',
+    summary: 'ZONES_SUMMARY',
+  },
+  {
+    id: 'queue',
+    probe: 'node scripts/queue-settings-probe.mjs',
+    label: 'Queue',
+    failure: '::error::queue retention has drifted:\n   • glb-shrink: 86400 s, expected 1209600 s',
+    reason: '• glb-shrink: 86400 s, expected 1209600 s',
+    summary: 'QUEUE_SUMMARY',
+  },
+])(
+  'the $id step’s script, as the workflow runs it',
+  ({ id, probe, label, failure, reason, summary }) => {
+    const step = DIGEST.slice(DIGEST.indexOf(`        id: ${id}\n`))
+    const script = (/ {8}run: \|\n((?: {10}.*\n|\n)+)/.exec(step)?.[1] ?? '')
+      .split('\n')
+      .map((line) => line.replace(/^ {10}/, ''))
+      .join('\n')
+    const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+    function runStep(code: number, printed: string) {
+      const dir = mkdtempSync(join(tmpdir(), `${id}-step-`))
+      const stub = join(dir, 'probe.sh')
+      writeFileSync(stub, `#!/bin/sh\nprintf '%s\\n' "$STUB_PRINT"\nexit ${code}\n`)
+      chmodSync(stub, 0o755)
+      const output = join(dir, 'output')
+      writeFileSync(output, '')
+      const body = script.replace(probe, `"${stub}"`)
+      let exit = 0
+      try {
+        execFileSync('bash', ['-c', body], {
+          env: {
+            PATH: process.env.PATH,
+            RUNNER_TEMP: dir,
+            GITHUB_OUTPUT: output,
+            STUB_PRINT: printed,
+          } as unknown as NodeJS.ProcessEnv,
+          stdio: 'pipe',
+        })
+      } catch (error) {
+        exit = (error as { status?: number }).status ?? -1
+      }
+      return { exit, outputs: readFileSync(output, 'utf8') }
     }
-    return { exit, outputs: readFileSync(output, 'utf8') }
-  }
 
-  it('is the step that runs the probe (the cut found it)', () => {
-    expect(script).toContain('node scripts/zone-settings-probe.mjs')
-  })
-
-  it('exit 0: nothing for the issue, and the step passes', () => {
-    expect(runStep(0, 'OK    "Share site and page insights" is as chosen')).toEqual({
-      exit: 0,
-      outputs: '',
+    it('is the step that runs the probe (the cut found it)', () => {
+      expect(script).toContain(probe)
     })
-  })
 
-  it('exit 1: the step still passes, and says FAILED with the first reason', () => {
-    const { exit, outputs } = runStep(
-      1,
-      '::error::not as chosen:\n   • wear-run.help: site_insights_sharing is ON',
-    )
-    expect(exit).toBe(0)
-    expect(outputs).toContain('failed=true')
-    expect(outputs).not.toContain('inconclusive=true')
-    expect(outputs).toMatch(
-      /summary=❌ \*\*Zone check FAILED\*\*.*• wear-run\.help: site_insights_sharing is ON/,
-    )
-  })
+    it('exit 0: nothing for the issue, and the step passes', () => {
+      expect(runStep(0, 'OK')).toEqual({ exit: 0, outputs: '' })
+    })
 
-  it('exit 2: the step passes, and says it could not run, with the reason', () => {
-    const { exit, outputs } = runStep(
-      2,
-      '::warning::zone-settings-probe INCONCLUSIVE — CLOUDFLARE_API_TOKEN is not set',
-    )
-    expect(exit).toBe(0)
-    expect(outputs).toContain('inconclusive=true')
-    expect(outputs).not.toContain('failed=true')
-    expect(outputs).toMatch(
-      /summary=⚠️ \*\*Zone check could not run this week\*\*.*CLOUDFLARE_API_TOKEN is not set/,
-    )
-  })
+    it('exit 1: the step still passes, and says FAILED with the first reason', () => {
+      const { exit, outputs } = runStep(1, failure)
+      expect(exit).toBe(0)
+      expect(outputs).toContain('failed=true')
+      expect(outputs).not.toContain('inconclusive=true')
+      expect(outputs).toMatch(
+        new RegExp(`summary=❌ \\*\\*${label} check FAILED\\*\\*.*${escaped(reason)}`),
+      )
+    })
 
-  it('both reach the weekly issue, and a failure turns the run red only in the last step', () => {
-    expect(workflow).toMatch(
-      /if: [^\n]*steps\.zones\.outputs\.failed == 'true'[^\n]*steps\.zones\.outputs\.inconclusive == 'true'/,
-    )
-    expect(workflow).toContain('ZONES_SUMMARY: ${{ steps.zones.outputs.summary }}')
-    expect(workflow).toContain('"${ZONES_SUMMARY:-')
-    const last = workflow.slice(workflow.lastIndexOf('\n      - name: '))
-    expect(last).toContain('- name: Zone check failed')
-    expect(last).toContain("if: steps.zones.outputs.failed == 'true'")
-    expect(last).toContain('exit 1')
-  })
-})
+    it('exit 2: the step passes, and says it could not run, with the reason', () => {
+      const { exit, outputs } = runStep(2, `::warning::${id} probe INCONCLUSIVE — no token`)
+      expect(exit).toBe(0)
+      expect(outputs).toContain('inconclusive=true')
+      expect(outputs).not.toContain('failed=true')
+      expect(outputs).toMatch(
+        new RegExp(`summary=⚠️ \\*\\*${label} check could not run this week\\*\\*.*no token`),
+      )
+    })
+
+    it('both reach the weekly issue, and a failure turns the run red only in the last step', () => {
+      expect(DIGEST).toMatch(
+        new RegExp(
+          `if: [^\\n]*steps\\.${id}\\.outputs\\.failed == 'true'[^\\n]*steps\\.${id}\\.outputs\\.inconclusive == 'true'`,
+        ),
+      )
+      expect(DIGEST).toContain(`${summary}: \${{ steps.${id}.outputs.summary }}`)
+      expect(DIGEST).toContain(`"\${${summary}:-`)
+      const last = DIGEST.slice(DIGEST.lastIndexOf('\n      - name: '))
+      expect(last).toContain('- name: A weekly setting check failed')
+      expect(last).toContain(`steps.${id}.outputs.failed == 'true'`)
+      expect(last).toContain('exit 1')
+    })
+  },
+)

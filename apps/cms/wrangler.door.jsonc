@@ -8,7 +8,11 @@
   // Reached only by its routes: no workers.dev address and no per-version preview address.
   "workers_dev": false,
   "preview_urls": false,
-  "compatibility_date": "2026-10-23",
+  // 2026-12-04 since 10 Dec 2026 (2026-10-23 before), the date the apex and viewer Workers already
+  // run (#622, #604; their configs list the defaults that turned on after 2026-10-23, from
+  // Cloudflare's compatibility-flags page read 2026-12-09). door.mjs uses no request.signal, no stream of its own and no fetch `cache` option. The pinned wrangler 4.172.1's
+  // workerd accepts it. Measured in workerd at both dates: see the pull request that moved it.
+  "compatibility_date": "2026-12-04",
   // pageCache.mjs imports node:async_hooks (the kept-drawing mark the site's Worker uses).
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },

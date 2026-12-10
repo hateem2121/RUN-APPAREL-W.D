@@ -21,7 +21,9 @@ and `www.` go to the CMS Worker. `infra/apex-404/` serves `catalogue.` and `prof
 `wear-run.com`, `mta-sts.wear-run.help` and the `/map` + `/meeting` redirects belong to the
 email-signature project: never list or delete one (`docs/CLOUDFLARE-SETUP.md` 11.8). **Each code is a Worker secret:
 never commit, log or print one** — ci.yml refuses to deploy without both. Workers
-Caching keys on path, not host, so all cacheable output sits under the code. **Do not
+Caching keys on path, not host, so all cacheable output sits under the code, except
+`/.well-known/security.txt` and `/robots.txt` (since 2026-12-10, it names `Cloudflare-Verifier` so
+"Share site and page insights" skips the codes), byte-identical on both hosts. **Do not
 delete the apex DNS record** (zone routes need it proxied). CI deploys this Worker first;
 it once drifted after a dashboard edit. Since 2026-09-16 it also writes a visit row
 into the CMS database after each response, in
