@@ -532,11 +532,10 @@ function startGoogle(win: TrackerWindow, pending: PendingTrackers): void {
   // the page after Send, before the 3 s delay has run out, so it waits here; emptied into Google
   // alone, it would never reach Meta as a Lead (plan review, 2026-12-09).
   startMeta(win)
-  for (const [name, params] of pending.splice(0)) {
-    gtag('event', name, params)
-    metaEvent(win, name)
-    leadEvent(win, name, params)
-  }
+  // Each waiting event goes the way of a later one (`trackerEvent`: Google, Meta, PostHog's leads);
+  // `runTrackersStarted` is already set above, so none is queued again. One path keeps the garment
+  // viewer's scripts within budget (10 Dec 2026: three copies of the sends ran it 49 B over in CI).
+  for (const [name, params] of pending.splice(0)) trackerEvent(win, name, params)
 }
 
 /** Meta's `fbq`, or null when it has not started on this page (no Accept, or not the live site). */
@@ -688,15 +687,11 @@ export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
  * shows the page a lead came from. Nothing typed is sent: the only values are a contact `method`
  * or a template's id. The privacy page's "records how you use our pages" covers it.
  */
-export const POSTHOG_LEAD_EVENTS: readonly string[] = Object.freeze([
+export const POSTHOG_LEAD_EVENTS: readonly string[] = [
   'inquiry_sent',
   'contact_click',
   TEMPLATE_DOWNLOADED_EVENT,
-])
-
-function leadEvent(win: TrackerWindow, name: string, params: Record<string, string>): void {
-  if (POSTHOG_LEAD_EVENTS.includes(name)) posthogCapture(win, name, params)
-}
+]
 
 /**
  * One named event for Google Analytics, such as the owner's key event `ask_about_garment` (Q37,
@@ -715,7 +710,7 @@ export function trackerEvent(
   else {
     gtagOn(win)('event', name, params)
     metaEvent(win, name)
-    leadEvent(win, name, params)
+    if (POSTHOG_LEAD_EVENTS.includes(name)) posthogCapture(win, name, params)
   }
 }
 
