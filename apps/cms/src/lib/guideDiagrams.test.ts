@@ -165,7 +165,7 @@ describe('each seam class marks where its needle passes through (owner, 2026-12-
     '3': [3], // the binding, the ply and the binding again
     '4': [1, 1], // one line in each ply, beside the meeting edges
     '5': [1],
-    '6': [1],
+    '6': [2], // a hem: the ply and its turned-under edge
     '7': [2, 2], // the piece and the ply, near each of the piece's edges
     '8': [2, 2], // the top and the fold, near each folded edge
   }

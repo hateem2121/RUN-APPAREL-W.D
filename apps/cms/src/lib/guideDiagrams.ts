@@ -1,6 +1,6 @@
 import type { GuideDiagram } from './guides'
 import type { Locale } from './locale'
-import { DIAGRAM_REPLAY_RU, DIAGRAM_WORDS_RU } from './guideDiagrams.ru'
+import { DIAGRAM_PAUSE_RU, DIAGRAM_PLAY_RU, DIAGRAM_WORDS_RU } from './guideDiagrams.ru'
 
 /**
  * The words of the guides' drawn diagrams (owner, 10 Dec 2026: "clear diagrams" in the stitch and
@@ -136,7 +136,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
         key: '6',
         tag: 'ISO 6 · ASTM EF',
         heading: ['Edge finishing'],
-        note: ['One layer, finished', 'at its cut edge'],
+        note: ['One layer, its edge turned', 'under and stitched'],
       },
       {
         key: '7',
@@ -159,7 +159,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'screen',
         heading: ['Screen printing'],
-        note: ['Ink pushed through a mesh', 'onto the fabric'],
+        note: ['Plastisol sits on the yarns;', 'water-based ink soaks in'],
       },
       {
         key: 'sublimation',
@@ -174,7 +174,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'dtg',
         heading: ['DTG (direct to garment)'],
-        note: ['Ink printed straight on,', 'sinking into the fibers'],
+        note: ['On a light garment, ink', 'sinks into the fibers'],
       },
       {
         key: 'vinyl',
@@ -196,14 +196,20 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
 }
 
 /**
- * The name of a panel's replay button (`DiagramMotion.tsx`), followed by the panel's name, so a
- * screen reader hears which drawing it plays ("Play again: Lockstitch"). Shown only where the drawing
- * moves; never under reduced motion.
+ * The names of a panel's pause button (`DiagramMotion.tsx`), each followed by the panel's name, so a
+ * screen reader hears which drawing it stops or starts ("Pause: Lockstitch", "Play: Lockstitch").
+ * Shown only where the drawing moves; never under reduced motion.
  */
-export const DIAGRAM_REPLAY = 'Play again'
+export const DIAGRAM_PAUSE = 'Pause'
+export const DIAGRAM_PLAY = 'Play'
 
-export const diagramReplayLabel = (panel: DiagramPanel, locale: Locale = 'en'): string =>
-  `${locale === 'ru' ? DIAGRAM_REPLAY_RU : DIAGRAM_REPLAY}: ${panel.heading.join(' ')}`
+export const diagramMotionLabels = (panel: DiagramPanel, locale: Locale = 'en') => {
+  const name = panel.heading.join(' ')
+  return {
+    pause: `${locale === 'ru' ? DIAGRAM_PAUSE_RU : DIAGRAM_PAUSE}: ${name}`,
+    play: `${locale === 'ru' ? DIAGRAM_PLAY_RU : DIAGRAM_PLAY}: ${name}`,
+  }
+}
 
 /** A diagram's words in the page's language. */
 export const diagramWords = (diagram: GuideDiagram, locale: Locale = 'en'): DiagramWords =>

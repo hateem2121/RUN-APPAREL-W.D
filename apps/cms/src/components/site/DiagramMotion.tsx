@@ -2,18 +2,23 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { cssTimeMs } from '../../lib/cssTime'
-import { isMotionKind, keyframesFor, MAX_STEPS } from '../../lib/diagramMotion'
+import { HOLD_STEPS, isMotionKind, keyframesFor, MAX_STEPS } from '../../lib/diagramMotion'
 
 /**
- * One diagram panel that shows how its stitch, seam or print is made, step by step, the first time it
- * comes into view, and again when the visitor presses its replay button (owner, 10 Dec 2026). The
+ * One diagram panel that shows how its stitch, seam or print is made, step by step, in a loop while
+ * the panel is on screen, with a button that pauses it (owner, 10 Dec 2026: "play in loop"). The
  * steps are written on the drawing itself (`data-step`, `data-motion`; `lib/diagramMotion.ts`).
+ *
+ * ⚠️ A LOOP MUST BE ABLE TO STOP. Motion that starts by itself and lasts more than five seconds needs a
+ * way to pause it (WCAG 2.2, 2.2.2 "Pause, Stop, Hide", Understanding page updated 16 Nov 2026), so
+ * every looping panel has its own pause button; paused, the panel shows the whole drawing. The loop
+ * also stops while the panel is off screen, so nothing is drawn that nobody sees.
  *
  * ⚠️ THE DRAWING IS THE SERVER'S AND STAYS WHOLE. This only enhances it after it mounts, as the site's
  * other showpieces do (`CountUp.tsx`): every animation ends on the drawn state and is cancelled when it
- * ends, so nothing is left behind on the element. No button and no motion under
- * `prefers-reduced-motion: reduce` (DESIGN.md §5, "a hard stop") or under `navigator.webdriver`, so a
- * test measures the drawing, not a frame of it.
+ * ends, and between two runs the whole drawing holds for `HOLD_STEPS` steps. No button and no motion
+ * under `prefers-reduced-motion: reduce` (DESIGN.md §5, "a hard stop") or under `navigator.webdriver`,
+ * so a test measures the drawing, not a frame of it.
  *
  * ⚠️ ONE STEP IS `--slow` (800ms), READ FROM THE TOKENS, never `--showpiece`: the owner kept that one
  * for the counting numbers and the globe's routes (D26, 29 Sep 2026).
@@ -27,12 +32,13 @@ function easing(): string {
   return getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease-out'
 }
 
-/** Plays every stepped element of one panel; returns the animations so a replay can stop them. */
-function play(root: Element): Animation[] {
+/** Plays every stepped element of one panel once; returns the animations and when the last ends. */
+function play(root: Element): { animations: Animation[]; endsAt: number } {
   const step = stepMs()
   const ease = easing()
   const plainYarn = root.querySelector('.gd__yarn:not(.gd__yarn--dyed)')
   const animations: Animation[] = []
+  let endsAt = 0
   for (const element of root.querySelectorAll<SVGGraphicsElement>('[data-step]')) {
     const kind = element.dataset.motion
     if (!isMotionKind(kind)) continue
@@ -42,9 +48,12 @@ function play(root: Element): Animation[] {
       kind === 'draw' && element instanceof SVGGeometryElement ? element.getTotalLength() : 0
     const from = plainYarn ? getComputedStyle(plainYarn).fill : ''
     const to = getComputedStyle(element).fill
+    const delay = (at - 1) * step
+    const duration = span * step
+    endsAt = Math.max(endsAt, delay + duration)
     const animation = element.animate(keyframesFor(kind, { length, from, to }), {
-      delay: (at - 1) * step,
-      duration: span * step,
+      delay,
+      duration,
       easing: kind === 'stamp' ? 'ease-in-out' : ease,
       // Hold the first frame through the delay, so a later step is not seen before its turn.
       fill: 'backwards',
@@ -52,28 +61,45 @@ function play(root: Element): Animation[] {
     animation.finished.then(() => animation.cancel()).catch(() => {})
     animations.push(animation)
   }
-  return animations
+  return { animations, endsAt }
 }
 
 export function DiagramMotion({
   children,
-  replayLabel,
+  pauseLabel,
+  playLabel,
 }: {
   children: ReactNode
-  replayLabel: string
+  /** The button's name while the panel moves ("Pause: Lockstitch"). */
+  pauseLabel: string
+  /** Its name while the panel is paused ("Play: Lockstitch"). */
+  playLabel: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const running = useRef<Animation[]>([])
+  const next = useRef<number | undefined>(undefined)
+  const onScreen = useRef(false)
+  const pausedRef = useRef(false)
   const [allowed, setAllowed] = useState(false)
+  const [paused, setPaused] = useState(false)
 
-  const start = useCallback(() => {
-    const root = ref.current
-    if (!root) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const stop = useCallback(() => {
+    window.clearTimeout(next.current)
+    next.current = undefined
     for (const animation of running.current) animation.cancel()
-    running.current = play(root)
-    root.dataset.motionPlayed = ''
+    running.current = []
   }, [])
+
+  const loop = useCallback(() => {
+    const root = ref.current
+    if (!root || pausedRef.current || !onScreen.current) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    stop()
+    const { animations, endsAt } = play(root)
+    running.current = animations
+    root.dataset.motionPlayed = ''
+    next.current = window.setTimeout(loop, endsAt + HOLD_STEPS * stepMs())
+  }, [stop])
 
   useEffect(() => {
     const root = ref.current
@@ -84,33 +110,51 @@ export function DiagramMotion({
     setAllowed(true)
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        observer.disconnect()
-        start()
+        const seen = entries.some((entry) => entry.isIntersecting)
+        if (seen === onScreen.current) return
+        onScreen.current = seen
+        if (seen) loop()
+        else stop()
       },
       { threshold: 0.6 },
     )
     observer.observe(root)
     return () => {
       observer.disconnect()
-      for (const animation of running.current) animation.cancel()
+      stop()
+      // ⚠️ Forget the panel was seen: a remount (React runs effects twice in development) gets a new
+      // observer whose first report must start the loop, and with this left true it changed nothing
+      // and the panel never moved (browser check, 10 Dec 2026).
+      onScreen.current = false
     }
-  }, [start])
+  }, [loop, stop])
 
+  const toggle = useCallback(() => {
+    const pause = !pausedRef.current
+    pausedRef.current = pause
+    setPaused(pause)
+    if (pause) stop()
+    else loop()
+  }, [loop, stop])
+
+  const label = paused ? playLabel : pauseLabel
   return (
-    <div className="guide-diagram__motion" ref={ref}>
+    <div
+      className="guide-diagram__motion"
+      ref={ref}
+      data-motion-state={allowed ? (paused ? 'paused' : 'playing') : undefined}
+    >
       {children}
       {allowed ? (
         <button
           type="button"
-          className="guide-diagram__replay"
-          aria-label={replayLabel}
-          title={replayLabel}
-          onClick={start}
+          className="guide-diagram__toggle"
+          aria-label={label}
+          title={label}
+          onClick={toggle}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-            <path d="M20 4v4h-4" />
+            {paused ? <path d="M8 5.5v13l11-6.5z" /> : <path d="M8.5 5v14M15.5 5v14" />}
           </svg>
         </button>
       ) : null}

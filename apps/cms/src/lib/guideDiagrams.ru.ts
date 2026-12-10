@@ -88,7 +88,7 @@ export const DIAGRAM_WORDS_RU: Readonly<Record<GuideDiagram, DiagramWords>> = {
         key: '6',
         tag: 'ISO 6 · ASTM EF',
         heading: ['Обработка края'],
-        note: ['Один слой, обработанный', 'по срезу'],
+        note: ['Один слой, край подогнут', 'и застрочен'],
       },
       {
         key: '7',
@@ -111,7 +111,7 @@ export const DIAGRAM_WORDS_RU: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'screen',
         heading: ['Шелкография'],
-        note: ['Краска продавлена через', 'сетку на ткань'],
+        note: ['Пластизоль лежит сверху,', 'водная краска впитывается'],
       },
       {
         key: 'sublimation',
@@ -126,7 +126,7 @@ export const DIAGRAM_WORDS_RU: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'dtg',
         heading: ['DTG (прямая печать', 'по ткани)'],
-        note: ['Краска печатается прямо', 'и впитывается в волокна'],
+        note: ['На светлой ткани краска', 'впитывается в волокна'],
       },
       {
         key: 'vinyl',
@@ -147,5 +147,6 @@ export const DIAGRAM_WORDS_RU: Readonly<Record<GuideDiagram, DiagramWords>> = {
   },
 }
 
-/** The replay button's name on a Russian page, followed by the panel's name («Показать ещё раз: Челночный стежок»). */
-export const DIAGRAM_REPLAY_RU = 'Показать ещё раз'
+/** The pause button's names on a Russian page, each followed by the panel's name («Пауза: Челночный стежок»). */
+export const DIAGRAM_PAUSE_RU = 'Пауза'
+export const DIAGRAM_PLAY_RU = 'Воспроизвести'

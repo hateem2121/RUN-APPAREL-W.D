@@ -12,9 +12,9 @@
  * steps, not as continuous change (Tversky, Morrison & Bétrancourt, "Animation: can it facilitate?",
  * 2002, the apprehension principle), so a panel shows its process as 1 to 3 steps, needle before
  * looper, sheet down before ink. And motion that starts by itself (scrolling into view counts) needs a
- * pause control only if it lasts more than five seconds (WCAG 2.2, 2.2.2 "Pause, Stop, Hide",
- * Understanding page updated 16 Nov 2026): 3 × 800ms is 2.4s, well inside, with no control needed;
- * the replay button is there for the visitor's own pace, not for that rule.
+ * pause control if it lasts more than five seconds (WCAG 2.2, 2.2.2 "Pause, Stop, Hide", Understanding
+ * page updated 16 Nov 2026). One run is at most 3 × 800ms; the owner chose a loop (10 Dec 2026: "play in
+ * loop"), which runs longer than five seconds, so every panel has a pause button (`DiagramMotion.tsx`).
  */
 
 export const MOTION_KINDS = ['draw', 'down', 'up', 'stamp', 'soak', 'grow', 'fade'] as const
@@ -24,6 +24,8 @@ export type MotionKind = (typeof MOTION_KINDS)[number]
 export const MAX_STEPS = 3
 /** WCAG 2.2.2's limit for motion that starts by itself, in ms. */
 export const AUTO_MOTION_LIMIT_MS = 5000
+/** How long the whole drawing holds between two runs of the loop, in steps (2 × 800ms). */
+export const HOLD_STEPS = 2
 
 /** How far a sheet or a layer travels, in the panel's own units (a CSS px on an SVG element is one). */
 export const TRAVEL = 14

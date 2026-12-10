@@ -181,21 +181,16 @@ const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
  */
 const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
 /**
- * The two guides' drawn diagrams, rechecked against open sources (owner, 10 Dec 2026: "Recheck all the
- * diagrams"): each stitch class names and draws one common type (101, 301, 401, 504, 602) on two
- * plies, each seam class marks where its needle passes, and the print layers show the backing, the
- * glue and the sheet that is peeled away (`guideDiagrams.ts`). The time from `date` as it was built.
- * It replaced the first diagrams' date (2026-12-10 20:01, never live), which went with it; that had
- * replaced the last use of the SEO pass date (2026-11-15, the stitch guide's mended sources).
+ * The two guides' drawn diagrams, checked against the real thing and set moving (owner, 10 Dec 2026:
+ * "Check how close are the diagrams against the realities ... can we animate"): embroidery's bobbin
+ * thread, DTF's white base, seam class 6 drawn as a hem, the screen and DTG notes naming the ink and
+ * garment differences, and each panel playing its steps in a loop (`guideDiagrams.ts`,
+ * `DiagramMotion.tsx`). The time from `date` as the words changed. None of the diagrams was live
+ * before: this replaced the recheck's date (2026-12-10 20:37, GUIDE_DIAGRAMS) and the printing guide's
+ * first reality date (21:40), which went with it; those had replaced the first diagrams' date and the
+ * last use of the SEO pass date (2026-11-15, the stitch guide's mended sources).
  */
-const GUIDE_DIAGRAMS = '2026-12-10T20:37:13+05:00'
-/**
- * The printing guide's diagram, checked against the real thing (owner, 10 Dec 2026: "Check how close are
- * the diagrams against the realities"): a DTF print gains its white base and its note says so, embroidery
- * gains its bobbin thread, and the caption names the white band (`guideDiagrams.ts`). The time from
- * `date` as the words changed. Never live before: it replaces GUIDE_DIAGRAMS for this guide only.
- */
-const PRINT_DIAGRAM_REALITY = '2026-12-10T21:40:13+05:00'
+const GUIDE_DIAGRAMS = '2026-12-10T22:10:49+05:00'
 /**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
@@ -253,8 +248,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    PRINT_DIAGRAM_REALITY,
-    'db82dd851be6',
+    GUIDE_DIAGRAMS,
+    '4e482c7bc568',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
@@ -331,7 +326,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     AUTHORS.production,
     LIBRARY,
     GUIDE_DIAGRAMS,
-    'fa6d9730c075',
+    '4f3f533e3206',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,

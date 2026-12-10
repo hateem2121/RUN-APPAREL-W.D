@@ -10613,8 +10613,9 @@ html[data-preload="lifting"] .preloader__lockup {
 /*
  * The diagrams' motion (owner, 10 Dec 2026; `DiagramMotion.tsx`, `lib/diagramMotion.ts`): each moving
  * part scales and moves about its own box, so a raised print grows up from the fabric, not from the
- * panel's corner. The replay button is drawn only where the drawing moves (never under reduced
- * motion): a 44px target in the panel's top corner, over the tag line's empty end.
+ * panel's corner. The pause button is drawn only where the drawing moves (never under reduced
+ * motion): a 44px pause button in the panel's top corner, over the tag line's empty end (the loop
+ * must be able to stop: WCAG 2.2, 2.2.2).
  */
 .guide-diagram__motion {
   position: relative;
@@ -10625,7 +10626,7 @@ html[data-preload="lifting"] .preloader__lockup {
   transform-origin: 50% 100%;
 }
 
-.guide-diagram__replay {
+.guide-diagram__toggle {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
@@ -10643,17 +10644,17 @@ html[data-preload="lifting"] .preloader__lockup {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .guide-diagram__replay:hover {
+  .guide-diagram__toggle:hover {
     color: var(--text);
   }
 }
 
-.guide-diagram__replay:focus-visible {
+.guide-diagram__toggle:focus-visible {
   outline: 2px solid var(--dimension);
   outline-offset: -4px;
 }
 
-.guide-diagram__replay svg {
+.guide-diagram__toggle svg {
   inline-size: 18px;
   block-size: 18px;
   fill: none;

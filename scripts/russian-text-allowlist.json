@@ -821,6 +821,11 @@
   },
   {
     "tool": "grammar",
+    "word": "Пластизоль",
+    "reason": "Plastisol, the screen-printing ink, named in the printing guide's diagram (owner, 10 Dec 2026: name the ink difference); a correct trade term the checker's dictionary lacks, read in its sentence 2026-12-10."
+  },
+  {
+    "tool": "grammar",
     "word": "Плоскошовная",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-11-15."
   },

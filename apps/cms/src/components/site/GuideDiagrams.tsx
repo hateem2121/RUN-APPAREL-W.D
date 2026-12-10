@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { motion } from '../../lib/diagramMotion'
-import { type DiagramPanel, diagramReplayLabel, diagramWords } from '../../lib/guideDiagrams'
+import { type DiagramPanel, diagramMotionLabels, diagramWords } from '../../lib/guideDiagrams'
 import type { GuideDiagram } from '../../lib/guides'
 import type { Locale } from '../../lib/locale'
 import { DiagramMotion } from './DiagramMotion'
@@ -276,12 +276,14 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
         {needleAt(120, 78, 98, 2)}
       </>
     ),
-    // One ply, cut on one side; sewn near its cut edge.
+    // One ply, its edge turned under and stitched through both thicknesses: a hem, the guide's own
+    // example for the class ("the edge turned and stitched", EFa-1), drawn after its last operation
+    // as ISO 4916 draws a seam (6.7; owner, 10 Dec 2026: "Draw the hem").
     '6': () => (
       <>
-        {ply(40, 180, 88)}
+        <path className="gd__ply" d="M40 88 H172 A6 6 0 0 1 172 100 H136" {...motion(1, 'down')} />
         {goesOn(40, 88)}
-        {needleAt(166, 78, 98, 2)}
+        {needleAt(156, 78, 110, 2)}
       </>
     ),
     // One ply cut on one side, and a piece cut on both sides laid on it, sewn on near each of its edges.
@@ -415,7 +417,10 @@ function Panel({
   const lift = panel.tag ? 0 : 16
   return (
     <li className="guide-diagram__panel">
-      <DiagramMotion replayLabel={diagramReplayLabel(panel, locale)}>
+      <DiagramMotion
+        pauseLabel={diagramMotionLabels(panel, locale).pause}
+        playLabel={diagramMotionLabels(panel, locale).play}
+      >
         <svg
           role="img"
           aria-labelledby={`${id}-title ${id}-desc`}

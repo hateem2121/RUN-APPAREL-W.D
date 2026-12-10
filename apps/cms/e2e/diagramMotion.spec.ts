@@ -13,7 +13,7 @@ const GUIDE = '/guides/stitch-and-seam-types'
 const LOCKSTITCH = '#stitch-classes .guide-diagram__panel:nth-child(3)'
 
 test.describe('the guide diagrams move, and only when they may', () => {
-  test('under reduced motion nothing moves and there is no replay button', async ({ page }) => {
+  test('under reduced motion nothing moves and there is no pause button', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'webdriver', { get: () => false })
     })
@@ -22,14 +22,14 @@ test.describe('the guide diagrams move, and only when they may', () => {
     await scriptsHaveRun(page)
     await page.locator(LOCKSTITCH).scrollIntoViewIfNeeded()
     await page.waitForTimeout(400)
-    await expect(page.locator('.guide-diagram__replay')).toHaveCount(0)
+    await expect(page.locator('.guide-diagram__toggle')).toHaveCount(0)
     const moving = await page
       .locator(LOCKSTITCH)
       .evaluate((panel) => panel.getAnimations({ subtree: true }).length)
     expect(moving).toBe(0)
   })
 
-  test('with motion allowed, a panel plays its steps at --slow and ends on the drawing', async ({
+  test('with motion allowed, a panel loops its steps at --slow, and its button pauses it whole', async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -40,28 +40,43 @@ test.describe('the guide diagrams move, and only when they may', () => {
     await scriptsHaveRun(page)
     const panel = page.locator(LOCKSTITCH)
     await panel.scrollIntoViewIfNeeded()
-    const replay = panel.locator('.guide-diagram__replay')
-    await expect(replay).toHaveCount(1)
-    await expect(replay).toHaveAccessibleName('Play again: Lockstitch')
+    const motion = panel.locator('.guide-diagram__motion')
+    const toggle = panel.locator('.guide-diagram__toggle')
+    await expect(toggle).toHaveAccessibleName('Pause: Lockstitch')
+    await expect(motion).toHaveAttribute('data-motion-state', 'playing')
 
-    await replay.click()
+    // It plays: the needle thread, then the bobbin thread one step later, each step about 800ms.
+    await expect
+      .poll(() => panel.evaluate((element) => element.getAnimations({ subtree: true }).length))
+      .toBe(2)
     const timing = await panel.evaluate((element) =>
       element.getAnimations({ subtree: true }).map((animation) => {
         const { delay, duration } = (animation.effect as KeyframeEffect).getComputedTiming()
         return { delay: Number(delay), duration: Number(duration) }
       }),
     )
-    // The needle thread, then the bobbin thread one step later: each step about 800ms.
-    expect(timing).toHaveLength(2)
     for (const { duration } of timing) expect(duration).toBeGreaterThanOrEqual(700)
     expect(Math.max(...timing.map(({ delay }) => delay))).toBeGreaterThanOrEqual(700)
 
-    // When it ends, nothing is left on the drawing: every thread is whole again.
+    // It loops: after the run and the hold, it plays again (WCAG 2.2.2 then asks for a pause).
     await expect
       .poll(() => panel.evaluate((element) => element.getAnimations({ subtree: true }).length), {
         timeout: 4000,
       })
       .toBe(0)
+    await expect
+      .poll(() => panel.evaluate((element) => element.getAnimations({ subtree: true }).length), {
+        timeout: 4000,
+      })
+      .toBe(2)
+
+    // Paused, nothing moves and every thread is whole.
+    await toggle.click()
+    await expect(toggle).toHaveAccessibleName('Play: Lockstitch')
+    await expect(motion).toHaveAttribute('data-motion-state', 'paused')
+    expect(await panel.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(
+      0,
+    )
     const offsets = await panel.evaluate((element) =>
       [...element.querySelectorAll('[data-motion="draw"]')].map(
         (thread) => getComputedStyle(thread).strokeDashoffset,
