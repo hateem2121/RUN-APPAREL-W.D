@@ -218,7 +218,7 @@ const EN: ViewerWords = {
   noteLabel: '[ NOTE ]',
   closeRender: 'Close the studio render',
   renderHelp:
-    'A CLO 3D studio render, not a photograph. Pinch, double-tap, scroll or press plus and minus to zoom; drag to move around.',
+    'A 3D studio render, not a photograph. Pinch, double-tap, scroll or press plus and minus to zoom; drag to move around.',
   dialogName: (name, colour) => `Studio render: ${name} in ${colour}`,
   useArrows: ' Use the arrows to see the other colours.',
   loadingHd: 'LOADING HD IMAGE',
