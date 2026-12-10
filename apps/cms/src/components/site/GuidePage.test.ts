@@ -152,8 +152,13 @@ describe('a factory photo beside the words that name it (polish X22)', () => {
         expect(img).toMatch(/ width="\d+" height="\d+"/)
         // Lazy, every one, the first section's included (2026-11-24; the describe below says why).
         expect(img).toContain('loading="lazy"')
-        // No label under the photo (the owner, 2026-10-05: "remove all the image names").
-        expect(head, 'the photo carries a label').not.toMatch(/<figcaption\b/)
+        // No label under the photo (the owner, 2026-10-05: "remove all the image names"), except an AI
+        // picture's disclosure (owner, 2026-12-10), which must be there and say only that.
+        if (photo.aiLabel)
+          expect(head).toContain(
+            `<figcaption class="photo-figure__ai">${photo.aiLabel}</figcaption>`,
+          )
+        else expect(head, 'the photo carries a label').not.toMatch(/<figcaption\b/)
         expect(head).not.toContain(`>${photo.caption}<`)
       })
     }
@@ -211,9 +216,12 @@ describe('no guide photo is fetched early (2026-11-24; one was, 2026-10-24)', ()
       '/guides/pakistan-vs-china-vs-turkey',
       '/guides/how-we-write-our-guides',
       '/guides/sportswear-fibers',
+      '/guides/sportswear-pattern-making',
       '/guides/dyeing-and-color-matching',
       '/guides/garment-cutting',
+      '/guides/sportswear-compliance-by-market',
       '/guides/apparel-manufacturing-machinery',
+      '/guides/apparel-design-software',
       '/guides/how-to-order-team-kits',
       '/guides/apparel-manufacturing-technology',
       '/guides/tech-pack-template',

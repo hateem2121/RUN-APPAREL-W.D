@@ -36,8 +36,17 @@ export const PRESS_HERO_PHOTO = 'showroom'
  */
 export const PRESS_MIN_WIDTH = 1200
 
+/**
+ * Two guide pictures of 2026-12-10 are not factory photos, so they are never offered for reuse: the
+ * classroom photo (not our floor; the owner holds its rights for the site, not as a press photo) and
+ * the AI illustration of lab samples (offering it "free to use" would pass an AI picture off as
+ * ours, whatever its label on our page).
+ */
+export const NOT_FOR_PRESS: ReadonlySet<string> = new Set(['design-class', 'lab-samples-ai'])
+
 export const PRESS_PHOTOS: readonly FactoryPhoto[] = FACTORY_PHOTOS.filter(
-  (photo) => Math.max(...factoryPhotoWidths(photo)) >= PRESS_MIN_WIDTH,
+  (photo) =>
+    !NOT_FOR_PRESS.has(photo.slug) && Math.max(...factoryPhotoWidths(photo)) >= PRESS_MIN_WIDTH,
 )
 
 /** The usage line under the photos, as approved. */

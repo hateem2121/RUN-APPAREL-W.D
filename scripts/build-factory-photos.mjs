@@ -476,6 +476,38 @@ export const SOURCES = [
     widths: [400, 800],
     focus: [0.5, 0.5],
   },
+  // Three guide pictures (owner, 2026-12-10, "use as is" / "we own the rights" / "AI illustration").
+  {
+    slug: 'pattern-screen',
+    // The owner's iPhone 14 Pro photo (`Digital Pattern.heic`, 7807x3951). sharp's prebuilt libvips
+    // has no HEVC decoder ("Support for this compression format has not been built in"), so the
+    // original is first copied to JPEG at quality 95 with macOS `sips`, the same pixels:
+    //   sips -s format jpeg -s formatOptions 95 "Digital Pattern.heic" --out "Digital Pattern.jpg"
+    // The screen fills the left two thirds; the crop keeps all of it.
+    file: 'Digital Pattern.jpg',
+    original: [7807, 3951],
+    shape: 'wide',
+    focus: [0.35, 0.5],
+  },
+  {
+    slug: 'design-class',
+    // A screenshot the owner holds the rights to (2026-12-10). 1,760 px wide, so every wide file.
+    file: 'Clo3D-for-Digital-Fashion-Design-student-work.png',
+    original: [1760, 1174],
+    shape: 'wide',
+    focus: [0.5, 0.5],
+  },
+  {
+    slug: 'lab-samples-ai',
+    // AN AI-MADE PICTURE (its report's text is nonsense: "Manualeave (mg/L)", "Paper pepper paper"),
+    // used only with its "AI illustration" label (`aiLabel` in factoryPhotos.ts; owner, 2026-12-10).
+    // 1,328 px wide, so no 1,600 file.
+    file: 'Fabric Going for Testing.png',
+    original: [1328, 886],
+    shape: 'wide',
+    widths: [640, 1200],
+    focus: [0.5, 0.5],
+  },
 ]
 
 /**

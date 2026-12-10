@@ -2409,6 +2409,8 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
       },
       {
         heading: 'На нашем производстве',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'pattern-screen',
         blocks: [
           {
             kind: 'text',
