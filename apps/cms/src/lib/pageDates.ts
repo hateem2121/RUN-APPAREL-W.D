@@ -55,14 +55,6 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
- * Meta's domain-verification tag on the home page (owner's choice, 8 Dec 2026): one more line in
- * `app/(frontend)/page.tsx`'s metadata, so its fingerprint moved; the page's words did not change.
- * It replaced the date of the Russian picture names (29 Nov 2026, `familyPictures(products, ru)`),
- * whose last use this was.
- */
-const META_DOMAIN_TAG = '2026-12-08T15:36:37+05:00'
-
-/**
  * The football kit page and the streetwear block (owner's plan, approved 6 Dec 2026; D55): the new
  * page, the teamwear page's "American football" and its Soccer line, the casual page's streetwear
  * line and question, the ball page's football kit line, and the FAQ's minimum answer. The other buyer
@@ -73,14 +65,22 @@ const META_DOMAIN_TAG = '2026-12-08T15:36:37+05:00'
 const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
 
 /**
- * The press page's downloads gain the pattern-screen photo (owner, 2026-12-10: a factory photo joins the
- * press list), the same time as `bylines.ts`'s date for the three guides that show it and its two
- * companions. It replaced the date of the camera photos of 2026-12-09, whose last use that was.
+ * A TEST FIX, NOT NEW WORDS (owner approved the fix, 10 Dec 2026). The fingerprint took Russian out
+ * with a pattern that also cut English code between two template literals whenever Russian lay
+ * between them: 2,953 of FamilyLanding.tsx's 18,924 characters, and parts of FamilyCard, PressPage,
+ * FaqPages, GlossaryPage and ContactPage. A parser finds the Russian now (`pageDates.test.ts`), so
+ * the 17 pages that read those files see more of their own English, and their fingerprints moved
+ * while no word on them changed: the home page, the seven buyer pages, /press, /faq and its five
+ * topics, /glossary and /contact. Dating them to the fix is a date a little early, never one that
+ * stands still while the words change.
+ * It replaced the last uses of three dates: Meta's domain tag on the home page
+ * (2026-12-08T15:36:37+05:00, itself after the Russian picture names of 29 Nov), the pattern-screen
+ * photo in the press downloads (2026-12-10T14:38:23+05:00), and the seven glossary terms
+ * (2026-11-06T22:35:29+05:00). The buyer pages and the FAQ's minimum answer were FOOTBALL_KIT_PAGE,
+ * the FAQ's other pages ACCESS_POLISH, and /contact 2026-11-11T09:35:13+00:00.
  */
-const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
+const PARSER_FINGERPRINT = '2026-12-10T15:30:20+05:00'
 
-/** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
-const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 /**
@@ -95,36 +95,36 @@ const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
   // routes with country names, and №03's first frame waits until it is on screen.
-  '/': page(META_DOMAIN_TAG, 'f4c9b33ce322'),
+  '/': page(PARSER_FINGERPRINT, 'a1ae32330a1a'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  '/custom-teamwear-manufacturer': page(FOOTBALL_KIT_PAGE, '0ee5d4fddab2'),
-  '/custom-activewear-manufacturer': page(FOOTBALL_KIT_PAGE, '6ead40fee616'),
-  '/custom-outerwear-manufacturer': page(FOOTBALL_KIT_PAGE, '8bf5db54ce5a'),
-  '/custom-sports-accessories-manufacturer': page(FOOTBALL_KIT_PAGE, '4e41cb452c90'),
-  '/custom-soccer-ball-manufacturer': page(FOOTBALL_KIT_PAGE, '8e4d63f29528'),
-  '/custom-football-kit-manufacturer': page(FOOTBALL_KIT_PAGE, 'e1d760edbeb1'),
-  '/private-label-casual-wear-manufacturer': page(FOOTBALL_KIT_PAGE, '203eef17243a'),
+  '/custom-teamwear-manufacturer': page(PARSER_FINGERPRINT, 'f84f890f9db0'),
+  '/custom-activewear-manufacturer': page(PARSER_FINGERPRINT, '763b0b00259e'),
+  '/custom-outerwear-manufacturer': page(PARSER_FINGERPRINT, 'd199882529ff'),
+  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, 'ddc9fd5a39d2'),
+  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, '5130594bca45'),
+  '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '31060e51083e'),
+  '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, '80c2c2245012'),
   '/guides': page(EMPTY_SPACE, '900f8ab00627'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(GUIDE_PHOTOS_THREE, '2e5dc370354d'),
-  '/faq': page(ACCESS_POLISH, 'aa22e4656795'),
+  '/press': page(PARSER_FINGERPRINT, '5e651ce89b37'),
+  '/faq': page(PARSER_FINGERPRINT, '8d3cf608d44e'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
-  '/faq/orders-and-samples': page(FOOTBALL_KIT_PAGE, 'b6dae05eb335'),
-  '/faq/quality-and-certifications': page(ACCESS_POLISH, '7c1810ae713a'),
-  '/faq/shipping-and-importing': page(ACCESS_POLISH, '5ae1e1ee2a1e'),
-  '/faq/fabrics-and-printing': page(ACCESS_POLISH, '271b76467042'),
-  '/faq/working-with-us': page(ACCESS_POLISH, 'ed1992397f95'),
-  '/glossary': page(GLOSSARY_SEVEN, '5e8264b7c1fd'),
+  '/faq/orders-and-samples': page(PARSER_FINGERPRINT, '0488c0103eb2'),
+  '/faq/quality-and-certifications': page(PARSER_FINGERPRINT, 'fc772cb83386'),
+  '/faq/shipping-and-importing': page(PARSER_FINGERPRINT, 'b55ae88ec516'),
+  '/faq/fabrics-and-printing': page(PARSER_FINGERPRINT, '27ffb13552d4'),
+  '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
+  '/glossary': page(PARSER_FINGERPRINT, '9d8dbfc5d313'),
   '/journal': page(FOOTBALL_KIT_PAGE, '0085e43cce21'),
   '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),
   // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone
   // number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-11-11T09:35:13+00:00', 'a3ccf58e950d'),
+  '/contact': page(PARSER_FINGERPRINT, 'e07918648905'),
   // Meta's two cookies named, `_fbp` and `_fbc` (2026-12-09; the time `date` printed when the words
   // changed). Before: the Global Privacy Control sentence (#616, 2026-12-09T13:37:54+05:00; its
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parseSync, Visitor } from 'vite'
 import { describe, expect, it } from 'vitest'
 import * as aboutCopy from './aboutCopy'
 import { BYLINES } from './bylines'
@@ -56,9 +57,46 @@ const withoutImports = (source: string) => {
  * Source with imports, comments, spaces AND RUSSIAN taken out, so none of them moves a date. A
  * component that draws both languages (2026-11-15) holds Russian strings beside the English; the
  * English page's date is about its English words, and a Russian twin shows that same date.
+ *
+ * The Russian strings are found by a parser, never a pattern (10 Dec 2026). The pattern used until
+ * then, /`[^`]*[\u0400-\u04FF][^`]*`/, could start at one template's CLOSING backtick and run to the next
+ * one's opening backtick whenever Russian lay between them, so it cut English code too: 2,953 of
+ * FamilyLanding.tsx's 18,924 characters, English words every buyer page shows among them, and an
+ * English change there moved no date. The parser is oxc, through `vite`'s `parseSync` (a direct
+ * dependency of this app; Vite 8 parses with it). What goes is what the pattern meant to take: each
+ * string literal, and each template literal whose text holds a Cyrillic letter, becomes `''`.
  */
-const CYRILLIC_LITERAL =
-  /'[^'\n]*[\u0400-\u04FF][^'\n]*'|"[^"\n]*[\u0400-\u04FF][^"\n]*"|`[^`]*[\u0400-\u04FF][^`]*`/g
+const CYRILLIC = /[\u0400-\u04FF]/
+const withoutRussianStrings = (source: string) => {
+  const parsed = parseSync('source.tsx', source, { lang: 'tsx' })
+  // A file the parser cannot read would be fingerprinted half-blind: fail instead.
+  if (parsed.errors.length) throw new Error(`unparsable source: ${parsed.errors[0]?.message}`)
+  const cuts: { from: number; to: number }[] = []
+  new Visitor({
+    Literal(node) {
+      if (typeof node.value === 'string' && CYRILLIC.test(node.value))
+        cuts.push({ from: node.start, to: node.end })
+    },
+    TemplateLiteral(node) {
+      if (node.quasis.some((text) => CYRILLIC.test(text.value.raw)))
+        cuts.push({ from: node.start, to: node.end })
+    },
+  }).visit(parsed.program)
+  // A Russian string inside a Russian template's `${...}` goes with the template: keep the outer cut.
+  const outer = cuts
+    .sort((a, b) => a.from - b.from || b.to - a.to)
+    .filter((cut, i, all) => !all.slice(0, i).some((before) => cut.from < before.to))
+  // From the end backwards, so each cut leaves the offsets of the ones before it true.
+  let out = source
+  for (const { from, to } of outer.reverse()) out = `${out.slice(0, from)}''${out.slice(to)}`
+  return out
+}
+/**
+ * Russian JSX text between two tags (`>words<`). Checked against the parser on 10 Dec 2026: every
+ * match is exactly one JSX text node, never code, since it cannot cross a brace or a tag. It does
+ * miss Russian text that sits beside a `{...}` (four such texts in HomePage and HomeHero), which
+ * then stays in the English fingerprint: a date a little early to move, the lesser fault.
+ */
 const CYRILLIC_TEXT = />[^<>{}]*[\u0400-\u04FF][^<>{}]*</g
 /**
  * The no-swap headlines' font preload (`components/site/HeadlineFonts.tsx`, 2026-11-28) is not words
@@ -66,12 +104,13 @@ const CYRILLIC_TEXT = />[^<>{}]*[\u0400-\u04FF][^<>{}]*</g
  * changed. Taken out like an import.
  */
 const FONT_PRELOAD = /<HeadlineFonts\b[^>]*\/>/g
+// The Russian strings go first, from the whole source as written, because the parser needs real
+// code; the other steps then run as before.
 const stripped = (source: string) =>
-  withoutImports(source)
+  withoutImports(withoutRussianStrings(source))
     .replace(FONT_PRELOAD, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1')
-    .replace(CYRILLIC_LITERAL, "''")
     .replace(CYRILLIC_TEXT, '><')
     .replace(/\s+/g, '')
 const code = (file: string) => stripped(readFileSync(file, 'utf8'))
@@ -213,6 +252,40 @@ describe('page dates', () => {
       "import {\n  IntentLink as Link,\n} from './IntentLink'\nimport type { A } from './a'\nexport const P = () => <Link href=\"/x\">x</Link>\n"
     expect(stripped(after)).toBe(stripped(before))
     expect(stripped(after.replace('>x<', '>y<')), 'a word change must still show').not.toBe(
+      stripped(before),
+    )
+  })
+
+  // 10 Dec 2026: the old pattern ran from one template's closing backtick to the next one's opening
+  // backtick when Russian lay between them, and took the English with it (FamilyLanding.tsx: 2,953
+  // of 18,924 characters). Negative control, run both ways: the old pattern misses an English change
+  // planted between two templates with Russian between them; the parser sees it.
+  it('an English change between two templates moves the date, and Russian alone does not', () => {
+    const OLD_CYRILLIC_LITERAL =
+      /'[^'\n]*[\u0400-\u04FF][^'\n]*'|"[^"\n]*[\u0400-\u04FF][^"\n]*"|`[^`]*[\u0400-\u04FF][^`]*`/g
+    const oldStripped = (source: string) =>
+      source.replace(OLD_CYRILLIC_LITERAL, "''").replace(/\s+/g, '')
+    const before = [
+      'export const Ask = ({ ru, w }: { ru: boolean; w: number }) => (',
+      '  <p style={{ width: `${w}px` }}>',
+      "    {ru ? 'Сначала образцы' : 'Samples first'}",
+      '    <span className={`ask-${w}`}>{ru ? `${w} моделей` : `${w} models`}</span>',
+      '  </p>',
+      ')',
+    ].join('\n')
+    const english = before.replace('Samples first', 'Samples later')
+    expect(english).not.toBe(before)
+    expect(oldStripped(english), 'the old pattern cuts the English too').toBe(oldStripped(before))
+    expect(stripped(english), 'an English change must show').not.toBe(stripped(before))
+
+    // The Russian still goes: its words, quoted, in a template, or nested in one, move nothing.
+    const russian = before
+      .replace('Сначала образцы', 'Образцы сначала')
+      .replace('`${w} моделей`', "`${w} шт., ${w > 4 ? 'моделей' : 'модели'}`")
+    expect(stripped(russian)).toBe(stripped(before))
+    expect(stripped(before)).not.toMatch(CYRILLIC)
+    // An English template beside it stays, `${…}` and all.
+    expect(stripped(before.replace('`${w} models`', '`${w + 1} models`'))).not.toBe(
       stripped(before),
     )
   })
