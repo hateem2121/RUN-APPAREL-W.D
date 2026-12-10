@@ -31,6 +31,23 @@ import { ProductPoster } from './ProductPoster'
  * linked to its default colour's page (a plain anchor: the viewer Worker draws garment pages, not
  * Next), then its type and the section's `shows`, as the garment links at a guide's end read.
  */
+/**
+ * The catalogue card a guide's live garment draws from, or null when there is nothing to draw. No
+ * still, no figure: the still is the fallback for every way the 3D can fail, so a garment without
+ * one would leave an empty box. `GuidePage` asks this too, so a section whose garment is missing is
+ * laid out as a plain section, not as a heading column with nothing in it (CI's database has no
+ * r-afp: the empty column read as a photo in `e2e/guides.spec.ts`, 10 Dec 2026).
+ */
+export function liveGarmentCard(
+  live: GuideLive,
+  cards: readonly ProductCard[],
+): (ProductCard & { defaultColourSlug: string; posterUrl: string }) | null {
+  const card = cards.find((entry) => entry.slug === live.slug)
+  return card?.defaultColourSlug && card.posterUrl
+    ? (card as ProductCard & { defaultColourSlug: string; posterUrl: string })
+    : null
+}
+
 export function GuideLiveGarment({
   live,
   cards,
@@ -40,10 +57,8 @@ export function GuideLiveGarment({
   cards: readonly ProductCard[]
   locale?: Locale
 }) {
-  const card = cards.find((entry) => entry.slug === live.slug)
-  // No still, no figure: the still is the fallback for every way the 3D can fail, so a garment
-  // without one would leave an empty box before the first movement and after any failure.
-  if (!card?.defaultColourSlug || !card.posterUrl) return null
+  const card = liveGarmentCard(live, cards)
+  if (!card) return null
   const image = cardImage(card.posterUrl)
   const type =
     locale === 'ru' && card.garmentType

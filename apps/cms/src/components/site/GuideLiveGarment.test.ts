@@ -178,6 +178,19 @@ describe('the guide page draws the garment, still first, 3D after the first move
     expect(figures(page(path, 'en', []))).toEqual([])
     expect(figures(page(path, 'en', [card(slug, { posterUrl: null })]))).toEqual([])
   })
+
+  /*
+   * CI's database holds no r-afp, and the section still opened a heading column with nothing in it,
+   * which `e2e/guides.spec.ts` read as a photo with no picture (10 Dec 2026, all three engines). With
+   * the garment missing the section is a plain one: no more `spread__head` than the guide's photos.
+   */
+  it('a section whose garment is missing is laid out as a plain section', () => {
+    const [path, , slug] = LIVE_NAMED_BY[0]
+    const heads = (html: string) => (html.match(/class="spread__head"/g) ?? []).length
+    const withGarment = heads(page(path, 'en', [card(slug)]))
+    expect(heads(page(path, 'en', []))).toBe(withGarment - 1)
+    expect(heads(page(path, 'en', [card(slug, { posterUrl: null })]))).toBe(withGarment - 1)
+  })
 })
 
 /*

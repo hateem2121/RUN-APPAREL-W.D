@@ -51,7 +51,7 @@ import { JsonLd } from './JsonLd'
 import { LinkPreview, type LinkPreviewData } from './LinkPreview'
 import { OnThisPage, type PageSection } from './OnThisPage'
 import { BuyerQuestionsChart } from './BuyerQuestionsChart'
-import { GuideLiveGarment } from './GuideLiveGarment'
+import { GuideLiveGarment, liveGarmentCard } from './GuideLiveGarment'
 import { GuideToolBlock } from './GuideTools'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
@@ -1004,7 +1004,7 @@ export function GuidePage({
                         the fonts (GuidePage.test.ts has the measurements). */}
                     <SectionPhoto slug={section.photo} locale={locale} />
                   </div>
-                ) : section.live ? (
+                ) : section.live && liveGarmentCard(section.live, cards) ? (
                   // A garment turning in 3D, where a photo would sit (owner, 2026-12-10): its still
                   // is lazy as the photos are, and its 3D waits for the visitor's first movement.
                   <div className="spread__head">
