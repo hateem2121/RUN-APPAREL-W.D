@@ -109,12 +109,6 @@ const RECYCLED_POLY = '2026-11-06T00:58:56+05:00'
  */
 const WAVE_ONE = '2026-11-05T20:07:40+05:00'
 /**
- * The page on how the guides are written says who really checks (owner, 2026-11-05): AI checks every
- * outside fact against its source, and the owner approves every word. No person at RUN reviews each
- * guide, so the page no longer says one does.
- */
-const AI_CHECK = '2026-11-05T20:46:11+05:00'
-/**
  * The buyer library (owner approved every word, 2026-11-06, "All approved as written"): fifteen new
  * guides, four guides deepened (printing, fabrics, shipping, cost), the ball guide's US age groups,
  * and the factory page's cutting line without its "90–95%". The time the words were committed.
@@ -157,20 +151,19 @@ const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
  */
 const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
 /**
+ * Factory photos in six guides that had none (owner, 2026-12-10, after the media report: "all 6"),
+ * each beside the words that name it. The words did not change; a page's date follows what it shows.
+ * The time from `date` as it was built.
+ * It replaced the last uses of three older dates, which went with them: the guides page's AI check
+ * (2026-11-05), the trims guide's mended source (2026-11-15) and the tech pack guide's archived
+ * course outline (2026-12-01).
+ */
+const GUIDE_PHOTOS_SIX = '2026-12-10T13:24:58+05:00'
+/**
  * The SEO pass (owner, 2026-11-15): the three hubs' search titles, and two guides' mended sources
  * (the Green Claims link's lost bracket; two papers whose DOIs failed, now at their journals' homes).
  */
 const SEO_PASS = '2026-11-15T04:02:43+05:00'
-/**
- * The trims guide's zip-strength paper (owner, 2026-11-15): its ISC journal page errored, so the
- * source now goes to ISC's record of the same paper. Found by the post-deploy link check of #389.
- */
-const TRIMS_SOURCE = '2026-11-15T10:47:40+05:00'
-/**
- * The tech pack guide's college course outline (owner, 2026-12-01, issue #452): the live page answers
- * 404, so the source now goes to the Internet Archive's copy of the same page. No sentence changed.
- */
-const TECH_PACK_COURSE_SOURCE = '2026-12-01T13:58:39+05:00'
 /**
  * The yarn guide's converter (owner approved adding it, 2026-12-04): tex, decitex, denier, cotton count
  * and metric count, in English and Russian. No sentence of the guide changed; the converter is part of
@@ -260,8 +253,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    WAVE_ONE,
-    'c1a93eac0097',
+    GUIDE_PHOTOS_SIX,
+    'c3797f12a2a8',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
@@ -274,8 +267,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
     WAVE_ONE,
-    AI_CHECK,
-    'f823fed5cad0',
+    GUIDE_PHOTOS_SIX,
+    '18a95e3a46b0',
   ),
   // The buyer library's new guides, each signed as the owner chose (2026-11-06; drafts' section 1).
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
@@ -285,8 +278,13 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     '36a13e31ea22',
   ),
   '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, GUIDE_PHOTOS, '55969ba4932a'),
-  '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, TRIMS_SOURCE, '2356141baad0'),
-  '/guides/sportswear-fibers': byline(AUTHORS.production, LIBRARY, LIBRARY, '1a47decee35b'),
+  '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_PHOTOS_SIX, 'f5c8aaab5c00'),
+  '/guides/sportswear-fibers': byline(
+    AUTHORS.production,
+    LIBRARY,
+    GUIDE_PHOTOS_SIX,
+    'f50336d9db47',
+  ),
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
@@ -340,15 +338,15 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    LIBRARY,
-    '26652bbfd4fb',
+    GUIDE_PHOTOS_SIX,
+    '0ab2c05014fc',
   ),
   // C1, signed by the merchandiser (owner, 2026-11-06).
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    TECH_PACK_COURSE_SOURCE,
-    'e90f55b6034d',
+    GUIDE_PHOTOS_SIX,
+    '3540b5a97a43',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.

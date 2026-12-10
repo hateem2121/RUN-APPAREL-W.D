@@ -1182,6 +1182,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'Reflective trims and seam tapes',
+        // The owner's pick (10 Dec 2026, guide photos): taped seams, behind "seam-sealing tape".
+        stage: 'whole-taped-seams',
         blocks: [
           {
             kind: 'text',
@@ -1741,6 +1743,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'From fiber to your garment',
+        // The owner's pick (10 Dec 2026, guide photos): the cutting room, beside "we cut and sew".
+        photo: 'cutting',
         blocks: [
           {
             kind: 'text',
@@ -5782,6 +5786,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'Will robots sew my order?',
+        // The owner's pick (10 Dec 2026, guide photos): a sewing machine, beside "people do the sewing at machines".
+        photo: 'sewing-machine',
         blocks: [
           {
             kind: 'text',
@@ -6182,6 +6188,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
       },
       {
         heading: 'Seams and stitches',
+        // The owner's pick (10 Dec 2026, guide photos): a needle sewing a seam, beside "the stitch at every seam".
+        photo: 'sewing-closeup',
         blocks: [
           {
             kind: 'text',

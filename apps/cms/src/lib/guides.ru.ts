@@ -2405,6 +2405,8 @@ export const GUIDES_RU: readonly Guide[] = [
       },
       {
         heading: 'Что спросить у любой фабрики',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'exterior',
         blocks: [
           {
             kind: 'point',
@@ -2873,6 +2875,8 @@ export const GUIDES_RU: readonly Guide[] = [
       },
       {
         heading: 'Что мы показываем с собственного производства',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'stitching',
         blocks: [
           {
             kind: 'text',
