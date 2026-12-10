@@ -10595,6 +10595,21 @@ html[data-preload="lifting"] .preloader__lockup {
   fill: var(--muted);
 }
 
+/* A DTF print's white base (reality check, 10 Dec 2026): the surface colour, outlined. */
+.gd__white {
+  fill: var(--surface);
+  stroke: var(--line-control);
+  stroke-width: 1;
+}
+
+/* Machine embroidery's bobbin thread, under the backing: a plain thread, as the needle thread is. */
+.gd__bobbin {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
 /*
  * The diagrams' motion (owner, 10 Dec 2026; `DiagramMotion.tsx`, `lib/diagramMotion.ts`): each moving
  * part scales and moves about its own box, so a raised print grows up from the fabric, not from the

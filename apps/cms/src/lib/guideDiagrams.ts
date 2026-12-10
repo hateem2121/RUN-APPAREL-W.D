@@ -154,7 +154,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
   },
   'print-layers': {
     caption:
-      'Where each print sits, drawn as a schematic cross-section of the fabric. The colored part is the print; a gray band is glue or a backing; a dashed line is the screen, paper, film or carrier, which does not stay on the garment.',
+      'Where each print sits, drawn as a schematic cross-section of the fabric. The colored part is the print; a white band is a white base; a gray band is glue or a backing; a dashed line is the screen, paper, film or carrier, which does not stay on the garment.',
     panels: [
       {
         key: 'screen',
@@ -169,7 +169,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'dtf',
         heading: ['DTF (direct to film)'],
-        note: ['Ink and glue from a film,', 'pressed on top'],
+        note: ['Color, white and glue from', 'a film, pressed on top'],
       },
       {
         key: 'dtg',
@@ -184,7 +184,7 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
       {
         key: 'embroidery',
         heading: ['Embroidery'],
-        note: ['Thread stitched through the', 'fabric and a backing below'],
+        note: ['Top thread locks with a', 'bobbin thread underneath'],
       },
       {
         key: 'special',

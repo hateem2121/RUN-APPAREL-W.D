@@ -113,15 +113,17 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
    */
   'stitch-classes': {
     // 101 (ISO 4915, 6): one needle thread, a loop of which passes through the material from the
-    // needle side and is intralooped on the other side.
+    // needle side and is intralooped on the other side: each loop reaches past the next hole and the
+    // next leg comes down through it (ISO 4915, 3.1: "intralooping with a succeeding loop"; reality
+    // check, 10 Dec 2026: drawn end to end, the loops never passed through each other).
     '100': () => (
       <>
         {sidePlies}
         <path
           {...motion(1, 'draw', 2)}
           className="gd__needle"
-          d={`M20 72 H195 ${PENETRATIONS.map((x) => `M${x} 72 V103`).join(' ')} ${PENETRATIONS.map(
-            (x) => lens(x + 3, Math.max(x - 50, 18), 103, 5),
+          d={`M20 72 H195 ${PENETRATIONS.map((x) => `M${x} 72 V108`).join(' ')} ${PENETRATIONS.map(
+            (x) => lens(x + 8, Math.max(x - 58, 18), 103, 5),
           ).join(' ')}`}
         />
       </>
@@ -156,21 +158,23 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
     ),
     // 401: the needle thread's loops pass through both plies and through the looper thread's own
     // loops underneath (ISO 4915, 3.4: "secured by interlacing and interlooping with loops of another
-    // group"), so each needle loop is drawn through a loop of the looper thread.
+    // group"), so each needle loop is drawn through a loop of the looper thread, pulled up against the
+    // underside and reaching on towards the next hole (A&E, "ISO Stitch Terminology", 2006: "pulled up
+    // to the underside"; until 10 Dec 2026 it floated below the fabric).
     '400': () => (
       <>
         {sidePlies}
         <path
           {...motion(1, 'draw')}
           className="gd__needle"
-          d={`M20 72 ${PENETRATIONS.map((x) => `H${x - 3} V112 A3 3 0 0 0 ${x + 3} 112 V72`).join(' ')} H220`}
+          d={`M20 72 ${PENETRATIONS.map((x) => `H${x - 3} V106 A3 3 0 0 0 ${x + 3} 106 V72`).join(' ')} H220`}
         />
         <path
           {...motion(2, 'draw')}
           className="gd__other"
-          d={`M20 108 ${PENETRATIONS.map(
+          d={`M20 102 ${PENETRATIONS.map(
             (x) =>
-              `H${x - 12} C${x - 12} 115 ${x + 12} 115 ${x + 12} 108 C${x + 12} 101 ${x - 12} 101 ${x - 12} 108 M${x + 12} 108`,
+              `H${x - 10} C${x - 10} 108 ${x + 12} 108 ${x + 12} 102 C${x + 12} 97 ${x - 10} 97 ${x - 10} 102 M${x + 12} 102`,
           ).join(' ')} H220`}
         />
       </>
@@ -198,23 +202,17 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
     ),
     // 602 across the seam (ISO 4916, 6.8: 4.01.01/602): two plies edge to edge, two needle threads,
     // a cover thread across the top and a looper thread underneath, so both faces are covered
-    // (ISO 4915, 3.6; Coats: two needle threads, one looper thread and a top cover thread).
+    // (ISO 4915, 3.6; Coats: two needle threads, one looper thread and a top cover thread). Both run
+    // between the two needles only, as flat spans: a zigzag is how they look from above, not across
+    // (A&E 2006; reality check, 10 Dec 2026: they ran past each needle by more than half the gap).
     '600': () => (
       <>
         {crossPly(30, 116, 82, 12, 'left')}
         {crossPly(124, 210, 82, 12, 'right')}
         <path className="gd__needle" d="M104 66 V110" {...motion(1, 'draw')} />
         <path className="gd__needle" d="M136 66 V110" {...motion(1, 'draw')} />
-        <path
-          className="gd__other"
-          d="M86 77 L104 72 L120 78 L136 72 L154 77"
-          {...motion(3, 'draw')}
-        />
-        <path
-          className="gd__other"
-          d="M86 99 L104 104 L120 98 L136 104 L154 99"
-          {...motion(2, 'draw')}
-        />
+        <path className="gd__other" d="M104 77 H136" {...motion(3, 'draw')} />
+        <path className="gd__other" d="M104 99 H136" {...motion(2, 'draw')} />
       </>
     ),
   },
@@ -315,12 +313,13 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
    * the vinyl's carrier, each peeled or lifted away.
    */
   'print-layers': {
-    // Ink through a mesh (the dashed line), left on the fabric, fused to the yarns' tops.
+    // Ink through a mesh (the dashed line), left on the fabric and fused into the yarns' tops, not a
+    // slab resting on them (SGIA TGB-01: washing bares "the underside of the printed fibers").
     screen: () => (
       <>
         {removed('M40 66 H200')}
         {yarns()}
-        <rect className="gd__print" x="62" y="83" width="118" height="6" {...motion(2, 'down')} />
+        <rect className="gd__print" x="62" y="82" width="118" height="10" {...motion(2, 'down')} />
       </>
     ),
     // The dye turns to gas and bonds into the polyester fibers, nothing on top; the paper that
@@ -331,13 +330,16 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
         {yarns(true)}
       </>
     ),
-    // Ink over a layer of glue, pressed on top; the film is peeled away (Epson).
+    // Colour over a white base over a layer of glue, pressed on top; the film is peeled away (Epson's
+    // DTF Film Printing Guide: the powder sticks only where "White ink is used"; reality check,
+    // 10 Dec 2026: the white base was missing).
     dtf: () => (
       <>
-        {removed('M62 74 H138 Q160 74 188 58')}
+        {removed('M62 70 H138 Q160 70 188 54')}
         {yarns()}
         <rect className="gd__glue" x="62" y="84" width="118" height="4" {...motion(1, 'down')} />
-        <rect className="gd__print" x="62" y="78" width="118" height="6" {...motion(1, 'down')} />
+        <rect className="gd__white" x="62" y="79" width="118" height="5" {...motion(1, 'down')} />
+        <rect className="gd__print" x="62" y="74" width="118" height="5" {...motion(1, 'down')} />
       </>
     ),
     // Ink sunk into the fibers, not sitting on top (Epson).
@@ -365,25 +367,29 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
       </>
     ),
     // Thread over the face, down between the yarns and through the backing under the fabric
-    // (Madeira: backing "is a material placed underneath the fabric being embroidered").
+    // (Madeira: backing "is a material placed underneath the fabric being embroidered"), locked under it
+    // with a bobbin thread, as machine embroidery is a lockstitch (Madeira USA, "Adjusting Thread
+    // Tensions": "1/3 bobbin and 2/3 top thread color on the underside"; reality check, 10 Dec 2026).
     embroidery: () => (
       <>
         {yarns()}
         <rect className="gd__backing" x="50" y="106" width="148" height="5" {...motion(1, 'up')} />
         <path
           className="gd__stitch"
-          d="M63 114 V82 H117 V114 M135 114 V82 H189 V114"
+          d="M63 117 V82 H117 V117 M135 117 V82 H189 V117"
           {...motion(2, 'draw', 2)}
         />
+        <path className="gd__bobbin" d="M56 114 H196" {...motion(3, 'draw')} />
       </>
     ),
-    // A raised layer (International Coatings: "a raised or puff effect").
+    // A raised layer, spreading a little past where it was printed (International Coatings: "a raised
+    // or puff effect"; Permaset Puff Paste, May 2020: it "swells upon heating").
     special: () => (
       <>
         {yarns()}
         <path
           className="gd__print"
-          d="M62 88 V74 Q62 66 70 66 H172 Q180 66 180 74 V88 Z"
+          d="M58 88 V74 Q58 66 66 66 H176 Q184 66 184 74 V88 Z"
           {...motion(1, 'grow', 2)}
         />
       </>

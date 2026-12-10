@@ -190,6 +190,13 @@ const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
  */
 const GUIDE_DIAGRAMS = '2026-12-10T20:37:13+05:00'
 /**
+ * The printing guide's diagram, checked against the real thing (owner, 10 Dec 2026: "Check how close are
+ * the diagrams against the realities"): a DTF print gains its white base and its note says so, embroidery
+ * gains its bobbin thread, and the caption names the white band (`guideDiagrams.ts`). The time from
+ * `date` as the words changed. Never live before: it replaces GUIDE_DIAGRAMS for this guide only.
+ */
+const PRINT_DIAGRAM_REALITY = '2026-12-10T21:40:13+05:00'
+/**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
  */
@@ -246,8 +253,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_DIAGRAMS,
-    'b8da63a40941',
+    PRINT_DIAGRAM_REALITY,
+    'db82dd851be6',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
