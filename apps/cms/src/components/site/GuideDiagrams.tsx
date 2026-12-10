@@ -257,12 +257,16 @@ function Panel({ diagram, panel }: { diagram: GuideDiagram; panel: DiagramPanel 
   const id = `${diagram}-${panel.key}`
   const draw = DRAWINGS[diagram][panel.key]
   const top = panel.tag ? 32 : 16
+  // A panel with no tag line (the print layers) moves its drawing and notes up by that line and is
+  // shorter by as much: drawn at the tagged panels' height, it left a gap the height of the line
+  // between its name and its drawing (browser check, 10 Dec 2026).
+  const lift = panel.tag ? 0 : 16
   return (
     <li className="guide-diagram__panel">
       <svg
         role="img"
         aria-labelledby={`${id}-title ${id}-desc`}
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        viewBox={`0 0 ${WIDTH} ${HEIGHT - lift}`}
         className="guide-diagram__svg"
       >
         <title id={`${id}-title`}>{[panel.tag, ...panel.heading].filter(Boolean).join(' ')}</title>
@@ -277,9 +281,9 @@ function Panel({ diagram, panel }: { diagram: GuideDiagram; panel: DiagramPanel 
             {line}
           </text>
         ))}
-        {draw ? draw() : null}
+        {draw ? <g transform={lift ? `translate(0 -${lift})` : undefined}>{draw()}</g> : null}
         {panel.note.map((line, index) => (
-          <text key={line} className="gd__note" x="12" y={NOTE_Y + index * LINE}>
+          <text key={line} className="gd__note" x="12" y={NOTE_Y - lift + index * LINE}>
             {line}
           </text>
         ))}
