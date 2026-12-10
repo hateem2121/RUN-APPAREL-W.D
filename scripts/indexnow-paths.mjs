@@ -20,9 +20,10 @@
  * not any page's words; announcing all pages for a footer tweak is the over-submission this
  * file exists to stop. Garment pages (`/products/<product>/<colour>` and their Russian twins
  * `/ru/products/<product>/<colour>`, 2026-11-16) are DATA in D1, not a commit, so no diff can name
- * them; `apps/cms/src/lib/garmentIndexNow.ts` announces both on a CMS save, and the whole-sitemap
- * fallback of `ping-indexnow.mjs` reads them from the live sitemap, which lists both. Journal posts are announced by their own publish hook,
- * not here.
+ * them; `ping-indexnow.mjs --since` (`.github/workflows/indexnow-cms.yml`, hourly since 10 Dec
+ * 2026) announces both after a CMS save, off the sitemap's dates, and the whole-sitemap fallback
+ * reads them from the live sitemap, which lists both. Journal posts and case studies the same way.
+ *
  *
  * Plain Node, no dependencies, so `ci.yml`'s deploy job can run it before anything else is
  * installed beyond what it already has.

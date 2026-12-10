@@ -3,12 +3,7 @@ import { join } from 'node:path'
 import type { Access, Field, PayloadRequest, Where } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { JOURNAL_CLUSTERS, JOURNAL_RELATED_PAGES } from '../lib/journal'
-import {
-  lockPublishedSlug,
-  markFirstPublished,
-  pingIndexNowWhenPublished,
-  requireShareImageSize,
-} from '../lib/journalHooks'
+import { lockPublishedSlug, markFirstPublished, requireShareImageSize } from '../lib/journalHooks'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
 import { Authors } from './Authors'
 import { CaseStudies } from './CaseStudies'
@@ -105,8 +100,8 @@ describe.each([
       markFirstPublished,
       requireShareImageSize,
     ])
-    expect(collection.hooks?.afterChange?.[0]).toBe(keptPagesAfterChange)
-    expect(collection.hooks?.afterChange).toHaveLength(2)
+    // Only the kept-pages refresh: IndexNow is sent from GitHub since 10 Dec 2026 (indexnow-cms.yml).
+    expect(collection.hooks?.afterChange).toEqual([keptPagesAfterChange])
     expect(collection.hooks?.afterDelete).toEqual([keptPagesAfterDelete])
   })
 
@@ -140,12 +135,6 @@ describe('a Journal post’s choices come from the lists the pages read', () => 
   it('the body offers h2 and h3 only: the page’s one h1 is the title', () => {
     const source = readFileSync(join(import.meta.dirname, 'JournalPosts.ts'), 'utf8')
     expect(source).toMatch(/HeadingFeature\(\{ enabledHeadingSizes: \['h2', 'h3'\] \}\)/)
-  })
-
-  it('pings IndexNow for the post’s own folder', () => {
-    // A factory, so the instance differs; its address is what matters, held by journalHooks.test.
-    expect(typeof pingIndexNowWhenPublished('/journal')).toBe('function')
-    expect(JournalPosts.hooks?.afterChange?.[1]).toEqual(expect.any(Function))
   })
 })
 

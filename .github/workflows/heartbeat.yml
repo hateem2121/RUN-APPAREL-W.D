@@ -177,6 +177,8 @@ jobs:
           # alarm, since a red drill means a buyer no longer gets the degraded state it asserts.
           # live-model-textures.yml (added 2026-12-01, VWR-06) is watched for SUCCESS: its failing IS
           # the alarm (a live model over the texture limit, or garments it could not check).
+          # indexnow-cms.yml (added 2026-12-10) is watched for SUCCESS: it is the only thing that
+          # announces CMS saves to IndexNow, and its failing IS the alarm (a day of red = none sent).
           # platform-changelog.yml (added 2026-12-09) is watched for SUCCESS: it fails only when
           # one of its three feeds (Cloudflare, Google's documentation updates, Google's blog)
           # could not be read, or Cloudflare renamed a product category it follows, so a week of
@@ -200,6 +202,7 @@ jobs:
           fault-drill.yml:192:success:weekly on Thursdays
           live-model-textures.yml:192:success:weekly on Wednesdays (red = a live model over the texture limit, or not checked; its latest run names the garment)
           platform-changelog.yml:192:success:weekly on Fridays (red = a feed not read; its latest run names it)
+          indexnow-cms.yml:24:success:hourly at :41 (red = IndexNow refused the CMS saves, or the sitemap was not read; its latest run names the pages)
           "
 
           # perf-watch.yml was NOT watched until 2026-08-30 — it could have stopped

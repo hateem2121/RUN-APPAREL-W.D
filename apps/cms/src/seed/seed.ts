@@ -344,8 +344,8 @@ export async function seed(payload: Payload, assetsDir: string): Promise<void> {
  * the worst case at 320 and 375 px on both hubs.
  *
  * The share picture is the site's own 1200 × 630 card (`public/share/home.jpg`), the smallest the
- * collection accepts (`SHARE_IMAGE_MIN`). Publishing here pings no search engine: that needs the
- * live admin's host on the request (`shouldPingIndexNow`), and a seed has no request.
+ * collection accepts (`SHARE_IMAGE_MIN`). Publishing here pings no search engine: the CMS sends none
+ * (IndexNow goes from `.github/workflows/indexnow-cms.yml`, reading the live sitemap only).
  * `e2e/journal.spec.ts` still writes and removes its own post and draft beside these.
  */
 async function seedJournalPosts(payload: Payload): Promise<void> {

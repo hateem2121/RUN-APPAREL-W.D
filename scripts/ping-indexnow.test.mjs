@@ -43,3 +43,63 @@ describe('a missed ping is a titled warning (audit INF-18)', () => {
     )
   })
 })
+
+describe('--since: the pages a CMS save changed, read off the sitemap (10 Dec 2026)', () => {
+  // Shaped like the live sitemap: a hub with its hreflang links, then a page, each with a full time.
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url>
+<loc>https://wear-run.com/case-studies</loc>
+<xhtml:link rel="alternate" hreflang="ru" href="https://wear-run.com/ru/case-studies" />
+<lastmod>2026-12-10T11:15:46.012Z</lastmod>
+</url>
+<url>
+<loc>https://wear-run.com/case-studies/dutch-sports-club-team-kits-and-windbreakers</loc>
+<lastmod>2026-12-10T11:15:00.014Z</lastmod>
+</url>
+<url>
+<loc>https://wear-run.com/journal/why-we-started-run-apparel</loc>
+<lastmod>2026-11-28T14:30:49.827Z</lastmod>
+</url>
+<url>
+<loc>https://wear-run.com/no-date</loc>
+</url>
+</urlset>`
+
+  it('sends the pages saved after the last run, and only those', async () => {
+    const { urlsChangedSince } = await import('./ping-indexnow.mjs')
+    assert.deepEqual(urlsChangedSince(sitemap, Date.parse('2026-12-10T11:00:00Z')), [
+      'https://wear-run.com/case-studies',
+      'https://wear-run.com/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+    ])
+  })
+
+  it('takes a page saved in the same second as the cut-off only when it is later', async () => {
+    const { urlsChangedSince } = await import('./ping-indexnow.mjs')
+    assert.deepEqual(urlsChangedSince(sitemap, Date.parse('2026-12-10T11:15:00.014Z')), [
+      'https://wear-run.com/case-studies',
+    ])
+  })
+
+  it('never reads an hreflang link as a page, and leaves out an entry with no date', async () => {
+    const { urlsChangedSince } = await import('./ping-indexnow.mjs')
+    const all = urlsChangedSince(sitemap, 0)
+    assert.equal(all.includes('https://wear-run.com/ru/case-studies'), false)
+    assert.equal(all.includes('https://wear-run.com/no-date'), false)
+    assert.equal(all.length, 3)
+  })
+
+  it('refuses a cut-off that is not a time, rather than sending everything or nothing', async () => {
+    const { urlsChangedSince } = await import('./ping-indexnow.mjs')
+    assert.throws(() => urlsChangedSince(sitemap, Number.NaN), /not a time/)
+  })
+})
+
+describe('the key IndexNow checks', () => {
+  it('is the one the site serves at /<key>.txt', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { DEFAULT_KEY } = await import('./ping-indexnow.mjs')
+    const file = new URL(`../apps/cms/public/${DEFAULT_KEY}.txt`, import.meta.url)
+    assert.equal(readFileSync(file, 'utf8').trim(), DEFAULT_KEY)
+  })
+})

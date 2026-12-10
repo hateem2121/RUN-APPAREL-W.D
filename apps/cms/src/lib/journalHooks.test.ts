@@ -1,28 +1,14 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { ValidationError } from 'payload'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-// `vi.hoisted`, as in contentVersion.test.ts: vi.mock's factory runs before module scope.
-const { getCloudflareContext } = vi.hoisted(() => ({ getCloudflareContext: vi.fn() }))
-vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
-
+import { describe, expect, it, vi } from 'vitest'
 import {
-  INDEXNOW_ENDPOINT,
-  INDEXNOW_KEY,
   checkedByRequired,
   clientPermissionRequired,
   consentRecorded,
-  indexNowBody,
   linkedinUrl,
   relatedPagesRequired,
-  indexNowUrls,
   lockPublishedSlug,
   markFirstPublished,
-  pingIndexNowWhenPublished,
   requireShareImageSize,
-  sendIndexNow,
-  shouldPingIndexNow,
   validSlug,
 } from './journalHooks'
 
@@ -32,7 +18,7 @@ import {
  * Each hook is called the way Payload calls it, with a stand-in `req`, so what is tested is the
  * decision, not Payload. What would have to break in production for these to fail: a published
  * post's address changing under the links already shared, a share picture too small for
- * LinkedIn's preview, a ping for a draft, or a ping that throws into the owner's save.
+ * LinkedIn's preview, or a quote shown without the client's permission.
  */
 
 type Doc = Record<string, unknown>
@@ -251,183 +237,5 @@ describe('a slug is lowercase words joined by single hyphens, up to 80 character
     }
     expect(validSlug('a'.repeat(81))).toEqual(expect.any(String))
     expect(validSlug(null)).toEqual(expect.any(String))
-  })
-})
-
-describe('IndexNow on publish (E10)', () => {
-  it('names the post and its hub, on the site origin', () => {
-    expect(
-      indexNowUrls(
-        '/journal',
-        { _status: 'published', slug: 'made-properly' },
-        'https://wear-run.com',
-      ),
-    ).toEqual(['https://wear-run.com/journal/made-properly', 'https://wear-run.com/journal'])
-  })
-
-  it('names nothing for a draft, or a post with no slug', () => {
-    expect(
-      indexNowUrls('/journal', { _status: 'draft', slug: 'a' }, 'https://wear-run.com'),
-    ).toEqual([])
-    expect(indexNowUrls('/journal', { _status: 'published' }, 'https://wear-run.com')).toEqual([])
-  })
-
-  it('pings only from the live admin, on a site open to search engines', () => {
-    const live = {
-      siteIndexing: 'visible',
-      requestHost: 'cms.wear-run.help',
-      cmsPublicUrl: 'https://cms.wear-run.help',
-    }
-    expect(shouldPingIndexNow(live)).toBe(true)
-    // `next dev`, `next start` for the browser suite and a local preview all carry
-    // wrangler's vars, but the save arrives on localhost: that must not tell Bing about
-    // wear-run.com addresses that do not exist yet.
-    expect(shouldPingIndexNow({ ...live, requestHost: 'localhost:4174' })).toBe(false)
-    expect(shouldPingIndexNow({ ...live, siteIndexing: 'hidden' })).toBe(false)
-    expect(shouldPingIndexNow({ ...live, cmsPublicUrl: undefined })).toBe(false)
-    expect(shouldPingIndexNow({ ...live, requestHost: null })).toBe(false)
-  })
-
-  it('sends the protocol’s body: host, key, the key file’s address and the list', () => {
-    expect(indexNowBody('wear-run.com', ['https://wear-run.com/journal'])).toEqual({
-      host: 'wear-run.com',
-      key: INDEXNOW_KEY,
-      keyLocation: `https://wear-run.com/${INDEXNOW_KEY}.txt`,
-      urlList: ['https://wear-run.com/journal'],
-    })
-    expect(INDEXNOW_ENDPOINT).toBe('https://api.indexnow.org/indexnow')
-  })
-
-  it('uses the key the deploy script uses, and the file that proves it is served', () => {
-    // The key is public by design: the protocol checks it by fetching /<key>.txt.
-    const repo = join(import.meta.dirname, '..', '..', '..', '..')
-    const script = readFileSync(join(repo, 'scripts', 'ping-indexnow.mjs'), 'utf8')
-    expect(script).toContain(`const DEFAULT_KEY = '${INDEXNOW_KEY}'`)
-    const file = join(repo, 'apps', 'cms', 'public', `${INDEXNOW_KEY}.txt`)
-    expect(existsSync(file)).toBe(true)
-    expect(readFileSync(file, 'utf8').trim()).toBe(INDEXNOW_KEY)
-  })
-
-  it('reports a refusal or a failure and never throws', async () => {
-    const report = vi.fn(async () => {})
-    const refused = vi.fn(async () => new Response('', { status: 403 }))
-    await expect(sendIndexNow(['https://wear-run.com/journal'], refused, report)).resolves.toBe(
-      false,
-    )
-    expect(report).toHaveBeenCalledTimes(1)
-
-    const broken = vi.fn(async () => {
-      throw new Error('offline')
-    })
-    await expect(
-      sendIndexNow(['https://wear-run.com/journal'], broken, report, async () => {}),
-    ).resolves.toBe(false)
-    expect(report).toHaveBeenCalledTimes(2)
-  })
-
-  /*
-   * Sentry CMS-F, 21 Nov 2026: three garment saves in 15 seconds each got 525 from the one
-   * request, and the pages were never announced. 525 is Cloudflare's own answer when its secure
-   * connection to the other server (here Microsoft's, which runs api.indexnow.org) does not
-   * complete; IndexNow's documentation lists 200, 202, 400, 403, 422 and 429 only.
-   */
-  it('asks once more when the connection failed, and reports nothing if that works', async () => {
-    const report = vi.fn(async () => {})
-    const pause = vi.fn(async () => {})
-    const answers = [525, 200]
-    const post = vi.fn(async () => new Response('', { status: answers.shift() ?? 500 }))
-    await expect(sendIndexNow(['https://wear-run.com/journal'], post, report, pause)).resolves.toBe(
-      true,
-    )
-    expect(post).toHaveBeenCalledTimes(2)
-    expect(pause).toHaveBeenCalledTimes(1)
-    expect(report).not.toHaveBeenCalled()
-
-    let calls = 0
-    const dropped = vi.fn(async () => {
-      calls += 1
-      if (calls === 1) throw new Error('offline')
-      return new Response('', { status: 202 })
-    })
-    await expect(
-      sendIndexNow(['https://wear-run.com/journal'], dropped, report, pause),
-    ).resolves.toBe(true)
-    expect(dropped).toHaveBeenCalledTimes(2)
-    expect(report).not.toHaveBeenCalled()
-  })
-
-  it('asks twice at most, then reports the last answer once', async () => {
-    const report = vi.fn(async (_where: string, _error: unknown) => {})
-    const post = vi.fn(async () => new Response('', { status: 525 }))
-    await expect(
-      sendIndexNow(['https://wear-run.com/journal'], post, report, async () => {}),
-    ).resolves.toBe(false)
-    expect(post).toHaveBeenCalledTimes(2)
-    expect(report).toHaveBeenCalledTimes(1)
-    expect(String(report.mock.calls[0]?.[1])).toContain('IndexNow answered 525')
-  })
-
-  it('does not ask again when IndexNow itself said no', async () => {
-    // Its own refusals: a second identical request gets the same answer, and 429 means "too often".
-    for (const status of [400, 403, 422, 429]) {
-      const report = vi.fn(async () => {})
-      const pause = vi.fn(async () => {})
-      const post = vi.fn(async () => new Response('', { status }))
-      await expect(
-        sendIndexNow(['https://wear-run.com/journal'], post, report, pause),
-      ).resolves.toBe(false)
-      expect(post).toHaveBeenCalledTimes(1)
-      expect(pause).not.toHaveBeenCalled()
-      expect(report).toHaveBeenCalledTimes(1)
-    }
-  })
-
-  it('posts JSON to the endpoint and counts 200 and 202 as sent', async () => {
-    const report = vi.fn(async () => {})
-    for (const status of [200, 202]) {
-      const post = vi.fn(async (_url: string, _init: RequestInit) => new Response('', { status }))
-      await expect(sendIndexNow(['https://wear-run.com/journal'], post, report)).resolves.toBe(true)
-      const [url, init] = post.mock.calls[0]!
-      expect(url).toBe(INDEXNOW_ENDPOINT)
-      expect(init.method).toBe('POST')
-      expect(JSON.parse(String(init.body)).urlList).toEqual(['https://wear-run.com/journal'])
-    }
-    expect(report).not.toHaveBeenCalled()
-  })
-})
-
-describe('the publish hook itself', () => {
-  const liveEnv = { SITE_INDEXING: 'visible', CMS_PUBLIC_URL: 'https://cms.wear-run.help' }
-  const hook = pingIndexNowWhenPublished('/journal')
-  const call = (doc: Doc, host: string) =>
-    hook({ doc, req: { headers: new Headers({ host }) } } as never)
-
-  beforeEach(() => {
-    getCloudflareContext.mockReset()
-    vi.unstubAllGlobals()
-  })
-
-  it('hands the ping to waitUntil on a publish from the live admin, and returns the doc', async () => {
-    const waitUntil = vi.fn()
-    const post = vi.fn(async () => new Response('', { status: 202 }))
-    vi.stubGlobal('fetch', post)
-    getCloudflareContext.mockResolvedValue({ env: liveEnv, ctx: { waitUntil } })
-    const doc = { _status: 'published', slug: 'made-properly' }
-    expect(await call(doc, 'cms.wear-run.help')).toBe(doc)
-    expect(waitUntil).toHaveBeenCalledTimes(1)
-    await waitUntil.mock.calls[0]![0]
-    expect(post).toHaveBeenCalledTimes(1)
-  })
-
-  it('sends nothing for a draft, from localhost, or with no Worker context', async () => {
-    const waitUntil = vi.fn()
-    getCloudflareContext.mockResolvedValue({ env: liveEnv, ctx: { waitUntil } })
-    await call({ _status: 'draft', slug: 'a' }, 'cms.wear-run.help')
-    await call({ _status: 'published', slug: 'a' }, 'localhost:4174')
-    expect(waitUntil).not.toHaveBeenCalled()
-
-    getCloudflareContext.mockRejectedValue(new Error('no context under payload run'))
-    const doc = { _status: 'published', slug: 'a' }
-    expect(await call(doc, 'cms.wear-run.help')).toBe(doc)
   })
 })
