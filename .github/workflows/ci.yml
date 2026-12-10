@@ -1748,7 +1748,7 @@ jobs:
           # The same tag every other Worker's version carries in this run (audit INF-03, 30 Nov
           # 2026): until then the apex's live version had a message and no tag, so it could not be
           # matched to its run from Cloudflare alone. `wrangler deploy --tag` (Cloudflare,
-          # "Wrangler commands → Workers", read 2026-11-30; present in the pinned wrangler 4.169.1, `deploy --help` 2026-12-08).
+          # "Wrangler commands → Workers", read 2026-11-30; present in the pinned wrangler 4.172.1, `deploy --help` 2026-12-09).
           DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
         # See the version-labelling note on the CMS deploy step BELOW (it was above
         # until this step moved ahead of it on 2026-09-06). The apex is the Worker
@@ -2286,8 +2286,8 @@ jobs:
             echo "If this deploy is wrong, roll back the affected Worker:"
             echo
             echo '```bash'
-            echo "npx wrangler@4.169.1 versions list --name run-apparel-viewer-site"
-            echo "npx wrangler@4.169.1 rollback --name run-apparel-viewer-site -m 'why'"
+            echo "npx wrangler@4.172.1 versions list --name run-apparel-viewer-site"
+            echo "npx wrangler@4.172.1 rollback --name run-apparel-viewer-site -m 'why'"
             echo '```'
             echo
             echo "Workers: \`run-apparel-viewer-site\` (public viewer) · \`run-apparel-viewer-cms\` (admin + API) · \`run-apparel-site-only\` (the website's pages; off switch: KV front-door = full) · \`run-apparel-site-door\` (front door) · \`run-apparel-viewer-shrink\` (processing only) · \`run-apparel-apex-404\` (apex catalogue + profile PDFs)"
@@ -2618,7 +2618,7 @@ jobs:
       # deploy made version r46411319939a1 at 11:51:43, and 11 s later the secret step made an
       # untagged one, which was the live version, so the live shrink could not be traced to a
       # commit from Cloudflare alone. `--secrets-file` uploads the secret with this version
-      # (wrangler 4.169.1 has it, `deploy --help` 2026-12-08; "Applies additively ... omitted secrets will not be deleted").
+      # (wrangler 4.172.1 has it, `deploy --help` 2026-12-09; "Applies additively ... omitted secrets will not be deleted").
       #
       # WHY A FILE AND HOW IT IS KEPT SAFE: the flag takes only a path. The file is written by
       # Node from the environment (never `echo`, so the value is never on a command line or in the
