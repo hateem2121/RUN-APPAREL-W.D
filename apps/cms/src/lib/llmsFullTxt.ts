@@ -22,6 +22,7 @@ import {
   legalBlocksShown,
   legalLine,
 } from './guides'
+import { DIAGRAM_WORDS } from './guideDiagrams'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { ORDER_PHASES } from './orderProcess'
 import type { ProductCard } from './projectPublic'
@@ -77,6 +78,15 @@ function renderBlock(block: GuideBlock): string {
     // The chart draws the table after it (C7); the table is its text alternative.
     case 'chart':
       return ''
+    // A diagram's words (owner, 10 Dec 2026): each panel's name and what it shows, then how to read it.
+    case 'diagram': {
+      const words = DIAGRAM_WORDS[block.diagram]
+      const panels = words.panels.map(
+        (panel) =>
+          `- **${[panel.tag, ...panel.heading].filter(Boolean).join(' ')}:** ${panel.note.join(' ')}`,
+      )
+      return `\n${panels.join('\n')}\n\n*${words.caption}*\n`
+    }
     // A tool's approved words: what it does and how it rounds, without the controls.
     case 'tool': {
       const words = TOOL_WORDS[block.tool]

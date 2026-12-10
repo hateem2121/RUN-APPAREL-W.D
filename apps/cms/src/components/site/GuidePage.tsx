@@ -52,6 +52,7 @@ import { LinkPreview, type LinkPreviewData } from './LinkPreview'
 import { OnThisPage, type PageSection } from './OnThisPage'
 import { BuyerQuestionsChart } from './BuyerQuestionsChart'
 import { GuideToolBlock } from './GuideTools'
+import { GuideDiagramBlock } from './GuideDiagrams'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
 import { TemplateDownload } from './TemplateDownload'
@@ -67,6 +68,7 @@ export function blockKey(block: GuideBlock): string {
   if (block.kind === 'download') return `download-${block.template}`
   if (block.kind === 'tool') return `tool-${block.tool}`
   if (block.kind === 'chart') return `chart-${block.chart}`
+  if (block.kind === 'diagram') return `diagram-${block.diagram}`
   return 'title' in block ? block.title : block.text
 }
 
@@ -438,6 +440,8 @@ export function Block({
   if (block.kind === 'download') return <TemplateDownload notice={notice} />
   if (block.kind === 'tool') return <GuideToolBlock tool={block.tool} />
   if (block.kind === 'chart') return <BuyerQuestionsChart />
+  // The stitch, seam and print diagrams (owner, 10 Dec 2026), in the page's language.
+  if (block.kind === 'diagram') return <GuideDiagramBlock diagram={block.diagram} locale={locale} />
   if (block.kind === 'table') return <GuideTable block={block} cards={cards} locale={locale} />
   if (block.kind === 'text') {
     return (

@@ -13,9 +13,12 @@ import { FACTORY_PHOTOS, WHOLE_PHOTOS } from './factoryPhotos'
 import { FAMILY_PAGES } from './familyPages'
 import { GLOSSARY_TERMS } from './glossary'
 import { BUYER_QUESTIONS, countCell, CSV_PATH } from './buyerQuestions'
+import { diagramText, diagramWords } from './guideDiagrams'
 import { toolWords } from './guideTools'
+import { guideAtRu } from './i18n/ruNames'
 import {
   GARMENT_FABRICS,
+  type GuideSection,
   GUIDE_PATHS,
   GUIDES,
   GUIDES_INDEX,
@@ -73,7 +76,10 @@ const everyWord = (guide: (typeof GUIDES)[number]): string =>
                       : block.kind === 'chart'
                         ? // The chart's bars carry the table's topics and counts, nothing more (C7).
                           BUYER_QUESTIONS.flatMap((row) => [row.topic, countCell(row.count)])
-                        : [block.text],
+                        : block.kind === 'diagram'
+                          ? // A diagram's panel names, notes and caption (owner, 10 Dec 2026).
+                            diagramText(block.diagram)
+                          : [block.text],
       ),
     ]),
   ].join('\n')
@@ -594,6 +600,78 @@ describe('a guide shows a factory photo only beside words that name it (polish X
       expect(everyWord({ ...guideAt(path), sections: section ? [section] : [] })).toContain(words)
     }
   })
+})
+
+/*
+ * The drawn diagrams (owner, 10 Dec 2026: "clear diagrams" in the stitch and printing guides), held to
+ * the photos' rule: a figure sits only beside words that name it. Each panel's name must be words its
+ * section already says WITHOUT the diagram, in English and in the Russian twin, so a diagram moved to
+ * a section that does not name its classes, a panel the guide never mentions, or a twin that lost its
+ * diagram, fails here.
+ */
+describe('a guide draws a diagram only beside words that name each panel (owner, 2026-12-10)', () => {
+  // In the order of `GUIDES`.
+  const DRAWN_BY = [
+    ['/guides/garment-printing-methods', 'The seven methods', 'print-layers'],
+    [
+      '/guides/stitch-and-seam-types',
+      'What do stitch numbers such as 301 and 401 mean?',
+      'stitch-classes',
+    ],
+    ['/guides/stitch-and-seam-types', 'What are the seam types?', 'seam-classes'],
+  ] as const
+
+  const drawnIn = (guides: readonly (typeof GUIDES)[number][]) =>
+    guides.flatMap((guide) =>
+      guide.sections.flatMap((section, index) =>
+        section.blocks.flatMap((block) =>
+          block.kind === 'diagram' ? [[guide.path, index, block.diagram] as const] : [],
+        ),
+      ),
+    )
+
+  /** A section's words without its diagrams: what a panel's name must already be part of. */
+  const wordsBeside = (path: string, section: GuideSection, locale: 'en' | 'ru') => {
+    const blocks = section.blocks.filter((block) => block.kind !== 'diagram')
+    if (locale === 'en') return everyWord({ ...guideAt(path), sections: [{ ...section, blocks }] })
+    return JSON.stringify({ ...section, blocks })
+  }
+
+  it('draws exactly the diagrams listed, in the sections listed', () => {
+    const shown = GUIDES.flatMap((guide) =>
+      guide.sections.flatMap((section) =>
+        section.blocks.flatMap((block) =>
+          block.kind === 'diagram' ? [[guide.path, section.heading, block.diagram] as const] : [],
+        ),
+      ),
+    )
+    expect(shown).toEqual(DRAWN_BY.map((entry) => [...entry]))
+  })
+
+  it('each Russian twin draws the same diagrams in the same sections', () => {
+    const english = drawnIn(GUIDES)
+    const russian = drawnIn(english.map(([path]) => guideAtRu(path)))
+    expect([...new Set(russian.map((entry) => JSON.stringify(entry)))]).toEqual([
+      ...new Set(english.map((entry) => JSON.stringify(entry))),
+    ])
+  })
+
+  for (const [path, heading, diagram] of DRAWN_BY) {
+    it(`${path}: "${heading}" names every panel of ${diagram}, in both languages`, () => {
+      const index = guideAt(path).sections.findIndex((entry) => entry.heading === heading)
+      const english = guideAt(path).sections[index]
+      const russian = guideAtRu(path).sections[index]
+      if (!english || !russian) throw new Error(`${path} has no section "${heading}"`)
+      for (const [locale, section] of [
+        ['en', english],
+        ['ru', russian],
+      ] as const) {
+        const words = wordsBeside(path, section, locale)
+        for (const panel of diagramWords(diagram, locale).panels)
+          expect(words, `${locale} ${diagram} ${panel.key}`).toContain(panel.heading.join(' '))
+      }
+    })
+  }
 })
 
 describe('the shipping guide (owner, 2026-09-30)', () => {
@@ -1311,8 +1389,9 @@ describe('the guides’ additions of 2026-10-26 (owner, site check)', () => {
                   ? templateFormWords()
                   : block.kind === 'tool'
                     ? toolWords(block.tool)
-                    : // The chart says only what its table says (C7), which is outside this count.
-                      block.kind === 'chart'
+                    : // The chart says only what its table says (C7), and a diagram names what
+                      // its section names (owner, 10 Dec 2026): both outside this count.
+                      block.kind === 'chart' || block.kind === 'diagram'
                       ? []
                       : [block.text],
         ),

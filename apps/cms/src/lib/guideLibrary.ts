@@ -2589,6 +2589,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               ['600', 'Covering chain stitch'],
             ],
           },
+          // The six classes in the table, drawn (owner, 10 Dec 2026; ISO 4915's class definitions).
+          { kind: 'diagram', diagram: 'stitch-classes' },
           {
             kind: 'list',
             items: [
@@ -2637,6 +2639,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               ['Single-ply construction (ISO 8)', 'ISO only'],
             ],
           },
+          // The eight classes in the table, drawn (owner, 10 Dec 2026; ISO 4916's Table 1).
+          { kind: 'diagram', diagram: 'seam-classes' },
           {
             kind: 'list',
             items: [
