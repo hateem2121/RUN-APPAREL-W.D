@@ -7,7 +7,11 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { prune } from '@gltf-transform/functions'
 import { srgbToLinear } from './colour-name'
-import { type SolidSplitResult, splitSharedSolidTextures } from './solid-texture-split'
+import {
+  isSolidPicture,
+  type SolidSplitResult,
+  splitSharedSolidTextures,
+} from './solid-texture-split'
 import { createIO, readGlb } from './io'
 import { mergeVariants, parseMergeArgs } from './merge-variants'
 import { ASSET_COPYRIGHT } from './strip-root-extras'
@@ -2341,6 +2345,28 @@ describe('a solid picture shared by several materials', () => {
     ).toBe(true)
     expect(materials[0]!.getNormalTexture()).toBe(materials[1]!.getNormalTexture())
     expect(materials[2]!.getOcclusionTexture()).toBe(lone)
+  })
+
+  it('judges a big picture at full size, not from a sample: grey with faint alpha is still split', async () => {
+    // Third and fourth spec reviews, 2026-12-10: a 64 px pre-check judged a resized sample, and
+    // sharp premultiplies alpha around a resize in 8 bits, so grey 128 at alpha 1 came back as
+    // 0 or 255. The pre-check called this picture (range 1) not single-colour and skipped the
+    // split; prune, which decodes at full size, still folded it and chained the colours. Alpha
+    // is split into halves on purpose: alternating pixels let a 2x nearest sample see only one.
+    const rgba = Buffer.alloc(128 * 128 * 4)
+    for (let i = 0; i < 128 * 128; i++) rgba.set([128, 128, 128, i % 128 < 64 ? 1 : 2], i * 4)
+    const png = new Uint8Array(
+      await sharp(rgba, { raw: { width: 128, height: 128, channels: 4 } })
+        .png()
+        .toBuffer(),
+    )
+    expect(await isSolidPicture(png), 'range 1 is single-colour to prune').toBe(true)
+    const doc = await sharedSolidDocument()
+    const faint = doc.createTexture('faint').setMimeType('image/png').setImage(png)
+    for (const material of doc.getRoot().listMaterials()) material.setBaseColorTexture(faint)
+    let split: SolidSplitResult | undefined
+    await doc.transform(splitSharedSolidTextures({ onResult: (r) => (split = r) }))
+    expect(split?.split.map((s) => s.name)).toContain('faint')
   })
 
   it('ships ONE copy of a shared solid picture that prune will not fold (grey occlusion)', async () => {

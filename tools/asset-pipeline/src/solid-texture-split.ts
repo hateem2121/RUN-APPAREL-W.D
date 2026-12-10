@@ -75,23 +75,14 @@ const SLOTS: ReadonlyArray<{
 /** Whether a picture passes prune's single-colour test. A picture sharp cannot read is not. */
 export async function isSolidPicture(image: Uint8Array): Promise<boolean> {
   try {
-    // A cheap pre-check on at most 64 px. Nearest-neighbour picks real pixels and never blends
-    // or rings (sharp's default lanczos3 can overshoot), shrink-on-load is off for the same
-    // reason, and a small picture is never enlarged: so the sample's range can only be NARROWER
-    // than the picture's, and a picture that fails here fails at full size.
-    const small = await sharp(image)
-      .resize(64, 64, {
-        fit: 'inside',
-        kernel: 'nearest',
-        withoutEnlargement: true,
-        fastShrinkOnLoad: false,
-      })
-      .ensureAlpha()
-      .raw()
-      .toBuffer()
-    if (rangeLength(small) > SOLID_MAX_RANGE) return false
-    // sharp's default pixel limit, as the library's own decoder uses: a picture over it is
-    // "not single-colour" to both, so they agree.
+    // Exactly the decode prune's `getTextureFactor` uses (ndarray-pixels: `sharp(buffer)
+    // .ensureAlpha().raw()`), at full size with sharp's default pixel limit, so the two always
+    // agree. A 64 px pre-check was tried and removed (third spec review, 2026-12-10): sharp
+    // premultiplies alpha around a resize and casts it back to 8 bits (sharp 0.35.6
+    // pipeline.cc), and still shrinks a JPEG on load, so a sample is a different picture. Grey
+    // 128 with alpha 1 on one half and 2 on the other has range 1, yet the pre-check called it
+    // not single-colour and skipped the split — 24 of 30 such probe pictures (128-2048 px,
+    // PNG and WebP), measured 2026-12-10. Only pictures bound to two or more slots are decoded.
     const full = await sharp(image).ensureAlpha().raw().toBuffer()
     return rangeLength(full) <= SOLID_MAX_RANGE
   } catch {
