@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   caseStudiesQuery,
   caseStudyQuery,
+  clientQuotes,
   readPublishedCaseStudies,
   readPublishedCaseStudy,
   toCaseStudy,
@@ -138,5 +139,51 @@ describe('a case study as the page sees it', () => {
     expect(toCaseStudy({ ...published, slug: '' })).toBeNull()
     expect(toCaseStudy({ ...published, title: ' ' })).toBeNull()
     expect(toCaseStudy({ ...published, firstPublishedAt: null })).toBeNull()
+  })
+})
+
+/**
+ * The clients' words on the home page and the buyer pages (owner's choice, 10 Dec 2026): only a quote
+ * the case study's own page may show, and never one from a case study that names its client (the
+ * owner's standing choice: anonymous proof only).
+ */
+describe('the quotes the home page and the buyer pages show', () => {
+  const studies = (...rows: Array<Record<string, unknown>>) =>
+    rows.map(toCaseStudy).filter((study) => study !== null)
+  const anonymous = { ...published, clientPermission: true, clientNamed: false }
+
+  it('carries an agreed, anonymous quote with its case study’s address, title and date', () => {
+    expect(clientQuotes(studies(anonymous))).toEqual([
+      {
+        text: 'Great kit.',
+        attribution: 'Club secretary',
+        path: '/case-studies/cycling-club-kit',
+        title: 'Team kit for a cycling club',
+        updatedAt: '2026-10-09T10:00:00.000Z',
+      },
+    ])
+  })
+
+  it('carries nothing without the client’s permission, without a quote, or with none published', () => {
+    expect(clientQuotes(studies(published))).toEqual([])
+    expect(clientQuotes(studies({ ...anonymous, clientQuote: '  ' }))).toEqual([])
+    expect(clientQuotes([])).toEqual([])
+  })
+
+  it('never carries the quote of a case study that names its client', () => {
+    const named = { ...anonymous, slug: 'named-club', clientNamed: true }
+    expect(toCaseStudy(named)?.clientName).toBe('A Club')
+    expect(clientQuotes(studies(named, anonymous)).map((quote) => quote.path)).toEqual([
+      '/case-studies/cycling-club-kit',
+    ])
+    expect(JSON.stringify(clientQuotes(studies(named, anonymous)))).not.toContain('A Club')
+  })
+
+  it('keeps the hub’s order, newest first, as the database gave it', () => {
+    const older = { ...anonymous, slug: 'older-kit', clientQuote: 'Older words.' }
+    expect(clientQuotes(studies(anonymous, older)).map((quote) => quote.text)).toEqual([
+      'Great kit.',
+      'Older words.',
+    ])
   })
 })
