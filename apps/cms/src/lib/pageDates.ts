@@ -93,8 +93,12 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
  * question for a screen reader. The FAQ topic pages share the hub's component file, so they move too.
  */
 const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
-/** The case-studies hub says "when", not "how long" (owner, 28 Nov 2026; commit 9c7a94ff). */
-const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
+/**
+ * The case studies show their garments as studio renders, with the owner's approved note that they are
+ * renders of similar catalogue garments, not the order (2026-12-10). The time from `date`.
+ * It replaced the date of the hub saying "when", not "how long" (28 Nov 2026), whose last use this was.
+ */
+const CASE_RENDERS = '2026-12-10T16:04:01+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
@@ -124,7 +128,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/working-with-us': page(ACCESS_POLISH, 'ed1992397f95'),
   '/glossary': page(GLOSSARY_SEVEN, '5e8264b7c1fd'),
   '/journal': page(FOOTBALL_KIT_PAGE, '0085e43cce21'),
-  '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),
+  '/case-studies': page(CASE_RENDERS, 'c6855e01690b'),
   // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone
   // number (2026-10-26T20:13:15+05:00).

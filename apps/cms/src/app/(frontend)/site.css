@@ -5649,6 +5649,55 @@ a.contact-block__value:active {
 }
 
 /*
+ * A case study's garments as studio renders (owner, 2026-12-10): small 4:5 cards like the
+ * catalogue's, linked to each garment, with the approved note under them saying they are renders
+ * of similar garments, not the order. Two across on a phone, three from 900px.
+ */
+.case-renders {
+  margin: 0 0 64px;
+}
+
+.case-renders__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 900px) {
+  .case-renders__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.case-renders__link {
+  display: grid;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.case-renders__frame {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.case-renders__name {
+  font-size: var(--text-sm);
+}
+
+.case-renders__note {
+  margin-block-start: 16px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/*
  * The label under an AI-made picture ("AI illustration"; owner, 2026-12-10). The only words drawn
  * under a photo since the owner removed the room names (2026-10-05), because this one is a
  * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).
