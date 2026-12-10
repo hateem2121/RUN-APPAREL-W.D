@@ -349,12 +349,21 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   job 148169029295), so GPC costs 85 B gzip. Raised by the 54 B chosen, which spends the 31 B
  *   spare: the next script byte added fails this check until the budget is raised again.
  *       script        budget 509,361 -> 509,415 (+54, as chosen; headroom 0 B, was 31)
+ *   ⚠️ 2026-12-10, PostHog counts leads (#642; the owner chose "Raise by 49 B, keep 16 B spare" over
+ *   raising by 33 B or leaving the garment pages out). consent.ts sends `inquiry_sent`,
+ *   `contact_click` and `template_downloaded` to PostHog after Accept, by the path Google's events
+ *   take, so a tap on email, WhatsApp or phone under "Ask about this garment" counts as a lead too.
+ *   Trimmed once before measuring (the start-up queue now hands each event to `trackerEvent`: CI read
+ *   49 B OVER, run 48572795213, then 33 B OVER). On CI's figures: main b7f85f37 had 16 B left (run
+ *   48555277281, job 149213715207), the branch read 33 B OVER (497.5 of 497.5 KB, run 48574484361,
+ *   job 149251290830), so the lead events cost 49 B gzip.
+ *       script        budget 509,415 -> 509,464 (+49, CI's figure; headroom 16 B, unchanged)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 509_415, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 509_464, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,
