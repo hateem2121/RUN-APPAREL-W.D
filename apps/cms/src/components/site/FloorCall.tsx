@@ -14,7 +14,7 @@ import { BOOKING_URL } from './FactsBento'
  */
 export const FLOOR_CALL = {
   en: { lead: 'See it live:', link: 'book a 15-minute video call from our factory floor' },
-  // Draft for the owner's approval (2026-12-10).
+  // Approved by the owner word for word (2026-12-10).
   ru: { lead: 'Посмотрите вживую:', link: 'запишитесь на 15-минутный видеозвонок прямо из цеха' },
 } as const
 
