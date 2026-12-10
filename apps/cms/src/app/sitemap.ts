@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { clientQuotes } from '../lib/caseStudyPublic'
 import { getCaseStudies, getJournalPosts, getProductCards } from '../lib/content'
 import { searchVisibility, sitemapFor } from '../lib/searchVisibility'
 import { SITE_ORIGIN } from '../lib/seo'
@@ -33,5 +34,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getJournalPosts(),
     getCaseStudies(),
   ])
-  return sitemapFor(await searchVisibility(), SITE_ORIGIN, garments, { posts, caseStudies })
+  // The quotes the home page and the buyer pages show date those pages too (10 Dec 2026).
+  return sitemapFor(await searchVisibility(), SITE_ORIGIN, garments, {
+    posts,
+    caseStudies,
+    quotes: clientQuotes(caseStudies),
+  })
 }

@@ -118,6 +118,45 @@ export function toCaseStudy(doc: unknown): CaseStudyView | null {
 const studies = (docs: readonly unknown[]) =>
   docs.map(toCaseStudy).filter((study): study is CaseStudyView => study !== null)
 
+/**
+ * One client's words, as the home page and the buyer pages show them, with its case study. Its
+ * `updatedAt` dates those pages in the sitemap (`sitemapFor`): a saved quote changes their words.
+ */
+export type ClientQuote = {
+  text: string
+  attribution: string
+  path: string
+  title: string
+  updatedAt: string
+}
+
+/**
+ * The quotes the home page and the seven buyer pages show (owner's choice, 10 Dec 2026): every
+ * published case study's quote, in the hub's order (newest first), each with the address and title
+ * of the case study it links to.
+ *
+ * Only what `toCaseStudy` already lets through: `quote` is null without the client's permission.
+ * ⚠️ AND NEVER FROM A CASE STUDY THAT NAMES ITS CLIENT. The owner's standing choice is anonymous
+ * proof only, on every page; a case study saved with a shown name keeps it on its own page, but its
+ * quote is not carried to pages that never mention case studies, where the name would travel
+ * further than the one page the client agreed to. `ClientQuotes.tsx` draws the result.
+ */
+export function clientQuotes(studies: readonly CaseStudyView[]): ClientQuote[] {
+  return studies.flatMap((study) =>
+    study.quote && study.clientName === null
+      ? [
+          {
+            text: study.quote.text,
+            attribution: study.quote.attribution,
+            path: study.path,
+            title: study.title,
+            updatedAt: study.updatedAt,
+          },
+        ]
+      : [],
+  )
+}
+
 export async function readPublishedCaseStudies(find: Find): Promise<CaseStudyView[]> {
   const { docs } = await find(caseStudiesQuery())
   return studies(docs)
