@@ -354,7 +354,7 @@ test.describe('D40 — under the slab, one slim row holds the home page’s clos
     )
     expect(row.actions.right, 'the row runs past the slab').toBeLessThanOrEqual(row.slab.right + 1)
     expect(row.button).toEqual({ text: 'Start a conversation', href: '/contact#inquiry' })
-    expect(row.call.text).toMatch(/^Or book a call/)
+    expect(row.call.text).toMatch(/^Or book a video call from our floor/)
     expect(row.call.href).toBe('https://wear-run.com/meeting')
 
     // NEGATIVE CONTROL: put inside the slab, the row is no longer under it.

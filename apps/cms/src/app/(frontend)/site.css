@@ -5640,6 +5640,15 @@ a.contact-block__value:active {
 }
 
 /*
+ * "See it live" under each guide's "On our floor" and above the factory page's closing ask
+ * (`FloorCall.tsx`, owner 2026-12-10): one quiet line in the guide's own text style, set off a
+ * little from the section's words above it.
+ */
+.floor-call {
+  margin-block-start: 16px;
+}
+
+/*
  * The label under an AI-made picture ("AI illustration"; owner, 2026-12-10). The only words drawn
  * under a photo since the owner removed the room names (2026-10-05), because this one is a
  * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).

@@ -55,12 +55,11 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
- * Meta's domain-verification tag on the home page (owner's choice, 8 Dec 2026): one more line in
- * `app/(frontend)/page.tsx`'s metadata, so its fingerprint moved; the page's words did not change.
- * It replaced the date of the Russian picture names (29 Nov 2026, `familyPictures(products, ru)`),
- * whose last use this was.
+ * The home page's booking button says "Or book a video call from our floor" (owner, 2026-12-10: calls
+ * booked through it can be held on video from the factory floor, about 15 minutes). The time from
+ * `date`. It replaced the date of Meta's domain-verification tag (8 Dec 2026), whose last use this was.
  */
-const META_DOMAIN_TAG = '2026-12-08T15:36:37+05:00'
+const VIDEO_CALL = '2026-12-10T15:20:48+05:00'
 
 /**
  * The football kit page and the streetwear block (owner's plan, approved 6 Dec 2026; D55): the new
@@ -100,7 +99,7 @@ const CASE_STUDY_WHEN = '2026-11-28T16:27:55+05:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 28 Nov 2026 (audit fixes): №02's colour dots change the garment, the shipping map draws its
   // routes with country names, and №03's first frame waits until it is on screen.
-  '/': page(META_DOMAIN_TAG, 'f4c9b33ce322'),
+  '/': page(VIDEO_CALL, '7ef02f1d0c7a'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
