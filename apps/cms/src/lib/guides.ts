@@ -2780,6 +2780,8 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         heading: 'What to ask any factory',
+        // The owner's pick (10 Dec 2026, guide photos): the works, beside "buildings on one site".
+        photo: 'exterior',
         blocks: [
           // The questions are new wording; each answer is the site's own.
           {
@@ -3313,6 +3315,8 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         heading: 'What we show from our own floor',
+        // The owner's pick (10 Dec 2026, guide photos): the stitching floor, beside "our floor".
+        photo: 'stitching',
         blocks: [
           {
             kind: 'text',

@@ -1182,6 +1182,8 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
       },
       {
         heading: 'Световозвращающая фурнитура и ленты для швов',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        stage: 'whole-taped-seams',
         blocks: [
           {
             kind: 'text',
@@ -1749,6 +1751,8 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
       },
       {
         heading: 'От волокна к вашему изделию',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'cutting',
         blocks: [
           {
             kind: 'text',

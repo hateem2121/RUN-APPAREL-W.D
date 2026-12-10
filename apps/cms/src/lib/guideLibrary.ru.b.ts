@@ -2377,6 +2377,8 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
       },
       {
         heading: 'Будут ли мой заказ шить роботы?',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'sewing-machine',
         blocks: [
           {
             kind: 'text',
@@ -2801,6 +2803,8 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
       },
       {
         heading: 'Швы и стежки',
+        // As in English: the owner's pick, 10 Dec 2026 (guide photos).
+        photo: 'sewing-closeup',
         blocks: [
           {
             kind: 'text',

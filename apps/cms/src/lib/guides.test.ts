@@ -406,6 +406,21 @@ describe('a guide shows a factory photo only beside words that name it (polish X
       'showroom',
       'You can visit',
     ],
+    // The owner's picks (10 Dec 2026, "photos into the guides that have none"), each beside words that
+    // name what it shows.
+    [
+      '/guides/pakistan-vs-china-vs-turkey',
+      'What to ask any factory',
+      'exterior',
+      'buildings on one site',
+    ],
+    [
+      '/guides/how-we-write-our-guides',
+      'What we show from our own floor',
+      'stitching',
+      'work done on our floor',
+    ],
+    ['/guides/sportswear-fibers', 'From fiber to your garment', 'cutting', 'we cut and sew'],
     [
       '/guides/dyeing-and-color-matching',
       'From your color to the bulk fabric',
@@ -426,6 +441,18 @@ describe('a guide shows a factory photo only beside words that name it (polish X
       'precision machines',
     ],
     ['/guides/how-to-order-team-kits', 'On our floor', 'stitching', 'sewn on our one site'],
+    [
+      '/guides/apparel-manufacturing-technology',
+      'Will robots sew my order?',
+      'sewing-machine',
+      'people do the sewing at machines',
+    ],
+    [
+      '/guides/tech-pack-template',
+      'Seams and stitches',
+      'sewing-closeup',
+      'the stitch at every seam',
+    ],
     [
       '/guides/aql-inspection',
       'When is an order inspected?',
@@ -503,6 +530,13 @@ describe('a guide shows a factory photo only beside words that name it (polish X
       'Woven, printed or tagless labels',
       'whole-neck-labels',
       'woven labels, printed labels and tagless',
+    ],
+    // The owner's pick (10 Dec 2026): the taped seams again, behind the trims guide's own seam tape.
+    [
+      '/guides/apparel-trims',
+      'Reflective trims and seam tapes',
+      'whole-taped-seams',
+      'seam-sealing tape',
     ],
     ['/guides/yarn-count-and-denier', 'Spun or filament yarn', 'whole-yarn-cones', 'filament'],
     ['/guides/stitch-and-seam-types', 'On our floor', 'whole-stitching', 'Our stitching floor'],
