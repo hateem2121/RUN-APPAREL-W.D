@@ -1351,6 +1351,9 @@ describe('the guides’ additions of 2026-10-26 (owner, site check)', () => {
     // The shipping guide’s price terms (owner, 2026-11-06): each term says who pays the duty, and FCA
     // and CFR and CIF both end on the buyer paying it. The same parallel as the older phrase above.
     'you pay the import duty and tax',
+    // The costing sheet's sentence (owner approved every word, 10 Dec 2026) names what its first page
+    // holds in the words of the cost guide's own heading, "What changes the price of one piece".
+    'what moves the price of one piece',
   ]
 
   it('no guide says a run of five words twice, apart from the older words', () => {

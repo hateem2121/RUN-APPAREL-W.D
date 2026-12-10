@@ -1,8 +1,9 @@
 /**
- * The smallest spreadsheet writer the tech-pack template needs (C1, owner approved 6 Nov 2026).
+ * The smallest spreadsheet writer the free templates need (C1, owner approved 6 Nov 2026; the size
+ * chart, costing sheet and factory checklist, 10 Dec 2026).
  *
- * WHY NOT A LIBRARY. The template is one fixed workbook: text cells, a few styles, merged title
- * bands, column widths and print settings. A spreadsheet package would be the website's largest
+ * WHY NOT A LIBRARY. Each template is one fixed workbook: text cells, a few styles, merged title
+ * bands, column widths and print settings, and in the costing sheet two sums. A spreadsheet package would be the website's largest
  * dependency for that, and the root rules ask for a Socket score before adding one. This writes the
  * Office Open XML parts (ECMA-376, SpreadsheetML) directly.
  *
@@ -25,9 +26,18 @@ export type CellStyle =
   | 'section'
   | 'given'
   | 'drawing'
+  | 'number'
+  | 'total'
 
-/** One cell: its text (empty for an empty styled cell) and its style. */
-export type Cell = { text: string; style: CellStyle } | null
+/**
+ * One cell: its text (empty for an empty styled cell) and its style, or a formula and its style.
+ *
+ * A FORMULA (the costing sheet's landed cost, owner's choice 10 Dec 2026: "Add a formula") is
+ * written as `<f>` with NO cached value: Excel, LibreOffice, Numbers and Google Sheets work it out
+ * when the file opens (`fullCalcOnLoad`, below). A cached 0 would be a figure the file never had.
+ * The formula is written without its leading "=", as SpreadsheetML stores it.
+ */
+export type Cell = { text: string; style: CellStyle } | { formula: string; style: CellStyle } | null
 
 export type Sheet = {
   /** The tab's name: 31 characters at most, none of \ / ? * [ ] : */
@@ -65,7 +75,16 @@ const STYLE_INDEX: Record<CellStyle, number> = {
   section: 6,
   given: 7,
   drawing: 8,
+  number: 9,
+  total: 10,
 }
+
+/**
+ * The tech-pack template's nine styles (6 Nov 2026). The two number styles come after them and are
+ * written only into a workbook that uses one, so the tech-pack file keeps its bytes to the last one
+ * (`techPackTemplate.test.ts` pins its hash).
+ */
+const BASE_STYLES = 9
 
 /** The brand's Paper & Ink colours (`packages/ui/src/tokens.css`), as Excel's ARGB. */
 const INK = 'FF1D1F1A'
@@ -99,7 +118,7 @@ export function columnName(index: number): string {
   return name
 }
 
-const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+const STYLES_HEAD = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="5">
 <font><sz val="10"/><color rgb="${INK}"/><name val="Arial"/><family val="2"/></font>
@@ -121,20 +140,39 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <border><left style="thin"><color rgb="${EDGE}"/></left><right style="thin"><color rgb="${EDGE}"/></right><top style="thin"><color rgb="${EDGE}"/></top><bottom style="thin"><color rgb="${EDGE}"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="9">
-<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf>
-<xf numFmtId="49" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
-<xf numFmtId="49" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="49" fontId="1" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="bottom"/></xf>
-<xf numFmtId="49" fontId="3" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
-</cellXfs>
+`
+
+/**
+ * The cell styles, in `STYLE_INDEX` order. The first nine are the tech-pack template's. `number` and
+ * `total` are the costing sheet's money cells: a number format (built-in 4, "#,##0.00"), not the
+ * text format (49) every other box has, because a sum skips a number typed into a text box and
+ * would show 0 for an order whose parts were all filled in.
+ */
+const CELL_XFS = [
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+  '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" indent="1"/></xf>',
+  '<xf numFmtId="49" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>',
+  '<xf numFmtId="49" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+  '<xf numFmtId="49" fontId="1" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+  '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+  '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="bottom"/></xf>',
+  '<xf numFmtId="49" fontId="3" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>',
+  '<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>',
+  '<xf numFmtId="4" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>',
+  '<xf numFmtId="4" fontId="1" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>',
+]
+
+/** The styles part, with the number styles only where a sheet uses one. */
+function stylesXml(sheets: readonly Sheet[]): string {
+  const used = sheets.some((sheet) =>
+    sheet.rows.some((row) => row.some((cell) => cell && STYLE_INDEX[cell.style] >= BASE_STYLES)),
+  )
+  const xfs = used ? CELL_XFS : CELL_XFS.slice(0, BASE_STYLES)
+  return `${STYLES_HEAD}<cellXfs count="${xfs.length}">\n${xfs.join('\n')}\n</cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>
 `
+}
 
 function sheetXml(sheet: Sheet, first: boolean): string {
   const lastColumn = columnName(Math.max(sheet.widths.length, 1) - 1)
@@ -150,6 +188,8 @@ function sheetXml(sheet: Sheet, first: boolean): string {
           if (!cell) return ''
           const ref = `${columnName(c)}${r + 1}`
           const s = STYLE_INDEX[cell.style]
+          if ('formula' in cell)
+            return `<c r="${ref}" s="${s}"><f>${escapeXml(cell.formula)}</f></c>`
           if (cell.text === '') return `<c r="${ref}" s="${s}"/>`
           return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell.text)}</t></is></c>`
         })
@@ -199,8 +239,14 @@ export function workbookParts(book: Workbook): [string, string][] {
         : '',
     )
     .join('')
+  // A formula has no stored result (`Cell`), so the program that opens the file works every one out
+  // first. Only a workbook with a formula says so: the tech-pack file keeps its bytes.
+  const hasFormula = book.sheets.some((sheet) =>
+    sheet.rows.some((row) => row.some((cell) => cell !== null && 'formula' in cell)),
+  )
+  const calc = hasFormula ? '<calcPr calcId="191029" fullCalcOnLoad="1"/>' : ''
   const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${book.sheets.map((sheet, i) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${definedNames ? `<definedNames>${definedNames}</definedNames>` : ''}</workbook>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${book.sheets.map((sheet, i) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${definedNames ? `<definedNames>${definedNames}</definedNames>` : ''}${calc}</workbook>
 `
   const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheetIds.map((i) => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>
@@ -212,7 +258,7 @@ export function workbookParts(book: Workbook): [string, string][] {
     ['docProps/app.xml', app],
     ['xl/workbook.xml', workbook],
     ['xl/_rels/workbook.xml.rels', workbookRels],
-    ['xl/styles.xml', STYLES],
+    ['xl/styles.xml', stylesXml(book.sheets)],
     ...book.sheets.map(
       (sheet, i) =>
         [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sheet, i === 0)] as [string, string],

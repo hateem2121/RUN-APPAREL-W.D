@@ -14,6 +14,7 @@ import { ballSizeRange } from './guideTools'
 import { LIBRARY_GUIDES } from './guideLibrary'
 import { MAX_FILES } from './inquiryFiles'
 import { ACCEPTED_KINDS, LIMIT } from './inquiryForm'
+import type { TemplateId } from './templateCatalog'
 
 /**
  * The buyer guides: short pages that answer one question a buyer asks before writing in.
@@ -122,11 +123,13 @@ export type GuideBlock =
    */
   | { kind: 'orderSteps' }
   /**
-   * The free tech-pack template's download form (C1, owner approved 6 Nov 2026), drawn where the
+   * A free template's download form (C1, owner approved 6 Nov 2026), drawn where the tech pack
    * guide's "The free template" section says "fill in the short form below" (`TemplateDownload.tsx`;
-   * the route is `guides/tech-pack-template/download`). Its words live with the form, not here.
+   * the route is `guides/tech-pack-template/download`). Its words live with the form, not here. Since
+   * 10 Dec 2026 three more guides offer one each, under the guide's sentence that names it
+   * (`templateCatalog.ts`), each posting to its own guide's `download` route.
    */
-  | { kind: 'download'; template: 'tech-pack' }
+  | { kind: 'download'; template: TemplateId }
   /**
    * A small calculator in the section that owns its topic (C6, owner approved 6 Nov 2026: "one
    * topic, one URL"), with an anchor so it can be linked: the GSM converter in the fabrics guide,
@@ -2434,6 +2437,12 @@ export const GUIDES: readonly Guide[] = [
             ],
           },
           { kind: 'legal', checked: '5 November 2026' },
+          // The free costing sheet (owner approved every word on 10 Dec 2026), after this section.
+          {
+            kind: 'text',
+            text: 'Free costing sheet. A spreadsheet to set out what moves the price of one piece, your landed cost, and quotes at several quantities. It holds no prices: each comes from your written quote.',
+          },
+          { kind: 'download', template: 'costing-sheet' },
         ],
       },
 

@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { GuidePage } from '../../../../../components/site/GuidePage'
 import { guideAtRu as guideAt } from '../../../../../lib/i18n/ruNames'
 import { buildMetadata } from '../../../../../lib/seo'
+import { templateNotice } from '../../../../../lib/templateDownload'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
@@ -14,6 +15,11 @@ export const dynamic = 'force-dynamic'
  *
  * ⚠️ THE FOLDER NAME IS THE ADDRESS, and it is public: it must equal this guide's `path` in
  * `guides.ts` and its entry in `GUIDE_PAGE_SOURCES`. `guides.test.ts` checks all three.
+ *
+ * It offers a free template (owner approved every word on 10 Dec 2026), so this is also the one place
+ * a refused download's code (`?error=…`) becomes the form's message, as on the tech pack guide. A
+ * page with a query string is never kept in the page store (`pageCache.mjs`), so a refusal's notice
+ * is drawn for its visitor only.
  */
 const PATH = '/guides/cost-to-start-an-activewear-brand'
 
@@ -24,6 +30,16 @@ export const metadata: Metadata = buildMetadata({
   locale: 'ru',
 })
 
-export default function CostGuidePage() {
-  return <GuidePage locale="ru" guide={guideAt(PATH)} />
+export default async function CostGuidePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>
+}) {
+  return (
+    <GuidePage
+      locale="ru"
+      guide={guideAt(PATH)}
+      notice={templateNotice(await searchParams, 'ru')}
+    />
+  )
 }

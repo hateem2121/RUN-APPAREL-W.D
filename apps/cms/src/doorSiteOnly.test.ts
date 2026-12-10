@@ -550,7 +550,15 @@ describe('a website page, with the site-only Worker in use', () => {
 })
 
 describe('what still goes to the CMS Worker', () => {
-  it.each(['/contact/submit', '/careers/submit', '/guides/tech-pack-template/download'])(
+  it.each([
+    '/contact/submit',
+    '/careers/submit',
+    '/guides/tech-pack-template/download',
+    // The three templates of 10 Dec 2026: their notice needs the same secrets.
+    '/guides/sportswear-pattern-making/download',
+    '/guides/cost-to-start-an-activewear-brand/download',
+    '/guides/how-to-vet-a-clothing-manufacturer/download',
+  ])(
     'a form post to %s, with its body: only that Worker holds the mail and Turnstile secrets',
     async (path) => {
       const w = world()

@@ -107,7 +107,8 @@ status. Reference for rebuilding from scratch:
 noticed by Resend to the Site Settings email (inquiry@) and to the owner. The owner's address is
 the CMS Worker secret `TEMPLATE_NOTICE_OWNER` — named here, its value nowhere, because this
 repository is public. With the secret unset, the notice goes to inquiry@ alone and nothing else
-changes (`apps/cms/src/app/(frontend)/guides/tech-pack-template/download/route.ts`). The privacy
+changes (`apps/cms/src/lib/templateDownloadRoute.ts`, which every free template's download route
+has used since 2026-12-10). The privacy
 page names the owner as a recipient, so the secret must be set on the Worker for that sentence to
 be true.
 

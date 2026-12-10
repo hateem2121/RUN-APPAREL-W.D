@@ -702,7 +702,7 @@ export interface ApplicationFile {
   height?: number | null;
 }
 /**
- * Who downloaded the free tech pack template. Each is saved here BEFORE the notification email is attempted. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.
+ * Who downloaded each free template (the tech pack template, the size chart and grading template, the costing sheet and the factory checklist). Each is saved here BEFORE the notification email is attempted. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "template-downloads".
@@ -712,7 +712,7 @@ export interface TemplateDownload {
   /**
    * Which template they downloaded.
    */
-  template: 'tech-pack';
+  template: 'tech-pack' | 'size-chart' | 'costing-sheet' | 'factory-checklist';
   name: string;
   /**
    * Their company email, as typed.
