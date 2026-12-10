@@ -160,6 +160,20 @@ const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
  */
 const GUIDE_PHOTOS_SIX = '2026-12-10T13:24:58+05:00'
 /**
+ * Three more guide pictures (owner, 2026-12-10): the pattern screen in the pattern-making guide, a
+ * classroom photo in the design software guide and an AI illustration, labeled as one, in the
+ * compliance guide. The words did not change. The time from `date` as it was built.
+ * It replaced the last use of the 2026-11-15 search wording date (the compliance guide), which went
+ * with it.
+ */
+const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
+/**
+ * No visitor-facing text names the 3D program the team uses (owner, 2026-12-10: no enterprise plan;
+ * every one of the 29 wording changes approved that day on the review page). Five guides changed
+ * words, and the sources that were the program maker's own help pages went. The time from `date`.
+ */
+const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
+/**
  * The SEO pass (owner, 2026-11-15): the three hubs' search titles, and two guides' mended sources
  * (the Green Claims link's lost bracket; two papers whose DOIs failed, now at their journals' homes).
  */
@@ -170,12 +184,6 @@ const SEO_PASS = '2026-11-15T04:02:43+05:00'
  * what the page shows. The time the converter was committed.
  */
 const YARN_CONVERTER = '2026-12-04T16:07:10+05:00'
-/**
- * Two guides worded for what buyers search (owner, 2026-11-15): the ball guide's title, opening
- * sentence and materials heading say what a ball is made of; the compliance guide's description and
- * opening sentence say "regulations". Search Console, 18 Aug–14 Nov, set the words.
- */
-const SEARCH_WORDING = '2026-11-15T11:30:02+05:00'
 /**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
@@ -294,8 +302,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    TECH_PACK_AND_TOOLS,
-    'd07809665122',
+    NO_PROGRAM_NAME,
+    '7f726fc3d872',
   ),
   '/guides/stitch-and-seam-types': byline(AUTHORS.production, LIBRARY, SEO_PASS, 'f05fc0f0f6a5'),
   '/guides/outerwear-and-waterproof-fabrics': byline(
@@ -314,20 +322,20 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    SEARCH_WORDING,
-    '2fef2d41a529',
+    GUIDE_PHOTOS_THREE,
+    '1e48eb8a2d92',
   ),
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
     LIBRARY,
-    NEW_FACTORY_MEDIA,
-    'c725b665d40f',
+    NO_PROGRAM_NAME,
+    '93c12ebe43b6',
   ),
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    TECH_PACK_AND_TOOLS,
-    '68ac190a4b52',
+    NO_PROGRAM_NAME,
+    '88b894d81b4e',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -338,15 +346,15 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_PHOTOS_SIX,
-    '0ab2c05014fc',
+    NO_PROGRAM_NAME,
+    '0b3d05611bd7',
   ),
   // C1, signed by the merchandiser (owner, 2026-11-06).
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    GUIDE_PHOTOS_SIX,
-    '3540b5a97a43',
+    NO_PROGRAM_NAME,
+    '5f47411616c8',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.

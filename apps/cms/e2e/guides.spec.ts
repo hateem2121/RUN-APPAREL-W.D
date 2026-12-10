@@ -175,6 +175,13 @@ test.describe('X22 — a factory photo in the heading’s half, beside the words
    */
   for (const width of [390, 899, 900, 1179, 1279, 1280, 1439, 1440, 1919, 1920, 2560]) {
     test(`at ${width}px each guide photo asks for at least what it draws`, async ({ page }) => {
+      /*
+       * One test opens every guide with a photo, so its time grows with the list. The default 30 s
+       * fitted 12 guides; with 17 (#631 and #632, 10 Dec 2026) WebKit on CI started these widths
+       * about 23-25 s apart and timed out at 1440, 1919, 1920 and 2560px (PR #633, run 48522595198).
+       * Four seconds a guide is about three times what each page took there.
+       */
+      test.setTimeout(4_000 * WITH_PHOTOS.length)
       const misses: string[] = []
       for (const path of WITH_PHOTOS) {
         await open(page, path, width)
