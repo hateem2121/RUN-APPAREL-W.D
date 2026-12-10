@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   attachReadBackProblems,
   comingSoonRows,
+  productTextPlan,
+  productTextReadBackProblems,
   renderFolderProblems,
   renderRows,
   screenCopyFor,
@@ -340,5 +342,79 @@ describe('comingSoonRows (a garment going live on its renders, 2026-12-10)', () 
         slug,
       ).toEqual(expected)
     }
+  })
+})
+
+describe('productTextPlan and its read-back (apply-product-text.mjs, 2026-12-10)', () => {
+  const row = {
+    slug: 'r-x',
+    shortDescription: 'A cropped puffer with a collar.',
+    performanceFeatures: ['Collar', 'Zip'],
+  }
+  const draft = {
+    slug: 'r-x',
+    status: 'draft',
+    shortDescription: 'A jacket with a storm hood.',
+    performanceFeatures: [{ feature: 'Storm hood' }],
+  }
+
+  it('sends both fields for a draft whose text differs', () => {
+    const plan = productTextPlan([row], 'r-x', draft)
+    expect(plan).toMatchObject({
+      sameText: false,
+      sameFeatures: false,
+      body: {
+        shortDescription: 'A cropped puffer with a collar.',
+        performanceFeatures: [{ feature: 'Collar' }, { feature: 'Zip' }],
+      },
+    })
+  })
+
+  it('sends nothing when the CMS already says exactly that', () => {
+    const same = {
+      ...draft,
+      shortDescription: row.shortDescription,
+      performanceFeatures: [{ feature: 'Collar' }, { feature: 'Zip' }],
+    }
+    expect(productTextPlan([row], 'r-x', same)).toMatchObject({ body: null })
+  })
+
+  it.each([
+    ['a published product', [row], { ...draft, status: 'published' }, 'published'],
+    ['a slug not in the dataset', [], draft, '0 rows'],
+    ['a slug twice in the dataset', [row, row], draft, '2 rows'],
+    ['a product missing from the CMS', [row], null, 'not in the CMS'],
+    [
+      'a dataset row with no features',
+      [{ ...row, performanceFeatures: [] }],
+      draft,
+      'no description',
+    ],
+  ])('refuses %s', (_, dataset, product, message) => {
+    const plan = productTextPlan(dataset, 'r-x', product)
+    expect('refuse' in plan && plan.refuse).toContain(message)
+  })
+
+  it('reads back as sent, and names anything that moved', () => {
+    const plan = productTextPlan([row], 'r-x', draft)
+    if ('refuse' in plan || !plan.body) throw new Error('expected a body')
+    const sent = plan.body
+    const stored = { ...draft, ...sent }
+    expect(productTextReadBackProblems(sent, draft, stored)).toEqual([])
+    expect(
+      productTextReadBackProblems(sent, draft, {
+        ...stored,
+        performanceFeatures: [{ feature: 'Zip' }, { feature: 'Collar' }],
+      }),
+    ).toEqual([expect.stringContaining('features stored as')])
+    expect(productTextReadBackProblems(sent, draft, { ...stored, slug: 'r-y' })).toEqual([
+      expect.stringContaining('slug moved'),
+    ])
+    expect(productTextReadBackProblems(sent, draft, { ...stored, status: 'published' })).toEqual([
+      expect.stringContaining('status moved'),
+    ])
+    expect(productTextReadBackProblems(sent, draft, null)).toContain(
+      'description not stored as sent',
+    )
   })
 })

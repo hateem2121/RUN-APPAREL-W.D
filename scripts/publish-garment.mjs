@@ -208,7 +208,7 @@ if (!res.ok) {
 const doc = res.stored
 console.log(`[publish] ✅ status "${doc.status}"`)
 const order = doc.colourways.map((c) => c.slug).join(',')
-const before = product.colourways.map((c) => c.slug || '(blank)').join(',')
+const before = (product.colourways ?? []).map((c) => c.slug || '(blank)').join(',')
 console.log(`[publish]    rows before: ${before}`)
 console.log(`[publish]    rows after : ${order}`)
 if (doc.status === 'published')

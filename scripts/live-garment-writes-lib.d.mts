@@ -48,3 +48,34 @@ export function comingSoonRows(
       }>
     }
   | { error: string }
+
+export function productTextPlan(
+  dataset: Array<{ slug?: unknown; shortDescription?: unknown; performanceFeatures?: unknown }>,
+  slug: string,
+  product: {
+    status?: unknown
+    shortDescription?: unknown
+    performanceFeatures?: Array<{ feature?: unknown }>
+  } | null,
+):
+  | { refuse: string }
+  | {
+      sameText: boolean
+      sameFeatures: boolean
+      was: unknown[]
+      body: { shortDescription: string; performanceFeatures: Array<{ feature: string }> } | null
+    }
+
+export function productTextReadBackProblems(
+  sent: { shortDescription: string; performanceFeatures: Array<{ feature: string }> },
+  before: { slug?: unknown; status?: unknown },
+  stored:
+    | {
+        slug?: unknown
+        status?: unknown
+        shortDescription?: unknown
+        performanceFeatures?: Array<{ feature?: unknown }>
+      }
+    | null
+    | undefined,
+): string[]

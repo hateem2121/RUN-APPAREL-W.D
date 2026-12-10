@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createCmsClient, defaultCmsBase, resolveCmsKey } from './cms-client.mjs'
+import { productTextPlan, productTextReadBackProblems } from './live-garment-writes-lib.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -47,58 +48,33 @@ const client = createCmsClient({ base, key, apply: APPLY })
 
 let failed = 0
 for (const slug of slugs) {
-  const rows = dataset.filter((p) => p.slug === slug)
-  if (rows.length !== 1) {
-    console.error(`✗ ${slug}: ${rows.length} rows in catalogue-products.json — refusing`)
-    failed++
-    continue
-  }
-  const want = rows[0]
   const found = await client.productBySlug(slug)
-  if (!found.ok || !found.doc) {
+  if (!found.ok) {
     console.error(`✗ ${slug}: could not read it from the CMS (${found.status})`)
     failed++
     continue
   }
   const product = found.doc
-  if (product.status === 'published') {
-    console.error(`✗ ${slug}: ${product.productName} is published — refusing (see the header)`)
+  const plan = productTextPlan(dataset, slug, product)
+  if ('refuse' in plan) {
+    console.error(`✗ ${slug}: refusing — ${plan.refuse}`)
     failed++
     continue
   }
-  const features = want.performanceFeatures.map((feature) => ({ feature }))
-  const was = (product.performanceFeatures ?? []).map((f) => f.feature)
-  const sameText = product.shortDescription === want.shortDescription
-  const sameFeatures = JSON.stringify(was) === JSON.stringify(want.performanceFeatures)
   console.log(`\n${slug} (${product.productName}, #${product.id}, ${product.status})`)
-  console.log(`  description: ${sameText ? 'already as approved' : 'CHANGES'}`)
-  if (!sameText)
-    console.log(`    was: ${product.shortDescription}\n    now: ${want.shortDescription}`)
-  console.log(`  features:    ${sameFeatures ? 'already as approved' : 'CHANGES'}`)
-  if (!sameFeatures)
-    console.log(`    was: ${was.join(' | ')}\n    now: ${want.performanceFeatures.join(' | ')}`)
-  if (sameText && sameFeatures) continue
-  if (!APPLY) continue
-  const res = await client.patchDoc(
-    'products',
-    product.id,
-    { shortDescription: want.shortDescription, performanceFeatures: features },
-    {
-      verify: (stored) => {
-        const problems = []
-        if (stored?.shortDescription !== want.shortDescription)
-          problems.push('description not stored as sent')
-        const got = (stored?.performanceFeatures ?? []).map((f) => f.feature)
-        if (JSON.stringify(got) !== JSON.stringify(want.performanceFeatures))
-          problems.push(`features stored as ${JSON.stringify(got)}`)
-        if (stored?.slug !== product.slug)
-          problems.push(`slug moved: ${product.slug} → ${stored?.slug}`)
-        if (stored?.status !== product.status)
-          problems.push(`status moved: ${product.status} → ${stored?.status}`)
-        return problems
-      },
-    },
-  )
+  console.log(`  description: ${plan.sameText ? 'already as approved' : 'CHANGES'}`)
+  if (!plan.sameText)
+    console.log(`    was: ${product.shortDescription}\n    now: ${plan.body?.shortDescription}`)
+  console.log(`  features:    ${plan.sameFeatures ? 'already as approved' : 'CHANGES'}`)
+  if (!plan.sameFeatures)
+    console.log(
+      `    was: ${plan.was.join(' | ')}\n    now: ${plan.body?.performanceFeatures.map((f) => f.feature).join(' | ')}`,
+    )
+  if (!plan.body || !APPLY) continue
+  const sent = plan.body
+  const res = await client.patchDoc('products', product.id, sent, {
+    verify: (stored) => productTextReadBackProblems(sent, product, stored),
+  })
   if (res.ok) console.log('  ✅ written and read back')
   else {
     console.error(`  ✗ ${res.stage}: ${res.error ?? res.detail ?? res.status}`)

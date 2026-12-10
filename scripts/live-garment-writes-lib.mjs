@@ -238,3 +238,59 @@ export function comingSoonRows(plan, productName) {
   }
   return { rows }
 }
+
+/**
+ * What `apply-product-text.mjs` will do to one product: refuse it, leave it, or send a body.
+ * Pure, so its refusals can be made to fail in a test (spec review, 2026-12-10: a guard nobody
+ * can make fail is the pattern scripts/live-products.mjs records).
+ *
+ * @param {Array<{ slug?: unknown, shortDescription?: unknown, performanceFeatures?: unknown }>} dataset
+ * @param {string} slug
+ * @param {{ status?: unknown, shortDescription?: unknown, performanceFeatures?: Array<{ feature?: unknown }> } | null} product
+ */
+export function productTextPlan(dataset, slug, product) {
+  const rows = dataset.filter((p) => p.slug === slug)
+  if (rows.length !== 1) return { refuse: `${rows.length} rows in catalogue-products.json` }
+  if (!product) return { refuse: 'not in the CMS' }
+  if (product.status === 'published') return { refuse: 'it is published' }
+  const want = rows[0]
+  const text = String(want.shortDescription ?? '')
+  const features = Array.isArray(want.performanceFeatures)
+    ? want.performanceFeatures.map(String)
+    : []
+  if (!text || features.length === 0)
+    return { refuse: 'the dataset row has no description or features' }
+  const was = (product.performanceFeatures ?? []).map((f) => f.feature)
+  const sameText = product.shortDescription === text
+  const sameFeatures = JSON.stringify(was) === JSON.stringify(features)
+  return {
+    sameText,
+    sameFeatures,
+    was,
+    body:
+      sameText && sameFeatures
+        ? null
+        : { shortDescription: text, performanceFeatures: features.map((feature) => ({ feature })) },
+  }
+}
+
+/**
+ * The read-back: the two fields as sent, and nothing that identifies the product moved.
+ *
+ * @param {{ shortDescription: string, performanceFeatures: Array<{ feature: string }> }} sent
+ * @param {{ slug?: unknown, status?: unknown }} before
+ * @param {{ slug?: unknown, status?: unknown, shortDescription?: unknown, performanceFeatures?: Array<{ feature?: unknown }> } | null | undefined} stored
+ */
+export function productTextReadBackProblems(sent, before, stored) {
+  const problems = []
+  if (stored?.shortDescription !== sent.shortDescription)
+    problems.push('description not stored as sent')
+  const got = (stored?.performanceFeatures ?? []).map((f) => f.feature)
+  const want = sent.performanceFeatures.map((f) => f.feature)
+  if (JSON.stringify(got) !== JSON.stringify(want))
+    problems.push(`features stored as ${JSON.stringify(got)}`)
+  if (stored?.slug !== before.slug) problems.push(`slug moved: ${before.slug} → ${stored?.slug}`)
+  if (stored?.status !== before.status)
+    problems.push(`status moved: ${before.status} → ${stored?.status}`)
+  return problems
+}
