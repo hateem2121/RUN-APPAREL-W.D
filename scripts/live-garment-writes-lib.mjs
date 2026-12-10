@@ -57,17 +57,46 @@ export function swapProblems({ product, mediaId, media, servedBytes, fileColours
  * had; a slug in the map that the product does not have is refused, because a typo would
  * otherwise attach nothing and report success.
  *
+ * `screenBySlug` sets `renderScreen` the same way (2026-12-10, the 49 brightened renders): a
+ * replaced render keeps its OLD screen copy linked, which the page then ignores because the
+ * names no longer match (`toScreenCopy`, apps/cms/src/endpoints/projectViewer.ts), so the 3D
+ * window downloads the full render until a new copy is attached. A screen copy for a colour
+ * that gets no new render is refused: it would pair a new copy with the old picture.
+ *
  * @param {Array<Record<string, unknown>>} rows
  * @param {Record<string, number>} bySlug
+ * @param {Record<string, number>} [screenBySlug]
  * @returns {Array<Record<string, unknown>> | { error: string }}
  */
-export function renderRows(rows, bySlug) {
+export function renderRows(rows, bySlug, screenBySlug = {}) {
   if (rows.some((row) => typeof row.id !== 'string' || row.id === ''))
     return { error: 'a colour row has no id — sending it would re-create the row, not update it' }
   const slugs = new Set(rows.map((row) => row.slug))
-  const unknown = Object.keys(bySlug).filter((slug) => !slugs.has(slug))
-  if (unknown.length) return { error: `no colour with the slug ${unknown.join(', ')}` }
-  return rows.map((row) =>
-    Object.hasOwn(bySlug, String(row.slug)) ? { ...row, renderImage: bySlug[row.slug] } : row,
+  const unknown = [...Object.keys(bySlug), ...Object.keys(screenBySlug)].filter(
+    (slug) => !slugs.has(slug),
   )
+  if (unknown.length)
+    return { error: `no colour with the slug ${[...new Set(unknown)].join(', ')}` }
+  const orphan = Object.keys(screenBySlug).filter((slug) => !Object.hasOwn(bySlug, slug))
+  if (orphan.length) return { error: `a screen copy without a new render for ${orphan.join(', ')}` }
+  return rows.map((row) => {
+    const slug = String(row.slug)
+    if (!Object.hasOwn(bySlug, slug)) return row
+    return Object.hasOwn(screenBySlug, slug)
+      ? { ...row, renderImage: bySlug[slug], renderScreen: screenBySlug[slug] }
+      : { ...row, renderImage: bySlug[slug] }
+  })
 }
+
+/**
+ * The screen copy's file name for a render's STORED file name: the render's with `-screen`
+ * added. Must equal `screenCopyName` in apps/cms/src/endpoints/projectViewer.ts, or the page
+ * ignores the copy (a test compares the two). Built from the name Payload STORED, because a
+ * render re-uploaded under a taken name is stored as `…-render-1.webp` (Payload 3.95,
+ * `getSafeFileName`), and its copy must then be `…-render-1-screen.webp`.
+ *
+ * @param {string} renderFilename
+ * @returns {string}
+ */
+export const screenCopyFor = (renderFilename) =>
+  `${renderFilename.replace(/\.[^.]+$/, '')}-screen.webp`

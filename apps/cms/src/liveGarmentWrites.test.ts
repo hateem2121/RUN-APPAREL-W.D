@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { renderRows, swapProblems } from '../../../scripts/live-garment-writes-lib.mjs'
+import {
+  renderRows,
+  screenCopyFor,
+  swapProblems,
+} from '../../../scripts/live-garment-writes-lib.mjs'
+import { screenCopyName, toScreenCopy } from './endpoints/projectViewer'
+
+const ORIGIN = 'https://media.wear-run.com'
+/** A stored media document as the page reads it: it needs a url to be served at all. */
+const stored = (filename: string) => ({ filename, url: `${ORIGIN}/${filename}` })
 
 /**
  * The two writes the 2026-09-27 rollout makes to garments that are ALREADY LIVE: pointing a
@@ -87,5 +96,57 @@ describe('renderRows', () => {
   it('refuses rows that carry no id — sending them would re-create, not update', () => {
     const noId = live.colourways.map(({ id: _id, ...row }) => row)
     expect(renderRows(noId, { blush: 301 })).toHaveProperty('error')
+  })
+
+  // 2026-12-10: 49 brightened renders replace live ones. A replaced render keeps its OLD screen
+  // copy linked, which the page then ignores, so the new copy must be attached in the same write.
+  it('sets renderScreen beside renderImage for a colour that has a new screen copy', () => {
+    const before = [
+      { ...live.colourways[0], renderImage: 11, renderScreen: 12 },
+      { ...live.colourways[1], renderImage: 13, renderScreen: 14 },
+    ]
+    const rows = renderRows(before, { blush: 301, butter: 302 }, { blush: 401 })
+    if ('error' in rows) throw new Error(rows.error)
+    expect(rows).toEqual([
+      { ...before[0], renderImage: 301, renderScreen: 401 },
+      // no new copy: the old one stays linked (the page ignores it by name) rather than guessed
+      { ...before[1], renderImage: 302 },
+    ])
+  })
+
+  it('refuses a screen copy for a colour that gets no new render, or does not exist', () => {
+    // It would pair a new copy with the old picture: the 3D window and full screen would differ.
+    expect(renderRows(live.colourways, { blush: 301 }, { butter: 402 })).toHaveProperty(
+      'error',
+      expect.stringContaining('butter'),
+    )
+    expect(renderRows(live.colourways, { blush: 301 }, { butterr: 402 })).toHaveProperty(
+      'error',
+      expect.stringContaining('butterr'),
+    )
+  })
+})
+
+describe('screenCopyFor', () => {
+  it('names the copy exactly as the page expects, for a fresh and a re-uploaded render', () => {
+    // Payload 3.95 stores a re-uploaded taken name as `…-render-1.webp` (getSafeFileName).
+    for (const name of [
+      'r-aj-indigo-render.webp',
+      'r-aj-indigo-render-1.webp',
+      'r-gtd-optic-white-render-12.webp',
+    ]) {
+      expect(screenCopyFor(name)).toBe(screenCopyName(name))
+      expect(toScreenCopy(stored(name), stored(screenCopyFor(name)), ORIGIN)).not.toBeNull()
+    }
+  })
+
+  it('negative control: a copy named from the WANTED name, not the stored one, is ignored by the page', () => {
+    // The trap this guards: naming the copy from the file on disk (`…-render.webp`) after Payload
+    // stored the render as `…-render-1.webp` would attach a copy the garment page never shows.
+    const render = stored('r-aj-indigo-render-1.webp')
+    const fromDisk = stored(screenCopyFor('r-aj-indigo-render.webp'))
+    expect(toScreenCopy(render, fromDisk, ORIGIN)).toBeNull()
+    // ...and the same copy named from the stored name IS shown: the control runs both ways.
+    expect(toScreenCopy(render, stored(screenCopyFor(render.filename)), ORIGIN)).not.toBeNull()
   })
 })
