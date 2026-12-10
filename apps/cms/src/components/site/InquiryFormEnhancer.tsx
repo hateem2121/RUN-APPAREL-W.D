@@ -7,6 +7,7 @@ import { careersMessageRu } from '../../lib/careersForm.ru'
 import {
   announcedQuarter,
   fieldError,
+  linkedSubjectId,
   PROGRESS_HEADER,
   SENDING_LABEL,
   SUMMARY_HEADING,
@@ -78,6 +79,8 @@ const WORDS_RU: typeof WORDS_EN = {
  *    with mistakes gives the button one small shake (MO5; not played with reduced motion,
  *    site.css); and `data-enhanced` on the form lets the styles put the drop area in place of the
  *    browser's grey file button (X6), which without scripting stays.
+ * 6. Since 10 Dec 2026 (owner): a link whose `#` names a subject opens the form with that answer
+ *    chosen (`linkedSubjectId`, `lib/inquiryForm.ts`).
  *
  * ⚠️ VALIDATION STAYS THE BROWSER'S. No `noValidate`: the form still refuses to submit while a
  * required field is empty, which `e2e/inquiry.spec.ts` asserts with the constraint API. This
@@ -135,6 +138,21 @@ export function InquiryFormEnhancer({
           form.querySelector<HTMLInputElement>(`[name="${group}"]:checked`)?.value === value
       }
     }
+    /*
+     * A link that names a subject (`/contact#inquiry-subject-samples`, owner, 10 Dec 2026): choose
+     * that answer, unless one is chosen already. Only the five ids in `SUBJECT_IDS` are accepted;
+     * the browser has already scrolled to the answer by itself. Without scripting nothing is chosen
+     * and the form sends as before.
+     */
+    const linked = linkedSubjectId(
+      window.location.hash,
+      form.querySelector('input[name="subject"]:checked') !== null,
+    )
+    const answer = linked
+      ? form.querySelector<HTMLInputElement>(`input[type="radio"][name="subject"][id="${linked}"]`)
+      : null
+    if (answer) answer.checked = true
+
     // Also on a form restored by Back, which keeps its choice.
     syncNeeded()
 

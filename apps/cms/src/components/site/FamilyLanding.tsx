@@ -17,6 +17,7 @@ import {
   rangeGuidePaths,
 } from '../../lib/familyPages'
 import { guideAt } from '../../lib/guides'
+import { subjectHref } from '../../lib/inquiryForm'
 import { localHref } from '../../lib/i18n/localHref'
 import { guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
@@ -379,6 +380,10 @@ export function FamilyLanding({
               <div className="site-actions">
                 <Link className="btn btn--primary" href="/contact#inquiry">
                   {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
+                </Link>
+                {/* The form with "Samples" already chosen (owner, 10 Dec 2026; `subjectHref`). */}
+                <Link className="btn btn--ghost" href={subjectHref('Samples')}>
+                  {t(locale, 'Request a sample')}
                 </Link>
                 <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
                   {t(locale, 'Email')} {settings.email}

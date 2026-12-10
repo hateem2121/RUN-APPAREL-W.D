@@ -7967,6 +7967,10 @@ a.contact-block__value:active {
   margin: 0;
   opacity: 0;
   cursor: pointer;
+  /* A link lands on an answer by its id ("Request a sample", owner, 10 Dec 2026: `SUBJECT_IDS`).
+     Two box heights above it, so the "Subject" heading and a row of answers above stay in view
+     under the bar (`html { scroll-padding-top }` clears the bar itself). */
+  scroll-margin-block-start: calc(var(--field-block) * 2);
 }
 
 .inquiry-form__own {

@@ -37,6 +37,53 @@ export const SUBJECTS = [
   'Repeat or bulk order',
 ] as const
 export const SUBJECT_OTHER_LABEL = 'Something else…'
+
+export type Subject = (typeof SUBJECTS)[number]
+
+/*
+ * ⚠️ A LINK CAN OPEN THE FORM WITH ITS SUBJECT CHOSEN (owner, 10 Dec 2026: "Request a sample" on
+ * the buyer pages and the samples guide). Until then nothing did, though one guide said so.
+ *
+ * WHY THE ADDRESS'S `#`, NOT A `?subject=`. The server never sees what follows `#`, so `/contact`
+ * is drawn and kept exactly once for everyone (`pageCache.mjs`: any query other than tracking tags
+ * skips the kept copy, so the page would be drawn again for every visit: 2.20–4.05 s to the first
+ * byte in the live measurements it cites, 3 Nov and 9 Dec 2026). And the `#` names a real element, the answer's own radio, so the browser lands on that
+ * answer by itself, with or without scripting; the form helper then chooses it
+ * (`InquiryFormEnhancer`). The radios carry these ids (`ContactPage.tsx`).
+ *
+ * ⚠️ ONLY THESE NAMES ARE ACCEPTED. The address is the visitor's to edit, so its words are never
+ * put on the page: a `#` that is not exactly one of these chooses nothing.
+ */
+export const SUBJECT_IDS: Readonly<Record<Subject, string>> = {
+  'Request a quote': 'inquiry-subject-quote',
+  'Develop a new product': 'inquiry-subject-new-product',
+  Samples: 'inquiry-subject-samples',
+  'Private label & branding': 'inquiry-subject-private-label',
+  'Repeat or bulk order': 'inquiry-subject-repeat-order',
+}
+
+/** The contact form's address with one subject chosen, e.g. `/contact#inquiry-subject-samples`. */
+export function subjectHref(subject: Subject): string {
+  return `/contact#${SUBJECT_IDS[subject]}`
+}
+
+/** The subject an address's `#…` names (`location.hash`, with its `#`), or null for anything else. */
+export function subjectFromHash(hash: string): Subject | null {
+  for (const subject of SUBJECTS) {
+    if (hash === `#${SUBJECT_IDS[subject]}`) return subject
+  }
+  return null
+}
+
+/**
+ * The id of the radio the form helper should choose on arrival, or null. Never over an answer
+ * already chosen: a reload or Back keeps the visitor's own choice, and a quick buyer may have
+ * tapped one before the script arrived.
+ */
+export function linkedSubjectId(hash: string, alreadyChosen: boolean): string | null {
+  const subject = subjectFromHash(hash)
+  return subject && !alreadyChosen ? SUBJECT_IDS[subject] : null
+}
 /** W6, the heading of the list of mistakes shown on Send. */
 export const SUMMARY_HEADING = 'Check these before sending:'
 /** W7, the Send button while the inquiry is on its way. */

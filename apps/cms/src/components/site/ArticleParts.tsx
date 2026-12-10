@@ -1,6 +1,7 @@
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
 import { FAMILY_PAGE_ACTION } from '../../lib/familyPages'
+import { subjectHref } from '../../lib/inquiryForm'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import type { PublicImage } from '../../lib/journalPublic'
@@ -24,11 +25,22 @@ import type { PublicImage } from '../../lib/journalPublic'
 export function SiteClosing({
   children,
   locale = 'en',
+  requestSample = false,
 }: {
   children?: ReactNode
   /** The page's language (Russian section, 2026-11-15). */
   locale?: Locale
+  /**
+   * A second button, "Request a sample", to the form with "Samples" already chosen (owner,
+   * 10 Dec 2026; `subjectHref`). The samples guide draws it; the one primary button stays one.
+   */
+  requestSample?: boolean
 }) {
+  const sample = requestSample ? (
+    <Link className="btn btn--ghost" href={subjectHref('Samples')}>
+      {t(locale, 'Request a sample')}
+    </Link>
+  ) : null
   if (locale === 'ru') {
     return (
       <div className="section-head">
@@ -44,6 +56,7 @@ export function SiteClosing({
             <Link className="btn btn--primary" href="/contact#inquiry">
               {t(locale, 'Start a conversation')}
             </Link>
+            {sample}
           </div>
           {children}
         </div>
@@ -62,6 +75,7 @@ export function SiteClosing({
           <Link className="btn btn--primary" href="/contact#inquiry">
             {FAMILY_PAGE_ACTION}
           </Link>
+          {sample}
         </div>
         {children}
       </div>

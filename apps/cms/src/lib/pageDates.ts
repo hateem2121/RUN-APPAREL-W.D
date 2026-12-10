@@ -80,6 +80,13 @@ const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
  */
 const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
 
+/**
+ * "Request a sample" (owner, 10 Dec 2026): each subject's radio on /contact carries the id a link
+ * lands on (`SUBJECT_IDS`), one more attribute in `ContactPage.tsx`, so its fingerprint moved; the
+ * page's words did not change. The time `date` printed when the change was made.
+ */
+const SUBJECT_LINKS = '2026-12-10T15:15:55+05:00'
+
 /** Seven glossary terms the owner approved as proposed (2026-11-06 night, "Approve all seven"). */
 const GLOSSARY_SEVEN = '2026-11-06T22:35:29+05:00'
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
@@ -122,10 +129,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(GLOSSARY_SEVEN, '5e8264b7c1fd'),
   '/journal': page(FOOTBALL_KIT_PAGE, '0085e43cce21'),
   '/case-studies': page(CASE_STUDY_WHEN, 'c8c1f54c6222'),
-  // "What happens next" beside the form (owner, 2026-11-11). Before: the phone became required
-  // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone
-  // number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-11-11T09:35:13+00:00', 'a3ccf58e950d'),
+  // The subjects' link ids (SUBJECT_LINKS, 2026-12-10). Before: "What happens next" beside the form
+  // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
+  // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
+  '/contact': page(SUBJECT_LINKS, '053612fa9f6c'),
   // Meta's two cookies named, `_fbp` and `_fbc` (2026-12-09; the time `date` printed when the words
   // changed). Before: the Global Privacy Control sentence (#616, 2026-12-09T13:37:54+05:00; its
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
