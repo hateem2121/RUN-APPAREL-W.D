@@ -13,6 +13,9 @@ export const UI_RU: Readonly<Record<string, string>> = {
   'Send the styles, quantities and specs you have. A sketch is enough to start. We reply within 24 hours.':
     'Пришлите то, что уже есть: модели, объёмы, ТЗ. Для начала достаточно эскиза. Ответим в течение 24 часов.',
   'Start a conversation': 'Обсудить проект',
+  // The second button on the buyer pages and the samples guide (owner, 10 Dec 2026), in the words of
+  // the form's own "Запросить расчёт стоимости"; approved by the owner word for word the same day.
+  'Request a sample': 'Запросить образец',
   // The order steps (OrderSteps.tsx)
   Stage: 'Этап',
   Step: 'Шаг',

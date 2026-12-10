@@ -9,7 +9,13 @@ import { getProductCards, getSiteSettings } from '../../lib/content'
 import { CONTACT_HERO_PHOTO, contactHeroSrc, HERO_PHOTO } from '../../lib/factoryPhotos'
 import { COUNTRIES } from '../../lib/dialCodes'
 import { HONEYPOT_FIELD, MAX_LENGTHS, SUBJECT_OTHER } from '../../lib/inquiry'
-import { inquiryNotice, REQUIRED_KEY, SUBJECT_OTHER_LABEL, SUBJECTS } from '../../lib/inquiryForm'
+import {
+  inquiryNotice,
+  REQUIRED_KEY,
+  SUBJECT_IDS,
+  SUBJECT_OTHER_LABEL,
+  SUBJECTS,
+} from '../../lib/inquiryForm'
 import { contactPageJsonLd, formatAddress } from '../../lib/structuredData'
 import { ContactGlobe } from './ContactGlobe'
 import { FilePicker } from './FilePicker'
@@ -508,6 +514,10 @@ export async function ContactPageView({
                * GOV.UK answers with an escape option; "Something else…" is that, and the subject
                * is optional. A garment page's "Ask about this garment" already names the subject, so
                * the answers are not offered then.
+               *
+               * Each answer's id is the `#` a link uses to open the form on it (`SUBJECT_IDS`, owner,
+               * 10 Dec 2026: "Request a sample"): the browser lands on the answer, and the form
+               * helper chooses it.
                */}
               {asking ? null : (
                 <fieldset className="inquiry-form__subject">
@@ -515,7 +525,12 @@ export async function ContactPageView({
                   <div className="inquiry-form__answers">
                     {SUBJECTS.map((subject) => (
                       <label className="filter-chip inquiry-form__answer" key={subject}>
-                        <input type="radio" name="subject" value={subject} />
+                        <input
+                          type="radio"
+                          name="subject"
+                          value={subject}
+                          id={SUBJECT_IDS[subject]}
+                        />
                         <span>{ru ? SUBJECT_LABELS_RU[subject] : subject}</span>
                       </label>
                     ))}
