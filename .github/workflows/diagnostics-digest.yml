@@ -254,12 +254,14 @@ jobs:
       # every hostname in it, and the private document links (catalogue./profile.wear-run.com)
       # carry their secret code in the path, so while wear-run.com shares, both hosts' robots.txt
       # must name Cloudflare-Verifier (infra/apex-404 ROBOTS_TXT). The setting lives in no file, so
-      # a dashboard click could change it unseen. Exit 1 (a zone differs from the owner's choice,
-      # or the shield is missing) fails this step; exit 2 (something could not be read) leaves the
-      # step green, as for the queue probe above, BUT is written into the weekly digest issue, and
-      # opens one on a quiet week, so "could not check" never looks like "checked" where the owner
-      # reads (spec review, 10 Dec 2026). The CI token has read-only zone permissions for this since
-      # 2026-12-10 (docs/CLOUDFLARE-SETUP.md 11.7).
+      # a dashboard click could change it unseen.
+      # THIS STEP NEVER STOPS THE JOB (spec review, 10 Dec 2026). Exit 1 (a zone differs from the
+      # owner's choice, or the shield is missing) and exit 2 (something could not be read) are each
+      # written into the weekly digest issue, which they open on a quiet week, so the rest of the
+      # digest (the growth alarm included) still runs and "could not check" never looks like
+      # "checked" where the owner reads. Exit 1 then fails the run in the LAST step, "Zone check
+      # failed". Pinned by apps/cms/src/zoneSettingsProbe.test.ts, which runs this script. The CI
+      # token has read-only zone permissions for this since 2026-12-10 (docs/CLOUDFLARE-SETUP.md 11.7).
       - name: Zone insight sharing is as chosen, and the private links are shielded
         id: zones
         env:
@@ -269,8 +271,12 @@ jobs:
           code=0
           node scripts/zone-settings-probe.mjs > "$RUNNER_TEMP/zones.log" 2>&1 || code=$?
           cat "$RUNNER_TEMP/zones.log"
-          if [ "$code" = "1" ]; then exit 1; fi
-          if [ "$code" != "0" ]; then
+          if [ "$code" = "1" ]; then
+            # The probe's first named failure (`• …`), one line.
+            reason=$(grep -m1 -o '• .*' "$RUNNER_TEMP/zones.log" || echo "exit 1")
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            printf 'summary=%s\n' "❌ **Zone check FAILED** (insight sharing and the private-link shield, scripts/zone-settings-probe.mjs): ${reason} This run is marked failed; see it in the Actions tab." >> "$GITHUB_OUTPUT"
+          elif [ "$code" != "0" ]; then
             # The probe's own one-line reason (`INCONCLUSIVE — …`), or its exit code if it printed none.
             reason=$(grep -m1 -o 'INCONCLUSIVE — .*' "$RUNNER_TEMP/zones.log" || echo "exit $code")
             echo "inconclusive=true" >> "$GITHUB_OUTPUT"
@@ -496,7 +502,7 @@ jobs:
       # rows only, so an analytics flood leaves it at 0 and this step would never
       # run — which is precisely the gap H1 describes.
       - name: Open or update the digest issue
-        if: steps.read.outputs.rows != '0' || steps.zones.outputs.inconclusive == 'true' || steps.growth.outputs.alert == 'true' || (steps.growth.outputs.inquiries != '' && steps.growth.outputs.inquiries != '0') || steps.refusals.outcome == 'failure' || (steps.refusals.outputs.total != '' && steps.refusals.outputs.total != '0') || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
+        if: steps.read.outputs.rows != '0' || steps.zones.outputs.failed == 'true' || steps.zones.outputs.inconclusive == 'true' || steps.growth.outputs.alert == 'true' || (steps.growth.outputs.inquiries != '' && steps.growth.outputs.inquiries != '0') || steps.refusals.outcome == 'failure' || (steps.refusals.outputs.total != '' && steps.refusals.outputs.total != '0') || steps.vitals.outcome == 'failure' || (steps.vitals.outputs.visits != '' && steps.vitals.outputs.visits != '0') || steps.models.outcome == 'failure' || (steps.models.outputs.days != '' && steps.models.outputs.days != '0') || steps.pagestore.outcome == 'failure' || (steps.pagestore.outputs.requests != '' && steps.pagestore.outputs.requests != '0')
         env:
           # Passed through the environment rather than interpolated with ${{ }},
           # for exactly the reason heartbeat.yml gives for its own STALE variable.
@@ -520,7 +526,7 @@ jobs:
           VITALS_SUMMARY: ${{ steps.vitals.outcome == 'success' && steps.vitals.outputs.summary || 'Page speed could not be read this week. See this run in the Actions tab.' }}
           MODELS_SUMMARY: ${{ steps.models.outcome == 'success' && steps.models.outputs.summary || '3D model load rate could not be read this week. See this run in the Actions tab.' }}
           PAGE_STORE_SUMMARY: ${{ steps.pagestore.outcome == 'success' && steps.pagestore.outputs.summary || 'Page store speed could not be read this week. See this run in the Actions tab.' }}
-          # Empty when the zone check passed (it fails the run otherwise), so a good week adds nothing.
+          # Empty when the zone check passed, so a good week prints the one-line default below.
           ZONES_SUMMARY: ${{ steps.zones.outputs.summary }}
         run: |
           set -euo pipefail
@@ -557,3 +563,11 @@ jobs:
               --title "Viewer diagnostics — weekly digest" \
               --body "$body"
           fi
+
+      # LAST, so the digest above was written first (the zone step never stops the job). A real
+      # zone failure still turns the run red, which heartbeat.yml and GitHub's failure email see.
+      - name: Zone check failed
+        if: steps.zones.outputs.failed == 'true'
+        run: |
+          echo "::error::The zone check failed: see the step \"Zone insight sharing is as chosen, and the private links are shielded\" above, and this week's digest issue."
+          exit 1

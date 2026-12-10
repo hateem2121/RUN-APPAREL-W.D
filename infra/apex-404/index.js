@@ -88,7 +88,7 @@ const SECURITY_TXT_PATH = '/.well-known/security.txt'
  * WHY. The setting is one per domain and covers every hostname in it, these two included. From
  * 15 Jan 2027 Cloudflare passes page addresses it samples from real requests to search and AI
  * services, and here the address IS the key: `/<code>`. Cloudflare's page "Share site and page
- * insights" (developers.cloudflare.com/agent-readiness, read 9 Dec 2026): sharing "will exclude
+ * insights" (its Agent Readiness documentation, read 9 Dec 2026): sharing "will exclude
  * sites or pages where the verifier is blocked by a WAF rule or robots.txt rules explicitly
  * targeting its user agent", and the verifier "will ignore wildcard disallows", so the group must
  * name `Cloudflare-Verifier` itself; `User-agent: *` alone would not count.

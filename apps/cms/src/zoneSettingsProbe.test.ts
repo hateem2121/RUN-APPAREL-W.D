@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ROBOTS_TXT } from '../../../infra/apex-404/index.js'
@@ -184,6 +186,12 @@ describe('verifierBlocked', () => {
     [
       'the Disallow belonging to the NEXT group',
       'User-agent: Cloudflare-Verifier\nAllow: /x\nUser-agent: OtherBot\nDisallow: /\n',
+    ],
+    [
+      // The case that splitting groups decides (spec review, 10 Dec): read as one group, the
+      // OtherBot `Disallow: /` would pass for the verifier's and the probe would exit 0.
+      'another agent’s Disallow: / after the verifier’s own partial rule',
+      'User-agent: Cloudflare-Verifier\nDisallow: /private\nUser-agent: OtherBot\nDisallow: /\n',
     ],
     ['an empty file', ''],
     ['nothing read', null],
@@ -393,5 +401,97 @@ describe('the probe inside the diagnostics-digest job', () => {
   it('CONTROL: with a document host taken off the list it is inconclusive, as it was before', async () => {
     const without = allowed.filter((host) => host !== 'profile.wear-run.com')
     expect((await runProbe({ token: 't', fetchImpl: guarded(without) })).code).toBe(2)
+  })
+})
+
+/**
+ * HOW EACH EXIT CODE REACHES THE OWNER (spec review, 10 Dec 2026). The zone step's own shell
+ * script is cut out of the workflow and run here, with the probe replaced by a stub that prints
+ * what the real one prints and exits 0, 1 or 2. So swapping its branches, or stopping the job on
+ * exit 1 (which skipped the rest of the digest, the growth alarm included), fails a test.
+ */
+describe('the zone step’s script, as the workflow runs it', () => {
+  const workflow = readFileSync(
+    join(import.meta.dirname, '../../../.github/workflows/diagnostics-digest.yml'),
+    'utf8',
+  )
+  const step = workflow.slice(workflow.indexOf('        id: zones\n'))
+  const script = (/ {8}run: \|\n((?: {10}.*\n|\n)+)/.exec(step)?.[1] ?? '')
+    .split('\n')
+    .map((line) => line.replace(/^ {10}/, ''))
+    .join('\n')
+
+  function runStep(code: number, printed: string) {
+    const dir = mkdtempSync(join(tmpdir(), 'zones-step-'))
+    const stub = join(dir, 'probe.sh')
+    writeFileSync(stub, `#!/bin/sh\nprintf '%s\\n' "$STUB_PRINT"\nexit ${code}\n`)
+    chmodSync(stub, 0o755)
+    const output = join(dir, 'output')
+    writeFileSync(output, '')
+    const body = script.replace('node scripts/zone-settings-probe.mjs', `"${stub}"`)
+    let exit = 0
+    try {
+      execFileSync('bash', ['-c', body], {
+        env: {
+          PATH: process.env.PATH,
+          RUNNER_TEMP: dir,
+          GITHUB_OUTPUT: output,
+          STUB_PRINT: printed,
+        } as unknown as NodeJS.ProcessEnv,
+        stdio: 'pipe',
+      })
+    } catch (error) {
+      exit = (error as { status?: number }).status ?? -1
+    }
+    return { exit, outputs: readFileSync(output, 'utf8') }
+  }
+
+  it('is the step that runs the probe (the cut found it)', () => {
+    expect(script).toContain('node scripts/zone-settings-probe.mjs')
+  })
+
+  it('exit 0: nothing for the issue, and the step passes', () => {
+    expect(runStep(0, 'OK    "Share site and page insights" is as chosen')).toEqual({
+      exit: 0,
+      outputs: '',
+    })
+  })
+
+  it('exit 1: the step still passes, and says FAILED with the first reason', () => {
+    const { exit, outputs } = runStep(
+      1,
+      '::error::not as chosen:\n   • wear-run.help: site_insights_sharing is ON',
+    )
+    expect(exit).toBe(0)
+    expect(outputs).toContain('failed=true')
+    expect(outputs).not.toContain('inconclusive=true')
+    expect(outputs).toMatch(
+      /summary=❌ \*\*Zone check FAILED\*\*.*• wear-run\.help: site_insights_sharing is ON/,
+    )
+  })
+
+  it('exit 2: the step passes, and says it could not run, with the reason', () => {
+    const { exit, outputs } = runStep(
+      2,
+      '::warning::zone-settings-probe INCONCLUSIVE — CLOUDFLARE_API_TOKEN is not set',
+    )
+    expect(exit).toBe(0)
+    expect(outputs).toContain('inconclusive=true')
+    expect(outputs).not.toContain('failed=true')
+    expect(outputs).toMatch(
+      /summary=⚠️ \*\*Zone check could not run this week\*\*.*CLOUDFLARE_API_TOKEN is not set/,
+    )
+  })
+
+  it('both reach the weekly issue, and a failure turns the run red only in the last step', () => {
+    expect(workflow).toMatch(
+      /if: [^\n]*steps\.zones\.outputs\.failed == 'true'[^\n]*steps\.zones\.outputs\.inconclusive == 'true'/,
+    )
+    expect(workflow).toContain('ZONES_SUMMARY: ${{ steps.zones.outputs.summary }}')
+    expect(workflow).toContain('"${ZONES_SUMMARY:-')
+    const last = workflow.slice(workflow.lastIndexOf('\n      - name: '))
+    expect(last).toContain('- name: Zone check failed')
+    expect(last).toContain("if: steps.zones.outputs.failed == 'true'")
+    expect(last).toContain('exit 1')
   })
 })

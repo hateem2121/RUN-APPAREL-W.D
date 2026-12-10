@@ -8,8 +8,8 @@
  * - wear-run.com ON (2026-12-10, switched back on in the dashboard "in hope that more AI will
  *   refer to our company"), with the private document links SHIELDED.
  * Both changes are in the account's Cloudflare audit log (Manage account → Audit logs, resource
- * `site_insights_sharing`): wear-run.com's on 2026-12-09 at 15:27:50 UTC and 2026-12-10 at
- * 04:06:47 UTC (read 10 Dec 2026).
+ * `site_insights_sharing`): wear-run.com switched OFF on 2026-12-09 at 15:27:50 UTC and back ON
+ * on 2026-12-10 at 04:06:47 UTC (read 10 Dec 2026).
  *
  * THE SHIELD. The setting is one per domain and covers every hostname in it, and the private
  * document links (catalogue./profile.wear-run.com/<code>) are in wear-run.com and put their
