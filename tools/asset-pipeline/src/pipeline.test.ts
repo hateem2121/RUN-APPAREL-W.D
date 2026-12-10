@@ -2343,6 +2343,33 @@ describe('a solid picture shared by several materials', () => {
     expect(materials[2]!.getOcclusionTexture()).toBe(lone)
   })
 
+  it('ships ONE copy of a shared solid picture that prune will not fold (grey occlusion)', async () => {
+    // Second spec review, 2026-12-10: prune folds an occlusion picture only when it is within
+    // 3/255 of white, and never a tilted normal map. Copies it declines stay bound, and each
+    // becomes its own image in the GLB — the phone decodes and uploads every one.
+    const doc = await sharedSolidDocument()
+    const grey = await sharp(Buffer.alloc(64 * 64 * 3, 128), {
+      raw: { width: 64, height: 64, channels: 3 },
+    })
+      .png()
+      .toBuffer()
+    const occlusion = doc.createTexture('').setImage(new Uint8Array(grey)).setMimeType('image/png')
+    for (const material of doc.getRoot().listMaterials()) material.setOcclusionTexture(occlusion)
+    const src = join(dir, 'ao-src.glb')
+    const out = join(dir, 'ao-out.glb')
+    await writeFile(src, await (await createIO()).writeBinary(doc))
+    const { options } = parseOptimizeArgs([src, '--out', out, ...shrinkFlagsFor('balanced')])
+    await optimizeGlb(src, out, options)
+    const { document: written } = await readGlb(out)
+    const bound = written
+      .getRoot()
+      .listMaterials()
+      .map((m) => m.getOcclusionTexture())
+    expect(bound.every(Boolean), 'the grey occlusion picture was folded or lost').toBe(true)
+    expect(new Set(bound).size, 'one shared occlusion picture became several images').toBe(1)
+    expect(written.getRoot().listTextures()).toHaveLength(1)
+  }, 60_000)
+
   it('still folds a lone solid metal/roughness picture BEFORE the metalness fix, so fabric ships matte', async () => {
     // Spec review, 2026-12-10: the first fix (prune keepSolidTextures) let this picture reach
     // normalizePbr still attached; normalizePbr skips a material with one, and the fabric

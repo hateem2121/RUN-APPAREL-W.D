@@ -17,7 +17,12 @@
  * attached and be skipped by it (spec review, 2026-12-10). Splitting leaves prune doing exactly
  * what it always did, in the same place, for every picture; only the shared factor is gone,
  * because each copy has one parent. Copies share the image bytes, and prune disposes each copy
- * it folds, so nothing extra reaches the encoder.
+ * it folds.
+ *
+ * A COPY PRUNE DECLINES MUST BE MERGED BACK: `rejoinSolidTextureCopies()`, right after each
+ * prune. Prune folds an occlusion picture only within 3/255 of white and never a tilted normal
+ * map, so those copies stay bound — and the GLB writer gives every Texture its own image, which
+ * the phone decodes and uploads N times (second spec review, 2026-12-10; a test pins it).
  *
  * "Single-colour" is prune's own test (`getTextureFactor`): over every pixel, the length of the
  * per-channel (max − min) vector, in 0..255 units, is at most 3. A copy is made only for a picture
@@ -25,7 +30,8 @@
  * is left byte-for-byte as it was.
  */
 import type { Document, Material, Texture } from '@gltf-transform/core'
-import { createTransform } from '@gltf-transform/functions'
+import { PropertyType } from '@gltf-transform/core'
+import { createTransform, dedup } from '@gltf-transform/functions'
 import sharp from 'sharp'
 
 /** gltf-transform's `EPS` in `getTextureFactor`, in 0..255 units: `3 / 255` of the full range. */
@@ -69,15 +75,24 @@ const SLOTS: ReadonlyArray<{
 /** Whether a picture passes prune's single-colour test. A picture sharp cannot read is not. */
 export async function isSolidPicture(image: Uint8Array): Promise<boolean> {
   try {
-    // A shrunk copy can only NARROW the range (resampling averages), so a picture that already
-    // fails at 64 px fails at full size: a cheap way to skip the common case without decoding it.
+    // A cheap pre-check on at most 64 px. Nearest-neighbour picks real pixels and never blends
+    // or rings (sharp's default lanczos3 can overshoot), shrink-on-load is off for the same
+    // reason, and a small picture is never enlarged: so the sample's range can only be NARROWER
+    // than the picture's, and a picture that fails here fails at full size.
     const small = await sharp(image)
-      .resize(64, 64, { fit: 'inside' })
+      .resize(64, 64, {
+        fit: 'inside',
+        kernel: 'nearest',
+        withoutEnlargement: true,
+        fastShrinkOnLoad: false,
+      })
       .ensureAlpha()
       .raw()
       .toBuffer()
     if (rangeLength(small) > SOLID_MAX_RANGE) return false
-    const full = await sharp(image, { limitInputPixels: false }).ensureAlpha().raw().toBuffer()
+    // sharp's default pixel limit, as the library's own decoder uses: a picture over it is
+    // "not single-colour" to both, so they agree.
+    const full = await sharp(image).ensureAlpha().raw().toBuffer()
     return rangeLength(full) <= SOLID_MAX_RANGE
   } catch {
     return false
@@ -129,4 +144,13 @@ export function splitSharedSolidTextures(
     }
     options.onResult?.(result)
   })
+}
+
+/**
+ * Merge back the copies prune did not fold. Only pictures with byte-identical images are merged,
+ * and the `dedup()` just before the split already merged every such pair, so the only ones left
+ * to merge here are the split's own copies (see the header).
+ */
+export function rejoinSolidTextureCopies() {
+  return dedup({ propertyTypes: [PropertyType.TEXTURE] })
 }

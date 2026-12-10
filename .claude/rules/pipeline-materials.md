@@ -108,9 +108,14 @@ rendered print is the only judge (its "Before you change the pipeline").
   the export itself was right, which drawing it unprocessed showed. 🟡 **Do not "fix" it with
   `keepSolidTextures: true`**, the first attempt: it moves the fold after `normalizePbr` and
   `solidifyMaterials`, which read the material, and a fabric with a solid metal/roughness picture
-  then ships metallic (the spec review found it; a test now fails on it). With the split, Training
-  Trouser rendered 0.000% different from before the fix. A census of the 43 live garments' raw
-  exports found the shared shape only on Armor-Tech's zip teeth, which are fully transparent.
+  then ships metallic (the spec review found it; a test now fails on it). 🟡 **Each prune is
+  followed by `rejoinSolidTextureCopies()`**: prune declines a grey occlusion picture or a tilted
+  normal map, and a declined copy would ship as its own image, decoded N times on the phone (the
+  second review found it; a test pins it). Measured locally on 2026-12-10, not committed (the
+  renders are the owner's garments): Training Trouser rendered 0.000% different from before the
+  fix, and both new 3D garments came out byte-identical with and without the rejoin. A census of
+  the 43 live garments' raw exports, counting **base-colour bindings only**, found the shared shape
+  only on Armor-Tech's zip teeth, which are fully transparent.
   🟡 **Bisect by running the chain one transform at a time** and printing the value that is wrong
   after each — the culprit was a library step nobody would suspect.
 
