@@ -25,10 +25,16 @@
  * Usage:
  *   node scripts/attach-renders.mjs <slug> --dir <renders dir> [--dry-run]
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createCmsClient, defaultCmsBase, resolveCmsKey } from './cms-client.mjs'
-import { renderRows, screenCopyFor } from './live-garment-writes-lib.mjs'
+import {
+  attachReadBackProblems,
+  renderFolderProblems,
+  renderRows,
+  screenCopyFor,
+  screenCopyProblem,
+} from './live-garment-writes-lib.mjs'
 
 const args = process.argv.slice(2)
 const slug = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--dir')
@@ -52,6 +58,15 @@ const readProduct = async () => {
 
 const product = await readProduct()
 if (!product) throw new Error(`no product with slug "${slug}"`)
+// Every file in the folder must be one the plan uses: a misspelt colour would otherwise be
+// skipped and the run would still report success (review of 2026-12-10).
+const folderProblems = renderFolderProblems(
+  readdirSync(dir),
+  slug,
+  product.colourways.map((row) => String(row.slug)),
+)
+if (folderProblems.length)
+  throw new Error(`renders folder ${dir}:\n  ${folderProblems.join('\n  ')}`)
 const plan = product.colourways
   .map((row) => {
     const file = join(dir, `${slug}-${row.slug}-render.webp`)
@@ -111,13 +126,10 @@ for (const p of plan) {
     `  uploaded ${p.row.slug} -> media ${media.id} as ${media.filename} (GET ${uploaded.served?.status})`,
   )
   if (!p.screen) continue
-  const want = screenCopyFor(String(media.filename))
-  const copy = await upload(want, readFileSync(p.screen), alt)
-  if (copy.doc.filename !== want) {
-    throw new Error(
-      `${p.row.slug}: screen copy stored as ${copy.doc.filename}, the page needs ${want}; nothing attached`,
-    )
-  }
+  const copy = await upload(screenCopyFor(String(media.filename)), readFileSync(p.screen), alt)
+  // Stop before the PATCH: a copy stored under any other name would never be shown.
+  const nameProblem = screenCopyProblem(String(media.filename), String(copy.doc.filename))
+  if (nameProblem) throw new Error(`${p.row.slug}: ${nameProblem}; nothing attached`)
   screenBySlug[p.row.slug] = copy.doc.id
   console.log(`    screen copy -> media ${copy.doc.id} as ${copy.doc.filename}`)
 }
@@ -125,36 +137,15 @@ for (const p of plan) {
 const fresh = await readProduct()
 const rows = renderRows(fresh.colourways, bySlug, screenBySlug)
 if ('error' in rows) throw new Error(rows.error)
-const order = (list) => list.map((r) => `${r.id}:${r.slug}`).join(',')
-// The client sends the rows, reads the product back (`depth=0`) and runs this: the order and
-// ids must be what was read, and every row's renderImage and renderScreen what they should now be.
+// The client sends the rows, reads the product back (`depth=0`) and runs this: the same rows in
+// the same order, the two render fields as intended, every other field as read before.
 const patched = await client.patchDoc(
   'products',
   fresh.id,
   { colourways: rows },
   {
-    verify: (stored) => {
-      const problems = []
-      const back = stored?.colourways ?? []
-      if (order(back) !== order(fresh.colourways)) {
-        problems.push(`ORDER OR IDS CHANGED: ${order(fresh.colourways)} -> ${order(back)}`)
-        return problems
-      }
-      for (const row of back) {
-        const before = fresh.colourways.find((r) => r.id === row.id)
-        const want = bySlug[row.slug] ?? before?.renderImage ?? null
-        if (String(row.renderImage ?? null) !== String(want)) {
-          problems.push(`${row.slug}: renderImage read back ${row.renderImage}, wanted ${want}`)
-        }
-        const wantScreen = screenBySlug[row.slug] ?? before?.renderScreen ?? null
-        if (String(row.renderScreen ?? null) !== String(wantScreen)) {
-          problems.push(
-            `${row.slug}: renderScreen read back ${row.renderScreen}, wanted ${wantScreen}`,
-          )
-        }
-      }
-      return problems
-    },
+    verify: (stored) =>
+      attachReadBackProblems(fresh.colourways, stored?.colourways ?? [], bySlug, screenBySlug),
   },
 )
 if (!patched.ok) throw new Error(patched.error)
