@@ -4358,6 +4358,17 @@ a.contact-block__value:active {
   }
 }
 
+/*
+ * A row heading of one short token ("600", "301"; `isShortToken` in GuidePage.tsx) is never broken:
+ * the rule above let the stitch guide's class column shrink until "600" read "60" over "0" on a 320px
+ * phone (10 Dec 2026). Two classes outweigh `.guide-table :is(th, td)`, so this wins at every width.
+ */
+.guide-table .guide-table__token {
+  overflow-wrap: normal;
+  hyphens: manual;
+  white-space: nowrap;
+}
+
 .guide-table thead th {
   padding-block: 8px;
   font-family: var(--font-mono);
