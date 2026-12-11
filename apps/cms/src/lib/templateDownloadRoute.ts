@@ -8,7 +8,6 @@ import { ruPath } from './locale'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
 import {
   formatTemplateDownloadEmail,
-  TEMPLATE_FORM_ID,
   TEMPLATE_PROBLEM_ID,
   templateDownloadAdminUrl,
   templateDownloadSubject,
@@ -66,12 +65,16 @@ export function templateDownloadPost(
       ),
     )
 
-  /** The thanks: back to the guide, whose notice says the request is being reviewed. */
+  /**
+   * The thanks: back to the guide, at the notice itself (`#template-problem`, the box a refusal also
+   * lands on), so with scripting off it is in view, not above the form under the bar (second review
+   * pass, 11 Dec 2026).
+   */
   const received = (request: NextRequest, russian = false) =>
     formResult(
       request,
       new URL(
-        `${russian ? ruPath(entry.page) : entry.page}?sent=1#${TEMPLATE_FORM_ID}`,
+        `${russian ? ruPath(entry.page) : entry.page}?sent=1#${TEMPLATE_PROBLEM_ID}`,
         request.url,
       ),
     )

@@ -712,7 +712,7 @@ export interface TemplateDownload {
   /**
    * Set only by the "Approve and send" and "Decline" buttons. Empty: downloaded at once, before requests (11 Dec 2026).
    */
-  requestStatus?: ('requested' | 'sent' | 'declined') | null;
+  requestStatus?: ('requested' | 'sending' | 'unsure' | 'sent' | 'declined') | null;
   decidedAt?: string | null;
   decidedBy?: string | null;
   /**

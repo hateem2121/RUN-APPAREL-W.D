@@ -111,11 +111,11 @@ describe.each(CASES)('POST $template', (c) => {
   it('stores the request as waiting under its own template, emails the team, and thanks them with no file', async () => {
     const res = await send(c, { ...GOOD, updates: 'yes' })
     expect(res.status).toBe(303)
-    expect(res.headers.get('location')).toBe(`https://wear-run.com${page}?sent=1#template-download`)
+    expect(res.headers.get('location')).toBe(`https://wear-run.com${page}?sent=1#template-problem`)
     expect(res.headers.get('content-disposition')).toBeNull()
     expect((await res.arrayBuffer()).byteLength).toBe(0)
     const scripted = await send(c, GOOD, { 'x-form-progress': '1' })
-    expect(await scripted.json()).toEqual({ to: `${page}?sent=1#template-download` })
+    expect(await scripted.json()).toEqual({ to: `${page}?sent=1#template-problem` })
 
     // Two requests: the plain post and the scripted one.
     expect(rowsOf('template-downloads')).toHaveLength(2)
@@ -178,7 +178,7 @@ describe.each(CASES)('POST $template', (c) => {
       `https://wear-run.com${page}?error=storage#template-problem`,
     )
     const bot = await send(c, { ...GOOD, website: 'http://spam.example' })
-    expect(bot.headers.get('location')).toBe(`https://wear-run.com${page}?sent=1#template-download`)
+    expect(bot.headers.get('location')).toBe(`https://wear-run.com${page}?sent=1#template-problem`)
     expect(rowsOf('template-downloads')).toHaveLength(1) // only the failed save above
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -186,7 +186,7 @@ describe.each(CASES)('POST $template', (c) => {
   it('tells the team when the form was the Russian guide’s, keeps it, and thanks them there', async () => {
     const res = await send(c, { ...GOOD, lang: 'ru' })
     expect(res.headers.get('location')).toBe(
-      `https://wear-run.com/ru${page}?sent=1#template-download`,
+      `https://wear-run.com/ru${page}?sent=1#template-problem`,
     )
     expect(rowsOf('template-downloads')[0]?.[0].data.language).toBe('ru')
     expect(emailBody().text).toContain(`Language:  Russian (/ru${page})`)

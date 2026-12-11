@@ -50,7 +50,7 @@ const where = (res: Response) => res.headers.get('location')
 const rowsOf = (collection: string) =>
   payload.create.mock.calls.filter(([args]) => args.collection === collection)
 const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
-const THANKS = 'https://wear-run.com/guides/tech-pack-template?sent=1#template-download'
+const THANKS = 'https://wear-run.com/guides/tech-pack-template?sent=1#template-problem'
 /** The thanks, and nothing to save: no file, no attachment header, an empty body. */
 const isTheThanks = async (res: Response, to = THANKS) =>
   res.status === 303 &&
@@ -233,7 +233,7 @@ describe('from the Russian guide', () => {
     expect(
       await isTheThanks(
         res,
-        'https://wear-run.com/ru/guides/tech-pack-template?sent=1#template-download',
+        'https://wear-run.com/ru/guides/tech-pack-template?sent=1#template-problem',
       ),
     ).toBe(true)
     expect(rowsOf('template-downloads')[0]?.[0].data.language).toBe('ru')

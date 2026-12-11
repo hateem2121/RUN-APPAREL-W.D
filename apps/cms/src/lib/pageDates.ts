@@ -160,15 +160,15 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
   '/contact': page(PARSER_FINGERPRINT, '93549f088340'),
   // A free template is a request the owner decides (owner, 2026-12-11), its section corrected after the
-  // review pass the same day (the updates paragraph, "we" decide, Resend's second job); the time
-  // `date` printed then. Before:
+  // review passes the same day (the updates paragraph, "we" decide, Resend's second job); the time
+  // `date` printed after the last. Before:
   // the template paragraph naming all four free templates (2026-12-10T20:33:18+05:00), Meta's two
   // cookies named, `_fbp` and `_fbc`
   // (2026-12-09T17:02:32+05:00), the Global Privacy Control sentence (#616, 2026-12-09T13:37:54+05:00; its
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/privacy': page('2026-12-11T09:13:41+05:00', '4d5e0702c165'),
+  '/privacy': page('2026-12-11T09:21:14+05:00', '089f4c904e55'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 

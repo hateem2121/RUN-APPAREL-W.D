@@ -148,6 +148,8 @@ export const TemplateDownloads: CollectionConfig = {
           { label: 'Waiting for your decision', value: 'requested' },
           // A claim while the email goes (`templateRequest.ts`): no second press can act on it.
           { label: 'Being sent', value: 'sending' },
+          // No answer from the email service in time: it may have gone (`templateRequest.ts`).
+          { label: 'May have been sent: check Resend', value: 'unsure' },
           { label: 'Sent', value: 'sent' },
           { label: 'Declined', value: 'declined' },
         ],

@@ -27,13 +27,19 @@ import { techPackTemplate } from './techPackTemplate'
  * the key `template-request/<id>` for 24 hours and answers a repeat without sending it (resend.com/docs,
  * "Idempotency keys", read 11 Dec 2026).
  *
+ * ⚠️ NO ANSWER IS NOT A REFUSAL (second review pass, 11 Dec 2026). If Resend does not answer within our
+ * 8 seconds, it may still have sent the email, and the key above lasts only 24 hours. Such a request
+ * becomes `unsure` ("May have been sent: check Resend"), and the panel says so before either button
+ * acts, rather than offering a fresh press as if nothing had gone. A refusal Resend did answer puts
+ * it back to waiting.
+ *
  * ⚠️ `sending` IS A CLAIM, NOT A RESULT. It becomes `sent` once Resend accepted the email; a refusal
  * puts the request back to `requested`, with the reason and its time in `sendError`, so the owner can
  * press again.
  */
 
 /** The request's state. Empty (`null`) is a row from before requests: downloaded at once. */
-export const REQUEST_STATUSES = ['requested', 'sending', 'sent', 'declined'] as const
+export const REQUEST_STATUSES = ['requested', 'sending', 'unsure', 'sent', 'declined'] as const
 export type RequestStatus = (typeof REQUEST_STATUSES)[number]
 
 /** Each template's workbook, built in the Worker when it is sent. */
@@ -101,7 +107,7 @@ async function claim(payload: Payload, id: string | number, to: 'sending' | 'dec
   const db = (payload.db as unknown as { drizzle: { run: (query: unknown) => Promise<unknown> } })
     .drizzle
   const result = await db.run(
-    sql`UPDATE template_downloads SET request_status = ${to} WHERE id = ${id} AND request_status = 'requested'`,
+    sql`UPDATE template_downloads SET request_status = ${to} WHERE id = ${id} AND request_status IN ('requested', 'unsure')`,
   )
   return changesOf(result) === 1
 }
@@ -163,9 +169,24 @@ export async function approveRequest(
     ],
     idempotencyKey: `template-request/${row.id}`,
   })
+  if (!outcome.notified && outcome.unanswered) {
+    // It may have gone: say so, and leave the next step to a person who has checked.
+    const error = `${now.toISOString()}: no answer from the email service in time; it may have been delivered (${outcome.notifyError ?? 'no reason given'})`
+    await payload.update({
+      collection: 'template-downloads',
+      id,
+      data: { requestStatus: 'unsure', sendError: error },
+      overrideAccess: true,
+    })
+    return {
+      ok: false,
+      status: 504,
+      error: `The email service did not answer in time. It may have been delivered: check Resend for ${row.email} before pressing again.`,
+    }
+  }
   if (!outcome.notified) {
     const error = `${now.toISOString()}: ${outcome.notifyError ?? 'The email was not accepted.'}`
-    // Back to waiting, with the reason and its time, so the owner can press again.
+    // Refused for certain: back to waiting, with the reason and its time, so the owner can press again.
     await payload.update({
       collection: 'template-downloads',
       id,

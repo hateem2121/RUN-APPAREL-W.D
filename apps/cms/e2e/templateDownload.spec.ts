@@ -34,10 +34,12 @@ test.describe('the tech pack template request', () => {
     await page.goto(GUIDE)
     await fillForm(page)
     await page.getByRole('button', { name: 'Request the template' }).click()
-    await expect(page).toHaveURL(new RegExp(`${GUIDE}\\?sent=1`))
+    await expect(page).toHaveURL(new RegExp(`${GUIDE}\\?sent=1#template-problem\$`))
+    // On screen, not merely on the page: the thanks once landed above the form, under the bar, where
+    // a visitor without scripting would not see it and might send the form again (11 Dec 2026).
     await expect(
       page.getByText('Thank you. We review each request and will email you.'),
-    ).toBeVisible()
+    ).toBeInViewport()
     expect(downloaded).toBe(false)
     await context.close()
   })

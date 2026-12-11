@@ -117,12 +117,21 @@ describe('sendNotification', () => {
     expect(outcome.notifyError).toBe(`Resend answered 422: ${'x'.repeat(200)}`)
   })
 
-  it('never throws: a network failure comes back as a reason', async () => {
+  it('never throws: a network failure comes back as a reason, marked unanswered', async () => {
     fetchMock.mockRejectedValue(new Error('offline'))
     expect(await sendNotification(mail)).toEqual({
       notified: false,
       notifyError: 'Error: offline',
+      // No answer is not a refusal: the email may have gone (an approved template, 11 Dec 2026).
+      unanswered: true,
     })
+  })
+
+  it('a refusal Resend did answer is not marked unanswered', async () => {
+    fetchMock.mockResolvedValue(new Response('bad', { status: 422 }))
+    const outcome = await sendNotification(mail)
+    expect(outcome.notified).toBe(false)
+    expect(outcome.unanswered).toBeUndefined()
   })
 })
 

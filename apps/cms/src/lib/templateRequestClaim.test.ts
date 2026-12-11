@@ -96,6 +96,17 @@ it('a Decline racing an Approve: only one of them changes the request', async ()
   database.close()
 })
 
+it('a request marked "may have been sent" can be decided once more, by one press only', async () => {
+  const { database, id, payload, statusOf } = await setup('unsure')
+  const results = await Promise.all([
+    approveRequest(payload, id, OWNER),
+    declineRequest(payload, id, OWNER),
+  ])
+  expect(results.filter((r) => r.ok)).toHaveLength(1)
+  expect(['sending', 'declined']).toContain(statusOf())
+  database.close()
+})
+
 for (const status of ['sent', 'declined', 'sending', null]) {
   it(`a request ${status ?? 'from before requests'} is not claimed and nothing is sent`, async () => {
     const { database, id, payload, statusOf } = await setup(status)

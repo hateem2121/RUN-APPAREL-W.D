@@ -70,9 +70,15 @@ type MailMessage = {
 }
 
 /** Never throws. A notification is a nice-to-have; the stored row is the thing. */
-export async function sendNotification(
-  mail: MailMessage,
-): Promise<{ notified: boolean; notifyError?: string }> {
+export async function sendNotification(mail: MailMessage): Promise<{
+  notified: boolean
+  notifyError?: string
+  /**
+   * No answer came (a timeout or a network error), so Resend may have sent it anyway; a refusal Resend
+   * did answer is not this. An approved template treats the two apart (`templateRequest.ts`).
+   */
+  unanswered?: boolean
+}> {
   const key = process.env.RESEND_API_KEY?.trim()
   if (!key) return { notified: false, notifyError: 'RESEND_API_KEY is not set on this Worker' }
 
@@ -108,7 +114,7 @@ export async function sendNotification(
       notifyError: `Resend answered ${res.status}: ${(await res.text()).slice(0, 200)}`,
     }
   } catch (err) {
-    return { notified: false, notifyError: String(err).slice(0, 200) }
+    return { notified: false, notifyError: String(err).slice(0, 200), unanswered: true }
   }
 }
 

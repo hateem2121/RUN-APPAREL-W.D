@@ -73,7 +73,7 @@ describe('approve and send', () => {
     expect(run).toHaveBeenCalledTimes(1)
     expect(statement()).toContain('UPDATE template_downloads SET request_status = ')
     expect(statement()).toContain('sending')
-    expect(statement()).toContain("AND request_status = 'requested'")
+    expect(statement()).toContain("AND request_status IN ('requested', 'unsure')")
     expect(run.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[0] ?? 0)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -122,6 +122,18 @@ describe('approve and send', () => {
     expect(data).not.toHaveProperty('decidedAt')
   })
 
+  it('marks it "may have been sent" when the email service does not answer, not waiting', async () => {
+    // A timeout or a network error: Resend may still have sent it, and its key lasts only 24 hours.
+    fetchMock.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'))
+    const result = await approveRequest(asPayload, 7, OWNER, NOW)
+    expect(result).toMatchObject({ ok: false, status: 504 })
+    expect((result as { error: string }).error).toContain('check Resend for amy@clubco.example')
+    const data = updateData()
+    expect(data.requestStatus).toBe('unsure')
+    expect(String(data.sendError)).toContain('it may have been delivered')
+    expect(String(data.sendError)).toContain(NOW.toISOString())
+  })
+
   it('a press that finds the request already claimed sends nothing and changes nothing', async () => {
     // Another tab or another admin got there first: the statement changed no row.
     run.mockResolvedValue(changed(0))
@@ -168,7 +180,7 @@ describe('decline', () => {
       status: 'declined',
     })
     expect(statement()).toContain('declined')
-    expect(statement()).toContain("AND request_status = 'requested'")
+    expect(statement()).toContain("AND request_status IN ('requested', 'unsure')")
     expect(fetchMock).not.toHaveBeenCalled()
     expect(updateData()).toEqual({ decidedAt: NOW.toISOString(), decidedBy: 'owner@example.com' })
   })

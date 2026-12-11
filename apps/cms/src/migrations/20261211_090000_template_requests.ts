@@ -4,7 +4,8 @@ import { type MigrateDownArgs, type MigrateUpArgs, sql } from '@payloadcms/db-d1
  * Template downloads become requests the owner decides (owner, 11 Dec 2026: "you are not meant to send
  * them directly. Treat it as a request that comes to me and I decide"). Five columns on
  * `template_downloads` (`TemplateDownloads.ts`):
- * - `request_status` (`requestStatus`): `requested`, `sent` or `declined`;
+ * - `request_status` (`requestStatus`): `requested`, `sending`, `unsure`, `sent` or `declined`
+ *   (`templateRequest.ts` says what each means; a plain `text` column, so a new value needs no migration);
  * - `decided_at` and `decided_by`: when, and by whose account, it was approved or declined;
  * - `language` (`language`): the page the request came from, `en` or `ru`, so an approved template's
  *   email goes out in the visitor's language;

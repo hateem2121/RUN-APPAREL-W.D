@@ -415,8 +415,8 @@ export default async function PrivacyPage() {
               a record that you did. Every update carries a link to stop them, and you can withdraw
               your consent at any time by writing to{' '}
               <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>. If you leave the box
-              unticked, we send you nothing but the template you asked for, if we approve it, and we
-              do not message or call you unless you write to us first.
+              unticked, we send you nothing but the template, if we approve it, and we do not email,
+              message or call you unless you write to us first.
             </p>
             <p>
               <strong>How long we keep them.</strong> Your details are kept for 2 years from our

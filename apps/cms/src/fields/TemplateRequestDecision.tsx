@@ -32,7 +32,9 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
 
   if (!id) return null
 
-  if (fields.status !== 'requested') {
+  // `unsure`: the email service did not answer in time, so it may have gone (`templateRequest.ts`).
+  const unsure = fields.status === 'unsure'
+  if (fields.status !== 'requested' && !unsure) {
     const said =
       fields.status === 'sent'
         ? `Sent${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}.`
@@ -61,8 +63,12 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
   async function decide(action: 'approve' | 'decline') {
     const question =
       action === 'approve'
-        ? `Email the template to ${fields.email ?? 'this person'} now?`
-        : 'Decline this request? Nothing will be sent to them.'
+        ? unsure
+          ? `The last attempt may already have reached ${fields.email ?? 'them'}. Check the Resend log first. Send the template again now?`
+          : `Email the template to ${fields.email ?? 'this person'} now?`
+        : unsure
+          ? 'Decline this request? If the last attempt reached them, they already have the template.'
+          : 'Decline this request? Nothing will be sent to them.'
     if (!window.confirm(question)) return
     setBusy(true)
     setMessage(null)
@@ -89,7 +95,11 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
 
   return (
     <div className="field-type" style={{ marginBottom: 16 }}>
-      <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Waiting for your decision.</p>
+      <p style={{ margin: '0 0 8px', fontWeight: 600 }}>
+        {unsure
+          ? `May have been sent: the email service did not answer in time. Check the Resend log for ${fields.email ?? 'this address'} before you press either button.`
+          : 'Waiting for your decision.'}
+      </p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Button buttonStyle="primary" disabled={busy} onClick={() => decide('approve')}>
           Approve and send
