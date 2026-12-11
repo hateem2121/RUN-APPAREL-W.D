@@ -14,7 +14,7 @@ import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
  *
  * Four details are required, two are optional, and a separate box starts unticked (the owner's
  * answers of 5 Nov: "Name, Job title, Company Email, whatsapp number company, country"; the split
- * was left to the build, and the privacy page's "Template downloads" names the same four). The
+ * was left to the build, and the privacy page's "Template requests" names the same four). The
  * honeypot, the cleaning and the email check are the contact form's (`inquiry.ts`), so the two forms
  * refuse and accept the same input.
  */

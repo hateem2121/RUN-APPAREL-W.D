@@ -98,7 +98,7 @@ test.describe('the tech pack template request', () => {
     await page.goto(`${GUIDE}?error=too-many#template-problem`)
     const notice = page.locator('#template-problem')
     await expect(notice).toHaveText(
-      'That is several downloads in a short time. Please wait a few minutes and try again.',
+      'That is several requests in a short time. Please wait a few minutes and try again.',
     )
     await expect(notice).toBeFocused()
     // NEGATIVE CONTROL: with no code there is no notice at all.
@@ -111,9 +111,9 @@ test.describe('the tech pack template request', () => {
     const link = page.getByRole('link', { name: 'Privacy notice.' })
     await expect(link).toHaveAttribute('href', '/privacy#template-downloads')
     await page.goto('/privacy#template-downloads')
-    await expect(page.locator('h2#template-downloads')).toHaveText('Template downloads')
+    await expect(page.locator('h2#template-downloads')).toHaveText('Template requests')
     await expect(page.locator('nav.legal__toc a[href="#template-downloads"]')).toHaveText(
-      'Template downloads',
+      'Template requests',
     )
   })
 })
