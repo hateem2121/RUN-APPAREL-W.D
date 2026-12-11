@@ -6,6 +6,7 @@ import {
   FAMILY_PAGE_SOURCES,
   GUIDE_PAGE_SOURCES,
   POLICY_PAGE_SOURCES,
+  VIDEO_PAGE_SOURCES,
 } from '../publicViewerHeaders.mjs'
 import AxeBuilder from '@axe-core/playwright'
 import { RELATIONSHIP } from '../src/lib/companyFacts'
@@ -734,6 +735,8 @@ test.describe('search visibility follows the committed switch: visible since lau
         // The two CMS hubs, listed from day one (owner, 2026-10-07).
         '/journal',
         '/case-studies',
+        // The soccer balls' film watch pages (owner, 2026-12-11).
+        ...VIDEO_PAGE_SOURCES,
         // Each page's Russian twin (2026-11-15); posts and case studies have none.
         ...RU_PAGE_SOURCES,
       ].sort(),
