@@ -624,6 +624,8 @@ describe('a guide draws a diagram only beside words that name each panel (owner,
       'stitch-classes',
     ],
     ['/guides/stitch-and-seam-types', 'What are the seam types?', 'seam-classes'],
+    // The single sampling plan's n and c (owner, 11 Dec 2026).
+    ['/guides/aql-inspection', 'How does a sampling plan accept or reject a lot?', 'aql-decision'],
   ] as const
 
   const drawnIn = (guides: readonly (typeof GUIDES)[number][]) =>

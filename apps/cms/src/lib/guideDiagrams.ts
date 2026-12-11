@@ -29,7 +29,13 @@ import { DIAGRAM_PAUSE_RU, DIAGRAM_PLAY_RU, DIAGRAM_WORDS_RU } from './guideDiag
  *   ("a material placed underneath the fabric being embroidered") and International Coatings for puff
  *   ink (Puff Additive 220: "a raised or puff effect"), all read 10 Dec 2026. Screen printing draws
  *   the guide's own sentence: no ink maker's own page was found saying where plastisol and water-based
- *   ink sit, so the panel does not pick one.
+ *   ink sit, so the panel does not pick one;
+ * - aql decision: NIST/SEMATECH e-Handbook of Statistical Methods, 6.2.3 ("The sample size is n, and
+ *   the lot is rejected if there are more than c defectives in the sample; otherwise the lot is
+ *   accepted"), 6.2.3.1 (the steps) and 6.2.1 (a sample "picked at random from the lot"), read
+ *   11 Dec 2026. No figure from ISO 2859-1 or ANSI/ASQ Z1.4, whose tables may not be reproduced (the
+ *   guide's own section says so): n and c stay letters, and the drawing's lot, sample and defectives
+ *   are a picture of the rule, not a plan from either standard (owner approved the words, 11 Dec 2026).
  *
  * ⚠️ SHORT LINES, NO WRAPPING: SVG text does not wrap, so each line is written to fit a panel 240
  * units wide (`MAX_LINE`, held by the tests in both languages), which a 320px phone draws at about
@@ -190,6 +196,36 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
         key: 'special',
         heading: ['Special inks'],
         note: ['Puff ink, for one, rises', 'as a raised layer'],
+      },
+    ],
+  },
+  'aql-decision': {
+    caption:
+      'How a single sampling plan decides a lot. The letters stand for numbers that the standard’s own tables give; this page prints none.',
+    panels: [
+      {
+        key: 'n',
+        tag: 'n',
+        heading: ['how many pieces', 'are checked'],
+        note: ['Picked at random', 'from the whole lot.'],
+      },
+      {
+        key: 'c',
+        tag: 'c',
+        heading: ['the most defectives', 'allowed'],
+        note: ['Set by the same plan', 'as n, before checking.'],
+      },
+      {
+        key: 'accept',
+        tag: '≤ c',
+        heading: ['c or fewer', 'accepts it'],
+        note: ['Defectives in the', 'sample: lot accepted.'],
+      },
+      {
+        key: 'reject',
+        tag: '> c',
+        heading: ['More than c', 'rejects the lot'],
+        note: ['The whole lot fails,', 'not only the sample.'],
       },
     ],
   },

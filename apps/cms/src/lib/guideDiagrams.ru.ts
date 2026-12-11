@@ -145,6 +145,37 @@ export const DIAGRAM_WORDS_RU: Readonly<Record<GuideDiagram, DiagramWords>> = {
       },
     ],
   },
+  // The letters n and c are Latin, as the Russian guide writes them («n — сколько изделий проверяют»).
+  'aql-decision': {
+    caption:
+      'Как одноступенчатый план решает судьбу партии. Буквы заменяют числа из таблиц самого стандарта; на этой странице их нет.',
+    panels: [
+      {
+        key: 'n',
+        tag: 'n',
+        heading: ['сколько изделий', 'проверяют'],
+        note: ['Отбирают случайно', 'из всей партии.'],
+      },
+      {
+        key: 'c',
+        tag: 'c',
+        heading: ['наибольшее допустимое', 'число дефектных'],
+        note: ['Задано тем же планом,', 'что и n, заранее.'],
+      },
+      {
+        key: 'accept',
+        tag: '≤ c',
+        heading: ['c или меньше —', 'принимают'],
+        note: ['Дефектных не больше c:', 'партию принимают.'],
+      },
+      {
+        key: 'reject',
+        tag: '> c',
+        heading: ['Больше c —', 'партию бракуют'],
+        note: ['Бракуют всю партию,', 'а не только выборку.'],
+      },
+    ],
+  },
 }
 
 /** The pause button's names on a Russian page, each followed by the panel's name («Пауза: Челночный стежок»). */
