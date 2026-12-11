@@ -185,7 +185,7 @@ export const TemplateDownloads: CollectionConfig = {
         admin: {
           readOnly: true,
           description:
-            'If "Approve and send" could not send the email, the reason. The request stays waiting.',
+            'If "Approve and send" could not send the email, the reason and its time. A clear refusal puts the request back to waiting; if the email may have gone, it shows "May have been sent: check Resend".',
         },
       },
       {

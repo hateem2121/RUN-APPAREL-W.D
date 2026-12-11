@@ -17,25 +17,29 @@ import { techPackTemplate } from './techPackTemplate'
  * page they asked on. "Decline" sends nothing (his choice that day) and is recorded the same way.
  *
  * ⚠️ A DECISION CLAIMS THE REQUEST FIRST, IN ONE STATEMENT. `UPDATE … WHERE request_status =
- * 'requested'` changes the row for the first press only; a second press, a second tab, another admin
+ * 'requested'` (or `'unsure'`, below) changes the row for the first press only; a second press, a second tab, another admin
  * or a Decline racing an Approve finds nothing to change and is refused, so a template is never
  * emailed twice (review pass, 11 Dec 2026: a read-then-write check could be raced). A row stored
  * before requests existed (an empty status: it was downloaded at once) is never a request.
  *
- * ⚠️ ONE IDEMPOTENCY KEY PER REQUEST. If Resend accepts the email after our 8-second wait, the request
- * goes back to waiting with the reason, and a second press sends the same email again: Resend keeps
- * the key `template-request/<id>` for 24 hours and answers a repeat without sending it (resend.com/docs,
- * "Idempotency keys", read 11 Dec 2026).
+ * ⚠️ ONE IDEMPOTENCY KEY PER REQUEST. Resend keeps the key `template-request/<id>` for 24 hours and
+ * answers a repeat without sending it again (resend.com/docs, "Idempotency keys", read 11 Dec 2026),
+ * so a second press within a day after an email that did go out sends nothing more.
  *
  * ⚠️ NO ANSWER IS NOT A REFUSAL (second review pass, 11 Dec 2026). If Resend does not answer within our
  * 8 seconds, it may still have sent the email, and the key above lasts only 24 hours. Such a request
  * becomes `unsure` ("May have been sent: check Resend"), and the panel says so before either button
- * acts, rather than offering a fresh press as if nothing had gone. A refusal Resend did answer puts
- * it back to waiting.
+ * acts, rather than offering a fresh press as if nothing had gone. Only a CLEAR REFUSAL puts a request
+ * back to waiting: a 4xx answer other than 409 (a repeat while the first is still running) and 429
+ * (too many); a 5xx, a 409, a 429 or no answer may mean it went, so the request is `unsure`.
  *
- * ⚠️ `sending` IS A CLAIM, NOT A RESULT. It becomes `sent` once Resend accepted the email; a refusal
- * puts the request back to `requested`, with the reason and its time in `sendError`, so the owner can
- * press again.
+ * ⚠️ `unsure` STAYS `unsure` (third review pass, 11 Dec 2026). A request that may have been sent is
+ * never put back to plain waiting by a later attempt, whatever that attempt's answer, or a press a
+ * day later, after the key has gone, would send a second copy with no warning left. Only a sent email
+ * or a decline ends it.
+ *
+ * ⚠️ `sending` IS A CLAIM, NOT A RESULT. It becomes `sent` once Resend accepted the email, or goes back
+ * as above, with the reason and its time in `sendError`.
  */
 
 /** The request's state. Empty (`null`) is a row from before requests: downloaded at once. */
@@ -100,17 +104,33 @@ const changesOf = (result: unknown): number => {
 }
 
 /**
- * Move a waiting request to `to`, in one statement that changes it only while it is still waiting.
- * True when this call is the one that moved it.
+ * Move a request from `from` to `to`, in one statement that changes it only while it is still in
+ * `from`. True when this call is the one that moved it.
  */
-async function claim(payload: Payload, id: string | number, to: 'sending' | 'declined') {
+async function claim(
+  payload: Payload,
+  id: string | number,
+  from: 'requested' | 'unsure',
+  to: 'sending' | 'declined',
+) {
   const db = (payload.db as unknown as { drizzle: { run: (query: unknown) => Promise<unknown> } })
     .drizzle
   const result = await db.run(
-    sql`UPDATE template_downloads SET request_status = ${to} WHERE id = ${id} AND request_status IN ('requested', 'unsure')`,
+    sql`UPDATE template_downloads SET request_status = ${to} WHERE id = ${id} AND request_status = ${from}`,
   )
   return changesOf(result) === 1
 }
+
+/** Claim a decidable request: which state it was in, or null when this press got nothing. */
+async function claimEither(payload: Payload, id: string | number, to: 'sending' | 'declined') {
+  if (await claim(payload, id, 'requested', to)) return 'requested' as const
+  if (await claim(payload, id, 'unsure', to)) return 'unsure' as const
+  return null
+}
+
+/** A refusal Resend answered that means the email did not go: a 4xx, but not 409 or 429. */
+const refusedForCertain = (status: number | undefined) =>
+  status !== undefined && status >= 400 && status < 500 && status !== 409 && status !== 429
 
 /** Why a request could not be claimed, read after the claim failed. */
 async function refusal(payload: Payload, id: string | number): Promise<Decision> {
@@ -145,7 +165,8 @@ export async function approveRequest(
   user: { email?: unknown; id?: unknown },
   now = new Date(),
 ): Promise<Decision> {
-  if (!(await claim(payload, id, 'sending'))) return refusal(payload, id)
+  const was = await claimEither(payload, id, 'sending')
+  if (!was) return refusal(payload, id)
   const row = (await payload.findByID({
     collection: 'template-downloads',
     id,
@@ -169,9 +190,10 @@ export async function approveRequest(
     ],
     idempotencyKey: `template-request/${row.id}`,
   })
-  if (!outcome.notified && outcome.unanswered) {
-    // It may have gone: say so, and leave the next step to a person who has checked.
-    const error = `${now.toISOString()}: no answer from the email service in time; it may have been delivered (${outcome.notifyError ?? 'no reason given'})`
+  if (!outcome.notified && (was === 'unsure' || !refusedForCertain(outcome.status))) {
+    // It may have gone (now or on an earlier attempt): say so, and leave the next step to a person
+    // who has checked.
+    const error = `${now.toISOString()}: it may have been delivered (${outcome.notifyError ?? 'no answer'})`
     await payload.update({
       collection: 'template-downloads',
       id,
@@ -181,7 +203,7 @@ export async function approveRequest(
     return {
       ok: false,
       status: 504,
-      error: `The email service did not answer in time. It may have been delivered: check Resend for ${row.email} before pressing again.`,
+      error: `The email service did not confirm it. It may have been delivered: check Resend for ${row.email} before pressing again.`,
     }
   }
   if (!outcome.notified) {
@@ -218,7 +240,7 @@ export async function declineRequest(
   user: { email?: unknown; id?: unknown },
   now = new Date(),
 ): Promise<Decision> {
-  if (!(await claim(payload, id, 'declined'))) return refusal(payload, id)
+  if (!(await claimEither(payload, id, 'declined'))) return refusal(payload, id)
   await payload.update({
     collection: 'template-downloads',
     id,

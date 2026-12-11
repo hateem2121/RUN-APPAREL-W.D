@@ -78,6 +78,8 @@ export async function sendNotification(mail: MailMessage): Promise<{
    * did answer is not this. An approved template treats the two apart (`templateRequest.ts`).
    */
   unanswered?: boolean
+  /** The HTTP status Resend answered with, when it answered and refused. */
+  status?: number
 }> {
   const key = process.env.RESEND_API_KEY?.trim()
   if (!key) return { notified: false, notifyError: 'RESEND_API_KEY is not set on this Worker' }
@@ -112,6 +114,7 @@ export async function sendNotification(mail: MailMessage): Promise<{
     return {
       notified: false,
       notifyError: `Resend answered ${res.status}: ${(await res.text()).slice(0, 200)}`,
+      status: res.status,
     }
   } catch (err) {
     return { notified: false, notifyError: String(err).slice(0, 200), unanswered: true }

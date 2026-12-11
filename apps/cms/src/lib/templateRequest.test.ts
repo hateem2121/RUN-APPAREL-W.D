@@ -73,7 +73,9 @@ describe('approve and send', () => {
     expect(run).toHaveBeenCalledTimes(1)
     expect(statement()).toContain('UPDATE template_downloads SET request_status = ')
     expect(statement()).toContain('sending')
-    expect(statement()).toContain("AND request_status IN ('requested', 'unsure')")
+    // Only while it is still in the state it was claimed from: here, waiting.
+    expect(statement()).toContain('AND request_status = ')
+    expect(statement()).toContain('"requested"')
     expect(run.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[0] ?? 0)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -120,6 +122,28 @@ describe('approve and send', () => {
     expect(String(data.sendError)).toContain('Resend answered 403')
     expect(String(data.sendError)).toContain(NOW.toISOString())
     expect(data).not.toHaveProperty('decidedAt')
+  })
+
+  for (const status of [500, 409, 429]) {
+    it(`marks it "may have been sent" on a ${status} answer, which may not mean it did not go`, async () => {
+      fetchMock.mockResolvedValue(new Response('try later', { status }))
+      expect(await approveRequest(asPayload, 7, OWNER, NOW)).toMatchObject({
+        ok: false,
+        status: 504,
+      })
+      expect(updateData().requestStatus).toBe('unsure')
+    })
+  }
+
+  it('a request that may have been sent stays so, even when a later attempt is clearly refused', async () => {
+    // Claimed from "unsure": the first statement (from waiting) changes nothing, the second does.
+    run.mockResolvedValueOnce(changed(0)).mockResolvedValueOnce(changed(1))
+    payload.findByID.mockResolvedValue({ ...ROW, requestStatus: 'sending' })
+    fetchMock.mockResolvedValue(new Response('invalid', { status: 422 }))
+    expect(await approveRequest(asPayload, 7, OWNER, NOW)).toMatchObject({ ok: false, status: 504 })
+    expect(statement(1)).toContain('"unsure"')
+    // Never back to plain waiting: a press a day later must still see the warning.
+    expect(updateData().requestStatus).toBe('unsure')
   })
 
   it('marks it "may have been sent" when the email service does not answer, not waiting', async () => {
@@ -180,7 +204,9 @@ describe('decline', () => {
       status: 'declined',
     })
     expect(statement()).toContain('declined')
-    expect(statement()).toContain("AND request_status IN ('requested', 'unsure')")
+    // Only while it is still in the state it was claimed from: here, waiting.
+    expect(statement()).toContain('AND request_status = ')
+    expect(statement()).toContain('"requested"')
     expect(fetchMock).not.toHaveBeenCalled()
     expect(updateData()).toEqual({ decidedAt: NOW.toISOString(), decidedBy: 'owner@example.com' })
   })
