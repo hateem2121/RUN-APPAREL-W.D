@@ -145,6 +145,8 @@ export async function generateMetadata(): Promise<Metadata> {
        */
       apple: '/apple-touch-icon.png',
     },
+    // Android's home-screen shortcut and installed-site icon: the same picture (owner, 2026-12-11, D57).
+    manifest: '/manifest.webmanifest',
   }
 }
 

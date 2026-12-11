@@ -286,13 +286,15 @@ describe('the owner can replace the tab icon from the CMS', () => {
       expect(body.endsWith('-'), 'an XML comment body may not end with a hyphen').toBe(false)
     }
     /*
-     * The other half of the same fix. The ground is transparent by the owner's choice (2026-09-16,
-     * and again for the 2027 logo on 2026-11-15: a background "does not look good"), so one
-     * fixed colour disappears against one of the two tab strips — the mark has to follow the
-     * theme. Verified in Chromium 2026-09-16: rgb(29,31,26) on light and rgb(205,243,69) on dark.
-     * The 2027 mark keeps both: ink letters on light, volt letters on dark (the owner's option 3).
+     * One picture everywhere since 2026-12-11 (owner, option D1, decision D57): the owner's full
+     * logo, ink letters on volt blocks, on a solid paper ground. Until then the tab icon was
+     * see-through and followed the theme (2026-09-16, 2026-11-15), and Google got a separate dark
+     * square whose thin volt letters the owner found "barely visible". A solid ground looks the
+     * same on a light or a dark tab strip, so a theme rule would now only make the tab and Google
+     * disagree: none may come back.
      */
-    expect(svg).toMatch(/@media \(prefers-color-scheme: dark\)/)
+    expect(svg).not.toContain('@media')
+    expect(svg).toMatch(/<rect [^>]*fill="#f1efea"/)
     expect(svg).toContain('#1d1f1a')
     expect(svg).toContain('#cdf345')
   })
@@ -323,6 +325,10 @@ describe('the owner can replace the tab icon from the CMS', () => {
     'favicon-96x96.png': 96,
     'apple-touch-icon.png': 180,
     'logo-square.png': 480,
+    // The web app manifest's icons (2026-12-11, D57): Android draws a maskable icon edge to edge.
+    'icon-192.png': 192,
+    'icon-512.png': 512,
+    'icon-maskable-512.png': 512,
   }
   const pngHeader = (bytes: Buffer) => ({
     width: bytes.readUInt32BE(16),
@@ -354,6 +360,65 @@ describe('the owner can replace the tab icon from the CMS', () => {
     wide.writeUInt32BE(288, 16)
     wide[25] = 2
     expect(isSolidSquare(wide, 96)).toBe(false)
+  })
+
+  /**
+   * The web app manifest (owner's yes, 2026-12-11, D57). Android reads its icons for a home-screen
+   * shortcut, and an icon it lists but the site does not hold, or holds at another size, is drawn
+   * from whatever is left. So every listed picture must exist at the size it claims, and a maskable
+   * one must be there: without it Android shrinks the icon onto a white disc (MDN, "Define your
+   * app icons", read 2026-12-11).
+   */
+  type ManifestIcon = { src: string; sizes: string; type: string; purpose?: string }
+  const manifestProblems = (manifest: { icons: ManifestIcon[] }) => {
+    const problems: string[] = []
+    for (const icon of manifest.icons) {
+      const file = join(CMS_ROOT, 'public', icon.src.replace(/^\//, ''))
+      if (!existsSync(file)) {
+        problems.push(`${icon.src} is not in public/`)
+        continue
+      }
+      if (icon.type !== 'image/png') continue
+      const { width, height } = pngHeader(readFileSync(file))
+      if (icon.sizes !== `${width}x${height}`) {
+        problems.push(`${icon.src} says ${icon.sizes} and is ${width}x${height}`)
+      }
+    }
+    if (!manifest.icons.some((icon) => icon.purpose === 'maskable'))
+      problems.push('no maskable icon')
+    return problems
+  }
+  const MANIFEST = JSON.parse(read(CMS_ROOT, 'public', 'manifest.webmanifest')) as {
+    name: string
+    start_url: string
+    icons: ManifestIcon[]
+  }
+
+  it('the manifest lists only icons the site holds, each at the size it claims', () => {
+    expect(MANIFEST.name).toBe('RUN APPAREL')
+    expect(MANIFEST.start_url).toBe('/')
+    expect(manifestProblems(MANIFEST)).toEqual([])
+  })
+
+  it('a manifest naming a missing icon, a wrong size, or no maskable icon fails that check', () => {
+    const icons = MANIFEST.icons
+    expect(
+      manifestProblems({ icons: [...icons, { ...icons[0]!, src: '/icon-1024.png' }] }),
+    ).toEqual(['/icon-1024.png is not in public/'])
+    expect(manifestProblems({ icons: [{ ...icons[1]!, sizes: '192x192' }, icons[2]!] })).toEqual([
+      '/icon-512.png says 192x192 and is 512x512',
+    ])
+    expect(
+      manifestProblems({ icons: icons.filter((icon) => icon.purpose !== 'maskable') }),
+    ).toEqual(['no maskable icon'])
+  })
+
+  it('both site layouts declare the manifest', () => {
+    for (const group of ['(frontend)', '(ru)']) {
+      expect(code(CMS_ROOT, 'src', 'app', group, 'layout.tsx'), group).toContain(
+        "manifest: '/manifest.webmanifest'",
+      )
+    }
   })
 
   it('the layout picks the CMS logo when set and the built-in mark when not', () => {

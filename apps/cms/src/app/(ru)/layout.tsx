@@ -69,9 +69,14 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       icon: settings.logoUrl
         ? [{ url: settings.logoUrl, type: settings.logoMimeType ?? undefined }]
-        : [{ url: DEFAULT_ICON, type: 'image/svg+xml' }],
+        : [
+            { url: DEFAULT_ICON, type: 'image/svg+xml' },
+            // Google Search reads no SVG; the same 96px square the English pages declare (D57).
+            { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+          ],
       apple: '/apple-touch-icon.png',
     },
+    manifest: '/manifest.webmanifest',
   }
 }
 

@@ -258,8 +258,10 @@ export function alwaysHandedOn(url) {
  * site answers it from its static files. The three generated text files the store keeps
  * (pageCache.mjs KEPT_FILES) are the exception. src/door.test.ts walks `public/` and holds every
  * file in it to this, so a file this rule does not recognise fails there, not in production.
+ * Up to 11 characters since 2026-12-11: the web app manifest is `/manifest.webmanifest` (D57), and
+ * at the old limit of 8 that test failed on it, as it should.
  */
-const FILE_EXTENSION = /\.[a-z0-9]{1,8}$/i
+const FILE_EXTENSION = /\.[a-z0-9]{1,11}$/i
 /**
  * The one static file the site's build writes WITHOUT an extension (Next's `BUILD_ID`; found
  * 21 Nov 2026 by listing all 342 files of a build against the rule above). No page links to it,

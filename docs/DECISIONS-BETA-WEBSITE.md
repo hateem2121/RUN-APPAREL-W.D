@@ -1639,6 +1639,9 @@ it crawls the home page again, which its guide puts at days to weeks.
 see-through or non-square one; the icon of before this change failed it when planted (4 Dec).
 `apps/cms/src/lib/structuredData.test.ts` pins the logo address.
 
+**Amended 11 Dec 2026 by D57:** the squares and the browser tab now show one picture, the owner's
+full logo on the paper ground; the dark square and the see-through tab icon are gone.
+
 ## 2026-12-06 — Google's Gemini app
 
 ### D54 · Google-Extended is no longer refused — amends D20
@@ -1866,3 +1869,50 @@ host, and the probe's old first-match finder) each failed 1 to 16 tests, and the
 pass all 129 in those three suites. **Undo:** delete the token's group and Google-Extended's group
 in `apps/cms/src/lib/robotsTxt.ts` and `apps/viewer/public/robots.txt`, and change the tests back.
 **Revisit** when Google ships support (2027) or the IETF draft changes the token's name.
+
+## 2026-12-11 — The site icon
+
+### D57 · One icon everywhere: the owner's full logo on paper — amends D53
+
+**Decision: the browser tab, Google's result, the iPhone and Android home screens, the company logo
+in the structured data and the new web app manifest all show one picture: the owner's 2027 logo
+(volt blocks, ink letters, the outline cut to the ground) on the paper ground (`--paper`,
+`#f1efea`), the word 92% as wide as the square, the letters at full strength (owner, 11 Dec 2026,
+option D1, chosen from drawings shown at Google's sizes).**
+
+Why. On 11 Dec the owner found the Google icon "does not look good at all and is barely visible":
+D53's dark square drew the word's letters as volt lines about 0.6 px wide at Google's 26 px, so
+the word turned into a dim smudge. The owner was shown three new marks (bolder letters on volt or
+ink, or the R alone), then picked his own full logo on paper, then four ways to make it stand out
+(larger, thicker letters, a dark circle, both). He chose the larger logo with the letters at
+full strength instead of 85%. Measured on the 96 px file shrunk to Google's 28 px: 58 pixels at
+3:1 contrast or more against the ground, against 47 for the logo as first drawn and 56 for the
+dark square; best contrast 8.7:1.
+
+**What changed:** `apps/cms/public/icon.svg` is the square itself (no theme rule: a solid
+ground looks the same on a light or a dark tab strip). `apps/cms/scripts/gen-icons.mjs` draws every
+raster from it alone: `favicon.ico` (32 px), `favicon-96x96.png`, `apple-touch-icon.png`,
+`logo-square.png`, and the manifest's `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`
+(the logo at 74% so its corners stay inside the 80% circle Android keeps; MDN "Define your app
+icons", read 11 Dec). `apps/cms/public/manifest.webmanifest` is new, declared by both site layouts.
+The garment pages carry the same mark inline (`apps/viewer/index.html`), and their raster copies,
+`favicon.ico` now included, are copied from the website (`apps/viewer/scripts/gen-favicon.mjs`).
+The front door's file rule (`apps/cms/door.mjs`) accepts an extension of up to 11 letters, or the
+manifest's address would have been drawn as a page and answered 404, as every photo was on 21 Nov.
+The small registered mark is left out of the icon: at 16 to 28 px it is under one pixel.
+
+**What this removes:** the see-through tab icon of 15 Nov and its dark-theme colours, and D53's
+dark square. Google shows the new icon only after it crawls the home page again, which its guide
+("Define a favicon to show in search results", updated 27 Oct 2026, read 11 Dec) puts at several
+days to several weeks; it suggests asking for the home page to be indexed with the URL Inspection
+tool.
+
+**Guard:** `apps/cms/src/publicSite.test.ts` (the icon is a solid paper square with no theme rule;
+every square, the manifest's included, is RGB with no alpha at its declared size; the manifest lists
+only icons the site holds, each at the size it claims, with a maskable one, and both layouts declare
+it, with a negative control for each fault), `apps/cms/src/door.test.ts` (the manifest is handed to
+the site, not drawn by the store), `apps/cms/src/viewerForward.test.ts` (both apps' raster copies
+byte for byte) and `apps/cms/src/iconParityProbe.test.ts` (the tab icons of both apps draw the same
+picture). Planted on 11 Dec: the door's old 8-letter rule failed 2 tests, a theme rule put back in
+the icon failed 1. **Undo:** revert this change and run `node apps/cms/scripts/gen-icons.mjs --force`
+then `node apps/viewer/scripts/gen-favicon.mjs --force`.

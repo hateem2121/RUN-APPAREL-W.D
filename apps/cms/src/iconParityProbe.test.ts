@@ -70,11 +70,14 @@ describe('compareMarks', () => {
    * whether the two marks are actually the same picture.
    */
   it('ignores a prefers-color-scheme override that only one side declares', async () => {
-    const withDarkOverride = SITE_ICON // already carries the @media block
-    const withoutDarkOverride = SITE_ICON.replace(
-      /@media \(prefers-color-scheme: dark\)[\s\S]*?\}\s*\}/,
-      '',
+    // The site icon carries no theme rule since 2026-12-11 (D57: one solid picture), so the
+    // override is added here, painting the whole ground black, which no strip would forgive.
+    const withoutDarkOverride = SITE_ICON
+    const withDarkOverride = SITE_ICON.replace(
+      '</title>',
+      '</title><style>@media (prefers-color-scheme: dark){rect{fill:#000000}}</style>',
     )
+    expect(withDarkOverride).toContain('prefers-color-scheme')
     expect(withoutDarkOverride).not.toContain('prefers-color-scheme')
     const result = await compareMarks(withDarkOverride, withoutDarkOverride)
     expect(result.ok).toBe(true)

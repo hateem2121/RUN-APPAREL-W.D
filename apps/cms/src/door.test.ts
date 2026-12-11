@@ -200,6 +200,8 @@ describe('the site’s static files', () => {
     'https://wear-run.com/favicon.ico',
     'https://wear-run.com/icon.svg',
     'https://wear-run.com/standards/sedex.svg',
+    // An 11-letter extension (2026-12-11, D57): the 8-letter rule sent it to the store.
+    'https://wear-run.com/manifest.webmanifest',
   ])('%s is answered by the site, not by a 404 from the store', async (url) => {
     const w = worldWhereTheStoreDrawsA404()
     const response = await door.fetch(get(url), w.env, w.ctx)
