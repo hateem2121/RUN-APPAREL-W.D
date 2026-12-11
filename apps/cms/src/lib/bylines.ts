@@ -194,6 +194,13 @@ const GUIDE_LIVE_3D = '2026-12-10T19:53:38+05:00'
  */
 const GUIDE_DIAGRAMS = '2026-12-10T22:10:49+05:00'
 /**
+ * The minimum-order guide states the standard minimum and the first-order test run together, in the
+ * owner's sentence (11 Dec 2026, `STANDARD_MINIMUM`), answers "per style or per order?" and "the same
+ * for activewear?", and quotes a reorder's minimum with the order. The time from `date` as the words
+ * changed.
+ */
+const MINIMUM_STANDARD = '2026-12-11T09:54:48+05:00'
+/**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
  */
@@ -240,8 +247,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    WAVE_ONE,
-    'e3c4c1fc01d8',
+    MINIMUM_STANDARD,
+    '52e3511172bf',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,

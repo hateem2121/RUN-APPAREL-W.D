@@ -7,7 +7,7 @@ import { CMS_PUBLIC_PATHS } from '../../siteHostRules.mjs'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
 import { escapeRegExp } from '../../regexEscape.mjs'
 import { FACTORY_PAGE } from './aboutPages'
-import { CERTIFICATION_LINES, FACTS, LEAD_TIME } from './companyFacts'
+import { CERTIFICATION_LINES, FACTS, LEAD_TIME, STANDARD_MINIMUM } from './companyFacts'
 import { faqEntryById, OWNER_FIGURES } from './faqs'
 import { FACTORY_PHOTOS, WHOLE_PHOTOS } from './factoryPhotos'
 import { FAMILY_PAGES } from './familyPages'
@@ -373,7 +373,12 @@ describe('the printing guide’s table (polish X22)', () => {
 describe('a guide shows a factory photo only beside words that name it (polish X22)', () => {
   // In the order of `GUIDES`.
   const NAMED_BY = [
-    ['/guides/minimum-order-and-samples', 'The minimum order', 'stitching', 'the same team'],
+    [
+      '/guides/minimum-order-and-samples',
+      'What is the minimum order for private label clothing?',
+      'stitching',
+      'the same team',
+    ],
     ['/guides/garment-printing-methods', 'The seven methods', 'screen-printing', 'Screen printing'],
     // The owner's camera photos (2026-12-09): the GSM cutter and the cutting room.
     [
@@ -1211,7 +1216,13 @@ describe('the guides’ additions of 2026-10-26 (owner, site check)', () => {
 
   it('the minimum-order guide states the reorder, the split and the sample fee from the site’s figures', () => {
     const words = wordsOf('/guides/minimum-order-and-samples')
-    expect(words).toContain(`A reorder has the same minimum: ${minimum} pieces per style.`)
+    // Owner, 2026-12-11: a reorder's minimum is quoted with the order, and the standard minimum and
+    // the first-order test run are always said together, in his sentence.
+    expect(words).toContain('The minimum for a reorder is quoted with the order.')
+    expect(words).not.toContain('A reorder has the same minimum')
+    expect(words).toContain(
+      `Our standard minimum is ${STANDARD_MINIMUM} pieces per style. For a first order, you can start with a test run of ${minimum} pieces per style.`,
+    )
     expect(words).toContain(`for example ${OWNER_FIGURES.sizeSplit}.`)
     expect(words).toContain(`You can order fewer than ${minimum} pieces of a style.`)
     expect(words).toContain(
