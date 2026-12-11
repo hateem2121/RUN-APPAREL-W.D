@@ -135,6 +135,13 @@ describe('approve and send', () => {
     })
   }
 
+  it('with no email key on the Worker nothing was attempted, so the request simply waits again', async () => {
+    vi.stubEnv('RESEND_API_KEY', '')
+    expect(await approveRequest(asPayload, 7, OWNER, NOW)).toMatchObject({ ok: false, status: 502 })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(updateData().requestStatus).toBe('requested')
+  })
+
   it('a request that may have been sent stays so, even when a later attempt is clearly refused', async () => {
     // Claimed from "unsure": the first statement (from waiting) changes nothing, the second does.
     run.mockResolvedValueOnce(changed(0)).mockResolvedValueOnce(changed(1))

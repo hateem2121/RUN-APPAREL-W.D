@@ -80,9 +80,17 @@ export async function sendNotification(mail: MailMessage): Promise<{
   unanswered?: boolean
   /** The HTTP status Resend answered with, when it answered and refused. */
   status?: number
+  /** False when nothing was sent to Resend at all (no key on this Worker): certainly not delivered. */
+  attempted?: boolean
 }> {
   const key = process.env.RESEND_API_KEY?.trim()
-  if (!key) return { notified: false, notifyError: 'RESEND_API_KEY is not set on this Worker' }
+  if (!key) {
+    return {
+      notified: false,
+      notifyError: 'RESEND_API_KEY is not set on this Worker',
+      attempted: false,
+    }
+  }
 
   try {
     const res = await fetch(RESEND_ENDPOINT, {

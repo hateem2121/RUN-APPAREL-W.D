@@ -190,7 +190,9 @@ export async function approveRequest(
     ],
     idempotencyKey: `template-request/${row.id}`,
   })
-  if (!outcome.notified && (was === 'unsure' || !refusedForCertain(outcome.status))) {
+  // Certainly not delivered: never handed to Resend (no key), or a clear refusal it answered.
+  const notDelivered = outcome.attempted === false || refusedForCertain(outcome.status)
+  if (!outcome.notified && (was === 'unsure' || !notDelivered)) {
     // It may have gone (now or on an earlier attempt): say so, and leave the next step to a person
     // who has checked.
     const error = `${now.toISOString()}: it may have been delivered (${outcome.notifyError ?? 'no answer'})`

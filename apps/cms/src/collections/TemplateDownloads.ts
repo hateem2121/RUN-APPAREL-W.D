@@ -270,7 +270,7 @@ export const TemplateDownloads: CollectionConfig = {
         admin: {
           readOnly: true,
           description:
-            'Why the notification could not be sent, if it could not. The download itself is unaffected.',
+            'Why the notification to the team could not be sent, if it could not. The request is saved either way.',
         },
       },
     ] as Field[]

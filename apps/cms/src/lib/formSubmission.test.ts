@@ -106,6 +106,8 @@ describe('sendNotification', () => {
     expect(await sendNotification(mail)).toEqual({
       notified: false,
       notifyError: 'RESEND_API_KEY is not set on this Worker',
+      // Nothing was handed to Resend, so nothing can have been delivered (an approved template).
+      attempted: false,
     })
     expect(fetchMock).not.toHaveBeenCalled()
   })

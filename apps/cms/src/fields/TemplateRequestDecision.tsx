@@ -41,7 +41,7 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
         : fields.status === 'sending'
           ? 'Being sent now. If this does not change to Sent within a minute, reload the page.'
           : fields.status === 'declined'
-            ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. Nothing was sent.`
+            ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. ${fields.sendError?.includes('may have been delivered') ? `Nothing more was sent, but an earlier attempt may have reached them (${fields.sendError}).` : 'Nothing was sent.'}`
             : 'Downloaded at once, before requests (11 Dec 2026). Nothing to decide.'
     return (
       <div className="field-type" style={{ marginBottom: 16 }}>
