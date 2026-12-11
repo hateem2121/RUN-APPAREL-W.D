@@ -208,6 +208,23 @@ export const PRODUCT_DESCRIPTIONS_RU: Readonly<
     en: 'A men’s full-zip tracksuit from the Core Align family: a hooded jacket with two flap chest pockets and a tonal RUN mark on the shoulder, over slim tapered trousers with side thigh pockets. Built for warm-ups, team travel and everyday training, it moves with you and holds its shape wash after wash.',
     ru: 'Мужской спортивный костюм на молнии из линейки Core Align: куртка с капюшоном, двумя нагрудными карманами с клапанами и тоновым знаком RUN на плече, и зауженные брюки с боковыми карманами на бёдрах. Создан для разминки, командных поездок и повседневных тренировок: не стесняет движений и сохраняет форму стирка за стиркой.',
   },
+  // 2026-12-11: the four garments that went live that day; Russian approved on the launch page.
+  'r-tt': {
+    en: 'A premium stretch polyester performance trouser in a slim athletic tapered fit, with bold geometric panel graphics and a custom “Never Look Back” leg print. A secure elastic waistband with drawstring and comfortable ribbed ankle cuffs keep the trouser in place through intense soccer training.',
+    ru: 'Тренировочные брюки премиум-класса из эластичного полиэстера, зауженного спортивного кроя, со смелой геометрической графикой на панелях и фирменной надписью «Never Look Back» на штанине. Надёжный эластичный пояс со шнурком и удобные манжеты в рубчик внизу удерживают брюки на месте даже на интенсивных футбольных тренировках.',
+  },
+  'r-umj': {
+    en: 'A soccer jersey with a tonal wood-grain line pattern sublimated across the main body, giving it a lightweight visual texture without added bulk. A ribbed crew neck keeps a traditional silhouette while supporting mobility, and modern construction delivers an optimized athletic fit. Contrast panels down the sides and across the shoulders define functional zones and add high-contrast structure.',
+    ru: 'Футбольное джерси с тоновым узором из линий, похожих на древесные волокна, нанесённым сублимацией на основную часть: лёгкая фактура без лишнего объёма. Круглый воротник в рубчик сохраняет классический силуэт и не стесняет движений, а современный крой обеспечивает удобную спортивную посадку. Контрастные вставки по бокам и на плечах выделяют функциональные зоны и придают модели чёткую структуру.',
+  },
+  'r-mpj': {
+    en: 'A women’s cropped puffer jacket built on an engineered matrix-ripstop shell with a high-loft synthetic fill. Two-tone wave quilting runs across the body and sleeves, a spread collar and full-length zip close it up, and a shirred elastic hem and cuffs keep the cold out. A weather-resistant DWR finish and a heat-retention lining hold the warmth in.',
+    ru: 'Женская укороченная стёганая куртка с оболочкой из ткани рипстоп с матричным переплетением и объёмным синтетическим утеплителем. Двухцветная стёжка волнами проходит по полочкам и рукавам, отложной воротник и молния во всю длину надёжно закрывают куртку, а эластичные сборки по низу и на манжетах не пропускают холод. Водоотталкивающая пропитка DWR защищает от непогоды, а теплосберегающая подкладка не выпускает тепло.',
+  },
+  'r-avn': {
+    en: 'A soccer jersey with a bold brush-stroke pattern sublimated across the whole body, for a loud, hand-painted look. A clean V-neck with a contrast collar keeps the traditional silhouette, matching contrast cuffs finish the sleeves, and contemporary construction delivers a modern athletic fit. Space on the chest for a sponsor and a number completes the team look.',
+    ru: 'Футбольное джерси со смелым узором из мазков кисти, нанесённым сублимацией по всему изделию, — яркий эффект ручной росписи. Аккуратный V-образный вырез с контрастным воротником сохраняет классический силуэт, такие же контрастные манжеты завершают рукава, а современный крой обеспечивает спортивную посадку. Место на груди для спонсора и номера дополняет командный образ.',
+  },
 }
 
 /** The Russian description of `slug`, or "" when there is none for exactly this English text. */

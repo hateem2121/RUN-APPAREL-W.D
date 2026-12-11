@@ -433,13 +433,14 @@ describe('evaluate — leftovers and the edge cache (IM-10)', () => {
 describe('which live garments the probe reads', () => {
   it('reads every live garment with a model, and skips only "3D coming soon" rows (2026-10-08)', () => {
     const soon = LIVE_PRODUCTS.filter((p) => p.modelComingSoon).map((p) => p.slug)
-    expect(soon).toEqual(['r-sps'])
+    // r-mpj and r-avn joined on 2026-12-11, live on their CLO renders until a re-export.
+    expect(soon).toEqual(['r-sps', 'r-mpj', 'r-avn'])
     expect(TARGETS.map((t) => t.slug).sort()).toEqual(
       LIVE_PRODUCTS.filter((p) => !p.modelComingSoon)
         .map((p) => p.slug)
         .sort(),
     )
-    // NEGATIVE CONTROL: nothing with a model is dropped — the list minus exactly one row.
-    expect(TARGETS).toHaveLength(LIVE_PRODUCTS.length - 1)
+    // NEGATIVE CONTROL: nothing with a model is dropped — the list minus exactly those rows.
+    expect(TARGETS).toHaveLength(LIVE_PRODUCTS.length - soon.length)
   })
 })

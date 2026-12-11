@@ -509,7 +509,8 @@
       "productSlug": "r-umj",
       "sourceFolder": "UPWARD MOMENTUM JERSEY - live source (17 at 4096px)",
       "$sourceFolderComment": "The garment folder holding this export as its only zip. Pass it: process-local.mjs r-umj --folder \"<this>\". The original folder (\"UPWARD MOMENTUM JERSEY 00\") still holds the unmodified 2026-10-02 export, which this fingerprint refuses on purpose: the pipeline cannot open its 17. localFile is not on this Mac's raw/; check-canonical-raw reports it missing, which is not a failure.",
-      "liveModel": false,
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment."
     }

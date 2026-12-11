@@ -38,7 +38,11 @@
     "tools/asset-pipeline/src/solid-texture-split.ts. r-mpj and r-avn go live as \"3D coming soon\"",
     "on their CLO renders, so their `hex` is measured off the render (Matrix-Puff: the largest colour",
     "group of the garment; Athletic V-Neck: the commonest colour of the shoulders, the print hides the",
-    "cloth elsewhere) and `robotName` is absent: no robot read them."
+    "cloth elsewhere) and `robotName` is absent: no robot read them.",
+    "",
+    "CHANGED 2026-12-11 (owner): the display names follow the category style of colourNames.ts like every",
+    "other live colour (\"Themed style\"), the slugs stay as approved; r-tt Colorway A's `hex` is the mean of its",
+    "heather fabric picture (#B8BCC4), because the file's colour is a white factor over that picture."
   ],
   "products": {
     "r-afp": {
@@ -2321,15 +2325,15 @@
       "colours": [
         {
           "variantId": "Colorway A",
-          "displayName": "Heather Grey",
+          "displayName": "Stadium Grey",
           "slug": "heather-grey",
-          "hex": "#FFFFFF",
+          "hex": "#B8BCC4",
           "robotName": "Optic White",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 1",
-          "displayName": "Charcoal",
+          "displayName": "Cinder Grey",
           "slug": "charcoal",
           "hex": "#504F4F",
           "robotName": "Charcoal",
@@ -2337,7 +2341,7 @@
         },
         {
           "variantId": "Colorway 2",
-          "displayName": "Royal Blue",
+          "displayName": "Court Blue",
           "slug": "royal-blue",
           "hex": "#090099",
           "robotName": "Indigo",
@@ -2345,7 +2349,7 @@
         },
         {
           "variantId": "Colorway 3",
-          "displayName": "Crimson",
+          "displayName": "Cricket Ball",
           "slug": "crimson",
           "hex": "#A12044",
           "robotName": "Magenta",
@@ -2353,7 +2357,7 @@
         },
         {
           "variantId": "Colorway 4",
-          "displayName": "Lilac",
+          "displayName": "Podium Lilac",
           "slug": "lilac",
           "hex": "#9386D8",
           "robotName": "Lilac",
@@ -2366,7 +2370,7 @@
       "colours": [
         {
           "variantId": "Colorway 1",
-          "displayName": "Pink",
+          "displayName": "Rosette Pink",
           "slug": "pink",
           "hex": "#E77986",
           "robotName": "Fuchsia",
@@ -2374,7 +2378,7 @@
         },
         {
           "variantId": "Colorway 2",
-          "displayName": "Orange",
+          "displayName": "Basketball",
           "slug": "orange",
           "hex": "#DF6A45",
           "robotName": "Terracotta",
@@ -2382,7 +2386,7 @@
         },
         {
           "variantId": "Colorway 3",
-          "displayName": "Butter",
+          "displayName": "Lemon Squash",
           "slug": "butter",
           "hex": "#F5D979",
           "robotName": "Butter",
@@ -2390,7 +2394,7 @@
         },
         {
           "variantId": "Colorway 4",
-          "displayName": "Olive",
+          "displayName": "Scrum Olive",
           "slug": "olive",
           "hex": "#6C6D1D",
           "robotName": "Olive",
@@ -2398,7 +2402,7 @@
         },
         {
           "variantId": "Colorway 5",
-          "displayName": "Teal",
+          "displayName": "Deep End",
           "slug": "teal",
           "hex": "#398F9D",
           "robotName": "Teal",
@@ -2411,35 +2415,35 @@
       "colours": [
         {
           "variantId": "Colorway 1",
-          "displayName": "Terracotta",
+          "displayName": "Red Clay",
           "slug": "terracotta",
           "hex": "#AA6452",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 2",
-          "displayName": "Burgundy",
+          "displayName": "Beetroot",
           "slug": "burgundy",
           "hex": "#6B323C",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 3",
-          "displayName": "Cream",
+          "displayName": "Cloud Cream",
           "slug": "cream",
           "hex": "#D1C4AF",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 4",
-          "displayName": "Olive",
+          "displayName": "Moss",
           "slug": "olive",
           "hex": "#4C5B38",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 5",
-          "displayName": "Teal",
+          "displayName": "Fjord Teal",
           "slug": "teal",
           "hex": "#24738F",
           "needsOwnerEye": false
@@ -2451,35 +2455,35 @@
       "colours": [
         {
           "variantId": "Colorway 1",
-          "displayName": "Black",
+          "displayName": "Puck Black",
           "slug": "black",
           "hex": "#353434",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 2",
-          "displayName": "Ice Blue",
+          "displayName": "Ice Rink",
           "slug": "ice-blue",
           "hex": "#A5B9C2",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 3",
-          "displayName": "White",
+          "displayName": "Home White",
           "slug": "white",
           "hex": "#C5C6C6",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 4",
-          "displayName": "Navy",
+          "displayName": "Varsity Navy",
           "slug": "navy",
           "hex": "#293344",
           "needsOwnerEye": false
         },
         {
           "variantId": "Colorway 5",
-          "displayName": "Blush",
+          "displayName": "Rosette Pink",
           "slug": "blush",
           "hex": "#BA7C7C",
           "needsOwnerEye": false

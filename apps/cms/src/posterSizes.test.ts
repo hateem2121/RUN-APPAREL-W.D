@@ -131,12 +131,22 @@ describe('OWNER_EXCEPTIONS', () => {
 
   // 2026-11-30: the owner looked at r-xmc aqua (2.01x), r-cso blush (2.11x) and sky (2.30x) side
   // by side, live, and accepted all three at 2.5x. Anything added after them fails here.
-  it('records the two products accepted on 2026-11-30, and nothing after them', () => {
-    expect(OWNER_EXCEPTIONS.slice(8).map((row) => [row.product, row.maxRatio])).toEqual([
+  it('records the two products accepted on 2026-11-30', () => {
+    expect(OWNER_EXCEPTIONS.slice(8, 10).map((row) => [row.product, row.maxRatio])).toEqual([
       ['r-cso', 2.5],
       ['r-xmc', 2.5],
     ])
-    for (const row of OWNER_EXCEPTIONS.slice(8)) expect(row.reason).toMatch(/2026-11-30/)
+    for (const row of OWNER_EXCEPTIONS.slice(8, 10)) expect(row.reason).toMatch(/2026-11-30/)
+  })
+
+  // 2026-12-11: Athletic V-Neck Jersey's posters are its CLO renders (live as "3D coming soon"),
+  // all-over brush-stroke print, 2.69-3.42x; the owner chose a 3.5x ceiling over a softer print.
+  // Anything added after it fails here.
+  it('records the Athletic V-Neck exception the owner chose on 2026-12-11, and nothing after it', () => {
+    expect(OWNER_EXCEPTIONS.slice(10).map((row) => [row.product, row.maxRatio])).toEqual([
+      ['r-avn', 3.5],
+    ])
+    expect(OWNER_EXCEPTIONS[10]?.reason).toMatch(/2026-12-11/)
   })
 
   it('FLAG_AT is 2', () => {

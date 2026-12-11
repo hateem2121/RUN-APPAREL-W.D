@@ -76,6 +76,12 @@ describe('live products', () => {
         'r-xmc',
         'r-cso',
         'r-cats',
+        // 48 -> 52 on 2026-12-11: Training Trouser and Upward Momentum Jersey in 3D,
+        // Matrix-Puff Jacket and Athletic V-Neck Jersey as "3D coming soon".
+        'r-tt',
+        'r-umj',
+        'r-mpj',
+        'r-avn',
       ].sort(),
     )
   })
