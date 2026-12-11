@@ -171,14 +171,14 @@ describe('serviceWorkerSource', () => {
    * On wear-run.com the worker's scope is `/products/` and `/` is the website's home
    * page (2026-09-28), so a fixed `/` would show the wrong site offline. Every garment
    * page is the viewer's own index.html under its address, so the page the visitor is
-   * on is a correct shell by construction. Only the old viewer host, whose scope is the
-   * origin root, may fall back to `/` — there it IS the viewer.
+   * on is a correct shell by construction. The old viewer host (scope `/`) keeps none:
+   * since 2026-09-28 it only forwards, and its `/` fetch was refused by connect-src (VIEWER-S).
    */
   it('keeps the page the visitor opened as the offline page, inside its own scope', () => {
     const text = source()
     expect(text).toContain('self.clients.matchAll')
     expect(text).toContain('client.url.startsWith(self.registration.scope)')
-    expect(text).toContain("scopePath === '/' ? '/' : null")
+    expect(text).not.toContain("? '/' :")
     // A redirected or foreign response replayed for a navigation is refused by the
     // browser, so only a plain same-origin 200 may become the offline page.
     expect(text).toContain('!response.redirected')
@@ -299,5 +299,86 @@ describe('the generated worker, run', () => {
     expect(await fetchThroughWorker('text/javascript')).toEqual([
       'https://wear-run.com/assets/model-viewer-OLDHASH.js',
     ])
+  })
+})
+
+/**
+ * The install step's offline page, run (11 Dec 2026, Sentry VIEWER-S). On the old viewer host
+ * (scope `/`) the worker fell back to fetching `/`, which answers 301 to wear-run.com/products
+ * and was refused by the worker's own connect-src, once per install, from phones that held the
+ * worker before the domain move. What would break: the fallback coming back, or the offline
+ * page on wear-run.com going with it.
+ */
+describe('the generated worker, installing', () => {
+  const source = () =>
+    serviceWorkerSource({ shell: shellFromBundle(bundle()), version: 'abc123' }) as string
+
+  async function install(scope: string, openedUrls: string[]) {
+    const listeners: Record<string, (event: unknown) => void> = {}
+    const fetched: string[] = []
+    const stored: string[] = []
+    const cache = {
+      put: (key: string) => {
+        stored.push(key)
+        return Promise.resolve()
+      },
+      addAll: () => Promise.resolve(),
+    }
+    const origin = new URL(scope).origin
+    const context = {
+      self: {
+        addEventListener: (name: string, fn: (event: unknown) => void) => {
+          listeners[name] = fn
+        },
+        location: { origin },
+        registration: { scope },
+        clients: {
+          matchAll: () => Promise.resolve(openedUrls.map((url) => ({ url }))),
+          claim: () => Promise.resolve(),
+        },
+        skipWaiting: () => Promise.resolve(),
+      },
+      caches: {
+        match: () => Promise.resolve(undefined),
+        open: () => Promise.resolve(cache),
+        keys: () => Promise.resolve([]),
+      },
+      fetch: (url: string) => {
+        fetched.push(new URL(url, scope).href)
+        return Promise.resolve({ ok: true, type: 'basic', redirected: false })
+      },
+      URL,
+      Response,
+      Promise,
+    }
+    new Script(source()).runInNewContext(context)
+    let done: Promise<unknown> = Promise.resolve()
+    listeners.install({
+      waitUntil: (p: Promise<unknown>) => {
+        done = p
+      },
+    })
+    await done
+    return { fetched, stored }
+  }
+
+  it('fetches nothing for an offline page on the old viewer host, which only forwards', async () => {
+    // No window is open there in practice (every page 301s), and even one that is (a tab on
+    // /sw.js) is not a garment page.
+    for (const opened of [[], ['https://viewer.wear-run.help/sw.js']]) {
+      const { fetched, stored } = await install('https://viewer.wear-run.help/', opened)
+      expect(fetched, `opened: ${opened.join(',') || 'none'}`).toEqual([])
+      expect(stored).toEqual([])
+    }
+  })
+
+  // NEGATIVE CONTROL, run both ways: on wear-run.com the garment page the visitor opened is
+  // still fetched and kept as the offline page.
+  it('still keeps the opened garment page on wear-run.com', async () => {
+    const { fetched, stored } = await install('https://wear-run.com/products/', [
+      'https://wear-run.com/products/rxps/wine',
+    ])
+    expect(fetched).toEqual(['https://wear-run.com/products/rxps/wine'])
+    expect(stored).toEqual(['https://wear-run.com/products/__offline-document'])
   })
 })

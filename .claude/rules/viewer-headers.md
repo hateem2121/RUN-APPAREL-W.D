@@ -34,7 +34,10 @@ Moved here from `apps/viewer/CLAUDE.md` on 2026-09-26, word for word.
   events aging out, and the `viewer` project holds no error event older than 2026-11-20, so
   it says nothing about September to mid-November. Its `logger:csp` search finds 1 event
   in 90 days, VIEWER-S (2026-12-01, a service worker's `connect-src`, not an inline
-  script) — so CSP reports do reach Sentry.
+  script) — so CSP reports do reach Sentry. VIEWER-S's cause (found 2026-12-11): the worker's
+  install step on `viewer.wear-run.help` fetched `/` for an offline page, that `/` answers 301
+  to wear-run.com, and its `connect-src` refused the redirect; `apps/viewer/scripts/sw.mjs` no
+  longer does that on the old host.
   🟡 **If it comes back** (a Sentry CSP event whose blocked inline script is not ours, or
   `challenge-platform` in a garment page): **only `sec-fetch-mode: navigate` reproduces it —
   plain `curl` reports it fixed.** Check the dashboard's Precursor switch first.
