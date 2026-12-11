@@ -228,3 +228,41 @@ describe('no 3D code reaches a case study before the first movement', () => {
     )
   })
 })
+
+/**
+ * On a phone the turning garment takes the whole row (owner, 11 Dec 2026, after the live check at
+ * 390px: 163px wide, the "Drag to turn" pill over its lower third). What would break it: the rule
+ * dropped, moved out of the phone query, or narrowed to one column again.
+ */
+describe('the case-study 3D garment on a phone', () => {
+  const css = readFileSync(join(SRC, 'app/(frontend)/site.css'), 'utf8')
+  /** Every `@media (max-width: 559px)` block's body, braces balanced. */
+  const phoneBlocks = (sheet: string) => {
+    const blocks: string[] = []
+    for (const match of sheet.matchAll(/@media \(max-width: 559px\)\s*\{/g)) {
+      let depth = 1
+      let at = (match.index ?? 0) + match[0].length
+      const start = at
+      while (depth > 0 && at < sheet.length) {
+        if (sheet[at] === '{') depth++
+        if (sheet[at] === '}') depth--
+        at++
+      }
+      blocks.push(sheet.slice(start, at - 1))
+    }
+    return blocks
+  }
+  const spansRow = (sheet: string) =>
+    phoneBlocks(sheet).some((block) =>
+      /\.case-renders__item--live\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/.test(block),
+    )
+
+  it('spans the whole row below 560px', () => {
+    expect(spansRow(css)).toBe(true)
+  })
+
+  // NEGATIVE CONTROL, run both ways: the same reader, with the rule taken out, says it is gone.
+  it('sees the rule go when it is removed', () => {
+    expect(spansRow(css.replace(/grid-column:\s*1\s*\/\s*-1;/g, ''))).toBe(false)
+  })
+})
