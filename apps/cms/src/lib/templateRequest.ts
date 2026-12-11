@@ -152,7 +152,7 @@ async function refusal(payload: Payload, id: string | number): Promise<Decision>
         ? 'This template is being sent now.'
         : row.requestStatus === 'declined'
           ? 'This request was already declined.'
-          : row.requestStatus === 'requested'
+          : row.requestStatus === 'requested' || row.requestStatus === 'unsure'
             ? 'Someone else is deciding this request; reload the page.'
             : 'This was downloaded before requests existed; there is nothing to decide.'
   return { ok: false, status: 409, error: why }

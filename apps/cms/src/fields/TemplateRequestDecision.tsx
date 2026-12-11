@@ -39,7 +39,7 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
       fields.status === 'sent'
         ? `Sent${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}.`
         : fields.status === 'sending'
-          ? 'Being sent now. If this does not change to Sent within a minute, reload the page.'
+          ? `Being sent now. If this has not changed to Sent after a minute and a reload, the send stopped part-way: check the Resend log for ${fields.email ?? 'this address'} and write to them yourself if it is not there. Nothing will be sent twice.`
           : fields.status === 'declined'
             ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. ${fields.sendError?.includes('may have been delivered') ? `Nothing more was sent, but an earlier attempt may have reached them (${fields.sendError}).` : 'Nothing was sent.'}`
             : 'Downloaded at once, before requests (11 Dec 2026). Nothing to decide.'
@@ -110,7 +110,7 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
       </div>
       {message || fields.sendError ? (
         <p className="field-description" role="alert" style={{ marginTop: 8 }}>
-          {message ?? `Last attempt not sent: ${fields.sendError}`}
+          {message ?? `Last attempt: ${fields.sendError}`}
         </p>
       ) : null}
     </div>
