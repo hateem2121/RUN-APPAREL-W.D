@@ -269,6 +269,22 @@ describe('with no ball in the catalogue (CI’s seeded database has none)', () =
     expect(ru).toContain(PRODUCT_DESCRIPTIONS_RU.kaizen?.ru ?? 'missing')
   })
 
+  // Owner, 11 Dec 2026 ("Smaller label, with space"): beside the film, a display-size "The ball" read
+  // as part of the page's headline. It is a small mono <h2>, never a display one.
+  it('"The ball" is a small mono heading, not a second display heading', () => {
+    const cards = [card('kaizen', PRODUCT_DESCRIPTIONS_RU.kaizen?.en ?? '')]
+    for (const [locale, name] of [
+      ['en', 'The ball'],
+      ['ru', 'О мяче'],
+    ] as const) {
+      const heading = draw(KAIZEN, locale, cards).match(/<h2 class="([^"]*)">([^<]*)<\/h2>/)
+      expect(heading?.[2]).toBe(name)
+      const classes = heading?.[1] ?? ''
+      expect(classes.split(' ')).toContain('mono')
+      expect(classes).not.toMatch(/\bdisplay\b/)
+    }
+  })
+
   it('another ball’s card does not fill this ball’s section', () => {
     expect(draw(KAIZEN, 'en', [card('orbx', 'An ORBX line.')])).not.toContain('An ORBX line.')
   })

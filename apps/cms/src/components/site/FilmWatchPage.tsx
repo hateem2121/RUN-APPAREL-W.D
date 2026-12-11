@@ -86,7 +86,9 @@ export function FilmWatchPage({
             <div className="film-watch__about">
               {about ? (
                 <>
-                  <h2 className="display display--section">{words.ballHeading}</h2>
+                  {/* A small mono label, not a display heading: beside the film the two display
+                      headings read as one line (owner, 11 Dec 2026, "Smaller label, with space"). */}
+                  <h2 className="mono film-watch__about-heading">{words.ballHeading}</h2>
                   <p className="site-lede">{about}</p>
                 </>
               ) : null}
