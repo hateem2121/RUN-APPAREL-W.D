@@ -882,7 +882,13 @@ describe('the site-only Worker’s configuration', () => {
     for (const key of ['compatibility_date', 'minify', 'upload_source_maps']) {
       expect(cmsText, key).toContain(`"${key}": ${JSON.stringify(site[key])}`)
     }
-    expect(cmsText).toContain(`"compatibility_flags": ${JSON.stringify(site.compatibility_flags)}`)
+    // Compared as lists: two flags print with a space after the comma, which JSON.stringify omits.
+    const cmsFlags = cmsText
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('//'))
+      .join('\n')
+      .match(/"compatibility_flags":\s*(\[[^\]]*\])/)?.[1]
+    expect(JSON.parse(cmsFlags ?? 'null')).toEqual(site.compatibility_flags)
     expect(cmsText).toContain(`"database_id": "${site.d1_databases[0].database_id}"`)
     expect(cmsText).toContain(`"id": "${site.kv_namespaces[0].id}"`)
     for (const bucket of site.r2_buckets) {

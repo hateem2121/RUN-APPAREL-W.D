@@ -642,3 +642,27 @@ describe('no fetch `cache` option in any Worker (cache_option_preserves_cache_co
     expect(CACHE_OPTION.test(code('{ cacheControl: "no-store" }'))).toBe(false)
   })
 })
+
+/**
+ * The two Next.js Workers keep the legacy module registry (11 Dec 2026). From compatibility date
+ * 2026-11-17 the new registry is the default; at 2026-12-04 it took their startup on Cloudflare from
+ * 18-20 ms to 263-877 ms against the 1,000 ms limit, and 4 of 5 deploys failed "Script startup
+ * exceeded CPU time limit". With `legacy_module_registry`, six no-traffic uploads measured 19-57 ms.
+ */
+describe('the website Workers keep the legacy module registry', () => {
+  const flags = (rel: string) =>
+    JSON.parse(settings(read(rel)).match(/"compatibility_flags":\s*(\[[^\]]*\])/)?.[1] ?? '[]')
+  for (const rel of ['apps/cms/wrangler.jsonc', 'apps/cms/wrangler.site.jsonc']) {
+    it(rel, () => {
+      expect(flags(rel), `${rel}: startup nears Cloudflare's 1 s limit without it`).toContain(
+        'legacy_module_registry',
+      )
+    })
+  }
+  it('the check can fail (negative control)', () => {
+    const without = '"compatibility_flags": ["nodejs_compat"],'
+    expect(
+      JSON.parse(without.match(/"compatibility_flags":\s*(\[[^\]]*\])/)?.[1] ?? '[]'),
+    ).not.toContain('legacy_module_registry')
+  })
+})
