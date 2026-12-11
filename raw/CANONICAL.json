@@ -276,11 +276,14 @@
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment, so there is no ceiling to compare a future run to. The sha256 still earns its place: it is what makes 'this is the same file' checkable when one IS calibrated."
     },
-    "training-trouser": {
-      "description": "Raw CLO export: Training Trouser. NOT CALIBRATED — no artwork ceiling has been measured against this file.",
+    "r-tt": {
+      "description": "Raw CLO export: Training Trouser. NOT CALIBRATED — no artwork ceiling has been measured against this file. Keyed by the product's slug since 2026-12-11 (it was \"training-trouser\", which process-local.mjs never matched, so the live garment's export went unchecked).",
       "localFile": "3D Products/Training Trouser.glb",
       "bytes": 379052116,
       "sha256": "2c88b8be405249404d8aa3e8c0882cd8665931ebe8b65a39c4672221220658b7",
+      "productSlug": "r-tt",
+      "liveModel": true,
+      "$liveModelComment": "The published GLB at media.wear-run.help descends from this file. That is what makes the fingerprint worth having: it is the only way to prove which export a live garment came from, and the ingest bucket expires raw uploads after 14 days so nothing else records it.",
       "calibrated": false,
       "$calibratedComment": "eval:artwork:real has never been run against this garment, so there is no ceiling to compare a future run to. The sha256 still earns its place: it is what makes 'this is the same file' checkable when one IS calibrated."
     },
