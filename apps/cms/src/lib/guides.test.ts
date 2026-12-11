@@ -883,6 +883,13 @@ describe('a guide’s sources (2026-10-08)', () => {
       'cbp.gov',
       'cbsa-asfc.gc.ca',
       'content.govdelivery.com',
+      // The one exception to "never a seller's page" (owner, 11 Dec 2026, "Allow these 3 for this
+      // guide"): no government or standards body publishes transit times, so the typical-times lines
+      // under "How long shipping takes" rest on a carrier, a forwarder and a route planner, and each
+      // line says whose figure it is. Transit times only, this guide only.
+      'dhl.com',
+      'fluentcargo.com',
+      'icontainers.com',
       'ec.europa.eu',
       'gov.uk',
       'hts.usitc.gov',

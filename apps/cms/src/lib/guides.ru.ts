@@ -1710,6 +1710,18 @@ export const GUIDES_RU: readonly Guide[] = [
             kind: 'text',
             text: `Это зависит от маршрута заказа: авиакурьер, авиафрахт или море. Срок транзита мы подтверждаем в коммерческом предложении. Сначала идёт серийное производство. ${LEAD_TIME_RU}`,
           },
+          // The English section's five lines, approved word for word by the owner on 11 Dec 2026
+          // (guides.ts has the SHIPPING note on what each range rests on).
+          {
+            kind: 'list',
+            items: [
+              'Авиакурьер. DHL Express указывает типичные сроки из Пакистана: один–два рабочих дня до ОАЭ, два–три до Великобритании и три–пять до США.',
+              'Авиафрахт. Экспедиторы указывают около трёх–семи рабочих дней до большинства рынков.',
+              'Море. От порта Карачи до порта назначения, по данным планировщиков маршрутов: одна–две недели до Джебель-Али, три–четыре недели до Австралии и четыре–семь недель до Великобритании, Европы и Северной Америки.',
+              'Что добавить. Это типичные опубликованные сроки, а не наши собственные данные и не обещание: погрузка, таможенное оформление и доставка из порта добавляют дни, а точный срок для вашего заказа подтверждает коммерческое предложение.',
+              'Россия и соседние страны. Маршруты туда часто меняются, поэтому маршрут и срок мы указываем в коммерческом предложении.',
+            ],
+          },
         ],
       },
       {
@@ -1948,6 +1960,54 @@ export const GUIDES_RU: readonly Guide[] = [
         url: 'https://www.nist.gov/pml/owm/metric-si/unit-conversion',
         date: '2026-02-06',
         kind: 'updated',
+      },
+      {
+        name: 'DHL, Pakistan export guide: ship internationally with DHL Express',
+        url: 'https://www.dhl.com/discover/en-pk/logistics-advice/import-export-advice/pakistan-export-guide--ship-internationally-with-dhl-express',
+        date: '2026-07-30',
+        kind: 'published',
+      },
+      {
+        name: 'iContainers, Air freight from Pakistan',
+        url: 'https://www.icontainers.com/service/air-freight/pakistan/',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Rotterdam by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/rotterdam-nl',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to London by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/london-gb',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to New York by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/new-york-us',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Montreal by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/montreal-ca',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Sydney by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/sydney-au',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Dubai by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/dubai-ae',
+        date: '2026-12-11',
+        kind: 'read',
       },
     ],
   },
