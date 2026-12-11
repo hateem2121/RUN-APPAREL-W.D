@@ -10890,6 +10890,17 @@ html[data-preload="lifting"] .preloader__lockup {
 }
 
 /*
+ * "The ball" is a small mono label above the catalogue's description, not a second display heading.
+ * Live on 11 Dec 2026 at 1512x698 the two display headings sat 15px apart at one size beside the film
+ * and read as "KAIZEN, TURNING 360° THE BALL" (owner, "Smaller label, with space"). It stays an <h2>,
+ * so the page's outline is unchanged; the 64px above it on a computer is below.
+ */
+.film-watch__about-heading {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+/*
  * On a computer the film and its words sit side by side (owner, 11 Dec 2026, "Film and text side by
  * side", after the page shipped with the film at 398px under the headline and the right half of a
  * 1512px screen empty). The film spans both rows of the left column; the heading and then "The ball"
@@ -10931,6 +10942,6 @@ html[data-preload="lifting"] .preloader__lockup {
 
   .film-watch__layout > .film-watch__about {
     grid-area: about;
-    margin-top: 0;
+    margin-top: 64px;
   }
 }
