@@ -55,6 +55,7 @@ export const WORDS_RU: ViewerWords = {
   filmCaption: (name, colour) => `${name}, расцветка ${colour}: обзор 360°`,
   filmPlay: 'Воспроизвести',
   filmPause: 'Пауза',
+  filmWatchLink: 'Смотреть на отдельной странице',
   rotate: 'Повернуть',
   hintTouch: 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · ДВУМЯ ПАЛЬЦАМИ\u00a0— МАСШТАБ',
   hintPointer: 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · КОЛЁСИКО МЫШИ\u00a0— МАСШТАБ',

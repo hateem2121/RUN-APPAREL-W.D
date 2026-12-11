@@ -11,6 +11,7 @@ import * as companyFacts from './companyFacts'
 import { FAQ_GUIDES, FAQ_INDEX, FAQ_TOPIC_LEDE, FAQ_TOPICS } from './faqs'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES, FAMILY_SOON } from './familyPages'
+import { FILM_WATCH_LINKS, FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { GLOSSARY_CATEGORIES, GLOSSARY_INDEX, GLOSSARY_TERMS } from './glossary'
 import { GUIDES, GUIDES_INDEX } from './guides'
 import * as inquiryForm from './inquiryForm'
@@ -221,6 +222,20 @@ const WORDS: Readonly<Record<string, string>> = {
     copy: pageDescriptions,
     steps: CONTACT_STEPS,
   }),
+  // The soccer balls' film watch pages (11 Dec 2026): the English words, the film, the links, and
+  // the source of the page and of the components that draw it.
+  ...Object.fromEntries(
+    FILM_WATCH_PAGES.map((page) => [
+      page.path,
+      sha({
+        page: pageCode(page.path.slice(1)),
+        film: page,
+        words: filmWatchWords(page),
+        links: FILM_WATCH_LINKS,
+        parts: components('FilmWatchPage', 'FilmWatchPlayer'),
+      }),
+    ]),
+  ),
   '/privacy': sha({ page: pageCode('privacy') }),
   '/terms': sha({ page: pageCode('terms') }),
 }

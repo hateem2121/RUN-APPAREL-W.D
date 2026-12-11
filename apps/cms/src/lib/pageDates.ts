@@ -111,6 +111,12 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
  */
 const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
 
+/**
+ * The soccer balls' film watch pages, `/videos/<ball>-360` (owner, 11 Dec 2026): the words the owner
+ * approved that day, first published. The time from `date` when their words were last changed.
+ */
+const FILM_WATCH = '2026-12-11T20:58:24+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
   // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
@@ -160,6 +166,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
+  '/videos/kaizen-360': page(FILM_WATCH, 'b296c684300a'),
+  '/videos/maxfly-360': page(FILM_WATCH, '3f4b4888e42c'),
+  '/videos/kura-360': page(FILM_WATCH, '0cf3c29e0036'),
+  '/videos/orbx-360': page(FILM_WATCH, '9dd7bd566269'),
   '/privacy': page('2026-12-11T09:21:14+05:00', '089f4c904e55'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }

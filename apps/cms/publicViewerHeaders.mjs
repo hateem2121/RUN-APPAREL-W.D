@@ -190,6 +190,18 @@ export const JOURNAL_PAGE_SOURCES = ['/journal', '/journal/:slug']
 export const CASE_STUDY_PAGE_SOURCES = ['/case-studies', '/case-studies/:slug']
 
 /**
+ * The soccer balls' 360° films, each on its own watch page (owner, 11 Dec 2026). Four exact paths,
+ * not `/videos/:film`: there is no `/videos` page and no other film, so nothing else under it should
+ * look like a page. Held to `src/lib/filmWatch.ts` (`FILM_WATCH_PATHS`) by `filmWatch.test.ts`.
+ */
+export const VIDEO_PAGE_SOURCES = [
+  '/videos/kaizen-360',
+  '/videos/maxfly-360',
+  '/videos/kura-360',
+  '/videos/orbx-360',
+]
+
+/**
  * The Russian section (owner's decision 2026-11-15; design in
  * `docs/superpowers/specs/2026-11-15-russian-section-design.md`). `/ru` + the English path, the
  * same rule as `ruPath` in `src/lib/locale.ts` (a .mjs cannot import TypeScript here; `locale.test.ts`
@@ -213,6 +225,7 @@ export const RU_PAGE_SOURCES = [
   ...GLOSSARY_PAGE_SOURCES,
   '/journal',
   '/case-studies',
+  ...VIDEO_PAGE_SOURCES,
 ].map(ruSourcePath)
 
 export const PUBLIC_PAGE_SOURCES = [
@@ -229,6 +242,7 @@ export const PUBLIC_PAGE_SOURCES = [
   ...GLOSSARY_PAGE_SOURCES,
   ...JOURNAL_PAGE_SOURCES,
   ...CASE_STUDY_PAGE_SOURCES,
+  ...VIDEO_PAGE_SOURCES,
   ...RU_PAGE_SOURCES,
 ]
 
@@ -274,6 +288,17 @@ export const PUBLIC_PAGE_SOURCES = [
  * api.js and in frame-src for the invisible challenge it runs in a frame. Nothing loads it on a
  * plain visit; `TurnstileOnInteract.tsx` adds it once a visitor starts filling in the contact form.
  */
+/*
+ * ⚠️ media-src JOINED ON 2026-12-11, FOR THE SOCCER BALLS' WATCH PAGES (`/videos/<ball>-360`): their
+ * films play from https://media.wear-run.com, the R2 host that answers a range request with 206
+ * (packages/shared/src/productFilms.ts says why the files live there). Until then there was no
+ * media-src, so `default-src 'self'` governed video, and the /products and factory films, served
+ * from the site's own /film/ (apps/cms/filmRange.mjs), still need `'self'`. ONE host, and that host is
+ * already in img-src and connect-src. It is in this one string rather than a policy for /videos
+ * alone, because the script guard nonces only a response carrying exactly this string
+ * (cspNonce.mjs): a second policy would need a second trigger. `filmWatchCsp.test.ts` reads it out
+ * of the build for the eight watch pages.
+ */
 export const PUBLIC_PAGE_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com https://assets.apollo.io https://analytics.ahrefs.com https://connect.facebook.net https://challenges.cloudflare.com",
@@ -282,6 +307,7 @@ export const PUBLIC_PAGE_CSP = [
   "img-src 'self' data: blob: https://media.wear-run.com https://media.wear-run.help https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com",
   "font-src 'self'",
   "connect-src 'self' blob: https://media.wear-run.com https://cloudflareinsights.com https://static.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://aplo-evnt.com https://analytics.ahrefs.com",
+  "media-src 'self' https://media.wear-run.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

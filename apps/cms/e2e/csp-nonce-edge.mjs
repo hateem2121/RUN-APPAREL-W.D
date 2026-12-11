@@ -73,6 +73,8 @@ const PAGES = [
   // entry. Add a published post's address here once one is live (PLAN.md E6).
   ['/journal', 200],
   ['/case-studies', 200],
+  // A soccer ball's film watch page (2026-12-11): its film plays from media.wear-run.com (media-src).
+  ['/videos/kaizen-360', 200],
   ['/definitely-not-a-page', 404],
 ]
 // `--only=/guides` checks only the pages under that address: the front door's trial route

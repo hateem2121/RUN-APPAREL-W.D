@@ -1,0 +1,30 @@
+import type { Metadata } from 'next'
+import { FilmWatchPage } from '../../../../components/site/FilmWatchPage'
+import { getProductCards } from '../../../../lib/content'
+import { filmWatchAt, filmWatchWords } from '../../../../lib/filmWatch'
+import { buildMetadata } from '../../../../lib/seo'
+
+/** Rendered per request, like every page here (the layout reads the site settings). */
+export const dynamic = 'force-dynamic'
+
+/**
+ * The MAXFLY's 360° film on its own watch page (owner, 11 Dec 2026). The words and the film are in
+ * `lib/filmWatch.ts`, the layout in `components/site/FilmWatchPage.tsx`; this file is only the
+ * address.
+ *
+ * ⚠️ THE FOLDER NAME IS THE ADDRESS, it is permanent, and it must equal this film's `path` in
+ * `filmWatch.ts`. `filmWatch.test.ts` checks both.
+ */
+const PATH = '/videos/maxfly-360'
+
+export const metadata: Metadata = buildMetadata({
+  title: filmWatchWords(filmWatchAt(PATH)).title,
+  description: filmWatchWords(filmWatchAt(PATH)).description,
+  path: PATH,
+})
+
+// The live catalogue, for "The ball" section only. It never throws: with no catalogue, or no MAXFLY in
+// it, the film and its links still draw.
+export default async function MaxflyFilmPage() {
+  return <FilmWatchPage page={filmWatchAt(PATH)} cards={await getProductCards()} />
+}

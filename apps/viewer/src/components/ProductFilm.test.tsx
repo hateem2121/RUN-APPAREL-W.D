@@ -174,6 +174,28 @@ describe('ProductFilm', () => {
   })
 })
 
+describe('ProductFilm — the link to its own watch page (owner, 11 Dec 2026)', () => {
+  const watchLink = () =>
+    [...host.querySelectorAll('figcaption a')].find((link) =>
+      link.getAttribute('href')?.includes('/videos/'),
+    )
+
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('links the film to /videos/<product>-360 on the website, in English words', () => {
+    window.history.replaceState(null, '', '/products/kura/red-navy')
+    draw(ball('kura'))
+    expect(watchLink()?.getAttribute('href')).toBe('https://wear-run.com/videos/kura-360')
+    expect(watchLink()?.textContent).toBe('Watch it on its own page')
+  })
+
+  it('on a Russian garment page, links the Russian watch page', () => {
+    window.history.replaceState(null, '', '/ru/products/kura/red-navy')
+    draw(ball('kura'))
+    expect(watchLink()?.getAttribute('href')).toBe('https://wear-run.com/ru/videos/kura-360')
+  })
+})
+
 describe('filmMayAutoplay — the products-page film’s own stops', () => {
   const visit = { reducedMotion: false, saveData: false, webdriver: false, effectiveType: '4g' }
   it('plays on an ordinary visit', () => expect(filmMayAutoplay(visit)).toBe(true))

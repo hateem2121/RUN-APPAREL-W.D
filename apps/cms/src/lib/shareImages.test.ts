@@ -3,7 +3,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { GARMENT_TYPES } from '../../../../scripts/apply-garment-types.mjs'
-import { FAMILY_PAGE_SOURCES, PUBLIC_PAGE_SOURCES } from '../../publicViewerHeaders.mjs'
+import {
+  FAMILY_PAGE_SOURCES,
+  PUBLIC_PAGE_SOURCES,
+  VIDEO_PAGE_SOURCES,
+} from '../../publicViewerHeaders.mjs'
 import { CONTACT_HERO_PHOTO } from './factoryPhotos'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES } from './familyPages'
@@ -66,9 +70,14 @@ function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
 // (`buildArticleMetadata`); only its hub has a card here.
 // English pages only: a Russian twin (2026-11-15) shares its English twin's picture, because
 // `buildMetadata` is always given the English path (`seo.test.ts`).
+// The soccer balls' film watch pages (2026-12-11) are not a page type the owner named either: like
+// privacy and terms they share the home page's card, below.
 const OWN_PICTURE = PUBLIC_PAGE_SOURCES.filter(
   (path) =>
-    !['/privacy', '/terms'].includes(path) && !path.includes(':') && !/^\/ru(\/|$)/.test(path),
+    !['/privacy', '/terms'].includes(path) &&
+    !(VIDEO_PAGE_SOURCES as string[]).includes(path) &&
+    !path.includes(':') &&
+    !/^\/ru(\/|$)/.test(path),
 )
 
 const cardWords = (card: ShareCard) => [card.label, card.heading, card.accent].join(' ')
@@ -91,6 +100,11 @@ describe('every website page shares a picture of its own type (X14, Q11)', () =>
   it('privacy and terms, which the owner did not name, share the home page’s', () => {
     expect(shareCardFor('/privacy')).toEqual(shareCardFor('/'))
     expect(shareCardFor('/terms')).toEqual(shareCardFor('/'))
+  })
+
+  it('the film watch pages, which the owner did not name, share the home page’s', () => {
+    expect(VIDEO_PAGE_SOURCES).toHaveLength(4)
+    for (const path of VIDEO_PAGE_SOURCES) expect(shareCardFor(path)).toEqual(shareCardFor('/'))
   })
 
   for (const path of PUBLIC_PAGE_SOURCES) {

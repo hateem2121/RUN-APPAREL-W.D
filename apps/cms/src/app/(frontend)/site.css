@@ -10846,3 +10846,41 @@ html[data-preload="lifting"] .preloader__lockup {
  * the top of a desktop page and in a phone's menu. An English page now has no language link
  * unless the browser asks for Russian first (the note).
  */
+
+/*
+ * ------------------------------------------------ a soccer ball's 360° film on its own page (FilmWatchPage.tsx, 2026-12-11)
+ *
+ * The film is the page (Google's video guide: a watch page's main purpose is its one video), so it
+ * sits right under the headline and is seen without scrolling: on a phone it takes the column's
+ * width, and on a computer its side is also held to the screen's height less the bar, breadcrumb
+ * and headline above it (300px), never under 280px and never past the file's own 1080px drawn at
+ * 720. Square at every size, by `aspect-ratio` and not only the <video>'s width and height: those
+ * give the ratio before a byte arrives, but once a file loads Firefox sizes the box to the file's own
+ * frame (measured 11 Dec 2026 with a 720x1280 stand-in: 280px wide, 498px tall at 320px), so a file
+ * that ever differs from its poster would push the caption and the links down. `e2e/filmWatch.spec.ts`
+ * measures it from 320 x 568 to 1440 x 900.
+ */
+.film-watch .film-watch__heading {
+  margin-bottom: 24px;
+}
+
+.film-watch__film {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  width: min(100%, 720px, max(280px, 100svh - 300px));
+}
+
+.film-watch__video {
+  aspect-ratio: 1;
+  border-radius: var(--radius-card);
+  display: block;
+  height: auto;
+  object-fit: contain;
+  width: 100%;
+}
+
+.film-watch__caption {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

@@ -154,6 +154,11 @@ describe('what the switch does', () => {
       'https://wear-run.com/glossary',
       'https://wear-run.com/journal',
       'https://wear-run.com/case-studies',
+      // The soccer balls' film watch pages (owner, 11 Dec 2026).
+      'https://wear-run.com/videos/kaizen-360',
+      'https://wear-run.com/videos/maxfly-360',
+      'https://wear-run.com/videos/kura-360',
+      'https://wear-run.com/videos/orbx-360',
       'https://wear-run.com/contact',
       'https://wear-run.com/privacy',
       'https://wear-run.com/terms',

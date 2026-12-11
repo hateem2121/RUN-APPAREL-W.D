@@ -1,5 +1,6 @@
 import {
   CASE_STUDY_PAGE_SOURCES,
+  VIDEO_PAGE_SOURCES,
   COMPANY_PAGE_SOURCES,
   FAQ_PAGE_SOURCES,
   GLOSSARY_PAGE_SOURCES,
@@ -103,6 +104,8 @@ export const CMS_PUBLIC_PATHS = [
   // the admin host hands out (a preview from the CMS, say) reaches the site.
   ...JOURNAL_PAGE_SOURCES,
   ...CASE_STUDY_PAGE_SOURCES,
+  // The soccer balls' film watch pages (2026-12-11), same reasoning.
+  ...VIDEO_PAGE_SOURCES,
   // The Russian section (2026-11-15): pages of the site, so the admin host hands them over too.
   ...RU_PAGE_SOURCES,
 ]

@@ -15,6 +15,7 @@ import { COMPANY_PATHS, PRESS_PAGE } from './companyPages'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES, familyHref, familyOf } from './familyPages'
 import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
+import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_INDEX } from './glossary'
 import { GUIDES } from './guides'
@@ -127,6 +128,12 @@ export function buildLlmsTxt(siteOrigin: string): string {
    * we have made: …", a promise of stories an AI reader then went looking for and did not find.
    */
   const caseStudies = `- [${CASE_STUDIES_HUB.title}](${siteOrigin}${CASE_STUDIES_PATH}) — written-up orders: what we made, for whom, how many and how long, added as each is published.\n`
+  // The soccer balls' 360° films, each on its own watch page (owner, 11 Dec 2026), described in the
+  // words the page and its VideoObject carry.
+  const films = FILM_WATCH_PAGES.map((page) => {
+    const words = filmWatchWords(page)
+    return `- [${words.title}](${siteOrigin}${page.path}) — ${words.description}`
+  }).join('\n')
   const journal = `\n## Journal\n\n- [${JOURNAL_HUB.title}](${siteOrigin}${JOURNAL_PATH}) — ${JOURNAL_HUB.description}\n`
 
   // The summary opens with the phrase every profile opens with (`WHAT_WE_ARE`, owner 2026-10-11).
@@ -172,6 +179,7 @@ ${buyerPages}
 ${guides}
 ${companyPages}
 ${answers}
+${films}
 ${caseStudies}- [Contact](${siteOrigin}/contact) — the addresses, and a form that reaches the company directly.
 - [Privacy](${siteOrigin}/privacy) and [Terms](${siteOrigin}/terms).
 ${journal}
