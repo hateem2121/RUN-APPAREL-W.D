@@ -7,7 +7,6 @@ import { type Cell, type CellStyle, columnName } from './xlsxWriter'
  * change here that would move a byte of it fails there.
  */
 
-export const TEMPLATE_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 /** The owner's words (6 Nov 2026), on every cover and in every printed page's footer. */
 export const TEMPLATE_LICENCE =
   '© RUN APPAREL. Free to use for your own products; all rights reserved.'

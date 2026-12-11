@@ -18,7 +18,7 @@ import { migratedDatabase } from './migrationReplay/migrated'
 /**
  * The daily deletion of template download records (owner approved 7 Nov 2026).
  *
- * The promise it keeps (privacy page, "Template downloads"): details kept 2 years from the last
+ * The promise it keeps (privacy page, "Template requests"): details kept 2 years from the last
  * contact; a person who ticked the updates box keeps their email and yes until they stop. So the
  * test that matters most is the subscriber: a 3-year-old record WITH updates must survive.
  */

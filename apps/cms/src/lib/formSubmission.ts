@@ -54,19 +54,52 @@ type MailMessage = {
   text: string
   /** The designed version (owner, 2026-11-10). The text is always sent with it, for any client that prefers it. */
   html?: string
+  /**
+   * Files sent with the message: an approved free template (owner, 11 Dec 2026). Resend takes each as
+   * Base64 `content` and a `filename`, up to 40 MB per email after encoding, and refuses executable
+   * types only (resend.com/docs: "Send Email" and "What attachment types are not supported?", read
+   * 11 Dec 2026; .xlsx is allowed).
+   */
+  attachments?: readonly { filename: string; content: Uint8Array }[]
+  /**
+   * Resend's `Idempotency-Key` header: a repeat with the same key and body within 24 hours is answered
+   * without sending again (resend.com/docs, "Idempotency keys", read 11 Dec 2026). An approved
+   * template's email carries one per request (`templateRequest.ts`).
+   */
+  idempotencyKey?: string
 }
 
 /** Never throws. A notification is a nice-to-have; the stored row is the thing. */
-export async function sendNotification(
-  mail: MailMessage,
-): Promise<{ notified: boolean; notifyError?: string }> {
+export async function sendNotification(mail: MailMessage): Promise<{
+  notified: boolean
+  notifyError?: string
+  /**
+   * No answer came (a timeout or a network error), so Resend may have sent it anyway; a refusal Resend
+   * did answer is not this. An approved template treats the two apart (`templateRequest.ts`).
+   */
+  unanswered?: boolean
+  /** The HTTP status Resend answered with, when it answered and refused. */
+  status?: number
+  /** False when nothing was sent to Resend at all (no key on this Worker): certainly not delivered. */
+  attempted?: boolean
+}> {
   const key = process.env.RESEND_API_KEY?.trim()
-  if (!key) return { notified: false, notifyError: 'RESEND_API_KEY is not set on this Worker' }
+  if (!key) {
+    return {
+      notified: false,
+      notifyError: 'RESEND_API_KEY is not set on this Worker',
+      attempted: false,
+    }
+  }
 
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      headers: {
+        authorization: `Bearer ${key}`,
+        'content-type': 'application/json',
+        ...(mail.idempotencyKey ? { 'idempotency-key': mail.idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from: `${mail.fromName} <${FROM}>`,
         to: typeof mail.to === 'string' ? [mail.to] : [...mail.to],
@@ -74,6 +107,14 @@ export async function sendNotification(
         subject: mail.subject,
         text: mail.text,
         ...(mail.html ? { html: mail.html } : {}),
+        ...(mail.attachments?.length
+          ? {
+              attachments: mail.attachments.map(({ filename, content }) => ({
+                filename,
+                content: Buffer.from(content).toString('base64'),
+              })),
+            }
+          : {}),
       }),
       signal: AbortSignal.timeout(8000),
     })
@@ -81,9 +122,10 @@ export async function sendNotification(
     return {
       notified: false,
       notifyError: `Resend answered ${res.status}: ${(await res.text()).slice(0, 200)}`,
+      status: res.status,
     }
   } catch (err) {
-    return { notified: false, notifyError: String(err).slice(0, 200) }
+    return { notified: false, notifyError: String(err).slice(0, 200), unanswered: true }
   }
 }
 

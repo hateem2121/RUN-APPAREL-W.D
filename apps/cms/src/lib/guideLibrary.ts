@@ -6023,7 +6023,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     path: '/guides/tech-pack-template',
     title: 'Free Sportswear Tech Pack Template and Guide',
     description:
-      'What goes in a sportswear tech pack, how to write measurements a factory can follow, which tests to name, and a free template to download.',
+      'What goes in a sportswear tech pack, how to write measurements a factory can follow, which tests to name, and a free template on request.',
     heading: 'Your tech pack, page by page,',
     headingAccent: 'with a free template.',
     lede: 'A tech pack tells a factory how to make your garment, but you can start without one: we complete it for you, free with your order, from your sketch or reference garment. Here is what goes into one, with a free template to fill in.',
@@ -6074,7 +6074,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'The template is a blank tech pack with a page for each part, to fill in and send with your inquiry, free to use for your own products; all rights are reserved. To download it, fill in the short form below; your company email is needed.',
+            text: 'The template is a blank tech pack with a page for each part, to fill in and send with your inquiry, free to use for your own products; all rights are reserved. To request it, fill in the short form below; your company email is needed. Each request is read by our team, and if it is approved, the template comes by email.',
           },
           {
             kind: 'list',

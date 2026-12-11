@@ -167,6 +167,13 @@ const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
  */
 const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
 /**
+ * The tech pack guide's free template is a request the owner decides (owner, 2026-12-11): its form
+ * section says to request it ("if it is approved, the template comes by email", after the review pass
+ * that day), and its description says "a free template on request". The time from `date` as the
+ * words last changed.
+ */
+const TEMPLATE_REQUESTS = '2026-12-11T09:13:41+05:00'
+/**
  * New search titles and descriptions for five guides (owner, 2026-12-10, search titles review: the words
  * people search, Search Console 11 Sep-10 Dec 2026); each guide keeps its card name. The time from `date`.
  * It replaced the last uses of two older dates, which went with them: the yarn guide's converter
@@ -373,8 +380,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    NO_PROGRAM_NAME,
-    '5f47411616c8',
+    TEMPLATE_REQUESTS,
+    '7f4e4b268289',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.

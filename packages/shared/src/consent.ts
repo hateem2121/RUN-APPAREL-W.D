@@ -674,8 +674,10 @@ function posthogCapture(
 }
 
 /**
- * The template form's event: the file was saved (owner, 10 Dec 2026, with "Count leads in PostHog").
- * A plain post with scripting off saves it too, and is not counted: nothing runs to see it.
+ * The template form's event (owner, 10 Dec 2026, with "Count leads in PostHog"). Until 11 Dec 2026 it
+ * meant the file was saved; since then a template is a request the owner approves, and it means a
+ * request was sent. The name stays, so the counts before and after read as one series. A plain post
+ * with scripting off is not counted: nothing runs to see it.
  */
 export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
 

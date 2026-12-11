@@ -30,7 +30,7 @@ export const metadata: Metadata = buildMetadata({
 export default async function CostGuidePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; sent?: string }>
 }) {
   return <GuidePage guide={guideAt(PATH)} notice={templateNotice(await searchParams)} />
 }

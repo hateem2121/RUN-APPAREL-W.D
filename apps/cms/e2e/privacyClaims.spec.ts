@@ -300,8 +300,8 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     // Owner, 2026-09-29: the notification email holds the inquiry, so its carrier is named.
     const body = await (await request.get('/privacy')).text()
     expect(body).toContain(
-      'Cloudflare, Sentry and Resend (which delivers our inquiry notifications to us) process ' +
-        'data outside Pakistan',
+      'Cloudflare, Sentry and Resend (which delivers our inquiry notifications to us, and the ' +
+        'templates we send) process data outside Pakistan',
     )
   })
 
