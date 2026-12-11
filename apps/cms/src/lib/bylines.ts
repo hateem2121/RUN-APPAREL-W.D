@@ -201,6 +201,12 @@ const GUIDE_LIVE_3D = '2026-12-10T19:53:38+05:00'
  */
 const GUIDE_DIAGRAMS = '2026-12-10T22:10:49+05:00'
 /**
+ * The AQL guide draws how a single sampling plan decides a lot (owner approved the words, 11 Dec 2026):
+ * n, c, c or fewer accepts, more than c rejects, with no figure from either standard
+ * (`guideDiagrams.ts`). The time from `date` as the words changed.
+ */
+const AQL_DIAGRAM = '2026-12-11T14:49:45+05:00'
+/**
  * The minimum-order guide states the standard minimum and the first-order test run together, in the
  * owner's sentence (11 Dec 2026, `STANDARD_MINIMUM`), answers "per style or per order?" and "the same
  * for activewear?", and quotes a reorder's minimum with the order. The time from `date` as the words
@@ -395,8 +401,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/aql-inspection': byline(
     AUTHORS.merchandiser,
     HELD_GUIDES_LIVE,
-    PHOTOS_PLACED,
-    '1f7b3119ae5f',
+    AQL_DIAGRAM,
+    '2a69f6e6ee66',
   ),
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,

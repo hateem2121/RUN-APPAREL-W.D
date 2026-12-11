@@ -113,9 +113,9 @@ export type GuideChart = 'buyer-questions'
 /**
  * The guides' drawn diagrams (owner, 10 Dec 2026): schematics drawn in code, each beside the words
  * that name what it draws (`guideDiagrams.ts` has their words and sources, `GuideDiagrams.tsx` the
- * drawings).
+ * drawings). Since 11 Dec 2026 the AQL guide draws how a single sampling plan decides a lot.
  */
-export type GuideDiagram = 'stitch-classes' | 'seam-classes' | 'print-layers'
+export type GuideDiagram = 'stitch-classes' | 'seam-classes' | 'print-layers' | 'aql-decision'
 
 export type GuideBlock =
   | { kind: 'text'; text: string; links?: readonly GuideLink[] }

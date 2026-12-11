@@ -18,6 +18,7 @@ import { GuidePage } from './GuidePage'
 const PAGES: readonly (readonly [string, readonly GuideDiagram[]])[] = [
   ['/guides/garment-printing-methods', ['print-layers']],
   ['/guides/stitch-and-seam-types', ['stitch-classes', 'seam-classes']],
+  ['/guides/aql-inspection', ['aql-decision']],
 ]
 
 const render = (path: string, locale: Locale) =>

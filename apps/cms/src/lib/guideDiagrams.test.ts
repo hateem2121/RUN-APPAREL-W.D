@@ -18,8 +18,16 @@ const DIAGRAMS = Object.keys(DIAGRAM_WORDS) as GuideDiagram[]
  * methods the Russian guide itself names in Latin letters («DTF (печать на плёнку)»).
  */
 const CODES = new Set(['ISO', 'ASTM', 'SS', 'LS', 'BS', 'FS', 'OS', 'EF', 'DTF', 'DTG'])
-const englishLeft = (line: string) =>
-  (line.match(/[A-Za-z]+/g) ?? []).filter((word) => !CODES.has(word))
+/**
+ * The AQL plan's letters n and c, which the Russian guide writes in Latin («n — сколько изделий
+ * проверяют»). Allowed only on that diagram and only as a word of their own, so a Latin "c" typed
+ * inside a Russian word («cтежок») still fails, there and everywhere else.
+ */
+const PLAN_LETTERS = /(^|[\s(])[nc](?=[\s,:.;)]|$)/g
+const englishLeft = (line: string, diagram?: GuideDiagram) =>
+  (
+    (diagram === 'aql-decision' ? line.replace(PLAN_LETTERS, '$1') : line).match(/[A-Za-z]+/g) ?? []
+  ).filter((word) => !CODES.has(word))
 
 describe('the guide diagrams’ words (owner, 2026-12-10)', () => {
   it('names the same panels, with the same keys and codes, in both languages', () => {
@@ -43,7 +51,7 @@ describe('the guide diagrams’ words (owner, 2026-12-10)', () => {
       for (const line of diagramText(diagram, 'ru')) {
         if (DIAGRAM_WORDS_RU[diagram].panels.some((panel) => panel.tag === line)) continue
         expect(line, `${diagram}: «${line}»`).toMatch(/[А-яЁё]/)
-        expect(englishLeft(line), `${diagram}: «${line}»`).toEqual([])
+        expect(englishLeft(line, diagram), `${diagram}: «${line}»`).toEqual([])
       }
     }
   })
@@ -193,4 +201,76 @@ describe('each seam class marks where its needle passes through (owner, 2026-12-
       ).toEqual(expected)
     })
   }
+})
+
+/** The `d` of every path of this class in a drawing, in order. */
+const paths = (html: string, className: string) =>
+  [...html.matchAll(new RegExp(`class="${className}" d="([^"]+)"`, 'g'))].map((m) => m[1] ?? '')
+
+/*
+ * The AQL guide's single sampling plan (owner, 11 Dec 2026), against NIST/SEMATECH e-Handbook 6.2.3:
+ * "the lot is rejected if there are more than c defectives in the sample; otherwise the lot is
+ * accepted". Every panel draws the same lot and the same sample; the defectives found are in the
+ * sample; the c panel's count is c; and each verdict follows the rule from the counts drawn.
+ */
+describe('the AQL diagram draws one plan deciding one lot (owner, 2026-12-11)', () => {
+  const KEYS = ['n', 'c', 'accept', 'reject'] as const
+  /** What one panel draws: its garments, its sample, its defectives and its verdict marks. */
+  const at = (key: (typeof KEYS)[number]) => {
+    const html = markup('aql-decision', key)
+    return {
+      lot: paths(html, 'gd__piece'),
+      sample: paths(html, 'gd__sampled'),
+      defective: paths(html, 'gd__defective'),
+      flaws: count(html, 'gd__flaw'),
+      frames: count(html, 'gd__lot'),
+      accepted: count(html, 'gd__accepted'),
+      rejected: count(html, 'gd__rejected'),
+    }
+  }
+
+  it('draws the same lot and the same sample in every panel, the sample a part of the lot', () => {
+    const { lot, sample } = at('n')
+    expect(lot.length).toBeGreaterThan(sample.length)
+    expect(new Set(lot).size).toBe(lot.length)
+    for (const key of KEYS) {
+      expect(at(key).frames, key).toBe(1)
+      expect(at(key).lot, key).toEqual(lot)
+      expect(at(key).sample, key).toEqual(sample)
+    }
+    for (const piece of sample) expect(lot).toContain(piece)
+  })
+
+  it('finds defectives only in the sample, each with its cross', () => {
+    for (const key of KEYS) {
+      const { sample, defective, flaws } = at(key)
+      for (const piece of defective) expect(sample, key).toContain(piece)
+      expect(flaws, key).toBe(defective.length)
+    }
+    expect(at('n').defective).toHaveLength(0)
+    expect(at('c').defective.length).toBeGreaterThan(0)
+  })
+
+  it('accepts with c or fewer defectives and rejects with more than c, the whole lot', () => {
+    const c = at('c').defective.length
+    for (const key of KEYS) {
+      const { defective, accepted, rejected } = at(key)
+      if (key === 'n' || key === 'c') {
+        expect([accepted, rejected], key).toEqual([0, 0])
+        continue
+      }
+      // The frame round the whole lot, a ring and a tick or a cross: three marks, one verdict.
+      const verdict = defective.length > c ? 'rejected' : 'accepted'
+      expect(verdict, key).toBe(key === 'accept' ? 'accepted' : 'rejected')
+      expect(verdict === 'accepted' ? [accepted, rejected] : [rejected, accepted], key).toEqual([
+        3, 0,
+      ])
+    }
+  })
+
+  it('prints no figure, in either language: n and c stay letters', () => {
+    for (const locale of ['en', 'ru'] as const)
+      for (const line of diagramText('aql-decision', locale))
+        expect(line, `${locale}: «${line}»`).not.toMatch(/\d/)
+  })
 })

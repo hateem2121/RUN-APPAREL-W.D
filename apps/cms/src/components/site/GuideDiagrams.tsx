@@ -14,8 +14,9 @@ import { DiagramMotion } from './DiagramMotion'
  *
  * ⚠️ NO COLOUR IS WRITTEN HERE. The shapes carry classes; `site.css` paints them from the Paper & Ink
  * tokens (`--text` for fabric and needle thread, `--dimension`, the one accent, for any other thread,
- * for a seam's needle line and for the print), so both themes follow the tokens and `tokens.test.ts`
- * has nothing to catch.
+ * for a seam's needle line and for the print; `--danger`, the site's error colour, for an AQL panel's
+ * defectives and rejected lot, always with a cross beside it), so both themes follow the tokens and
+ * `tokens.test.ts` has nothing to catch.
  *
  * ⚠️ ONE PATH PER THREAD in the stitch panels: `guideDiagrams.test.ts` counts the `gd__needle` and
  * `gd__other` paths of each class against its type's threads (101: one; 301 and 401: two; 504: three;
@@ -102,6 +103,97 @@ const yarns = (dyed = false) =>
 
 /** A sheet that does the job and does not stay (a screen, paper, film or carrier): a dashed line. */
 const removed = (d: string) => <path className="gd__mesh" d={d} {...motion(1, 'stamp', 3)} />
+
+/*
+ * The AQL panels' lot (owner, 11 Dec 2026): the same 30 garments in every panel, 10 by 3, each a
+ * small T-shirt 13 units across on a 17-unit pitch, inside a frame that is the lot.
+ *
+ * ⚠️ NO PLAN FROM THE STANDARDS. ISO 2859-1 and ANSI/ASQ Z1.4 may not be reproduced, and the guide
+ * says it prints no figure from them, so the drawing must not picture one of their plans either: the
+ * sample here is 7, a size not in their series of sample sizes (checked 11 Dec 2026 against a
+ * transcription of MIL-STD-105E's sample sizes, whose tables Z1.4 kept; the standards themselves were
+ * not read, and the series is not printed here). The counts picture the rule, not a plan.
+ */
+export const LOT_COLUMNS = 10
+export const LOT_PIECES = 30
+const LOT_X = 16
+const LOT_Y = 62
+const PITCH = 17
+/** Which garments the sample takes, scattered so it reads as picked at random (NIST 6.2.1). */
+export const SAMPLE = [1, 4, 8, 13, 16, 22, 27] as const
+/** The sample's defectives: one where the plan allows one (c), three where it rejects (> c). */
+export const ONE_DEFECTIVE = [16] as const
+export const THREE_DEFECTIVES = [4, 16, 22] as const
+
+const pieceAt = (index: number) => ({
+  x: LOT_X + (index % LOT_COLUMNS) * PITCH,
+  y: LOT_Y + Math.floor(index / LOT_COLUMNS) * PITCH,
+})
+
+/** A T-shirt 13 units across and 13 down, its top-left corner at x, y: neck, sleeves, body. */
+const tee = (index: number) => {
+  const { x, y } = pieceAt(index)
+  return `M${x + 4.5} ${y} Q${x + 6.5} ${y + 2.5} ${x + 8.5} ${y} L${x + 13} ${y + 2.5} L${x + 11.5} ${y + 5.5} L${x + 9.5} ${y + 4.5} V${y + 13} H${x + 3.5} V${y + 4.5} L${x + 1.5} ${y + 5.5} L${x} ${y + 2.5} Z`
+}
+
+/** The whole lot: 30 plain garments in their frame. Nothing here moves. */
+const lot = (
+  <>
+    <rect className="gd__lot" x="10" y="56" width="178" height="59" rx="4" />
+    {Array.from({ length: LOT_PIECES }, (_, index) => tee(index)).map((d) => (
+      <path key={d} className="gd__piece" d={d} />
+    ))}
+  </>
+)
+
+/** The sample, marked in the accent over the same garments (step 1: picked). */
+const sample = SAMPLE.map((index) => (
+  <path key={index} className="gd__sampled" d={tee(index)} {...motion(1, 'fade')} />
+))
+
+/**
+ * Defectives found in the sample (step 2): outlined in `--danger` with a cross, so the cross, not the
+ * colour alone, says "defective" (WCAG 1.4.1; tokens.css says the same of `--danger`).
+ */
+const defectives = (found: readonly number[]) =>
+  found.map((index) => {
+    const { x, y } = pieceAt(index)
+    return (
+      <g key={index}>
+        <path className="gd__defective" d={tee(index)} {...motion(2, 'fade')} />
+        <path
+          className="gd__flaw"
+          d={`M${x + 3} ${y + 4} L${x + 10} ${y + 11} M${x + 10} ${y + 4} L${x + 3} ${y + 11}`}
+          {...motion(2, 'draw')}
+        />
+      </g>
+    )
+  })
+
+/** The decision on the whole lot (step 3): its frame, and a ring beside it with a tick or a cross. */
+const RING = 'M200 85.5 A14 14 0 1 1 228 85.5 A14 14 0 1 1 200 85.5'
+const verdict = (accepted: boolean) => {
+  const className = accepted ? 'gd__accepted' : 'gd__rejected'
+  return (
+    <>
+      <rect
+        className={className}
+        x="10"
+        y="56"
+        width="178"
+        height="59"
+        rx="4"
+        {...motion(3, 'fade')}
+      />
+      <path className={className} d={RING} {...motion(3, 'draw')} />
+      <path
+        className={className}
+        d={accepted ? 'M207 86 L212 91 L221 80' : 'M208.5 80 L219.5 91 M219.5 80 L208.5 91'}
+        {...motion(3, 'draw')}
+      />
+    </>
+  )
+}
 
 export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () => ReactNode>>>> = {
   /*
@@ -394,6 +486,46 @@ export const DRAWINGS: Readonly<Record<GuideDiagram, Readonly<Record<string, () 
           d="M58 88 V74 Q58 66 66 66 H176 Q184 66 184 74 V88 Z"
           {...motion(1, 'grow', 2)}
         />
+      </>
+    ),
+  },
+  /*
+   * A single sampling plan deciding a lot (NIST/SEMATECH e-Handbook 6.2.3: "the lot is rejected if
+   * there are more than c defectives in the sample; otherwise the lot is accepted"). Every panel
+   * draws the same lot and the same sample; `guideDiagrams.test.ts` holds each verdict to the rule.
+   */
+  'aql-decision': {
+    // n: the sample, picked at random from the whole lot.
+    n: () => (
+      <>
+        {lot}
+        {sample}
+      </>
+    ),
+    // c: the most defectives allowed, drawn as one defective in the sample.
+    c: () => (
+      <>
+        {lot}
+        {sample}
+        {defectives(ONE_DEFECTIVE)}
+      </>
+    ),
+    // c or fewer: the same one defective, and the lot accepted.
+    accept: () => (
+      <>
+        {lot}
+        {sample}
+        {defectives(ONE_DEFECTIVE)}
+        {verdict(true)}
+      </>
+    ),
+    // More than c: three defectives, and the whole lot rejected, its frame included.
+    reject: () => (
+      <>
+        {lot}
+        {sample}
+        {defectives(THREE_DEFECTIVES)}
+        {verdict(false)}
       </>
     ),
   },
