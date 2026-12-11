@@ -786,30 +786,48 @@ test.describe('№05 — the numbers count up, and only when they may', () => {
   /*
    * 10 Dec 2026: the served stylesheet writes `--showpiece` as "1.4s", CountUp read it with parseFloat
    * as 1.4, and the digits rolled for 1.4ms on the live site (measured in the browser that day: the
-   * digit animations' duration was 1.4). Every test above still passed. This one reads the rolling
-   * digits' own animations, inside NumberFlow's open shadow root, and asks for the token's 1400ms.
+   * digit animations' duration was 1.4). Every test above still passed. This one asks for the token's
+   * 1400ms of the rolling digits' own animations.
+   *
+   * ⚠️ RECORDED AS THEY ARE MADE, NOT CAUGHT RUNNING. NumberFlow animates with Element.animate (seven
+   * calls in number-flow 0.6.2's lite.mjs), and the first version of this test read the running
+   * animations in its shadow root: on a busy CI machine the roll could start and end between two looks
+   * and it read 0 (#644's run 48695373541, 11 Dec 2026). So every animate() call made inside the
+   * featured figure is recorded from the page's first script, and the longest is read afterwards.
    */
   test('the digits roll for --showpiece, about 1.4 seconds, not 1.4ms', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'webdriver', { get: () => false })
+      const seen: number[] = []
+      ;(window as unknown as { __rollDurations: number[] }).__rollDurations = seen
+      const animate = Element.prototype.animate
+      Element.prototype.animate = function (
+        this: Element,
+        ...args: Parameters<Element['animate']>
+      ) {
+        const animation = animate.apply(this, args)
+        // Up through the shadow roots to the light-DOM host, then: is it the featured figure?
+        let node: Node | undefined = this
+        for (let root = node.getRootNode(); root instanceof ShadowRoot; root = node.getRootNode()) {
+          node = root.host
+        }
+        if (node instanceof Element && node.closest('.fact--feature .count-up')) {
+          seen.push(Number((animation.effect as KeyframeEffect).getComputedTiming().duration))
+        }
+        return animation
+      }
     })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
     await page.locator(feature).scrollIntoViewIfNeeded()
-    const roll = page.locator(`${feature} number-flow-react`)
-    await expect(roll).toHaveCount(1, { timeout: 3000 })
+    await expect(page.locator(`${feature} number-flow-react`)).toHaveCount(1, { timeout: 3000 })
     await expect
       .poll(
         () =>
-          roll.evaluate((host) =>
-            Math.max(
-              0,
-              ...(host.shadowRoot?.getAnimations() ?? []).map((animation) =>
-                Number((animation.effect as KeyframeEffect).getComputedTiming().duration),
-              ),
-            ),
+          page.evaluate(() =>
+            Math.max(0, ...(window as unknown as { __rollDurations: number[] }).__rollDurations),
           ),
-        { timeout: 3000 },
+        { timeout: 5000 },
       )
       .toBeGreaterThanOrEqual(1000)
   })

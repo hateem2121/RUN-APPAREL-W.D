@@ -108,6 +108,13 @@ export type GuideTool =
 /** The guides' charts (C7), each drawn from the one list its table and download read. */
 export type GuideChart = 'buyer-questions'
 
+/**
+ * The guides' drawn diagrams (owner, 10 Dec 2026): schematics drawn in code, each beside the words
+ * that name what it draws (`guideDiagrams.ts` has their words and sources, `GuideDiagrams.tsx` the
+ * drawings).
+ */
+export type GuideDiagram = 'stitch-classes' | 'seam-classes' | 'print-layers'
+
 export type GuideBlock =
   | { kind: 'text'; text: string; links?: readonly GuideLink[] }
   /** A small mono label over the blocks that follow (a stage of the order). */
@@ -142,6 +149,12 @@ export type GuideBlock =
    * the table is the chart's full text alternative, shown to everyone (W3C WAI, "Complex images").
    */
   | { kind: 'chart'; chart: GuideChart }
+  /**
+   * A drawn diagram (owner, 10 Dec 2026): inline SVG with its words as text, one panel per class or
+   * method its section names (`guides.test.ts` holds each panel to those words). Its words live
+   * with the drawing (`guideDiagrams.ts`), in both languages.
+   */
+  | { kind: 'diagram'; diagram: GuideDiagram }
   /**
    * A small table (polish X22): each row is one of the guide's own `point`s, its first cell the
    * point's title and the others that point's own words, so the table says nothing the guide does
@@ -824,6 +837,8 @@ export const GUIDES: readonly Guide[] = [
             title: 'Special inks',
             text: 'Puff, silicone, high-density and reflective prints, for a raised or reflective finish.',
           },
+          // Where each of the seven sits on or in the cloth, drawn (owner, 10 Dec 2026).
+          { kind: 'diagram', diagram: 'print-layers' },
         ],
       },
 

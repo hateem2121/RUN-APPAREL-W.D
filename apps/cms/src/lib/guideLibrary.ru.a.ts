@@ -2625,6 +2625,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               ['600', 'Плоский (распошивальный) цепной стежок'],
             ],
           },
+          { kind: 'diagram', diagram: 'stitch-classes' },
           {
             kind: 'list',
             items: [
@@ -2676,6 +2677,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               ['Однослойная конструкция (ISO 8)', 'Только в ISO'],
             ],
           },
+          { kind: 'diagram', diagram: 'seam-classes' },
           {
             kind: 'list',
             items: [

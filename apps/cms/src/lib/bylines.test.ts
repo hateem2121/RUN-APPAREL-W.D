@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { AUTHORS, BYLINES, authorName } from './bylines'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { CAREERS_PAGE } from './companyPages'
+import { DIAGRAM_WORDS } from './guideDiagrams'
 import { GUIDES, type Guide } from './guides'
 import { ORDER_PHASES } from './orderProcess'
 import { POLICIES } from './policies'
@@ -20,6 +21,15 @@ import { POLICIES } from './policies'
 const sha = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12)
 
+const diagramsOf = (guide: Guide) => {
+  const drawn = guide.sections.flatMap((section) =>
+    section.blocks.flatMap((block) =>
+      block.kind === 'diagram' ? [DIAGRAM_WORDS[block.diagram]] : [],
+    ),
+  )
+  return drawn.length ? drawn : undefined
+}
+
 const guideWords = (guide: Guide) =>
   sha({
     title: guide.title,
@@ -33,6 +43,9 @@ const guideWords = (guide: Guide) =>
     // shows (2026-10-08).
     garments: guide.garments,
     sources: guide.sources,
+    // A drawn diagram's words live with the drawing (owner, 10 Dec 2026), so they join the guide's
+    // here; absent on a guide with none, so the others' fingerprints hold.
+    diagrams: diagramsOf(guide),
   })
 
 /*

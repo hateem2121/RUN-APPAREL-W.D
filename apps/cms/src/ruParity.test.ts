@@ -76,6 +76,8 @@ const IDENTITY = new Set([
   'familySlug',
   'id',
   'kind',
+  // Which drawing a guide's diagram block shows (owner, 10 Dec 2026): the same in both languages.
+  'diagram',
   'url',
   'photo',
   'photos',

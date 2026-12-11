@@ -10525,6 +10525,204 @@ html[data-preload="lifting"] .preloader__lockup {
 }
 
 /*
+ * THE GUIDES' DIAGRAMS (owner, 10 Dec 2026; `GuideDiagrams.tsx`): the stitch classes, the seam classes
+ * and where each print sits. Paper & Ink only: fabric and needle thread in the text colour, any other
+ * thread, a seam's needle line and the print in `--dimension`, the one accent, so both themes follow
+ * the tokens. Glue and an embroidery backing are `--muted`; a sheet that does not stay is dashed.
+ * Columns at least 15rem wide: one on a 320px phone, where a 240-unit panel is drawn near its own
+ * size and its 13px words stay about 13px; two or three beside each other on a wider column.
+ */
+.guide-diagram {
+  margin-block: 16px 0;
+  margin-inline: 0;
+}
+
+.guide-diagram__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-diagram__panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.guide-diagram__svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.guide-diagram__caption {
+  margin-block-start: 12px;
+  font-size: var(--text-note);
+  color: var(--muted);
+}
+
+.guide-diagram__svg text {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  fill: var(--text);
+}
+
+.guide-diagram__svg .gd__tag {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-mono);
+  fill: var(--muted);
+}
+
+.guide-diagram__svg .gd__name {
+  font-weight: 600;
+  fill: var(--heading);
+}
+
+.guide-diagram__svg .gd__note {
+  fill: var(--muted);
+}
+
+.gd__fabric {
+  fill: var(--wash);
+  stroke: var(--line-control);
+  stroke-width: 1;
+}
+
+.gd__needle,
+.gd__other,
+.gd__pass,
+.gd__edge,
+.gd__ply,
+.gd__mesh,
+.gd__stitch {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gd__needle {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.gd__other,
+.gd__stitch {
+  stroke: var(--dimension);
+  stroke-width: 2.5;
+}
+
+.gd__pass {
+  stroke: var(--dimension);
+  stroke-width: 2;
+}
+
+.gd__ply {
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-linecap: butt;
+}
+
+.gd__edge {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.gd__mesh {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.gd__yarn {
+  fill: var(--wash);
+  stroke: var(--line-control);
+  stroke-width: 1;
+}
+
+.gd__yarn--dyed,
+.gd__print {
+  fill: var(--dimension);
+}
+
+.gd__glue,
+.gd__backing {
+  fill: var(--muted);
+}
+
+/* A DTF print's white base (reality check, 10 Dec 2026): the surface colour, outlined. */
+.gd__white {
+  fill: var(--surface);
+  stroke: var(--line-control);
+  stroke-width: 1;
+}
+
+/* Machine embroidery's bobbin thread, under the backing: a plain thread, as the needle thread is. */
+.gd__bobbin {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/*
+ * The diagrams' motion (owner, 10 Dec 2026; `DiagramMotion.tsx`, `lib/diagramMotion.ts`): each moving
+ * part scales and moves about its own box, so a raised print grows up from the fabric, not from the
+ * panel's corner. The pause button is drawn only where the drawing moves (never under reduced
+ * motion): a 44px pause button in the panel's top corner, over the tag line's empty end (the loop
+ * must be able to stop: WCAG 2.2, 2.2.2).
+ */
+.guide-diagram__motion {
+  position: relative;
+}
+
+.guide-diagram__svg [data-motion] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.guide-diagram__toggle {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--ui) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .guide-diagram__toggle:hover {
+    color: var(--text);
+  }
+}
+
+.guide-diagram__toggle:focus-visible {
+  outline: 2px solid var(--dimension);
+  outline-offset: -4px;
+}
+
+.guide-diagram__toggle svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
  * THE BAR HAS NO LANGUAGE LINK, WIDE OR IN THE PHONE MENU (owner, 2026-11-18). From 2026-11-15 a
  * rule here showed «Русский» / «English» inline from `208px + 19.75rem`, a width measured with the
  * link (PR #404), and the phone menu held it below that. The owner took it out of both: the
