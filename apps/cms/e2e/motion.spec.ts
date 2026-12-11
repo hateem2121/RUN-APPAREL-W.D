@@ -795,7 +795,7 @@ test.describe('№05 — the numbers count up, and only when they may', () => {
    * and it read 0 (#644's run 48695373541, 11 Dec 2026). So every animate() call made inside the
    * featured figure is recorded from the page's first script, and the longest is read afterwards.
    */
-  test('the digits roll for --showpiece, about 1.4 seconds, not 1.4ms', async ({ page }) => {
+  const longestRoll = async (page: Page, { slowCpu }: { slowCpu: boolean }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'webdriver', { get: () => false })
       const seen: number[] = []
@@ -819,8 +819,15 @@ test.describe('№05 — the numbers count up, and only when they may', () => {
     })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
+    if (slowCpu) {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    }
     await page.locator(feature).scrollIntoViewIfNeeded()
-    await expect(page.locator(`${feature} number-flow-react`)).toHaveCount(1, { timeout: 3000 })
+    // A CPU four times slower takes longer to mount it; the bar for the roll itself is the same.
+    await expect(page.locator(`${feature} number-flow-react`)).toHaveCount(1, {
+      timeout: slowCpu ? 12_000 : 3000,
+    })
     await expect
       .poll(
         () =>
@@ -830,6 +837,30 @@ test.describe('№05 — the numbers count up, and only when they may', () => {
         { timeout: 5000 },
       )
       .toBeGreaterThanOrEqual(1000)
+  }
+
+  test('the digits roll for --showpiece, about 1.4 seconds, not 1.4ms', async ({ page }) => {
+    await longestRoll(page, { slowCpu: false })
+  })
+
+  /*
+   * 11 Dec 2026: the test above failed on two CI runs (48709579051 on main, 48711053188 on #654) with
+   * "Received 0": no animation at all, and it held back the four-garment deploy. The CI traces show
+   * number-flow mounting with nothing animated. CountUp drew "0", then asked for the real figure on the
+   * next frame, and that frame came before React had drawn the "0": an update from an
+   * IntersectionObserver waits for React's scheduler task, which a busy machine runs after the frame.
+   * Both states then landed in one render, number-flow was created at 100,000, and number-flow never
+   * animates the first number it is given. A visitor on a slow phone saw the figure appear without
+   * rolling. Measured locally with Chromium's CPU slowed 4x: 8 of 8 page loads went that way. So this
+   * test slows the CPU 4x (Chromium only: the slowdown is a DevTools command) to make the race happen
+   * every time instead of now and then.
+   */
+  test('on a slow machine the digits still roll, rather than appear at the final figure', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium can slow its CPU')
+    await longestRoll(page, { slowCpu: true })
   })
 
   /*
