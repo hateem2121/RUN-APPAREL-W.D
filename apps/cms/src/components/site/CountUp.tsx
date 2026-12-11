@@ -68,15 +68,30 @@ export function CountUp({
         if (!entries.some((entry) => entry.isIntersecting)) return
         observer.disconnect()
         setTiming(motionTokens())
-        // Start at zero, then move to the figure on the next frame so the roll is visible.
+        // Start at zero; the effect below moves to the figure once the zero is drawn.
         setShown(parts.map((part) => ('n' in part ? { n: 0 } : part)))
-        requestAnimationFrame(() => setShown(parts))
       },
       { threshold: 0.6 },
     )
     observer.observe(element)
     return () => observer.disconnect()
   }, [parts])
+
+  /*
+   * ⚠️ THE REAL FIGURE IS ASKED FOR ONLY AFTER THE ZERO IS ON THE PAGE (11 Dec 2026). Until then the
+   * observer above set the zero and, in the same breath, asked for the figure on the next frame. React
+   * draws an update made outside its own events in a scheduler task, and on a busy machine the next
+   * frame came first: both states landed in one render, number-flow was created at 100,000, and it
+   * never animates the first number it is given, so the figure appeared without rolling. Chromium with
+   * its CPU slowed 4x did that on 8 of 8 loads, and CI's browser test read no animation at all on two
+   * runs (48709579051, 48711053188). An effect runs only after its render is committed, so the zero is
+   * number-flow's first number every time and the figure is an update it animates.
+   */
+  useEffect(() => {
+    if (!parts || !shown || shown === parts) return
+    const frame = requestAnimationFrame(() => setShown(parts))
+    return () => cancelAnimationFrame(frame)
+  }, [parts, shown])
 
   if (!parts || !shown) {
     return (

@@ -148,6 +148,19 @@ export const OWNER_EXCEPTIONS = [
     maxRatio: 2.5,
     reason: 'owner accepted on 2026-11-30: marl knit, just over the line (aqua 2.01×)',
   },
+  /*
+   * 2026-12-11: Athletic V-Neck Jersey is live as "3D coming soon", so its posters are its CLO
+   * renders, and its all-over brush-stroke print is detail a poster cannot shed. Measured on
+   * 2026-12-10 (the files are not committed): the uploaded posters weigh 142,870–181,798 B,
+   * 2.69–3.42× the Teamwear median of 53,096 B; a quality-45 re-encode came to 89–125 KB
+   * (1.7–2.4×), so its heavier colours still flagged. The owner chose this ceiling over a softer
+   * print.
+   */
+  {
+    product: 'r-avn',
+    maxRatio: 3.5,
+    reason: 'owner chose a 3.5× ceiling on 2026-12-11: all-over brush-stroke print (2.69–3.42×)',
+  },
 ]
 
 /**

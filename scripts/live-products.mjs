@@ -378,6 +378,38 @@ export const LIVE_PRODUCTS = [
     colourways: ['navy', 'denim', 'olive', 'crimson', 'tan'],
     productCode: 'R-CATS',
   },
+  // 2026-12-11, four garments approved by the owner on the launch page of 2026-12-10. The
+  // first two in 3D; Upward Momentum's colours came out right only after the shared-picture
+  // split (tools/asset-pipeline/src/solid-texture-split.ts).
+  {
+    slug: 'r-tt',
+    colourway: 'heather-grey',
+    colourways: ['heather-grey', 'charcoal', 'royal-blue', 'crimson', 'lilac'],
+    productCode: 'R-TT',
+  },
+  {
+    slug: 'r-umj',
+    colourway: 'pink',
+    colourways: ['pink', 'orange', 'butter', 'olive', 'teal'],
+    productCode: 'R-UMJ',
+  },
+  // Live on their CLO renders until a usable re-export arrives: why each file could not
+  // be used is in docs/CLO-EXPORT-CHECKLIST.md (Matrix-Puff under "no fabric attached",
+  // Athletic V-Neck under its picture sizes).
+  {
+    slug: 'r-mpj',
+    colourway: 'terracotta',
+    colourways: ['terracotta', 'burgundy', 'cream', 'olive', 'teal'],
+    productCode: 'R-MPJ',
+    modelComingSoon: true,
+  },
+  {
+    slug: 'r-avn',
+    colourway: 'black',
+    colourways: ['black', 'ice-blue', 'white', 'navy', 'blush'],
+    productCode: 'R-AVN',
+    modelComingSoon: true,
+  },
 ]
 
 /**

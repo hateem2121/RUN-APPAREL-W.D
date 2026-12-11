@@ -21,15 +21,25 @@
  * Row ORDER is never touched: the first switched-on row is the default colourway, so a reorder
  * repoints printed tags at a different colour.
  *
+ * "3D COMING SOON" (2026-12-10). `--coming-soon` is for a garment going live on its CLO renders
+ * while its 3D file is redone (RUNBOOK, "Publishing a garment before its 3D file"). It lets a
+ * draft with NO model through, and on a draft with no colour rows yet it CREATES them from the
+ * plan, in plan order (`comingSoonRows`), and ticks `modelComingSoon`. Run it once without
+ * `--publish`, put the pictures up (upload-posters.mjs, attach-renders.mjs: the publish gate
+ * wants a photo on every colour), then run it again with `--publish`. A product that already
+ * has a model is refused under this flag: it is not coming soon.
+ *
  * Usage:
  *   CMS_API_KEY=… node scripts/publish-garment.mjs <slug>                # name + activate, stay draft
  *   CMS_API_KEY=… node scripts/publish-garment.mjs <slug> --publish      # …and publish
  *   CMS_API_KEY=… node scripts/publish-garment.mjs <slug> --dry-run
+ *   CMS_API_KEY=… node scripts/publish-garment.mjs <slug> --coming-soon [--publish]
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createCmsClient, defaultCmsBase, resolveCmsKey } from './cms-client.mjs'
+import { comingSoonRows } from './live-garment-writes-lib.mjs'
 import { isGatedProduct } from './live-products.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -37,9 +47,10 @@ const args = process.argv.slice(2)
 const slug = args.find((a) => !a.startsWith('--'))
 const dryRun = args.includes('--dry-run')
 const doPublish = args.includes('--publish')
+const comingSoon = args.includes('--coming-soon')
 
 if (!slug) {
-  console.error('usage: publish-garment.mjs <slug> [--publish] [--dry-run]')
+  console.error('usage: publish-garment.mjs <slug> [--coming-soon] [--publish] [--dry-run]')
   process.exit(2)
 }
 const apiKey = resolveCmsKey()
@@ -64,15 +75,35 @@ if (product.status === 'published') {
   )
   process.exit(1)
 }
-if (!product.glbAsset) {
-  console.error(`[publish] REFUSED: ${product.productName} has no finished 3D file yet.`)
+if (comingSoon && product.glbAsset) {
+  console.error(
+    `[publish] REFUSED: ${product.productName} already has a 3D file (Media ${product.glbAsset}), ` +
+      'so it is not "coming soon". Run without --coming-soon.',
+  )
+  process.exit(1)
+}
+if (!product.glbAsset && !comingSoon) {
+  console.error(
+    `[publish] REFUSED: ${product.productName} has no finished 3D file yet. To publish it on its ` +
+      'pictures while the 3D is redone, add --coming-soon.',
+  )
   process.exit(1)
 }
 console.log(
   `[publish] ${product.productName} (#${product.id}, ${product.status}, glb ${product.glbAsset})`,
 )
 
-const colourways = product.colourways.map((row) => {
+// A coming-soon draft with no rows yet gets them from the plan. Rows that already exist (the
+// second run, after the pictures went up) go through the same path as a 3D garment's below.
+const existing = [...(product.colourways ?? [])]
+let created = false
+if (comingSoon && existing.length === 0) {
+  const built = comingSoonRows(planned, product.productName)
+  if ('error' in built) throw new Error(`the colour plan for "${slug}": ${built.error} — refusing`)
+  existing.push(...built.rows)
+  created = true
+}
+const colourways = existing.map((row) => {
   const p = planned.colours.find((c) => c.variantId === row.variantId)
   if (!p) throw new Error(`no plan for variant "${row.variantId}" — refusing a partial write`)
   const hadSlug = typeof row.slug === 'string' && row.slug.trim() !== ''
@@ -94,7 +125,7 @@ if (slugs.some((s) => !s))
   throw new Error('a colour would be left with no web-address word — refusing')
 
 for (const c of colourways) {
-  const note = c._keptSlug ? '(slug already set, kept)' : '(slug set now — permanent)'
+  const note = c._keptSlug && !created ? '(slug already set, kept)' : '(slug set now — permanent)'
   console.log(`  ${String(c.variantId).padEnd(17)} "${c.displayName}"  /${c.slug}  ${note}`)
 }
 // ⚠️ REFUSE TO PUBLISH A GARMENT NOTHING WILL WATCH.
@@ -128,7 +159,9 @@ if (dryRun) {
 }
 
 const body = { colourways: colourways.map(({ _keptSlug, ...row }) => row) }
+if (comingSoon) body.modelComingSoon = true
 if (doPublish) body.status = 'published'
+if (created) console.log(`[publish] creating ${body.colourways.length} colour rows from the plan`)
 // Before 2026-10-25 this PATCH was trusted on its status alone. The client now reads the
 // product back (`depth=0`) and runs this comparison: every colour row keeps its id, slug, name
 // and switched-on flag in the order sent, and a publish really changed the status.
@@ -141,13 +174,21 @@ const res = await client.patchDoc('products', product.id, body, {
     }
     for (const [index, sent] of body.colourways.entries()) {
       const row = rows[index]
-      for (const field of ['id', 'slug', 'displayName', 'active']) {
+      for (const field of ['id', 'slug', 'displayName', 'variantId', 'active']) {
+        // A row created in this PATCH has no id yet; Payload gives it one.
+        if (field === 'id' && sent.id === undefined) {
+          if (!row?.id) problems.push(`row ${index + 1} was stored without an id`)
+          continue
+        }
         if (row?.[field] !== sent[field]) {
           problems.push(
             `row ${index + 1} ${field}: sent ${JSON.stringify(sent[field])}, stored ${JSON.stringify(row?.[field])}`,
           )
         }
       }
+    }
+    if (body.modelComingSoon && stored?.modelComingSoon !== true) {
+      problems.push('modelComingSoon: sent true, not stored')
     }
     if (body.status && stored?.status !== body.status) {
       problems.push(`status: sent "${body.status}", stored "${stored?.status}"`)
@@ -167,7 +208,7 @@ if (!res.ok) {
 const doc = res.stored
 console.log(`[publish] ✅ status "${doc.status}"`)
 const order = doc.colourways.map((c) => c.slug).join(',')
-const before = product.colourways.map((c) => c.slug || '(blank)').join(',')
+const before = (product.colourways ?? []).map((c) => c.slug || '(blank)').join(',')
 console.log(`[publish]    rows before: ${before}`)
 console.log(`[publish]    rows after : ${order}`)
 if (doc.status === 'published')

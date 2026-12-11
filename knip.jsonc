@@ -45,6 +45,8 @@
         "scripts/smoke-viewer-preview.mjs",
         // Hand-run garment tools (`.claude/rules/cms-scripted-writes.md`, docs/RUNBOOK.md).
         "scripts/apply-customisation-copy.mjs",
+        // A draft garment's description and features, before it is published (2026-12-10).
+        "scripts/apply-product-text.mjs",
         "scripts/attach-renders.mjs",
         "scripts/import-catalogue-products.mjs",
         "scripts/ingest-local-glb.mjs",

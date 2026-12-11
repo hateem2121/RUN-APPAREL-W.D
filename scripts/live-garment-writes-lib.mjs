@@ -187,3 +187,110 @@ export function attachReadBackProblems(before, after, bySlug, screenBySlug = {})
   }
   return problems
 }
+
+/**
+ * The colour rows of a "3D coming soon" garment, built from its approved plan in
+ * scripts/colourway-names.json (2026-12-10, Matrix-Puff Jacket and Athletic V-Neck Jersey).
+ *
+ * WHY A BUILDER. A garment with a 3D file gets its rows from the robot, which reads the colours
+ * out of the file; a garment going live on its CLO renders has no file to read, so until this
+ * day its rows were typed into the admin by hand (Structure Polo Set, 2026-10-08). Typed rows are
+ * where a slug goes wrong, and a slug is permanent once a page is live.
+ *
+ * The rows come back IN PLAN ORDER, because the first switched-on row is the colour the page
+ * opens on and the owner approved that order. Each row is switched on (the publish gate wants a
+ * photo on every switched-on colour, so the photos go up next) and carries the CLO colour name
+ * as `variantId`, so the future 3D file maps onto it (RUNBOOK, "Publishing a garment before its
+ * 3D file"). No `id`: Payload gives each new row its own.
+ *
+ * @param {{ colours?: Array<{ variantId?: unknown, displayName?: unknown, slug?: unknown, hex?: unknown }> }} plan
+ * @param {string} productName
+ */
+export function comingSoonRows(plan, productName) {
+  const colours = Array.isArray(plan?.colours) ? plan.colours : []
+  if (colours.length === 0) return { error: 'the plan names no colours' }
+  const seenSlug = new Set()
+  const seenVariant = new Set()
+  const rows = []
+  for (const c of colours) {
+    const variantId = String(c?.variantId ?? '').trim()
+    const displayName = String(c?.displayName ?? '').trim()
+    const slug = String(c?.slug ?? '')
+    const hex = String(c?.hex ?? '')
+    if (!variantId) return { error: `a colour in the plan has no CLO colour name` }
+    if (!displayName) return { error: `"${variantId}" has no name in the plan` }
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
+      return { error: `"${slug}" (${variantId}) is not a web-address word` }
+    if (!/^#[0-9A-Fa-f]{6}$/.test(hex))
+      return { error: `"${hex}" (${variantId}) is not a #RRGGBB colour` }
+    if (seenSlug.has(slug)) return { error: `the slug "${slug}" is used twice` }
+    if (seenVariant.has(variantId)) return { error: `the plan names "${variantId}" twice` }
+    seenSlug.add(slug)
+    seenVariant.add(variantId)
+    rows.push({
+      variantId,
+      displayName,
+      slug,
+      hexSwatch: hex.toUpperCase(),
+      altText: `${productName} in ${displayName}`,
+      active: true,
+    })
+  }
+  return { rows }
+}
+
+/**
+ * What `apply-product-text.mjs` will do to one product: refuse it, leave it, or send a body.
+ * Pure, so its refusals can be made to fail in a test (spec review, 2026-12-10: a guard nobody
+ * can make fail is the pattern scripts/live-products.mjs records).
+ *
+ * @param {Array<{ slug?: unknown, shortDescription?: unknown, performanceFeatures?: unknown }>} dataset
+ * @param {string} slug
+ * @param {{ status?: unknown, shortDescription?: unknown, performanceFeatures?: Array<{ feature?: unknown }> } | null} product
+ */
+export function productTextPlan(dataset, slug, product) {
+  const rows = dataset.filter((p) => p.slug === slug)
+  if (rows.length !== 1) return { refuse: `${rows.length} rows in catalogue-products.json` }
+  if (!product) return { refuse: 'not in the CMS' }
+  if (product.status === 'published') return { refuse: 'it is published' }
+  const want = rows[0]
+  const text = String(want.shortDescription ?? '')
+  const features = Array.isArray(want.performanceFeatures)
+    ? want.performanceFeatures.map(String)
+    : []
+  if (!text || features.length === 0)
+    return { refuse: 'the dataset row has no description or features' }
+  const was = (product.performanceFeatures ?? []).map((f) => f.feature)
+  const sameText = product.shortDescription === text
+  const sameFeatures = JSON.stringify(was) === JSON.stringify(features)
+  return {
+    sameText,
+    sameFeatures,
+    was,
+    body:
+      sameText && sameFeatures
+        ? null
+        : { shortDescription: text, performanceFeatures: features.map((feature) => ({ feature })) },
+  }
+}
+
+/**
+ * The read-back: the two fields as sent, and nothing that identifies the product moved.
+ *
+ * @param {{ shortDescription: string, performanceFeatures: Array<{ feature: string }> }} sent
+ * @param {{ slug?: unknown, status?: unknown }} before
+ * @param {{ slug?: unknown, status?: unknown, shortDescription?: unknown, performanceFeatures?: Array<{ feature?: unknown }> } | null | undefined} stored
+ */
+export function productTextReadBackProblems(sent, before, stored) {
+  const problems = []
+  if (stored?.shortDescription !== sent.shortDescription)
+    problems.push('description not stored as sent')
+  const got = (stored?.performanceFeatures ?? []).map((f) => f.feature)
+  const want = sent.performanceFeatures.map((f) => f.feature)
+  if (JSON.stringify(got) !== JSON.stringify(want))
+    problems.push(`features stored as ${JSON.stringify(got)}`)
+  if (stored?.slug !== before.slug) problems.push(`slug moved: ${before.slug} → ${stored?.slug}`)
+  if (stored?.status !== before.status)
+    problems.push(`status moved: ${before.status} → ${stored?.status}`)
+  return problems
+}
