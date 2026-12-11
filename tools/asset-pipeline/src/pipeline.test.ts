@@ -11,6 +11,7 @@ import {
   isSolidPicture,
   type SolidSplitResult,
   splitSharedSolidTextures,
+  withinRange,
 } from './solid-texture-split'
 import { createIO, readGlb } from './io'
 import { mergeVariants, parseMergeArgs } from './merge-variants'
@@ -2395,6 +2396,73 @@ describe('a solid picture shared by several materials', () => {
     expect(new Set(bound).size, 'one shared occlusion picture became several images').toBe(1)
     expect(written.getRoot().listTextures()).toHaveLength(1)
   }, 60_000)
+
+  it('stops scanning early without ever changing the answer (prune: length of max − min ≤ 3)', () => {
+    const px = (list: number[][]) => new Uint8Array(list.flat())
+    // The boundary is inclusive, as prune's `> EPS` rejection is.
+    expect(
+      withinRange(
+        px([
+          [10, 10, 10, 255],
+          [13, 10, 10, 255],
+        ]),
+        3,
+      ),
+    ).toBe(true) // length 3
+    expect(
+      withinRange(
+        px([
+          [10, 10, 10, 255],
+          [12, 12, 11, 255],
+        ]),
+        3,
+      ),
+    ).toBe(true) // √9
+    expect(
+      withinRange(
+        px([
+          [10, 10, 10, 255],
+          [12, 12, 12, 255],
+        ]),
+        3,
+      ),
+    ).toBe(false) // √12
+    // A difference only in the very last pixel, three check-rows in, is still seen.
+    const big = new Uint8Array(4096 * 3 * 4 + 8).fill(200)
+    expect(withinRange(big, 3)).toBe(true)
+    big[big.length - 1] = 196
+    expect(withinRange(big, 3), 'the last alpha differs by 4').toBe(false)
+    // The range is the whole picture's, never one block's: a gradual change across blocks
+    // (all 120, then all 124) is range 4, though each block alone is range 0.
+    const steps = new Uint8Array(4096 * 2 * 4).fill(120)
+    steps.fill(124, 4096 * 4)
+    expect(withinRange(steps, 3), 'a step between two blocks').toBe(false)
+    // Agrees with a plain full scan on random near-solid pictures, either side of the line.
+    const fullScan = (rgba: Uint8Array) => {
+      const lo = [255, 255, 255, 255]
+      const hi = [0, 0, 0, 0]
+      for (let i = 0; i < rgba.length; i++) {
+        const c = i % 4
+        lo[c] = Math.min(lo[c]!, rgba[i]!)
+        hi[c] = Math.max(hi[c]!, rgba[i]!)
+      }
+      return Math.hypot(...hi.map((v, c) => v - lo[c]!)) <= 3
+    }
+    let seed = 7
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      return seed / 2147483648
+    }
+    let agreed = 0
+    for (let n = 0; n < 200; n++) {
+      const rgba = new Uint8Array(4096 * 4 * (1 + (n % 3)))
+      const spread = 1 + (n % 4)
+      for (let i = 0; i < rgba.length; i++) rgba[i] = 120 + Math.floor(random() * spread)
+      expect(withinRange(rgba, 3), `picture ${n}`).toBe(fullScan(rgba))
+      agreed++
+    }
+    expect(agreed).toBe(200)
+  })
 
   it('still folds a lone solid metal/roughness picture BEFORE the metalness fix, so fabric ships matte', async () => {
     // Spec review, 2026-12-10: the first fix (prune keepSolidTextures) let this picture reach

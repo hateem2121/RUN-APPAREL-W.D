@@ -84,23 +84,53 @@ export async function isSolidPicture(image: Uint8Array): Promise<boolean> {
     // not single-colour and skipped the split — 24 of 30 such probe pictures (128-2048 px,
     // PNG and WebP), measured 2026-12-10. Only pictures bound to two or more slots are decoded.
     const full = await sharp(image).ensureAlpha().raw().toBuffer()
-    return rangeLength(full) <= SOLID_MAX_RANGE
+    return withinRange(full, SOLID_MAX_RANGE)
   } catch {
     return false
   }
 }
 
-function rangeLength(rgba: Uint8Array): number {
-  const min = [255, 255, 255, 255]
-  const max = [0, 0, 0, 0]
-  for (let i = 0; i < rgba.length; i += 4) {
-    for (let c = 0; c < 4; c++) {
-      const v = rgba[i + c] ?? 0
-      if (v < (min[c] ?? 255)) min[c] = v
-      if (v > (max[c] ?? 0)) max[c] = v
+/**
+ * Whether the per-channel (max − min) vector of an RGBA buffer has length at most `limit`,
+ * exactly as prune measures it. The range is kept over the WHOLE buffer and checked after each
+ * block of 4,096 pixels; it only grows as more pixels are read, so stopping at the first block
+ * past the limit never changes the answer. Scanning every pixel of every busy shared picture
+ * pushed two existing tests past CI's 5 s limit on PR #648 (CI run 48592220393).
+ */
+export function withinRange(rgba: Uint8Array, limit: number): boolean {
+  let r0 = 255
+  let g0 = 255
+  let b0 = 255
+  let a0 = 255
+  let r1 = 0
+  let g1 = 0
+  let b1 = 0
+  let a1 = 0
+  const ROW = 4096 * 4 // check the running range every 4,096 pixels
+  const limitSquared = limit * limit
+  for (let start = 0; start < rgba.length; start += ROW) {
+    const end = Math.min(start + ROW, rgba.length)
+    for (let i = start; i < end; i += 4) {
+      const r = rgba[i] as number
+      const g = rgba[i + 1] as number
+      const b = rgba[i + 2] as number
+      const a = rgba[i + 3] as number
+      if (r < r0) r0 = r
+      if (r > r1) r1 = r
+      if (g < g0) g0 = g
+      if (g > g1) g1 = g
+      if (b < b0) b0 = b
+      if (b > b1) b1 = b
+      if (a < a0) a0 = a
+      if (a > a1) a1 = a
     }
+    const dr = r1 - r0
+    const dg = g1 - g0
+    const db = b1 - b0
+    const da = a1 - a0
+    if (dr * dr + dg * dg + db * db + da * da > limitSquared) return false
   }
-  return Math.hypot(...max.map((v, c) => v - (min[c] ?? 0)))
+  return true
 }
 
 export interface SolidSplitResult {
