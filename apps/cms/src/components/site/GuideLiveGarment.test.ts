@@ -1,6 +1,5 @@
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -10,6 +9,7 @@ import { guideAtRu } from '../../lib/i18n/ruNames'
 import type { Locale } from '../../lib/locale'
 import type { LiveModel, ProductCard } from '../../lib/projectPublic'
 import { GuidePage } from './GuidePage'
+import { reachesForbidden, SRC, staticImports } from './staticImports.testkit'
 
 /**
  * The site's live 3D garment inside two guides (owner, 2026-12-10): the fabrics guide turns a
@@ -194,63 +194,9 @@ describe('the guide page draws the garment, still first, 3D after the first move
 })
 
 /*
- * ⚠️ NO 3D CODE IN A GUIDE'S OWN SCRIPT. The buyer pages keep model-viewer's loader out of the page
- * until the first movement because `HeroGarment` reaches `LiveGarment` only through `lazy(() =>
- * import(…))`. A STATIC import of `LiveGarment.tsx` (or of model-viewer) anywhere a guide's page
- * imports would put that code in the guide's script and start it on scroll, which is the failure the
- * buyer pages were built against (HeroGarment.tsx: Lighthouse 100 against 67). This walks every
- * relative static import from the guide routes, as the bundler would; `import()` is not followed.
+ * ⚠️ NO 3D CODE IN A GUIDE'S OWN SCRIPT. The walk over every static import from the guide routes
+ * lives in `staticImports.testkit.ts`, shared with the case studies' test since 11 Dec 2026.
  */
-const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const FORBIDDEN = [join(SRC, 'components/site/LiveGarment.tsx'), '@google/model-viewer']
-
-/** The modules a file imports statically: `import … from`, `import '…'`, `export … from`. */
-function staticImports(source: string): string[] {
-  const found: string[] = []
-  const patterns = [
-    /^import\s+(?!type\s)[^'"]*?\bfrom\s*['"]([^'"]+)['"]/gm,
-    /^import\s*['"]([^'"]+)['"]/gm,
-    /^export\s+(?!type\s)[^'";]*?\bfrom\s*['"]([^'"]+)['"]/gm,
-  ]
-  for (const pattern of patterns) {
-    for (const match of source.matchAll(pattern)) if (match[1]) found.push(match[1])
-  }
-  return found
-}
-
-function resolveFile(from: string, specifier: string): string | null {
-  const base = resolve(dirname(from), specifier)
-  const candidates = ['', '.ts', '.tsx', '.mjs', '.js', '/index.ts', '/index.tsx']
-  for (const ending of candidates) {
-    const candidate = `${base}${ending}`
-    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
-  }
-  return null
-}
-
-/** Every forbidden module a file reaches through static imports, with the path that reached it. */
-function reachesForbidden(entry: string, read = (file: string) => readFileSync(file, 'utf8')) {
-  const seen = new Set<string>()
-  const hits: string[] = []
-  const walk = (file: string, trail: string[]) => {
-    if (seen.has(file)) return
-    seen.add(file)
-    for (const specifier of staticImports(read(file))) {
-      if (!specifier.startsWith('.')) {
-        if (FORBIDDEN.includes(specifier)) hits.push([...trail, specifier].join(' > '))
-        continue
-      }
-      const next = resolveFile(file, specifier)
-      if (!next) continue
-      const step = [...trail, next.slice(SRC.length + 1)]
-      if (FORBIDDEN.includes(next)) hits.push(step.join(' > '))
-      else walk(next, step)
-    }
-  }
-  walk(entry, [entry.slice(SRC.length + 1)])
-  return hits
-}
-
 describe('no 3D code reaches a guide before the first movement', () => {
   const routes = LIVE_NAMED_BY.flatMap(([path]) => [
     join(SRC, 'app/(frontend)', path, 'page.tsx'),
