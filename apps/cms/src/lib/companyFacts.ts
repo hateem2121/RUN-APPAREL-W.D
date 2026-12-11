@@ -35,6 +35,17 @@ export const FACTS: CompanyFact[] = [
   // METERS; the value is unchanged. `/llms.txt` and the press page read this label.
   { value: '193,000', label: 'Sq m under roof' },
 ]
+/**
+ * The standard minimum per style (owner, 2026-12-11, question tool): "Our standard minimum is 250
+ * pieces per style. For a first order, you can start with a test run of 50 pieces per style." The
+ * 50 in `FACTS` is that first-order test run. Until this day the site gave 50 alone, while the
+ * company's email facts gave 250 with a 50 test run; the owner chose both, explained. The football
+ * kit's 20 (`footballKit.ts`) stays, a reorder's minimum is quoted with the order, and fewer than 50
+ * is still possible at a higher price per piece (all three his answers, same day). Outside
+ * `FACTS` on purpose: the home page's numbers band and `/llms.txt` draw that list five at a time.
+ */
+export const STANDARD_MINIMUM = '250'
+
 /*
  * ⚠️ "21–45 days, approved sample to shipment" WAS HERE UNTIL 2026-09-29, and was removed by
  * the owner: "days may vary order to order". A fixed window is a promise every order has to

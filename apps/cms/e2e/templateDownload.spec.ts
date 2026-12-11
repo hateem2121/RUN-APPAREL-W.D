@@ -13,6 +13,19 @@ import { expect, type Page, test } from './offlineMedia'
 
 const GUIDE = '/guides/tech-pack-template'
 
+/**
+ * The form's script has taken over: it switches the browser's own check off (`noValidate`, an effect
+ * in `TemplateDownload.tsx`). Before that, the browser's required-field bubble stops a click on an
+ * empty form, React never hears it, and the form's own words never appear: CI's chromium shard
+ * failed that way twice on PR #656 (run 48724730826, 11 Dec 2026) while #653's own run had passed.
+ * The footer clock (`scriptsHaveRun`) is no proof here: it can tick before this effect has run.
+ */
+async function formScriptHasRun(page: Page) {
+  await expect(page.locator('form:has(#template-name)')).toHaveJSProperty('noValidate', true, {
+    timeout: 15_000,
+  })
+}
+
 async function fillForm(page: Page) {
   await page.locator('#template-name').fill('Test Buyer')
   await page.locator('#template-email').fill('buyer@e2e.example')
@@ -52,6 +65,8 @@ test.describe('the tech pack template request', () => {
       downloaded = true
     })
     await page.goto(GUIDE)
+    // The thanks in place is the form script's: a click before it runs posts the page instead.
+    await formScriptHasRun(page)
     await fillForm(page)
     await page.getByRole('button', { name: 'Request the template' }).click()
     await expect(
@@ -67,6 +82,7 @@ test.describe('the tech pack template request', () => {
     page,
   }) => {
     await page.goto(GUIDE)
+    await formScriptHasRun(page)
     let posted = false
     page.on('request', (request) => {
       if (request.method() === 'POST' && request.url().endsWith(`${GUIDE}/download`)) posted = true

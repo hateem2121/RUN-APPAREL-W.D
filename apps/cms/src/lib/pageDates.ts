@@ -55,24 +55,6 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
- * The home page with both changes of 10 Dec 2026, merged: its booking button says "Or book a video
- * call from our floor" (owner: calls can be held on video from the factory floor, about 15 minutes;
- * 15:20:48+05:00), and the clients' words between №04 and №05 (CLIENT_QUOTES_RU, 15:28:49+05:00).
- * The time from `date` when the two met in one page. The video-call date had no other use and went.
- */
-const HOME_CALL_AND_QUOTES = '2026-12-10T16:51:42+05:00'
-
-/**
- * The football kit page and the streetwear block (owner's plan, approved 6 Dec 2026; D55): the new
- * page, the teamwear page's "American football" and its Soccer line, the casual page's streetwear
- * line and question, the ball page's football kit line, and the FAQ's minimum answer. The other buyer
- * pages move too: their shared layout (`FamilyLanding.tsx`) changed for line pages, and /journal
- * reads the buyer pages. It replaced the date of the buyer pages' search rewrite (4 Dec 2026), whose
- * last uses these were.
- */
-const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
-
-/**
  * A TEST FIX, NOT NEW WORDS (owner approved the fix, 10 Dec 2026). The fingerprint took Russian out
  * with a pattern that also cut English code between two template literals whenever Russian lay
  * between them: 2,953 of FamilyLanding.tsx's 18,924 characters, and parts of FamilyCard, PressPage,
@@ -96,13 +78,22 @@ const FOOTBALL_KIT_PAGE = '2026-12-06T13:37:20+05:00'
 const PARSER_FINGERPRINT = '2026-12-10T15:30:20+05:00'
 
 /**
- * A free template is a request the owner decides (owner, 2026-12-11: "Treat it as a request that comes
- * to me and I decide"): the guides index shows the tech pack guide's new description ("a free template on request"). The time `date` printed as the
- * words changed, the same as `bylines.ts`'s date for that guide. It replaced the last use of the
- * search titles date (2026-12-10T15:16:02+05:00, the five guides' new descriptions on the index),
- * which went with it.
+ * The minimum-order guide's new title and description, "Minimum Order for Private Label Clothing"
+ * (owner, 11 Dec 2026, `STANDARD_MINIMUM` in `companyFacts.ts`), on the three pages that list the
+ * guides: the home page, the guides index and the journal. The same time as `bylines.ts`'s date for
+ * that guide. It replaced three dates whose last uses these were: the home page's video-call button
+ * and client quotes (2026-12-10 16:51), the guides index's five search titles (2026-12-10 15:16) and
+ * the journal's football kit page (2026-12-06 13:37).
  */
-const TEMPLATE_REQUESTS = '2026-12-11T09:00:18+05:00'
+const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
+
+/**
+ * The guides index with both changes of 11 Dec 2026, merged: the minimum-order guide's new title
+ * (`MINIMUM_GUIDE_TITLE`) and the tech pack guide's "free template on request" description (owner,
+ * #653, 09:00:18). The time from `date` when the two met in one page. The template date had no
+ * other use and went.
+ */
+const GUIDES_INDEX_MERGED = '2026-12-11T10:58:38+05:00'
 
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
@@ -125,7 +116,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment,
   // the shipping map draws its routes with country names, and №03's first frame waits until it is
   // on screen).
-  '/': page(HOME_CALL_AND_QUOTES, 'd91ff67fb191'),
+  '/': page(MINIMUM_GUIDE_TITLE, 'fda30f0bc686'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
@@ -139,7 +130,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
   '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '707d8bddaec3'),
   '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, 'a4e19d46e036'),
-  '/guides': page(TEMPLATE_REQUESTS, '19052a3b873b'),
+  '/guides': page(GUIDES_INDEX_MERGED, '81c0e7f43b0e'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
@@ -152,7 +143,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/fabrics-and-printing': page(PARSER_FINGERPRINT, '27ffb13552d4'),
   '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
   '/glossary': page(PARSER_FINGERPRINT, '9d8dbfc5d313'),
-  '/journal': page(FOOTBALL_KIT_PAGE, '0085e43cce21'),
+  '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_RENDERS, 'c6855e01690b'),
   // The subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00),

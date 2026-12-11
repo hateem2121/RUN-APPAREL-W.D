@@ -8,8 +8,10 @@ import {
   LEGAL_NAME,
   PAYMENT_TERMS,
   SAMPLE_TIME,
+  STANDARD_MINIMUM,
 } from './companyFacts'
 import { faqEntryById, OWNER_FIGURES } from './faqs'
+import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { ballSizeRange } from './guideTools'
 import { LIBRARY_GUIDES } from './guideLibrary'
 import { MAX_FILES } from './inquiryFiles'
@@ -587,21 +589,28 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     path: '/guides/minimum-order-and-samples',
-    title: 'Minimum Order & Samples for Custom Apparel',
+    /*
+     * Aimed at the searches that already land here (Search Console, 12 Sep to 11 Dec 2026): "what is
+     * the minimum order for private label clothing" (12 impressions, position 37.8) and "custom
+     * activewear minimum order quantity" (5, 19.4). The owner chose to lift this page rather than
+     * start a second one on the same question (2026-12-11), and the wording of the minimum
+     * (`STANDARD_MINIMUM`) the same day.
+     */
+    title: 'Minimum Order for Private Label Clothing',
     // "usually" since 2026-11-05 (owner: sample time varies product to product; `SAMPLE_TIME`).
-    description: `The minimum order is ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days and its fee is credited back against your bulk order. Here is how both work.`,
+    description: `Our standard minimum is ${STANDARD_MINIMUM} pieces per style, or a test run of ${MINIMUM} pieces per style for a first order. A sample usually takes ${SAMPLE_DAYS} working days.`,
     heading: 'Minimum order and samples,',
     headingAccent: 'in plain numbers.',
-    lede: `The minimum order at RUN APPAREL is ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order. Nothing goes into bulk until you sign off the sample.`,
+    lede: `Our standard minimum is ${STANDARD_MINIMUM} pieces per style. For a first order, you can start with a test run of ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order. Nothing goes into bulk until you sign off the sample.`,
     sections: [
       {
-        heading: 'The minimum order',
+        heading: 'What is the minimum order for private label clothing?',
         // "The same team": the stitching floor (polish X22).
         photo: 'stitching',
         blocks: [
           {
             kind: 'text',
-            text: `${MINIMUM} pieces per style. The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand. Capacity is ${CAPACITY} pieces per month.`,
+            text: `${STANDARD_MINIMUM} pieces per style is the standard. A first order can be a smaller test run, ${MINIMUM} pieces per style. The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand. Capacity is ${CAPACITY} pieces per month.`,
           },
         ],
       },
@@ -613,7 +622,25 @@ export const GUIDES: readonly Guide[] = [
        * the deposit and balance are the owner's too (same date).
        */
       {
-        heading: 'Below the minimum',
+        heading: 'Is the minimum per style or per order?',
+        blocks: [
+          {
+            kind: 'text',
+            text: `Per style: each design counts on its own. Two styles at the standard minimum are ${2 * Number(STANDARD_MINIMUM)} pieces, and two first-order test runs are ${2 * Number(MINIMUM)}.`,
+          },
+        ],
+      },
+      {
+        heading: 'Is the minimum the same for activewear?',
+        blocks: [
+          {
+            kind: 'text',
+            text: `Yes. Activewear, teamwear, casual wear and outerwear all start at ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece test run for a first order. Football kits are counted in kits instead. ${FOOTBALL_KIT_MINIMUM_SENTENCE}`,
+          },
+        ],
+      },
+      {
+        heading: 'Below the test run',
         blocks: [
           {
             kind: 'text',
@@ -646,11 +673,11 @@ export const GUIDES: readonly Guide[] = [
         ],
       },
       {
-        heading: 'Splitting the minimum',
+        heading: 'Splitting a test run',
         blocks: [
           {
             kind: 'text',
-            text: `Within the ${MINIMUM} you can typically split across sizes, for example ${OWNER_FIGURES.sizeSplit}. Color splits depend on the fabric and the printing method. Your quote confirms the exact split.`,
+            text: `Within a ${MINIMUM}-piece test run you can typically split across sizes, for example ${OWNER_FIGURES.sizeSplit}. Color splits depend on the fabric and the printing method. Your quote confirms the exact split.`,
           },
           {
             kind: 'text',
@@ -770,7 +797,7 @@ export const GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: `We keep your patterns and samples for your next order. A reorder has the same minimum: ${MINIMUM} pieces per style.`,
+            text: `We keep your patterns and samples for your next order. The minimum for a reorder is quoted with the order.`,
           },
           {
             kind: 'text',
