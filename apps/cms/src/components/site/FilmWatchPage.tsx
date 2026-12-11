@@ -72,34 +72,36 @@ export function FilmWatchPage({
         <div className="site-container">
           <Breadcrumb trail={trail} locale={locale} />
           <HeadlineFonts locale={locale} />
-          <h1 className="display display--section hero-legal film-watch__heading">
-            {words.heading}
-          </h1>
-          <figure className="film-watch__film">
-            <FilmWatchPlayer film={page.film} label={words.title} />
-            <figcaption className="film-watch__caption">{words.caption}</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section className="site-section">
-        <div className="site-container">
-          {about ? (
-            <>
-              <h2 className="display display--section">{words.ballHeading}</h2>
-              <p className="site-lede">{about}</p>
-            </>
-          ) : null}
-          <div className="site-actions">
-            <a className="btn btn--ghost" href={garmentHref}>
-              {words.turnLink}
-            </a>
-            <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.guide}>
-              {words.guideLink}
-            </Link>
-            <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.sample}>
-              {words.sampleLink}
-            </Link>
+          {/* Heading, film, then the words: the reading order on every screen. On a computer the
+              film takes the left column beside the other two (owner, 11 Dec 2026, "Film and text
+              side by side"; site.css, `.film-watch__layout`). */}
+          <div className="film-watch__layout">
+            <h1 className="display display--section hero-legal film-watch__heading">
+              {words.heading}
+            </h1>
+            <figure className="film-watch__film">
+              <FilmWatchPlayer film={page.film} label={words.title} />
+              <figcaption className="film-watch__caption">{words.caption}</figcaption>
+            </figure>
+            <div className="film-watch__about">
+              {about ? (
+                <>
+                  <h2 className="display display--section">{words.ballHeading}</h2>
+                  <p className="site-lede">{about}</p>
+                </>
+              ) : null}
+              <div className="site-actions">
+                <a className="btn btn--ghost" href={garmentHref}>
+                  {words.turnLink}
+                </a>
+                <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.guide}>
+                  {words.guideLink}
+                </Link>
+                <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.sample}>
+                  {words.sampleLink}
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>

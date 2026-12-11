@@ -10884,3 +10884,53 @@ html[data-preload="lifting"] .preloader__lockup {
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
+.film-watch__about {
+  margin-top: 24px;
+}
+
+/*
+ * On a computer the film and its words sit side by side (owner, 11 Dec 2026, "Film and text side by
+ * side", after the page shipped with the film at 398px under the headline and the right half of a
+ * 1512px screen empty). The film spans both rows of the left column; the heading and then "The ball"
+ * with its links fill the right. The markup stays heading, film, words, so a phone, a screen reader
+ * and the keyboard read it in that order.
+ * ⚠️ THE WHOLE FILM, CAPTION INCLUDED, IS ON THE FIRST SCREEN. With the hero's usual top (up to
+ * 160px) the film started at 196-216px and its caption ran 15-35px below the fold at 1280x720 and
+ * 1512x698 (measured 11 Dec 2026). So here the hero's top is 96px, never less than the bar's own
+ * clearance, and the film's side is the screen's height less 220px (that top, the breadcrumb and a
+ * two-line caption), and at most 55% of the row so the words keep a readable measure.
+ * `e2e/filmWatch.spec.ts` measures it from 1280x720 to 1920x1080.
+ */
+@media (min-width: 900px) {
+  .site-hero.film-watch {
+    padding-block-start: max(96px, var(--notch-clearance));
+  }
+
+  .film-watch__layout {
+    display: grid;
+    grid-template-columns:
+      min(calc((100% - 64px) * 0.55), 720px, max(280px, 100svh - 220px))
+      minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "film heading"
+      "film about";
+    column-gap: 64px;
+    align-items: start;
+  }
+
+  .film-watch__layout > .film-watch__film {
+    grid-area: film;
+    width: 100%;
+  }
+
+  .film-watch__layout > .film-watch__heading {
+    grid-area: heading;
+  }
+
+  .film-watch__layout > .film-watch__about {
+    grid-area: about;
+    margin-top: 0;
+  }
+}

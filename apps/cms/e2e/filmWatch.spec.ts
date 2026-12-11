@@ -125,6 +125,49 @@ test.describe('a film watch page', () => {
     })
   }
 
+  // Side by side on a computer, stacked on a phone (owner, 11 Dec 2026, "Film and text side by
+  // side"; site.css, `.film-watch__layout`). Measured on the boxes, not the CSS: a grid that never
+  // applies leaves the film under the heading, and this fails.
+  for (const [width, height, beside] of [
+    [390, 844, false],
+    [1280, 720, true],
+    [1512, 698, true],
+    [1920, 1080, true],
+  ] as const) {
+    test(`at ${width}x${height} the film is ${beside ? 'beside' : 'under'} the words`, async ({
+      page,
+    }) => {
+      await serveFilms(page)
+      await page.setViewportSize({ width, height })
+      await page.goto('/videos/kaizen-360')
+      await scriptsHaveRun(page)
+      const m = await page.evaluate(() => {
+        const box = (selector: string) =>
+          (document.querySelector(selector) as HTMLElement).getBoundingClientRect().toJSON()
+        return {
+          film: box('.film-watch__film'),
+          heading: box('.film-watch__heading'),
+          actions: box('.film-watch__about .site-actions'),
+          viewport: innerHeight,
+        }
+      })
+      const all = JSON.stringify(m)
+      if (beside) {
+        // The words start right of the film and level with its top; the whole film, caption
+        // included, and the three links are on the first screen.
+        expect(m.heading.left, all).toBeGreaterThanOrEqual(m.film.right)
+        expect(Math.abs(m.heading.top - m.film.top), all).toBeLessThan(48)
+        expect(m.film.bottom, all).toBeLessThanOrEqual(m.viewport)
+        expect(m.actions.bottom, all).toBeLessThanOrEqual(m.viewport)
+        // Wider than the 398px it shipped at on a 1512x698 screen.
+        expect(m.film.width, all).toBeGreaterThan(430)
+      } else {
+        expect(m.film.top, all).toBeGreaterThanOrEqual(m.heading.bottom)
+        expect(m.actions.top, all).toBeGreaterThanOrEqual(m.film.bottom)
+      }
+    })
+  }
+
   test('the Russian twin draws the Russian words and the same film', async ({ page }) => {
     await serveFilms(page)
     await page.goto('/ru/videos/orbx-360')
