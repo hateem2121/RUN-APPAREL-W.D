@@ -6352,6 +6352,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'By counting defectives in the sample. A single sampling plan is two numbers: n, how many pieces are checked, and c, the most defectives allowed. More than c rejects the lot; c or fewer accepts it. A double plan can decide after one sample or take a second one, judged together with the first.',
           },
+          // The single plan in the sentence above, drawn (owner, 11 Dec 2026; NIST/SEMATECH 6.2.3).
+          { kind: 'diagram', diagram: 'aql-decision' },
           {
             kind: 'list',
             items: [

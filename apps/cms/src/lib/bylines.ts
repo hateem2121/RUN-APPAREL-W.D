@@ -201,12 +201,24 @@ const GUIDE_LIVE_3D = '2026-12-10T19:53:38+05:00'
  */
 const GUIDE_DIAGRAMS = '2026-12-10T22:10:49+05:00'
 /**
+ * The AQL guide draws how a single sampling plan decides a lot (owner approved the words, 11 Dec 2026):
+ * n, c, c or fewer accepts, more than c rejects, with no figure from either standard
+ * (`guideDiagrams.ts`). The time from `date` as the words changed.
+ */
+const AQL_DIAGRAM = '2026-12-11T14:49:45+05:00'
+/**
  * The minimum-order guide states the standard minimum and the first-order test run together, in the
  * owner's sentence (11 Dec 2026, `STANDARD_MINIMUM`), answers "per style or per order?" and "the same
  * for activewear?", and quotes a reorder's minimum with the order. The time from `date` as the words
  * changed.
  */
 const MINIMUM_STANDARD = '2026-12-11T09:54:48+05:00'
+/**
+ * The shipping guide gained five lines of typical transit times under "How long shipping takes",
+ * estimates from published sources that the owner approved word for word (11 Dec 2026). The time
+ * from `date` as the words changed.
+ */
+const SHIPPING_TRANSIT = '2026-12-11T14:56:06+05:00'
 /**
  * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
  * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
@@ -278,8 +290,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/shipping-and-import-duties': byline(
     AUTHORS.merchandiser,
     GUIDES_3,
-    TECH_PACK_AND_TOOLS,
-    'a2458d39054a',
+    SHIPPING_TRANSIT,
+    'e22e7adecc79',
   ),
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
@@ -395,8 +407,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/aql-inspection': byline(
     AUTHORS.merchandiser,
     HELD_GUIDES_LIVE,
-    PHOTOS_PLACED,
-    '1f7b3119ae5f',
+    AQL_DIAGRAM,
+    '2a69f6e6ee66',
   ),
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,

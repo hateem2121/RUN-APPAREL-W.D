@@ -10713,6 +10713,61 @@ html[data-preload="lifting"] .preloader__lockup {
 }
 
 /*
+ * The AQL guide's lot (owner, 11 Dec 2026): plain garments as the fabric is drawn, the sample in the
+ * accent, and a defective or a rejected lot in `--danger`, the site's error colour (tokens.css), never
+ * alone: a defective carries a cross and the verdict a tick or a cross. An accepted lot is the accent.
+ */
+.gd__piece {
+  fill: var(--wash);
+  stroke: var(--line-control);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.gd__sampled {
+  fill: var(--dimension);
+  stroke: var(--dimension);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.gd__defective {
+  fill: var(--surface);
+  stroke: var(--danger);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.gd__lot,
+.gd__flaw,
+.gd__accepted,
+.gd__rejected {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gd__lot {
+  stroke: var(--line-control);
+  stroke-width: 1;
+}
+
+.gd__flaw {
+  stroke: var(--danger);
+  stroke-width: 1.75;
+}
+
+.gd__accepted {
+  stroke: var(--dimension);
+  stroke-width: 2.5;
+}
+
+.gd__rejected {
+  stroke: var(--danger);
+  stroke-width: 2.5;
+}
+
+/*
  * The diagrams' motion (owner, 10 Dec 2026; `DiagramMotion.tsx`, `lib/diagramMotion.ts`): each moving
  * part scales and moves about its own box, so a raised print grows up from the fabric, not from the
  * panel's corner. The pause button is drawn only where the drawing moves (never under reduced

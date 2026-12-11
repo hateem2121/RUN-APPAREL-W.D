@@ -39,8 +39,8 @@ const panels = (Object.keys(DRAWINGS) as GuideDiagram[]).flatMap((diagram) =>
 )
 
 describe('every diagram panel shows how it is made, in steps', () => {
-  it('covers all 21 panels', () => {
-    expect(panels).toHaveLength(21)
+  it('covers all 25 panels', () => {
+    expect(panels).toHaveLength(25)
   })
 
   it.each(panels)('%s %s moves, in known kinds of motion', (diagram, key) => {

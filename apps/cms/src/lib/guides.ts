@@ -113,9 +113,9 @@ export type GuideChart = 'buyer-questions'
 /**
  * The guides' drawn diagrams (owner, 10 Dec 2026): schematics drawn in code, each beside the words
  * that name what it draws (`guideDiagrams.ts` has their words and sources, `GuideDiagrams.tsx` the
- * drawings).
+ * drawings). Since 11 Dec 2026 the AQL guide draws how a single sampling plan decides a lot.
  */
-export type GuideDiagram = 'stitch-classes' | 'seam-classes' | 'print-layers'
+export type GuideDiagram = 'stitch-classes' | 'seam-classes' | 'print-layers' | 'aql-decision'
 
 export type GuideBlock =
   | { kind: 'text'; text: string; links?: readonly GuideLink[] }
@@ -1790,8 +1790,18 @@ export const GUIDES: readonly Guide[] = [
    * freight, sea freight and the buyer's own forwarder; EXW, FOB, CFR, CIF and DDP, with
    * terms and costs stated per quote. What each term means is the ICC's Incoterms 2020
    * rules: FOB, CFR and CIF are sea terms only, which is why the guide says so.
-   * No transit times and no duty rates: neither was given, and duty depends on the buyer's
-   * country and the garment.
+   * No duty rates: duty depends on the buyer's country and the garment.
+   * ⚠️ TRANSIT TIMES ARE PUBLISHED ESTIMATES, NOT THE OWNER'S RECORDS (owner, 11 Dec 2026: he has
+   * none and asked for estimates; the five lines were approved word for word, and the Jebel Ali part
+   * changed to "one to two weeks" the same day). Read 11 Dec 2026: DHL's Pakistan export guide
+   * (30 Jul 2026: UAE 1–2, UK 2–3, US 3–5 working days); iContainers' air freight page (2 to 7
+   * working days; Lahore–London ~3–4, Lahore–New York 5–7). Both pages say "business"; the site
+   * says "working" because `replyPromise.test.ts` bans that phrase (owner, 11 Dec 2026, "working
+   * days"). Fluent Cargo's route pages, whose
+   * "quickest" sailing moves with each week's schedule (Rotterdam, London, New York, Vancouver 34–35
+   * days; Los Angeles 36; Montreal 49; Sydney 29; Melbourne 25; Port Qasim–Jebel Ali 10 days 8h;
+   * Halifax read 35, then 70, and was left out). Hence ranges, never one day count. No estimate for
+   * Russia: the big express carriers suspended Russian service in 2022.
    */
   {
     path: '/guides/shipping-and-import-duties',
@@ -2104,6 +2114,19 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             text: `It depends on the route your order takes: air courier, air freight or sea. We confirm the transit time in your quote. Bulk production comes first. ${LEAD_TIME}`,
           },
+          // Typical times from published sources, approved word for word by the owner on 11 Dec 2026
+          // ("I dont have them. You decide… Use estimate"). See the SHIPPING note above this guide for
+          // what each range rests on; give ranges, never one day count.
+          {
+            kind: 'list',
+            items: [
+              'Air courier. DHL Express publishes typical times from Pakistan of one to two working days to the UAE, two to three to the UK and three to five to the US.',
+              'Air freight. Freight forwarders publish about three to seven working days to most markets.',
+              'Sea. Port to port from Karachi, route planners list one to two weeks to Jebel Ali, three to four weeks to Australia, and four to seven weeks to the UK, Europe and North America.',
+              'What to add. These are typical published times, not our own records or a promise: loading, customs clearance and the trip from the port add days, and your quote confirms the time for your order.',
+              'Russia and its neighbours. Routes there change often, so we give the route and time in your quote.',
+            ],
+          },
         ],
       },
       {
@@ -2346,6 +2369,54 @@ export const GUIDES: readonly Guide[] = [
         url: 'https://www.nist.gov/pml/owm/metric-si/unit-conversion',
         date: '2026-02-06',
         kind: 'updated',
+      },
+      {
+        name: 'DHL, Pakistan export guide: ship internationally with DHL Express',
+        url: 'https://www.dhl.com/discover/en-pk/logistics-advice/import-export-advice/pakistan-export-guide--ship-internationally-with-dhl-express',
+        date: '2026-07-30',
+        kind: 'published',
+      },
+      {
+        name: 'iContainers, Air freight from Pakistan',
+        url: 'https://www.icontainers.com/service/air-freight/pakistan/',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Rotterdam by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/rotterdam-nl',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to London by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/london-gb',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to New York by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/new-york-us',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Montreal by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/montreal-ca',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Sydney by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/sydney-au',
+        date: '2026-12-11',
+        kind: 'read',
+      },
+      {
+        name: 'Fluent Cargo, Karachi to Dubai by container ship',
+        url: 'https://www.fluentcargo.com/routes/karachi-pk/dubai-ae',
+        date: '2026-12-11',
+        kind: 'read',
       },
     ],
   },
