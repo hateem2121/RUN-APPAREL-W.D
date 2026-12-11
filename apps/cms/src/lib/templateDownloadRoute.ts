@@ -1,9 +1,8 @@
 import config from '@payload-config'
-import { type NextRequest, NextResponse } from 'next/server'
+import type { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import { formResult } from './formResult'
 import { annotate, clientAddress, sendNotification } from './formSubmission'
-import { costingSheet, factoryChecklist, sizeChartTemplate } from './freeTemplates'
 import { inquiryRecipient, isHoneypotTripped, LOOKS_LIKE_EMAIL } from './inquiry'
 import { ruPath } from './locale'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
@@ -15,10 +14,11 @@ import {
   validateTemplateDownload,
 } from './templateDownload'
 import { checkTemplateDownloadRate } from './templateDownloadRate'
-import { TEMPLATE_MIME, techPackTemplate } from './techPackTemplate'
 
 /**
- * `POST <guide>/download` — a free template's only way out. The tech pack template's route (C1, owner
+ * `POST <guide>/download` — a REQUEST for a free template (owner, 11 Dec 2026: "you are not meant to
+ * send them directly. Treat it as a request that comes to me and I decide"). Until then it was the
+ * template's only way out. The tech pack template's route (C1, owner
  * approved 6 Nov 2026: "an email address is required to download; each email is saved in the CMS and
  * also emailed to the owner"), shared on 10 Dec 2026 by the size chart, costing sheet and factory
  * checklist routes, so the four behave as one: each route file is `templateDownloadPost(<its id>)`.
@@ -27,25 +27,18 @@ import { TEMPLATE_MIME, techPackTemplate } from './techPackTemplate'
  * `/api`; errors come back as a CODE in the query string, never the typed values; nothing is kept on
  * the visitor's device. Stored first, emailed second: a mail outage costs a notice, never the record.
  *
- * ⚠️ SUCCESS IS THE FILE ITSELF, NOT A REDIRECT. A plain post (no script) gets the workbook as an
- * attachment and the browser saves it while the page stays put; the page's own script asks with
- * `PROGRESS_HEADER` and saves the same bytes. There is no public address for a file: it is built
- * here, in the Worker, after the details are stored.
+ * ⚠️ NO FILE LEAVES HERE. A good post stores the request (`requestStatus: requested`, with the page's
+ * language) and tells the team; the answer is the guide again with `?sent=1`, whose notice says the
+ * request is being reviewed (a plain post is sent there, the page's script is told where). The
+ * template goes out only when a person presses "Approve and send" on the request in the admin
+ * (`templateRequest.ts`).
  *
- * ⚠️ A FAILED SAVE GIVES NO FILE. The owner's condition was that every download is recorded; a
- * template handed out while the database was down would be a download nobody can see.
+ * ⚠️ A FAILED SAVE IS A FAILED REQUEST: the visitor is told so, rather than thanked for a request
+ * nobody will ever see.
  *
  * ⚠️ ONE RATE LIMIT FOR ALL FOUR (`templateDownloadRate.ts`): a bot does not get four allowances by
  * walking the guides.
  */
-
-/** Each template's workbook, built in the Worker. */
-const FILES: Readonly<Record<TemplateId, () => Uint8Array>> = {
-  'tech-pack': techPackTemplate,
-  'size-chart': sizeChartTemplate,
-  'costing-sheet': costingSheet,
-  'factory-checklist': factoryChecklist,
-}
 
 /** The owner's own copy, when the Worker has his address (`TEMPLATE_NOTICE_OWNER`). */
 function ownerCopy(): string[] {
@@ -72,16 +65,19 @@ export function templateDownloadPost(
       ),
     )
 
-  const theFile = (): NextResponse =>
-    new NextResponse(Buffer.from(FILES[template]()), {
-      headers: {
-        'content-type': TEMPLATE_MIME,
-        'content-disposition': `attachment; filename="${entry.fileName}"`,
-        // Each download is a person's details; no cache in between may answer the next one.
-        'cache-control': 'no-store',
-        'x-content-type-options': 'nosniff',
-      },
-    })
+  /**
+   * The thanks: back to the guide, at the notice itself (`#template-problem`, the box a refusal also
+   * lands on), so with scripting off it is in view, not above the form under the bar (second review
+   * pass, 11 Dec 2026).
+   */
+  const received = (request: NextRequest, russian = false) =>
+    formResult(
+      request,
+      new URL(
+        `${russian ? ruPath(entry.page) : entry.page}?sent=1#${TEMPLATE_PROBLEM_ID}`,
+        request.url,
+      ),
+    )
 
   return async function post(request: NextRequest): Promise<NextResponse> {
     let raw: Record<string, unknown> = {}
@@ -92,7 +88,7 @@ export function templateDownloadPost(
     }
 
     // A tripped honeypot gets what a person gets, so the bot learns nothing; nothing is stored or sent.
-    if (isHoneypotTripped(raw)) return theFile()
+    if (isHoneypotTripped(raw)) return received(request, raw.lang === 'ru')
 
     const russian = raw.lang === 'ru'
     const result = validateTemplateDownload(raw)
@@ -128,6 +124,9 @@ export function templateDownloadPost(
           updates: value.updates,
           // The record of a yes, and only of a yes (owner: "record each yes").
           ...(value.updates ? { updatesAt: receivedAt.toISOString() } : {}),
+          // A request for the owner to decide (11 Dec 2026), and the language its email will use.
+          requestStatus: 'requested',
+          language: russian ? 'ru' : 'en',
           notified: false,
         },
         overrideAccess: true,
@@ -177,6 +176,6 @@ export function templateDownloadPost(
       console.error('[template-download] stored but not counted:', err)
     }
 
-    return theFile()
+    return received(request, russian)
   }
 }

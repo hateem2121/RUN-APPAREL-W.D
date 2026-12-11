@@ -4,11 +4,7 @@ import { TEMPLATE_DOWNLOADED_EVENT, type TrackerWindow, trackerEvent } from '@ru
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { HONEYPOT_FIELD, MAX_LENGTHS } from '../../lib/inquiry'
 import { PROGRESS_HEADER } from '../../lib/inquiryForm'
-import {
-  TEMPLATE_CATALOG,
-  type TemplateId,
-  templateDownloadAction,
-} from '../../lib/templateCatalog'
+import { type TemplateId, templateDownloadAction } from '../../lib/templateCatalog'
 import {
   TEMPLATE_FORM_ID,
   TEMPLATE_FORM_WORDS,
@@ -28,11 +24,14 @@ import { ruPath } from '../../lib/locale'
  * grading template, the costing sheet and the factory checklist on their guides (`template` says
  * which; `templateCatalog.ts`), and each posts to its own guide's `download` route.
  *
+ * ⚠️ A REQUEST, NOT A DOWNLOAD (owner, 11 Dec 2026: "Treat it as a request that comes to me and I
+ * decide"). The answer to a good post is the thanks, never the file: the owner approves each request in
+ * the admin, and only then is the template emailed (`lib/templateRequest.ts`).
+ *
  * ⚠️ IT WORKS WITH SCRIPTING OFF, as the contact form does (`contact/page.tsx` says why): a plain
- * `<form method="post">`, `required` and `type="email"` checked by the browser, and the answer to a
- * good post IS the workbook, which the browser saves while the page stays put. With scripting on,
- * this component checks the boxes in the contact form's words, posts the same form, and saves the
- * same bytes itself, so it can say so on the page.
+ * `<form method="post">`, `required` and `type="email"` checked by the browser, and a good post is
+ * sent back to the guide with `?sent=1`, whose notice thanks them. With scripting on, this component
+ * checks the boxes in the contact form's words, posts the same form, and shows the same thanks in place.
  *
  * ⚠️ FOUR BOXES ARE NEEDED AND MARKED *, AND "OPTIONAL" IS WRITTEN NOWHERE (the owner's rule for the
  * contact form, Q17). The updates box starts unticked and sends `yes` only when ticked: the route
@@ -113,8 +112,6 @@ function Tick() {
   )
 }
 
-type Done = { href: string } | null
-
 export function TemplateDownload({
   notice,
   template,
@@ -129,7 +126,7 @@ export function TemplateDownload({
   const problem = useRef<HTMLDivElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState<Done>(null)
+  const [sent, setSent] = useState(false)
   const [failed, setFailed] = useState(false)
 
   // The script checks the boxes itself, in the contact form's words, so the browser's own bubbles
@@ -138,8 +135,8 @@ export function TemplateDownload({
     if (form.current) form.current.noValidate = true
   }, [])
 
-  // A refused post lands on its notice: focus it, and take the code out of the address after `load`
-  // (the contact form's arrival, `InquiryOutcome.tsx`, for the same reasons).
+  // A refused or received post lands on its notice: focus it, and take the code out of the address
+  // after `load` (the contact form's arrival, `InquiryOutcome.tsx`, for the same reasons).
   useEffect(() => {
     if (!notice) return
     problem.current?.focus()
@@ -149,15 +146,6 @@ export function TemplateDownload({
     else window.addEventListener('load', tidy, { once: true })
     return () => window.removeEventListener('load', tidy)
   }, [notice])
-
-  // The file is saved by the panel's own "Download it again" link, clicked once when it appears, so
-  // the link a buyer can press again is the one that saved it. Its address is freed when it goes.
-  const again = useRef<HTMLAnchorElement>(null)
-  useEffect(() => {
-    if (!done) return
-    again.current?.click()
-    return () => URL.revokeObjectURL(done.href)
-  }, [done])
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -183,16 +171,18 @@ export function TemplateDownload({
         body: new FormData(element),
         headers: { [PROGRESS_HEADER]: '1' },
       })
-      if ((res.headers.get('content-type') ?? '').includes('application/json')) {
+      if (!res.ok) throw new Error(`answered ${res.status}`)
+      const { to } = (await res.json()) as { to: string }
+      if (!new URL(to, window.location.href).searchParams.has('sent')) {
         // A refusal: go where a plain post would have gone, so the page shows the same notice.
-        const { to } = (await res.json()) as { to: string }
         window.location.assign(to)
         return
       }
-      if (!res.ok) throw new Error(`answered ${res.status}`)
-      setDone({ href: URL.createObjectURL(await res.blob()) })
+      setSent(true)
+      element.reset()
       // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted, with
-      // this form's template, so the four templates are counted apart.
+      // this form's template, so the four templates are counted apart. Since 11 Dec 2026 the event
+      // means a request was sent (its name stays, so the counts before and after read as one series).
       trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, { template })
     } catch {
       setFailed(true)
@@ -207,8 +197,8 @@ export function TemplateDownload({
         <div
           ref={problem}
           id={TEMPLATE_PROBLEM_ID}
-          className="form-notice form-notice--bad"
-          role="alert"
+          className={`form-notice form-notice--${notice.kind}`}
+          role={notice.kind === 'bad' ? 'alert' : 'status'}
           tabIndex={-1}
         >
           {notice.text}
@@ -319,13 +309,8 @@ export function TemplateDownload({
 
       {/* A live region from the start, so the change is spoken (it is empty until there is news). */}
       <div className="template-download__status" role="status">
-        {done ? (
-          <p className="form-notice form-notice--ok">
-            {WORDS.downloading}{' '}
-            <a ref={again} href={done.href} download={TEMPLATE_CATALOG[template].fileName}>
-              {WORDS.again}
-            </a>
-          </p>
+        {sent ? (
+          <p className="form-notice form-notice--ok">{WORDS.sent}</p>
         ) : failed ? (
           <p className="form-notice form-notice--bad">{WORDS.failed}</p>
         ) : null}

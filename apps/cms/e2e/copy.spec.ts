@@ -236,8 +236,9 @@ const PRIMARY_LABELS = [
   /^Send inquiry$/,
   // The careers form's Send (owner, F23, 2026-10-07).
   /^Send application$/,
-  // The tech pack guide's download form (C1, 2026-11-06): its one action, as the forms' Sends are.
-  /^Download the template$/,
+  // The free templates' form (C1, 2026-11-06): its one action, as the forms' Sends are. A request the
+  // owner decides since 11 Dec 2026, so it asks rather than downloads.
+  /^Request the template$/,
 ]
 
 for (const viewport of [
