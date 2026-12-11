@@ -702,7 +702,7 @@ export interface ApplicationFile {
   height?: number | null;
 }
 /**
- * Who downloaded each free template (the tech pack template, the size chart and grading template, the costing sheet and the factory checklist). Each is saved here BEFORE the notification email is attempted. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.
+ * Requests for each free template (the tech pack template, the size chart and grading template, the costing sheet and the factory checklist). Nothing is sent until you open a request and press "Approve and send"; "Decline" sends nothing. Each request is saved here BEFORE the notification email is attempted. Rows from before 11 Dec 2026 were downloaded at once and have no status. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "template-downloads".
@@ -710,7 +710,21 @@ export interface ApplicationFile {
 export interface TemplateDownload {
   id: number;
   /**
-   * Which template they downloaded.
+   * Set only by the "Approve and send" and "Decline" buttons. Empty: downloaded at once, before requests (11 Dec 2026).
+   */
+  requestStatus?: ('requested' | 'sent' | 'declined') | null;
+  decidedAt?: string | null;
+  decidedBy?: string | null;
+  /**
+   * The page they asked on; the template’s email goes out in this language.
+   */
+  language?: ('en' | 'ru') | null;
+  /**
+   * If "Approve and send" could not send the email, the reason. The request stays waiting.
+   */
+  sendError?: string | null;
+  /**
+   * Which template they asked for.
    */
   template: 'tech-pack' | 'size-chart' | 'costing-sheet' | 'factory-checklist';
   name: string;
@@ -1353,6 +1367,11 @@ export interface ApplicationFilesSelect<T extends boolean = true> {
  * via the `definition` "template-downloads_select".
  */
 export interface TemplateDownloadsSelect<T extends boolean = true> {
+  requestStatus?: T;
+  decidedAt?: T;
+  decidedBy?: T;
+  language?: T;
+  sendError?: T;
   template?: T;
   name?: T;
   email?: T;

@@ -1,7 +1,8 @@
-import type { CollectionConfig, Field } from 'payload'
-import { isAdmin, isSignedInPerson } from '../access/roles'
+import type { CollectionConfig, Field, PayloadRequest } from 'payload'
+import { isAdmin, isAdminPerson, isSignedInPerson } from '../access/roles'
 import { addCalendarYears, KEEP_YEARS } from '../../templateDownloadRetention.mjs'
 import { TEMPLATE_IDS, type TemplateId } from '../lib/templateCatalog'
+import type { Decision } from '../lib/templateRequest'
 
 /** Each template's name in the admin's list and filters. */
 const TEMPLATE_LABELS: Record<TemplateId, string> = {
@@ -26,6 +27,37 @@ const recorded = <F extends Field>(field: F): F => ({ ...field, access: { update
  * record of the yes, and the stop is a second, separate fact beside it.
  */
 const EDITABLE = new Set(['deleteAfter', 'updatesStoppedAt'])
+
+/**
+ * "Approve and send" and "Decline" (owner, 11 Dec 2026: a template is a request he decides;
+ * `lib/templateRequest.ts`). POST /api/template-downloads/:id/approve or /decline, called by the
+ * buttons on the request's screen (`fields/TemplateRequestDecision.tsx`).
+ *
+ * ⚠️ A CUSTOM ENDPOINT IS OPEN UNLESS IT CHECKS (Payload's REST API docs: "Custom endpoints are not
+ * authenticated by default", read 11 Dec 2026). Each checks `isAdminPerson`: an admin signed in as a
+ * person, never the shrink robot's key, which is also an admin's (`access/roles.ts`). A press from
+ * the admin carries the session cookie, and Payload's `csrf` list holds the admin's own origin.
+ */
+/*
+ * ⚠️ LOADED WHEN PRESSED, NOT AT START: `templateRequest.ts` sends mail through `formSubmission.ts`,
+ * which imports the Payload config, which imports this collection; a static import made that a
+ * circle (the collection's tests could not load it, 11 Dec 2026).
+ */
+const decide = (action: 'approveRequest' | 'declineRequest') => async (req: PayloadRequest) => {
+  if (!isAdminPerson({ req } as Parameters<typeof isAdminPerson>[0]) || !req.user) {
+    return Response.json(
+      { ok: false, error: 'Only an admin, signed in, can decide.' },
+      { status: 403 },
+    )
+  }
+  const id = req.routeParams?.id
+  if (typeof id !== 'string' && typeof id !== 'number') {
+    return Response.json({ ok: false, error: 'No request named.' }, { status: 400 })
+  }
+  const choose = (await import('../lib/templateRequest'))[action]
+  const result: Decision = await choose(req.payload, id, req.user)
+  return Response.json(result, { status: result.ok ? 200 : result.status })
+}
 
 type DeleteAfterArgs = {
   data: Record<string, unknown>
@@ -77,18 +109,81 @@ export const TemplateDownloads: CollectionConfig = {
   admin: {
     group: 'Content',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'company', 'email', 'country', 'updates', 'createdAt', 'deleteAfter'],
+    defaultColumns: [
+      'name',
+      'company',
+      'template',
+      'requestStatus',
+      'country',
+      'createdAt',
+      'deleteAfter',
+    ],
     description:
-      'Who downloaded each free template (the tech pack template, the size chart and grading template, the costing sheet and the factory checklist). Each is saved here BEFORE the notification email is attempted. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.',
+      'Requests for each free template (the tech pack template, the size chart and grading template, the costing sheet and the factory checklist). Nothing is sent until you open a request and press "Approve and send"; "Decline" sends nothing. Each request is saved here BEFORE the notification email is attempted. Rows from before 11 Dec 2026 were downloaded at once and have no status. Keep the details for 2 years from your last contact with the person: the "Delete after" date shows when, and you move it on when you write to each other again. Never email, message or call someone who did not tick "Send me occasional updates" unless they write to us first.',
     disableCopyToLocale: true,
   },
   hooks: {
     beforeChange: [setDeleteAfter],
   },
+  endpoints: [
+    { path: '/:id/approve', method: 'post', handler: decide('approveRequest') },
+    { path: '/:id/decline', method: 'post', handler: decide('declineRequest') },
+  ],
   // Every field is a record (`recorded`, above) except the date to delete by and the date updates
   // stopped, which a person sets.
   fields: (
     [
+      {
+        // The two buttons and what was decided (`fields/TemplateRequestDecision.tsx`).
+        name: 'decision',
+        type: 'ui',
+        admin: { components: { Field: '/fields/TemplateRequestDecision#TemplateRequestDecision' } },
+      },
+      {
+        name: 'requestStatus',
+        type: 'select',
+        label: 'Request',
+        // ⚠️ NO DEFAULT: a row from before requests was downloaded at once (the 20261211 migration).
+        options: [
+          { label: 'Waiting for your decision', value: 'requested' },
+          { label: 'Sent', value: 'sent' },
+          { label: 'Declined', value: 'declined' },
+        ],
+        admin: {
+          readOnly: true,
+          description:
+            'Set only by the "Approve and send" and "Decline" buttons. Empty: downloaded at once, before requests (11 Dec 2026).',
+        },
+      },
+      {
+        name: 'decidedAt',
+        type: 'date',
+        label: 'Decided on',
+        admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
+      },
+      { name: 'decidedBy', type: 'text', label: 'Decided by', admin: { readOnly: true } },
+      {
+        name: 'language',
+        type: 'select',
+        options: [
+          { label: 'English', value: 'en' },
+          { label: 'Russian', value: 'ru' },
+        ],
+        admin: {
+          readOnly: true,
+          description: 'The page they asked on; the template’s email goes out in this language.',
+        },
+      },
+      {
+        name: 'sendError',
+        type: 'text',
+        label: 'Why it was not sent',
+        admin: {
+          readOnly: true,
+          description:
+            'If "Approve and send" could not send the email, the reason. The request stays waiting.',
+        },
+      },
       {
         name: 'template',
         type: 'select',
@@ -101,7 +196,7 @@ export const TemplateDownloads: CollectionConfig = {
         // here, in Payload's own validation, so a value outside them is refused before any write.
         // `templateDownloads.test.ts` stores each option in the migrated table to prove it.
         options: TEMPLATE_IDS.map((value) => ({ label: TEMPLATE_LABELS[value], value })),
-        admin: { readOnly: true, description: 'Which template they downloaded.' },
+        admin: { readOnly: true, description: 'Which template they asked for.' },
       },
       { name: 'name', type: 'text', required: true, admin: { readOnly: true } },
       {
@@ -175,5 +270,7 @@ export const TemplateDownloads: CollectionConfig = {
         },
       },
     ] as Field[]
-  ).map((field) => ('name' in field && EDITABLE.has(field.name) ? field : recorded(field))),
+  ).map((field) =>
+    field.type === 'ui' || ('name' in field && EDITABLE.has(field.name)) ? field : recorded(field),
+  ),
 }

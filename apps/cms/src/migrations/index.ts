@@ -29,6 +29,7 @@ import * as migration_20261011_120000_site_email_inquiry from './20261011_120000
 import * as migration_20261016_150000_family_lists from './20261016_150000_family_lists'
 import * as migration_20261106_190000_template_downloads from './20261106_190000_template_downloads'
 import * as migration_20261107_120000_template_download_updates_stopped from './20261107_120000_template_download_updates_stopped'
+import * as migration_20261211_090000_template_requests from './20261211_090000_template_requests'
 
 export const migrations = [
   {
@@ -185,5 +186,10 @@ export const migrations = [
     up: migration_20261107_120000_template_download_updates_stopped.up,
     down: migration_20261107_120000_template_download_updates_stopped.down,
     name: '20261107_120000_template_download_updates_stopped',
+  },
+  {
+    up: migration_20261211_090000_template_requests.up,
+    down: migration_20261211_090000_template_requests.down,
+    name: '20261211_090000_template_requests',
   },
 ];

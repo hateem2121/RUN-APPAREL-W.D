@@ -116,7 +116,7 @@ const SECTIONS = [
   { id: 'job-applications', title: 'Job applications' },
   // The tech pack template's download form (owner-approved words, 2026-11-06); the form's notice
   // beside its button links here, so the id is a contract too.
-  { id: 'template-downloads', title: 'Template downloads' },
+  { id: 'template-downloads', title: 'Template requests' },
   { id: 'why-we-are-allowed', title: 'Why we are allowed to' },
   { id: 'how-long-we-keep-it', title: 'How long we keep it' },
   { id: 'where-it-goes', title: 'Where it goes' },
@@ -393,20 +393,21 @@ export default async function PrivacyPage() {
              */}
             {heading('template-downloads')}
             <p>
-              <strong>When you download a template.</strong> To download one of our free templates
+              <strong>When you request a template.</strong> To request one of our free templates
               (the tech pack, the size chart and grading template, the costing sheet or the factory
               checklist), you give us your name, company email address, company and country, and, if
               you choose, your WhatsApp number and job title. The first four are required; without
-              them, we cannot give you the template.
+              them, we cannot consider your request.
             </p>
             <p>
-              <strong>What we do with them.</strong> We give you the template, keep your details in
-              our website&rsquo;s system, and email them to our {settings.email} mailbox and to M.
-              Hateem Jamshaid, our Business Development Director, so that we know who downloaded it.
+              <strong>What we do with them.</strong> We keep your details in our website&rsquo;s
+              system and email them to our {settings.email} mailbox and to M. Hateem Jamshaid, our
+              Business Development Director, who reviews each request. If he approves it, we email
+              you the template; if not, we do not write to you.
             </p>
             <p>
-              <strong>Why we are allowed to.</strong> Our legitimate interest in sending you the
-              template you asked for and knowing which businesses use it.
+              <strong>Why we are allowed to.</strong> Our legitimate interest in answering your
+              request for a template and knowing which businesses ask for one.
             </p>
             <p>
               <strong>Updates, only if you ask.</strong> A second box, which starts unticked, lets
@@ -424,10 +425,10 @@ export default async function PrivacyPage() {
             </p>
             <p>
               <strong>Where they go.</strong> Our website&rsquo;s system runs on Cloudflare. Resend
-              delivers the download notice to us, Hostinger hosts our mailboxes, and Google hosts
-              the copy sent to M. Hateem Jamshaid. We work in Pakistan, and Cloudflare processes
-              data in places including the United States, so your details leave the European Union
-              and the UK.
+              delivers the request&rsquo;s notice to us and the template&rsquo;s email to you,
+              Hostinger hosts our mailboxes, and Google hosts the copy sent to M. Hateem Jamshaid.
+              We work in Pakistan, and Cloudflare processes data in places including the United
+              States, so your details leave the European Union and the UK.
             </p>
 
             {heading('why-we-are-allowed')}

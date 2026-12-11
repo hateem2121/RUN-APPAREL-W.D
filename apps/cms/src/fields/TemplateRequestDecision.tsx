@@ -1,0 +1,92 @@
+'use client'
+
+import { Button, useDocumentInfo, useFormFields } from '@payloadcms/ui'
+import { useRouter } from 'next/navigation'
+import type { UIFieldClientComponent } from 'payload'
+import { useState } from 'react'
+
+/**
+ * The owner's decision on a template request (owner, 11 Dec 2026: "Treat it as a request that comes
+ * to me and I decide"): "Approve and send" emails the template to the person, "Decline" sends nothing.
+ * Both call the collection's endpoints (`TemplateDownloads.ts`), which do the work and refuse a
+ * request already decided (`lib/templateRequest.ts`), so a second press sends nothing twice.
+ *
+ * Each asks once before it acts: an email to a stranger cannot be taken back.
+ */
+export const TemplateRequestDecision: UIFieldClientComponent = () => {
+  const { id } = useDocumentInfo()
+  const router = useRouter()
+  const fields = useFormFields(([f]) => ({
+    status: f?.requestStatus?.value as string | null | undefined,
+    email: f?.email?.value as string | undefined,
+    decidedBy: f?.decidedBy?.value as string | undefined,
+    decidedAt: f?.decidedAt?.value as string | undefined,
+    sendError: f?.sendError?.value as string | undefined,
+  }))
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  if (!id) return null
+
+  if (fields.status !== 'requested') {
+    const said =
+      fields.status === 'sent'
+        ? `Sent${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}.`
+        : fields.status === 'declined'
+          ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. Nothing was sent.`
+          : 'Downloaded at once, before requests (11 Dec 2026). Nothing to decide.'
+    return (
+      <div className="field-type" style={{ marginBottom: 16 }}>
+        <p style={{ margin: 0, fontWeight: 600 }}>{said}</p>
+      </div>
+    )
+  }
+
+  async function decide(action: 'approve' | 'decline') {
+    const question =
+      action === 'approve'
+        ? `Email the template to ${fields.email ?? 'this person'} now?`
+        : 'Decline this request? Nothing will be sent to them.'
+    if (!window.confirm(question)) return
+    setBusy(true)
+    setMessage(null)
+    try {
+      const res = await fetch(
+        `/api/template-downloads/${encodeURIComponent(String(id))}/${action}`,
+        {
+          method: 'POST',
+          credentials: 'include',
+        },
+      )
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (!res.ok || !body.ok) {
+        setMessage(body.error ?? `The server answered ${res.status}.`)
+      } else {
+        router.refresh()
+      }
+    } catch {
+      setMessage('The request did not reach the server. Check the connection and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="field-type" style={{ marginBottom: 16 }}>
+      <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Waiting for your decision.</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Button buttonStyle="primary" disabled={busy} onClick={() => decide('approve')}>
+          Approve and send
+        </Button>
+        <Button buttonStyle="secondary" disabled={busy} onClick={() => decide('decline')}>
+          Decline
+        </Button>
+      </div>
+      {message || fields.sendError ? (
+        <p className="field-description" role="alert" style={{ marginTop: 8 }}>
+          {message ?? `Last attempt not sent: ${fields.sendError}`}
+        </p>
+      ) : null}
+    </div>
+  )
+}

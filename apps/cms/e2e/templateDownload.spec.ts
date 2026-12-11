@@ -1,12 +1,11 @@
-import { readFile } from 'node:fs/promises'
 import { expect, type Page, test } from './offlineMedia'
 
 /**
  * The tech pack guide's download form and the three guide tools (C1 and C6, owner approved every
  * word on 6 Nov 2026), in a real browser against the real route and database.
  *
- * What would have to break for these to fail: the form posting nowhere, the route not storing or not
- * answering with the workbook, the browser saving something that is not an .xlsx, the script's own
+ * What would have to break for these to fail: the form posting nowhere, the route handing out a file
+ * (a request the owner decides since 11 Dec 2026) or not thanking a good request, the script's own
  * check letting an empty form through, a refusal's notice not reaching the page, the privacy link
  * pointing at a section that does not exist, or a tool showing a figure other than the draft's.
  * The unit tests (`route.test.ts`, `guideTools.test.ts`) hold the branches a browser cannot reach.
@@ -21,47 +20,43 @@ async function fillForm(page: Page) {
   await page.locator('#template-country').fill('Canada')
 }
 
-/** A saved file is a zip (an .xlsx is one) whose first entry is the content-types part. */
-async function looksLikeTheWorkbook(path: string) {
-  const bytes = await readFile(path)
-  return (
-    bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])) &&
-    bytes.subarray(30, 30 + '[Content_Types].xml'.length).toString() === '[Content_Types].xml'
-  )
-}
-
-test.describe('the tech pack template download', () => {
-  test('with scripting off, a filled form saves the workbook and the page stays put', async ({
+test.describe('the tech pack template request', () => {
+  // A request the owner decides (11 Dec 2026): a good post is thanked, and no file is ever handed out.
+  test('with scripting off, a filled form is thanked on the guide, and no file is given', async ({
     browser,
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, acceptDownloads: true })
     const page = await context.newPage()
+    let downloaded = false
+    page.on('download', () => {
+      downloaded = true
+    })
     await page.goto(GUIDE)
     await fillForm(page)
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Download the template' }).click(),
-    ])
-    expect(download.suggestedFilename()).toBe('RUN-APPAREL-tech-pack-template.xlsx')
-    expect(await looksLikeTheWorkbook(await download.path())).toBe(true)
-    await expect(page).toHaveURL(new RegExp(`${GUIDE}$`))
+    await page.getByRole('button', { name: 'Request the template' }).click()
+    await expect(page).toHaveURL(new RegExp(`${GUIDE}\\?sent=1`))
+    await expect(
+      page.getByText('Thank you. We review each request and will email you.'),
+    ).toBeVisible()
+    expect(downloaded).toBe(false)
     await context.close()
   })
 
-  test('with scripting on, it saves the same workbook and says so on the page', async ({
-    page,
-  }) => {
+  test('with scripting on, it thanks them in place, and no file is given', async ({ page }) => {
+    let downloaded = false
+    page.on('download', () => {
+      downloaded = true
+    })
     await page.goto(GUIDE)
     await fillForm(page)
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Download the template' }).click(),
-    ])
-    expect(download.suggestedFilename()).toBe('RUN-APPAREL-tech-pack-template.xlsx')
-    expect(await looksLikeTheWorkbook(await download.path())).toBe(true)
+    await page.getByRole('button', { name: 'Request the template' }).click()
     await expect(
-      page.getByRole('status').filter({ hasText: 'Your template is downloading.' }),
+      page
+        .getByRole('status')
+        .filter({ hasText: 'Thank you. We review each request and will email you.' }),
     ).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`${GUIDE}$`))
+    expect(downloaded).toBe(false)
   })
 
   test('an empty form is stopped in the page, in the form’s words, with focus on the first box', async ({
@@ -72,7 +67,7 @@ test.describe('the tech pack template download', () => {
     page.on('request', (request) => {
       if (request.method() === 'POST' && request.url().endsWith(`${GUIDE}/download`)) posted = true
     })
-    await page.getByRole('button', { name: 'Download the template' }).click()
+    await page.getByRole('button', { name: 'Request the template' }).click()
     await expect(page.getByText('Enter your name.')).toBeVisible()
     await expect(page.getByText('Enter your company email address.')).toBeVisible()
     await expect(page.getByText('Enter your company’s name.')).toBeVisible()

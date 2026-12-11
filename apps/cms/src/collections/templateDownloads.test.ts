@@ -49,7 +49,10 @@ describe('who downloaded the tech-pack template', () => {
         | undefined
       return field?.access?.update
     }
-    const named = TemplateDownloads.fields.flatMap((f) => ('name' in f ? [f.name] : []))
+    // The decision panel (a 'ui' field) is drawn, not stored, so it has nothing to lock.
+    const named = TemplateDownloads.fields.flatMap((f) =>
+      'name' in f && f.type !== 'ui' ? [f.name] : [],
+    )
     expect(named.length).toBeGreaterThan(10)
     for (const name of named) {
       if (name === 'deleteAfter' || name === 'updatesStoppedAt') continue
@@ -104,6 +107,16 @@ describe('who downloaded the tech-pack template', () => {
     // A default on the stop date would mark every download as stopped, and the clean-up would strip
     // each person's details.
     expect(defaultOf('updates_stopped_at')).toBeNull()
+    // A default on the request's status would put every download from before requests in front of
+    // the owner as waiting, and his button would email a template a second time (the 20261211
+    // migration's header); the other four have nothing to default to.
+    for (const column of ['request_status', 'decided_at', 'decided_by', 'language', 'send_error']) {
+      expect(
+        columns.some((c) => c.name === column),
+        `${column} missing`,
+      ).toBe(true)
+      expect(defaultOf(column), column).toBeNull()
+    }
     // NEGATIVE CONTROL: the same reading sees a default where there is one.
     expect(String(defaultOf('created_at'))).toContain('strftime')
     database.close()
@@ -167,7 +180,8 @@ describe('who downloaded the tech-pack template', () => {
     ).map((c) => c.name)
     const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
     for (const field of TemplateDownloads.fields) {
-      if ('name' in field) expect(names, field.name).toContain(snake(field.name))
+      if ('name' in field && field.type !== 'ui')
+        expect(names, field.name).toContain(snake(field.name))
     }
     const locks = (
       database.prepare('PRAGMA table_info(payload_locked_documents_rels)').all() as unknown as {
@@ -177,4 +191,35 @@ describe('who downloaded the tech-pack template', () => {
     expect(locks).toContain('template_downloads_id')
     database.close()
   })
+})
+
+/*
+ * "Approve and send" and "Decline" (owner, 11 Dec 2026). What would have to break for these to fail:
+ * anyone but a signed-in admin reaching a button that emails a stranger, the robot's key (which is an
+ * admin's) among them, or a call that names no request.
+ */
+describe('the decision endpoints', () => {
+  const endpoint = (path: string) =>
+    (TemplateDownloads.endpoints || []).find((e) => e.path === path && e.method === 'post')
+
+  it('exist for approve and decline', () => {
+    expect(endpoint('/:id/approve')).toBeDefined()
+    expect(endpoint('/:id/decline')).toBeDefined()
+  })
+
+  for (const path of ['/:id/approve', '/:id/decline']) {
+    it(`${path} refuses anyone but an admin signed in as a person, before it looks at the request`, async () => {
+      const findByID = async () => {
+        throw new Error('the request was looked at')
+      }
+      for (const user of [null, adminRobot, { role: 'editor', _strategy: 'local-jwt' }]) {
+        const res = await endpoint(path)?.handler({
+          user,
+          routeParams: { id: 7 },
+          payload: { findByID },
+        } as unknown as PayloadRequest)
+        expect(res?.status, JSON.stringify(user)).toBe(403)
+      }
+    })
+  }
 })

@@ -1,6 +1,7 @@
 import type { Locale } from './locale'
 import {
   TEMPLATE_EMAIL_FORMAT_RU,
+  TEMPLATE_FORM_WORDS_RU,
   TEMPLATE_MISSING_RU,
   TEMPLATE_NOTICES_RU,
 } from './templateDownload.ru'
@@ -65,7 +66,7 @@ export function validateTemplateDownload(raw: Record<string, unknown>): Template
 
 /** A subject a mail client can scan in a list without opening. */
 export function templateDownloadSubject(value: TemplateDownloadInput): string {
-  return `Template download — ${value.company} (${value.country})`.slice(0, 160)
+  return `Template request — ${value.company} (${value.country})`.slice(0, 160)
 }
 
 /**
@@ -86,7 +87,8 @@ export function formatTemplateDownloadEmail(
     ['WhatsApp: ', value.whatsapp],
   ]
   return [
-    `The ${entry.name} was downloaded.`,
+    // A request the owner decides (11 Dec 2026): nothing has been sent to them yet.
+    `A request for the ${entry.name}. Nothing is sent until you approve it.`,
     '',
     `Name:      ${value.name}`,
     `Company:   ${value.company}`,
@@ -99,7 +101,7 @@ export function formatTemplateDownloadEmail(
     // section, 2026-11-15), as the contact form's does (`RUSSIAN_FORM_LINE`, inquiry.ts).
     ...(locale === 'ru' ? [`Language:  Russian (/ru${entry.page})`] : []),
     `When:      ${receivedAt.toISOString()}`,
-    `Open:      ${adminUrl}`,
+    `Decide:    ${adminUrl}`,
     '',
     `— sent from the ${entry.guide} on wear-run.com`,
   ].join('\n')
@@ -149,13 +151,14 @@ export const TEMPLATE_FORM_WORDS = {
     whatsapp: 'WhatsApp number',
   },
   updates: 'Send me occasional updates',
-  button: 'Download the template',
+  // A request the owner decides (11 Dec 2026), so the button asks rather than downloads.
+  button: 'Request the template',
   notice:
-    'We use these details to give you the template and to let us know who downloaded it. We keep them for 2 years from our last contact with you, and we do not email, message or call you unless you tick the box or write to us first.',
+    'We use these details to review your request, email you the template if we approve it, and know who asked for it. We keep them for 2 years from our last contact with you. Apart from the template, we do not email, message or call you unless you tick the box or write to us first.',
   privacyLink: 'Privacy notice.',
-  downloading: 'Your template is downloading.',
-  again: 'Download it again',
-  failed: 'The download did not start. Please check your connection and try again.',
+  // The owner's words for after a request (11 Dec 2026), with no time promised.
+  sent: 'Thank you. We review each request and will email you.',
+  failed: 'Your request did not go through. Please check your connection and try again.',
 } as const
 
 /** Every one of them, for the word checks. */
@@ -166,23 +169,29 @@ export const templateFormWords = (): string[] => [
   TEMPLATE_FORM_WORDS.button,
   TEMPLATE_FORM_WORDS.notice,
   TEMPLATE_FORM_WORDS.privacyLink,
-  TEMPLATE_FORM_WORDS.downloading,
-  TEMPLATE_FORM_WORDS.again,
+  TEMPLATE_FORM_WORDS.sent,
   TEMPLATE_FORM_WORDS.failed,
   ...Object.values(MISSING),
   'Enter an email address like name@company.com.',
 ]
 
-export type TemplateNotice = { kind: 'bad'; text: string }
+export type TemplateNotice = { kind: 'bad' | 'ok'; text: string }
 
 /**
  * The page's message after a refused download, chosen from this table by CODE. No query value is ever
  * shown: a URL can be written by anyone (the contact form's rule, `inquiryForm.ts`).
  */
 export function templateNotice(
-  query: { error?: string },
+  query: { error?: string; sent?: string },
   locale: Locale = 'en',
 ): TemplateNotice | null {
+  // A request received (`?sent=1`, owner 11 Dec 2026): the same thanks the page's script shows.
+  if (!query.error && query.sent === '1') {
+    return {
+      kind: 'ok',
+      text: locale === 'ru' ? TEMPLATE_FORM_WORDS_RU.sent : TEMPLATE_FORM_WORDS.sent,
+    }
+  }
   if (!query.error) return null
   if (locale === 'ru') {
     const code = query.error === 'too-many' || query.error === 'storage' ? query.error : 'invalid'
@@ -191,13 +200,13 @@ export function templateNotice(
   if (query.error === 'too-many') {
     return {
       kind: 'bad',
-      text: 'That is several downloads in a short time. Please wait a few minutes and try again.',
+      text: 'That is several requests in a short time. Please wait a few minutes and try again.',
     }
   }
   if (query.error === 'storage') {
     return {
       kind: 'bad',
-      text: 'We could not save your details, so the template did not download. Please try again in a few minutes.',
+      text: 'We could not save your details, so your request was not sent. Please try again in a few minutes.',
     }
   }
   return {

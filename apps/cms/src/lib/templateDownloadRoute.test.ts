@@ -1,16 +1,18 @@
 import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { costingSheet, factoryChecklist, sizeChartTemplate } from './freeTemplates'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
 import { __resetTemplateDownloadRate } from './templateDownloadRate'
-import { TEMPLATE_MIME } from './templateSheets'
 
 /**
+ * A REQUEST, NOT A FILE, since 11 Dec 2026 (owner: "Treat it as a request that comes to me and I
+ * decide"): each route stores the request as waiting, tells the team, and thanks the visitor; no
+ * template leaves until the owner approves it (`templateRequest.test.ts`).
+ *
  * The three download routes of 10 Dec 2026, each imported from its own route file, held end to end
  * with Payload and Resend replaced by recorders (the tech pack route's test pattern; that test still
- * holds the tech pack route unchanged). What would have to break for these to fail: a route storing
- * another template's id, giving another template's file, sending a refusal to another guide, or an
- * email that does not say which template was downloaded.
+ * holds the tech pack route). What would have to break for these to fail: a route storing another
+ * template's id, handing out any file at all, storing a request not marked as waiting, sending a
+ * refusal or the thanks to another guide, or an email that does not say which template was asked for.
  */
 
 const payload = vi.hoisted(() => ({
@@ -30,7 +32,6 @@ import { POST as patternPost } from '../app/(frontend)/guides/sportswear-pattern
 type Case = {
   template: Exclude<TemplateId, 'tech-pack'>
   post: (request: NextRequest) => Promise<Response>
-  file: () => Uint8Array
   /** The email's first line, naming the template, and its last, naming the guide. */
   first: string
   last: string
@@ -40,22 +41,20 @@ const CASES: Case[] = [
   {
     template: 'size-chart',
     post: patternPost,
-    file: sizeChartTemplate,
-    first: 'The size chart and grading template was downloaded.',
+    first:
+      'A request for the size chart and grading template. Nothing is sent until you approve it.',
     last: '— sent from the pattern making guide on wear-run.com',
   },
   {
     template: 'costing-sheet',
     post: costPost,
-    file: costingSheet,
-    first: 'The costing sheet was downloaded.',
+    first: 'A request for the costing sheet. Nothing is sent until you approve it.',
     last: '— sent from the cost guide on wear-run.com',
   },
   {
     template: 'factory-checklist',
     post: vettingPost,
-    file: factoryChecklist,
-    first: 'The factory checklist was downloaded.',
+    first: 'A request for the factory checklist. Nothing is sent until you approve it.',
     last: '— sent from the factory vetting guide on wear-run.com',
   },
 ]
@@ -109,26 +108,34 @@ afterEach(() => {
 describe.each(CASES)('POST $template', (c) => {
   const page = TEMPLATE_CATALOG[c.template].page
 
-  it('stores the download under its own template, then emails it by name, then gives its own file', async () => {
+  it('stores the request as waiting under its own template, emails the team, and thanks them with no file', async () => {
     const res = await send(c, { ...GOOD, updates: 'yes' })
-    expect(res.status).toBe(200)
-    expect(res.headers.get('content-type')).toBe(TEMPLATE_MIME)
-    expect(res.headers.get('content-disposition')).toBe(
-      `attachment; filename="${TEMPLATE_CATALOG[c.template].fileName}"`,
-    )
-    expect(res.headers.get('cache-control')).toBe('no-store')
-    expect(Buffer.from(await res.arrayBuffer()).equals(Buffer.from(c.file()))).toBe(true)
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toBe(`https://wear-run.com${page}?sent=1#template-download`)
+    expect(res.headers.get('content-disposition')).toBeNull()
+    expect((await res.arrayBuffer()).byteLength).toBe(0)
+    const scripted = await send(c, GOOD, { 'x-form-progress': '1' })
+    expect(await scripted.json()).toEqual({ to: `${page}?sent=1#template-download` })
 
-    expect(rowsOf('template-downloads')).toHaveLength(1)
+    // Two requests: the plain post and the scripted one.
+    expect(rowsOf('template-downloads')).toHaveLength(2)
     const stored = rowsOf('template-downloads')[0]?.[0]
     expect(stored).toMatchObject({
-      data: { template: c.template, name: 'Amy Buyer', updates: true, notified: false },
+      data: {
+        template: c.template,
+        name: 'Amy Buyer',
+        updates: true,
+        notified: false,
+        requestStatus: 'requested',
+        language: 'en',
+      },
       overrideAccess: true,
     })
     expect(typeof stored.data.updatesAt).toBe('string')
 
     const mail = emailBody()
     expect(mail.to).toEqual(['inquiry@example.com', 'owner@example.com'])
+    expect(mail.attachments).toBeUndefined()
     expect(mail.reply_to).toBe('amy@clubco.example')
     const lines = (mail.text as string).split('\n')
     expect(lines[0]).toBe(c.first)
@@ -165,19 +172,23 @@ describe.each(CASES)('POST $template', (c) => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('gives no file when the record cannot be saved, and the honeypot learns nothing', async () => {
+  it('says so when the request cannot be saved, and the honeypot is thanked like a person', async () => {
     payload.create.mockRejectedValueOnce(new Error('D1 is down'))
     expect((await send(c)).headers.get('location')).toBe(
       `https://wear-run.com${page}?error=storage#template-problem`,
     )
     const bot = await send(c, { ...GOOD, website: 'http://spam.example' })
-    expect(Buffer.from(await bot.arrayBuffer()).equals(Buffer.from(c.file()))).toBe(true)
+    expect(bot.headers.get('location')).toBe(`https://wear-run.com${page}?sent=1#template-download`)
     expect(rowsOf('template-downloads')).toHaveLength(1) // only the failed save above
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('tells the team when the form was the Russian guide’s', async () => {
-    await send(c, { ...GOOD, lang: 'ru' })
+  it('tells the team when the form was the Russian guide’s, keeps it, and thanks them there', async () => {
+    const res = await send(c, { ...GOOD, lang: 'ru' })
+    expect(res.headers.get('location')).toBe(
+      `https://wear-run.com/ru${page}?sent=1#template-download`,
+    )
+    expect(rowsOf('template-downloads')[0]?.[0].data.language).toBe('ru')
     expect(emailBody().text).toContain(`Language:  Russian (/ru${page})`)
   })
 })
@@ -187,7 +198,7 @@ it('one rate limit covers every template, so a bot gets no fresh allowance on an
   const from = { 'cf-connecting-ip': '203.0.113.7' }
   for (let i = 0; i < MAX_PER_IP; i++) {
     const c = CASES[i % CASES.length] as Case
-    expect((await send(c, GOOD, from)).status).toBe(200)
+    expect((await send(c, GOOD, from)).headers.get('location')).toContain('?sent=1')
   }
   for (const c of CASES) {
     expect((await send(c, GOOD, from)).headers.get('location')).toContain('?error=too-many')

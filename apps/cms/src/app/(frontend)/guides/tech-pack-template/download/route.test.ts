@@ -1,13 +1,13 @@
 import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TEMPLATE_MIME, techPackTemplate } from '../../../../../lib/techPackTemplate'
 import { __resetTemplateDownloadRate, MAX_PER_IP } from '../../../../../lib/templateDownloadRate'
 
 /**
  * `POST /guides/tech-pack-template/download`, held end to end with Payload and Resend replaced by
- * recorders (the contact route's test pattern). What it pins: a good download is stored, then
- * noticed to inquiry@ and the owner, then counted, and answered with the workbook; a refused one
- * stores nothing and is sent back by code; and a yes to updates is recorded only when given.
+ * recorders (the contact route's test pattern). What it pins: a good request is stored as waiting,
+ * then noticed to inquiry@ and the owner, then counted, and thanked with NO file (owner, 11 Dec 2026:
+ * a template is a request he decides); a refused one stores nothing and is sent back by code; and a
+ * yes to updates is recorded only when given.
  */
 
 const payload = vi.hoisted(() => ({
@@ -50,9 +50,13 @@ const where = (res: Response) => res.headers.get('location')
 const rowsOf = (collection: string) =>
   payload.create.mock.calls.filter(([args]) => args.collection === collection)
 const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
-const isTheFile = async (res: Response) =>
-  res.headers.get('content-type') === TEMPLATE_MIME &&
-  Buffer.from(await res.arrayBuffer()).equals(Buffer.from(techPackTemplate()))
+const THANKS = 'https://wear-run.com/guides/tech-pack-template?sent=1#template-download'
+/** The thanks, and nothing to save: no file, no attachment header, an empty body. */
+const isTheThanks = async (res: Response, to = THANKS) =>
+  res.status === 303 &&
+  where(res) === to &&
+  res.headers.get('content-disposition') === null &&
+  (await res.arrayBuffer()).byteLength === 0
 
 beforeEach(() => {
   __resetTemplateDownloadRate()
@@ -72,15 +76,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('a good download', () => {
-  it('is stored, then noticed to inquiry@ and the owner, then counted, and answered with the workbook', async () => {
+describe('a good request', () => {
+  it('is stored as waiting, then noticed to inquiry@ and the owner, then counted, and thanked with no file', async () => {
     const res = await post({ ...GOOD, jobTitle: 'Buyer', whatsapp: '+1 416 555 0100' })
-    expect(res.status).toBe(200)
-    expect(res.headers.get('content-disposition')).toBe(
-      'attachment; filename="RUN-APPAREL-tech-pack-template.xlsx"',
-    )
-    expect(res.headers.get('cache-control')).toBe('no-store')
-    expect(await isTheFile(res)).toBe(true)
+    expect(await isTheThanks(res)).toBe(true)
 
     expect(rowsOf('template-downloads')).toHaveLength(1)
     expect(rowsOf('template-downloads')[0]?.[0]).toMatchObject({
@@ -94,6 +93,8 @@ describe('a good download', () => {
         whatsapp: '+1 416 555 0100',
         updates: false,
         notified: false,
+        requestStatus: 'requested',
+        language: 'en',
       },
       overrideAccess: true,
     })
@@ -104,7 +105,11 @@ describe('a good download', () => {
     const mail = emailBody()
     expect(mail.to).toEqual(['inquiry@example.com', 'owner@example.com'])
     expect(mail.reply_to).toBe('amy@clubco.example')
-    expect(mail.subject).toBe('Template download — Club Co (Canada)')
+    expect(mail.subject).toBe('Template request — Club Co (Canada)')
+    expect(mail.attachments).toBeUndefined()
+    expect(mail.text.split('\n')[0]).toBe(
+      'A request for the tech pack template. Nothing is sent until you approve it.',
+    )
     expect(mail.text).toContain('Updates:   no — send them nothing unless they write to us first')
     expect(mail.text).toContain('https://cms.wear-run.help/admin/collections/template-downloads/12')
 
@@ -137,10 +142,10 @@ describe('a good download', () => {
     }
   })
 
-  it('still gives the file, and records why, when the notice cannot be sent', async () => {
+  it('still thanks them, and records why, when the notice cannot be sent', async () => {
     fetchMock.mockResolvedValue(new Response('domain not verified', { status: 403 }))
     const res = await post()
-    expect(await isTheFile(res)).toBe(true)
+    expect(await isTheThanks(res)).toBe(true)
     expect(payload.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: { notified: false, notifyError: expect.stringContaining('Resend answered 403') },
@@ -167,7 +172,7 @@ describe('a refused download', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('gives no file when the record cannot be saved', async () => {
+  it('says so when the request cannot be saved', async () => {
     payload.create.mockRejectedValueOnce(new Error('D1 is down'))
     const res = await post()
     expect(where(res)).toBe(
@@ -178,17 +183,17 @@ describe('a refused download', () => {
 
   it('a tripped honeypot looks like success, and nothing is stored or sent', async () => {
     const res = await post({ ...GOOD, website: 'http://spam.example' })
-    expect(await isTheFile(res)).toBe(true)
+    expect(await isTheThanks(res)).toBe(true)
     expect(payload.create).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it(`the ${MAX_PER_IP + 1}th download from one address in the window is refused; another address is not`, async () => {
+  it(`the ${MAX_PER_IP + 1}th request from one address in the window is refused; another address is not`, async () => {
     for (let i = 0; i < MAX_PER_IP; i++) {
-      expect((await post(GOOD, { ip: '203.0.113.9' })).status).toBe(200)
+      expect(where(await post(GOOD, { ip: '203.0.113.9' }))).toBe(THANKS)
     }
     expect(where(await post(GOOD, { ip: '203.0.113.9' }))).toContain('?error=too-many')
-    expect((await post(GOOD, { ip: '198.51.100.4' })).status).toBe(200)
+    expect(where(await post(GOOD, { ip: '198.51.100.4' }))).toBe(THANKS)
   })
 
   it("the page's own script gets the refusal as data, not a redirect", async () => {
@@ -223,13 +228,19 @@ describe('from the Russian guide', () => {
     )
   })
 
-  it('gives the same workbook and tells the team the form was the Russian page’s', async () => {
+  it('thanks them on the Russian page, keeps the language, and tells the team', async () => {
     const res = await post({ ...GOOD, lang: 'ru' })
-    expect(await isTheFile(res)).toBe(true)
+    expect(
+      await isTheThanks(
+        res,
+        'https://wear-run.com/ru/guides/tech-pack-template?sent=1#template-download',
+      ),
+    ).toBe(true)
+    expect(rowsOf('template-downloads')[0]?.[0].data.language).toBe('ru')
     expect(emailBody().text).toContain('Language:  Russian (/ru/guides/tech-pack-template)')
   })
 
-  it('leaves an English download exactly as it was', async () => {
+  it('leaves an English request in English', async () => {
     await post()
     expect(emailBody().text).not.toContain('Language:')
     const res = await post({

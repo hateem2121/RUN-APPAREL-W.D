@@ -54,6 +54,13 @@ type MailMessage = {
   text: string
   /** The designed version (owner, 2026-11-10). The text is always sent with it, for any client that prefers it. */
   html?: string
+  /**
+   * Files sent with the message: an approved free template (owner, 11 Dec 2026). Resend takes each as
+   * Base64 `content` and a `filename`, up to 40 MB per email after encoding, and refuses executable
+   * types only (resend.com/docs: "Send Email" and "What attachment types are not supported?", read
+   * 11 Dec 2026; .xlsx is allowed).
+   */
+  attachments?: readonly { filename: string; content: Uint8Array }[]
 }
 
 /** Never throws. A notification is a nice-to-have; the stored row is the thing. */
@@ -74,6 +81,14 @@ export async function sendNotification(
         subject: mail.subject,
         text: mail.text,
         ...(mail.html ? { html: mail.html } : {}),
+        ...(mail.attachments?.length
+          ? {
+              attachments: mail.attachments.map(({ filename, content }) => ({
+                filename,
+                content: Buffer.from(content).toString('base64'),
+              })),
+            }
+          : {}),
       }),
       signal: AbortSignal.timeout(8000),
     })
