@@ -12,9 +12,10 @@ vi.mock('payload', () => ({ getPayload: vi.fn() }))
 
 /**
  * "Approve and send" and "Decline" (owner, 11 Dec 2026: a template is a request he decides). What
- * would have to break for these to fail: a template emailed without a press, emailed twice, emailed
- * to anyone but the person who asked, sent with another template's file or in the wrong language, a
- * failed send recorded as sent, or a declined request that writes to the person.
+ * would have to break for these to fail: a template emailed without a press, emailed twice (two
+ * presses, or a retry after a late answer), emailed to anyone but the person who asked, sent with
+ * another template's file or in the wrong language, a failed send recorded as sent, or a declined
+ * request that writes to the person.
  */
 
 const ROW = {
@@ -29,15 +30,25 @@ const ROW = {
 }
 
 const fetchMock = vi.fn()
+const run = vi.fn()
 const payload = {
   findByID: vi.fn(),
   findGlobal: vi.fn(),
   update: vi.fn(),
+  db: { drizzle: { run } },
 }
 const asPayload = payload as unknown as Parameters<typeof approveRequest>[0]
 const OWNER = { id: 1, email: 'owner@example.com' }
 const NOW = new Date('2026-12-11T09:30:00.000Z')
 const sent = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
+/** The one statement a decision runs, as text, to read what it changes and when. */
+const statement = (call = 0) => JSON.stringify(run.mock.calls[call]?.[0])
+/** D1's answer to an UPDATE that changed `n` rows. */
+const changed = (n: number) => ({ meta: { changes: n } })
+const updateData = (call = 0) => {
+  const [args] = payload.update.mock.calls[call] ?? []
+  return (args as { data: Record<string, unknown> }).data
+}
 
 beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue(new Response('{}', { status: 200 }))
@@ -46,6 +57,7 @@ beforeEach(() => {
   payload.findByID.mockReset().mockResolvedValue({ ...ROW })
   payload.findGlobal.mockReset().mockResolvedValue({ email: 'inquiry@example.com' })
   payload.update.mockReset().mockResolvedValue({})
+  run.mockReset().mockResolvedValue(changed(1))
 })
 
 afterEach(() => {
@@ -54,8 +66,15 @@ afterEach(() => {
 })
 
 describe('approve and send', () => {
-  it('emails the person their own template, attached, then records who sent it and when', async () => {
+  it('claims the request, emails the person their own template, then records who sent it and when', async () => {
     expect(await approveRequest(asPayload, 7, OWNER, NOW)).toEqual({ ok: true, status: 'sent' })
+
+    // One statement moves it to sending, only while it is still waiting, before anything is sent.
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(statement()).toContain('UPDATE template_downloads SET request_status = ')
+    expect(statement()).toContain('sending')
+    expect(statement()).toContain("AND request_status = 'requested'")
+    expect(run.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[0] ?? 0)
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const mail = sent()
@@ -63,6 +82,8 @@ describe('approve and send', () => {
     expect(mail.reply_to).toBe('inquiry@example.com')
     expect(mail.subject).toBe('Your costing sheet from RUN APPAREL')
     expect(mail.text).toContain('Hello Amy Buyer,')
+    // A retry within 24 hours is answered by Resend without a second email.
+    expect(fetchMock.mock.calls[0]?.[1].headers['idempotency-key']).toBe('template-request/7')
     expect(mail.attachments).toHaveLength(1)
     expect(mail.attachments[0].filename).toBe(TEMPLATE_CATALOG['costing-sheet'].fileName)
     expect(Buffer.from(mail.attachments[0].content, 'base64')).toEqual(
@@ -70,18 +91,14 @@ describe('approve and send', () => {
     )
 
     expect(payload.update).toHaveBeenCalledTimes(1)
-    expect(payload.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: 'template-downloads',
-        id: 7,
-        data: {
-          requestStatus: 'sent',
-          decidedAt: NOW.toISOString(),
-          decidedBy: 'owner@example.com',
-          sendError: null,
-        },
-      }),
-    )
+    expect(updateData()).toEqual({
+      requestStatus: 'sent',
+      decidedAt: NOW.toISOString(),
+      decidedBy: 'owner@example.com',
+      sendError: null,
+      // Sending it is a contact: the 2 years run from now.
+      deleteAfter: '2028-12-11T09:30:00.000Z',
+    })
   })
 
   it('writes in Russian to a request from a Russian guide', async () => {
@@ -93,21 +110,36 @@ describe('approve and send', () => {
     expect(mail.attachments[0].filename).toBe(TEMPLATE_CATALOG['tech-pack'].fileName)
   })
 
-  it('leaves the request waiting, with the reason, when the email is not accepted', async () => {
+  it('puts the request back to waiting, with the reason and its time, when the email is not accepted', async () => {
     fetchMock.mockResolvedValue(new Response('domain not verified', { status: 403 }))
-    const result = await approveRequest(asPayload, 7, OWNER, NOW)
-    expect(result).toMatchObject({ ok: false, status: 502 })
+    expect(await approveRequest(asPayload, 7, OWNER, NOW)).toMatchObject({ ok: false, status: 502 })
     expect(payload.update).toHaveBeenCalledTimes(1)
-    const [call] = payload.update.mock.calls[0] ?? []
-    const { data } = call as { data: Record<string, unknown> }
-    expect(data).not.toHaveProperty('requestStatus')
+    const data = updateData()
+    expect(data.requestStatus).toBe('requested')
     expect(String(data.sendError)).toContain('Resend answered 403')
+    expect(String(data.sendError)).toContain(NOW.toISOString())
+    expect(data).not.toHaveProperty('decidedAt')
+  })
+
+  it('a press that finds the request already claimed sends nothing and changes nothing', async () => {
+    // Another tab or another admin got there first: the statement changed no row.
+    run.mockResolvedValue(changed(0))
+    payload.findByID.mockResolvedValue({ ...ROW, requestStatus: 'sending' })
+    expect(await approveRequest(asPayload, 7, OWNER, NOW)).toEqual({
+      ok: false,
+      status: 409,
+      error: 'This template is being sent now.',
+    })
+    expect(await declineRequest(asPayload, 7, OWNER, NOW)).toMatchObject({ ok: false, status: 409 })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(payload.update).not.toHaveBeenCalled()
   })
 })
 
 describe('only a request still waiting is decided', () => {
   for (const requestStatus of ['sent', 'declined', null]) {
     it(`a request ${requestStatus ?? 'from before requests'} is refused, and nothing is sent or changed`, async () => {
+      run.mockResolvedValue(changed(0))
       payload.findByID.mockResolvedValue({ ...ROW, requestStatus })
       for (const decide of [approveRequest, declineRequest]) {
         expect(await decide(asPayload, 7, OWNER, NOW)).toMatchObject({ ok: false, status: 409 })
@@ -118,6 +150,7 @@ describe('only a request still waiting is decided', () => {
   }
 
   it('a request that does not exist is a 404, and nothing is sent', async () => {
+    run.mockResolvedValue(changed(0))
     payload.findByID.mockRejectedValue(new Error('Not Found'))
     expect(await approveRequest(asPayload, 99, OWNER, NOW)).toMatchObject({
       ok: false,
@@ -128,19 +161,15 @@ describe('only a request still waiting is decided', () => {
 })
 
 describe('decline', () => {
-  it('sends nothing to the person and records who declined it and when', async () => {
-    expect(await declineRequest(asPayload, 7, OWNER, NOW)).toEqual({ ok: true, status: 'declined' })
+  it('claims it as declined in one statement, sends nothing, and records who and when', async () => {
+    expect(await declineRequest(asPayload, 7, OWNER, NOW)).toEqual({
+      ok: true,
+      status: 'declined',
+    })
+    expect(statement()).toContain('declined')
+    expect(statement()).toContain("AND request_status = 'requested'")
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(payload.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 7,
-        data: {
-          requestStatus: 'declined',
-          decidedAt: NOW.toISOString(),
-          decidedBy: 'owner@example.com',
-        },
-      }),
-    )
+    expect(updateData()).toEqual({ decidedAt: NOW.toISOString(), decidedBy: 'owner@example.com' })
   })
 })
 

@@ -146,6 +146,8 @@ export const TemplateDownloads: CollectionConfig = {
         // ⚠️ NO DEFAULT: a row from before requests was downloaded at once (the 20261211 migration).
         options: [
           { label: 'Waiting for your decision', value: 'requested' },
+          // A claim while the email goes (`templateRequest.ts`): no second press can act on it.
+          { label: 'Being sent', value: 'sending' },
           { label: 'Sent', value: 'sent' },
           { label: 'Declined', value: 'declined' },
         ],

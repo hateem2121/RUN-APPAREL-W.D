@@ -1,9 +1,16 @@
 import { type Access, type PayloadRequest, validations } from 'payload'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { TEMPLATE_IDS } from '../lib/templateCatalog'
 import { migratedDatabase } from '../migrationReplay/migrated'
 import { KEEP_YEARS } from '../../templateDownloadRetention.mjs'
 import { setDeleteAfter, TemplateDownloads } from './TemplateDownloads'
+
+// The decisions themselves are `templateRequest.test.ts`'s; here only which one each button reaches.
+const decisions = vi.hoisted(() => ({
+  approveRequest: vi.fn(async () => ({ ok: true, status: 'sent' })),
+  declineRequest: vi.fn(async () => ({ ok: true, status: 'declined' })),
+}))
+vi.mock('../lib/templateRequest', () => decisions)
 
 type Principal = { role?: string; _strategy?: string } | null
 const ask = (rule: unknown, user: Principal) =>
@@ -220,6 +227,28 @@ describe('the decision endpoints', () => {
         } as unknown as PayloadRequest)
         expect(res?.status, JSON.stringify(user)).toBe(403)
       }
+      expect(decisions.approveRequest).not.toHaveBeenCalled()
+      expect(decisions.declineRequest).not.toHaveBeenCalled()
     })
   }
+
+  // POSITIVE CONTROL: a check that refused everyone would pass the test above and leave both buttons
+  // dead (review pass, 11 Dec 2026). An admin signed in as a person is let through, and each button
+  // reaches its own decision, with the request named in the address and the person who pressed.
+  it('an admin signed in as a person is let through, and each button reaches its own decision', async () => {
+    decisions.approveRequest.mockClear()
+    decisions.declineRequest.mockClear()
+    const user = { ...adminPerson, id: 1, email: 'owner@example.com' }
+    const req = { user, routeParams: { id: 7 }, payload: {} } as unknown as PayloadRequest
+
+    const approved = await endpoint('/:id/approve')?.handler(req)
+    expect(approved?.status).toBe(200)
+    expect(decisions.approveRequest).toHaveBeenCalledWith(req.payload, 7, user)
+    expect(decisions.declineRequest).not.toHaveBeenCalled()
+
+    const declined = await endpoint('/:id/decline')?.handler(req)
+    expect(declined?.status).toBe(200)
+    expect(decisions.declineRequest).toHaveBeenCalledWith(req.payload, 7, user)
+    expect(decisions.approveRequest).toHaveBeenCalledTimes(1)
+  })
 })

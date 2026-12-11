@@ -1,4 +1,6 @@
+import { sql } from '@payloadcms/db-d1-sqlite'
 import type { Payload } from 'payload'
+import { addCalendarYears, KEEP_YEARS } from '../../templateDownloadRetention.mjs'
 import { sendNotification } from './formSubmission'
 import { costingSheet, factoryChecklist, sizeChartTemplate } from './freeTemplates'
 import { inquiryRecipient } from './inquiry'
@@ -14,17 +16,24 @@ import { techPackTemplate } from './techPackTemplate'
  * here: the template goes to the visitor by email, from the site's address, in the language of the
  * page they asked on. "Decline" sends nothing (his choice that day) and is recorded the same way.
  *
- * ⚠️ ONLY A REQUEST STILL WAITING CAN BE DECIDED. A request already sent or declined is refused, so a
- * second press, a second tab or a replayed call never emails a template twice; a row stored before
- * requests existed (an empty status: it was downloaded at once) is not a request at all.
+ * ⚠️ A DECISION CLAIMS THE REQUEST FIRST, IN ONE STATEMENT. `UPDATE … WHERE request_status =
+ * 'requested'` changes the row for the first press only; a second press, a second tab, another admin
+ * or a Decline racing an Approve finds nothing to change and is refused, so a template is never
+ * emailed twice (review pass, 11 Dec 2026: a read-then-write check could be raced). A row stored
+ * before requests existed (an empty status: it was downloaded at once) is never a request.
  *
- * ⚠️ SENT FIRST, RECORDED SECOND, AND A FAILED SEND IS RECORDED AS ONE. The status becomes `sent` only
- * once Resend accepted the email; a refusal leaves the request waiting, with the reason in
- * `sendError`, so the owner sees it and can press again.
+ * ⚠️ ONE IDEMPOTENCY KEY PER REQUEST. If Resend accepts the email after our 8-second wait, the request
+ * goes back to waiting with the reason, and a second press sends the same email again: Resend keeps
+ * the key `template-request/<id>` for 24 hours and answers a repeat without sending it (resend.com/docs,
+ * "Idempotency keys", read 11 Dec 2026).
+ *
+ * ⚠️ `sending` IS A CLAIM, NOT A RESULT. It becomes `sent` once Resend accepted the email; a refusal
+ * puts the request back to `requested`, with the reason and its time in `sendError`, so the owner can
+ * press again.
  */
 
 /** The request's state. Empty (`null`) is a row from before requests: downloaded at once. */
-export const REQUEST_STATUSES = ['requested', 'sent', 'declined'] as const
+export const REQUEST_STATUSES = ['requested', 'sending', 'sent', 'declined'] as const
 export type RequestStatus = (typeof REQUEST_STATUSES)[number]
 
 /** Each template's workbook, built in the Worker when it is sent. */
@@ -79,10 +88,27 @@ export type Decision =
 const deciderOf = (user: { email?: unknown; id?: unknown }) =>
   typeof user.email === 'string' && user.email ? user.email : String(user.id ?? 'unknown')
 
-async function waiting(
-  payload: Payload,
-  id: string | number,
-): Promise<{ row: TemplateRequestRow } | { error: Decision }> {
+/** How many rows one statement changed, as D1 (and SQLite) report it. */
+const changesOf = (result: unknown): number => {
+  const r = result as { meta?: { changes?: number }; changes?: number; rowsAffected?: number }
+  return Number(r?.meta?.changes ?? r?.changes ?? r?.rowsAffected ?? 0)
+}
+
+/**
+ * Move a waiting request to `to`, in one statement that changes it only while it is still waiting.
+ * True when this call is the one that moved it.
+ */
+async function claim(payload: Payload, id: string | number, to: 'sending' | 'declined') {
+  const db = (payload.db as unknown as { drizzle: { run: (query: unknown) => Promise<unknown> } })
+    .drizzle
+  const result = await db.run(
+    sql`UPDATE template_downloads SET request_status = ${to} WHERE id = ${id} AND request_status = 'requested'`,
+  )
+  return changesOf(result) === 1
+}
+
+/** Why a request could not be claimed, read after the claim failed. */
+async function refusal(payload: Payload, id: string | number): Promise<Decision> {
   let row: TemplateRequestRow
   try {
     row = (await payload.findByID({
@@ -92,30 +118,35 @@ async function waiting(
       overrideAccess: true,
     })) as unknown as TemplateRequestRow
   } catch {
-    return { error: { ok: false, status: 404, error: 'No such request.' } }
+    return { ok: false, status: 404, error: 'No such request.' }
   }
-  if (row.requestStatus !== 'requested') {
-    const why =
-      row.requestStatus === 'sent'
-        ? 'This template was already sent.'
+  const why =
+    row.requestStatus === 'sent'
+      ? 'This template was already sent.'
+      : row.requestStatus === 'sending'
+        ? 'This template is being sent now.'
         : row.requestStatus === 'declined'
           ? 'This request was already declined.'
-          : 'This was downloaded before requests existed; there is nothing to decide.'
-    return { error: { ok: false, status: 409, error: why } }
-  }
-  return { row }
+          : row.requestStatus === 'requested'
+            ? 'Someone else is deciding this request; reload the page.'
+            : 'This was downloaded before requests existed; there is nothing to decide.'
+  return { ok: false, status: 409, error: why }
 }
 
-/** "Approve and send": email the template, then record who sent it and when. */
+/** "Approve and send": claim the request, email the template, then record who sent it and when. */
 export async function approveRequest(
   payload: Payload,
   id: string | number,
   user: { email?: unknown; id?: unknown },
   now = new Date(),
 ): Promise<Decision> {
-  const found = await waiting(payload, id)
-  if ('error' in found) return found.error
-  const { row } = found
+  if (!(await claim(payload, id, 'sending'))) return refusal(payload, id)
+  const row = (await payload.findByID({
+    collection: 'template-downloads',
+    id,
+    depth: 0,
+    overrideAccess: true,
+  })) as unknown as TemplateRequestRow
   const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 }).catch(() => null)
   const mail = templateSentEmail(row)
   const outcome = await sendNotification({
@@ -131,13 +162,15 @@ export async function approveRequest(
         content: TEMPLATE_FILES[row.template](),
       },
     ],
+    idempotencyKey: `template-request/${row.id}`,
   })
   if (!outcome.notified) {
-    const error = outcome.notifyError ?? 'The email was not accepted.'
+    const error = `${now.toISOString()}: ${outcome.notifyError ?? 'The email was not accepted.'}`
+    // Back to waiting, with the reason and its time, so the owner can press again.
     await payload.update({
       collection: 'template-downloads',
       id,
-      data: { sendError: error },
+      data: { requestStatus: 'requested', sendError: error },
       overrideAccess: true,
     })
     return { ok: false, status: 502, error: `Not sent: ${error}` }
@@ -150,6 +183,8 @@ export async function approveRequest(
       decidedAt: now.toISOString(),
       decidedBy: deciderOf(user),
       sendError: null,
+      // Sending the template is a contact: the 2 years run from it (the privacy page's promise).
+      deleteAfter: addCalendarYears(now, KEEP_YEARS).toISOString(),
     },
     overrideAccess: true,
   })
@@ -163,12 +198,11 @@ export async function declineRequest(
   user: { email?: unknown; id?: unknown },
   now = new Date(),
 ): Promise<Decision> {
-  const found = await waiting(payload, id)
-  if ('error' in found) return found.error
+  if (!(await claim(payload, id, 'declined'))) return refusal(payload, id)
   await payload.update({
     collection: 'template-downloads',
     id,
-    data: { requestStatus: 'declined', decidedAt: now.toISOString(), decidedBy: deciderOf(user) },
+    data: { decidedAt: now.toISOString(), decidedBy: deciderOf(user) },
     overrideAccess: true,
   })
   return { ok: true, status: 'declined' }

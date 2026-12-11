@@ -61,6 +61,12 @@ type MailMessage = {
    * 11 Dec 2026; .xlsx is allowed).
    */
   attachments?: readonly { filename: string; content: Uint8Array }[]
+  /**
+   * Resend's `Idempotency-Key` header: a repeat with the same key and body within 24 hours is answered
+   * without sending again (resend.com/docs, "Idempotency keys", read 11 Dec 2026). An approved
+   * template's email carries one per request (`templateRequest.ts`).
+   */
+  idempotencyKey?: string
 }
 
 /** Never throws. A notification is a nice-to-have; the stored row is the thing. */
@@ -73,7 +79,11 @@ export async function sendNotification(
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      headers: {
+        authorization: `Bearer ${key}`,
+        'content-type': 'application/json',
+        ...(mail.idempotencyKey ? { 'idempotency-key': mail.idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from: `${mail.fromName} <${FROM}>`,
         to: typeof mail.to === 'string' ? [mail.to] : [...mail.to],

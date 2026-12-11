@@ -402,8 +402,8 @@ export default async function PrivacyPage() {
             <p>
               <strong>What we do with them.</strong> We keep your details in our website&rsquo;s
               system and email them to our {settings.email} mailbox and to M. Hateem Jamshaid, our
-              Business Development Director, who reviews each request. If he approves it, we email
-              you the template; if not, we do not write to you.
+              Business Development Director. We review each request; if we approve it, we email you
+              the template, and if not, we do not write to you.
             </p>
             <p>
               <strong>Why we are allowed to.</strong> Our legitimate interest in answering your
@@ -415,7 +415,8 @@ export default async function PrivacyPage() {
               a record that you did. Every update carries a link to stop them, and you can withdraw
               your consent at any time by writing to{' '}
               <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>. If you leave the box
-              unticked, we do not email, message or call you unless you write to us first.
+              unticked, we send you nothing but the template you asked for, if we approve it, and we
+              do not message or call you unless you write to us first.
             </p>
             <p>
               <strong>How long we keep them.</strong> Your details are kept for 2 years from our
@@ -456,13 +457,14 @@ export default async function PrivacyPage() {
 
             {heading('where-it-goes')}
             <p>
-              Cloudflare, Sentry and Resend (which delivers our inquiry notifications to us) process
-              data outside Pakistan, including in the United States and the European Union, under
-              their standard contractual protections. So do Google, PostHog and Ahrefs (in
-              Singapore) if you accepted the cookie question, and Apollo if you accepted it or
-              booked a call through it. We do not sell your data. If you accept the cookie question,
-              Meta also receives your visit, to measure our Facebook and Instagram ads and to show
-              you our ads; if you decline, nothing is shared for advertising.
+              Cloudflare, Sentry and Resend (which delivers our inquiry notifications to us, and the
+              templates we send) process data outside Pakistan, including in the United States and
+              the European Union, under their standard contractual protections. So do Google,
+              PostHog and Ahrefs (in Singapore) if you accepted the cookie question, and Apollo if
+              you accepted it or booked a call through it. We do not sell your data. If you accept
+              the cookie question, Meta also receives your visit, to measure our Facebook and
+              Instagram ads and to show you our ads; if you decline, nothing is shared for
+              advertising.
             </p>
 
             {heading('your-rights')}

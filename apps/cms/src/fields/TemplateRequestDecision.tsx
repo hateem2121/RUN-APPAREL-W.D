@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, useDocumentInfo, useFormFields } from '@payloadcms/ui'
+import { Button, useAuth, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import type { UIFieldClientComponent } from 'payload'
 import { useState } from 'react'
@@ -11,10 +11,14 @@ import { useState } from 'react'
  * Both call the collection's endpoints (`TemplateDownloads.ts`), which do the work and refuse a
  * request already decided (`lib/templateRequest.ts`), so a second press sends nothing twice.
  *
- * Each asks once before it acts: an email to a stranger cannot be taken back.
+ * Each asks once before it acts: an email to a stranger cannot be taken back. Only an admin sees the
+ * buttons, as only an admin's press is accepted (`isAdminPerson` on the endpoints); an editor is told
+ * so instead of being shown buttons that refuse (review pass, 11 Dec 2026).
  */
 export const TemplateRequestDecision: UIFieldClientComponent = () => {
   const { id } = useDocumentInfo()
+  const { user } = useAuth()
+  const isAdmin = (user as { role?: string } | null)?.role === 'admin'
   const router = useRouter()
   const fields = useFormFields(([f]) => ({
     status: f?.requestStatus?.value as string | null | undefined,
@@ -32,12 +36,24 @@ export const TemplateRequestDecision: UIFieldClientComponent = () => {
     const said =
       fields.status === 'sent'
         ? `Sent${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}.`
-        : fields.status === 'declined'
-          ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. Nothing was sent.`
-          : 'Downloaded at once, before requests (11 Dec 2026). Nothing to decide.'
+        : fields.status === 'sending'
+          ? 'Being sent now. If this does not change to Sent within a minute, reload the page.'
+          : fields.status === 'declined'
+            ? `Declined${fields.decidedBy ? ` by ${fields.decidedBy}` : ''}${fields.decidedAt ? ` on ${new Date(fields.decidedAt).toLocaleString()}` : ''}. Nothing was sent.`
+            : 'Downloaded at once, before requests (11 Dec 2026). Nothing to decide.'
     return (
       <div className="field-type" style={{ marginBottom: 16 }}>
         <p style={{ margin: 0, fontWeight: 600 }}>{said}</p>
+      </div>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="field-type" style={{ marginBottom: 16 }}>
+        <p style={{ margin: 0, fontWeight: 600 }}>
+          Waiting for a decision. Only an admin can approve or decline it.
+        </p>
       </div>
     )
   }

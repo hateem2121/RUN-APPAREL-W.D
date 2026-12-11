@@ -6074,7 +6074,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'The template is a blank tech pack with a page for each part, to fill in and send with your inquiry, free to use for your own products; all rights are reserved. To request it, fill in the short form below; your company email is needed. Each request is read by our team, and the template comes by email.',
+            text: 'The template is a blank tech pack with a page for each part, to fill in and send with your inquiry, free to use for your own products; all rights are reserved. To request it, fill in the short form below; your company email is needed. Each request is read by our team, and if it is approved, the template comes by email.',
           },
           {
             kind: 'list',
