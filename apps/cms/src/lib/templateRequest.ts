@@ -64,13 +64,12 @@ export function templateSentEmail(row: Pick<TemplateRequestRow, 'template' | 'na
       text: TEMPLATE_SENT_EMAIL_RU.text(row.name, name),
     }
   }
-  const name = entry.name.charAt(0).toUpperCase() + entry.name.slice(1)
   return {
     subject: `Your ${entry.name} from RUN APPAREL`,
     text: [
       `Hello ${row.name},`,
       '',
-      `Thank you for your request. ${name} is attached.`,
+      `Thank you for your request. Your ${entry.name} is attached.`,
       '',
       'If you have a project in mind, reply to this email and we will help.',
       '',

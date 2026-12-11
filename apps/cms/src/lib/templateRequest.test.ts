@@ -82,6 +82,7 @@ describe('approve and send', () => {
     expect(mail.reply_to).toBe('inquiry@example.com')
     expect(mail.subject).toBe('Your costing sheet from RUN APPAREL')
     expect(mail.text).toContain('Hello Amy Buyer,')
+    expect(mail.text).toContain('Thank you for your request. Your costing sheet is attached.')
     // A retry within 24 hours is answered by Resend without a second email.
     expect(fetchMock.mock.calls[0]?.[1].headers['idempotency-key']).toBe('template-request/7')
     expect(mail.attachments).toHaveLength(1)

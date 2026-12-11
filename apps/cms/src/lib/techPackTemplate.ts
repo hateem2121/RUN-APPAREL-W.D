@@ -27,8 +27,10 @@ import { buildXlsx, type Cell, type Sheet } from './xlsxWriter'
  */
 
 // Its file name is in `templateCatalog.ts`; the pieces its pages are made of, and the licence and
-// file type every template shares, in `templateSheets.ts` (10 Dec 2026, when three more joined it).
-export { TEMPLATE_LICENCE, TEMPLATE_MIME } from './templateSheets'
+// file type every template shares, in `templateSheets.ts` (10 Dec 2026, when three more joined it). Since
+// 11 Dec 2026 no route serves the file with a MIME type: it goes out as an email attachment, whose type
+// Resend reads from the .xlsx name (`templateRequest.ts`).
+export { TEMPLATE_LICENCE } from './templateSheets'
 /** The day the template's words were approved: the file's date, fixed so its bytes never drift. */
 const TEMPLATE_DATE = '2026-11-06T00:00:00Z'
 
