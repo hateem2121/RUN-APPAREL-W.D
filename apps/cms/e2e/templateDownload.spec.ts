@@ -55,11 +55,9 @@ test.describe('the tech pack template request', () => {
     await fillForm(page)
     await page.getByRole('button', { name: 'Request the template' }).click()
     await expect(
-      page
-        .getByRole('status')
-        .filter({
-          hasText: 'Thank you. We review each request and email the template if we can share it.',
-        }),
+      page.getByRole('status').filter({
+        hasText: 'Thank you. We review each request and email the template if we can share it.',
+      }),
     ).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`${GUIDE}$`))
     expect(downloaded).toBe(false)
