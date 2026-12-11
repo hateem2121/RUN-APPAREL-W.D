@@ -41,16 +41,21 @@ test.describe('the guide diagrams move, and only when they may', () => {
     const panel = page.locator(LOCKSTITCH)
     await panel.scrollIntoViewIfNeeded()
     const motion = panel.locator('.guide-diagram__motion')
+    // Only the drawing's own animations: clicking the button hovers it, and its colour transition is an
+    // animation too (CI, 10 Dec 2026: one was left after the pause, the button's).
+    const drawing = panel.locator('svg.guide-diagram__svg')
+    const moving = () => drawing.evaluate((svg) => svg.getAnimations({ subtree: true }).length)
+    // A run has both threads moving for one step (0.8s) in every 3.2s; Playwright's default poll slows
+    // to once a second and can keep missing it (CI, 10 Dec 2026), so look every 50ms.
+    const often = { intervals: [50], timeout: 5000 }
     const toggle = panel.locator('.guide-diagram__toggle')
     await expect(toggle).toHaveAccessibleName('Pause: Lockstitch')
     await expect(motion).toHaveAttribute('data-motion-state', 'playing')
 
     // It plays: the needle thread, then the bobbin thread one step later, each step about 800ms.
-    await expect
-      .poll(() => panel.evaluate((element) => element.getAnimations({ subtree: true }).length))
-      .toBe(2)
-    const timing = await panel.evaluate((element) =>
-      element.getAnimations({ subtree: true }).map((animation) => {
+    await expect.poll(moving, often).toBe(2)
+    const timing = await drawing.evaluate((svg) =>
+      svg.getAnimations({ subtree: true }).map((animation) => {
         const { delay, duration } = (animation.effect as KeyframeEffect).getComputedTiming()
         return { delay: Number(delay), duration: Number(duration) }
       }),
@@ -59,24 +64,14 @@ test.describe('the guide diagrams move, and only when they may', () => {
     expect(Math.max(...timing.map(({ delay }) => delay))).toBeGreaterThanOrEqual(700)
 
     // It loops: after the run and the hold, it plays again (WCAG 2.2.2 then asks for a pause).
-    await expect
-      .poll(() => panel.evaluate((element) => element.getAnimations({ subtree: true }).length), {
-        timeout: 4000,
-      })
-      .toBe(0)
-    await expect
-      .poll(() => panel.evaluate((element) => element.getAnimations({ subtree: true }).length), {
-        timeout: 4000,
-      })
-      .toBe(2)
+    await expect.poll(moving, often).toBe(0)
+    await expect.poll(moving, often).toBe(2)
 
     // Paused, nothing moves and every thread is whole.
     await toggle.click()
     await expect(toggle).toHaveAccessibleName('Play: Lockstitch')
     await expect(motion).toHaveAttribute('data-motion-state', 'paused')
-    expect(await panel.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(
-      0,
-    )
+    expect(await moving()).toBe(0)
     const offsets = await panel.evaluate((element) =>
       [...element.querySelectorAll('[data-motion="draw"]')].map(
         (thread) => getComputedStyle(thread).strokeDashoffset,
