@@ -1,8 +1,9 @@
 /**
- * Generate `public/favicon.ico`, `public/apple-touch-icon.png`, `public/favicon-96x96.png` and
- * `public/logo-square.png` from `public/icon.svg`. The last three are the solid search-result
- * square (2026-12-04, `renderSolid` below); copy the first three into `apps/viewer/public` after
- * a run, because `viewerForward.test.ts` holds both apps' copies byte for byte.
+ * Generate every raster icon of the site from `public/icon.svg`: `favicon.ico`, the search-result
+ * and home-screen squares (`favicon-96x96.png`, `apple-touch-icon.png`, `logo-square.png`) and the
+ * manifest's icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`). Copy the first three
+ * into `apps/viewer/public` after a run (`node apps/viewer/scripts/gen-favicon.mjs --force` does),
+ * because `viewerForward.test.ts` holds both apps' copies byte for byte.
  *
  * WHY THIS EXISTS. Measured live on 2026-09-16, before these files existed:
  *
@@ -12,20 +13,23 @@
  * Seventeen kilobytes of branded error page in answer to a request for an icon. Every
  * browser asks for `/favicon.ico` unbidden, whatever the document declares, so the only
  * cure is a real file that Next serves from `public/`. The viewer hit the identical fault
- * and fixed it on 2026-09-05 (`apps/viewer/scripts/gen-favicon.mjs`); the marketing site
- * never got the same treatment, and its `/icon.svg` was additionally unparseable, so the
- * site had no working tab icon at all.
+ * and fixed it on 2026-09-05 (`apps/viewer/scripts/gen-favicon.mjs`).
+ *
+ * ONE PICTURE SINCE 2026-12-11 (owner, option D1, decision D57). `icon.svg` is now itself a solid
+ * square, the owner's full logo on the paper ground, so every file here is that one picture at
+ * another size and nothing is composed. Until then the tab icon was see-through with a dark-theme
+ * rule, and Google got a separate dark square with the word at 80% (D53, 4 Dec), whose thin volt
+ * letters the owner found "barely visible" at Google's size.
  *
  * WHY sharp HERE AND PLAYWRIGHT IN gen-share-images.mjs. That script renders TEXT, and SVG
  * text comes out in whatever face the rasteriser can find, so it needs a real browser with
- * the woff2 embedded. (`gen-og-image.mjs`, which did the same for the old share picture,
- * was deleted in #221.) This mark is pure polygons and bezier paths with no text, so a
+ * the woff2 embedded. This mark is pure polygons and bezier paths with no text, so a
  * rasteriser cannot substitute anything. sharp is the smaller tool for the smaller job.
  *
  * ⚠️ DO NOT PASS A `density`. sharp scales an SVG by density/72, and the mark of
  * 2026-09-24 had an 8671-unit viewBox, so `gen-favicon.mjs`'s density of 384 asked for a 46,245
- * pixel wide raster and sharp refused outright with "Input image exceeds pixel limit". The default renders it at
- * its natural size, which downsamples cleanly.
+ * pixel wide raster and sharp refused outright with "Input image exceeds pixel limit". The default
+ * renders it at its natural size (890 px since 2026-12-11), which downsamples cleanly.
  *
  * ⚠️ NOT WIRED INTO ANY BUILD, deliberately, exactly as gen-share-images.mjs is not: the
  * outputs are committed and change only when the brand does. Run it by hand:
@@ -64,14 +68,7 @@ try {
   process.exit(1)
 }
 
-/**
- * The committed SVG is the source of truth, so the three files cannot drift apart.
- *
- * ⚠️ The media query inside it is stripped for the raster outputs, and that is correct
- * rather than lazy: a PNG and an ICO hold pixels, not rules, so they cannot follow a
- * theme. They are rendered in the ink colour, which is the light-tab case; the SVG keeps
- * the query and is what a modern browser actually uses.
- */
+/** The committed SVG is the source of truth, so the files cannot drift apart. */
 function markup() {
   const svg = readFileSync(join(PUBLIC_DIR, 'icon.svg'), 'utf8')
   if (svg.includes('<!--') && /<!--[\s\S]*?--[\s\S]*?-->/.test(svg.replace(/-->/g, ''))) {
@@ -80,73 +77,58 @@ function markup() {
   return svg
 }
 
-/** The light-tab picture: the dark-theme rules dropped. */
-const lightOf = (svg) => svg.replace(/@media[^{]*\{[\s\S]*?\}\s*\}/, '')
-/**
- * The dark picture: the dark-theme rules UNWRAPPED, so they follow and win (2026-11-15). For the
- * home-screen icon only: iOS fills a transparent touch icon with black, where the light picture's
- * ink letters would vanish (not checked on a device here; the dark picture is legible either way).
- */
-const darkOf = (svg) => svg.replace(/@media[^{]*\{([\s\S]*?\})\s*\}/, '$1')
+/** The logo's band in the owner's drawing: from x 102.4 to 921.6, centred at y 512. */
+const LOGO_WIDTH = 819.2
+const LOGO_CENTRE = 512
 
 /**
- * The ground of the solid square: `--ink` in packages/ui/src/tokens.css. The dark picture's own
- * colours were chosen for a dark ground (owner, 2026-11-15, option 3), so they sit on it unchanged.
+ * How wide the logo is in the maskable icon. Android may cut a maskable icon to any shape, and only
+ * a centred circle 80% of the icon wide is sure to stay (MDN "Define your app icons" and web.dev
+ * "Adaptive icon support in PWAs with maskable icons", read 2026-12-11). The logo is 34% as tall as
+ * it is wide, so at 74% its corners lie 39% of the icon from the centre, inside that 40% circle.
  */
-const INK = { r: 0x1d, g: 0x1f, b: 0x1a, alpha: 1 }
+const MASKABLE_LOGO_WIDTH = 0.74
 
-/**
- * How wide the word is on the solid square. Google draws a result's favicon inside a CIRCLE, and
- * the word is 35% as tall as it is wide, so at the word's top and bottom edges the circle is only
- * about 94% of the square wide. 80% keeps every letter inside it with room to spare.
- */
-const SOLID_MARK_WIDTH = 0.8
+/** The same picture with the view widened, so the logo is `share` of the square wide. */
+function widened(svg, share) {
+  const side = LOGO_WIDTH / share
+  const origin = LOGO_CENTRE - side / 2
+  const box = `${origin.toFixed(2)} ${origin.toFixed(2)} ${side.toFixed(2)} ${side.toFixed(2)}`
+  const next = svg.replace(/viewBox="[^"]*"/, `viewBox="${box}"`)
+  if (next === svg) throw new Error('gen-icons: icon.svg has no viewBox to widen')
+  return next
+}
 
 async function main() {
   const svg = markup()
-  const render = (size, picture = lightOf(svg)) =>
+  /**
+   * A solid square with no alpha channel at all, so nothing can be see-through:
+   * `publicSite.test.ts` reads each PNG header and refuses one that carries alpha. Google draws
+   * the icon in a circle on its light or dark page; a solid square looks the same on both.
+   */
+  const render = (size, picture = svg) =>
     sharp(Buffer.from(picture, 'utf8'))
-      .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .resize(size, size)
+      .flatten({ background: '#f1efea' })
+      .removeAlpha()
       .png({ compressionLevel: 9 })
       .toBuffer()
-
-  /**
-   * The search-result square (owner, 2026-12-04): the dark picture on a solid ink ground, nothing
-   * see-through. On 4 Dec Google showed the old see-through icon as pale volt letters on its light
-   * grey circle, and its favicon service drew `icon.svg` as a solid black block. Google asks for a
-   * square, and for a logo that "looks how you intend it to look on a purely white background"
-   * (Organization structured data guide, updated 2026-09-08); a solid square looks the same on
-   * every ground. The browser tab keeps `icon.svg`, with no background, as the owner chose on
-   * 2026-11-15: every current browser draws an SVG favicon (caniuse `link-icon-svg`, read
-   * 2026-12-04), so this square reaches the tab only in a browser too old to read one.
-   */
-  const renderSolid = async (size) => {
-    const markSize = Math.round(size * SOLID_MARK_WIDTH)
-    const mark = await render(markSize, darkOf(svg))
-    const offset = Math.round((size - markSize) / 2)
-    return (
-      sharp({ create: { width: size, height: size, channels: 4, background: INK } })
-        .composite([{ input: mark, left: offset, top: offset }])
-        .flatten({ background: INK })
-        // No alpha channel at all, so nothing can be see-through: `publicSite.test.ts` reads
-        // the PNG header and refuses a square that carries one.
-        .removeAlpha()
-        .png({ compressionLevel: 9 })
-        .toBuffer()
-    )
-  }
 
   const targets = [
     { name: 'favicon.ico', build: async () => icoFromPng(await render(32), 32) },
     // Google reads an apple-touch-icon as a favicon too ("Define a favicon to show in search
-    // results", updated 2026-10-27), and iOS fills a see-through one with black anyway.
-    { name: 'apple-touch-icon.png', build: () => renderSolid(180) },
-    // Google Search reads no SVG favicon and asks for one larger than 48px ("Define a favicon to
-    // show in search results", updated 2026-10-27), so it gets a 96px PNG (2026-11-15).
-    { name: 'favicon-96x96.png', build: () => renderSolid(96) },
+    // results", updated 2026-10-27, read again 2026-12-11).
+    { name: 'apple-touch-icon.png', build: () => render(180) },
+    // Google Search reads no SVG favicon and recommends one larger than 48px (same page), so it
+    // gets a 96px PNG (2026-11-15).
+    { name: 'favicon-96x96.png', build: () => render(96) },
     // The company logo in the structured data (`organizationJsonLd`). Google asks for at least
-    // 112x112 in a format Google Images reads; it was `icon.svg` until 2026-12-04.
-    { name: 'logo-square.png', build: () => renderSolid(480) },
+    // 112x112 in a format Google Images reads.
+    { name: 'logo-square.png', build: () => render(480) },
+    // The web app manifest's icons (`manifest.webmanifest`, owner's yes 2026-12-11).
+    { name: 'icon-192.png', build: () => render(192) },
+    { name: 'icon-512.png', build: () => render(512) },
+    { name: 'icon-maskable-512.png', build: () => render(512, widened(svg, MASKABLE_LOGO_WIDTH)) },
   ]
 
   for (const { name, build } of targets) {
