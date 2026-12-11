@@ -156,8 +156,9 @@ export const TEMPLATE_FORM_WORDS = {
   notice:
     'We use these details to review your request, email you the template if we approve it, and know who asked for it. We keep them for 2 years from our last contact with you. Apart from the template, we do not email, message or call you unless you tick the box or write to us first.',
   privacyLink: 'Privacy notice.',
-  // The owner's words for after a request (11 Dec 2026), with no time promised.
-  sent: 'Thank you. We review each request and will email you.',
+  // After a request (11 Dec 2026): no time promised, and no email promised to a request he declines
+  // (the owner chose this softer line that day over "…and will email you").
+  sent: 'Thank you. We review each request and email the template if we can share it.',
   failed: 'Your request did not go through. Please check your connection and try again.',
 } as const
 

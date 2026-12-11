@@ -43,7 +43,7 @@ describe('the tech pack template form in Russian', () => {
   it('thanks a received request, in English or Russian, and only for sent=1', () => {
     expect(templateNotice({ sent: '1' })).toEqual({
       kind: 'ok',
-      text: 'Thank you. We review each request and will email you.',
+      text: 'Thank you. We review each request and email the template if we can share it.',
     })
     expect(templateNotice({ sent: '1' }, 'ru')).toEqual({
       kind: 'ok',

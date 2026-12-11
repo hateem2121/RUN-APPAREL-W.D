@@ -38,7 +38,9 @@ test.describe('the tech pack template request', () => {
     // On screen, not merely on the page: the thanks once landed above the form, under the bar, where
     // a visitor without scripting would not see it and might send the form again (11 Dec 2026).
     await expect(
-      page.getByText('Thank you. We review each request and will email you.'),
+      page.getByText(
+        'Thank you. We review each request and email the template if we can share it.',
+      ),
     ).toBeInViewport()
     expect(downloaded).toBe(false)
     await context.close()
@@ -55,7 +57,9 @@ test.describe('the tech pack template request', () => {
     await expect(
       page
         .getByRole('status')
-        .filter({ hasText: 'Thank you. We review each request and will email you.' }),
+        .filter({
+          hasText: 'Thank you. We review each request and email the template if we can share it.',
+        }),
     ).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`${GUIDE}$`))
     expect(downloaded).toBe(false)
