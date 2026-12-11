@@ -2553,5 +2553,15 @@
     "tool": "grammar",
     "word": "свитшотом",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-10."
+  },
+  {
+    "tool": "speller",
+    "word": "стёжка",
+    "reason": "Quilting (the stitched pattern of a puffer jacket), correct Russian: «Двухцветная стёжка волнами» on Matrix-Puff Jacket; the speller suggests «стяжка», a tie-rod. Read in its sentence 2026-12-11."
+  },
+  {
+    "tool": "grammar",
+    "word": "рипстоп",
+    "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-11 («ткани рипстоп», Matrix-Puff Jacket; «рипстопа» is listed since 2026-11-15)."
   }
 ]

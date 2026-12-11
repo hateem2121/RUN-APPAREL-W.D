@@ -86,6 +86,11 @@ const HEADLINES: Readonly<Record<string, string>> = {
   'r-xmc': 'X-MILO CORE OVERSIZE',
   'r-cso': 'CORE SLOGAN OVERSIZE',
   'r-cats': 'CORE ALIGN TRACKSUIT',
+  // As the CMS stored them on 2026-12-11, when the four went live.
+  'r-tt': 'TRAINING TROUSER',
+  'r-umj': 'UPWARD MOMENTUM JERSEY',
+  'r-mpj': 'MATRIX-PUFF JACKET',
+  'r-avn': 'ATHLETIC V-NECK JERSEY',
   'r-fft': 'FLEX FITTED TRAINING VEST',
   'r-wsa': 'WOMEN’S ATHLETIC TENNIS DRESS',
   'r-ifs': 'INDIGO FLOW SWEATSHIRT',

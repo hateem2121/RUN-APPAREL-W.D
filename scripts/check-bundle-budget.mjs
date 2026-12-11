@@ -358,12 +358,20 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   48555277281, job 149213715207), the branch read 33 B OVER (497.5 of 497.5 KB, run 48574484361,
  *   job 149251290830), so the lead events cost 49 B gzip.
  *       script        budget 509,415 -> 509,464 (+49, CI's figure; headroom 16 B, unchanged)
+ *   ⚠️ 2026-12-11, four garments go live (#652). The two new Russian garment-type names
+ *   (packages/shared/src/garmentTypes.ru.ts) put the ru chunk up 42 B and `script` up 49 B
+ *   gzip, measured by building main 585cfcd4 and the branch in turn on one Mac (507,449 ->
+ *   507,498 B); CI read the branch 35 B OVER (run 48710233035, job 149731387075). The owner
+ *   chose the new figure himself ("Rise to 600,000 B", 2026-12-11) over +49 B or 510,000 B:
+ *       script        budget 509,464 -> 600,000 (headroom ~90 KB on CI)
+ *   With that much room this line no longer catches a small regression; the per-file list it
+ *   prints still shows where the weight is.
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
-  script: { bytes: 509_464, note: 'app chunks + the meshopt decoder every model needs' },
+  script: { bytes: 600_000, note: 'app chunks + the meshopt decoder every model needs' },
   decoder: { bytes: 507_000, note: 'draco + basis — vendored, in dist, never fetched' },
   wasm: {
     bytes: 20_000,
