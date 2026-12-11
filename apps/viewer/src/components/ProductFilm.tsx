@@ -2,9 +2,12 @@ import {
   PRODUCT_FILM_SIZE,
   PRODUCT_FILM_TYPES,
   productFilmFor,
+  productFilmWatchPath,
   type ViewerApiSuccess,
 } from '@run-apparel/shared'
 import { useEffect, useRef, useState } from 'react'
+import { sitePath } from '../lib/locale'
+import { SITE_ORIGIN } from '../lib/siteLinks'
 import { words } from '../lib/words'
 
 /**
@@ -24,6 +27,10 @@ import { words } from '../lib/words'
  * headline; this one is the product, ten seconds, looping, beside the page's other content — which
  * is exactly what WCAG 2.2 SC 2.2.2 (Pause, Stop, Hide) asks a pause for (moving content that starts
  * automatically, lasts more than five seconds and is presented in parallel with other content).
+ *
+ * ⚠️ IT LINKS TO ITS OWN WATCH PAGE ON THE WEBSITE (owner, 11 Dec 2026), `/videos/<product>-360`, in
+ * the page's language. Google does not count a product page with a 360 video as a watch page, so the
+ * film's indexable home is that page; this link is how a visitor, and a crawler, gets there.
  */
 
 type Visit = {
@@ -132,6 +139,12 @@ export function ProductFilm({ data }: { data: ViewerApiSuccess }) {
         >
           {playing ? words().filmPause : words().filmPlay}
         </button>
+        <a
+          className="btn btn--ghost"
+          href={`${SITE_ORIGIN}${sitePath(productFilmWatchPath(data.product.slug))}`}
+        >
+          {words().filmWatchLink}
+        </a>
       </figcaption>
     </figure>
   )

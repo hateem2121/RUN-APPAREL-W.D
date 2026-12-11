@@ -241,6 +241,10 @@ describe('TARGETS', () => {
       '/robots.txt',
       '/rxps/wine',
       '/terms',
+      '/videos/kaizen-360',
+      '/videos/kura-360',
+      '/videos/maxfly-360',
+      '/videos/orbx-360',
     ])
   })
 
@@ -526,6 +530,11 @@ describe('the script guard, seen from outside (SE-04)', () => {
         '/private-label-casual-wear-manufacturer',
         '/products',
         '/terms',
+        // The soccer balls' film watch pages (2026-12-11).
+        '/videos/kaizen-360',
+        '/videos/maxfly-360',
+        '/videos/kura-360',
+        '/videos/orbx-360',
       ].sort(),
     )
     expect(targets.filter((t) => t.kind === 'admin-csp')).toHaveLength(1)

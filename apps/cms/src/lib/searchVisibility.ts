@@ -9,6 +9,13 @@ import { FAQ_PATHS } from './faqs'
 import { GLOSSARY_INDEX } from './glossary'
 import { hasRussianTwin, ruPath } from './locale'
 import { FAMILIES } from './families'
+import {
+  FILM_SECONDS,
+  FILM_UPLOAD_DATE,
+  FILM_WATCH_PAGES,
+  type FilmWatch,
+  filmWatchWords,
+} from './filmWatch'
 import { pageDateFor } from './pageDates'
 import { POLICY_PATHS } from './policies'
 
@@ -258,6 +265,20 @@ export function sitemapFor(
     })),
     ...articleEntries(origin, '/journal', content.posts),
     ...articleEntries(origin, '/case-studies', content.caseStudies),
+    // The soccer balls' film watch pages (owner, 11 Dec 2026), each with its video entry. Dated by
+    // their words (`pageDates.ts`) or, when later, the ball's own save: "The ball" is its description.
+    ...FILM_WATCH_PAGES.map((page) => ({
+      url: `${origin}${page.path}`,
+      changeFrequency: 'yearly' as const,
+      priority: 0.5,
+      ...wordsChanged(
+        page.path,
+        garments
+          .filter((garment) => garment.slug === page.slug)
+          .map((garment) => garment.updatedAt),
+      ),
+      videos: filmSitemapVideos(page, 'en'),
+    })),
     {
       url: `${origin}/contact`,
       changeFrequency: 'yearly',
@@ -292,6 +313,31 @@ export function sitemapFor(
 }
 
 /**
+ * A watch page's video entry (Google's video sitemap guide, read 11 Dec 2026: `title`, `description`,
+ * `thumbnail_loc` and a `content_loc` or `player_loc` are required; `duration` is in seconds, 1 to
+ * 28800). The same words, picture and file as the page's VideoObject.
+ *
+ * ⚠️ NEXT WRITES THESE INTO THE XML UNESCAPED, as it does a picture's address (see
+ * `isListablePicture`), so a `&` or `<` in a title would break the whole sitemap.
+ * `filmWatch.test.ts` holds every field free of the characters XML reserves.
+ */
+export function filmSitemapVideos(page: FilmWatch, locale: 'en' | 'ru') {
+  const words = filmWatchWords(page, locale)
+  return [
+    {
+      title: words.title,
+      description: words.description,
+      thumbnail_loc: page.film.still,
+      content_loc: page.film.h264,
+      duration: FILM_SECONDS,
+      publication_date: FILM_UPLOAD_DATE,
+    },
+  ]
+}
+
+const FILM_WATCH_BY_PATH = new Map(FILM_WATCH_PAGES.map((page) => [page.path, page] as const))
+
+/**
  * The Russian section (2026-11-15): every listed page that has a Russian twin (`hasRussianTwin`)
  * gains the hreflang pair, and its twin is listed right after it with the same pair, date and
  * priority. Derived from the English entries rather than listed again, so a page added in
@@ -306,9 +352,16 @@ function withRussianTwins(origin: string, english: MetadataRoute.Sitemap): Metad
     const alternates = {
       languages: { en: at(path), ru: at(ruPath(path)), 'x-default': at(path) },
     }
+    // A film's Russian page describes its video in Russian.
+    const film = FILM_WATCH_BY_PATH.get(path)
     return [
       { ...entry, alternates },
-      { ...entry, url: at(ruPath(path)), alternates },
+      {
+        ...entry,
+        url: at(ruPath(path)),
+        alternates,
+        ...(film ? { videos: filmSitemapVideos(film, 'ru') } : {}),
+      },
     ]
   })
 }

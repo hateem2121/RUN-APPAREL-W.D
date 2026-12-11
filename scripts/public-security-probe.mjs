@@ -34,7 +34,7 @@
 import { resolveTxt } from 'node:dns/promises'
 import { SECURITY_TXT, securityTxtProblems } from '../packages/shared/src/securityTxt.ts'
 import { AI_TRAINING_TOKEN, TRAINING_ONLY_UAS } from '../apps/cms/htmlLimitedBots.mjs'
-import { RU_PAGE_SOURCES } from '../apps/cms/publicViewerHeaders.mjs'
+import { RU_PAGE_SOURCES, VIDEO_PAGE_SOURCES } from '../apps/cms/publicViewerHeaders.mjs'
 import { agentsOf, lower, robotsTxtGroups } from '../apps/cms/src/lib/robotsTxtParse.ts'
 import { realpathSync } from 'node:fs'
 
@@ -163,6 +163,9 @@ export const TARGETS = [
     // The about and factory pages, live since #154 (2026-10-10).
     '/about',
     '/inside-the-factory',
+    // The soccer balls' film watch pages (2026-12-11), from the site's own list, with the PR that
+    // makes them.
+    ...VIDEO_PAGE_SOURCES,
     // The Russian section (2026-11-15), read from the site's own list: it joins with the PR that
     // makes it, which is one PR merged only when every page is built, so they are live by then.
     ...RU_PAGE_SOURCES,

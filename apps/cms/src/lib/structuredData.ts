@@ -665,3 +665,42 @@ export function buyerQuestionsDatasetJsonLd(
     ],
   }
 }
+
+/**
+ * A film on its own watch page (`/videos/<ball>-360`, owner, 11 Dec 2026), as a VideoObject.
+ *
+ * Google's video guide (updated 2025-12-18) requires `name`, `thumbnailUrl` and `uploadDate`, and
+ * recommends `contentUrl`, `description` and `duration`; all six are here, and every one is also on
+ * the page: the title, the poster, the caption's length, the file the `<video>` plays. `contentUrl`
+ * is the H.264 file, which every browser and crawler can decode (the AV1 file is the first source
+ * only for the browsers that prefer it). `publisher` points at the site's Organization node, as the
+ * articles do. Pure, like every builder here: `filmWatch.test.ts` checks the values.
+ */
+export function videoObjectJsonLd(
+  video: {
+    name: string
+    description: string
+    thumbnailUrl: string
+    contentUrl: string
+    uploadDate: string
+    duration: string
+    /** The English path of the watch page. */
+    path: string
+  },
+  locale: Locale = 'en',
+) {
+  const path = locale === 'ru' ? ruPath(video.path) : video.path
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    '@id': `${SITE_ORIGIN}${path}#video`,
+    name: video.name,
+    description: video.description,
+    thumbnailUrl: [video.thumbnailUrl],
+    uploadDate: video.uploadDate,
+    duration: video.duration,
+    contentUrl: video.contentUrl,
+    url: `${SITE_ORIGIN}${path}`,
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+  }
+}

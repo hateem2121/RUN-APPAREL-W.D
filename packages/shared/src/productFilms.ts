@@ -47,6 +47,14 @@ export const PRODUCT_FILMS: Readonly<Record<string, string>> = {
   orbx: 'purple-cyan',
 }
 
+/**
+ * The film's own watch page on the website, `/videos/<product>-360` (owner, 11 Dec 2026: Search
+ * Console listed the ball pages as "Video isn't on a watch page", because a product page with a
+ * 360 video is not one in Google's video guide). The address is permanent. English path; the
+ * Russian twin is `/ru` + it.
+ */
+export const productFilmWatchPath = (productSlug: string): string => `/videos/${productSlug}-360`
+
 export type ProductFilm = { colourSlug: string; av1: string; h264: string; still: string }
 
 export function productFilmFor(productSlug: string): ProductFilm | undefined {

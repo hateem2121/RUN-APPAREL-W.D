@@ -68,6 +68,8 @@ export type ViewerWords = {
   readonly filmCaption: (name: string, colour: string) => string
   readonly filmPlay: string
   readonly filmPause: string
+  /** The link from the film to its own watch page on the website (owner, 11 Dec 2026). */
+  readonly filmWatchLink: string
   readonly rotate: string
   readonly hintTouch: string
   readonly hintPointer: string
@@ -175,6 +177,7 @@ const EN: ViewerWords = {
   filmCaption: (name, colour) => `${name} in ${colour}, turning 360°`,
   filmPlay: 'Play',
   filmPause: 'Pause',
+  filmWatchLink: 'Watch it on its own page',
   rotate: 'Rotate',
   hintTouch: 'DRAG TO ROTATE · PINCH TO ZOOM',
   hintPointer: 'DRAG TO ROTATE · SCROLL TO ZOOM',

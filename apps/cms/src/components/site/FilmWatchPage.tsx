@@ -1,0 +1,108 @@
+import { RU_GARMENT_PATH_PREFIX, buildViewerPath } from '@run-apparel/shared'
+import {
+  FILM_DURATION,
+  FILM_UPLOAD_DATE,
+  FILM_WATCH_LINKS,
+  type FilmWatch,
+  filmWatchWords,
+} from '../../lib/filmWatch'
+import type { Locale } from '../../lib/locale'
+import { russianDescription } from '../../lib/productDescriptions.ru'
+import type { ProductCard } from '../../lib/projectPublic'
+import { breadcrumbTrailJsonLd, videoObjectJsonLd } from '../../lib/structuredData'
+import { Breadcrumb } from './Breadcrumb'
+import { FilmWatchPlayer } from './FilmWatchPlayer'
+import { HeadlineFonts } from './HeadlineFonts'
+import { IntentLink as Link } from './IntentLink'
+import { JsonLd } from './JsonLd'
+
+/**
+ * One soccer ball's 360° film on a page of its own (owner, 11 Dec 2026; why and the words in
+ * `lib/filmWatch.ts`). The film is the page: large, right under the headline, with its caption.
+ *
+ * ⚠️ "THE BALL" IS THE CATALOGUE'S OWN DESCRIPTION, AND ONLY WHEN THE CATALOGUE HAS THE BALL. It is the
+ * product's short description (the Russian one on a Russian page, as the product cards choose it), read
+ * from the cards the site already loads. A ball missing or unpublished, or a database that fails, gives
+ * no section: the film, its caption and the links still draw. `filmWatch.test.ts` renders it with no
+ * cards at all.
+ */
+export function FilmWatchPage({
+  page,
+  cards,
+  locale = 'en',
+}: {
+  page: FilmWatch
+  cards: readonly ProductCard[]
+  locale?: Locale
+}) {
+  const words = filmWatchWords(page, locale)
+  const card = cards.find((each) => each.slug === page.slug)
+  const english = card?.shortDescription ?? ''
+  const about = (locale === 'ru' && russianDescription(page.slug, english)) || english
+  const trail = [
+    { name: words.crumbProducts, path: FILM_WATCH_LINKS.products },
+    { name: page.ball, path: page.garmentPath, plain: true },
+    { name: words.crumbFilm, path: page.path },
+  ]
+  // The 3D page is drawn by the viewer Worker, so a plain link, in the page's language.
+  const garmentHref =
+    locale === 'ru'
+      ? buildViewerPath(page.slug, page.film.colourSlug, RU_GARMENT_PATH_PREFIX)
+      : page.garmentPath
+  return (
+    <>
+      <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
+      <JsonLd
+        data={videoObjectJsonLd(
+          {
+            name: words.title,
+            description: words.description,
+            thumbnailUrl: page.film.still,
+            contentUrl: page.film.h264,
+            uploadDate: FILM_UPLOAD_DATE,
+            duration: FILM_DURATION,
+            path: page.path,
+          },
+          locale,
+        )}
+      />
+
+      <section className="site-hero film-watch">
+        <div className="blueprint site-hero__grid" aria-hidden="true" />
+        <div className="site-container">
+          <Breadcrumb trail={trail} locale={locale} />
+          <HeadlineFonts locale={locale} />
+          <h1 className="display display--section hero-legal film-watch__heading">
+            {words.heading}
+          </h1>
+          <figure className="film-watch__film">
+            <FilmWatchPlayer film={page.film} label={words.title} />
+            <figcaption className="film-watch__caption">{words.caption}</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="site-section">
+        <div className="site-container">
+          {about ? (
+            <>
+              <h2 className="display display--section">{words.ballHeading}</h2>
+              <p className="site-lede">{about}</p>
+            </>
+          ) : null}
+          <div className="site-actions">
+            <a className="btn btn--ghost" href={garmentHref}>
+              {words.turnLink}
+            </a>
+            <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.guide}>
+              {words.guideLink}
+            </Link>
+            <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.sample}>
+              {words.sampleLink}
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
+  )
+}
