@@ -5709,6 +5709,50 @@ a.contact-block__value:active {
 }
 
 /*
+ * A case study's first studio render turns in live 3D (`CaseStudyPage.tsx`, owner 2026-12-11), as
+ * a guide's garment does (`.guide-live`, 10 Dec). The 3D layer lies over the render's frame, inside
+ * its 1px line, and OUTSIDE the render's link, as №03 lays it (`.proof__figure`): until the model is
+ * shown every pointer passes through to the link underneath; once shown, a drag turns the garment.
+ * It is placed on the item, at the frame's own 4:5 size, so the garment's name below stays the link.
+ */
+.case-renders__item--live {
+  position: relative;
+}
+
+.case-renders__live {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline: 1px;
+  aspect-ratio: 4 / 5;
+  pointer-events: none;
+}
+
+/*
+ * The still steps back once the model is shown (VA-28: one garment on screen, not two). On the
+ * `<img>` itself, as `.guide-live__frame` does: a resized still sits in a `display: contents`
+ * `<picture>`, which has no box for an opacity to act on.
+ */
+.case-renders__item--live .case-renders__frame :is(.product-card__img, .product-card__placeholder) {
+  transition: opacity var(--settle) var(--ease);
+}
+
+.case-renders__item--live:has(.live-garment[data-phase="shown"]):not(
+    :has(.case-renders__link:focus-visible)
+  )
+  .case-renders__frame
+  :is(.product-card__img, .product-card__placeholder) {
+  opacity: 0;
+}
+
+/*
+ * The layer steps aside while the link under it has keyboard focus (WCAG 2.2 SC 2.4.11), with
+ * `display: none` so model-viewer stops drawing it (issue #542; `.proof__figure` above has why).
+ */
+.case-renders__item--live:has(.case-renders__link:focus-visible) .live-garment {
+  display: none;
+}
+
+/*
  * The label under an AI-made picture ("AI illustration"; owner, 2026-12-10). The only words drawn
  * under a photo since the owner removed the room names (2026-10-05), because this one is a
  * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).

@@ -104,11 +104,12 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
  */
 const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 /**
- * The case studies show their garments as studio renders, with the owner's approved note that they are
- * renders of similar catalogue garments, not the order (2026-12-10). The time from `date`.
- * It replaced the date of the hub saying "when", not "how long" (28 Nov 2026), whose last use this was.
+ * The case studies' first garment turns in live 3D over its studio render (owner, 11 Dec 2026). The
+ * hub's words did not change, but `CaseStudyPage.tsx`'s source did, and the fingerprint dates that
+ * too. The time from `date`. It replaced the date of the studio renders and their approved note
+ * (2026-12-10T16:04:01+05:00), whose last use this was.
  */
-const CASE_RENDERS = '2026-12-10T16:04:01+05:00'
+const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
@@ -144,7 +145,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
   '/glossary': page(PARSER_FINGERPRINT, '9d8dbfc5d313'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
-  '/case-studies': page(CASE_RENDERS, 'c6855e01690b'),
+  '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
   // The subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00),
   // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
