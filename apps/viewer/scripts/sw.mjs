@@ -131,11 +131,18 @@ const OFFLINE_DOCUMENT = new URL('__offline-document', self.registration.scope).
 function cacheOfflineDocument(cache) {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then((clients) => {
-      const opened = clients.find((client) => client.url.startsWith(self.registration.scope))
+      /* The old viewer host (viewer.wear-run.help, scope '/') keeps no offline page. Since
+         the domain move of 2026-09-28 it only forwards (301) to wear-run.com, so nothing in
+         its scope is a garment page: its '/' answers 301 to wear-run.com/products, which
+         this worker's own connect-src refuses, and that refusal reached Sentry as VIEWER-S
+         (2026-12-01 and 2026-12-11, both from phones that held the worker before the move;
+         reproduced 11 Dec 2026). The worker stays on that host only so an installed one
+         keeps updating; its page requests are network-first, so a QR tag still follows the
+         301 (measured the same day: viewer.wear-run.help/rxps/wine -> wear-run.com, 200). */
       const scopePath = new URL(self.registration.scope).pathname
-      /* Only the old viewer host, whose scope is the origin root, may fall back to '/':
-         there it IS the viewer. */
-      const source = opened ? opened.url : scopePath === '/' ? '/' : null
+      if (scopePath === '/') return undefined
+      const opened = clients.find((client) => client.url.startsWith(self.registration.scope))
+      const source = opened ? opened.url : null
       if (!source) return undefined
       return fetch(source).then((response) => {
         /* A redirected or foreign response replayed for a navigation is refused by the
