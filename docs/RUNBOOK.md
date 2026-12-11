@@ -2362,15 +2362,19 @@ with "The 3D view of this garment is coming soon…" instead of the "not availab
 reports no fault (`apps/viewer/src/components/Stage.tsx`). Attach a model and every 3D check
 applies again, ticked or not.
 
-1. Give the colour rows the CLO colour names (`Colorway A`, `Colorway 1`, …) as their
-   "Which colour in your CLO file is this?" answer, so the future file maps onto them.
+1. Put the approved colour names in `scripts/colourway-names.json`, each with its CLO colour name
+   (`Colorway A`, `Colorway 1`, …) as `variantId` so the future file maps onto it, then run
+   `scripts/publish-garment.mjs <slug> --coming-soon --production`: on a draft with no colour
+   rows it creates them from that plan, in its order, switched on, and ticks the box (since
+   2026-12-10; Structure Polo Set's rows were typed in by hand).
 2. Photos and HD pictures: the studio renders, brightened to the model where one exists (the
    2026-10-08 method: one linear-light exposure for all five colours), uploaded with
    `scripts/upload-posters.mjs` and attached as renders with their `-screen` copies.
-3. Add the row to `scripts/live-products.mjs` with `modelComingSoon: true`. The post-deploy check
-   then demands every picture instead of a model (`scripts/smoke-viewer-payload.mjs`), and
-   `scripts/glb-provenance-probe.mjs` skips the row.
-4. After the change deploys, tick the box and publish.
+3. Add the row to `scripts/live-products.mjs` with `modelComingSoon: true` in your checkout and run
+   step 1 again with `--publish` (the script refuses a garment the list does not name). Merge the
+   row after the page is live, so the post-deploy check (`scripts/smoke-viewer-payload.mjs`, which
+   demands every picture instead of a model) finds it published; `scripts/glb-provenance-probe.mjs`
+   skips the row.
 
 **When the 3D arrives:** run `scripts/process-local.mjs` (it only makes the Media file for a live
 garment), check it beside the pictures, then `scripts/swap-live-model.mjs`, which refuses a file

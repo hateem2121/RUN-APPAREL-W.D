@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   attachReadBackProblems,
+  comingSoonRows,
+  productTextPlan,
+  productTextReadBackProblems,
   renderFolderProblems,
   renderRows,
   screenCopyFor,
@@ -262,5 +265,156 @@ describe('attachReadBackProblems', () => {
     expect(
       attachReadBackProblems(before, [butter, newBlush], { blush: 301 }, { blush: 401 }),
     ).toEqual([expect.stringContaining('ORDER OR IDS CHANGED')])
+  })
+})
+
+describe('comingSoonRows (a garment going live on its renders, 2026-12-10)', () => {
+  const one = {
+    variantId: 'Colorway 1',
+    displayName: 'Terracotta',
+    slug: 'terracotta',
+    hex: '#aa6452',
+  }
+  const two = { variantId: 'Colorway 2', displayName: 'Burgundy', slug: 'burgundy', hex: '#6B323C' }
+  const plan = { colours: [one, two] }
+
+  it('builds one switched-on row per planned colour, in plan order, with no id', () => {
+    expect(comingSoonRows(plan, 'MATRIX-PUFF JACKET')).toEqual({
+      rows: [
+        {
+          variantId: 'Colorway 1',
+          displayName: 'Terracotta',
+          slug: 'terracotta',
+          hexSwatch: '#AA6452',
+          altText: 'MATRIX-PUFF JACKET in Terracotta',
+          active: true,
+        },
+        {
+          variantId: 'Colorway 2',
+          displayName: 'Burgundy',
+          slug: 'burgundy',
+          hexSwatch: '#6B323C',
+          altText: 'MATRIX-PUFF JACKET in Burgundy',
+          active: true,
+        },
+      ],
+    })
+  })
+
+  it.each([
+    ['an empty plan', { colours: [] }, 'names no colours'],
+    [
+      'a slug that is not a web-address word',
+      { colours: [{ ...one, slug: 'Ice Blue' }] },
+      'not a web-address word',
+    ],
+    ['a colour with no name', { colours: [{ ...one, displayName: ' ' }] }, 'has no name'],
+    [
+      'a colour with no CLO colour name',
+      { colours: [{ ...one, variantId: '' }] },
+      'no CLO colour name',
+    ],
+    ['a hex that is not #RRGGBB', { colours: [{ ...one, hex: 'AA6452' }] }, 'not a #RRGGBB'],
+    ['the same slug twice', { colours: [one, { ...two, slug: 'terracotta' }] }, 'used twice'],
+    [
+      'the same CLO colour twice',
+      { colours: [one, { ...two, variantId: 'Colorway 1' }] },
+      'names "Colorway 1" twice',
+    ],
+  ])('refuses %s', (_, bad, message) => {
+    const out = comingSoonRows(bad, 'X')
+    expect('error' in out && out.error).toContain(message)
+  })
+
+  it('accepts the two plans approved on 2026-12-10, five colours each, slugs as approved', async () => {
+    const { readFileSync } = await import('node:fs')
+    const names = JSON.parse(
+      readFileSync(new URL('../../../scripts/colourway-names.json', import.meta.url), 'utf8'),
+    )
+    for (const [slug, expected] of [
+      ['r-mpj', ['terracotta', 'burgundy', 'cream', 'olive', 'teal']],
+      ['r-avn', ['black', 'ice-blue', 'white', 'navy', 'blush']],
+    ] as const) {
+      const out = comingSoonRows(names.products[slug], names.products[slug].productName)
+      if ('error' in out) throw new Error(`${slug}: ${out.error}`)
+      expect(
+        out.rows.map((r) => r.slug),
+        slug,
+      ).toEqual(expected)
+    }
+  })
+})
+
+describe('productTextPlan and its read-back (apply-product-text.mjs, 2026-12-10)', () => {
+  const row = {
+    slug: 'r-x',
+    shortDescription: 'A cropped puffer with a collar.',
+    performanceFeatures: ['Collar', 'Zip'],
+  }
+  const draft = {
+    slug: 'r-x',
+    status: 'draft',
+    shortDescription: 'A jacket with a storm hood.',
+    performanceFeatures: [{ feature: 'Storm hood' }],
+  }
+
+  it('sends both fields for a draft whose text differs', () => {
+    const plan = productTextPlan([row], 'r-x', draft)
+    expect(plan).toMatchObject({
+      sameText: false,
+      sameFeatures: false,
+      body: {
+        shortDescription: 'A cropped puffer with a collar.',
+        performanceFeatures: [{ feature: 'Collar' }, { feature: 'Zip' }],
+      },
+    })
+  })
+
+  it('sends nothing when the CMS already says exactly that', () => {
+    const same = {
+      ...draft,
+      shortDescription: row.shortDescription,
+      performanceFeatures: [{ feature: 'Collar' }, { feature: 'Zip' }],
+    }
+    expect(productTextPlan([row], 'r-x', same)).toMatchObject({ body: null })
+  })
+
+  it.each([
+    ['a published product', [row], { ...draft, status: 'published' }, 'published'],
+    ['a slug not in the dataset', [], draft, '0 rows'],
+    ['a slug twice in the dataset', [row, row], draft, '2 rows'],
+    ['a product missing from the CMS', [row], null, 'not in the CMS'],
+    [
+      'a dataset row with no features',
+      [{ ...row, performanceFeatures: [] }],
+      draft,
+      'no description',
+    ],
+  ])('refuses %s', (_, dataset, product, message) => {
+    const plan = productTextPlan(dataset, 'r-x', product)
+    expect('refuse' in plan && plan.refuse).toContain(message)
+  })
+
+  it('reads back as sent, and names anything that moved', () => {
+    const plan = productTextPlan([row], 'r-x', draft)
+    if ('refuse' in plan || !plan.body) throw new Error('expected a body')
+    const sent = plan.body
+    const stored = { ...draft, ...sent }
+    expect(productTextReadBackProblems(sent, draft, stored)).toEqual([])
+    expect(
+      productTextReadBackProblems(sent, draft, {
+        ...stored,
+        performanceFeatures: [{ feature: 'Zip' }, { feature: 'Collar' }],
+      }),
+    ).toEqual([expect.stringContaining('features stored as')])
+    expect(productTextReadBackProblems(sent, draft, { ...stored, slug: 'r-y' })).toEqual([
+      expect.stringContaining('slug moved'),
+    ])
+    expect(productTextReadBackProblems(sent, draft, { ...stored, status: 'published' })).toEqual([
+      expect.stringContaining('status moved'),
+    ])
+    expect(productTextReadBackProblems(sent, draft, null)).toContain(
+      'description not stored as sent',
+    )
   })
 })

@@ -54,7 +54,7 @@ trustPolicyIgnoreAfter: 20160
 # a frozen install refuses to run when the two disagree, so it is the check.
 # Each pin's reason lives in audit-ci.jsonc and docs/DEPENDENCY-HOLDS.md.
 overrides:
-  sharp: 0.35.5
+  sharp: 0.35.6
   # `tmp: ^0.2.4` left on 29 Nov 2026 (AI-mistake audit): no package in the lockfile installed tmp any
   # more, so the pin held nothing, and its reason was in neither file named above (fallow 3.50 flagged it).
   # vite 8.3.5 declares postcss ^8.5.30; an override REPLACES a dependency's own range, so the old

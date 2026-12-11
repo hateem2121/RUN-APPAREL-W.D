@@ -140,7 +140,7 @@ this file comes back; a hook names the others.
 
 - **The viewer's 34 traps are in four `viewer-*` path rules** (table below);
   `apps/viewer/CLAUDE.md` indexes them and keeps what every viewer session needs.
-- **The pipeline's 24 traps are in three `pipeline-*` path rules** (table below); read
+- **The pipeline's 25 traps are in three `pipeline-*` path rules** (table below); read
   `tools/asset-pipeline/CLAUDE.md` before changing any preset, threshold or export setting.
 - **Fifteen more traps live in `apps/cms/CLAUDE.md`** — Payload and its gotchas; the
   website and scripted product writes are in `cms-*` path rules.

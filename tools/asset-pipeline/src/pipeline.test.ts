@@ -5,6 +5,14 @@ import { Accessor, Document, type Material } from '@gltf-transform/core'
 import type { MappingList } from '@gltf-transform/extensions'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { prune } from '@gltf-transform/functions'
+import { srgbToLinear } from './colour-name'
+import {
+  isSolidPicture,
+  type SolidSplitResult,
+  splitSharedSolidTextures,
+  withinRange,
+} from './solid-texture-split'
 import { createIO, readGlb } from './io'
 import { mergeVariants, parseMergeArgs } from './merge-variants'
 import { ASSET_COPYRIGHT } from './strip-root-extras'
@@ -2207,4 +2215,307 @@ describe('fabric whose alpha is only anti-aliasing must not stay see-through', (
     expect(sheer.getAlphaMode()).toBe('BLEND')
     expect(result.keptBlend).toBe(1)
   })
+})
+
+/**
+ * 2026-12-10, Upward Momentum Jersey (r-umj): gltf-transform 4.5.1's `prune()` folds a
+ * single-colour picture into its materials by writing each product back into ONE shared
+ * factor, so the Nth material sharing the picture is multiplied by the colours of the N-1
+ * before it. 40 body materials behind one near-white picture came out as a chain from
+ * pink to #000000. The fixture has the same shape: several body materials in different
+ * colours, one solid near-white fabric picture between them, a fabric-sized UV span (the
+ * artwork classifier must not claim it), run through the robot's own flags.
+ */
+describe('a solid picture shared by several materials', () => {
+  const NEAR_WHITE = 245
+  const BODY_COLOURS: [number, number, number][] = [
+    [0.871, 0.212, 0.262], // CLO's pink, #F07E8C in sRGB
+    [0.807, 0.159, 0.064], // orange, #E86F48
+    [0.08, 0.292, 0.366], // teal, #3C95A3
+  ]
+  let dir = ''
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'solid-shared-'))
+  })
+  afterAll(async () => {
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  async function sharedSolidDocument(): Promise<Document> {
+    const doc = new Document()
+    const buffer = doc.createBuffer()
+    const raw = Buffer.alloc(64 * 64 * 3, NEAR_WHITE)
+    const png = await sharp(raw, { raw: { width: 64, height: 64, channels: 3 } })
+      .png()
+      .toBuffer()
+    const picture = doc.createTexture('').setImage(new Uint8Array(png)).setMimeType('image/png')
+    const mesh = doc.createMesh('Cloth_mesh')
+    BODY_COLOURS.forEach(([r, g, b], i) => {
+      const material = doc
+        .createMaterial(`FRENTE/COSTAS/MANGAS_${2998 + i}`)
+        .setBaseColorFactor([r, g, b, 1])
+        .setBaseColorTexture(picture)
+      const x = i * 2
+      const position = doc
+        .createAccessor()
+        .setType('VEC3')
+        .setArray(new Float32Array([x, 0, 0, x + 1, 0, 0, x, 1, 0]))
+        .setBuffer(buffer)
+      const uv = doc
+        .createAccessor()
+        .setType('VEC2')
+        .setArray(new Float32Array([0, 0, 120, 0, 0, 120]))
+        .setBuffer(buffer)
+      mesh.addPrimitive(
+        doc
+          .createPrimitive()
+          .setAttribute('POSITION', position)
+          .setAttribute('TEXCOORD_0', uv)
+          .setMaterial(material),
+      )
+    })
+    doc.createScene('s').addChild(doc.createNode('n').setMesh(mesh))
+    return doc
+  }
+
+  const expected = (c: number) => c * srgbToLinear(NEAR_WHITE / 255)
+  const colourOf = (doc: Document, name: string) =>
+    doc
+      .getRoot()
+      .listMaterials()
+      .find((m) => m.getName() === name)
+      ?.getBaseColorFactor()
+
+  it("keeps each material's own colour when several share one solid picture", async () => {
+    const src = join(dir, 'shared-src.glb')
+    const out = join(dir, 'shared-out.glb')
+    await writeFile(src, await (await createIO()).writeBinary(await sharedSolidDocument()))
+    const { options } = parseOptimizeArgs([src, '--out', out, ...shrinkFlagsFor('balanced')])
+    await optimizeGlb(src, out, options)
+    const { document: written } = await readGlb(out)
+    BODY_COLOURS.forEach((colour, i) => {
+      const got = colourOf(written, `FRENTE/COSTAS/MANGAS_${2998 + i}`)
+      expect(got, `material ${i} is missing`).toBeDefined()
+      for (let c = 0; c < 3; c++)
+        expect(got![c], `material ${i} channel ${c} took another colourway's colour`).toBeCloseTo(
+          expected(colour[c]!),
+          2,
+        )
+    })
+  }, 60_000)
+
+  it('negative control: the library default on the same fixture chains the colours', async () => {
+    // If this ever starts failing, gltf-transform has fixed `applyMaterialFactor`, and
+    // splitSharedSolidTextures (solid-texture-split.ts) can go.
+    const doc = await sharedSolidDocument()
+    await doc.transform(prune({ keepExtras: true }))
+    const second = colourOf(doc, 'FRENTE/COSTAS/MANGAS_2999')!
+    // Orange times the pink before it: red falls from 0.78 to ~0.68, green from 0.15 to ~0.03.
+    expect(second[1]).toBeLessThan(expected(BODY_COLOURS[1]![1]) / 2)
+  })
+
+  it('splits only a SHARED single-colour picture: a shared detailed one and a lone solid one stay as they are', async () => {
+    const doc = await sharedSolidDocument()
+    const solid = doc.getRoot().listTextures()[0]!
+    // A detailed picture shared by two materials, and a solid one used by one.
+    const noisy = Buffer.alloc(32 * 32 * 3)
+    for (let i = 0; i < noisy.length; i++) noisy[i] = (i * 37) % 256
+    const detailed = doc
+      .createTexture('detailed')
+      .setMimeType('image/png')
+      .setImage(
+        new Uint8Array(
+          await sharp(noisy, { raw: { width: 32, height: 32, channels: 3 } })
+            .png()
+            .toBuffer(),
+        ),
+      )
+    const materials = doc.getRoot().listMaterials()
+    materials[0]!.setNormalTexture(detailed)
+    materials[1]!.setNormalTexture(detailed)
+    const lone = doc.createTexture('lone').setMimeType('image/png').setImage(solid.getImage()!)
+    materials[2]!.setOcclusionTexture(lone)
+    let split: SolidSplitResult | undefined
+    await doc.transform(splitSharedSolidTextures({ onResult: (r) => (split = r) }))
+    expect(split?.split).toEqual([{ name: '#0', bindings: 3 }])
+    const base = materials.map((m) => m.getBaseColorTexture())
+    expect(new Set(base).size, 'each material has its own copy of the shared solid picture').toBe(3)
+    expect(
+      base.every((t) => t?.getImage() === solid.getImage()),
+      'copies share the bytes',
+    ).toBe(true)
+    expect(materials[0]!.getNormalTexture()).toBe(materials[1]!.getNormalTexture())
+    expect(materials[2]!.getOcclusionTexture()).toBe(lone)
+  })
+
+  it('judges a big picture at full size, not from a sample: grey with faint alpha is still split', async () => {
+    // Third and fourth spec reviews, 2026-12-10: a 64 px pre-check judged a resized sample, and
+    // sharp premultiplies alpha around a resize in 8 bits, so grey 128 at alpha 1 came back as
+    // 0 or 255. The pre-check called this picture (range 1) not single-colour and skipped the
+    // split; prune, which decodes at full size, still folded it and chained the colours. Alpha
+    // is split into halves on purpose: alternating pixels let a 2x nearest sample see only one.
+    const rgba = Buffer.alloc(128 * 128 * 4)
+    for (let i = 0; i < 128 * 128; i++) rgba.set([128, 128, 128, i % 128 < 64 ? 1 : 2], i * 4)
+    const png = new Uint8Array(
+      await sharp(rgba, { raw: { width: 128, height: 128, channels: 4 } })
+        .png()
+        .toBuffer(),
+    )
+    expect(await isSolidPicture(png), 'range 1 is single-colour to prune').toBe(true)
+    const doc = await sharedSolidDocument()
+    const faint = doc.createTexture('faint').setMimeType('image/png').setImage(png)
+    for (const material of doc.getRoot().listMaterials()) material.setBaseColorTexture(faint)
+    let split: SolidSplitResult | undefined
+    await doc.transform(splitSharedSolidTextures({ onResult: (r) => (split = r) }))
+    expect(split?.split.map((s) => s.name)).toContain('faint')
+  })
+
+  it('ships ONE copy of a shared solid picture that prune will not fold (grey occlusion)', async () => {
+    // Second spec review, 2026-12-10: prune folds an occlusion picture only when it is within
+    // 3/255 of white, and never a tilted normal map. Copies it declines stay bound, and each
+    // becomes its own image in the GLB — the phone decodes and uploads every one.
+    const doc = await sharedSolidDocument()
+    const grey = await sharp(Buffer.alloc(64 * 64 * 3, 128), {
+      raw: { width: 64, height: 64, channels: 3 },
+    })
+      .png()
+      .toBuffer()
+    const occlusion = doc.createTexture('').setImage(new Uint8Array(grey)).setMimeType('image/png')
+    for (const material of doc.getRoot().listMaterials()) material.setOcclusionTexture(occlusion)
+    const src = join(dir, 'ao-src.glb')
+    const out = join(dir, 'ao-out.glb')
+    await writeFile(src, await (await createIO()).writeBinary(doc))
+    const { options } = parseOptimizeArgs([src, '--out', out, ...shrinkFlagsFor('balanced')])
+    await optimizeGlb(src, out, options)
+    const { document: written } = await readGlb(out)
+    const bound = written
+      .getRoot()
+      .listMaterials()
+      .map((m) => m.getOcclusionTexture())
+    expect(bound.every(Boolean), 'the grey occlusion picture was folded or lost').toBe(true)
+    expect(new Set(bound).size, 'one shared occlusion picture became several images').toBe(1)
+    expect(written.getRoot().listTextures()).toHaveLength(1)
+  }, 60_000)
+
+  it('stops scanning early without ever changing the answer (prune: length of max − min ≤ 3)', () => {
+    const px = (list: number[][]) => new Uint8Array(list.flat())
+    // The boundary is inclusive, as prune's `> EPS` rejection is.
+    expect(
+      withinRange(
+        px([
+          [10, 10, 10, 255],
+          [13, 10, 10, 255],
+        ]),
+        3,
+      ),
+    ).toBe(true) // length 3
+    expect(
+      withinRange(
+        px([
+          [10, 10, 10, 255],
+          [12, 12, 11, 255],
+        ]),
+        3,
+      ),
+    ).toBe(true) // √9
+    expect(
+      withinRange(
+        px([
+          [10, 10, 10, 255],
+          [12, 12, 12, 255],
+        ]),
+        3,
+      ),
+    ).toBe(false) // √12
+    // A difference only in the very last pixel, three check-rows in, is still seen.
+    const big = new Uint8Array(4096 * 3 * 4 + 8).fill(200)
+    expect(withinRange(big, 3)).toBe(true)
+    big[big.length - 1] = 196
+    expect(withinRange(big, 3), 'the last alpha differs by 4').toBe(false)
+    // The range is the whole picture's, never one block's: a gradual change across blocks
+    // (all 120, then all 124) is range 4, though each block alone is range 0.
+    const steps = new Uint8Array(4096 * 2 * 4).fill(120)
+    steps.fill(124, 4096 * 4)
+    expect(withinRange(steps, 3), 'a step between two blocks').toBe(false)
+    // Agrees with a plain full scan on random near-solid pictures, either side of the line.
+    const fullScan = (rgba: Uint8Array) => {
+      const lo = [255, 255, 255, 255]
+      const hi = [0, 0, 0, 0]
+      for (let i = 0; i < rgba.length; i++) {
+        const c = i % 4
+        lo[c] = Math.min(lo[c]!, rgba[i]!)
+        hi[c] = Math.max(hi[c]!, rgba[i]!)
+      }
+      return Math.hypot(...hi.map((v, c) => v - lo[c]!)) <= 3
+    }
+    let seed = 7
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      return seed / 2147483648
+    }
+    let agreed = 0
+    for (let n = 0; n < 200; n++) {
+      const rgba = new Uint8Array(4096 * 4 * (1 + (n % 3)))
+      const spread = 1 + (n % 4)
+      for (let i = 0; i < rgba.length; i++) rgba[i] = 120 + Math.floor(random() * spread)
+      expect(withinRange(rgba, 3), `picture ${n}`).toBe(fullScan(rgba))
+      agreed++
+    }
+    expect(agreed).toBe(200)
+  })
+
+  it('still folds a lone solid metal/roughness picture BEFORE the metalness fix, so fabric ships matte', async () => {
+    // Spec review, 2026-12-10: the first fix (prune keepSolidTextures) let this picture reach
+    // normalizePbr still attached; normalizePbr skips a material with one, and the fabric
+    // shipped metallic. Through the real chain, the fold must happen where it always did.
+    const doc = new Document()
+    const buffer = doc.createBuffer()
+    const raw = Buffer.alloc(16 * 16 * 3)
+    for (let i = 0; i < raw.length; i += 3) raw.set([0, 200, 255], i) // roughness 200, metal 255
+    const mr = doc
+      .createTexture('')
+      .setMimeType('image/png')
+      .setImage(
+        new Uint8Array(
+          await sharp(raw, { raw: { width: 16, height: 16, channels: 3 } })
+            .png()
+            .toBuffer(),
+        ),
+      )
+    const cloth = doc
+      .createMaterial('Cotton_Jersey_1')
+      .setBaseColorFactor([0.5, 0.5, 0.5, 1])
+      .setMetallicFactor(1)
+      .setMetallicRoughnessTexture(mr)
+    const position = doc
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]))
+      .setBuffer(buffer)
+    const uv = doc
+      .createAccessor()
+      .setType('VEC2')
+      .setArray(new Float32Array([0, 0, 120, 0, 0, 120]))
+      .setBuffer(buffer)
+    const prim = doc
+      .createPrimitive()
+      .setAttribute('POSITION', position)
+      .setAttribute('TEXCOORD_0', uv)
+      .setMaterial(cloth)
+    doc
+      .createScene('s')
+      .addChild(doc.createNode('n').setMesh(doc.createMesh('m').addPrimitive(prim)))
+    const src = join(dir, 'mr-src.glb')
+    const out = join(dir, 'mr-out.glb')
+    await writeFile(src, await (await createIO()).writeBinary(doc))
+    const { options } = parseOptimizeArgs([src, '--out', out, ...shrinkFlagsFor('balanced')])
+    await optimizeGlb(src, out, options)
+    const { document: written } = await readGlb(out)
+    const shipped = written
+      .getRoot()
+      .listMaterials()
+      .find((m) => m.getName() === 'Cotton_Jersey_1')
+    expect(shipped?.getMetallicRoughnessTexture()).toBeNull()
+    expect(shipped?.getMetallicFactor(), 'fabric shipped metallic').toBe(0)
+  }, 60_000)
 })

@@ -15,6 +15,7 @@ import {
 } from './texture-fold'
 import { censusRawDocument, type RawCensus, THREAD_MATERIAL_NAME } from './raw-census'
 import type { DeadTextureRepair } from './repair-dead-textures'
+import { rejoinSolidTextureCopies, splitSharedSolidTextures } from './solid-texture-split'
 import { remapUvRanges, UV_QUANTIZE_BITS, type UvRemapResult } from './uv-remap'
 import { alignVariantTexCoords } from './variant-texcoord'
 import { DEFAULT_STITCH_PATTERN, type TopstitchResult, reduceTopstitch } from './topstitch'
@@ -207,6 +208,18 @@ export interface OptimizeOptions {
    */
   normalScale?: number | undefined
 }
+
+/**
+ * The options for BOTH `prune()` calls in the chain. Each call is preceded by
+ * `splitSharedSolidTextures()` and followed by `rejoinSolidTextureCopies()`
+ * (solid-texture-split.ts), which together work around a gltf-transform
+ * 4.5.1 bug in prune's single-colour fold: shared pictures chained their materials' colours
+ * (Upward Momentum Jersey, 2026-12-10: pink, orange, sand, olive and teal rendered red, maroon,
+ * maroon, black and black). `keepSolidTextures: true` was the first fix and was withdrawn the
+ * same day: it moved the fold after `normalizePbr` and `solidifyMaterials`, which read it.
+ * Pinned by "a solid picture shared by several materials" in pipeline.test.ts.
+ */
+export const PRUNE_OPTIONS = { keepExtras: true } as const
 
 export const DEFAULT_MAX_TEXTURE = 2048
 export const DEFAULT_TEXTURE_QUALITY = 82
@@ -513,7 +526,9 @@ export async function buildOptimizeTransforms(
       },
     }),
     dedup(),
-    prune({ keepExtras: true }),
+    splitSharedSolidTextures(),
+    prune(PRUNE_OPTIONS),
+    rejoinSolidTextureCopies(),
     // Immediately after prune, because prune is what renumbers UV sets — and it
     // updates only the material bound as each primitive's DEFAULT, leaving every
     // colourway-only material pointing at an attribute that no longer exists. See
@@ -668,7 +683,12 @@ export async function buildOptimizeTransforms(
   // the raw export, where two copies of one picture can differ by a byte of metadata;
   // after both are re-encoded they are byte-identical, and the live skinsuit shipped a
   // 640x640 twin (the bib a 2048x1863 normal map) that only a second pass sees.
-  transforms.push(dedup(), prune({ keepExtras: true }))
+  transforms.push(
+    dedup(),
+    splitSharedSolidTextures(),
+    prune(PRUNE_OPTIONS),
+    rejoinSolidTextureCopies(),
+  )
   /**
    * ⚠️ AFTER the final prune, and NOT by changing `keepExtras` above.
    *
