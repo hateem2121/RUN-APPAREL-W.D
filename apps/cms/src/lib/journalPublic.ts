@@ -24,6 +24,7 @@ export type FindArgs = {
   limit: number
   depth: number
   pagination?: boolean
+  select?: Record<string, unknown>
 }
 export type Find = (args: FindArgs) => Promise<{ docs: unknown[] }>
 

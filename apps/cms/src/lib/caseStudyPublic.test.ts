@@ -3,8 +3,10 @@ import {
   caseStudiesQuery,
   caseStudyQuery,
   clientQuotes,
+  clientQuotesQuery,
   readPublishedCaseStudies,
   readPublishedCaseStudy,
+  readPublishedClientQuotes,
   toCaseStudy,
 } from './caseStudyPublic'
 import type { FindArgs } from './journalPublic'
@@ -184,6 +186,77 @@ describe('the quotes the home page and the buyer pages show', () => {
     expect(clientQuotes(studies(anonymous, older)).map((quote) => quote.text)).toEqual([
       'Great kit.',
       'Older words.',
+    ])
+  })
+
+  it('clientQuotesQuery asks for depth 0, no pagination, no drafts, and only the ten scalar fields', () => {
+    const query = clientQuotesQuery()
+    expect(query).toEqual({
+      collection: 'case-studies',
+      where: { _status: { equals: 'published' } },
+      draft: false,
+      sort: '-firstPublishedAt',
+      limit: 100,
+      depth: 0,
+      pagination: false,
+      select: {
+        _status: true,
+        slug: true,
+        title: true,
+        firstPublishedAt: true,
+        updatedAt: true,
+        clientPermission: true,
+        clientNamed: true,
+        clientName: true,
+        clientQuote: true,
+        quoteAttribution: true,
+      },
+    })
+    expect(Object.keys(query.select ?? {})).toHaveLength(10)
+    expect(query.select).not.toHaveProperty('images')
+    expect(query.select).not.toHaveProperty('shareImage')
+    expect(query.select).not.toHaveProperty('relatedProducts')
+  })
+
+  it('readPublishedClientQuotes matches readPublishedCaseStudies + clientQuotes and enforces every guard', async () => {
+    const named = { ...anonymous, id: 3, slug: 'named-club', clientNamed: true }
+    const unpermitted = { ...published, id: 4, slug: 'no-permission', clientPermission: false }
+    const older = {
+      ...anonymous,
+      id: 5,
+      slug: 'older-kit',
+      clientQuote: 'Older words.',
+      updatedAt: '2026-10-08T12:00:00.000Z',
+    }
+    const rows = [anonymous, named, unpermitted, plantedDraft, older]
+
+    // Honours `select` just like Payload does, so omitting a required field fails this test.
+    const selectingFind = vi.fn(async (args: FindArgs) => {
+      const { docs } = await honestFind(rows)(args)
+      if (!args.select) return { docs }
+      const keys = Object.keys(args.select)
+      return {
+        docs: docs.map((doc) => {
+          const row = doc as Record<string, unknown>
+          return Object.fromEntries(keys.filter((k) => k in row).map((k) => [k, row[k]]))
+        }),
+      }
+    })
+
+    const fromQuotes = await readPublishedClientQuotes(selectingFind)
+    const fromStudies = clientQuotes(await readPublishedCaseStudies(honestFind(rows)))
+    expect(fromQuotes).toEqual(fromStudies)
+    expect(fromQuotes.map((q) => q.path)).toEqual([
+      '/case-studies/cycling-club-kit',
+      '/case-studies/older-kit',
+    ])
+    expect(JSON.stringify(fromQuotes)).not.toContain('A Club')
+    expect(JSON.stringify(fromQuotes)).not.toContain('planted-draft')
+
+    // Even if the database ignores `where`, drafts are still refused.
+    const careless = vi.fn(async () => ({ docs: [plantedDraft, named, unpermitted, anonymous] }))
+    expect((await readPublishedClientQuotes(careless)).map((q) => q.path)).toEqual([
+      '/case-studies/cycling-club-kit',
     ])
   })
 })

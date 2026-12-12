@@ -21,7 +21,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => payload) }))
 vi.mock('./reportCaught', () => ({ reportCaught: reported }))
 
-const { getClientQuotes } = await import('./content')
+const { getClientQuotes, getProductCards } = await import('./content')
 
 /** A published case study as the database returns it, with the client's agreement. */
 const study = {
@@ -66,14 +66,32 @@ describe('reading the clients’ words', () => {
     ])
     expect(spoiled).toBe(false)
     expect(reported).not.toHaveBeenCalled()
-    // The same query the hub sends: published rows, never a draft version.
+    // Depth 0 with only the ten scalar fields: no image or related-product hydration.
     expect(payload.find).toHaveBeenCalledWith(
       expect.objectContaining({
         collection: 'case-studies',
         draft: false,
+        depth: 0,
+        pagination: false,
         where: { _status: { equals: 'published' } },
+        select: {
+          _status: true,
+          slug: true,
+          title: true,
+          firstPublishedAt: true,
+          updatedAt: true,
+          clientPermission: true,
+          clientNamed: true,
+          clientName: true,
+          clientQuote: true,
+          quoteAttribution: true,
+        },
       }),
     )
+    const sentSelect = payload.find.mock.calls[0]?.[0]?.select as Record<string, unknown>
+    expect(sentSelect).not.toHaveProperty('images')
+    expect(sentSelect).not.toHaveProperty('shareImage')
+    expect(sentSelect).not.toHaveProperty('relatedProducts')
   })
 
   it('a busy database gives no quotes, never an error, is reported, and the page is not kept', async () => {
@@ -99,6 +117,19 @@ describe('reading the clients’ words', () => {
       vi.useRealTimers()
     }
   })
+
+  it('serves a second quote read from memory within TTL without touching Payload', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + 240_000)
+    try {
+      payload.find.mockResolvedValue({ docs: [study] })
+      expect((await getClientQuotes()).length).toBe(1)
+      expect((await getClientQuotes()).length).toBe(1)
+      expect(payload.find).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 /**
@@ -115,5 +146,108 @@ describe('a case-study save refreshes the pages that show its quote', () => {
 
   it('a kept page carries the one tag a save marks stale, whatever its address', () => {
     expect(keptHeaders(new Headers()).get('cache-tag')).toBe(KEPT_TAGS.pages)
+  })
+})
+
+describe('reading the product cards', () => {
+  /** Same base-trip model as `endpoints/publicViewer.test.ts`: read + COUNT + rawUploads join. */
+  const tripsFor = (args: { pagination?: boolean; joins?: unknown }): number =>
+    1 + (args.pagination === false ? 0 : 1) + (args.joins === false ? 0 : 1)
+
+  const productDoc = {
+    slug: 'rxps',
+    productName: 'Velocity Performance Tee',
+    productCode: 'RXPS',
+    category: 'tops',
+    garmentType: 'T-Shirt',
+    shortDescription: 'Breathable running tee',
+    fabricComposition: '100% recycled polyester',
+    gsm: '135',
+    garmentFit: 'Athletic',
+    performanceFeatures: [{ feature: 'Moisture-wicking' }],
+    posterFallback: { url: 'https://media.wear-run.com/rxps-poster.webp', alt: 'Poster' },
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    variantMode: 'separate-glb-per-colour',
+    glbAsset: null,
+    frontCameraOrbit: '0deg 82deg 105%',
+    cameraTarget: 'auto auto auto',
+    defaultFieldOfView: '30deg',
+    colourways: [
+      {
+        active: true,
+        slug: 'wine',
+        displayName: 'Wine',
+        hexSwatch: '#5b1e2d',
+        variantId: 'Wine',
+        renderImage: { url: 'https://media.wear-run.com/rxps-wine.webp', alt: 'Wine render' },
+        posterPreview: { url: 'https://media.wear-run.com/rxps-wine-p.webp', alt: 'Wine poster' },
+        glbAsset: { url: 'https://media.wear-run.com/rxps-wine.glb' },
+      },
+      {
+        active: false,
+        slug: 'retired-blue',
+        displayName: 'Retired Blue',
+        hexSwatch: '#112233',
+        variantId: 'Blue',
+        renderImage: null,
+        posterPreview: null,
+        glbAsset: null,
+      },
+    ],
+  }
+
+  beforeEach(() => {
+    payload.find.mockReset()
+    reported.mockClear()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  it('disables COUNT and rawUploads joins and selects only ProductCard fields', async () => {
+    expect(tripsFor({}), 'control: Payload defaults cost 3 base trips').toBe(3)
+    payload.find.mockResolvedValue({ docs: [productDoc] })
+    const { value, spoiled } = await drawnToKeep(getProductCards)
+    expect(spoiled).toBe(false)
+    expect(value).toHaveLength(1)
+    expect(value[0]?.colourNames).toEqual(['Wine'])
+    expect(value[0]?.model?.url).toBe('https://media.wear-run.com/rxps-wine.glb')
+
+    const args = payload.find.mock.calls[0]?.[0] as {
+      pagination?: boolean
+      joins?: unknown
+      depth?: number
+      select?: Record<string, unknown>
+    }
+    expect(args).toMatchObject({
+      collection: 'products',
+      where: { status: { equals: 'published' } },
+      sort: 'sortOrder',
+      limit: 200,
+      depth: 1,
+      pagination: false,
+      joins: false,
+    })
+    expect(tripsFor(args), '1 base trip instead of 3').toBe(1)
+
+    const select = args.select ?? {}
+    expect(select).not.toHaveProperty('rawUploads')
+    expect(select).not.toHaveProperty('customisationIntro')
+    expect(select).not.toHaveProperty('customisationSteps')
+    expect(select).not.toHaveProperty('fileColours')
+    expect(select).not.toHaveProperty('fileColourDetails')
+    expect(select).not.toHaveProperty('catalogueUrl')
+    const colourwaysSelect = select.colourways as Record<string, unknown>
+    expect(colourwaysSelect).toEqual({
+      active: true,
+      slug: true,
+      displayName: true,
+      hexSwatch: true,
+      variantId: true,
+      renderImage: true,
+      posterPreview: true,
+      glbAsset: true,
+    })
+    expect(colourwaysSelect).not.toHaveProperty('renderScreen')
+    expect(colourwaysSelect).not.toHaveProperty('altText')
+    expect(colourwaysSelect).not.toHaveProperty('note')
   })
 })
