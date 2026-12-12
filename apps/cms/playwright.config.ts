@@ -143,10 +143,12 @@ export default defineConfig({
     // radios outside the scrolling row and the Journal was 475-579 px wider than a phone; Firefox did not.
     // `yarnConverter` joined 2026-12-04: the yarn guide's converter, the first guide tool proven in
     // WebKit (its controlled radio chips and `<output>` are what an iPhone visitor uses).
+    // `templateDownload` joined 2026-12-12: verifies native `<details>` progressive disclosure and
+    // focus/scroll confirmation on Safari/WebKit as well as Chromium and Firefox.
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|templateDownload)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

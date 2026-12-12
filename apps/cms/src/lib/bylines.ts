@@ -238,7 +238,12 @@ const PHOTOS_PLACED = '2026-11-24T10:38:07+05:00'
  * was built. It replaced the last uses of two older dates, which went with them: the cost guide's
  * showroom photo (2026-11-25) and the vetting guide's removed stray line (2026-11-20).
  */
-const FREE_TEMPLATES = '2026-12-10T20:17:28+05:00'
+/**
+ * Pre-form manual review copy added to the three template guides that omitted it (factory
+ * checklist, size chart and grading template, costing sheet), matching the tech pack guide's
+ * manual-review note. Replaces the last uses of `FREE_TEMPLATES` (2026-12-10T20:17:28+05:00).
+ */
+const TEMPLATE_MANUAL_REVIEW = '2026-12-12T10:58:46+00:00'
 /**
  * The timeline's last entry says the relationship sentence whole (owner's plan of 2026-12-06), and
  * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch. It was
@@ -303,8 +308,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    MINIMUM_SITEWIDE,
-    '1e8e1cc4cfab',
+    TEMPLATE_MANUAL_REVIEW,
+    '2ecb6031b6f3',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -330,8 +335,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    FREE_TEMPLATES,
-    'e8be5ff9e0cc',
+    TEMPLATE_MANUAL_REVIEW,
+    'f70c498da6b0',
   ),
   '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, SEARCH_TITLES, '573ae53e0e16'),
   '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_PHOTOS_SIX, 'f5c8aaab5c00'),
@@ -350,8 +355,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    FREE_TEMPLATES,
-    '5910b1c6576b',
+    TEMPLATE_MANUAL_REVIEW,
+    'a67aba6952cd',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,

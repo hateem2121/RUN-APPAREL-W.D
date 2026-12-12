@@ -150,6 +150,7 @@ export const TEMPLATE_FORM_WORDS = {
     jobTitle: 'Job title',
     whatsapp: 'WhatsApp number',
   },
+  moreDetails: 'Add job title or WhatsApp',
   updates: 'Send me occasional updates',
   // A request the owner decides (11 Dec 2026), so the button asks rather than downloads.
   button: 'Request the template',
@@ -159,6 +160,8 @@ export const TEMPLATE_FORM_WORDS = {
   // After a request (11 Dec 2026): no time promised, and no email promised to a request he declines
   // (the owner chose this softer line that day over "…and will email you").
   sent: 'Thank you. We review each request and email the template if we can share it.',
+  sentTemplate: 'Template',
+  sentEmail: 'Email',
   failed: 'Your request did not go through. Please check your connection and try again.',
 } as const
 
@@ -166,11 +169,14 @@ export const TEMPLATE_FORM_WORDS = {
 export const templateFormWords = (): string[] => [
   TEMPLATE_FORM_WORDS.key.join(' '),
   ...Object.values(TEMPLATE_FORM_WORDS.labels),
+  TEMPLATE_FORM_WORDS.moreDetails,
   TEMPLATE_FORM_WORDS.updates,
   TEMPLATE_FORM_WORDS.button,
   TEMPLATE_FORM_WORDS.notice,
   TEMPLATE_FORM_WORDS.privacyLink,
   TEMPLATE_FORM_WORDS.sent,
+  TEMPLATE_FORM_WORDS.sentTemplate,
+  TEMPLATE_FORM_WORDS.sentEmail,
   TEMPLATE_FORM_WORDS.failed,
   ...Object.values(MISSING),
   'Enter an email address like name@company.com.',

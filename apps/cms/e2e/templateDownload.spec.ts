@@ -86,6 +86,10 @@ test.describe('the tech pack template request', () => {
       downloaded = true
     })
     await page.goto(GUIDE)
+    await expect(page.locator('#template-job')).not.toBeVisible()
+    await page.locator('summary.template-form__more-summary').click()
+    await expect(page.locator('#template-job')).toBeVisible()
+    await expect(page.locator('#template-whatsapp')).toBeVisible()
     await fillForm(page)
     await page.getByRole('button', { name: 'Request the template' }).click()
     await expect(page).toHaveURL(new RegExp(`${GUIDE}\\?sent=1#template-problem$`))
@@ -100,7 +104,9 @@ test.describe('the tech pack template request', () => {
     await context.close()
   })
 
-  test('with scripting on, it thanks them in place, and no file is given', async ({ page }) => {
+  test('with scripting on, it focuses the confirmation panel in place with template and email, and no file is given', async ({
+    page,
+  }) => {
     let downloaded = false
     page.on('download', () => {
       downloaded = true
@@ -110,12 +116,17 @@ test.describe('the tech pack template request', () => {
     await formScriptHasRun(page)
     await fillForm(page)
     await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
-    await expect(
-      page.getByRole('status').filter({
-        hasText: 'Thank you. We review each request and email the template if we can share it.',
-      }),
-    ).toBeVisible()
+    const confirmation = page.locator('.template-download__confirmation')
+    await expect(confirmation).toBeVisible()
+    await expect(confirmation).toBeFocused()
+    await expect(confirmation).toBeInViewport()
+    await expect(confirmation).toContainText(
+      'Thank you. We review each request and email the template if we can share it.',
+    )
+    await expect(confirmation).toContainText('tech pack template')
+    await expect(confirmation).toContainText('buyer@e2e.example')
     await expect(page).toHaveURL(new RegExp(`${GUIDE}$`))
+    expect(page.url()).not.toContain('buyer@e2e.example')
     expect(downloaded).toBe(false)
   })
 
@@ -172,17 +183,28 @@ test.describe('the tech pack template request', () => {
     await expect.poll(() => button.evaluate(movesInAFrame)).toBe(0)
   })
 
-  test('the updates box starts unticked, and the four needed boxes are required', async ({
+  test('the updates box starts unticked, the four needed boxes are required, and optional fields stay collapsed until opened', async ({
     page,
   }) => {
     await page.goto(GUIDE)
     await expect(page.getByLabel('Send me occasional updates')).not.toBeChecked()
     // By id: a needed box's label ends in its "*", so a label locator is fragile here.
     for (const id of ['name', 'email', 'company', 'country']) {
+      await expect(page.locator(`#template-${id}`)).toBeVisible()
       await expect(page.locator(`#template-${id}`)).toHaveAttribute('required', '')
     }
+    await expect(page.locator('#template-job')).not.toBeVisible()
+    await expect(page.locator('#template-whatsapp')).not.toBeVisible()
     await expect(page.locator('#template-job')).not.toHaveAttribute('required', '')
     await expect(page.locator('#template-whatsapp')).not.toHaveAttribute('required', '')
+
+    const summary = page.locator('summary.template-form__more-summary')
+    await expect(summary).toHaveText('Add job title or WhatsApp')
+    const box = await summary.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+    await summary.click()
+    await expect(page.locator('#template-job')).toBeVisible()
+    await expect(page.locator('#template-whatsapp')).toBeVisible()
   })
 
   test('a refusal comes back as its own message, focused', async ({ page }) => {
