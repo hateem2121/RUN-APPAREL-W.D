@@ -128,6 +128,20 @@ const IMMUTABLE = ['/assets/', '/meshopt_decoder.js', '/env/']
    Stored under one fixed key inside the scope; the key is never requested by anyone. */
 const OFFLINE_DOCUMENT = new URL('__offline-document', self.registration.scope).href
 
+/* Only a real, complete, same-origin, non-redirected, non-HTML 200 may be stored for an
+   immutable asset. Cloudflare Workers Static Assets returns 200 text/html for missing
+   chunks (SPA fallback, measured live 2026-10-21) and captive portals do the same; storing
+   any of those in CACHE would replay a broken asset until VERSION changes. */
+function isCacheableAsset(response) {
+  const type = (response.headers.get('content-type') || '').toLowerCase()
+  return (
+    response.ok &&
+    response.type === 'basic' &&
+    !response.redirected &&
+    !type.includes('text/html')
+  )
+}
+
 function cacheOfflineDocument(cache) {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then((clients) => {
@@ -161,7 +175,22 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL).then(() => cacheOfflineDocument(cache)))
+      .then((cache) =>
+        Promise.all(
+          SHELL.map((path) =>
+            fetch(path).then((response) => {
+              if (!isCacheableAsset(response)) {
+                throw new Error('sw: uncacheable shell asset ' + path)
+              }
+              return [path, response]
+            }),
+          ),
+        )
+          .then((entries) =>
+            Promise.all(entries.map(([path, response]) => cache.put(path, response))),
+          )
+          .then(() => cacheOfflineDocument(cache)),
+      )
       .then(() => self.skipWaiting()),
   )
 })
@@ -212,13 +241,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(request, { cacheName: CACHE }).then((cached) => {
       if (cached) return cached
       return fetch(request).then((response) => {
-        /* Only a real, complete, same-origin 200 is worth storing. An opaque or
-           partial response cached here would be replayed forever as a broken asset.
-           Nor an HTML page: a chunk a deploy deleted is answered by the SPA fallback,
-           200 text/html (measured live 2026-10-21), and stored here it would stand in
-           for that script until the next service-worker version. */
-        const type = response.headers.get('content-type') || ''
-        if (response.ok && response.type === 'basic' && !type.includes('text/html')) {
+        if (isCacheableAsset(response)) {
           const copy = response.clone()
           caches.open(CACHE).then((cache) => cache.put(request, copy))
         }

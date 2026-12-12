@@ -1788,8 +1788,10 @@ html {
 
 /*
  * Previous / next over the picture (VA-30): 44px buttons at the picture's middle edges, on the
- * paper tone so they read over a dark render as well as the light ground. Shown while a mouse
- * is over the picture or the card holds keyboard focus; never on a touch screen, which swipes.
+ * theme surface (`--bg`, with an opaque fallback before `color-mix`) and a `--line-control` border
+ * so `--headline` chevrons clear 3:1 over any photo in both light and dark modes (WCAG 1.4.11).
+ * Shown while a mouse is over the picture or the card holds keyboard focus; never on a touch
+ * screen, which swipes.
  */
 .card-gallery__arrow {
   position: absolute;
@@ -1808,9 +1810,9 @@ html {
   inline-size: var(--target-min);
   block-size: var(--target-min);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  background: var(--bg);
   color: var(--headline);
   cursor: pointer;
   translate: 0 -50%;
@@ -1818,6 +1820,12 @@ html {
   transition:
     opacity var(--ui) var(--ease),
     scale var(--instant) var(--ease);
+}
+
+@supports (background: color-mix(in srgb, currentColor 88%, transparent)) {
+  .card-gallery__arrow {
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
 }
 
 .card-gallery__arrow--prev {
@@ -7601,7 +7609,7 @@ a.contact-block__value:active {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     .product-card,
     .family-card {
@@ -9224,14 +9232,36 @@ a.contact-block__value:active {
   }
 }
 
-/* The A–Z row stays under the menu bar while the page scrolls. */
+/*
+ * The A–Z row stays in normal flow on narrow or short screens so a wrapped multi-row bar never
+ * swallows the viewport (390x844 measured 205px on /glossary, 253px on /ru/glossary) or hides
+ * focused links under it (WCAG 2.2 SC 2.4.11 / 1.4.10). On wide, tall screens it sticks right
+ * below the fixed .notch-shell bar (`--notch-h`), matching .language-note in notch.css.
+ */
 .glossary-letters {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: var(--z-sticky-index);
   padding-block: 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
+}
+
+@media (width >= 900px) and (min-height: 501px) {
+  :root {
+    --glossary-clearance: calc(var(--notch-h) + 8.5rem);
+  }
+
+  :root:has(.glossary-letters) {
+    scroll-padding-top: var(--glossary-clearance);
+  }
+
+  :root:has(.glossary-letters):has(.language-note) {
+    scroll-padding-block-start: calc(var(--glossary-clearance) + 5rem);
+  }
+
+  .glossary-letters {
+    position: sticky;
+    inset-block-start: var(--notch-h);
+    z-index: var(--z-sticky-index);
+  }
 }
 
 .glossary-letters__row {
@@ -9277,7 +9307,7 @@ a.contact-block__value:active {
 }
 
 .glossary-group {
-  scroll-margin-top: 72px;
+  scroll-margin-top: var(--glossary-clearance, var(--notch-clearance));
 }
 
 /*
@@ -9306,7 +9336,7 @@ a.contact-block__value:active {
   position: relative;
   padding-block: 24px;
   border-top: 1px solid var(--line);
-  scroll-margin-top: 96px;
+  scroll-margin-top: var(--glossary-clearance, var(--notch-clearance));
 }
 
 .glossary-term::before {
@@ -10300,6 +10330,10 @@ a.contact-block__value:active {
 @media (prefers-reduced-motion: no-preference) {
   .nav-progress {
     display: none;
+  }
+
+  .nav-progress[data-kind="garment"] {
+    display: block;
   }
 
   .nav-weave[data-weave] {

@@ -1,5 +1,6 @@
 import { specGroups, specNote, type ViewerApiSuccess } from '@run-apparel/shared'
 import { expect, type Page, test } from '@playwright/test'
+import { measureContrastInPage, worstRatio } from '../../../scripts/contrast-rules.mjs'
 import { stageFallsBack } from './stage'
 
 /**
@@ -160,14 +161,36 @@ for (const [width, height, place] of [
     )
     expect(noteSize, 'the note is read text, 12px at least (VA-11)').toBeGreaterThanOrEqual(12)
 
-    // The others step back while one is open.
+    // Resolve the theme's live `--muted` and `--text` tokens as computed `rgb(...)` strings.
+    const resolveToken = (token: '--muted' | '--text') =>
+      groups.evaluate((el, name) => {
+        const probe = document.createElement('span')
+        probe.style.color = `var(${name})`
+        el.appendChild(probe)
+        const colour = getComputedStyle(probe).color
+        probe.remove()
+        return colour
+      }, token)
+
+    const mutedColour = await resolveToken('--muted')
+    const textColour = await resolveToken('--text')
+
+    // The others step back while one is open: text shifts to `--muted` at full opacity (WCAG 1.4.3)
+    // and only the decorative `aria-hidden` bullet ring dims to 0.45.
+    const moistureItem = groups.locator('li', { hasText: 'Moisture management' })
     await expect
       .poll(() =>
-        groups
-          .locator('li', { hasText: 'Moisture management' })
-          .evaluate((li) => getComputedStyle(li).opacity),
+        moistureItem.evaluate((li) => ({
+          liOpacity: getComputedStyle(li).opacity,
+          rowColor: getComputedStyle(li.querySelector('.spec-item__row')!).color,
+          bulletOpacity: getComputedStyle(li.querySelector('.spec-item__bullet')!).opacity,
+        })),
       )
-      .toBe('0.45')
+      .toEqual({
+        liOpacity: '1',
+        rowColor: mutedColour,
+        bulletOpacity: '0.45',
+      })
 
     await moisture.click()
     await expect(moistureNote).toBeVisible()
@@ -175,13 +198,66 @@ for (const [width, height, place] of [
 
     await moisture.click()
     await expect(moistureNote).toBeHidden()
+    const stretchItem = groups.locator('li', { hasText: 'Four-way stretch' })
+    await expect
+      .poll(() =>
+        stretchItem.evaluate((li) => ({
+          liOpacity: getComputedStyle(li).opacity,
+          rowColor: getComputedStyle(li.querySelector('.spec-item__row')!).color,
+          bulletOpacity: getComputedStyle(li.querySelector('.spec-item__bullet')!).opacity,
+        })),
+      )
+      .toEqual({
+        liOpacity: '1',
+        rowColor: textColour,
+        bulletOpacity: '1',
+      })
+  })
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`non-open sibling specification rows keep 4.5:1 contrast in ${scheme} mode when a note is open`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    await open(page, 390, 844)
+    const groups = page.locator('.spec-groups--list')
+    const stretch = groups.locator('summary', { hasText: 'Four-way stretch' })
+    const mutedColour = await groups.evaluate((el) => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--muted)'
+      el.appendChild(probe)
+      const colour = getComputedStyle(probe).color
+      probe.remove()
+      return colour
+    })
+    await stretch.click()
+    await expect(groups.locator('.spec-item__note', { hasText: 'every way you do' })).toBeVisible()
+
+    // Wait for the colour transition to settle on `--muted` before measuring contrast so the check
+    // cannot pass by reading `--text` mid-transition.
     await expect
       .poll(() =>
         groups
-          .locator('li', { hasText: 'Four-way stretch' })
-          .evaluate((li) => getComputedStyle(li).opacity),
+          .locator('li', { hasText: 'Moisture management' })
+          .locator('.spec-item__row')
+          .evaluate((el) => getComputedStyle(el).color),
       )
-      .toBe('1')
+      .toBe(mutedColour)
+
+    const rows = await page.evaluate(measureContrastInPage, {
+      selector:
+        '.spec-groups--list .spec-group__items > li:not(:has(.spec-item[open])) .spec-item__row',
+    })
+    expect(rows.length, 'expected non-open sibling specification rows').toBeGreaterThan(0)
+    const failing = rows
+      .map((row) => ({ label: row.label, ratio: worstRatio(row) }))
+      .filter((row) => row.ratio < 4.5)
+      .map((row) => `${row.label}: ${row.ratio.toFixed(2)}:1`)
+    expect(
+      failing,
+      `${scheme}: non-open sibling spec row dropped below WCAG 1.4.3 4.5:1 contrast`,
+    ).toEqual([])
   })
 }
 

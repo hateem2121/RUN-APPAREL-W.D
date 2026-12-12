@@ -151,9 +151,19 @@ describe('what a search result shows', () => {
     expect('Private Label Casual Wear Manufacturer').toMatch(LEADS_WITH_SEARCH_TERM)
   })
 
+  for (const page of FAMILY_PAGES_RU) {
+    it(`/ru${page.path}: the Russian description is long enough to be the snippet and short enough to show whole`, () => {
+      expect(page.description.length).toBeGreaterThanOrEqual(DESCRIPTION_MIN)
+      expect(page.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
+    })
+  }
+
   it('no two buyer pages share a title or a description', () => {
     expect(new Set(FAMILY_PAGES.map((page) => page.title)).size).toBe(FAMILY_PAGES.length)
     expect(new Set(FAMILY_PAGES.map((page) => page.description)).size).toBe(FAMILY_PAGES.length)
+    expect(new Set(FAMILY_PAGES_RU.map((page) => page.description)).size).toBe(
+      FAMILY_PAGES_RU.length,
+    )
   })
 })
 

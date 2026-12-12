@@ -1,4 +1,8 @@
-import { VIEWER_ANALYTICS_EVENTS, isValidProductCode } from '@run-apparel/shared'
+import {
+  GLB_HARD_MAX_BYTES,
+  VIEWER_ANALYTICS_EVENTS,
+  isValidProductCode,
+} from '@run-apparel/shared'
 import type { Endpoint, PayloadRequest } from 'payload'
 import { type RateLimitState, checkRateLimit, createRateLimitState } from './eventsRateLimit'
 
@@ -61,7 +65,10 @@ const BOT_UA = /bot|crawler|spider|headless|preview|scan|lighthouse|monitor|run-
 export const MAX_LCP_MS = 600_000
 export const MAX_CLS = 10
 export const MAX_INP_MS = 60_000
+export const MAX_MODEL_DURATION_MS = 600_000
+export const MAX_MODEL_BYTES = GLB_HARD_MAX_BYTES
 const WEB_VITALS = 'web_vitals'
+const MODEL_LOADED = 'model_loaded'
 
 const bounded = (value: unknown, max: number): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max
@@ -82,6 +89,10 @@ export interface EventRecord {
   cls?: number
   /** Interaction to Next Paint for the visit, in milliseconds — `web_vitals` rows only. */
   inpMs?: number
+  /** 3D model load duration in milliseconds — `model_loaded` analytics rows only. */
+  durationMs?: number
+  /** 3D model download size in bytes — `model_loaded` analytics rows only. */
+  bytes?: number
 }
 
 const cap = (value: unknown, max: number): string | undefined => {
@@ -124,6 +135,7 @@ export function sanitizeEvents(rawItems: unknown, userAgent: string): EventRecor
     // errors carry free-form kinds/messages.
     if (type === 'analytics' && !KNOWN_ANALYTICS.has(event)) continue
     const vitals = type === 'analytics' && event === WEB_VITALS
+    const modelLoaded = type === 'analytics' && event === MODEL_LOADED
     out.push({
       type: type as EventRecord['type'],
       event,
@@ -137,6 +149,8 @@ export function sanitizeEvents(rawItems: unknown, userAgent: string): EventRecor
       lcpMs: vitals ? bounded(rec.lcpMs, MAX_LCP_MS) : undefined,
       cls: vitals ? bounded(rec.cls, MAX_CLS) : undefined,
       inpMs: vitals ? bounded(rec.inpMs, MAX_INP_MS) : undefined,
+      durationMs: modelLoaded ? bounded(rec.durationMs, MAX_MODEL_DURATION_MS) : undefined,
+      bytes: modelLoaded ? bounded(rec.bytes, MAX_MODEL_BYTES) : undefined,
     })
   }
   return out
@@ -189,13 +203,18 @@ export const eventsEndpoint: Endpoint = {
       )
     }
 
-    for (const data of events.slice(0, limit.allowed)) {
-      try {
-        await req.payload.create({ collection: 'events', data, overrideAccess: true, req })
-      } catch {
-        // Best-effort: one bad row must never fail the whole batch.
-      }
-    }
+    // Best-effort, concurrent writes: Events has no hooks or cross-row constraints, and the
+    // Worker runs near visitors while D1 sits in ENAM, so awaiting sequentially turns a batch
+    // into N serial round trips. Promise.allSettled keeps per-row error isolation (one bad
+    // row never fails the batch), and omitting `req` avoids sharing mutable request or
+    // transaction state across concurrent calls.
+    await Promise.allSettled(
+      events
+        .slice(0, limit.allowed)
+        .map(async (data) =>
+          req.payload.create({ collection: 'events', data, overrideAccess: true }),
+        ),
+    )
     return new Response(null, { status: 204, headers })
   },
 }

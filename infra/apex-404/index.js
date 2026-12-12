@@ -29,7 +29,7 @@
 
 import { SECURITY_TXT } from '../../packages/shared/src/securityTxt.ts'
 import { codesMatch, normaliseCode } from './codes.js'
-import { loadManifest, wordRuleProblem } from './checks.js'
+import { createManifestLoader, wordRuleProblem } from './checks.js'
 import { DOCUMENTS, RETIRED_HOSTS, RETIRED_PATH_NAMES, documentForHost } from './documents.js'
 import { HEALTH_PATH, healthProblems } from './health.js'
 import { pictureKey } from './manifest.js'
@@ -305,7 +305,7 @@ export async function visitorName(env, visitor, now = new Date()) {
 }
 
 /**
- * `recordVisit` can be replaced, so a test can fix the clock and the salt.
+ * `recordVisit` and `loadManifest` can be replaced, so a test can fix the clock, salt or cache.
  *
  * A visit is offered to it only for a GET, and only once the response is built. The
  * recorder hands its write to `ctx.waitUntil`, and does nothing at all without both
@@ -319,6 +319,7 @@ export async function visitorName(env, visitor, now = new Date()) {
  *     ctx: import('./visits.js').WaitUntil | undefined,
  *     visit: import('./visits.js').Visit,
  *   ) => void,
+ *   loadManifest?: typeof import('./checks.js').loadManifest,
  * }} [options]
  * @returns {(
  *   request: Request,
@@ -326,7 +327,11 @@ export async function visitorName(env, visitor, now = new Date()) {
  *   ctx?: import('./visits.js').WaitUntil,
  * ) => Promise<Response>}
  */
-export function createHandler({ timingSafeEqual, recordVisit = createVisitRecorder() } = {}) {
+export function createHandler({
+  timingSafeEqual,
+  recordVisit = createVisitRecorder(),
+  loadManifest = createManifestLoader(),
+} = {}) {
   return async function handle(request, env, ctx) {
     const url = new URL(request.url)
     const method = request.method

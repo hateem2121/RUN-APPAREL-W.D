@@ -137,6 +137,7 @@ describe('ProductFilm', () => {
     const video = host.querySelector('video') as HTMLVideoElement
     const button = host.querySelector('button') as HTMLButtonElement
     expect(button.textContent).toBe('Play')
+    expect(button.hasAttribute('aria-pressed')).toBe(false)
 
     vi.spyOn(video, 'paused', 'get').mockReturnValue(true)
     act(() => button.click())
@@ -144,11 +145,15 @@ describe('ProductFilm', () => {
 
     act(() => video.dispatchEvent(new Event('play')))
     expect(button.textContent).toBe('Pause')
-    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(button.hasAttribute('aria-pressed')).toBe(false)
 
     vi.spyOn(video, 'paused', 'get').mockReturnValue(false)
     act(() => button.click())
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled()
+
+    act(() => video.dispatchEvent(new Event('pause')))
+    expect(button.textContent).toBe('Play')
+    expect(button.hasAttribute('aria-pressed')).toBe(false)
   })
 
   /*
