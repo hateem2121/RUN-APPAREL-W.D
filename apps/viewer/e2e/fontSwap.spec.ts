@@ -355,7 +355,15 @@ test.describe('TY-02 — the layout-shift score while Archivo arrives late (Chro
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
-    test.setTimeout(240_000)
+    /*
+     * The budget grows with the page count, because the page count grows with the catalogue.
+     * A fixed 240 s held 49 loads; #652 (11 Dec 2026) made it 53, each with a 1 s late font,
+     * and on 12 Dec a busy runner (four pull requests' CI at once, the viewer job 15 min
+     * instead of 10) ran out of time on both attempts in run 48940538185, the retry taking
+     * 250 s. A test that times out measures nothing, so it was a false alarm on a change that
+     * never touched the viewer. 8 s a load plus a minute: 484 s for today's 53.
+     */
+    test.setTimeout(60_000 + LOADS.length * 8_000)
     const baseURL = test.info().project.use.baseURL
     for (const { slug, width } of LOADS) {
       const context = await browser.newContext({ baseURL, viewport: { width, height: 900 } })
