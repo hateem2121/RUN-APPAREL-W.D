@@ -42,12 +42,15 @@ import { ViewerCue } from './ViewerCue'
 export function ProductCardItem({
   product,
   index,
+  belowHero,
   heading: Heading = 'h2',
   place,
   locale = 'en',
 }: {
   product: ProductCard
   index: number
+  /** Cards sit below a full-bleed hero, so every card poster loads lazily behind the hero still. */
+  belowHero?: boolean
   heading?: 'h2' | 'h3'
   place?: SportPlace
   /** Russian section (2026-11-15): the family name and the cue in Russian; the CMS words stay. */
@@ -74,6 +77,7 @@ export function ProductCardItem({
         garmentPages={garmentPagesFor(locale)}
         colours={product.colours}
         index={index}
+        belowHero={belowHero}
       >
         <div className="product-card__body">
           <Heading className="product-card__name" translate="no">
