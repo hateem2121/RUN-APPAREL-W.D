@@ -274,7 +274,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     AUTHORS.merchandiser,
     GUIDES_1,
     MINIMUM_STANDARD,
-    '52e3511172bf',
+    '225584dd8628',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
@@ -304,13 +304,13 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     AUTHORS.hateem,
     NEW_GUIDES,
     MINIMUM_SITEWIDE,
-    '2353b0ea237d',
+    '1e8e1cc4cfab',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
     MINIMUM_SITEWIDE,
-    '52c6a23a8106',
+    '8e21b8be9360',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.

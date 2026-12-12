@@ -452,7 +452,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     eyebrow: `[ Teamwear & Uniforms · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Custom teamwear and team uniforms,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label teamwear manufacturer in Sialkot, Pakistan, making team kit and uniforms under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece test run for a first order, and you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a private label teamwear manufacturer in Sialkot, Pakistan, making team kit and uniforms under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order, and\u00a0you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
     makesHeading: 'What we make for teams',
     makes: [
       {
@@ -497,7 +497,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     eyebrow: `[ Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Private label activewear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label activewear manufacturer in Sialkot, Pakistan. We make sportswear to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece test run for a first order. A sample usually takes ${SAMPLE_DAYS} working days, and nothing goes into bulk until you sign it off.`,
+    lede: `RUN APPAREL is a private label activewear manufacturer in Sialkot, Pakistan. We make sportswear to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and nothing goes into bulk until you sign it off.`,
     makesHeading: 'What we make for active brands',
     makes: [
       {
@@ -531,7 +531,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     eyebrow: `[ Outerwear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Custom jackets and outerwear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label outerwear manufacturer in Sialkot, Pakistan. We make jackets to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece test run for a first order. A sample usually takes ${SAMPLE_DAYS} working days. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk.`,
+    lede: `RUN APPAREL is a private label outerwear manufacturer in Sialkot, Pakistan. We make jackets to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk.`,
     makesHeading: 'What we make in outerwear',
     makes: [
       {
@@ -557,7 +557,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     eyebrow: `[ Casual Wear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Private label casual wear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece test run for a first order. A sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
+    lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
     makesHeading: 'What we make in casual wear',
     makes: [
       { group: 'Hoodies', garments: 'Women’s crop hoodies.', garment: 'r-cch' },

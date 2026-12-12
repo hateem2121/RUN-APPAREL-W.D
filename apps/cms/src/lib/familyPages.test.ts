@@ -185,7 +185,9 @@ describe('the words state only what the site already states', () => {
             `From ${STANDARD_MINIMUM} pieces per style · ${minimum}-piece test run`,
           )
           expect(page.lede).toContain(`${STANDARD_MINIMUM} pieces per style`)
-          expect(page.lede).toContain(`${minimum}-piece test run for a first order`)
+          expect(page.lede.replaceAll('\u00a0', ' ')).toContain(
+            `${minimum}-piece test run for a first order`,
+          )
         }
         expect(page.lede).toContain(`${sampleDays} working days`)
       } else {

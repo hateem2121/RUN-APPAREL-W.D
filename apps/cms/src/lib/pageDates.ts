@@ -140,21 +140,21 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
   // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
   // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
-  '/custom-teamwear-manufacturer': page(MINIMUM_SITEWIDE, '92cf34e615fc'),
-  '/custom-activewear-manufacturer': page(MINIMUM_SITEWIDE, '3086ebd05c04'),
-  '/custom-outerwear-manufacturer': page(MINIMUM_SITEWIDE, 'c07f8bb46e54'),
+  '/custom-teamwear-manufacturer': page(MINIMUM_SITEWIDE, '9cd118d6b8a3'),
+  '/custom-activewear-manufacturer': page(MINIMUM_SITEWIDE, '264a4d2af579'),
+  '/custom-outerwear-manufacturer': page(MINIMUM_SITEWIDE, '3fd33d88936b'),
   '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '458130e457b7'),
   '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
   '/custom-football-kit-manufacturer': page(MINIMUM_SITEWIDE, 'be51164ddac9'),
-  '/private-label-casual-wear-manufacturer': page(MINIMUM_SITEWIDE, 'afdd726e0557'),
-  '/guides': page(MINIMUM_SITEWIDE, '6fece410e7a7'),
+  '/private-label-casual-wear-manufacturer': page(MINIMUM_SITEWIDE, '045bf739c14e'),
+  '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page(MINIMUM_SITEWIDE, 'a3027b60719a'),
   '/faq': page(MINIMUM_SITEWIDE, '3259a224ce5a'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
-  '/faq/orders-and-samples': page(MINIMUM_SITEWIDE, '333516ca7cdf'),
+  '/faq/orders-and-samples': page(MINIMUM_SITEWIDE, 'fd02054af150'),
   '/faq/quality-and-certifications': page(PARSER_FINGERPRINT, 'fc772cb83386'),
   '/faq/shipping-and-importing': page(PARSER_FINGERPRINT, 'b55ae88ec516'),
   '/faq/fabrics-and-printing': page(PARSER_FINGERPRINT, '27ffb13552d4'),
