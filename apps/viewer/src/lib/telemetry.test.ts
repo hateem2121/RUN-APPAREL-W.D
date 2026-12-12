@@ -297,3 +297,71 @@ describe('initTelemetry — the page-speed numbers (PF-05b)', () => {
     }
   })
 })
+
+describe('initTelemetry — 3D model load durationMs and bytes', () => {
+  it('sends model_loaded durationMs and bytes as numbers in the beacon payload', async () => {
+    stop = initTelemetry()
+    analytics({
+      event: 'model_loaded',
+      product: 'R-XPS',
+      durationMs: '4210',
+      bytes: '3145728',
+    })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(beacon).toHaveBeenCalledTimes(1)
+    expect(await batchOf(beacon.mock.calls[0]!)).toEqual([
+      {
+        type: 'analytics',
+        event: 'model_loaded',
+        product: 'R-XPS',
+        durationMs: 4210,
+        bytes: 3145728,
+      },
+    ])
+  })
+
+  it('omits bytes when content-length was absent while keeping durationMs', async () => {
+    stop = initTelemetry()
+    analytics({ event: 'model_loaded', product: 'R-XPS', durationMs: '1850' })
+    window.dispatchEvent(new Event('pagehide'))
+    const arr = await batchOf(beacon.mock.calls[0]!)
+    expect(arr).toEqual([
+      { type: 'analytics', event: 'model_loaded', product: 'R-XPS', durationMs: 1850 },
+    ])
+    expect(arr[0]).not.toHaveProperty('bytes')
+  })
+
+  it('omits blank, non-finite, or unreadable durationMs and bytes without dropping the event', async () => {
+    stop = initTelemetry()
+    analytics({ event: 'model_loaded', durationMs: '', bytes: '   ' })
+    analytics({ event: 'model_loaded', durationMs: 'NaN', bytes: 'Infinity' })
+    analytics({ event: 'model_loaded', durationMs: 'fast', bytes: '3mb' })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(await batchOf(beacon.mock.calls[0]!)).toEqual([
+      { type: 'analytics', event: 'model_loaded' },
+      { type: 'analytics', event: 'model_loaded' },
+      { type: 'analytics', event: 'model_loaded' },
+    ])
+  })
+
+  it('never attaches durationMs or bytes to other analytics events', async () => {
+    stop = initTelemetry()
+    analytics({
+      event: 'colourway_selected',
+      product: 'R-XPS',
+      durationMs: '4210',
+      bytes: '3145728',
+    })
+    analytics({
+      event: 'web_vitals',
+      lcpMs: '1200',
+      durationMs: '4210',
+      bytes: '3145728',
+    })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(await batchOf(beacon.mock.calls[0]!)).toEqual([
+      { type: 'analytics', event: 'colourway_selected', product: 'R-XPS' },
+      { type: 'analytics', event: 'web_vitals', lcpMs: 1200 },
+    ])
+  })
+})
