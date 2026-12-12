@@ -2,10 +2,16 @@ import { formatPhoneForDisplay, normalizeWhatsAppNumber, POSTAL_ADDRESS } from '
 import { LEGAL_NAME, RELATIONSHIP, WHAT_WE_ARE, WHAT_WE_MAKE } from './companyFacts'
 import { ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
-import { SITE_NAME, SITE_ORIGIN, garmentPagesFor } from './seo'
 import { bylineFor } from './bylines'
+import { GARMENT_TYPE_RU } from './garmentTypes.ru'
+import type { GuideBlock, GuideTool } from './guides'
+import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
+import { BALL_WORDS_RU, CBM_WORDS_RU, GSM_WORDS_RU, YARN_WORDS_RU } from './guideTools.ru'
 import { type Locale, ruPath } from './locale'
+import { SITE_NAME, SITE_ORIGIN, garmentPagesFor, metaTitleOf } from './seo'
 import { SHARE_IMAGE, shareCardFor, shareImageUrl } from './shareImages'
+import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
+import { TEMPLATE_FORM_ID } from './templateDownload'
 
 /**
  * JSON-LD builders for the public marketing site.
@@ -188,17 +194,19 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
  * points at the Organization node by `@id` rather than declaring a second company.
  * No `SearchAction`: the site has no search.
  */
-export function websiteJsonLd(settings: PublicSiteSettings) {
+export function websiteJsonLd(settings: PublicSiteSettings, locale: Locale = 'en') {
+  const ru = locale === 'ru'
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    '@id': `${SITE_ORIGIN}/#website`,
+    '@id': ru ? `${SITE_ORIGIN}/ru#website` : `${SITE_ORIGIN}/#website`,
     // "RUN APPAREL", as the home page's <title> and og:site_name say it. Until 2026-10-08 this
     // was the CMS company name, "RUN APPAREL (PVT) LTD", so the three disagreed; Google's
     // site-name guide (updated 2025-12-10) reads them together and prefers the short name.
     name: SITE_NAME,
     ...alternateNames(settings),
-    url: `${SITE_ORIGIN}/`,
+    url: ru ? `${SITE_ORIGIN}/ru` : `${SITE_ORIGIN}/`,
+    ...(ru ? { inLanguage: 'ru' } : {}),
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
   }
 }
@@ -220,17 +228,22 @@ export function productListJsonLd(
   name = 'RUN APPAREL 3D garment references',
   locale: Locale = 'en',
 ) {
+  const ru = locale === 'ru'
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name,
+    ...(ru ? { inLanguage: 'ru' } : {}),
     numberOfItems: products.length,
-    itemListElement: products.map((product, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: product.productName,
-      url: `${garmentPagesFor(locale)}/${product.slug}/${product.defaultColourSlug}`,
-    })),
+    itemListElement: products.map((product, index) => {
+      const ruType = ru && product.garmentType ? GARMENT_TYPE_RU[product.garmentType] : undefined
+      return {
+        '@type': 'ListItem',
+        position: index + 1,
+        name: ruType ? `${product.productName} — ${ruType}` : product.productName,
+        url: `${garmentPagesFor(locale)}/${product.slug}/${product.defaultColourSlug}`,
+      }
+    }),
   }
 }
 
@@ -466,17 +479,17 @@ export function articleJsonLd(article: ArticleInput) {
  * The picture is the guide's own share card.
  */
 export function guideArticleJsonLd(
-  guide: { path: string; title: string; description: string },
+  guide: { path: string; title: string; metaTitle?: string; description: string },
   locale: Locale = 'en',
 ) {
   // The byline is the English path's; a Russian guide's own address is /ru… (2026-11-15).
   const byline = bylineFor(guide.path)
   const article = articleJsonLd({
     path: locale === 'ru' ? ruPath(guide.path) : guide.path,
-    headline: guide.title,
+    headline: metaTitleOf(guide),
     description: guide.description,
     image: {
-      url: shareImageUrl(shareCardFor(guide.path), SITE_ORIGIN),
+      url: shareImageUrl(shareCardFor(guide.path, locale), SITE_ORIGIN),
       width: SHARE_IMAGE.width,
       height: SHARE_IMAGE.height,
     },
@@ -493,6 +506,103 @@ export function guideArticleJsonLd(
   })
   // The Russian page says it is Russian (Russian section); the English data is unchanged.
   return locale === 'ru' ? { ...article, inLanguage: 'ru' } : article
+}
+
+const TOOL_COPY: Readonly<
+  Record<
+    GuideTool,
+    { en: { heading: string; lead: string }; ru: { heading: string; lead: string } }
+  >
+> = {
+  'gsm-converter': { en: GSM_WORDS, ru: GSM_WORDS_RU },
+  'cbm-calculator': { en: CBM_WORDS, ru: CBM_WORDS_RU },
+  'ball-size-lookup': { en: BALL_WORDS, ru: BALL_WORDS_RU },
+  'yarn-count-converter': { en: YARN_WORDS, ru: YARN_WORDS_RU },
+}
+
+/**
+ * Interactive calculator or lookup tool embedded in a guide, as a `WebApplication` node
+ * (2026-12-12, GSC low-CTR guide audit). Returns `null` for guides without a `tool` block.
+ * Reads the tool's visible heading and lead from `guideTools.ts` / `guideTools.ru.ts` so
+ * structured data cannot drift from the rendered widget.
+ */
+export function guideToolJsonLd(
+  guide: {
+    readonly path: string
+    readonly sections: readonly { readonly blocks: readonly GuideBlock[] }[]
+  },
+  locale: Locale = 'en',
+) {
+  const toolBlock = guide.sections
+    .flatMap((section) => section.blocks)
+    .find((block): block is { kind: 'tool'; tool: GuideTool } => block.kind === 'tool')
+  if (!toolBlock) return null
+  const words = TOOL_COPY[toolBlock.tool][locale]
+  const pageUrl = `${SITE_ORIGIN}${locale === 'ru' ? ruPath(guide.path) : guide.path}`
+  const toolUrl = `${pageUrl}#${toolBlock.tool}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': toolUrl,
+    name: words.heading,
+    description: words.lead,
+    url: toolUrl,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    isAccessibleForFree: true,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    isPartOf: { '@id': `${pageUrl}#article` },
+    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+  }
+}
+
+const TEMPLATE_NAMES_RU: Readonly<Record<TemplateId, string>> = {
+  'tech-pack': 'Шаблон техпакета',
+  'size-chart': 'Шаблон размерной сетки и градации',
+  'costing-sheet': 'Калькуляция себестоимости',
+  'factory-checklist': 'Чек-лист проверки фабрики',
+}
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+/**
+ * Free spreadsheet template offered on a guide, as a `DigitalDocument` node (2026-12-12, GSC
+ * low-CTR guide audit). Returns `null` for guides without a `download` block. Reads metadata
+ * from `templateCatalog.ts` so file names and template names stay in sync with the form.
+ */
+export function guideTemplateJsonLd(
+  guide: {
+    readonly path: string
+    readonly description: string
+    readonly sections: readonly { readonly blocks: readonly GuideBlock[] }[]
+  },
+  locale: Locale = 'en',
+) {
+  const downloadBlock = guide.sections
+    .flatMap((section) => section.blocks)
+    .find((block): block is { kind: 'download'; template: TemplateId } => block.kind === 'download')
+  if (!downloadBlock) return null
+  const entry = TEMPLATE_CATALOG[downloadBlock.template]
+  const pageUrl = `${SITE_ORIGIN}${locale === 'ru' ? ruPath(guide.path) : guide.path}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'DigitalDocument',
+    '@id': `${pageUrl}#${downloadBlock.template}`,
+    name: locale === 'ru' ? TEMPLATE_NAMES_RU[downloadBlock.template] : capitalized(entry.name),
+    alternateName: entry.fileName,
+    description: guide.description,
+    url: `${pageUrl}#${TEMPLATE_FORM_ID}`,
+    encodingFormat: XLSX_MIME,
+    isAccessibleForFree: true,
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    isPartOf: { '@id': `${pageUrl}#article` },
+    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+  }
 }
 
 /**
@@ -689,13 +799,15 @@ export function videoObjectJsonLd(
   },
   locale: Locale = 'en',
 ) {
-  const path = locale === 'ru' ? ruPath(video.path) : video.path
+  const ru = locale === 'ru'
+  const path = ru ? ruPath(video.path) : video.path
   return {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',
     '@id': `${SITE_ORIGIN}${path}#video`,
     name: video.name,
     description: video.description,
+    ...(ru ? { inLanguage: 'ru' } : {}),
     thumbnailUrl: [video.thumbnailUrl],
     uploadDate: video.uploadDate,
     duration: video.duration,

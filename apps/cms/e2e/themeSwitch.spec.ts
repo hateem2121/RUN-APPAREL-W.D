@@ -227,3 +227,44 @@ test.describe('VA-38 — before any script has run, the switch is named for the 
     })
   }
 })
+
+test.describe('global reduced-motion toggle on the site', () => {
+  test('plain visits write nothing; toggling sets data-motion="reduced", persists across reload before hydration, and resumes cleanly', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/products')
+
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
+    expect(
+      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
+    ).toBeNull()
+
+    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
+    await expect(pauseBtn).toBeVisible()
+    await pauseBtn.click()
+
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'reduced',
+    )
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
+    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toBeVisible()
+
+    // Reload: pre-paint boot script sets data-motion="reduced" immediately.
+    await page.reload()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'reduced',
+    )
+    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
+    await expect(resumeBtn).toBeVisible()
+
+    // Resume motion clears attribute and storage key.
+    await resumeBtn.click()
+    expect(
+      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
+    ).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
+    await expect(page.getByRole('button', { name: 'Pause motion', exact: true })).toBeVisible()
+  })
+})

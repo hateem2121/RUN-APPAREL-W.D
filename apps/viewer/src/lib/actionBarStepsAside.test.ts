@@ -60,9 +60,12 @@ function barOfHeight(height: number) {
 
 /** The page's own main contact button, "Ask about this garment" since polish S10. */
 function inPagePair() {
+  const section = document.createElement('section')
+  section.className = 'contact'
   const pair = document.createElement('a')
   pair.className = 'btn btn--primary contact__ask'
-  document.body.append(pair)
+  section.append(pair)
+  document.body.append(section)
   return pair
 }
 
@@ -83,6 +86,13 @@ afterEach(() => {
 describe('startActionBarStepsAside', () => {
   it('watches the page’s main button against the whole screen, for most of it (polish S10)', () => {
     const bar = barOfHeight(72.4)
+    const stageContact = document.createElement('div')
+    stageContact.className = 'stage__contact'
+    const stageAsk = document.createElement('a')
+    stageAsk.className = 'btn btn--primary contact__ask'
+    stageContact.append(stageAsk)
+    document.body.append(stageContact)
+
     const pair = inPagePair()
     startActionBarStepsAside(bar)
     expect(live()).toHaveLength(1)

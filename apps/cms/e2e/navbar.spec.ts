@@ -208,7 +208,7 @@ test.describe('the open phone menu', () => {
         name: textLeft(document.querySelector('.notch__wordmark') as Element),
         rows: rows.map((row) => {
           const style = getComputedStyle(row)
-          const face = [...row.querySelectorAll('.theme-toggle__face')].find(
+          const face = [...row.querySelectorAll('.motion-toggle__face, .theme-toggle__face')].find(
             (candidate) => getComputedStyle(candidate).display !== 'none',
           )
           const icon = face?.querySelector('svg')
@@ -220,29 +220,35 @@ test.describe('the open phone menu', () => {
             hairline: style.borderBottomWidth,
             outline: style.borderTopWidth,
             start: icon ? icon.getBoundingClientRect().left : textLeft(row),
-            // The shown words only: the switch also holds its spoken name, visually hidden. And
+            // The shown words only: the switches also hold their spoken name, visually hidden. And
             // only if drawn — innerText reads a `display: none` element's text all the same
             // (the first version of this test passed with the words hidden, 2026-10-01).
             words: (() => {
               const shown =
-                (face?.querySelector('.theme-toggle__words') as HTMLElement | null) ?? row
+                (face?.querySelector(
+                  '.motion-toggle__words, .theme-toggle__words',
+                ) as HTMLElement | null) ?? row
               return shown.getClientRects().length > 0 ? shown.innerText.trim() : '(not drawn)'
             })(),
           }
         }),
       }
     }, MENU)
-    // Four rows. The page's Russian twin was a fifth, before the switch, from 2026-11-15 until the
-    // owner took the language link out of the menu on 2026-11-18.
-    expect(m.rows.map((row) => row.href)).toEqual(['/products', '/contact', '/guides', null])
+    // Five rows: Products, Contact, Guides, Pause motion, Theme switch.
+    expect(m.rows.map((row) => row.href)).toEqual(['/products', '/contact', '/guides', null, null])
     for (const row of m.rows) {
       expect(row.height, `${row.words}: under 52px`).toBeGreaterThanOrEqual(51.5)
       expect(row.fontSize, `${row.words}: not 15px`).toBe('15px')
       expect(Math.abs(row.start - m.name), `${row.words}: not under the name`).toBeLessThan(1)
     }
-    expect(m.rows.slice(0, 3).map((row) => row.hairline)).toEqual(['1px', '1px', '1px'])
-    expect(m.rows[3]?.hairline, 'a hairline under the last row').toBe('0px')
-    const theSwitch = m.rows[3]
+    expect(m.rows.slice(0, 4).map((row) => row.hairline)).toEqual(['1px', '1px', '1px', '1px'])
+    expect(m.rows[4]?.hairline, 'a hairline under the last row').toBe('0px')
+    const motionSwitch = m.rows[3]
+    expect(motionSwitch?.outline, 'the motion switch still draws its pill outline').toBe('0px')
+    expect(motionSwitch?.words, 'the motion switch does not say what it does').toMatch(
+      /^pause motion$/i,
+    )
+    const theSwitch = m.rows[4]
     expect(theSwitch?.outline, 'the switch still draws its pill outline').toBe('0px')
     expect(theSwitch?.words, 'the switch does not say what it does').toMatch(/^light mode$/i)
   })
@@ -514,10 +520,10 @@ test.describe('the menu closes itself when the page moves on', () => {
     await expect(page.locator(OPEN)).toHaveCount(1)
     await menuLanded(page)
     // The way a keyboard visitor gets here: down the list with Tab, to its last control.
-    const links = await page.locator(`${MENU} a`).count()
-    for (let step = 0; step < links + 1; step++) await page.keyboard.press('Tab')
+    const items = await page.locator(`${MENU} a, ${MENU} button`).count()
+    for (let step = 0; step < items; step++) await page.keyboard.press('Tab')
     await expect(
-      page.locator(`${MENU} button`),
+      page.locator(`${MENU} button.theme-toggle`),
       'the walk did not end on the theme switch, the last item',
     ).toBeFocused()
     await expect(page.locator(OPEN), 'walking the list itself must not close it').toHaveCount(1)
@@ -878,7 +884,7 @@ test.describe('keyboard', () => {
     expect(inMain).toBe(true)
   })
 
-  test('tab order is skip link, wordmark, the two nav links, then the switch', async ({
+  test('tab order is skip link, wordmark, the two nav links, motion switch, then theme switch', async ({
     page,
     browserName,
   }) => {
@@ -888,13 +894,18 @@ test.describe('keyboard', () => {
     )
     await page.goto('/')
     const order: string[] = []
-    for (let index = 0; index < 5; index++) {
+    for (let index = 0; index < 6; index++) {
       await page.keyboard.press('Tab')
       order.push(await page.evaluate(() => document.activeElement?.className ?? ''))
     }
-    // No language link in the wide bar since 2026-11-18 (owner): it is in the phone menu. It sat
-    // here, before the switch, from 2026-11-15.
-    expect(order).toEqual(['skip-link', 'notch__wordmark', 'nav-link', 'nav-link', 'theme-toggle'])
+    expect(order).toEqual([
+      'skip-link',
+      'notch__wordmark',
+      'nav-link',
+      'nav-link',
+      'motion-toggle',
+      'theme-toggle',
+    ])
   })
 })
 

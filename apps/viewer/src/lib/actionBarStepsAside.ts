@@ -8,7 +8,7 @@
  * to two places, on one screen (e2e/copy.spec.ts, CT-08, measured at 390px in four engines). The
  * bar now goes the moment that button is clear of it, and fading reveals the row's other two.
  */
-const IN_PAGE_CONTACT = '.contact__ask'
+const IN_PAGE_CONTACT = '.contact .contact__ask'
 
 /** The page's footer, the website's own since VA-31; the bar steps aside while any of it shows. */
 const FOOTER = '.site-footer'

@@ -42,7 +42,12 @@ import type { Locale } from '../../lib/locale'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
 import type { TemplateNotice } from '../../lib/templateDownload'
-import { guideArticleJsonLd, guideBreadcrumbJsonLd } from '../../lib/structuredData'
+import {
+  guideArticleJsonLd,
+  guideBreadcrumbJsonLd,
+  guideTemplateJsonLd,
+  guideToolJsonLd,
+} from '../../lib/structuredData'
 import { SiteClosing } from './ArticleParts'
 import { Byline } from './Byline'
 import { FactoryFigure, HALF_COLUMN_SIZES } from './FactoryFigure'
@@ -900,6 +905,8 @@ export function GuidePage({
   const heroFit = fitSuffix(`${guide.heading} ${guide.headingAccent}`)
   const ids = sectionIds(guide)
   const legalDate = guideLegalDate(guide)
+  const toolJsonLd = guideToolJsonLd(guide, locale)
+  const templateJsonLd = guideTemplateJsonLd(guide, locale)
   const midAfter = midGuideAfterIndex(guide.sections.length)
   // "On this page": every section, then the sources where the guide has them.
   const parts: PageSection[] = [
@@ -912,6 +919,8 @@ export function GuidePage({
       {/* Who wrote it and when its words last changed, as Article data (findability audit,
           2026-10-08); the same facts as the byline under the lede, from `bylines.ts`. */}
       <JsonLd data={guideArticleJsonLd(guide, locale)} />
+      {toolJsonLd ? <JsonLd data={toolJsonLd} /> : null}
+      {templateJsonLd ? <JsonLd data={templateJsonLd} /> : null}
 
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { TEMPLATE_FORM_WORDS, templateFieldError, templateNotice } from './templateDownload'
+import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
+import { GUIDES } from './guides'
+import { GUIDES_RU } from './guides.ru'
+import {
+  TEMPLATE_FORM_WORDS,
+  templateFieldError,
+  templateFormWords,
+  templateNotice,
+} from './templateDownload'
 import { TEMPLATE_FORM_WORDS_RU } from './templateDownload.ru'
 
 /*
@@ -51,5 +59,49 @@ describe('the tech pack template form in Russian', () => {
     })
     expect(templateNotice({ sent: 'yes' })).toBeNull()
     expect(templateNotice({ sent: '1', error: 'storage' })?.kind).toBe('bad')
+  })
+
+  it('never writes the word "optional" in the form copy (owner rule Q17)', () => {
+    for (const phrase of templateFormWords()) {
+      expect(phrase.toLowerCase(), phrase).not.toContain('optional')
+    }
+  })
+
+  it('explains manual team review before every template download form in English and Russian', () => {
+    const enGuidesWithDownload = GUIDES.filter((guide) =>
+      guide.sections.some((section) => section.blocks.some((block) => block.kind === 'download')),
+    )
+    expect(enGuidesWithDownload).toHaveLength(4)
+
+    const allRuGuides = [...GUIDES_RU, ...LIBRARY_GUIDES_RU]
+    for (const guide of enGuidesWithDownload) {
+      const section = guide.sections.find((s) => s.blocks.some((b) => b.kind === 'download'))
+      const textBefore = section?.blocks
+        .slice(
+          0,
+          section.blocks.findIndex((b) => b.kind === 'download'),
+        )
+        .filter((b): b is { kind: 'text'; text: string } => b.kind === 'text')
+        .map((b) => b.text)
+        .join(' ')
+      expect(textBefore, guide.path).toContain(
+        'Each request is read by our team, and if it is approved, the template comes by email.',
+      )
+
+      const ruGuide = allRuGuides.find((candidate) => candidate.path === guide.path)
+      expect(ruGuide, `ru${guide.path}`).toBeDefined()
+      const ruSection = ruGuide?.sections.find((s) => s.blocks.some((b) => b.kind === 'download'))
+      const ruTextBefore = ruSection?.blocks
+        .slice(
+          0,
+          ruSection.blocks.findIndex((b) => b.kind === 'download'),
+        )
+        .filter((b): b is { kind: 'text'; text: string } => b.kind === 'text')
+        .map((b) => b.text)
+        .join(' ')
+      expect(ruTextBefore, `ru${guide.path}`).toContain(
+        'Каждый запрос читает наша команда, и если он одобрен, шаблон приходит по почте.',
+      )
+    }
   })
 })

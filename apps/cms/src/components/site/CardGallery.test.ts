@@ -57,6 +57,24 @@ describe('CardGallery: the card draws a card-sized picture (owner, 2026-09-29)',
     expect(img).toContain('height="1500"')
   })
 
+  it('defers card 0 lazily with no fetchPriority when belowHero is set, while still omitting data-far', () => {
+    const props: ComponentProps<typeof CardGallery> = {
+      productSlug: 'r-xmp',
+      productName: 'X-MILO PRO BIB',
+      garmentPages: '/products',
+      colours: [colour('https://media.wear-run.com/r-xmp-wine-render.webp')],
+      index: 0,
+      belowHero: true,
+      children: 'X-MILO PRO BIB',
+    }
+    const html = renderToStaticMarkup(createElement(CardGallery, props))
+    const figure = html.match(/<figure [^>]*>/)?.[0] ?? ''
+    const img = html.match(/<img [^>]*>/)?.[0] ?? ''
+    expect(img).toContain('loading="lazy"')
+    expect(img).not.toMatch(/fetchpriority=/i)
+    expect(figure).not.toContain('data-far')
+  })
+
   // NEGATIVE CONTROL: a picture outside the resizing zone keeps its one file and no srcset.
   it('draws any other address as it is, with no srcset', () => {
     const img = firstImg('/api/media/file/r-xmp-wine-render.webp')

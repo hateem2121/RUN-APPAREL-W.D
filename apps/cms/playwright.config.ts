@@ -145,10 +145,12 @@ export default defineConfig({
     // WebKit (its controlled radio chips and `<output>` are what an iPhone visitor uses).
     // `learnPages` joined 2026-12-12: glossary sticky letter bar and `:root:has(.glossary-letters)`
     // scroll-padding focus visibility (WCAG 2.2 SC 2.4.11) during forward and reverse tabbing.
+    // `templateDownload` joined 2026-12-12: verifies native `<details>` progressive disclosure and
+    // focus/scroll confirmation on Safari/WebKit as well as Chromium and Firefox.
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

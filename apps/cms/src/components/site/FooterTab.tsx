@@ -22,7 +22,7 @@ export function FooterTab({ label, email }: { label: string; email: string }) {
     </>
   )
   return onContact ? (
-    <a className="site-footer__tab" href={`mailto:${email}`}>
+    <a className="site-footer__tab" href={`mailto:${email}`} data-contact-place="footer-tab">
       {inner}
     </a>
   ) : (

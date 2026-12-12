@@ -516,6 +516,9 @@ export default function App() {
   const garment = {
     productSlug: data.product.slug,
     colourSlug: selected.slug,
+    noun: (data.product.category === 'Sports Accessories' ? 'product' : 'garment') as
+      | 'product'
+      | 'garment',
   }
 
   const onSelectColourway = (colourway: ViewerColourway) => {
@@ -674,6 +677,7 @@ export default function App() {
               <StageContact
                 settings={data.siteSettings}
                 enquiry={enquiry}
+                garment={garment}
                 actionGlow={actionGlow}
               />
             </div>
@@ -731,16 +735,17 @@ export default function App() {
             <ContactSection
               settings={data.siteSettings}
               enquiry={enquiry}
-              garment={{
-                productSlug: data.product.slug,
-                colourSlug: selected.slug,
-                noun: data.product.category === 'Sports Accessories' ? 'product' : 'garment',
-              }}
+              garment={garment}
               actionGlow={actionGlow}
             />
           </div>
         </main>
-        <MobileActionBar settings={data.siteSettings} enquiry={enquiry} actionGlow={actionGlow} />
+        <MobileActionBar
+          settings={data.siteSettings}
+          enquiry={enquiry}
+          garment={garment}
+          actionGlow={actionGlow}
+        />
         <Footer settings={data.siteSettings} garment={garment} />
       </div>
     </>

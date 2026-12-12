@@ -4,7 +4,11 @@ import { TEMPLATE_DOWNLOADED_EVENT, type TrackerWindow, trackerEvent } from '@ru
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { HONEYPOT_FIELD, MAX_LENGTHS } from '../../lib/inquiry'
 import { PROGRESS_HEADER } from '../../lib/inquiryForm'
-import { type TemplateId, templateDownloadAction } from '../../lib/templateCatalog'
+import {
+  TEMPLATE_CATALOG,
+  type TemplateId,
+  templateDownloadAction,
+} from '../../lib/templateCatalog'
 import {
   TEMPLATE_FORM_ID,
   TEMPLATE_FORM_WORDS,
@@ -14,6 +18,7 @@ import {
   UPDATES_VALUE,
 } from '../../lib/templateDownload'
 import { TEMPLATE_FORM_WORDS_RU } from '../../lib/templateDownload.ru'
+import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import { localHref } from '../../lib/i18n/localHref'
 import { useLocale } from '../../lib/i18n/uiClient'
 import { ruPath } from '../../lib/locale'
@@ -102,8 +107,9 @@ const FIELDS = [
   },
 ] as const
 
-/** Two boxes to a row, as the contact form pairs them (Q16). */
-const PAIRS = [FIELDS.slice(0, 2), FIELDS.slice(2, 4), FIELDS.slice(4, 6)]
+/** Required inputs stay visible in two-up rows (Q16); optional inputs live in the disclosure below. */
+const REQUIRED_PAIRS = [FIELDS.slice(0, 2), FIELDS.slice(2, 4)]
+const OPTIONAL_FIELDS = FIELDS.slice(4)
 
 function Tick() {
   return (
@@ -123,12 +129,15 @@ export function TemplateDownload({
 }) {
   const locale = useLocale()
   const WORDS = locale === 'ru' ? TEMPLATE_FORM_WORDS_RU : TEMPLATE_FORM_WORDS
+  const templateName =
+    locale === 'ru' ? TEMPLATE_NAMES_RU[template] : TEMPLATE_CATALOG[template].name
   const form = useRef<HTMLFormElement>(null)
   const problem = useRef<HTMLDivElement>(null)
+  const confirmation = useRef<HTMLDivElement>(null)
   const focusErrorId = useRef<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState(false)
+  const [submitted, setSubmitted] = useState<{ email: string } | null>(null)
   const [failed, setFailed] = useState(false)
 
   // The script checks the boxes itself, in the contact form's words, so the browser's own bubbles
@@ -148,6 +157,14 @@ export function TemplateDownload({
     else window.addEventListener('load', tidy, { once: true })
     return () => window.removeEventListener('load', tidy)
   }, [notice])
+
+  // Move keyboard focus and viewport to the confirmation panel after a JavaScript submit so a
+  // buyer never sees a silent reset with the status off-screen.
+  useEffect(() => {
+    if (!submitted) return
+    confirmation.current?.scrollIntoView({ block: 'center' })
+    confirmation.current?.focus({ preventScroll: true })
+  }, [submitted])
 
   useEffect(() => {
     const targetId = focusErrorId.current
@@ -175,12 +192,14 @@ export function TemplateDownload({
       focusErrorId.current = first.id
       return
     }
+    const formData = new FormData(element)
+    const submittedEmail = String(formData.get('email') ?? '').trim()
     setBusy(true)
     setFailed(false)
     try {
       const res = await fetch(element.action, {
         method: 'POST',
-        body: new FormData(element),
+        body: formData,
         headers: { [PROGRESS_HEADER]: '1' },
       })
       if (!res.ok) throw new Error(`answered ${res.status}`)
@@ -190,17 +209,69 @@ export function TemplateDownload({
         window.location.assign(to)
         return
       }
-      setSent(true)
+      setSubmitted({ email: submittedEmail })
       element.reset()
       // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted, with
       // this form's template, so the four templates are counted apart. Since 11 Dec 2026 the event
       // means a request was sent (its name stays, so the counts before and after read as one series).
-      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, { template })
+      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
+        template,
+        stage: 'requested',
+      })
     } catch {
       setFailed(true)
     } finally {
       setBusy(false)
     }
+  }
+
+  function renderField(field: (typeof FIELDS)[number]) {
+    const errorId = `${field.id}-error`
+    const input = (
+      <input
+        className="inquiry-form__input"
+        id={field.id}
+        type={field.type}
+        name={field.name}
+        required={field.needed}
+        maxLength={field.max}
+        autoComplete={field.auto}
+        {...(field.type === 'email' ? { spellCheck: false, autoCapitalize: 'off' } : {})}
+        {...(field.needed
+          ? {
+              'aria-describedby': errorId,
+              'aria-invalid': errors[field.name] ? true : undefined,
+            }
+          : {})}
+        onInput={() => errors[field.name] && setErrors(({ [field.name]: _gone, ...rest }) => rest)}
+      />
+    )
+    return (
+      <div className="inquiry-form__field" key={field.name}>
+        <label className="inquiry-form__label" htmlFor={field.id}>
+          {WORDS.labels[field.label]}
+          {field.needed ? (
+            <>
+              {' '}
+              <span className="inquiry-form__req" aria-hidden="true">
+                *
+              </span>
+            </>
+          ) : null}
+        </label>
+        {field.needed ? (
+          <>
+            <div className="inquiry-form__control">
+              {input}
+              <Tick />
+            </div>
+            <FieldError id={errorId} message={errors[field.name]} politeness="assertive" />
+          </>
+        ) : (
+          input
+        )}
+      </div>
+    )
   }
 
   return (
@@ -229,64 +300,28 @@ export function TemplateDownload({
           {WORDS.key[0]} <span className="inquiry-form__req">{WORDS.key[1]}</span> {WORDS.key[2]}
         </p>
 
-        {PAIRS.map((pair) => (
+        {REQUIRED_PAIRS.map((pair) => (
           <div className="inquiry-form__pair" key={pair.map((field) => field.name).join('-')}>
-            {pair.map((field) => {
-              const errorId = `${field.id}-error`
-              const input = (
-                <input
-                  className="inquiry-form__input"
-                  id={field.id}
-                  type={field.type}
-                  name={field.name}
-                  required={field.needed}
-                  maxLength={field.max}
-                  autoComplete={field.auto}
-                  {...(field.type === 'email' ? { spellCheck: false, autoCapitalize: 'off' } : {})}
-                  {...(field.needed
-                    ? {
-                        'aria-describedby': errorId,
-                        'aria-invalid': errors[field.name] ? true : undefined,
-                      }
-                    : {})}
-                  onInput={() =>
-                    errors[field.name] && setErrors(({ [field.name]: _gone, ...rest }) => rest)
-                  }
-                />
-              )
-              return (
-                <div className="inquiry-form__field" key={field.name}>
-                  <label className="inquiry-form__label" htmlFor={field.id}>
-                    {WORDS.labels[field.label]}
-                    {field.needed ? (
-                      <>
-                        {' '}
-                        <span className="inquiry-form__req" aria-hidden="true">
-                          *
-                        </span>
-                      </>
-                    ) : null}
-                  </label>
-                  {field.needed ? (
-                    <>
-                      <div className="inquiry-form__control">
-                        {input}
-                        <Tick />
-                      </div>
-                      <FieldError
-                        id={errorId}
-                        message={errors[field.name]}
-                        politeness="assertive"
-                      />
-                    </>
-                  ) : (
-                    input
-                  )}
-                </div>
-              )
-            })}
+            {pair.map(renderField)}
           </div>
         ))}
+
+        <details className="template-form__more">
+          <summary className="template-form__more-summary">
+            <span>{WORDS.moreDetails}</span>
+            <svg
+              className="template-form__more-chevron"
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M5 7.5l5 5 5-5" />
+            </svg>
+          </summary>
+          <div className="inquiry-form__pair template-form__more-fields">
+            {OPTIONAL_FIELDS.map(renderField)}
+          </div>
+        </details>
 
         <div className="template-form__updates">
           <input id="template-updates" type="checkbox" name="updates" value={UPDATES_VALUE} />
@@ -323,8 +358,24 @@ export function TemplateDownload({
 
       {/* A live region from the start, so the change is spoken (it is empty until there is news). */}
       <div className="template-download__status" role="status">
-        {sent ? (
-          <p className="form-notice form-notice--ok">{WORDS.sent}</p>
+        {submitted ? (
+          <div
+            ref={confirmation}
+            className="form-notice form-notice--ok template-download__confirmation"
+            tabIndex={-1}
+          >
+            <p className="template-download__confirmation-text">{WORDS.sent}</p>
+            <dl className="template-download__confirmation-meta">
+              <div className="template-download__confirmation-row">
+                <dt>{WORDS.sentTemplate}</dt>
+                <dd>{templateName}</dd>
+              </div>
+              <div className="template-download__confirmation-row">
+                <dt>{WORDS.sentEmail}</dt>
+                <dd>{submitted.email}</dd>
+              </div>
+            </dl>
+          </div>
         ) : failed ? (
           <p className="form-notice form-notice--bad">{WORDS.failed}</p>
         ) : null}
