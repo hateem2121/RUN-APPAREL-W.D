@@ -33,8 +33,13 @@
   margin-top: 24px;
 }
 
+/*
+ * 10px top margin matches `.label + *` in site.css (which previously overrode `12px` by source
+ * order before this rule moved into contact.css, keeping the FA-B-01 eyebrow rhythm and
+ * `e2e/visual.spec.ts` /contact baselines intact).
+ */
 .inquiry-steps__list {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--line);
