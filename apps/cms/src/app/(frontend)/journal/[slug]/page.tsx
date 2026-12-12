@@ -30,8 +30,8 @@ async function load(slug: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const post = await load((await params).slug)
-  const settings = await getSiteSettings()
+  const { slug } = await params
+  const [post, settings] = await Promise.all([load(slug), getSiteSettings()])
   const picture = post.share ?? post.hero
   return buildArticleMetadata({
     title: post.title,
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function JournalPostPage({ params }: Props) {
-  const post = await load((await params).slug)
-  const settings = await getSiteSettings()
+  const { slug } = await params
+  const [post, settings] = await Promise.all([load(slug), getSiteSettings()])
   return <JournalPost post={post} companyName={settings.companyName} />
 }
