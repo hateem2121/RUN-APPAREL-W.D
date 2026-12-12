@@ -1,10 +1,18 @@
-import { VIEWER_ANALYTICS_EVENTS } from '@run-apparel/shared'
+import { GLB_HARD_MAX_BYTES, VIEWER_ANALYTICS_EVENTS } from '@run-apparel/shared'
 import { userAgents as lighthouseUserAgents } from 'lighthouse/core/config/constants.js'
 import type { PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 import { robotUserAgent } from '../../../../scripts/lighthouse-robot.mjs'
 import { Events } from '../collections/Events'
-import { MAX_CLS, MAX_EVENT_BATCH, MAX_LCP_MS, eventsEndpoint, sanitizeEvents } from './events'
+import {
+  MAX_CLS,
+  MAX_EVENT_BATCH,
+  MAX_LCP_MS,
+  MAX_MODEL_BYTES,
+  MAX_MODEL_DURATION_MS,
+  eventsEndpoint,
+  sanitizeEvents,
+} from './events'
 import { MAX_EVENTS_PER_IP } from './eventsRateLimit'
 
 /**
@@ -456,5 +464,121 @@ describe('Events collection field bounds match this endpoint (M4)', () => {
 
   it('cls', () => {
     expect(field('cls')?.max).toBe(MAX_CLS)
+  })
+
+  it('durationMs', () => {
+    expect(field('durationMs')?.max).toBe(MAX_MODEL_DURATION_MS)
+  })
+
+  it('bytes', () => {
+    expect(field('bytes')?.max).toBe(MAX_MODEL_BYTES)
+  })
+})
+
+describe('sanitizeEvents — 3D model load durationMs and bytes', () => {
+  const modelLoaded = (extra: Record<string, unknown>) =>
+    sanitizeEvents(
+      [{ type: 'analytics', event: 'model_loaded', product: 'R-XPS', ...extra }],
+      'ua',
+    )[0]
+
+  it('aligns MAX_MODEL_BYTES with GLB_HARD_MAX_BYTES and MAX_MODEL_DURATION_MS with 600_000', () => {
+    expect(MAX_MODEL_DURATION_MS).toBe(600_000)
+    expect(MAX_MODEL_BYTES).toBe(GLB_HARD_MAX_BYTES)
+  })
+
+  it('keeps valid durationMs and bytes on a model_loaded analytics event', () => {
+    expect(modelLoaded({ durationMs: 4210, bytes: 3_145_728 })).toMatchObject({
+      type: 'analytics',
+      event: 'model_loaded',
+      product: 'R-XPS',
+      durationMs: 4210,
+      bytes: 3_145_728,
+    })
+  })
+
+  it('keeps both bounds themselves', () => {
+    expect(modelLoaded({ durationMs: 0, bytes: 0 })).toMatchObject({ durationMs: 0, bytes: 0 })
+    expect(
+      modelLoaded({ durationMs: MAX_MODEL_DURATION_MS, bytes: MAX_MODEL_BYTES }),
+    ).toMatchObject({ durationMs: MAX_MODEL_DURATION_MS, bytes: MAX_MODEL_BYTES })
+  })
+
+  it.each([
+    ['a negative durationMs', { durationMs: -1 }],
+    ['a durationMs past ten minutes', { durationMs: MAX_MODEL_DURATION_MS + 1 }],
+    ['an infinite durationMs', { durationMs: Number.POSITIVE_INFINITY }],
+    ['a NaN durationMs', { durationMs: Number.NaN }],
+    ['a durationMs sent as text', { durationMs: '4210' }],
+    ['a null durationMs', { durationMs: null }],
+    ['a negative bytes', { bytes: -1 }],
+    ['bytes past GLB_HARD_MAX_BYTES', { bytes: MAX_MODEL_BYTES + 1 }],
+    ['an infinite bytes', { bytes: Number.POSITIVE_INFINITY }],
+    ['a NaN bytes', { bytes: Number.NaN }],
+    ['bytes sent as text', { bytes: '3145728' }],
+    ['null bytes', { bytes: null }],
+  ])('drops %s without dropping the model_loaded row', (_label, extra) => {
+    const record = modelLoaded(extra)
+    expect(record, 'the load event itself still counts').toMatchObject({ event: 'model_loaded' })
+    expect(record?.durationMs).toBeUndefined()
+    expect(record?.bytes).toBeUndefined()
+  })
+
+  it('keeps the valid number when only the other number is invalid', () => {
+    const keptDuration = modelLoaded({ durationMs: 2400, bytes: MAX_MODEL_BYTES + 1 })
+    expect(keptDuration?.durationMs).toBe(2400)
+    expect(keptDuration?.bytes).toBeUndefined()
+
+    const keptBytes = modelLoaded({ durationMs: -5, bytes: 1_800_000 })
+    expect(keptBytes?.durationMs).toBeUndefined()
+    expect(keptBytes?.bytes).toBe(1_800_000)
+  })
+
+  it('never stores durationMs or bytes on another analytics event', () => {
+    const other = VIEWER_ANALYTICS_EVENTS.find((name) => name !== 'model_loaded')
+    expect(other).toBeDefined()
+    const [record] = sanitizeEvents(
+      [{ type: 'analytics', event: other, durationMs: 4210, bytes: 3_145_728 }],
+      'ua',
+    )
+    expect(record).toBeDefined()
+    expect(record?.durationMs).toBeUndefined()
+    expect(record?.bytes).toBeUndefined()
+  })
+
+  it('never stores durationMs or bytes on a diagnostic that borrows the model_loaded name', () => {
+    const [record] = sanitizeEvents(
+      [{ type: 'diagnostic', event: 'model_loaded', durationMs: 4210, bytes: 3_145_728 }],
+      'ua',
+    )
+    expect(record).toBeDefined()
+    expect(record?.durationMs).toBeUndefined()
+    expect(record?.bytes).toBeUndefined()
+  })
+
+  it('hands both numbers to the database write', async () => {
+    const { req, create } = makeReq({
+      ip: '203.0.113.31',
+      body: JSON.stringify([
+        {
+          type: 'analytics',
+          event: 'model_loaded',
+          product: 'R-XPS',
+          durationMs: 4210,
+          bytes: 3_145_728,
+        },
+      ]),
+    })
+    await handler(req)
+    expect(create).toHaveBeenCalledOnce()
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      collection: 'events',
+      data: {
+        event: 'model_loaded',
+        product: 'R-XPS',
+        durationMs: 4210,
+        bytes: 3_145_728,
+      },
+    })
   })
 })
