@@ -7508,7 +7508,7 @@ a.contact-block__value:active {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     .product-card,
     .family-card {
@@ -10207,6 +10207,10 @@ a.contact-block__value:active {
 @media (prefers-reduced-motion: no-preference) {
   .nav-progress {
     display: none;
+  }
+
+  .nav-progress[data-kind="garment"] {
+    display: block;
   }
 
   .nav-weave[data-weave] {

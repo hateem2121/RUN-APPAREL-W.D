@@ -25,7 +25,12 @@ export interface ClickLike {
   shiftKey: boolean
   altKey: boolean
   /** The `<a>` the click is inside, if any. */
-  anchor: { href: string; target: string; hasDownload: boolean } | null
+  anchor: {
+    href: string
+    target: string
+    hasDownload: boolean
+    inProductCard?: boolean
+  } | null
 }
 
 /** The address a click navigates to inside the site, or null when it starts nothing. */
@@ -44,6 +49,32 @@ export function clientNavigationTarget(click: ClickLike, here: URL): URL | null 
   if (to.origin !== here.origin) return null
   // The same page, or only its #fragment: nothing will load.
   if (to.pathname === here.pathname && to.search === here.search) return null
+  return to
+}
+
+/**
+ * The address a garment card click navigates to, or null when it starts nothing.
+ *
+ * Garment cards render plain `<a>` links (`CardGallery.tsx`) that trigger full cross-Worker page
+ * loads without calling `preventDefault()`. Unlike `clientNavigationTarget`, cross-origin garment
+ * links (e.g. local dev or staging pointing to another viewer host) still count.
+ */
+export function garmentNavigationTarget(click: ClickLike, here: URL): URL | null {
+  if (click.defaultPrevented || !click.anchor || !click.anchor.inProductCard) return null
+  if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey)
+    return null
+  if (click.anchor.hasDownload || (click.anchor.target && click.anchor.target !== '_self'))
+    return null
+  if (!click.anchor.href) return null
+  let to: URL
+  try {
+    to = new URL(click.anchor.href, here)
+  } catch {
+    return null
+  }
+  if (to.protocol !== 'http:' && to.protocol !== 'https:') return null
+  if (to.origin === here.origin && to.pathname === here.pathname && to.search === here.search)
+    return null
   return to
 }
 
