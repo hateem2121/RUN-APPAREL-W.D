@@ -1388,3 +1388,183 @@ for (const withSize of [true, false]) {
     },
   )
 }
+
+/**
+ * Radius-only camera moves (such as `resetRadius()` after a two-finger release or a
+ * programmatic orbit jump at a fixed field of view) must rebuild the projection matrix.
+ *
+ * `model-viewer` only calls `camera.updateProjectionMatrix()` on field-of-view changes,
+ * never on radius-only moves. Without `refreshAdaptiveNearPlane()` in `onCameraChange`,
+ * moving from a far orbit (large adaptive `near`) to a close orbit at the same FOV leaves
+ * three.js projecting with the stale far-orbit near plane, clipping the garment away.
+ */
+test('radius-only orbit change refreshes projectionMatrix and keeps the garment unclipped', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/n001/wine')
+  await waitForModel(page)
+
+  const readCameraState = () =>
+    page.evaluate(() => {
+      const mv = document.querySelector('model-viewer') as
+        | (HTMLElement & {
+            getCameraOrbit?: () => { theta: number; phi: number; radius: number }
+            getFieldOfView?: () => number
+            getDimensions?: () => { x: number; y: number; z: number }
+          })
+        | null
+      if (!mv) return null
+      type CameraInfo = {
+        near: number
+        far: number
+        projectionMatrix: { elements: ArrayLike<number> }
+      }
+      let camera: CameraInfo | null = null
+      for (const symbol of Object.getOwnPropertySymbols(mv)) {
+        if (symbol.description !== 'scene') continue
+        const scene = (mv as unknown as Record<symbol, unknown>)[symbol] as
+          | { isObject3D?: boolean; camera?: CameraInfo }
+          | undefined
+        if (scene?.isObject3D === true && scene.camera) {
+          camera = scene.camera
+          break
+        }
+      }
+      if (!camera) return null
+      const orbit = mv.getCameraOrbit?.()
+      const dims = mv.getDimensions?.()
+      return {
+        orbitRadius: orbit?.radius ?? Number.NaN,
+        fov: mv.getFieldOfView?.() ?? Number.NaN,
+        dims,
+        near: camera.near,
+        far: camera.far,
+        proj10: camera.projectionMatrix.elements[10] ?? Number.NaN,
+        proj14: camera.projectionMatrix.elements[14] ?? Number.NaN,
+      }
+    })
+
+  // Count garment cloth pixels (wine) and printed artwork pixels (red bar + light RUN logo)
+  // in the central viewport. At 1.0 m the garment fills most of the frame, so sampling (0, 0)
+  // as background would sample the garment itself; checking the cloth and print colours
+  // directly proves both the garment and its printed artwork survived unclipped.
+  const countVisibleGarmentAndPrint = async (savePath?: string) => {
+    const shot = await page.locator('model-viewer').screenshot(savePath ? { path: savePath } : {})
+    const b64 = shot.toString('base64')
+    return page.evaluate(async (encoded) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${encoded}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return { cloth: -1, print: -1 }
+      ctx.drawImage(img, 0, 0)
+      const { data } = ctx.getImageData(0, 0, img.width, img.height)
+      let cloth = 0
+      let print = 0
+      const x0 = Math.floor(img.width * 0.25)
+      const x1 = Math.floor(img.width * 0.75)
+      const y0 = Math.floor(img.height * 0.2)
+      const y1 = Math.floor(img.height * 0.8)
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * img.width + x) * 4
+          const r = data[i] ?? 0
+          const g = data[i + 1] ?? 0
+          const b = data[i + 2] ?? 0
+          // Dark wine cloth: low-to-mid luminance with red dominant over green and blue.
+          if (r > 55 && r < 145 && r > g + 20 && r > b + 20) cloth++
+          // Printed red accent stripe: saturated red well above green and blue.
+          if (r > 150 && r > g + 80 && r > b + 80) print++
+        }
+      }
+      return { cloth, print }
+    }, b64)
+  }
+
+  // Allow unconstrained orbit radius so we can pull far back and then step close at a fixed FOV.
+  await page.evaluate(() => {
+    const mv = document.querySelector('model-viewer') as
+      | (HTMLElement & {
+          cameraOrbit?: string
+          maxCameraOrbit?: string
+          minCameraOrbit?: string
+          jumpCameraToGoal?: () => void
+        })
+      | null
+    if (!mv) return
+    mv.minCameraOrbit = 'auto auto 0.5m'
+    mv.maxCameraOrbit = 'auto auto 6m'
+    mv.cameraOrbit = '0deg 75deg 3.2m'
+    mv.jumpCameraToGoal?.()
+  })
+
+  await expect
+    .poll(async () => (await readCameraState())?.orbitRadius ?? 0, { timeout: 15_000 })
+    .toBeGreaterThan(3.0)
+
+  const farState = await readCameraState()
+  expect(farState, 'internal three.js camera not found').not.toBeNull()
+  if (!farState) return
+
+  // Step closer by radius ONLY (FOV untouched). Without refreshAdaptiveNearPlane in
+  // onCameraChange, three.js keeps the far-orbit near plane (~1.2 m) while the camera
+  // sits at 1.0 m, clipping the garment out of the frame.
+  await page.evaluate(() => {
+    const mv = document.querySelector('model-viewer') as
+      | (HTMLElement & { cameraOrbit?: string; jumpCameraToGoal?: () => void })
+      | null
+    if (!mv) return
+    mv.cameraOrbit = '0deg 75deg 1.0m'
+    mv.jumpCameraToGoal?.()
+  })
+
+  await expect
+    .poll(async () => (await readCameraState())?.orbitRadius ?? 99, { timeout: 15_000 })
+    .toBeLessThan(1.1)
+
+  // Let at least two animation frames render at the new radius.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
+
+  const nearState = await readCameraState()
+  expect(nearState, 'internal three.js camera not found after move').not.toBeNull()
+  if (!nearState) return
+
+  // Confirm it was a radius-only move: FOV stayed constant while orbitRadius and near shrank.
+  expect(nearState.fov, 'field of view changed during a radius-only move').toBeCloseTo(
+    farState.fov,
+    1,
+  )
+  expect(nearState.orbitRadius).toBeLessThan(farState.orbitRadius - 1.5)
+  expect(nearState.near).toBeLessThan(farState.near * 0.5)
+
+  // Three.js PerspectiveCamera projectionMatrix[14] = -2 * far * near / (far - near).
+  const expectedProj14 = (-2 * nearState.far * nearState.near) / (nearState.far - nearState.near)
+  const expectedProj10 = -(nearState.far + nearState.near) / (nearState.far - nearState.near)
+  expect(
+    nearState.proj14,
+    'camera.projectionMatrix did not update on a radius-only camera-change event',
+  ).not.toBeCloseTo(farState.proj14, 3)
+  expect(nearState.proj14).toBeCloseTo(expectedProj14, 3)
+  expect(nearState.proj10).toBeCloseTo(expectedProj10, 3)
+
+  // And the rendered garment + printed artwork actually draw on screen rather than being clipped away.
+  const shotPath = process.env.NEAR_PLANE_SHOT
+  const rendered = await countVisibleGarmentAndPrint(shotPath)
+  expect(
+    rendered.cloth,
+    'the garment cloth was clipped out of the frame after a radius-only move — stale near plane',
+  ).toBeGreaterThan(50_000)
+  expect(
+    rendered.print,
+    'the printed artwork was clipped out of the frame after a radius-only move — stale near plane',
+  ).toBeGreaterThan(1_000)
+})
