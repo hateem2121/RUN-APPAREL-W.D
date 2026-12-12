@@ -100,6 +100,14 @@ export const metadata: Metadata = buildMetadata({
  * (the notification email's carrier, unnamed until then) approved by the owner 2026-09-29.
  * Booking a call through Apollo (the home page's "Or book a call", D40), both sentences approved
  * word for word by the owner 2026-10-16: a booking reaches Apollo whatever the cookie answer.
+ *
+ * Stitch Loop (Google Labs' product agent) was connected to the PostHog and Sentry accounts on
+ * 2026-12-12. The one sentence naming it, at the end of "When something breaks", was chosen word for
+ * word by the owner the same day, in its shorter form; Google's location is left out because it was
+ * not checked. "Where it goes" gained a second sentence the same day (owner's yes to the reviewer's
+ * finding): Sentry runs whatever the cookie answer, so Google's reading of it is not consent-only; no
+ * contractual protections are claimed for it, as none were checked. Both pinned by
+ * e2e/privacyClaims.spec.ts.
  */
 /**
  * The notice's parts, each a real heading since polish X4 (2026-10-04): they were small code-style
@@ -462,8 +470,9 @@ export default async function PrivacyPage() {
               templates we send) process data outside Pakistan, including in the United States and
               the European Union, under their standard contractual protections. So do Google,
               PostHog and Ahrefs (in Singapore) if you accepted the cookie question, and Apollo if
-              you accepted it or booked a call through it. We do not sell your data. If you accept
-              the cookie question, Meta also receives your visit, to measure our Facebook and
+              you accepted it or booked a call through it. Through Stitch Loop, Google can also read
+              what Sentry collects, whatever your cookie answer. We do not sell your data. If you
+              accept the cookie question, Meta also receives your visit, to measure our Facebook and
               Instagram ads and to show you our ads; if you decline, nothing is shared for
               advertising.
             </p>

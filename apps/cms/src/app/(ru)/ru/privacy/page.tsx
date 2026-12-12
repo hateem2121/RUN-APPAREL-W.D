@@ -4,7 +4,8 @@
 // says what it says and which test pins it. The Meta Pixel sentences (owner-approved word for word,
 // 2026-12-09, under the same Accept) are the English page's, in the plan's Russian. The sentence naming
 // Meta's two cookies (`_fbp`, `_fbc`) was approved word for word on 9 Dec 2026, after #621 merged
-// (the English page's comment has the measurement). NOT LEGAL ADVICE, as the English: a solicitor should
+// (the English page's comment has the measurement). The Stitch Loop sentence (owner's wording, 12 Dec
+// 2026) is the English page's, in Russian. NOT LEGAL ADVICE, as the English: a solicitor should
 // review both before either carries any weight.
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../../components/site/ConsentChange'
@@ -376,10 +377,12 @@ export default async function RussianPrivacyPage() {
               шаблоны, которые мы отправляем) обрабатывают данные за пределами Пакистана, в том
               числе в США и Европейском союзе, на основе своих стандартных договорных мер защиты.
               Так же поступают Google, PostHog и Ahrefs (в Сингапуре), если вы приняли запрос о
-              файлах cookie, и Apollo, если вы приняли его или забронировали через него звонок. Мы
-              не продаём ваши данные. Если вы принимаете запрос о файлах cookie, Meta тоже получает
-              данные о вашем посещении, чтобы измерять нашу рекламу в Facebook и Instagram и
-              показывать вам нашу рекламу; если вы отказываетесь, ничего не передаётся для рекламы.
+              файлах cookie, и Apollo, если вы приняли его или забронировали через него звонок.
+              Через Stitch Loop компания Google также может читать то, что собирает Sentry,
+              независимо от вашего ответа на запрос о файлах cookie. Мы не продаём ваши данные. Если
+              вы принимаете запрос о файлах cookie, Meta тоже получает данные о вашем посещении,
+              чтобы измерять нашу рекламу в Facebook и Instagram и показывать вам нашу рекламу; если
+              вы отказываетесь, ничего не передаётся для рекламы.
             </p>
 
             {heading('your-rights')}
