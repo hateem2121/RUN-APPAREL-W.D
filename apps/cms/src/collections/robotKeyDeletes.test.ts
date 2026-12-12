@@ -7,6 +7,7 @@ import { Events } from './Events'
 import { Inquiries } from './Inquiries'
 import { InquiryFiles } from './InquiryFiles'
 import { JobApplications } from './JobApplications'
+import { TemplateDownloads } from './TemplateDownloads'
 
 /**
  * Customer, applicant and visitor records are deleted by a person, never by an API key
@@ -14,11 +15,12 @@ import { JobApplications } from './JobApplications'
  *
  * WHAT WOULD HAVE TO BREAK FOR THIS TO FAIL. The robot in production is an ADMIN that signs in
  * with `users API-Key` (D1 `users`, read 2026-10-26), and Payload marks it `_strategy: 'api-key'`
- * (`auth/strategies/apiKey.js`). These six used `delete: isAdmin`, which admits that key, so a
- * leaked robot key could erase a buyer's inquiry or a CV. Nothing deletes them by key: the
- * Inquiries and JobApplications hooks use the Local API, the events prune is `wrangler d1
- * execute` (nightly-backup.yml) and old visit lines go in raw D1 (infra/apex-404/weekly.js).
- * Switch one back to `isAdmin` and its row here fails.
+ * (`auth/strategies/apiKey.js`). These seven used `delete: isAdmin`, which admits that key, so a
+ * leaked robot key could erase a buyer's inquiry, a CV or a template request / suppression record.
+ * Nothing deletes them by key: the Inquiries and JobApplications hooks use the Local API, the
+ * events prune is `wrangler d1 execute` (nightly-backup.yml), old visit lines go in raw D1
+ * (infra/apex-404/weekly.js) and expired template downloads are pruned in raw D1
+ * (apps/cms/templateDownloadRetention.mjs). Switch one back to `isAdmin` and its row here fails.
  */
 
 type Principal = { role?: string; _strategy?: string } | null
@@ -36,6 +38,7 @@ describe.each([
   ['ApplicationFiles', ApplicationFiles],
   ['Events', Events],
   ['DocumentVisits', DocumentVisits],
+  ['TemplateDownloads', TemplateDownloads],
 ])('%s delete access', (_name, collection) => {
   it('refuses the admin robot key, an editor and a visitor', () => {
     expect(ask(collection.access?.delete, adminRobot)).toBe(false)

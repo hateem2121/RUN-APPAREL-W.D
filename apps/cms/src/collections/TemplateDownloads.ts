@@ -1,5 +1,5 @@
 import type { CollectionConfig, Field, PayloadRequest } from 'payload'
-import { isAdmin, isAdminPerson, isSignedInPerson } from '../access/roles'
+import { isAdminPerson, isSignedInPerson } from '../access/roles'
 import { addCalendarYears, KEEP_YEARS } from '../../templateDownloadRetention.mjs'
 import { TEMPLATE_IDS, type TemplateId } from '../lib/templateCatalog'
 import type { Decision } from '../lib/templateRequest'
@@ -104,7 +104,7 @@ export const TemplateDownloads: CollectionConfig = {
     read: isSignedInPerson,
     create: () => false,
     update: isSignedInPerson,
-    delete: isAdmin,
+    delete: isAdminPerson,
   },
   admin: {
     group: 'Content',
