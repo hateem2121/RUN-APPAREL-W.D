@@ -22,6 +22,7 @@ import '@run-apparel/ui/base.css'
 import '@run-apparel/ui/notch.css'
 import '@run-apparel/ui/footer.css'
 import '@run-apparel/ui/footer-prompt.css'
+import '@run-apparel/ui/viewer-controls.css'
 import '../(frontend)/site.css'
 // LAST, after site.css: its headline faces overlap site.css's on purpose, and of overlapping faces a
 // browser asks the one declared last first (packages/ui/src/cyrillic.css says why).

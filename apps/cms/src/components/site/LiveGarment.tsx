@@ -1,6 +1,16 @@
 'use client'
 
-import { copyModelFrame, playDye, readDyeTiming } from '@run-apparel/shared'
+import {
+  copyModelFrame,
+  DEFAULT_MAX_FOV_DEG,
+  DEFAULT_ORBIT_STEP_DEG,
+  fieldOfViewBounds,
+  parseFieldOfViewDeg,
+  playDye,
+  readDyeTiming,
+  stepCameraOrbit,
+  stepFieldOfView,
+} from '@run-apparel/shared'
 import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import { autoLoadAllowed, type ConnectionHint, garmentTouchAction } from '../../lib/liveGarment'
 import type { LiveModel } from '../../lib/projectPublic'
@@ -104,7 +114,11 @@ type ModelViewerElement = HTMLElement & {
   model?: { materials?: readonly { name?: string; isLoaded?: boolean }[] }
   getDimensions?: () => { x: number; y: number; z: number }
   getCameraOrbit?: () => { theta: number; phi: number; radius: number }
+  getFieldOfView?: () => number
   cameraOrbit?: string
+  cameraTarget?: string
+  fieldOfView?: string
+  jumpCameraToGoal?: () => void
 }
 
 /** Where a pick came from: the chosen dot's centre on the screen, and its colour. */
@@ -187,6 +201,7 @@ export function LiveGarment({
   const [touchAction, setTouchAction] = useState<'none' | 'pan-y'>('pan-y')
   // Zoom is on only after a click on the garment (owner, 2026-10-17); see the header.
   const [zoom, setZoom] = useState(false)
+  const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
   const layer = useRef<HTMLDivElement>(null)
   // The canvas the dye is drawn on, laid over the garment.
   const dye = useRef<HTMLCanvasElement>(null)
@@ -362,113 +377,171 @@ export function LiveGarment({
     return () => observer.disconnect()
   }, [start])
 
-  const attach = useCallback((element: HTMLElement | null) => {
-    if (!element) return
-    const mv = element as ModelViewerElement
-    viewer.current = mv
-    const bias = () => {
-      const materials = mv.model?.materials
-      if (!materials) return
-      applyDecalDepthBias(materials, (m) => correlatedThreeMaterials(m))
-      askForFrame(materials)
-    }
-    // model-viewer's paused draw loop, from `before-render` until the first frame may be drawn.
-    let resume: (() => void) | null = null
-    const onLoad = () => {
-      const name = chosen.current
-      if (name && mv.availableVariants?.includes(name)) {
-        mv.variantName = name
-      }
-      const dimensions = mv.getDimensions?.()
-      if (dimensions) {
-        installAdaptiveNearPlane(
-          internalCamera(mv),
-          () => mv.getCameraOrbit?.().radius ?? 0,
-          boundingRadius(dimensions),
-        )
-      }
-      bias()
-      /*
-       * ⚠️ THE FIRST FRAME IS DRAWN ON SCREEN, ITS SHADERS COMPILED FIRST (audit of 28 Nov 2026: a
-       * task of about 1.2 s mid-scroll as this started). `before-render` paused model-viewer's loop;
-       * it starts again once the shaders have compiled in parallel (at most `COMPILE_HOLD_MS`) and the
-       * block is on screen, so model-viewer draws straight into its canvas instead of drawing off
-       * screen and copying the frame, which held the page while every shader compiled.
-       * lib/render/firstFrame.ts has the profile. The still stays until the garment is drawn.
-       */
-      const show = () => {
-        resume?.()
-        resume = null
-        setPhase('shown')
-      }
-      const box = layer.current
-      if (!resume || !box) return show()
-      const compiled = Promise.race([
-        compileFirst(mv),
-        new Promise<void>((done) => setTimeout(done, COMPILE_HOLD_MS)),
-      ])
-      Promise.all([compiled, onScreen(box)]).then(show)
-    }
-    // Before model-viewer's first draw (`load` comes after it): hold the draw (see `onLoad`).
-    const onBeforeRender = () => {
-      resume ??= pauseRendering(mv)
-    }
-    const onError = () => setPhase('failed')
-    // A press is a touch even before it moves anything; the arrow keys report as a camera change.
-    let pressedAt: { x: number; y: number } | null = null
-    const onPress = (event: PointerEvent) => {
-      setTouched(true)
-      pressedAt = { x: event.clientX, y: event.clientY }
-    }
-    // A click that did not turn the garment switches zoom on, where a frame is drawn (the header).
-    // Probed at the first click, not on load, and once.
-    let draws: boolean | undefined
-    const zoomOn = () => {
-      draws ??= webglAvailable()
-      if (draws) setZoom(true)
-    }
-    const onClick = (event: MouseEvent) => {
-      const moved = pressedAt
-        ? Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y)
-        : 0
-      pressedAt = null
-      if (moved <= CLICK_SLOP_PX) zoomOn()
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Enter') zoomOn()
-    }
-    // A mouse leaving the garment hands the wheel back to the page; a finger never "leaves".
-    const onLeave = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse') setZoom(false)
-    }
-    const onCameraChange = (event: Event) => {
-      if ((event as CustomEvent<{ source?: string }>).detail?.source === 'user-interaction') {
-        setTouched(true)
-      }
-    }
-    mv.addEventListener('before-render', onBeforeRender)
-    mv.addEventListener('load', onLoad)
-    mv.addEventListener('variant-applied', bias)
-    mv.addEventListener('error', onError)
-    mv.addEventListener('pointerdown', onPress)
-    mv.addEventListener('click', onClick)
-    mv.addEventListener('keydown', onKey)
-    mv.addEventListener('pointerleave', onLeave)
-    mv.addEventListener('camera-change', onCameraChange)
-    return () => {
-      mv.removeEventListener('before-render', onBeforeRender)
-      resume?.()
-      mv.removeEventListener('load', onLoad)
-      mv.removeEventListener('variant-applied', bias)
-      mv.removeEventListener('error', onError)
-      mv.removeEventListener('pointerdown', onPress)
-      mv.removeEventListener('click', onClick)
-      mv.removeEventListener('keydown', onKey)
-      mv.removeEventListener('pointerleave', onLeave)
-      mv.removeEventListener('camera-change', onCameraChange)
-      viewer.current = null
-    }
+  const parsedFov = parseFieldOfViewDeg(model.camera.fieldOfView)
+  const maxFovRef = useRef(parsedFov ?? DEFAULT_MAX_FOV_DEG)
+  useEffect(() => {
+    maxFovRef.current = parsedFov ?? DEFAULT_MAX_FOV_DEG
+  }, [parsedFov])
+
+  const syncZoomBounds = useCallback((mv: ModelViewerElement | null) => {
+    if (!mv) return
+    const current = mv.getFieldOfView?.()
+    if (typeof current !== 'number' || !Number.isFinite(current)) return
+    if (current > maxFovRef.current) maxFovRef.current = current
+    setZoomBounds(fieldOfViewBounds(current, { maxDeg: maxFovRef.current }))
   }, [])
+
+  const stepTurn = useCallback((direction: -1 | 1) => {
+    const mv = viewer.current
+    if (!mv) return
+    setTouched(true)
+    const orbit = mv.getCameraOrbit?.()
+    if (!orbit) return
+    mv.cameraOrbit = stepCameraOrbit(orbit, direction * DEFAULT_ORBIT_STEP_DEG, 0).orbit
+    if (reduced.current) mv.jumpCameraToGoal?.()
+  }, [])
+
+  const stepZoom = useCallback((direction: 'in' | 'out') => {
+    const mv = viewer.current
+    if (!mv) return
+    setTouched(true)
+    const current = mv.getFieldOfView?.() ?? maxFovRef.current
+    if (current > maxFovRef.current) maxFovRef.current = current
+    const next = stepFieldOfView(current, direction, { maxDeg: maxFovRef.current })
+    mv.fieldOfView = next.fieldOfView
+    setZoomBounds(fieldOfViewBounds(next.fovDeg, { maxDeg: maxFovRef.current }))
+    if (reduced.current) mv.jumpCameraToGoal?.()
+  }, [])
+
+  const resetView = useCallback(() => {
+    const mv = viewer.current
+    if (!mv) return
+    setTouched(true)
+    mv.cameraOrbit = model.camera.orbit
+    mv.cameraTarget = model.camera.target
+    mv.fieldOfView = model.camera.fieldOfView
+    setZoomBounds(fieldOfViewBounds(maxFovRef.current, { maxDeg: maxFovRef.current }))
+    if (reduced.current) mv.jumpCameraToGoal?.()
+  }, [model.camera.fieldOfView, model.camera.orbit, model.camera.target])
+
+  const attach = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element) return
+      const mv = element as ModelViewerElement
+      viewer.current = mv
+      const bias = () => {
+        const materials = mv.model?.materials
+        if (!materials) return
+        applyDecalDepthBias(materials, (m) => correlatedThreeMaterials(m))
+        askForFrame(materials)
+      }
+      // model-viewer's paused draw loop, from `before-render` until the first frame may be drawn.
+      let resume: (() => void) | null = null
+      const onLoad = () => {
+        const name = chosen.current
+        if (name && mv.availableVariants?.includes(name)) {
+          mv.variantName = name
+        }
+        const dimensions = mv.getDimensions?.()
+        if (dimensions) {
+          installAdaptiveNearPlane(
+            internalCamera(mv),
+            () => mv.getCameraOrbit?.().radius ?? 0,
+            boundingRadius(dimensions),
+          )
+        }
+        syncZoomBounds(mv)
+        bias()
+        /*
+         * ⚠️ THE FIRST FRAME IS DRAWN ON SCREEN, ITS SHADERS COMPILED FIRST (audit of 28 Nov 2026: a
+         * task of about 1.2 s mid-scroll as this started). `before-render` paused model-viewer's loop;
+         * it starts again once the shaders have compiled in parallel (at most `COMPILE_HOLD_MS`) and the
+         * block is on screen, so model-viewer draws straight into its canvas instead of drawing off
+         * screen and copying the frame, which held the page while every shader compiled.
+         * lib/render/firstFrame.ts has the profile. The still stays until the garment is drawn.
+         */
+        const show = () => {
+          resume?.()
+          resume = null
+          setPhase('shown')
+        }
+        const box = layer.current
+        if (!resume || !box) return show()
+        const compiled = Promise.race([
+          compileFirst(mv),
+          new Promise<void>((done) => setTimeout(done, COMPILE_HOLD_MS)),
+        ])
+        Promise.all([compiled, onScreen(box)]).then(show)
+      }
+      // Before model-viewer's first draw (`load` comes after it): hold the draw (see `onLoad`).
+      const onBeforeRender = () => {
+        resume ??= pauseRendering(mv)
+      }
+      const onError = () => setPhase('failed')
+      // A press is a touch even before it moves anything; the arrow keys report as a camera change.
+      let pressedAt: { x: number; y: number } | null = null
+      const onPress = (event: PointerEvent) => {
+        setTouched(true)
+        pressedAt = { x: event.clientX, y: event.clientY }
+      }
+      // A click that did not turn the garment switches zoom on, where a frame is drawn (the header).
+      // Probed at the first click, not on load, and once.
+      let draws: boolean | undefined
+      const zoomOn = () => {
+        draws ??= webglAvailable()
+        if (draws) setZoom(true)
+      }
+      const onClick = (event: MouseEvent) => {
+        const moved = pressedAt
+          ? Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y)
+          : 0
+        pressedAt = null
+        if (moved <= CLICK_SLOP_PX) zoomOn()
+      }
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === 'Enter') zoomOn()
+      }
+      // A mouse leaving the garment hands the wheel back to the page; a finger never "leaves".
+      // Moving onto the embedded controls pill inside `.live-garment` keeps zoom on.
+      const onLeave = (event: PointerEvent) => {
+        if (
+          event.pointerType === 'mouse' &&
+          !layer.current?.contains(event.relatedTarget as Node | null)
+        ) {
+          setZoom(false)
+        }
+      }
+      const onCameraChange = (event: Event) => {
+        if ((event as CustomEvent<{ source?: string }>).detail?.source === 'user-interaction') {
+          setTouched(true)
+        }
+        syncZoomBounds(mv)
+      }
+      mv.addEventListener('before-render', onBeforeRender)
+      mv.addEventListener('load', onLoad)
+      mv.addEventListener('variant-applied', bias)
+      mv.addEventListener('error', onError)
+      mv.addEventListener('pointerdown', onPress)
+      mv.addEventListener('click', onClick)
+      mv.addEventListener('keydown', onKey)
+      mv.addEventListener('pointerleave', onLeave)
+      mv.addEventListener('camera-change', onCameraChange)
+      return () => {
+        mv.removeEventListener('before-render', onBeforeRender)
+        resume?.()
+        mv.removeEventListener('load', onLoad)
+        mv.removeEventListener('variant-applied', bias)
+        mv.removeEventListener('error', onError)
+        mv.removeEventListener('pointerdown', onPress)
+        mv.removeEventListener('click', onClick)
+        mv.removeEventListener('keydown', onKey)
+        mv.removeEventListener('pointerleave', onLeave)
+        mv.removeEventListener('camera-change', onCameraChange)
+        viewer.current = null
+      }
+    },
+    [syncZoomBounds],
+  )
 
   const live = phase === 'loading' || phase === 'shown'
   return (
@@ -477,6 +550,9 @@ export function LiveGarment({
       ref={layer}
       data-phase={phase}
       data-zoom={zoom ? '' : undefined}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setZoom(false)
+      }}
       // Our smooth scroll leaves the wheel to the garment while zoom is on (SmoothScroll.tsx).
       {...(zoom ? { [KEEP_WHEEL_ATTRIBUTE]: '' } : {})}
     >
@@ -550,6 +626,131 @@ export function LiveGarment({
           </svg>
           {ru ? RU_PROOF_WORDS.dragToTurn : 'Drag to turn'}
         </p>
+      ) : null}
+      {phase === 'shown' ? (
+        <div
+          className="viewer-ctrl-pill viewer-ctrl-pill--embedded live-garment__controls"
+          role="group"
+          aria-label={ru ? RU_PROOF_WORDS.controls : '3D garment controls'}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="viewer-ctrl-btn"
+            aria-label={ru ? RU_PROOF_WORDS.turnLeft : 'Turn garment left'}
+            onClick={(event) => {
+              event.stopPropagation()
+              stepTurn(-1)
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path
+                d="M10 3.5L5.5 8l4.5 4.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="viewer-ctrl-btn"
+            aria-label={ru ? RU_PROOF_WORDS.turnRight : 'Turn garment right'}
+            onClick={(event) => {
+              event.stopPropagation()
+              stepTurn(1)
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path
+                d="M6 3.5L10.5 8 6 12.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="viewer-ctrl-btn"
+            aria-label={ru ? RU_PROOF_WORDS.resetView : 'Reset garment view'}
+            onClick={(event) => {
+              event.stopPropagation()
+              resetView()
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path
+                d="M3.5 8a4.5 4.5 0 1 1 1.3 3.2M3.5 11.5v-3h3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          {zoom ? (
+            <>
+              <button
+                type="button"
+                className="viewer-ctrl-btn"
+                aria-label={ru ? RU_PROOF_WORDS.zoomOut : 'Zoom out'}
+                aria-disabled={!zoomBounds.canZoomOut || undefined}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  if (zoomBounds.canZoomOut) stepZoom('out')
+                }}
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M3.5 8h9"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="viewer-ctrl-btn"
+                aria-label={ru ? RU_PROOF_WORDS.zoomIn : 'Zoom in'}
+                aria-disabled={!zoomBounds.canZoomIn || undefined}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  if (zoomBounds.canZoomIn) stepZoom('in')
+                }}
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M8 3.5v9M3.5 8h9"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </>
+          ) : null}
+        </div>
       ) : null}
       {phase === 'offer' ? (
         <button type="button" className="btn btn--ghost live-garment__offer" onClick={start}>

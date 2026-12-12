@@ -23,6 +23,7 @@ import '@run-apparel/ui/footer.css'
 import '@run-apparel/ui/fallback-faces.css'
 // The colour change's layer, shared with the website (2026-10-26).
 import '@run-apparel/ui/dye.css'
+import '@run-apparel/ui/viewer-controls.css'
 import './styles/page.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

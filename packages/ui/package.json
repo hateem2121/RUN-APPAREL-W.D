@@ -14,6 +14,7 @@
     "./cyrillic.css": "./src/cyrillic.css",
     "./fallback-faces.css": "./src/fallback-faces.css",
     "./dye.css": "./src/dye.css",
+    "./viewer-controls.css": "./src/viewer-controls.css",
     "./fonts/*": "./fonts/*"
   },
   "files": [

@@ -43,6 +43,21 @@ export type ViewerWords = {
   readonly selectColourway: string
   readonly cameraPositions: string
   readonly cameraViews: { readonly front: string; readonly back: string; readonly side: string }
+  readonly inspectionControls: string
+  readonly resetView: string
+  readonly move: string
+  readonly moveControls: string
+  readonly rotateControls: string
+  readonly rotateSubtitle: string
+  readonly rotateUp: string
+  readonly rotateDown: string
+  readonly rotateLeft: string
+  readonly rotateRight: string
+  readonly panControls: string
+  readonly panSubtitle: string
+  readonly announceZoomedIn: string
+  readonly announceZoomedOut: string
+  readonly announceViewReset: string
   readonly couldNotConnect: string
   readonly loadNotice: string
   readonly comingSoonNotice: string
@@ -170,6 +185,21 @@ const EN: ViewerWords = {
   selectColourway: 'Select colorway',
   cameraPositions: 'Camera positions',
   cameraViews: { front: 'front', back: 'back', side: 'side' },
+  inspectionControls: 'Inspection controls',
+  resetView: 'Reset view',
+  move: 'Move',
+  moveControls: 'Rotate and pan controls',
+  rotateControls: 'Rotate',
+  rotateSubtitle: 'Orbit 3D model',
+  rotateUp: 'Rotate up',
+  rotateDown: 'Rotate down',
+  rotateLeft: 'Rotate left',
+  rotateRight: 'Rotate right',
+  panControls: 'Pan',
+  panSubtitle: 'Shift frame axis',
+  announceZoomedIn: 'Zoomed in.',
+  announceZoomedOut: 'Zoomed out.',
+  announceViewReset: 'View reset.',
   couldNotConnect: 'The 3D view could not connect. You can try again or use the picture.',
   loadNotice: LOAD_NOTICE,
   comingSoonNotice: COMING_SOON_NOTICE,
@@ -198,7 +228,7 @@ const EN: ViewerWords = {
   announceLoadingPercent: (percent) => `Loading the interactive 3D model, ${percent} percent.`,
   announceShowing: (name, colour) => `Showing ${name} in ${colour}.`,
   keyboardHelp:
-    'Drag or press the arrow keys to rotate. Scroll, pinch, or press Page Up and Page Down to zoom.',
+    'Drag, press the arrow keys, or use the rotate and pan buttons to move the model. Scroll, pinch, press Page Up and Page Down, or use the zoom buttons to zoom.',
   labelNoConnection: '[ NO CONNECTION ]',
   labelUnavailableNow: '[ TEMPORARILY UNAVAILABLE ]',
   labelPageError: '[ PAGE ERROR ]',

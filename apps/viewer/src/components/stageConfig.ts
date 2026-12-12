@@ -25,9 +25,11 @@ export interface ModelViewerEl extends HTMLElement {
   model?: { materials?: readonly { name?: string; isLoaded?: boolean }[] }
   /** Model extents in metres. Feeds the adaptive near plane — see camera-near-plane.ts. */
   getDimensions?: () => { x: number; y: number; z: number }
-  /** Current orbit. `radius` is the camera distance the near plane has to follow. */
-  getCameraOrbit?: () => { radius: number }
-  /** Current field of view in DEGREES. Drives the adaptive pan curve. */
+  /** Current orbit in radians and metres. Feeds the adaptive near plane and single-pointer controls. */
+  getCameraOrbit?: () => { theta: number; phi: number; radius: number }
+  /** Current camera target in metres. Feeds single-pointer pan controls. */
+  getCameraTarget?: () => { x: number; y: number; z: number }
+  /** Current field of view in DEGREES. Drives the adaptive pan curve and zoom controls. */
   getFieldOfView?: () => number
   /**
    * Whether THIS device can enter AR. False on every desktop and on Android here

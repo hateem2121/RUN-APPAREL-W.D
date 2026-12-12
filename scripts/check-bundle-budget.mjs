@@ -366,6 +366,11 @@ const REPORT_ONLY = process.argv.includes('--report')
  *       script        budget 509,464 -> 600,000 (headroom ~90 KB on CI)
  *   With that much room this line no longer catches a small regression; the per-file list it
  *   prints still shows where the weight is.
+ *   ⚠️ 2026-12-12, single-pointer 3D viewer controls (WCAG 2.2 2.5.1 & 2.5.7). Added the shared
+ *   `packages/ui/src/viewer-controls.css` (inspection pill, 44px controls, expanded ROTATE/PAN
+ *   tray, forced-colors rules) and Stage plinth container-query rules in `apps/viewer/src/styles/page.css`.
+ *   Measured on this branch (`--report`, gzip level 9): stylesheet 18,379 B vs 17,859 B (+520 B over).
+ *       stylesheet    budget 17,859 -> 18,800 (+941 B; headroom 421 B)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
@@ -392,7 +397,7 @@ const BUDGETS = {
     expectEmpty: true,
   },
   font: { bytes: 317_000, note: 'self-hosted Archivo + Instrument Serif subsets' },
-  stylesheet: { bytes: 17_859, note: 'CSS' },
+  stylesheet: { bytes: 18_800, note: 'CSS' },
 }
 
 /**
