@@ -603,6 +603,14 @@ export async function ContactPageView({
                 >
                   {t(locale, 'Or email us instead')}
                 </a>
+                <a
+                  className="btn btn--ghost"
+                  href={whatsapp}
+                  rel="noopener"
+                  data-contact-place="form"
+                >
+                  {t(locale, 'WhatsApp us')}
+                </a>
               </div>
 
               {/*

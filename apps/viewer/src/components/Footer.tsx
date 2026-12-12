@@ -1,4 +1,5 @@
 import {
+  askAboutGarmentPath,
   CLIMATE_COMMITMENT,
   CONSENT_OPEN_EVENT,
   capacityLines,
@@ -17,6 +18,7 @@ import { track } from '../lib/analytics'
 import { reloadOnChunkFailure } from '../lib/staleChunkReload'
 import { chrome, footerLine, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
+import type { AskedGarment } from './Contact'
 import { FooterGlow, FooterWordmark } from './FooterLive'
 import { LazyPieceBoundary } from './LazyPieceBoundary'
 
@@ -57,7 +59,14 @@ const loadPrompt = () => {
 }
 const FooterTab = lazy(() => loadPrompt().then((m) => ({ default: m.FooterTab })))
 const FooterQuestion = lazy(() => loadPrompt().then((m) => ({ default: m.FooterQuestion })))
-export function Footer({ settings }: { settings: ViewerSiteSettings }) {
+export function Footer({
+  settings,
+  garment,
+}: {
+  settings: ViewerSiteSettings
+  /** Active garment and colourway on a garment page, carried to the Contact form. */
+  garment?: Pick<AskedGarment, 'productSlug' | 'colourSlug'>
+}) {
   // An API answer cached before the footer joined it (2026-10) has none: the copy's defaults,
   // and no claim — a claim never has a default.
   const f = settings.footer ?? EMPTY_FOOTER
@@ -65,6 +74,9 @@ export function Footer({ settings }: { settings: ViewerSiteSettings }) {
   const marks = marksFor(f.certifications)
   const c = chrome()
   const words = c.footer
+  const contactPath = garment
+    ? sitePath(askAboutGarmentPath(garment.productSlug, garment.colourSlug))
+    : sitePath('/contact')
   // A phone's colour beyond the page is the footer's only while the footer is on screen
   // (packages/ui/src/footer.css says why; the website's FooterInView.tsx does the same).
   useEffect(() => watchFooterInView(document), [])
@@ -75,10 +87,7 @@ export function Footer({ settings }: { settings: ViewerSiteSettings }) {
         <Suspense fallback={null}>
           {/* Words and links in the page's language are worked out HERE and passed down: this lazy
               piece imports no language helper, so it adds no chunk to the first load (PF-16). */}
-          <FooterTab
-            label={footerLine(f.ctaLabel)}
-            href={`${SITE_ORIGIN}${sitePath('/contact')}`}
-          />
+          <FooterTab label={footerLine(f.ctaLabel)} href={`${SITE_ORIGIN}${contactPath}`} />
         </Suspense>
       </LazyPieceBoundary>
       <div className="site-footer__slab">
@@ -252,12 +261,16 @@ export function Footer({ settings }: { settings: ViewerSiteSettings }) {
           <div className="footer-legal">
             <span translate="no">{settings.legalLine}</span>
             <span>{settings.footerLine}</span>
-            {c.footerLinks.map((link) =>
-              link.consent ? (
+            {c.footerLinks.map((link) => {
+              const target =
+                garment && (link.href === '/contact' || link.href === sitePath('/contact'))
+                  ? contactPath
+                  : link.href
+              return link.consent ? (
                 <a
                   key={link.href}
                   className="nav-link"
-                  href={`${SITE_ORIGIN}${link.href}`}
+                  href={`${SITE_ORIGIN}${target}`}
                   onClick={(event) => {
                     // Not cancelled means no question was listening: let the link navigate.
                     const answered = !document.dispatchEvent(
@@ -269,11 +282,11 @@ export function Footer({ settings }: { settings: ViewerSiteSettings }) {
                   {link.label}
                 </a>
               ) : (
-                <a key={link.href} className="nav-link" href={`${SITE_ORIGIN}${link.href}`}>
+                <a key={link.href} className="nav-link" href={`${SITE_ORIGIN}${target}`}>
                   {link.label}
                 </a>
-              ),
-            )}
+              )
+            })}
             {/*
               «English», on Russian pages only, to the English home: the website's Russian footer
               (SiteFooter.tsx, owner 2026-11-15; the English footer has none, it wrapped at 768px).
