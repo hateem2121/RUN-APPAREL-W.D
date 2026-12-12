@@ -16,6 +16,9 @@ const FOOTER_SELECTOR = '.site-footer'
 /** The cookie consent banner: the sticky bar steps aside while it is open. */
 const CONSENT_SELECTOR = '.consent'
 
+/** Full-bleed sticky stages that own the bottom edge of the viewport while on screen. */
+const FULL_BLEED_STAGE_SELECTOR = '.order-stages, .about-hero'
+
 /** How much of an in-page primary CTA counts as visible (matches viewer actionBarStepsAside). */
 const CTA_VISIBLE_RATIO = 0.95
 
@@ -53,7 +56,8 @@ export function buildMobileWhatsAppHref(
  * Renders both links in server HTML so navigation works with JavaScript disabled. Automatically
  * sets `data-tucked` (non-interactive and removed from keyboard tab order) on `/contact` and
  * `/ru/contact`, whenever `SiteFooter` enters view, whenever an in-page `.site-actions` primary
- * CTA is visible, or while `ConsentBanner` is open.
+ * CTA is visible, whenever a full-bleed sticky stage (`.order-stages` or `.about-hero`)
+ * occupies the viewport, or while `ConsentBanner` is open.
  */
 export function MobileContactBar({
   whatsappNumber,
@@ -80,9 +84,19 @@ export function MobileContactBar({
     let footerShows = false
     let consentOpen = Boolean(doc.querySelector(CONSENT_SELECTOR))
     const visibleCtas = new Set<Element>()
+    const visibleStages = new Set<Element>()
+
+    const stages = [...doc.querySelectorAll(FULL_BLEED_STAGE_SELECTOR)]
+    const vh = doc.defaultView?.innerHeight ?? 0
+    for (const stage of stages) {
+      const rect = stage.getBoundingClientRect()
+      if (rect.height > 0 && rect.bottom > 0 && rect.top < vh) {
+        visibleStages.add(stage)
+      }
+    }
 
     const decide = () => {
-      setTuckedByPage(consentOpen || footerShows || visibleCtas.size > 0)
+      setTuckedByPage(consentOpen || footerShows || visibleCtas.size > 0 || visibleStages.size > 0)
     }
     decide()
 
@@ -116,6 +130,14 @@ export function MobileContactBar({
       for (const observer of observers) observer.disconnect()
       observers = []
       visibleCtas.clear()
+      visibleStages.clear()
+      const currentVh = doc.defaultView?.innerHeight ?? 0
+      for (const stage of stages) {
+        const rect = stage.getBoundingClientRect()
+        if (rect.height > 0 && rect.bottom > 0 && rect.top < currentVh) {
+          visibleStages.add(stage)
+        }
+      }
       footerShows = false
 
       if (ctas.length > 0) {
@@ -134,6 +156,24 @@ export function MobileContactBar({
         )
         for (const cta of ctas) ctaObserver.observe(cta)
         observers.push(ctaObserver)
+      }
+
+      if (stages.length > 0) {
+        const stageObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                visibleStages.add(entry.target)
+              } else {
+                visibleStages.delete(entry.target)
+              }
+            }
+            decide()
+          },
+          { rootMargin: '0px', threshold: 0 },
+        )
+        for (const stage of stages) stageObserver.observe(stage)
+        observers.push(stageObserver)
       }
 
       if (footer) {

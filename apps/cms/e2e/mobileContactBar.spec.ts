@@ -137,6 +137,20 @@ test.describe('Mobile sticky contact bar', () => {
     await expect(aside).not.toHaveAttribute('data-tucked', '')
     await expect(aside).toBeVisible()
   })
+
+  test('tucks while full-bleed sticky stages (.about-hero and .order-stages) are on screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await page.goto('/about')
+    await scriptsHaveRun(page)
+    await expect(bar(page)).toHaveAttribute('data-tucked', '')
+
+    await page.goto('/')
+    await scriptsHaveRun(page)
+    await page.locator('.order-stages').scrollIntoViewIfNeeded()
+    await expect(bar(page)).toHaveAttribute('data-tucked', '')
+  })
 })
 
 test.describe('Contact CTA routing and in-page WhatsApp actions', () => {

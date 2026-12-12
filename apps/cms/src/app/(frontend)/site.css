@@ -11023,8 +11023,9 @@ html[data-preload="lifting"] .preloader__lockup {
   }
 }
 
-/* Tuck away when ConsentBanner is open or when data-tucked is set by MobileContactBar. */
-:root:has(.consent) .site-action-bar {
+/* Tuck away when ConsentBanner is open, while the /about sticky hero owns the foot, or when data-tucked is set by MobileContactBar. */
+:root:has(.consent) .site-action-bar,
+:root:has(.about-hero__stage[data-edge="on"]) .site-action-bar {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
