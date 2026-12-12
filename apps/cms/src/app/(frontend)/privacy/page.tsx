@@ -113,10 +113,12 @@ export const metadata: Metadata = buildMetadata({
  * wrangler.door.jsonc and apps/viewer/wrangler.jsonc; the apex-404 Worker, which serves only the
  * document links, has `invocation_logs: false`). Cloudflare's Workers Logs page
  * (developers.cloudflare.com/workers/observability/logs/workers-logs/, read 2026-12-12) says each
- * invocation log holds the request, the response and related metadata, and its changelog of
- * 2025-04-07 that request metadata and headers are captured. How long Cloudflare keeps them is not
- * stated (not checked). After the post-merge review the same day the owner approved three more
- * changes: "a Google tool" where Stitch Loop is first named, Cloudflare's request log beside Sentry in
+ * invocation log holds the request, the response and related metadata; its changelog entry
+ * (developers.cloudflare.com/changelog/post/2025-04-07-increase-trace-events-limit/) says request
+ * metadata and headers are captured. The same page's Limits table gives a maximum log retention of
+ * 7 days (Workers Pricing: 3 days on Free, 7 on Paid; both read 2026-12-12), so "kept briefly by our
+ * providers and then deleted" holds for this log. After the post-merge review the same day the
+ * owner approved three more changes: "a Google tool" where Stitch Loop is first named, Cloudflare's request log beside Sentry in
  * "Where it goes", and one retention line, because Stitch Loop's privacy panel (read 2026-12-12)
  * gives no retention period. All pinned by e2e/privacyClaims.spec.ts.
  */
