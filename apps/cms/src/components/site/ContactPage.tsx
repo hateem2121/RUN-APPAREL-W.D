@@ -457,6 +457,8 @@ export async function ContactPageView({
                       pattern={EMAIL_INPUT_PATTERN}
                       maxLength={MAX_LENGTHS.email}
                       autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
                       spellCheck={false}
                       data-check
                     />

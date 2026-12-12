@@ -65,8 +65,9 @@ const WORDS_RU: typeof WORDS_EN = {
  * mounted INSIDE the server-rendered `<form>` and acting on it.
  *
  * ⚠️ THE FORM IS COMPLETE WITHOUT THIS. The server sends every field, one Send button and the
- * browser's own checks (`required`, `type="email"`, `maxlength`), so a visitor without
- * JavaScript sends exactly as before. This adds four things on top:
+ * browser's own checks (`required`, `type="text"` with `inputMode="email"` and
+ * `pattern={EMAIL_INPUT_PATTERN}` derived from `LOOKS_LIKE_EMAIL`, `maxlength`), so a visitor
+ * without JavaScript sends exactly as before. This adds four things on top:
  *
  * 1. A field LEFT wrongly filled says what is wrong underneath it (NN/g: show an error once
  *    the person has left the field, never while they are still typing), and the message
