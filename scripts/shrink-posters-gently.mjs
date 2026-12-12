@@ -34,9 +34,16 @@
  *   node scripts/shrink-posters-gently.mjs --apply    # asks for the key, hidden;
  *                                                     # uploads and repoints
  *
- * ⚠️ DO NOT PUT THE KEY ON THE COMMAND LINE — see scripts/apply-footer-facts.mjs's
- * header for why that specific shape failed twice on 2026-09-16. This script asks
- * for the key the same way, for the same reasons.
+ * ⚠️ DO NOT PUT THE KEY ON THE COMMAND LINE — THE KEY IS ASKED FOR, NOT PASSED AS
+ * `CMS_API_KEY=… node …`, AND THAT IS A FIX FOR TWO FAULTS (2026-09-16 incident).
+ * On 2026-09-16 the owner ran a written `CMS_API_KEY=… node …` command twice with the
+ * placeholder still in place — first `paste-your-key-here`, then `your-real-key` —
+ * because a command block is something you run, not something you edit first. That is
+ * an instruction-design fault, not a user error, and no amount of pattern-matching the
+ * placeholder fixes the shape of it. Worse, `CMS_API_KEY=<secret> node …` writes the
+ * key into shell history in plain text, where it outlives the minute it was needed
+ * for. Asking for it leaves the command free of secrets. `CMS_API_KEY` still wins when
+ * already exported, for CI; it is simply never what anyone is handed.
  */
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
@@ -326,12 +333,22 @@ export function readBackProblems(sent, stored) {
 }
 
 /**
- * Same rule as scripts/apply-footer-facts.mjs's inline check on the key it reads.
+ * Backstop for the environment-variable route (`CMS_API_KEY`), guarding against the
+ * 2026-09-16 incident where a placeholder (`paste-your-key-here`, then `your-real-key`)
+ * was run through as a real key twice because a command block is something you run, not
+ * something you edit first (see this file's header).
+ *
+ * Narrow on purpose: whitespace, or wording that appears in instructions and cannot
+ * occur in an opaque token. No length or character-set floor — guessing a key's format
+ * risks rejecting a valid key and stranding whoever is running it.
+ *
+ * ⚠️ NO BARE ENGLISH WORDS HERE. A first pass listed `your`, `here` and `example` on
+ * their own, which is a format assumption by the back door: a real key containing
+ * `here` would strand whoever is running it with no way round. Every pattern below
+ * needs BOTH halves of a placeholder, or a character a token cannot contain.
+ *
  * Kept as its own named export here so the refusal gets the same "catches its own
  * fault" test as every other rule in this file, rather than being trusted untested.
- * See that script's header for the incident this guards against (2026-09-16: a
- * placeholder run through as a real key, twice, because a command block is
- * something you run, not something you edit first).
  *
  * @param {string} key
  * @returns {boolean}
@@ -645,9 +662,13 @@ function printDryRunTable(rows) {
 }
 
 /**
- * Hidden entry, character by character — same approach as
- * scripts/apply-footer-facts.mjs's readHidden, for the same reason: `readline`
- * echoes, which is correct for a `[y/N]` and wrong for a secret.
+ * Hidden entry, character by character (added after the 2026-09-16 incident so a key
+ * is never put on the command line or left in shell history — see this file's header).
+ * `readline/promises` is the repo's existing prompt (see `scripts/find-orphan-media.mjs`),
+ * but it ECHOES — correct for a `[y/N]`, wrong for a secret — and muting it means
+ * reaching for `_writeToOutput`, which is private. Raw mode is documented, so the
+ * characters are assembled here instead, iterated per character because a paste arrives
+ * as one chunk that may carry its own newline.
  *
  * Compared by CODE POINT, not by a literal control character in a string — Ctrl-D,
  * Ctrl-C and DEL are non-printing, and this repo's own tooling has already turned an

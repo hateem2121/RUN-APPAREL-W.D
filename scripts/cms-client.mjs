@@ -27,8 +27,8 @@
  *      (service run-apparel-cms-api-key, account cms) only for a script that asks for it
  *      (`keychain: true`), because three scripts have always read it and ten never have, and a
  *      dry run must not start using a stored key it was never given. The hidden prompt that
- *      `apply-footer-facts` and `shrink-posters-gently` show stays in those two scripts and
- *      hands the typed key to this client. `resolveCmsKey`.
+ *      `shrink-posters-gently` shows (added after the 2026-09-16 incident — see its header)
+ *      stays in that script and hands the typed key to this client. `resolveCmsKey`.
  *   3. DRY RUN IS THE DEFAULT. A client made without `apply: true` makes NO write request: every
  *      write method answers `{ ok: true, dryRun: true }` and never touches the network. A script
  *      that forgets to pass `apply` therefore cannot write.

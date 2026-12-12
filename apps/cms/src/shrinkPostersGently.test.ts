@@ -359,7 +359,7 @@ describe('readBackProblems', () => {
 })
 
 describe('looksLikeInstructionText', () => {
-  it('refuses whitespace and placeholder-shaped text — same rule as apply-footer-facts.mjs', () => {
+  it('refuses whitespace and placeholder-shaped text (2026-09-16 incident guard)', () => {
     expect(looksLikeInstructionText('paste-your-key-here')).toBe(true)
     expect(looksLikeInstructionText('your-real-key')).toBe(true)
     expect(looksLikeInstructionText('<key>')).toBe(true)
