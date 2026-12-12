@@ -135,12 +135,15 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 const MOBILE_CONTACT_ROUTING = '2026-12-12T16:05:00+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
-  // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
-  // Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment,
-  // the shipping map draws its routes with country names, and №03's first frame waits until it is
-  // on screen).
-  '/': page(MOBILE_CONTACT_ROUTING, 'd37a53f48eb2'),
+  // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
+  // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
+  // (MOBILE_CONTACT_ROUTING); the time `date` printed after the merge. Before:
+  // MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on
+  // 10 Dec (15:28:49), the parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the
+  // video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of
+  // 28 Nov (№02's colour dots change the garment, the shipping map draws its routes with country
+  // names, and №03's first frame waits until it is on screen).
+  '/': page('2026-12-12T22:56:35+05:00', '5158fb3e2a18'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page(MOBILE_CONTACT_ROUTING, '25b871cba3b2'),

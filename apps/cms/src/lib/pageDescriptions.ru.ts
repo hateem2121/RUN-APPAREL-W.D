@@ -7,10 +7,10 @@
  * here; the home description's "50" is typed in the English too, and is kept as it is there.
  */
 
-export const HOME_TITLE_RU = 'RUN APPAREL | Производитель спортивной одежды под ваш бренд'
+export const HOME_TITLE_RU = 'RUN APPAREL | Контрактный пошив спортивной одежды СТМ'
 
 export const HOME_DESCRIPTION_RU =
-  'RUN APPAREL — производитель спортивной одежды под ваш бренд в Пакистане: командная форма, униформа, повседневная и верхняя одежда, аксессуары. От 50 шт./модель.'
+  'RUN APPAREL — контрактное производство спортивной одежды оптом в Пакистане: командная форма, фитнес, верхняя одежда и аксессуары СТМ. От 50 шт./модель.'
 
 /** `WHAT_WE_ARE`, in the case the sentence needs. */
 const WHAT_WE_ARE_RU = 'производителем спортивной одежды под вашим брендом в Сиалкоте, Пакистан'
