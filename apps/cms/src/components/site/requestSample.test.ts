@@ -4,14 +4,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { FAMILY_PAGES } from '../../lib/familyPages'
 import { FAMILY_PAGES_RU } from '../../lib/familyPages.ru'
-import { guideAt } from '../../lib/guides'
+import { GUIDES, guideAt } from '../../lib/guides'
 import { localHref } from '../../lib/i18n/localHref'
 import { guideAtRu } from '../../lib/i18n/ruNames'
 import { SUBJECT_IDS, SUBJECTS, subjectHref } from '../../lib/inquiryForm'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { ContactPageView } from './ContactPage'
 import { FamilyLanding } from './FamilyLanding'
-import { GuidePage } from './GuidePage'
+import { GuidePage, MID_GUIDE_MIN_SECTIONS } from './GuidePage'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: unknown }) =>
@@ -147,8 +147,7 @@ describe('the seven buyer pages offer "Request a sample" in their closing block'
   })
 })
 
-describe('the samples guide offers it too, and the other guides do not', () => {
-  const PATH = '/guides/minimum-order-and-samples'
+describe('every buyer guide offers "Request a sample" in its closing block (and mid-guide CTA on 6+ section guides)', () => {
   const drawn = (path: string, locale: 'en' | 'ru') =>
     renderToStaticMarkup(
       createElement(GuidePage, {
@@ -157,21 +156,22 @@ describe('the samples guide offers it too, and the other guides do not', () => {
       }),
     )
 
-  for (const locale of ['en', 'ru'] as const) {
-    it(`${locale}: once, after the closing block's one primary button`, () => {
-      const html = drawn(PATH, locale)
-      expect(sampleLinks(html).map((link) => link[2])).toEqual([WORDS[locale]])
-      const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
-      expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(
-        closing.indexOf('href="/contact#inquiry"'),
-      )
-      expect(countOf(html, 'btn--primary')).toBe(1)
-    })
+  for (const guide of GUIDES) {
+    for (const locale of ['en', 'ru'] as const) {
+      it(`${locale} ${guide.path}: after the primary button in SiteClosing (and mid-guide CTA when 6+ sections)`, () => {
+        const html = drawn(guide.path, locale)
+        const expectedCount = guide.sections.length >= MID_GUIDE_MIN_SECTIONS ? 2 : 1
+        expect(sampleLinks(html).map((link) => link[2])).toEqual(
+          Array(expectedCount).fill(WORDS[locale]),
+        )
+        const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
+        expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(
+          closing.indexOf('href="/contact#inquiry"'),
+        )
+        expect(countOf(html, 'href="/contact#inquiry"')).toBe(expectedCount)
+      })
+    }
   }
-
-  it('not on a guide about something else', () => {
-    expect(sampleLinks(drawn('/guides/garment-printing-methods', 'en'))).toEqual([])
-  })
 })
 
 describe('on a Russian page the link goes to the Russian form', () => {

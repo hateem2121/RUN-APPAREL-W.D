@@ -65,9 +65,10 @@ describe('shouldReturnNotFound', () => {
     expect(decide('/env/studio-soft.hdr', null)).toBe(false)
   })
 
-  it('only applies to GET', () => {
-    expect(decide('/a/b/c', HTML, 'HEAD')).toBe(false)
+  it('applies to GET and HEAD, and ignores POST and OPTIONS', () => {
+    expect(decide('/a/b/c', HTML, 'HEAD')).toBe(true)
     expect(decide('/a/b/c', HTML, 'POST')).toBe(false)
+    expect(decide('/a/b/c', HTML, 'OPTIONS')).toBe(false)
   })
 
   it('agrees with the app about what a product page is — negative control', () => {
@@ -117,10 +118,15 @@ describe('a single segment carrying a dot is a missing FILE, not a product', () 
     })
   }
 
-  // The website hands /products/<product>[/<colour>] to this Worker since the domain move
-  // (2026-09-28), so a missing file one folder down is two segments, not one. Measured the
-  // first time a smoke asked for /products/manifest.webmanifest: 200 text/html.
-  for (const pathname of ['/products/manifest.webmanifest', '/products/favicon.ico']) {
+  // The website hands /products/<product>[/<colour>] (2026-09-28) and
+  // /ru/products/<product>[/<colour>] (2026-11-16) to this Worker, so a missing file
+  // under either folder is two or three segments, not one.
+  for (const pathname of [
+    '/products/manifest.webmanifest',
+    '/products/favicon.ico',
+    '/ru/products/manifest.webmanifest',
+    '/ru/products/favicon.ico',
+  ]) {
     it(`404s ${pathname} under the website's garment folder`, () => {
       expect(
         shouldReturnNotFound({
@@ -140,6 +146,8 @@ describe('a single segment carrying a dot is a missing FILE, not a product', () 
       '/r-milo-pro/bottle-green',
       '/products/rxps/wine',
       '/products/rxps',
+      '/ru/products/rxps/wine',
+      '/ru/products/rxps',
     ]) {
       expect(
         shouldReturnNotFound({
@@ -175,7 +183,7 @@ describe('a single segment carrying a dot is a missing FILE, not a product', () 
     ).toBe(false)
   })
 
-  it('still refuses to 404 the site root or a non-GET', () => {
+  it('404s missing files on HEAD, while still refusing to 404 the site root, POST, or OPTIONS', () => {
     expect(
       shouldReturnNotFound({
         pathname: '/',
@@ -188,6 +196,22 @@ describe('a single segment carrying a dot is a missing FILE, not a product', () 
       shouldReturnNotFound({
         pathname: '/favicon.ico',
         method: 'HEAD',
+        routeParsed: true,
+        contentType: 'text/html',
+      }),
+    ).toBe(true)
+    expect(
+      shouldReturnNotFound({
+        pathname: '/favicon.ico',
+        method: 'POST',
+        routeParsed: true,
+        contentType: 'text/html',
+      }),
+    ).toBe(false)
+    expect(
+      shouldReturnNotFound({
+        pathname: '/favicon.ico',
+        method: 'OPTIONS',
         routeParsed: true,
         contentType: 'text/html',
       }),

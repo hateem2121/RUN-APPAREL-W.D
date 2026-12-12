@@ -61,6 +61,61 @@ describe('downloadWithRetries (issue #41)', () => {
       expect(call[3]).toEqual({ stallMs: 12_000, expectedBytes: 3_839_756 })
     }
   })
+
+  it('forwards progressIntervalMs to every attempt', async () => {
+    const fetcher = vi.fn().mockImplementationOnce(stall).mockImplementationOnce(ok)
+    await downloadWithRetries('u', {
+      onProgress: () => {},
+      fetcher,
+      expectedBytes: 3_839_756,
+      progressIntervalMs: 100,
+    })
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    for (const call of fetcher.mock.calls) {
+      expect(call[3]).toEqual({
+        stallMs: 12_000,
+        expectedBytes: 3_839_756,
+        progressIntervalMs: 100,
+      })
+    }
+  })
+
+  it('emits the first chunk of a retry immediately even when progressIntervalMs is set', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response('busy', { status: 503, headers: { 'Retry-After': '1' } }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(new Uint8Array(64))
+                setTimeout(() => {
+                  controller.enqueue(new Uint8Array(64))
+                  controller.close()
+                }, 20)
+              },
+            }),
+            { headers: { 'content-length': '128', 'content-type': 'model/gltf-binary' } },
+          ),
+        )
+      vi.stubGlobal('fetch', fetch)
+      const seen: number[] = []
+      const result = downloadWithRetries('https://media.example/garment.glb', {
+        onProgress: (p) => seen.push(p.loaded),
+        progressIntervalMs: 100,
+      })
+      await vi.runAllTimersAsync()
+      await result
+      expect(seen).toEqual([64, 128])
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('temporary connection recovery', () => {

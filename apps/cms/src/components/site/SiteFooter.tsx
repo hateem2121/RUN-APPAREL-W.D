@@ -296,7 +296,7 @@ export function SiteFooter({
                   src={CLIMATE_COMMITMENT.logo.src}
                   width={CLIMATE_COMMITMENT.logo.width}
                   height={CLIMATE_COMMITMENT.logo.height}
-                  alt={CLIMATE_COMMITMENT.logo.alt}
+                  alt={say(CLIMATE_COMMITMENT.logo.alt)}
                   loading="lazy"
                   decoding="async"
                 />

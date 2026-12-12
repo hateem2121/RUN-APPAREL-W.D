@@ -3,6 +3,7 @@ import {
   CONSENT_OPEN_EVENT,
   DEFAULT_SITE_SETTINGS,
   EMPTY_FOOTER,
+  FOOTER_RU,
   formatAddress,
   SITE_FOOTER_LINKS,
   SITE_FOOTER_MADE,
@@ -11,6 +12,8 @@ import {
 import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { registerRussian } from '../lib/locale'
+import { RU_PACK } from '../lib/ru'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { Footer } from './Footer'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -332,6 +335,22 @@ describe('Footer', () => {
         `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
       )
     } finally {
+      window.history.pushState({}, '', before)
+    }
+  })
+
+  it('localizes the climate commitment badge alt text on Russian garment pages (WCAG 3.1.2)', () => {
+    const before = window.location.pathname
+    registerRussian(RU_PACK)
+    try {
+      window.history.pushState({}, '', '/ru/products/n001/wine')
+      render(<Footer settings={settings} />)
+      const ruAlt = FOOTER_RU[CLIMATE_COMMITMENT.logo.alt]
+      expect(ruAlt).toBeDefined()
+      const marks = [...host.querySelectorAll<HTMLImageElement>('.footer-marks img')]
+      expect(marks.map((img) => img.alt)).toEqual([ruAlt])
+    } finally {
+      registerRussian(null)
       window.history.pushState({}, '', before)
     }
   })

@@ -7,9 +7,22 @@ import {
   type ViewerApiSuccess,
   type ViewerColourway,
 } from '@run-apparel/shared'
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import { flushSync } from 'react-dom'
-import { boundingRadius, installAdaptiveNearPlane, internalCamera } from '../lib/camera-near-plane'
+import {
+  boundingRadius,
+  installAdaptiveNearPlane,
+  internalCamera,
+  refreshAdaptiveNearPlane,
+} from '../lib/camera-near-plane'
 import { applyDecalDepthBias, askForFrame, correlatedThreeMaterials } from '../lib/decal-depth-bias'
 import { track } from '../lib/analytics'
 import { canRender3D, prefersReducedMotion, savesData } from '../lib/capabilities'
@@ -267,12 +280,29 @@ export function Stage({
   const retryWaiting = downloadAttempt > 1 && bytesLoaded === 0
   /**
    * What <model-viewer> is actually given: a `blob:` URL once we have fetched the
-   * file ourselves, or the plain URL if that failed.
+   * file ourselves.
    *
-   * The element is not rendered until this is set, which is load-bearing — with
-   * both the element and our fetch active at once the file downloads twice.
+   * `<model-viewer>` mounts as soon as `libReady && !fallback` holds so WebGL setup
+   * and HDR environment baking run alongside the GLB transfer, with `src` omitted
+   * (`undefined`) until this is set — omitting `src` is load-bearing, because giving
+   * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
+  /**
+   * Clear downloaded-model and progress state before starting a fresh load (WebGL context loss,
+   * context restore, or manual retry). Without this, `resolvedSrc` keeps a revoked blob URL,
+   * `loadedSrcRef.current` routes post-restore errors to `VARIANT_NOTICE`, and a prior retried
+   * download leaves `downloadAttempt > 1` so `retryWaiting` flashes during `pictureHeadStart`.
+   */
+  const resetModelLoadState = useCallback(() => {
+    loadedSrcRef.current = null
+    setResolvedSrc(null)
+    setDownloadAttempt(1)
+    setBytesLoaded(0)
+    setBytesTotal(0)
+    setRate(null)
+    setNotice(null)
+  }, [])
 
   // Attempt 3D only when the device/browser/network can carry it.
   //
@@ -622,8 +652,8 @@ export function Stage({
           // invited to interact with a model that no longer exists. Found
           // 2026-08-14. The model is genuinely gone here, so the flag saying it
           // is loaded was simply wrong.
+          resetModelLoadState()
           dispatchPhase({ type: 'context-lost' })
-          setNotice(null)
           diagnostic('webgl-context-lost', { product: product.productCode })
           // …and back to the model when the GPU returns the context (audit VWR-05, 29 Nov 2026):
           // until then the picture stayed until a reload. The watch is on model-viewer's shared
@@ -632,6 +662,7 @@ export function Stage({
           stopRestoreWatchRef.current = watchContextRestore(el, () => {
             stopRestoreWatchRef.current = null
             diagnostic('webgl-context-restored', { product: product.productCode })
+            resetModelLoadState()
             dispatchPhase({ type: 'context-restored' })
           })
           // Silence here would hide a model-viewer upgrade that moved the renderer.
@@ -654,11 +685,13 @@ export function Stage({
       }
       const onCameraChange = (event: Event) => {
         const detail = (event as CustomEvent<{ source?: string }>).detail
-        if (detail?.source === 'user-interaction') {
+        if (detail?.source === 'user-interaction' && loadedSrcRef.current) {
           setActiveView(null)
           // They have found it. `user-interaction` is model-viewer's own word for
           // "a human did this", so the programmatic sweep below cannot dismiss
-          // its own cue by firing this handler.
+          // its own cue by firing this handler. Gated on `loadedSrcRef.current`
+          // so drags over the blurred placeholder (`pointer-events: none`) while
+          // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
           dismissCue()
         }
         // Retune the pan for the new zoom level — see src/lib/adaptive-pan.ts.
@@ -674,6 +707,11 @@ export function Stage({
         // the field of view, and the next two-finger gesture after one must not
         // inherit the sensitivity from wherever the visitor had zoomed to before.
         applyAdaptivePan(mvRef.current, panSensRef)
+        // Rebuild the projection matrix on every camera move so radius-only changes
+        // (such as `resetRadius()` after a two-finger release or programmatic view
+        // jumps) re-read the adaptive `near` getter instead of projecting with a
+        // stale near plane.
+        refreshAdaptiveNearPlane(internalCamera(mvRef.current))
       }
       // The model loaded fine and THEN the GPU took the context away. Distinct
       // from `error`, which is a load failure, and previously unhandled: the
@@ -753,10 +791,19 @@ export function Stage({
         el.removeEventListener('render-scale', onRenderScale)
       }
     },
-    // `dismissCue` is a `useCallback([])`, so it is stable and cannot re-run this
-    // ref callback — which would detach and reattach every model event listener.
-    [product.productCode, separateMode, dismissCue],
+    // `dismissCue` and `resetModelLoadState` are `useCallback([])`, so they are stable and
+    // cannot re-run this ref callback — which would detach and reattach every model event listener.
+    [product.productCode, separateMode, dismissCue, resetModelLoadState],
   )
+
+  // Keep the pending variant in sync if the visitor switches colourway while the
+  // GLB is still downloading. `attachRef` only writes `firstVariantRef.current` on
+  // mount, so without this the initial variant flashes for 13-22 ms after `load`.
+  useEffect(() => {
+    if (!separateMode && !modelLoaded && mvRef.current) {
+      mvRef.current.variantName = displayed.variantId
+    }
+  }, [displayed.variantId, modelLoaded, separateMode])
 
   // Apply the colourway currently being displayed — the hovered one if there is
   // one, otherwise the selected one.
@@ -935,6 +982,8 @@ export function Stage({
       downloadWithRetries(glbUrl, {
         signal: controller.signal,
         expectedBytes: glbBytes,
+        // Match the 10 Hz throughput rate window so chunk bursts do not re-render Stage per packet.
+        progressIntervalMs: 100,
         onProgress: ({ loaded, total }) => {
           if (cancelled) return
           latestLoaded = loaded
@@ -1427,6 +1476,11 @@ export function Stage({
    * live region below therefore takes this value, which changes four times.
    */
   const announcedPercent = load.percent === null ? null : Math.floor(load.percent / 25) * 25
+  const placeholderBlur = placeholderBlurPx(load.phase, load.percent)
+  const placeholderStyle = useMemo(
+    () => ({ filter: `blur(${placeholderBlur}px)` }),
+    [placeholderBlur],
+  )
 
   return (
     // The name claimed "Interactive" in every fallback state — no GLB, no WebGL,
@@ -1472,11 +1526,11 @@ export function Stage({
             </g>
           </svg>
 
-          {libReady && resolvedSrc && !fallback && (
+          {libReady && !fallback && (
             <model-viewer
               ref={attachRef}
               className="stage__model"
-              src={resolvedSrc}
+              src={resolvedSrc ?? undefined}
               alt={selected.altText}
               camera-controls=""
               camera-orbit={product.camera.frontCameraOrbit}
@@ -1638,7 +1692,7 @@ export function Stage({
               {...(placeholder.width && placeholder.height
                 ? { width: placeholder.width, height: placeholder.height }
                 : {})}
-              style={{ filter: `blur(${placeholderBlurPx(load.phase, load.percent)}px)` }}
+              style={placeholderStyle}
               onLoad={() => holdPoster(placeholder.url)}
             />
           )}
@@ -1784,12 +1838,10 @@ export function Stage({
             />
           )}
 
-          {/* Mounted UNCONDITIONALLY, with only its text driven. A live region
-              has to exist before its contents change for the announcement to be
-              reliable; inserting an already-populated role="status" is the
-              classic silent case, and iOS VoiceOver — the browser a QR scan
-              opens — is the least forgiving about it. `hidden` keeps it out of
-              the layout and off screen while empty, without unmounting it. */}
+          {/* Visual-only error box: keeps `hidden` for layout collapse (`.stage__failure` stays
+              empty while hidden) and existing `.stage__error:not([hidden])` E2E selectors.
+              Assistive technology hears the error from the always-mounted, non-hidden
+              `.visually-hidden[role="status"]` live region below, avoiding F103 on iOS VoiceOver. */}
           {/* The note and TRY 3D AGAIN stack in ONE positioned box, so the button can
               never overlap a note that wraps to four lines on a 328px phone stage. */}
           <div className="stage__failure">
@@ -1803,11 +1855,7 @@ export function Stage({
                 className="stage__picture"
               />
             )}
-            <p
-              className="stage__error"
-              role="status"
-              hidden={!(notice ?? (fallback ? failureNotice : null))}
-            >
+            <p className="stage__error" hidden={!(notice ?? (fallback ? failureNotice : null))}>
               {notice ?? (fallback ? failureNotice : '')}
             </p>
             {/*
@@ -1826,9 +1874,7 @@ export function Stage({
                 type="button"
                 className="stage__retry"
                 onClick={() => {
-                  setDownloadAttempt(1)
-                  setResolvedSrc(null)
-                  setNotice(null)
+                  resetModelLoadState()
                   dispatchPhase({ type: 'retry' })
                   const canvas = canvasRef.current
                   if (!canvas) return
@@ -1919,6 +1965,11 @@ export function Stage({
               : modelLoaded
                 ? words().announceShowing(product.productName, selected.displayName)
                 : ''}
+        </p>
+        {/* Always mounted and never `hidden`, so iOS VoiceOver and desktop screen readers reliably
+            announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}
+        <p className="visually-hidden" role="status" data-stage-error-live="">
+          {notice ?? (fallback ? failureNotice : '')}
         </p>
         {/* ONE instruction, and it names the keyboard.
             Three overlapping strings described this object — this one, the

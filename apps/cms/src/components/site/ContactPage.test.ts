@@ -104,6 +104,46 @@ describe('ContactPageView form actions', () => {
   })
 })
 
+describe('ContactPageView mobile inquiry intro quick bar and split steps', () => {
+  for (const [locale, expectedWhatsApp, expectedEmail] of [
+    ['en', 'WhatsApp us', 'Email us'],
+    ['ru', 'Написать в WhatsApp', 'Написать на почту'],
+  ] as const) {
+    it(`${locale}: renders WhatsApp and Email ghost buttons in .inquiry-layout__quick and splits .inquiry-steps outside .inquiry-layout__intro`, async () => {
+      const html = await renderContact(locale)
+      const introMatch =
+        /<div class="inquiry-layout__intro">([\s\S]*?)<\/div>\s*<div class="inquiry-layout__main">/.exec(
+          html,
+        )
+      expect(introMatch, '.inquiry-layout__intro missing').not.toBeNull()
+      const introHtml = introMatch?.[1] ?? ''
+
+      // .inquiry-steps is no longer nested inside .inquiry-layout__intro.
+      expect(introHtml).not.toContain('inquiry-steps')
+
+      // .inquiry-layout__quick sits inside .inquiry-layout__intro with WhatsApp + Email ghost links.
+      const quickMatch = /<div class="inquiry-layout__quick">([\s\S]*?)<\/div>/.exec(introHtml)
+      expect(
+        quickMatch,
+        '.inquiry-layout__quick missing from .inquiry-layout__intro',
+      ).not.toBeNull()
+      const quickHtml = quickMatch?.[1] ?? ''
+      expect(quickHtml).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(quickHtml).toContain('rel="noopener"')
+      expect(quickHtml).toContain(`href="mailto:${settings.email}"`)
+      expect(quickHtml).toContain(expectedWhatsApp)
+      expect(quickHtml).toContain(expectedEmail)
+      expect(quickHtml).not.toContain('btn--primary')
+
+      // .inquiry-steps is its own .inquiry-layout__steps grid child after the form.
+      expect(html).toContain('class="inquiry-steps inquiry-layout__steps"')
+      expect(html.indexOf('class="inquiry-steps inquiry-layout__steps"')).toBeGreaterThan(
+        html.indexOf('</form>'),
+      )
+    })
+  }
+})
+
 describe('ContactPageView validation attributes and repeated query params', () => {
   for (const locale of ['en', 'ru'] as const) {
     it(`${locale}: renders derived email, phone and name pattern attributes and text/inputMode=email`, async () => {
