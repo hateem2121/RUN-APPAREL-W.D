@@ -6,7 +6,7 @@ import { FAMILY_PAGE_SOURCES, PUBLIC_PAGE_SOURCES } from '../../publicViewerHead
 import { CMS_PUBLIC_PATHS } from '../../siteHostRules.mjs'
 import { LIVE_TEAMWEAR } from '../../e2e/fixtures/teamwear'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
-import { FACTS } from './companyFacts'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES } from './families'
 import { faqEntryById } from './faqs'
 import { FOOTBALL_KIT_MINIMUM } from './footballKit'
@@ -170,10 +170,25 @@ describe('the words state only what the site already states', () => {
         expect(page.description).toContain(`from ${FOOTBALL_KIT_MINIMUM} kits`)
         expect(page.eyebrow).toContain(`From ${FOOTBALL_KIT_MINIMUM} kits`)
         expect(page.lede).toContain(`${FOOTBALL_KIT_MINIMUM} kits`)
-      } else expect(page.description).toContain(`from ${minimum} pieces`)
+      } else if (!CLOTHING_PAGES.includes(page)) {
+        // Soccer balls and accessories stay at 50 (owner, 12 Dec 2026, "Keep 50").
+        expect(page.description).toContain(`from ${minimum} pieces`)
+      }
       if (CLOTHING_PAGES.includes(page)) {
-        if (page.path !== FOOTBALL_PAGE)
-          expect(page.description).toContain(`from ${minimum} pieces per style`)
+        // Clothing: 250 per style as standard, a 50-piece test run for a first order (owner,
+        // 11 Dec 2026), both named even in the short places ("Both, short", 12 Dec 2026).
+        if (page.path !== FOOTBALL_PAGE) {
+          expect(page.description).toContain(
+            `from ${STANDARD_MINIMUM} pieces per style or a ${minimum}-piece test run`,
+          )
+          expect(page.eyebrow).toContain(
+            `From ${STANDARD_MINIMUM} pieces per style · ${minimum}-piece test run`,
+          )
+          expect(page.lede).toContain(`${STANDARD_MINIMUM} pieces per style`)
+          expect(page.lede.replaceAll('\u00a0', ' ')).toContain(
+            `${minimum}-piece test run for a first order`,
+          )
+        }
         expect(page.lede).toContain(`${sampleDays} working days`)
       } else {
         expect(page.lede).not.toMatch(/working days/i)

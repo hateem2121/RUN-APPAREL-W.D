@@ -1,5 +1,5 @@
 import { FEATURE_NOTES, FIBRE_NOTES, FIT_NOTES } from '@run-apparel/shared'
-import { CERTIFICATION_LINES, FACTS, LEAD_TIME } from './companyFacts'
+import { CERTIFICATION_LINES, FACTS, LEAD_TIME, STANDARD_MINIMUM } from './companyFacts'
 import { faqEntryById, faqVisibleAnswer } from './faqs'
 import { GUIDES } from './guides'
 
@@ -453,7 +453,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     id: 'moq',
     name: 'MOQ (minimum order quantity)',
     category: 'Ordering and production',
-    definition: `The fewest pieces a factory makes in one order. At RUN APPAREL it is ${MINIMUM} pieces per style.`,
+    definition: `The fewest pieces a factory makes in one order. At RUN APPAREL it is ${STANDARD_MINIMUM} pieces per style for clothing, or a ${MINIMUM}-piece test run for a first order; soccer balls and accessories start at ${MINIMUM}.`,
     seeAlso: [MINIMUM_GUIDE, '/faq/orders-and-samples#minimum-order'],
   },
   {

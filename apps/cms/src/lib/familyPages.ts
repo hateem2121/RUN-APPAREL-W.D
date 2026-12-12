@@ -1,5 +1,5 @@
 import { colourHref } from './cardGallery'
-import { FACTS } from './companyFacts'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES, type Family, familyBySlug } from './families'
 import { FOOTBALL_KIT_MINIMUM, FOOTBALL_SOCKS_MINIMUM } from './footballKit'
 import type { ProductCard } from './projectPublic'
@@ -409,7 +409,7 @@ const ACCESSORIES_QUESTIONS: readonly FamilyPageQuestion[] = [
 const FOOTBALL_QUESTIONS: readonly FamilyPageQuestion[] = [
   {
     question: 'What counts as a kit?',
-    answer: `A shirt and shorts. Socks come from our partner makers, from ${FOOTBALL_SOCKS_MINIMUM} pairs ordered with the kits. Every other piece starts at ${MINIMUM} pieces per style.`,
+    answer: `A shirt and shorts. Socks come from our partner makers, from ${FOOTBALL_SOCKS_MINIMUM} pairs ordered with the kits. Every other piece starts at ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece first-order test run.`,
   },
   {
     question: 'What should a club send first?',
@@ -448,11 +448,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-teamwear-manufacturer',
     familySlug: 'teamwear-uniforms',
     title: 'Custom Teamwear & Team Uniform Manufacturer',
-    description: `Custom team kit and uniforms for soccer, American football, tennis, cycling and more, made under your label in Sialkot, Pakistan, from ${MINIMUM} pieces per style.`,
-    eyebrow: `[ Teamwear & Uniforms · From ${MINIMUM} pieces per style ]`,
+    description: `Custom team kit and uniforms for soccer, American football, tennis and cycling, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Teamwear & Uniforms · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Custom teamwear and team uniforms,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label teamwear manufacturer in Sialkot, Pakistan, making team kit and uniforms under your own label. Orders start at ${MINIMUM} pieces per style, and you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a private label teamwear manufacturer in Sialkot, Pakistan, making team kit and uniforms under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order, and\u00a0you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
     makesHeading: 'What we make for teams',
     makes: [
       {
@@ -493,11 +493,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-activewear-manufacturer',
     familySlug: 'sportswear',
     title: 'Private Label Activewear Manufacturer Pakistan',
-    description: `Private label sports bras, tights, training tops and running shirts, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days.`,
-    eyebrow: `[ Sportswear · From ${MINIMUM} pieces per style ]`,
+    description: `Private label sports bras, tights, training tops and running shirts, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Private label activewear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label activewear manufacturer in Sialkot, Pakistan. We make sportswear to your specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days, and nothing goes into bulk until you sign it off.`,
+    lede: `RUN APPAREL is a private label activewear manufacturer in Sialkot, Pakistan. We make sportswear to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and nothing goes into bulk until you sign it off.`,
     makesHeading: 'What we make for active brands',
     makes: [
       {
@@ -527,11 +527,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     path: '/custom-outerwear-manufacturer',
     familySlug: 'outerwear',
     title: 'Custom Outerwear & Jacket Manufacturer',
-    description: `Custom windbreakers, softshell, fleece and leather jackets for training, commuting and outdoor use, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style.`,
-    eyebrow: `[ Outerwear · From ${MINIMUM} pieces per style ]`,
+    description: `Windbreakers, softshell, fleece and leather jackets for training and outdoor use, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Outerwear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Custom jackets and outerwear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label outerwear manufacturer in Sialkot, Pakistan. We make jackets to your specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk.`,
+    lede: `RUN APPAREL is a private label outerwear manufacturer in Sialkot, Pakistan. We make jackets to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk.`,
     makesHeading: 'What we make in outerwear',
     makes: [
       {
@@ -553,11 +553,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     // "streetwear" joined on 2026-12-06 (owner, answer 7): Search Console sent "private label
     // streetwear manufacturer pakistan" here, and the snippet now says the word. "to order" went to
     // keep the 160 characters; "Made to order" is the site's own line elsewhere.
-    description: `Private label hoodies, tracksuits, polos, tees, fleece and streetwear, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Sample usually in ${SAMPLE_DAYS} working days.`,
-    eyebrow: `[ Casual Wear · From ${MINIMUM} pieces per style ]`,
+    description: `Private label hoodies, tracksuits, polos, tees, fleece and streetwear, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Casual Wear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Private label casual wear,',
     headingAccent: 'made to your spec.',
-    lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing to your specification, under your own label, from ${MINIMUM} pieces per style. A sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
+    lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
     makesHeading: 'What we make in casual wear',
     makes: [
       { group: 'Hoodies', garments: 'Women’s crop hoodies.', garment: 'r-cch' },

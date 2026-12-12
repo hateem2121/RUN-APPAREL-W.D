@@ -1,4 +1,4 @@
-import { FACTS } from './companyFacts'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import { CERTIFICATION_LINES_RU, FAQ_TOPICS_RU, figureIn, LEAD_TIME_RU } from './faqs.ru'
 import type { GLOSSARY_INDEX, GlossaryTerm } from './glossary'
 import { GUIDES } from './guides'
@@ -495,7 +495,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     id: 'moq',
     name: 'MOQ (минимальная партия)',
     category: 'Ordering and production',
-    definition: `Наименьшее количество изделий, которое фабрика выпускает в одном заказе. В RUN APPAREL это ${MINIMUM} изделий на модель.`,
+    definition: `Наименьшее количество изделий, которое фабрика выпускает в одном заказе. В RUN APPAREL это ${STANDARD_MINIMUM} изделий на модель для одежды или пробная партия в ${MINIMUM} изделий для первого заказа; футбольные мячи и другие аксессуары — от ${MINIMUM} штук.`,
     seeAlso: [MINIMUM_GUIDE, '/faq/orders-and-samples#minimum-order'],
   },
   {

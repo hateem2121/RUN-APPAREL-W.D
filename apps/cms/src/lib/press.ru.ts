@@ -1,4 +1,4 @@
-import { FACTS } from './companyFacts'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import { LEAD_TIME_RU } from './companyFacts.ru'
 import { FAMILY_SINCE } from './press'
 
@@ -29,7 +29,10 @@ export const PRESS_FACTS_RU: readonly { label: string; value: string }[] = [
     value: `${ruFigure(fact('Pieces per month'))} изделий в месяц`,
   },
   { label: 'Под крышей', value: `${ruFigure(fact('Sq m'))} кв. м` },
-  { label: 'Минимальный заказ', value: `${fact('Minimum')} изделий на модель` },
+  {
+    label: 'Минимальный заказ',
+    value: `${STANDARD_MINIMUM} изделий на модель (первый заказ — пробная партия в ${fact('Minimum')} изделий)`,
+  },
   { label: 'Образец', value: `Обычно ${fact('Working days')} рабочих дней` },
   { label: 'Срок производства', value: LEAD_TIME_RU },
 ]
