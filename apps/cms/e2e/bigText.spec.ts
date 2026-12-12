@@ -29,7 +29,7 @@ const ENGLISH = [
  * Legal, policy, glossary and press routes (12 Dec 2026): `/privacy` and `/ru/privacy` scrolled
  * 166px, `/ru/terms` 29px, `/ru/policies` 36px, `/ru/glossary` 42px and `/ru/press` 42px until
  * `.legal` and `.see-also__groups` gained `minmax(0, 1fr)` bounds and long-form/lead terms gained
- * `overflow-wrap: anywhere` with `hyphens: auto`.
+ * `overflow-wrap: anywhere`.
  */
 const PAGES = [...ENGLISH, ...ENGLISH.map((path) => (path === '/' ? '/ru' : `/ru${path}`))]
 
