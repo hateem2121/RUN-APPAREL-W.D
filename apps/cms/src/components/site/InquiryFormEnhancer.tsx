@@ -457,10 +457,18 @@ export function InquiryFormEnhancer({
                   href={`#${problem.id}`}
                   onClick={(event) => {
                     // A link to an input scrolls to it in every browser but focuses it in few.
+                    // Most fields use sibling `<label htmlFor>` rather than wrapping labels (and
+                    // `#inquiry-files` is visually hidden behind its drop-zone label), so fall back
+                    // from `closest('label')` to `labels?.[0]` and finally the field itself.
                     event.preventDefault()
                     const field = document.getElementById(problem.id)
-                    field?.closest('label')?.scrollIntoView({ block: 'center' })
-                    field?.focus({ preventScroll: true })
+                    if (!field) return
+                    const scrollTarget =
+                      field.closest('label') ??
+                      (field as HTMLInputElement | HTMLTextAreaElement).labels?.[0] ??
+                      field
+                    scrollTarget.scrollIntoView({ block: 'center' })
+                    field.focus({ preventScroll: true })
                   }}
                 >
                   {problem.text}
