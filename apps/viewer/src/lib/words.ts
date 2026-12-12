@@ -107,6 +107,14 @@ export type ViewerWords = {
   readonly noteLabel: string
   readonly closeRender: string
   readonly renderHelp: string
+  readonly zoomPanControls: string
+  readonly zoomIn: string
+  readonly zoomOut: string
+  readonly zoomReset: string
+  readonly panUp: string
+  readonly panDown: string
+  readonly panLeft: string
+  readonly panRight: string
   readonly dialogName: (name: string, colour: string) => string
   readonly useArrows: string
   readonly loadingHd: string
@@ -221,7 +229,15 @@ const EN: ViewerWords = {
   noteLabel: '[ NOTE ]',
   closeRender: 'Close the studio render',
   renderHelp:
-    'A 3D studio render, not a photograph. Pinch, double-tap, scroll or press plus and minus to zoom; drag to move around.',
+    'A 3D studio render, not a photograph. Pinch, double-tap, scroll, use the zoom buttons or press plus and minus to zoom; drag or use the pan buttons to move around.',
+  zoomPanControls: 'Zoom and pan controls',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  zoomReset: 'Reset zoom',
+  panUp: 'Pan up',
+  panDown: 'Pan down',
+  panLeft: 'Pan left',
+  panRight: 'Pan right',
   dialogName: (name, colour) => `Studio render: ${name} in ${colour}`,
   useArrows: ' Use the arrows to see the other colours.',
   loadingHd: 'LOADING HD IMAGE',
