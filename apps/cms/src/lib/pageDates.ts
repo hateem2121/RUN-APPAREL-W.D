@@ -173,7 +173,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/videos/maxfly-360': page(FILM_WATCH, '79a89c063126'),
   '/videos/kura-360': page(FILM_WATCH, '398685ab3397'),
   '/videos/orbx-360': page(FILM_WATCH, '0b1c63c38e4c'),
-  '/privacy': page('2026-12-11T09:21:14+05:00', '089f4c904e55'),
+  '/privacy': page('2026-12-12T11:25:15+05:00', 'd5dc5775f1e4'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 

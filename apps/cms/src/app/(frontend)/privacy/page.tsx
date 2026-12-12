@@ -265,7 +265,8 @@ export default async function PrivacyPage() {
               to Sentry, a service based in the United States, so that we can fix them. A report
               contains the error and the page it happened on. Your IP address reaches Sentry with
               the report, as it does with any connection, but Sentry is set not to store it. A
-              report does not include your name, cookies or anything you type.
+              report does not include your name, cookies or anything you type. Stitch Loop, a Google
+              tool we use to fix problems on our pages, can read what PostHog and Sentry collect.
             </p>
             <p>
               <strong>When you contact us.</strong> If you email us, message us on WhatsApp or send
