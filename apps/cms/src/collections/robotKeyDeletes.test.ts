@@ -11,7 +11,8 @@ import { TemplateDownloads } from './TemplateDownloads'
 
 /**
  * Customer, applicant and visitor records are deleted by a person, never by an API key
- * (health check 2026-12-03).
+ * (first six collections: health check 2026-12-03; `TemplateDownloads`: added after the
+ * security finding of 12 Dec 2026).
  *
  * WHAT WOULD HAVE TO BREAK FOR THIS TO FAIL. The robot in production is an ADMIN that signs in
  * with `users API-Key` (D1 `users`, read 2026-10-26), and Payload marks it `_strategy: 'api-key'`

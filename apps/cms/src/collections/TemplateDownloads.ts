@@ -104,6 +104,8 @@ export const TemplateDownloads: CollectionConfig = {
     read: isSignedInPerson,
     create: () => false,
     update: isSignedInPerson,
+    // A person, never an API key (security finding, 12 Dec 2026): the robot's key is an admin's,
+    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
     delete: isAdminPerson,
   },
   admin: {
