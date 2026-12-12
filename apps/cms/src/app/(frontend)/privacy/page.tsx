@@ -108,10 +108,19 @@ export const metadata: Metadata = buildMetadata({
  * finding): Sentry runs whatever the cookie answer, so Google's reading of it is not consent-only; no
  * contractual protections are claimed for it, as none were checked. "When you visit" gained a third
  * the same day: the owner gave Stitch Loop a read-only Cloudflare token that includes Workers
- * Observability, and every site Worker keeps invocation logs (`observability.enabled` in each
- * wrangler.jsonc), which Cloudflare's Workers Logs page says hold each request's metadata and headers.
- * How long Cloudflare keeps them is not stated (not checked). All three pinned by
- * e2e/privacyClaims.spec.ts.
+ * Observability. The four Workers that serve the site keep invocation logs (`observability.enabled`
+ * with no `invocation_logs` override in apps/cms/wrangler.jsonc, wrangler.site.jsonc,
+ * wrangler.door.jsonc and apps/viewer/wrangler.jsonc; the apex-404 Worker, which serves only the
+ * document links, has `invocation_logs: false`). Cloudflare's Workers Logs page
+ * (developers.cloudflare.com/workers/observability/logs/workers-logs/, read 2026-12-12) says each
+ * invocation log holds the request, the response and related metadata; its changelog entry
+ * (developers.cloudflare.com/changelog/post/2025-04-07-increase-trace-events-limit/) says request
+ * metadata and headers are captured. The same page's Limits table gives a maximum log retention of
+ * 7 days (Workers Pricing: 3 days on Free, 7 on Paid; both read 2026-12-12), so "kept briefly by our
+ * providers and then deleted" holds for this log. After the post-merge review the same day the
+ * owner approved three more changes: "a Google tool" where Stitch Loop is first named, Cloudflare's request log beside Sentry in
+ * "Where it goes", and one retention line, because Stitch Loop's privacy panel (read 2026-12-12)
+ * gives no retention period. All pinned by e2e/privacyClaims.spec.ts.
  */
 /**
  * The notice's parts, each a real heading since polish X4 (2026-10-04): they were small code-style
@@ -190,9 +199,9 @@ export default async function PrivacyPage() {
             <p>
               <strong>When you visit.</strong> Our hosting provider, Cloudflare, processes your IP
               address, the page you asked for and your browser type in order to serve the site and
-              protect it from abuse. Cloudflare also keeps a log of these requests, and Stitch Loop
-              can read it. We use Cloudflare Web Analytics, which counts visits without cookies and
-              without identifying you.
+              protect it from abuse. Cloudflare also keeps a log of these requests, and Stitch Loop,
+              a Google tool, can read it. We use Cloudflare Web Analytics, which counts visits
+              without cookies and without identifying you.
             </p>
             {/* Turnstile, owner 2026-11-11 (lib/turnstile.ts). Cloudflare requires this link for its
                 invisible mode. e2e/privacyClaims.spec.ts pins these words. */}
@@ -459,10 +468,11 @@ export default async function PrivacyPage() {
               Inquiry correspondence, including any files you attached, for as long as our business
               relationship needs it; when we delete an inquiry, its files are deleted with it.
               Technical logs and error reports are kept briefly by our providers and then deleted.
-              Records of visits to our shared documents for 12 months, after which they are deleted
-              automatically. Google Analytics keeps visit data for 14 months. PostHog keeps
-              recordings for 30 days and other visit data for up to seven years. Meta keeps what it
-              receives under its own privacy policy (
+              How long Google keeps what Stitch Loop reads is set by Google. Records of visits to
+              our shared documents for 12 months, after which they are deleted automatically. Google
+              Analytics keeps visit data for 14 months. PostHog keeps recordings for 30 days and
+              other visit data for up to seven years. Meta keeps what it receives under its own
+              privacy policy (
               <a className="prose__link" href="https://www.facebook.com/privacy/policy/">
                 facebook.com/privacy/policy
               </a>
@@ -476,10 +486,10 @@ export default async function PrivacyPage() {
               the European Union, under their standard contractual protections. So do Google,
               PostHog and Ahrefs (in Singapore) if you accepted the cookie question, and Apollo if
               you accepted it or booked a call through it. Through Stitch Loop, Google can also read
-              what Sentry collects, whatever your cookie answer. We do not sell your data. If you
-              accept the cookie question, Meta also receives your visit, to measure our Facebook and
-              Instagram ads and to show you our ads; if you decline, nothing is shared for
-              advertising.
+              what Sentry collects and Cloudflare’s request log, whatever your cookie answer. We do
+              not sell your data. If you accept the cookie question, Meta also receives your visit,
+              to measure our Facebook and Instagram ads and to show you our ads; if you decline,
+              nothing is shared for advertising.
             </p>
 
             {heading('your-rights')}
