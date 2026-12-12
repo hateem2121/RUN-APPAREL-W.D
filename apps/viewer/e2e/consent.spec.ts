@@ -415,6 +415,24 @@ test.describe('the cookie choice on a garment page', () => {
     expect(inCard, 'the question is not the first stop after the skip link').toBe(true)
   })
 
+  test('first-visit keyboard dismissal moves focus to main content without scrolling', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await watchTrackers(page)
+    await openGarment(page)
+    await expect(banner(page)).toBeVisible()
+    await banner(page).getByRole('button', { name: 'Decline' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(banner(page)).toHaveCount(0)
+    await expect(page.locator('#main-content')).toBeFocused()
+    expect(
+      await page.evaluate(() => Math.round(window.scrollY)),
+      'dismissing the question scrolled the page',
+    ).toBe(0)
+  })
+
   test('the footer link puts focus in the question, and answering hands it back', async ({
     page,
     context,
