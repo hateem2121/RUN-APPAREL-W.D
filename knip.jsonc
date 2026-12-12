@@ -134,7 +134,12 @@
       "entry": ["container/server.ts"]
     },
     "tools/asset-pipeline": {
-      "entry": ["scripts/*.mjs"]
+      "entry": [
+        "scripts/*.mjs",
+        // Hand-run benchmark (`pnpm --filter @run-apparel/asset-pipeline exec tsx scripts/benchmark-texture-concurrency.mts`)
+        // comparing textureConcurrency 1 vs 4 on a synthetic 24x 2048x2048 GLB.
+        "scripts/benchmark-texture-concurrency.mts"
+      ]
     }
   }
 }
