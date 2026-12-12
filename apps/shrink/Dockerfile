@@ -145,7 +145,8 @@ EXPOSE 8080
 #
 # `node` (uid 1000) ships with the official image; it is not created here.
 ENV NPM_CONFIG_CACHE=/tmp/.npm \
-    XDG_CACHE_HOME=/tmp/.cache
+    XDG_CACHE_HOME=/tmp/.cache \
+    UV_THREADPOOL_SIZE=4
 USER node
 
 CMD ["npm", "run", "start"]
