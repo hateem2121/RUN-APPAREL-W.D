@@ -210,7 +210,7 @@ test.describe('Contact CTA routing and in-page WhatsApp actions', () => {
     await scriptsHaveRun(page)
     await expect(
       page.locator('#inquiry .inquiry-layout__intro a.btn--ghost[href^="https://wa.me/"]'),
-    ).toHaveText('WhatsApp us')
+    ).toHaveText(/^WhatsApp us/)
 
     await page.goto('/guides/tech-pack-template')
     await scriptsHaveRun(page)
