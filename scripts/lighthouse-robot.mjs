@@ -97,6 +97,12 @@ export const PAGES = [
   // One buyer guide (owner, 26 Nov 2026): the robot had never scored a guide page. It is the guide
   // PageSpeed Insights measured that day (phone 0.99, one run).
   { name: 'guide-soccer-balls', url: 'https://wear-run.com/guides/how-soccer-balls-are-made' },
+  // Two representative Russian pages: the Russian home page and the Russian twin of the guide.
+  { name: 'ru-home', url: 'https://wear-run.com/ru' },
+  {
+    name: 'ru-guide-soccer-balls',
+    url: 'https://wear-run.com/ru/guides/how-soccer-balls-are-made',
+  },
 ]
 
 /** Statuses that mean "ask again later" — Bot Fight Mode, rate limiting, a busy origin. */
@@ -192,6 +198,12 @@ export const EXPECTED_BELOW_ONE = {}
 export const LOCAL_NOT_MEASURED = {
   'guide-soccer-balls.mobile': 'Chrome on the Mac resets on wear-run.com (ECH), 2026-11-25',
   'guide-soccer-balls.desktop': 'Chrome on the Mac resets on wear-run.com (ECH), 2026-11-25',
+  'ru-home.mobile': 'Not yet measured on the owner Mac; runner floors recorded 2026-12-12',
+  'ru-home.desktop': 'Not yet measured on the owner Mac; runner floors recorded 2026-12-12',
+  'ru-guide-soccer-balls.mobile':
+    'Not yet measured on the owner Mac; runner floors recorded 2026-12-12',
+  'ru-guide-soccer-balls.desktop':
+    'Not yet measured on the owner Mac; runner floors recorded 2026-12-12',
 }
 
 const LOCAL_FLOORS = {
@@ -218,6 +230,13 @@ export const PERFORMANCE_FLOORS = {
     'viewer-rxps-wine.desktop': 0.45,
     'guide-soccer-balls.mobile': 0.89,
     'guide-soccer-balls.desktop': 0.99,
+    // Measured 2026-12-12 against live wear-run.com (Lighthouse 13.6.0, 5 runs each, Linux cpu ~1120):
+    // ru-home 0.86 / 0.83 (desktop cls 0.326), ru-guide-soccer-balls 0.88 / 1 (phone / computer).
+    // Floors: worst median minus 0.03 mobile / 0.01 desktop. Re-take from 6 GitHub runner dispatches.
+    'ru-home.mobile': 0.83,
+    'ru-home.desktop': 0.82,
+    'ru-guide-soccer-balls.mobile': 0.85,
+    'ru-guide-soccer-balls.desktop': 0.99,
   },
 }
 

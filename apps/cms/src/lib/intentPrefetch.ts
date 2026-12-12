@@ -9,6 +9,8 @@
  * ⚠️ NEVER WHEN THE BROWSER ASKS TO SAVE DATA (`navigator.connection.saveData`): a buyer on a
  * metered phone plan pays for every byte fetched ahead.
  */
+import { isGarmentPagePath } from '@run-apparel/shared'
+
 export interface IntentTarget {
   /** The link's resolved href. */
   href: string
@@ -20,8 +22,6 @@ export interface IntentTarget {
   /** The link's `target` attribute, if any. */
   target: string | null
 }
-
-const VIEWER_PAGES = /^\/products\/[^/]+/
 
 export function shouldPrefetchOnIntent({
   href,
@@ -39,7 +39,7 @@ export function shouldPrefetchOnIntent({
     return false
   }
   if (to.origin !== here.origin) return false
-  if (VIEWER_PAGES.test(to.pathname)) return false
+  if (isGarmentPagePath(to.pathname)) return false
   // The same page, or only its #fragment: nothing would load.
   return !(to.pathname === here.pathname && to.search === here.search)
 }
