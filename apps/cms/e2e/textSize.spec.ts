@@ -4,11 +4,11 @@ import { expect, test } from './offlineMedia'
  * The bar's layout at a given width and ROOT size — the fitted formulas in
  * packages/ui/src/notch.css (measured on the live site 2026-09-23: the inline row
  * keeps the name whole from 180.7px + 14.857rem with desktop spacing, the Russian bar from
- * 180px + 15.5rem in Chromium and 179.6px + 15.9rem in Firefox, so `186px + 16rem` (2026-11-15); name + button from 111.6px + 7.208rem). Duplicated here ON
+ * 180px + 15.5rem in Chromium and 179.6px + 15.9rem in Firefox before .motion-toggle added 48px, so `234px + 16rem` (2026-12-12); name + button from 111.6px + 7.208rem). Duplicated here ON
  * PURPOSE: a change to one without the other fails.
  */
 const layoutAt = (width: number, rootPx: number) => ({
-  phone: width < 720 || width < 186 + 16 * rootPx,
+  phone: width < 720 || width < 234 + 16 * rootPx,
   twoRows: width < 114 + 12.5 * rootPx,
 })
 
@@ -320,7 +320,7 @@ test.describe('TY-11 — the footer keeps every word at 200% text on a phone', (
 })
 
 test.describe('FA-E-03 past 200% — the menu takes over before the inline row would cut the name', () => {
-  test('250% text: the button up to 824px, the words inline from 832px, the name whole at all', async ({
+  test('250% text: the button up to 872px, the words inline from 880px, the name whole at all', async ({
     page,
     context,
     browserName,
@@ -330,12 +330,12 @@ test.describe('FA-E-03 past 200% — the menu takes over before the inline row w
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 40, fixed: 40 } })
     await page.goto('/')
     await page.evaluate(() => document.fonts.ready)
-    // the inline row needs 775px at a 40px root in English, 800px in Russian (Chromium) and 816px
-    // in Russian (Firefox), measured; the clause switches below 826px (`186px + 16rem`, 2026-11-15)
+    // the inline row needs ~823px at a 40px root in English, ~848px in Russian (Chromium) and ~864px
+    // in Russian (Firefox) with both toggles; the clause switches below 874px (`234px + 16rem`, 2026-12-12)
     for (const [width, phone] of [
       [768, true],
-      [824, true],
-      [832, false],
+      [872, true],
+      [880, false],
       [1440, false],
     ] as const) {
       await page.setViewportSize({ width, height: 900 })

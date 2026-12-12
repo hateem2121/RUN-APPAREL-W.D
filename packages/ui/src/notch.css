@@ -392,9 +392,10 @@
   }
 }
 
-/* Shown in the open phone menu only (VA-37 and VA-52, below): Guides, and the switch's words. */
+/* Shown in the open phone menu only (VA-37 and VA-52, below): Guides, and the switches' words. */
 .nav-link--menu,
-.theme-toggle__words {
+.theme-toggle__words,
+.motion-toggle__words {
   display: none;
 }
 
@@ -564,13 +565,14 @@
  *   Firefox (macOS)                752   816   878   942  1006  1070   (179.6px + 15.9rem)
  *
  * CI's Chromium on Linux drew it wider again: a first cut at `184px + 15.5rem` failed there at a
- * 48px root (928px) while passing at 36 and 40 (2026-11-15, PR #404). So the phone query adds
- * `(width < calc(186px + 16rem))`: 10-12px early for Firefox, 24-34px for Chromium on macOS. For
- * English (which needs `180.7px + 14.857rem`) it brings the menu button in 5.3px + 1.143rem sooner
- * (51px at a 40px root, 69px at 56px), and only once the query passes 720px, from a 33.4px root
- * (209% text). Inert at the default size (442px < 720px); the garment pages (English) lose nothing
- * but those inline pixels at very large text. Name + button follow
- * `111.6px + 7.208rem`, so the second row is `(width < calc(114px + 7.25rem))`.
+ * 48px root (928px) while passing at 36 and 40 (2026-11-15, PR #404). So the phone query added
+ * `(width < calc(186px + 16rem))`: 10-12px early for Firefox, 24-34px for Chromium on macOS.
+ * Adding the 44px `.motion-toggle` button beside `.theme-toggle` (plus the 4px `.notch__menu` gap)
+ * added 48px of fixed width to the inline row (PR #728, 2026-12-12): at 200% text (`32px` root)
+ * Firefox clipped the Russian wordmark at 722-734px under `186px + 16rem` (698px < 720px). Raising
+ * the constant by that exact 48px to `(width < calc(234px + 16rem))` (746px at 32px, 874px at 40px)
+ * restores the 10-12px Firefox margin while staying inert at the 16px default (490px < 720px). Name
+ * + button follow `111.6px + 7.208rem`, so the second row is `(width < calc(114px + 7.25rem))`.
  *
  * ⚠️ `rem` IN A MEDIA QUERY IS THE BROWSER'S DEFAULT FONT SIZE, NOT `html { font-size }`,
  * AND THAT IS THE WHOLE MECHANISM. It is what tracks the reader's text-size setting;
@@ -731,7 +733,8 @@
  * (2026-09-26): that rule is more specific and wins either way, so this order changes nothing
  * that renders and keeps Biome's noDescendingSpecificity satisfied.
  */
-.notch .theme-toggle {
+.notch .theme-toggle,
+.notch .motion-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -757,7 +760,8 @@
  * Playwright's `javaScriptEnabled: false` in Chromium, WebKit and Firefox (2026-09-23).
  */
 @media (scripting: none) {
-  .notch .theme-toggle {
+  .notch .theme-toggle,
+  .notch .motion-toggle {
     display: none;
   }
 }
@@ -777,14 +781,13 @@
 
 @supports selector(:popover-open) {
   /* Phones — and any width too narrow for the inline row at the reader's text size (below). */
-  @media (width < 720px), (width < calc(186px + 16rem)) {
+  @media (width < 720px), (width < calc(234px + 16rem)) {
     /* Inline Contact link beside the menu button on mobile. */
     .notch__contact {
       border: 1px solid color-mix(in srgb, var(--volt) 45%, transparent);
       border-radius: var(--radius-panel);
       color: var(--volt);
     }
-
     /* A button in the notch must invert (the comment above): volt on ink. */
     .notch__menu-btn {
       display: inline-flex;
@@ -962,7 +965,8 @@
      * then 6 + 6, as the bar's own 18 + 12 — so the menu reads as one column under the name.
      */
     .notch__menu:popover-open .nav-link,
-    .notch__menu:popover-open .theme-toggle {
+    .notch__menu:popover-open .theme-toggle,
+    .notch__menu:popover-open .motion-toggle {
       width: 100%;
       justify-content: flex-start;
       min-height: calc(var(--target-min) + 8px);
@@ -977,17 +981,20 @@
       display: inline-flex;
     }
 
-    .notch__menu:popover-open .theme-toggle {
+    .notch__menu:popover-open .theme-toggle,
+    .notch__menu:popover-open .motion-toggle {
       height: auto;
       color: var(--notch-muted);
     }
 
-    .notch__menu:popover-open .theme-toggle__face {
+    .notch__menu:popover-open .theme-toggle__face,
+    .notch__menu:popover-open .motion-toggle__face {
       align-items: center;
       gap: 12px;
     }
 
-    .notch__menu:popover-open .theme-toggle__words {
+    .notch__menu:popover-open .theme-toggle__words,
+    .notch__menu:popover-open .motion-toggle__words {
       display: inline;
       font-family: var(--font-mono);
       text-transform: uppercase;
@@ -1015,10 +1022,14 @@
     .notch__menu:popover-open > :nth-child(4) {
       animation-delay: calc(var(--stagger) * 3);
     }
+
+    .notch__menu:popover-open > :nth-child(5) {
+      animation-delay: calc(var(--stagger) * 4);
+    }
   }
 
   /* Wide screens: the SAME list, inline — the browser's hide rule undone. */
-  @media (width >= 720px) and (width >= calc(186px + 16rem)) {
+  @media (width >= 720px) and (width >= calc(234px + 16rem)) {
     .notch__menu {
       display: contents;
     }
@@ -1050,7 +1061,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .notch .theme-toggle:hover {
+  .notch .theme-toggle:hover,
+  .notch .motion-toggle:hover {
     background: var(--notch-text);
     color: var(--notch-bg);
   }
@@ -1072,19 +1084,23 @@
  * the phone's preference otherwise — the same two-step `.grain` uses in base.css. The hidden
  * face is `display: none`, so it is out of the accessible name as well as out of sight.
  */
-.theme-toggle__face {
+.theme-toggle__face,
+.motion-toggle__face {
   display: inline-flex;
 }
 
-.theme-toggle__face--to-light {
+.theme-toggle__face--to-light,
+.motion-toggle__face--to-resume {
   display: none;
 }
 
-:root[data-theme="dark"] .theme-toggle__face--to-dark {
+:root[data-theme="dark"] .theme-toggle__face--to-dark,
+:root[data-motion="reduced"] .motion-toggle__face--to-reduce {
   display: none;
 }
 
-:root[data-theme="dark"] .theme-toggle__face--to-light {
+:root[data-theme="dark"] .theme-toggle__face--to-light,
+:root[data-motion="reduced"] .motion-toggle__face--to-resume {
   display: inline-flex;
 }
 
@@ -1094,6 +1110,16 @@
   }
 
   :root:not([data-theme="light"]) .theme-toggle__face--to-light {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle__face--to-reduce {
+    display: none;
+  }
+
+  .motion-toggle__face--to-resume {
     display: inline-flex;
   }
 }

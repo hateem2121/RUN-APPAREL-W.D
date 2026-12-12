@@ -437,10 +437,10 @@ test.describe('the open phone menu holds the page and dims it (polish F3, X26) â
     await page.keyboard.press('Enter')
     await expect(open).toHaveCount(1)
     await menuLanded(page)
-    const links = await page.locator(`#${SITE_MENU_ID} a`).count()
-    for (let step = 0; step < links + 1; step++) await page.keyboard.press('Tab')
+    const items = await page.locator(`#${SITE_MENU_ID} a, #${SITE_MENU_ID} button`).count()
+    for (let step = 0; step < items; step++) await page.keyboard.press('Tab')
     await expect(
-      page.locator(`#${SITE_MENU_ID} button`),
+      page.locator(`#${SITE_MENU_ID} button.theme-toggle`),
       'the walk did not end on the theme switch, the last item',
     ).toBeFocused()
     await expect(open, 'walking the list itself must not close it').toHaveCount(1)
@@ -521,5 +521,49 @@ test.describe('the open phone menu holds the page and dims it (polish F3, X26) â
         [false, null],
         [false, null],
       ])
+  })
+})
+
+test.describe('global reduced-motion toggle â€” the viewer', () => {
+  test('plain visits write nothing; toggling sets data-motion="reduced", persists across reload, and resumes cleanly', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    // Plain visit writes nothing to localStorage.
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
+    expect(
+      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
+    ).toBeNull()
+
+    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
+    await expect(pauseBtn).toBeVisible()
+    await pauseBtn.click()
+
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'reduced',
+    )
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
+    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toBeVisible()
+
+    // Reload: pre-paint boot script restores data-motion="reduced".
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'reduced',
+    )
+    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
+    await expect(resumeBtn).toBeVisible()
+
+    // Resume motion clears attribute and storage key.
+    await resumeBtn.click()
+    expect(
+      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
+    ).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
+    await expect(page.getByRole('button', { name: 'Pause motion', exact: true })).toBeVisible()
   })
 })

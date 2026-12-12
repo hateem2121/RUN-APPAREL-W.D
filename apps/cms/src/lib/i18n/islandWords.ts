@@ -11,6 +11,8 @@
 export {
   isRussianPath,
   RU_MENU_LINKS,
+  RU_MOTION_NAMES,
+  RU_MOTION_WORDS,
   RU_NAV_LINKS,
   RU_THEME_NAMES,
   RU_THEME_WORDS,

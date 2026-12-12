@@ -657,10 +657,11 @@ test.describe('the bar survives a phone', () => {
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )
-      // Products, Guides and the switch. «Русский» was a fifth row from 2026-11-16 until
-      // the owner took the language link out of the menu on 2026-11-18, and Contact moved inline
-      // beside the menu button in .notch__nav so mobile buyers can reach it in one tap.
-      expect(rows, 'the open menu holds Products, Guides and the switch').toHaveLength(3)
+      // Products, Guides, Pause motion, and the theme switch (Contact sits inline beside Menu).
+      expect(
+        rows,
+        'the open menu holds Products, Guides, Pause motion, and the theme switch',
+      ).toHaveLength(4)
       for (const height of rows) expect(height).toBeGreaterThanOrEqual(43.95)
     })
   }

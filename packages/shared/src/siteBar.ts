@@ -73,6 +73,21 @@ export const THEME_SWITCH_WORDS = {
   toLight: 'Light mode',
 } as const
 
+/** The motion switch's two accessible names: what a press will DO (WCAG 2.2 SC 2.2.2, G186). */
+export const MOTION_SWITCH_NAMES = {
+  toReduce: 'Pause motion',
+  toResume: 'Resume motion',
+} as const
+
+/**
+ * The motion switch's visible words in the phone menu only (WCAG 2.5.3 label-in-name parity:
+ * each accessible name contains its visible words). Hidden from assistive technology.
+ */
+export const MOTION_SWITCH_WORDS = {
+  toReduce: 'Pause motion',
+  toResume: 'Resume motion',
+} as const
+
 /**
  * The wordmark as the site sets it — what "the one at wear-run.help" means for the name
  * (audits TY-08 and XS-01: the viewer set it 900 and 22% wider). Values as
@@ -101,13 +116,14 @@ export function siteBarAriaSnapshot(state: SiteBarState, wordmark: string): stri
   const menuNavLinks = links.slice(0, -1)
   const menuLinks = SITE_MENU_LINKS.map(({ label }) => `link ${JSON.stringify(label)}`)
   const menu = `button ${JSON.stringify(SITE_MENU_NAME)}`
+  const motionSwitch = `button /^(${escapeRegExp(MOTION_SWITCH_NAMES.toReduce)}|${escapeRegExp(MOTION_SWITCH_NAMES.toResume)})$/`
   const theSwitch = `button /^(${escapeRegExp(THEME_SWITCH_NAMES.toDark)}|${escapeRegExp(THEME_SWITCH_NAMES.toLight)})$/`
   const items =
     state === 'wide'
-      ? [contact, ...menuNavLinks, theSwitch]
+      ? [contact, ...menuNavLinks, motionSwitch, theSwitch]
       : state === 'phone-closed'
         ? [contact, menu]
-        : [contact, menu, ...menuNavLinks, ...menuLinks, theSwitch]
+        : [contact, menu, ...menuNavLinks, ...menuLinks, motionSwitch, theSwitch]
   return [
     '- banner:',
     '  - /children: equal',
