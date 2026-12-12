@@ -11,7 +11,7 @@ export function filmWatchWordsRu(page: FilmWatch): FilmWatchWords {
     title: `Мяч ${ball}: студийный рендер 360°`,
     heading: `${ball}: обзор 360°`,
     caption: `${ball}, расцветка ${colour}. Студийный рендер 360°, сделанный нашим дизайнером по 3D-модели мяча. 10 секунд, без звука.`,
-    description: `Посмотрите, как ${ball} — ${kindRu} — поворачивается на 360° в расцветке ${colour}. 10-секундный студийный рендер по 3D-модели мяча.`,
+    description: `${ball} — ${kindRu} — расцветка ${colour}. Студийный рендер 360° по 3D-модели, 10 секунд.`,
     crumbProducts: 'Продукция',
     crumbFilm: 'Видео 360°',
     ballHeading: 'О мяче',
