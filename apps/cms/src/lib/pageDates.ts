@@ -162,11 +162,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // The subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
-  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00),
-  // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
-  // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page(MINIMUM_SITEWIDE, '31102399a4bf'),
+  // WhatsApp link beside the form's Send button (2026-12-12); the time `date` printed after the
+  // edit. Before: site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS,
+  // 2026-12-10T15:15:55+05:00), then the parser-based fingerprint (PARSER_FINGERPRINT). Before:
+  // "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00), the phone became
+  // required (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the
+  // one phone number (2026-10-26T20:13:15+05:00).
+  '/contact': page('2026-12-12T12:45:17+05:00', 'ccbeb3110845'),
   // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
   // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
   // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that
