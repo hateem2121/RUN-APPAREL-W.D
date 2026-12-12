@@ -25,6 +25,7 @@ import {
   uploadPercent,
   uploadProgressLabel,
 } from './inquiryForm'
+import { EMAIL_INPUT_PATTERN, LOOKS_LIKE_EMAIL } from './inquiry'
 import { MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from './inquiryFileTypes'
 import { fieldErrorRu, inquiryNoticeRu } from './inquiryForm.ru'
@@ -102,6 +103,40 @@ describe('fieldError — the sentence under a wrongly filled field', () => {
     expect(fieldErrorRu('phone', customBad)).toBe(
       'Укажите номер телефона из 7–15 цифр, например +44 7700 900123.',
     )
+  })
+
+  it('treats whitespace-only name and message as missing in EN and RU', () => {
+    expect(fieldError('name', patternBad)).toBe('Enter your name.')
+    expect(fieldError('name', customBad)).toBe('Enter your name.')
+    expect(fieldError('message', customBad)).toBe(
+      'Tell us what you are making. One sentence is enough.',
+    )
+    expect(fieldErrorRu('name', patternBad)).toBe('Укажите имя.')
+    expect(fieldErrorRu('name', customBad)).toBe('Укажите имя.')
+    expect(fieldErrorRu('message', customBad)).toBe(
+      'Расскажите, что вам нужно сшить. Достаточно одного предложения.',
+    )
+  })
+
+  it('derives EMAIL_INPUT_PATTERN from LOOKS_LIKE_EMAIL so browser and server rules match', () => {
+    const htmlPattern = new RegExp(`^(?:${EMAIL_INPUT_PATTERN})$`, 'v')
+    const cases = [
+      'dana@northfield.example',
+      'dana+rfq@mail.northfield.co.uk',
+      'ivan@почта.рф',
+      'иван@mail.ru',
+      'dana@mail.com.',
+      ' dana@northfield.example ',
+      'dana@localhost',
+      'dana@',
+      'not-an-email',
+      '   ',
+    ]
+    for (const value of cases) {
+      expect(htmlPattern.test(value), `pattern mismatch for ${JSON.stringify(value)}`).toBe(
+        LOOKS_LIKE_EMAIL.test(value.trim()),
+      )
+    }
   })
 
   it("passes the file picker's own explanation through unchanged", () => {
@@ -183,6 +218,25 @@ describe('inquiryNotice — what the page says after a submission', () => {
       text: 'Сообщение не отправлено. Проверьте номер телефона, затем отправьте форму ещё раз.',
     })
     expect(inquiryNoticeRu({ error: 'invalid', fields: 'email,phone' })).toEqual({
+      kind: 'bad',
+      text: 'Сообщение не отправлено. Проверьте адрес электронной почты и номер телефона, затем отправьте форму ещё раз.',
+    })
+  })
+
+  it('handles repeated fields query params arriving as string[] without throwing', () => {
+    expect(inquiryNotice({ error: 'invalid', fields: ['email', 'phone'] })).toEqual({
+      kind: 'bad',
+      text: 'Your message has not been sent. Please check your email address and phone number and send again.',
+    })
+    expect(
+      inquiryNotice({ error: 'invalid', fields: ['email,phone', 'phone', 'name'] })?.text,
+    ).toBe(
+      'Your message has not been sent. Please check your email address, phone number and name and send again.',
+    )
+    expect(inquiryNotice({ error: 'invalid', fields: ['<script>', 'phone'] })?.text).toBe(
+      'Your message has not been sent. Please check your phone number and send again.',
+    )
+    expect(inquiryNoticeRu({ error: 'invalid', fields: ['email', 'phone'] })).toEqual({
       kind: 'bad',
       text: 'Сообщение не отправлено. Проверьте адрес электронной почты и номер телефона, затем отправьте форму ещё раз.',
     })

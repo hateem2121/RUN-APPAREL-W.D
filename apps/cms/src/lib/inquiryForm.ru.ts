@@ -69,6 +69,8 @@ export function fieldErrorRu(
   if (validity.valid) return null
   if (name === 'files') return customMessage || null
   if (validity.valueMissing) return MISSING_RU[name] ?? null
+  if ((name === 'name' || name === 'message') && (validity.patternMismatch || validity.customError))
+    return MISSING_RU[name] ?? null
   if (
     name === 'email' &&
     (validity.typeMismatch || validity.patternMismatch || validity.customError)
@@ -135,7 +137,7 @@ export function inquiryNoticeRu(query: {
   sent?: string
   error?: string
   reason?: string
-  fields?: string
+  fields?: string | readonly string[]
 }): Notice | null {
   if (query.sent) {
     return { kind: 'ok', text: 'Спасибо. Мы получили ваш запрос и ответим в течение 24 часов.' }

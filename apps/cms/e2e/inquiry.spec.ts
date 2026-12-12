@@ -415,6 +415,149 @@ test.describe('the inquiry form', () => {
     expect(afterY, 'clicking the error summary link did not scroll the page').toBeGreaterThan(
       beforeY,
     )
+
+    // Scroll back to the summary and verify the phone link scrolls and focuses #inquiry-phone.
+    await summary.scrollIntoViewIfNeeded()
+    const phone = form.locator('[name="phone"]')
+    await expect(phone).not.toBeInViewport()
+    const beforePhoneY = await page.evaluate(() => window.scrollY)
+    await summary
+      .getByRole('link', { name: 'Enter a phone number we can call or WhatsApp.' })
+      .click()
+    await expect(phone).toBeFocused()
+    await expect(phone).toBeInViewport()
+    const afterPhoneY = await page.evaluate(() => window.scrollY)
+    expect(afterPhoneY, 'clicking the phone error summary link did not scroll').toBeGreaterThan(
+      beforePhoneY,
+    )
+  })
+
+  test('clicking the file-picker error summary link scrolls it into view and focuses the input', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 500 })
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await fillRequired(page)
+    await form.locator('[name="files"]').setInputFiles({
+      name: 'bad.exe',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from('MZ\x90\x00'),
+    })
+    await expect(form.locator('[role="alert"]')).toContainText('bad.exe')
+
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+    const dropZone = form.locator('label[for="inquiry-files"]')
+    await expect(dropZone).not.toBeInViewport()
+
+    const beforeY = await page.evaluate(() => window.scrollY)
+    await summary.getByRole('link', { name: /bad\.exe/ }).click()
+    await expect(form.locator('#inquiry-files')).toBeFocused()
+    await expect(dropZone).toBeInViewport()
+    const afterY = await page.evaluate(() => window.scrollY)
+    expect(afterY, 'clicking the file error summary link did not scroll').toBeGreaterThan(beforeY)
+  })
+
+  test('whitespace-only name or message is caught in the browser, preserving inputs and files', async ({
+    page,
+  }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await form.locator('[name="name"]').fill('   ')
+    await form.locator('[name="email"]').fill('dana@northfield.example')
+    await form.locator('[name="phone"]').fill('+44 7700 900123')
+    await form.locator('[name="message"]').fill('   \n  ')
+    await form.locator('[name="files"]').setInputFiles({
+      name: 'pack.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
+    })
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+
+    await expect(page).toHaveURL(/\/contact$/)
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary.getByRole('link')).toHaveText([
+      'Enter your name.',
+      'Tell us what you are making. One sentence is enough.',
+    ])
+    await expect(form.locator('[name="email"]')).toHaveValue('dana@northfield.example')
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    // Typing real text clears both errors immediately and makes the form valid.
+    await form.locator('[name="name"]').fill('Dana Okafor')
+    await expect(form.locator('#inquiry-name-error')).toBeHidden()
+    await form.locator('[name="message"]').fill('400 training tops.')
+    await expect(form.locator('#inquiry-message-error')).toBeHidden()
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
+  })
+
+  test('Russian-script emails and unusual valid emails/phones pass client validation and submit', async ({
+    page,
+  }) => {
+    for (const path of ['/contact', '/ru/contact']) {
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      const form = page.locator('.inquiry-form')
+      await form.locator('[name="name"]').fill('Иван Петров')
+      await form.locator('[name="phone"]').fill('+44 7700 900123')
+      await form.locator('[name="message"]').fill('400 training tops.')
+
+      // Intercept submit in capture phase so native validation runs without locking or navigating.
+      await form.evaluate((el) => {
+        const w = window as unknown as { sends: number }
+        w.sends = 0
+        el.addEventListener(
+          'submit',
+          (event) => {
+            w.sends += 1
+            event.preventDefault()
+            event.stopImmediatePropagation()
+          },
+          true,
+        )
+      })
+
+      let expectedSends = 0
+      for (const email of [
+        'ivan@почта.рф',
+        'иван@mail.ru',
+        'dana@mail.com.',
+        'dana+rfq@mail.northfield.co.uk',
+      ]) {
+        await form.locator('[name="email"]').fill(email)
+        await form.getByRole('button', { name: /send inquiry|отправить запрос/i }).click()
+        expectedSends += 1
+        expect(
+          await page.evaluate(() => (window as unknown as { sends: number }).sends),
+          `${path}: email ${email} was refused by browser validation`,
+        ).toBe(expectedSends)
+      }
+
+      if (path === '/contact') {
+        for (const { code, phone } of [
+          { code: '', phone: '+44 7700 900123' },
+          { code: '+44', phone: '(020) 7946-0958' },
+          { code: '', phone: '+1 (555) 010-0199' },
+        ]) {
+          await form.locator('[name="phoneCode"]').fill(code)
+          await form.locator('[name="phone"]').fill(phone)
+          await form.getByRole('button', { name: /^send inquiry$/i }).click()
+          expectedSends += 1
+          expect(
+            await page.evaluate(() => (window as unknown as { sends: number }).sends),
+            `phone ${code} ${phone} was refused by browser validation`,
+          ).toBe(expectedSends)
+        }
+      }
+    }
   })
 
   test('bad phone or dotless email is stopped on the client, preserving inputs and files', async ({
@@ -817,6 +960,36 @@ test.describe('the inquiry form', () => {
         'Something in the form was not filled in. Please check and send again.',
       )
       expect(await fallback.textContent()).not.toContain('script')
+    })
+
+    test('HTML pattern attributes reject invalid email/phone/blank name and accept Cyrillic email without JS', async ({
+      page,
+    }) => {
+      await page.goto('/contact')
+      const form = page.locator('.inquiry-form')
+      await form.locator('[name="name"]').fill('   ')
+      await form.locator('[name="email"]').fill('dana@localhost')
+      await form.locator('[name="phone"]').fill('call-me-123')
+      await form.locator('[name="message"]').fill('400 training tops.')
+
+      const bad = await form.evaluate((el) => ({
+        formValid: (el as HTMLFormElement).checkValidity(),
+        namePatternMismatch: (el.querySelector('#inquiry-name') as HTMLInputElement).validity
+          .patternMismatch,
+        emailPatternMismatch: (el.querySelector('#inquiry-email') as HTMLInputElement).validity
+          .patternMismatch,
+        phonePatternMismatch: (el.querySelector('#inquiry-phone') as HTMLInputElement).validity
+          .patternMismatch,
+      }))
+      expect(bad.formValid).toBe(false)
+      expect(bad.namePatternMismatch, '#inquiry-name pattern attribute missing').toBe(true)
+      expect(bad.emailPatternMismatch, '#inquiry-email pattern attribute missing').toBe(true)
+      expect(bad.phonePatternMismatch, '#inquiry-phone pattern attribute missing').toBe(true)
+
+      await form.locator('[name="name"]').fill('Иван Петров')
+      await form.locator('[name="email"]').fill('ivan@почта.рф')
+      await form.locator('[name="phone"]').fill('+44 7700 900123')
+      expect(await form.evaluate((el) => (el as HTMLFormElement).checkValidity())).toBe(true)
     })
   })
 })

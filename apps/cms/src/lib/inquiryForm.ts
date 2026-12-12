@@ -172,6 +172,8 @@ export function fieldError(
   if (validity.valid) return null
   if (name === 'files') return customMessage || null
   if (validity.valueMissing) return MISSING[name] ?? null
+  if ((name === 'name' || name === 'message') && (validity.patternMismatch || validity.customError))
+    return MISSING[name] ?? null
   // W4.
   if (
     name === 'email' &&
@@ -262,18 +264,21 @@ const INVALID_FIELDS: Readonly<Record<string, string>> = {
  * Never echoes raw query text; unknown and duplicate keys are ignored.
  */
 export function allowlistedFieldLabels(
-  raw: string | undefined,
+  raw: string | readonly string[] | undefined,
   labels: Readonly<Record<string, string>>,
 ): string[] {
   if (!raw) return []
+  const chunks = Array.isArray(raw) ? raw : [raw]
   const seen = new Set<string>()
   const out: string[] = []
-  for (const part of raw.split(',')) {
-    const key = part.trim()
-    const label = Object.hasOwn(labels, key) ? labels[key] : undefined
-    if (!label || seen.has(key)) continue
-    seen.add(key)
-    out.push(label)
+  for (const chunk of chunks) {
+    for (const part of chunk.split(',')) {
+      const key = part.trim()
+      const label = Object.hasOwn(labels, key) ? labels[key] : undefined
+      if (!label || seen.has(key)) continue
+      seen.add(key)
+      out.push(label)
+    }
   }
   return out
 }
@@ -287,7 +292,7 @@ export function inquiryNotice(query: {
   sent?: string
   error?: string
   reason?: string
-  fields?: string
+  fields?: string | readonly string[]
 }): Notice | null {
   if (query.sent) {
     return { kind: 'ok', text: 'Thank you. Your inquiry is with us. We reply within 24 hours.' }

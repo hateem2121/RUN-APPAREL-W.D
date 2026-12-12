@@ -2,6 +2,11 @@ import { DEFAULT_SITE_SETTINGS, normalizeWhatsAppNumber } from '@run-apparel/sha
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import {
+  EMAIL_INPUT_PATTERN,
+  NON_BLANK_INPUT_PATTERN,
+  PHONE_INPUT_PATTERN,
+} from '../../lib/inquiry'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { ContactPageView } from './ContactPage'
 
@@ -86,5 +91,35 @@ describe('ContactPageView form actions', () => {
     const planted = html.replace(actions, actions.replace(waLink?.[0] ?? '', ''))
     expect(planted, 'the planted fault did not land').not.toBe(html)
     expect(formWhatsAppLink(planted)).toBeNull()
+  })
+})
+
+describe('ContactPageView validation attributes and repeated query params', () => {
+  for (const locale of ['en', 'ru'] as const) {
+    it(`${locale}: renders derived email, phone and name pattern attributes and text/inputMode=email`, async () => {
+      const html = await renderContact(locale)
+      const emailTag = /<input[^>]*id="inquiry-email"[^>]*>/.exec(html)?.[0] ?? ''
+      const phoneTag = /<input[^>]*id="inquiry-phone"[^>]*>/.exec(html)?.[0] ?? ''
+      const nameTag = /<input[^>]*id="inquiry-name"[^>]*>/.exec(html)?.[0] ?? ''
+
+      expect(emailTag).toContain('type="text"')
+      expect(emailTag).toContain('inputMode="email"')
+      expect(emailTag).toContain('autoComplete="email"')
+      expect(emailTag).toContain(`pattern="${EMAIL_INPUT_PATTERN}"`)
+      expect(phoneTag).toContain(`pattern="${PHONE_INPUT_PATTERN}"`)
+      expect(nameTag).toContain(`pattern="${NON_BLANK_INPUT_PATTERN}"`)
+    })
+  }
+
+  it('renders allowlisted field notice when repeated ?fields= params arrive as string[]', async () => {
+    const html = renderToStaticMarkup(
+      (await ContactPageView({
+        searchParams: Promise.resolve({ error: 'invalid', fields: ['email', 'phone'] }),
+        locale: 'en',
+      })) as ReactElement,
+    )
+    expect(html).toContain(
+      'Your message has not been sent. Please check your email address and phone number and send again.',
+    )
   })
 })

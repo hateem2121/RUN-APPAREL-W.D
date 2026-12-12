@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { bringIntoView } from '../../lib/bringIntoView'
 import { countryByName, type DialState, editDialCode, nextDialCode } from '../../lib/dialCode'
 import { careersFieldError } from '../../lib/careersForm'
 import { careersMessageRu } from '../../lib/careersForm.ru'
@@ -163,10 +164,23 @@ export function InquiryFormEnhancer({
      */
     let dial: DialState = { dial: '', edited: false }
     const code = form.querySelector<HTMLInputElement>('[name="phoneCode"]')
+    const nameField =
+      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-name') : null
     const emailField =
       which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-email') : null
     const phoneField =
       which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-phone') : null
+    const messageField =
+      which === 'inquiry' ? form.querySelector<HTMLTextAreaElement>('#inquiry-message') : null
+
+    const syncNonBlankValidity = (field: Checked | null) => {
+      if (!field) return
+      if (!field.value) {
+        field.setCustomValidity('')
+        return
+      }
+      field.setCustomValidity(field.value.trim() ? '' : 'blank')
+    }
 
     const syncEmailValidity = () => {
       if (!emailField) return
@@ -189,13 +203,16 @@ export function InquiryFormEnhancer({
     }
 
     const syncFieldValidity = (field: Checked) => {
-      if (field === emailField) syncEmailValidity()
+      if (field === nameField || field === messageField) syncNonBlankValidity(field)
+      else if (field === emailField) syncEmailValidity()
       else if (field === phoneField) syncPhoneValidity()
     }
 
     // Also sync values restored by Back or typed before hydration.
+    syncNonBlankValidity(nameField)
     syncEmailValidity()
     syncPhoneValidity()
+    syncNonBlankValidity(messageField)
 
     const refreshPhoneAfterCodeChange = () => {
       syncPhoneValidity()
@@ -516,9 +533,7 @@ export function InquiryFormEnhancer({
                     // A link to an input scrolls to it in every browser but focuses it in few.
                     event.preventDefault()
                     const field = document.getElementById(problem.id)
-                    ;(field?.closest('.inquiry-form__field, label') ?? field)?.scrollIntoView({
-                      block: 'center',
-                    })
+                    bringIntoView(field?.closest('.inquiry-form__field, label') ?? field)
                     field?.focus({ preventScroll: true })
                   }}
                 >
