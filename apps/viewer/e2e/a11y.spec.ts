@@ -215,6 +215,9 @@ test('the notice-only fallback is usable with a screen reader', async ({ page })
   await expect(page.locator('.stage__error')).toHaveText(
     'The 3D view is not available. The colors, fabric and specifications on this page are correct, and you can still send an inquiry below.',
   )
+  await expect(page.locator('.visually-hidden[role="status"][data-stage-error-live]')).toHaveText(
+    'The 3D view is not available. The colors, fabric and specifications on this page are correct, and you can still send an inquiry below.',
+  )
   // `exact` is load-bearing: Playwright's name matcher is a case-insensitive
   // SUBSTRING by default, so without it this also matches the interactive name
   // 'Interactive 3D product reference' and proves nothing about the fallback.
@@ -235,11 +238,11 @@ test('the expanded customisation accordion is usable with a screen reader', asyn
 
 test('the notice live region exists before it has anything to say', async ({ page }) => {
   /**
-   * A live region must be present in the DOM BEFORE its contents change, or the
-   * announcement is unreliable. `<p className="stage__error" role="status">` was
-   * conditionally mounted, so the element and its text entered in the same
-   * commit — the classic silent case, and iOS VoiceOver is the least forgiving
-   * about it. iOS Safari is what a QR scan opens.
+   * A live region must be present in the DOM and NOT `hidden` BEFORE its contents
+   * change, or the announcement is unreliable (WCAG F103 / iOS VoiceOver).
+   * `.stage__error` stays visual-only with `hidden` for layout collapse, while
+   * `.visually-hidden[role="status"][data-stage-error-live]` stays always-mounted
+   * and unhidden in the accessibility tree.
    *
    * These are the only two sentences in the product that tell a visitor the
    * thing on screen is not the interactive reference they were promised, so the
@@ -247,10 +250,14 @@ test('the notice live region exists before it has anything to say', async ({ pag
    */
   await page.goto('/n001/wine')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  const live = page.locator('.visually-hidden[role="status"][data-stage-error-live]')
   expect(
-    await page.locator('.stage__error[role="status"]').count(),
-    'the status region is mounted only when it already has text, which is silent',
+    await live.count(),
+    'the persistent error live region must be mounted before an error occurs',
   ).toBe(1)
+  await expect(live).not.toHaveAttribute('hidden', '')
+  // Visual box must not duplicate role="status" (no duplicate announcements).
+  expect(await page.locator('.stage__error[role="status"]').count()).toBe(0)
 })
 
 /*
@@ -313,7 +320,9 @@ test.describe('generic keyboard, focus and naming sweeps on the product page', (
     // Already covered above ("the notice live region exists before it has anything to
     // say"); this line exists only so the row is traceable to a test in this file.
     await openSettled(page)
-    expect(await page.locator('.stage__error[role="status"]').count()).toBe(1)
+    const live = page.locator('.visually-hidden[role="status"][data-stage-error-live]')
+    expect(await live.count()).toBe(1)
+    await expect(live).not.toHaveAttribute('hidden', '')
   })
 
   /**
