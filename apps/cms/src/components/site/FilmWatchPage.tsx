@@ -1,3 +1,4 @@
+import '../../app/(frontend)/company.css'
 import { RU_GARMENT_PATH_PREFIX, buildViewerPath } from '@run-apparel/shared'
 import {
   FILM_DURATION,

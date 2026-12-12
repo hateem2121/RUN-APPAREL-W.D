@@ -20,48 +20,54 @@ test.describe('RO-08 — first paint on slow 3G (site)', () => {
   test.setTimeout(120_000)
 
   /*
-   * ⚠️ ONE STYLESHEET, THE SAME FILE ON EVERY PAGE (since 2026-10-07). From 2026-09-25 the
-   * CSS was inlined (`experimental.inlineCss`) and this asserted there was NO link. Inlining
-   * also wrote the sheet four times into every route's manifest, which took the CMS Worker to
-   * 99% of Cloudflare's size limit and broke the live site under load (next.config.mjs has
-   * the measurements), so it is off. What first paint needs now is that the one blocking
-   * download is the SAME hashed file on every page, so a buyer's second page reads it from
-   * the cache: a per-page sheet would be a regression this catches with no timing in it.
+   * ⚠️ ONE CORE STYLESHEET ON `/`, SHARED ACROSS EVERY PAGE + AT MOST ONE ROUTE SHEET.
+   * From 2026-09-25 the CSS was inlined (`experimental.inlineCss`) and this asserted there was NO
+   * link. Inlining also wrote the sheet four times into every route's manifest, which took the CMS
+   * Worker to 99% of Cloudflare's size limit and broke the live site under load (next.config.mjs
+   * has the measurements), so it is off.
    *
-   * ⚠️ AT MOST TWO, THE SAME TWO EVERYWHERE (owner, 2026-10-17). Turbopack splits the shared
-   * stylesheet into two once it passes about 137 KB: the old one-file build was 136,937 bytes,
-   * and 400 bytes of unused rules added to it alone gave 38,834 + 98,337 (measured 2026-10-17;
-   * Next's `cssChunking` page, updated 2026-07-15, documents no size option). Both files are the
-   * layout's, so every page links the same two and the second page still reads them from the
-   * cache; on the live HTTP/2 connection they arrive together, the same bytes as one. A third
-   * file, or a set that differs between pages, still fails here.
+   * Route-only CSS lives in coarse section sheets (`products.css`, `contact.css`, `editorial.css`,
+   * `company.css`, `about-factory.css`) so the shared layout CSS stays under Turbopack's single-chunk
+   * threshold: `/` loads exactly one hashed core stylesheet, and `/products` and `/contact` share
+   * that exact same hashed core stylesheet from cache plus at most one route stylesheet (<= 2 total).
    */
-  test('every page links the same stylesheets (at most two), hashed files the browser can keep', async ({
+  test('home links one hashed core stylesheet and other pages share it plus at most one route sheet', async ({
     baseURL,
     request,
   }) => {
-    const sets = new Set<string>()
+    const sheetsByPath = new Map<string, string[]>()
     for (const path of PAGES) {
       const html = await (await request.get(`${baseURL}${path}`)).text()
       const links = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map(
         (m) => m[1] ?? '',
       )
       expect(links.length, `${path}: no render-blocking stylesheet`).toBeGreaterThan(0)
-      expect(
-        links.length,
-        `${path}: more than two render-blocking stylesheets`,
-      ).toBeLessThanOrEqual(2)
       for (const link of links) {
         expect(link, `${path}: a sheet is not a hashed build file`).toMatch(
           /^\/_next\/static\/chunks\/[\w-]+\.css$/,
         )
       }
-      sets.add(links.join(' '))
+      sheetsByPath.set(path, links)
     }
+
+    const homeLinks = sheetsByPath.get('/') ?? []
     expect(
-      [...sets],
-      'every page links the same stylesheets, so the second page is cached',
+      homeLinks,
+      '/: home page must emit exactly one hashed core stylesheet chunk',
     ).toHaveLength(1)
+    const coreSheet = homeLinks[0] as string
+
+    for (const path of ['/products', '/contact'] as const) {
+      const links = sheetsByPath.get(path) ?? []
+      expect(
+        links,
+        `${path}: must share the home page's hashed core stylesheet (${coreSheet})`,
+      ).toContain(coreSheet)
+      expect(
+        links.length,
+        `${path}: must link the shared core stylesheet plus at most one route stylesheet`,
+      ).toBeLessThanOrEqual(2)
+    }
   })
 
   test('the home page paints something within 3 s (median of 5)', async ({
@@ -96,21 +102,13 @@ test.describe('RO-08 — first paint on slow 3G (site)', () => {
     console.log(`RO-08 site first paint on slow 3G: ${sorted.join(', ')} ms (median ${median})`)
     expect(median, 'no sample recorded a first paint').toBeGreaterThan(0)
     /*
-     * Measured 2026-09-25 on this harness (`next start`, five runs each): 2,316-2,328 ms
-     * with the stylesheet as a link, 1,096-1,104 ms with it inline; the same page through
-     * the Worker (`opennextjs-cloudflare preview`) read 1,100-1,108. Live before inlining:
-     * 3,132 ms median, the extra ~0.8 s being the Worker's server time.
-     *
-     * ⚠️ RO-08'S 3 S IS MISSED SINCE 2026-10-07, KNOWINGLY. Inlining was switched off after it
-     * took the CMS Worker to Cloudflare's size limit (next.config.mjs, D35), and with the link
-     * this harness measured 3,444-3,516 ms: the sheet grew from 10.2 KB zstd to 127 KB raw,
-     * 22 KB gzip, in the two weeks inlining hid it. The lasting fix is a smaller sheet, not a
-     * copy in every page. 4,100 is that measurement plus the same 600 ms for a slower CI
-     * runner the old ceiling allowed: it holds today's number and fails the next growth.
+     * RO-08 Slow-3G budget: 3,000 ms + 600 ms CI runner margin (3,600 ms).
+     * Restored after extracting route-only CSS out of `site.css` into coarse section sheets so `/`
+     * downloads one smaller core stylesheet instead of the entire site's rules.
      */
     expect(
       median,
       `first paint on slow 3G took ${median} ms (samples ${sorted.join(', ')})`,
-    ).toBeLessThanOrEqual(4_100)
+    ).toBeLessThanOrEqual(3_600)
   })
 })

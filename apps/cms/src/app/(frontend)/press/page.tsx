@@ -1,3 +1,4 @@
+import '../company.css'
 import type { Metadata } from 'next'
 import { PressPage as PressLayout } from '../../../components/site/PressPage'
 import { PRESS_PAGE } from '../../../lib/companyPages'

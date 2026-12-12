@@ -660,12 +660,12 @@ describe('raw values in component stylesheets', () => {
   const DISPLAY_RANGES = [
     // A guide heading with a very long word shrinks to fit it (buyer library, 2026-11-06; GuidePage.tsx).
     {
-      file: 'site.css',
+      file: 'editorial.css',
       selector: '.fit-heading > .fit-words',
       value: 'min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)))',
     },
     {
-      file: 'site.css',
+      file: 'products.css',
       selector: '.display.display--hero.hero-family--wide-word',
       value: '8.6vw',
     },
@@ -711,7 +711,7 @@ describe('raw values in component stylesheets', () => {
     // has, and the catalogue's widest word fits from 13.3px at 320px to 18px from about 415px.
     // `apps/cms/e2e/productsGrid.spec.ts` sets the catalogue's long words at seven phone widths.
     {
-      file: 'site.css',
+      file: 'products.css',
       selector: '.product-card__body .product-card__name',
       value: 'clamp(var(--text-xs), 12.3cqi, var(--text-card-title))',
     },
@@ -726,14 +726,22 @@ describe('raw values in component stylesheets', () => {
     // The About page's portrait screens (owner, 2026-11-05): a portrait's year, drawn huge and quiet
     // behind the picture. Decoration only, hidden from screen readers (`PhotoStage.tsx`), so the
     // range is a look and not a reading size: 72px to 210px.
-    { file: 'site.css', selector: '.photo-stage__year', value: 'clamp(4.5rem, 13vw, 13.125rem)' },
+    {
+      file: 'about-factory.css',
+      selector: '.photo-stage__year',
+      value: 'clamp(4.5rem, 13vw, 13.125rem)',
+    },
     // Site check-up (2026-10-22): a careers step's name shrinks with its step when the reader's
     // text is large, rather than run off a 320px phone or break inside a word. The step is the
     // container; `apps/cms/e2e/bigText.spec.ts` sets seven pages at twice the text.
-    { file: 'site.css', selector: '.career-path__name', value: 'min(var(--text-lead), 13cqi)' },
+    { file: 'company.css', selector: '.career-path__name', value: 'min(var(--text-lead), 13cqi)' },
     // The same for the careers roles list once each role became a link (28 Nov 2026): each group
     // is the container, and a role's name still never breaks inside a word.
-    { file: 'site.css', selector: '.careers-roles__link', value: 'min(var(--text-lead), 10cqi)' },
+    {
+      file: 'company.css',
+      selector: '.careers-roles__link',
+      value: 'min(var(--text-lead), 10cqi)',
+    },
     // The Russian pages at twice the text (29 Nov 2026): a word wider than its column made the page
     // scroll sideways, so each of these shrinks with its own box and never breaks a word. The
     // timeline entry, the guide card and the row of answers are the containers.
@@ -743,7 +751,7 @@ describe('raw values in component stylesheets', () => {
       value: 'min(var(--text-lead), 12cqi)',
     },
     {
-      file: 'site.css',
+      file: 'editorial.css',
       selector: '.guide-card .product-card__name',
       value: 'min(var(--text-card-title), 9.5cqi)',
     },
@@ -1336,7 +1344,7 @@ describe('user preferences the stylesheets answer', () => {
       // colour. Each is scoped to the painted dot, never the button around it.
     ).toEqual([
       'page.css .colourway-tab__swatch',
-      'site.css .card-gallery__dot::before',
+      'products.css .card-gallery__dot::before',
       'site.css .proof__pill i',
     ])
   })

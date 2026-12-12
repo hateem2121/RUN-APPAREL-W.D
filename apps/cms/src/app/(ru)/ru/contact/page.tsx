@@ -2,6 +2,7 @@
 // (`ContactPageView`), in Russian. The form posts to the same /contact/submit with `lang=ru`, which
 // sends the buyer back here; the stored inquiry and the team's email are the English page's.
 import type { Metadata } from 'next'
+import '../../../(frontend)/contact.css'
 import { ContactPageView } from '../../../../components/site/ContactPage'
 import { CONTACT_DESCRIPTION_RU } from '../../../../lib/pageDescriptions.ru'
 import { buildMetadata } from '../../../../lib/seo'

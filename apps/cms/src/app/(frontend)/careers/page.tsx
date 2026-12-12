@@ -1,3 +1,4 @@
+import '../company.css'
 import type { Metadata } from 'next'
 import { CareersForm } from '../../../components/site/CareersForm'
 import { CareersPage as CareersLayout } from '../../../components/site/CareersPage'

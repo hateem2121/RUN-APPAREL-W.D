@@ -235,7 +235,7 @@ describe('no 3D code reaches a case study before the first movement', () => {
  * dropped, moved out of the phone query, or narrowed to one column again.
  */
 describe('the case-study 3D garment on a phone', () => {
-  const css = readFileSync(join(SRC, 'app/(frontend)/site.css'), 'utf8')
+  const css = readFileSync(join(SRC, 'app/(frontend)/editorial.css'), 'utf8')
   /** Every `@media (max-width: 559px)` block's body, braces balanced. */
   const phoneBlocks = (sheet: string) => {
     const blocks: string[] = []

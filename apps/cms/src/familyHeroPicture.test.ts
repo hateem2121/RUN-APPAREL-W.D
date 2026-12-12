@@ -30,7 +30,7 @@ vi.mock('next/link', () => ({
  */
 
 const FRONTEND = join(import.meta.dirname, 'app', '(frontend)')
-const SITE_CSS = readFileSync(join(FRONTEND, 'site.css'), 'utf8')
+const SITE_CSS = `${readFileSync(join(FRONTEND, 'site.css'), 'utf8')}\n${readFileSync(join(FRONTEND, 'products.css'), 'utf8')}`
 
 const colour = (url: string, kind: 'render' | 'poster') => ({
   slug: 'c',

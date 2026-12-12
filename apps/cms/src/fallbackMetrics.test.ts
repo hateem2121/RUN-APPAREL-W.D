@@ -158,7 +158,8 @@ function heroHeadline(tsx: string): { archivo: string; accent: string | null } |
  * keeps its derivation check.
  */
 const SHARED_FACES_CSS = '../../../packages/ui/src/fallback-faces.css'
-const siteFacesCss = () => `${read('./app/(frontend)/site.css')}\n${read(SHARED_FACES_CSS)}`
+const siteFacesCss = () =>
+  `${read('./app/(frontend)/site.css')}\n${read('./app/(frontend)/products.css')}\n${read(SHARED_FACES_CSS)}`
 
 describe('PF-03 — the stand-in font faces stay derived from the real fonts', () => {
   const faces = standInFaces(siteFacesCss())
