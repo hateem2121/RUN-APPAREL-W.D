@@ -368,10 +368,7 @@ test.describe('FA-P-02 / FA-W-04 — the pages work with scripting off', () => {
     const tab = page.locator('.site-footer__tab')
     await expect(tab).toHaveAttribute('href', /\/contact$|^mailto:/)
     await page.goto('/')
-    await expect(page.locator('.works-ask .btn--primary')).toHaveAttribute(
-      'href',
-      '/contact#inquiry',
-    )
+    await expect(page.locator('.works-ask .btn--primary')).toHaveAttribute('href', '/contact')
 
     // and a link out of the home page navigates for real: the hero's way to the 3D garments, named
     // "See products in 3D" since 2026-10-17 (D45; "Browse in 3D" from polish X20, "See the 3D

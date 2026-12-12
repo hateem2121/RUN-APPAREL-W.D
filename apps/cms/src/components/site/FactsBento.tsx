@@ -248,7 +248,7 @@ export function FactsBento({
           />
         </div>
         <div className="works-ask__actions">
-          <Link className="btn btn--primary" href="/contact#inquiry">
+          <Link className="btn btn--primary" href="/contact">
             {ask.action}
           </Link>
           <a className="btn btn--ghost" href={BOOKING_URL}>

@@ -129,11 +129,12 @@ const FILM_WATCH = '2026-12-12T15:48:00+05:00'
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
 /**
- * WhatsApp links open in a new tab with accessible indicators on `FamilyLanding.tsx` and
- * `ContactPage.tsx` (initially 2026-12-12T15:51:55+05:00), merged with `data-contact-place`
- * attributes (#683, 2026-12-12T14:26:13+05:00); the time `date` printed in Asia/Karachi (+05:00).
+ * Mobile sticky contact bar, `/contact` CTA routing, `/products` closing CTA with WhatsApp, and
+ * top-of-`#inquiry` ghost WhatsApp button (2026-12-12), merged with `belowHero` lazy gallery
+ * posters on `/products` (#703), `data-contact-place` attributes on buyer pages and `/contact`
+ * (#683), and new-tab WhatsApp links with accessible indicators on `FamilyLanding.tsx` (#729).
  */
-const WHATSAPP_NEW_TAB = '2026-12-12T23:17:24+05:00'
+const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
 
 /**
  * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
@@ -142,32 +143,29 @@ const WHATSAPP_NEW_TAB = '2026-12-12T23:17:24+05:00'
 const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 12 Dec 2026: HomePage passes `locale` to `websiteJsonLd(settings, locale)` so /ru emits its
-  // Russian WebSite node (2026-12-12T15:56:55+05:00). Before: MINIMUM_GUIDE_TITLE
-  // (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on 10 Dec (15:28:49), the
-  // parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button
-  // (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour
-  // dots change the garment, the shipping map draws its routes with country names, and №03's first
-  // frame waits until it is on screen).
-  '/': page('2026-12-12T15:56:55+05:00', '352dc9a8d103'),
-  // 13 Dec 2026: ProductsFilm.tsx subscribes to the shared reduced-motion preference, merged with
-  // lazy loading of product card posters below ProductsFilmHero (`belowHero` in ProductsPage.tsx,
-  // FamilyGroup.tsx, ProductCardItem.tsx; #703, 2026-12-12T15:42:54+05:00); the page's words did
-  // not change, but its markup's source did, and the fingerprint dates that too. Before:
-  // 2026-12-12T16:06:48+05:00 (ProductsFilm.tsx reduced-motion subscription) and 21 Nov 2026
-  // (2026-11-21T17:25:21+05:00, when the film's play() call was guarded).
-  '/products': page('2026-12-13T01:01:16+05:00', 'd7f1197841c2'),
-  // 12 Dec 2026: new-tab WhatsApp indicator on FamilyLanding.tsx (WHATSAPP_NEW_TAB), merged with
-  // `data-contact-place="closing"` (#683, 2026-12-12T14:26:13+05:00). Before: site-wide minimum
-  // (MINIMUM_SITEWIDE) / parser-based fingerprint (PARSER_FINGERPRINT; clients' words and "Request
-  // a sample" on 10 Dec 2026).
-  '/custom-teamwear-manufacturer': page(WHATSAPP_NEW_TAB, '6b8d4f701175'),
-  '/custom-activewear-manufacturer': page(WHATSAPP_NEW_TAB, '4ffc2ed4edfa'),
-  '/custom-outerwear-manufacturer': page(WHATSAPP_NEW_TAB, 'b37a644808a1'),
-  '/custom-sports-accessories-manufacturer': page(WHATSAPP_NEW_TAB, '865a4abad946'),
-  '/custom-soccer-ball-manufacturer': page(WHATSAPP_NEW_TAB, '801140eeeab9'),
-  '/custom-football-kit-manufacturer': page(WHATSAPP_NEW_TAB, '0281fce4029f'),
-  '/private-label-casual-wear-manufacturer': page(WHATSAPP_NEW_TAB, '5ea14e851d70'),
+  // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
+  // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
+  // (MOBILE_CONTACT_ROUTING); the time `date` printed after the merge. Before:
+  // MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on
+  // 10 Dec (15:28:49), the parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the
+  // video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of
+  // 28 Nov (№02's colour dots change the garment, the shipping map draws its routes with country
+  // names, and №03's first frame waits until it is on screen).
+  '/': page('2026-12-12T22:56:35+05:00', '5158fb3e2a18'),
+  // 13 Dec 2026: merged mobile sticky contact bar closing CTA with ProductsFilm.tsx reduced-motion
+  // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
+  // (ProductsFilm.tsx play() guard).
+  '/products': page('2026-12-13T01:47:18+05:00', '882dfc88fa0d'),
+  // 12 Dec 2026: merged `/contact` CTA routing with `data-contact-place="closing"` (#683) and
+  // new-tab WhatsApp indicator on FamilyLanding.tsx (#729); before: 10 Dec 2026 (client quotes
+  // and "Request a sample", PARSER_FINGERPRINT).
+  '/custom-teamwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'e4cde9dd764d'),
+  '/custom-activewear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'c61aa36d7fba'),
+  '/custom-outerwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'f7ac4145ea27'),
+  '/custom-sports-accessories-manufacturer': page(MOBILE_CONTACT_ROUTING, '93b68be85ef7'),
+  '/custom-soccer-ball-manufacturer': page(MOBILE_CONTACT_ROUTING, '979e1ce43ff5'),
+  '/custom-football-kit-manufacturer': page(MOBILE_CONTACT_ROUTING, '25857967d5dd'),
+  '/private-label-casual-wear-manufacturer': page(MOBILE_CONTACT_ROUTING, '3179ee8195b8'),
   // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
   // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
   '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),

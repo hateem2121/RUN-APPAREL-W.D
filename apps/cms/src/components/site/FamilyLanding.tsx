@@ -202,7 +202,7 @@ export function FamilyLanding({
     <>
       <p className="site-lede">{page.lede}</p>
       <div className="site-actions">
-        <Link className="btn btn--primary" href="/contact#inquiry">
+        <Link className="btn btn--primary" href="/contact">
           {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
         </Link>
         {garments.length > 0 ? (
@@ -389,7 +389,7 @@ export function FamilyLanding({
                 )}
               </p>
               <div className="site-actions">
-                <Link className="btn btn--primary" href="/contact#inquiry">
+                <Link className="btn btn--primary" href="/contact">
                   {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
                 </Link>
                 {/* The form with "Samples" already chosen (owner, 10 Dec 2026; `subjectHref`). */}

@@ -122,7 +122,7 @@ describe('the seven buyer pages offer "Request a sample" in their closing block'
       // In the closing block's row of buttons, after the one to the form, before the email.
       const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
       const at = closing.indexOf(SAMPLE_HREF)
-      expect(at).toBeGreaterThan(closing.indexOf('href="/contact#inquiry"'))
+      expect(at).toBeGreaterThan(closing.indexOf('href="/contact"'))
       expect(at).toBeLessThan(closing.indexOf('href="mailto:'))
       const hero = /<section class="site-hero">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
       expect(hero).not.toContain(SAMPLE_HREF)
@@ -165,10 +165,8 @@ describe('every buyer guide offers "Request a sample" in its closing block (and 
           Array(expectedCount).fill(WORDS[locale]),
         )
         const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
-        expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(
-          closing.indexOf('href="/contact#inquiry"'),
-        )
-        expect(countOf(html, 'href="/contact#inquiry"')).toBe(expectedCount)
+        expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(closing.indexOf('href="/contact"'))
+        expect(countOf(html, 'class="btn btn--primary" href="/contact"')).toBe(expectedCount)
       })
     }
   }

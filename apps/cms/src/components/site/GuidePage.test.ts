@@ -1012,9 +1012,7 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
         if (guide.sections.length >= MID_GUIDE_MIN_SECTIONS) {
           expect(midMatch, `${locale} ${guide.path} missing mid-guide CTA`).not.toBeNull()
           const midHtml = midMatch?.[1] ?? ''
-          expect(midHtml).toContain(
-            `class="btn btn--primary" href="/contact#inquiry">${primaryLabel}</a>`,
-          )
+          expect(midHtml).toContain(`class="btn btn--primary" href="/contact">${primaryLabel}</a>`)
           expect(midHtml).toContain(
             `class="btn btn--ghost" href="/contact#inquiry-subject-samples">${sampleLabel}</a>`,
           )

@@ -2,14 +2,16 @@
  * The products gallery itself (moved here from app/(frontend)/products/page.tsx on 2026-11-15, word
  * for word, so /ru/products draws the same gallery; every comment below is the page's own).
  */
+import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
+import { SiteClosing } from './ArticleParts'
 import { JsonLd } from './JsonLd'
 import { ProductCardItem } from './ProductCardItem'
 import { FamilyChips } from './FamilyChips'
 import { FamilyGroup } from './FamilyGroup'
 import { ProductsFilmHero } from './ProductsFilm'
 import { TicketDismiss } from './TicketDismiss'
-import { getProductCards, type ProductCard } from '../../lib/content'
+import { getProductCards, getSiteSettings, type ProductCard } from '../../lib/content'
 import { FAMILIES } from '../../lib/families'
 import { familyFilterForward, familyIsSoon, familyPageFor } from '../../lib/familyPages'
 import { preconnectHost } from '../../lib/posterHost'
@@ -99,7 +101,8 @@ export async function ProductsPageView({
     permanentRedirect(ru ? ruPath(to) : to)
   }
 
-  const all = await getProductCards()
+  const [all, settings] = await Promise.all([getProductCards(), getSiteSettings()])
+  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   // Numbered across the groups, so the page's first card is the one picture that loads first
   // (`ProductCardItem`'s `index`).
   let first = 0
@@ -196,6 +199,12 @@ export async function ProductsPageView({
               <TicketDismiss />
             </>
           )}
+        </div>
+      </section>
+
+      <section className="site-section" data-site-reveal>
+        <div className="site-container">
+          <SiteClosing locale={locale} whatsappHref={whatsappHref} />
         </div>
       </section>
     </>
