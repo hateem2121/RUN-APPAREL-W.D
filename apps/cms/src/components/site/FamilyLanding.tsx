@@ -406,10 +406,13 @@ export function FamilyLanding({
                 <a
                   className="btn btn--ghost"
                   href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
-                  rel="noopener"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   data-contact-place="closing"
                 >
                   WhatsApp
+                  <span aria-hidden="true"> ↗</span>
+                  <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
                 </a>
               </div>
             </div>
