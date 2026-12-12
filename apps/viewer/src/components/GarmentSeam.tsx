@@ -242,6 +242,7 @@ export const GarmentSeam = memo(function GarmentSeam({
   // The pattern piece lifts in picks, from alternating sides; nothing fades.
   useEffect(() => {
     if (!done) return
+    cancelDrawFrame(drawFrame)
     draw.current = null
     const canvas = ref.current
     const context = canvas?.getContext('2d')

@@ -930,6 +930,10 @@ export function Stage({
     let smoothed: number | null = null
     let lastAt = performance.now()
     let lastLoaded = 0
+    let latestLoaded = 0
+    let latestTotal = 0
+    let committedLoaded = 0
+    let committedTotal = 0
 
     // The download itself, started once the colour's picture is in (below). The clock starts
     // with it, so `model_loaded` still times OUR fetch, as it always has.
@@ -943,18 +947,29 @@ export function Stage({
         progressIntervalMs: 100,
         onProgress: ({ loaded, total }) => {
           if (cancelled) return
-          setBytesLoaded(loaded)
-          setBytesTotal(total)
+          latestLoaded = loaded
+          latestTotal = total
           downloadTotalRef.current = total
           const now = performance.now()
           const seconds = (now - lastAt) / 1000
           // Sample no faster than ~10 Hz: below that the deltas are dominated by
-          // chunk boundaries rather than throughput.
-          if (seconds >= 0.1) {
+          // chunk boundaries rather than throughput, and committing every chunk
+          // rerenders the full stage and redraws GarmentSeam synchronously while
+          // model-viewer parses concurrently.
+          const rateTick = seconds >= 0.1
+          if (rateTick) {
             smoothed = smoothRate(smoothed, (loaded - lastLoaded) / seconds)
             setRate(smoothed)
             lastAt = now
             lastLoaded = loaded
+          }
+          const isFirstByte = loaded > 0 && committedLoaded === 0
+          const isComplete = total > 0 && loaded >= total
+          if (isFirstByte || rateTick || isComplete) {
+            setBytesLoaded(loaded)
+            setBytesTotal(total)
+            committedLoaded = loaded
+            committedTotal = total
           }
         },
         onAttempt: (attempt) => {
@@ -970,6 +985,10 @@ export function Stage({
           smoothed = null
           lastAt = performance.now()
           lastLoaded = 0
+          latestLoaded = 0
+          latestTotal = 0
+          committedLoaded = 0
+          committedTotal = 0
         },
         onFailure: (attempt, error) => {
           diagnostic('model-download-failed', {
@@ -992,6 +1011,12 @@ export function Stage({
       })
         .then((blob) => {
           if (cancelled) return
+          if (latestLoaded !== committedLoaded || latestTotal !== committedTotal) {
+            setBytesLoaded(latestLoaded)
+            setBytesTotal(latestTotal)
+            committedLoaded = latestLoaded
+            committedTotal = latestTotal
+          }
           objectUrl = URL.createObjectURL(blob)
           setResolvedSrc(objectUrl)
         })

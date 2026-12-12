@@ -60,7 +60,10 @@ const brand = [
  * companions: they join the same no-swap families, so they must match those descriptors too, but they
  * claim Latin characters on purpose.
  */
-const russianFaces = faces(read('packages', 'ui', 'src', 'cyrillic.css'))
+const russianFaces = [
+  ...faces(read('packages', 'ui', 'src', 'cyrillic-viewer.css')),
+  ...faces(read('packages', 'ui', 'src', 'cyrillic.css')),
+]
 const LATIN_SUBSET = /archivo-latin-860-122-caps|instrument-serif-italic-punctuation/
 // The Cyrillic stand-ins (local() only, 2026-11-28) join the Latin STAND-INS, not the brand faces.
 const isStandIn = (face: Face) => face.src.startsWith('local(')
