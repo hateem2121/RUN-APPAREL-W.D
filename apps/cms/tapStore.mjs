@@ -185,14 +185,18 @@ export async function tapStoreOn(kv) {
   return value !== 'off'
 }
 
+const isRussianPath = (pathname) => pathname === '/ru' || pathname.startsWith('/ru/')
+const defaultFromPathname = (pathname) =>
+  isRussianPath(pathname) ? (pathname === '/ru' ? '/ru/faq' : '/ru') : '/'
+
 /**
  * The `next-router-state-tree` a settled tap from `fromPathname` to `pathname` sends (URL-encoded,
  * as the browser sends it), or null for a dynamic route. Captured shape, 27 Oct: the route under
- * `(frontend)`, with `refetch` on the first segment the two pages do not share (on `__PAGE__`
- * when the destination is the start page's ancestor). src/tapStore.test.ts pins four real taps;
- * e2e/tapTree.spec.ts holds it to Chromium's own headers.
+ * `(frontend)` or `(ru)`, with `refetch` on the first segment the two pages do not share (on
+ * `__PAGE__` when the destination is the start page's ancestor). src/tapStore.test.ts pins real
+ * taps; e2e/tapTree.spec.ts holds it to Chromium's own headers.
  */
-export function stateTreeFor(pathname, fromPathname = '/') {
+export function stateTreeFor(pathname, fromPathname = defaultFromPathname(pathname)) {
   return routerTree(pathname, fromPathname, (segment) => segment)
 }
 
@@ -205,7 +209,7 @@ export function stateTreeFor(pathname, fromPathname = '/') {
  * and the warm-ups keep both (scripts/warm-shared-store.mjs warmTapTargets). Before that, every
  * hover in a fresh region was drawn: 3 of 3 in that check, while the taps were kept.
  */
-export function intentTreeFor(pathname, fromPathname = '/') {
+export function intentTreeFor(pathname, fromPathname = defaultFromPathname(pathname)) {
   return routerTree(pathname, fromPathname, (segment) => {
     const trimmed = [...segment]
     while (trimmed.length > 2 && (trimmed.at(-1) === null || trimmed.at(-1) === 0)) trimmed.pop()
@@ -213,11 +217,12 @@ export function intentTreeFor(pathname, fromPathname = '/') {
   })
 }
 
-/** The route under `(frontend)`, each page segment passed through `shape`, URL-encoded. */
+/** The route under `(frontend)` or `(ru)`, each page segment passed through `shape`, URL-encoded. */
 function routerTree(pathname, fromPathname, shape) {
   const segments = pathname.split('/').filter(Boolean)
   if (segments.some((_, i) => i > 0 && DYNAMIC_SEGMENT_PARENTS.includes(segments[i - 1])))
     return null
+  const group = isRussianPath(pathname) ? '(ru)' : '(frontend)'
   const from = fromPathname.split('/').filter(Boolean)
   let common = 0
   while (common < segments.length && segments[common] === from[common]) common++
@@ -225,12 +230,6 @@ function routerTree(pathname, fromPathname, shape) {
   for (let i = segments.length - 1; i >= 0; i--) {
     child = shape([segments[i], { children: child }, null, i === common ? 'refetch' : null, 0])
   }
-  const root = [
-    '',
-    { children: ['(frontend)', { children: child }, null, null, 16] },
-    null,
-    null,
-    16,
-  ]
+  const root = ['', { children: [group, { children: child }, null, null, 16] }, null, null, 16]
   return encodeURIComponent(JSON.stringify(root))
 }

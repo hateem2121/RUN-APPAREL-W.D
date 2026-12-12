@@ -303,26 +303,69 @@ describe('the generated worker, run', () => {
 })
 
 /**
- * The install step's offline page, run (11 Dec 2026, Sentry VIEWER-S). On the old viewer host
- * (scope `/`) the worker fell back to fetching `/`, which answers 301 to wear-run.com/products
- * and was refused by the worker's own connect-src, once per install, from phones that held the
- * worker before the domain move. What would break: the fallback coming back, or the offline
- * page on wear-run.com going with it.
+ * The install step, run: both the offline page (11 Dec 2026, Sentry VIEWER-S) and precached
+ * SHELL validation. On the old viewer host (scope `/`) the worker fell back to fetching `/`,
+ * which answers 301 to wear-run.com/products and was refused by the worker's own connect-src.
+ * And for SHELL assets, Cloudflare Workers Static Assets returns 200 text/html for missing
+ * chunks (SPA fallback) and captive portals do the same; writing any of those to CACHE would
+ * poison an immutable entry until VERSION changes.
  */
 describe('the generated worker, installing', () => {
-  const source = () =>
-    serviceWorkerSource({ shell: shellFromBundle(bundle()), version: 'abc123' }) as string
+  const shell = shellFromBundle(bundle())
+  const source = () => serviceWorkerSource({ shell, version: 'abc123' }) as string
 
-  async function install(scope: string, openedUrls: string[]) {
+  interface MockResponseInit {
+    ok?: boolean
+    type?: string
+    redirected?: boolean
+    contentType?: string | null
+  }
+
+  function makeResponse(init: MockResponseInit = {}) {
+    const headers = new Headers()
+    if (init.contentType !== null) {
+      headers.set('content-type', init.contentType ?? 'text/javascript')
+    }
+    return {
+      ok: init.ok ?? true,
+      type: init.type ?? 'basic',
+      redirected: init.redirected ?? false,
+      headers,
+    }
+  }
+
+  async function install(
+    scope: string,
+    openedUrls: string[],
+    responseFor?: (pathname: string, href: string) => MockResponseInit,
+  ) {
     const listeners: Record<string, (event: unknown) => void> = {}
     const fetched: string[] = []
     const stored: string[] = []
+    let skipWaitingCalled = false
+    const mockFetch = (url: string) => {
+      const resolved = new URL(url, scope)
+      fetched.push(resolved.href)
+      const init = responseFor ? responseFor(resolved.pathname, resolved.href) : {}
+      return Promise.resolve(makeResponse(init))
+    }
     const cache = {
       put: (key: string) => {
         stored.push(key)
         return Promise.resolve()
       },
-      addAll: () => Promise.resolve(),
+      // Mimic the browser Cache.prototype.addAll: it only checks response.ok and does NOT
+      // reject 200 text/html, redirects, or opaque responses. That lets the tests below fail
+      // the same way production would if install reverted to cache.addAll(SHELL).
+      addAll: (paths: string[]) =>
+        Promise.all(
+          paths.map((path) =>
+            mockFetch(path).then((response) => {
+              if (!response.ok) throw new TypeError('addAll: non-ok response')
+              return cache.put(path)
+            }),
+          ),
+        ),
     }
     const origin = new URL(scope).origin
     const context = {
@@ -336,20 +379,21 @@ describe('the generated worker, installing', () => {
           matchAll: () => Promise.resolve(openedUrls.map((url) => ({ url }))),
           claim: () => Promise.resolve(),
         },
-        skipWaiting: () => Promise.resolve(),
+        skipWaiting: () => {
+          skipWaitingCalled = true
+          return Promise.resolve()
+        },
       },
       caches: {
         match: () => Promise.resolve(undefined),
         open: () => Promise.resolve(cache),
         keys: () => Promise.resolve([]),
       },
-      fetch: (url: string) => {
-        fetched.push(new URL(url, scope).href)
-        return Promise.resolve({ ok: true, type: 'basic', redirected: false })
-      },
+      fetch: mockFetch,
       URL,
       Response,
       Promise,
+      Error,
     }
     new Script(source()).runInNewContext(context)
     let done: Promise<unknown> = Promise.resolve()
@@ -358,27 +402,101 @@ describe('the generated worker, installing', () => {
         done = p
       },
     })
-    await done
-    return { fetched, stored }
+    let error: unknown = null
+    try {
+      await done
+    } catch (caught) {
+      error = caught
+    }
+    return { fetched, stored, skipWaitingCalled, error }
   }
 
   it('fetches nothing for an offline page on the old viewer host, which only forwards', async () => {
     // No window is open there in practice (every page 301s), and even one that is (a tab on
     // /sw.js) is not a garment page.
+    const expectedShellUrls = shell.map(
+      (path) => new URL(path, 'https://viewer.wear-run.help/').href,
+    )
     for (const opened of [[], ['https://viewer.wear-run.help/sw.js']]) {
-      const { fetched, stored } = await install('https://viewer.wear-run.help/', opened)
-      expect(fetched, `opened: ${opened.join(',') || 'none'}`).toEqual([])
-      expect(stored).toEqual([])
+      const { fetched, stored, error } = await install('https://viewer.wear-run.help/', opened)
+      expect(error).toBeNull()
+      expect(fetched, `opened: ${opened.join(',') || 'none'}`).toEqual(expectedShellUrls)
+      expect(stored).toEqual(shell)
     }
   })
 
   // NEGATIVE CONTROL, run both ways: on wear-run.com the garment page the visitor opened is
   // still fetched and kept as the offline page.
   it('still keeps the opened garment page on wear-run.com', async () => {
-    const { fetched, stored } = await install('https://wear-run.com/products/', [
-      'https://wear-run.com/products/rxps/wine',
-    ])
-    expect(fetched).toEqual(['https://wear-run.com/products/rxps/wine'])
-    expect(stored).toEqual(['https://wear-run.com/products/__offline-document'])
+    const expectedShellUrls = shell.map(
+      (path) => new URL(path, 'https://wear-run.com/products/').href,
+    )
+    const { fetched, stored, skipWaitingCalled, error } = await install(
+      'https://wear-run.com/products/',
+      ['https://wear-run.com/products/rxps/wine'],
+      (pathname) =>
+        pathname === '/products/rxps/wine' ? { contentType: 'text/html; charset=utf-8' } : {},
+    )
+    expect(error).toBeNull()
+    expect(skipWaitingCalled).toBe(true)
+    expect(fetched).toEqual([...expectedShellUrls, 'https://wear-run.com/products/rxps/wine'])
+    expect(stored).toEqual([...shell, 'https://wear-run.com/products/__offline-document'])
+  })
+
+  it('rejects install and writes nothing when a SHELL asset returns text/html', async () => {
+    for (const contentType of ['text/html; charset=utf-8', 'TEXT/HTML; charset=utf-8']) {
+      const { stored, skipWaitingCalled, error } = await install(
+        'https://wear-run.com/products/',
+        ['https://wear-run.com/products/rxps/wine'],
+        (pathname) => (pathname === '/assets/index-AAAA.js' ? { contentType } : {}),
+      )
+      expect(error, `content-type: ${contentType}`).toBeInstanceOf(Error)
+      expect(stored).toEqual([])
+      expect(skipWaitingCalled).toBe(false)
+    }
+  })
+
+  it('rejects install and writes nothing when a SHELL asset is redirected', async () => {
+    const { stored, skipWaitingCalled, error } = await install(
+      'https://wear-run.com/products/',
+      ['https://wear-run.com/products/rxps/wine'],
+      (pathname) => (pathname === '/meshopt_decoder.js' ? { redirected: true } : {}),
+    )
+    expect(error).toBeInstanceOf(Error)
+    expect(stored).toEqual([])
+    expect(skipWaitingCalled).toBe(false)
+  })
+
+  it('rejects install and writes nothing when a SHELL asset is non-basic', async () => {
+    const { stored, skipWaitingCalled, error } = await install(
+      'https://wear-run.com/products/',
+      ['https://wear-run.com/products/rxps/wine'],
+      (pathname) => (pathname === '/env/studio-soft.hdr' ? { type: 'opaque' } : {}),
+    )
+    expect(error).toBeInstanceOf(Error)
+    expect(stored).toEqual([])
+    expect(skipWaitingCalled).toBe(false)
+  })
+
+  it('rejects install and writes nothing when a SHELL asset returns a non-200 status', async () => {
+    const { stored, skipWaitingCalled, error } = await install(
+      'https://wear-run.com/products/',
+      ['https://wear-run.com/products/rxps/wine'],
+      (pathname) => (pathname === '/assets/react-BBBB.js' ? { ok: false } : {}),
+    )
+    expect(error).toBeInstanceOf(Error)
+    expect(stored).toEqual([])
+    expect(skipWaitingCalled).toBe(false)
+  })
+
+  it('stores all SHELL assets when every response passes validation, including missing content-type', async () => {
+    const { stored, skipWaitingCalled, error } = await install(
+      'https://wear-run.com/products/',
+      [],
+      (pathname) => (pathname === '/env/studio-soft.hdr' ? { contentType: null } : {}),
+    )
+    expect(error).toBeNull()
+    expect(stored).toEqual(shell)
+    expect(skipWaitingCalled).toBe(true)
   })
 })

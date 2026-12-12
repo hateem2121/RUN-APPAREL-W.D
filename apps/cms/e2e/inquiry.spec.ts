@@ -329,7 +329,11 @@ test.describe('the inquiry form', () => {
   }) => {
     await page.goto('/contact')
     const form = page.locator('.inquiry-form')
+    await expect(form).toHaveAttribute('data-enhanced', '')
     await form.locator('[name="email"]').fill('dana-at-northfield')
+    // Leaving the email field shows its inline error and shifts the Send button down; blur first
+    // so the click does not land above the shifted button.
+    await form.locator('[name="email"]').blur()
     await form.getByRole('button', { name: /^send inquiry$/i }).click()
 
     // W6 with W2, W4, the phone (required since 2026-11-10) and W5, in page order; nothing was sent.
@@ -354,9 +358,18 @@ test.describe('the inquiry form', () => {
     // In the shared error red (VA-22: `--danger` moved to packages/ui; light theme here).
     await expect(form.locator('#inquiry-email-error')).toHaveCSS('color', 'rgb(179, 38, 30)')
 
-    // A link in the list takes the visitor to its field.
+    // A link in the list scrolls an off-screen field into view and focuses it.
+    const message = form.locator('#inquiry-message')
+    await expect(message).not.toBeInViewport()
+    await summary
+      .getByRole('link', { name: 'Tell us what you are making. One sentence is enough.' })
+      .click()
+    await expect(message).toBeFocused()
+    await expect(message).toBeInViewport()
+
     await summary.getByRole('link', { name: 'Enter your name.' }).click()
     await expect(form.locator('[name="name"]')).toBeFocused()
+    await expect(form.locator('[name="name"]')).toBeInViewport()
 
     // NEGATIVE CONTROL: fixing a field clears its sentence and its line in the list at once.
     await form.locator('[name="name"]').fill('Dana Okafor')
@@ -817,7 +830,8 @@ test.describe('the inquiry form', () => {
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
 
     await input.setInputFiles(pick(6))
-    await expect(form.getByText(/You chose 6 files/)).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toContainText(/You chose 6 files/)
     expect(
       await form.evaluate((f) => (f as HTMLFormElement).checkValidity()),
       'the form would still send six files',
@@ -842,7 +856,10 @@ test.describe('the inquiry form', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
     })
-    await expect(form.getByText(/“pack\.pdf” is not a kind we accept/)).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toContainText(
+      /“pack\.pdf” is not a kind we accept/,
+    )
     expect(
       await form.evaluate((f) => (f as HTMLFormElement).checkValidity()),
       'the form would still send a renamed program',

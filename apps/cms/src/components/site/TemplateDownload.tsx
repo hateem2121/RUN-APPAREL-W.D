@@ -23,6 +23,7 @@ import { TEMPLATE_FORM_WORDS_RU } from '../../lib/templateDownload.ru'
 import { localHref } from '../../lib/i18n/localHref'
 import { useLocale } from '../../lib/i18n/uiClient'
 import { ruPath } from '../../lib/locale'
+import { FieldError } from './FieldError'
 
 /**
  * The free tech-pack template's download form (C1, owner approved 6 Nov 2026), in the guide's "The
@@ -130,6 +131,7 @@ export function TemplateDownload({
   const WORDS = locale === 'ru' ? TEMPLATE_FORM_WORDS_RU : TEMPLATE_FORM_WORDS
   const form = useRef<HTMLFormElement>(null)
   const problem = useRef<HTMLDivElement>(null)
+  const focusErrorId = useRef<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -153,6 +155,14 @@ export function TemplateDownload({
     return () => window.removeEventListener('load', tidy)
   }, [notice])
 
+  useEffect(() => {
+    const targetId = focusErrorId.current
+    if (targetId && Object.keys(errors).length > 0) {
+      document.getElementById(targetId)?.focus()
+    }
+    focusErrorId.current = null
+  }, [errors])
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const element = event.currentTarget
@@ -166,7 +176,9 @@ export function TemplateDownload({
     setErrors(found)
     const first = FIELDS.find((field) => found[field.name])
     if (first) {
-      document.getElementById(first.id)?.focus()
+      // Focus after `errors` commits so `aria-invalid="true"` and `#template-*-error` are already
+      // in the DOM when assistive technology announces the focused input (ARIA21 / G83).
+      focusErrorId.current = first.id
       return
     }
     setBusy(true)
@@ -267,9 +279,11 @@ export function TemplateDownload({
                         {input}
                         <Tick />
                       </div>
-                      <p className="inquiry-form__error" id={errorId} hidden={!errors[field.name]}>
-                        {errors[field.name]}
-                      </p>
+                      <FieldError
+                        id={errorId}
+                        message={errors[field.name]}
+                        politeness="assertive"
+                      />
                     </>
                   ) : (
                     input

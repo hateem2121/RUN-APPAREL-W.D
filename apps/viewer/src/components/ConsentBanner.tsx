@@ -27,6 +27,24 @@ const cookieJar = (): CookieJar => ({
   },
 })
 
+// Focus goes back BEFORE the card unmounts; removing a focused element drops focus to <body>.
+// When the visitor asked for the question, return to their trigger if it is still connected;
+// on a first visit (or if the trigger unmounted), hand keyboard users to <main> without
+// scrolling so sequential navigation continues at the garment (WCAG 2.2 SC 2.4.3).
+function restoreFocus(returnTo: { current: HTMLElement | null }, card: HTMLDivElement | null) {
+  const target = returnTo.current
+  returnTo.current = null
+  if (target?.isConnected) {
+    target.focus()
+    return
+  }
+  if (card?.contains(document.activeElement)) {
+    const destination =
+      document.getElementById('main-content') ?? document.getElementById('viewer-top')
+    destination?.focus({ preventScroll: true })
+  }
+}
+
 /**
  * The cookie choice on the garment pages: the same question, words and stored answer as the
  * website's (`apps/cms/src/components/site/ConsentBanner.tsx`), because both are one origin.
@@ -89,7 +107,10 @@ export function ConsentBanner() {
       const { answered, reload } = restoreTrackers(trackerWindow(), storage(), cookieJar())
       if (reload) window.location.reload()
       // Only the question put up unasked closes; one the visitor asked for stays open.
-      else if (answered && returnTo.current === null) setOpen(false)
+      else if (answered && returnTo.current === null) {
+        restoreFocus(returnTo, card.current)
+        setOpen(false)
+      }
     }
     window.addEventListener('pageshow', restored)
 
@@ -102,7 +123,10 @@ export function ConsentBanner() {
       const followed = followOtherTab(event, trackerWindow(), storage(), cookieJar())
       if (!followed) return
       if (followed.reload) window.location.reload()
-      else if (followed.answered && returnTo.current === null) setOpen(false)
+      else if (followed.answered && returnTo.current === null) {
+        restoreFocus(returnTo, card.current)
+        setOpen(false)
+      }
     }
     window.addEventListener('storage', answeredElsewhere)
     return () => {
@@ -145,8 +169,7 @@ export function ConsentBanner() {
 
   // Focus goes back BEFORE the card unmounts; removing a focused element drops focus to <body>.
   const close = () => {
-    returnTo.current?.focus()
-    returnTo.current = null
+    restoreFocus(returnTo, card.current)
     setOpen(false)
   }
 

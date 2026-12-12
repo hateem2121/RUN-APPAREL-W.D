@@ -1,10 +1,11 @@
 import { mkdir, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { Document, Transform } from '@gltf-transform/core'
+import type { Document, Texture, Transform } from '@gltf-transform/core'
 import { dedup, draco, meshopt, prune } from '@gltf-transform/functions'
 import { ktx2 } from 'ktx2-encoder/gltf-transform'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
+import { resolveTextureConcurrency } from './concurrency-pool'
 import { createIO, readGlb } from './io'
 import { stripRootExtras, type StripRootExtrasResult } from './strip-root-extras'
 import {
@@ -207,6 +208,12 @@ export interface OptimizeOptions {
    * — see `scaleNormalMaps`.
    */
   normalScale?: number | undefined
+  /**
+   * Maximum number of textures processed concurrently across the sharp-backed passes
+   * (raw census, solid-texture split, constant-texture fold, WebP encoding, GPU estimate).
+   * Defaults to `Math.min(availableParallelism(), 4)`. Pass `1` for serial execution.
+   */
+  textureConcurrency?: number | undefined
 }
 
 /**
@@ -391,16 +398,31 @@ export async function solidifyMaterials(document: Document): Promise<SolidifyRes
     threadSoft: 0,
     doubleSided: 0,
   }
+  // One decode per unique texture: a CLO export binds one atlas or thread strip
+  // across dozens of BLEND materials, and dedup() has already merged identical
+  // raw images onto a single Texture instance before this pass runs.
+  const alphaProfiles = new Map<Texture, AlphaProfile>()
 
   for (const material of materials) {
     // Set only for thread THIS step would have cut out and now keeps soft.
     let threadKeptSoft = false
     if (material.getAlphaMode() === 'BLEND') {
-      const image = material.getBaseColorTexture()?.getImage()
-      // An untextured material has no pixels to profile: zero of everything, so
-      // it can never satisfy the cutout test and falls through to OPAQUE, which
-      // is the CLO stray-opacity case this step was built for.
-      const alpha: AlphaProfile = image ? await profileAlpha(image) : NO_ALPHA_PROFILE
+      const texture = material.getBaseColorTexture()
+      const image = texture?.getImage()
+      // An untextured material (or a texture without image bytes) has no pixels
+      // to profile: zero of everything, so it can never satisfy the cutout test
+      // and falls through to OPAQUE, which is the CLO stray-opacity case this
+      // step was built for.
+      let alpha: AlphaProfile = NO_ALPHA_PROFILE
+      if (texture && image) {
+        const cached = alphaProfiles.get(texture)
+        if (cached) {
+          alpha = cached
+        } else {
+          alpha = await profileAlpha(image)
+          alphaProfiles.set(texture, alpha)
+        }
+      }
       const factor = material.getBaseColorFactor()[3] ?? 1
 
       // ONE decision, shared with the gate that checks this step's output — see
@@ -516,17 +538,19 @@ export async function buildOptimizeTransforms(
   options: OptimizeOptions,
   telemetry: OptimizeTelemetry = {},
 ): Promise<Transform[]> {
+  const textureConcurrency = resolveTextureConcurrency(options.textureConcurrency)
   const transforms: Transform[] = [
     // FIRST, before dedup merges the duplicate pictures it is there to count: what CLO
     // wrote — duplicate and oversized pictures, thread by both names, flat cloth, print
     // finishes (fix plan Rank 13). Measures, reports, changes nothing.
     censusRawDocument({
+      concurrency: textureConcurrency,
       onResult: (census) => {
         telemetry.raw = census
       },
     }),
     dedup(),
-    splitSharedSolidTextures(),
+    splitSharedSolidTextures({ concurrency: textureConcurrency }),
     prune(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
     // Immediately after prune, because prune is what renumbers UV sets — and it
@@ -593,6 +617,7 @@ export async function buildOptimizeTransforms(
   // Folded first, it is never encoded, never de-duplicated, never counted.
   transforms.push(
     foldConstantTextures({
+      concurrency: textureConcurrency,
       onResult: (result) => {
         telemetry.fold = result
       },
@@ -616,6 +641,7 @@ export async function buildOptimizeTransforms(
         ...(options.cutoutMaxTextureSize === undefined
           ? {}
           : { cutoutMaxSize: options.cutoutMaxTextureSize }),
+        concurrency: textureConcurrency,
         onResult: (result) => {
           telemetry.textures = result
         },
@@ -685,7 +711,7 @@ export async function buildOptimizeTransforms(
   // 640x640 twin (the bib a 2048x1863 normal map) that only a second pass sees.
   transforms.push(
     dedup(),
-    splitSharedSolidTextures(),
+    splitSharedSolidTextures({ concurrency: textureConcurrency }),
     prune(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
   )
@@ -779,6 +805,7 @@ export async function buildOptimizeTransforms(
   // LAST, so it counts what ships (fix plan Rank 10, audit TEX-04/TEX-07/LIVE-07).
   transforms.push(
     estimateGpuTextures({
+      concurrency: textureConcurrency,
       onResult: (result) => {
         telemetry.gpu = result
       },

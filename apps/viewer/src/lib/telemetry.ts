@@ -35,6 +35,9 @@ interface QueuedEvent {
   lcpMs?: number
   cls?: number
   inpMs?: number
+  /** 3D model load timing and size, on a `model_loaded` event only. */
+  durationMs?: number
+  bytes?: number
 }
 
 let queue: QueuedEvent[] = []
@@ -68,6 +71,12 @@ function vitalsOf(detail: Record<string, string>): Pick<QueuedEvent, 'lcpMs' | '
   // visit had no tap; `metric()` leaves it undefined and JSON.stringify then omits it, so the row
   // stores nothing for it, never a 0 that reads as a perfect score (VA-14).
   return { lcpMs: metric(detail.lcpMs), cls: metric(detail.cls), inpMs: metric(detail.inpMs) }
+}
+
+function modelTimingOf(detail: Record<string, string>): Pick<QueuedEvent, 'durationMs' | 'bytes'> {
+  // `bytes` is omitted when the response had no content-length header; `metric()` leaves missing,
+  // blank, or non-finite strings undefined so JSON.stringify omits them rather than sending 0.
+  return { durationMs: metric(detail.durationMs), bytes: metric(detail.bytes) }
 }
 
 function flush(): void {
@@ -163,8 +172,9 @@ export function initTelemetry(): () => void {
       product,
       variant,
       placement,
-      // Only a page-speed report carries numbers; every other event is sent as before.
+      // Only page-speed reports and 3D model loads carry numbers; every other event is sent as before.
       ...(name === 'web_vitals' ? vitalsOf(detail) : {}),
+      ...(name === 'model_loaded' ? modelTimingOf(detail) : {}),
     })
   }
   const onDiagnostic = (event: Event) => {

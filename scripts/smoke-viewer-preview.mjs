@@ -195,10 +195,23 @@ async function runChecks() {
   failures = []
   const { res, html } = await get(url, CRAWLER_UA)
 
-  // 1. The page is served at all.
+  // 1. The page is served at all, without static shell validators (ETag / Last-Modified)
+  //    that would let a conditional recrawl answer 304 with stale garment metadata.
   if (!res.ok) fail(`${url} responded ${res.status} to a crawler.`)
   if (!(res.headers.get('content-type') ?? '').includes('text/html')) {
     fail(`${url} is not HTML (content-type: ${res.headers.get('content-type')}).`)
+  }
+  if (res.headers.get('etag')) {
+    fail(
+      `${url} answered etag: ${res.headers.get('etag')} to a crawler — rewritten garment HTML ` +
+        'must not carry static shell validators or a conditional recrawl can return 304.',
+    )
+  }
+  if (res.headers.get('last-modified')) {
+    fail(
+      `${url} answered last-modified: ${res.headers.get('last-modified')} to a crawler — ` +
+        'rewritten garment HTML must not carry static shell validators.',
+    )
   }
 
   // 2. The rewrite ran, and named THIS garment. Matching on the product code rather
@@ -464,11 +477,9 @@ async function runChecks() {
 
       // SO-02 / SO-03: the rewritten response must say its body depends on the
       // User-Agent, and must refuse Cloudflare's own injection — see
-      // apps/viewer/worker/crawlerCacheHeaders.ts for both reasons in full. The
-      // browser path (check 5 above) goes through a DIFFERENT mechanism
-      // (withNoTransform in noTransform.ts) that never sets Vary, since a plain
-      // visitor's response does not depend on their user-agent — so this is
-      // asserted only here, on the crawler path.
+      // apps/viewer/worker/crawlerCacheHeaders.ts for both reasons in full.
+      // Public browser HTML also carries `Vary: User-Agent` via `withNoTransform`
+      // in `noTransform.ts` (since 2026-12-12); this smoke asserts the crawler path.
       if (!variesOnUserAgent(nav.headers.vary)) {
         fail(
           `${url} answered vary: ${nav.headers.vary ?? '(none)'} to a rewritten crawler ` +
@@ -481,6 +492,18 @@ async function runChecks() {
           `${url} answered cache-control: ${nav.headers['cache-control'] ?? '(none)'} to a ` +
             'rewritten crawler request — expected no-transform (SO-03), or Cloudflare may ' +
             'inject into a response this Worker built by hand.',
+        )
+      }
+      if (nav.headers.etag) {
+        fail(
+          `${url} answered etag: ${nav.headers.etag} to a rewritten crawler navigation request — ` +
+            'static shell validators must be stripped so conditional recrawls get fresh CMS data.',
+        )
+      }
+      if (nav.headers['last-modified']) {
+        fail(
+          `${url} answered last-modified: ${nav.headers['last-modified']} to a rewritten crawler ` +
+            'navigation request — static shell validators must be stripped.',
         )
       }
     }

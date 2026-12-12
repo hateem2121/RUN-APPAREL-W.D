@@ -3,6 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { SECURITY_TXT } from '@run-apparel/shared'
 import { describe, expect, it, vi } from 'vitest'
+import {
+  MANIFEST_CACHE_TTL_MS,
+  createManifestLoader,
+  loadManifest,
+} from '../../../infra/apex-404/checks.js'
 // GuessCounter from the MAIN module on purpose: Cloudflare finds a Durable Object class only there.
 import apexWorker, {
   CACHE_CONTROL,
@@ -15,6 +20,7 @@ import apexWorker, {
   visitorKey,
   visitorName,
 } from '../../../infra/apex-404/index.js'
+import * as manifestModule from '../../../infra/apex-404/manifest.js'
 import { createVisitRecorder } from '../../../infra/apex-404/visits.js'
 import { migratedDatabase } from './migrationReplay/migrated'
 import { d1From } from './migrationReplay/sqliteD1'
@@ -116,6 +122,9 @@ const handle = createHandler({
     now: () => new Date('2026-09-15T10:00:00.000Z'),
     randomHex: () => 'ab'.repeat(32),
   }),
+  // Uncached here so existing tests that swap `over.objects` keep isolated `calls` assertions.
+  // The per-isolate cache is exercised in its own describe block below.
+  loadManifest,
 })
 
 async function send(
@@ -126,6 +135,7 @@ async function send(
     env?: Record<string, unknown>
     cf?: Record<string, string>
     ctx?: Ctx
+    handler?: typeof handle
   } = {},
 ) {
   const calls: Call[] = []
@@ -151,7 +161,8 @@ async function send(
   const request = new Request(url, init)
   // Cloudflare attaches `request.cf`; a Node Request has none, so a test lends it one.
   if (over.cf) Object.defineProperty(request, 'cf', { value: over.cf })
-  const res = await capturingLogs(url, () => handle(request, env as never, over.ctx))
+  const activeHandler = over.handler ?? handle
+  const res = await capturingLogs(url, () => activeHandler(request, env as never, over.ctx))
   // Bytes, not text: a marker's GIF is compared byte for byte. A null body reads as none.
   const bytes = new Uint8Array(await res.arrayBuffer())
   const body = new TextDecoder().decode(bytes)
@@ -1569,6 +1580,276 @@ describe('an uncaught error is answered, never thrown (30 Nov 2026)', () => {
     )
     expect(res.status).toBe(503)
     expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+})
+
+describe('per-isolate manifest cache', () => {
+  const makeHandler = (options?: { ttlMs?: number; now?: () => number }) =>
+    createHandler({
+      timingSafeEqual: (a, b) => nodeTimingSafeEqual(a, b),
+      loadManifest: createManifestLoader(options),
+    })
+
+  it('defaults to a 30-second TTL and caches manifests on the default createHandler()', async () => {
+    expect(MANIFEST_CACHE_TTL_MS).toBe(30_000)
+    const defaultHandler = createHandler({
+      timingSafeEqual: (a, b) => nodeTimingSafeEqual(a, b),
+    })
+    const first = await send(catalogue(), {}, { handler: defaultHandler })
+    const second = await send(catalogue(), {}, { handler: defaultHandler })
+    expect(first.res.status).toBe(200)
+    expect(second.res.status).toBe(200)
+    expect(first.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+    expect(second.calls).toEqual([])
+  })
+
+  it('turns 1 page + 100 cold pictures from 101 manifest R2 reads into 1 read and 1 validation', async () => {
+    const pages = Array.from({ length: 50 }, (_, index) => {
+      const number = index + 1
+      const stem = `p${String(number).padStart(3, '0')}`
+      return { number, parts: [part(`${stem}a`), part(`${stem}b`)] }
+    })
+    const picturePaths: string[] = []
+    const burstObjects: Record<string, string> = {
+      ...OBJECTS,
+      'documents/catalogue/manifest.json': JSON.stringify({
+        schema: 1,
+        document: 'catalogue',
+        version: CATALOGUE_VERSION,
+        widths: [800, 1600, 2400],
+        pdf: {
+          key: 'RUN PRODUCT CATALOUGE.pdf',
+          bytes: 54_336_461,
+          md5: 'e8698731ac2348595c3268dfd6d466c6',
+        },
+        pages,
+      }),
+    }
+    for (const page of pages) {
+      for (const p of page.parts) {
+        const fileName = `${p.id}-1600.webp`
+        picturePaths.push(`/p/${CATALOGUE_VERSION}/${fileName}`)
+        burstObjects[`documents/catalogue/${CATALOGUE_VERSION}/${fileName}`] = `webp:${p.id}`
+      }
+    }
+    expect(picturePaths).toHaveLength(100)
+
+    const validateSpy = vi.spyOn(manifestModule, 'validateManifest')
+    try {
+      // Baseline: uncached handler performs 101 manifest R2 GETs and 101 validations.
+      let baselineManifestReads = 0
+      const baselinePage = await send(catalogue(), {}, { objects: burstObjects })
+      expect(baselinePage.res.status).toBe(200)
+      baselineManifestReads += baselinePage.calls.filter(
+        (c) => c.key === 'documents/catalogue/manifest.json',
+      ).length
+      for (const path of picturePaths) {
+        const pic = await send(catalogue(path), {}, { objects: burstObjects })
+        expect(pic.res.status).toBe(200)
+        baselineManifestReads += pic.calls.filter(
+          (c) => c.key === 'documents/catalogue/manifest.json',
+        ).length
+      }
+      expect(baselineManifestReads).toBe(101)
+      expect(validateSpy).toHaveBeenCalledTimes(101)
+
+      // Cached handler: 1 manifest R2 GET and 1 validation for the entire 101-request burst.
+      validateSpy.mockClear()
+      let clock = 1_000
+      const cachedHandler = makeHandler({ ttlMs: MANIFEST_CACHE_TTL_MS, now: () => clock })
+      let cachedManifestReads = 0
+      let cachedPictureReads = 0
+
+      const pageRes = await send(catalogue(), {}, { objects: burstObjects, handler: cachedHandler })
+      expect(pageRes.res.status).toBe(200)
+      expect(pageRes.res.headers.get('cache-control')).toBe(CACHE_CONTROL.page)
+      cachedManifestReads += pageRes.calls.filter(
+        (c) => c.key === 'documents/catalogue/manifest.json',
+      ).length
+
+      for (const path of picturePaths) {
+        clock += 50
+        const pic = await send(
+          catalogue(path),
+          {},
+          { objects: burstObjects, handler: cachedHandler },
+        )
+        expect(pic.res.status).toBe(200)
+        expect(pic.res.headers.get('cache-control')).toBe(CACHE_CONTROL.picture)
+        cachedManifestReads += pic.calls.filter(
+          (c) => c.key === 'documents/catalogue/manifest.json',
+        ).length
+        cachedPictureReads += pic.calls.filter(
+          (c) => c.key !== 'documents/catalogue/manifest.json',
+        ).length
+      }
+
+      expect(cachedManifestReads).toBe(1)
+      expect(cachedPictureReads).toBe(100)
+      expect(validateSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      validateSpy.mockRestore()
+    }
+  })
+
+  it('caches per document manifestKey and expires at the exact TTL boundary', async () => {
+    let clock = 10_000
+    const cachedHandler = makeHandler({ ttlMs: 30_000, now: () => clock })
+
+    const cat1 = await send(catalogue(), {}, { handler: cachedHandler })
+    const prof1 = await send(profile(), {}, { handler: cachedHandler })
+    expect(cat1.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+    expect(prof1.calls).toEqual([{ key: 'documents/profile/manifest.json', ranged: false }])
+
+    // Just before expiry: both hit cache.
+    clock = 39_999
+    const cat2 = await send(catalogue(), {}, { handler: cachedHandler })
+    const prof2 = await send(profile(), {}, { handler: cachedHandler })
+    expect(cat2.res.status).toBe(200)
+    expect(prof2.res.status).toBe(200)
+    expect(cat2.calls).toEqual([])
+    expect(prof2.calls).toEqual([])
+
+    // At exact expiry boundary (now === expiresAt): re-reads R2 and picks up updated version.
+    clock = 40_000
+    const nextVersion = '20261212-e8698731'
+    const updatedObjects = {
+      ...OBJECTS,
+      'documents/catalogue/manifest.json': JSON.stringify({
+        schema: 1,
+        document: 'catalogue',
+        version: nextVersion,
+        widths: [800, 1600, 2400],
+        pdf: {
+          key: 'RUN PRODUCT CATALOUGE.pdf',
+          bytes: 54_336_461,
+          md5: 'e8698731ac2348595c3268dfd6d466c6',
+        },
+        pages: [{ number: 1, parts: [part('p001a'), part('p001b')] }],
+      }),
+    }
+    const cat3 = await send(catalogue(), {}, { objects: updatedObjects, handler: cachedHandler })
+    expect(cat3.res.status).toBe(200)
+    expect(cat3.body).toContain(`/${CATALOGUE_CODE}/p/${nextVersion}/p001a-1600.webp`)
+    expect(cat3.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+
+    // Zero TTL disables caching completely.
+    const zeroTtlHandler = makeHandler({ ttlMs: 0, now: () => 10_000 })
+    const first = await send(catalogue(), {}, { handler: zeroTtlHandler })
+    const second = await send(catalogue(), {}, { handler: zeroTtlHandler })
+    expect(first.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+    expect(second.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+  })
+
+  it.each<[string, Record<string, string>]>([
+    ['missing manifest', {}],
+    ['invalid JSON manifest', { 'documents/catalogue/manifest.json': '{' }],
+    [
+      'rejected manifest',
+      { 'documents/catalogue/manifest.json': OBJECTS['documents/profile/manifest.json']! },
+    ],
+  ])('never caches a null result (%s)', async (_label, brokenObjects) => {
+    const clock = 1_000
+    const cachedHandler = makeHandler({ ttlMs: 30_000, now: () => clock })
+
+    const failed = await send(catalogue(), {}, { objects: brokenObjects, handler: cachedHandler })
+    expect(failed.res.status).toBe(503)
+    expect(failed.res.headers.get('cache-control')).toBe('no-store')
+    expect(failed.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+
+    // Immediately after, with R2 restored and the clock unchanged, it must re-read and succeed.
+    const recovered = await send(catalogue(), {}, { objects: OBJECTS, handler: cachedHandler })
+    expect(recovered.res.status).toBe(200)
+    expect(recovered.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+  })
+
+  it('never caches a thrown R2 error', async () => {
+    const clock = 1_000
+    const cachedHandler = makeHandler({ ttlMs: 30_000, now: () => clock })
+    const throwingEnv = {
+      CATALOGUE_CODE,
+      PROFILE_CODE,
+      ASSETS: {
+        get: async () => {
+          throw new Error('R2 timeout')
+        },
+      },
+    }
+    await expect(
+      capturingLogs(catalogue(), () =>
+        cachedHandler(new Request(catalogue()), throwingEnv as never),
+      ),
+    ).rejects.toThrow('R2 timeout')
+
+    // Next request at the same timestamp retries R2 and succeeds.
+    const recovered = await send(catalogue(), {}, { handler: cachedHandler })
+    expect(recovered.res.status).toBe(200)
+    expect(recovered.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+  })
+
+  it('/_health always reads live R2 state even when the isolate cache is warm', async () => {
+    const clock = 1_000
+    const cachedHandler = makeHandler({ ttlMs: 30_000, now: () => clock })
+
+    const warm = await send(catalogue(), {}, { handler: cachedHandler })
+    expect(warm.res.status).toBe(200)
+    expect(warm.calls).toEqual([{ key: 'documents/catalogue/manifest.json', ranged: false }])
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const health = await send(
+        'https://catalogue.wear-run.com/_health',
+        {},
+        { objects: {}, handler: cachedHandler },
+      )
+      expect(health.res.status).toBe(503)
+      expect(health.body).toBe('not ok\n')
+      expect(health.calls.map((c) => c.key)).toContain('documents/catalogue/manifest.json')
+      expect(log).toHaveBeenCalledWith('[apex] catalogue health: manifest is missing from R2')
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('never touches R2 on 404 or 429 refusals, whether cold or warm', async () => {
+    const cachedHandler = makeHandler({ ttlMs: 30_000, now: () => 1_000 })
+    const refusing = { limit: async () => ({ success: false }) }
+
+    // Cold refusals.
+    const wrongCode = await send(
+      'https://catalogue.wear-run.com/zzzz-yyyy-xxxx-wwww-vvvv-uuut',
+      {},
+      { handler: cachedHandler },
+    )
+    expect(wrongCode.res.status).toBe(404)
+    expect(wrongCode.calls).toEqual([])
+
+    const rateLimitedCold = await send(
+      catalogue(),
+      { headers: { 'cf-connecting-ip': '198.51.100.7' } },
+      { env: { GUESS_LIMIT: refusing }, handler: cachedHandler },
+    )
+    expect(rateLimitedCold.res.status).toBe(429)
+    expect(rateLimitedCold.calls).toEqual([])
+
+    // Warm the cache, then verify 404 and 429 still refuse without touching R2.
+    expect((await send(catalogue(), {}, { handler: cachedHandler })).res.status).toBe(200)
+
+    const wrongCodeWarm = await send(
+      'https://catalogue.wear-run.com/zzzz-yyyy-xxxx-wwww-vvvv-uuut',
+      {},
+      { handler: cachedHandler },
+    )
+    expect(wrongCodeWarm.res.status).toBe(404)
+    expect(wrongCodeWarm.calls).toEqual([])
+
+    const rateLimitedWarm = await send(
+      catalogue(),
+      { headers: { 'cf-connecting-ip': '198.51.100.7' } },
+      { env: { GUESS_LIMIT: refusing }, handler: cachedHandler },
+    )
+    expect(rateLimitedWarm.res.status).toBe(429)
+    expect(rateLimitedWarm.calls).toEqual([])
   })
 })
 
