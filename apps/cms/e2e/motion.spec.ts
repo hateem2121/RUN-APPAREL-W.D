@@ -1043,6 +1043,58 @@ test.describe('MO4 — the ticket cards rise into place as they scroll in', () =
     ])
     expect(names).toEqual(['none'])
   })
+
+  test('on a touch device with a coarse pointer, card and factory scroll-timeline animations stay off', async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName === 'firefox', 'Firefox has no mobile emulation in Playwright')
+    const context = await browser.newContext({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'no-preference',
+    })
+    try {
+      const page = await context.newPage()
+      await page.goto('/products')
+      await expect(page.locator('.product-card').first()).toBeVisible()
+      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+      expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)
+      const cardNames = await page.evaluate(() => [
+        ...new Set(
+          [...document.querySelectorAll('.product-card')].map(
+            (card) => getComputedStyle(card).animationName,
+          ),
+        ),
+      ])
+      expect(cardNames).toEqual(['none'])
+
+      await page.goto('/inside-the-factory')
+      await expect(page.locator('.marquee__track').first()).toBeVisible()
+      const factoryNames = await page.evaluate(() => [
+        ...new Set(
+          [...document.querySelectorAll('.marquee__track')].map(
+            (el) => getComputedStyle(el).animationName,
+          ),
+        ),
+      ])
+      expect(factoryNames).toEqual(['none'])
+
+      await page.goto('/about')
+      await expect(page.locator('.about-lead').first()).toBeVisible()
+      const aboutNames = await page.evaluate(() => [
+        ...new Set(
+          [...document.querySelectorAll('.about-lead')].map(
+            (el) => getComputedStyle(el).animationName,
+          ),
+        ),
+      ])
+      expect(aboutNames).toEqual(['none'])
+    } finally {
+      await context.close()
+    }
+  })
 })
 
 /**
