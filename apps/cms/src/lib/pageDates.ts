@@ -169,14 +169,18 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // `data-contact-place` attributes on `/contact` (`ContactPage.tsx`) so `contact_click` carries
-  // which button was pressed; the time `date` printed after the edit. Before: WhatsApp link beside
-  // the form's Send button (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the
-  // subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based
-  // fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
+  // 12 Dec 2026: `data-contact-place` attributes on `/contact` (`ContactPage.tsx`) merged with
+  // derived email/phone/non-blank input attributes (including autoCapitalize="none" and
+  // autoCorrect="off" on #inquiry-email) and allowlisted `fields` notice words in
+  // inquiryForm.ts / inquiryForm.ru.ts (the time `date` printed after the merge). Before:
+  // derived validation attributes (#684, 2026-12-12T15:26:53+05:00), `data-contact-place`
+  // attributes (2026-12-12T15:26:25+05:00), WhatsApp link beside the form's Send button
+  // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
+  // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
+  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
   // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
   // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T15:26:25+05:00', '622932168cb1'),
+  '/contact': page('2026-12-12T17:20:05+05:00', '81bc173e6e33'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

@@ -1,3 +1,8 @@
+// Viewer-only Cyrillic companions and stand-ins (6 @font-face rules): imported here instead of
+// main.tsx so Vite emits a lazy ru-*.css chunk loaded by loadRussian() before root.render() on
+// /ru/products/* routes, keeping English index.html and index-*.css free of Cyrillic CSS and the
+// 3 CMS-only headline .woff2 files.
+import '@run-apparel/ui/cyrillic-viewer.css'
 import {
   CHROME_RU,
   FAMILY_RU,

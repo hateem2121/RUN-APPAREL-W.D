@@ -2282,7 +2282,9 @@ already at the approved bytes or re-encodes it in memory and checks the result
 against the approved sha256; nothing is uploaded.
 
 **Re-running this is safe.** `--apply` asks for a CMS key with a hidden prompt
-(never on the command line — same reason as `scripts/apply-footer-facts.mjs`), then
+(never on the command line — on 2026-09-16 a `CMS_API_KEY=…` command block ran with its
+placeholder twice and writes a real key into shell history; see the header of
+`scripts/shrink-posters-gently.mjs`), then
 per product: skips any colour already at the approved bytes and, once every
 trimmed colour on a product is already done, sends no PATCH for it at all and says
 so. For a colour that still needs trimming, it checks the Media library for an

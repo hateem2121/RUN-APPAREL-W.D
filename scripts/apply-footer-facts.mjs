@@ -67,8 +67,9 @@ export const FOOTER_FACTS = {
     { name: 'Both companies: registered with the SECP' },
   ],
   // Kept equal to the full CMS list (originally because the old API-key --apply replaced the
-  // whole array, and now because `footer-facts-probe.mjs` and `llmsTxt.ts` check the live footer
-  // against this list): with only the first two rows here, a re-run on 2026-10-11 would have
+  // whole array, and now because `apps/cms/src/footerFacts.test.ts` holds `PROFILES` equal to
+  // this list and `scripts/footer-facts-probe.mjs` checks the live footer against it): with only
+  // the first two rows here, a re-run on 2026-10-11 would have
   // deleted Google Maps and Crunchbase from the footer and from the Organization `sameAs`. Read
   // back from the CMS that day. Facebook was removed the same day by owner decision (the page's
   // login was lost), and stayed out until the new Page below.

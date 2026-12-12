@@ -22,8 +22,8 @@ async function load(slug: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const study = await load((await params).slug)
-  const settings = await getSiteSettings()
+  const { slug } = await params
+  const [study, settings] = await Promise.all([load(slug), getSiteSettings()])
   const picture = study.share ?? study.images[0] ?? null
   return buildArticleMetadata({
     title: study.title,
