@@ -8,6 +8,8 @@ import {
   depthStepMm,
   installAdaptiveNearPlane,
   internalCamera,
+  MIN_NEAR,
+  refreshAdaptiveNearPlane,
 } from './camera-near-plane'
 
 /**
@@ -112,11 +114,31 @@ describe('installAdaptiveNearPlane', () => {
     expect(camera.near).toBe(applied)
   })
 
-  it('is idempotent, because Stage calls it on load and on every colourway', () => {
+  it('updates the stored radius and reader on repeat loads and rebuilds projection', () => {
     const camera = makeCamera()
-    expect(installAdaptiveNearPlane(camera, () => 2.18, 0.581)).toBe(true)
-    expect(installAdaptiveNearPlane(camera, () => 2.18, 0.581)).toBe(true)
-    expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(1)
+    const defineSpy = vi.spyOn(Object, 'defineProperty')
+    try {
+      expect(installAdaptiveNearPlane(camera, () => 2.18, 0.581)).toBe(true)
+      const firstNear = camera.near
+      expect(firstNear).toBeCloseTo(computeNearPlane(2.18, 0.581), 6)
+
+      // Repeat load (e.g. separate-glb-per-colour swap) with a larger garment radius
+      // and a new orbit reader must update `camera.near` and rebuild projection without
+      // redefining the property.
+      expect(installAdaptiveNearPlane(camera, () => 2.5, 1.1)).toBe(true)
+      expect(camera.near).toBeCloseTo(computeNearPlane(2.5, 1.1), 6)
+      expect(camera.near).not.toBeCloseTo(firstNear, 3)
+      expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(2)
+      expect(defineSpy).toHaveBeenCalledTimes(1)
+
+      // Identical or non-finite repeat dimensions fall back cleanly without throwing.
+      expect(installAdaptiveNearPlane(camera, () => 2.5, Number.NaN)).toBe(true)
+      expect(camera.near).toBe(MIN_NEAR)
+      expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(3)
+      expect(defineSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      defineSpy.mockRestore()
+    }
   })
 
   it('fails safe rather than throwing when the camera is missing or unusable', () => {
@@ -132,6 +154,31 @@ describe('installAdaptiveNearPlane', () => {
     }
     Object.defineProperty(camera, 'near', { value: 0.1, configurable: false, writable: false })
     expect(installAdaptiveNearPlane(camera, () => 2.18, 0.581)).toBe(false)
+  })
+})
+
+describe('refreshAdaptiveNearPlane', () => {
+  const makeCamera = () => ({ near: MODEL_VIEWER_NEAR, updateProjectionMatrix: vi.fn() })
+
+  it('rebuilds the projection matrix when the adaptive near plane is installed', () => {
+    const camera = makeCamera()
+    installAdaptiveNearPlane(camera, () => 2.18, boundingRadius(MODEL))
+    camera.updateProjectionMatrix.mockClear()
+
+    expect(refreshAdaptiveNearPlane(camera)).toBe(true)
+    expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns false without touching projection before installAdaptiveNearPlane runs', () => {
+    const camera = makeCamera()
+    expect(refreshAdaptiveNearPlane(camera)).toBe(false)
+    expect(camera.updateProjectionMatrix).not.toHaveBeenCalled()
+  })
+
+  it('returns false safely for null, undefined, or unusable cameras', () => {
+    expect(refreshAdaptiveNearPlane(null)).toBe(false)
+    expect(refreshAdaptiveNearPlane(undefined)).toBe(false)
+    expect(refreshAdaptiveNearPlane({ near: 0.1 } as never)).toBe(false)
   })
 })
 

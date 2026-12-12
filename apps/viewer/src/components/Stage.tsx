@@ -17,7 +17,12 @@ import {
   useState,
 } from 'react'
 import { flushSync } from 'react-dom'
-import { boundingRadius, installAdaptiveNearPlane, internalCamera } from '../lib/camera-near-plane'
+import {
+  boundingRadius,
+  installAdaptiveNearPlane,
+  internalCamera,
+  refreshAdaptiveNearPlane,
+} from '../lib/camera-near-plane'
 import { applyDecalDepthBias, askForFrame, correlatedThreeMaterials } from '../lib/decal-depth-bias'
 import { track } from '../lib/analytics'
 import { canRender3D, prefersReducedMotion, savesData } from '../lib/capabilities'
@@ -702,6 +707,11 @@ export function Stage({
         // the field of view, and the next two-finger gesture after one must not
         // inherit the sensitivity from wherever the visitor had zoomed to before.
         applyAdaptivePan(mvRef.current, panSensRef)
+        // Rebuild the projection matrix on every camera move so radius-only changes
+        // (such as `resetRadius()` after a two-finger release or programmatic view
+        // jumps) re-read the adaptive `near` getter instead of projecting with a
+        // stale near plane.
+        refreshAdaptiveNearPlane(internalCamera(mvRef.current))
       }
       // The model loaded fine and THEN the GPU took the context away. Distinct
       // from `error`, which is a load failure, and previously unhandled: the
