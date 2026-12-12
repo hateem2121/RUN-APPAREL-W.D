@@ -220,3 +220,85 @@ test('once an arrow’s glide comes to rest, the dots follow the strip again', a
   })
   await expect.poll(() => showing(card), { timeout: 5000 }).toEqual({ dot: 3, picture: 3 })
 })
+
+/** Parse a computed CSS sRGB colour (`rgb()`, `rgba()`, or `color(srgb ...)`) into [r, g, b, a] in 0..1. */
+function parseSrgb(value: string): [number, number, number, number] {
+  const srgb =
+    /^color\(\s*srgb\s+([\d.]+)(%?)\s+([\d.]+)(%?)\s+([\d.]+)(%?)(?:\s*\/\s*([\d.]+)(%?))?\s*\)$/i.exec(
+      value.trim(),
+    )
+  if (srgb) {
+    const toUnit = (n: string, pct: string) => (pct === '%' ? Number(n) / 100 : Number(n))
+    return [
+      toUnit(srgb[1]!, srgb[2]!),
+      toUnit(srgb[3]!, srgb[4]!),
+      toUnit(srgb[5]!, srgb[6]!),
+      srgb[7] !== undefined ? toUnit(srgb[7], srgb[8] ?? '') : 1,
+    ]
+  }
+  const rgb =
+    /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i.exec(
+      value.trim(),
+    )
+  if (rgb) {
+    const alpha =
+      rgb[4] !== undefined ? (rgb[5] === '%' ? Number(rgb[4]) / 100 : Number(rgb[4])) : 1
+    return [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255, alpha]
+  }
+  throw new Error(`Unsupported computed colour format: ${value}`)
+}
+
+function relativeLuminance(rgb: [number, number, number]): number {
+  const linear = rgb.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!
+}
+
+function compositeOver(
+  fg: [number, number, number, number],
+  bg: [number, number, number],
+): [number, number, number] {
+  const a = fg[3]
+  return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a)]
+}
+
+function contrastRatio(a: [number, number, number], b: [number, number, number]): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+
+/*
+ * Arrow chevron contrast over any photo in both themes (WCAG 2.2 SC 1.4.11, 3.0:1 minimum).
+ * What would have to break for this to fail: pairing a light-only pill background (such as
+ * `--paper`) with `--headline`, which renders lime `#cdf345` over light `#f1efea` in dark mode
+ * (~1.14:1–1.18:1).
+ */
+test('arrow chevrons clear 3:1 contrast in both light and dark color schemes', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const cards = await open(page)
+    const card = cards.first()
+    await card.scrollIntoViewIfNeeded()
+    await card.locator('.product-card__figure').hover()
+
+    const arrow = card.locator('.card-gallery__arrow--next')
+    const styles = await arrow.evaluate((element) => {
+      const computed = getComputedStyle(element)
+      return { color: computed.color, backgroundColor: computed.backgroundColor }
+    })
+
+    const fg = parseSrgb(styles.color)
+    const bg = parseSrgb(styles.backgroundColor)
+    for (const [label, behind] of [
+      ['#000000', [0, 0, 0] as [number, number, number]],
+      ['#ffffff', [1, 1, 1] as [number, number, number]],
+    ] as const) {
+      const pill = compositeOver(bg, behind)
+      const chevron = compositeOver(fg, pill)
+      const ratio = contrastRatio(chevron, pill)
+      expect(
+        ratio,
+        `${colorScheme} mode over ${label}: color=${styles.color} bg=${styles.backgroundColor} (${ratio.toFixed(2)}:1)`,
+      ).toBeGreaterThanOrEqual(3)
+    }
+  }
+})
