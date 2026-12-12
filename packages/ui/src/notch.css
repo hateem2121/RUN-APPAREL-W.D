@@ -778,9 +778,8 @@
 @supports selector(:popover-open) {
   /* Phones — and any width too narrow for the inline row at the reader's text size (below). */
   @media (width < 720px), (width < calc(186px + 16rem)) {
-    /* Inline Contact link beside the menu button on mobile; inverted volt/ink on hover. */
+    /* Inline Contact link beside the menu button on mobile. */
     .notch__contact {
-      padding-inline: 8px;
       border: 1px solid color-mix(in srgb, var(--volt) 45%, transparent);
       border-radius: var(--radius-panel);
       color: var(--volt);
@@ -1065,13 +1064,6 @@
   .notch .notch__menu-btn:hover {
     background: var(--notch-text);
     color: var(--notch-bg);
-  }
-
-  @media (width < 720px), (width < calc(186px + 16rem)) {
-    .notch .notch__contact:hover {
-      background: var(--volt);
-      color: var(--ink);
-    }
   }
 }
 

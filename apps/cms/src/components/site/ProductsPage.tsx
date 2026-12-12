@@ -185,6 +185,7 @@ export async function ProductsPageView({
                   products={products}
                   soon={soon}
                   start={start}
+                  belowHero
                   locale={locale}
                 />
               ))}
@@ -196,6 +197,7 @@ export async function ProductsPageView({
                       key={product.slug}
                       product={product}
                       index={first + index}
+                      belowHero
                       heading="h3"
                       locale={locale}
                     />

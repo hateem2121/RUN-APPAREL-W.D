@@ -2779,7 +2779,7 @@ test.describe('both buttons answer a mouse the same way, on a garment page too (
       const style = getComputedStyle(document.body)
       return { text: style.color, page: style.backgroundColor }
     })
-    for (const name of ['Email Us', 'WhatsApp Us']) {
+    for (const name of ['Ask about this garment', 'WhatsApp Us', 'Email Us']) {
       const button = page.getByRole('link', { name }).first()
       const read = () =>
         button.evaluate((element) => {
@@ -2790,9 +2790,9 @@ test.describe('both buttons answer a mouse the same way, on a garment page too (
       const rest = await read()
       expect(rest.transform, `${name} is lifted at rest`).toBe('none')
       await button.hover()
-      // The primary (Email) swaps its own two colours; the outline button (WhatsApp) takes the page's.
+      // The primary (Ask about this garment) swaps its own two colours; the outline buttons take the page's.
       const swapped =
-        name === 'Email Us'
+        name === 'Ask about this garment'
           ? { fill: rest.text, text: rest.fill }
           : { fill: ground.text, text: ground.page }
       await expect

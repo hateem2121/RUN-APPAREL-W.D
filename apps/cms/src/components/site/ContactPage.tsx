@@ -215,8 +215,16 @@ export async function ContactPageView({
             >
               {t(locale, 'Email us')}
             </a>
-            <a className="btn btn--ghost" href={whatsapp} rel="noopener" data-contact-place="hero">
+            <a
+              className="btn btn--ghost"
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-contact-place="hero"
+            >
               {t(locale, 'WhatsApp us')}
+              <span aria-hidden="true"> ↗</span>
+              <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
             </a>
           </div>
         </div>
@@ -268,10 +276,13 @@ export async function ContactPageView({
               <a
                 className="btn btn--ghost"
                 href={whatsapp}
-                rel="noopener"
+                target="_blank"
+                rel="noopener noreferrer"
                 data-contact-place="form"
               >
                 {t(locale, 'WhatsApp us')}
+                <span aria-hidden="true"> ↗</span>
+                <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
               </a>
               <a
                 className="btn btn--ghost"
@@ -620,10 +631,13 @@ export async function ContactPageView({
                 <a
                   className="btn btn--ghost"
                   href={whatsapp}
-                  rel="noopener"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   data-contact-place="form"
                 >
                   {t(locale, 'WhatsApp us')}
+                  <span aria-hidden="true"> ↗</span>
+                  <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
                 </a>
               </div>
 
@@ -694,8 +708,15 @@ export async function ContactPageView({
                 singlePhoneNumber.test.ts fails if any other real number comes back. */}
             <div className="contact-block contact-block--stack">
               <p className="field-label">{t(locale, '[ Call or WhatsApp ]')}</p>
-              <a className="contact-block__value" href={whatsapp} rel="noopener">
+              <a
+                className="contact-block__value"
+                href={whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {formatPhoneForDisplay(settings.whatsappNumber)}
+                <span aria-hidden="true"> ↗</span>
+                <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
               </a>
               <a className="contact-block__value" href={telHref(settings.whatsappNumber)}>
                 {t(locale, 'Call this number')}

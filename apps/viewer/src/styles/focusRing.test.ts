@@ -244,11 +244,13 @@ describe('glowing contact buttons keyboard focus visibility', () => {
             createElement(StageContact, {
               settings: SETTINGS,
               enquiry: ENQUIRY,
+              garment: GARMENT,
               actionGlow: true,
             }),
             createElement(MobileActionBar, {
               settings: SETTINGS,
               enquiry: ENQUIRY,
+              garment: GARMENT,
               actionGlow: true,
             }),
           ),

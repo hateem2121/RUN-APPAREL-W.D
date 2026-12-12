@@ -41,20 +41,25 @@ test('the Russian page speaks Russian around an untranslated garment', async ({ 
 test('«Спросить об этом изделии» opens the Russian form with the garment in it', async ({
   page,
 }) => {
-  const askAddress = async () => {
-    const ask = page.locator('.contact__ask')
-    await expect(ask).toBeAttached()
-    return new URL((await ask.getAttribute('href')) ?? '')
+  const askAddresses = async () => {
+    const asks = page.locator('.contact__ask')
+    await expect(asks.first()).toBeAttached()
+    const hrefs = await asks.evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''))
+    expect(hrefs.length).toBeGreaterThanOrEqual(3)
+    return hrefs.map((href) => new URL(href))
   }
   await page.goto(RU)
-  const russian = await askAddress()
-  expect(russian.pathname).toBe('/ru/contact')
-  expect(russian.searchParams.get('garment')).toBe('n001')
-  expect(russian.searchParams.get('colour')).toBe('wine')
+  for (const russian of await askAddresses()) {
+    expect(russian.pathname).toBe('/ru/contact')
+    expect(russian.searchParams.get('garment')).toBe('n001')
+    expect(russian.searchParams.get('colour')).toBe('wine')
+  }
 
-  // NEGATIVE CONTROL: the English page's button still opens the English form.
+  // NEGATIVE CONTROL: the English page's buttons still open the English form.
   await page.goto('/products/n001/wine')
-  expect((await askAddress()).pathname).toBe('/contact')
+  for (const english of await askAddresses()) {
+    expect(english.pathname).toBe('/contact')
+  }
 })
 
 test('a colour change keeps the visitor on the Russian page', async ({ page }) => {
