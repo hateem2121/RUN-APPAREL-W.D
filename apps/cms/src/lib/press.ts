@@ -1,4 +1,4 @@
-import { FACTS, LEAD_TIME, LINEAGE } from './companyFacts'
+import { FACTS, LEAD_TIME, LINEAGE, STANDARD_MINIMUM } from './companyFacts'
 import {
   FACTORY_PHOTOS,
   type FactoryPhoto,
@@ -77,7 +77,10 @@ export const PRESS_FACTS: readonly { label: string; value: string }[] = [
   { label: 'Capacity', value: `${fact('Pieces per month')} pieces a month` },
   // sq m since 2026-10-09 (owner): the FACTS entry's unit was corrected the same day.
   { label: 'Under roof', value: `${fact('Sq m')} sq m` },
-  { label: 'Minimum order', value: `${fact('Minimum')} pieces per style` },
+  {
+    label: 'Minimum order',
+    value: `${STANDARD_MINIMUM} pieces per style (first order: a ${fact('Minimum')}-piece test run)`,
+  },
   { label: 'Sample', value: `Usually ${fact('Working days')} working days` },
   { label: 'Lead time', value: LEAD_TIME },
 ]

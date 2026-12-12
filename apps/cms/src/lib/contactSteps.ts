@@ -1,4 +1,4 @@
-import { FACTS } from './companyFacts'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 
 /**
  * "What happens next", beside the contact form (owner, 2026-11-11: "look into all the content that
@@ -36,6 +36,6 @@ export const CONTACT_STEPS: readonly ContactStep[] = [
   {
     number: '№03',
     title: 'A sample comes first',
-    body: `A sample usually takes ${SAMPLE_DAYS} working days. Nothing goes into bulk until you sign it off, from ${MINIMUM} pieces per style.`,
+    body: `A sample usually takes ${SAMPLE_DAYS} working days. Nothing goes into bulk until you sign it off: from ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece first-order test run.`,
   },
 ]

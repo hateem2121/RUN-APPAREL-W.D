@@ -39,6 +39,13 @@ export type Author =
     }
   | { readonly kind: 'role'; readonly role: string }
 
+/**
+ * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
+ * first-order test run, said on three guides; soccer balls and accessories stay at 50, the home page's
+ * figure and the footer unchanged. The time from `date`.
+ */
+const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
+
 export const AUTHORS = {
   // One name and one title everywhere, About included (owner, 2026-10-26, site check S-04: the
   // guides said "M. Hateem Jamshaid" with no title and About "M. Hateem Jamshaid Iqbal").
@@ -296,14 +303,14 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    FREE_TEMPLATES,
-    '773f1fbf73e4',
+    MINIMUM_SITEWIDE,
+    '2353b0ea237d',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    GUIDE_PHOTOS_SIX,
-    'c3797f12a2a8',
+    MINIMUM_SITEWIDE,
+    '52c6a23a8106',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
@@ -386,8 +393,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    PHOTOS_PLACED,
-    '0d1975af20bf',
+    MINIMUM_SITEWIDE,
+    'd456f90c07e9',
   ),
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,

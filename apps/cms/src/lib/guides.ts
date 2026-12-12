@@ -2430,7 +2430,7 @@ export const GUIDES: readonly Guide[] = [
   {
     path: '/guides/cost-to-start-an-activewear-brand',
     title: 'What It Costs to Start an Activewear Brand',
-    description: `What a first private label order is made of: ${MINIMUM} pieces per style, a sample credited back, printing, packaging, shipping and import duty, each quoted.`,
+    description: `What a first private label order is made of: a ${MINIMUM}-piece test run per style, a sample credited back, printing, packaging, shipping and import duty, each quoted.`,
     heading: 'What it costs to start',
     headingAccent: 'an activewear brand.',
     lede: 'A first order costs the sum of a few parts: the pieces, the sample, the printing, the packaging and the shipping. Each one is quoted in writing for your inquiry, and the quote is free. This guide says what each part depends on.',
@@ -2441,7 +2441,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             // The minimum order guide's words.
-            text: `${MINIMUM} pieces per style. The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand.`,
+            text: `${STANDARD_MINIMUM} pieces per style as standard, or a ${MINIMUM}-piece test run for a first order. The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand.`,
           },
         ],
       },
@@ -2454,7 +2454,7 @@ export const GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: `Take one style at the minimum, split ${OWNER_FIGURES.sizeSplit}. You can also order fewer than ${MINIMUM} pieces of a style, at a higher price per piece.`,
+            text: `Take one style as a first-order test run, split ${OWNER_FIGURES.sizeSplit}. You can also order fewer than ${MINIMUM} pieces of a style, at a higher price per piece.`,
           },
         ],
       },
@@ -2942,7 +2942,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'point',
             title: 'What is the minimum per style?',
-            text: `Ours is ${MINIMUM} pieces per style.`,
+            text: `Ours is ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece test run for a first order.`,
           },
           {
             kind: 'point',

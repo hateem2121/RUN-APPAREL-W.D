@@ -90,10 +90,10 @@ const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
 /**
  * The guides index with both changes of 11 Dec 2026, merged: the minimum-order guide's new title
  * (`MINIMUM_GUIDE_TITLE`) and the tech pack guide's "free template on request" description (owner,
- * #653, 09:00:18). The time from `date` when the two met in one page. The template date had no
- * other use and went.
+ * #653, 09:00:18) met in one page at 2026-12-11T10:58:38+05:00. That date had no other use and
+ * went on 12 Dec 2026, when the index's guide descriptions took the site-wide minimum
+ * (`MINIMUM_SITEWIDE`, below).
  */
-const GUIDES_INDEX_MERGED = '2026-12-11T10:58:38+05:00'
 
 /** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
@@ -120,6 +120,13 @@ const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
  */
 const FILM_WATCH = '2026-12-11T23:40:55+05:00'
 
+/**
+ * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
+ * first-order test run, said on these pages; soccer balls and accessories stay at 50, the home page's
+ * figure and the footer unchanged. The time from `date`.
+ */
+const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
   // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
@@ -133,33 +140,33 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
   // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
   // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
-  '/custom-teamwear-manufacturer': page(PARSER_FINGERPRINT, '6daddbad4947'),
-  '/custom-activewear-manufacturer': page(PARSER_FINGERPRINT, 'ffc390e2eda3'),
-  '/custom-outerwear-manufacturer': page(PARSER_FINGERPRINT, '3cebc492a748'),
+  '/custom-teamwear-manufacturer': page(MINIMUM_SITEWIDE, '92cf34e615fc'),
+  '/custom-activewear-manufacturer': page(MINIMUM_SITEWIDE, '3086ebd05c04'),
+  '/custom-outerwear-manufacturer': page(MINIMUM_SITEWIDE, 'c07f8bb46e54'),
   '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '458130e457b7'),
   '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
-  '/custom-football-kit-manufacturer': page(PARSER_FINGERPRINT, '707d8bddaec3'),
-  '/private-label-casual-wear-manufacturer': page(PARSER_FINGERPRINT, 'a4e19d46e036'),
-  '/guides': page(GUIDES_INDEX_MERGED, '81c0e7f43b0e'),
+  '/custom-football-kit-manufacturer': page(MINIMUM_SITEWIDE, 'be51164ddac9'),
+  '/private-label-casual-wear-manufacturer': page(MINIMUM_SITEWIDE, 'afdd726e0557'),
+  '/guides': page(MINIMUM_SITEWIDE, '6fece410e7a7'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(PARSER_FINGERPRINT, '5e651ce89b37'),
-  '/faq': page(PARSER_FINGERPRINT, '8d3cf608d44e'),
+  '/press': page(MINIMUM_SITEWIDE, 'a3027b60719a'),
+  '/faq': page(MINIMUM_SITEWIDE, '3259a224ce5a'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
-  '/faq/orders-and-samples': page(PARSER_FINGERPRINT, '0488c0103eb2'),
+  '/faq/orders-and-samples': page(MINIMUM_SITEWIDE, '333516ca7cdf'),
   '/faq/quality-and-certifications': page(PARSER_FINGERPRINT, 'fc772cb83386'),
   '/faq/shipping-and-importing': page(PARSER_FINGERPRINT, 'b55ae88ec516'),
   '/faq/fabrics-and-printing': page(PARSER_FINGERPRINT, '27ffb13552d4'),
   '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
-  '/glossary': page(PARSER_FINGERPRINT, '9d8dbfc5d313'),
+  '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
   // The subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00),
   // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
   // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page(PARSER_FINGERPRINT, '93549f088340'),
+  '/contact': page(MINIMUM_SITEWIDE, '31102399a4bf'),
   // A free template is a request the owner decides (owner, 2026-12-11), its section corrected after the
   // review passes the same day (the updates paragraph, "we" decide, Resend's second job); the time
   // `date` printed after the last. Before:

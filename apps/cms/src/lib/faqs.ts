@@ -7,6 +7,7 @@ import {
   PAYMENT_TERMS,
   SAMPLE_TIME,
   SHIPS_TO,
+  STANDARD_MINIMUM,
 } from './companyFacts'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 
@@ -102,7 +103,7 @@ export const FAQ_TOPIC_LEDE = 'If your question isn’t here, ask us — we repl
 const ORDERS: FaqTopic = {
   path: '/faq/orders-and-samples',
   title: 'FAQ: Orders and Samples',
-  description: `RUN APPAREL's minimum order is ${MINIMUM} pieces per style, a sample usually takes ${SAMPLE_DAYS} working days, and the quote is free. Answers on orders and samples.`,
+  description: `RUN APPAREL's standard minimum is ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece first-order test run; a sample usually takes ${SAMPLE_DAYS} working days, and the quote is free.`,
   heading: 'Orders',
   headingAccent: 'and samples.',
   entries: [
@@ -111,7 +112,7 @@ const ORDERS: FaqTopic = {
       question: 'What is RUN APPAREL’s minimum order?',
       // The football kit sentence joined on 2026-12-06 (owner's plan): the football kit page says
       // "from 20 kits", so the FAQ and the page agree (`footballKit.ts`).
-      answer: `RUN APPAREL’s minimum order is ${MINIMUM} pieces per style. ${FOOTBALL_KIT_MINIMUM_SENTENCE}`,
+      answer: `RUN APPAREL’s standard minimum is ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece test run for a first order. Soccer balls and accessories start at ${MINIMUM}. ${FOOTBALL_KIT_MINIMUM_SENTENCE}`,
       detail: `The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand. Capacity is ${CAPACITY} pieces per month.`,
       source: 'minimum-order guide, FACTS; football kit: owner (2026-12-06)',
     },
@@ -132,13 +133,13 @@ const ORDERS: FaqTopic = {
     {
       id: 'split-minimum',
       question: 'Can I split the minimum across sizes and colors?',
-      answer: `Within the ${MINIMUM} you can typically split across sizes (for example ${OWNER_FIGURES.sizeSplit}). Color splits depend on the fabric and printing method; we confirm exact splits in your quote.`,
+      answer: `Within a ${MINIMUM}-piece test run you can typically split across sizes (for example ${OWNER_FIGURES.sizeSplit}). Color splits depend on the fabric and printing method; we confirm exact splits in your quote.`,
       source: 'owner (F2, 2026-10-07), the draft sentence approved as written',
     },
     {
       id: 'fewer-than-minimum',
       question: `Can I order fewer than ${MINIMUM} pieces?`,
-      answer: `Yes, at a higher price per piece. ${MINIMUM} pieces per style is our standard minimum.`,
+      answer: `Yes, at a higher price per piece. Our standard minimum is ${STANDARD_MINIMUM} pieces per style, and a first order can be a ${MINIMUM}-piece test run.`,
       source: 'owner (F3, 2026-10-07): "Do fewer than 50. But the cost increase."',
     },
     {
