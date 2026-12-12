@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import {
   arrived,
   clientNavigationTarget,
-  NAV_PROGRESS_DELAY_MS,
+  garmentNavigationTarget,
   MOTION_REST_AFTER_MS,
+  NAV_PROGRESS_DELAY_MS,
   NAV_PROGRESS_GIVE_UP_MS,
   satinOrder,
   weavePicks,
@@ -24,11 +25,13 @@ import {
  * T7, the woven tap (owner's pick, 29-30 Oct 2026; D51): with motion allowed, threads of the paper are
  * laid over the old page under the header, hold while the next page is on its way (S4 and words
  * after 1 s), and pass on through to show it. It replaces the line there; under reduced motion the
- * line stays, because nothing may move (D8). A tap on a garment is a full page load, which never
- * reaches this, so a card's picture still grows into its page (MO3, owner, 31 Oct).
+ * line stays, because nothing may move (D8). A tap on a garment card is a full cross-Worker page
+ * load, which sets `data-kind="garment"` immediately on the top line and skips the weave so the
+ * tapped card's picture stays visible for the MO3 view transition (CardOpening.tsx).
  */
 export function NavProgress({ lang = 'en' }: { lang?: 'en' | 'ru' } = {}) {
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle')
+  const [kind, setKind] = useState<'garment' | null>(null)
   const timers = useRef<number[]>([])
   const weave = useRef<HTMLDivElement>(null)
   const [words, setWords] = useState('')
@@ -100,51 +103,74 @@ export function NavProgress({ lang = 'en' }: { lang?: 'en' | 'ru' } = {}) {
       clear()
       liftWeave()
       setState((now) => (now === 'loading' ? 'done' : 'idle'))
-      timers.current.push(window.setTimeout(() => setState('idle'), 400))
+      timers.current.push(
+        window.setTimeout(() => {
+          setState('idle')
+          setKind(null)
+        }, 400),
+      )
+    }
+    const reset = () => {
+      clear()
+      liftWeave()
+      setState('idle')
+      setKind(null)
     }
     const onClick = (event: MouseEvent) => {
       const anchor = event.target instanceof Element ? event.target.closest('a') : null
-      const to = clientNavigationTarget(
-        {
-          defaultPrevented: event.defaultPrevented,
-          button: event.button,
-          metaKey: event.metaKey,
-          ctrlKey: event.ctrlKey,
-          shiftKey: event.shiftKey,
-          altKey: event.altKey,
-          anchor: anchor
-            ? {
-                href: anchor.href,
-                target: anchor.target,
-                hasDownload: anchor.hasAttribute('download'),
-              }
-            : null,
-        },
-        new URL(window.location.href),
-      )
-      if (!to) return
-      clear()
-      timers.current.push(
-        // The weave waits like the line (12 Nov 2026, D1): a page that arrives sooner is never woven.
-        window.setTimeout(() => layWeave(to), NAV_PROGRESS_DELAY_MS),
-        window.setTimeout(() => setState('loading'), NAV_PROGRESS_DELAY_MS),
-        window.setTimeout(finish, NAV_PROGRESS_GIVE_UP_MS),
-      )
-      // The address changes when Next commits the new page; watch for it once a frame.
-      const watch = () => {
-        if (arrived(to, new URL(window.location.href))) finish()
-        else frame = requestAnimationFrame(watch)
+      const click = {
+        defaultPrevented: event.defaultPrevented,
+        button: event.button,
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
+        anchor: anchor
+          ? {
+              href: anchor.href,
+              target: anchor.target,
+              hasDownload: anchor.hasAttribute('download'),
+              inProductCard: Boolean(anchor.closest('.product-card')),
+            }
+          : null,
       }
-      frame = requestAnimationFrame(watch)
+      const here = new URL(window.location.href)
+      const to = clientNavigationTarget(click, here)
+      if (to) {
+        clear()
+        setKind(null)
+        timers.current.push(
+          // The weave waits like the line (12 Nov 2026, D1): a page that arrives sooner is never woven.
+          window.setTimeout(() => layWeave(to), NAV_PROGRESS_DELAY_MS),
+          window.setTimeout(() => setState('loading'), NAV_PROGRESS_DELAY_MS),
+          window.setTimeout(finish, NAV_PROGRESS_GIVE_UP_MS),
+        )
+        // The address changes when Next commits the new page; watch for it once a frame.
+        const watch = () => {
+          if (arrived(to, new URL(window.location.href))) finish()
+          else frame = requestAnimationFrame(watch)
+        }
+        frame = requestAnimationFrame(watch)
+        return
+      }
+      const garmentTo = garmentNavigationTarget(click, here)
+      if (!garmentTo) return
+      clear()
+      setKind('garment')
+      setState('loading')
+      timers.current.push(window.setTimeout(finish, NAV_PROGRESS_GIVE_UP_MS))
     }
     // Bubbling, not capture: by then `<Link>` has said whether it took the click.
     document.addEventListener('click', onClick)
     // Back and Forward finish whatever was running.
     window.addEventListener('popstate', finish)
+    // Back-forward cache (bfcache) restoration clears any loading line left by a garment tap.
+    window.addEventListener('pageshow', reset)
     return () => {
       clear()
       document.removeEventListener('click', onClick)
       window.removeEventListener('popstate', finish)
+      window.removeEventListener('pageshow', reset)
     }
   }, [lang])
 
@@ -154,6 +180,7 @@ export function NavProgress({ lang = 'en' }: { lang?: 'en' | 'ru' } = {}) {
         className="nav-progress"
         aria-hidden="true"
         data-state={state === 'idle' ? undefined : state}
+        data-kind={kind ?? undefined}
       />
       <div className="nav-weave" aria-hidden="true" ref={weave}>
         <div className="nav-weave__picks" />

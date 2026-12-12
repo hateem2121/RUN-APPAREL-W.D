@@ -6,11 +6,11 @@
  * `noTransform.ts` was: HTMLRewriter and the fetch handler are not testable under
  * vitest, but a pure `Headers -> Headers` step is.
  *
- * ⚠️ `Vary: User-Agent` IS WHAT DISTINGUISHES THE CRAWLER BRANCH FROM THE BROWSER ONE —
- * the browser path goes through `withNoTransform()` in `noTransform.ts`, which never adds
- * Vary, because a plain visitor's response does NOT depend on their user-agent. This
- * function is only ever called on the rewritten, crawler-shaped response, so it always
- * appends both.
+ * ⚠️ `Vary: User-Agent` MUST APPEAR ON BOTH SIDES — since 2026-12-12 `withNoTransform()` in
+ * `noTransform.ts` also appends `Vary: User-Agent` to public browser HTML so shared caches
+ * never serve a visitor's shell to a crawler (or vice versa). This function is called on the
+ * rewritten, crawler-shaped response (including crawler 404s) and always ensures both headers
+ * are present.
  *
  * `no-transform` on this path is appended EXPLICITLY here rather than reusing
  * `withNoTransform()`, because that helper's first line refuses anything that already
@@ -39,6 +39,11 @@ export function variesOnUserAgent(vary: string | null): boolean {
  * which builds a fresh `Headers` from the rewritten response before calling this).
  */
 export function applyCrawlerCacheHeaders(headers: Headers): Headers {
+  // Drop the static shell's validators: a crawler copy carries live CMS garment data (or a
+  // garment-specific 404), so reusing dist/index.html's ETag or Last-Modified lets conditional
+  // recrawls answer 304 with stale metadata and prevents withCompression from weakening it.
+  headers.delete('etag')
+  headers.delete('last-modified')
   // Google documents Vary as the correct signal for user-agent-dependent serving, and it
   // stops any cache in front of this handing a crawler's copy to a visitor.
   headers.append('Vary', 'User-Agent')

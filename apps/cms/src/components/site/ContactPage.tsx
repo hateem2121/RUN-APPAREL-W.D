@@ -8,7 +8,14 @@ import { telHref } from '../../lib/companyFacts'
 import { getProductCards, getSiteSettings } from '../../lib/content'
 import { CONTACT_HERO_PHOTO, contactHeroSrc, HERO_PHOTO } from '../../lib/factoryPhotos'
 import { COUNTRIES } from '../../lib/dialCodes'
-import { HONEYPOT_FIELD, MAX_LENGTHS, SUBJECT_OTHER } from '../../lib/inquiry'
+import {
+  EMAIL_INPUT_PATTERN,
+  HONEYPOT_FIELD,
+  MAX_LENGTHS,
+  NON_BLANK_INPUT_PATTERN,
+  PHONE_INPUT_PATTERN,
+  SUBJECT_OTHER,
+} from '../../lib/inquiry'
 import {
   inquiryNotice,
   REQUIRED_KEY,
@@ -100,6 +107,7 @@ export async function ContactPageView({
     sent?: string
     error?: string
     reason?: string
+    fields?: string | string[]
     garment?: string | string[]
     colour?: string | string[]
   }>
@@ -362,6 +370,7 @@ export async function ContactPageView({
                       type="text"
                       name="name"
                       required
+                      pattern={NON_BLANK_INPUT_PATTERN}
                       maxLength={MAX_LENGTHS.name}
                       autoComplete="name"
                       data-check
@@ -441,11 +450,15 @@ export async function ContactPageView({
                     <input
                       className="inquiry-form__input"
                       id="inquiry-email"
-                      type="email"
+                      type="text"
+                      inputMode="email"
                       name="email"
                       required
+                      pattern={EMAIL_INPUT_PATTERN}
                       maxLength={MAX_LENGTHS.email}
                       autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
                       spellCheck={false}
                       data-check
                     />
@@ -498,6 +511,7 @@ export async function ContactPageView({
                       type="tel"
                       name="phone"
                       required
+                      pattern={PHONE_INPUT_PATTERN}
                       autoComplete="tel-national"
                       maxLength={MAX_LENGTHS.phone}
                       data-check

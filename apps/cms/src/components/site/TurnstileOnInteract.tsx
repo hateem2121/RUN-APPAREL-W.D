@@ -29,6 +29,8 @@ const WAIT_MS = 4000
 
 type TurnstileApi = {
   render: (el: HTMLElement, options: Record<string, unknown>) => string | undefined
+  reset: (widgetId?: string) => void
+  remove?: (widgetId?: string) => void
 }
 
 declare global {
@@ -66,14 +68,32 @@ export function TurnstileOnInteract() {
 
     let started = false
     let token = ''
+    let turnstileApi: TurnstileApi | null = null
+    let widgetId: string | undefined
+    let refreshing = false
+    let cancelled = false
     let waiting: (() => void) | null = null
+    let waitTimer: number | null = null
+
+    const resetWidget = () => {
+      if (!turnstileApi || !widgetId || refreshing) return
+      refreshing = true
+      try {
+        turnstileApi.reset(widgetId)
+      } catch {
+        refreshing = false
+        waiting?.()
+      }
+    }
 
     const start = () => {
       if (started) return
       started = true
       loadScript()
-        .then((api) =>
-          api.render(el, {
+        .then((api) => {
+          if (cancelled) return
+          turnstileApi = api
+          widgetId = api.render(el, {
             sitekey: TURNSTILE_SITEKEY,
             // Checked on the server with the hostname (WEB-16, `lib/turnstile.ts`).
             action: TURNSTILE_ACTION,
@@ -82,17 +102,34 @@ export function TurnstileOnInteract() {
             ...(ru ? { language: 'ru' } : {}),
             'response-field-name': TURNSTILE_FIELD,
             callback: (value: string) => {
+              if (cancelled) return
               token = value
+              refreshing = false
               waiting?.()
             },
             'expired-callback': () => {
+              if (cancelled) return
+              // Tokens expire after 300 s (`lib/turnstile.ts`): reset immediately so a buyer who
+              // spent more than 5 minutes drafting submits with a fresh token instead of being
+              // held as `turnstile-missing`.
               token = ''
+              resetWidget()
             },
-          }),
-        )
+            'timeout-callback': () => {
+              if (cancelled) return
+              token = ''
+              refreshing = false
+            },
+            'error-callback': () => {
+              if (cancelled) return
+              token = ''
+              refreshing = false
+            },
+          })
+        })
         .catch(() => {
           // Blocked or down: the form still sends, and the server holds a token-less post as spam.
-          waiting?.()
+          if (!cancelled) waiting?.()
         })
     }
 
@@ -106,18 +143,47 @@ export function TurnstileOnInteract() {
       const send = () => {
         waiting = null
         released = true
-        window.clearTimeout(timer)
+        if (waitTimer !== null) {
+          window.clearTimeout(waitTimer)
+          waitTimer = null
+        }
         form.requestSubmit(event.submitter as HTMLElement | null)
       }
-      const timer = window.setTimeout(send, WAIT_MS)
+      waitTimer = window.setTimeout(send, WAIT_MS)
       waiting = send
+      resetWidget()
+    }
+
+    // Back from the result page restores the form from the page cache: clear the spent token and
+    // refresh the widget so a retry does not send a used token (`InquiryFormEnhancer.tsx`).
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      released = false
+      token = ''
+      refreshing = false
+      resetWidget()
     }
 
     form.addEventListener('focusin', start)
     form.addEventListener('submit', onSubmit, true)
+    window.addEventListener('pageshow', onShow)
     return () => {
+      cancelled = true
+      if (waitTimer !== null) {
+        window.clearTimeout(waitTimer)
+        waitTimer = null
+      }
+      waiting = null
       form.removeEventListener('focusin', start)
       form.removeEventListener('submit', onSubmit, true)
+      window.removeEventListener('pageshow', onShow)
+      if (turnstileApi && widgetId) {
+        try {
+          turnstileApi.remove?.(widgetId)
+        } catch {
+          // Widget already torn down or script unavailable during unmount.
+        }
+      }
     }
   }, [ru])
 

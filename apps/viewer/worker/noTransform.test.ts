@@ -84,6 +84,7 @@ describe('withNoTransform', () => {
     })
     const out = withNoTransform(image)
     expect(out.headers.get('cache-control')).toBe('public, max-age=3600')
+    expect(out.headers.get('vary')).toBeNull()
     expect(out).toBe(image)
   })
 
@@ -95,6 +96,51 @@ describe('withNoTransform', () => {
     const out = withNoTransform(notModified)
     expect(out).toBe(notModified)
     expect(out.headers.get('cache-control')).toBe('public, max-age=0')
+    expect(out.headers.get('vary')).toBeNull()
+  })
+
+  it('appends Vary: User-Agent on 200 text/html responses', () => {
+    const out = withNoTransform(html())
+    expect(out.headers.get('vary')).toBe('User-Agent')
+  })
+
+  it('merges Vary: User-Agent with an existing Vary header', () => {
+    const out = withNoTransform(
+      new Response('<p>hi', {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          vary: 'Accept-Encoding',
+        },
+      }),
+    )
+    expect(out.headers.get('vary')).toBe('Accept-Encoding, User-Agent')
+  })
+
+  it('still appends Vary: User-Agent when no-transform is already present', () => {
+    const out = withNoTransform(
+      new Response('<p>hi', {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'public, no-transform',
+        },
+      }),
+    )
+    expect(out.headers.get('cache-control')).toBe('public, no-transform')
+    expect(out.headers.get('vary')).toBe('User-Agent')
+  })
+
+  it('is idempotent on Vary: User-Agent and returns untouched when both headers are already set', () => {
+    const already = new Response('<p>hi', {
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'public, no-transform',
+        vary: 'Accept-Encoding, User-Agent',
+      },
+    })
+    const out = withNoTransform(already)
+    expect(out).toBe(already)
+    expect(out.headers.get('vary')).toBe('Accept-Encoding, User-Agent')
+    expect(out.headers.get('vary')?.match(/User-Agent/g)).toHaveLength(1)
   })
 
   it('keeps the body readable', async () => {

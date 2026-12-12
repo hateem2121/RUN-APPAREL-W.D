@@ -157,15 +157,27 @@ export function internalCamera(element: object | null | undefined): NearPlaneCam
   return null
 }
 
-const INSTALLED = '__adaptiveNearPlane'
+interface AdaptiveNearPlaneState {
+  readOrbitRadius: () => number
+  radius: number
+}
+
+const STATE = '__adaptiveNearPlane'
+
+type AdaptiveNearPlaneCamera = NearPlaneCamera & {
+  [STATE]?: AdaptiveNearPlaneState
+}
 
 /**
  * Make `camera.near` follow the camera instead of staying pinned.
  *
  * `readOrbitRadius` is called on every read rather than captured, because the whole
- * point is that the value changes as the visitor zooms. Returns whether the override is
- * in place — `false` means nothing was changed and model-viewer's own near plane still
- * applies, which is a degraded render, never a broken one.
+ * point is that the value changes as the visitor zooms. Repeat calls (for example
+ * when `separate-glb-per-colour` loads another GLB into the same element) update the
+ * stored reader and bounding radius in place and rebuild the projection matrix without
+ * redefining `camera.near`. Returns whether the override is in place — `false` means
+ * nothing was changed and model-viewer's own near plane still applies, which is a
+ * degraded render, never a broken one.
  */
 export function installAdaptiveNearPlane(
   camera: NearPlaneCamera | null | undefined,
@@ -174,13 +186,19 @@ export function installAdaptiveNearPlane(
 ): boolean {
   if (!camera || typeof camera.updateProjectionMatrix !== 'function') return false
 
-  const marked = camera as NearPlaneCamera & { [INSTALLED]?: boolean }
-  if (marked[INSTALLED]) return true
+  const marked = camera as AdaptiveNearPlaneCamera
+  if (marked[STATE]) {
+    marked[STATE].readOrbitRadius = readOrbitRadius
+    marked[STATE].radius = radius
+    camera.updateProjectionMatrix()
+    return true
+  }
 
+  const state: AdaptiveNearPlaneState = { readOrbitRadius, radius }
   try {
     Object.defineProperty(camera, 'near', {
       configurable: true,
-      get: () => computeNearPlane(readOrbitRadius(), radius),
+      get: () => computeNearPlane(state.readOrbitRadius(), state.radius),
       // model-viewer keeps assigning its own value on every camera change. Swallowing
       // the write is the point: without this the override lasts until the first drag.
       set: () => {},
@@ -190,7 +208,23 @@ export function installAdaptiveNearPlane(
     return false
   }
 
-  marked[INSTALLED] = true
+  marked[STATE] = state
+  camera.updateProjectionMatrix()
+  return true
+}
+
+/**
+ * Rebuild the camera's projection matrix so three.js re-reads the adaptive `near` getter.
+ *
+ * `model-viewer` only rebuilds the projection matrix on field-of-view changes, never on
+ * radius-only moves (such as `resetRadius()` after a two-finger release). Calling this
+ * on every `camera-change` keeps the projected near plane matched to the current orbit
+ * radius instead of a stale one that can clip the garment or erode depth precision.
+ */
+export function refreshAdaptiveNearPlane(camera: NearPlaneCamera | null | undefined): boolean {
+  if (!camera || typeof camera.updateProjectionMatrix !== 'function') return false
+  const marked = camera as AdaptiveNearPlaneCamera
+  if (!marked[STATE]) return false
   camera.updateProjectionMatrix()
   return true
 }

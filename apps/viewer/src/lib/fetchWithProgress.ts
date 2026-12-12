@@ -85,7 +85,7 @@ export async function fetchWithProgress(
   url: string,
   onProgress: (progress: FetchProgress) => void,
   signal?: AbortSignal,
-  options: { stallMs?: number; expectedBytes?: number | null } = {},
+  options: { stallMs?: number; expectedBytes?: number | null; progressIntervalMs?: number } = {},
 ): Promise<Blob> {
   /**
    * ⚠️ THE NO-PROGRESS WATCHDOG — issue #41. On 2026-09-24 Cloudflare's Islamabad edge answered `200` with the
@@ -139,6 +139,7 @@ export async function fetchWithProgress(
         loaded = bytes
         arm()
       },
+      options.progressIntervalMs,
     )
   } catch (error) {
     if (stalled) throw new DownloadStalledError(url, loaded, options.stallMs as number)
@@ -158,6 +159,7 @@ async function readCounted(
   onHeaders: () => void,
   expectedBytes: number | null | undefined,
   onChunk: (loaded: number) => void,
+  progressIntervalMs?: number,
 ): Promise<Blob> {
   const response = await fetch(url, { signal })
   onHeaders()
@@ -235,7 +237,16 @@ async function readCounted(
 
   const reader = body.getReader()
   const chunks: Uint8Array[] = []
+  const throttleMs =
+    typeof progressIntervalMs === 'number' &&
+    Number.isFinite(progressIntervalMs) &&
+    progressIntervalMs > 0
+      ? progressIntervalMs
+      : 0
   let loaded = 0
+  let lastEmittedAt = Number.NEGATIVE_INFINITY
+  let lastEmittedLoaded = -1
+  let lastEmittedTotal = -1
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
@@ -246,8 +257,30 @@ async function readCounted(
     loaded += value.byteLength
     // A size from the data that the bytes outgrow was wrong (the file changed without its
     // record): no percentage beats one that reads 100 and "preparing" mid-download.
+    const prevTotal = total
     if (!fromHeader && loaded > total) total = 0
+    // Always reset the stall watchdog on every chunk, even when UI progress callbacks are throttled.
     onChunk(loaded)
+    if (throttleMs === 0) {
+      onProgress({ loaded, total })
+    } else {
+      const now = performance.now()
+      const firstChunk = lastEmittedLoaded === -1
+      const totalReset = prevTotal > 0 && total === 0
+      if (firstChunk || totalReset || now - lastEmittedAt >= throttleMs) {
+        onProgress({ loaded, total })
+        lastEmittedAt = now
+        lastEmittedLoaded = loaded
+        lastEmittedTotal = total
+      }
+    }
+  }
+  // Flush the final byte count so Stage always enters `preparing` and records exact `model_loaded` bytes.
+  if (
+    throttleMs > 0 &&
+    loaded > 0 &&
+    (lastEmittedLoaded !== loaded || lastEmittedTotal !== total)
+  ) {
     onProgress({ loaded, total })
   }
   return new Blob(chunks as BlobPart[])

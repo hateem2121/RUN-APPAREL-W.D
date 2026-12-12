@@ -19,6 +19,8 @@ export {
 /** The factory page's photo viewer (FactoryPhotoViewer, a client island). */
 export const RU_PHOTO_VIEWER = {
   close: 'Закрыть фото',
+  description:
+    'Проведите по экрану, используйте клавиши со стрелками влево и вправо или кнопки, чтобы посмотреть другие фото.',
   photos: 'Фото производства',
   previous: 'Предыдущее фото',
   next: 'Следующее фото',

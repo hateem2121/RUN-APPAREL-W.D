@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { seamPictureUrl, threadFor, traceContour } from '../lib/garmentContour'
 
 interface GarmentSeamProps {
@@ -17,6 +17,13 @@ const PICK_MS = 220
 const STAGGER_MS = 40
 const ALLOWANCE = 5
 
+function cancelDrawFrame(frameRef: { current: number | null }) {
+  if (frameRef.current !== null) {
+    cancelAnimationFrame(frameRef.current)
+    frameRef.current = null
+  }
+}
+
 /**
  * D1: the garment as a pattern piece in its own dye, with a stitch running round its real outline
  * exactly as far as the model has downloaded (owner's pick, 29 Oct 2026). Decoration over the photo:
@@ -27,10 +34,17 @@ const ALLOWANCE = 5
  * with crossOrigin too, so this Image is answered from the browser's cache. `seamPictureUrl` has the
  * measurement and the trade (a wrong CORS answer now hides the photo as well as the seam).
  */
-export function GarmentSeam({ url, hex, fraction, done, reduceMotion }: GarmentSeamProps) {
+export const GarmentSeam = memo(function GarmentSeam({
+  url,
+  hex,
+  fraction,
+  done,
+  reduceMotion,
+}: GarmentSeamProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const latest = useRef(fraction)
   const draw = useRef<(() => void) | null>(null)
+  const drawFrame = useRef<number | null>(null)
 
   useEffect(() => {
     const canvas = ref.current
@@ -148,6 +162,7 @@ export function GarmentSeam({ url, hex, fraction, done, reduceMotion }: GarmentS
           tileContext.fillRect(7.2, 6, 3.6, 6)
           weave = context.createPattern(tile, 'repeat')
         }
+        cancelDrawFrame(drawFrame)
         draw.current?.()
       }
 
@@ -206,18 +221,28 @@ export function GarmentSeam({ url, hex, fraction, done, reduceMotion }: GarmentS
     return () => {
       cancelled = true
       observer?.disconnect()
+      cancelDrawFrame(drawFrame)
       draw.current = null
     }
   }, [url, hex, reduceMotion])
 
   useEffect(() => {
     latest.current = fraction
-    if (!done) draw.current?.()
+    if (done) {
+      cancelDrawFrame(drawFrame)
+      return
+    }
+    if (!draw.current || drawFrame.current !== null) return
+    drawFrame.current = requestAnimationFrame(() => {
+      drawFrame.current = null
+      draw.current?.()
+    })
   }, [fraction, done])
 
   // The pattern piece lifts in picks, from alternating sides; nothing fades.
   useEffect(() => {
     if (!done) return
+    cancelDrawFrame(drawFrame)
     draw.current = null
     const canvas = ref.current
     const context = canvas?.getContext('2d')
@@ -253,4 +278,4 @@ export function GarmentSeam({ url, hex, fraction, done, reduceMotion }: GarmentS
 
   // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas has no tabindex and takes no focus.
   return <canvas ref={ref} className="stage__seam" aria-hidden="true" />
-}
+})

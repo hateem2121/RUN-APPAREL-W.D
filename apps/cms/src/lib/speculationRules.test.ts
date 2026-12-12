@@ -9,9 +9,16 @@ import { GARMENT_PREFETCH_RULES, withdrawOnSaveData } from './speculationRules'
 describe('GARMENT_PREFETCH_RULES', () => {
   const rules = JSON.parse(GARMENT_PREFETCH_RULES)
 
-  it('prefetches a garment page on a press, and nothing more', () => {
+  it('prefetches an English or Russian garment page on a press, and nothing more', () => {
     expect(rules).toEqual({
-      prefetch: [{ where: { href_matches: '/products/*/*' }, eagerness: 'conservative' }],
+      prefetch: [
+        {
+          where: {
+            or: [{ href_matches: '/products/*/*' }, { href_matches: '/ru/products/*/*' }],
+          },
+          eagerness: 'conservative',
+        },
+      ],
     })
   })
 
