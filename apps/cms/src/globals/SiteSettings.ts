@@ -259,6 +259,8 @@ export const SiteSettings: GlobalConfig = {
      * Teamwear are MADE FOR (uses and sports), and what the other three have IN THE RANGE. A card shows
      * the first six and "+ N more", which opens the family's page. Kept here, not in the code, so a
      * list changes without a release; the owner asked Claude to keep them up to date through the API.
+     * Note (12 Dec 2026, owner decision "All Settings, people only"): API keys can no longer write
+     * Site Settings, so these lists are now changed by a signed-in admin in the CMS admin.
      * One array per family, so each is its own short list in the admin, in the order the card shows.
      * An empty list shows none on the card. Five leaf tables, 20261016_150000_family_lists.
      */
