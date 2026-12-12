@@ -189,7 +189,6 @@ export function InquiryFormEnhancer({
     /** Show or clear one field's sentence, and say so to assistive technology. */
     const mark = (field: Checked): string | null => {
       const text = messages(field.name, field.validity, field.validationMessage)
-      // The file picker shows its own sentence, so it has no note here; it still joins the list.
       const note = document.getElementById(`${field.id}-error`)
       if (!note) return text
       // Only this note's id is added or removed, so a field's other descriptions survive.

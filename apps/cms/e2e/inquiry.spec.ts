@@ -586,7 +586,8 @@ test.describe('the inquiry form', () => {
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
 
     await input.setInputFiles(pick(6))
-    await expect(form.getByText(/You chose 6 files/)).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toContainText(/You chose 6 files/)
     expect(
       await form.evaluate((f) => (f as HTMLFormElement).checkValidity()),
       'the form would still send six files',
@@ -611,7 +612,10 @@ test.describe('the inquiry form', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
     })
-    await expect(form.getByText(/“pack\.pdf” is not a kind we accept/)).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toContainText(
+      /“pack\.pdf” is not a kind we accept/,
+    )
     expect(
       await form.evaluate((f) => (f as HTMLFormElement).checkValidity()),
       'the form would still send a renamed program',
