@@ -929,6 +929,17 @@ html {
   .site-actions > * {
     flex: 1 1 100%;
   }
+
+  /*
+   * On /products the hero pair ("Start a conversation" + "WhatsApp", ~322px together)
+   * fits on one row at 390px, unlike the 420px homepage pair above. Keeping it inline
+   * preserves M1's >= 70% first-screen garment picture visibility at 390x844
+   * (e2e/productsGrid.spec.ts) while still wrapping cleanly on narrower widths or at
+   * enlarged browser text sizes.
+   */
+  .site-hero--film .site-actions > * {
+    flex: 0 1 auto;
+  }
 }
 
 /*
