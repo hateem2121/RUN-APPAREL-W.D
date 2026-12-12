@@ -11,8 +11,7 @@ import { type CSSProperties, Fragment, type ReactNode } from 'react'
 import { FACTORY_PHOTOS, factoryPhotoImage, wholePhoto } from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
-import { FAMILIES } from '../../lib/families'
-import { FAMILY_PAGES, familyPageFor } from '../../lib/familyPages'
+import { FAMILY_PAGES, familyOf } from '../../lib/familyPages'
 import {
   GUIDES_INDEX,
   type Guide,
@@ -92,16 +91,19 @@ export function garmentPreview(card: ProductCard, locale: Locale): LinkPreviewDa
   }
 }
 
-/** A guide link's card: that guide's own title and description; nothing for any other page. */
+/** A guide or buyer-page link's card: its own title/heading and description; nothing for any other page. */
 export function guidePreview(href: string, locale: Locale): LinkPreviewData | null {
   const path = href.split('#')[0] ?? href
-  if (!path.startsWith(`${GUIDES_INDEX.path}/`)) return null
-  try {
-    const guide = locale === 'ru' ? guideAtRu(path) : guideAt(path)
-    return { title: guide.title, text: guide.description }
-  } catch {
-    return null
+  if (path.startsWith(`${GUIDES_INDEX.path}/`)) {
+    try {
+      const guide = locale === 'ru' ? guideAtRu(path) : guideAt(path)
+      return { title: guide.title, text: guide.description }
+    } catch {
+      return null
+    }
   }
+  const buyerPage = (locale === 'ru' ? buyerPageRu : buyerPageAt)(path)
+  return buyerPage ? { title: buyerPage.name, text: buyerPage.why } : null
 }
 
 /**
@@ -798,9 +800,13 @@ export function GuideLinks({
   locale?: Locale
 }) {
   const ru = locale === 'ru'
-  const buyerPages = FAMILIES.flatMap((family) => {
-    const page = familyPageFor(family)
-    return page ? [{ href: page.path, name: ru ? familyNameRu(family.name) : family.name }] : []
+  const buyerPages = FAMILY_PAGES.map((page) => {
+    if (page.productLine) {
+      const entry = (ru ? buyerPageRu : buyerPageAt)(page.path)
+      return { href: page.path, name: entry?.name ?? page.heading.replace(/,\s*$/, '') }
+    }
+    const family = familyOf(page)
+    return { href: page.path, name: ru ? familyNameRu(family.name) : family.name }
   })
   if (!guides) {
     return (

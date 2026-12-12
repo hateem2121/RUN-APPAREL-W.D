@@ -4,8 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 import { describe, expect, it } from 'vitest'
-import { FAMILIES } from '../../lib/families'
-import { FAMILY_PAGES, familyPageFor } from '../../lib/familyPages'
+import { FAMILY_PAGES } from '../../lib/familyPages'
 import { FACTORY_PHOTOS, factoryPhotoWidths, wholePhoto } from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import {
@@ -269,7 +268,7 @@ describe('no guide photo is fetched early (2026-11-24; one was, 2026-10-24)', ()
  * "Answers" (the guide's FAQ topic, all the questions, the glossary), joined on 2026-10-07.
  */
 describe('the end of a guide: three labelled groups, every link kept (polish X22, Task 3.4)', () => {
-  const familyPaths = FAMILIES.flatMap((family) => familyPageFor(family)?.path ?? [])
+  const familyPaths = FAMILY_PAGES.map((page) => page.path)
 
   /** The `<nav>` named "More to read", its group headings, and each group's link targets. */
   function endOf(html: string) {
@@ -325,8 +324,9 @@ describe('the end of a guide: three labelled groups, every link kept (polish X22
     })
   }
 
-  // NEGATIVE CONTROL: the end of a guide before X22, one row of chips under one title.
-  it('sees the old chip cloud', () => {
+  // NEGATIVE CONTROL: the end of a guide before X22, one row of chips under one title,
+  // and dropping a productLine page from "What we make".
+  it('sees the old chip cloud and a missing productLine page in What we make', () => {
     const guide = guideAt('/guides/garment-printing-methods')
     const old = `<nav class="see-also" aria-labelledby="more-to-read"><p class="subhead" id="more-to-read">More to read</p><div class="filter-bar filter-bar--titles">${[
       ...GUIDES.filter((entry) => entry.path !== guide.path).map((entry) => entry.path),
@@ -338,6 +338,17 @@ describe('the end of a guide: three labelled groups, every link kept (polish X22
     const problems = problemsWith(guide, old)
     expect(problems).toContain('still drawn as filter chips')
     expect(problems).toContain('groups ""')
+
+    const rendered = render(guide)
+    expect(problemsWith(guide, rendered)).toEqual([])
+    const withoutBall = rendered.replace(
+      /<li><a href="\/custom-soccer-ball-manufacturer">[^<]*<\/a><\/li>/,
+      '',
+    )
+    expect(withoutBall, 'the planted missing productLine page did not land').not.toBe(rendered)
+    expect(problemsWith(guide, withoutBall).some((p) => p.startsWith('the families group'))).toBe(
+      true,
+    )
   })
 })
 
@@ -796,6 +807,8 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
       name: 'Футбольные мячи на заказ',
     })
     expect(end.groups[0]?.links.at(-1)?.name).toBe('Все руководства')
+    expect(end.groups[1]?.links.map((l) => l.href)).toEqual(FAMILY_PAGES.map((page) => page.path))
+    for (const link of end.groups[1]?.links ?? []) expect(link.name).toMatch(CYRILLIC)
     const answers = end.groups[2]?.links.map((l) => l.name)
     expect(answers).toEqual([faqTopicTitleRu(topic), 'Все вопросы', GLOSSARY_TITLE_RU])
     for (const name of answers ?? []) expect(name).toMatch(CYRILLIC)
