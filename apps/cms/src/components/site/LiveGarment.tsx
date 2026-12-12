@@ -5,11 +5,13 @@ import {
   DEFAULT_MAX_FOV_DEG,
   DEFAULT_ORBIT_STEP_DEG,
   fieldOfViewBounds,
+  isMotionReduced,
   parseFieldOfViewDeg,
   playDye,
   readDyeTiming,
   stepCameraOrbit,
   stepFieldOfView,
+  subscribeMotion,
 } from '@run-apparel/shared'
 import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import { autoLoadAllowed, type ConnectionHint, garmentTouchAction } from '../../lib/liveGarment'
@@ -349,11 +351,8 @@ export function LiveGarment({
    */
   useEffect(() => {
     if (navigator.webdriver) return
-    const query = matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(query.matches)
-    const onMotionChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches)
-    query.addEventListener('change', onMotionChange)
-    return () => query.removeEventListener('change', onMotionChange)
+    setReducedMotion(isMotionReduced())
+    return subscribeMotion(setReducedMotion)
   }, [])
 
   useEffect(() => {

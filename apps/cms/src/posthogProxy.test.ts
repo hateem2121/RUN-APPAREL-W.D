@@ -162,6 +162,44 @@ describe('answerPosthog', () => {
     expect(await answer?.text()).toBe('{"status":1}')
   })
 
+  it('forwards POST /rw/capture/ to us.i.posthog.com/capture/ with Cookie stripped and DATA_POLICY applied', async () => {
+    const { sent, send } = recorder(
+      () =>
+        new Response('{"status":1}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    const body = JSON.stringify({
+      api_key: POSTHOG_PROJECT_TOKEN,
+      event: 'contact_click',
+      distinct_id: 'anon-1',
+      properties: { method: 'whatsapp', location: 'contact_hero', $process_person_profile: false },
+    })
+    const answer = await answerPosthog(
+      new Request('https://wear-run.com/rw/capture/', {
+        method: 'POST',
+        body,
+        headers: {
+          cookie: 'run-consent=accepted; ph_session=secret',
+          'content-type': 'text/plain',
+          'cf-connecting-ip': '198.51.100.9',
+        },
+      }),
+      send,
+    )
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.url).toBe('https://us.i.posthog.com/capture/')
+    expect(sent[0]?.init.method).toBe('POST')
+    expect(new TextDecoder().decode(sent[0]?.init.body as ArrayBuffer)).toBe(body)
+    const headers = sent[0]?.init.headers as Headers
+    expect(headers.has('cookie')).toBe(false)
+    expect(headers.get('x-forwarded-for')).toBe('198.51.100.9')
+    expect(answer?.status).toBe(200)
+    expect(answer?.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox")
+    expect(answer?.headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
   it('fetches the script with no body', async () => {
     const { sent, send } = recorder()
     await answerPosthog(new Request('https://wear-run.com/rw/static/array.js'), send)

@@ -1928,12 +1928,10 @@ export function Stage({
             />
           )}
 
-          {/* Mounted UNCONDITIONALLY, with only its text driven. A live region
-              has to exist before its contents change for the announcement to be
-              reliable; inserting an already-populated role="status" is the
-              classic silent case, and iOS VoiceOver — the browser a QR scan
-              opens — is the least forgiving about it. `hidden` keeps it out of
-              the layout and off screen while empty, without unmounting it. */}
+          {/* Visual-only error box: keeps `hidden` for layout collapse (`.stage__failure` stays
+              empty while hidden) and existing `.stage__error:not([hidden])` E2E selectors.
+              Assistive technology hears the error from the always-mounted, non-hidden
+              `.visually-hidden[role="status"]` live region below, avoiding F103 on iOS VoiceOver. */}
           {/* The note and TRY 3D AGAIN stack in ONE positioned box, so the button can
               never overlap a note that wraps to four lines on a 328px phone stage. */}
           <div className="stage__failure">
@@ -1947,11 +1945,7 @@ export function Stage({
                 className="stage__picture"
               />
             )}
-            <p
-              className="stage__error"
-              role="status"
-              hidden={!(notice ?? (fallback ? failureNotice : null))}
-            >
+            <p className="stage__error" hidden={!(notice ?? (fallback ? failureNotice : null))}>
               {notice ?? (fallback ? failureNotice : '')}
             </p>
             {/*
@@ -2074,6 +2068,11 @@ export function Stage({
                 : modelLoaded
                   ? words().announceShowing(product.productName, selected.displayName)
                   : ''}
+        </p>
+        {/* Always mounted and never `hidden`, so iOS VoiceOver and desktop screen readers reliably
+            announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}
+        <p className="visually-hidden" role="status" data-stage-error-live="">
+          {notice ?? (fallback ? failureNotice : '')}
         </p>
         {/* ONE instruction, and it names the keyboard.
             Three overlapping strings described this object — this one, the

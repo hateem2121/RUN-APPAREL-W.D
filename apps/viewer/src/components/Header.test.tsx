@@ -1,4 +1,6 @@
 import {
+  MOTION_SWITCH_NAMES,
+  MOTION_SWITCH_WORDS,
   SITE_MENU_ID,
   SITE_MENU_LINKS,
   SITE_MENU_NAME,
@@ -83,6 +85,34 @@ describe("Header — the website's bar", () => {
     for (const attribute of ['aria-expanded', 'aria-haspopup', 'aria-controls', 'role']) {
       expect(button?.hasAttribute(attribute), `${attribute} is the browser's to supply`).toBe(false)
     }
+  })
+
+  it('puts the motion switch before the theme switch, named by its two faces, with no aria-label', () => {
+    const motion = host.querySelector<HTMLButtonElement>(`#${SITE_MENU_ID} button.motion-toggle`)
+    const theme = host.querySelector<HTMLButtonElement>(`#${SITE_MENU_ID} button.theme-toggle`)
+    expect(motion).not.toBeNull()
+    expect(motion?.nextElementSibling).toBe(theme)
+    expect(motion?.hasAttribute('aria-label')).toBe(false)
+    for (const [way, face] of [
+      ['toReduce', '.motion-toggle__face--to-reduce'],
+      ['toResume', '.motion-toggle__face--to-resume'],
+    ] as const) {
+      const shown = motion?.querySelector(face)
+      const spoken = [...(shown?.querySelectorAll(':scope > :not([aria-hidden="true"])') ?? [])]
+        .map((node) => node.textContent)
+        .join('')
+      expect(spoken).toBe(MOTION_SWITCH_NAMES[way])
+      expect(shown?.querySelector('.motion-toggle__words[aria-hidden="true"]')?.textContent).toBe(
+        MOTION_SWITCH_WORDS[way],
+      )
+    }
+    expect(motion?.getAttribute('title')).toBe(MOTION_SWITCH_NAMES.toReduce)
+    act(() => motion?.click())
+    expect(document.documentElement.getAttribute('data-motion')).toBe('reduced')
+    expect(motion?.getAttribute('title')).toBe(MOTION_SWITCH_NAMES.toResume)
+    act(() => motion?.click())
+    expect(document.documentElement.hasAttribute('data-motion')).toBe(false)
+    expect(motion?.getAttribute('title')).toBe(MOTION_SWITCH_NAMES.toReduce)
   })
 
   it('puts the switch in the menu, named by its two faces, with no aria-label', () => {

@@ -143,7 +143,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
   const colours = familyColours(products)
   return (
     <>
-      <JsonLd data={websiteJsonLd(settings)} />
+      <JsonLd data={websiteJsonLd(settings, locale)} />
       <HomeHero locale={locale} />
 
       {/*

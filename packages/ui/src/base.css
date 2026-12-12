@@ -263,6 +263,19 @@ li {
 }
 
 /*
+ * Shared reflow-safe wrapping primitive for long-form text containers and lead-sized terms
+ * (WCAG 2.2 SC 1.4.4 Resize Text & SC 1.4.10 Reflow, 2026-12-12): at 200% root text size on a
+ * 320px viewport, unwrapped long words and URLs overflowed by 29-166px across /privacy,
+ * /ru/privacy, /ru/terms, /ru/policies, /ru/glossary, and /ru/press. `overflow-wrap: anywhere`
+ * breaks only strings wider than their line box without clamping font-size, clipping text, or
+ * altering normal-size prose wrapping (`hyphens: auto` hyphenated normal prose and shifted
+ * /privacy by 105px at 390px in visual.spec.ts).
+ */
+.reflow-wrap {
+  overflow-wrap: anywhere;
+}
+
+/*
  * Tracking FOLLOWS the optical size, which a single -0.02em could not do.
  *
  * These sizes clamp across a 2x range (34→72px) and carried one fixed value, so
@@ -548,9 +561,10 @@ li {
 }
 
 /* High-engagement conversion cue (PostHog 3D viewer engagement glow).
-   Uses box-shadow alone so outline stays reserved for :focus-visible (WCAG 2.2 SC 2.4.7 / F78). */
+   Uses box-shadow alone so outline stays reserved for :focus-visible (WCAG 2.2 SC 2.4.7 / F78).
+   Bounded to 3 iterations (3 × 1400ms = 4.2s < 5s limit, WCAG 2.2 SC 2.2.2 / G11). */
 .btn--action-glow {
-  animation: action-glow-pulse var(--showpiece) var(--ease) infinite;
+  animation: action-glow-pulse var(--showpiece) var(--ease) 3;
 }
 
 @keyframes action-glow-pulse {
@@ -574,6 +588,13 @@ li {
       0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
       0 0 8px var(--glow);
   }
+}
+
+:root[data-motion="reduced"] .btn--action-glow:not(:focus-visible) {
+  animation: none;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+    0 0 8px var(--glow);
 }
 
 .btn--action-glow:focus-visible {
@@ -602,7 +623,8 @@ li {
 .btn:active,
 .camera-btn:active,
 .colourway-tab:active,
-.theme-toggle:active {
+.theme-toggle:active,
+.motion-toggle:active {
   scale: 0.97;
 }
 
@@ -674,6 +696,23 @@ li {
   ::view-transition-new(root) {
     animation: none !important;
   }
+}
+
+/* Explicit header motion toggle (WCAG 2.2 SC 2.2.2): mirrors prefers-reduced-motion: reduce. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-delay: 0s !important;
+  animation-delay: -0.01ms !important;
+}
+
+:root[data-motion="reduced"]::view-transition-old(root),
+:root[data-motion="reduced"]::view-transition-new(root) {
+  animation: none !important;
 }
 
 /* ══ Refined-motion layer ════════════════════════════════════════════ */

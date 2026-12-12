@@ -46,16 +46,16 @@ const formActionsHtml = (html: string): string => {
 const formWhatsAppLink = (html: string) => {
   const actions = formActionsHtml(html)
   return (
-    [...actions.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].find((match) =>
+    [...actions.matchAll(/<a [^>]*>[\s\S]*?<\/a>/g)].find((match) =>
       match[0].includes('href="https://wa.me/'),
     ) ?? null
   )
 }
 
 describe('ContactPageView form actions', () => {
-  for (const [locale, expectedLabel] of [
-    ['en', 'WhatsApp us'],
-    ['ru', 'Написать в WhatsApp'],
+  for (const [locale, expectedLabel, expectedNewTab] of [
+    ['en', 'WhatsApp us', '(opens in a new tab)'],
+    ['ru', 'Написать в WhatsApp', '(откроется в новой вкладке)'],
   ] as const) {
     it(`${locale}: renders a ghost WhatsApp link beside Send and Email with the expected wa.me href`, async () => {
       const html = await renderContact(locale)
@@ -66,8 +66,11 @@ describe('ContactPageView form actions', () => {
       expect(waLink, 'WhatsApp link missing from .inquiry-form .site-actions').not.toBeNull()
       expect(waLink?.[0]).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
       expect(waLink?.[0]).toContain('class="btn btn--ghost"')
-      expect(waLink?.[0]).toContain('rel="noopener"')
-      expect(waLink?.[1]).toBe(expectedLabel)
+      expect(waLink?.[0]).toContain('target="_blank"')
+      expect(waLink?.[0]).toContain('rel="noopener noreferrer"')
+      expect(waLink?.[0]).toContain(expectedLabel)
+      expect(waLink?.[0]).toContain('<span aria-hidden="true"> ↗</span>')
+      expect(waLink?.[0]).toContain(expectedNewTab)
 
       // Order: Send inquiry -> Or email us instead -> WhatsApp us
       const sendIdx = actions.indexOf('type="submit"')
@@ -82,6 +85,16 @@ describe('ContactPageView form actions', () => {
     })
   }
 
+  it('marks the form Email and WhatsApp links with data-contact-place="form"', async () => {
+    const html = await renderContact('en')
+    const actions = formActionsHtml(html)
+    const contactLinks = [...actions.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+    expect(contactLinks).toHaveLength(2)
+    for (const tag of contactLinks) {
+      expect(tag).toContain('data-contact-place="form"')
+    }
+  })
+
   // NEGATIVE CONTROL: removing the form WhatsApp link causes the helper to return null.
   it('detects when the form WhatsApp link is missing', async () => {
     const html = await renderContact('en')
@@ -92,6 +105,54 @@ describe('ContactPageView form actions', () => {
     expect(planted, 'the planted fault did not land').not.toBe(html)
     expect(formWhatsAppLink(planted)).toBeNull()
   })
+})
+
+describe('ContactPageView mobile inquiry intro quick bar and split steps', () => {
+  for (const [locale, expectedWhatsApp, expectedEmail, expectedNewTab] of [
+    ['en', 'WhatsApp us', 'Email us', '(opens in a new tab)'],
+    ['ru', 'Написать в WhatsApp', 'Написать на почту', '(откроется в новой вкладке)'],
+  ] as const) {
+    it(`${locale}: renders WhatsApp and Email ghost buttons in .inquiry-layout__quick and splits .inquiry-steps outside .inquiry-layout__intro`, async () => {
+      const html = await renderContact(locale)
+      const introMatch =
+        /<div class="inquiry-layout__intro">([\s\S]*?)<\/div>\s*<div class="inquiry-layout__main">/.exec(
+          html,
+        )
+      expect(introMatch, '.inquiry-layout__intro missing').not.toBeNull()
+      const introHtml = introMatch?.[1] ?? ''
+
+      // .inquiry-steps is no longer nested inside .inquiry-layout__intro.
+      expect(introHtml).not.toContain('inquiry-steps')
+
+      // .inquiry-layout__quick sits inside .inquiry-layout__intro with WhatsApp + Email ghost links.
+      const quickMatch = /<div class="inquiry-layout__quick">([\s\S]*?)<\/div>/.exec(introHtml)
+      expect(
+        quickMatch,
+        '.inquiry-layout__quick missing from .inquiry-layout__intro',
+      ).not.toBeNull()
+      const quickHtml = quickMatch?.[1] ?? ''
+      expect(quickHtml).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(quickHtml).toContain('target="_blank"')
+      expect(quickHtml).toContain('rel="noopener noreferrer"')
+      expect(quickHtml).toContain(`href="mailto:${settings.email}"`)
+      expect(quickHtml).toContain(expectedWhatsApp)
+      expect(quickHtml).toContain('<span aria-hidden="true"> ↗</span>')
+      expect(quickHtml).toContain(expectedNewTab)
+      expect(quickHtml).toContain(expectedEmail)
+      expect(quickHtml).not.toContain('btn--primary')
+      const quickLinks = [...quickHtml.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+      expect(quickLinks).toHaveLength(2)
+      for (const tag of quickLinks) {
+        expect(tag).toContain('data-contact-place="form"')
+      }
+
+      // .inquiry-steps is its own .inquiry-layout__steps grid child after the form.
+      expect(html).toContain('class="inquiry-steps inquiry-layout__steps"')
+      expect(html.indexOf('class="inquiry-steps inquiry-layout__steps"')).toBeGreaterThan(
+        html.indexOf('</form>'),
+      )
+    })
+  }
 })
 
 describe('ContactPageView validation attributes and repeated query params', () => {

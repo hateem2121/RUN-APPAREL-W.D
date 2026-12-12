@@ -131,24 +131,39 @@ for (const path of PAGES) {
   })
 }
 
-for (const path of ['/products', '/ru/products'] as const) {
-  test.describe(`PF-16 — the first poster on ${path} is eager and high priority`, () => {
-    test('the first product card image carries loading=eager + fetchPriority=high', async ({
+test.describe('PF-16 — only the hero still is high priority on /products, and card posters are lazy', () => {
+  for (const path of ['/products', '/ru/products'] as const) {
+    test(`${path}: .site-hero__film is the sole fetchPriority=high image and every card poster is lazy`, async ({
       baseURL,
       request,
     }) => {
       const html = await (await request.get(`${baseURL}${path}`)).text()
-
-      const firstImg = html.match(/<img\b[^>]*class="product-card__img"[^>]*>/)?.[0]
+      const allImgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0])
+      const highPriority = allImgs.filter((img) => /\bfetchpriority="high"/i.test(img))
       expect(
-        firstImg,
+        highPriority,
+        `${path}: expected exactly one fetchpriority="high" image (the hero still)`,
+      ).toHaveLength(1)
+      expect(highPriority[0]).toMatch(/\bclass="[^"]*\bsite-hero__film\b[^"]*"/)
+      expect(highPriority[0]).toMatch(/\bloading="eager"/)
+
+      const cardImgs = allImgs.filter((img) =>
+        /\bclass="[^"]*\bproduct-card__img\b[^"]*"/.test(img),
+      )
+      expect(
+        cardImgs.length,
         `no product card image found on ${path} — is the fixture seeded?`,
-      ).toBeTruthy()
-      expect(firstImg).toMatch(/loading="eager"/)
-      expect(firstImg).toMatch(/fetchPriority="high"/)
+      ).toBeGreaterThan(0)
+      for (const img of cardImgs) {
+        expect(img, `${path}: card poster is not lazy:\n${img}`).toMatch(/\bloading="lazy"/)
+        expect(
+          img,
+          `${path}: card poster must not carry fetchpriority="high":\n${img}`,
+        ).not.toMatch(/\bfetchpriority="high"/i)
+      }
     })
-  })
-}
+  }
+})
 
 /**
  * Collects Long Task and Event Timing samples for whatever `act` does, under

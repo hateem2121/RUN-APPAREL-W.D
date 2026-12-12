@@ -1,5 +1,7 @@
 import { CONSENT_COPY } from './consent.ts'
 import {
+  MOTION_SWITCH_NAMES,
+  MOTION_SWITCH_WORDS,
   SITE_MENU_LINKS,
   SITE_MENU_NAME,
   SITE_NAV_LABEL,
@@ -67,6 +69,8 @@ export type ChromeWords = {
   readonly menuLinks: readonly Link[]
   readonly themeNames: { readonly toDark: string; readonly toLight: string }
   readonly themeWords: { readonly toDark: string; readonly toLight: string }
+  readonly motionNames: { readonly toReduce: string; readonly toResume: string }
+  readonly motionWords: { readonly toReduce: string; readonly toResume: string }
   readonly footer: { readonly [K in keyof typeof SITE_FOOTER_WORDS]: string }
   readonly footerLinks: readonly (Link & { readonly consent: boolean })[]
   readonly made: readonly Link[]
@@ -103,6 +107,8 @@ export const CHROME_EN: ChromeWords = {
   menuLinks: SITE_MENU_LINKS,
   themeNames: THEME_SWITCH_NAMES,
   themeWords: THEME_SWITCH_WORDS,
+  motionNames: MOTION_SWITCH_NAMES,
+  motionWords: MOTION_SWITCH_WORDS,
   footer: SITE_FOOTER_WORDS,
   footerLinks: SITE_FOOTER_LINKS,
   made: SITE_FOOTER_MADE,

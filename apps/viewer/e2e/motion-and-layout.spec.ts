@@ -180,12 +180,15 @@ function contactOnScreen() {
         ? 'email'
         : link.hostname === 'wa.me'
           ? 'whatsapp'
-          : link.protocol.slice(0, -1)
+          : link.pathname.endsWith('/contact') && link.searchParams.has('garment')
+            ? 'ask'
+            : link.protocol.slice(0, -1)
     const bar = ['contact-rail', 'action-bar', 'stage__contact'].find((box) => a.closest(`.${box}`))
     return `${bar ?? '?'} ${kind} x=${Math.round(r.left)} w=${Math.round(r.width)} y=${Math.round(r.top)}-${Math.round(r.bottom)} ${cs.display}/${cs.visibility}`
   }
   return {
     listed: (document.querySelector('.colourway-tab__label')?.getClientRects().length ?? 0) > 0,
+    ask: persistent.some((a) => a.getAttribute('href')?.includes('/contact?garment=')),
     email: persistent.some((a) => a.getAttribute('href')?.startsWith('mailto:')),
     whatsapp: persistent.some((a) => a.getAttribute('href')?.includes('wa.me')),
     evidence: `scrollY=${window.scrollY} innerHeight=${window.innerHeight} fonts=${document.fonts.status} [${controls.map(describe).join('; ')}]`,
@@ -654,9 +657,11 @@ test.describe('the bar survives a phone', () => {
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )
-      // Products, Contact, Guides and the switch. «Русский» was a fifth row from 2026-11-16 until
-      // the owner took the language link out of the menu on 2026-11-18.
-      expect(rows, 'the open menu holds Products, Contact, Guides and the switch').toHaveLength(4)
+      // Products, Contact, Guides, Pause motion, and the theme switch.
+      expect(
+        rows,
+        'the open menu holds Products, Contact, Guides, Pause motion, and the theme switch',
+      ).toHaveLength(5)
       for (const height of rows) expect(height).toBeGreaterThanOrEqual(43.95)
     })
   }
@@ -1685,8 +1690,11 @@ test.describe('layout invariants', () => {
         ]
         return {
           scrollY: Math.round(window.scrollY),
-          email: persistent.filter(
-            (a) => a.getAttribute('href')?.startsWith('mailto:') && inView(a),
+          inquiry: persistent.filter(
+            (a) =>
+              (a.getAttribute('href')?.includes('/contact?garment=') ||
+                a.getAttribute('href')?.startsWith('mailto:')) &&
+              inView(a),
           ).length,
           whatsapp: persistent.filter((a) => a.getAttribute('href')?.includes('wa.me') && inView(a))
             .length,
@@ -1695,8 +1703,8 @@ test.describe('layout invariants', () => {
 
       expect(reachable.scrollY, 'the page should not have scrolled to reach this').toBe(0)
       expect(
-        reachable.email,
-        `no email control is on screen unscrolled at ${width}x${height}. This is ` +
+        reachable.inquiry,
+        `no inquiry control is on screen unscrolled at ${width}x${height}. This is ` +
           `the only conversion path in the product: the visitor taps one of these ` +
           `or leaves. Check that .action-bar, .contact-rail and .stage__contact ` +
           `between them cover every viewport.`,
@@ -3288,6 +3296,7 @@ test.describe('the colourway rail survives the catalogue, not just the fixture',
       if (seen.listed !== named) {
         gaps.push(`${at}: the names are ${seen.listed ? '' : 'not '}under the dots`)
       }
+      if (!seen.ask) gaps.push(`${at}: no Ask control on screen (${seen.evidence})`)
       if (!seen.email) gaps.push(`${at}: no email control on screen (${seen.evidence})`)
       if (!seen.whatsapp) gaps.push(`${at}: no WhatsApp control on screen (${seen.evidence})`)
     }
@@ -3349,7 +3358,12 @@ test.describe('the longest copy never pushes the contact buttons off screen (D8)
       if (inAside !== beside) {
         gaps.push(`${at}: the description is ${inAside ? 'beside' : 'under'} the garment`)
       }
-      if (!seen.email) gaps.push(`${at}: no email control on screen (${seen.evidence})`)
+      if (!seen.ask) gaps.push(`${at}: no Ask control on screen (${seen.evidence})`)
+      // Upright single-column viewports (1024x1366) show MobileActionBar (Ask + WhatsApp);
+      // two-column viewports show StageContact (Ask + WhatsApp + Email).
+      if (width > height && !seen.email) {
+        gaps.push(`${at}: no email control on screen (${seen.evidence})`)
+      }
       if (!seen.whatsapp) gaps.push(`${at}: no WhatsApp control on screen (${seen.evidence})`)
     }
     expect(gaps).toEqual([])
@@ -3649,11 +3663,15 @@ test.describe('the page keeps its structure (LA-03, LA-11, LA-15)', () => {
           ...document.querySelectorAll('.contact-rail a, .action-bar a, .stage__contact a'),
         ].filter(inView)
         return {
-          email: persistent.some((a) => a.getAttribute('href')?.startsWith('mailto:')),
+          inquiry: persistent.some(
+            (a) =>
+              a.getAttribute('href')?.includes('/contact?garment=') ||
+              a.getAttribute('href')?.startsWith('mailto:'),
+          ),
           whatsapp: persistent.some((a) => a.getAttribute('href')?.includes('wa.me')),
         }
       })
-      if (!seen.email) gaps.push(`${width}px: no email control on screen`)
+      if (!seen.inquiry) gaps.push(`${width}px: no inquiry control on screen`)
       if (!seen.whatsapp) gaps.push(`${width}px: no WhatsApp control on screen`)
     }
     expect(gaps, `checked ${widths.length} widths`).toEqual([])

@@ -1,6 +1,6 @@
 'use client'
 
-import { THEME_SWITCH_NAMES, THEME_SWITCH_WORDS } from '@run-apparel/shared'
+import { isMotionReduced, THEME_SWITCH_NAMES, THEME_SWITCH_WORDS } from '@run-apparel/shared'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { isRussianPath, RU_THEME_NAMES, RU_THEME_WORDS } from '../../lib/i18n/islandWords'
@@ -65,10 +65,7 @@ function setTheme(theme: Theme) {
   const doc = document as Document & {
     startViewTransition?: (callback: () => void) => ViewTransitionLike | undefined
   }
-  if (
-    typeof doc.startViewTransition === 'function' &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
+  if (typeof doc.startViewTransition === 'function' && !isMotionReduced()) {
     void doc.startViewTransition(apply)?.ready?.catch(() => {})
   } else {
     apply()

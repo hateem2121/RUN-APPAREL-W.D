@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { Accessor, Document, type Material } from '@gltf-transform/core'
 import type { MappingList } from '@gltf-transform/extensions'
 import sharp from 'sharp'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { prune } from '@gltf-transform/functions'
 import { srgbToLinear } from './colour-name'
 import {
@@ -32,6 +32,7 @@ import {
   generatePlaceholders,
 } from './placeholders'
 import { auditArtworkAlpha, findArtworkAlphaProblems } from './texture-artwork'
+import * as textures from './textures'
 import { CUTOUT_MID_FRACTION, CUTOUT_MIN_TRANSPARENT, profileAlpha } from './textures'
 import { checkVariants, inspectGlb } from './validate'
 
@@ -1780,6 +1781,109 @@ describe('solidifyMaterials (opaque + double-sided)', () => {
     // ...and neither had its sidedness rewritten by the conversion.
     expect(twoSided.getDoubleSided()).toBe(true)
     expect(oneSided.getDoubleSided()).toBe(false)
+  })
+
+  it('caches profileAlpha per unique Texture across shared BLEND materials', async () => {
+    // A CLO export commonly binds one atlas or topstitch strip across dozens of
+    // BLEND materials. Each unique Texture should decode through sharp once,
+    // while per-material baseColorFactor[3] and thread-name decisions still run
+    // independently.
+    const doc = new Document()
+    const sharedCutout = doc
+      .createTexture('shared-cutout')
+      .setImage(await decalImage())
+      .setMimeType('image/png')
+    const sharedCorrupt = doc
+      .createTexture('shared-corrupt')
+      .setImage(new Uint8Array([0xde, 0xad, 0xbe, 0xef]))
+      .setMimeType('image/png')
+    const emptyTexture = doc.createTexture('empty-fabric')
+
+    const cutoutA = doc
+      .createMaterial('Decal_A')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+      .setBaseColorTexture(sharedCutout)
+    const cutoutB = doc
+      .createMaterial('Decal_B')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+      .setBaseColorTexture(sharedCutout)
+    const sheerFactor = doc
+      .createMaterial('Sheer_Panel')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+      .setBaseColorFactor([1, 1, 1, 0.4])
+      .setBaseColorTexture(sharedCutout)
+    const thread = doc
+      .createMaterial('Default Topstitch_3155')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+      .setBaseColorTexture(sharedCutout)
+    const untextured = doc
+      .createMaterial('Untextured_Fabric')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+    const nullImage = doc
+      .createMaterial('Null_Image_Fabric')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+      .setBaseColorTexture(emptyTexture)
+    const corruptA = doc
+      .createMaterial('Corrupt_A')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+      .setBaseColorTexture(sharedCorrupt)
+    const corruptB = doc
+      .createMaterial('Corrupt_B')
+      .setAlphaMode('BLEND')
+      .setDoubleSided(false)
+      .setBaseColorTexture(sharedCorrupt)
+
+    const spy = vi.spyOn(textures, 'profileAlpha')
+    try {
+      const result = await solidifyMaterials(doc)
+
+      // Once for sharedCutout (4 materials), once for sharedCorrupt (2 materials),
+      // and zero calls for untextured or nullImage.
+      expect(spy).toHaveBeenCalledTimes(2)
+
+      expect(cutoutA.getAlphaMode()).toBe('MASK')
+      expect(cutoutA.getAlphaCutoff()).toBe(0.5)
+      expect(cutoutA.getDoubleSided()).toBe(false)
+
+      expect(cutoutB.getAlphaMode()).toBe('MASK')
+      expect(cutoutB.getAlphaCutoff()).toBe(0.5)
+      expect(cutoutB.getDoubleSided()).toBe(false)
+
+      expect(sheerFactor.getAlphaMode()).toBe('BLEND')
+      expect(sheerFactor.getDoubleSided()).toBe(true)
+
+      expect(thread.getAlphaMode()).toBe('BLEND')
+      expect(thread.getDoubleSided()).toBe(false)
+
+      expect(untextured.getAlphaMode()).toBe('OPAQUE')
+      expect(untextured.getDoubleSided()).toBe(true)
+
+      expect(nullImage.getAlphaMode()).toBe('OPAQUE')
+      expect(nullImage.getDoubleSided()).toBe(true)
+
+      expect(corruptA.getAlphaMode()).toBe('BLEND')
+      expect(corruptA.getDoubleSided()).toBe(true)
+
+      expect(corruptB.getAlphaMode()).toBe('BLEND')
+      expect(corruptB.getDoubleSided()).toBe(true)
+
+      expect(result).toEqual({
+        opaqued: 2,
+        masked: 2,
+        keptBlend: 3,
+        threadSoft: 1,
+        doubleSided: 5,
+      })
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
 
