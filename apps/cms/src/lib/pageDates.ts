@@ -135,12 +135,14 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
-  // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
-  // Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment,
-  // the shipping map draws its routes with country names, and №03's first frame waits until it is
-  // on screen).
-  '/': page(MINIMUM_GUIDE_TITLE, 'fda30f0bc686'),
+  // 12 Dec 2026: HomePage passes `locale` to `websiteJsonLd(settings, locale)` so /ru emits its
+  // Russian WebSite node (2026-12-12T15:56:55+05:00). Before: MINIMUM_GUIDE_TITLE
+  // (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on 10 Dec (15:28:49), the
+  // parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button
+  // (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour
+  // dots change the garment, the shipping map draws its routes with country names, and №03's first
+  // frame waits until it is on screen).
+  '/': page('2026-12-12T15:56:55+05:00', '352dc9a8d103'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),

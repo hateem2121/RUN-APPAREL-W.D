@@ -222,6 +222,7 @@ describe('the VideoObject', () => {
           duration: 'PT10S',
           contentUrl: `https://media.wear-run.com/${page.slug}-360-h264.mp4`,
           url: address,
+          ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
           publisher: { '@id': 'https://wear-run.com/#organization' },
         })
       }

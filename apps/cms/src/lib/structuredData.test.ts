@@ -32,6 +32,7 @@ import {
   organizationJsonLd,
   POSTAL_ADDRESS,
   productListJsonLd,
+  videoObjectJsonLd,
   websiteJsonLd,
 } from './structuredData'
 
@@ -891,11 +892,53 @@ describe('the Organization node on a Russian page', () => {
     expect({ ...russian, ...bare }).toEqual({ ...english, ...bare })
   })
 
-  it('lists the garments at their Russian pages on a Russian page', () => {
-    const list = productListJsonLd([card()], 'RUN APPAREL', 'ru')
-    expect(list.itemListElement[0]?.url).toBe(`${SITE_ORIGIN}/ru/products/rxps/wine`)
-    expect(productListJsonLd([card()]).itemListElement[0]?.url).toBe(
-      `${SITE_ORIGIN}/products/rxps/wine`,
+  it('lists the garments at their Russian pages on a Russian page, with inLanguage and Russian garment types', () => {
+    const list = productListJsonLd(
+      [card({ garmentType: 'Soccer Jersey' })],
+      'RUN APPAREL: 3D-модели изделий',
+      'ru',
     )
+    expect(list).toHaveProperty('inLanguage', 'ru')
+    expect(list.itemListElement[0]?.url).toBe(`${SITE_ORIGIN}/ru/products/rxps/wine`)
+    expect(list.itemListElement[0]?.name).toBe('Velocity Performance Tee — Футбольное джерси')
+    const english = productListJsonLd([card({ garmentType: 'Soccer Jersey' })])
+    expect(english).not.toHaveProperty('inLanguage')
+    expect(english.itemListElement[0]?.url).toBe(`${SITE_ORIGIN}/products/rxps/wine`)
+    expect(english.itemListElement[0]?.name).toBe('Velocity Performance Tee')
+  })
+
+  it('emits Russian WebSite url, @id and inLanguage on /ru', () => {
+    const ruSite = websiteJsonLd(settings(), 'ru')
+    expect(ruSite['@id']).toBe(`${SITE_ORIGIN}/ru#website`)
+    expect(ruSite.url).toBe(`${SITE_ORIGIN}/ru`)
+    expect(ruSite).toHaveProperty('inLanguage', 'ru')
+    expect(ruSite.publisher['@id']).toBe(`${SITE_ORIGIN}/#organization`)
+    expect(websiteJsonLd(settings())).not.toHaveProperty('inLanguage')
+  })
+
+  it('emits inLanguage: "ru" on Russian VideoObject nodes', () => {
+    const video = {
+      name: 'Мяч KAIZEN: студийный рендер 360°',
+      description: 'Описание видео',
+      thumbnailUrl: `${SITE_ORIGIN}/videos/kaizen.jpg`,
+      contentUrl: 'https://media.wear-run.com/kaizen.mp4',
+      uploadDate: '2026-12-11T00:00:00+05:00',
+      duration: 'PT12S',
+      path: '/videos/kaizen-360',
+    }
+    const ruVideo = videoObjectJsonLd(video, 'ru')
+    expect(ruVideo).toHaveProperty('inLanguage', 'ru')
+    expect(ruVideo.url).toBe(`${SITE_ORIGIN}/ru/videos/kaizen-360`)
+    expect(videoObjectJsonLd(video, 'en')).not.toHaveProperty('inLanguage')
+  })
+
+  it('uses the Russian share card URL in Russian guideArticleJsonLd', () => {
+    const guide = GUIDES[0]
+    if (!guide) throw new Error('no guide')
+    const ruArticle = guideArticleJsonLd(guide, 'ru')
+    expect(ruArticle.image?.[0]?.url).toBe(
+      shareImageUrl(shareCardFor(guide.path, 'ru'), SITE_ORIGIN),
+    )
+    expect(ruArticle.image?.[0]?.url).toContain('/share/ru/')
   })
 })

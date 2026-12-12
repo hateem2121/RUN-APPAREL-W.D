@@ -3,6 +3,7 @@ import { LEGAL_NAME, RELATIONSHIP, WHAT_WE_ARE, WHAT_WE_MAKE } from './companyFa
 import { ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { bylineFor } from './bylines'
+import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import type { GuideBlock, GuideTool } from './guides'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { BALL_WORDS_RU, CBM_WORDS_RU, GSM_WORDS_RU, YARN_WORDS_RU } from './guideTools.ru'
@@ -193,17 +194,19 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
  * points at the Organization node by `@id` rather than declaring a second company.
  * No `SearchAction`: the site has no search.
  */
-export function websiteJsonLd(settings: PublicSiteSettings) {
+export function websiteJsonLd(settings: PublicSiteSettings, locale: Locale = 'en') {
+  const ru = locale === 'ru'
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    '@id': `${SITE_ORIGIN}/#website`,
+    '@id': ru ? `${SITE_ORIGIN}/ru#website` : `${SITE_ORIGIN}/#website`,
     // "RUN APPAREL", as the home page's <title> and og:site_name say it. Until 2026-10-08 this
     // was the CMS company name, "RUN APPAREL (PVT) LTD", so the three disagreed; Google's
     // site-name guide (updated 2025-12-10) reads them together and prefers the short name.
     name: SITE_NAME,
     ...alternateNames(settings),
-    url: `${SITE_ORIGIN}/`,
+    url: ru ? `${SITE_ORIGIN}/ru` : `${SITE_ORIGIN}/`,
+    ...(ru ? { inLanguage: 'ru' } : {}),
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
   }
 }
@@ -225,17 +228,22 @@ export function productListJsonLd(
   name = 'RUN APPAREL 3D garment references',
   locale: Locale = 'en',
 ) {
+  const ru = locale === 'ru'
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name,
+    ...(ru ? { inLanguage: 'ru' } : {}),
     numberOfItems: products.length,
-    itemListElement: products.map((product, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: product.productName,
-      url: `${garmentPagesFor(locale)}/${product.slug}/${product.defaultColourSlug}`,
-    })),
+    itemListElement: products.map((product, index) => {
+      const ruType = ru && product.garmentType ? GARMENT_TYPE_RU[product.garmentType] : undefined
+      return {
+        '@type': 'ListItem',
+        position: index + 1,
+        name: ruType ? `${product.productName} — ${ruType}` : product.productName,
+        url: `${garmentPagesFor(locale)}/${product.slug}/${product.defaultColourSlug}`,
+      }
+    }),
   }
 }
 
@@ -481,7 +489,7 @@ export function guideArticleJsonLd(
     headline: metaTitleOf(guide),
     description: guide.description,
     image: {
-      url: shareImageUrl(shareCardFor(guide.path), SITE_ORIGIN),
+      url: shareImageUrl(shareCardFor(guide.path, locale), SITE_ORIGIN),
       width: SHARE_IMAGE.width,
       height: SHARE_IMAGE.height,
     },
@@ -791,13 +799,15 @@ export function videoObjectJsonLd(
   },
   locale: Locale = 'en',
 ) {
-  const path = locale === 'ru' ? ruPath(video.path) : video.path
+  const ru = locale === 'ru'
+  const path = ru ? ruPath(video.path) : video.path
   return {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',
     '@id': `${SITE_ORIGIN}${path}#video`,
     name: video.name,
     description: video.description,
+    ...(ru ? { inLanguage: 'ru' } : {}),
     thumbnailUrl: [video.thumbnailUrl],
     uploadDate: video.uploadDate,
     duration: video.duration,
