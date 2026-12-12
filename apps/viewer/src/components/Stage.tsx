@@ -273,6 +273,21 @@ export function Stage({
    * both the element and our fetch active at once the file downloads twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
+  /**
+   * Clear downloaded-model and progress state before starting a fresh load (WebGL context loss,
+   * context restore, or manual retry). Without this, `resolvedSrc` keeps a revoked blob URL,
+   * `loadedSrcRef.current` routes post-restore errors to `VARIANT_NOTICE`, and a prior retried
+   * download leaves `downloadAttempt > 1` so `retryWaiting` flashes during `pictureHeadStart`.
+   */
+  const resetModelLoadState = useCallback(() => {
+    loadedSrcRef.current = null
+    setResolvedSrc(null)
+    setDownloadAttempt(1)
+    setBytesLoaded(0)
+    setBytesTotal(0)
+    setRate(null)
+    setNotice(null)
+  }, [])
 
   // Attempt 3D only when the device/browser/network can carry it.
   //
@@ -622,8 +637,8 @@ export function Stage({
           // invited to interact with a model that no longer exists. Found
           // 2026-08-14. The model is genuinely gone here, so the flag saying it
           // is loaded was simply wrong.
+          resetModelLoadState()
           dispatchPhase({ type: 'context-lost' })
-          setNotice(null)
           diagnostic('webgl-context-lost', { product: product.productCode })
           // …and back to the model when the GPU returns the context (audit VWR-05, 29 Nov 2026):
           // until then the picture stayed until a reload. The watch is on model-viewer's shared
@@ -632,6 +647,7 @@ export function Stage({
           stopRestoreWatchRef.current = watchContextRestore(el, () => {
             stopRestoreWatchRef.current = null
             diagnostic('webgl-context-restored', { product: product.productCode })
+            resetModelLoadState()
             dispatchPhase({ type: 'context-restored' })
           })
           // Silence here would hide a model-viewer upgrade that moved the renderer.
@@ -753,9 +769,9 @@ export function Stage({
         el.removeEventListener('render-scale', onRenderScale)
       }
     },
-    // `dismissCue` is a `useCallback([])`, so it is stable and cannot re-run this
-    // ref callback — which would detach and reattach every model event listener.
-    [product.productCode, separateMode, dismissCue],
+    // `dismissCue` and `resetModelLoadState` are `useCallback([])`, so they are stable and
+    // cannot re-run this ref callback — which would detach and reattach every model event listener.
+    [product.productCode, separateMode, dismissCue, resetModelLoadState],
   )
 
   // Apply the colourway currently being displayed — the hovered one if there is
@@ -1801,9 +1817,7 @@ export function Stage({
                 type="button"
                 className="stage__retry"
                 onClick={() => {
-                  setDownloadAttempt(1)
-                  setResolvedSrc(null)
-                  setNotice(null)
+                  resetModelLoadState()
                   dispatchPhase({ type: 'retry' })
                   const canvas = canvasRef.current
                   if (!canvas) return
