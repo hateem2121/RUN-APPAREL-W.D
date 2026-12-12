@@ -7,9 +7,13 @@ import { BYLINES } from './bylines'
 import { RELATIONSHIP } from './companyFacts'
 import { RELATIONSHIP_RU } from './faqs.ru'
 import { GUIDES } from './guides'
+import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
+import { GUIDES_RU } from './guides.ru'
 import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from './projectPublic'
-import { GARMENT_PAGES, SITE_NAME, SITE_ORIGIN } from './seo'
+import { GARMENT_PAGES, SITE_NAME, SITE_ORIGIN, metaTitleOf } from './seo'
 import { shareCardFor, shareImageUrl } from './shareImages'
+import { TEMPLATE_CATALOG } from './templateCatalog'
+import { TEMPLATE_FORM_ID } from './templateDownload'
 import {
   aboutPageJsonLd,
   articleJsonLd,
@@ -23,6 +27,8 @@ import {
   faqJsonLd,
   formatAddress,
   guideArticleJsonLd,
+  guideTemplateJsonLd,
+  guideToolJsonLd,
   organizationJsonLd,
   POSTAL_ADDRESS,
   productListJsonLd,
@@ -606,15 +612,161 @@ describe('a buyer guide’s Article data', () => {
     expect(JSON.stringify(data)).not.toContain('Merchandiser')
   })
 
-  it('dates and pictures every guide from its byline and its own share card', () => {
+  it('dates and pictures every guide from its byline and its own share card, with headline = metaTitleOf', () => {
     for (const entry of GUIDES) {
       const data = guideArticleJsonLd(entry)
       expect(data['@type']).toBe('Article')
-      expect(data.headline).toBe(entry.title)
+      expect(data.headline).toBe(metaTitleOf(entry))
       expect(data.datePublished).toBe(BYLINES[entry.path]?.published)
       expect(data.dateModified).toBe(BYLINES[entry.path]?.changed.on)
       expect(data.image?.[0]?.url).toBe(shareImageUrl(shareCardFor(entry.path), SITE_ORIGIN))
     }
+    // Russian guides also emit headline = metaTitleOf(entry) with inLanguage: 'ru'.
+    for (const entry of [...GUIDES_RU, ...LIBRARY_GUIDES_RU]) {
+      const data = guideArticleJsonLd(entry, 'ru')
+      expect(data['@type']).toBe('Article')
+      expect(data.headline).toBe(metaTitleOf(entry))
+      expect(data).toHaveProperty('inLanguage', 'ru')
+    }
+  })
+
+  // NEGATIVE CONTROL: if guideArticleJsonLd ignored metaTitle and emitted guide.title,
+  // guides with a distinct metaTitle would mismatch metaTitleOf(entry).
+  it('uses metaTitle when present instead of falling back to guide.title (negative control)', () => {
+    const withMeta = GUIDES.filter((entry) => entry.metaTitle && entry.metaTitle !== entry.title)
+    expect(withMeta.length).toBeGreaterThanOrEqual(6)
+    for (const entry of withMeta) {
+      const data = guideArticleJsonLd(entry)
+      expect(data.headline).toBe(entry.metaTitle)
+      expect(data.headline).not.toBe(entry.title)
+    }
+  })
+})
+
+describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
+  const TOOL_PATHS = [
+    '/guides/sportswear-fabrics-and-weights',
+    '/guides/shipping-and-import-duties',
+    '/guides/how-soccer-balls-are-made',
+    '/guides/yarn-count-and-denier',
+  ] as const
+
+  const TEMPLATE_PATHS = [
+    '/guides/tech-pack-template',
+    '/guides/sportswear-pattern-making',
+    '/guides/cost-to-start-an-activewear-brand',
+    '/guides/how-to-vet-a-clothing-manufacturer',
+  ] as const
+
+  const ALL_RU_GUIDES = [...GUIDES_RU, ...LIBRARY_GUIDES_RU]
+
+  it('emits valid WebApplication JSON-LD for all four calculator guides in EN and RU, and null elsewhere', () => {
+    const emittedEn: string[] = []
+    for (const entry of GUIDES) {
+      const data = guideToolJsonLd(entry)
+      if (TOOL_PATHS.includes(entry.path as (typeof TOOL_PATHS)[number])) {
+        expect(data, entry.path).not.toBeNull()
+        if (!data) continue
+        emittedEn.push(entry.path)
+        expect(data['@context']).toBe('https://schema.org')
+        expect(data['@type']).toBe('WebApplication')
+        expect(data.url).toMatch(new RegExp(`^${SITE_ORIGIN}${entry.path}#`))
+        expect(data['@id']).toBe(data.url)
+        expect(data.name.length).toBeGreaterThan(5)
+        expect(data.description.length).toBeGreaterThan(10)
+        expect(data.applicationCategory).toBe('UtilitiesApplication')
+        expect(data.isAccessibleForFree).toBe(true)
+        expect(data.offers).toEqual({ '@type': 'Offer', price: '0', priceCurrency: 'USD' })
+        expect(data.publisher).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
+        expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}${entry.path}#article` })
+        expect('inLanguage' in data).toBe(false)
+      } else {
+        expect(data, entry.path).toBeNull()
+      }
+    }
+    expect(emittedEn.sort()).toEqual([...TOOL_PATHS].sort())
+
+    for (const entry of ALL_RU_GUIDES) {
+      const data = guideToolJsonLd(entry, 'ru')
+      if (TOOL_PATHS.includes(entry.path as (typeof TOOL_PATHS)[number])) {
+        expect(data, `ru ${entry.path}`).not.toBeNull()
+        if (!data) continue
+        expect(data['@type']).toBe('WebApplication')
+        expect(data.inLanguage).toBe('ru')
+        expect(data.url).toMatch(new RegExp(`^${SITE_ORIGIN}/ru${entry.path}#`))
+        expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru${entry.path}#article` })
+        expect(data.name).toMatch(/[А-Яа-яЁё]/)
+      } else {
+        expect(data, `ru ${entry.path}`).toBeNull()
+      }
+    }
+  })
+
+  it('emits valid DigitalDocument JSON-LD for all four template guides in EN and RU, and null elsewhere', () => {
+    const emittedEn: string[] = []
+    for (const entry of GUIDES) {
+      const data = guideTemplateJsonLd(entry)
+      if (TEMPLATE_PATHS.includes(entry.path as (typeof TEMPLATE_PATHS)[number])) {
+        expect(data, entry.path).not.toBeNull()
+        if (!data) continue
+        emittedEn.push(entry.path)
+        expect(data['@context']).toBe('https://schema.org')
+        expect(data['@type']).toBe('DigitalDocument')
+        expect(data.url).toBe(`${SITE_ORIGIN}${entry.path}#${TEMPLATE_FORM_ID}`)
+        expect(data.encodingFormat).toBe(
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        expect(data.isAccessibleForFree).toBe(true)
+        expect(data.publisher).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
+        expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}${entry.path}#article` })
+        expect(
+          Object.values(TEMPLATE_CATALOG).some((item) => item.fileName === data.alternateName),
+        ).toBe(true)
+        expect('inLanguage' in data).toBe(false)
+      } else {
+        expect(data, entry.path).toBeNull()
+      }
+    }
+    expect(emittedEn.sort()).toEqual([...TEMPLATE_PATHS].sort())
+
+    for (const entry of ALL_RU_GUIDES) {
+      const data = guideTemplateJsonLd(entry, 'ru')
+      if (TEMPLATE_PATHS.includes(entry.path as (typeof TEMPLATE_PATHS)[number])) {
+        expect(data, `ru ${entry.path}`).not.toBeNull()
+        if (!data) continue
+        expect(data['@type']).toBe('DigitalDocument')
+        expect(data.inLanguage).toBe('ru')
+        expect(data.url).toBe(`${SITE_ORIGIN}/ru${entry.path}#${TEMPLATE_FORM_ID}`)
+        expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru${entry.path}#article` })
+        expect(data.name).toMatch(/[А-Яа-яЁё]/)
+      } else {
+        expect(data, `ru ${entry.path}`).toBeNull()
+      }
+    }
+  })
+
+  // NEGATIVE CONTROL: a helper that checks every qualifying guide catches a missing node.
+  it('flags a qualifying guide if its WebApplication or DigitalDocument node is omitted (negative control)', () => {
+    const missingSchemas = (omitToolPath?: string, omitTemplatePath?: string): string[] => {
+      const missing: string[] = []
+      for (const entry of GUIDES) {
+        const hasTool = entry.sections.some((s) => s.blocks.some((b) => b.kind === 'tool'))
+        const hasDownload = entry.sections.some((s) => s.blocks.some((b) => b.kind === 'download'))
+        const toolNode = entry.path === omitToolPath ? null : guideToolJsonLd(entry)
+        const templateNode = entry.path === omitTemplatePath ? null : guideTemplateJsonLd(entry)
+        if (hasTool && toolNode?.['@type'] !== 'WebApplication') missing.push(`tool:${entry.path}`)
+        if (hasDownload && templateNode?.['@type'] !== 'DigitalDocument')
+          missing.push(`template:${entry.path}`)
+      }
+      return missing
+    }
+    expect(missingSchemas()).toEqual([])
+    expect(missingSchemas('/guides/yarn-count-and-denier')).toEqual([
+      'tool:/guides/yarn-count-and-denier',
+    ])
+    expect(missingSchemas(undefined, '/guides/tech-pack-template')).toEqual([
+      'template:/guides/tech-pack-template',
+    ])
   })
 })
 

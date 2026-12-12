@@ -916,4 +916,46 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
       }
     }
   })
+
+  it('emits WebApplication on the four calculator guides, DigitalDocument on the four template guides, and neither elsewhere', () => {
+    const jsonLdTypes = (html: string): string[] =>
+      [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+        (match) => (JSON.parse(match[1] ?? '{}') as { '@type'?: string })['@type'] ?? '',
+      )
+
+    const toolPaths = new Set([
+      '/guides/sportswear-fabrics-and-weights',
+      '/guides/shipping-and-import-duties',
+      '/guides/how-soccer-balls-are-made',
+      '/guides/yarn-count-and-denier',
+    ])
+    const templatePaths = new Set([
+      '/guides/tech-pack-template',
+      '/guides/sportswear-pattern-making',
+      '/guides/cost-to-start-an-activewear-brand',
+      '/guides/how-to-vet-a-clothing-manufacturer',
+    ])
+
+    for (const guide of GUIDES) {
+      const types = jsonLdTypes(render(guide))
+      expect(types, guide.path).toContain('BreadcrumbList')
+      expect(types, guide.path).toContain('Article')
+      expect(types.includes('WebApplication'), `EN WebApplication ${guide.path}`).toBe(
+        toolPaths.has(guide.path),
+      )
+      expect(types.includes('DigitalDocument'), `EN DigitalDocument ${guide.path}`).toBe(
+        templatePaths.has(guide.path),
+      )
+    }
+
+    for (const path of [...toolPaths, ...templatePaths]) {
+      const types = jsonLdTypes(renderIn(guideAtRu(path), 'ru'))
+      expect(types.includes('WebApplication'), `RU WebApplication ${path}`).toBe(
+        toolPaths.has(path),
+      )
+      expect(types.includes('DigitalDocument'), `RU DigitalDocument ${path}`).toBe(
+        templatePaths.has(path),
+      )
+    }
+  })
 })

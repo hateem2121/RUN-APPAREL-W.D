@@ -127,6 +127,12 @@ const FILM_WATCH = '2026-12-11T23:40:55+05:00'
  */
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
+/**
+ * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
+ * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
+ */
+const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
   // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
@@ -147,7 +153,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
   '/custom-football-kit-manufacturer': page(MINIMUM_SITEWIDE, 'be51164ddac9'),
   '/private-label-casual-wear-manufacturer': page(MINIMUM_SITEWIDE, '045bf739c14e'),
-  '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
+  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
+  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.

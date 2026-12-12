@@ -246,12 +246,13 @@ const FREE_TEMPLATES = '2026-12-10T20:17:28+05:00'
  */
 const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
 /**
- * The design-software guide with both of its 10 Dec 2026 changes, merged: "Send us your files" opens
- * the inquiry form on "Develop a new product" (owner; 15:26:57+05:00), so its sentence "opens with this
- * topic already chosen" is true at last, and its new search title and description (SEARCH_TITLES,
- * 15:16:02+05:00). The time from `date` when the two met in one guide.
+ * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): updated H1s
+ * on clothing-labels, apparel-trims, yarn-count-and-denier, apparel-design-software, and
+ * fabric-and-garment-testing, plus apparel-trims metaTitle and description. Measured `Asia/Karachi`
+ * time from `date`. Replaced the last use of FILES_LINK_AND_TITLE (2026-12-10T17:30:29+05:00,
+ * design-software "Send us your files" link + search title).
  */
-const FILES_LINK_AND_TITLE = '2026-12-10T17:30:29+05:00'
+const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -333,8 +334,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     FREE_TEMPLATES,
     'e8be5ff9e0cc',
   ),
-  '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, SEARCH_TITLES, '573ae53e0e16'),
-  '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_PHOTOS_SIX, 'f5c8aaab5c00'),
+  '/guides/clothing-labels': byline(
+    AUTHORS.merchandiser,
+    LIBRARY,
+    GUIDE_HEADLINES_AND_JSONLD,
+    '3493a4a98184',
+  ),
+  '/guides/apparel-trims': byline(
+    AUTHORS.production,
+    LIBRARY,
+    GUIDE_HEADLINES_AND_JSONLD,
+    'abb82f96585b',
+  ),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
     LIBRARY,
@@ -344,8 +355,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    SEARCH_TITLES,
-    '8516b2dd5d08',
+    GUIDE_HEADLINES_AND_JSONLD,
+    '21d711b692c5',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
@@ -387,8 +398,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    FILES_LINK_AND_TITLE,
-    'f0771995ec85',
+    GUIDE_HEADLINES_AND_JSONLD,
+    'bfaa92d12c0d',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -420,8 +431,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    SEARCH_TITLES,
-    '1ba7b9eb3b8e',
+    GUIDE_HEADLINES_AND_JSONLD,
+    'a6b1e504dfb7',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
