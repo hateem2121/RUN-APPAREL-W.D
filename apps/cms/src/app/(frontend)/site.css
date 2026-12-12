@@ -9139,14 +9139,36 @@ a.contact-block__value:active {
   }
 }
 
-/* The A–Z row stays under the menu bar while the page scrolls. */
+/*
+ * The A–Z row stays in normal flow on narrow or short screens so a wrapped multi-row bar never
+ * swallows the viewport (390x844 measured 205px on /glossary, 253px on /ru/glossary) or hides
+ * focused links under it (WCAG 2.2 SC 2.4.11 / 1.4.10). On wide, tall screens it sticks right
+ * below the fixed .notch-shell bar (`--notch-h`), matching .language-note in notch.css.
+ */
 .glossary-letters {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: var(--z-sticky-index);
   padding-block: 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
+}
+
+@media (width >= 900px) and (min-height: 501px) {
+  :root {
+    --glossary-clearance: calc(var(--notch-h) + 8.5rem);
+  }
+
+  :root:has(.glossary-letters) {
+    scroll-padding-top: var(--glossary-clearance);
+  }
+
+  :root:has(.glossary-letters):has(.language-note) {
+    scroll-padding-block-start: calc(var(--glossary-clearance) + 5rem);
+  }
+
+  .glossary-letters {
+    position: sticky;
+    inset-block-start: var(--notch-h);
+    z-index: var(--z-sticky-index);
+  }
 }
 
 .glossary-letters__row {
@@ -9192,7 +9214,7 @@ a.contact-block__value:active {
 }
 
 .glossary-group {
-  scroll-margin-top: 72px;
+  scroll-margin-top: var(--glossary-clearance, var(--notch-clearance));
 }
 
 /*
@@ -9221,7 +9243,7 @@ a.contact-block__value:active {
   position: relative;
   padding-block: 24px;
   border-top: 1px solid var(--line);
-  scroll-margin-top: 96px;
+  scroll-margin-top: var(--glossary-clearance, var(--notch-clearance));
 }
 
 .glossary-term::before {
