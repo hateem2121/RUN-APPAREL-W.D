@@ -8,11 +8,21 @@ import {
   PUBLIC_PAGE_SOURCES,
   VIDEO_PAGE_SOURCES,
 } from '../../publicViewerHeaders.mjs'
+import { ABOUT_PAGE_RU, FACTORY_PAGE_RU } from './aboutPages.ru'
+import { CASE_STUDIES_HUB_RU } from './caseStudies.ru'
+import { CAREERS_PAGE_RU, COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
 import { CONTACT_HERO_PHOTO } from './factoryPhotos'
+import { CONTACT_HERO_PHOTO_ALT_RU } from './factoryPhotos.ru'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES } from './familyPages'
 import { FAMILY_PAGES_RU } from './familyPages.ru'
+import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from './faqs.ru'
+import { GLOSSARY_INDEX_RU } from './glossary.ru'
+import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
+import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
+import { JOURNAL_HUB_RU } from './journal.ru'
+import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 import { SITE_ORIGIN } from './seo'
 import {
   SHARE_CARDS_RU,
@@ -370,13 +380,82 @@ describe('Russian Cyrillic share cards in public/share/ru/', () => {
     })
   }
 
-  it('matches Russian buyer page eyebrows and headings', () => {
+  it('matches every Russian page module’s eyebrow, heading, accent and contact photo alt', () => {
+    expect(shareCardFor('/contact', 'ru').alt).toContain(CONTACT_HERO_PHOTO_ALT_RU.slice(1, 40))
     for (const page of FAMILY_PAGES_RU) {
-      expect(shareCardFor(page.path, 'ru')).toMatchObject({
+      expect(shareCardFor(page.path, 'ru'), page.path).toMatchObject({
         label: page.eyebrow,
         heading: page.heading,
         accent: page.headingAccent,
       })
     }
+    expect(shareCardFor(GUIDES_INDEX_RU.path, 'ru')).toMatchObject({
+      label: '[ Руководства для заказчиков ]',
+      heading: GUIDES_INDEX_RU.heading,
+      accent: GUIDES_INDEX_RU.headingAccent,
+    })
+    for (const guide of [...GUIDES_RU, ...LIBRARY_GUIDES_RU]) {
+      expect(shareCardFor(guide.path, 'ru'), guide.path).toMatchObject({
+        label: '[ Руководство для заказчика ]',
+        heading: guide.heading,
+        accent: guide.headingAccent,
+      })
+    }
+    expect(shareCardFor(POLICIES_INDEX_RU.path, 'ru')).toMatchObject({
+      label: '[ Политики ]',
+      heading: POLICIES_INDEX_RU.heading,
+      accent: POLICIES_INDEX_RU.headingAccent,
+    })
+    for (const policy of POLICIES_RU) {
+      expect(shareCardFor(policy.path, 'ru'), policy.path).toMatchObject({
+        label: '[ Политика ]',
+        heading: policy.heading,
+        accent: policy.headingAccent,
+      })
+    }
+    for (const page of [CAREERS_PAGE_RU, COMMUNITY_PAGE_RU, PRESS_PAGE_RU]) {
+      expect(shareCardFor(page.path, 'ru'), page.path).toMatchObject({
+        label: page.eyebrow,
+        heading: page.heading,
+        accent: page.headingAccent,
+      })
+    }
+    expect(shareCardFor(ABOUT_PAGE_RU.path, 'ru')).toMatchObject({
+      label: '[ О нас ]',
+      heading: ABOUT_PAGE_RU.hero.partLeft,
+      accent: `${ABOUT_PAGE_RU.hero.partRight} ${ABOUT_PAGE_RU.hero.accent}.`.toLowerCase(),
+    })
+    expect(shareCardFor(FACTORY_PAGE_RU.path, 'ru')).toMatchObject({
+      label: '[ Внутри фабрики ]',
+      heading: FACTORY_PAGE_RU.hero.heading,
+      accent: FACTORY_PAGE_RU.hero.accent,
+    })
+    expect(shareCardFor(FAQ_INDEX_RU.path, 'ru')).toMatchObject({
+      label: '[ Вопросы и ответы ]',
+      heading: FAQ_INDEX_RU.heading,
+      accent: FAQ_INDEX_RU.headingAccent,
+    })
+    for (const topic of FAQ_TOPICS_RU) {
+      expect(shareCardFor(topic.path, 'ru'), topic.path).toMatchObject({
+        label: '[ Вопросы и ответы ]',
+        heading: topic.heading,
+        accent: topic.headingAccent,
+      })
+    }
+    expect(shareCardFor(GLOSSARY_INDEX_RU.path, 'ru')).toMatchObject({
+      label: '[ Глоссарий ]',
+      heading: GLOSSARY_INDEX_RU.heading,
+      accent: GLOSSARY_INDEX_RU.headingAccent,
+    })
+    expect(shareCardFor('/journal', 'ru')).toMatchObject({
+      label: JOURNAL_HUB_RU.eyebrow,
+      heading: JOURNAL_HUB_RU.heading,
+      accent: JOURNAL_HUB_RU.headingAccent,
+    })
+    expect(shareCardFor('/case-studies', 'ru')).toMatchObject({
+      label: CASE_STUDIES_HUB_RU.eyebrow,
+      heading: CASE_STUDIES_HUB_RU.heading,
+      accent: CASE_STUDIES_HUB_RU.headingAccent,
+    })
   })
 })

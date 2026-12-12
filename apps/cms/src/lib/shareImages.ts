@@ -1,26 +1,15 @@
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
-import { ABOUT_PAGE_RU, FACTORY_PAGE_RU } from './aboutPages.ru'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from './caseStudies'
-import { CASE_STUDIES_HUB_RU } from './caseStudies.ru'
-import { CONTACT_HERO_PHOTO } from './factoryPhotos'
-import { CONTACT_HERO_PHOTO_ALT_RU } from './factoryPhotos.ru'
 import { CAREERS_PAGE, COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
-import { CAREERS_PAGE_RU, COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
+import { CONTACT_HERO_PHOTO } from './factoryPhotos'
+import { FAMILY_PAGES } from './familyPages'
 import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
-import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from './faqs.ru'
 import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import { GLOSSARY_INDEX } from './glossary'
-import { GLOSSARY_INDEX_RU } from './glossary.ru'
-import { FAMILY_PAGES } from './familyPages'
-import { FAMILY_PAGES_RU } from './familyPages.ru'
-import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
-import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
 import { JOURNAL_HUB, JOURNAL_PATH } from './journal'
-import { JOURNAL_HUB_RU } from './journal.ru'
 import type { Locale } from './locale'
 import { POLICIES, POLICIES_INDEX } from './policies'
-import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 
 /**
  * The picture a shared link shows, one per page type (polish X14; the owner's answer Q11 of
@@ -409,6 +398,18 @@ const PRODUCTS_RU = garmentsCardRu(
   PRODUCTS.picture.kind === 'garments' ? PRODUCTS.picture.garments : [],
 )
 
+/*
+ * ⚠️ RUSSIAN CARD COPY LIVES HERE AS COMPACT TUPLES, NOT IMPORTED FROM `*.ru.ts` (2026-12-12).
+ * `seo.ts` imports this file for every route on the site. Importing the 11 Russian prose modules
+ * (`guideLibrary.ru.a.ts`, `guideLibrary.ru.b.ts`, `guides.ru.ts`, `faqs.ru.ts`, etc.) pulled
+ * ~600 KiB of Russian article bodies into the shared server chunk and grew the site-only Worker
+ * from 16,530 KiB to 18,209 KiB, breaking its 18,000 KiB budget (`scripts/check-cms-worker-size.mjs`).
+ * `shareImages.test.ts` imports every Russian page module and asserts exact parity with the tuples
+ * below, so any edit to a Russian page's eyebrow, heading or accent fails the test until synced here.
+ */
+const CONTACT_HERO_PHOTO_ALT_RU =
+  'Шоурум RUN APPAREL: манекены в чёрной и синей компрессионной одежде и стойки с одеждой перед бетонной стеной с логотипом RUN APPAREL.'
+
 const CONTACT_RU: ShareCard = {
   file: ruFileFor('/contact'),
   label: '[ Контакты ]',
@@ -418,162 +419,305 @@ const CONTACT_RU: ShareCard = {
   alt: `Обсудим производство. На фоне — ${CONTACT_HERO_PHOTO_ALT_RU.charAt(0).toLowerCase()}${CONTACT_HERO_PHOTO_ALT_RU.slice(1)} ${SHARE_IMAGE.host}.`,
 }
 
+const FAMILY_CARDS_RU: readonly (readonly [
+  path: string,
+  familySlug: string,
+  eyebrow: string,
+  heading: string,
+  accent: string,
+])[] = [
+  [
+    '/custom-teamwear-manufacturer',
+    'teamwear-uniforms',
+    '[ Командная форма · От 250 изделий на модель · пробная партия 50 ]',
+    'Спортивная форма для команд на заказ,',
+    'по вашему ТЗ.',
+  ],
+  [
+    '/custom-activewear-manufacturer',
+    'sportswear',
+    '[ Спортивная одежда · От 250 изделий на модель · пробная партия 50 ]',
+    'Одежда для фитнеса под вашим брендом,',
+    'по вашему ТЗ.',
+  ],
+  [
+    '/custom-outerwear-manufacturer',
+    'outerwear',
+    '[ Верхняя одежда · От 250 изделий на модель · пробная партия 50 ]',
+    'Куртки и верхняя одежда на заказ,',
+    'по вашему ТЗ.',
+  ],
+  [
+    '/private-label-casual-wear-manufacturer',
+    'casual-wear',
+    '[ Повседневная одежда · От 250 изделий на модель · пробная партия 50 ]',
+    'Повседневная одежда под вашим брендом,',
+    'по вашему ТЗ.',
+  ],
+  [
+    '/custom-sports-accessories-manufacturer',
+    'sports-accessories',
+    '[ Спортивные аксессуары · От 50 изделий на модель ]',
+    'Спортивные аксессуары на заказ,',
+    'под вашим брендом.',
+  ],
+  [
+    '/custom-soccer-ball-manufacturer',
+    'sports-accessories',
+    '[ Футбольные мячи · От 50 изделий на модель ]',
+    'Футбольные мячи на заказ,',
+    'по вашему ТЗ.',
+  ],
+  [
+    '/custom-football-kit-manufacturer',
+    'teamwear-uniforms',
+    '[ Футбольная форма · От 20 комплектов ]',
+    'Футбольная форма на заказ,',
+    'по вашему ТЗ.',
+  ],
+]
+
+const WORDS_CARDS_RU: readonly (readonly [
+  path: string,
+  label: string,
+  heading: string,
+  accent: string,
+])[] = [
+  ['/guides', '[ Руководства для заказчиков ]', 'Руководства для заказчиков,', 'простыми словами.'],
+  [
+    '/guides/how-a-private-label-order-works',
+    '[ Руководство для заказчика ]',
+    'Как устроен заказ под вашим брендом,',
+    'шаг за шагом.',
+  ],
+  [
+    '/guides/3d-garment-reference',
+    '[ Руководство для заказчика ]',
+    '3D-модель изделия,',
+    'простыми словами.',
+  ],
+  [
+    '/guides/minimum-order-and-samples',
+    '[ Руководство для заказчика ]',
+    'Минимальная партия и образцы,',
+    'в простых цифрах.',
+  ],
+  [
+    '/guides/garment-printing-methods',
+    '[ Руководство для заказчика ]',
+    'Способы печати на одежде,',
+    'простыми словами.',
+  ],
+  [
+    '/guides/sportswear-fabrics-and-weights',
+    '[ Руководство для заказчика ]',
+    'Ткани для спортивной одежды и их плотность,',
+    'в сравнении.',
+  ],
+  [
+    '/guides/private-label-packaging',
+    '[ Руководство для заказчика ]',
+    'Упаковка под вашим брендом,',
+    'такая, как вам нужно.',
+  ],
+  [
+    '/guides/shipping-and-import-duties',
+    '[ Руководство для заказчика ]',
+    'Доставка и импортные пошлины,',
+    'понятным языком.',
+  ],
+  [
+    '/guides/cost-to-start-an-activewear-brand',
+    '[ Руководство для заказчика ]',
+    'Сколько стоит запустить',
+    'бренд спортивной одежды.',
+  ],
+  [
+    '/guides/pakistan-vs-china-vs-turkey',
+    '[ Руководство для заказчика ]',
+    'Пакистан, Китай или Турция,',
+    'в сравнении.',
+  ],
+  [
+    '/guides/how-soccer-balls-are-made',
+    '[ Руководство для заказчика ]',
+    'Как делают футбольный мяч,',
+    'панель за панелью.',
+  ],
+  [
+    '/guides/how-we-write-our-guides',
+    '[ Руководство для заказчика ]',
+    'Как мы пишем наши руководства,',
+    'и как их проверяем.',
+  ],
+  [
+    '/guides/how-to-vet-a-clothing-manufacturer',
+    '[ Руководство для заказчика ]',
+    'Как проверить производителя одежды,',
+    'до оплаты.',
+  ],
+  [
+    '/guides/clothing-labels',
+    '[ Руководство для заказчика ]',
+    'Этикетки одежды и закон,',
+    'рынок за рынком.',
+  ],
+  [
+    '/guides/apparel-trims',
+    '[ Руководство для заказчика ]',
+    'Молнии, шнуры и другая фурнитура,',
+    'деталь за деталью.',
+  ],
+  [
+    '/guides/sportswear-fibers',
+    '[ Руководство для заказчика ]',
+    'Волокна для спортивной одежды,',
+    'названия и сравнение.',
+  ],
+  [
+    '/guides/yarn-count-and-denier',
+    '[ Руководство для заказчика ]',
+    'Номер пряжи, текс и денье,',
+    'простыми словами.',
+  ],
+  [
+    '/guides/sportswear-pattern-making',
+    '[ Руководство для заказчика ]',
+    'Как создаются лекала спортивной одежды,',
+    'размер за размером.',
+  ],
+  [
+    '/guides/stitch-and-seam-types',
+    '[ Руководство для заказчика ]',
+    'Виды стежков и швов,',
+    'в цифрах.',
+  ],
+  [
+    '/guides/outerwear-and-waterproof-fabrics',
+    '[ Руководство для заказчика ]',
+    'Верхняя одежда и водонепроницаемые ткани,',
+    'испытание за испытанием.',
+  ],
+  [
+    '/guides/dyeing-and-color-matching',
+    '[ Руководство для заказчика ]',
+    'Крашение и подбор цвета,',
+    'от лабдипа до партии.',
+  ],
+  [
+    '/guides/garment-cutting',
+    '[ Руководство для заказчика ]',
+    'Как кроят одежду:',
+    'слой за слоем.',
+  ],
+  [
+    '/guides/sportswear-compliance-by-market',
+    '[ Руководство для заказчика ]',
+    'Чего закон требует от вашего заказа,',
+    'рынок за рынком.',
+  ],
+  [
+    '/guides/apparel-manufacturing-machinery',
+    '[ Руководство для заказчика ]',
+    'Оборудование для спортивной одежды:',
+    'участок за участком.',
+  ],
+  [
+    '/guides/apparel-design-software',
+    '[ Руководство для заказчика ]',
+    'Программы, стоящие за изделием,',
+    'файл за файлом.',
+  ],
+  [
+    '/guides/how-to-order-team-kits',
+    '[ Руководство для заказчика ]',
+    'Как заказать командную форму:',
+    'от списка состава до дозаказа.',
+  ],
+  [
+    '/guides/apparel-manufacturing-technology',
+    '[ Руководство для заказчика ]',
+    'Что меняется в производстве одежды',
+    'и что это значит для вас.',
+  ],
+  [
+    '/guides/tech-pack-template',
+    '[ Руководство для заказчика ]',
+    'Ваш техпакет страница за страницей —',
+    'с бесплатным шаблоном.',
+  ],
+  [
+    '/guides/aql-inspection',
+    '[ Руководство для заказчика ]',
+    'Как работает контроль по AQL:',
+    'выборка за выборкой.',
+  ],
+  [
+    '/guides/fabric-and-garment-testing',
+    '[ Руководство для заказчика ]',
+    'Испытания тканей и одежды:',
+    'метод за методом.',
+  ],
+  [
+    '/guides/what-sportswear-buyers-ask',
+    '[ Руководство для заказчика ]',
+    'О чём заказчики спортивной одежды',
+    'спрашивали нас в 2026 году.',
+  ],
+  ['/policies', '[ Политики ]', 'Как мы работаем —', 'в письменном виде.'],
+  ['/policies/workplace-conduct', '[ Политика ]', 'Как мы относимся друг к другу,', 'в цехе.'],
+  ['/policies/health-and-safety', '[ Политика ]', 'Безопасная работа —', 'каждый день.'],
+  ['/policies/health-and-vaccination', '[ Политика ]', 'Здоровье —', 'для каждого из нас.'],
+  ['/policies/equal-opportunity', '[ Политика ]', 'Равные шансы —', 'на любой должности.'],
+  ['/policies/labor-rights', '[ Политика ]', 'Ваши права на работе —', 'в письменном виде.'],
+  ['/policies/quality', '[ Политика ]', 'Проверено —', 'на каждом этапе.'],
+  ['/policies/environmental', '[ Политика ]', 'Что мы используем', 'и что сберегаем.'],
+  ['/careers', '[ Вакансии ]', 'Станьте частью семьи', 'мастеров.'],
+  ['/community', '[ Сообщество ]', 'Стабильная работа, честное ремесло —', 'с 1889 года.'],
+  ['/press', '[ Пресса ]', 'Для журналистов, исследователей', 'и просто любопытных.'],
+  ['/about', '[ О нас ]', 'С 1889', 'всё ещё в строю.'],
+  ['/inside-the-factory', '[ Внутри фабрики ]', 'Внутри', 'фабрики'],
+  ['/faq', '[ Вопросы и ответы ]', 'Вопросы', 'и простые ответы.'],
+  ['/faq/orders-and-samples', '[ Вопросы и ответы ]', 'Заказы', 'и образцы.'],
+  ['/faq/quality-and-certifications', '[ Вопросы и ответы ]', 'Качество', 'и сертификаты.'],
+  ['/faq/shipping-and-importing', '[ Вопросы и ответы ]', 'Доставка', 'и импорт.'],
+  ['/faq/fabrics-and-printing', '[ Вопросы и ответы ]', 'Ткани', 'и печать.'],
+  ['/faq/working-with-us', '[ Вопросы и ответы ]', 'Работа', 'с нами.'],
+  ['/glossary', '[ Глоссарий ]', 'Каждый термин —', 'простыми словами.'],
+  ['/journal', '[ Журнал ]', 'Заметки', 'с производства.'],
+  ['/case-studies', '[ Кейсы ]', 'Доказательства,', 'а не обещания.'],
+]
+
 const CARDS_RU: ReadonlyMap<string, ShareCard> = new Map([
   ['/', HOME_RU],
   ['/products', PRODUCTS_RU],
   ['/contact', CONTACT_RU],
-  ...FAMILY_PAGES_RU.map(
-    (page) =>
+  ...FAMILY_CARDS_RU.map(
+    ([path, familySlug, eyebrow, heading, accent]) =>
       [
-        page.path,
-        page.familySlug === 'sports-accessories'
+        path,
+        familySlug === 'sports-accessories'
           ? {
-              file: ruFileFor(page.path),
-              label: page.eyebrow,
-              heading: page.heading,
-              accent: page.headingAccent,
+              file: ruFileFor(path),
+              label: eyebrow,
+              heading,
+              accent,
               picture: { kind: 'ball' as const },
-              alt: `${sentence(headline(page.heading, page.headingAccent))} Оранжевый футбольный мяч Kaizen. ${BRAND}`,
+              alt: `${sentence(headline(heading, accent))} Оранжевый футбольный мяч Kaizen. ${BRAND}`,
             }
           : garmentsCardRu(
-              ruFileFor(page.path),
-              page.eyebrow,
-              page.heading,
-              page.headingAccent,
-              LINE_GARMENTS[page.path] ?? FAMILY_GARMENTS[page.familySlug] ?? [],
+              ruFileFor(path),
+              eyebrow,
+              heading,
+              accent,
+              LINE_GARMENTS[path] ?? FAMILY_GARMENTS[familySlug] ?? [],
             ),
       ] as const,
   ),
-  [
-    GUIDES_INDEX_RU.path,
-    wordsCard(
-      ruFileFor(GUIDES_INDEX_RU.path),
-      '[ Руководства для заказчиков ]',
-      GUIDES_INDEX_RU.heading,
-      GUIDES_INDEX_RU.headingAccent,
-    ),
-  ],
-  ...[...GUIDES_RU, ...LIBRARY_GUIDES_RU].map(
-    (guide) =>
-      [
-        guide.path,
-        wordsCard(
-          ruFileFor(guide.path),
-          '[ Руководство для заказчика ]',
-          guide.heading,
-          guide.headingAccent,
-        ),
-      ] as const,
+  ...WORDS_CARDS_RU.map(
+    ([path, label, heading, accent]) =>
+      [path, wordsCard(ruFileFor(path), label, heading, accent)] as const,
   ),
-  [
-    POLICIES_INDEX_RU.path,
-    wordsCard(
-      ruFileFor(POLICIES_INDEX_RU.path),
-      '[ Политики ]',
-      POLICIES_INDEX_RU.heading,
-      POLICIES_INDEX_RU.headingAccent,
-    ),
-  ],
-  ...POLICIES_RU.map(
-    (policy) =>
-      [
-        policy.path,
-        wordsCard(ruFileFor(policy.path), '[ Политика ]', policy.heading, policy.headingAccent),
-      ] as const,
-  ),
-  [
-    CAREERS_PAGE_RU.path,
-    wordsCard(
-      ruFileFor(CAREERS_PAGE_RU.path),
-      CAREERS_PAGE_RU.eyebrow,
-      CAREERS_PAGE_RU.heading,
-      CAREERS_PAGE_RU.headingAccent,
-    ),
-  ],
-  [
-    COMMUNITY_PAGE_RU.path,
-    wordsCard(
-      ruFileFor(COMMUNITY_PAGE_RU.path),
-      COMMUNITY_PAGE_RU.eyebrow,
-      COMMUNITY_PAGE_RU.heading,
-      COMMUNITY_PAGE_RU.headingAccent,
-    ),
-  ],
-  [
-    PRESS_PAGE_RU.path,
-    wordsCard(
-      ruFileFor(PRESS_PAGE_RU.path),
-      PRESS_PAGE_RU.eyebrow,
-      PRESS_PAGE_RU.heading,
-      PRESS_PAGE_RU.headingAccent,
-    ),
-  ],
-  [
-    ABOUT_PAGE_RU.path,
-    wordsCard(
-      ruFileFor(ABOUT_PAGE_RU.path),
-      '[ О нас ]',
-      ABOUT_PAGE_RU.hero.partLeft,
-      `${ABOUT_PAGE_RU.hero.partRight} ${ABOUT_PAGE_RU.hero.accent}.`.toLowerCase(),
-    ),
-  ],
-  [
-    FACTORY_PAGE_RU.path,
-    wordsCard(
-      ruFileFor(FACTORY_PAGE_RU.path),
-      '[ Внутри фабрики ]',
-      FACTORY_PAGE_RU.hero.heading,
-      FACTORY_PAGE_RU.hero.accent,
-    ),
-  ],
-  [
-    FAQ_INDEX_RU.path,
-    wordsCard(
-      ruFileFor(FAQ_INDEX_RU.path),
-      '[ Вопросы и ответы ]',
-      FAQ_INDEX_RU.heading,
-      FAQ_INDEX_RU.headingAccent,
-    ),
-  ],
-  ...FAQ_TOPICS_RU.map(
-    (topic) =>
-      [
-        topic.path,
-        wordsCard(
-          ruFileFor(topic.path),
-          '[ Вопросы и ответы ]',
-          topic.heading,
-          topic.headingAccent,
-        ),
-      ] as const,
-  ),
-  [
-    GLOSSARY_INDEX_RU.path,
-    wordsCard(
-      ruFileFor(GLOSSARY_INDEX_RU.path),
-      '[ Глоссарий ]',
-      GLOSSARY_INDEX_RU.heading,
-      GLOSSARY_INDEX_RU.headingAccent,
-    ),
-  ],
-  [
-    JOURNAL_PATH,
-    wordsCard(
-      ruFileFor(JOURNAL_PATH),
-      JOURNAL_HUB_RU.eyebrow,
-      JOURNAL_HUB_RU.heading,
-      JOURNAL_HUB_RU.headingAccent,
-    ),
-  ],
-  [
-    CASE_STUDIES_PATH,
-    wordsCard(
-      ruFileFor(CASE_STUDIES_PATH),
-      CASE_STUDIES_HUB_RU.eyebrow,
-      CASE_STUDIES_HUB_RU.heading,
-      CASE_STUDIES_HUB_RU.headingAccent,
-    ),
-  ],
 ])
 
 /** Every English card the generator draws, once each. */
