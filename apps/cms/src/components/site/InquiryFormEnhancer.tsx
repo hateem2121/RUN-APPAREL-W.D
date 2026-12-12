@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { countryByName, type DialState, editDialCode, nextDialCode } from '../../lib/dialCode'
 import { careersFieldError } from '../../lib/careersForm'
 import { careersMessageRu } from '../../lib/careersForm.ru'
+import { joinPhone, LOOKS_LIKE_EMAIL, looksLikePhone } from '../../lib/inquiry'
 import {
   announcedQuarter,
   fieldError,
@@ -162,15 +163,64 @@ export function InquiryFormEnhancer({
      */
     let dial: DialState = { dial: '', edited: false }
     const code = form.querySelector<HTMLInputElement>('[name="phoneCode"]')
+    const emailField =
+      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-email') : null
+    const phoneField =
+      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-phone') : null
+
+    const syncEmailValidity = () => {
+      if (!emailField) return
+      const trimmed = emailField.value.trim()
+      if (!trimmed) {
+        emailField.setCustomValidity('')
+        return
+      }
+      emailField.setCustomValidity(LOOKS_LIKE_EMAIL.test(trimmed) ? '' : 'invalid')
+    }
+
+    const syncPhoneValidity = () => {
+      if (!phoneField) return
+      if (!phoneField.value) {
+        phoneField.setCustomValidity('')
+        return
+      }
+      const combined = joinPhone(code?.value ?? '', phoneField.value)
+      phoneField.setCustomValidity(looksLikePhone(combined) ? '' : 'invalid')
+    }
+
+    const syncFieldValidity = (field: Checked) => {
+      if (field === emailField) syncEmailValidity()
+      else if (field === phoneField) syncPhoneValidity()
+    }
+
+    // Also sync values restored by Back or typed before hydration.
+    syncEmailValidity()
+    syncPhoneValidity()
+
+    const refreshPhoneAfterCodeChange = () => {
+      syncPhoneValidity()
+      if (!phoneField) return
+      if (
+        phoneField.getAttribute('aria-invalid') === 'true' ||
+        (phoneField.value !== '' && touched.has(phoneField))
+      ) {
+        refresh(phoneField)
+      }
+    }
+
     const onCountry = (event: Event) => {
       const field = event.target as HTMLInputElement
       if (field.name === 'phoneCode') {
         dial = editDialCode(field.value)
+        refreshPhoneAfterCodeChange()
         return
       }
       if (field.name !== 'country' || !code) return
       dial = nextDialCode(dial, countryByName(field.value)?.code ?? '')
-      if (!dial.edited) code.value = dial.dial ? `+${dial.dial}` : ''
+      if (!dial.edited) {
+        code.value = dial.dial ? `+${dial.dial}` : ''
+        refreshPhoneAfterCodeChange()
+      }
     }
 
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')
@@ -239,6 +289,7 @@ export function InquiryFormEnhancer({
       const field = event.target as Checked
       if (!field.matches?.(CHECKED)) return
       touched.add(field)
+      syncFieldValidity(field)
       // Corrections are acknowledged at once; new complaints wait for the field to be left.
       if (field.getAttribute('aria-invalid') === 'true' && field.validity.valid) {
         mark(field)
@@ -255,6 +306,10 @@ export function InquiryFormEnhancer({
     const onLeave = (event: Event) => {
       const field = event.target as Checked
       if (!field.matches?.(CHECKED) || !touched.has(field)) return
+      syncFieldValidity(field)
+      // Clicking Send blurs the focused field on mousedown; showing its inline error here shifts
+      // the button down before mouseup in Firefox, swallowing the click. Submit's `invalid` runs next.
+      if ((event as FocusEvent).relatedTarget === button) return
       refresh(field)
     }
 
@@ -414,6 +469,7 @@ export function InquiryFormEnhancer({
     form.addEventListener('inquiry-checked', onChecked)
     form.addEventListener('submit', onSubmit)
     form.addEventListener('input', onCountry)
+    form.addEventListener('change', onCountry)
     button?.addEventListener('animationend', onShaken)
     window.addEventListener('pageshow', onShow)
     return () => {
@@ -421,6 +477,7 @@ export function InquiryFormEnhancer({
       progress.remove()
       delete form.dataset.enhanced
       form.removeEventListener('input', onCountry)
+      form.removeEventListener('change', onCountry)
       button?.removeEventListener('animationend', onShaken)
       form.removeEventListener('invalid', onInvalid, true)
       form.removeEventListener('input', onInput)
@@ -430,7 +487,7 @@ export function InquiryFormEnhancer({
       form.removeEventListener('submit', onSubmit)
       window.removeEventListener('pageshow', onShow)
     }
-  }, [messages, words])
+  }, [messages, which, words])
 
   useEffect(() => {
     if (focusList.current && problems.length > 0) list.current?.focus()
@@ -459,7 +516,9 @@ export function InquiryFormEnhancer({
                     // A link to an input scrolls to it in every browser but focuses it in few.
                     event.preventDefault()
                     const field = document.getElementById(problem.id)
-                    field?.closest('label')?.scrollIntoView({ block: 'center' })
+                    ;(field?.closest('.inquiry-form__field, label') ?? field)?.scrollIntoView({
+                      block: 'center',
+                    })
                     field?.focus({ preventScroll: true })
                   }}
                 >

@@ -141,7 +141,10 @@ export const SEND_ANOTHER = 'Send another inquiry'
 export const NEED_US_SOONER = 'Need us sooner?'
 
 /** The parts of `ValidityState` the form's messages depend on. */
-export type FieldValidity = Pick<ValidityState, 'valid' | 'valueMissing' | 'typeMismatch'>
+export type FieldValidity = Pick<
+  ValidityState,
+  'valid' | 'valueMissing' | 'typeMismatch' | 'patternMismatch' | 'customError'
+>
 
 /** W2, W3 and W5: a required field left empty. */
 const MISSING: Record<string, string> = {
@@ -170,8 +173,13 @@ export function fieldError(
   if (name === 'files') return customMessage || null
   if (validity.valueMissing) return MISSING[name] ?? null
   // W4.
-  if (name === 'email' && validity.typeMismatch)
+  if (
+    name === 'email' &&
+    (validity.typeMismatch || validity.patternMismatch || validity.customError)
+  )
     return 'Enter an email address like name@company.com.'
+  if (name === 'phone' && (validity.patternMismatch || validity.customError))
+    return 'Enter a phone number with 7 to 15 digits, like +44 7700 900123.'
   return null
 }
 
@@ -242,10 +250,44 @@ const FILE_REASONS: Record<string, string> = {
   type: WRONG_KIND,
 }
 
+const INVALID_FIELDS: Readonly<Record<string, string>> = {
+  name: 'name',
+  email: 'email address',
+  phone: 'phone number',
+  message: 'message',
+}
+
+/**
+ * Map a comma-separated `fields` query parameter to static labels from an allowlist.
+ * Never echoes raw query text; unknown and duplicate keys are ignored.
+ */
+export function allowlistedFieldLabels(
+  raw: string | undefined,
+  labels: Readonly<Record<string, string>>,
+): string[] {
+  if (!raw) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const part of raw.split(',')) {
+    const key = part.trim()
+    const label = Object.hasOwn(labels, key) ? labels[key] : undefined
+    if (!label || seen.has(key)) continue
+    seen.add(key)
+    out.push(label)
+  }
+  return out
+}
+
+function joinList(items: readonly string[], conjunction: string): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} ${conjunction} ${items[items.length - 1]}`
+}
+
 export function inquiryNotice(query: {
   sent?: string
   error?: string
   reason?: string
+  fields?: string
 }): Notice | null {
   if (query.sent) {
     return { kind: 'ok', text: 'Thank you. Your inquiry is with us. We reply within 24 hours.' }
@@ -264,6 +306,15 @@ export function inquiryNotice(query: {
     return {
       kind: 'bad',
       text: 'We could not save your message. Please email us directly so it is not lost.',
+    }
+  }
+  if (query.error === 'invalid') {
+    const labels = allowlistedFieldLabels(query.fields, INVALID_FIELDS)
+    if (labels.length > 0) {
+      return {
+        kind: 'bad',
+        text: `${NOT_SENT} Please check your ${joinList(labels, 'and')} and send again.`,
+      }
     }
   }
   return {

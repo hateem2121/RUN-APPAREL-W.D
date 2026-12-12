@@ -22,6 +22,7 @@ export default async function RussianContactPage({
     sent?: string
     error?: string
     reason?: string
+    fields?: string
     garment?: string | string[]
     colour?: string | string[]
   }>

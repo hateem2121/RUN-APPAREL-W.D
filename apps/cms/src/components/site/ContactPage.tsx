@@ -100,6 +100,7 @@ export async function ContactPageView({
     sent?: string
     error?: string
     reason?: string
+    fields?: string
     garment?: string | string[]
     colour?: string | string[]
   }>
@@ -444,6 +445,7 @@ export async function ContactPageView({
                       type="email"
                       name="email"
                       required
+                      pattern="[^\s@]+@[^\s@.]+\.[^\s@]+"
                       maxLength={MAX_LENGTHS.email}
                       autoComplete="email"
                       spellCheck={false}
@@ -498,6 +500,7 @@ export async function ContactPageView({
                       type="tel"
                       name="phone"
                       required
+                      pattern="[^A-Za-z]*[0-9][^A-Za-z]*"
                       autoComplete="tel-national"
                       maxLength={MAX_LENGTHS.phone}
                       data-check

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The contact form.
@@ -388,6 +389,93 @@ test.describe('the inquiry form', () => {
     await expect(page.locator('#inquiry-name-error')).toBeHidden()
   })
 
+  test('clicking an error summary link scrolls a sibling-label field into view and focuses it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 500 })
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+    const message = form.locator('[name="message"]')
+    await expect(message).not.toBeInViewport()
+
+    const beforeY = await page.evaluate(() => window.scrollY)
+    await summary
+      .getByRole('link', { name: 'Tell us what you are making. One sentence is enough.' })
+      .click()
+
+    await expect(message).toBeFocused()
+    await expect(message).toBeInViewport()
+    const afterY = await page.evaluate(() => window.scrollY)
+    expect(afterY, 'clicking the error summary link did not scroll the page').toBeGreaterThan(
+      beforeY,
+    )
+  })
+
+  test('bad phone or dotless email is stopped on the client, preserving inputs and files', async ({
+    page,
+  }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await form.locator('[name="name"]').fill('Dana Okafor')
+    await form.locator('[name="email"]').fill('dana@localhost')
+    await form.locator('[name="phone"]').fill('call-me-123')
+    await form.locator('[name="message"]').fill('400 training tops.')
+    await form.locator('[name="files"]').setInputFiles({
+      name: 'pack.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
+    })
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+
+    // Stopped before navigation: typed fields and attached file survive.
+    await expect(page).toHaveURL(/\/contact$/)
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary.getByRole('link')).toHaveText([
+      'Enter an email address like name@company.com.',
+      'Enter a phone number with 7 to 15 digits, like +44 7700 900123.',
+    ])
+    await expect(form.locator('[name="name"]')).toHaveValue('Dana Okafor')
+    await expect(form.locator('[name="message"]')).toHaveValue('400 training tops.')
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    // Fix email, then verify country/phoneCode changes re-evaluate combined phone digit count.
+    await form.locator('[name="email"]').fill('dana@northfield.example')
+    await expect(form.locator('#inquiry-email-error')).toBeHidden()
+
+    // 6-digit national number alone fails (<7 digits), then passes once country fills +92 (8 digits).
+    const phone = form.locator('[name="phone"]')
+    await phone.fill('123456')
+    await phone.blur()
+    await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
+
+    await form.locator('[name="country"]').fill('Pakistan')
+    await expect(form.locator('[name="phoneCode"]')).toHaveValue('+92')
+    await expect(form.locator('#inquiry-phone-error')).toBeHidden()
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
+
+    // 14-digit national number + 2-digit country code = 16 digits -> fails (>15 digits).
+    await phone.fill('12345678901234')
+    await phone.blur()
+    await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
+
+    // Clearing the country code drops it back to 14 digits -> passes again.
+    await form.locator('[name="phoneCode"]').fill('')
+    await expect(form.locator('#inquiry-phone-error')).toBeHidden()
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
+  })
+
   test('while sending the button says so and a second press sends nothing', async ({ page }) => {
     await page.goto('/contact')
     await fillRequired(page)
@@ -708,6 +796,27 @@ test.describe('the inquiry form', () => {
       await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
       await expect(page.locator('.inquiry-done')).toBeVisible()
       await expect(page.locator('.inquiry-form')).toBeHidden()
+    })
+
+    test('fallback notices name allowlisted rejected fields and ignore hostile query values', async ({
+      page,
+    }) => {
+      await page.goto('/contact?error=invalid&fields=email,phone')
+      await expect(page.locator('.form-notice--bad')).toHaveText(
+        'Your message has not been sent. Please check your email address and phone number and send again.',
+      )
+
+      await page.goto('/ru/contact?error=invalid&fields=phone')
+      await expect(page.locator('.form-notice--bad')).toHaveText(
+        'Сообщение не отправлено. Проверьте номер телефона, затем отправьте форму ещё раз.',
+      )
+
+      await page.goto('/contact?error=invalid&fields=%3Cscript%3Ealert(1)%3C%2Fscript%3E')
+      const fallback = page.locator('.form-notice--bad')
+      await expect(fallback).toHaveText(
+        'Something in the form was not filled in. Please check and send again.',
+      )
+      expect(await fallback.textContent()).not.toContain('script')
     })
   })
 })

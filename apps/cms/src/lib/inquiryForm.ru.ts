@@ -1,5 +1,10 @@
 import { checkFiles, MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
-import type { FieldValidity, Notice, SUBJECTS } from './inquiryForm'
+import {
+  allowlistedFieldLabels,
+  type FieldValidity,
+  type Notice,
+  type SUBJECTS,
+} from './inquiryForm'
 
 /**
  * Russian twin of `inquiryForm.ts` (Russian section, 2026-11-15): the contact form's words on
@@ -64,7 +69,13 @@ export function fieldErrorRu(
   if (validity.valid) return null
   if (name === 'files') return customMessage || null
   if (validity.valueMissing) return MISSING_RU[name] ?? null
-  if (name === 'email' && validity.typeMismatch) return 'Укажите адрес в виде name@company.com.'
+  if (
+    name === 'email' &&
+    (validity.typeMismatch || validity.patternMismatch || validity.customError)
+  )
+    return 'Укажите адрес в виде name@company.com.'
+  if (name === 'phone' && (validity.patternMismatch || validity.customError))
+    return 'Укажите номер телефона из 7–15 цифр, например +44 7700 900123.'
   return null
 }
 
@@ -107,11 +118,24 @@ const FILE_REASONS_RU: Record<string, string> = {
   type: WRONG_KIND_RU,
 }
 
+const INVALID_FIELDS_RU: Readonly<Record<string, string>> = {
+  name: 'имя',
+  email: 'адрес электронной почты',
+  phone: 'номер телефона',
+  message: 'сообщение',
+}
+
+function joinListRu(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} и ${items[items.length - 1]}`
+}
+
 /** `inquiryNotice` in Russian: the same query, the same cases. */
 export function inquiryNoticeRu(query: {
   sent?: string
   error?: string
   reason?: string
+  fields?: string
 }): Notice | null {
   if (query.sent) {
     return { kind: 'ok', text: 'Спасибо. Мы получили ваш запрос и ответим в течение 24 часов.' }
@@ -130,6 +154,15 @@ export function inquiryNoticeRu(query: {
     return {
       kind: 'bad',
       text: 'Не удалось сохранить сообщение. Напишите нам на почту, чтобы оно не потерялось.',
+    }
+  }
+  if (query.error === 'invalid') {
+    const labels = allowlistedFieldLabels(query.fields, INVALID_FIELDS_RU)
+    if (labels.length > 0) {
+      return {
+        kind: 'bad',
+        text: `${NOT_SENT_RU} Проверьте ${joinListRu(labels)}, затем отправьте форму ещё раз.`,
+      }
     }
   }
   return {

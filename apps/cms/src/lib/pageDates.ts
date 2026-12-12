@@ -162,11 +162,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // The subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
-  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00),
-  // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
-  // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page(MINIMUM_SITEWIDE, '31102399a4bf'),
+  // 12 Dec 2026: contact email/phone pattern attributes and allowlisted `fields` notice on
+  // ContactPage.tsx. Before: MINIMUM_SITEWIDE, the subjects' link ids (SUBJECT_LINKS,
+  // 2026-12-10T15:15:55+05:00), then the parser-based fingerprint (PARSER_FINGERPRINT). Before:
+  // "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00), the phone became
+  // required (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the
+  // one phone number (2026-10-26T20:13:15+05:00).
+  '/contact': page('2026-12-12T13:20:00+05:00', '75f344d2fb34'),
   // /privacy: the three sentences naming Stitch Loop, the Google tool that can read what PostHog, Sentry and
   // Cloudflare keep (owner's wording and his yes to the review's finding, 2026-12-12); the time `date` printed
   // after the edit. Before:
