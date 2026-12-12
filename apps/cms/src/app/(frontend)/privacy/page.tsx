@@ -106,7 +106,11 @@ export const metadata: Metadata = buildMetadata({
  * word by the owner the same day, in its shorter form; Google's location is left out because it was
  * not checked. "Where it goes" gained a second sentence the same day (owner's yes to the reviewer's
  * finding): Sentry runs whatever the cookie answer, so Google's reading of it is not consent-only; no
- * contractual protections are claimed for it, as none were checked. Both pinned by
+ * contractual protections are claimed for it, as none were checked. "When you visit" gained a third
+ * the same day: the owner gave Stitch Loop a read-only Cloudflare token that includes Workers
+ * Observability, and every site Worker keeps invocation logs (`observability.enabled` in each
+ * wrangler.jsonc), which Cloudflare's Workers Logs page says hold each request's metadata and headers.
+ * How long Cloudflare keeps them is not stated (not checked). All three pinned by
  * e2e/privacyClaims.spec.ts.
  */
 /**
@@ -186,8 +190,9 @@ export default async function PrivacyPage() {
             <p>
               <strong>When you visit.</strong> Our hosting provider, Cloudflare, processes your IP
               address, the page you asked for and your browser type in order to serve the site and
-              protect it from abuse. We use Cloudflare Web Analytics, which counts visits without
-              cookies and without identifying you.
+              protect it from abuse. Cloudflare also keeps a log of these requests, and Stitch Loop
+              can read it. We use Cloudflare Web Analytics, which counts visits without cookies and
+              without identifying you.
             </p>
             {/* Turnstile, owner 2026-11-11 (lib/turnstile.ts). Cloudflare requires this link for its
                 invisible mode. e2e/privacyClaims.spec.ts pins these words. */}

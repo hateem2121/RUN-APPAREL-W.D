@@ -183,7 +183,7 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).not.toContain('который Sentry записывает вместе с сообщением')
   })
 
-  test('names Stitch Loop as able to read what PostHog and Sentry collect, in both languages', async ({
+  test('names Stitch Loop as able to read what PostHog, Sentry and Cloudflare keep, in both languages', async ({
     request,
   }) => {
     // Stitch Loop was connected to both accounts on 2026-12-12; the owner chose this wording that day.
@@ -204,6 +204,13 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(ru).toContain(
       'Через Stitch Loop компания Google также может читать то, что собирает Sentry, независимо от ' +
         'вашего ответа на запрос о файлах cookie.',
+    )
+    // "When you visit": Stitch Loop's Cloudflare token can read the Workers' request logs.
+    expect(en).toContain(
+      'Cloudflare also keeps a log of these requests, and Stitch Loop can read it.',
+    )
+    expect(ru).toContain(
+      'Cloudflare также ведёт журнал этих запросов, и Stitch Loop может его читать.',
     )
   })
 
