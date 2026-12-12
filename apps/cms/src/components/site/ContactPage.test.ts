@@ -82,6 +82,16 @@ describe('ContactPageView form actions', () => {
     })
   }
 
+  it('marks the form Email and WhatsApp links with data-contact-place="form"', async () => {
+    const html = await renderContact('en')
+    const actions = formActionsHtml(html)
+    const contactLinks = [...actions.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+    expect(contactLinks).toHaveLength(2)
+    for (const tag of contactLinks) {
+      expect(tag).toContain('data-contact-place="form"')
+    }
+  })
+
   // NEGATIVE CONTROL: removing the form WhatsApp link causes the helper to return null.
   it('detects when the form WhatsApp link is missing', async () => {
     const html = await renderContact('en')
@@ -124,6 +134,11 @@ describe('ContactPageView mobile inquiry intro quick bar and split steps', () =>
       expect(quickHtml).toContain(expectedWhatsApp)
       expect(quickHtml).toContain(expectedEmail)
       expect(quickHtml).not.toContain('btn--primary')
+      const quickLinks = [...quickHtml.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+      expect(quickLinks).toHaveLength(2)
+      for (const tag of quickLinks) {
+        expect(tag).toContain('data-contact-place="form"')
+      }
 
       // .inquiry-steps is its own .inquiry-layout__steps grid child after the form.
       expect(html).toContain('class="inquiry-steps inquiry-layout__steps"')

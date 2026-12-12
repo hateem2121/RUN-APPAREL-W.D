@@ -54,6 +54,9 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     // The count it replaced on 2026-12-09, when the Meta Pixel joined the same question.
     expect(body).not.toContain('Four more services start')
     expect(body).toContain('Google Analytics, from Google, sets cookies named')
+    expect(body).toContain(
+      'whether they tap our WhatsApp, phone or email link and where on the page,',
+    )
     expect(body).toContain('We have switched off its advertising features.')
     expect(body).toContain(
       'Apollo, a service based in the United States, stores an identifier in your browser and ' +
