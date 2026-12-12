@@ -513,7 +513,7 @@ export default {
     }
 
     const [response, payload] = await Promise.all([
-      env.ASSETS.fetch(request),
+      env.ASSETS.fetch(withoutValidators(request)),
       loadPayload(env, route, url.origin, ctx),
     ])
 
@@ -527,7 +527,12 @@ export default {
      * keep the two apart, or a person could be handed a robot's "not found".
      */
     if (payload === MISSING) {
-      if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response
+      if (
+        response.status !== 200 ||
+        !(response.headers.get('content-type') ?? '').includes('text/html')
+      ) {
+        return response
+      }
       return withCompression(
         request,
         withDocumentIsolation(
@@ -544,7 +549,12 @@ export default {
       const shell = withPageLanguage(response, pageLanguage(url.pathname))
       return withCompression(request, withDocumentIsolation(withNoTransform(shell)))
     }
-    if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response
+    if (
+      response.status !== 200 ||
+      !(response.headers.get('content-type') ?? '').includes('text/html')
+    ) {
+      return response
+    }
 
     const transformed = applyPreview(
       response,

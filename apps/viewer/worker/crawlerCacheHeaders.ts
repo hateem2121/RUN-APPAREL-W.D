@@ -39,6 +39,11 @@ export function variesOnUserAgent(vary: string | null): boolean {
  * which builds a fresh `Headers` from the rewritten response before calling this).
  */
 export function applyCrawlerCacheHeaders(headers: Headers): Headers {
+  // Drop the static shell's validators: a crawler copy carries live CMS garment data (or a
+  // garment-specific 404), so reusing dist/index.html's ETag or Last-Modified lets conditional
+  // recrawls answer 304 with stale metadata and prevents withCompression from weakening it.
+  headers.delete('etag')
+  headers.delete('last-modified')
   // Google documents Vary as the correct signal for user-agent-dependent serving, and it
   // stops any cache in front of this handing a crawler's copy to a visitor.
   headers.append('Vary', 'User-Agent')
