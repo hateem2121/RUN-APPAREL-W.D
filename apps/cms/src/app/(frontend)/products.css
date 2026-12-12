@@ -803,22 +803,6 @@
   }
 }
 
-.product-card__name {
-  /* Its own stand-in: see "Archivo Card Fallback" at the top of this file. */
-  font-family: "Archivo Variable", "Archivo Card Fallback", system-ui, sans-serif;
-  font-weight: 700;
-  font-size: var(--text-card-title);
-  /* Its own token, not the wordmark's and not the fluid display one — see
-     `--tracking-card-title` in tokens.css, and FA-C-51. */
-  letter-spacing: var(--tracking-card-title);
-  /* Off-white in dark mode, not lime: only the page's big title is (polish X25, base.css). */
-  color: var(--heading);
-  margin: 0;
-  /* A long unbroken word (a garment called "Compression-Tights-Pro") in a 110px column would be
-     clipped by the card's `overflow: hidden`; let it break instead (VA-42). */
-  overflow-wrap: anywhere;
-}
-
 /*
  * An upright ticket's name keeps room for two lines, so a one-line name ends where a two-line one does
  * and the cards of a row end together (site check, impeccable I-08, 2026-10-26: on the live page 4 of

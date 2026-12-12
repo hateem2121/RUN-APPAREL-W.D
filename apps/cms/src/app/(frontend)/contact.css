@@ -444,6 +444,66 @@ address.contact-block__value {
   }
 }
 
+.inquiry-done {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  font-size: var(--text-body);
+  animation: inquiry-done-in var(--settle) var(--ease) both;
+}
+
+.inquiry-done:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.inquiry-done__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-card-title);
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.inquiry-done__text,
+.inquiry-done .btn {
+  justify-self: start;
+}
+
+@keyframes inquiry-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The tick on "Got it." that draws itself once (MO5): one dash the stroke's length, run in. */
+.inquiry-done__tick {
+  inline-size: 54px;
+  block-size: 54px;
+}
+
+.inquiry-done__tick circle {
+  fill: var(--dimension);
+}
+
+.inquiry-done__tick path {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: inquiry-tick-draw var(--slow) var(--ease) var(--fast) both;
+}
+
+@keyframes inquiry-tick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
 .inquiry-done__line {
   margin: 0;
 }

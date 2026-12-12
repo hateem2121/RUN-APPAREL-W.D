@@ -472,6 +472,7 @@ export const GUIDES: readonly Guide[] = [
              * only in the printing guide (`guides.test.ts`, the owner's facts of 2026-09-30).
              */
             text: 'We make every order to your spec, including blank garments for buyers who decorate them elsewhere. We can also ship single orders straight to your customers, at a cost we quote. We do not hold ready stock, here or abroad.',
+            links: [{ phrase: 'blank garments', href: '/private-label-casual-wear-manufacturer' }],
           },
         ],
       },
@@ -567,6 +568,10 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Our reference garments cover teamwear and uniforms, sportswear, outerwear and casual wear. Sports accessories are made too, and the first with its own 3D page is the Kaizen soccer ball.',
+            links: [
+              { phrase: 'teamwear and uniforms', href: '/custom-teamwear-manufacturer' },
+              { phrase: 'sportswear', href: '/custom-activewear-manufacturer' },
+            ],
           },
         ],
       },
@@ -636,6 +641,10 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: `Yes. Activewear, teamwear, casual wear and outerwear all start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. Football kits are counted in kits instead. ${FOOTBALL_KIT_MINIMUM_SENTENCE}`,
+            links: [
+              { phrase: 'Activewear', href: '/custom-activewear-manufacturer' },
+              { phrase: 'Football kits', href: '/custom-football-kit-manufacturer' },
+            ],
           },
         ],
       },
@@ -1021,6 +1030,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'The Aero-Tech Windbreaker is a nylon shell at 40 to 70 GSM. Full sublimation carries the artwork across every panel, including the yoke, with no added weight and no stiffening. We use it there in place of an applied transfer, which would work against a shell that exists to be light.',
+            links: [{ phrase: 'Aero-Tech Windbreaker', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'text',
@@ -1029,6 +1039,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'The Aggressor football jersey uses two methods together. Digital sublimation carries the full-body graphic and the distressed brushstroke work. Silicone printing adds raised numbers and marks with grip and depth that a flat print cannot produce.',
+            links: [{ phrase: 'football jersey', href: '/custom-teamwear-manufacturer' }],
           },
           {
             kind: 'text',
@@ -1340,6 +1351,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Start from how the garment moves. Sportswear and other loose-fitting clothes need comfort stretch, so the body can move. In form-fitting garments, stretch that the fabric does not recover can build up over long wear. For swimwear, for example, the most popular fiber blend is polyamide (nylon) with elastane. The table matches garments to the ten fabrics above.',
+            links: [{ phrase: 'Sportswear', href: '/custom-activewear-manufacturer' }],
           },
           {
             kind: 'table',
@@ -1498,7 +1510,10 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Under the cover of a soccer ball sit backing layers, which give the ball its shape and feel. They vary from ball to ball, and your quote states the backing layers for your ball. Covers, bladders and the four ways to build a ball are explained in our ball guide.',
-            links: [{ phrase: 'our ball guide', href: '/guides/how-soccer-balls-are-made' }],
+            links: [
+              { phrase: 'our ball guide', href: '/guides/how-soccer-balls-are-made' },
+              { phrase: 'soccer ball', href: '/custom-soccer-ball-manufacturer' },
+            ],
           },
         ],
       },
@@ -1751,6 +1766,9 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Tagging, the final check and packing happen on the same site as the rest of your order.',
+            links: [
+              { phrase: 'the rest of your order', href: '/private-label-casual-wear-manufacturer' },
+            ],
           },
         ],
       },
@@ -2073,6 +2091,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Stitched balls ship deflated, and so do hybrid balls such as our Kaizen. Thermobonded balls ship inflated. In all five tariffs below, soccer balls fall under the six-digit code 9506.62, inflatable balls. On 5 November 2026 their standard duty was free in the US, Canada and Australia, 2.7% in the EU and 2% in the UK.',
+            links: [{ phrase: 'soccer balls', href: '/custom-soccer-ball-manufacturer' }],
           },
           {
             kind: 'table',
@@ -2442,6 +2461,7 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             // The minimum order guide's words.
             text: `${STANDARD_MINIMUM} pieces per style as standard, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand.`,
+            links: [{ phrase: '50-piece test run', href: '/custom-activewear-manufacturer' }],
           },
         ],
       },
@@ -2901,6 +2921,13 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             // Sources 15 and 16.
             text: "Pakistan is on Canada's General Preferential Tariff list; China and Türkiye are not. On T-shirts, sweatshirts, track suits, trousers and jackets the preference sets no rate, so all three pay the general rate, mostly 16% to 18%.",
+            links: [
+              {
+                phrase: 'T-shirts, sweatshirts, track suits',
+                href: '/private-label-casual-wear-manufacturer',
+              },
+              { phrase: 'jackets', href: '/custom-outerwear-manufacturer' },
+            ],
           },
         ],
       },
@@ -3251,6 +3278,7 @@ export const GUIDES: readonly Guide[] = [
             // sets a bounce, so no rule compares the two.
             // FIFA's marks test a match ball's bounce too (Testing Manual 2026, page 26).
             text: 'The Laws of the Game set these limits. A futsal ball is smaller, and only the futsal law sets how high it must bounce. FIFA’s quality marks also test a match ball’s bounce.',
+            links: [{ phrase: 'match ball', href: '/custom-soccer-ball-manufacturer' }],
           },
           {
             kind: 'table',
@@ -3479,6 +3507,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'When a guide describes our own work, it is work done on our floor in Sialkot, shown in our own photos and 3D pages.',
+            links: [{ phrase: 'our own work', href: '/custom-activewear-manufacturer' }],
           },
         ],
       },
@@ -3534,16 +3563,44 @@ export const GUIDES: readonly Guide[] = [
 
 /**
  * A buyer page that goes FIRST under a guide's "Read next", above its 2–3 guides (owner, 2026-11-15).
- * The soccer-ball page had 2 links from the whole site that day (Screaming Frog, 274 pages), against
- * 69–159 for the other buyer pages: every site-wide list is built from the five families, and that
- * page is a product line of one. Its link carries that page's own heading and description, so it
- * adds no new claim. `guides.test.ts` checks each is a real buyer page.
+ * Started with the soccer-ball page (2 links from the whole site on 2026-11-15, Screaming Frog, 274
+ * pages) and the football kit page (2026-12-06); expanded on 2026-12-12 to every commercial-topic
+ * guide so organic guide readers and internal link equity reach all 7 commercial buyer pages. Each
+ * link carries that page's own heading and description (`buyerPageAt` / `buyerPageRu`), so it adds
+ * no new claim. `guides.test.ts` checks each is a real buyer page and every buyer page is covered.
  */
 export const READ_NEXT_PAGE: Readonly<Record<string, string>> = {
+  '/guides/how-a-private-label-order-works': '/custom-activewear-manufacturer',
+  '/guides/3d-garment-reference': '/custom-activewear-manufacturer',
+  '/guides/minimum-order-and-samples': '/custom-activewear-manufacturer',
+  '/guides/garment-printing-methods': '/custom-teamwear-manufacturer',
+  '/guides/sportswear-fabrics-and-weights': '/custom-activewear-manufacturer',
+  '/guides/private-label-packaging': '/private-label-casual-wear-manufacturer',
+  '/guides/shipping-and-import-duties': '/custom-sports-accessories-manufacturer',
+  '/guides/cost-to-start-an-activewear-brand': '/custom-activewear-manufacturer',
+  '/guides/pakistan-vs-china-vs-turkey': '/custom-activewear-manufacturer',
   '/guides/how-soccer-balls-are-made': '/custom-soccer-ball-manufacturer',
+  '/guides/how-to-vet-a-clothing-manufacturer': '/custom-activewear-manufacturer',
+  '/guides/clothing-labels': '/private-label-casual-wear-manufacturer',
+  '/guides/apparel-trims': '/custom-outerwear-manufacturer',
+  '/guides/sportswear-fibers': '/custom-activewear-manufacturer',
+  '/guides/yarn-count-and-denier': '/custom-activewear-manufacturer',
+  '/guides/sportswear-pattern-making': '/custom-activewear-manufacturer',
+  '/guides/stitch-and-seam-types': '/custom-activewear-manufacturer',
+  '/guides/outerwear-and-waterproof-fabrics': '/custom-outerwear-manufacturer',
+  '/guides/dyeing-and-color-matching': '/custom-activewear-manufacturer',
+  '/guides/garment-cutting': '/custom-activewear-manufacturer',
+  '/guides/sportswear-compliance-by-market': '/custom-activewear-manufacturer',
+  '/guides/apparel-manufacturing-machinery': '/custom-activewear-manufacturer',
+  '/guides/apparel-design-software': '/custom-activewear-manufacturer',
   // The football kit page, a product line of one too (owner's plan, 2026-12-06): the team kits
   // guide is about a soccer kit from team list to reorder, and the page is where it is made.
   '/guides/how-to-order-team-kits': '/custom-football-kit-manufacturer',
+  '/guides/apparel-manufacturing-technology': '/custom-activewear-manufacturer',
+  '/guides/tech-pack-template': '/custom-activewear-manufacturer',
+  '/guides/aql-inspection': '/custom-activewear-manufacturer',
+  '/guides/fabric-and-garment-testing': '/custom-activewear-manufacturer',
+  '/guides/what-sportswear-buyers-ask': '/custom-activewear-manufacturer',
 }
 
 /**

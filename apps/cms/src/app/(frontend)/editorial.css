@@ -1042,10 +1042,17 @@
   font-size: var(--text-lead);
   line-height: 1.15;
   color: var(--heading);
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): unwrapped long Russian
+     glossary terms overflowed /ru/glossary by 42px at 320px with 200% root font size. */
+  overflow-wrap: anywhere;
 }
 
 .glossary-term__definition {
   margin: 8px 0 0;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): long Russian compound
+     words in definitions ("водоотталкивающее") overflowed /ru/glossary by 22-24px at 320px
+     with 200% root font size across Chromium, Firefox, and WebKit. */
+  overflow-wrap: anywhere;
 }
 
 .glossary-term__definition p {

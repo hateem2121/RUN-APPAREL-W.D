@@ -1875,6 +1875,10 @@ a.contact-block__value:active {
  */
 .see-also__groups {
   display: grid;
+  /* Explicit single-column bound below 900px (WCAG C32, 2026-12-12): an implicit grid track
+     expanded to its longest link's min-content width and overflowed /ru/policies by 36px at 320px
+     with 200% root font size. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin-block-start: 16px;
 }
@@ -1882,6 +1886,7 @@ a.contact-block__value:active {
 @media (min-width: 900px) {
   /* One row of however many groups there are: a guide ends with three since its "Answers" (2026-10-07). */
   .see-also__groups {
+    grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: 64px;
@@ -1892,6 +1897,26 @@ a.contact-block__value:active {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): wraps long policy and guide
+     links inside the bounded track at 200% text size on a 320px viewport. */
+  overflow-wrap: anywhere;
+}
+
+/* Shared card-title type across product tickets, guides, policies, FAQ and closing link lists. */
+.product-card__name {
+  /* Its own stand-in: see "Archivo Card Fallback" at the top of this file. */
+  font-family: "Archivo Variable", "Archivo Card Fallback", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: var(--text-card-title);
+  /* Its own token, not the wordmark's and not the fluid display one — see
+     `--tracking-card-title` in tokens.css, and FA-C-51. */
+  letter-spacing: var(--tracking-card-title);
+  /* Off-white in dark mode, not lime: only the page's big title is (polish X25, base.css). */
+  color: var(--heading);
+  margin: 0;
+  /* A long unbroken word (a garment called "Compression-Tights-Pro") in a 110px column would be
+     clipped by the card's `overflow: hidden`; let it break instead (VA-42). */
+  overflow-wrap: anywhere;
 }
 
 .filter-chip {
@@ -5813,40 +5838,6 @@ a.contact-block__value:focus-visible {
  * message, and the one coloured edge VC-07 allows (scripts/vibecoded-rules.mjs).
  */
 
-.inquiry-done {
-  display: grid;
-  gap: 12px;
-  padding: 24px;
-  font-size: var(--text-body);
-  animation: inquiry-done-in var(--settle) var(--ease) both;
-}
-
-.inquiry-done:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.inquiry-done__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-card-title);
-  font-weight: 800;
-  text-transform: uppercase;
-  color: var(--text);
-}
-
-.inquiry-done__text,
-.inquiry-done .btn {
-  justify-self: start;
-}
-
-@keyframes inquiry-done-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 /*
  * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
  * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
@@ -6062,30 +6053,4 @@ a.contact-block__value:focus-visible {
   block-size: var(--field-block);
   min-height: 0;
   padding-block: 0;
-}
-
-/* The tick on "Got it." that draws itself once (MO5): one dash the stroke's length, run in. */
-.inquiry-done__tick {
-  inline-size: 54px;
-  block-size: 54px;
-}
-
-.inquiry-done__tick circle {
-  fill: var(--dimension);
-}
-
-.inquiry-done__tick path {
-  fill: none;
-  stroke: var(--bg);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  animation: inquiry-tick-draw var(--slow) var(--ease) var(--fast) both;
-}
-
-@keyframes inquiry-tick-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
 }
