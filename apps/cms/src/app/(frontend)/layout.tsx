@@ -51,6 +51,7 @@ import { GarmentWarm } from '../../components/site/GarmentWarm'
 import { SmoothScroll } from '../../components/site/SmoothScroll'
 import { JsonLd } from '../../components/site/JsonLd'
 import { NavProgress } from '../../components/site/NavProgress'
+import { MobileContactBar } from '../../components/site/MobileContactBar'
 import { SiteFooter } from '../../components/site/SiteFooter'
 import { LanguageNote } from '../../components/site/LanguageNote'
 import { SiteHeader } from '../../components/site/SiteHeader'
@@ -204,6 +205,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
           {children}
         </main>
         <SiteFooter settings={settings} />
+        <MobileContactBar whatsappNumber={settings.whatsappNumber} />
         <Analytics />
         {/* The viewer's dot-and-ring cursor, dependency-free; fine pointers only. */}
         <Cursor />
