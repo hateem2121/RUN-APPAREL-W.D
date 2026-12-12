@@ -2563,5 +2563,10 @@
     "tool": "grammar",
     "word": "рипстоп",
     "reason": "A textile, trade or customs term, or a hyphenated compound, that the checker's dictionary lacks; read in its sentence 2026-12-11 («ткани рипстоп», Matrix-Puff Jacket; «рипстопа» is listed since 2026-11-15)."
+  },
+  {
+    "tool": "speller",
+    "word": "СТМ",
+    "reason": "Standard Russian B2B procurement acronym for «собственная торговая марка» (private label); read in its sentence 2026-12-12 in familyPages.ru.ts."
   }
 ]

@@ -11,9 +11,16 @@ import {
 import { CONTACT_HERO_PHOTO } from './factoryPhotos'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES } from './familyPages'
+import { FAMILY_PAGES_RU } from './familyPages.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
 import { SITE_ORIGIN } from './seo'
-import { SHARE_IMAGE, type ShareCard, shareCardFor, shareImageUrl } from './shareImages'
+import {
+  SHARE_CARDS_RU,
+  SHARE_IMAGE,
+  type ShareCard,
+  shareCardFor,
+  shareImageUrl,
+} from './shareImages'
 
 /**
  * Polish X14 (audit of 3 October 2026; the owner's answer Q11: "fix the address, and one picture
@@ -330,6 +337,46 @@ describe('a card whose picture changed, or LinkedIn kept small, gets a new addre
       expect(shareImageUrl(shareCardFor(path), SITE_ORIGIN), path).toBe(
         `${SITE_ORIGIN}/share/${shareCardFor(path).file}`,
       )
+    }
+  })
+})
+
+describe('Russian Cyrillic share cards in public/share/ru/', () => {
+  it('generates one unique Russian card per page type and falls back to ru/home.jpg for legal and video pages', () => {
+    expect(SHARE_CARDS_RU).toHaveLength(OWN_PICTURE.length)
+    const files = OWN_PICTURE.map((path) => shareCardFor(path, 'ru').file)
+    expect(new Set(files).size).toBe(OWN_PICTURE.length)
+    expect(shareCardFor('/privacy', 'ru')).toEqual(shareCardFor('/', 'ru'))
+    expect(shareCardFor('/terms', 'ru')).toEqual(shareCardFor('/', 'ru'))
+    for (const path of VIDEO_PAGE_SOURCES) {
+      expect(shareCardFor(path, 'ru')).toEqual(shareCardFor('/', 'ru'))
+    }
+  })
+
+  for (const path of OWN_PICTURE) {
+    it(`/ru${path === '/' ? '' : path}: 1200x630 JPEG under 300 KB in public/share/ru with Cyrillic copy`, () => {
+      const card = shareCardFor(path, 'ru')
+      expect(card.file.startsWith('ru/')).toBe(true)
+      const file = join(PUBLIC, SHARE_IMAGE.folder, card.file)
+      expect(existsSync(file), `${card.file} was never made`).toBe(true)
+      const bytes = readFileSync(file)
+      expect(jpegSize(bytes)).toEqual({ width: SHARE_IMAGE.width, height: SHARE_IMAGE.height })
+      expect(bytes.length).toBeLessThan(300 * 1024)
+      expect(card.label).toMatch(/[Ѐ-ӿ]/)
+      expect(`${card.heading} ${card.accent}`).toMatch(/[Ѐ-ӿ]/)
+      expect(card.alt).toMatch(/[Ѐ-ӿ]/)
+      expect(card.alt).toContain(SHARE_IMAGE.host)
+      expect(card.alt).not.toMatch(/[^.!?…] RUN APPAREL, /)
+    })
+  }
+
+  it('matches Russian buyer page eyebrows and headings', () => {
+    for (const page of FAMILY_PAGES_RU) {
+      expect(shareCardFor(page.path, 'ru')).toMatchObject({
+        label: page.eyebrow,
+        heading: page.heading,
+        accent: page.headingAccent,
+      })
     }
   })
 })

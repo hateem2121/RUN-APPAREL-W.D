@@ -1,13 +1,26 @@
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
+import { ABOUT_PAGE_RU, FACTORY_PAGE_RU } from './aboutPages.ru'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from './caseStudies'
+import { CASE_STUDIES_HUB_RU } from './caseStudies.ru'
 import { CONTACT_HERO_PHOTO } from './factoryPhotos'
+import { CONTACT_HERO_PHOTO_ALT_RU } from './factoryPhotos.ru'
 import { CAREERS_PAGE, COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
+import { CAREERS_PAGE_RU, COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
 import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
+import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from './faqs.ru'
+import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import { GLOSSARY_INDEX } from './glossary'
+import { GLOSSARY_INDEX_RU } from './glossary.ru'
 import { FAMILY_PAGES } from './familyPages'
+import { FAMILY_PAGES_RU } from './familyPages.ru'
+import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
+import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
 import { JOURNAL_HUB, JOURNAL_PATH } from './journal'
+import { JOURNAL_HUB_RU } from './journal.ru'
+import type { Locale } from './locale'
 import { POLICIES, POLICIES_INDEX } from './policies'
+import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 
 /**
  * The picture a shared link shows, one per page type (polish X14; the owner's answer Q11 of
@@ -353,8 +366,221 @@ const CARDS: ReadonlyMap<string, ShareCard> = new Map([
   ],
 ])
 
-/** Every card the generator draws, once each. */
+const listOfRu = (garments: readonly ShareGarment[]) => {
+  const names = garments.map((garment) =>
+    (GARMENT_TYPE_RU[garment.type] ?? garment.type).toLowerCase(),
+  )
+  return names.length < 2
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} и ${names[names.length - 1]}`
+}
+
+function garmentsCardRu(
+  file: string,
+  label: string,
+  heading: string,
+  accent: string,
+  garments: readonly ShareGarment[],
+): ShareCard {
+  return {
+    file,
+    label,
+    heading,
+    accent,
+    picture: { kind: 'garments', garments },
+    alt: `${sentence(headline(heading, accent))} Четыре изделия из каталога: ${listOfRu(garments)}. ${BRAND}`,
+  }
+}
+
+const ruFileFor = (path: string) => `ru/${fileFor(path)}`
+
+const HOME_RU = wordsCard(
+  ruFileFor('/'),
+  '[ Контрактный пошив одежды · Сиалкот, Пакистан ]',
+  'Шьём на заказ.',
+  'Шьём на совесть.',
+)
+
+const PRODUCTS_RU = garmentsCardRu(
+  ruFileFor('/products'),
+  '[ 3D-модели изделий ]',
+  'Каждое изделие',
+  'можно повернуть.',
+  PRODUCTS.picture.kind === 'garments' ? PRODUCTS.picture.garments : [],
+)
+
+const CONTACT_RU: ShareCard = {
+  file: ruFileFor('/contact'),
+  label: '[ Контакты ]',
+  heading: 'Обсудим производство.',
+  accent: '',
+  picture: { kind: 'photo', photo: 'contact-hero' },
+  alt: `Обсудим производство. На фоне — ${CONTACT_HERO_PHOTO_ALT_RU.charAt(0).toLowerCase()}${CONTACT_HERO_PHOTO_ALT_RU.slice(1)} ${SHARE_IMAGE.host}.`,
+}
+
+const CARDS_RU: ReadonlyMap<string, ShareCard> = new Map([
+  ['/', HOME_RU],
+  ['/products', PRODUCTS_RU],
+  ['/contact', CONTACT_RU],
+  ...FAMILY_PAGES_RU.map(
+    (page) =>
+      [
+        page.path,
+        page.familySlug === 'sports-accessories'
+          ? {
+              file: ruFileFor(page.path),
+              label: page.eyebrow,
+              heading: page.heading,
+              accent: page.headingAccent,
+              picture: { kind: 'ball' as const },
+              alt: `${sentence(headline(page.heading, page.headingAccent))} Оранжевый футбольный мяч Kaizen. ${BRAND}`,
+            }
+          : garmentsCardRu(
+              ruFileFor(page.path),
+              page.eyebrow,
+              page.heading,
+              page.headingAccent,
+              LINE_GARMENTS[page.path] ?? FAMILY_GARMENTS[page.familySlug] ?? [],
+            ),
+      ] as const,
+  ),
+  [
+    GUIDES_INDEX_RU.path,
+    wordsCard(
+      ruFileFor(GUIDES_INDEX_RU.path),
+      '[ Руководства для заказчиков ]',
+      GUIDES_INDEX_RU.heading,
+      GUIDES_INDEX_RU.headingAccent,
+    ),
+  ],
+  ...[...GUIDES_RU, ...LIBRARY_GUIDES_RU].map(
+    (guide) =>
+      [
+        guide.path,
+        wordsCard(
+          ruFileFor(guide.path),
+          '[ Руководство для заказчика ]',
+          guide.heading,
+          guide.headingAccent,
+        ),
+      ] as const,
+  ),
+  [
+    POLICIES_INDEX_RU.path,
+    wordsCard(
+      ruFileFor(POLICIES_INDEX_RU.path),
+      '[ Политики ]',
+      POLICIES_INDEX_RU.heading,
+      POLICIES_INDEX_RU.headingAccent,
+    ),
+  ],
+  ...POLICIES_RU.map(
+    (policy) =>
+      [
+        policy.path,
+        wordsCard(ruFileFor(policy.path), '[ Политика ]', policy.heading, policy.headingAccent),
+      ] as const,
+  ),
+  [
+    CAREERS_PAGE_RU.path,
+    wordsCard(
+      ruFileFor(CAREERS_PAGE_RU.path),
+      CAREERS_PAGE_RU.eyebrow,
+      CAREERS_PAGE_RU.heading,
+      CAREERS_PAGE_RU.headingAccent,
+    ),
+  ],
+  [
+    COMMUNITY_PAGE_RU.path,
+    wordsCard(
+      ruFileFor(COMMUNITY_PAGE_RU.path),
+      COMMUNITY_PAGE_RU.eyebrow,
+      COMMUNITY_PAGE_RU.heading,
+      COMMUNITY_PAGE_RU.headingAccent,
+    ),
+  ],
+  [
+    PRESS_PAGE_RU.path,
+    wordsCard(
+      ruFileFor(PRESS_PAGE_RU.path),
+      PRESS_PAGE_RU.eyebrow,
+      PRESS_PAGE_RU.heading,
+      PRESS_PAGE_RU.headingAccent,
+    ),
+  ],
+  [
+    ABOUT_PAGE_RU.path,
+    wordsCard(
+      ruFileFor(ABOUT_PAGE_RU.path),
+      '[ О нас ]',
+      ABOUT_PAGE_RU.hero.partLeft,
+      `${ABOUT_PAGE_RU.hero.partRight} ${ABOUT_PAGE_RU.hero.accent}.`.toLowerCase(),
+    ),
+  ],
+  [
+    FACTORY_PAGE_RU.path,
+    wordsCard(
+      ruFileFor(FACTORY_PAGE_RU.path),
+      '[ Внутри фабрики ]',
+      FACTORY_PAGE_RU.hero.heading,
+      FACTORY_PAGE_RU.hero.accent,
+    ),
+  ],
+  [
+    FAQ_INDEX_RU.path,
+    wordsCard(
+      ruFileFor(FAQ_INDEX_RU.path),
+      '[ Вопросы и ответы ]',
+      FAQ_INDEX_RU.heading,
+      FAQ_INDEX_RU.headingAccent,
+    ),
+  ],
+  ...FAQ_TOPICS_RU.map(
+    (topic) =>
+      [
+        topic.path,
+        wordsCard(
+          ruFileFor(topic.path),
+          '[ Вопросы и ответы ]',
+          topic.heading,
+          topic.headingAccent,
+        ),
+      ] as const,
+  ),
+  [
+    GLOSSARY_INDEX_RU.path,
+    wordsCard(
+      ruFileFor(GLOSSARY_INDEX_RU.path),
+      '[ Глоссарий ]',
+      GLOSSARY_INDEX_RU.heading,
+      GLOSSARY_INDEX_RU.headingAccent,
+    ),
+  ],
+  [
+    JOURNAL_PATH,
+    wordsCard(
+      ruFileFor(JOURNAL_PATH),
+      JOURNAL_HUB_RU.eyebrow,
+      JOURNAL_HUB_RU.heading,
+      JOURNAL_HUB_RU.headingAccent,
+    ),
+  ],
+  [
+    CASE_STUDIES_PATH,
+    wordsCard(
+      ruFileFor(CASE_STUDIES_PATH),
+      CASE_STUDIES_HUB_RU.eyebrow,
+      CASE_STUDIES_HUB_RU.heading,
+      CASE_STUDIES_HUB_RU.headingAccent,
+    ),
+  ],
+])
+
+/** Every English card the generator draws, once each. */
 export const SHARE_CARDS: readonly ShareCard[] = [...new Set(CARDS.values())]
+
+/** Every Russian card the generator draws into `public/share/ru/`, once each. */
+export const SHARE_CARDS_RU: readonly ShareCard[] = [...new Set(CARDS_RU.values())]
 
 /** The card a page shares; a page with none of its own (privacy, terms) shares the home page's. */
 /**
@@ -385,7 +611,10 @@ const CARD_VERSION: Readonly<Record<string, number>> = {
   '/policies/equal-opportunity': 2,
 }
 
-export function shareCardFor(path: string): ShareCard {
+export function shareCardFor(path: string, locale: Locale = 'en'): ShareCard {
+  if (locale === 'ru') {
+    return CARDS_RU.get(path) ?? HOME_RU
+  }
   const card = CARDS.get(path) ?? HOME
   const version = CARD_VERSION[CARDS.has(path) ? path : '/']
   return version ? { ...card, version } : card
