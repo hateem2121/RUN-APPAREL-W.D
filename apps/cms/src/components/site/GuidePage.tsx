@@ -557,31 +557,15 @@ export const isShortToken = (text: string | undefined) =>
   !!text && text.length <= SHORT_TOKEN_CHARACTERS && !/\s/.test(text)
 
 /**
- * ⚠️ A WIDE TABLE IS STACKED (the buyer library, 2026-11-06): three or more columns with a sentence in
- * a cell. Seven such tables ran past a 320px phone, and squeezing them broke words letter by letter
- * (seen in screenshots that day). In a narrow column each row becomes one block: its heading, then
- * each cell under its column's name, the header row hidden, as web-guidance's "responsive-table"
- * lays it out (retrieved 2026-11-06). Every other table stays a table at every width.
+ * ⚠️ A WIDE TABLE IS STACKED (the buyer library, 2026-11-06; extended to all 3+ column tables
+ * 2026-12-12): three or more columns cramped on phones and triggered mobile dead swipes on the
+ * fabrics guide's 3-column GSM table (8 of 9 guide mobile dead swipes in 30-day PostHog telemetry).
+ * In a narrow container each row becomes one block: its heading, then each cell under its column's
+ * name, the header row hidden, as web-guidance's "responsive-table" lays it out (retrieved
+ * 2026-11-06). Two-column tables stay tables at every width.
  */
-export const STACK_FROM_CHARACTERS = 40
-/**
- * Or a word this long: a third of a 280px column holds about nine letters, and WebKit would not break
- * "Polypropylene" in the fibers guide's three-column table of names (a cell cut at 320px, 2026-11-06).
- * The other three-column tables' longest words are 10 letters, and they fit in all three engines.
- */
-export const STACK_FROM_LETTERS = 12
-
 export function isWideTable(block: Extract<GuideBlock, { kind: 'table' }>): boolean {
-  return (
-    block.columns.length >= 3 &&
-    block.rows.some((row) =>
-      row.some(
-        (cell) =>
-          cell.length > STACK_FROM_CHARACTERS ||
-          cell.split(/\s+/).some((word) => word.length >= STACK_FROM_LETTERS),
-      ),
-    )
-  )
+  return block.columns.length >= 3
 }
 
 /**
@@ -861,12 +845,34 @@ export function GuideLinks({
 }
 
 /**
- * The guides whose closing block also offers "Request a sample" (owner, 10 Dec 2026): the form opens
- * with "Samples" chosen (`SiteClosing`, `subjectHref`).
+ * Minimum number of sections a buyer guide needs before rendering the mid-guide CTA band:
+ * at 6 sections, `midGuideAfterIndex` places the band after section 3 (index 2), leaving at least
+ * 3 sections before the bottom `SiteClosing` so the two primary buttons never share a viewport
+ * slice (`e2e/copy.spec.ts`, CT-08).
  */
-export const REQUEST_SAMPLE_GUIDES: ReadonlySet<string> = new Set([
-  '/guides/minimum-order-and-samples',
-])
+export const MID_GUIDE_MIN_SECTIONS = 6
+
+/** 0-based section index after which the mid-guide CTA band renders, or -1 if omitted. */
+export function midGuideAfterIndex(sectionCount: number): number {
+  return sectionCount >= MID_GUIDE_MIN_SECTIONS ? Math.floor(sectionCount / 2) - 1 : -1
+}
+
+/**
+ * Inline mid-guide conversion band rendered halfway through long buyer guides (6+ sections).
+ * Reuses `SiteClosing` so English and Russian copy stay in one source of truth (`ArticleParts.tsx`)
+ * and both `Start a conversation` and `Request a sample` (`subjectHref('Samples')`) appear mid-read.
+ */
+function GuideMidCta({ locale }: { locale: Locale }) {
+  return (
+    <section className="site-section guide-mid-cta" data-site-reveal>
+      <div className="site-container">
+        <div className="guide-mid-cta__panel">
+          <SiteClosing locale={locale} requestSample />
+        </div>
+      </div>
+    </section>
+  )
+}
 
 /**
  * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
@@ -895,6 +901,7 @@ export function GuidePage({
   const legalDate = guideLegalDate(guide)
   const toolJsonLd = guideToolJsonLd(guide, locale)
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
+  const midAfter = midGuideAfterIndex(guide.sections.length)
   // "On this page": every section, then the sources where the guide has them.
   const parts: PageSection[] = [
     ...guide.sections.map((section, index) => ({ id: ids[index] ?? '', title: section.heading })),
@@ -963,6 +970,7 @@ export function GuidePage({
           guide.garments?.after === section.heading ? (
             <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
           ) : null
+        const midCta = index === midAfter ? <GuideMidCta locale={locale} /> : null
         // The section's words, built once for whichever layout draws them below (the photo stage or
         // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
         // check found the pair.
@@ -1001,6 +1009,7 @@ export function GuidePage({
                 {body}
               </PhotoStage>
               {garments}
+              {midCta}
             </Fragment>
           )
         }
@@ -1020,6 +1029,7 @@ export function GuidePage({
                 <OrderSteps locale={locale} />
               </section>
               {garments}
+              {midCta}
             </Fragment>
           )
         }
@@ -1049,6 +1059,7 @@ export function GuidePage({
               </div>
             </section>
             {garments}
+            {midCta}
           </Fragment>
         )
       })}
@@ -1057,7 +1068,7 @@ export function GuidePage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} requestSample={REQUEST_SAMPLE_GUIDES.has(guide.path)} />
+          <SiteClosing locale={locale} requestSample />
           <GuideLinks current={guide.path} locale={locale} />
         </div>
       </section>

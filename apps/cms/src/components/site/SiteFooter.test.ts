@@ -1,7 +1,8 @@
-import { CLIMATE_COMMITMENT, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
+import { CLIMATE_COMMITMENT, DEFAULT_SITE_SETTINGS, FOOTER_RU } from '@run-apparel/shared'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { CHROME } from '../../lib/i18n/chrome'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { SiteFooter } from './SiteFooter'
 
@@ -255,6 +256,20 @@ describe('SiteFooter and the climate commitment', () => {
     )
     expect(out.indexOf('/standards/smeta.svg')).toBeGreaterThan(0)
     expect(out.indexOf('/standards/smeta.svg')).toBeLessThan(out.indexOf(badgeLink))
+  })
+
+  it('localizes the climate commitment line and badge alt text on Russian pages (WCAG 3.1.2)', () => {
+    const out = renderToStaticMarkup(
+      createElement(SiteFooter, { settings: base, chrome: CHROME.ru }),
+    )
+    const ruLine = FOOTER_RU[CLIMATE_COMMITMENT.line]
+    const ruAlt = FOOTER_RU[CLIMATE_COMMITMENT.logo.alt]
+    expect(ruAlt).toBeDefined()
+    expect(ruAlt).toContain('SME Climate Hub')
+    expect(ruAlt).not.toContain('Committed')
+    expect(out).toContain(`<li>${ruLine}</li>`)
+    expect(out).toContain(`alt="${ruAlt}"`)
+    expect(out).not.toContain(`alt="${CLIMATE_COMMITMENT.logo.alt}"`)
   })
 })
 

@@ -34,6 +34,8 @@ import {
   isWideTable,
   LinkedWords,
   longestWord,
+  MID_GUIDE_MIN_SECTIONS,
+  midGuideAfterIndex,
   sectionIds,
   WholeWords,
   wordEm,
@@ -613,7 +615,7 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     expect(repeatedLegalLines(`${ru}<p class="guide-legal">${ruLine}</p>`)).toEqual([ruLine])
   })
 
-  it('stacks exactly the wide tables, all in the library’s new guides', () => {
+  it('stacks every table with three or more columns', () => {
     const stacked = GUIDES.flatMap((guide) =>
       guide.sections
         .flatMap((section) => section.blocks)
@@ -622,12 +624,18 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
         ),
     )
     expect(stacked).toEqual([
+      '/guides/sportswear-fabrics-and-weights: The ten fabrics in GSM and ounces per square yard',
+      '/guides/how-soccer-balls-are-made: Match ball and futsal ball limits',
+      '/guides/how-soccer-balls-are-made: Ball size by age',
       '/guides/how-to-vet-a-clothing-manufacturer: What to ask for, and where to check it',
       '/guides/how-to-vet-a-clothing-manufacturer: The schemes side by side',
       '/guides/clothing-labels: What the label must carry, in five markets',
       '/guides/sportswear-fibers: What each fiber brings, and its cost next to polyester',
       '/guides/sportswear-fibers: The same fiber under US and EU names',
+      '/guides/yarn-count-and-denier: Cotton count (Ne) in tex, decitex and denier',
+      '/guides/yarn-count-and-denier: Denier in decitex and tex',
       '/guides/stitch-and-seam-types: Overlock and flatlock seams in published studies',
+      '/guides/dyeing-and-color-matching: Fiber, dye class and dye bath',
       '/guides/sportswear-compliance-by-market: Where each rule applies (read 6 November 2026)',
       '/guides/apparel-manufacturing-machinery: Machines on our floor, area by area',
       '/guides/apparel-design-software: Kinds of software, and the files they use',
@@ -638,8 +646,15 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     const html = render(guideAt('/guides/sportswear-compliance-by-market'))
     expect(html).toContain('class="guide-table guide-table--stack"')
     expect(html).toContain('data-label="European Union"')
-    // The ball guide's tables stay tables, with no labels.
-    expect(render(guideAt('/guides/how-soccer-balls-are-made'))).not.toContain('guide-table--stack')
+    // The fabrics guide's 3-column GSM table stacks inside .guide-table-wrap with data-label.
+    const fabrics = render(guideAt('/guides/sportswear-fabrics-and-weights'))
+    expect(fabrics).toContain(
+      '<div class="guide-table-wrap"><table class="guide-table guide-table--stack">',
+    )
+    expect(fabrics).toContain('data-label="GSM"')
+    expect(fabrics).toContain('data-label="Ounces per square yard"')
+    // Two-column tables stay unstacked tables, with no labels.
+    expect(render(guideAt('/guides/garment-printing-methods'))).not.toContain('guide-table--stack')
   })
 
   // NEGATIVE CONTROL, run both ways: each reason to stack is seen, and a short table is left alone.
@@ -674,12 +689,12 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     expect(isShortToken(undefined)).toBe(false)
   })
 
-  it('stacks for a long cell or a long word with three columns, and never for two', () => {
+  it('stacks any table with three or more columns, and never two', () => {
     const table = (columns: string[], rows: string[][]) =>
       ({ kind: 'table', caption: 'x', columns, rows }) as const
     expect(isWideTable(table(['a', 'b', 'c'], [['x', 'y'.repeat(41), 'z']]))).toBe(true)
     expect(isWideTable(table(['a', 'b', 'c'], [['x', 'Polypropylene', 'z']]))).toBe(true)
-    expect(isWideTable(table(['a', 'b', 'c'], [['Size 3', 'Under 7', '8 and under']]))).toBe(false)
+    expect(isWideTable(table(['a', 'b', 'c'], [['Size 3', 'Under 7', '8 and under']]))).toBe(true)
     expect(isWideTable(table(['a', 'b'], [['x', 'y'.repeat(80)]]))).toBe(false)
   })
 
@@ -957,5 +972,59 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
         templatePaths.has(path),
       )
     }
+  })
+})
+
+describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
+  const renderIn = (guide: Guide, locale: 'en' | 'ru') =>
+    renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
+
+  it('places the mid-guide CTA band after Math.floor(length / 2) sections when 6+ sections exist', () => {
+    expect(midGuideAfterIndex(5)).toBe(-1)
+    expect(midGuideAfterIndex(MID_GUIDE_MIN_SECTIONS)).toBe(2)
+    expect(midGuideAfterIndex(7)).toBe(2)
+    expect(midGuideAfterIndex(10)).toBe(4)
+  })
+
+  it('renders the mid-guide CTA band with Start a conversation and Request a sample on every 6+ section guide (en and ru)', () => {
+    const sets: readonly [readonly Guide[], 'en' | 'ru', string, string][] = [
+      [GUIDES, 'en', 'Start a conversation', 'Request a sample'],
+      [[...GUIDES_RU, ...LIBRARY_GUIDES_RU], 'ru', 'Обсудить проект', 'Запросить образец'],
+    ]
+    for (const [guides, locale, primaryLabel, sampleLabel] of sets) {
+      for (const guide of guides) {
+        const html = renderIn(guide, locale)
+        const midMatch =
+          /<section class="site-section guide-mid-cta"[^>]*>([\s\S]*?)<\/section>/.exec(html)
+        if (guide.sections.length >= MID_GUIDE_MIN_SECTIONS) {
+          expect(midMatch, `${locale} ${guide.path} missing mid-guide CTA`).not.toBeNull()
+          const midHtml = midMatch?.[1] ?? ''
+          expect(midHtml).toContain(
+            `class="btn btn--primary" href="/contact#inquiry">${primaryLabel}</a>`,
+          )
+          expect(midHtml).toContain(
+            `class="btn btn--ghost" href="/contact#inquiry-subject-samples">${sampleLabel}</a>`,
+          )
+          // Mid-guide CTA sits after the midpoint section and at least two sections before the closing.
+          const ids = sectionIds(guide)
+          const midId = ids[midGuideAfterIndex(guide.sections.length)] ?? ''
+          const lastId = ids.at(-1) ?? ''
+          expect(html.indexOf('guide-mid-cta')).toBeGreaterThan(html.indexOf(`id="${midId}"`))
+          expect(html.indexOf('guide-mid-cta')).toBeLessThan(html.indexOf(`id="${lastId}"`))
+        } else {
+          expect(midMatch, `${locale} ${guide.path} should omit mid-guide CTA`).toBeNull()
+        }
+      }
+    }
+  })
+
+  // NEGATIVE CONTROL: a guide with fewer than 6 sections omits the mid-guide CTA band.
+  it('omits the mid-guide CTA band on a guide with fewer than 6 sections', () => {
+    const base = guideAt('/guides/sportswear-fabrics-and-weights')
+    const shortGuide: Guide = { ...base, sections: base.sections.slice(0, 5) }
+    const html = renderIn(shortGuide, 'en')
+    expect(html).not.toContain('guide-mid-cta')
+    // Bottom SiteClosing still renders once with Request a sample.
+    expect(html.split('href="/contact#inquiry-subject-samples"').length - 1).toBe(1)
   })
 })

@@ -5,6 +5,7 @@ import {
   arrived,
   type ClickLike,
   clientNavigationTarget,
+  garmentNavigationTarget,
   MOTION_REST_AFTER_MS,
   NAV_PROGRESS_DELAY_MS,
   satinOrder,
@@ -72,6 +73,88 @@ describe('clientNavigationTarget (which taps start the loading line)', () => {
   it('an explicit _self target is the same tab', () => {
     const anchor = { href: 'https://wear-run.com/', target: '_self', hasDownload: false }
     expect(clientNavigationTarget(click({ anchor }), here)).not.toBeNull()
+  })
+})
+
+describe('garmentNavigationTarget (which garment card taps start the top loading line)', () => {
+  const cardClick = (over: Partial<ClickLike> = {}): ClickLike => ({
+    defaultPrevented: false,
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    anchor: {
+      href: 'https://wear-run.com/products/rxps/wine',
+      target: '',
+      hasDownload: false,
+      inProductCard: true,
+    },
+    ...over,
+  })
+
+  it('accepts an unmodified primary click on a link inside .product-card', () => {
+    expect(garmentNavigationTarget(cardClick(), here)?.pathname).toBe('/products/rxps/wine')
+  })
+
+  it('accepts cross-origin garment viewer links inside .product-card', () => {
+    const anchor = {
+      href: 'https://viewer.wear-run.help/products/rxps/wine',
+      target: '',
+      hasDownload: false,
+      inProductCard: true,
+    }
+    expect(garmentNavigationTarget(cardClick({ anchor }), here)?.href).toBe(
+      'https://viewer.wear-run.help/products/rxps/wine',
+    )
+  })
+
+  it('ignores plain links outside .product-card and clicks with no anchor', () => {
+    const anchor = {
+      href: 'https://wear-run.com/privacy',
+      target: '',
+      hasDownload: false,
+      inProductCard: false,
+    }
+    expect(garmentNavigationTarget(cardClick({ anchor }), here)).toBeNull()
+    expect(garmentNavigationTarget(cardClick({ anchor: null }), here)).toBeNull()
+  })
+
+  it('ignores clicks already prevented by client routing', () => {
+    expect(garmentNavigationTarget(cardClick({ defaultPrevented: true }), here)).toBeNull()
+  })
+
+  it('ignores modifier keys, non-primary buttons, new tabs, and downloads', () => {
+    const anchor = {
+      href: 'https://wear-run.com/products/rxps/wine',
+      target: '',
+      hasDownload: false,
+      inProductCard: true,
+    }
+    expect(
+      garmentNavigationTarget(cardClick({ anchor: { ...anchor, target: '_blank' } }), here),
+    ).toBeNull()
+    expect(
+      garmentNavigationTarget(cardClick({ anchor: { ...anchor, hasDownload: true } }), here),
+    ).toBeNull()
+    expect(garmentNavigationTarget(cardClick({ button: 1 }), here)).toBeNull()
+    for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey'] as const)
+      expect(garmentNavigationTarget(cardClick({ [key]: true }), here)).toBeNull()
+  })
+
+  it('ignores same-page links, fragments, and non-http protocols, and accepts explicit _self', () => {
+    const to = (href: string, target = '') =>
+      garmentNavigationTarget(
+        cardClick({ anchor: { href, target, hasDownload: false, inProductCard: true } }),
+        here,
+      )
+    expect(to('https://wear-run.com/faq')).toBeNull()
+    expect(to('https://wear-run.com/faq#top')).toBeNull()
+    expect(to('mailto:hello@wear-run.com')).toBeNull()
+    expect(to('')).toBeNull()
+    expect(to('https://wear-run.com/products/rxps/wine', '_self')?.pathname).toBe(
+      '/products/rxps/wine',
+    )
   })
 })
 

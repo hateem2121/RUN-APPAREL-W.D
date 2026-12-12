@@ -4,6 +4,7 @@ import {
   isCoarsePointer,
   onReducedMotionChange,
   prefersReducedMotion,
+  resetWebGLCapabilityCacheForTests,
 } from './capabilities'
 
 const mockMatchMedia = (matches: boolean) => {
@@ -21,6 +22,7 @@ const setConnection = (value: unknown) => {
 afterEach(() => {
   vi.restoreAllMocks()
   setConnection(undefined)
+  resetWebGLCapabilityCacheForTests()
 })
 
 describe('canRender3D', () => {
@@ -42,6 +44,90 @@ describe('canRender3D', () => {
       throw new Error('no gl')
     })
     expect(canRender3D()).toBe(false)
+  })
+  it('probes WebGL once on repeated calls and releases the temporary context', () => {
+    const loseContext = vi.fn()
+    const getExtension = vi.fn().mockReturnValue({ loseContext })
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ getExtension } as never)
+
+    expect(canRender3D()).toBe(true)
+    expect(canRender3D()).toBe(true)
+    expect(canRender3D()).toBe(true)
+
+    expect(getContext).toHaveBeenCalledTimes(1)
+    expect(getExtension).toHaveBeenCalledTimes(1)
+    expect(getExtension).toHaveBeenCalledWith('WEBGL_lose_context')
+    expect(loseContext).toHaveBeenCalledTimes(1)
+  })
+  it('still returns and caches true when loseContext throws', () => {
+    const loseContext = vi.fn(() => {
+      throw new Error('loseContext unsupported')
+    })
+    const getExtension = vi.fn().mockReturnValue({ loseContext })
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ getExtension } as never)
+
+    expect(canRender3D()).toBe(true)
+    expect(canRender3D()).toBe(true)
+
+    expect(getContext).toHaveBeenCalledTimes(1)
+    expect(loseContext).toHaveBeenCalledTimes(1)
+  })
+  it('caches false when getContext returns null so later calls do not retry', () => {
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(null as never)
+
+    expect(canRender3D()).toBe(false)
+    const callsAfterFirst = getContext.mock.calls.length
+    expect(callsAfterFirst).toBe(2)
+
+    expect(canRender3D()).toBe(false)
+    expect(getContext).toHaveBeenCalledTimes(callsAfterFirst)
+  })
+  it('caches false when getContext throws so later calls do not retry', () => {
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(() => {
+        throw new Error('no gl')
+      })
+
+    expect(canRender3D()).toBe(false)
+    expect(canRender3D()).toBe(false)
+    expect(getContext).toHaveBeenCalledTimes(1)
+  })
+  it('respects Save-Data dynamically even after WebGL support is cached as true', () => {
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({} as never)
+
+    expect(canRender3D()).toBe(true)
+    expect(getContext).toHaveBeenCalledTimes(1)
+
+    setConnection({ saveData: true })
+    expect(canRender3D()).toBe(false)
+
+    setConnection({ saveData: false })
+    expect(canRender3D()).toBe(true)
+    expect(getContext).toHaveBeenCalledTimes(1)
+  })
+  it('skips WebGL probing and does not cache false when Save-Data is enabled first', () => {
+    const loseContext = vi.fn()
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ getExtension: vi.fn().mockReturnValue({ loseContext }) } as never)
+
+    setConnection({ saveData: true })
+    expect(canRender3D()).toBe(false)
+    expect(getContext).not.toHaveBeenCalled()
+
+    setConnection(undefined)
+    expect(canRender3D()).toBe(true)
+    expect(getContext).toHaveBeenCalledTimes(1)
+    expect(loseContext).toHaveBeenCalledTimes(1)
   })
 })
 

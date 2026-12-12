@@ -1,13 +1,31 @@
+import { afterCurtain } from './curtain'
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * Turnstile on the contact form loads ONLY once a visitor starts filling it in (owner, 2026-11-11;
  * `src/components/site/TurnstileOnInteract.tsx`). The privacy notice promises a plain visit
  * contacts nobody, and `consent.spec.ts` checks every page for that; this pins the other half:
- * that touching the form is what loads it. Cloudflare is stubbed: no test reaches the network.
+ * that touching the form is what loads it, and that an expired or empty token resets cleanly so
+ * buyers who take over 5 minutes are not held as `turnstile-missing`. Cloudflare is stubbed: no
+ * test reaches the network.
  */
 
 const TURNSTILE_HOST = 'challenges.cloudflare.com'
+
+type ResetMode = 'sync' | 'async' | 'hang'
+
+type TurnstileStubControl = {
+  expire: () => void
+  error: () => void
+  setResetMode: (mode: ResetMode, delayMs?: number) => void
+  state: () => {
+    widgetId: string | null
+    resetCalls: (string | undefined)[]
+    removeCalls: (string | undefined)[]
+    currentInputValue: string
+  }
+}
 
 const liftAutomationGate = (page: Page) =>
   page.context().addInitScript(() => {
@@ -25,6 +43,127 @@ async function watchTurnstile(page: Page) {
   )
   return asked
 }
+
+function buildTurnstileStubScript(initialMode: ResetMode, initialDelayMs: number) {
+  return `(() => {
+    let mode = ${JSON.stringify(initialMode)};
+    let delayMs = ${JSON.stringify(initialDelayMs)};
+    let widgetId = null;
+    let options = null;
+    let input = null;
+    const resetCalls = [];
+    const removeCalls = [];
+
+    const setToken = (value) => {
+      if (input) input.value = value;
+    };
+
+    window.turnstile = {
+      render(el, opts) {
+        widgetId = 'widget-1';
+        options = opts;
+        const fieldName = typeof opts['response-field-name'] === 'string'
+          ? opts['response-field-name']
+          : 'cf-turnstile-response';
+        input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = fieldName;
+        el.appendChild(input);
+        setToken('initial-token');
+        if (typeof opts.callback === 'function') opts.callback('initial-token');
+        return widgetId;
+      },
+      reset(id) {
+        resetCalls.push(id);
+        setToken('');
+        if (!options) return;
+        const nextToken = 'refreshed-token-' + resetCalls.length;
+        if (mode === 'sync') {
+          setToken(nextToken);
+          if (typeof options.callback === 'function') options.callback(nextToken);
+        } else if (mode === 'async') {
+          window.setTimeout(() => {
+            setToken(nextToken);
+            if (typeof options.callback === 'function') options.callback(nextToken);
+          }, delayMs);
+        }
+      },
+      remove(id) {
+        removeCalls.push(id);
+      },
+    };
+
+    window.__turnstileStub = {
+      expire() {
+        setToken('');
+        if (options && typeof options['expired-callback'] === 'function') {
+          options['expired-callback']();
+        }
+      },
+      error() {
+        setToken('');
+        if (options && typeof options['error-callback'] === 'function') {
+          options['error-callback']();
+        }
+      },
+      setResetMode(nextMode, nextDelayMs = 250) {
+        mode = nextMode;
+        delayMs = nextDelayMs;
+      },
+      state() {
+        return {
+          widgetId,
+          resetCalls: resetCalls.slice(),
+          removeCalls: removeCalls.slice(),
+          currentInputValue: input ? input.value : '',
+        };
+      },
+    };
+  })();`
+}
+
+async function stubTurnstile(page: Page, mode: ResetMode = 'sync', delayMs = 250) {
+  await page.route(
+    (url) => url.host === TURNSTILE_HOST,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: buildTurnstileStubScript(mode, delayMs),
+      }),
+  )
+}
+
+function extractTurnstileToken(body: string): string {
+  const match = /name="cf-turnstile-response"\r?\n\r?\n([^\r\n]*)/.exec(body)
+  return match?.[1] ?? ''
+}
+
+async function interceptContactSubmit(page: Page) {
+  const submissions: { token: string }[] = []
+  await page.route('**/contact/submit', (route) => {
+    const postData = route.request().postData() ?? ''
+    submissions.push({ token: extractTurnstileToken(postData) })
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><p id="stub-submitted">ok</p>',
+    })
+  })
+  return submissions
+}
+
+async function fillRequiredFields(page: Page) {
+  await page.fill('#inquiry-form [name="name"]', 'Dana Okafor')
+  await page.fill('#inquiry-form [name="email"]', 'dana@northfield.example')
+  await page.fill('#inquiry-form [name="phone"]', '+44 7700 900123')
+  await page.fill('#inquiry-form [name="message"]', '400 training tops.')
+}
+
+const stubState = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __turnstileStub?: TurnstileStubControl }).__turnstileStub?.state(),
+  )
 
 test.describe('Turnstile on the contact form', () => {
   test('a plain visit to /contact asks Cloudflare for nothing', async ({ page }) => {
@@ -55,5 +194,114 @@ test.describe('Turnstile on the contact form', () => {
     await page.locator('#inquiry-form input[name="name"]').focus()
     await page.waitForTimeout(500)
     expect(asked).toEqual([])
+  })
+
+  test('resets the widget after expired-callback and submits with a fresh token', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'sync')
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        widgetId: 'widget-1',
+        currentInputValue: 'initial-token',
+      })
+
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.expire(),
+    )
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        resetCalls: ['widget-1'],
+        currentInputValue: 'refreshed-token-1',
+      })
+
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect.poll(() => submissions).toEqual([{ token: 'refreshed-token-1' }])
+  })
+
+  test('refreshes an empty token asynchronously during submit within WAIT_MS', async ({ page }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'async', 250)
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        widgetId: 'widget-1',
+        currentInputValue: 'initial-token',
+      })
+
+    // Simulate a failed challenge leaving the token empty and not currently refreshing.
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.error(),
+    )
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        resetCalls: [],
+        currentInputValue: '',
+      })
+
+    const startedAt = Date.now()
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect
+      .poll(() => submissions, { timeout: 5_000 })
+      .toEqual([{ token: 'refreshed-token-1' }])
+    expect(Date.now() - startedAt).toBeLessThan(3_500)
+  })
+
+  test('falls back to submitting once after WAIT_MS when reset never resolves', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'hang')
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        widgetId: 'widget-1',
+        currentInputValue: 'initial-token',
+      })
+
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.expire(),
+    )
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        resetCalls: ['widget-1'],
+        currentInputValue: '',
+      })
+
+    const startedAt = Date.now()
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect.poll(() => submissions, { timeout: 8_000 }).toEqual([{ token: '' }])
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(3_500)
+    await page.waitForTimeout(300)
+    expect(submissions).toHaveLength(1)
   })
 })

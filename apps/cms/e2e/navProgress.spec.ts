@@ -152,4 +152,57 @@ test.describe('the loading line', () => {
       'a tap that arrived after 0.3 s showed the line',
     ).toBe(false)
   })
+
+  test('a garment card click shows the top line immediately, skips the weave, and resets on pageshow', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/products')
+    const cardLink = page.locator('.product-card .product-card__link').first()
+    await expect(cardLink).toBeVisible()
+    await scriptsHaveRun(page)
+    // Cancel the full-page unload at window (after document's bubbling listener has seen
+    // defaultPrevented === false) so the test stays on /products to verify the line and weave.
+    await page.evaluate(() => {
+      window.addEventListener('click', (event) => event.preventDefault())
+    })
+    await cardLink.click()
+    const line = page.locator('.nav-progress[data-kind="garment"][data-state="loading"]')
+    await expect(line).toBeVisible()
+    // Even past NAV_PROGRESS_DELAY_MS, the weave stays hidden so the card image stays visible for MO3.
+    await page.waitForTimeout(500)
+    await expect(page.locator('.nav-weave[data-weave]')).toHaveCount(0)
+    // Returning from bfcache clears both data-state and data-kind.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    })
+    await expect(page.locator('.nav-progress[data-state="loading"]')).toHaveCount(0)
+    await expect(page.locator('.nav-progress[data-kind="garment"]')).toHaveCount(0)
+  })
+
+  test('a garment card click respects reduced motion and works with navigator.webdriver lifted', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', { get: () => false })
+    })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/products')
+    const cardLink = page.locator('.product-card .product-card__link').first()
+    await expect(cardLink).toBeVisible()
+    await scriptsHaveRun(page)
+    await page.evaluate(() => {
+      window.addEventListener('click', (event) => event.preventDefault())
+    })
+    await cardLink.click()
+    const line = page.locator('.nav-progress[data-kind="garment"][data-state="loading"]')
+    await expect(line).toBeVisible()
+    const reducedStyle = await line.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return { scale: s.scale, duration: Number.parseFloat(s.transitionDuration) }
+    })
+    expect(reducedStyle.scale).toMatch(/^1( 1)?$/)
+    expect(reducedStyle.duration).toBeLessThanOrEqual(0.001)
+    await expect(page.locator('.nav-weave[data-weave]')).toHaveCount(0)
+  })
 })

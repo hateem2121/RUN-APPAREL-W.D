@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The contact form.
@@ -328,7 +329,11 @@ test.describe('the inquiry form', () => {
   }) => {
     await page.goto('/contact')
     const form = page.locator('.inquiry-form')
+    await expect(form).toHaveAttribute('data-enhanced', '')
     await form.locator('[name="email"]').fill('dana-at-northfield')
+    // Leaving the email field shows its inline error and shifts the Send button down; blur first
+    // so the click does not land above the shifted button.
+    await form.locator('[name="email"]').blur()
     await form.getByRole('button', { name: /^send inquiry$/i }).click()
 
     // W6 with W2, W4, the phone (required since 2026-11-10) and W5, in page order; nothing was sent.
@@ -353,9 +358,18 @@ test.describe('the inquiry form', () => {
     // In the shared error red (VA-22: `--danger` moved to packages/ui; light theme here).
     await expect(form.locator('#inquiry-email-error')).toHaveCSS('color', 'rgb(179, 38, 30)')
 
-    // A link in the list takes the visitor to its field.
+    // A link in the list scrolls an off-screen field into view and focuses it.
+    const message = form.locator('#inquiry-message')
+    await expect(message).not.toBeInViewport()
+    await summary
+      .getByRole('link', { name: 'Tell us what you are making. One sentence is enough.' })
+      .click()
+    await expect(message).toBeFocused()
+    await expect(message).toBeInViewport()
+
     await summary.getByRole('link', { name: 'Enter your name.' }).click()
     await expect(form.locator('[name="name"]')).toBeFocused()
+    await expect(form.locator('[name="name"]')).toBeInViewport()
 
     // NEGATIVE CONTROL: fixing a field clears its sentence and its line in the list at once.
     await form.locator('[name="name"]').fill('Dana Okafor')
@@ -386,6 +400,236 @@ test.describe('the inquiry form', () => {
     await page.locator('.inquiry-form [name="name"]').focus()
     await page.locator('.inquiry-form [name="message"]').focus()
     await expect(page.locator('#inquiry-name-error')).toBeHidden()
+  })
+
+  test('clicking an error summary link scrolls a sibling-label field into view and focuses it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 500 })
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+    const message = form.locator('[name="message"]')
+    await expect(message).not.toBeInViewport()
+
+    const beforeY = await page.evaluate(() => window.scrollY)
+    await summary
+      .getByRole('link', { name: 'Tell us what you are making. One sentence is enough.' })
+      .click()
+
+    await expect(message).toBeFocused()
+    await expect(message).toBeInViewport()
+    const afterY = await page.evaluate(() => window.scrollY)
+    expect(afterY, 'clicking the error summary link did not scroll the page').toBeGreaterThan(
+      beforeY,
+    )
+
+    // Scroll back to the summary and verify the phone link scrolls and focuses #inquiry-phone.
+    await summary.scrollIntoViewIfNeeded()
+    const phone = form.locator('[name="phone"]')
+    await expect(phone).not.toBeInViewport()
+    const beforePhoneY = await page.evaluate(() => window.scrollY)
+    await summary
+      .getByRole('link', { name: 'Enter a phone number we can call or WhatsApp.' })
+      .click()
+    await expect(phone).toBeFocused()
+    await expect(phone).toBeInViewport()
+    const afterPhoneY = await page.evaluate(() => window.scrollY)
+    expect(afterPhoneY, 'clicking the phone error summary link did not scroll').toBeGreaterThan(
+      beforePhoneY,
+    )
+  })
+
+  test('clicking the file-picker error summary link scrolls it into view and focuses the input', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 500 })
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await fillRequired(page)
+    await form.locator('[name="files"]').setInputFiles({
+      name: 'bad.exe',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from('MZ\x90\x00'),
+    })
+    await expect(form.locator('[role="alert"]')).toContainText('bad.exe')
+
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+    const dropZone = form.locator('label[for="inquiry-files"]')
+    await expect(dropZone).not.toBeInViewport()
+
+    const beforeY = await page.evaluate(() => window.scrollY)
+    await summary.getByRole('link', { name: /bad\.exe/ }).click()
+    await expect(form.locator('#inquiry-files')).toBeFocused()
+    await expect(dropZone).toBeInViewport()
+    const afterY = await page.evaluate(() => window.scrollY)
+    expect(afterY, 'clicking the file error summary link did not scroll').toBeGreaterThan(beforeY)
+  })
+
+  test('whitespace-only name or message is caught in the browser, preserving inputs and files', async ({
+    page,
+  }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await form.locator('[name="name"]').fill('   ')
+    await form.locator('[name="email"]').fill('dana@northfield.example')
+    await form.locator('[name="phone"]').fill('+44 7700 900123')
+    await form.locator('[name="message"]').fill('   \n  ')
+    await form.locator('[name="files"]').setInputFiles({
+      name: 'pack.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
+    })
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+
+    await expect(page).toHaveURL(/\/contact$/)
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary.getByRole('link')).toHaveText([
+      'Enter your name.',
+      'Tell us what you are making. One sentence is enough.',
+    ])
+    await expect(form.locator('[name="email"]')).toHaveValue('dana@northfield.example')
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    // Typing real text clears both errors immediately and makes the form valid.
+    await form.locator('[name="name"]').fill('Dana Okafor')
+    await expect(form.locator('#inquiry-name-error')).toBeHidden()
+    await form.locator('[name="message"]').fill('400 training tops.')
+    await expect(form.locator('#inquiry-message-error')).toBeHidden()
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
+  })
+
+  test('Russian-script emails and unusual valid emails/phones pass client validation and submit', async ({
+    page,
+  }) => {
+    for (const path of ['/contact', '/ru/contact']) {
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      const form = page.locator('.inquiry-form')
+      await form.locator('[name="name"]').fill('Иван Петров')
+      await form.locator('[name="phone"]').fill('+44 7700 900123')
+      await form.locator('[name="message"]').fill('400 training tops.')
+
+      // Intercept submit in capture phase so native validation runs without locking or navigating.
+      await form.evaluate((el) => {
+        const w = window as unknown as { sends: number }
+        w.sends = 0
+        el.addEventListener(
+          'submit',
+          (event) => {
+            w.sends += 1
+            event.preventDefault()
+            event.stopImmediatePropagation()
+          },
+          true,
+        )
+      })
+
+      let expectedSends = 0
+      for (const email of [
+        'ivan@почта.рф',
+        'иван@mail.ru',
+        'dana@mail.com.',
+        'dana+rfq@mail.northfield.co.uk',
+      ]) {
+        await form.locator('[name="email"]').fill(email)
+        await form.getByRole('button', { name: /send inquiry|отправить запрос/i }).click()
+        expectedSends += 1
+        expect(
+          await page.evaluate(() => (window as unknown as { sends: number }).sends),
+          `${path}: email ${email} was refused by browser validation`,
+        ).toBe(expectedSends)
+      }
+
+      if (path === '/contact') {
+        for (const { code, phone } of [
+          { code: '', phone: '+44 7700 900123' },
+          { code: '+44', phone: '(020) 7946-0958' },
+          { code: '', phone: '+1 (555) 010-0199' },
+        ]) {
+          await form.locator('[name="phoneCode"]').fill(code)
+          await form.locator('[name="phone"]').fill(phone)
+          await form.getByRole('button', { name: /^send inquiry$/i }).click()
+          expectedSends += 1
+          expect(
+            await page.evaluate(() => (window as unknown as { sends: number }).sends),
+            `phone ${code} ${phone} was refused by browser validation`,
+          ).toBe(expectedSends)
+        }
+      }
+    }
+  })
+
+  test('bad phone or dotless email is stopped on the client, preserving inputs and files', async ({
+    page,
+  }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await form.locator('[name="name"]').fill('Dana Okafor')
+    await form.locator('[name="email"]').fill('dana@localhost')
+    await form.locator('[name="phone"]').fill('call-me-123')
+    await form.locator('[name="message"]').fill('400 training tops.')
+    await form.locator('[name="files"]').setInputFiles({
+      name: 'pack.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
+    })
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    await form.getByRole('button', { name: /^send inquiry$/i }).click()
+
+    // Stopped before navigation: typed fields and attached file survive.
+    await expect(page).toHaveURL(/\/contact$/)
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary.getByRole('link')).toHaveText([
+      'Enter an email address like name@company.com.',
+      'Enter a phone number with 7 to 15 digits, like +44 7700 900123.',
+    ])
+    await expect(form.locator('[name="name"]')).toHaveValue('Dana Okafor')
+    await expect(form.locator('[name="message"]')).toHaveValue('400 training tops.')
+    await expect(form.getByText('pack.pdf', { exact: true })).toBeVisible()
+
+    // Fix email, then verify country/phoneCode changes re-evaluate combined phone digit count.
+    await form.locator('[name="email"]').fill('dana@northfield.example')
+    await expect(form.locator('#inquiry-email-error')).toBeHidden()
+
+    // 6-digit national number alone fails (<7 digits), then passes once country fills +92 (8 digits).
+    const phone = form.locator('[name="phone"]')
+    await phone.fill('123456')
+    await phone.blur()
+    await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
+
+    await form.locator('[name="country"]').fill('Pakistan')
+    await expect(form.locator('[name="phoneCode"]')).toHaveValue('+92')
+    await expect(form.locator('#inquiry-phone-error')).toBeHidden()
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
+
+    // 14-digit national number + 2-digit country code = 16 digits -> fails (>15 digits).
+    await phone.fill('12345678901234')
+    await phone.blur()
+    await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
+
+    // Clearing the country code drops it back to 14 digits -> passes again.
+    await form.locator('[name="phoneCode"]').fill('')
+    await expect(form.locator('#inquiry-phone-error')).toBeHidden()
+    expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
   })
 
   test('while sending the button says so and a second press sends nothing', async ({ page }) => {
@@ -586,7 +830,8 @@ test.describe('the inquiry form', () => {
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(true)
 
     await input.setInputFiles(pick(6))
-    await expect(form.getByText(/You chose 6 files/)).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toContainText(/You chose 6 files/)
     expect(
       await form.evaluate((f) => (f as HTMLFormElement).checkValidity()),
       'the form would still send six files',
@@ -611,7 +856,10 @@ test.describe('the inquiry form', () => {
       mimeType: 'application/pdf',
       buffer: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
     })
-    await expect(form.getByText(/“pack\.pdf” is not a kind we accept/)).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toBeVisible()
+    await expect(form.locator('#inquiry-files-error')).toContainText(
+      /“pack\.pdf” is not a kind we accept/,
+    )
     expect(
       await form.evaluate((f) => (f as HTMLFormElement).checkValidity()),
       'the form would still send a renamed program',
@@ -708,6 +956,57 @@ test.describe('the inquiry form', () => {
       await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
       await expect(page.locator('.inquiry-done')).toBeVisible()
       await expect(page.locator('.inquiry-form')).toBeHidden()
+    })
+
+    test('fallback notices name allowlisted rejected fields and ignore hostile query values', async ({
+      page,
+    }) => {
+      await page.goto('/contact?error=invalid&fields=email,phone')
+      await expect(page.locator('.form-notice--bad')).toHaveText(
+        'Your message has not been sent. Please check your email address and phone number and send again.',
+      )
+
+      await page.goto('/ru/contact?error=invalid&fields=phone')
+      await expect(page.locator('.form-notice--bad')).toHaveText(
+        'Сообщение не отправлено. Проверьте номер телефона, затем отправьте форму ещё раз.',
+      )
+
+      await page.goto('/contact?error=invalid&fields=%3Cscript%3Ealert(1)%3C%2Fscript%3E')
+      const fallback = page.locator('.form-notice--bad')
+      await expect(fallback).toHaveText(
+        'Something in the form was not filled in. Please check and send again.',
+      )
+      expect(await fallback.textContent()).not.toContain('script')
+    })
+
+    test('HTML pattern attributes reject invalid email/phone/blank name and accept Cyrillic email without JS', async ({
+      page,
+    }) => {
+      await page.goto('/contact')
+      const form = page.locator('.inquiry-form')
+      await form.locator('[name="name"]').fill('   ')
+      await form.locator('[name="email"]').fill('dana@localhost')
+      await form.locator('[name="phone"]').fill('call-me-123')
+      await form.locator('[name="message"]').fill('400 training tops.')
+
+      const bad = await form.evaluate((el) => ({
+        formValid: (el as HTMLFormElement).checkValidity(),
+        namePatternMismatch: (el.querySelector('#inquiry-name') as HTMLInputElement).validity
+          .patternMismatch,
+        emailPatternMismatch: (el.querySelector('#inquiry-email') as HTMLInputElement).validity
+          .patternMismatch,
+        phonePatternMismatch: (el.querySelector('#inquiry-phone') as HTMLInputElement).validity
+          .patternMismatch,
+      }))
+      expect(bad.formValid).toBe(false)
+      expect(bad.namePatternMismatch, '#inquiry-name pattern attribute missing').toBe(true)
+      expect(bad.emailPatternMismatch, '#inquiry-email pattern attribute missing').toBe(true)
+      expect(bad.phonePatternMismatch, '#inquiry-phone pattern attribute missing').toBe(true)
+
+      await form.locator('[name="name"]').fill('Иван Петров')
+      await form.locator('[name="email"]').fill('ivan@почта.рф')
+      await form.locator('[name="phone"]').fill('+44 7700 900123')
+      expect(await form.evaluate((el) => (el as HTMLFormElement).checkValidity())).toBe(true)
     })
   })
 })

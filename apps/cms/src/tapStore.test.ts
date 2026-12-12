@@ -280,6 +280,28 @@ describe('stateTreeFor: the header a settled tap sends', () => {
   it('cannot build a dynamic route, so it returns null', () => {
     expect(stateTreeFor('/journal/some-post', '/')).toBeNull()
     expect(stateTreeFor('/case-studies/x', '/')).toBeNull()
+    expect(stateTreeFor('/ru/journal/some-post', '/ru')).toBeNull()
+    expect(stateTreeFor('/ru/case-studies/x', '/ru')).toBeNull()
+  })
+
+  it('builds (ru) trees for Russian pages, with Russian default starts', () => {
+    expect(stateTreeFor('/ru')).toBe(
+      enc(
+        '["",{"children":["(ru)",{"children":["ru",{"children":["__PAGE__",{},null,"refetch",0]},null,null,0]},null,null,16]},null,null,16]',
+      ),
+    )
+    expect(stateTreeFor('/ru/products')).toBe(
+      enc(
+        '["",{"children":["(ru)",{"children":["ru",{"children":["products",{"children":["__PAGE__",{},null,null,0]},null,"refetch",0]},null,null,0]},null,null,16]},null,null,16]',
+      ),
+    )
+    expect(stateTreeFor('/ru/products', '/ru/faq')).toBe(stateTreeFor('/ru/products'))
+    expect(stateTreeFor('/ru/guides/how-a-private-label-order-works', '/ru/guides')).toBe(
+      enc(
+        '["",{"children":["(ru)",{"children":["ru",{"children":["guides",{"children":["how-a-private-label-order-works",{"children":["__PAGE__",{},null,null,0]},null,"refetch",0]},null,null,0]},null,null,0]},null,null,16]},null,null,16]',
+      ),
+    )
+    expect(stateTreeFor('/ru/journal')).not.toBeNull()
   })
 })
 
@@ -293,11 +315,28 @@ describe('intentTreeFor: the header a hovered, focused or touched link sends', (
     )
   })
 
+  it('builds trimmed (ru) trees for Russian hovers', () => {
+    expect(intentTreeFor('/ru')).toBe(
+      enc(
+        '["",{"children":["(ru)",{"children":["ru",{"children":["__PAGE__",{},null,"refetch"]}]},null,null,16]},null,null,16]',
+      ),
+    )
+    expect(intentTreeFor('/ru/contact', '/ru/faq')).toBe(
+      enc(
+        '["",{"children":["(ru)",{"children":["ru",{"children":["contact",{"children":["__PAGE__",{}]},null,"refetch"]}]},null,null,16]},null,null,16]',
+      ),
+    )
+    expect(intentTreeFor('/ru/contact')).toBe(intentTreeFor('/ru/contact', '/ru/faq'))
+  })
+
   it("differs from the tap's tree, so a hover asks the store under a key of its own", () => {
     expect(intentTreeFor('/contact', '/faq')).not.toBe(stateTreeFor('/contact', '/faq'))
+    expect(intentTreeFor('/ru/contact', '/ru/faq')).not.toBe(stateTreeFor('/ru/contact', '/ru/faq'))
   })
 
   it('cannot build a dynamic route, so it returns null', () => {
     expect(intentTreeFor('/journal/some-post', '/')).toBeNull()
+    expect(intentTreeFor('/ru/journal/some-post', '/ru')).toBeNull()
+    expect(intentTreeFor('/ru/case-studies/x', '/ru')).toBeNull()
   })
 })

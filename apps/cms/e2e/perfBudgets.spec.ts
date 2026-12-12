@@ -1,5 +1,6 @@
 import { calibratedThrottleRate, cpuBenchmarkInPage, isReferenceClass } from '@run-apparel/shared'
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 import { evaluateInteractionWalkthrough } from '../scripts/interaction-metrics.mjs'
 
 /**
@@ -12,7 +13,18 @@ import { evaluateInteractionWalkthrough } from '../scripts/interaction-metrics.m
  * through `context.route()`, and these fetch only this server's own HTML anyway.
  */
 
-const PAGES = ['/', '/products', '/contact', '/about', '/inside-the-factory'] as const
+const PAGES = [
+  '/',
+  '/products',
+  '/contact',
+  '/about',
+  '/inside-the-factory',
+  '/ru',
+  '/ru/products',
+  '/ru/contact',
+  '/ru/about',
+  '/ru/inside-the-factory',
+] as const
 
 /**
  * The font files each page asks for in its head. Only a page with a no-swap headline asks for any
@@ -27,6 +39,16 @@ const HEADLINE_FONTS: Record<(typeof PAGES)[number], RegExp[]> = {
   '/contact': [],
   '/about': [],
   '/inside-the-factory': [/archivo-latin-860-122\./, /instrument-serif-latin-400-italic\./],
+  '/ru': [],
+  '/ru/products': [],
+  '/ru/contact': [],
+  '/ru/about': [],
+  '/ru/inside-the-factory': [
+    /roboto-flex-cyrillic-860-122\./,
+    /cormorant-italic-500-cyrillic\./,
+    /archivo-latin-860-122-caps\./,
+    /instrument-serif-italic-punctuation\./,
+  ],
 }
 
 /**
@@ -109,22 +131,24 @@ for (const path of PAGES) {
   })
 }
 
-test.describe('PF-16 — the first poster on /products is eager and high priority', () => {
-  test('the first product card image carries loading=eager + fetchPriority=high', async ({
-    baseURL,
-    request,
-  }) => {
-    const html = await (await request.get(`${baseURL}/products`)).text()
+for (const path of ['/products', '/ru/products'] as const) {
+  test.describe(`PF-16 — the first poster on ${path} is eager and high priority`, () => {
+    test('the first product card image carries loading=eager + fetchPriority=high', async ({
+      baseURL,
+      request,
+    }) => {
+      const html = await (await request.get(`${baseURL}${path}`)).text()
 
-    const firstImg = html.match(/<img\b[^>]*class="product-card__img"[^>]*>/)?.[0]
-    expect(
-      firstImg,
-      'no product card image found on /products — is the fixture seeded?',
-    ).toBeTruthy()
-    expect(firstImg).toMatch(/loading="eager"/)
-    expect(firstImg).toMatch(/fetchPriority="high"/)
+      const firstImg = html.match(/<img\b[^>]*class="product-card__img"[^>]*>/)?.[0]
+      expect(
+        firstImg,
+        `no product card image found on ${path} — is the fixture seeded?`,
+      ).toBeTruthy()
+      expect(firstImg).toMatch(/loading="eager"/)
+      expect(firstImg).toMatch(/fetchPriority="high"/)
+    })
   })
-})
+}
 
 /**
  * Collects Long Task and Event Timing samples for whatever `act` does, under
@@ -180,71 +204,74 @@ async function collectInteractionMetrics(
  * navigations (`next/link`), which this in-page sample collector cannot safely
  * straddle.
  */
-test.describe('PF-04 + PF-05 — long tasks and an INP proxy across real interactions', () => {
-  test('the theme toggle and typing into the enquiry form stay under the ceilings', async ({
-    page,
-    browserName,
-  }) => {
-    // CDP (the throttle and the long-task/event-timing plumbing it enables) is a
-    // Chromium-only protocol — same guard as the viewer's copy. Without it the firefox
-    // project fails at newCDPSession (measured 2026-09-25; CI never reached it because
-    // the viewer step failed first).
-    test.skip(browserName !== 'chromium', 'CDP is only available in Chromium')
-    // The menu button (and the theme toggle behind it) only exists in the DOM's
-    // visible sense below 720px — `packages/ui/src/notch.css`'s own
-    // `@media (width < 720px)` rule; at desktop width the button is `display: none`.
-    // Most visitors here reach this page from a QR-scanned phone, so a phone width is
-    // also the representative shape, not just what makes the element clickable.
-    await page.setViewportSize({ width: 375, height: 812 })
-    // Score this machine UNTHROTTLED, then throttle it to imitate the reference machine at
-    // 4x (packages/shared/src/cpuCalibration.ts): a flat 4x read ~2.2x higher on CI's
-    // runner than on the Mac for the viewer's copy of this walkthrough.
-    await page.goto('about:blank')
-    const scores: number[] = []
-    for (let i = 0; i < 5; i++) scores.push(await page.evaluate(cpuBenchmarkInPage))
-    const score = scores.sort((a, b) => a - b)[2] as number
-    const rate = calibratedThrottleRate(score)
-    const client = await page.context().newCDPSession(page)
-    await client.send('Emulation.setCPUThrottlingRate', { rate })
+for (const path of ['/contact', '/ru/contact'] as const) {
+  test.describe(`PF-04 + PF-05 — long tasks and an INP proxy across real interactions (${path})`, () => {
+    test('the theme toggle and typing into the enquiry form stay under the ceilings', async ({
+      page,
+      browserName,
+    }) => {
+      // CDP (the throttle and the long-task/event-timing plumbing it enables) is a
+      // Chromium-only protocol — same guard as the viewer's copy. Without it the firefox
+      // project fails at newCDPSession (measured 2026-09-25; CI never reached it because
+      // the viewer step failed first).
+      test.skip(browserName !== 'chromium', 'CDP is only available in Chromium')
+      // The menu button (and the theme toggle behind it) only exists in the DOM's
+      // visible sense below 720px — `packages/ui/src/notch.css`'s own
+      // `@media (width < 720px)` rule; at desktop width the button is `display: none`.
+      // Most visitors here reach this page from a QR-scanned phone, so a phone width is
+      // also the representative shape, not just what makes the element clickable.
+      await page.setViewportSize({ width: 375, height: 812 })
+      // Score this machine UNTHROTTLED, then throttle it to imitate the reference machine at
+      // 4x (packages/shared/src/cpuCalibration.ts): a flat 4x read ~2.2x higher on CI's
+      // runner than on the Mac for the viewer's copy of this walkthrough.
+      await page.goto('about:blank')
+      const scores: number[] = []
+      for (let i = 0; i < 5; i++) scores.push(await page.evaluate(cpuBenchmarkInPage))
+      const score = scores.sort((a, b) => a - b)[2] as number
+      const rate = calibratedThrottleRate(score)
+      const client = await page.context().newCDPSession(page)
+      await client.send('Emulation.setCPUThrottlingRate', { rate })
 
-    await page.goto('/contact')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await scriptsHaveRun(page)
 
-    const samples = await collectInteractionMetrics(page, async () => {
-      await page.locator('.notch__menu-btn').click()
-      await page.locator('.theme-toggle').click()
-      // The open menu dims the page and a tap beside it only closes it (polish X26), so a
-      // visitor closes it before reaching the form: here with Escape.
-      await page.keyboard.press('Escape')
-      await page.locator('input[name="name"]').click()
-      await page.locator('input[name="name"]').fill('Perf Budget Robot')
+      const samples = await collectInteractionMetrics(page, async () => {
+        await page.locator('.notch__menu-btn').click()
+        await page.locator('.theme-toggle').click()
+        // The open menu dims the page and a tap beside it only closes it (polish X26), so a
+        // visitor closes it before reaching the form: here with Escape.
+        await page.keyboard.press('Escape')
+        await page.locator('input[name="name"]').click()
+        await page.locator('input[name="name"]').fill('Perf Budget Robot')
+      })
+
+      // TWO TIERS, by the machine's own score (packages/shared/src/cpuCalibration.ts):
+      //   reference-class (this Mac) — 150/150. Clean at 4x: tbt 0-14ms, inpProxy 56-72ms.
+      //     NOT 300, measured 2026-09-25: at 300 a planted 300ms freeze in ThemeSwitch's
+      //     onClick read tbt 260 / inp 320 and failed only by 20ms on INP. At 150 it fails on
+      //     both; 150 is also under Google's 200ms INP "good" line.
+      //   slower (CI's runner, scores 104-171 on the viewer's run) — 300/300, the ceiling this
+      //     test shipped with. CI has not yet printed this page's numbers (its viewer step
+      //     failed first on every run so far), so this tier is the conservative one: this page
+      //     draws no 3D, so the throttle's calibration applies to nearly all of its work, and
+      //     the planted freeze alone reads inp 320.
+      const referenceClass = isReferenceClass(score)
+      const ceiling = referenceClass ? 150 : 300
+      const result = evaluateInteractionWalkthrough(samples, {
+        tbtCeilingMs: ceiling,
+        inpCeilingMs: ceiling,
+      })
+      // Printed on a pass too, so CI's own numbers are readable in the job log.
+      console.log(
+        `CMS PF-04/05 measured (${path}): tbt=${result.tbt.toFixed(0)}ms worstTask=${result.worstTask.toFixed(0)}ms ` +
+          `inpProxy=${result.inpProxy.toFixed(0)}ms (host benchmark ${score}, throttle ${rate.toFixed(2)}x, ${referenceClass ? 'reference-class' : 'slower'} tier, ceiling ${ceiling}ms)`,
+      )
+      expect(
+        result.ok,
+        `${result.problems.join('; ')} (tbt=${result.tbt.toFixed(0)}ms, ` +
+          `worstTask=${result.worstTask.toFixed(0)}ms, inpProxy=${result.inpProxy.toFixed(0)}ms)`,
+      ).toBe(true)
     })
-
-    // TWO TIERS, by the machine's own score (packages/shared/src/cpuCalibration.ts):
-    //   reference-class (this Mac) — 150/150. Clean at 4x: tbt 0-14ms, inpProxy 56-72ms.
-    //     NOT 300, measured 2026-09-25: at 300 a planted 300ms freeze in ThemeSwitch's
-    //     onClick read tbt 260 / inp 320 and failed only by 20ms on INP. At 150 it fails on
-    //     both; 150 is also under Google's 200ms INP "good" line.
-    //   slower (CI's runner, scores 104-171 on the viewer's run) — 300/300, the ceiling this
-    //     test shipped with. CI has not yet printed this page's numbers (its viewer step
-    //     failed first on every run so far), so this tier is the conservative one: this page
-    //     draws no 3D, so the throttle's calibration applies to nearly all of its work, and
-    //     the planted freeze alone reads inp 320.
-    const referenceClass = isReferenceClass(score)
-    const ceiling = referenceClass ? 150 : 300
-    const result = evaluateInteractionWalkthrough(samples, {
-      tbtCeilingMs: ceiling,
-      inpCeilingMs: ceiling,
-    })
-    // Printed on a pass too, so CI's own numbers are readable in the job log.
-    console.log(
-      `CMS PF-04/05 measured: tbt=${result.tbt.toFixed(0)}ms worstTask=${result.worstTask.toFixed(0)}ms ` +
-        `inpProxy=${result.inpProxy.toFixed(0)}ms (host benchmark ${score}, throttle ${rate.toFixed(2)}x, ${referenceClass ? 'reference-class' : 'slower'} tier, ceiling ${ceiling}ms)`,
-    )
-    expect(
-      result.ok,
-      `${result.problems.join('; ')} (tbt=${result.tbt.toFixed(0)}ms, ` +
-        `worstTask=${result.worstTask.toFixed(0)}ms, inpProxy=${result.inpProxy.toFixed(0)}ms)`,
-    ).toBe(true)
   })
-})
+}

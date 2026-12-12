@@ -76,6 +76,31 @@ describe('what the warm-up asks for', () => {
     expect(productTargets(['https://cms.wear-run.help/api/public/viewer/'])).toEqual([])
   })
 
+  it('classifies Russian garment pages as garment data (deduplicated) and excludes Russian family pages', () => {
+    const ruSitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://wear-run.com/products/rxps/wine</loc></url>
+<url><loc>https://wear-run.com/ru</loc></url>
+<url><loc>https://wear-run.com/ru/products</loc></url>
+<url><loc>https://wear-run.com/ru/products/rxps</loc></url>
+<url><loc>https://wear-run.com/ru/products/rxps/wine</loc></url>
+<url><loc>https://wear-run.com/ru/products/r-avn/navy</loc></url>
+<url><loc>https://wear-run.com/ru/guides/garment-printing-methods</loc></url>
+</urlset>`
+    const ruTargets = warmTargets(ruSitemap)
+    expect(ruTargets.garments).toEqual([
+      'https://cms.wear-run.help/api/public/viewer/rxps/wine',
+      'https://cms.wear-run.help/api/public/viewer/r-avn/navy',
+    ])
+    expect(ruTargets.pages).toEqual([
+      'https://wear-run.com/ru',
+      'https://wear-run.com/ru/products',
+      'https://wear-run.com/ru/guides/garment-printing-methods',
+      'https://wear-run.com/llms.txt',
+      'https://wear-run.com/robots.txt',
+    ])
+  })
+
   it('ignores addresses on any other host', () => {
     const other = SITEMAP.replace('https://wear-run.com/privacy', 'https://example.com/privacy')
     expect(warmTargets(other).pages).not.toContain('https://example.com/privacy')
@@ -125,6 +150,39 @@ describe('the tap data the warm-up asks for', () => {
       stateTreeFor('/guides/garment-printing-methods', '/guides'),
       intentTreeFor('/guides/garment-printing-methods', '/guides'),
     ])
+  })
+
+  it('builds Russian tap targets from /ru and Russian parent paths, never from / or (frontend)', async () => {
+    const targets = await warmTapTargets(
+      ['/ru', '/ru/products', '/ru/guides/garment-printing-methods', '/ru/journal/x'],
+      'https://wear-run.com',
+    )
+    expect(targets.map(({ url }) => new URL(url).pathname)).toEqual([
+      '/ru',
+      '/ru',
+      '/ru/products',
+      '/ru/products',
+      '/ru/guides/garment-printing-methods',
+      '/ru/guides/garment-printing-methods',
+      '/ru/guides/garment-printing-methods',
+      '/ru/guides/garment-printing-methods',
+    ])
+    expect(targets.map(({ headers }) => headers['next-router-state-tree'])).toEqual([
+      stateTreeFor('/ru', '/ru/faq'),
+      intentTreeFor('/ru', '/ru/faq'),
+      stateTreeFor('/ru/products', '/ru'),
+      intentTreeFor('/ru/products', '/ru'),
+      stateTreeFor('/ru/guides/garment-printing-methods', '/ru'),
+      intentTreeFor('/ru/guides/garment-printing-methods', '/ru'),
+      stateTreeFor('/ru/guides/garment-printing-methods', '/ru/guides'),
+      intentTreeFor('/ru/guides/garment-printing-methods', '/ru/guides'),
+    ])
+    for (const { url, headers } of targets) {
+      const decoded = decodeURIComponent(headers['next-router-state-tree'] ?? '')
+      expect(decoded).toContain('"(ru)"')
+      expect(decoded).not.toContain('"(frontend)"')
+      expect(await keepableTapRequest(new Request(url, { headers }))).toBe(true)
+    }
   })
 
   it('every target is a tap the store will keep', async () => {

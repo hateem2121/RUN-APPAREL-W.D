@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { bringIntoView } from '../../lib/bringIntoView'
 import { countryByName, type DialState, editDialCode, nextDialCode } from '../../lib/dialCode'
 import { careersFieldError } from '../../lib/careersForm'
 import { careersMessageRu } from '../../lib/careersForm.ru'
+import { joinPhone, LOOKS_LIKE_EMAIL, looksLikePhone } from '../../lib/inquiry'
 import {
   announcedQuarter,
   fieldError,
@@ -63,8 +65,9 @@ const WORDS_RU: typeof WORDS_EN = {
  * mounted INSIDE the server-rendered `<form>` and acting on it.
  *
  * ⚠️ THE FORM IS COMPLETE WITHOUT THIS. The server sends every field, one Send button and the
- * browser's own checks (`required`, `type="email"`, `maxlength`), so a visitor without
- * JavaScript sends exactly as before. This adds four things on top:
+ * browser's own checks (`required`, `type="text"` with `inputMode="email"` and
+ * `pattern={EMAIL_INPUT_PATTERN}` derived from `LOOKS_LIKE_EMAIL`, `maxlength`), so a visitor
+ * without JavaScript sends exactly as before. This adds four things on top:
  *
  * 1. A field LEFT wrongly filled says what is wrong underneath it (NN/g: show an error once
  *    the person has left the field, never while they are still typing), and the message
@@ -162,15 +165,80 @@ export function InquiryFormEnhancer({
      */
     let dial: DialState = { dial: '', edited: false }
     const code = form.querySelector<HTMLInputElement>('[name="phoneCode"]')
+    const nameField =
+      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-name') : null
+    const emailField =
+      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-email') : null
+    const phoneField =
+      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-phone') : null
+    const messageField =
+      which === 'inquiry' ? form.querySelector<HTMLTextAreaElement>('#inquiry-message') : null
+
+    const syncNonBlankValidity = (field: Checked | null) => {
+      if (!field) return
+      if (!field.value) {
+        field.setCustomValidity('')
+        return
+      }
+      field.setCustomValidity(field.value.trim() ? '' : 'blank')
+    }
+
+    const syncEmailValidity = () => {
+      if (!emailField) return
+      const trimmed = emailField.value.trim()
+      if (!trimmed) {
+        emailField.setCustomValidity('')
+        return
+      }
+      emailField.setCustomValidity(LOOKS_LIKE_EMAIL.test(trimmed) ? '' : 'invalid')
+    }
+
+    const syncPhoneValidity = () => {
+      if (!phoneField) return
+      if (!phoneField.value) {
+        phoneField.setCustomValidity('')
+        return
+      }
+      const combined = joinPhone(code?.value ?? '', phoneField.value)
+      phoneField.setCustomValidity(looksLikePhone(combined) ? '' : 'invalid')
+    }
+
+    const syncFieldValidity = (field: Checked) => {
+      if (field === nameField || field === messageField) syncNonBlankValidity(field)
+      else if (field === emailField) syncEmailValidity()
+      else if (field === phoneField) syncPhoneValidity()
+    }
+
+    // Also sync values restored by Back or typed before hydration.
+    syncNonBlankValidity(nameField)
+    syncEmailValidity()
+    syncPhoneValidity()
+    syncNonBlankValidity(messageField)
+
+    const refreshPhoneAfterCodeChange = () => {
+      syncPhoneValidity()
+      if (!phoneField) return
+      if (
+        phoneField.getAttribute('aria-invalid') === 'true' ||
+        (phoneField.value !== '' && touched.has(phoneField))
+      ) {
+        refresh(phoneField)
+      }
+    }
+
     const onCountry = (event: Event) => {
       const field = event.target as HTMLInputElement
       if (field.name === 'phoneCode') {
         dial = editDialCode(field.value)
+        refreshPhoneAfterCodeChange()
         return
       }
       if (field.name !== 'country' || !code) return
       dial = nextDialCode(dial, countryByName(field.value)?.code ?? '')
-      if (!dial.edited) code.value = dial.dial ? `+${dial.dial}` : ''
+      if (!dial.edited) {
+        code.value = dial.dial ? `+${dial.dial}` : ''
+        refreshPhoneAfterCodeChange()
+      }
     }
 
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')
@@ -189,7 +257,6 @@ export function InquiryFormEnhancer({
     /** Show or clear one field's sentence, and say so to assistive technology. */
     const mark = (field: Checked): string | null => {
       const text = messages(field.name, field.validity, field.validationMessage)
-      // The file picker shows its own sentence, so it has no note here; it still joins the list.
       const note = document.getElementById(`${field.id}-error`)
       if (!note) return text
       // Only this note's id is added or removed, so a field's other descriptions survive.
@@ -239,6 +306,7 @@ export function InquiryFormEnhancer({
       const field = event.target as Checked
       if (!field.matches?.(CHECKED)) return
       touched.add(field)
+      syncFieldValidity(field)
       // Corrections are acknowledged at once; new complaints wait for the field to be left.
       if (field.getAttribute('aria-invalid') === 'true' && field.validity.valid) {
         mark(field)
@@ -255,6 +323,10 @@ export function InquiryFormEnhancer({
     const onLeave = (event: Event) => {
       const field = event.target as Checked
       if (!field.matches?.(CHECKED) || !touched.has(field)) return
+      syncFieldValidity(field)
+      // Clicking Send blurs the focused field on mousedown; showing its inline error here shifts
+      // the button down before mouseup in Firefox, swallowing the click. Submit's `invalid` runs next.
+      if ((event as FocusEvent).relatedTarget === button) return
       refresh(field)
     }
 
@@ -414,6 +486,7 @@ export function InquiryFormEnhancer({
     form.addEventListener('inquiry-checked', onChecked)
     form.addEventListener('submit', onSubmit)
     form.addEventListener('input', onCountry)
+    form.addEventListener('change', onCountry)
     button?.addEventListener('animationend', onShaken)
     window.addEventListener('pageshow', onShow)
     return () => {
@@ -421,6 +494,7 @@ export function InquiryFormEnhancer({
       progress.remove()
       delete form.dataset.enhanced
       form.removeEventListener('input', onCountry)
+      form.removeEventListener('change', onCountry)
       button?.removeEventListener('animationend', onShaken)
       form.removeEventListener('invalid', onInvalid, true)
       form.removeEventListener('input', onInput)
@@ -430,7 +504,7 @@ export function InquiryFormEnhancer({
       form.removeEventListener('submit', onSubmit)
       window.removeEventListener('pageshow', onShow)
     }
-  }, [messages, words])
+  }, [messages, which, words])
 
   useEffect(() => {
     if (focusList.current && problems.length > 0) list.current?.focus()
@@ -457,10 +531,18 @@ export function InquiryFormEnhancer({
                   href={`#${problem.id}`}
                   onClick={(event) => {
                     // A link to an input scrolls to it in every browser but focuses it in few.
+                    // Most fields use sibling `<label htmlFor>` rather than wrapping labels (and
+                    // `#inquiry-files` is visually hidden behind its drop-zone label), so fall back
+                    // from the field wrapper / wrapping label to `labels?.[0]` and finally the field.
                     event.preventDefault()
                     const field = document.getElementById(problem.id)
-                    field?.closest('label')?.scrollIntoView({ block: 'center' })
-                    field?.focus({ preventScroll: true })
+                    if (!field) return
+                    const scrollTarget =
+                      field.closest('.inquiry-form__field, .inquiry-form__own, label') ??
+                      (field as HTMLInputElement | HTMLTextAreaElement).labels?.[0] ??
+                      field
+                    bringIntoView(scrollTarget)
+                    field.focus({ preventScroll: true })
                   }}
                 >
                   {problem.text}
