@@ -33,6 +33,7 @@ import type { Document, Material, Texture } from '@gltf-transform/core'
 import { PropertyType } from '@gltf-transform/core'
 import { createTransform, dedup } from '@gltf-transform/functions'
 import sharp from 'sharp'
+import { runWithTexturePool } from './concurrency-pool'
 
 /** gltf-transform's `EPS` in `getTextureFactor`, in 0..255 units: `3 / 255` of the full range. */
 export const SOLID_MAX_RANGE = 3
@@ -139,11 +140,17 @@ export interface SolidSplitResult {
 }
 
 export function splitSharedSolidTextures(
-  options: { onResult?: (result: SolidSplitResult) => void } = {},
+  options: { concurrency?: number | undefined; onResult?: (result: SolidSplitResult) => void } = {},
 ) {
   return createTransform('splitSharedSolidTextures', async (document: Document): Promise<void> => {
     const result: SolidSplitResult = { split: [] }
     const materials = document.getRoot().listMaterials()
+    const candidates: {
+      index: number
+      texture: Texture
+      image: Uint8Array
+      bindings: { material: Material; set: (m: Material, t: Texture) => void }[]
+    }[] = []
     for (const [index, texture] of document.getRoot().listTextures().entries()) {
       const bindings: { material: Material; set: (m: Material, t: Texture) => void }[] = []
       for (const material of materials)
@@ -151,7 +158,15 @@ export function splitSharedSolidTextures(
           if (get(material) === texture) bindings.push({ material, set })
       if (bindings.length < 2) continue
       const image = texture.getImage()
-      if (!image || !(await isSolidPicture(image))) continue
+      if (!image) continue
+      candidates.push({ index, texture, image, bindings })
+    }
+    const solidFlags = await runWithTexturePool(candidates, options.concurrency, (candidate) =>
+      isSolidPicture(candidate.image),
+    )
+    for (let i = 0; i < candidates.length; i++) {
+      if (!solidFlags[i]) continue
+      const { index, texture, image, bindings } = candidates[i]!
       // The first binding keeps the original; every other one gets its own copy.
       for (const { material, set } of bindings.slice(1)) {
         const copy = document

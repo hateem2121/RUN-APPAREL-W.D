@@ -4,6 +4,7 @@ import { findArtworkTexturesByGeometry, isThreadOrHardwareName } from './artwork
 import { EXTTextureWebP } from '@gltf-transform/extensions'
 import { createTransform, listTextureSlots } from '@gltf-transform/functions'
 import sharp, { type OutputInfo } from 'sharp'
+import { runWithTexturePool } from './concurrency-pool'
 import { rasterProcessingError } from './raster-processing-refusal'
 import {
   type AlphaProfile,
@@ -108,6 +109,8 @@ export interface ArtworkTextureOptions {
    * saving; only a cut-out's picture is spared it.
    */
   cutoutMaxSize?: number
+  /** Maximum number of textures processed concurrently. Defaults to min(availableParallelism(), 4). */
+  concurrency?: number | undefined
   onResult?: (result: TextureArtworkResult) => void
 }
 
@@ -559,13 +562,26 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
         dataResized: [],
       }
 
-      for (const texture of document.getRoot().listTextures()) {
-        const image = texture.getImage()
-        if (!image || !DECODABLE.has(texture.getMimeType())) {
-          result.skipped++
-          continue
-        }
+      type EncodedOutcome = {
+        artwork: boolean
+        data: boolean
+        alphaBoosted: boolean
+        wasResized: boolean
+        encoded: Uint8Array
+      }
 
+      const textures = document.getRoot().listTextures()
+      const decodable: { index: number; texture: Texture; image: Uint8Array }[] = []
+      for (const [index, texture] of textures.entries()) {
+        const image = texture.getImage()
+        if (!image || !DECODABLE.has(texture.getMimeType())) continue
+        decodable.push({ index, texture, image })
+      }
+
+      const outcomes = await runWithTexturePool<
+        { index: number; texture: Texture; image: Uint8Array },
+        EncodedOutcome
+      >(decodable, options.concurrency, async ({ texture, image }) => {
         // Either signal is enough. The name check is narrow and precise; the
         // geometric one is language-independent and catches what no word list can.
         // Their failure directions are the same and safe: a false positive gives
@@ -614,6 +630,7 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
           // the resized one would preserve the wrong number.
           let encoded: Buffer
           let info: OutputInfo
+          let alphaBoosted = false
           if (artwork && cutoutTextures.has(texture)) {
             const raw = await resized.ensureAlpha().raw().toBuffer({ resolveWithObject: true })
             const channels = raw.info.channels
@@ -628,9 +645,7 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
               for (let i = 0, j = channels - 1; i < pixels; i++, j += channels) {
                 raw.data[j] = alpha[i] ?? 0
               }
-              result.alphaBoosted.push(
-                texture.getName() || texture.getURI() || `#${result.artwork + 1}`,
-              )
+              alphaBoosted = true
             }
             const out = await sharp(raw.data, {
               raw: { width: raw.info.width, height: raw.info.height, channels },
@@ -645,31 +660,63 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
             info = out.info
           }
 
-          if (
+          const wasResized = Boolean(
             before?.width &&
-            before.height &&
-            (info.width < before.width || info.height < before.height)
-          ) {
-            const label = texture.getName() || texture.getURI() || `#${result.artwork + 1}`
-            if (artwork) result.artworkResized.push(label)
-            else if (data) result.dataResized.push(label)
-            else result.standardResized.push(label)
-          }
+              before.height &&
+              (info.width < before.width || info.height < before.height),
+          )
 
-          texture.setImage(new Uint8Array(encoded)).setMimeType('image/webp')
-          const uri = texture.getURI()
-          if (uri) texture.setURI(uri.replace(/\.[a-z0-9]+$/i, '.webp'))
-
-          if (artwork) {
-            result.artwork++
-            result.artworkNames.push(texture.getName() || texture.getURI() || `#${result.artwork}`)
-          } else {
-            result.standard++
+          return {
+            artwork,
+            data,
+            alphaBoosted,
+            wasResized,
+            encoded: new Uint8Array(encoded),
           }
         } catch (error) {
           // 29 October: a 335-million-pixel PNG survived this catch and reached phones.
           // Keep the source intact, but refuse this output; never silently bless skipped raster data.
           throw rasterProcessingError(texture.getName() || texture.getURI() || '(unnamed)', error)
+        }
+      })
+
+      const outcomeByIndex = new Map<number, EncodedOutcome>()
+      for (let i = 0; i < decodable.length; i++) {
+        outcomeByIndex.set(decodable[i]!.index, outcomes[i]!)
+      }
+
+      // Apply all document mutations and result counters strictly in original listTextures()
+      // order so GLB output, URI updates, and anonymous `#N` labels are byte-for-byte
+      // identical regardless of worker completion order.
+      for (const [index, texture] of textures.entries()) {
+        const outcome = outcomeByIndex.get(index)
+        if (!outcome) {
+          result.skipped++
+          continue
+        }
+
+        if (outcome.alphaBoosted) {
+          result.alphaBoosted.push(
+            texture.getName() || texture.getURI() || `#${result.artwork + 1}`,
+          )
+        }
+
+        if (outcome.wasResized) {
+          const label = texture.getName() || texture.getURI() || `#${result.artwork + 1}`
+          if (outcome.artwork) result.artworkResized.push(label)
+          else if (outcome.data) result.dataResized.push(label)
+          else result.standardResized.push(label)
+        }
+
+        texture.setImage(outcome.encoded).setMimeType('image/webp')
+        const uri = texture.getURI()
+        if (uri) texture.setURI(uri.replace(/\.[a-z0-9]+$/i, '.webp'))
+
+        if (outcome.artwork) {
+          result.artwork++
+          result.artworkNames.push(texture.getName() || texture.getURI() || `#${result.artwork}`)
+        } else {
+          result.standard++
         }
       }
 
