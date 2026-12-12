@@ -42,6 +42,22 @@ describe('applyCrawlerCacheHeaders', () => {
     expect(headers.get('cache-control')).toBe('public, no-transform')
     expect(headers.get('cache-control')?.match(/no-transform/g)).toHaveLength(1)
   })
+
+  it('deletes static ETag and Last-Modified while keeping Vary, Cache-Control, and CSP', () => {
+    const headers = applyCrawlerCacheHeaders(
+      new Headers({
+        etag: '"6193e10b57754cf5485b3b6c5dd74b31"',
+        'last-modified': 'Sat, 14 Nov 2026 22:37:56 GMT',
+        'cache-control': 'public, max-age=0, must-revalidate',
+        'content-security-policy': "default-src 'self'",
+      }),
+    )
+    expect(headers.get('etag')).toBeNull()
+    expect(headers.get('last-modified')).toBeNull()
+    expect(headers.get('vary')).toBe('User-Agent')
+    expect(headers.get('cache-control')).toBe('public, max-age=0, must-revalidate, no-transform')
+    expect(headers.get('content-security-policy')).toBe("default-src 'self'")
+  })
 })
 
 describe('carriesNoTransform', () => {

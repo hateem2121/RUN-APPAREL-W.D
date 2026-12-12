@@ -1,4 +1,4 @@
-import { GARMENT_PATH_PREFIX } from '@run-apparel/shared'
+import { garmentPathPrefix } from '@run-apparel/shared'
 
 /**
  * Whether a path lives under the `/.well-known/` prefix RFC 8615 reserves for
@@ -47,8 +47,8 @@ export function isWellKnownPath(pathname: string): boolean {
  * Three exclusions, each for its own reason:
  *   - `/` is the site root, not a broken link. It parses to null like everything
  *     else here, so without this it would 404 the homepage.
- *   - Non-GET: a 404 on a HEAD or OPTIONS says something different, and nothing
- *     about this decision was measured for them.
+ *   - Methods other than GET/HEAD: POST, OPTIONS, etc. are excluded, while HEAD
+ *     follows GET so crawlers and link checkers see the same 404 status (2026-12-12).
  *   - Non-HTML: a real file that Static Assets served — robots.txt, sitemap.xml, a
  *     font — is not a missing page. Checking the CONTENT TYPE rather than a list of
  *     known paths is what keeps this correct as files are added, the same reasoning
@@ -62,7 +62,7 @@ export function shouldReturnNotFound(args: {
 }): boolean {
   const { pathname, method, routeParsed, contentType } = args
   if (pathname === '/') return false
-  if (method !== 'GET') return false
+  if (method !== 'GET' && method !== 'HEAD') return false
   if (!(contentType ?? '').includes('text/html')) return false
   // RFC 8615's reserved prefix is never a product page, however the shared
   // slug parser happened to read it — see `isWellKnownPath` above. Checked
@@ -93,10 +93,11 @@ export function shouldReturnNotFound(args: {
   // identifiers printed on QR tags, and `normalizeSlug` strips a dot to a hyphen
   // rather than preserving it, so no live URL can reach this branch.
   //
-  // The website's garment folder (`/products/<file>`, since the domain move of 2026-09-28)
-  // is looked past first, or a missing file there is two segments and escapes this rule.
-  const all = pathname.split('/').filter(Boolean)
-  const segments = `/${all[0]}` === GARMENT_PATH_PREFIX ? all.slice(1) : all
+  // The website's garment folders (`/products/<file>` since 2026-09-28 and
+  // `/ru/products/<file>` since 2026-11-16) are looked past first, or a missing
+  // file there is two or three segments and escapes this rule (2026-12-12).
+  const prefix = garmentPathPrefix(pathname)
+  const segments = (prefix ? pathname.slice(prefix.length) : pathname).split('/').filter(Boolean)
   if (segments.length === 1 && segments[0]?.includes('.')) return true
   if (routeParsed) return false
   return true

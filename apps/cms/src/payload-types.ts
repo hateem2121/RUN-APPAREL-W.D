@@ -560,6 +560,14 @@ export interface Event {
    * Page response (web vitals only): milliseconds the slowest tap, click or key press of the visit took to show on screen.
    */
   inpMs?: number | null;
+  /**
+   * 3D model load time (model_loaded only): milliseconds from download start until the garment finished loading.
+   */
+  durationMs?: number | null;
+  /**
+   * 3D model size (model_loaded only): total bytes downloaded when the response reported content-length.
+   */
+  bytes?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1283,6 +1291,8 @@ export interface EventsSelect<T extends boolean = true> {
   lcpMs?: T;
   cls?: T;
   inpMs?: T;
+  durationMs?: T;
+  bytes?: T;
   updatedAt?: T;
   createdAt?: T;
 }

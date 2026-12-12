@@ -136,6 +136,36 @@ describe('the Latin fonts are preloaded, and only those', () => {
       )
     },
   )
+
+  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
+    'keeps Cyrillic @font-face rules out of dist/index.html and CMS-only fonts out of dist/assets/',
+    () => {
+      const html = readFileSync(INDEX, 'utf8')
+      expect(
+        html,
+        'dist/index.html inlines Cyrillic @font-face rules — keep cyrillic-viewer.css in src/lib/ru.ts',
+      ).not.toMatch(/roboto-flex|cormorant/)
+
+      const assets = join(DIST, 'assets')
+      const files = existsSync(assets) ? readdirSync(assets) : []
+      for (const cmsOnly of [
+        'archivo-latin-860-122-caps',
+        'roboto-flex-cyrillic-860-122',
+        'instrument-serif-italic-punctuation',
+      ]) {
+        expect(
+          files.some((f) => f.includes(cmsOnly)),
+          `CMS-only font "${cmsOnly}" entered apps/viewer/dist/assets/`,
+        ).toBe(false)
+      }
+
+      const ruCss = files.filter((f) => /^ru-.*\.css$/.test(f))
+      expect(ruCss, 'expected a lazy ru-*.css stylesheet chunk').toHaveLength(1)
+      const ruCssSource = readFileSync(join(assets, ruCss[0] as string), 'utf8')
+      expect(ruCssSource).toMatch(/roboto-flex-cyrillic-wdth-100-125/)
+      expect(ruCssSource).toMatch(/cormorant-italic-500-cyrillic/)
+    },
+  )
 })
 
 describe('the head', () => {

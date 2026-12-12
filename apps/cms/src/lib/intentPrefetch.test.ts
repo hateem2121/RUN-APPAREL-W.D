@@ -21,6 +21,9 @@ describe('shouldPrefetchOnIntent', () => {
   it('fetches another website page ahead', () => {
     expect(intent()).toBe(true)
     expect(intent({ href: 'https://wear-run.com/about', target: '_self' })).toBe(true)
+    expect(intent({ href: '/ru/products', here: new URL('https://wear-run.com/ru/faq') })).toBe(
+      true,
+    )
   })
 
   it.each([
@@ -28,7 +31,14 @@ describe('shouldPrefetchOnIntent', () => {
     ['a garment page, which the viewer Worker draws', { href: '/products/r-asb/petrol' }],
     ['a garment page with a query', { href: '/products/r-asb/petrol?x' }],
     ['a family page, which the viewer Worker draws too', { href: '/products/r-asb' }],
+    [
+      'a Russian garment page, which the viewer Worker draws',
+      { href: '/ru/products/r-asb/petrol' },
+    ],
+    ['a Russian garment page with a query', { href: '/ru/products/r-asb/petrol?x' }],
+    ['a Russian family page, which the viewer Worker draws too', { href: '/ru/products/r-asb' }],
     ['Save-Data', { saveData: true }],
+    ['Save-Data (Russian)', { href: '/ru/products', saveData: true }],
     ['a download', { download: true }],
     ['a new tab', { target: '_blank' }],
     ['the current page', { href: '/faq' }],

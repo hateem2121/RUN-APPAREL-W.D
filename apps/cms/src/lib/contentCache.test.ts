@@ -104,7 +104,7 @@ describe('the content cache policy', () => {
 describe('content.ts implements that policy', () => {
   const source = () => readFileSync(join(import.meta.dirname, 'content.ts'), 'utf8')
 
-  it('checks the cache before reading, in both readers, unless drawing a page to keep', () => {
+  it('checks the cache before reading, in all three readers, unless drawing a page to keep', () => {
     const code = source()
     expect(code).toMatch(
       /if \(!drawingToKeep\(\) && settingsCache && settingsCache\.expires > Date\.now\(\)\)/,
@@ -112,11 +112,14 @@ describe('content.ts implements that policy', () => {
     expect(code).toMatch(
       /if \(!drawingToKeep\(\) && productsCache && productsCache\.expires > Date\.now\(\)\)/,
     )
+    expect(code).toMatch(
+      /if \(!drawingToKeep\(\) && clientQuotesCache && clientQuotesCache\.expires > Date\.now\(\)\)/,
+    )
   })
 
-  it('both readers spoil a kept page when they fall back', () => {
+  it('all three readers spoil a kept page when they fall back', () => {
     const code = source()
-    for (const name of ['getSiteSettings', 'getProductCards']) {
+    for (const name of ['getSiteSettings', 'getProductCards', 'getClientQuotes']) {
       const body = new RegExp(`export async function ${name}[\\s\\S]*?\\n}`).exec(code)?.[0] ?? ''
       const fallback = body.slice(body.indexOf('} catch'))
       expect(fallback, `${name}: a fallback page could be kept for a day`).toContain(
@@ -130,9 +133,11 @@ describe('content.ts implements that policy', () => {
     const code = source()
     const settings = /export async function getSiteSettings[\s\S]*?\n}/.exec(code)?.[0] ?? ''
     const products = /export async function getProductCards[\s\S]*?\n}/.exec(code)?.[0] ?? ''
+    const quotes = /export async function getClientQuotes[\s\S]*?\n}/.exec(code)?.[0] ?? ''
     for (const [name, body] of [
       ['getSiteSettings', settings],
       ['getProductCards', products],
+      ['getClientQuotes', quotes],
     ] as const) {
       const assign = body.indexOf('Cache = { value')
       const catchAt = body.indexOf('} catch')
@@ -141,5 +146,19 @@ describe('content.ts implements that policy', () => {
         catchAt,
       )
     }
+  })
+
+  it('restricts getProductCards and getClientQuotes queries to required fields', () => {
+    const code = source()
+    const products = /export async function getProductCards[\s\S]*?\n}/.exec(code)?.[0] ?? ''
+    expect(products).toContain('pagination: false')
+    expect(products).toContain('joins: false')
+    expect(products).toContain('select:')
+    expect(products).not.toContain('renderScreen')
+    expect(products).not.toContain('rawUploads:')
+
+    const quotes = /export async function getClientQuotes[\s\S]*?\n}/.exec(code)?.[0] ?? ''
+    expect(quotes).toContain('readPublishedClientQuotes')
+    expect(quotes).toContain("reportCaught('content.case-studies'")
   })
 })
