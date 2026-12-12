@@ -162,14 +162,18 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // Mobile inquiry top WhatsApp/Email bar and split 3-step guide below the form (2026-12-12);
-  // the time `date` printed after the edit. Before: WhatsApp link beside the form's Send button
-  // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
-  // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
-  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
-  // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
-  // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T15:56:56+05:00', '605f7191c546'),
+  // Mobile inquiry top WhatsApp/Email bar and split 3-step guide below the form (2026-12-12;
+  // initially 2026-12-12T15:56:56+05:00), merged with derived email/phone/non-blank input
+  // attributes (including autoCapitalize="none" and autoCorrect="off" on #inquiry-email) on
+  // ContactPage.tsx and allowlisted `fields` notice words in inquiryForm.ts / inquiryForm.ru.ts
+  // (2026-12-12T15:26:53+05:00); the time `date` printed after the merge. Before: WhatsApp link
+  // beside the form's Send button (2026-12-12T12:45:17+05:00), site-wide minimum
+  // (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then
+  // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form
+  // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
+  // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number
+  // (2026-10-26T20:13:15+05:00).
+  '/contact': page('2026-12-12T17:20:42+05:00', '1f36b1b55fc7'),
   // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
   // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
   // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that
