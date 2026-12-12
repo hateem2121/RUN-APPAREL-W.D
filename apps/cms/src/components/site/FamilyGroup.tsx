@@ -12,8 +12,10 @@ type FamilyGroupProps = {
   page: FamilyPage | null
   products: ProductCard[]
   soon: boolean
-  /** The first card's place on the whole page: the page's first card loads its picture first. */
+  /** The first card's place on the whole page, for `startsFar` and (above the fold) loading priority. */
   start: number
+  /** Cards sit below a full-bleed hero, so every card poster loads lazily behind the hero still. */
+  belowHero?: boolean
   /** Russian section (2026-11-15): the family's name and the group's words in Russian. */
   locale?: Locale
 }
@@ -33,6 +35,7 @@ export function FamilyGroup({
   products,
   soon,
   start,
+  belowHero,
   locale = 'en',
 }: FamilyGroupProps) {
   const name = locale === 'ru' ? (FAMILY_NAMES_RU[entry.name] ?? entry.name) : entry.name
@@ -76,6 +79,7 @@ export function FamilyGroup({
               key={product.slug}
               product={product}
               index={start + index}
+              belowHero={belowHero}
               heading="h3"
               locale={locale}
             />

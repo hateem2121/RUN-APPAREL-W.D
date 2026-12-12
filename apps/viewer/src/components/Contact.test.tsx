@@ -84,7 +84,10 @@ describe('contact buttons (shared by all three surfaces)', () => {
       'ContactSection',
       <ContactSection key="s" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
     ],
-    ['MobileActionBar', <MobileActionBar key="m" settings={SETTINGS} enquiry={ENQUIRY} />],
+    [
+      'StageContact',
+      <StageContact key="st" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
   ])('%s builds a mailto carrying the garment context', (_label, node) => {
     render(node)
 
@@ -103,7 +106,14 @@ describe('contact buttons (shared by all three surfaces)', () => {
       'ContactSection',
       <ContactSection key="s" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
     ],
-    ['MobileActionBar', <MobileActionBar key="m" settings={SETTINGS} enquiry={ENQUIRY} />],
+    [
+      'StageContact',
+      <StageContact key="st" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
+    [
+      'MobileActionBar',
+      <MobileActionBar key="m" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
   ])('%s opens WhatsApp safely in a new tab', (_label, node) => {
     render(node)
 
@@ -118,53 +128,118 @@ describe('contact buttons (shared by all three surfaces)', () => {
     expect(wa?.querySelector('.visually-hidden')?.textContent?.trim()).toBe('(opens in a new tab)')
   })
 
-  it('keeps the verb on the mobile action bar, and only the desktop rail is compact', () => {
-    /**
-     * ⚠️ REVERSED 2026-08-14 BY OWNER DECISION. This asserted the opposite.
-     *
-     * The action bar is the persistent call to action on the device this product
-     * is actually opened with — someone scans a QR code on a garment tag with a
-     * phone — and "Email" alone reads as the label of a field rather than as an
-     * invitation to do something. It is the one surface where the verb is the
-     * point, so it is the one surface that should not have dropped it.
-     *
-     * Measured at 320px before shipping: both full labels fit on one line. The
-     * audit had recorded the layout overflowing at that width, which is why the
-     * check was necessary and why it had to come after the header fix.
-     *
-     * ⚠️ `compact` WAS DELETED WITH <StickyContactRail> on 2026-09-04. It was the
-     * only surface that used it, and both surviving surfaces carry comments saying
-     * they deliberately do not — the verb is the point on the only conversion path
-     * in the product. Every contact link now reads "Email Us" / "WhatsApp Us".
-     */
-    render(<MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} />)
-    expect(host.textContent).toContain('Email Us')
-    expect(host.textContent).toContain('WhatsApp Us')
+  it('promotes Ask about this garment as primary beside ghost WhatsApp Us in MobileActionBar', () => {
+    render(<MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
+    const buttons = [...host.querySelectorAll<HTMLAnchorElement>('.action-bar a')]
+    expect(buttons.map((a) => a.textContent)).toEqual([
+      'Ask about this garment',
+      'WhatsApp Us ↗ (opens in a new tab)',
+    ])
+    expect(buttons[0]?.getAttribute('href')).toBe(
+      'https://wear-run.com/contact?garment=n001&colour=wine#inquiry',
+    )
+    expect(buttons.map((a) => a.classList.contains('btn--primary'))).toEqual([true, false])
+    expect(buttons.map((a) => a.classList.contains('btn--ghost'))).toEqual([false, true])
+    expect(anchors().find((a) => a.getAttribute('href')?.startsWith('mailto:'))).toBeUndefined()
+  })
 
-    render(<ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
-    expect(host.textContent).toContain('Email Us')
+  it('leads StageContact with primary Ask about this garment above ghost WhatsApp Us and Email Us', () => {
+    render(<StageContact settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
+    const buttons = [...host.querySelectorAll<HTMLAnchorElement>('.stage__contact a')]
+    expect(buttons.map((a) => a.textContent)).toEqual([
+      'Ask about this garment',
+      'WhatsApp Us ↗ (opens in a new tab)',
+      'Email Us',
+    ])
+    expect(buttons[0]?.getAttribute('href')).toBe(
+      'https://wear-run.com/contact?garment=n001&colour=wine#inquiry',
+    )
+    expect(buttons[0]?.classList.contains('contact__ask')).toBe(true)
+    expect(buttons.map((a) => a.classList.contains('btn--primary'))).toEqual([true, false, false])
+    expect(buttons.map((a) => a.classList.contains('btn--ghost'))).toEqual([false, true, true])
   })
 
   it.each([
-    ['StageContact', 'garment-top', <StageContact key="t" settings={SETTINGS} enquiry={ENQUIRY} />],
+    [
+      'StageContact',
+      <StageContact key="st" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} actionGlow />,
+    ],
+    [
+      'MobileActionBar',
+      <MobileActionBar
+        key="m"
+        settings={SETTINGS}
+        enquiry={ENQUIRY}
+        garment={GARMENT}
+        actionGlow
+      />,
+    ],
+  ])(
+    '%s opens the Russian form on /ru/ pages and emits ask_about_garment analytics',
+    (_label, node) => {
+      const before = window.location.pathname
+      const win = window as unknown as { dataLayer?: unknown[]; runTrackersStarted?: boolean }
+      const events: { event: string; product?: string; variant?: string }[] = []
+      const listen = (event: Event) =>
+        events.push(
+          (event as CustomEvent<{ event: string; product?: string; variant?: string }>).detail,
+        )
+      const stay = (event: Event) => event.preventDefault()
+      document.addEventListener('run:analytics', listen)
+      document.addEventListener('click', stay)
+      try {
+        window.history.pushState({}, '', '/ru/products/n001/wine')
+        render(node)
+        const ask = host.querySelector<HTMLAnchorElement>('.contact__ask')
+        expect(ask?.getAttribute('href')).toBe(
+          'https://wear-run.com/ru/contact?garment=n001&colour=wine#inquiry',
+        )
+        expect(ask?.classList.contains('btn--action-glow')).toBe(true)
+
+        win.runTrackersStarted = true
+        ask?.click()
+        expect(events).toEqual([{ event: 'ask_about_garment', product: 'N001', variant: 'wine' }])
+        const queued = (win.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>))
+        expect(queued).toEqual([
+          ['event', 'ask_about_garment', { garment_code: 'N001', colour: 'Wine' }],
+        ])
+      } finally {
+        window.history.pushState({}, '', before)
+        document.removeEventListener('run:analytics', listen)
+        document.removeEventListener('click', stay)
+        delete win.dataLayer
+        delete win.runTrackersStarted
+      }
+    },
+  )
+
+  it.each([
+    [
+      'StageContact',
+      'garment-top',
+      2,
+      <StageContact key="t" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
     [
       'MobileActionBar',
       'garment-bar',
-      <MobileActionBar key="m" settings={SETTINGS} enquiry={ENQUIRY} />,
+      1,
+      <MobileActionBar key="m" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
     ],
     [
       'ContactSection',
       'garment-section',
+      2,
       <ContactSection key="s" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
     ],
   ])(
-    '%s marks its Email and WhatsApp links with data-contact-place="%s"',
-    (_label, place, node) => {
+    '%s marks its direct contact links with data-contact-place="%s"',
+    (_label, place, expectedCount, node) => {
       render(node)
       const contactLinks = anchors().filter((a) =>
         /^(mailto:|https:\/\/wa\.me\/)/.test(a.getAttribute('href') ?? ''),
       )
-      expect(contactLinks).toHaveLength(2)
+      expect(contactLinks).toHaveLength(expectedCount)
       for (const a of contactLinks) {
         expect(a.getAttribute('data-contact-place')).toBe(place)
       }

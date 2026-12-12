@@ -51,7 +51,7 @@ const PHONES = [
 ] as const
 
 const bar = (page: Page) => page.locator('.action-bar')
-const emailLinks = (page: Page) => page.getByRole('link', { name: 'Email Us' })
+const askLinks = (page: Page) => page.getByRole('link', { name: 'Ask about this garment' })
 
 /** Put the in-page pair in the middle of the screen, or the very top of the page again. */
 const showPair = (page: Page) =>
@@ -92,9 +92,7 @@ test.describe('the fixed bar steps aside while the same buttons are in the page 
       await expect(bar(page)).toBeVisible()
 
       // At the top the bar is the only pair in view, and the page's own pair is also in the tree.
-      await expect(emailLinks(page), 'the bar and the in-page pair are both reachable').toHaveCount(
-        2,
-      )
+      await expect(askLinks(page), 'the bar and the in-page pair are both reachable').toHaveCount(2)
       expect((await barStyle(page)).visibility).toBe('visible')
 
       // The in-page pair on screen: the bar fades, then leaves the accessibility tree.
@@ -107,8 +105,8 @@ test.describe('the fixed bar steps aside while the same buttons are in the page 
         .toBe('hidden')
       expect((await barStyle(page)).opacity).toBe(0)
       await expect(
-        emailLinks(page),
-        'two "Email Us" links are still reachable: the hidden bar is in the tab order',
+        askLinks(page),
+        'two "Ask about this garment" links are still reachable: the hidden bar is in the tab order',
       ).toHaveCount(1)
       await expect(page.getByRole('link', { name: 'WhatsApp Us' })).toHaveCount(1)
 
@@ -121,9 +119,9 @@ test.describe('the fixed bar steps aside while the same buttons are in the page 
         })
         .toBe('visible')
       await expect.poll(async () => (await barStyle(page)).opacity).toBe(1)
-      await expect(emailLinks(page)).toHaveCount(2)
-      await bar(page).getByRole('link', { name: 'Email Us' }).focus()
-      await expect(bar(page).getByRole('link', { name: 'Email Us' })).toBeFocused()
+      await expect(askLinks(page)).toHaveCount(2)
+      await bar(page).getByRole('link', { name: 'Ask about this garment' }).focus()
+      await expect(bar(page).getByRole('link', { name: 'Ask about this garment' })).toBeFocused()
     })
   }
 
@@ -131,8 +129,8 @@ test.describe('the fixed bar steps aside while the same buttons are in the page 
     await page.setViewportSize({ width: 402, height: 874 })
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const barEmail = bar(page).getByRole('link', { name: 'Email Us' })
-    await barEmail.focus()
+    const barAsk = bar(page).getByRole('link', { name: 'Ask about this garment' })
+    await barAsk.focus()
     await showPair(page)
     // The observer has seen the pair (the attribute is the module's whole output), and the
     // stylesheet is what keeps the bar up for the visitor standing on it: no timer to guess at.
@@ -144,7 +142,7 @@ test.describe('the fixed bar steps aside while the same buttons are in the page 
       'visible',
     )
     expect((await barStyle(page)).opacity, 'the bar faded under the focused visitor').toBe(1)
-    await expect(barEmail).toBeFocused()
+    await expect(barAsk).toBeFocused()
 
     // Focus moves to the in-page pair: now there is nothing to keep the bar, and it goes.
     await page.locator('.contact__buttons').getByRole('link', { name: 'Email Us' }).focus()

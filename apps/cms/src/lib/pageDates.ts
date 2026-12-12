@@ -144,10 +144,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // dots change the garment, the shipping map draws its routes with country names, and №03's first
   // frame waits until it is on screen).
   '/': page('2026-12-12T15:56:55+05:00', '352dc9a8d103'),
-  // 12 Dec 2026: ProductsFilm.tsx subscribes to the shared reduced-motion preference; the page's
-  // words did not change, but its markup's source did, and the fingerprint dates that too.
-  // Before: 21 Nov 2026 (2026-11-21T17:25:21+05:00), when the film's play() call was guarded.
-  '/products': page('2026-12-12T16:06:48+05:00', 'ac062b881163'),
+  // 13 Dec 2026: ProductsFilm.tsx subscribes to the shared reduced-motion preference, merged with
+  // lazy loading of product card posters below ProductsFilmHero (`belowHero` in ProductsPage.tsx,
+  // FamilyGroup.tsx, ProductCardItem.tsx; #703, 2026-12-12T15:42:54+05:00); the page's words did
+  // not change, but its markup's source did, and the fingerprint dates that too. Before:
+  // 2026-12-12T16:06:48+05:00 (ProductsFilm.tsx reduced-motion subscription) and 21 Nov 2026
+  // (2026-11-21T17:25:21+05:00, when the film's play() call was guarded).
+  '/products': page('2026-12-13T01:01:16+05:00', 'd7f1197841c2'),
   // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
   // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
   // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).

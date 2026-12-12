@@ -373,6 +373,10 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   `:root[data-motion="reduced"]` rules (`base.css`, WCAG 2.2 SC 2.2.2). Built on main and on
  *   this branch, gzip level 9, every .css in apps/viewer/dist:
  *       stylesheet    17,815 -> 17,975 B gzip  (+160)   budget 17,859 -> 18,019 (headroom 44 B, unchanged)
+ *   After merging main 51e115d3 (#711, which added above-the-fold contact-bar styles in
+ *   `apps/viewer/src/styles/page.css`), the combined dist stylesheet total measured 18,023 B gzip
+ *   (+48 B over 17,975 B; 4 B over 18,019 B). Raised by the exact 4 B overage (headroom 0 B):
+ *       stylesheet    budget 18,019 -> 18,023 (+4; headroom 0 B)
  */
 const BUDGETS = {
   script: { bytes: 600_000, note: 'app chunks + the meshopt decoder every model needs' },
@@ -396,7 +400,7 @@ const BUDGETS = {
     expectEmpty: true,
   },
   font: { bytes: 317_000, note: 'self-hosted Archivo + Instrument Serif subsets' },
-  stylesheet: { bytes: 18_019, note: 'CSS' },
+  stylesheet: { bytes: 18_023, note: 'CSS' },
 }
 
 /**
