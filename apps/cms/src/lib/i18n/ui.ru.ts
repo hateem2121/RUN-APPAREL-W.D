@@ -63,6 +63,7 @@ export const UI_RU: Readonly<Record<string, string>> = {
     'Напишите нам на почту или в WhatsApp — как вам удобнее. Ответим в течение 24 часов.',
   'Email us': 'Написать на почту',
   'WhatsApp us': 'Написать в WhatsApp',
+  '(opens in a new tab)': '(откроется в новой вкладке)',
   'What helps us reply faster': 'Что поможет нам ответить быстрее',
   'Styles and quantities, your target fabric or a reference garment, any artwork, and the date you need it by. None of it is required to start the conversation.':
     'Модели и объёмы, нужная ткань или изделие-референс, макеты и срок, к которому нужен заказ. Для начала разговора ничего из этого не требуется.',
