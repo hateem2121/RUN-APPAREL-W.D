@@ -295,3 +295,85 @@ test.describe('X22 — the guides index uses the width', () => {
     expect((await gridGap(page)) ?? 0).toBeGreaterThan(400)
   })
 })
+
+test.describe('mid-guide CTA band and 3-column GSM table stacking (2026-12-12)', () => {
+  const FABRICS_EN = '/guides/sportswear-fabrics-and-weights'
+  const FABRICS_RU = '/ru/guides/sportswear-fabrics-and-weights'
+
+  for (const [path, expectedLabels] of [
+    [FABRICS_EN, ['GSM', 'Ounces per square yard']],
+    [FABRICS_RU, ['г/м²', 'Унций на кв. ярд']],
+  ] as const) {
+    test(`${path}: 3-column GSM table stacks inside .guide-table-wrap with data-label and zero overflow`, async ({
+      page,
+    }) => {
+      for (const width of [320, 390, 1440]) {
+        await open(page, path, width)
+        const fit = await tableFit(page)
+        expect(fit.pageScrollsSideways, `${path} at ${width}px scrolls sideways`).toBe(false)
+        for (const [index, table] of fit.tables.entries()) {
+          expect(
+            table.pastTheColumn,
+            `${path} table ${index + 1} at ${width}px`,
+          ).toBeLessThanOrEqual(0.5)
+          expect(table.clipped, `${path} table ${index + 1} at ${width}px`).toEqual([])
+        }
+        const stacked = await page.evaluate(() => {
+          const wraps = [...document.querySelectorAll('.guide-table-wrap')]
+          const tables = wraps.flatMap((wrap) => [
+            ...wrap.querySelectorAll<HTMLTableElement>('table.guide-table--stack'),
+          ])
+          const labels = [
+            ...new Set(
+              tables.flatMap((table) =>
+                [...table.querySelectorAll<HTMLElement>('td[data-label]')].map(
+                  (cell) => cell.getAttribute('data-label') ?? '',
+                ),
+              ),
+            ),
+          ]
+          return { wraps: wraps.length, tables: tables.length, labels }
+        })
+        expect(
+          stacked.wraps,
+          `${path} at ${width}px missing .guide-table-wrap`,
+        ).toBeGreaterThanOrEqual(1)
+        expect(
+          stacked.tables,
+          `${path} at ${width}px missing .guide-table--stack`,
+        ).toBeGreaterThanOrEqual(1)
+        for (const label of expectedLabels) {
+          expect(stacked.labels, `${path} at ${width}px missing data-label "${label}"`).toContain(
+            label,
+          )
+        }
+      }
+    })
+  }
+
+  for (const [path, primaryName, sampleName, expectedContactPath] of [
+    [FABRICS_EN, 'Start a conversation', 'Request a sample', '/contact#inquiry-subject-samples'],
+    [FABRICS_RU, 'Обсудить проект', 'Запросить образец', '/ru/contact#inquiry-subject-samples'],
+  ] as const) {
+    test(`${path}: mid-guide CTA renders with 44px targets and opens Samples on contact form`, async ({
+      page,
+    }) => {
+      await open(page, path, 390)
+      const band = page.locator('section.guide-mid-cta')
+      await expect(band).toBeVisible()
+      const primary = band.getByRole('link', { name: primaryName })
+      const sample = band.getByRole('link', { name: sampleName })
+      await expect(primary).toBeVisible()
+      await expect(sample).toBeVisible()
+      const primaryBox = await primary.boundingBox()
+      const sampleBox = await sample.boundingBox()
+      expect(primaryBox?.height ?? 0).toBeGreaterThanOrEqual(43.95)
+      expect(sampleBox?.height ?? 0).toBeGreaterThanOrEqual(43.95)
+
+      await sample.click()
+      await page.waitForURL((url) => `${url.pathname}${url.hash}` === expectedContactPath)
+      const samplesRadio = page.locator('#inquiry-subject-samples')
+      await expect(samplesRadio).toBeChecked()
+    })
+  }
+})
