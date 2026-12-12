@@ -60,7 +60,8 @@
 }
 
 .hd-image__close,
-.hd-image__step {
+.hd-image__step,
+.hd-image__control {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -149,12 +150,65 @@
   pointer-events: none;
 }
 
+.hd-image__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 16px 12px;
+}
+
+.hd-image__controls,
+.hd-image__control-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hd-image__control-group {
+  gap: 4px;
+}
+
+.hd-image__control {
+  border-color: var(--line-control);
+  touch-action: manipulation;
+  transition:
+    scale var(--instant) var(--ease),
+    background-color var(--ui) var(--ease),
+    color var(--ui) var(--ease),
+    border-color var(--ui) var(--ease);
+}
+
+.hd-image__control:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.hd-image__control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hd-image__control:not(:disabled):active {
+  scale: 0.97;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-image__control:not(:disabled):hover {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+}
+
 .hd-image__steps {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 8px 16px 12px;
 }
 
 .hd-image__count {
@@ -164,11 +218,24 @@
   color: var(--muted);
 }
 
+@media (forced-colors: active) {
+  .hd-image__control {
+    border-color: ButtonText;
+  }
+
+  .hd-image__control:disabled {
+    opacity: 1;
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-image__backdrop,
   .hd-image,
   .hd-image__layer[data-animate="true"],
-  .hd-image__render {
+  .hd-image__render,
+  .hd-image__control {
     transition: none;
   }
 }

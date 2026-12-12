@@ -2,7 +2,15 @@ import { Dialog } from '@base-ui/react/dialog'
 import { containedBox, playDye, readDyeTiming, type ViewerColourway } from '@run-apparel/shared'
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { posterPicture } from '../lib/garmentContour'
-import { type Box, IDENTITY, panBy, toggleZoomAt, type View, zoomAt } from '../lib/zoomPan'
+import {
+  type Box,
+  IDENTITY,
+  MAX_SCALE,
+  panBy,
+  toggleZoomAt,
+  type View,
+  zoomAt,
+} from '../lib/zoomPan'
 import { russian } from '../lib/locale'
 import { words } from '../lib/words'
 // Loaded with this lazy chunk only — see the header of hd-image.css.
@@ -365,6 +373,34 @@ export default function HdImageDialog({
     : null
   const next = canStep ? withRenders[(index + 1) % withRenders.length] : null
 
+  // Single-pointer zoom, reset, and four-way pan controls (WCAG 2.5.1 & 2.5.7).
+  const centre = { x: box.width / 2, y: box.height / 2 }
+  const zoomed = view.scale > 1
+  const atMaxZoom = view.scale >= MAX_SCALE
+  const minX = box.width - box.width * view.scale
+  const minY = box.height - box.height * view.scale
+  const canPanLeft = zoomed && view.x < -0.01
+  const canPanRight = zoomed && view.x > minX + 0.01
+  const canPanUp = zoomed && view.y < -0.01
+  const canPanDown = zoomed && view.y > minY + 0.01
+
+  const zoomIn = () => {
+    setAnimate(true)
+    setView((v) => zoomAt(v, KEY_ZOOM, centre, box))
+  }
+  const zoomOut = () => {
+    setAnimate(true)
+    setView((v) => zoomAt(v, 1 / KEY_ZOOM, centre, box))
+  }
+  const resetZoom = () => {
+    setAnimate(true)
+    setView(IDENTITY)
+  }
+  const pan = (dx: number, dy: number) => {
+    setAnimate(true)
+    setView((v) => panBy(v, dx, dy, box))
+  }
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -462,47 +498,200 @@ export default function HdImageDialog({
             </p>
           </div>
 
-          {canStep && previous && next && (
-            <div className="hd-image__steps">
-              <button
-                type="button"
-                className="hd-image__step"
-                data-step="-1"
-                aria-label={words().previousColour(previous.displayName)}
-                onClick={() => step(-1)}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                  focusable="false"
+          <div className="hd-image__footer">
+            <div className="hd-image__controls" role="group" aria-label={words().zoomPanControls}>
+              <div className="hd-image__control-group">
+                <button
+                  type="button"
+                  className="hd-image__control"
+                  aria-label={words().zoomIn}
+                  disabled={atMaxZoom}
+                  onClick={zoomIn}
                 >
-                  <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
-              <span className="hd-image__count" aria-hidden="true">
-                {`${index + 1} / ${withRenders.length}`}
-              </span>
-              <button
-                type="button"
-                className="hd-image__step"
-                data-step="1"
-                aria-label={words().nextColour(next.displayName)}
-                onClick={() => step(1)}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                  focusable="false"
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="hd-image__control"
+                  aria-label={words().zoomOut}
+                  disabled={!zoomed}
+                  onClick={zoomOut}
                 >
-                  <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
-              </button>
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="hd-image__control"
+                  aria-label={words().zoomReset}
+                  disabled={!zoomed}
+                  onClick={resetZoom}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2L3 6.5M3 3v3.5h3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <div className="hd-image__control-group">
+                <button
+                  type="button"
+                  className="hd-image__control"
+                  aria-label={words().panLeft}
+                  disabled={!canPanLeft}
+                  onClick={() => pan(KEY_PAN_PX, 0)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M13 8H3M7.5 3.5L3 8l4.5 4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="hd-image__control"
+                  aria-label={words().panUp}
+                  disabled={!canPanUp}
+                  onClick={() => pan(0, KEY_PAN_PX)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M8 13V3M3.5 7.5L8 3l4.5 4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="hd-image__control"
+                  aria-label={words().panDown}
+                  disabled={!canPanDown}
+                  onClick={() => pan(0, -KEY_PAN_PX)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M8 3v10M3.5 8.5L8 13l4.5-4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="hd-image__control"
+                  aria-label={words().panRight}
+                  disabled={!canPanRight}
+                  onClick={() => pan(-KEY_PAN_PX, 0)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M3 8h10M8.5 3.5L13 8l-4.5 4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
-          )}
+
+            {canStep && previous && next && (
+              <div className="hd-image__steps">
+                <button
+                  type="button"
+                  className="hd-image__step"
+                  data-step="-1"
+                  aria-label={words().previousColour(previous.displayName)}
+                  onClick={() => step(-1)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+                <span className="hd-image__count" aria-hidden="true">
+                  {`${index + 1} / ${withRenders.length}`}
+                </span>
+                <button
+                  type="button"
+                  className="hd-image__step"
+                  data-step="1"
+                  aria-label={words().nextColour(next.displayName)}
+                  onClick={() => step(1)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+              </div>
+            )}
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

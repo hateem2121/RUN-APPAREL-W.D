@@ -996,3 +996,67 @@ test('under reduced motion the full-screen view changes colour at once', async (
   await page.waitForTimeout(400)
   expect((await fullDye(page)).started, 'a dye ran under reduced motion').toBe(false)
 })
+
+test('single-pointer zoom, pan and reset buttons work, stay at least 44×44px, and never dismiss', async ({
+  page,
+}) => {
+  await openReady(page, 'wine')
+  await openFull(page)
+  const dialog = page.getByRole('dialog')
+  const layer = dialog.locator('.hd-image__layer')
+  await expect(dialog.locator('.hd-image__render')).toHaveAttribute('data-loaded', 'true')
+
+  const zoomIn = dialog.getByRole('button', { name: 'Zoom in' })
+  const zoomOut = dialog.getByRole('button', { name: 'Zoom out' })
+  const reset = dialog.getByRole('button', { name: 'Reset zoom' })
+  const panLeft = dialog.getByRole('button', { name: 'Pan left' })
+  const panRight = dialog.getByRole('button', { name: 'Pan right' })
+  const panUp = dialog.getByRole('button', { name: 'Pan up' })
+  const panDown = dialog.getByRole('button', { name: 'Pan down' })
+
+  // Every control meets the 44×44px target floor.
+  for (const button of [zoomIn, zoomOut, reset, panLeft, panRight, panUp, panDown]) {
+    const rect = await button.boundingBox()
+    expect(rect, 'control has no box').not.toBeNull()
+    expect(rect?.width ?? 0).toBeGreaterThanOrEqual(44)
+    expect(rect?.height ?? 0).toBeGreaterThanOrEqual(44)
+  }
+
+  // At scale 1, only Zoom in is enabled.
+  await expect(zoomIn).toBeEnabled()
+  for (const button of [zoomOut, reset, panLeft, panRight, panUp, panDown]) {
+    await expect(button).toBeDisabled()
+  }
+
+  const readMatrix = () =>
+    layer.evaluate((el) => {
+      const m = new DOMMatrix(getComputedStyle(el).transform)
+      return { scale: m.a, x: m.e, y: m.f }
+    })
+
+  // Zoom in enables zoom out, reset, and all four pan directions.
+  await zoomIn.click()
+  await expect.poll(async () => (await readMatrix()).scale).toBeCloseTo(1.5, 2)
+  for (const button of [zoomOut, reset, panLeft, panRight, panUp, panDown]) {
+    await expect(button).toBeEnabled()
+  }
+
+  // Pan in all four directions.
+  const centred = await readMatrix()
+  await panLeft.click()
+  await expect.poll(async () => (await readMatrix()).x).toBeGreaterThan(centred.x)
+  await panRight.click()
+  await expect.poll(async () => (await readMatrix()).x).toBeCloseTo(centred.x, 1)
+  await panUp.click()
+  await expect.poll(async () => (await readMatrix()).y).toBeGreaterThan(centred.y)
+  await panDown.click()
+  await expect.poll(async () => (await readMatrix()).y).toBeCloseTo(centred.y, 1)
+
+  // Reset restores scale 1 and disables zoom out, reset, and pan buttons without closing.
+  await reset.click()
+  await expect.poll(async () => (await readMatrix()).scale).toBe(1)
+  await expect(dialog).toBeVisible()
+  for (const button of [zoomOut, reset, panLeft, panRight, panUp, panDown]) {
+    await expect(button).toBeDisabled()
+  }
+})
