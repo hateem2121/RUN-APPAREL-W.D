@@ -134,6 +134,11 @@ describe('ContactPageView mobile inquiry intro quick bar and split steps', () =>
       expect(quickHtml).toContain(expectedWhatsApp)
       expect(quickHtml).toContain(expectedEmail)
       expect(quickHtml).not.toContain('btn--primary')
+      const quickLinks = [...quickHtml.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+      expect(quickLinks).toHaveLength(2)
+      for (const tag of quickLinks) {
+        expect(tag).toContain('data-contact-place="form"')
+      }
 
       // .inquiry-steps is its own .inquiry-layout__steps grid child after the form.
       expect(html).toContain('class="inquiry-steps inquiry-layout__steps"')

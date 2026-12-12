@@ -117,8 +117,8 @@ test.describe('a tap on a contact link tells Google Analytics how the buyer reac
     await page.locator('.inquiry-form .site-actions a[href^="https://wa.me/"]').click()
 
     expect(await queuedContactEvents(page)).toEqual([
-      { name: 'contact_click', params: { method: 'whatsapp' } },
-      { name: 'contact_click', params: { method: 'email' } },
+      { name: 'contact_click', params: { method: 'whatsapp', place: 'form' } },
+      { name: 'contact_click', params: { method: 'email', place: 'form' } },
       { name: 'contact_click', params: { method: 'whatsapp', place: 'form' } },
     ])
   })

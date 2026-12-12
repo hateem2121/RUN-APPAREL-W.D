@@ -265,10 +265,19 @@ export async function ContactPageView({
              * the form; ghost buttons so "Send inquiry" stays the page's sole primary action (CT-08).
              */}
             <div className="inquiry-layout__quick">
-              <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+              <a
+                className="btn btn--ghost"
+                href={whatsapp}
+                rel="noopener"
+                data-contact-place="form"
+              >
                 {t(locale, 'WhatsApp us')}
               </a>
-              <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+              <a
+                className="btn btn--ghost"
+                href={`mailto:${settings.email}`}
+                data-contact-place="form"
+              >
                 {t(locale, 'Email us')}
               </a>
             </div>
