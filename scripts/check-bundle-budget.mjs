@@ -369,6 +369,10 @@ const REPORT_ONLY = process.argv.includes('--report')
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
+ *   ⚠️ 2026-12-12, global reduced-motion toggle in the shared header (`notch.css`) and
+ *   `:root[data-motion="reduced"]` rules (`base.css`, WCAG 2.2 SC 2.2.2). Built on main and on
+ *   this branch, gzip level 9, every .css in apps/viewer/dist:
+ *       stylesheet    17,815 -> 17,975 B gzip  (+160)   budget 17,859 -> 18,019 (headroom 44 B, unchanged)
  */
 const BUDGETS = {
   script: { bytes: 600_000, note: 'app chunks + the meshopt decoder every model needs' },
@@ -392,7 +396,7 @@ const BUDGETS = {
     expectEmpty: true,
   },
   font: { bytes: 317_000, note: 'self-hosted Archivo + Instrument Serif subsets' },
-  stylesheet: { bytes: 17_859, note: 'CSS' },
+  stylesheet: { bytes: 18_019, note: 'CSS' },
 }
 
 /**

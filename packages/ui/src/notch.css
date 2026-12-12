@@ -392,9 +392,10 @@
   }
 }
 
-/* Shown in the open phone menu only (VA-37 and VA-52, below): Guides, and the switch's words. */
+/* Shown in the open phone menu only (VA-37 and VA-52, below): Guides, and the switches' words. */
 .nav-link--menu,
-.theme-toggle__words {
+.theme-toggle__words,
+.motion-toggle__words {
   display: none;
 }
 
@@ -731,7 +732,8 @@
  * (2026-09-26): that rule is more specific and wins either way, so this order changes nothing
  * that renders and keeps Biome's noDescendingSpecificity satisfied.
  */
-.notch .theme-toggle {
+.notch .theme-toggle,
+.notch .motion-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -757,7 +759,8 @@
  * Playwright's `javaScriptEnabled: false` in Chromium, WebKit and Firefox (2026-09-23).
  */
 @media (scripting: none) {
-  .notch .theme-toggle {
+  .notch .theme-toggle,
+  .notch .motion-toggle {
     display: none;
   }
 }
@@ -955,7 +958,8 @@
      * then 6 + 6, as the bar's own 18 + 12 — so the menu reads as one column under the name.
      */
     .notch__menu:popover-open .nav-link,
-    .notch__menu:popover-open .theme-toggle {
+    .notch__menu:popover-open .theme-toggle,
+    .notch__menu:popover-open .motion-toggle {
       width: 100%;
       justify-content: flex-start;
       min-height: calc(var(--target-min) + 8px);
@@ -970,17 +974,20 @@
       display: inline-flex;
     }
 
-    .notch__menu:popover-open .theme-toggle {
+    .notch__menu:popover-open .theme-toggle,
+    .notch__menu:popover-open .motion-toggle {
       height: auto;
       color: var(--notch-muted);
     }
 
-    .notch__menu:popover-open .theme-toggle__face {
+    .notch__menu:popover-open .theme-toggle__face,
+    .notch__menu:popover-open .motion-toggle__face {
       align-items: center;
       gap: 12px;
     }
 
-    .notch__menu:popover-open .theme-toggle__words {
+    .notch__menu:popover-open .theme-toggle__words,
+    .notch__menu:popover-open .motion-toggle__words {
       display: inline;
       font-family: var(--font-mono);
       text-transform: uppercase;
@@ -1007,6 +1014,10 @@
 
     .notch__menu:popover-open > :nth-child(4) {
       animation-delay: calc(var(--stagger) * 3);
+    }
+
+    .notch__menu:popover-open > :nth-child(5) {
+      animation-delay: calc(var(--stagger) * 4);
     }
   }
 
@@ -1054,7 +1065,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .notch .theme-toggle:hover {
+  .notch .theme-toggle:hover,
+  .notch .motion-toggle:hover {
     background: var(--notch-text);
     color: var(--notch-bg);
   }
@@ -1076,19 +1088,23 @@
  * the phone's preference otherwise — the same two-step `.grain` uses in base.css. The hidden
  * face is `display: none`, so it is out of the accessible name as well as out of sight.
  */
-.theme-toggle__face {
+.theme-toggle__face,
+.motion-toggle__face {
   display: inline-flex;
 }
 
-.theme-toggle__face--to-light {
+.theme-toggle__face--to-light,
+.motion-toggle__face--to-resume {
   display: none;
 }
 
-:root[data-theme="dark"] .theme-toggle__face--to-dark {
+:root[data-theme="dark"] .theme-toggle__face--to-dark,
+:root[data-motion="reduced"] .motion-toggle__face--to-reduce {
   display: none;
 }
 
-:root[data-theme="dark"] .theme-toggle__face--to-light {
+:root[data-theme="dark"] .theme-toggle__face--to-light,
+:root[data-motion="reduced"] .motion-toggle__face--to-resume {
   display: inline-flex;
 }
 
@@ -1098,6 +1114,16 @@
   }
 
   :root:not([data-theme="light"]) .theme-toggle__face--to-light {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle__face--to-reduce {
+    display: none;
+  }
+
+  .motion-toggle__face--to-resume {
     display: inline-flex;
   }
 }

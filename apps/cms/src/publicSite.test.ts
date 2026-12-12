@@ -1033,7 +1033,7 @@ describe('location and contrast cues', () => {
     // included — reached the page source on 2026-09-05.
     expect(code(site('SiteHeader.tsx'))).not.toMatch(/'use client'/)
     expect(code(site('SiteFooter.tsx'))).not.toMatch(/'use client'/)
-    for (const island of ['NavLinks', 'ThemeSwitch']) {
+    for (const island of ['NavLinks', 'MotionSwitch', 'ThemeSwitch']) {
       expect(read(site(`${island}.tsx`)).startsWith("'use client'"), island).toBe(true)
       // no props at all, so there is nothing to serialise
       expect(code(site(`${island}.tsx`))).toMatch(new RegExp(`export function ${island}\\(\\)`))

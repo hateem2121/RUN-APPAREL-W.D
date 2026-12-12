@@ -547,11 +547,13 @@ li {
   }
 }
 
-/* High-engagement conversion cue (PostHog 3D viewer engagement glow) */
+/* High-engagement conversion cue (PostHog 3D viewer engagement glow).
+   Bounded to 3 iterations (3 × 1400ms = 4.2s < 5s limit, WCAG 2.2 SC 2.2.2 / G11),
+   settling into the static outline when the pulse ends. */
 .btn--action-glow {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  animation: action-glow-pulse var(--showpiece) var(--ease) infinite;
+  animation: action-glow-pulse var(--showpiece) var(--ease) 3;
 }
 
 @keyframes action-glow-pulse {
@@ -571,6 +573,10 @@ li {
     animation: none;
     outline-offset: 2px;
   }
+}
+
+:root[data-motion="reduced"] .btn--action-glow {
+  animation: none;
 }
 
 /*
@@ -594,7 +600,8 @@ li {
 .btn:active,
 .camera-btn:active,
 .colourway-tab:active,
-.theme-toggle:active {
+.theme-toggle:active,
+.motion-toggle:active {
   scale: 0.97;
 }
 
@@ -666,6 +673,23 @@ li {
   ::view-transition-new(root) {
     animation: none !important;
   }
+}
+
+/* Explicit header motion toggle (WCAG 2.2 SC 2.2.2): mirrors prefers-reduced-motion: reduce. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-delay: 0s !important;
+  animation-delay: -0.01ms !important;
+}
+
+:root[data-motion="reduced"]::view-transition-old(root),
+:root[data-motion="reduced"]::view-transition-new(root) {
+  animation: none !important;
 }
 
 /* ══ Refined-motion layer ════════════════════════════════════════════ */

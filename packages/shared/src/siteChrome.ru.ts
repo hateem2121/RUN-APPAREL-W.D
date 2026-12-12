@@ -37,6 +37,14 @@ export const RU_NAV_LINKS = ru(SITE_NAV_LINKS)
 export const RU_MENU_LINKS = ru(SITE_MENU_LINKS)
 export const RU_THEME_NAMES = { toDark: 'Включить тёмную тему', toLight: 'Включить светлую тему' }
 export const RU_THEME_WORDS = { toDark: 'Тёмная тема', toLight: 'Светлая тема' }
+export const RU_MOTION_NAMES = {
+  toReduce: 'Остановить анимацию',
+  toResume: 'Включить анимацию',
+}
+export const RU_MOTION_WORDS = {
+  toReduce: 'Остановить анимацию',
+  toResume: 'Включить анимацию',
+}
 
 type Link = { readonly href: string; readonly label: string }
 
@@ -95,6 +103,8 @@ export const CHROME_RU: ChromeWords = {
   menuLinks: RU_MENU_LINKS,
   themeNames: RU_THEME_NAMES,
   themeWords: RU_THEME_WORDS,
+  motionNames: RU_MOTION_NAMES,
+  motionWords: RU_MOTION_WORDS,
   footer: {
     eyebrow: 'С чего начать',
     contact: 'Контакты',
