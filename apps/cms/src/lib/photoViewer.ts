@@ -5,6 +5,8 @@
  * coverage floors measure it, and so the counter and the name cannot disagree.
  */
 
+import type { Locale } from './locale'
+
 /** The photo `delta` steps from `index`, wrapping round both ends of `count` photos. */
 export function stepIndex(index: number, delta: number, count: number): number {
   return (((index + delta) % count) + count) % count
@@ -16,8 +18,10 @@ export function counterText(index: number, count: number): string {
 }
 
 /** The dialog's accessible name, which changes as the photo does. */
-export function viewerTitle(index: number, count: number): string {
-  return `Factory photo ${index + 1} of ${count}`
+export function viewerTitle(index: number, count: number, locale: Locale = 'en'): string {
+  return locale === 'ru'
+    ? `Фото производства ${index + 1} из ${count}`
+    : `Factory photo ${index + 1} of ${count}`
 }
 
 /**
