@@ -169,21 +169,23 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // WhatsApp link beside the form's Send button (2026-12-12) and `data-contact-place` attributes;
-  // the time `date` printed after the edit. Before: site-wide minimum (MINIMUM_SITEWIDE), the
+  // `data-contact-place` attributes on `/contact` (`ContactPage.tsx`) so `contact_click` carries
+  // which button was pressed; the time `date` printed after the edit. Before: WhatsApp link beside
+  // the form's Send button (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the
   // subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based
   // fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
   // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
   // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T12:45:17+05:00', '622932168cb1'),
-  // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
-  // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
-  // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that
-  // can read what PostHog, Sentry and Cloudflare keep (owner's wording, 2026-12-12T11:39:35+05:00);
-  // a free template is a request the owner decides (owner, 2026-12-11T09:21:14+05:00), its section
-  // corrected after the review passes the same day (the updates paragraph, "we" decide, Resend's second job);
-  // the template paragraph naming all four free templates (2026-12-10T20:33:18+05:00), Meta's two
-  // cookies named, `_fbp` and `_fbc`
+  '/contact': page('2026-12-12T15:26:25+05:00', '622932168cb1'),
+  // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
+  // the time `date` printed after the edit. Before: after the post-merge review (owner,
+  // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
+  // log beside Sentry in "Where it goes", and a retention line; the three sentences naming Stitch
+  // Loop, the Google tool that can read what PostHog, Sentry and Cloudflare keep (owner's wording,
+  // 2026-12-12T11:39:35+05:00); a free template is a request the owner decides (owner,
+  // 2026-12-11T09:21:14+05:00), its section corrected after the review passes the same day (the
+  // updates paragraph, "we" decide, Resend's second job); the template paragraph naming all four free
+  // templates (2026-12-10T20:33:18+05:00), Meta's two cookies named, `_fbp` and `_fbc`
   // (2026-12-09T17:02:32+05:00), the Global Privacy Control sentence (#616, 2026-12-09T13:37:54+05:00; its
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
