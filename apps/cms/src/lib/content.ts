@@ -2,13 +2,13 @@ import 'server-only'
 import { reportCaught } from './reportCaught'
 import config from '@payload-config'
 import { getPayload } from 'payload'
-import { drawingToKeep, spoilKeptRender } from '../../pageCache.mjs'
+import { drawingToKeep, keptRender, spoilKeptRender } from '../../pageCache.mjs'
 import {
   type CaseStudyView,
   type ClientQuote,
-  clientQuotes,
   readPublishedCaseStudies,
   readPublishedCaseStudy,
+  readPublishedClientQuotes,
 } from './caseStudyPublic'
 import {
   type Find,
@@ -86,40 +86,69 @@ async function client() {
   return cachedPayload
 }
 
+/**
+ * Per-render promise map attached to the `keptRender()` AsyncLocalStorage store (mirroring
+ * `render.database` in `drawingDatabase.ts`). A kept-page draw skips the 60-second cross-request
+ * memory cache so it never carries pre-save data, yet layouts and pages in the same draw ask for
+ * the same globals and documents repeatedly. Coalescing in-flight promises on the render store
+ * keeps each resource to one fresh D1 read per draw; failed reads evict their key so failures are
+ * never cached inside or across renders.
+ */
+type KeptRenderContent = { content?: Map<string, Promise<unknown>> }
+
+function perRender<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const render = keptRender() as KeptRenderContent | undefined
+  if (!render) return load()
+  render.content ??= new Map()
+  const existing = render.content.get(key) as Promise<T> | undefined
+  if (existing) return existing
+  const promise = load()
+  render.content.set(key, promise)
+  return promise
+}
+
+function evictPerRender(key: string): void {
+  const render = keptRender() as KeptRenderContent | undefined
+  render?.content?.delete(key)
+}
+
 /** Site-wide settings, falling back to the shared defaults on any failure. */
 export async function getSiteSettings(): Promise<PublicSiteSettings> {
   if (!drawingToKeep() && settingsCache && settingsCache.expires > Date.now()) {
     return settingsCache.value
   }
-  try {
-    const payload = await client()
-    // depth 1 populates the `logo` upload; at depth 0 it is a bare row id.
-    const doc = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
-    const value = mergeSiteSettings(doc as unknown as Record<string, unknown>)
-    settingsCache = { value, expires: Date.now() + TTL_MS }
-    return value
-  } catch (err) {
-    /*
-     * ⚠️ REPORTED, NOT JUST LOGGED. This catch is deliberate — a D1 wobble degrades the
-     * page to its defaults rather than showing a visitor an error — so the request
-     * SUCCEEDS and Next's `onRequestError` never fires. Until 2026-09-07 the only trace
-     * was this line, in a Worker log nobody reads (audit FA-P-04).
-     *
-     * The degraded state is indistinguishable from the healthy one: the page still
-     * renders, with the shipped defaults, so a wrong email address would sit on the live
-     * site looking entirely normal. Not awaited — a report must never slow or fail the
-     * page it is reporting about.
-     */
-    void reportCaught('content.site-settings', err)
-    spoilKeptRender()
-    console.error(
-      '[content] site-settings unavailable, using defaults:',
-      err,
-      // D1's own message travels as `cause` (Drizzle wraps it); the stack alone said nothing.
-      err instanceof Error ? err.cause : undefined,
-    )
-    return FALLBACK_SITE_SETTINGS
-  }
+  return perRender('site-settings', async () => {
+    try {
+      const payload = await client()
+      // depth 1 populates the `logo` upload; at depth 0 it is a bare row id.
+      const doc = await payload.findGlobal({ slug: 'site-settings', depth: 1 })
+      const value = mergeSiteSettings(doc as unknown as Record<string, unknown>)
+      settingsCache = { value, expires: Date.now() + TTL_MS }
+      return value
+    } catch (err) {
+      /*
+       * ⚠️ REPORTED, NOT JUST LOGGED. This catch is deliberate — a D1 wobble degrades the
+       * page to its defaults rather than showing a visitor an error — so the request
+       * SUCCEEDS and Next's `onRequestError` never fires. Until 2026-09-07 the only trace
+       * was this line, in a Worker log nobody reads (audit FA-P-04).
+       *
+       * The degraded state is indistinguishable from the healthy one: the page still
+       * renders, with the shipped defaults, so a wrong email address would sit on the live
+       * site looking entirely normal. Not awaited — a report must never slow or fail the
+       * page it is reporting about.
+       */
+      void reportCaught('content.site-settings', err)
+      spoilKeptRender()
+      evictPerRender('site-settings')
+      console.error(
+        '[content] site-settings unavailable, using defaults:',
+        err,
+        // D1's own message travels as `cause` (Drizzle wraps it); the stack alone said nothing.
+        err instanceof Error ? err.cause : undefined,
+      )
+      return FALLBACK_SITE_SETTINGS
+    }
+  })
 }
 
 /** Every product the viewer can actually serve, in the order the CMS orders them. */
@@ -127,33 +156,70 @@ export async function getProductCards(): Promise<ProductCard[]> {
   if (!drawingToKeep() && productsCache && productsCache.expires > Date.now()) {
     return productsCache.value
   }
-  try {
-    const payload = await client()
-    const res = await payload.find({
-      collection: 'products',
-      where: { status: { equals: 'published' } },
-      sort: 'sortOrder',
-      limit: 200,
-      // depth 1 populates posterFallback and each colourway's posterPreview. At depth
-      // 0 they arrive as numeric IDs and every card would draw the placeholder.
-      depth: 1,
-    })
-    const value = res.docs
-      .map((doc) => toProductCard(doc as unknown as Record<string, unknown>))
-      .filter((card): card is ProductCard => card !== null)
-    productsCache = { value, expires: Date.now() + TTL_MS }
-    return value
-  } catch (err) {
-    // Same reasoning as site-settings above: caught on purpose, so nothing else sees it.
-    void reportCaught('content.products', err)
-    spoilKeptRender()
-    console.error(
-      '[content] products unavailable:',
-      err,
-      err instanceof Error ? err.cause : undefined,
-    )
-    return []
-  }
+  return perRender('product-cards', async () => {
+    try {
+      const payload = await client()
+      const res = await payload.find({
+        collection: 'products',
+        where: { status: { equals: 'published' } },
+        sort: 'sortOrder',
+        limit: 200,
+        // depth 1 populates posterFallback, glbAsset and each colourway's media. At depth
+        // 0 they arrive as numeric IDs and every card would draw the placeholder.
+        depth: 1,
+        // Two database round trips fewer, neither read by a card (relatedGarments.ts):
+        // no COUNT before the read, and no `rawUploads` join.
+        pagination: false,
+        joins: false,
+        // Only the fields read by `toProductCard` and `isAddressableColourway`.
+        select: {
+          slug: true,
+          productName: true,
+          productCode: true,
+          category: true,
+          garmentType: true,
+          shortDescription: true,
+          fabricComposition: true,
+          gsm: true,
+          garmentFit: true,
+          performanceFeatures: { feature: true },
+          posterFallback: true,
+          updatedAt: true,
+          variantMode: true,
+          glbAsset: true,
+          frontCameraOrbit: true,
+          cameraTarget: true,
+          defaultFieldOfView: true,
+          colourways: {
+            active: true,
+            slug: true,
+            displayName: true,
+            hexSwatch: true,
+            variantId: true,
+            renderImage: true,
+            posterPreview: true,
+            glbAsset: true,
+          },
+        },
+      })
+      const value = res.docs
+        .map((doc) => toProductCard(doc as unknown as Record<string, unknown>))
+        .filter((card): card is ProductCard => card !== null)
+      productsCache = { value, expires: Date.now() + TTL_MS }
+      return value
+    } catch (err) {
+      // Same reasoning as site-settings above: caught on purpose, so nothing else sees it.
+      void reportCaught('content.products', err)
+      spoilKeptRender()
+      evictPerRender('product-cards')
+      console.error(
+        '[content] products unavailable:',
+        err,
+        err instanceof Error ? err.cause : undefined,
+      )
+      return []
+    }
+  })
 }
 
 /*
@@ -167,6 +233,7 @@ export async function getProductCards(): Promise<ProductCard[]> {
 
 let journalCache: Cached<JournalPostView[]> | null = null
 let caseStudiesCache: Cached<CaseStudyView[]> | null = null
+let clientQuotesCache: Cached<ClientQuote[]> | null = null
 const journalPostCache = new Map<string, Cached<JournalPostView>>()
 const caseStudyCache = new Map<string, Cached<CaseStudyView>>()
 
@@ -187,16 +254,19 @@ export async function getJournalPosts(): Promise<JournalPostView[]> {
   if (!drawingToKeep() && journalCache && journalCache.expires > Date.now()) {
     return journalCache.value
   }
-  try {
-    const value = await readPublishedPosts(await finder())
-    journalCache = { value, expires: Date.now() + TTL_MS }
-    return value
-  } catch (err) {
-    void reportCaught('content.journal-posts', err)
-    spoilKeptRender()
-    console.error('[content] journal posts unavailable:', err)
-    return []
-  }
+  return perRender('journal-posts', async () => {
+    try {
+      const value = await readPublishedPosts(await finder())
+      journalCache = { value, expires: Date.now() + TTL_MS }
+      return value
+    } catch (err) {
+      void reportCaught('content.journal-posts', err)
+      spoilKeptRender()
+      evictPerRender('journal-posts')
+      console.error('[content] journal posts unavailable:', err)
+      return []
+    }
+  })
 }
 
 /** One published Journal post. Only a found post is remembered: an address that is not a post
@@ -206,17 +276,21 @@ export async function getJournalPost(slug: string): Promise<Lookup<JournalPostVi
   if (!drawingToKeep() && cached && cached.expires > Date.now()) {
     return { status: 'found', value: cached.value }
   }
-  try {
-    const value = await readPublishedPost(await finder(), slug)
-    if (!value) return { status: 'missing' }
-    journalPostCache.set(slug, { value, expires: Date.now() + TTL_MS })
-    return { status: 'found', value }
-  } catch (err) {
-    void reportCaught('content.journal-post', err)
-    spoilKeptRender()
-    console.error('[content] journal post unavailable:', err)
-    return { status: 'failed' }
-  }
+  const key = `journal-post:${slug}`
+  return perRender(key, async () => {
+    try {
+      const value = await readPublishedPost(await finder(), slug)
+      if (!value) return { status: 'missing' }
+      journalPostCache.set(slug, { value, expires: Date.now() + TTL_MS })
+      return { status: 'found', value }
+    } catch (err) {
+      void reportCaught('content.journal-post', err)
+      spoilKeptRender()
+      evictPerRender(key)
+      console.error('[content] journal post unavailable:', err)
+      return { status: 'failed' }
+    }
+  })
 }
 
 /** Every published case study, newest first; none on failure. */
@@ -224,28 +298,48 @@ export async function getCaseStudies(): Promise<CaseStudyView[]> {
   if (!drawingToKeep() && caseStudiesCache && caseStudiesCache.expires > Date.now()) {
     return caseStudiesCache.value
   }
-  try {
-    const value = await readPublishedCaseStudies(await finder())
-    caseStudiesCache = { value, expires: Date.now() + TTL_MS }
-    return value
-  } catch (err) {
-    void reportCaught('content.case-studies', err)
-    spoilKeptRender()
-    console.error('[content] case studies unavailable:', err)
-    return []
-  }
+  return perRender('case-studies', async () => {
+    try {
+      const value = await readPublishedCaseStudies(await finder())
+      caseStudiesCache = { value, expires: Date.now() + TTL_MS }
+      return value
+    } catch (err) {
+      void reportCaught('content.case-studies', err)
+      spoilKeptRender()
+      evictPerRender('case-studies')
+      console.error('[content] case studies unavailable:', err)
+      return []
+    }
+  })
 }
 
 /**
  * The clients' words for the home page and the buyer pages (owner's choice, 10 Dec 2026), read
- * through `getCaseStudies` on purpose: the same memory, the same draft refusal, and the same
- * failure policy. A database wobble gives no quotes (the page draws without its block, never an
- * error), is reported as `content.case-studies`, and spoils the kept copy, so a page drawn without
- * its quotes is not kept for a day. A case-study save already marks every kept page stale
- * (`CaseStudies.ts` → `keptPagesAfterChange`), and these pages are kept under that same tag.
+ * via the depth-0 scalar query (`readPublishedClientQuotes`) so it skips hydrating case-study
+ * images, share images and related products while keeping the same 60-second memory, draft
+ * refusal, and failure policy. A database wobble gives no quotes (the page draws without its
+ * block, never an error), is reported as `content.case-studies`, and spoils the kept copy, so a
+ * page drawn without its quotes is not kept for a day. A case-study save already marks every kept
+ * page stale (`CaseStudies.ts` → `keptPagesAfterChange`), and these pages are kept under that
+ * same tag.
  */
 export async function getClientQuotes(): Promise<ClientQuote[]> {
-  return clientQuotes(await getCaseStudies())
+  if (!drawingToKeep() && clientQuotesCache && clientQuotesCache.expires > Date.now()) {
+    return clientQuotesCache.value
+  }
+  return perRender('client-quotes', async () => {
+    try {
+      const value = await readPublishedClientQuotes(await finder())
+      clientQuotesCache = { value, expires: Date.now() + TTL_MS }
+      return value
+    } catch (err) {
+      void reportCaught('content.case-studies', err)
+      spoilKeptRender()
+      evictPerRender('client-quotes')
+      console.error('[content] client quotes unavailable:', err)
+      return []
+    }
+  })
 }
 
 /** One published case study, as `getJournalPost`. */
@@ -254,15 +348,19 @@ export async function getCaseStudy(slug: string): Promise<Lookup<CaseStudyView>>
   if (!drawingToKeep() && cached && cached.expires > Date.now()) {
     return { status: 'found', value: cached.value }
   }
-  try {
-    const value = await readPublishedCaseStudy(await finder(), slug)
-    if (!value) return { status: 'missing' }
-    caseStudyCache.set(slug, { value, expires: Date.now() + TTL_MS })
-    return { status: 'found', value }
-  } catch (err) {
-    void reportCaught('content.case-study', err)
-    spoilKeptRender()
-    console.error('[content] case study unavailable:', err)
-    return { status: 'failed' }
-  }
+  const key = `case-study:${slug}`
+  return perRender(key, async () => {
+    try {
+      const value = await readPublishedCaseStudy(await finder(), slug)
+      if (!value) return { status: 'missing' }
+      caseStudyCache.set(slug, { value, expires: Date.now() + TTL_MS })
+      return { status: 'found', value }
+    } catch (err) {
+      void reportCaught('content.case-study', err)
+      spoilKeptRender()
+      evictPerRender(key)
+      console.error('[content] case study unavailable:', err)
+      return { status: 'failed' }
+    }
+  })
 }

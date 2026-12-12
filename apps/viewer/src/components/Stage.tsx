@@ -267,10 +267,12 @@ export function Stage({
   const retryWaiting = downloadAttempt > 1 && bytesLoaded === 0
   /**
    * What <model-viewer> is actually given: a `blob:` URL once we have fetched the
-   * file ourselves, or the plain URL if that failed.
+   * file ourselves.
    *
-   * The element is not rendered until this is set, which is load-bearing — with
-   * both the element and our fetch active at once the file downloads twice.
+   * `<model-viewer>` mounts as soon as `libReady && !fallback` holds so WebGL setup
+   * and HDR environment baking run alongside the GLB transfer, with `src` omitted
+   * (`undefined`) until this is set — omitting `src` is load-bearing, because giving
+   * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
 
@@ -654,11 +656,13 @@ export function Stage({
       }
       const onCameraChange = (event: Event) => {
         const detail = (event as CustomEvent<{ source?: string }>).detail
-        if (detail?.source === 'user-interaction') {
+        if (detail?.source === 'user-interaction' && loadedSrcRef.current) {
           setActiveView(null)
           // They have found it. `user-interaction` is model-viewer's own word for
           // "a human did this", so the programmatic sweep below cannot dismiss
-          // its own cue by firing this handler.
+          // its own cue by firing this handler. Gated on `loadedSrcRef.current`
+          // so drags over the blurred placeholder (`pointer-events: none`) while
+          // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
           dismissCue()
         }
         // Retune the pan for the new zoom level — see src/lib/adaptive-pan.ts.
@@ -757,6 +761,15 @@ export function Stage({
     // ref callback — which would detach and reattach every model event listener.
     [product.productCode, separateMode, dismissCue],
   )
+
+  // Keep the pending variant in sync if the visitor switches colourway while the
+  // GLB is still downloading. `attachRef` only writes `firstVariantRef.current` on
+  // mount, so without this the initial variant flashes for 13-22 ms after `load`.
+  useEffect(() => {
+    if (!separateMode && !modelLoaded && mvRef.current) {
+      mvRef.current.variantName = displayed.variantId
+    }
+  }, [displayed.variantId, modelLoaded, separateMode])
 
   // Apply the colourway currently being displayed — the hovered one if there is
   // one, otherwise the selected one.
@@ -922,6 +935,10 @@ export function Stage({
     let smoothed: number | null = null
     let lastAt = performance.now()
     let lastLoaded = 0
+    let latestLoaded = 0
+    let latestTotal = 0
+    let committedLoaded = 0
+    let committedTotal = 0
 
     // The download itself, started once the colour's picture is in (below). The clock starts
     // with it, so `model_loaded` still times OUR fetch, as it always has.
@@ -933,18 +950,29 @@ export function Stage({
         expectedBytes: glbBytes,
         onProgress: ({ loaded, total }) => {
           if (cancelled) return
-          setBytesLoaded(loaded)
-          setBytesTotal(total)
+          latestLoaded = loaded
+          latestTotal = total
           downloadTotalRef.current = total
           const now = performance.now()
           const seconds = (now - lastAt) / 1000
           // Sample no faster than ~10 Hz: below that the deltas are dominated by
-          // chunk boundaries rather than throughput.
-          if (seconds >= 0.1) {
+          // chunk boundaries rather than throughput, and committing every chunk
+          // rerenders the full stage and redraws GarmentSeam synchronously while
+          // model-viewer parses concurrently.
+          const rateTick = seconds >= 0.1
+          if (rateTick) {
             smoothed = smoothRate(smoothed, (loaded - lastLoaded) / seconds)
             setRate(smoothed)
             lastAt = now
             lastLoaded = loaded
+          }
+          const isFirstByte = loaded > 0 && committedLoaded === 0
+          const isComplete = total > 0 && loaded >= total
+          if (isFirstByte || rateTick || isComplete) {
+            setBytesLoaded(loaded)
+            setBytesTotal(total)
+            committedLoaded = loaded
+            committedTotal = total
           }
         },
         onAttempt: (attempt) => {
@@ -960,6 +988,10 @@ export function Stage({
           smoothed = null
           lastAt = performance.now()
           lastLoaded = 0
+          latestLoaded = 0
+          latestTotal = 0
+          committedLoaded = 0
+          committedTotal = 0
         },
         onFailure: (attempt, error) => {
           diagnostic('model-download-failed', {
@@ -982,6 +1014,12 @@ export function Stage({
       })
         .then((blob) => {
           if (cancelled) return
+          if (latestLoaded !== committedLoaded || latestTotal !== committedTotal) {
+            setBytesLoaded(latestLoaded)
+            setBytesTotal(latestTotal)
+            committedLoaded = latestLoaded
+            committedTotal = latestTotal
+          }
           objectUrl = URL.createObjectURL(blob)
           setResolvedSrc(objectUrl)
         })
@@ -1447,11 +1485,11 @@ export function Stage({
             </g>
           </svg>
 
-          {libReady && resolvedSrc && !fallback && (
+          {libReady && !fallback && (
             <model-viewer
               ref={attachRef}
               className="stage__model"
-              src={resolvedSrc}
+              src={resolvedSrc ?? undefined}
               alt={selected.altText}
               camera-controls=""
               camera-orbit={product.camera.frontCameraOrbit}

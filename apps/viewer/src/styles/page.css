@@ -2309,15 +2309,6 @@ model-viewer.stage__model {
   list-style: none;
 }
 
-.spec-group__items > li {
-  transition: opacity var(--ui) var(--ease);
-}
-
-/* While one note is open the other bullets step back, so the eye lands on it (the mockup's). */
-.spec-groups:has(.spec-item[open]) .spec-group__items > li:not(:has(.spec-item[open])) {
-  opacity: 0.45;
-}
-
 /* 44px tall, the site's floor for a target (audit 2026-11-28; 24px before). Real height, made of
    padding above and below one line of words, so a single-line row centres its words and a row that
    wraps keeps its bullet beside its first line. Over the 3D window the rows stay 24px: the owner's
@@ -2333,9 +2324,20 @@ model-viewer.stage__model {
   font-size: var(--text-sm);
   line-height: 1.35;
   color: var(--text);
+  transition: color var(--ui) var(--ease);
   /* The last resort for a word wider than any line its column can give (R-SNP's
      "Polychloroprene" on the narrowest phones): it breaks rather than leave its column. */
   overflow-wrap: break-word;
+}
+
+/* While one note is open the other bullets step back, so the eye lands on it (the mockup's).
+   Text shifts to `--muted` instead of dimming `li` to `opacity: 0.45`, which dropped sibling
+   rows to 2.74:1 light / 3.76–3.89:1 dark against the 4.5:1 WCAG 1.4.3 floor. */
+.spec-groups:has(.spec-item[open])
+  .spec-group__items
+  > li:not(:has(.spec-item[open]))
+  .spec-item__row {
+  color: var(--muted);
 }
 
 summary.spec-item__row {
@@ -2376,7 +2378,17 @@ summary.spec-item__row:focus-visible {
   box-shadow:
     0 0 0 3px var(--volt),
     0 0 0 4px var(--ink);
-  transition: scale var(--ui) var(--ease);
+  transition:
+    scale var(--ui) var(--ease),
+    opacity var(--ui) var(--ease);
+}
+
+/* Only the decorative `aria-hidden` bullet ring dims while another note is open. */
+.spec-groups:has(.spec-item[open])
+  .spec-group__items
+  > li:not(:has(.spec-item[open]))
+  .spec-item__bullet {
+  opacity: 0.45;
 }
 
 .spec-item__bullet::after {
