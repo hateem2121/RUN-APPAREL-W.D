@@ -865,13 +865,15 @@ describe('the notch', () => {
     // for the button when even name + button do not fit. Range syntax, so the phone and wide
     // blocks are exact complements with no fractional gap between them.
     const flat = barCss().replace(/\s+/g, ' ')
-    expect(flat).toContain('@media (width < 720px), (width < calc(186px + 16rem))')
-    expect(flat).toContain('@media (width >= 720px) and (width >= calc(186px + 16rem))')
+    expect(flat).toContain('@media (width < 720px), (width < calc(234px + 16rem))')
+    expect(flat).toContain('@media (width >= 720px) and (width >= calc(234px + 16rem))')
     expect(flat).toContain('@media (width < calc(114px + 7.25rem))')
     // the old rule, fitted to two inline links, is gone
     expect(flat).not.toContain('calc(80px + 14.9rem)')
     // nor the English-only fit, which cut the Russian name past a 36px root (2026-11-15)
     expect(flat).not.toContain('calc(184px + 14.9rem)')
+    // nor the single-toggle fit, which cut the Russian name at 200% in Firefox after .motion-toggle was added (2026-12-12)
+    expect(flat).not.toContain('calc(186px + 16rem)')
   })
 })
 

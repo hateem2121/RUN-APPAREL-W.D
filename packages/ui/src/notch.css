@@ -565,13 +565,14 @@
  *   Firefox (macOS)                752   816   878   942  1006  1070   (179.6px + 15.9rem)
  *
  * CI's Chromium on Linux drew it wider again: a first cut at `184px + 15.5rem` failed there at a
- * 48px root (928px) while passing at 36 and 40 (2026-11-15, PR #404). So the phone query adds
- * `(width < calc(186px + 16rem))`: 10-12px early for Firefox, 24-34px for Chromium on macOS. For
- * English (which needs `180.7px + 14.857rem`) it brings the menu button in 5.3px + 1.143rem sooner
- * (51px at a 40px root, 69px at 56px), and only once the query passes 720px, from a 33.4px root
- * (209% text). Inert at the default size (442px < 720px); the garment pages (English) lose nothing
- * but those inline pixels at very large text. Name + button follow
- * `111.6px + 7.208rem`, so the second row is `(width < calc(114px + 7.25rem))`.
+ * 48px root (928px) while passing at 36 and 40 (2026-11-15, PR #404). So the phone query added
+ * `(width < calc(186px + 16rem))`: 10-12px early for Firefox, 24-34px for Chromium on macOS.
+ * Adding the 44px `.motion-toggle` button beside `.theme-toggle` (plus the 4px `.notch__menu` gap)
+ * added 48px of fixed width to the inline row (PR #728, 2026-12-12): at 200% text (`32px` root)
+ * Firefox clipped the Russian wordmark at 722-734px under `186px + 16rem` (698px < 720px). Raising
+ * the constant by that exact 48px to `(width < calc(234px + 16rem))` (746px at 32px, 874px at 40px)
+ * restores the 10-12px Firefox margin while staying inert at the 16px default (490px < 720px). Name
+ * + button follow `111.6px + 7.208rem`, so the second row is `(width < calc(114px + 7.25rem))`.
  *
  * ⚠️ `rem` IN A MEDIA QUERY IS THE BROWSER'S DEFAULT FONT SIZE, NOT `html { font-size }`,
  * AND THAT IS THE WHOLE MECHANISM. It is what tracks the reader's text-size setting;
@@ -780,7 +781,7 @@
 
 @supports selector(:popover-open) {
   /* Phones — and any width too narrow for the inline row at the reader's text size (below). */
-  @media (width < 720px), (width < calc(186px + 16rem)) {
+  @media (width < 720px), (width < calc(234px + 16rem)) {
     /* A button in the notch must invert (the comment above): volt on ink. */
     .notch__menu-btn {
       display: inline-flex;
@@ -1022,7 +1023,7 @@
   }
 
   /* Wide screens: the SAME list, inline — the browser's hide rule undone. */
-  @media (width >= 720px) and (width >= calc(186px + 16rem)) {
+  @media (width >= 720px) and (width >= calc(234px + 16rem)) {
     .notch__menu {
       display: flex;
       align-items: center;
