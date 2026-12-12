@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { IMAGE_MIME_TYPES } from '../collections/mediaRules'
-import { isAdmin, isAuthenticated } from '../access/roles'
+import { isAdmin, isAdminPersonFieldLevel, isAuthenticated } from '../access/roles'
 import { keptPagesAfterGlobalChange } from '../lib/contentVersion'
 import { validateCatalogueUrl } from '../lib/privateDocumentLinks'
 
@@ -47,6 +47,14 @@ export const SiteSettings: GlobalConfig = {
       name: 'email',
       type: 'email',
       required: true,
+      access: {
+        // An admin signed in as a person, never an API key: the shrink robot's key has the admin
+        // role (roles.ts, isAdminPersonFieldLevel), and this address receives customer inquiries,
+        // template download notifications, reply-to headers, and daily held-inquiry digests.
+        // Keeping SiteSettings.access.update as `isAdmin` preserves API-key footer updates
+        // (`scripts/apply-footer-facts.mjs`) while stopping a key from diverting mail.
+        update: isAdminPersonFieldLevel,
+      },
       // inquiry@ since 2026-10-11 (owner; partner@ before), with `DEFAULT_SITE_SETTINGS`, which
       // `SiteSettings.test.ts` holds it to. The SAVED value moves with it, by the guarded UPDATE in
       // 20261011_120000_site_email_inquiry, as `ctaLabel`'s did. The column's own SQL default stays
