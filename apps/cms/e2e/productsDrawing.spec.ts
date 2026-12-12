@@ -79,21 +79,38 @@ async function openWithCopies(
         // 698px late (run 46481384398) while the page itself never holds a first-screen card back.
         if (n >= farFrom) copy.querySelector('.product-card__figure')?.setAttribute('data-far', '')
         // Its own address per copy, lazy like every card below the first screen.
-        for (const img of copy.querySelectorAll<HTMLImageElement>(
+        // ⚠️ A FRESH `<img>`, NOT THE CLONED ONE MUTATED IN PLACE (2026-12-12): once card 0 also
+        // loads lazily below `ProductsFilmHero`, `first.cloneNode(true)` copies an already-loaded
+        // lazy `<img>` and mutating its `srcset`/`src` made Chromium fetch all 40 copies at once
+        // before scrolling started (0 copies recorded while scrolling in CI `site chromium 2/2`).
+        // Creating a fresh `<img>` with `loading="lazy"` set before `srcset`/`src` matches a
+        // server-rendered lazy card across all three engines.
+        for (const old of copy.querySelectorAll<HTMLImageElement>(
           '.card-gallery__slide:first-child img',
         )) {
+          const img = document.createElement('img')
           img.loading = 'lazy'
-          img.removeAttribute('fetchpriority')
           const mark = (url: string) => `${url}${url.includes('?') ? '&' : '?'}copy=${n}`
-          if (img.srcset)
-            img.srcset = img.srcset
-              .split(', ')
-              .map((entry) => {
-                const [url, size] = entry.split(' ')
-                return `${mark(url as string)} ${size ?? ''}`.trim()
-              })
-              .join(', ')
-          if (img.getAttribute('src')) img.src = mark(img.getAttribute('src') as string)
+          for (const { name, value } of old.attributes) {
+            if (name === 'loading' || name === 'fetchpriority') continue
+            if (name === 'srcset') {
+              img.setAttribute(
+                name,
+                value
+                  .split(', ')
+                  .map((entry) => {
+                    const [url, size] = entry.split(' ')
+                    return `${mark(url as string)} ${size ?? ''}`.trim()
+                  })
+                  .join(', '),
+              )
+            } else if (name === 'src') {
+              img.setAttribute(name, mark(value))
+            } else {
+              img.setAttribute(name, value)
+            }
+          }
+          old.replaceWith(img)
         }
         grid.append(copy)
       }

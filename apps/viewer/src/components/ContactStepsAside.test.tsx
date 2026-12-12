@@ -59,17 +59,15 @@ const ENQUIRY: EnquiryContext = {
   colourName: 'Wine',
 }
 
+const GARMENT = { productSlug: 'n001', colourSlug: 'wine' }
+
 /** The garment page's own order: the page's pair inside <main>, the bar after it. */
 const page = (
   <>
     <main>
-      <ContactSection
-        settings={SETTINGS}
-        enquiry={ENQUIRY}
-        garment={{ productSlug: 'n001', colourSlug: 'wine' }}
-      />
+      <ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />
     </main>
-    <MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} />
+    <MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />
   </>
 )
 
@@ -94,7 +92,9 @@ describe('<MobileActionBar> steps aside for the page’s own pair (VA-54)', () =
   })
 
   it('leaves a bar with no pair on the page alone', () => {
-    act(() => root.render(<MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} />))
+    act(() =>
+      root.render(<MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />),
+    )
     expect(observers).toHaveLength(0)
     expect(bar()?.hasAttribute('data-tucked')).toBe(false)
   })

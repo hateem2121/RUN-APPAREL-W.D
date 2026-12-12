@@ -129,11 +129,17 @@ const FILM_WATCH = '2026-12-12T15:48:00+05:00'
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
 /**
- * `data-contact-place` attributes on the buyer pages' closing links (`FamilyLanding.tsx`) and on
- * `/contact` (`ContactPage.tsx`) so `contact_click` carries which button was pressed. No words
- * changed; the JSX source fingerprint moves with the markup.
+ * WhatsApp links open in a new tab with accessible indicators on `FamilyLanding.tsx` and
+ * `ContactPage.tsx` (initially 2026-12-12T15:51:55+05:00), merged with `data-contact-place`
+ * attributes (#683, 2026-12-12T14:26:13+05:00); the time `date` printed in Asia/Karachi (+05:00).
  */
-const CONTACT_PLACE_ATTRS = '2026-12-12T14:26:13+05:00'
+const WHATSAPP_NEW_TAB = '2026-12-12T23:17:24+05:00'
+
+/**
+ * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
+ * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
+ */
+const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 12 Dec 2026: HomePage passes `locale` to `websiteJsonLd(settings, locale)` so /ru emits its
@@ -144,20 +150,27 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // dots change the garment, the shipping map draws its routes with country names, and №03's first
   // frame waits until it is on screen).
   '/': page('2026-12-12T15:56:55+05:00', '352dc9a8d103'),
-  // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
-  // change, but its markup's source did, and the fingerprint dates that too (see above).
-  '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
-  // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
-  // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
-  '/custom-teamwear-manufacturer': page(CONTACT_PLACE_ATTRS, 'a5ca73ccdc88'),
-  '/custom-activewear-manufacturer': page(CONTACT_PLACE_ATTRS, '1d72efbf7696'),
-  '/custom-outerwear-manufacturer': page(CONTACT_PLACE_ATTRS, 'e87cf6b63349'),
-  '/custom-sports-accessories-manufacturer': page(CONTACT_PLACE_ATTRS, 'bf7082dbc504'),
-  '/custom-soccer-ball-manufacturer': page(CONTACT_PLACE_ATTRS, '29ecef65040b'),
-  '/custom-football-kit-manufacturer': page(CONTACT_PLACE_ATTRS, '41da7f70d15a'),
-  '/private-label-casual-wear-manufacturer': page(CONTACT_PLACE_ATTRS, '2c0144ef7b0b'),
-  '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
+  // 13 Dec 2026: ProductsFilm.tsx subscribes to the shared reduced-motion preference, merged with
+  // lazy loading of product card posters below ProductsFilmHero (`belowHero` in ProductsPage.tsx,
+  // FamilyGroup.tsx, ProductCardItem.tsx; #703, 2026-12-12T15:42:54+05:00); the page's words did
+  // not change, but its markup's source did, and the fingerprint dates that too. Before:
+  // 2026-12-12T16:06:48+05:00 (ProductsFilm.tsx reduced-motion subscription) and 21 Nov 2026
+  // (2026-11-21T17:25:21+05:00, when the film's play() call was guarded).
+  '/products': page('2026-12-13T01:01:16+05:00', 'd7f1197841c2'),
+  // 12 Dec 2026: new-tab WhatsApp indicator on FamilyLanding.tsx (WHATSAPP_NEW_TAB), merged with
+  // `data-contact-place="closing"` (#683, 2026-12-12T14:26:13+05:00). Before: site-wide minimum
+  // (MINIMUM_SITEWIDE) / parser-based fingerprint (PARSER_FINGERPRINT; clients' words and "Request
+  // a sample" on 10 Dec 2026).
+  '/custom-teamwear-manufacturer': page(WHATSAPP_NEW_TAB, '6b8d4f701175'),
+  '/custom-activewear-manufacturer': page(WHATSAPP_NEW_TAB, '4ffc2ed4edfa'),
+  '/custom-outerwear-manufacturer': page(WHATSAPP_NEW_TAB, 'b37a644808a1'),
+  '/custom-sports-accessories-manufacturer': page(WHATSAPP_NEW_TAB, '865a4abad946'),
+  '/custom-soccer-ball-manufacturer': page(WHATSAPP_NEW_TAB, '801140eeeab9'),
+  '/custom-football-kit-manufacturer': page(WHATSAPP_NEW_TAB, '0281fce4029f'),
+  '/private-label-casual-wear-manufacturer': page(WHATSAPP_NEW_TAB, '5ea14e851d70'),
+  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
+  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
@@ -172,21 +185,19 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // 12 Dec 2026: `data-contact-place="form"` added to the mobile inquiry quick-bar WhatsApp/Email
-  // links in `ContactPage.tsx` (the time `date` printed after the edit). Before: `data-contact-place`
-  // attributes on `/contact` (`ContactPage.tsx`) merged with the mobile inquiry top WhatsApp/Email
-  // bar and split 3-step guide below the form (#721, 2026-12-12T17:20:42+05:00; initially
-  // 2026-12-12T15:56:56+05:00) and derived email/phone/non-blank input attributes (including
-  // autoCapitalize="none" and autoCorrect="off" on #inquiry-email) and allowlisted `fields` notice
-  // words in inquiryForm.ts / inquiryForm.ru.ts (2026-12-12T21:37:53+05:00), `data-contact-place` +
-  // validation merge (2026-12-12T17:20:05+05:00), derived validation attributes (#684,
-  // 2026-12-12T15:26:53+05:00), `data-contact-place` attributes (2026-12-12T15:26:25+05:00),
-  // WhatsApp link beside the form's Send button (2026-12-12T12:45:17+05:00), site-wide minimum
-  // (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then
-  // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form
-  // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
-  // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T21:43:33+05:00', '3159160cf3a9'),
+  // 12 Dec 2026: merged new-tab WhatsApp links with accessible indicators (WHATSAPP_NEW_TAB,
+  // 2026-12-12T15:51:55+05:00; prior merge 2026-12-12T21:38:36+05:00) with `data-contact-place`
+  // attributes (#683, 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 /
+  // 2026-12-12T15:26:25+05:00), the mobile inquiry top WhatsApp/Email bar and split 3-step guide
+  // below the form (#721, 2026-12-12T17:20:42+05:00 / 2026-12-12T15:56:56+05:00), and derived
+  // email/phone/non-blank input attributes (#684, 2026-12-12T15:26:53+05:00); the time `date`
+  // printed in Asia/Karachi (+05:00). Before: WhatsApp link beside the form's Send button
+  // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
+  // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
+  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
+  // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
+  // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
+  '/contact': page('2026-12-12T23:17:24+05:00', '79b3471e3210'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

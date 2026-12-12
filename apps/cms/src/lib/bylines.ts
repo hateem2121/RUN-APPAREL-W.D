@@ -160,6 +160,14 @@ const GUIDE_BUYER_LINKS = '2026-12-12T16:03:08+05:00'
  * manual-review note. The time from `date`.
  */
 const TEMPLATE_MANUAL_REVIEW = '2026-12-12T18:47:00+00:00'
+/**
+ * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): updated H1s
+ * on clothing-labels, apparel-trims, yarn-count-and-denier, apparel-design-software, and
+ * fabric-and-garment-testing, plus apparel-trims metaTitle and description (re-measured after
+ * merging GUIDE_BUYER_LINKS; prior timestamp 2026-12-12T15:57:21+05:00). Measured `Asia/Karachi`
+ * time from `date`.
+ */
+const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T22:20:05+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -249,10 +257,15 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '6a6ddd880271',
+    GUIDE_HEADLINES_AND_JSONLD,
+    '9aece0d489eb',
   ),
-  '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_BUYER_LINKS, '876b2a9e7b19'),
+  '/guides/apparel-trims': byline(
+    AUTHORS.production,
+    LIBRARY,
+    GUIDE_HEADLINES_AND_JSONLD,
+    '54404fa3569e',
+  ),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
     LIBRARY,
@@ -262,8 +275,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    'f8038dfc9eea',
+    GUIDE_HEADLINES_AND_JSONLD,
+    '91a63e5c15ef',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
@@ -305,8 +318,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '0a78ff1fa389',
+    GUIDE_HEADLINES_AND_JSONLD,
+    '2d3289b0ca2f',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -338,8 +351,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    GUIDE_BUYER_LINKS,
-    'd40490266272',
+    GUIDE_HEADLINES_AND_JSONLD,
+    'ac1de4a42a76',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,

@@ -2,8 +2,11 @@ import {
   askAboutGarmentPath,
   closeMenuOnLeave,
   holdPageWhileOpen,
+  isMotionReduced,
   markMenuClosing,
   SITE_MENU_ID,
+  subscribeMotion,
+  toggleMotion,
 } from '@run-apparel/shared'
 import { useEffect, useRef, useState } from 'react'
 import { startBarAutoHide } from '../lib/barAutoHide'
@@ -46,6 +49,9 @@ export function Header({ wordmark, garment }: HeaderProps) {
   // Lazy init from the already-applied theme (client-only SPA), so the tooltip is right on
   // first paint. The NAME and the ICON are chosen by CSS (notch.css), not by this state.
   const [theme, setThemeState] = useState<Theme>(() => appliedTheme())
+  const [motionReduced, setMotionReducedState] = useState<boolean>(() => isMotionReduced())
+
+  useEffect(() => subscribeMotion(setMotionReducedState), [])
 
   /*
    * ⚠️ A MENU LEFT OPEN WHILE THE SCREEN WIDENS DRAWS AT THE TOP-LEFT CORNER (measured
@@ -98,6 +104,7 @@ export function Header({ wordmark, garment }: HeaderProps) {
   useEffect(() => (shell.current ? startBarAutoHide(shell.current) : undefined), [])
 
   const title = theme === 'dark' ? c.themeNames.toLight : c.themeNames.toDark
+  const motionTitle = motionReduced ? c.motionNames.toResume : c.motionNames.toReduce
 
   return (
     <header className="notch-shell" ref={shell}>
@@ -160,6 +167,38 @@ export function Header({ wordmark, garment }: HeaderProps) {
                 {label}
               </a>
             ))}
+            <button
+              type="button"
+              className="motion-toggle"
+              title={motionTitle}
+              onClick={() => setMotionReducedState(toggleMotion())}
+            >
+              <span className="motion-toggle__face motion-toggle__face--to-reduce">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="6.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" />
+                  <rect x="14" y="5" width="3.5" height="14" rx="1" fill="currentColor" />
+                </svg>
+                <span className="motion-toggle__words" aria-hidden="true">
+                  {c.motionWords.toReduce}
+                </span>
+                <span className="visually-hidden">{c.motionNames.toReduce}</span>
+              </span>
+              <span className="motion-toggle__face motion-toggle__face--to-resume">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 5.5v13l10.5-6.5L8 5.5Z"
+                    fill="currentColor"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span className="motion-toggle__words" aria-hidden="true">
+                  {c.motionWords.toResume}
+                </span>
+                <span className="visually-hidden">{c.motionNames.toResume}</span>
+              </span>
+            </button>
             <button
               type="button"
               className="theme-toggle"

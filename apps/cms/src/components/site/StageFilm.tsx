@@ -1,4 +1,5 @@
 'use client'
+import { isMotionReduced, subscribeMotion } from '@run-apparel/shared'
 import { useEffect, useRef, useState } from 'react'
 import type { FactoryPhoto } from '../../lib/factoryPhotos'
 import {
@@ -47,22 +48,19 @@ export function StageFilm({
     const connection = (
       navigator as { connection?: { saveData?: boolean; effectiveType?: string } }
     ).connection
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    setWant(
+    const computeWant = (reducedMotion: boolean): Want =>
       filmMayAutoplay({
-        reducedMotion: reduced.matches,
+        reducedMotion,
         saveData: connection?.saveData === true,
         effectiveType: connection?.effectiveType,
         webdriver: navigator.webdriver === true,
       })
         ? 'play'
-        : 'pause',
-    )
-    const onMotionChange = (event: MediaQueryListEvent) => {
-      if (event.matches) setWant('pause')
-    }
-    reduced.addEventListener('change', onMotionChange)
-    return () => reduced.removeEventListener('change', onMotionChange)
+        : 'pause'
+    setWant(computeWant(isMotionReduced()))
+    return subscribeMotion((reducedMotion) => {
+      setWant(computeWant(reducedMotion))
+    })
   }, [])
 
   useEffect(() => {
