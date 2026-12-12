@@ -350,7 +350,7 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
     const flat = (source: string) => stripComments(source).replace(/\s+/g, ' ')
     const siteDir = join(CMS_ROOT, 'src', 'components', 'site')
     const site = flat(
-      ['SiteHeader.tsx', 'NavLinks.tsx', 'ThemeSwitch.tsx']
+      ['SiteHeader.tsx', 'NavLinks.tsx', 'MotionSwitch.tsx', 'ThemeSwitch.tsx']
         .map((name) => read(siteDir, name))
         .join('\n'),
     )
@@ -366,6 +366,11 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
       'className="notch__menu" id={SITE_MENU_ID} popover="auto"',
       'SITE_NAV_LINKS.map',
       'className="nav-link"',
+      'className="motion-toggle"',
+      'motion-toggle__face motion-toggle__face--to-reduce',
+      'motion-toggle__face motion-toggle__face--to-resume',
+      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toReduce}</span>',
+      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toResume}</span>',
       'className="theme-toggle"',
       'theme-toggle__face theme-toggle__face--to-dark',
       'theme-toggle__face theme-toggle__face--to-light',
@@ -373,7 +378,7 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
       '<span className="visually-hidden">{THEME_SWITCH_NAMES.toLight}</span>',
     ]
     /*
-     * THE RUSSIAN SECTION (2026-11-15) CHOOSES THE BAR'S WORDS BY LANGUAGE on the site only, so five
+     * THE RUSSIAN SECTION (2026-11-15) CHOOSES THE BAR'S WORDS BY LANGUAGE on the site only, so
      * markers there take a language-aware form. Each still names the SHARED constant for English:
      * SITE_EQUIVALENT pairs the form with the clause that proves it, and lib/i18n/chrome.test.ts
      * holds CHROME.en's words to those constants by identity. The markup markers are unchanged and
@@ -387,6 +392,14 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
         '<span className="visually-hidden">{chrome.menuName}</span>',
       ],
       'SITE_NAV_LINKS.map': ['navLinks.map', ': [SITE_NAV_LINKS, SITE_MENU_LINKS]'],
+      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toReduce}</span>': [
+        '<span className="visually-hidden">{names.toReduce}</span>',
+        'russian ? RU_MOTION_NAMES : MOTION_SWITCH_NAMES',
+      ],
+      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toResume}</span>': [
+        '<span className="visually-hidden">{names.toResume}</span>',
+        'russian ? RU_MOTION_NAMES : MOTION_SWITCH_NAMES',
+      ],
       '<span className="visually-hidden">{THEME_SWITCH_NAMES.toDark}</span>': [
         '<span className="visually-hidden">{names.toDark}</span>',
         'russian ? RU_THEME_NAMES : THEME_SWITCH_NAMES',
@@ -411,6 +424,10 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
       '<span className="visually-hidden">{SITE_MENU_NAME}</span>':
         '<span className="visually-hidden">{c.menuName}</span>',
       'SITE_NAV_LINKS.map': 'c.navLinks.map',
+      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toReduce}</span>':
+        '<span className="visually-hidden">{c.motionNames.toReduce}</span>',
+      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toResume}</span>':
+        '<span className="visually-hidden">{c.motionNames.toResume}</span>',
       '<span className="visually-hidden">{THEME_SWITCH_NAMES.toDark}</span>':
         '<span className="visually-hidden">{c.themeNames.toDark}</span>',
       '<span className="visually-hidden">{THEME_SWITCH_NAMES.toLight}</span>':
@@ -426,5 +443,15 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
         `${host}: three Speed Lines`,
       ).toHaveLength(3)
     }
+  })
+
+  it('bounds .btn--action-glow to finite iterations and mirrors reduced-motion rules for data-motion="reduced"', () => {
+    const baseCss = read(REPO_ROOT, 'packages', 'ui', 'src', 'base.css')
+    expect(baseCss).toMatch(
+      /\.btn--action-glow\s*\{[^}]*animation:\s*action-glow-pulse\s+var\(--showpiece\)\s+var\(--ease\)\s+3;/,
+    )
+    expect(baseCss).not.toMatch(/action-glow-pulse[^;\n]*infinite/)
+    expect(baseCss).toMatch(/:root\[data-motion="reduced"\]\s+\.btn--action-glow/)
+    expect(baseCss).toMatch(/:root\[data-motion="reduced"\]\s+\*,/)
   })
 })

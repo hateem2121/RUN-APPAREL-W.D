@@ -136,6 +136,12 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
  */
 const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
 
+/**
+ * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
+ * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
+ */
+const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
   // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
@@ -146,9 +152,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 28 Nov (№02's colour dots change the garment, the shipping map draws its routes with country
   // names, and №03's first frame waits until it is on screen).
   '/': page('2026-12-12T22:56:35+05:00', '5158fb3e2a18'),
-  // 12 Dec 2026: merged mobile sticky contact bar closing CTA with lazy `belowHero` gallery
-  // posters (#703); before: 21 Nov 2026 (ProductsFilm.tsx play() guard).
-  '/products': page(MOBILE_CONTACT_ROUTING, '1f72e53f0354'),
+  // 13 Dec 2026: merged mobile sticky contact bar closing CTA with ProductsFilm.tsx reduced-motion
+  // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
+  // (ProductsFilm.tsx play() guard).
+  '/products': page('2026-12-13T01:47:18+05:00', '882dfc88fa0d'),
   // 12 Dec 2026: merged `/contact` CTA routing with `data-contact-place="closing"` (#683) and
   // new-tab WhatsApp indicator on FamilyLanding.tsx (#729); before: 10 Dec 2026 (client quotes
   // and "Request a sample", PARSER_FINGERPRINT).
@@ -159,7 +166,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(MOBILE_CONTACT_ROUTING, '979e1ce43ff5'),
   '/custom-football-kit-manufacturer': page(MOBILE_CONTACT_ROUTING, '25857967d5dd'),
   '/private-label-casual-wear-manufacturer': page(MOBILE_CONTACT_ROUTING, '3179ee8195b8'),
-  '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
+  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
+  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
