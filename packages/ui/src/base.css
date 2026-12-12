@@ -547,30 +547,38 @@ li {
   }
 }
 
-/* High-engagement conversion cue (PostHog 3D viewer engagement glow) */
+/* High-engagement conversion cue (PostHog 3D viewer engagement glow).
+   Uses box-shadow alone so outline stays reserved for :focus-visible (WCAG 2.2 SC 2.4.7 / F78). */
 .btn--action-glow {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
   animation: action-glow-pulse var(--showpiece) var(--ease) infinite;
 }
 
 @keyframes action-glow-pulse {
   0%,
   100% {
-    outline-offset: 1px;
-    box-shadow: 0 0 4px var(--glow);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+      0 0 4px var(--glow);
   }
   50% {
-    outline-offset: 3px;
-    box-shadow: 0 0 16px var(--glow);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+      0 0 16px var(--glow);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn--action-glow {
     animation: none;
-    outline-offset: 2px;
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+      0 0 8px var(--glow);
   }
+}
+
+.btn--action-glow:focus-visible {
+  animation: none;
+  box-shadow: none;
 }
 
 /*
