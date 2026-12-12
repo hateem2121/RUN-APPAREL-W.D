@@ -598,6 +598,9 @@ export async function ContactPageView({
                 <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
                   {t(locale, 'Or email us instead')}
                 </a>
+                <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+                  {t(locale, 'WhatsApp us')}
+                </a>
               </div>
 
               {/*

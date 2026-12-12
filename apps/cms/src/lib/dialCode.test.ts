@@ -71,9 +71,43 @@ describe('countryByName (polish D7: the country is typed, with suggestions)', ()
     expect(countryByName('  germany ')?.code).toBe('DE')
   })
 
+  it.each([
+    ['US', 'US', '1'],
+    ['usa', 'US', '1'],
+    ['  U.S. ', 'US', '1'],
+    ['U.S.A.', 'US', '1'],
+    ['UK', 'GB', '44'],
+    ['u.k.', 'GB', '44'],
+    ['UAE', 'AE', '971'],
+    ['u.a.e.', 'AE', '971'],
+    ['KSA', 'SA', '966'],
+    ['США', 'US', '1'],
+    ['  сша ', 'US', '1'],
+    ['ОАЭ', 'AE', '971'],
+    ['КСА', 'SA', '966'],
+    ['Великобритания', 'GB', '44'],
+    ['РФ', 'RU', '7'],
+  ])('finds %s as %s (+%s)', (typed, code, dial) => {
+    const country = countryByName(typed)
+    expect(country?.code).toBe(code)
+    expect(country?.dial).toBe(dial)
+  })
+
+  it('does not let the UK alias interfere with typing Ukraine', () => {
+    expect(countryByName('Ukr')).toBeUndefined()
+    const ukraine = countryByName('Ukraine')
+    expect(ukraine?.code).toBe('UA')
+    expect(ukraine?.dial).toBe('380')
+  })
+
   it('finds nothing for part of a name, or for nothing', () => {
     // A half-typed name must not fill a code: "Paki" is not a country yet.
     expect(countryByName('Paki')).toBeUndefined()
+    expect(countryByName('U')).toBeUndefined()
+    expect(countryByName('Uni')).toBeUndefined()
+    expect(countryByName('СШ')).toBeUndefined()
+    expect(countryByName('ОА')).toBeUndefined()
+    expect(countryByName('КС')).toBeUndefined()
     expect(countryByName('')).toBeUndefined()
   })
 })

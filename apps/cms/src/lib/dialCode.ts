@@ -30,10 +30,35 @@ export function russianCountryName(country: Country): string {
   return name && name !== country.code ? name : country.name
 }
 
+/**
+ * Common short country names buyers type instead of the full ISO display name, in both languages.
+ * Kept as whole-name entries in `BY_NAME` so partial prefixes (like "Paki") still never match.
+ */
+const COUNTRY_ALIASES: readonly (readonly [string, string])[] = [
+  ['US', 'US'],
+  ['USA', 'US'],
+  ['U.S.', 'US'],
+  ['U.S.A.', 'US'],
+  ['США', 'US'],
+  ['UK', 'GB'],
+  ['U.K.', 'GB'],
+  ['Великобритания', 'GB'],
+  ['UAE', 'AE'],
+  ['U.A.E.', 'AE'],
+  ['ОАЭ', 'AE'],
+  ['KSA', 'SA'],
+  ['КСА', 'SA'],
+  ['РФ', 'RU'],
+]
+
 // Both languages' names find the country, so a Russian buyer's «Россия» fills +7 as "Russia" does.
-const BY_NAME = new Map([
+const BY_NAME = new Map<string, Country>([
   ...COUNTRIES.map((country) => [russianCountryName(country).toLowerCase(), country] as const),
   ...COUNTRIES.map((country) => [country.name.toLowerCase(), country] as const),
+  ...COUNTRY_ALIASES.flatMap(([alias, code]) => {
+    const country = BY_CODE.get(code)
+    return country ? ([[alias.toLowerCase(), country]] as const) : []
+  }),
 ])
 
 /**

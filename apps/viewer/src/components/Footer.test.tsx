@@ -273,4 +273,63 @@ describe('Footer', () => {
     }
     expect(events).toEqual(['email_clicked', 'whatsapp_clicked'])
   })
+
+  it('carries garment and colour context on FooterTab and the bottom-row Contact link', async () => {
+    render(<Footer settings={settings} garment={{ productSlug: 'n001', colourSlug: 'wine' }} />)
+    for (let tick = 0; tick < 50 && !host.querySelector('.site-footer__tab'); tick++) {
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 10))
+      })
+    }
+    const tab = () => host.querySelector<HTMLAnchorElement>('.site-footer__tab')
+    const bottomContact = () =>
+      [...host.querySelectorAll<HTMLAnchorElement>('.footer-legal a')].find(
+        (a) => a.textContent === 'Contact',
+      )
+
+    expect(tab()?.getAttribute('href')).toBe(
+      `${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`,
+    )
+    expect(bottomContact()?.getAttribute('href')).toBe(
+      `${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`,
+    )
+
+    // Switching colourway updates both footer /contact links.
+    render(<Footer settings={settings} garment={{ productSlug: 'n001', colourSlug: 'olive' }} />)
+    expect(tab()?.getAttribute('href')).toBe(
+      `${SITE_ORIGIN}/contact?garment=n001&colour=olive#inquiry`,
+    )
+    expect(bottomContact()?.getAttribute('href')).toBe(
+      `${SITE_ORIGIN}/contact?garment=n001&colour=olive#inquiry`,
+    )
+
+    // Without garment prop, both fall back cleanly to plain /contact.
+    render(<Footer settings={settings} />)
+    expect(tab()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
+    expect(bottomContact()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
+  })
+
+  it('carries garment and colour context to /ru/contact on Russian pages', async () => {
+    const before = window.location.pathname
+    try {
+      window.history.pushState({}, '', '/ru/products/n001/wine')
+      render(<Footer settings={settings} garment={{ productSlug: 'n001', colourSlug: 'wine' }} />)
+      for (let tick = 0; tick < 50 && !host.querySelector('.site-footer__tab'); tick++) {
+        await act(async () => {
+          await new Promise((done) => setTimeout(done, 10))
+        })
+      }
+      expect(host.querySelector('.site-footer__tab')?.getAttribute('href')).toBe(
+        `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
+      )
+      const bottomContact = [...host.querySelectorAll<HTMLAnchorElement>('.footer-legal a')].find(
+        (a) => a.textContent === 'Contact' || a.textContent === 'Контакты',
+      )
+      expect(bottomContact?.getAttribute('href')).toBe(
+        `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
+      )
+    } finally {
+      window.history.pushState({}, '', before)
+    }
+  })
 })

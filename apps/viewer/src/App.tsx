@@ -513,6 +513,10 @@ export default function App() {
     productCode: data.product.productCode,
     colourName: selected.displayName,
   }
+  const garment = {
+    productSlug: data.product.slug,
+    colourSlug: selected.slug,
+  }
 
   const onSelectColourway = (colourway: ViewerColourway) => {
     setPreviewedColourway(null)
@@ -566,7 +570,7 @@ export default function App() {
         {/* Counts a tap on the WhatsApp, phone or inquiry-email link for Google Analytics, only
             for a visitor who accepted (ContactClicks.tsx). Draws nothing. */}
         <ContactClicks email={data.siteSettings.email} />
-        <Header wordmark={data.siteSettings.temporaryWordmark} />
+        <Header wordmark={data.siteSettings.temporaryWordmark} garment={garment} />
         {/* "This page is also in your language" (owner, 2026-11-16): straight after the bar in the
             reading order, `position: fixed` like the cookie card, so no part of the layout the
             stage band is measured against. Nothing until a person touches the page and the
@@ -737,7 +741,7 @@ export default function App() {
           </div>
         </main>
         <MobileActionBar settings={data.siteSettings} enquiry={enquiry} actionGlow={actionGlow} />
-        <Footer settings={data.siteSettings} />
+        <Footer settings={data.siteSettings} garment={garment} />
       </div>
     </>
   )

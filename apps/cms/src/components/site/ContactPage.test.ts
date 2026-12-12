@@ -1,0 +1,90 @@
+import { DEFAULT_SITE_SETTINGS, normalizeWhatsAppNumber } from '@run-apparel/shared'
+import { createElement, type ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
+import { ContactPageView } from './ContactPage'
+
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: unknown }) =>
+    createElement('a', { ...rest, href }, children as never),
+}))
+
+const settings: PublicSiteSettings = {
+  ...DEFAULT_SITE_SETTINGS,
+  logoUrl: null,
+  logoMimeType: null,
+  footer: EMPTY_FOOTER,
+  familyLists: {},
+}
+
+vi.mock('../../lib/content', () => ({
+  getSiteSettings: async () => settings,
+  getProductCards: async () => [],
+}))
+
+const EXPECTED_WHATSAPP_HREF = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+
+const renderContact = async (locale: 'en' | 'ru') =>
+  renderToStaticMarkup(
+    (await ContactPageView({ searchParams: Promise.resolve({}), locale })) as ReactElement,
+  )
+
+/** Extract the `.site-actions` block inside `<form class="inquiry-form" ...>`. */
+const formActionsHtml = (html: string): string => {
+  const formMatch = /<form[^>]*class="inquiry-form"[^>]*>[\s\S]*?<\/form>/.exec(html)
+  if (!formMatch) return ''
+  const actionsMatch = /<div class="site-actions">[\s\S]*?<\/div>/.exec(formMatch[0])
+  return actionsMatch?.[0] ?? ''
+}
+
+const formWhatsAppLink = (html: string) => {
+  const actions = formActionsHtml(html)
+  return (
+    [...actions.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].find((match) =>
+      match[0].includes('href="https://wa.me/'),
+    ) ?? null
+  )
+}
+
+describe('ContactPageView form actions', () => {
+  for (const [locale, expectedLabel] of [
+    ['en', 'WhatsApp us'],
+    ['ru', 'Написать в WhatsApp'],
+  ] as const) {
+    it(`${locale}: renders a ghost WhatsApp link beside Send and Email with the expected wa.me href`, async () => {
+      const html = await renderContact(locale)
+      const actions = formActionsHtml(html)
+      expect(actions).not.toBe('')
+
+      const waLink = formWhatsAppLink(html)
+      expect(waLink, 'WhatsApp link missing from .inquiry-form .site-actions').not.toBeNull()
+      expect(waLink?.[0]).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(waLink?.[0]).toContain('class="btn btn--ghost"')
+      expect(waLink?.[0]).toContain('rel="noopener"')
+      expect(waLink?.[1]).toBe(expectedLabel)
+
+      // Order: Send inquiry -> Or email us instead -> WhatsApp us
+      const sendIdx = actions.indexOf('type="submit"')
+      const emailIdx = actions.indexOf(`href="mailto:${settings.email}"`)
+      const waIdx = actions.indexOf(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(sendIdx).toBeGreaterThan(-1)
+      expect(emailIdx).toBeGreaterThan(sendIdx)
+      expect(waIdx).toBeGreaterThan(emailIdx)
+
+      // Send inquiry remains the sole .btn--primary on /contact.
+      expect(html.split('btn--primary').length - 1).toBe(1)
+    })
+  }
+
+  // NEGATIVE CONTROL: removing the form WhatsApp link causes the helper to return null.
+  it('detects when the form WhatsApp link is missing', async () => {
+    const html = await renderContact('en')
+    const actions = formActionsHtml(html)
+    const waLink = formWhatsAppLink(html)
+    expect(waLink).not.toBeNull()
+    const planted = html.replace(actions, actions.replace(waLink?.[0] ?? '', ''))
+    expect(planted, 'the planted fault did not land').not.toBe(html)
+    expect(formWhatsAppLink(planted)).toBeNull()
+  })
+})
