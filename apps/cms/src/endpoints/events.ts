@@ -189,13 +189,18 @@ export const eventsEndpoint: Endpoint = {
       )
     }
 
-    for (const data of events.slice(0, limit.allowed)) {
-      try {
-        await req.payload.create({ collection: 'events', data, overrideAccess: true, req })
-      } catch {
-        // Best-effort: one bad row must never fail the whole batch.
-      }
-    }
+    // Best-effort, concurrent writes: Events has no hooks or cross-row constraints, and the
+    // Worker runs near visitors while D1 sits in ENAM, so awaiting sequentially turns a batch
+    // into N serial round trips. Promise.allSettled keeps per-row error isolation (one bad
+    // row never fails the batch), and omitting `req` avoids sharing mutable request or
+    // transaction state across concurrent calls.
+    await Promise.allSettled(
+      events
+        .slice(0, limit.allowed)
+        .map(async (data) =>
+          req.payload.create({ collection: 'events', data, overrideAccess: true }),
+        ),
+    )
     return new Response(null, { status: 204, headers })
   },
 }
