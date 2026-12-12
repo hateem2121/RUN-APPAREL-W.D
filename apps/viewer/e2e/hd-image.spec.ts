@@ -1014,12 +1014,14 @@ test('single-pointer zoom, pan and reset buttons work, stay at least 44×44px, a
   const panUp = dialog.getByRole('button', { name: 'Pan up' })
   const panDown = dialog.getByRole('button', { name: 'Pan down' })
 
-  // Every control meets the 44×44px target floor.
+  // Every control meets the 44×44px target floor (43.95 matches motion-and-layout.spec.ts:641:
+  // Firefox reports 43.999969482421875 when a centered flex row places a 44px button on a
+  // fractional x coordinate and float32 `right - left` loses one ULP).
   for (const button of [zoomIn, zoomOut, reset, panLeft, panRight, panUp, panDown]) {
     const rect = await button.boundingBox()
     expect(rect, 'control has no box').not.toBeNull()
-    expect(rect?.width ?? 0).toBeGreaterThanOrEqual(44)
-    expect(rect?.height ?? 0).toBeGreaterThanOrEqual(44)
+    expect(rect?.width ?? 0).toBeGreaterThanOrEqual(43.95)
+    expect(rect?.height ?? 0).toBeGreaterThanOrEqual(43.95)
   }
 
   // At scale 1, only Zoom in is enabled.
