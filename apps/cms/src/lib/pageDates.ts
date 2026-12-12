@@ -135,6 +135,12 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
  */
 const WHATSAPP_NEW_TAB = '2026-12-12T23:17:24+05:00'
 
+/**
+ * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
+ * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
+ */
+const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 12 Dec 2026: HomePage passes `locale` to `websiteJsonLd(settings, locale)` so /ru emits its
   // Russian WebSite node (2026-12-12T15:56:55+05:00). Before: MINIMUM_GUIDE_TITLE
@@ -162,7 +168,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(WHATSAPP_NEW_TAB, '801140eeeab9'),
   '/custom-football-kit-manufacturer': page(WHATSAPP_NEW_TAB, '0281fce4029f'),
   '/private-label-casual-wear-manufacturer': page(WHATSAPP_NEW_TAB, '5ea14e851d70'),
-  '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
+  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
+  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.

@@ -542,7 +542,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     metaTitle: 'Clothing Labeling Requirements by Country',
     description:
       'The labeling rules for clothing in the US, EU, UK, Canada and Australia, plus woven, printed and tagless labels, hang tags, care symbols and QR codes.',
-    heading: 'Clothing labels and the law,',
+    heading: 'Clothing labeling requirements,',
     headingAccent: 'market by market.',
     lede: 'A clothing label tells your customer what a garment is made of and how to look after it, and it has to meet the law of the country where it is sold. This guide sets out what five markets ask for, the labels we supply, and what a QR code can add.',
     sections: [
@@ -1070,9 +1070,11 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
   {
     path: '/guides/apparel-trims',
     title: 'Apparel Trims: Zippers, Snaps and Drawcords',
+    // Search title and description aligned with "apparel trims" buyer queries (2026-12-12); the card keeps `title`.
+    metaTitle: 'Apparel Trims Guide: Zippers, Snaps and Cords',
     description:
-      'Coil, molded and metal zippers and their sizes, snaps, drawcords, elastics, reflective and seam tapes, the tests to ask for, and the safety rules.',
-    heading: 'Zippers, cords and other trims,',
+      'Guide to apparel trims: coil, molded and metal zippers, snaps, drawcords, elastics, reflective and seam tapes, the tests to ask for, and safety rules.',
+    heading: 'Apparel trims: zippers and cords,',
     headingAccent: 'part by part.',
     lede: 'Trims are the zips, snaps, cords, elastics and tapes added to a garment’s main fabric, and its labels too. This guide says what each one is, which tests to ask for, the safety rules some of them carry, and what we fit.',
     sections: [
@@ -1887,8 +1889,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     metaTitle: 'Yarn Count Converter: Ne, Nm, Tex and Denier',
     description:
       'Convert yarn count between Ne, Nm, tex, dtex and denier, see what each unit means, and which yarn tests to ask for.',
-    heading: 'Yarn count, tex and denier,',
-    headingAccent: 'in plain words.',
+    heading: 'Yarn count, tex and denier',
+    headingAccent: 'converter and guide.',
     lede: 'Yarn is what a fabric is knitted or woven from, and its thickness, spinning and texture change how the fabric feels and wears. This guide explains each unit, how to convert between them, and what each yarn choice changes.',
     sections: [
       {
@@ -4985,7 +4987,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     metaTitle: 'Apparel CAD, 3D and PLM Software Explained',
     description:
       'What 2D pattern CAD, 3D garment software and PLM each do, which pattern and 3D files to send a factory, and how 3D garment pages are made.',
-    heading: 'The software behind a garment,',
+    heading: 'Apparel CAD, 3D and PLM software,',
     headingAccent: 'file by file.',
     lede: 'Several kinds of software carry a garment from a sketch to the factory floor. This guide explains what each one does and which files move between them, then covers who can open each file and which files to send us.',
     sections: [
@@ -6645,7 +6647,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     metaTitle: 'Fabric, Textile and Garment Testing Guide',
     description:
       'Which lab tests check shrinkage, twist, pilling, bursting strength, seams and washing, what each test leaves to you, and how to read a lab report.',
-    heading: 'Fabric and garment testing,',
+    heading: 'Fabric, textile and garment testing,',
     headingAccent: 'test by test.',
     lede: 'A test method tells a lab exactly how to measure one property of a fabric or garment, such as shrinkage or pilling. This guide names the methods buyers ask for, says what each one covers, and sets out the tests we run on your order.',
     sections: [
