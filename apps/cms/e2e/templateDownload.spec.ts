@@ -15,15 +15,56 @@ const GUIDE = '/guides/tech-pack-template'
 
 /**
  * The form's script has taken over: it switches the browser's own check off (`noValidate`, an effect
- * in `TemplateDownload.tsx`). Before that, the browser's required-field bubble stops a click on an
- * empty form, React never hears it, and the form's own words never appear: CI's chromium shard
- * failed that way twice on PR #656 (run 48724730826, 11 Dec 2026) while #653's own run had passed.
- * The footer clock (`scriptsHaveRun`) is no proof here: it can tick before this effect has run.
+ * in `TemplateDownload.tsx`). Before that, the browser's required-field bubble would stop a click on
+ * an empty form, and React would never hear it. The footer clock (`scriptsHaveRun`) is no proof
+ * here: it can tick before this effect has run.
+ *
+ * This wait was added for the failures on PR #656 (run 48724730826, 11 Dec 2026), but it was not
+ * their cause: that run's trace has `novalidate` on the form at the moment of the press. The cause
+ * was the press landing beside a button still rising into place (`pressAtRest` below).
  */
 async function formScriptHasRun(page: Page) {
   await expect(page.locator('form:has(#template-name)')).toHaveJSProperty('noValidate', true, {
     timeout: 15_000,
   })
+}
+
+/** How far the element moves between now and two frames later (0 once it is at rest). */
+const movesInAFrame = (element: Element) =>
+  new Promise<number>((done) => {
+    const top = element.getBoundingClientRect().top
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => done(element.getBoundingClientRect().top - top)),
+    )
+  })
+
+/**
+ * Press the button only once it has been scrolled to and has stopped moving.
+ *
+ * ⚠️ THE FORM'S SECTION RISES 24px AS IT SCROLLS IN (`site-reveal` in site.css: a scroll-driven
+ * `translateY(var(--reveal-y))`, and `--reveal-y` is 24px), and the browser moves it only at its
+ * next frame, not at the moment of the scroll. A plain `click()` on the button far down the page
+ * scrolls to it, measures it straight away, and aims at its middle: it measures the button 24px
+ * below where it comes to rest. 24px is half of the button's 48px, so the aim is the resting
+ * button's bottom edge, and a fraction of a pixel decides whether the press counts. In CI it did
+ * not: Playwright aimed at y 402.15 on a box measured at 378.16, and the failure screenshot shows the
+ * button at rest on rows 354 to 401. Playwright 1.64.1 checks only a click's first event against
+ * the button ("result === void 0" in its hit-target interceptor), so the lost press went unreported,
+ * nothing was sent, and the form's words never came. The same numbers are in the failing traces of
+ * PR #656 (run 48724730826), PR #664 (run 48761670232) and PR #667 (run 48822470706, job
+ * 150114977237), the retry included each time. A fraction of a pixel that moves with the page's
+ * layout is why the same test passes on other runs and machines. A visitor is not affected: a
+ * person presses the button where it is drawn, after the frame that moves it.
+ *
+ * So the scroll comes first, and the press waits until two frames apart give the same place.
+ * `click()` then finds the button in view and does not scroll again.
+ */
+async function pressAtRest(button: ReturnType<Page['locator']>) {
+  await button.scrollIntoViewIfNeeded()
+  await expect
+    .poll(() => button.evaluate(movesInAFrame), { message: 'the button never came to rest' })
+    .toBe(0)
+  await button.click()
 }
 
 async function fillForm(page: Page) {
@@ -68,7 +109,7 @@ test.describe('the tech pack template request', () => {
     // The thanks in place is the form script's: a click before it runs posts the page instead.
     await formScriptHasRun(page)
     await fillForm(page)
-    await page.getByRole('button', { name: 'Request the template' }).click()
+    await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
     await expect(
       page.getByRole('status').filter({
         hasText: 'Thank you. We review each request and email the template if we can share it.',
@@ -87,7 +128,8 @@ test.describe('the tech pack template request', () => {
     page.on('request', (request) => {
       if (request.method() === 'POST' && request.url().endsWith(`${GUIDE}/download`)) posted = true
     })
-    await page.getByRole('button', { name: 'Request the template' }).click()
+    // Nothing above scrolls, so this press is the first to reach the button far down the page.
+    await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
     await expect(page.getByText('Enter your name.')).toBeVisible()
     await expect(page.getByText('Enter your company email address.')).toBeVisible()
     await expect(page.getByText('Enter your company’s name.')).toBeVisible()
@@ -95,6 +137,39 @@ test.describe('the tech pack template request', () => {
     await expect(page.locator('#template-name')).toBeFocused()
     await expect(page.locator('#template-name')).toHaveAttribute('aria-invalid', 'true')
     expect(posted, 'an empty form reached the server').toBe(false)
+  })
+
+  // The control for `pressAtRest`, both ways: the move it waits out is there to be seen, every
+  // time, and its check sees the button still once the move is over.
+  test('the control for pressAtRest: straight after the scroll the button is not yet where it rests', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== 'chromium',
+      'measured in Chromium, the engine that failed (PR #656, #664, #667)',
+    )
+    await page.goto(GUIDE)
+    const rises = await page.evaluate(
+      () =>
+        CSS.supports('animation-timeline: view()') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    )
+    expect(rises, 'the section does not rise here, so this control measures nothing').toBe(true)
+    const button = page.getByRole('button', { name: 'Request the template' })
+    // As a plain `click()` does it: scroll, then measure at once, before the next frame.
+    const moved = await button.evaluate(async (element) => {
+      element.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const first = element.getBoundingClientRect().top
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return first - element.getBoundingClientRect().top
+    })
+    test.info().annotations.push({ type: 'moved after the scroll', description: `${moved}px` })
+    expect(
+      moved,
+      'the button was already at rest straight after the scroll, so this control measured nothing',
+    ).toBeGreaterThan(0)
+    await expect.poll(() => button.evaluate(movesInAFrame)).toBe(0)
   })
 
   test('the updates box starts unticked, and the four needed boxes are required', async ({
