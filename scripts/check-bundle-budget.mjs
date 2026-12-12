@@ -366,9 +366,6 @@ const REPORT_ONLY = process.argv.includes('--report')
  *       script        budget 509,464 -> 600,000 (headroom ~90 KB on CI)
  *   With that much room this line no longer catches a small regression; the per-file list it
  *   prints still shows where the weight is.
- * The dialog's SCRIPT is a lazy chunk
- * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
- * existing budget: 439.6 of 462.9 KB.
  *   ⚠️ 2026-12-12, global reduced-motion toggle in the shared header (`notch.css`) and
  *   `:root[data-motion="reduced"]` rules (`base.css`, WCAG 2.2 SC 2.2.2). Built on main and on
  *   this branch, gzip level 9, every .css in apps/viewer/dist:
@@ -377,6 +374,15 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   `apps/viewer/src/styles/page.css`), the combined dist stylesheet total measured 18,023 B gzip
  *   (+48 B over 17,975 B; 4 B over 18,019 B). Raised by the exact 4 B overage (headroom 0 B):
  *       stylesheet    budget 18,019 -> 18,023 (+4; headroom 0 B)
+ *   ⚠️ 2026-12-12, single-pointer 3D viewer controls (WCAG 2.2 2.5.1 & 2.5.7). Added the shared
+ *   `packages/ui/src/viewer-controls.css` (inspection pill, 44px controls, expanded ROTATE/PAN
+ *   tray, forced-colors rules) and Stage plinth container-query rules in `apps/viewer/src/styles/page.css`.
+ *   Measured on this branch after merging main 2c28d1c1 (`--report`, gzip level 9):
+ *   stylesheet 18,570 B vs 18,023 B (+547 B over).
+ *       stylesheet    budget 18,023 -> 18,800 (+777 B; headroom 230 B)
+ * The dialog's SCRIPT is a lazy chunk
+ * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
+ * existing budget: 439.6 of 462.9 KB.
  */
 const BUDGETS = {
   script: { bytes: 600_000, note: 'app chunks + the meshopt decoder every model needs' },
@@ -400,7 +406,7 @@ const BUDGETS = {
     expectEmpty: true,
   },
   font: { bytes: 317_000, note: 'self-hosted Archivo + Instrument Serif subsets' },
-  stylesheet: { bytes: 18_023, note: 'CSS' },
+  stylesheet: { bytes: 18_800, note: 'CSS' },
 }
 
 /**

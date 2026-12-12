@@ -8,6 +8,8 @@
 @import "@run-apparel/ui/fallback-faces.css";
 /* The colour change's layer, shared with the garment pages (2026-10-26), here for the same reason. */
 @import "@run-apparel/ui/dye.css";
+/* Single-pointer 3D viewer controls, shared with the garment pages, here for the same reason. */
+@import "@run-apparel/ui/viewer-controls.css";
 
 /*
  * Public marketing site chrome — header, footer, page sections, product grid.
@@ -7819,7 +7821,7 @@ a.contact-block__value:active {
  */
 .live-garment__hint {
   position: absolute;
-  inset-block-end: 12px;
+  inset-block-end: 64px;
   inset-inline-start: 50%;
   translate: -50% 0;
   display: flex;

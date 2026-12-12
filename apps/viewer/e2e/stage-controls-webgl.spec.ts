@@ -1,0 +1,182 @@
+import { expect, test } from '@playwright/test'
+import { waitForModel } from './faults'
+
+type ModelViewerState = {
+  theta: number
+  phi: number
+  radius: number
+  fov: number
+  target: { x: number; y: number; z: number }
+}
+
+async function readCamera(page: import('@playwright/test').Page): Promise<ModelViewerState> {
+  return page.evaluate(() => {
+    const mv = document.querySelector('model-viewer') as HTMLElement & {
+      getCameraOrbit: () => { theta: number; phi: number; radius: number }
+      getFieldOfView: () => number
+      getCameraTarget: () => { x: number; y: number; z: number }
+    }
+    const orbit = mv.getCameraOrbit()
+    const target = mv.getCameraTarget()
+    return {
+      theta: orbit.theta,
+      phi: orbit.phi,
+      radius: orbit.radius,
+      fov: mv.getFieldOfView(),
+      target: { x: target.x, y: target.y, z: target.z },
+    }
+  })
+}
+
+test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
+  test('zoom, rotate, pan, and reset work via single clicks without overlapping the garment', async ({
+    page,
+  }) => {
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+
+    const zoomIn = page.locator('.stage__inspect button[aria-label="Zoom in"]')
+    const zoomOut = page.locator('.stage__inspect button[aria-label="Zoom out"]')
+    const resetBtn = page.locator('.stage__inspect button[aria-label="Reset view"]')
+    const moveToggle = page.locator('button[aria-controls="stage-move-tray"]')
+
+    await expect(zoomIn).toBeVisible()
+    await expect(zoomOut).toBeVisible()
+    await expect(resetBtn).toBeVisible()
+    await expect(moveToggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('#stage-move-tray')).toHaveCount(0)
+
+    // Controls sit below the 3D stage canvas (0px garment overlap) and meet the 44px target floor.
+    const layout = await page.evaluate(() => {
+      const canvas = document.querySelector('.stage__canvas')?.getBoundingClientRect()
+      const controls = document.querySelector('.stage__controls')?.getBoundingClientRect()
+      const buttons = [...document.querySelectorAll('.stage__inspect button')].map((b) => {
+        const r = b.getBoundingClientRect()
+        return { label: b.getAttribute('aria-label'), width: r.width, height: r.height }
+      })
+      return {
+        clearOfCanvas: canvas && controls ? controls.top >= canvas.bottom - 1 : false,
+        buttons,
+      }
+    })
+    expect(layout.clearOfCanvas, 'inspection controls overlap the 3D stage canvas').toBe(true)
+    for (const btn of layout.buttons) {
+      expect(btn.width, `${btn.label} width < 44px`).toBeGreaterThanOrEqual(44)
+      expect(btn.height, `${btn.label} height < 44px`).toBeGreaterThanOrEqual(44)
+    }
+
+    const initial = await readCamera(page)
+
+    // Single-pointer Zoom In narrows field of view; Zoom Out widens it back.
+    await zoomIn.click()
+    await expect
+      .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+      .toBeLessThan(initial.fov - 1)
+    const zoomedIn = await readCamera(page)
+
+    await zoomOut.click()
+    await expect
+      .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+      .toBeGreaterThan(zoomedIn.fov + 1)
+
+    // Expand MOVE disclosure tray and exercise 4-way Rotate and 4-way Pan pads.
+    await moveToggle.click()
+    await expect(moveToggle).toHaveAttribute('aria-expanded', 'true')
+    const tray = page.locator('#stage-move-tray')
+    await expect(tray).toBeVisible()
+
+    const trayButtons = await tray.locator('button:visible').evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { label: el.getAttribute('aria-label'), width: r.width, height: r.height }
+      }),
+    )
+    expect(trayButtons.length).toBeGreaterThanOrEqual(8)
+    for (const btn of trayButtons) {
+      expect(btn.width, `${btn.label} width < 44px`).toBeGreaterThanOrEqual(44)
+      expect(btn.height, `${btn.label} height < 44px`).toBeGreaterThanOrEqual(44)
+    }
+
+    const beforeRotate = await readCamera(page)
+    await tray.locator('button[aria-label="Rotate right"]').click()
+    await expect
+      .poll(async () => Math.abs((await readCamera(page)).theta - beforeRotate.theta), {
+        timeout: 5000,
+      })
+      .toBeGreaterThan(0.15)
+
+    const beforeTilt = await readCamera(page)
+    await tray.locator('button[aria-label="Rotate up"]').click()
+    await expect
+      .poll(async () => Math.abs((await readCamera(page)).phi - beforeTilt.phi), {
+        timeout: 5000,
+      })
+      .toBeGreaterThan(0.1)
+
+    const beforePan = await readCamera(page)
+    await tray.locator('button[aria-label="Pan right"]').click()
+    await expect
+      .poll(
+        async () => {
+          const cur = await readCamera(page)
+          return Math.hypot(
+            cur.target.x - beforePan.target.x,
+            cur.target.y - beforePan.target.y,
+            cur.target.z - beforePan.target.z,
+          )
+        },
+        { timeout: 5000 },
+      )
+      .toBeGreaterThan(0.01)
+
+    // Reset returns orbit, target, and FOV to the initial front view.
+    await resetBtn.click()
+    await expect
+      .poll(async () => Math.abs((await readCamera(page)).fov - initial.fov), { timeout: 5000 })
+      .toBeLessThan(0.5)
+    await expect
+      .poll(
+        async () => {
+          const cur = await readCamera(page)
+          return Math.hypot(
+            cur.target.x - initial.target.x,
+            cur.target.y - initial.target.y,
+            cur.target.z - initial.target.z,
+          )
+        },
+        { timeout: 5000 },
+      )
+      .toBeLessThan(0.02)
+  })
+
+  test('narrow phone plinth stays on one row at rest and exposes zoom inside the Move tray', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+
+    const row = await page.evaluate(() => {
+      const plinth = document.querySelector('.stage__plinth')?.getBoundingClientRect()
+      const children = [...document.querySelectorAll('.stage__controls > *')].map((el) =>
+        el.getBoundingClientRect(),
+      )
+      const tops = [...new Set(children.map((r) => Math.round(r.top)))]
+      const leftOverflow = plinth ? Math.min(...children.map((r) => r.left - plinth.left)) : -1
+      const rightOverflow = plinth ? Math.min(...children.map((r) => plinth.right - r.right)) : -1
+      return { tops: tops.length, leftOverflow, rightOverflow }
+    })
+    expect(row.tops, 'plinth controls wrapped onto a second row at 320px').toBe(1)
+    expect(row.leftOverflow).toBeGreaterThanOrEqual(-1)
+    expect(row.rightOverflow).toBeGreaterThanOrEqual(-1)
+
+    const initial = await readCamera(page)
+    await page.locator('button[aria-controls="stage-move-tray"]').click()
+    const trayZoomIn = page.locator('#stage-move-tray button[aria-label="Zoom in"]')
+    await expect(trayZoomIn).toBeVisible()
+    await trayZoomIn.click()
+    await expect
+      .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+      .toBeLessThan(initial.fov - 1)
+  })
+})

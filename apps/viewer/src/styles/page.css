@@ -1259,6 +1259,7 @@ model-viewer.stage__model {
 .stage__plinth {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: var(--target-min);
@@ -1341,8 +1342,14 @@ model-viewer.stage__model {
   /* The plinth is a centring flex box, so without a width this item shrinks to its
      content — and inline-size containment makes that content 0 wide (measured: 0px,
      both pills wrapped, at every viewport). It takes the plinth's width instead. */
-  flex: 1 1 100%;
+  width: 100%;
   container-type: inline-size;
+}
+
+@media (max-width: 420px) {
+  .stage__controls {
+    gap: 4px;
+  }
 }
 
 .stage__views,
@@ -1456,9 +1463,41 @@ model-viewer.stage__model {
  * and its 64px minimum width, so no target shrinks. rem, like the label's query above, so a
  * larger text size reaches for the narrower padding sooner.
  */
+.stage__move-icon {
+  display: none;
+}
+
+/* On narrow phones (320px–375px), keep the plinth on ONE 46px row by showing only the
+   44px Move toggle in the inspection pill and moving Zoom/Reset into the expanded tray. */
+@container (max-width: 34rem) {
+  .stage__inspect-quick,
+  .stage__move-label {
+    display: none;
+  }
+
+  .stage__move-icon {
+    display: block;
+  }
+
+  .stage__move-toggle {
+    padding: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .stage__move-tray .viewer-ctrl-tray__zoom {
+    display: flex;
+  }
+}
+
 @container (max-width: 24rem) {
+  .stage__views {
+    gap: 0;
+  }
+
   .camera-btn {
-    padding-inline: 12px;
+    min-width: var(--target-min);
+    padding-inline: 8px;
   }
 }
 

@@ -1068,4 +1068,96 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
       await desk.close()
     }
   })
+
+  test('single-pointer turn, reset, and zoom controls operate without dragging (WCAG 2.5.1 & 2.5.7)', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', '3D WebGL controls require Chromium SwiftShader')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await serveModel(page, true)
+    await openWithGarment(page)
+    await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
+      timeout: 30000,
+    })
+
+    const controls = page.locator('.live-garment__controls')
+    await expect(controls).toBeVisible()
+    const turnLeft = controls.locator('button[aria-label="Turn garment left"]')
+    const turnRight = controls.locator('button[aria-label="Turn garment right"]')
+    const resetBtn = controls.locator('button[aria-label="Reset garment view"]')
+    await expect(turnLeft).toBeVisible()
+    await expect(turnRight).toBeVisible()
+    await expect(resetBtn).toBeVisible()
+    await expect(controls.locator('button[aria-label="Zoom in"]')).toHaveCount(0)
+
+    // Every control button meets the 44x44px minimum target size.
+    const sizes = await controls.locator('button').evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { label: el.getAttribute('aria-label'), width: r.width, height: r.height }
+      }),
+    )
+    for (const s of sizes) {
+      expect(s.width, `${s.label} width < 44px`).toBeGreaterThanOrEqual(44)
+      expect(s.height, `${s.label} height < 44px`).toBeGreaterThanOrEqual(44)
+    }
+
+    const readState = () =>
+      page.evaluate(() => {
+        const mv = document.querySelector('.live-garment model-viewer') as HTMLElement & {
+          getCameraOrbit: () => { theta: number; phi: number; radius: number }
+          getFieldOfView: () => number
+        }
+        return {
+          theta: mv.getCameraOrbit().theta,
+          fov: mv.getFieldOfView(),
+          autoRotate: mv.hasAttribute('auto-rotate'),
+        }
+      })
+
+    const beforeTurn = await readState()
+    await turnRight.click()
+    await expect.poll(async () => (await readState()).autoRotate, { timeout: 5000 }).toBe(false)
+    await expect
+      .poll(async () => Math.abs((await readState()).theta - beforeTurn.theta), { timeout: 5000 })
+      .toBeGreaterThan(0.15)
+
+    // Activate zoom mode by clicking the garment canvas, then move mouse to Zoom in button.
+    const box = await page.locator('.live-garment model-viewer').boundingBox()
+    expect(box).not.toBeNull()
+    await page.mouse.click(
+      (box?.x ?? 0) + (box?.width ?? 0) * 0.5,
+      (box?.y ?? 0) + (box?.height ?? 0) * 0.4,
+    )
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-zoom', '')
+
+    const zoomIn = controls.locator('button[aria-label="Zoom in"]')
+    const zoomOut = controls.locator('button[aria-label="Zoom out"]')
+    await expect(zoomIn).toBeVisible()
+    await expect(zoomOut).toBeVisible()
+
+    // Moving mouse onto the controls pill must NOT dismiss zoom mode.
+    const beforeZoom = await readState()
+    await zoomIn.hover()
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-zoom', '')
+    await zoomIn.click()
+    await expect
+      .poll(async () => (await readState()).fov, { timeout: 5000 })
+      .toBeLessThan(beforeZoom.fov - 1)
+
+    const zoomedIn = await readState()
+    await zoomOut.click()
+    await expect
+      .poll(async () => (await readState()).fov, { timeout: 5000 })
+      .toBeGreaterThan(zoomedIn.fov + 1)
+
+    // Reset restores initial FOV.
+    await zoomIn.click()
+    await resetBtn.click()
+    await expect
+      .poll(async () => Math.abs((await readState()).fov - beforeZoom.fov), { timeout: 5000 })
+      .toBeLessThan(0.5)
+  })
 })
