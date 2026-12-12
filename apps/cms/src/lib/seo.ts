@@ -70,8 +70,8 @@ export const SITE_NAME = 'RUN APPAREL'
  * for the links already shared. Regenerate the cards with
  * `apps/cms/scripts/gen-share-images.mjs` after a page's label or headline changes.
  */
-function shareImage(path: string) {
-  const card = shareCardFor(path)
+function shareImage(path: string, locale: Locale = 'en') {
+  const card = shareCardFor(path, locale)
   return {
     url: shareImageUrl(card, SITE_ORIGIN),
     width: SHARE_IMAGE.width,
@@ -116,8 +116,8 @@ export function buildMetadata({
 }): Metadata {
   const at = (pagePath: string) => `${SITE_ORIGIN}${pagePath === '/' ? '' : pagePath}`
   const url = at(locale === 'ru' ? ruPath(path) : path)
-  // The share picture is the English page's: one card per page type, whatever the language.
-  const image = shareImage(path)
+  // Russian pages serve their own Cyrillic share card under /share/ru/ with Russian alt text.
+  const image = shareImage(path, locale)
   /*
    * hreflang (Russian section, 2026-11-15). BOTH twins carry the same pair, as Google and Yandex
    * require: a one-way pair is ignored. `x-default` is English, the site's language for everyone

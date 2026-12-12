@@ -160,6 +160,40 @@ describe('buildMetadata in two languages (Russian section, 2026-11-15)', () => {
     const post = buildMetadata({ title: 't', description: 'd', path: '/journal/a-post' })
     expect(post.alternates?.languages).toBeUndefined()
   })
+
+  it('serves Russian /share/ru/ social cards and Russian alt text for every /ru route', () => {
+    for (const path of [
+      '/',
+      '/products',
+      '/contact',
+      '/custom-teamwear-manufacturer',
+      '/guides/how-soccer-balls-are-made',
+      '/privacy',
+      '/videos/kaizen-360',
+    ]) {
+      const card = shareCardFor(path, 'ru')
+      const meta = buildMetadata({
+        title: 'Заголовок',
+        description: 'Описание',
+        path,
+        locale: 'ru',
+      })
+      expect(card.file.startsWith('ru/'), path).toBe(true)
+      expect(card.alt, path).toMatch(/[Ѐ-ӿ]/)
+      expect(meta.openGraph?.images).toEqual([
+        {
+          url: `${SITE_ORIGIN}/share/${card.file}`,
+          width: 1200,
+          height: 630,
+          alt: card.alt,
+          type: 'image/jpeg',
+        },
+      ])
+      expect(meta.twitter?.images).toEqual([
+        { url: `${SITE_ORIGIN}/share/${card.file}`, alt: card.alt },
+      ])
+    }
+  })
 })
 
 describe('buildArticleMetadata', () => {

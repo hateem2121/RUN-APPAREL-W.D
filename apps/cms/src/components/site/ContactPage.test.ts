@@ -68,7 +68,6 @@ describe('ContactPageView form actions', () => {
       expect(waLink?.[0]).toContain('class="btn btn--ghost"')
       expect(waLink?.[0]).toContain('target="_blank"')
       expect(waLink?.[0]).toContain('rel="noopener noreferrer"')
-      expect(waLink?.[0]).toContain('data-contact-location="contact_form"')
       expect(waLink?.[0]).toContain(expectedLabel)
       expect(waLink?.[0]).toContain('<span aria-hidden="true"> ↗</span>')
       expect(waLink?.[0]).toContain(expectedNewTab)
@@ -85,6 +84,16 @@ describe('ContactPageView form actions', () => {
       expect(html.split('btn--primary').length - 1).toBe(1)
     })
   }
+
+  it('marks the form Email and WhatsApp links with data-contact-place="form"', async () => {
+    const html = await renderContact('en')
+    const actions = formActionsHtml(html)
+    const contactLinks = [...actions.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+    expect(contactLinks).toHaveLength(2)
+    for (const tag of contactLinks) {
+      expect(tag).toContain('data-contact-place="form"')
+    }
+  })
 
   // NEGATIVE CONTROL: removing the form WhatsApp link causes the helper to return null.
   it('detects when the form WhatsApp link is missing', async () => {
@@ -125,13 +134,17 @@ describe('ContactPageView mobile inquiry intro quick bar and split steps', () =>
       expect(quickHtml).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
       expect(quickHtml).toContain('target="_blank"')
       expect(quickHtml).toContain('rel="noopener noreferrer"')
-      expect(quickHtml).toContain('data-contact-location="contact_form"')
       expect(quickHtml).toContain(`href="mailto:${settings.email}"`)
       expect(quickHtml).toContain(expectedWhatsApp)
       expect(quickHtml).toContain('<span aria-hidden="true"> ↗</span>')
       expect(quickHtml).toContain(expectedNewTab)
       expect(quickHtml).toContain(expectedEmail)
       expect(quickHtml).not.toContain('btn--primary')
+      const quickLinks = [...quickHtml.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+      expect(quickLinks).toHaveLength(2)
+      for (const tag of quickLinks) {
+        expect(tag).toContain('data-contact-place="form"')
+      }
 
       // .inquiry-steps is its own .inquiry-layout__steps grid child after the form.
       expect(html).toContain('class="inquiry-steps inquiry-layout__steps"')

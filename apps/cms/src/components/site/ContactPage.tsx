@@ -211,7 +211,7 @@ export async function ContactPageView({
             <a
               className="btn btn--ghost"
               href={`mailto:${settings.email}`}
-              data-contact-location="contact_hero"
+              data-contact-place="hero"
             >
               {t(locale, 'Email us')}
             </a>
@@ -220,7 +220,7 @@ export async function ContactPageView({
               href={whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              data-contact-location="contact_hero"
+              data-contact-place="hero"
             >
               {t(locale, 'WhatsApp us')}
               <span aria-hidden="true"> ↗</span>
@@ -278,7 +278,7 @@ export async function ContactPageView({
                 href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                data-contact-location="contact_form"
+                data-contact-place="form"
               >
                 {t(locale, 'WhatsApp us')}
                 <span aria-hidden="true"> ↗</span>
@@ -287,7 +287,7 @@ export async function ContactPageView({
               <a
                 className="btn btn--ghost"
                 href={`mailto:${settings.email}`}
-                data-contact-location="contact_form"
+                data-contact-place="form"
               >
                 {t(locale, 'Email us')}
               </a>
@@ -624,7 +624,7 @@ export async function ContactPageView({
                 <a
                   className="btn btn--ghost"
                   href={`mailto:${settings.email}`}
-                  data-contact-location="contact_form"
+                  data-contact-place="form"
                 >
                   {t(locale, 'Or email us instead')}
                 </a>
@@ -633,7 +633,7 @@ export async function ContactPageView({
                   href={whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-contact-location="contact_form"
+                  data-contact-place="form"
                 >
                   {t(locale, 'WhatsApp us')}
                   <span aria-hidden="true"> ↗</span>
@@ -692,14 +692,10 @@ export async function ContactPageView({
             </ol>
           </section>
 
-          <div className="inquiry-layout__details contact-grid">
+          <div className="inquiry-layout__details contact-grid" data-contact-place="details">
             <div className="contact-block">
               <p className="field-label">{t(locale, '[ Partnerships ]')}</p>
-              <a
-                className="contact-block__value"
-                href={`mailto:${settings.email}`}
-                data-contact-location="contact_details"
-              >
+              <a className="contact-block__value" href={`mailto:${settings.email}`}>
                 {settings.email}
               </a>
               <p className="contact-block__note">
@@ -717,17 +713,12 @@ export async function ContactPageView({
                 href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                data-contact-location="contact_details"
               >
                 {formatPhoneForDisplay(settings.whatsappNumber)}
                 <span aria-hidden="true"> ↗</span>
                 <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
               </a>
-              <a
-                className="contact-block__value"
-                href={telHref(settings.whatsappNumber)}
-                data-contact-location="contact_details"
-              >
+              <a className="contact-block__value" href={telHref(settings.whatsappNumber)}>
                 {t(locale, 'Call this number')}
               </a>
               <p className="contact-block__note">{t(locale, 'Fastest for a quick question.')}</p>

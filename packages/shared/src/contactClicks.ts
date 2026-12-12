@@ -17,28 +17,35 @@ import { type TrackerWindow, trackerEvent } from './consent.ts'
  */
 export const CONTACT_CLICK_EVENT = 'contact_click'
 
+/** HTML attribute naming which button or section a contact link sits in (`hero`, `footer`, …). */
+export const CONTACT_PLACE_ATTR = 'data-contact-place'
+
 export type ContactMethod = 'whatsapp' | 'phone' | 'email'
 
-/** Fixed CTA section tokens accepted from `data-contact-location`; anything else is ignored. */
-export const CONTACT_LOCATIONS = [
-  'contact_hero',
-  'contact_form',
-  'contact_details',
-  'inquiry_done',
-  'family_cta',
+const ALLOWED_PLACES: ReadonlySet<string> = new Set([
+  'hero',
+  'form',
+  'details',
+  'inquiry-done',
+  'closing',
+  'footer-tab',
   'footer',
-  'viewer_stage',
-  'viewer_bar',
-  'viewer_section',
-] as const
+  'garment-top',
+  'garment-bar',
+  'garment-section',
+  'garment-error',
+])
 
-export type ContactLocation = (typeof CONTACT_LOCATIONS)[number]
-
-function parseContactLocation(raw: string | null | undefined): ContactLocation | null {
-  const value = raw?.trim()
-  return value && (CONTACT_LOCATIONS as readonly string[]).includes(value)
-    ? (value as ContactLocation)
-    : null
+/**
+ * Normalise a `data-contact-place` value against the fixed allow-list of known contact surfaces
+ * (`hero`, `form`, `details`, `inquiry-done`, `closing`, `footer-tab`, `footer`, `garment-top`,
+ * `garment-bar`, `garment-section`, `garment-error`), returning null for anything else so no
+ * phone number, email address, URL, or unlisted word can ever be sent as `place`.
+ */
+export function contactPlace(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const value = raw.trim().toLowerCase()
+  return ALLOWED_PLACES.has(value) ? value : null
 }
 
 /**
@@ -87,8 +94,8 @@ export interface ClickWindow extends TrackerWindow {
 }
 
 /**
- * Send one `contact_click` to Google Analytics for each tap on a contact link. Returns the call
- * that stops listening.
+ * Send one `contact_click` to Google Analytics (and PostHog/Meta) for each tap on a contact link.
+ * Returns the call that stops listening.
  *
  * ⚠️ IT LISTENS FROM THE START, NOT FROM `startTrackers`. `trackerEvent` checks, at the moment of
  * the tap, whether the visitor accepted, so a tap before Accept or after Decline queues nothing
@@ -98,8 +105,9 @@ export interface ClickWindow extends TrackerWindow {
  *
  * ⚠️ CAPTURE PHASE, so a link whose own handler stops the click still counts.
  *
- * ⚠️ THE EVENT CARRIES THE METHOD AND NOTHING ELSE. Never the number or the address: Analytics
- * already records the page, and a contact detail is not something to send to a third party.
+ * ⚠️ THE EVENT CARRIES ONLY THE METHOD AND (WHEN MARKED) THE PLACE SLUG. Never the number or the
+ * address: Analytics already records the page, and a contact detail is not something to send to a
+ * third party.
  */
 export function watchContactClicks(win: ClickWindow, inquiryEmail: string): () => void {
   const onClick = (event: { target: unknown }) => {
@@ -112,8 +120,11 @@ export function watchContactClicks(win: ClickWindow, inquiryEmail: string): () =
     if (!href) return
     const method = contactMethod(href, inquiryEmail)
     if (!method) return
-    const location = parseContactLocation(link?.getAttribute('data-contact-location'))
-    trackerEvent(win, CONTACT_CLICK_EVENT, location ? { method, location } : { method })
+    const place = contactPlace(
+      link?.getAttribute(CONTACT_PLACE_ATTR) ??
+        target.closest(`[${CONTACT_PLACE_ATTR}]`)?.getAttribute(CONTACT_PLACE_ATTR),
+    )
+    trackerEvent(win, CONTACT_CLICK_EVENT, place ? { method, place } : { method })
   }
   win.document.addEventListener('click', onClick, true)
   return () => win.document.removeEventListener('click', onClick, true)

@@ -2,7 +2,7 @@ import { DEFAULT_SITE_SETTINGS, type EnquiryContext } from '@run-apparel/shared'
 import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ContactSection, MobileActionBar } from './Contact'
+import { ContactSection, MobileActionBar, StageContact } from './Contact'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 /**
@@ -144,6 +144,32 @@ describe('contact buttons (shared by all three surfaces)', () => {
     render(<ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
     expect(host.textContent).toContain('Email Us')
   })
+
+  it.each([
+    ['StageContact', 'garment-top', <StageContact key="t" settings={SETTINGS} enquiry={ENQUIRY} />],
+    [
+      'MobileActionBar',
+      'garment-bar',
+      <MobileActionBar key="m" settings={SETTINGS} enquiry={ENQUIRY} />,
+    ],
+    [
+      'ContactSection',
+      'garment-section',
+      <ContactSection key="s" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
+  ])(
+    '%s marks its Email and WhatsApp links with data-contact-place="%s"',
+    (_label, place, node) => {
+      render(node)
+      const contactLinks = anchors().filter((a) =>
+        /^(mailto:|https:\/\/wa\.me\/)/.test(a.getAttribute('href') ?? ''),
+      )
+      expect(contactLinks).toHaveLength(2)
+      for (const a of contactLinks) {
+        expect(a.getAttribute('data-contact-place')).toBe(place)
+      }
+    },
+  )
 })
 
 describe('ContactSection', () => {

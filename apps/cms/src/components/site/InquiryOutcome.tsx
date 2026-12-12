@@ -114,18 +114,9 @@ export function InquiryReceived({
         {ru ? RECEIVED_HEADING_RU : RECEIVED_HEADING}
       </h3>
       <p className="inquiry-done__text">{thanks}</p>
-      <p className="inquiry-done__line">
-        {ru ? NEED_US_SOONER_RU : NEED_US_SOONER}{' '}
-        <a href={`mailto:${email}`} data-contact-location="inquiry_done">
-          {email}
-        </a>{' '}
-        ·{' '}
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-contact-location="inquiry_done"
-        >
+      <p className="inquiry-done__line" data-contact-place="inquiry-done">
+        {ru ? NEED_US_SOONER_RU : NEED_US_SOONER} <a href={`mailto:${email}`}>{email}</a> ·{' '}
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
           WhatsApp {whatsappLabel}
           <span aria-hidden="true"> ↗</span>
           <span className="visually-hidden">

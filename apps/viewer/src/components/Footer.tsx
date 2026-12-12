@@ -115,15 +115,11 @@ export function Footer({
               (`viewer.spec.ts` pins that), and a buyer checking a supplier wants to read or copy
               the address, not send a prepared subject line.
             */}
-            <div className="footer-block footer-block--contact">
+            <div className="footer-block footer-block--contact" data-contact-place="footer">
               <h3>{words.contact}</h3>
               <ul>
                 <li>
-                  <a
-                    href={`mailto:${settings.email}`}
-                    data-contact-location="footer"
-                    onClick={() => track('email_clicked')}
-                  >
+                  <a href={`mailto:${settings.email}`} onClick={() => track('email_clicked')}>
                     {settings.email}
                   </a>
                 </li>
@@ -131,7 +127,6 @@ export function Footer({
                   <a
                     href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
                     rel="noopener"
-                    data-contact-location="footer"
                     onClick={() => track('whatsapp_clicked')}
                   >
                     WhatsApp {formatPhoneForDisplay(settings.whatsappNumber)}

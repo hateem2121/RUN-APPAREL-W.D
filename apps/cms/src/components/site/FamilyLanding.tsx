@@ -399,7 +399,7 @@ export function FamilyLanding({
                 <a
                   className="btn btn--ghost"
                   href={`mailto:${settings.email}`}
-                  data-contact-location="family_cta"
+                  data-contact-place="closing"
                 >
                   {t(locale, 'Email')} {settings.email}
                 </a>
@@ -408,7 +408,7 @@ export function FamilyLanding({
                   href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-contact-location="family_cta"
+                  data-contact-place="closing"
                 >
                   WhatsApp
                   <span aria-hidden="true"> ↗</span>

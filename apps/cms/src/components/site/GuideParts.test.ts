@@ -191,6 +191,15 @@ describe('a link’s card says only what the linked page says (2026-11-24)', () 
     })
   })
 
+  it('gives a buyer-page link its own heading and description, in the page’s language', () => {
+    const en = guidePreview('/custom-soccer-ball-manufacturer', 'en')
+    expect(en?.title).toBe('Custom soccer balls')
+    expect(en?.text).toContain('Custom soccer balls with your logo')
+    const ru = guidePreview('/custom-football-kit-manufacturer#spec', 'ru')
+    expect(ru?.title).toBe('Футбольная форма на заказ')
+    expect(ru?.text).toBeTruthy()
+  })
+
   it('gives no card to any other page, or to a guide that does not exist', () => {
     expect(guidePreview('/glossary#gsm', 'en')).toBeNull()
     expect(guidePreview('/faq/working-with-us', 'en')).toBeNull()

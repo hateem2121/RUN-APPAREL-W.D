@@ -323,9 +323,10 @@ interface TrackerScript {
 
 /**
  * Named events asked for between Accept and the trackers' start: sent after the tag starts,
- * never before its consent default. The queue is also the wait's identity (`startTrackers`).
+ * never before its consent default. The queue is also the wait's identity (`startTrackers`),
+ * and carries `boot` so a lead event firing during `TRACKERS_DELAY_MS` starts the trackers at once.
  */
-type PendingTrackers = [string, Record<string, string>][]
+type PendingTrackers = [string, Record<string, string>][] & { boot?: () => void }
 
 /** The longest each tracker waits for an idle moment before starting anyway. */
 export const TRACKERS_IDLE_TIMEOUT_MS = 2000
@@ -520,8 +521,15 @@ export function startTrackers(win: TrackerWindow): void {
     // Nothing to wait with (a test window): start now.
     else run()
   }
-  if (win.setTimeout) win.setTimeout(() => next(0), TRACKERS_DELAY_MS)
-  else next(0)
+  let booted = false
+  const boot = () => {
+    if (booted || win.runTrackersPending !== pending) return
+    booted = true
+    next(0)
+  }
+  pending.boot = boot
+  if (win.setTimeout) win.setTimeout(boot, TRACKERS_DELAY_MS)
+  else boot()
 }
 
 /**
@@ -835,19 +843,33 @@ function posthogCapture(
 export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
 
 /**
- * The site's events PostHog hears: the lead actions and 3D garment engagement signals that link
- * buyer interaction to inquiries (owner, 10 Dec 2026; extended with viewer garment events).
- * Google's names, sent by the same path (`trackerEvent`), so ⚠️ ONLY AFTER ACCEPT, like everything
- * here. PostHog adds the page and the visit, which is what shows the page a lead came from.
- * Nothing typed is sent: only fixed tokens (`method`, `location`, `template`, `garment_code`,
- * `colour`, `trigger`). The privacy page's "records how you use our pages" covers it.
+ * Lead events that skip the rest of `TRACKERS_DELAY_MS` when they fire after Accept while trackers
+ * are still waiting: a buyer who just sent an inquiry, tapped WhatsApp/phone/email, or requested a
+ * template may leave the page before 3 s elapses. Still strictly after Accept (`runTrackersPending`
+ * is only set by `startTrackers`).
+ */
+const IMMEDIATE_BOOT_EVENTS: readonly string[] = [
+  'inquiry_sent',
+  'contact_click',
+  TEMPLATE_DOWNLOADED_EVENT,
+]
+
+/**
+ * The site's events PostHog hears: the three that mean a buyer reached out (owner, 10 Dec 2026,
+ * "Count leads in PostHog"; the media report found PostHog had page views but no lead event), plus
+ * the two viewer garment events (`garment_3d_engaged`, `ask_about_garment`, owner-approved fix #2).
+ * Google's names, sent by the same path (`trackerEvent`, and the queue `startGoogle` empties), so
+ * ⚠️ ONLY AFTER ACCEPT, like everything here. PostHog adds the page and the visit, which is what
+ * shows the page a lead came from. Nothing typed is sent: the only values are a contact `method`
+ * / `place`, a template's id, or a garment code, colour and engagement `trigger` (`dwell` or
+ * `colourway_selected`). The privacy page's "records how you use our pages" covers it.
  */
 export const POSTHOG_LEAD_EVENTS: readonly string[] = [
   'inquiry_sent',
   'contact_click',
   TEMPLATE_DOWNLOADED_EVENT,
-  'ask_about_garment',
   'garment_3d_engaged',
+  'ask_about_garment',
 ]
 
 /**
@@ -866,6 +888,7 @@ export function trackerEvent(
   if (!win.runTrackersStarted) {
     if (!win.runTrackersPending) return
     win.runTrackersPending.push([name, params])
+    if (IMMEDIATE_BOOT_EVENTS.includes(name)) win.runTrackersPending.boot?.()
   } else {
     gtagOn(win)('event', name, params)
     metaEvent(win, name)

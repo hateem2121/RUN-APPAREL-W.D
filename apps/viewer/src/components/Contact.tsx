@@ -2,7 +2,6 @@ import {
   askAboutGarmentPath,
   buildMailtoUrl,
   buildWhatsAppUrl,
-  type ContactLocation,
   type EnquiryContext,
   type TrackerWindow,
   trackerEvent,
@@ -56,17 +55,17 @@ interface ContactProps {
 function ContactButtons({
   settings,
   enquiry,
-  location,
   quiet = false,
   actionGlow = false,
-}: ContactProps & { location: ContactLocation; quiet?: boolean }) {
+  place,
+}: ContactProps & { quiet?: boolean; place: string }) {
   const primaryClass = `btn btn--primary${actionGlow && !quiet ? ' btn--action-glow' : ''}`
   return (
     <>
       <a
         className={quiet ? 'btn btn--ghost' : primaryClass}
         href={buildMailtoUrl(settings.email, enquiry)}
-        data-contact-location={location}
+        data-contact-place={place}
         onClick={() => track('email_clicked')}
       >
         {words().emailUs}
@@ -76,7 +75,7 @@ function ContactButtons({
         href={buildWhatsAppUrl(settings.whatsappNumber, enquiry)}
         target="_blank"
         rel="noopener noreferrer"
-        data-contact-location={location}
+        data-contact-place={place}
         onClick={() => track('whatsapp_clicked')}
       >
         {words().whatsappUs}
@@ -141,7 +140,7 @@ export function ContactSection({
         <a className={askClass} href={ask} onClick={onAsk}>
           {words().askAbout(garment.noun ?? 'garment')}
         </a>
-        <ContactButtons {...props} location="viewer_section" quiet />
+        <ContactButtons {...props} quiet place="garment-section" />
       </div>
     </section>
   )
@@ -196,7 +195,7 @@ export function ContactSection({
 export function StageContact(props: ContactProps) {
   return (
     <div className="stage__contact">
-      <ContactButtons {...props} location="viewer_stage" />
+      <ContactButtons {...props} place="garment-top" />
     </div>
   )
 }
@@ -234,7 +233,7 @@ export function MobileActionBar(props: ContactProps) {
    */
   return (
     <aside ref={bar} className="action-bar" aria-label="Contact">
-      <ContactButtons {...props} location="viewer_bar" />
+      <ContactButtons {...props} place="garment-bar" />
     </aside>
   )
 }
