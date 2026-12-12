@@ -4252,6 +4252,57 @@ a.contact-block__value:active {
   margin-top: 24px;
 }
 
+.template-form__more {
+  margin-top: 16px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.template-form__more-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: var(--target-min);
+  padding: 12px 16px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.template-form__more-summary::-webkit-details-marker {
+  display: none;
+}
+
+.template-form__more-summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-button);
+}
+
+.template-form__more-chevron {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--ui) var(--ease);
+}
+
+.template-form__more[open] .template-form__more-chevron {
+  transform: rotate(180deg);
+}
+
+.template-form__more-fields {
+  padding: 16px;
+  border-top: 1px solid var(--line);
+}
+
 .template-form__updates {
   display: flex;
   align-items: center;
@@ -4272,6 +4323,48 @@ a.contact-block__value:active {
   margin-top: 16px;
   font-size: var(--text-sm);
   color: var(--muted);
+}
+
+.template-download__confirmation {
+  display: grid;
+  gap: 12px;
+  scroll-margin-block: calc(var(--notch-clearance) + 24px) 24px;
+}
+
+.template-download__confirmation:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.prose .template-download__confirmation-text {
+  margin: 0;
+}
+
+.template-download__confirmation-meta {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.template-download__confirmation-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.template-download__confirmation-row dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--muted);
+}
+
+.template-download__confirmation-row dd {
+  margin: 0;
+  color: var(--text);
 }
 
 /*

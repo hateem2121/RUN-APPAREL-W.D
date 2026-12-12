@@ -35,6 +35,7 @@ const payload = {
   findByID: vi.fn(),
   findGlobal: vi.fn(),
   update: vi.fn(),
+  create: vi.fn(),
   db: { drizzle: { run } },
 }
 const asPayload = payload as unknown as Parameters<typeof approveRequest>[0]
@@ -57,6 +58,7 @@ beforeEach(() => {
   payload.findByID.mockReset().mockResolvedValue({ ...ROW })
   payload.findGlobal.mockReset().mockResolvedValue({ email: 'inquiry@example.com' })
   payload.update.mockReset().mockResolvedValue({})
+  payload.create.mockReset().mockResolvedValue({ id: 1 })
   run.mockReset().mockResolvedValue(changed(1))
 })
 
@@ -102,6 +104,30 @@ describe('approve and send', () => {
       // Sending it is a contact: the 2 years run from now.
       deleteAfter: '2028-12-11T09:30:00.000Z',
     })
+
+    expect(payload.create).toHaveBeenCalledTimes(1)
+    const eventCall = payload.create.mock.calls[0]?.[0] as {
+      collection: string
+      data: Record<string, unknown>
+      overrideAccess: boolean
+    }
+    expect(eventCall).toEqual({
+      collection: 'events',
+      data: {
+        type: 'analytics',
+        event: 'template_approved',
+        placement: TEMPLATE_CATALOG['costing-sheet'].placement,
+      },
+      overrideAccess: true,
+    })
+    expect(JSON.stringify(eventCall.data)).not.toContain(ROW.email)
+    expect(JSON.stringify(eventCall.data)).not.toContain(ROW.name)
+    expect(JSON.stringify(eventCall.data)).not.toContain(ROW.company)
+  })
+
+  it('still succeeds when recording the template_approved event fails', async () => {
+    payload.create.mockRejectedValue(new Error('events unavailable'))
+    expect(await approveRequest(asPayload, 7, OWNER, NOW)).toEqual({ ok: true, status: 'sent' })
   })
 
   it('writes in Russian to a request from a Russian guide', async () => {
@@ -215,6 +241,7 @@ describe('decline', () => {
     expect(statement()).toContain('AND request_status = ')
     expect(statement()).toContain('"requested"')
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(payload.create).not.toHaveBeenCalled()
     expect(updateData()).toEqual({ decidedAt: NOW.toISOString(), decidedBy: 'owner@example.com' })
   })
 })
