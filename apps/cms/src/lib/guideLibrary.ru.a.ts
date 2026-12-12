@@ -228,6 +228,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               'Если вы закупаете какие-либо из этих товаров в Пакистане, используйте проверки из этого руководства и спросите, как поставщик исключает детский и принудительный труд в собственном производстве и в цепочке поставок.',
               'Наша политика в области трудовых прав опубликована — в том числе то, как мы проверяем возраст каждого нового сотрудника.',
             ],
+            links: [{ phrase: 'Футбольные мячи', href: '/custom-soccer-ball-manufacturer' }],
           },
           { kind: 'legal', checked: '5 November 2026' },
         ],
@@ -607,6 +608,12 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               'Что правило не охватывает. Обувь, перчатки и головные уборы.',
               'Символы. Правило разрешает заменять слова символами из ASTM D5489-96c. Символы ухода объяснены ниже на этой странице.',
               'Статус правила. Последний раз его текст изменяли в 2004 году. В июле 2021 года FTC проголосовала 5 голосами против 0 за его сохранение и 8 декабря 2023 года завершила пересмотр. Петиция от марта 2025 года просит FTC разрешить цифровые этикетки по уходу; на 6 ноября 2026 года Federal Register не показывает решения по ней.',
+            ],
+            links: [
+              {
+                phrase: 'перчатки и головные уборы',
+                href: '/custom-sports-accessories-manufacturer',
+              },
             ],
           },
           { kind: 'legal', checked: '6 November 2026' },
@@ -1161,6 +1168,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Правила безопасности США определяют шнурок (drawstring) как неубирающийся шнур, ленту или тесьму, которые стягивают части верхней одежды, чтобы её закрыть. Фиксатор или стопор удерживает шнур на месте, а наконечник не даёт его концу разлохматиться. Мы делаем шнуры с печатью и наконечники под заказ.',
+            links: [{ phrase: 'верхней одежды', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -1675,6 +1683,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
           {
             kind: 'text',
             text: 'В 2025 году на хлопок пришлось 18% мирового производства волокон. В двух исследованиях спортивной одежды его сравнили с нейлоном: в одном компрессионный верх из нейлона оставлял одежду гораздо менее влажной, чем хлопок; в другом с нейлоном не нашли заметного снижения температуры тела или кожи, интенсивности потоотделения или потери пота. Шерстяные ткани могут сохранять кожу сухой при потоотделении.',
+            links: [{ phrase: 'компрессионный верх', href: '/custom-activewear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -2109,6 +2118,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
             links: [
               { phrase: 'нашем руководстве по волокнам', href: '/guides/sportswear-fibers' },
               { phrase: 'руководстве по тканям', href: '/guides/sportswear-fabrics-and-weights' },
+              { phrase: 'крой и пошив', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -2267,6 +2277,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
                 href: '/guides/sportswear-fabrics-and-weights',
               },
               { phrase: 'нашем глоссарии', href: '/glossary#compression-fit' },
+              { phrase: 'Компрессионные изделия', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -2704,6 +2715,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
               { phrase: 'Наш глоссарий', href: '/glossary' },
               { phrase: 'наше руководство по фурнитуре', href: '/guides/apparel-trims' },
               { phrase: 'нашем глоссарии', href: '/glossary#bar-tack' },
+              { phrase: 'конструкции спортивной одежды', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -2840,6 +2852,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
             ],
             links: [
               { phrase: 'Наше руководство по мячам', href: '/guides/how-soccer-balls-are-made' },
+              { phrase: 'матчевыми мячами', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
         ],
@@ -2986,6 +2999,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Мы шьём верхнюю одежду из рипстопа, софтшелла, ткани с полиуретановым покрытием (PU) и ткани с ламинированной мембраной, а также из других материалов. Тканая сетка рипстопа не даёт разрыву расползтись, софтшелл добавляет растяжимость, а покрытие или ламинированная мембрана не пропускают воду. Разделы ниже объясняют, как работает каждая ткань и какими испытаниями её оценивают.',
+            links: [{ phrase: 'верхнюю одежду', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -3352,6 +3366,7 @@ export const LIBRARY_GUIDES_RU_A: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Ткань красят наши поставщики, а мы проверяем цвет визуально в нашем световом боксе при дневном свете D65 и других источниках. Лабдип — это ткань, окрашенная под ваш цвет. Вы утверждаете лабдип до запуска партии; срок указан в вашем коммерческом предложении. Шаги ниже показывают путь.',
+            links: [{ phrase: 'лабдип до запуска партии', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'list',

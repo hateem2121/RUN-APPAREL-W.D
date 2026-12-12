@@ -788,13 +788,17 @@ describe('garments and read-next links (2026-10-08)', () => {
     }
   })
 
-  it('leads a guide’s Read next only with a real buyer page, from a real guide (2026-11-15)', () => {
+  it('leads a guide’s Read next only with a real buyer page, from a real guide, covering all 7 buyer pages (2026-11-15, expanded 2026-12-12)', () => {
     const pages = new Set(FAMILY_PAGES.map((page) => page.path))
     const guides = new Set(GUIDES.map((guide) => guide.path))
     expect(Object.keys(READ_NEXT_PAGE).length, 'the soccer-ball link is gone').toBeGreaterThan(0)
     for (const [from, to] of Object.entries(READ_NEXT_PAGE)) {
       expect(guides.has(from), from).toBe(true)
       expect(pages.has(to), `${from} → ${to}`).toBe(true)
+    }
+    const covered = new Set(Object.values(READ_NEXT_PAGE))
+    for (const page of FAMILY_PAGES) {
+      expect(covered.has(page.path), `${page.path} has no inbound READ_NEXT_PAGE link`).toBe(true)
     }
   })
 })
@@ -1564,5 +1568,44 @@ describe('links inside a guide’s words (buyer library, 2026-11-06)', () => {
     expect(linkProblems(planted('our trims guide', '/faq/working-with-us#no-such'))).toHaveLength(1)
     expect(linkProblems(planted('our trims guide', '/no-such-page'))).toHaveLength(1)
     expect(linkProblems(planted('our trims guide', '/guides/apparel-trims'))).toEqual([])
+  })
+
+  const buyerPagePaths = new Set(FAMILY_PAGES.map((page) => page.path))
+
+  /** Guides that have zero inline links to any commercial buyer page in `FAMILY_PAGES`. */
+  function guidesWithoutBuyerLinks(guides: typeof GUIDES): string[] {
+    return guides
+      .filter((guide) => {
+        const links = linkedIn([guide])
+        return !links.some((link) => buyerPagePaths.has(link.href.split('#')[0] ?? link.href))
+      })
+      .map((guide) => guide.path)
+  }
+
+  it('gives every guide at least one inline link to a commercial buyer page (2026-12-12)', () => {
+    expect(guidesWithoutBuyerLinks(GUIDES)).toEqual([])
+  })
+
+  // NEGATIVE CONTROL, run both ways: stripping buyer-page links from a guide fails the check.
+  it('sees a guide that loses its inline buyer-page link', () => {
+    const target = guideAt('/guides/sportswear-fabrics-and-weights')
+    const stripped = {
+      ...target,
+      sections: target.sections.map((section) => ({
+        ...section,
+        blocks: section.blocks.map((block) =>
+          'links' in block && block.links
+            ? {
+                ...block,
+                links: block.links.filter(
+                  (link) => !buyerPagePaths.has(link.href.split('#')[0] ?? link.href),
+                ),
+              }
+            : block,
+        ),
+      })),
+    }
+    expect(guidesWithoutBuyerLinks([target])).toEqual([])
+    expect(guidesWithoutBuyerLinks([stripped])).toEqual([target.path])
   })
 })

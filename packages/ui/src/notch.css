@@ -1025,15 +1025,7 @@
     }
 
     .notch__menu > .nav-link {
-      order: 1;
-    }
-
-    .notch__contact {
-      order: 2;
-    }
-
-    .notch__menu > .theme-toggle {
-      order: 3;
+      order: -1;
     }
   }
 
