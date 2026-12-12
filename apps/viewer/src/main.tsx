@@ -3,11 +3,6 @@
 // the weight-only build silently flattens every headline back to normal width.
 import '@run-apparel/ui/archivo.css'
 import '@fontsource/instrument-serif/400-italic.css'
-// The Russian garment pages' Cyrillic companions (2026-11-16), the same faces the website's Russian
-// layout imports: declared under the brand's own family names with a Cyrillic-only `unicode-range`,
-// so a browser fetches a file only when a page holds a Cyrillic letter, and an English garment
-// page never does (packages/ui/src/cyrillic.css says why).
-import '@run-apparel/ui/cyrillic.css'
 // tokens + base moved to packages/ui on 2026-09-04 so the public marketing site
 // (apps/cms) renders from the SAME design system rather than a second copy of it.
 // biome.jsonc bans cross-app imports, so a shared workspace is the only way both

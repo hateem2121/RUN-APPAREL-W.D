@@ -9,6 +9,7 @@ import {
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { DESCRIPTION_MAX, DESCRIPTION_MIN } from '../../../../scripts/seo-page-rules.mjs'
 import { VIDEO_PAGE_SOURCES } from '../../publicViewerHeaders.mjs'
 import { FilmWatchPage } from '../components/site/FilmWatchPage'
 import {
@@ -113,7 +114,7 @@ describe('the four watch pages and the films they show', () => {
       caption:
         'KAIZEN in Blaze Orange. A 360° studio render, made by our designer from the ball’s 3D model. 10 seconds, no sound.',
       description:
-        'Watch the KAIZEN, a 16-panel pro match soccer ball in size 5, turn 360° in Blaze Orange. A 10-second studio render from the ball’s 3D model.',
+        'Watch the KAIZEN, a 16-panel pro match soccer ball in size 5, turn 360° in Blaze Orange. A 10-second studio render from its 3D model.',
       crumbProducts: 'Products',
       crumbFilm: '360° film',
       ballHeading: 'The ball',
@@ -127,7 +128,7 @@ describe('the four watch pages and the films they show', () => {
       caption:
         'KAIZEN, расцветка Blaze Orange. Студийный рендер 360°, сделанный нашим дизайнером по 3D-модели мяча. 10 секунд, без звука.',
       description:
-        'Посмотрите, как KAIZEN — профессиональный матчевый мяч из 16 панелей, размер 5 — поворачивается на 360° в расцветке Blaze Orange. 10-секундный студийный рендер по 3D-модели мяча.',
+        'KAIZEN — профессиональный матчевый мяч из 16 панелей, размер 5 — расцветка Blaze Orange. Студийный рендер 360° по 3D-модели, 10 секунд.',
       crumbProducts: 'Продукция',
       crumbFilm: 'Видео 360°',
       ballHeading: 'О мяче',
@@ -144,6 +145,21 @@ describe('the four watch pages and the films they show', () => {
         expect(html, `${page.path} ${locale}`).not.toMatch(/\bCLO\b|\bAI\b|\bИИ\b/)
       }
     }
+  })
+
+  it('every watch page description fits the search-result bounds, in both languages', () => {
+    const fits = (text: string) => text.length >= DESCRIPTION_MIN && text.length <= DESCRIPTION_MAX
+    for (const page of FILM_WATCH_PAGES) {
+      for (const locale of ['en', 'ru'] as const) {
+        const { description } = filmWatchWords(page, locale)
+        expect(description.length, `${page.path} ${locale}`).toBeGreaterThanOrEqual(DESCRIPTION_MIN)
+        expect(description.length, `${page.path} ${locale}`).toBeLessThanOrEqual(DESCRIPTION_MAX)
+      }
+    }
+    // Negative control: a 161-character description fails the upper bound.
+    expect(fits('a'.repeat(DESCRIPTION_MAX + 1))).toBe(false)
+    expect(fits('a'.repeat(DESCRIPTION_MIN - 1))).toBe(false)
+    expect(fits('a'.repeat(DESCRIPTION_MAX))).toBe(true)
   })
 })
 

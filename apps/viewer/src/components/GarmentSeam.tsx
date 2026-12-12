@@ -31,6 +31,7 @@ export function GarmentSeam({ url, hex, fraction, done, reduceMotion }: GarmentS
   const ref = useRef<HTMLCanvasElement>(null)
   const latest = useRef(fraction)
   const draw = useRef<(() => void) | null>(null)
+  const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
     const canvas = ref.current
@@ -206,18 +207,37 @@ export function GarmentSeam({ url, hex, fraction, done, reduceMotion }: GarmentS
     return () => {
       cancelled = true
       observer?.disconnect()
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
       draw.current = null
     }
   }, [url, hex, reduceMotion])
 
   useEffect(() => {
     latest.current = fraction
-    if (!done) draw.current?.()
+    if (done) {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+      return
+    }
+    if (rafRef.current !== null || !draw.current) return
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      draw.current?.()
+    })
   }, [fraction, done])
 
   // The pattern piece lifts in picks, from alternating sides; nothing fades.
   useEffect(() => {
     if (!done) return
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
     draw.current = null
     const canvas = ref.current
     const context = canvas?.getContext('2d')

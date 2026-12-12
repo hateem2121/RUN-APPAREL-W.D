@@ -21,6 +21,7 @@ import { createTransform } from '@gltf-transform/functions'
 import sharp from 'sharp'
 import { findArtworkTexturesByGeometry } from './artwork-geometry'
 import { srgbToLinear } from './colour-name'
+import { runWithTexturePool } from './concurrency-pool'
 import { isArtworkMaterialByName, isArtworkTexture } from './texture-artwork'
 
 /**
@@ -127,11 +128,19 @@ function bindingsOf(document: Document, texture: Texture): { material: Material;
  * Printed artwork is never folded, whatever it measures: a print is never constant, and
  * the classifier that says so is the one the compression budget trusts.
  */
-export function foldConstantTextures(options: { onResult?: (result: FoldResult) => void } = {}) {
+export function foldConstantTextures(
+  options: { concurrency?: number | undefined; onResult?: (result: FoldResult) => void } = {},
+) {
   return createTransform('foldConstantTextures', async (document: Document): Promise<void> => {
     const result: FoldResult = { folded: [], kept: [], measured: 0 }
     const artworkByGeometry = findArtworkTexturesByGeometry(document)
     const textures = document.getRoot().listTextures()
+    const candidates: {
+      index: number
+      texture: Texture
+      image: Uint8Array
+      bindings: { material: Material; slot: string }[]
+    }[] = []
     for (const [index, texture] of textures.entries()) {
       const image = texture.getImage()
       if (!image) continue
@@ -141,20 +150,53 @@ export function foldConstantTextures(options: { onResult?: (result: FoldResult) 
       // (CLO names materials, never textures), the UV span, and the picture itself.
       if (
         bindings.some((b) => isArtworkMaterialByName(b.material)) ||
-        artworkByGeometry.has(texture) ||
-        (await isArtworkTexture(texture))
+        artworkByGeometry.has(texture)
       )
         continue
+      candidates.push({ index, texture, image, bindings })
+    }
+
+    type FoldAnalysis =
+      | { kind: 'skip' }
+      | { kind: 'nonConstant' }
+      | {
+          kind: 'constant'
+          stats: [ChannelStats, ChannelStats, ChannelStats, ChannelStats]
+          width: number
+          height: number
+        }
+
+    const analyses = await runWithTexturePool<
+      {
+        index: number
+        texture: Texture
+        image: Uint8Array
+        bindings: { material: Material; slot: string }[]
+      },
+      FoldAnalysis
+    >(candidates, options.concurrency, async ({ texture, image }) => {
+      if (await isArtworkTexture(texture)) return { kind: 'skip' }
       const stats = await channelStats(image)
-      if (!stats) continue
-      result.measured++
+      if (!stats) return { kind: 'skip' }
       const [r, g, b, a] = stats as [ChannelStats, ChannelStats, ChannelStats, ChannelStats]
       const rgbConstant = isConstant(r) && isConstant(g) && isConstant(b)
-      if (!rgbConstant) continue
-      const name = texture.getName() || texture.getURI() || `#${index}`
+      if (!rgbConstant) return { kind: 'nonConstant' }
       const { width = 0, height = 0 } = await sharp(image)
         .metadata()
         .catch(() => ({}) as { width?: number; height?: number })
+      return { kind: 'constant', stats: [r, g, b, a], width, height }
+    })
+
+    for (let i = 0; i < candidates.length; i++) {
+      const analysis = analyses[i]!
+      if (analysis.kind === 'skip') continue
+      result.measured++
+      if (analysis.kind === 'nonConstant') continue
+
+      const { index, texture, bindings } = candidates[i]!
+      const [r, g, b, a] = analysis.stats
+      const { width, height } = analysis
+      const name = texture.getName() || texture.getURI() || `#${index}`
       const into: string[] = []
       let blocked: string | null = null
       for (const { material, slot } of bindings) {
@@ -249,7 +291,9 @@ export interface GpuEstimate {
  * encoded images' dimensions, which is all that decides it. Runs LAST, after every pass
  * that resizes, folds or de-duplicates, so it counts what ships.
  */
-export function estimateGpuTextures(options: { onResult?: (result: GpuEstimate) => void } = {}) {
+export function estimateGpuTextures(
+  options: { concurrency?: number | undefined; onResult?: (result: GpuEstimate) => void } = {},
+) {
   return createTransform('estimateGpuTextures', async (document: Document): Promise<void> => {
     const artworkByGeometry = findArtworkTexturesByGeometry(document)
     const seen = new Set<Uint8Array>()
@@ -261,26 +305,47 @@ export function estimateGpuTextures(options: { onResult?: (result: GpuEstimate) 
       overBudget: false,
       textures: [],
     }
+    const entries: {
+      index: number
+      texture: Texture
+      image: Uint8Array
+      shading: boolean
+      syncArtwork: boolean
+    }[] = []
     for (const [index, texture] of document.getRoot().listTextures().entries()) {
       const image = texture.getImage()
       if (!image || seen.has(image)) continue
       seen.add(image)
-      let width = 0
-      let height = 0
-      try {
-        ;({ width = 0, height = 0 } = await sharp(image).metadata())
-      } catch {
-        continue
-      }
       const bindings = bindingsOf(document, texture)
       const shading =
         bindings.length > 0 &&
         bindings.every((b) => b.slot !== 'baseColorTexture' && b.slot !== 'emissiveTexture')
-      const artwork =
+      const syncArtwork =
         !shading &&
         (bindings.some((b) => isArtworkMaterialByName(b.material)) ||
-          artworkByGeometry.has(texture) ||
-          (await isArtworkTexture(texture)))
+          artworkByGeometry.has(texture))
+      entries.push({ index, texture, image, shading, syncArtwork })
+    }
+    const measured = await runWithTexturePool(
+      entries,
+      options.concurrency,
+      async ({ texture, image, shading, syncArtwork }) => {
+        let width = 0
+        let height = 0
+        try {
+          ;({ width = 0, height = 0 } = await sharp(image).metadata())
+        } catch {
+          return null
+        }
+        const artwork = syncArtwork || (!shading && (await isArtworkTexture(texture)))
+        return { width, height, artwork }
+      },
+    )
+    for (let i = 0; i < entries.length; i++) {
+      const info = measured[i]
+      if (!info) continue
+      const { index, texture, shading } = entries[i]!
+      const { width, height, artwork } = info
       const kind: GpuTexture['kind'] = artwork ? 'artwork' : shading ? 'shading' : 'fabric'
       const bytes = gpuBytesFor(width, height)
       estimate.textures.push({
