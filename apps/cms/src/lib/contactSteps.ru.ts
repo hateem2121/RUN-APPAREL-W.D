@@ -1,4 +1,4 @@
-import { FACTS } from './companyFacts'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import type { ContactStep } from './contactSteps'
 
 /**
@@ -28,6 +28,6 @@ export const CONTACT_STEPS_RU: readonly ContactStep[] = [
   {
     number: '№03',
     title: 'Сначала — образец',
-    body: `Образец обычно готов за ${SAMPLE_DAYS} рабочих дней. В серию ничего не идёт, пока вы его не утвердите; заказ — от ${MINIMUM} изделий на модель.`,
+    body: `Образец обычно готов за ${SAMPLE_DAYS} рабочих дней. В серию ничего не идёт, пока вы его не утвердите; серия — от ${STANDARD_MINIMUM} изделий на модель или пробная партия в ${MINIMUM} изделий для первого заказа.`,
   },
 ]

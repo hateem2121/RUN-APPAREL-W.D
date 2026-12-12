@@ -1,4 +1,4 @@
-import { FACTS, LEAD_TIME, PAYMENT_TERMS } from './companyFacts'
+import { FACTS, LEAD_TIME, PAYMENT_TERMS, STANDARD_MINIMUM } from './companyFacts'
 import { FAQ_INDEX, type FaqTopic, OWNER_FIGURES } from './faqs'
 import { FOOTBALL_KIT_MINIMUM, FOOTBALL_SOCKS_MINIMUM } from './footballKit'
 
@@ -84,14 +84,14 @@ export const FAQ_INDEX_RU: {
 const ORDERS: FaqTopic = {
   path: '/faq/orders-and-samples',
   title: 'Вопросы: заказы и образцы',
-  description: `Минимальная партия RUN APPAREL — ${MINIMUM} изделий на модель, образец обычно готов за ${SAMPLE_DAYS} рабочих дней, расчёт стоимости бесплатный. Ответы о заказах и образцах.`,
+  description: `Стандартная минимальная партия RUN APPAREL — ${STANDARD_MINIMUM} изделий на модель, первый заказ — пробная партия в ${MINIMUM} изделий; образец обычно готов за ${SAMPLE_DAYS} рабочих дней, расчёт стоимости бесплатный. Ответы о заказах и образцах.`,
   heading: 'Заказы',
   headingAccent: 'и образцы.',
   entries: [
     {
       id: 'minimum-order',
       question: 'Какая минимальная партия у RUN APPAREL?',
-      answer: `Минимальная партия у RUN APPAREL — ${MINIMUM} изделий на модель. Футбольная форма — от ${FOOTBALL_KIT_MINIMUM} комплектов, комплект — это футболка и шорты. Гетры — от ${FOOTBALL_SOCKS_MINIMUM} пар вместе с комплектами.`,
+      answer: `Стандартная минимальная партия у RUN APPAREL — ${STANDARD_MINIMUM} изделий на модель. Первый заказ можно начать с пробной партии в ${MINIMUM} изделий на модель. Футбольные мячи и другие спортивные аксессуары — от ${MINIMUM} штук. Футбольная форма — от ${FOOTBALL_KIT_MINIMUM} комплектов, комплект — это футболка и шорты. Гетры — от ${FOOTBALL_SOCKS_MINIMUM} пар вместе с комплектами.`,
       detail: `Заказ на сто изделий и на сто тысяч выполняют одна и та же площадка и одна команда, по одному стандарту. Мощность — ${ruFigure(CAPACITY)} изделий в месяц.`,
       source: 'minimum-order guide, FACTS; football kit: owner (2026-12-06)',
     },
@@ -111,13 +111,13 @@ const ORDERS: FaqTopic = {
     {
       id: 'split-minimum',
       question: 'Можно ли разделить минимальную партию по размерам и цветам?',
-      answer: `В пределах ${MINIMUM} изделий партию обычно можно разделить по размерам (например, ${OWNER_FIGURES.sizeSplit}). Деление по цветам зависит от ткани и метода печати; точное деление мы подтверждаем в коммерческом предложении.`,
+      answer: `В пределах пробной партии в ${MINIMUM} изделий её обычно можно разделить по размерам (например, ${OWNER_FIGURES.sizeSplit}). Деление по цветам зависит от ткани и метода печати; точное деление мы подтверждаем в коммерческом предложении.`,
       source: 'owner (F2, 2026-10-07), the draft sentence approved as written',
     },
     {
       id: 'fewer-than-minimum',
       question: `Можно ли заказать меньше ${MINIMUM} изделий?`,
-      answer: `Да, но по более высокой цене за изделие. ${MINIMUM} изделий на модель — наша стандартная минимальная партия.`,
+      answer: `Да, но по более высокой цене за изделие. Наша стандартная минимальная партия — ${STANDARD_MINIMUM} изделий на модель, а первый заказ может быть пробной партией в ${MINIMUM} изделий.`,
       source: 'owner (F3, 2026-10-07): "Do fewer than 50. But the cost increase."',
     },
     {

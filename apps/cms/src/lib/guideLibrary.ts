@@ -5409,7 +5409,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'list',
             items: [
               'How to measure. ISO 8559-1 sets out the body measurements used for sizing and how to take them. Size charts and grading are covered by our pattern making guide.',
-              `Youth and adult sizes. One design made in any mix of youth and adult sizes counts as one style toward the ${MINIMUM}-piece minimum, and your quote confirms the split.`,
+              `Youth and adult sizes. One design made in any mix of youth and adult sizes counts as one style toward the minimum, and your quote confirms the split.`,
               'Children’s sizes. Kit in children’s sizes is made at your request, and our compliance guide gives the rules for children’s products.',
               'Repeated numbers. Check the list for a number used twice before you send it. In Ohio high schools, every back number must differ.',
               'Spare shirts. Order a few without names. Names and numbers can be added to spares in a later order, at a cost stated in your quote.',

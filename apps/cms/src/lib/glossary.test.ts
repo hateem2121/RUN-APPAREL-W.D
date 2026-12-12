@@ -45,7 +45,9 @@ describe('the glossary terms', () => {
     'private-label': 'Private label means the garment leaves under your brand, not ours.',
     'tech-pack':
       'The document that describes a garment for the factory: its measurements, fabrics, trims, colors and artwork. A sketch is enough to start; a reference garment or a tech pack is better.',
-    moq: 'The fewest pieces a factory makes in one order. At RUN APPAREL it is 50 pieces per style.',
+    // Owner, 11-12 Dec 2026: clothing's standard minimum is 250 per style, with a 50-piece first-order
+    // test run; soccer balls and accessories stay at 50.
+    moq: 'The fewest pieces a factory makes in one order. At RUN APPAREL it is 250 pieces per style for clothing, or a 50-piece test run for a first order; soccer balls and accessories start at 50.',
     sample:
       'One garment made before bulk production, for you to approve. A sample usually takes 7 working days, and its fee is credited back against your bulk order.',
     'lead-time':
