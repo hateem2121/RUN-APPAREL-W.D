@@ -548,35 +548,45 @@ li {
 }
 
 /* High-engagement conversion cue (PostHog 3D viewer engagement glow).
-   Bounded to 3 iterations (3 × 1400ms = 4.2s < 5s limit, WCAG 2.2 SC 2.2.2 / G11),
-   settling into the static outline when the pulse ends. */
+   Uses box-shadow alone so outline stays reserved for :focus-visible (WCAG 2.2 SC 2.4.7 / F78).
+   Bounded to 3 iterations (3 × 1400ms = 4.2s < 5s limit, WCAG 2.2 SC 2.2.2 / G11). */
 .btn--action-glow {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
   animation: action-glow-pulse var(--showpiece) var(--ease) 3;
 }
 
 @keyframes action-glow-pulse {
   0%,
   100% {
-    outline-offset: 1px;
-    box-shadow: 0 0 4px var(--glow);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+      0 0 4px var(--glow);
   }
   50% {
-    outline-offset: 3px;
-    box-shadow: 0 0 16px var(--glow);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+      0 0 16px var(--glow);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn--action-glow {
     animation: none;
-    outline-offset: 2px;
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+      0 0 8px var(--glow);
   }
 }
 
-:root[data-motion="reduced"] .btn--action-glow {
+:root[data-motion="reduced"] .btn--action-glow:not(:focus-visible) {
   animation: none;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
+    0 0 8px var(--glow);
+}
+
+.btn--action-glow:focus-visible {
+  animation: none;
+  box-shadow: none;
 }
 
 /*
