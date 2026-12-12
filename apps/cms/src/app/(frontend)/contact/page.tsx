@@ -22,6 +22,7 @@ export default async function ContactPage({
     sent?: string
     error?: string
     reason?: string
+    fields?: string | string[]
     garment?: string | string[]
     colour?: string | string[]
   }>
