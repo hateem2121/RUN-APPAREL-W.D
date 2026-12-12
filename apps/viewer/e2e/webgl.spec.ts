@@ -611,10 +611,16 @@ test('a lost WebGL context is reported as such, not as a failed colour swap', as
  * it to come back.
  */
 test.describe('a lost WebGL context', () => {
+  let blobSrcBeforeLoss: string | null = null
+
   test.beforeEach(async ({ page }) => {
     await captureWebglContexts(page)
     await page.goto('/n001/wine')
     await waitForModel(page)
+    blobSrcBeforeLoss = await page.evaluate(
+      () => (document.querySelector('model-viewer') as { src?: string } | null)?.src ?? null,
+    )
+    expect(blobSrcBeforeLoss).toMatch(/^blob:/)
     expect(await loseWebglContexts(page), 'no WebGL context was captured to lose').toBeGreaterThan(
       0,
     )
@@ -628,6 +634,17 @@ test.describe('a lost WebGL context', () => {
     page.on('console', (msg) => {
       if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
     })
+    await page.evaluate(() => {
+      const seen: string[] = []
+      ;(window as unknown as { __mountedModelSrcs: string[] }).__mountedModelSrcs = seen
+      const canvas = document.querySelector('.stage__canvas')
+      if (!canvas) return
+      const observer = new MutationObserver(() => {
+        const mv = canvas.querySelector('model-viewer') as { src?: string } | null
+        if (mv?.src && seen[seen.length - 1] !== mv.src) seen.push(mv.src)
+      })
+      observer.observe(canvas, { childList: true, subtree: true })
+    })
     await restoreWebglContexts(page)
     await waitForModel(page)
     await expect(page.locator(NOTICE)).toHaveCount(0)
@@ -638,6 +655,38 @@ test.describe('a lost WebGL context', () => {
       .toMatch(/Showing .+ in .+\./)
     await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(1)
     expect(diagnostics.join('\n')).toContain('[viewer:webgl-context-restored]')
+    expect(
+      diagnostics.filter((line) => line.includes('[viewer:model-load-error]')),
+      'restore must not mount <model-viewer> with the revoked blob URL',
+    ).toEqual([])
+    const mountedSrcs = await page.evaluate(
+      () => (window as unknown as { __mountedModelSrcs?: string[] }).__mountedModelSrcs ?? [],
+    )
+    expect(mountedSrcs).not.toContain(blobSrcBeforeLoss)
+    expect(mountedSrcs.length).toBeGreaterThan(0)
+  })
+
+  test('falls back to the picture instead of VARIANT_NOTICE when recovery load fails', async ({
+    page,
+  }) => {
+    // Serve malformed GLB bytes on the fresh download after restore so downloadWithRetries
+    // succeeds and <model-viewer> dispatches its own `error` event (Stage.tsx onError).
+    await page.route(/\.glb(\?|$)/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'model/gltf-binary',
+        body: 'not a valid glb',
+      }),
+    )
+    await restoreWebglContexts(page)
+    const notice = page.locator(NOTICE)
+    await expect(notice).toBeVisible()
+    await expect(notice).toHaveText(
+      'The 3D view is not available. The colors, fabric and specifications on this page are correct, and you can still send an inquiry below.',
+    )
+    await expect(notice).not.toContainText(/colourway|colorway/i)
+    await expect(page.locator('.stage__picture')).toBeVisible()
+    await expect(page.locator('model-viewer')).toHaveCount(0)
   })
 
   test('stays on the picture while the GPU has not restored it (control)', async ({ page }) => {
@@ -650,6 +699,71 @@ test.describe('a lost WebGL context', () => {
     expect(announced).not.toMatch(/Showing/)
     await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(0)
   })
+})
+
+test('a restored WebGL context after an earlier download retry shows no stale retry readout', async ({
+  page,
+}) => {
+  let glbRequests = 0
+  let delayPoster = false
+  await page.route(/\/fixtures\/.*\.(webp|png|jpg)/, async (route) => {
+    if (delayPoster) await new Promise((resolve) => setTimeout(resolve, 400))
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'cache-control': 'no-store' },
+    })
+  })
+  await page.route(/\.glb(\?|$)/, async (route) => {
+    glbRequests++
+    // Fail attempt 1 so the initial download succeeds on attempt 2 (downloadAttempt === 2).
+    if (glbRequests === 1) {
+      await route.abort('failed')
+      return
+    }
+    await route.continue()
+  })
+  await captureWebglContexts(page)
+  await page.goto('/n001/wine')
+  await waitForModel(page)
+  expect(glbRequests).toBe(2)
+
+  expect(await loseWebglContexts(page), 'no WebGL context was captured to lose').toBeGreaterThan(0)
+  await expect(page.locator(NOTICE)).toBeVisible()
+  await expect(page.locator('model-viewer')).toHaveCount(0)
+
+  // Hold poster responses and switch to an uncached colourway before restore so
+  // placeholderRef.current.complete is false and pictureHeadStart keeps bytesLoaded === 0
+  // before downloadWithRetries emits onAttempt(1) — the exact window where a stale
+  // downloadAttempt > 1 flips retryWaiting true in WorkingBlock and the live region.
+  delayPoster = true
+  await page.locator('#colourway-tab-blush').click()
+
+  // Observe every DOM text commit on the stage across restore, including the
+  // pictureHeadStart window before downloadWithRetries emits onAttempt(1).
+  await page.evaluate(() => {
+    const snapshots: string[] = []
+    ;(window as unknown as { __restoreSnapshots: string[] }).__restoreSnapshots = snapshots
+    const stage = document.querySelector('.stage')
+    if (!stage) return
+    const record = () => {
+      const text = stage.textContent ?? ''
+      if (snapshots[snapshots.length - 1] !== text) snapshots.push(text)
+    }
+    const observer = new MutationObserver(record)
+    observer.observe(stage, { childList: true, characterData: true, subtree: true })
+  })
+
+  await restoreWebglContexts(page)
+  await waitForModel(page)
+
+  const snapshots = await page.evaluate(
+    () => (window as unknown as { __restoreSnapshots?: string[] }).__restoreSnapshots ?? [],
+  )
+  const staleRetry = snapshots.filter((text) =>
+    /DOWNLOAD STOPPED|TRYING AGAIN|Trying again/i.test(text),
+  )
+  expect(staleRetry, 'restore must not flash a stale retry readout or announcement').toEqual([])
 })
 
 /**

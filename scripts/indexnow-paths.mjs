@@ -38,6 +38,7 @@ import {
   POLICY_PAGE_SOURCES,
   PUBLIC_PAGE_SOURCES,
   ruSourcePath,
+  VIDEO_PAGE_SOURCES,
 } from '../apps/cms/publicViewerHeaders.mjs'
 import { baseFor } from './ci-changed-paths.mjs'
 
@@ -87,6 +88,44 @@ export const SOURCE_FILE_PATHS = {
   'apps/cms/src/lib/sports.ts': ['/custom-teamwear-manufacturer'],
   // №01 on the home page (AboutSection.tsx); its building count is also quoted in the country guide.
   'apps/cms/src/lib/aboutCopy.ts': ['/', '/guides/pakistan-vs-china-vs-turkey'],
+  // Added after audit of unmapped content modules (2026-12-12): these 7 modules (and their 5
+  // .ru.ts twins) previously resolved to [] so deploys exited without pinging IndexNow.
+  // Soccer-ball 360° film watch pages (`filmWatch.ts` + `filmWatch.ru.ts`).
+  'apps/cms/src/lib/filmWatch.ts': VIDEO_PAGE_SOURCES,
+  // Diagram labels and captions rendered across guide pages (`guideDiagrams.ts` + `guideDiagrams.ru.ts`).
+  'apps/cms/src/lib/guideDiagrams.ts': GUIDE_PAGE_SOURCES,
+  // Static hub copy only — never JOURNAL_PAGE_SOURCES / CASE_STUDY_PAGE_SOURCES because those
+  // include `:slug` patterns that are not valid IndexNow URLs; posts/studies ping via `--since`.
+  'apps/cms/src/lib/journal.ts': ['/journal'],
+  'apps/cms/src/lib/caseStudies.ts': ['/case-studies'],
+  // Shared company facts, minimums, and certifications rendered across static public pages.
+  'apps/cms/src/lib/companyFacts.ts': [
+    '/',
+    '/products',
+    '/contact',
+    ...FAMILY_PAGE_SOURCES,
+    ...GUIDE_PAGE_SOURCES,
+    ...POLICY_PAGE_SOURCES,
+    ...COMPANY_PAGE_SOURCES,
+    ...FAQ_PAGE_SOURCES,
+    ...GLOSSARY_PAGE_SOURCES,
+  ],
+  // Shared dataset with no `.ru.ts` twin; feeds both English and Russian buyer-questions pages.
+  'apps/cms/src/lib/buyerQuestions.ts': [
+    '/guides/what-sportswear-buyers-ask',
+    ruSourcePath('/guides/what-sportswear-buyers-ask'),
+  ],
+  // Football kit minimums with no `.ru.ts` twin; imported directly by English and Russian pages.
+  'apps/cms/src/lib/footballKit.ts': [
+    '/custom-football-kit-manufacturer',
+    '/faq/orders-and-samples',
+    '/guides/minimum-order-and-samples',
+    ...[
+      '/custom-football-kit-manufacturer',
+      '/faq/orders-and-samples',
+      '/guides/minimum-order-and-samples',
+    ].map(ruSourcePath),
+  ],
 }
 
 /**

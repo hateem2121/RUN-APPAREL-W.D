@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto'
 import type { Document, Material, Texture, Transform } from '@gltf-transform/core'
 import { createTransform } from '@gltf-transform/functions'
 import sharp from 'sharp'
+import { runWithTexturePool } from './concurrency-pool'
 import {
   ARTWORK_MAX_UV_SPAN,
   findArtworkTexturesByGeometry,
@@ -133,7 +134,10 @@ async function peakAlphaOf(image: Uint8Array): Promise<number | null> {
   }
 }
 
-export async function measureRawDocument(document: Document): Promise<RawCensus> {
+export async function measureRawDocument(
+  document: Document,
+  options: { concurrency?: number | undefined } = {},
+): Promise<RawCensus> {
   const root = document.getRoot()
 
   // Pictures: bytes, and which are the same bytes.
@@ -156,13 +160,22 @@ export async function measureRawDocument(document: Document): Promise<RawCensus>
     duplicates: [],
   }
   const oversized: OversizedTexture[] = []
+  const imageEntries: { texture: Texture; image: Uint8Array; label: string }[] = []
   for (const [index, texture] of textures.entries()) {
     const image = texture.getImage()
     if (!image) continue
-    images.total++
-    images.bytes += image.byteLength
     const label =
       texture.getName() || texture.getURI() || materialsByTexture.get(texture)?.[0] || `#${index}`
+    imageEntries.push({ texture, image, label })
+  }
+  const sizes = await runWithTexturePool(imageEntries, options.concurrency, (entry) =>
+    dimensions(entry.image),
+  )
+  for (let i = 0; i < imageEntries.length; i++) {
+    const { texture, image, label } = imageEntries[i]!
+    const size = sizes[i]
+    images.total++
+    images.bytes += image.byteLength
     const hash = createHash('sha256').update(image).digest('hex')
     const seen = byHash.get(hash)
     if (seen) {
@@ -173,7 +186,6 @@ export async function measureRawDocument(document: Document): Promise<RawCensus>
       byHash.set(hash, { name: label, copies: 1, bytes: 0 })
       images.unique++
     }
-    const size = await dimensions(image)
     if (size && Math.max(size.width, size.height) > OVERSIZED_TEXTURE_PX) {
       oversized.push({
         name: label,
@@ -225,20 +237,33 @@ export async function measureRawDocument(document: Document): Promise<RawCensus>
   const fabricWithoutWeave: string[] = []
   const artworkFinish: ArtworkFinish[] = []
   const peakCache = new Map<Texture, number | null>()
+  const artworkTexturesToMeasure: { texture: Texture; image: Uint8Array }[] = []
+  const scheduledPeak = new Set<Texture>()
+  for (const material of drawn) {
+    const baseColor = material.getBaseColorTexture()
+    const isArtwork =
+      isArtworkMaterialByName(material) || (baseColor !== null && artworkByGeometry.has(baseColor))
+    if (!isArtwork || !baseColor || scheduledPeak.has(baseColor)) continue
+    scheduledPeak.add(baseColor)
+    const image = baseColor.getImage()
+    if (image) artworkTexturesToMeasure.push({ texture: baseColor, image })
+    else peakCache.set(baseColor, null)
+  }
+  const peakValues = await runWithTexturePool(
+    artworkTexturesToMeasure,
+    options.concurrency,
+    (entry) => peakAlphaOf(entry.image),
+  )
+  for (let i = 0; i < artworkTexturesToMeasure.length; i++) {
+    peakCache.set(artworkTexturesToMeasure[i]!.texture, peakValues[i] ?? null)
+  }
   for (const material of drawn) {
     const name = material.getName() || '(unnamed)'
     const baseColor = material.getBaseColorTexture()
     const isArtwork =
       isArtworkMaterialByName(material) || (baseColor !== null && artworkByGeometry.has(baseColor))
     if (isArtwork) {
-      let peakAlpha: number | null = null
-      if (baseColor) {
-        if (!peakCache.has(baseColor)) {
-          const image = baseColor.getImage()
-          peakCache.set(baseColor, image ? await peakAlphaOf(image) : null)
-        }
-        peakAlpha = peakCache.get(baseColor) ?? null
-      }
+      const peakAlpha = baseColor ? (peakCache.get(baseColor) ?? null) : null
       artworkFinish.push({
         material: name,
         roughness: material.getRoughnessFactor(),
@@ -262,13 +287,14 @@ export async function measureRawDocument(document: Document): Promise<RawCensus>
 }
 
 export interface RawCensusOptions {
+  concurrency?: number | undefined
   onResult?: (census: RawCensus) => void
 }
 
 /** The transform form, for the optimize chain: measures, reports, changes nothing. */
 export function censusRawDocument(options: RawCensusOptions = {}): Transform {
   return createTransform('censusRawDocument', async (document: Document): Promise<void> => {
-    options.onResult?.(await measureRawDocument(document))
+    options.onResult?.(await measureRawDocument(document, { concurrency: options.concurrency }))
   })
 }
 

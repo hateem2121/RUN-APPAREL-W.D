@@ -1,6 +1,12 @@
 import type { CollectionConfig } from 'payload'
 import { isAdminPerson } from '../access/roles'
-import { MAX_CLS, MAX_INP_MS, MAX_LCP_MS } from '../endpoints/events'
+import {
+  MAX_CLS,
+  MAX_INP_MS,
+  MAX_LCP_MS,
+  MAX_MODEL_BYTES,
+  MAX_MODEL_DURATION_MS,
+} from '../endpoints/events'
 
 /**
  * First-party viewer telemetry sink — analytics events, diagnostics and
@@ -99,6 +105,26 @@ export const Events: CollectionConfig = {
         // reading from a computer visit is described too.
         description:
           'Page response (web vitals only): milliseconds the slowest tap, click or key press of the visit took to show on screen.',
+      },
+    },
+    {
+      name: 'durationMs',
+      type: 'number',
+      min: 0,
+      max: MAX_MODEL_DURATION_MS,
+      admin: {
+        description:
+          '3D model load time (model_loaded only): milliseconds from download start until the garment finished loading.',
+      },
+    },
+    {
+      name: 'bytes',
+      type: 'number',
+      min: 0,
+      max: MAX_MODEL_BYTES,
+      admin: {
+        description:
+          '3D model size (model_loaded only): total bytes downloaded when the response reported content-length.',
       },
     },
   ],
