@@ -374,6 +374,9 @@ export default function HdImageDialog({
   const next = canStep ? withRenders[(index + 1) % withRenders.length] : null
 
   // Single-pointer zoom, reset, and four-way pan controls (WCAG 2.5.1 & 2.5.7).
+  // Uses `aria-disabled="true"` with guarded handlers rather than HTML `disabled`: a focused
+  // button that becomes `disabled` (e.g. Reset when pressed, or Zoom In / Pan at its edge)
+  // drops browser focus to `document.body`, escaping the dialog's focus trap.
   const centre = { x: box.width / 2, y: box.height / 2 }
   const zoomed = view.scale > 1
   const atMaxZoom = view.scale >= MAX_SCALE
@@ -385,18 +388,22 @@ export default function HdImageDialog({
   const canPanDown = zoomed && view.y > minY + 0.01
 
   const zoomIn = () => {
+    if (atMaxZoom) return
     setAnimate(true)
     setView((v) => zoomAt(v, KEY_ZOOM, centre, box))
   }
   const zoomOut = () => {
+    if (!zoomed) return
     setAnimate(true)
     setView((v) => zoomAt(v, 1 / KEY_ZOOM, centre, box))
   }
   const resetZoom = () => {
+    if (!zoomed) return
     setAnimate(true)
     setView(IDENTITY)
   }
-  const pan = (dx: number, dy: number) => {
+  const pan = (dx: number, dy: number, allowed: boolean) => {
+    if (!allowed) return
     setAnimate(true)
     setView((v) => panBy(v, dx, dy, box))
   }
@@ -505,7 +512,7 @@ export default function HdImageDialog({
                   type="button"
                   className="hd-image__control"
                   aria-label={words().zoomIn}
-                  disabled={atMaxZoom}
+                  aria-disabled={atMaxZoom ? 'true' : undefined}
                   onClick={zoomIn}
                 >
                   <svg
@@ -522,7 +529,7 @@ export default function HdImageDialog({
                   type="button"
                   className="hd-image__control"
                   aria-label={words().zoomOut}
-                  disabled={!zoomed}
+                  aria-disabled={!zoomed ? 'true' : undefined}
                   onClick={zoomOut}
                 >
                   <svg
@@ -539,7 +546,7 @@ export default function HdImageDialog({
                   type="button"
                   className="hd-image__control"
                   aria-label={words().zoomReset}
-                  disabled={!zoomed}
+                  aria-disabled={!zoomed ? 'true' : undefined}
                   onClick={resetZoom}
                 >
                   <svg
@@ -563,8 +570,8 @@ export default function HdImageDialog({
                   type="button"
                   className="hd-image__control"
                   aria-label={words().panLeft}
-                  disabled={!canPanLeft}
-                  onClick={() => pan(KEY_PAN_PX, 0)}
+                  aria-disabled={!canPanLeft ? 'true' : undefined}
+                  onClick={() => pan(KEY_PAN_PX, 0, canPanLeft)}
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -585,8 +592,8 @@ export default function HdImageDialog({
                   type="button"
                   className="hd-image__control"
                   aria-label={words().panUp}
-                  disabled={!canPanUp}
-                  onClick={() => pan(0, KEY_PAN_PX)}
+                  aria-disabled={!canPanUp ? 'true' : undefined}
+                  onClick={() => pan(0, KEY_PAN_PX, canPanUp)}
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -607,8 +614,8 @@ export default function HdImageDialog({
                   type="button"
                   className="hd-image__control"
                   aria-label={words().panDown}
-                  disabled={!canPanDown}
-                  onClick={() => pan(0, -KEY_PAN_PX)}
+                  aria-disabled={!canPanDown ? 'true' : undefined}
+                  onClick={() => pan(0, -KEY_PAN_PX, canPanDown)}
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -629,8 +636,8 @@ export default function HdImageDialog({
                   type="button"
                   className="hd-image__control"
                   aria-label={words().panRight}
-                  disabled={!canPanRight}
-                  onClick={() => pan(-KEY_PAN_PX, 0)}
+                  aria-disabled={!canPanRight ? 'true' : undefined}
+                  onClick={() => pan(-KEY_PAN_PX, 0, canPanRight)}
                 >
                   <svg
                     viewBox="0 0 16 16"

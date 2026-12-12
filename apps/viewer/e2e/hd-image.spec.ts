@@ -1024,10 +1024,12 @@ test('single-pointer zoom, pan and reset buttons work, stay at least 44×44px, a
     expect(rect?.height ?? 0).toBeGreaterThanOrEqual(43.95)
   }
 
-  // At scale 1, only Zoom in is enabled.
-  await expect(zoomIn).toBeEnabled()
+  // At scale 1, only Zoom in is enabled (others use aria-disabled="true", never HTML disabled).
+  await expect(zoomIn).not.toHaveAttribute('aria-disabled')
+  await expect(zoomIn).not.toHaveAttribute('disabled')
   for (const button of [zoomOut, reset, panLeft, panRight, panUp, panDown]) {
-    await expect(button).toBeDisabled()
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(button).not.toHaveAttribute('disabled')
   }
 
   const readMatrix = () =>
@@ -1040,7 +1042,7 @@ test('single-pointer zoom, pan and reset buttons work, stay at least 44×44px, a
   await zoomIn.click()
   await expect.poll(async () => (await readMatrix()).scale).toBeCloseTo(1.5, 2)
   for (const button of [zoomOut, reset, panLeft, panRight, panUp, panDown]) {
-    await expect(button).toBeEnabled()
+    await expect(button).not.toHaveAttribute('aria-disabled')
   }
 
   // Pan in all four directions.
@@ -1054,11 +1056,150 @@ test('single-pointer zoom, pan and reset buttons work, stay at least 44×44px, a
   await panDown.click()
   await expect.poll(async () => (await readMatrix()).y).toBeCloseTo(centred.y, 1)
 
-  // Reset restores scale 1 and disables zoom out, reset, and pan buttons without closing.
+  // Reset restores scale 1 and marks zoom out, reset, and pan buttons aria-disabled without closing.
   await reset.click()
   await expect.poll(async () => (await readMatrix()).scale).toBe(1)
   await expect(dialog).toBeVisible()
   for (const button of [zoomOut, reset, panLeft, panRight, panUp, panDown]) {
-    await expect(button).toBeDisabled()
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+  }
+})
+
+test('keyboard activation of Reset and limit buttons keeps focus inside the dialog', async ({
+  page,
+}) => {
+  await openReady(page, 'wine')
+  await openFull(page)
+  const dialog = page.getByRole('dialog')
+  const layer = dialog.locator('.hd-image__layer')
+  await expect(dialog.locator('.hd-image__render')).toHaveAttribute('data-loaded', 'true')
+
+  const zoomIn = dialog.getByRole('button', { name: 'Zoom in' })
+  const reset = dialog.getByRole('button', { name: 'Reset zoom' })
+  const panLeft = dialog.getByRole('button', { name: 'Pan left' })
+
+  const activeInsideDialog = () =>
+    page.evaluate(() => {
+      const active = document.activeElement
+      const dlg = document.querySelector('[role="dialog"]')
+      return {
+        isBody: active === document.body,
+        inDialog: Boolean(active && dlg?.contains(active)),
+        label: active?.getAttribute('aria-label') ?? null,
+      }
+    })
+
+  // Activate Zoom in via keyboard (Enter) until it hits MAX_SCALE and becomes aria-disabled.
+  await zoomIn.focus()
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Enter')
+  }
+  await expect(zoomIn).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Space')
+  const atCeiling = await activeInsideDialog()
+  expect(atCeiling.isBody, 'focus dropped to document.body at Zoom in limit').toBe(false)
+  expect(atCeiling.inDialog, 'focus escaped the dialog at Zoom in limit').toBe(true)
+  expect(atCeiling.label).toBe('Zoom in')
+
+  // Activate Pan left via keyboard (Space) until it hits the left edge.
+  await panLeft.focus()
+  for (let i = 0; i < 40; i++) {
+    const disabled = await panLeft.getAttribute('aria-disabled')
+    if (disabled === 'true') break
+    await page.keyboard.press('Space')
+  }
+  await expect(panLeft).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Enter')
+  const atPanEdge = await activeInsideDialog()
+  expect(atPanEdge.isBody, 'focus dropped to document.body at Pan left limit').toBe(false)
+  expect(atPanEdge.inDialog, 'focus escaped the dialog at Pan left limit').toBe(true)
+  expect(atPanEdge.label).toBe('Pan left')
+
+  // Activate Reset zoom via keyboard (Enter): scale returns to 1 and focus stays inside dialog.
+  await reset.focus()
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(() => layer.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a as number))
+    .toBe(1)
+  await expect(reset).toHaveAttribute('aria-disabled', 'true')
+  const afterReset = await activeInsideDialog()
+  expect(afterReset.isBody, 'focus dropped to document.body after pressing Reset').toBe(false)
+  expect(afterReset.inDialog, 'focus escaped the dialog after pressing Reset').toBe(true)
+  expect(afterReset.label).toBe('Reset zoom')
+})
+
+test('mobile viewports (320px and 375px) keep controls in-bounds, >= 44×44px, non-overlapping, and within 2 rows', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const vp of [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+  ]) {
+    await page.setViewportSize(vp)
+    await openReady(page, 'wine')
+    await openFull(page)
+    const dialog = page.getByRole('dialog')
+    const frame = dialog.locator('.hd-image__frame')
+    const render = dialog.locator('.hd-image__render')
+    await expect(render).toHaveAttribute('data-loaded', 'true')
+
+    const frameBox = await frame.boundingBox()
+    const renderBox = await render.boundingBox()
+    expect(frameBox, `${vp.width}px: missing .hd-image__frame`).not.toBeNull()
+    expect(renderBox, `${vp.width}px: missing .hd-image__render`).not.toBeNull()
+    expect(frameBox?.height ?? 0, `${vp.width}px: frame height`).toBeGreaterThan(200)
+    expect(renderBox?.height ?? 0, `${vp.width}px: render height`).toBeGreaterThan(200)
+
+    const controlNames = [
+      'Zoom in',
+      'Zoom out',
+      'Reset zoom',
+      'Pan left',
+      'Pan up',
+      'Pan down',
+      'Pan right',
+    ]
+    for (const name of controlNames) {
+      const box = await dialog.getByRole('button', { name }).boundingBox()
+      expect(box, `${vp.width}px: "${name}" has no box`).not.toBeNull()
+      if (!box || !frameBox || !renderBox) continue
+      expect(box.x, `${vp.width}px: "${name}" left`).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, `${vp.width}px: "${name}" right`).toBeLessThanOrEqual(
+        vp.width + 0.5,
+      )
+      expect(box.y, `${vp.width}px: "${name}" top`).toBeGreaterThanOrEqual(0)
+      expect(box.y + box.height, `${vp.width}px: "${name}" bottom`).toBeLessThanOrEqual(
+        vp.height + 0.5,
+      )
+      expect(box.width, `${vp.width}px: "${name}" width`).toBeGreaterThanOrEqual(43.95)
+      expect(box.height, `${vp.width}px: "${name}" height`).toBeGreaterThanOrEqual(43.95)
+      // Controls sit in the footer below the picture and never overlap .hd-image__frame or .hd-image__render.
+      expect(box.y, `${vp.width}px: "${name}" overlaps frame`).toBeGreaterThanOrEqual(
+        frameBox.y + frameBox.height - 0.5,
+      )
+      expect(box.y, `${vp.width}px: "${name}" overlaps render`).toBeGreaterThanOrEqual(
+        renderBox.y + renderBox.height - 0.5,
+      )
+    }
+
+    // Count distinct button rows across the entire footer (zoom/pan + colourway stepper).
+    const footerButtons = dialog.locator('.hd-image__footer button')
+    const count = await footerButtons.count()
+    const rowTops: number[] = []
+    for (let i = 0; i < count; i++) {
+      const box = await footerButtons.nth(i).boundingBox()
+      if (!box) continue
+      if (!rowTops.some((top) => Math.abs(top - box.y) < 4)) {
+        rowTops.push(box.y)
+      }
+    }
+    expect(
+      rowTops.length,
+      `${vp.width}px: footer wrapped onto ${rowTops.length} rows (tops: ${rowTops.join(', ')})`,
+    ).toBeLessThanOrEqual(2)
+
+    await dialog.getByRole('button', { name: 'Close the studio render' }).click()
+    await expect(dialog).toBeHidden()
   }
 })

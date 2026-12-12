@@ -182,22 +182,17 @@
     border-color var(--ui) var(--ease);
 }
 
-.hd-image__control:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.hd-image__control:disabled {
+.hd-image__control[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;
 }
 
-.hd-image__control:not(:disabled):active {
+.hd-image__control:not([aria-disabled="true"]):active {
   scale: 0.97;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hd-image__control:not(:disabled):hover {
+  .hd-image__control:not([aria-disabled="true"]):hover {
     background: var(--text);
     color: var(--bg);
     border-color: var(--text);
@@ -218,12 +213,31 @@
   color: var(--muted);
 }
 
+@media (max-width: 374px) {
+  .hd-image__footer {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .hd-image__controls {
+    display: contents;
+  }
+
+  .hd-image__control-group:last-child {
+    order: 1;
+  }
+
+  .hd-image__steps {
+    gap: 8px;
+  }
+}
+
 @media (forced-colors: active) {
   .hd-image__control {
     border-color: ButtonText;
   }
 
-  .hd-image__control:disabled {
+  .hd-image__control[aria-disabled="true"] {
     opacity: 1;
     border-color: GrayText;
     color: GrayText;

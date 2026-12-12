@@ -58,6 +58,14 @@ function buttonByLabel(label: string): HTMLButtonElement {
   return button as HTMLButtonElement
 }
 
+function isAriaDisabled(label: string): boolean {
+  const button = buttonByLabel(label)
+  // Never use HTML `disabled` on these controls: disabling a focused button drops keyboard focus
+  // to `document.body` outside the dialog's focus trap.
+  expect(button.disabled, `"${label}" must not use HTML disabled`).toBe(false)
+  return button.getAttribute('aria-disabled') === 'true'
+}
+
 let host: HTMLDivElement
 let root: Root
 let origClientWidth: PropertyDescriptor | undefined
@@ -133,55 +141,69 @@ async function mountDialog(onOpenChange = vi.fn()) {
 }
 
 describe('HdImageDialog single-pointer zoom, reset, and pan controls', () => {
-  it('starts at scale 1 with Zoom In enabled and Zoom Out, Reset, and all Pan buttons disabled', async () => {
+  it('starts at scale 1 with Zoom In enabled and Zoom Out, Reset, and all Pan buttons aria-disabled', async () => {
     await mountDialog()
 
     expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
-    expect(buttonByLabel('Zoom in').disabled).toBe(false)
-    expect(buttonByLabel('Zoom out').disabled).toBe(true)
-    expect(buttonByLabel('Reset zoom').disabled).toBe(true)
-    expect(buttonByLabel('Pan left').disabled).toBe(true)
-    expect(buttonByLabel('Pan right').disabled).toBe(true)
-    expect(buttonByLabel('Pan up').disabled).toBe(true)
-    expect(buttonByLabel('Pan down').disabled).toBe(true)
+    expect(isAriaDisabled('Zoom in')).toBe(false)
+    expect(isAriaDisabled('Zoom out')).toBe(true)
+    expect(isAriaDisabled('Reset zoom')).toBe(true)
+    expect(isAriaDisabled('Pan left')).toBe(true)
+    expect(isAriaDisabled('Pan right')).toBe(true)
+    expect(isAriaDisabled('Pan up')).toBe(true)
+    expect(isAriaDisabled('Pan down')).toBe(true)
+
+    // Guarded handlers ignore clicks while aria-disabled="true".
+    act(() => {
+      buttonByLabel('Zoom out').click()
+      buttonByLabel('Reset zoom').click()
+      buttonByLabel('Pan left').click()
+      buttonByLabel('Pan right').click()
+      buttonByLabel('Pan up').click()
+      buttonByLabel('Pan down').click()
+    })
+    expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
   })
 
-  it('zooms in to MAX_SCALE, disables Zoom In at the ceiling, and zooms back out to 1', async () => {
+  it('zooms in to MAX_SCALE, marks Zoom In aria-disabled at the ceiling, and zooms back out to 1', async () => {
     const { onOpenChange } = await mountDialog()
 
     // First click: 1 -> 1.5
     act(() => buttonByLabel('Zoom in').click())
     expect(readTransform().scale).toBeCloseTo(1.5, 5)
-    expect(buttonByLabel('Zoom out').disabled).toBe(false)
-    expect(buttonByLabel('Reset zoom').disabled).toBe(false)
-    expect(buttonByLabel('Pan left').disabled).toBe(false)
-    expect(buttonByLabel('Pan right').disabled).toBe(false)
-    expect(buttonByLabel('Pan up').disabled).toBe(false)
-    expect(buttonByLabel('Pan down').disabled).toBe(false)
+    expect(isAriaDisabled('Zoom out')).toBe(false)
+    expect(isAriaDisabled('Reset zoom')).toBe(false)
+    expect(isAriaDisabled('Pan left')).toBe(false)
+    expect(isAriaDisabled('Pan right')).toBe(false)
+    expect(isAriaDisabled('Pan up')).toBe(false)
+    expect(isAriaDisabled('Pan down')).toBe(false)
 
     // Repeated clicks reach MAX_SCALE (1.5 -> 2.25 -> 3.375 -> 4)
     for (let i = 0; i < 4; i++) {
       act(() => buttonByLabel('Zoom in').click())
     }
     expect(readTransform().scale).toBe(MAX_SCALE)
-    expect(buttonByLabel('Zoom in').disabled).toBe(true)
+    expect(isAriaDisabled('Zoom in')).toBe(true)
+    // Extra click at ceiling is a no-op.
+    act(() => buttonByLabel('Zoom in').click())
+    expect(readTransform().scale).toBe(MAX_SCALE)
 
-    // Zooming all the way back out re-enables Zoom In and disables Zoom Out / Reset / Pan
+    // Zooming all the way back out re-enables Zoom In and marks Zoom Out / Reset / Pan aria-disabled
     for (let i = 0; i < 6; i++) {
       act(() => buttonByLabel('Zoom out').click())
     }
     expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
-    expect(buttonByLabel('Zoom in').disabled).toBe(false)
-    expect(buttonByLabel('Zoom out').disabled).toBe(true)
-    expect(buttonByLabel('Reset zoom').disabled).toBe(true)
-    expect(buttonByLabel('Pan left').disabled).toBe(true)
-    expect(buttonByLabel('Pan right').disabled).toBe(true)
-    expect(buttonByLabel('Pan up').disabled).toBe(true)
-    expect(buttonByLabel('Pan down').disabled).toBe(true)
+    expect(isAriaDisabled('Zoom in')).toBe(false)
+    expect(isAriaDisabled('Zoom out')).toBe(true)
+    expect(isAriaDisabled('Reset zoom')).toBe(true)
+    expect(isAriaDisabled('Pan left')).toBe(true)
+    expect(isAriaDisabled('Pan right')).toBe(true)
+    expect(isAriaDisabled('Pan up')).toBe(true)
+    expect(isAriaDisabled('Pan down')).toBe(true)
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 
-  it('pans in all four directions, disables each direction at its bound, and resets to IDENTITY', async () => {
+  it('pans in all four directions, marks each direction aria-disabled at its bound, and resets to IDENTITY', async () => {
     const { onOpenChange } = await mountDialog()
 
     // Zoom in once: 400×500 at 1.5× -> centre (-100, -125), bounds x ∈ [-200, 0], y ∈ [-250, 0].
@@ -209,50 +231,94 @@ describe('HdImageDialog single-pointer zoom, reset, and pan controls', () => {
     act(() => buttonByLabel('Pan down').click())
     expect(readTransform().y).toBeCloseTo(centred.y, 2)
 
-    // Pan all the way left to x = 0: Pan left disables, Pan right stays enabled.
+    // Pan all the way left to x = 0: Pan left becomes aria-disabled, Pan right stays enabled.
     for (let i = 0; i < 4; i++) {
       act(() => buttonByLabel('Pan left').click())
     }
     expect(readTransform().x).toBe(0)
-    expect(buttonByLabel('Pan left').disabled).toBe(true)
-    expect(buttonByLabel('Pan right').disabled).toBe(false)
+    expect(isAriaDisabled('Pan left')).toBe(true)
+    expect(isAriaDisabled('Pan right')).toBe(false)
 
-    // Pan all the way right to x = -200: Pan right disables, Pan left stays enabled.
+    // Pan all the way right to x = -200: Pan right becomes aria-disabled, Pan left stays enabled.
     for (let i = 0; i < 6; i++) {
       act(() => buttonByLabel('Pan right').click())
     }
     expect(readTransform().x).toBe(-200)
-    expect(buttonByLabel('Pan right').disabled).toBe(true)
-    expect(buttonByLabel('Pan left').disabled).toBe(false)
+    expect(isAriaDisabled('Pan right')).toBe(true)
+    expect(isAriaDisabled('Pan left')).toBe(false)
 
-    // Pan all the way up to y = 0: Pan up disables, Pan down stays enabled.
+    // Pan all the way up to y = 0: Pan up becomes aria-disabled, Pan down stays enabled.
     for (let i = 0; i < 4; i++) {
       act(() => buttonByLabel('Pan up').click())
     }
     expect(readTransform().y).toBe(0)
-    expect(buttonByLabel('Pan up').disabled).toBe(true)
-    expect(buttonByLabel('Pan down').disabled).toBe(false)
+    expect(isAriaDisabled('Pan up')).toBe(true)
+    expect(isAriaDisabled('Pan down')).toBe(false)
 
-    // Pan all the way down to y = -250: Pan down disables, Pan up stays enabled.
+    // Pan all the way down to y = -250: Pan down becomes aria-disabled, Pan up stays enabled.
     for (let i = 0; i < 8; i++) {
       act(() => buttonByLabel('Pan down').click())
     }
     expect(readTransform().y).toBe(-250)
-    expect(buttonByLabel('Pan down').disabled).toBe(true)
-    expect(buttonByLabel('Pan up').disabled).toBe(false)
+    expect(isAriaDisabled('Pan down')).toBe(true)
+    expect(isAriaDisabled('Pan up')).toBe(false)
 
-    // Reset restores IDENTITY and disables Zoom Out / Reset / Pan.
+    // Reset restores IDENTITY and marks Zoom Out / Reset / Pan aria-disabled.
     act(() => buttonByLabel('Reset zoom').click())
     expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
-    expect(buttonByLabel('Zoom out').disabled).toBe(true)
-    expect(buttonByLabel('Reset zoom').disabled).toBe(true)
-    expect(buttonByLabel('Pan left').disabled).toBe(true)
-    expect(buttonByLabel('Pan right').disabled).toBe(true)
-    expect(buttonByLabel('Pan up').disabled).toBe(true)
-    expect(buttonByLabel('Pan down').disabled).toBe(true)
+    expect(isAriaDisabled('Zoom out')).toBe(true)
+    expect(isAriaDisabled('Reset zoom')).toBe(true)
+    expect(isAriaDisabled('Pan left')).toBe(true)
+    expect(isAriaDisabled('Pan right')).toBe(true)
+    expect(isAriaDisabled('Pan up')).toBe(true)
+    expect(isAriaDisabled('Pan down')).toBe(true)
 
     // None of the button clicks dismissed the dialog.
     expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('keeps keyboard focus inside the dialog when activating Reset or a limit button', async () => {
+    await mountDialog()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')
+    expect(dialog).not.toBeNull()
+
+    const activateFromKeyboard = (button: HTMLButtonElement, key: 'Enter' | ' ') => {
+      act(() => {
+        button.focus()
+        button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        button.click()
+      })
+    }
+
+    // Activate Zoom in with Enter until MAX_SCALE: stays focused inside dialog.
+    const zoomIn = buttonByLabel('Zoom in')
+    for (let i = 0; i < 4; i++) {
+      activateFromKeyboard(zoomIn, 'Enter')
+    }
+    expect(readTransform().scale).toBe(MAX_SCALE)
+    expect(isAriaDisabled('Zoom in')).toBe(true)
+    expect(document.activeElement).toBe(zoomIn)
+    expect(document.activeElement).not.toBe(document.body)
+    expect(dialog?.contains(document.activeElement)).toBe(true)
+
+    // Activate Pan left with Space until edge: stays focused inside dialog.
+    const panLeft = buttonByLabel('Pan left')
+    for (let i = 0; i < 16; i++) {
+      activateFromKeyboard(panLeft, ' ')
+    }
+    expect(isAriaDisabled('Pan left')).toBe(true)
+    expect(document.activeElement).toBe(panLeft)
+    expect(document.activeElement).not.toBe(document.body)
+    expect(dialog?.contains(document.activeElement)).toBe(true)
+
+    // Activate Reset zoom with Enter: returns to scale 1 and stays focused inside dialog.
+    const reset = buttonByLabel('Reset zoom')
+    activateFromKeyboard(reset, 'Enter')
+    expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
+    expect(isAriaDisabled('Reset zoom')).toBe(true)
+    expect(document.activeElement).toBe(reset)
+    expect(document.activeElement).not.toBe(document.body)
+    expect(dialog?.contains(document.activeElement)).toBe(true)
   })
 
   it('uses Russian accessible names on /ru/ pages', async () => {
@@ -264,12 +330,12 @@ describe('HdImageDialog single-pointer zoom, reset, and pan controls', () => {
       '[role="group"][aria-label="Управление масштабом и сдвигом"]',
     )
     expect(group).not.toBeNull()
-    expect(buttonByLabel('Увеличить').disabled).toBe(false)
-    expect(buttonByLabel('Уменьшить').disabled).toBe(true)
-    expect(buttonByLabel('Сбросить масштаб').disabled).toBe(true)
-    expect(buttonByLabel('Сдвинуть влево').disabled).toBe(true)
-    expect(buttonByLabel('Сдвинуть вправо').disabled).toBe(true)
-    expect(buttonByLabel('Сдвинуть вверх').disabled).toBe(true)
-    expect(buttonByLabel('Сдвинуть вниз').disabled).toBe(true)
+    expect(isAriaDisabled('Увеличить')).toBe(false)
+    expect(isAriaDisabled('Уменьшить')).toBe(true)
+    expect(isAriaDisabled('Сбросить масштаб')).toBe(true)
+    expect(isAriaDisabled('Сдвинуть влево')).toBe(true)
+    expect(isAriaDisabled('Сдвинуть вправо')).toBe(true)
+    expect(isAriaDisabled('Сдвинуть вверх')).toBe(true)
+    expect(isAriaDisabled('Сдвинуть вниз')).toBe(true)
   })
 })
