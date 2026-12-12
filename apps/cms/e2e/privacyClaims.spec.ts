@@ -183,6 +183,37 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).not.toContain('который Sentry записывает вместе с сообщением')
   })
 
+  test('names Stitch Loop as able to read what PostHog, Sentry and Cloudflare keep, in both languages', async ({
+    request,
+  }) => {
+    // Stitch Loop was connected to both accounts on 2026-12-12; the owner chose this wording that day.
+    const en = (await (await request.get('/privacy')).text()).replace(/\s+/g, ' ')
+    expect(en).toContain(
+      'Stitch Loop, a Google tool we use to fix problems on our pages, can read what PostHog and ' +
+        'Sentry collect.',
+    )
+    const ru = (await (await request.get('/ru/privacy')).text()).replace(/\s+/g, ' ')
+    expect(ru).toContain(
+      'Stitch Loop, инструмент Google, с помощью которого мы исправляем проблемы на наших ' +
+        'страницах, может читать то, что собирают PostHog и Sentry.',
+    )
+    // "Where it goes": Sentry runs without consent, so Google's reading of it is not consent-only.
+    expect(en).toContain(
+      'Through Stitch Loop, Google can also read what Sentry collects, whatever your cookie answer.',
+    )
+    expect(ru).toContain(
+      'Через Stitch Loop компания Google также может читать то, что собирает Sentry, независимо от ' +
+        'вашего ответа на запрос о файлах cookie.',
+    )
+    // "When you visit": Stitch Loop's Cloudflare token can read the Workers' request logs.
+    expect(en).toContain(
+      'Cloudflare also keeps a log of these requests, and Stitch Loop can read it.',
+    )
+    expect(ru).toContain(
+      'Cloudflare также ведёт журнал этих запросов, и Stitch Loop может его читать.',
+    )
+  })
+
   test('the Russian page names Meta among the consent-only services, as the English does', async ({
     request,
   }) => {
