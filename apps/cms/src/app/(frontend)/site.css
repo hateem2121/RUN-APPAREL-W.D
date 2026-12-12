@@ -4339,15 +4339,15 @@ a.contact-block__value:active {
   padding-inline-end: 0;
 }
 
-@media (width < 420px) {
+@media (width < 600px) {
   .guide-table :is(th, td) {
     padding-inline-end: 12px;
     /*
-     * The buyer library's tables (2026-11-06) have three and four columns of longer words, standard
-     * numbers ("D1907/D1907M-12(2025)") and web addresses: seven ran past a 320px phone (7 to 19px,
-     * or the whole page sideways; `e2e/guides.spec.ts`, measured here). A cell may now hyphenate
-     * (the page is `lang="en"`), and break a word with no break in it only as a last resort, so the
-     * table keeps its rows and columns and no part changes its `display`.
+     * The buyer library's tables (2026-11-06) have longer words, standard numbers
+     * ("D1907/D1907M-12(2025)") and web addresses; extended from 420px to 600px (2026-12-12) so
+     * unstacked 2-column tables wrap cleanly on wider phones and narrow tablets too. A cell may
+     * hyphenate (the page is `lang="en"`), and break a word with no break in it only as a last
+     * resort, so the table keeps its rows and columns and no part changes its `display`.
      */
     hyphens: auto;
     overflow-wrap: anywhere;
@@ -4430,6 +4430,28 @@ a.contact-block__value:active {
     font-family: var(--font-mono);
     font-size: var(--text-mono-lg);
     color: var(--muted);
+  }
+}
+
+/*
+ * Mid-guide conversion band (`GuideMidCta` in GuidePage.tsx, 2026-12-12): a calm Paper & Ink
+ * bordered surface panel halfway through long buyer guides (6+ sections), reusing `SiteClosing`.
+ * Below 360px (320px and 340px phones), the band uses a full-bleed surface with no extra inline
+ * inset so "you're making." keeps the full column width and never splits a word (`e2e/composition.spec.ts`, TY-12).
+ */
+.guide-mid-cta {
+  background: var(--surface);
+}
+
+@media (min-width: 360px) {
+  .guide-mid-cta {
+    background: transparent;
+  }
+
+  .guide-mid-cta__panel {
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
   }
 }
 
