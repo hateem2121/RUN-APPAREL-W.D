@@ -17,7 +17,7 @@ import {
   rangeGuidePaths,
 } from '../../lib/familyPages'
 import { guideAt } from '../../lib/guides'
-import { subjectHref } from '../../lib/inquiryForm'
+import { familyInquiryHref, subjectHref } from '../../lib/inquiryForm'
 import { localHref } from '../../lib/i18n/localHref'
 import { guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
@@ -197,14 +197,20 @@ export function FamilyLanding({
     </ul>
   )
 
-  // The lede and the two buttons: one definition for the hero with a picture and the hero without.
+  const inquiryHref = familyInquiryHref(family.slug)
+  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+
+  // The lede and the hero actions: one definition for the hero with a picture and the hero without.
   const words = (
     <>
       <p className="site-lede">{page.lede}</p>
       <div className="site-actions">
-        <Link className="btn btn--primary" href="/contact#inquiry">
+        <Link className="btn btn--primary" href={inquiryHref}>
           {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
         </Link>
+        <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+          WhatsApp
+        </a>
         {garments.length > 0 ? (
           <a className="btn btn--ghost" href="#garments">
             {t(locale, 'See products in 3D')}
@@ -389,7 +395,7 @@ export function FamilyLanding({
                 )}
               </p>
               <div className="site-actions">
-                <Link className="btn btn--primary" href="/contact#inquiry">
+                <Link className="btn btn--primary" href={inquiryHref}>
                   {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
                 </Link>
                 {/* The form with "Samples" already chosen (owner, 10 Dec 2026; `subjectHref`). */}
@@ -399,11 +405,7 @@ export function FamilyLanding({
                 <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
                   {t(locale, 'Email')} {settings.email}
                 </a>
-                <a
-                  className="btn btn--ghost"
-                  href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
-                  rel="noopener"
-                >
+                <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
                   WhatsApp
                 </a>
               </div>

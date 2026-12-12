@@ -127,6 +127,12 @@ const FILM_WATCH = '2026-12-11T23:40:55+05:00'
  */
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
+/**
+ * In-page inquiry CTAs on /products, /about, and the seven buyer pages, plus allowlisted
+ * `#inquiry-family-*` category context on /contact (12 Dec 2026). The time from `date`.
+ */
+const INQUIRY_CTAS = '2026-12-12T16:28:47+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
   // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
@@ -136,17 +142,16 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/': page(MINIMUM_GUIDE_TITLE, 'fda30f0bc686'),
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
-  '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
-  // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
-  // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
-  '/custom-teamwear-manufacturer': page(MINIMUM_SITEWIDE, '9cd118d6b8a3'),
-  '/custom-activewear-manufacturer': page(MINIMUM_SITEWIDE, '264a4d2af579'),
-  '/custom-outerwear-manufacturer': page(MINIMUM_SITEWIDE, '3fd33d88936b'),
-  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '458130e457b7'),
-  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
-  '/custom-football-kit-manufacturer': page(MINIMUM_SITEWIDE, 'be51164ddac9'),
-  '/private-label-casual-wear-manufacturer': page(MINIMUM_SITEWIDE, '045bf739c14e'),
+  '/products': page(INQUIRY_CTAS, 'b4dde29d26a2'),
+  // 12 Dec 2026: hero WhatsApp button and allowlisted `#inquiry-family-*` inquiry links on the
+  // seven buyer pages (INQUIRY_CTAS).
+  '/custom-teamwear-manufacturer': page(INQUIRY_CTAS, 'b407aa43e784'),
+  '/custom-activewear-manufacturer': page(INQUIRY_CTAS, '5f741fff754d'),
+  '/custom-outerwear-manufacturer': page(INQUIRY_CTAS, '0ef0b44d2d08'),
+  '/custom-sports-accessories-manufacturer': page(INQUIRY_CTAS, 'a914dc5cb9a8'),
+  '/custom-soccer-ball-manufacturer': page(INQUIRY_CTAS, 'df2fac05ccea'),
+  '/custom-football-kit-manufacturer': page(INQUIRY_CTAS, 'de7be0332b90'),
+  '/private-label-casual-wear-manufacturer': page(INQUIRY_CTAS, '0b51d2960fb3'),
   '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
@@ -168,7 +173,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00), the phone became
   // required (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the
   // one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T12:45:17+05:00', 'ccbeb3110845'),
+  '/contact': page(INQUIRY_CTAS, 'f78fbfff85b2'),
   // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
   // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
   // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that

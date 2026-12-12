@@ -36,6 +36,12 @@
   display: inline-block;
 }
 
+.about-hero__foot {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
 .about-hero__subtitle {
   margin: 0;
   max-width: var(--site-measure);
@@ -250,10 +256,11 @@
 
     /* Named column too: with the byline once beside it in row 5, auto-placement (which never
        shares a cell) opened a new column that took the whole width (measured: 0px and 338px). */
-    .about-hero__subtitle {
+    .about-hero__foot {
       grid-row: 5;
       grid-column: 1;
       align-self: start;
+      justify-items: center;
     }
 
     .about-hero .crumbs,
@@ -266,7 +273,7 @@
     }
 
     .about-hero__part:last-child,
-    .about-hero__subtitle {
+    .about-hero__foot {
       animation: about-hero-away-end var(--slow) linear both;
       animation-timeline: --about-hero;
       animation-range: contain 0% contain 60%;
@@ -313,10 +320,11 @@
         justify-self: start;
       }
 
-      .about-hero__subtitle {
+      .about-hero__foot {
         grid-row: 3;
         grid-column: 3;
         align-self: start;
+        justify-items: start;
       }
     }
   }

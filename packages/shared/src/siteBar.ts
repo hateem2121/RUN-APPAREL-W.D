@@ -97,15 +97,17 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$
  */
 export function siteBarAriaSnapshot(state: SiteBarState, wordmark: string): string {
   const links = SITE_NAV_LINKS.map(({ label }) => `link ${JSON.stringify(label)}`)
+  const contact = links[links.length - 1]
+  const menuNavLinks = links.slice(0, -1)
   const menuLinks = SITE_MENU_LINKS.map(({ label }) => `link ${JSON.stringify(label)}`)
   const menu = `button ${JSON.stringify(SITE_MENU_NAME)}`
   const theSwitch = `button /^(${escapeRegExp(THEME_SWITCH_NAMES.toDark)}|${escapeRegExp(THEME_SWITCH_NAMES.toLight)})$/`
   const items =
     state === 'wide'
-      ? [...links, theSwitch]
+      ? [contact, ...menuNavLinks, theSwitch]
       : state === 'phone-closed'
-        ? [menu]
-        : [menu, ...links, ...menuLinks, theSwitch]
+        ? [contact, menu]
+        : [contact, menu, ...menuNavLinks, ...menuLinks, theSwitch]
   return [
     '- banner:',
     '  - /children: equal',

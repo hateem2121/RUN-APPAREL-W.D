@@ -9,7 +9,7 @@ import { expect, test } from './offlineMedia'
  */
 const layoutAt = (width: number, rootPx: number) => ({
   phone: width < 720 || width < 186 + 16 * rootPx,
-  twoRows: width < 114 + 7.25 * rootPx,
+  twoRows: width < 114 + 12.5 * rootPx,
 })
 
 /**

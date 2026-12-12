@@ -98,6 +98,8 @@ export function Header({ wordmark, garment }: HeaderProps) {
   useEffect(() => (shell.current ? startBarAutoHide(shell.current) : undefined), [])
 
   const title = theme === 'dark' ? c.themeNames.toLight : c.themeNames.toDark
+  const contactLink = c.navLinks[c.navLinks.length - 1]
+  const contactTarget = contactPath ?? contactLink?.href ?? ''
 
   return (
     <header className="notch-shell" ref={shell}>
@@ -125,6 +127,11 @@ export function Header({ wordmark, garment }: HeaderProps) {
           {wordmark}
         </a>
         <nav className="notch__nav" aria-label={c.navLabel}>
+          {contactLink ? (
+            <a className="nav-link notch__contact" href={`${SITE_ORIGIN}${contactTarget}`}>
+              {contactLink.label}
+            </a>
+          ) : null}
           <button type="button" className="notch__menu-btn" popoverTarget={SITE_MENU_ID}>
             <span className="notch__icon" aria-hidden="true">
               <span className="notch__icon-line" />
@@ -139,7 +146,8 @@ export function Header({ wordmark, garment }: HeaderProps) {
               visitor is in (VA-37: nothing in the menu said where you were). `true`, not `page`:
               the link is the section, not this page.
             */}
-            {c.navLinks.map(({ href, label }) => {
+            {c.navLinks.map(({ href, label }, index) => {
+              if (index === c.navLinks.length - 1) return null
               const target =
                 contactPath && (href === '/contact' || href === sitePath('/contact'))
                   ? contactPath

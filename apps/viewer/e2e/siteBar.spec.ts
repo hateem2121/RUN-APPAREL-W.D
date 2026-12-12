@@ -167,6 +167,8 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       await page.keyboard.press('Tab')
       rings.push(await ring()) // the wordmark
       await page.keyboard.press('Tab')
+      rings.push(await ring()) // the inline Contact link
+      await page.keyboard.press('Tab')
       rings.push(await ring()) // the menu button
       await page.keyboard.press('Enter')
       await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
@@ -174,6 +176,7 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       rings.push(await ring()) // the first link, in the open menu
       expect(rings.map((entry) => entry.name)).toEqual([
         'notch__wordmark',
+        'nav-link notch__contact',
         'notch__menu-btn',
         'nav-link',
       ])

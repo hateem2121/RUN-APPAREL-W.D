@@ -49,21 +49,22 @@ test.describe('navigation without JavaScript', () => {
        */
       await page.setViewportSize({ width, height: 800 })
       await page.goto(path)
-      // Products, Contact and Guides, the phone menu's own (VA-37). No language link: the menu had
-      // one («Русский» here) from 2026-11-15 until the owner took it out on 2026-11-18.
+      // Contact sits inline in the bar; Products and Guides sit in the phone menu popover.
+      const inlineContact = page.locator('.notch__contact')
+      await expect(inlineContact).toBeVisible()
       const links = page.locator(`${MENU} a:not([hreflang])`)
-      await expect(links).toHaveCount(3)
+      await expect(links).toHaveCount(2)
       await expect(page.locator(`${MENU} a[hreflang]`)).toHaveCount(0)
       // ⚠️ BUG 1, DESIGNED OUT: an author `display` beat the browser's hide rule, so the "closed"
       // menu showed its links. Closed must really be closed.
       await expect(page.locator(OPEN)).toHaveCount(0)
-      for (let index = 0; index < 3; index++) await expect(links.nth(index)).toBeHidden()
+      for (let index = 0; index < 2; index++) await expect(links.nth(index)).toBeHidden()
 
       const button = page.getByRole('button', { name: SITE_MENU_NAME, exact: true })
       await expect(button).toBeVisible()
       await button.click()
       await expect(page.locator(OPEN)).toHaveCount(1)
-      for (let index = 0; index < 3; index++) await expect(links.nth(index)).toBeVisible()
+      for (let index = 0; index < 2; index++) await expect(links.nth(index)).toBeVisible()
       // Once the menu has landed (VA-51 gave it motion): with scripting off, a click whose
       // first stability check lands mid-motion never retries — measured 2026-10-01, 30s timeouts
       // in Chromium and WebKit while the link sat still and was what a tap at its centre hit.
@@ -89,14 +90,14 @@ test.describe('navigation without JavaScript', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
-    // The three page links; Guides is the phone menu's own.
-    const links = page.locator(`${MENU} a:not([hreflang])`)
-    await expect(links).toHaveCount(3)
-    for (let index = 0; index < 2; index++) await expect(links.nth(index)).toBeVisible()
+    // Contact sits directly in .notch__nav; Products and Guides sit in #site-menu (Guides phone-only).
+    const barLinks = page.locator('.notch__nav a:not(.nav-link--menu)')
+    await expect(barLinks).toHaveCount(2)
+    for (let index = 0; index < 2; index++) await expect(barLinks.nth(index)).toBeVisible()
     // Guides belongs to the phone menu only: the wide bar's one-row fit is measured for two.
-    await expect(links.nth(2)).toBeHidden()
+    await expect(page.locator(`${MENU} a.nav-link--menu`)).toBeHidden()
     await expect(page.locator('.notch__menu-btn')).toBeHidden()
-    await links.first().click()
+    await page.locator(`${MENU} a`).first().click()
     await expect(page).toHaveURL(/\/products$/)
   })
 })
@@ -232,17 +233,16 @@ test.describe('the open phone menu', () => {
         }),
       }
     }, MENU)
-    // Four rows. The page's Russian twin was a fifth, before the switch, from 2026-11-15 until the
-    // owner took the language link out of the menu on 2026-11-18.
-    expect(m.rows.map((row) => row.href)).toEqual(['/products', '/contact', '/guides', null])
+    // Three rows inside the popover (Contact sits inline in the bar beside Menu).
+    expect(m.rows.map((row) => row.href)).toEqual(['/products', '/guides', null])
     for (const row of m.rows) {
       expect(row.height, `${row.words}: under 52px`).toBeGreaterThanOrEqual(51.5)
       expect(row.fontSize, `${row.words}: not 15px`).toBe('15px')
       expect(Math.abs(row.start - m.name), `${row.words}: not under the name`).toBeLessThan(1)
     }
-    expect(m.rows.slice(0, 3).map((row) => row.hairline)).toEqual(['1px', '1px', '1px'])
-    expect(m.rows[3]?.hairline, 'a hairline under the last row').toBe('0px')
-    const theSwitch = m.rows[3]
+    expect(m.rows.slice(0, 2).map((row) => row.hairline)).toEqual(['1px', '1px'])
+    expect(m.rows[2]?.hairline, 'a hairline under the last row').toBe('0px')
+    const theSwitch = m.rows[2]
     expect(theSwitch?.outline, 'the switch still draws its pill outline').toBe('0px')
     expect(theSwitch?.words, 'the switch does not say what it does').toMatch(/^light mode$/i)
   })
@@ -347,11 +347,16 @@ test.describe('the open phone menu', () => {
     await page.setViewportSize({ width: 390, height: 800 })
     await page.goto('/')
     const order: string[] = []
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < 4; index++) {
       await page.keyboard.press('Tab')
       order.push(await page.evaluate(() => document.activeElement?.className ?? ''))
     }
-    expect(order).toEqual(['skip-link', 'notch__wordmark', 'notch__menu-btn'])
+    expect(order).toEqual([
+      'skip-link',
+      'notch__wordmark',
+      'nav-link notch__contact',
+      'notch__menu-btn',
+    ])
     await page.keyboard.press('Enter')
     await expect(page.locator(OPEN)).toHaveCount(1)
     await page.keyboard.press('Tab')
@@ -632,7 +637,7 @@ test.describe('the menu closes itself when the page moves on', () => {
       const bar = document.querySelector('.notch')?.getBoundingClientRect()
       // The bar's two. Guides (VA-37) belongs to the phone menu only and stays out of the wide
       // bar. The language link, which did too, left the menu on 2026-11-18 (owner).
-      const links = [...document.querySelectorAll(`${selector} a:not(.nav-link--menu)`)]
+      const links = [...document.querySelectorAll('.notch__nav a:not(.nav-link--menu)')]
       const menuOnly = [...document.querySelectorAll(`${selector} a.nav-link--menu`)]
       return (
         Boolean(bar) &&
@@ -669,7 +674,7 @@ test.describe('wide screens: the same list, inline (research check C3)', () => {
         await page.setViewportSize({ width: 1280, height: 800 })
         await page.goto('/')
         await expect(page.locator('.notch__nav')).toMatchAriaSnapshot(
-          `- navigation "${SITE_NAV_LABEL}":\n  - link "Products"\n  - link "Contact"`,
+          `- navigation "${SITE_NAV_LABEL}":\n  - link "Contact"\n  - link "Products"`,
         )
         if (browserName === 'chromium') {
           const cdp = await context.newCDPSession(page)
@@ -694,9 +699,9 @@ test.describe('wide screens: the same list, inline (research check C3)', () => {
           await page.keyboard.press('Tab')
           await expect(page.locator('.notch__wordmark')).toBeFocused()
           await page.keyboard.press('Tab')
-          await expect(page.locator(`${MENU} a`).first()).toBeFocused()
+          await expect(page.locator('.notch__contact')).toBeFocused()
           await page.keyboard.press('Tab')
-          await expect(page.locator(`${MENU} a`).nth(1)).toBeFocused()
+          await expect(page.locator(`${MENU} a`).first()).toBeFocused()
         }
       })
     })
@@ -745,6 +750,8 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       await page.keyboard.press('Tab')
       rings.push(await ring()) // the wordmark
       await page.keyboard.press('Tab')
+      rings.push(await ring()) // the inline Contact link
+      await page.keyboard.press('Tab')
       rings.push(await ring()) // the menu button
       await page.keyboard.press('Enter')
       await expect(page.locator(OPEN)).toHaveCount(1)
@@ -752,6 +759,7 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       rings.push(await ring()) // the first link, in the open menu
       expect(rings.map((entry) => entry.name)).toEqual([
         'notch__wordmark',
+        'nav-link notch__contact',
         'notch__menu-btn',
         'nav-link',
       ])
@@ -894,7 +902,13 @@ test.describe('keyboard', () => {
     }
     // No language link in the wide bar since 2026-11-18 (owner): it is in the phone menu. It sat
     // here, before the switch, from 2026-11-15.
-    expect(order).toEqual(['skip-link', 'notch__wordmark', 'nav-link', 'nav-link', 'theme-toggle'])
+    expect(order).toEqual([
+      'skip-link',
+      'notch__wordmark',
+      'nav-link notch__contact',
+      'nav-link',
+      'theme-toggle',
+    ])
   })
 })
 
@@ -1304,8 +1318,10 @@ test.describe('LA-06 — at normal text the bar is one 60px row at every width',
         problems.push(
           `${width}px: ${m.links} links visible, ${m.inBar} inside the bar (want 2 and 2)`,
         )
-      if (phone && m.links !== 0)
-        problems.push(`${width}px: ${m.links} links outside the closed menu`)
+      if (phone && (m.links !== 1 || m.inBar !== 1))
+        problems.push(
+          `${width}px: ${m.links} links visible, ${m.inBar} inside the bar (want 1 and 1 — inline Contact)`,
+        )
       if (m.sideways > 0) problems.push(`${width}px: the page scrolls sideways by ${m.sideways}px`)
     }
     expect(problems).toEqual([])

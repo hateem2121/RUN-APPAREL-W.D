@@ -761,3 +761,81 @@ test.describe('"Ask about this garment" opens the form already filled in', () =>
     }
   })
 })
+
+test.describe('buyer-page family hash pre-fills category context from an allowlist only', () => {
+  test('selects Request a quote and seeds the untouched message box for an allowlisted family', async ({
+    page,
+  }) => {
+    await page.goto('/contact#inquiry-family-teamwear-uniforms')
+    await expect(page.locator('#inquiry-subject-quote')).toBeChecked()
+    await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
+      'Inquiry about custom teamwear & uniforms: ',
+    )
+    await expect(page.locator('#inquiry')).toBeInViewport()
+  })
+
+  test('Russian family hash selects Request a quote and seeds the Russian starter sentence', async ({
+    page,
+  }) => {
+    await page.goto('/ru/contact#inquiry-family-teamwear-uniforms')
+    await expect(page.locator('#inquiry-subject-quote')).toBeChecked()
+    await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
+      'Запрос по производству командной формы: ',
+    )
+  })
+
+  // NEGATIVE CONTROL: raw URL hash text is never echoed into the form and selects no subject.
+  test('ignores a non-allowlisted family hash without echoing raw text', async ({ page }) => {
+    await page.goto('/contact#inquiry-family-injected')
+    await expect(
+      page.locator('.inquiry-form input[type="radio"][name="subject"]:checked'),
+    ).toHaveCount(0)
+    await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue('')
+  })
+})
+
+test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () => {
+  test('/products hero and closing CTAs reach /contact#inquiry and /contact#inquiry-subject-samples', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/products')
+    await expect(page.locator('.notch__contact')).toBeVisible()
+    await expect(page.locator('.site-hero a.btn--primary[href="/contact#inquiry"]')).toHaveText(
+      'Start a conversation',
+    )
+    await expect(
+      page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
+    ).toHaveText('WhatsApp')
+    await expect(page.locator('a.btn--ghost[href="/contact#inquiry-subject-samples"]')).toHaveText(
+      'Request a sample',
+    )
+  })
+
+  test('/about hero and closing both offer Start a conversation', async ({ page }) => {
+    await page.goto('/about')
+    await expect(page.locator('.site-hero a.btn--primary[href="/contact#inquiry"]')).toHaveText(
+      'Start a conversation',
+    )
+    await expect(page.locator('main a.btn--primary[href="/contact#inquiry"]')).toHaveCount(2)
+  })
+
+  test('buyer page hero Start a conversation carries its allowlisted family hash to /contact', async ({
+    page,
+  }) => {
+    await page.goto('/custom-teamwear-manufacturer')
+    const heroCta = page.locator(
+      '.site-hero a.btn--primary[href="/contact#inquiry-family-teamwear-uniforms"]',
+    )
+    await expect(heroCta).toHaveText('Start a conversation')
+    await expect(
+      page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
+    ).toHaveText('WhatsApp')
+    await heroCta.click()
+    await expect(page).toHaveURL(/\/contact#inquiry-family-teamwear-uniforms$/)
+    await expect(page.locator('#inquiry-subject-quote')).toBeChecked()
+    await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
+      'Inquiry about custom teamwear & uniforms: ',
+    )
+  })
+})

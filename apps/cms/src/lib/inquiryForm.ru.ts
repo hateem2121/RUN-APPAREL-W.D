@@ -1,5 +1,11 @@
 import { checkFiles, MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
-import type { FieldValidity, Notice, SUBJECTS } from './inquiryForm'
+import {
+  familyFromHash,
+  type FamilyInquirySlug,
+  type FieldValidity,
+  type Notice,
+  type SUBJECTS,
+} from './inquiryForm'
 
 /**
  * Russian twin of `inquiryForm.ts` (Russian section, 2026-11-15): the contact form's words on
@@ -31,6 +37,23 @@ export const SUBJECT_LABELS_RU: Readonly<Record<(typeof SUBJECTS)[number], strin
   'Repeat or bulk order': 'Повторный или серийный заказ',
 }
 export const SUBJECT_OTHER_LABEL_RU = 'Другое…'
+
+/** Allowlisted Russian message starters for `#inquiry-family-<slug>` links. */
+export const FAMILY_INQUIRY_STARTERS_RU: Readonly<Record<FamilyInquirySlug, string>> = {
+  sportswear: 'Запрос по производству спортивной одежды: ',
+  'teamwear-uniforms': 'Запрос по производству командной формы: ',
+  'casual-wear': 'Запрос по производству повседневной одежды: ',
+  outerwear: 'Запрос по производству верхней одежды: ',
+  'sports-accessories': 'Запрос по производству спортивных аксессуаров: ',
+}
+
+/** Russian starter sentence for an untouched message box from an allowlisted family hash. */
+export function familyStarterFromHashRu(hash: string, currentMessage: string): string | null {
+  if (currentMessage.trim().length > 0) return null
+  const slug = familyFromHash(hash)
+  return slug ? FAMILY_INQUIRY_STARTERS_RU[slug] : null
+}
+
 export const SUMMARY_HEADING_RU = 'Проверьте перед отправкой:'
 export const SENDING_LABEL_RU = 'Отправляем…'
 
