@@ -263,6 +263,19 @@ li {
 }
 
 /*
+ * Shared reflow-safe wrapping primitive for long-form text containers and lead-sized terms
+ * (WCAG 2.2 SC 1.4.4 Resize Text & SC 1.4.10 Reflow, 2026-12-12): at 200% root text size on a
+ * 320px viewport, unwrapped long words and URLs overflowed by 29-166px across /privacy,
+ * /ru/privacy, /ru/terms, /ru/policies, /ru/glossary, and /ru/press. `overflow-wrap: anywhere`
+ * breaks only strings wider than their line box without clamping font-size, clipping text, or
+ * altering normal-size prose wrapping (`hyphens: auto` hyphenated normal prose and shifted
+ * /privacy by 105px at 390px in visual.spec.ts).
+ */
+.reflow-wrap {
+  overflow-wrap: anywhere;
+}
+
+/*
  * Tracking FOLLOWS the optical size, which a single -0.02em could not do.
  *
  * These sizes clamp across a 2x range (34→72px) and carried one fixed value, so

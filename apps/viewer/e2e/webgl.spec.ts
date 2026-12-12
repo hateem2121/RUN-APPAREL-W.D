@@ -611,10 +611,16 @@ test('a lost WebGL context is reported as such, not as a failed colour swap', as
  * it to come back.
  */
 test.describe('a lost WebGL context', () => {
+  let blobSrcBeforeLoss: string | null = null
+
   test.beforeEach(async ({ page }) => {
     await captureWebglContexts(page)
     await page.goto('/n001/wine')
     await waitForModel(page)
+    blobSrcBeforeLoss = await page.evaluate(
+      () => (document.querySelector('model-viewer') as { src?: string } | null)?.src ?? null,
+    )
+    expect(blobSrcBeforeLoss).toMatch(/^blob:/)
     expect(await loseWebglContexts(page), 'no WebGL context was captured to lose').toBeGreaterThan(
       0,
     )
@@ -628,6 +634,17 @@ test.describe('a lost WebGL context', () => {
     page.on('console', (msg) => {
       if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
     })
+    await page.evaluate(() => {
+      const seen: string[] = []
+      ;(window as unknown as { __mountedModelSrcs: string[] }).__mountedModelSrcs = seen
+      const canvas = document.querySelector('.stage__canvas')
+      if (!canvas) return
+      const observer = new MutationObserver(() => {
+        const mv = canvas.querySelector('model-viewer') as { src?: string } | null
+        if (mv?.src && seen[seen.length - 1] !== mv.src) seen.push(mv.src)
+      })
+      observer.observe(canvas, { childList: true, subtree: true })
+    })
     await restoreWebglContexts(page)
     await waitForModel(page)
     await expect(page.locator(NOTICE)).toHaveCount(0)
@@ -638,6 +655,38 @@ test.describe('a lost WebGL context', () => {
       .toMatch(/Showing .+ in .+\./)
     await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(1)
     expect(diagnostics.join('\n')).toContain('[viewer:webgl-context-restored]')
+    expect(
+      diagnostics.filter((line) => line.includes('[viewer:model-load-error]')),
+      'restore must not mount <model-viewer> with the revoked blob URL',
+    ).toEqual([])
+    const mountedSrcs = await page.evaluate(
+      () => (window as unknown as { __mountedModelSrcs?: string[] }).__mountedModelSrcs ?? [],
+    )
+    expect(mountedSrcs).not.toContain(blobSrcBeforeLoss)
+    expect(mountedSrcs.length).toBeGreaterThan(0)
+  })
+
+  test('falls back to the picture instead of VARIANT_NOTICE when recovery load fails', async ({
+    page,
+  }) => {
+    // Serve malformed GLB bytes on the fresh download after restore so downloadWithRetries
+    // succeeds and <model-viewer> dispatches its own `error` event (Stage.tsx onError).
+    await page.route(/\.glb(\?|$)/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'model/gltf-binary',
+        body: 'not a valid glb',
+      }),
+    )
+    await restoreWebglContexts(page)
+    const notice = page.locator(NOTICE)
+    await expect(notice).toBeVisible()
+    await expect(notice).toHaveText(
+      'The 3D view is not available. The colors, fabric and specifications on this page are correct, and you can still send an inquiry below.',
+    )
+    await expect(notice).not.toContainText(/colourway|colorway/i)
+    await expect(page.locator('.stage__picture')).toBeVisible()
+    await expect(page.locator('model-viewer')).toHaveCount(0)
   })
 
   test('stays on the picture while the GPU has not restored it (control)', async ({ page }) => {
@@ -650,6 +699,71 @@ test.describe('a lost WebGL context', () => {
     expect(announced).not.toMatch(/Showing/)
     await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(0)
   })
+})
+
+test('a restored WebGL context after an earlier download retry shows no stale retry readout', async ({
+  page,
+}) => {
+  let glbRequests = 0
+  let delayPoster = false
+  await page.route(/\/fixtures\/.*\.(webp|png|jpg)/, async (route) => {
+    if (delayPoster) await new Promise((resolve) => setTimeout(resolve, 400))
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'cache-control': 'no-store' },
+    })
+  })
+  await page.route(/\.glb(\?|$)/, async (route) => {
+    glbRequests++
+    // Fail attempt 1 so the initial download succeeds on attempt 2 (downloadAttempt === 2).
+    if (glbRequests === 1) {
+      await route.abort('failed')
+      return
+    }
+    await route.continue()
+  })
+  await captureWebglContexts(page)
+  await page.goto('/n001/wine')
+  await waitForModel(page)
+  expect(glbRequests).toBe(2)
+
+  expect(await loseWebglContexts(page), 'no WebGL context was captured to lose').toBeGreaterThan(0)
+  await expect(page.locator(NOTICE)).toBeVisible()
+  await expect(page.locator('model-viewer')).toHaveCount(0)
+
+  // Hold poster responses and switch to an uncached colourway before restore so
+  // placeholderRef.current.complete is false and pictureHeadStart keeps bytesLoaded === 0
+  // before downloadWithRetries emits onAttempt(1) — the exact window where a stale
+  // downloadAttempt > 1 flips retryWaiting true in WorkingBlock and the live region.
+  delayPoster = true
+  await page.locator('#colourway-tab-blush').click()
+
+  // Observe every DOM text commit on the stage across restore, including the
+  // pictureHeadStart window before downloadWithRetries emits onAttempt(1).
+  await page.evaluate(() => {
+    const snapshots: string[] = []
+    ;(window as unknown as { __restoreSnapshots: string[] }).__restoreSnapshots = snapshots
+    const stage = document.querySelector('.stage')
+    if (!stage) return
+    const record = () => {
+      const text = stage.textContent ?? ''
+      if (snapshots[snapshots.length - 1] !== text) snapshots.push(text)
+    }
+    const observer = new MutationObserver(record)
+    observer.observe(stage, { childList: true, characterData: true, subtree: true })
+  })
+
+  await restoreWebglContexts(page)
+  await waitForModel(page)
+
+  const snapshots = await page.evaluate(
+    () => (window as unknown as { __restoreSnapshots?: string[] }).__restoreSnapshots ?? [],
+  )
+  const staleRetry = snapshots.filter((text) =>
+    /DOWNLOAD STOPPED|TRYING AGAIN|Trying again/i.test(text),
+  )
+  expect(staleRetry, 'restore must not flash a stale retry readout or announcement').toEqual([])
 })
 
 /**
@@ -1388,3 +1502,183 @@ for (const withSize of [true, false]) {
     },
   )
 }
+
+/**
+ * Radius-only camera moves (such as `resetRadius()` after a two-finger release or a
+ * programmatic orbit jump at a fixed field of view) must rebuild the projection matrix.
+ *
+ * `model-viewer` only calls `camera.updateProjectionMatrix()` on field-of-view changes,
+ * never on radius-only moves. Without `refreshAdaptiveNearPlane()` in `onCameraChange`,
+ * moving from a far orbit (large adaptive `near`) to a close orbit at the same FOV leaves
+ * three.js projecting with the stale far-orbit near plane, clipping the garment away.
+ */
+test('radius-only orbit change refreshes projectionMatrix and keeps the garment unclipped', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/n001/wine')
+  await waitForModel(page)
+
+  const readCameraState = () =>
+    page.evaluate(() => {
+      const mv = document.querySelector('model-viewer') as
+        | (HTMLElement & {
+            getCameraOrbit?: () => { theta: number; phi: number; radius: number }
+            getFieldOfView?: () => number
+            getDimensions?: () => { x: number; y: number; z: number }
+          })
+        | null
+      if (!mv) return null
+      type CameraInfo = {
+        near: number
+        far: number
+        projectionMatrix: { elements: ArrayLike<number> }
+      }
+      let camera: CameraInfo | null = null
+      for (const symbol of Object.getOwnPropertySymbols(mv)) {
+        if (symbol.description !== 'scene') continue
+        const scene = (mv as unknown as Record<symbol, unknown>)[symbol] as
+          | { isObject3D?: boolean; camera?: CameraInfo }
+          | undefined
+        if (scene?.isObject3D === true && scene.camera) {
+          camera = scene.camera
+          break
+        }
+      }
+      if (!camera) return null
+      const orbit = mv.getCameraOrbit?.()
+      const dims = mv.getDimensions?.()
+      return {
+        orbitRadius: orbit?.radius ?? Number.NaN,
+        fov: mv.getFieldOfView?.() ?? Number.NaN,
+        dims,
+        near: camera.near,
+        far: camera.far,
+        proj10: camera.projectionMatrix.elements[10] ?? Number.NaN,
+        proj14: camera.projectionMatrix.elements[14] ?? Number.NaN,
+      }
+    })
+
+  // Count garment cloth pixels (wine) and printed artwork pixels (red bar + light RUN logo)
+  // in the central viewport. At 1.0 m the garment fills most of the frame, so sampling (0, 0)
+  // as background would sample the garment itself; checking the cloth and print colours
+  // directly proves both the garment and its printed artwork survived unclipped.
+  const countVisibleGarmentAndPrint = async (savePath?: string) => {
+    const shot = await page.locator('model-viewer').screenshot(savePath ? { path: savePath } : {})
+    const b64 = shot.toString('base64')
+    return page.evaluate(async (encoded) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${encoded}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return { cloth: -1, print: -1 }
+      ctx.drawImage(img, 0, 0)
+      const { data } = ctx.getImageData(0, 0, img.width, img.height)
+      let cloth = 0
+      let print = 0
+      const x0 = Math.floor(img.width * 0.25)
+      const x1 = Math.floor(img.width * 0.75)
+      const y0 = Math.floor(img.height * 0.2)
+      const y1 = Math.floor(img.height * 0.8)
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * img.width + x) * 4
+          const r = data[i] ?? 0
+          const g = data[i + 1] ?? 0
+          const b = data[i + 2] ?? 0
+          // Dark wine cloth: low-to-mid luminance with red dominant over green and blue.
+          if (r > 55 && r < 145 && r > g + 20 && r > b + 20) cloth++
+          // Printed red accent stripe: saturated red well above green and blue.
+          if (r > 150 && r > g + 80 && r > b + 80) print++
+        }
+      }
+      return { cloth, print }
+    }, b64)
+  }
+
+  // Allow unconstrained orbit radius so we can pull far back and then step close at a fixed FOV.
+  await page.evaluate(() => {
+    const mv = document.querySelector('model-viewer') as
+      | (HTMLElement & {
+          cameraOrbit?: string
+          maxCameraOrbit?: string
+          minCameraOrbit?: string
+          jumpCameraToGoal?: () => void
+        })
+      | null
+    if (!mv) return
+    mv.minCameraOrbit = 'auto auto 0.5m'
+    mv.maxCameraOrbit = 'auto auto 6m'
+    mv.cameraOrbit = '0deg 75deg 3.2m'
+    mv.jumpCameraToGoal?.()
+  })
+
+  await expect
+    .poll(async () => (await readCameraState())?.orbitRadius ?? 0, { timeout: 15_000 })
+    .toBeGreaterThan(3.0)
+
+  const farState = await readCameraState()
+  expect(farState, 'internal three.js camera not found').not.toBeNull()
+  if (!farState) return
+
+  // Step closer by radius ONLY (FOV untouched). Without refreshAdaptiveNearPlane in
+  // onCameraChange, three.js keeps the far-orbit near plane (~1.2 m) while the camera
+  // sits at 1.0 m, clipping the garment out of the frame.
+  await page.evaluate(() => {
+    const mv = document.querySelector('model-viewer') as
+      | (HTMLElement & { cameraOrbit?: string; jumpCameraToGoal?: () => void })
+      | null
+    if (!mv) return
+    mv.cameraOrbit = '0deg 75deg 1.0m'
+    mv.jumpCameraToGoal?.()
+  })
+
+  await expect
+    .poll(async () => (await readCameraState())?.orbitRadius ?? 99, { timeout: 15_000 })
+    .toBeLessThan(1.1)
+
+  // Let at least two animation frames render at the new radius.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
+
+  const nearState = await readCameraState()
+  expect(nearState, 'internal three.js camera not found after move').not.toBeNull()
+  if (!nearState) return
+
+  // Confirm it was a radius-only move: FOV stayed constant while orbitRadius and near shrank.
+  expect(nearState.fov, 'field of view changed during a radius-only move').toBeCloseTo(
+    farState.fov,
+    1,
+  )
+  expect(nearState.orbitRadius).toBeLessThan(farState.orbitRadius - 1.5)
+  expect(nearState.near).toBeLessThan(farState.near * 0.5)
+
+  // Three.js PerspectiveCamera projectionMatrix[14] = -2 * far * near / (far - near).
+  const expectedProj14 = (-2 * nearState.far * nearState.near) / (nearState.far - nearState.near)
+  const expectedProj10 = -(nearState.far + nearState.near) / (nearState.far - nearState.near)
+  expect(
+    nearState.proj14,
+    'camera.projectionMatrix did not update on a radius-only camera-change event',
+  ).not.toBeCloseTo(farState.proj14, 3)
+  expect(nearState.proj14).toBeCloseTo(expectedProj14, 3)
+  expect(nearState.proj10).toBeCloseTo(expectedProj10, 3)
+
+  // And the rendered garment + printed artwork actually draw on screen rather than being clipped away.
+  const shotPath = process.env.NEAR_PLANE_SHOT
+  const rendered = await countVisibleGarmentAndPrint(shotPath)
+  expect(
+    rendered.cloth,
+    'the garment cloth was clipped out of the frame after a radius-only move — stale near plane',
+  ).toBeGreaterThan(50_000)
+  expect(
+    rendered.print,
+    'the printed artwork was clipped out of the frame after a radius-only move — stale near plane',
+  ).toBeGreaterThan(1_000)
+})

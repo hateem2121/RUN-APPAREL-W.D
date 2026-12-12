@@ -66,35 +66,38 @@ describe('SiteClosing draws the heading, the lede and one primary button', () =>
   })
 })
 
-describe('every page that ends on the closing block draws its heading exactly once', () => {
-  const pages: [string, () => string][] = [
+describe('every page that ends on the closing block draws its heading', () => {
+  const pages: [string, () => string, number][] = [
     [
       'a company page (CompanyClosing)',
       () =>
         renderToStaticMarkup(
           createElement(CompanyClosing, { links: [{ href: '/about', name: 'About' }] } as never),
         ),
+      1,
     ],
     [
       'an FAQ topic page',
       () => renderToStaticMarkup(createElement(FaqTopicPage, { topic: FAQ_TOPICS[0] as never })),
+      1,
     ],
-    ['the FAQ hub', () => renderToStaticMarkup(createElement(FaqHubPage))],
-    ['the glossary', () => renderToStaticMarkup(createElement(GlossaryPage))],
+    ['the FAQ hub', () => renderToStaticMarkup(createElement(FaqHubPage)), 1],
+    ['the glossary', () => renderToStaticMarkup(createElement(GlossaryPage)), 1],
     [
-      'a guide',
+      'a guide (mid-guide CTA + bottom closing)',
       () =>
         renderToStaticMarkup(
           createElement(GuidePage, { guide: guideAt('/guides/minimum-order-and-samples') }),
         ),
+      2,
     ],
   ]
 
-  for (const [name, render] of pages) {
-    it(`${name}: the heading once, the button once, in the closing block`, () => {
+  for (const [name, render, expectedCount] of pages) {
+    it(`${name}: the heading and button appear ${expectedCount} time(s), in SiteClosing`, () => {
       const html = render()
-      expect(countOf(html, HEADING)).toBe(1)
-      expect(countOf(html, 'href="/contact#inquiry"')).toBe(1)
+      expect(countOf(html, HEADING)).toBe(expectedCount)
+      expect(countOf(html, 'href="/contact#inquiry"')).toBe(expectedCount)
       expect(html).toContain('<div class="section-head"><h2 class="display display--section">')
     })
   }

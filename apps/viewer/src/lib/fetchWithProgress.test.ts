@@ -391,3 +391,151 @@ describe('fetchFailureReason', () => {
     for (const reason of reasons) expect(reason).not.toContain('media.example')
   })
 })
+
+describe('throttled progress callbacks (progressIntervalMs)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  const timedStream = (steps: Array<{ delayMs: number; size: number }>) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        let index = 0
+        const pushNext = () => {
+          const step = steps[index++]
+          if (!step) {
+            controller.close()
+            return
+          }
+          if (step.delayMs === 0) {
+            controller.enqueue(new Uint8Array(step.size))
+            pushNext()
+            return
+          }
+          setTimeout(() => {
+            controller.enqueue(new Uint8Array(step.size))
+            pushNext()
+          }, step.delayMs)
+        }
+        pushNext()
+      },
+    })
+
+  it('emits on the first chunk, throttles intermediate chunks, and flushes the final count', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => (name.toLowerCase() === 'content-length' ? '500' : null),
+        },
+        body: timedStream([
+          { delayMs: 0, size: 100 }, // t=0: first chunk -> emit 100
+          { delayMs: 30, size: 100 }, // t=30: suppressed
+          { delayMs: 30, size: 100 }, // t=60: suppressed
+          { delayMs: 40, size: 100 }, // t=100: interval elapsed -> emit 400
+          { delayMs: 20, size: 100 }, // t=120: suppressed during loop, flushed on close -> emit 500
+        ]),
+      })),
+    )
+
+    const seen: Array<{ loaded: number; total: number }> = []
+    const promise = fetchWithProgress(
+      'https://media.example/x.glb',
+      (p) => seen.push(p),
+      undefined,
+      { progressIntervalMs: 100 },
+    )
+    await vi.runAllTimersAsync()
+    const blob = await promise
+
+    expect(blob.size).toBe(500)
+    expect(seen).toEqual([
+      { loaded: 100, total: 500 },
+      { loaded: 400, total: 500 },
+      { loaded: 500, total: 500 },
+    ])
+  })
+
+  it('does not duplicate the final progress callback when the last chunk was already emitted', async () => {
+    vi.useFakeTimers()
+    stubFetch({ chunks: [new Uint8Array(100)], contentLength: '100' })
+    const seen: Array<{ loaded: number; total: number }> = []
+    await fetchWithProgress('https://media.example/x.glb', (p) => seen.push(p), undefined, {
+      progressIntervalMs: 100,
+    })
+    expect(seen).toEqual([{ loaded: 100, total: 100 }])
+  })
+
+  it('emits immediately when total resets to 0 after bytes outgrow expectedBytes', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => (name.toLowerCase() === 'content-encoding' ? 'gzip' : null),
+        },
+        body: timedStream([
+          { delayMs: 0, size: 60 }, // t=0: first chunk -> emit { 60, 100 }
+          { delayMs: 20, size: 60 }, // t=20: total resets 100 -> 0 -> emit immediately
+        ]),
+      })),
+    )
+
+    const seen: Array<{ loaded: number; total: number }> = []
+    const promise = fetchWithProgress(
+      'https://media.example/x.glb',
+      (p) => seen.push(p),
+      undefined,
+      { expectedBytes: 100, progressIntervalMs: 100 },
+    )
+    await vi.runAllTimersAsync()
+    await promise
+
+    expect(seen).toEqual([
+      { loaded: 60, total: 100 },
+      { loaded: 120, total: 0 },
+    ])
+  })
+
+  it('still resets the stall watchdog on every chunk while onProgress is throttled', async () => {
+    vi.useFakeTimers()
+    let sent = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        body: new ReadableStream<Uint8Array>({
+          pull(controller) {
+            return new Promise<void>((resolve) =>
+              setTimeout(() => {
+                if (sent++ === 4) controller.close()
+                else controller.enqueue(new Uint8Array(10))
+                resolve()
+              }, 11_000),
+            )
+          },
+        }),
+      })),
+    )
+
+    const seen: number[] = []
+    const promise = fetchWithProgress(
+      'https://media.example/x.glb',
+      (p) => seen.push(p.loaded),
+      undefined,
+      { stallMs: 12_000, progressIntervalMs: 60_000 },
+    )
+    await vi.advanceTimersByTimeAsync(11_000 * 6)
+    await expect(promise).resolves.toBeInstanceOf(Blob)
+    // First chunk emitted at 11 s; chunks 2-4 suppressed inside the 60 s window; final flushed at close.
+    expect(seen).toEqual([10, 40])
+  })
+})

@@ -131,12 +131,9 @@ export function ProductFilm({ data }: { data: ViewerApiSuccess }) {
       </video>
       <figcaption className="product-film__caption">
         <span>{caption}</span>
-        <button
-          type="button"
-          className="btn btn--ghost product-film__toggle"
-          aria-pressed={playing}
-          onClick={toggle}
-        >
+        {/* No aria-pressed: the label itself flips ("Play" / "Pause"), so a pressed state would
+            contradict the spoken name (WCAG 4.1.2; same pattern as HdImageButton.tsx). */}
+        <button type="button" className="btn btn--ghost product-film__toggle" onClick={toggle}>
           {playing ? words().filmPause : words().filmPlay}
         </button>
         <a

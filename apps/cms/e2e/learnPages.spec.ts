@@ -100,6 +100,139 @@ test.describe('the glossary', () => {
     await expect(page).toHaveURL(/#dope-dyeing$/)
     await expect(page.locator('#dope-dyeing')).toBeInViewport()
   })
+
+  for (const path of ['/glossary', '/ru/glossary'] as const) {
+    for (const viewport of [
+      { width: 1280, height: 800, sticky: true },
+      { width: 390, height: 844, sticky: false },
+    ] as const) {
+      test(`${path} at ${viewport.width}x${viewport.height}: notch never covers letter links and Tab/Shift+Tab keep focused links visible`, async ({
+        page,
+        browserName,
+      }) => {
+        // Safari tabs to links only with Option held (its default setting).
+        const forwardTab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+        const reverseTab = browserName === 'webkit' ? 'Shift+Alt+Tab' : 'Shift+Tab'
+
+        await page.setViewportSize({ width: viewport.width, height: viewport.height })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.goto(path)
+        await scriptsHaveRun(page)
+
+        // Check sticky vs normal-flow positioning and verify .notch-shell never covers .glossary-letters a.
+        const initialCheck = await page.evaluate(() => {
+          const letters = document.querySelector('.glossary-letters')
+          const notch = document.querySelector('.notch-shell')
+          if (!letters || !notch) return null
+          const notchBottom = notch.getBoundingClientRect().bottom
+          const links = Array.from(letters.querySelectorAll('a'))
+          const covered = links
+            .filter((link) => link.getBoundingClientRect().top < notchBottom - 1)
+            .map((link) => (link.textContent ?? '').trim())
+          return {
+            position: getComputedStyle(letters).position,
+            linkCount: links.length,
+            covered,
+          }
+        })
+        expect(initialCheck).not.toBeNull()
+        expect(initialCheck?.position).toBe(viewport.sticky ? 'sticky' : 'static')
+        expect(initialCheck?.linkCount ?? 0).toBeGreaterThan(5)
+        expect(initialCheck?.covered, '.notch-shell covered letter links at top').toEqual([])
+
+        // Scroll into the terms so a sticky bar engages, then re-verify .notch-shell clearance.
+        await page.evaluate(() => window.scrollTo(0, 700))
+        const scrolledCheck = await page.evaluate(() => {
+          const letters = document.querySelector('.glossary-letters')
+          const notch = document.querySelector('.notch-shell')
+          if (!letters || !notch) return null
+          const notchBottom = notch.getBoundingClientRect().bottom
+          const lettersRect = letters.getBoundingClientRect()
+          const links = Array.from(letters.querySelectorAll('a'))
+          const covered = links
+            .filter((link) => link.getBoundingClientRect().top < notchBottom - 1)
+            .map((link) => (link.textContent ?? '').trim())
+          return {
+            lettersTop: lettersRect.top,
+            notchBottom,
+            covered,
+          }
+        })
+        expect(scrolledCheck).not.toBeNull()
+        if (viewport.sticky) {
+          expect(
+            scrolledCheck?.covered,
+            '.notch-shell covered sticky letter links after scrolling',
+          ).toEqual([])
+        }
+
+        // Scroll back to top and walk forward from the first letter link into the glossary terms,
+        // then reverse-tab back up through the terms and letter bar (WCAG 2.2 SC 2.4.11).
+        await page.evaluate(() => window.scrollTo(0, 0))
+        const firstLetter = page.locator('.glossary-letters a').first()
+        await firstLetter.focus()
+
+        const checkActiveElement = () =>
+          page.evaluate(() => {
+            const el = document.activeElement
+            const notch = document.querySelector('.notch-shell')
+            const letters = document.querySelector('.glossary-letters')
+            if (!el || el === document.body || !notch || !letters) return null
+            if (notch.contains(el)) return { skipped: true }
+            const rect = el.getBoundingClientRect()
+            const notchRect = notch.getBoundingClientRect()
+            const lettersRect = letters.getBoundingClientRect()
+            const lettersSticky = getComputedStyle(letters).position === 'sticky'
+            const inLetters = letters.contains(el)
+            const inTerm = !!el.closest('.glossary-term')
+            const hiddenByNotch = rect.bottom <= notchRect.bottom + 1
+            const hiddenByLetters =
+              lettersSticky && !inLetters && rect.bottom <= lettersRect.bottom + 1
+            const coveredByNotchInLetters = inLetters && rect.top < notchRect.bottom - 1
+            return {
+              skipped: false,
+              inLetters,
+              inTerm,
+              hiddenByNotch,
+              hiddenByLetters,
+              coveredByNotchInLetters,
+              label: `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 30)} (top=${Math.round(rect.top)}, bottom=${Math.round(rect.bottom)}, notchBottom=${Math.round(notchRect.bottom)}, lettersBottom=${Math.round(lettersRect.bottom)})`,
+            }
+          })
+
+        const forwardObscured: string[] = []
+        let forwardTermStops = 0
+        for (let step = 0; step < 50 && forwardTermStops < 12; step += 1) {
+          await page.keyboard.press(forwardTab)
+          const state = await checkActiveElement()
+          if (!state || state.skipped) continue
+          if (state.inTerm) forwardTermStops += 1
+          if (state.hiddenByNotch || state.hiddenByLetters || state.coveredByNotchInLetters) {
+            forwardObscured.push(`forward#${step}: ${state.label}`)
+          }
+        }
+        expect(forwardTermStops, 'forward tab never reached glossary term links').toBeGreaterThan(5)
+        expect(forwardObscured, 'focused link obscured during forward tabbing').toEqual([])
+
+        const reverseObscured: string[] = []
+        let reverseTermStops = 0
+        let reverseLetterStops = 0
+        for (let step = 0; step < 50 && reverseLetterStops < 3; step += 1) {
+          await page.keyboard.press(reverseTab)
+          const state = await checkActiveElement()
+          if (!state || state.skipped) continue
+          if (state.inTerm) reverseTermStops += 1
+          if (state.inLetters) reverseLetterStops += 1
+          if (state.hiddenByNotch || state.hiddenByLetters || state.coveredByNotchInLetters) {
+            reverseObscured.push(`reverse#${step}: ${state.label}`)
+          }
+        }
+        expect(reverseTermStops, 'reverse tab never visited glossary term links').toBeGreaterThan(3)
+        expect(reverseLetterStops, 'reverse tab never returned to letter links').toBeGreaterThan(0)
+        expect(reverseObscured, 'focused link obscured during reverse tabbing').toEqual([])
+      })
+    }
+  }
 })
 
 test.describe('with scripting off', () => {

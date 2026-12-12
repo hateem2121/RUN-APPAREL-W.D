@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { RU_PHOTO_VIEWER } from './i18n/islandWords'
 import {
   afterSlideRest,
   counterText,
@@ -23,6 +24,13 @@ describe('the photo viewer', () => {
   it('counts from one, as a person does: "3 / 9", and names the dialog the same way', () => {
     expect(counterText(2, 9)).toBe('3 / 9')
     expect(viewerTitle(2, 9)).toBe('Factory photo 3 of 9')
+    expect(viewerTitle(2, 9, 'en')).toBe('Factory photo 3 of 9')
+  })
+
+  it('names the dialog and describes its controls in Russian for Russian routes (WCAG 3.1.2)', () => {
+    expect(viewerTitle(2, 9, 'ru')).toBe('Фото производства 3 из 9')
+    expect(RU_PHOTO_VIEWER.description).toMatch(/[А-Яа-яЁё]/)
+    expect(RU_PHOTO_VIEWER.description).not.toMatch(/[A-Za-z]/)
   })
 
   it('reads the photo on screen from where the strip is scrolled, never past either end', () => {

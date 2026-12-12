@@ -12,6 +12,7 @@ import {
   pickedFileProblemRu,
   pickProblemRu,
 } from '../../lib/inquiryForm.ru'
+import { FieldError } from './FieldError'
 
 /**
  * The contact form's file field (owner, 2026-09-29: up to 5 files, 25 MB in total).
@@ -204,11 +205,13 @@ export function FilePicker() {
           ))}
         </ul>
       ) : null}
-      {problem ? (
-        <p className="form-notice form-notice--bad" role="alert" ref={alert}>
-          {problem}
-        </p>
-      ) : null}
+      <FieldError
+        id="inquiry-files-error"
+        message={problem}
+        politeness="assertive"
+        className={problem ? 'form-notice form-notice--bad' : 'inquiry-form__error'}
+        ref={alert}
+      />
     </div>
   )
 }
