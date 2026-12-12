@@ -1,14 +1,18 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   COMPANY_PAGE_SOURCES,
   FAMILY_PAGE_SOURCES,
+  FAQ_PAGE_SOURCES,
+  GLOSSARY_PAGE_SOURCES,
   GUIDE_PAGE_SOURCES,
   POLICY_PAGE_SOURCES,
   PUBLIC_PAGE_SOURCES,
+  ruSourcePath,
+  VIDEO_PAGE_SOURCES,
 } from '../publicViewerHeaders.mjs'
 import {
   gitChangedFiles,
@@ -27,6 +31,25 @@ import { urlsForPaths } from '../../../scripts/ping-indexnow.mjs'
 
 const ROUTES = 'apps/cms/src/app/(frontend)'
 const LIB = join(import.meta.dirname, 'lib')
+
+/**
+ * Russian lib modules that intentionally do NOT trigger static page IndexNow pings:
+ * form chrome, outbound email templates, shared UI/media labels, and D1-backed product copy
+ * (announced via `ping-indexnow.mjs --since`). Any new `*.ru*.ts` module in `apps/cms/src/lib/`
+ * must either have its English key in `SOURCE_FILE_PATHS` or be documented here.
+ */
+const NON_INDEXNOW_LIB_MODULES = new Set([
+  'bylines.ru.ts',
+  'careersForm.ru.ts',
+  'factoryPhotos.ru.ts',
+  'families.ru.ts',
+  'garmentTypes.ru.ts',
+  'inquiryEmail.ru.ts',
+  'inquiryForm.ru.ts',
+  'productDescriptions.ru.ts',
+  'templateDownload.ru.ts',
+  'templateRequest.ru.ts',
+])
 
 describe('which pages a changed source file tells search engines about', () => {
   it('a changed guide file sends only guide paths', () => {
@@ -236,5 +259,96 @@ describe('the Russian section (2026-11-15)', () => {
       '/ru/contact',
     ])
     expect(pathsForChangedFiles(['apps/cms/src/app/(ru)/ru/page.tsx'])).toEqual(['/ru'])
+  })
+})
+
+describe('7 content modules and CI drift guards (2026-12-12)', () => {
+  const sent = (file: string) => pathsForChangedFiles([`apps/cms/src/lib/${file}`])
+  const inSiteOrder = (paths: readonly string[]) =>
+    PUBLIC_PAGE_SOURCES.filter((p: string) => paths.includes(p))
+
+  const expectedCompanyFactsEn = inSiteOrder([
+    '/',
+    '/products',
+    '/contact',
+    ...FAMILY_PAGE_SOURCES,
+    ...GUIDE_PAGE_SOURCES,
+    ...POLICY_PAGE_SOURCES,
+    ...COMPANY_PAGE_SOURCES,
+    ...FAQ_PAGE_SOURCES,
+    ...GLOSSARY_PAGE_SOURCES,
+  ])
+
+  const expectedCompanyFactsRu = inSiteOrder(expectedCompanyFactsEn.map(ruSourcePath))
+
+  it('maps all 7 English content modules to their expected PUBLIC_PAGE_SOURCES paths', () => {
+    expect(sent('filmWatch.ts')).toEqual(VIDEO_PAGE_SOURCES)
+    expect(sent('guideDiagrams.ts')).toEqual(GUIDE_PAGE_SOURCES)
+    expect(sent('journal.ts')).toEqual(['/journal'])
+    expect(sent('caseStudies.ts')).toEqual(['/case-studies'])
+    expect(sent('companyFacts.ts')).toEqual(expectedCompanyFactsEn)
+    expect(sent('buyerQuestions.ts')).toEqual(
+      inSiteOrder(['/guides/what-sportswear-buyers-ask', '/ru/guides/what-sportswear-buyers-ask']),
+    )
+    expect(sent('footballKit.ts')).toEqual(
+      inSiteOrder([
+        '/custom-football-kit-manufacturer',
+        '/faq/orders-and-samples',
+        '/guides/minimum-order-and-samples',
+        '/ru/custom-football-kit-manufacturer',
+        '/ru/faq/orders-and-samples',
+        '/ru/guides/minimum-order-and-samples',
+      ]),
+    )
+  })
+
+  it('maps the 5 .ru.ts twins to their Russian PUBLIC_PAGE_SOURCES paths only', () => {
+    expect(sent('filmWatch.ru.ts')).toEqual(inSiteOrder(VIDEO_PAGE_SOURCES.map(ruSourcePath)))
+    expect(sent('guideDiagrams.ru.ts')).toEqual(inSiteOrder(GUIDE_PAGE_SOURCES.map(ruSourcePath)))
+    expect(sent('journal.ru.ts')).toEqual(['/ru/journal'])
+    expect(sent('caseStudies.ru.ts')).toEqual(['/ru/case-studies'])
+    expect(sent('companyFacts.ru.ts')).toEqual(expectedCompanyFactsRu)
+  })
+
+  it('every path in SOURCE_FILE_PATHS exists in PUBLIC_PAGE_SOURCES and has no :slug placeholder', () => {
+    for (const [file, paths] of Object.entries(SOURCE_FILE_PATHS)) {
+      expect(paths.length, `${file} must map to at least one path`).toBeGreaterThan(0)
+      for (const path of paths) {
+        expect(path, `${file} -> ${path} must not contain :slug`).not.toContain(':slug')
+        expect(PUBLIC_PAGE_SOURCES, `${file} -> ${path} must be in PUBLIC_PAGE_SOURCES`).toContain(
+          path,
+        )
+      }
+    }
+  })
+
+  it('every *.ru*.ts module in apps/cms/src/lib/ is either mapped in SOURCE_FILE_PATHS or allowlisted', () => {
+    const ruModules = readdirSync(LIB)
+      .filter((name) => /\.ru(?:\.[a-z])?\.ts$/.test(name))
+      .sort()
+
+    expect(ruModules.length).toBeGreaterThan(0)
+
+    const unmapped = ruModules.filter((name) => {
+      if (NON_INDEXNOW_LIB_MODULES.has(name)) return false
+      const englishKey = `apps/cms/src/lib/${name.replace(/\.ru(?:\.[a-z])?\.ts$/, '.ts')}`
+      return !(englishKey in SOURCE_FILE_PATHS)
+    })
+
+    expect(
+      unmapped,
+      'Add each unmapped module to SOURCE_FILE_PATHS in scripts/indexnow-paths.mjs or document why it is excluded in NON_INDEXNOW_LIB_MODULES',
+    ).toEqual([])
+
+    for (const allowlisted of NON_INDEXNOW_LIB_MODULES) {
+      expect(ruModules, `stale NON_INDEXNOW_LIB_MODULES entry: ${allowlisted}`).toContain(
+        allowlisted,
+      )
+      const englishKey = `apps/cms/src/lib/${allowlisted.replace(/\.ru(?:\.[a-z])?\.ts$/, '.ts')}`
+      expect(
+        englishKey in SOURCE_FILE_PATHS,
+        `${allowlisted} is already mapped in SOURCE_FILE_PATHS; remove it from NON_INDEXNOW_LIB_MODULES`,
+      ).toBe(false)
+    }
   })
 })
