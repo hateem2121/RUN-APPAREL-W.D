@@ -2603,7 +2603,7 @@ export const GUIDES: readonly Guide[] = [
           // The free costing sheet (owner approved every word on 10 Dec 2026), after this section.
           {
             kind: 'text',
-            text: 'Free costing sheet. A spreadsheet to set out what moves the price of one piece, your landed cost, and quotes at several quantities. It holds no prices: each comes from your written quote.',
+            text: 'Free costing sheet. A spreadsheet to set out what moves the price of one piece, your landed cost, and quotes at several quantities. It holds no prices: each comes from your written quote. Each request is read by our team, and if it is approved, the template comes by email.',
           },
           { kind: 'download', template: 'costing-sheet' },
         ],

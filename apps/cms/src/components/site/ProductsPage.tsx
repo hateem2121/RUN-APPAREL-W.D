@@ -103,7 +103,7 @@ export async function ProductsPageView({
   }
 
   const [all, settings] = await Promise.all([getProductCards(), getSiteSettings()])
-  const whatsapp = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   // Numbered across the groups, so the page's first card is the one picture that loads first
   // (`ProductCardItem`'s `index`).
   let first = 0
@@ -156,7 +156,7 @@ export async function ProductsPageView({
           <Link className="btn btn--primary" href="/contact#inquiry">
             {t(locale, 'Start a conversation')}
           </Link>
-          <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+          <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
             WhatsApp
           </a>
         </div>
@@ -213,7 +213,7 @@ export async function ProductsPageView({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing requestSample locale={locale} />
+          <SiteClosing requestSample locale={locale} whatsappHref={whatsappHref} />
         </div>
       </section>
     </>

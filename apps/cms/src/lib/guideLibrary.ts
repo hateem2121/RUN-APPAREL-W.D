@@ -84,7 +84,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           // The free factory checklist (owner approved every word on 10 Dec 2026).
           {
             kind: 'text',
-            text: 'Free factory checklist. A spreadsheet to compare up to three factories: the papers to ask for and where to check each one, the questions to ask, and your decision.',
+            text: 'Free factory checklist. A spreadsheet to compare up to three factories: the papers to ask for and where to check each one, the questions to ask, and your decision. Each request is read by our team, and if it is approved, the template comes by email.',
           },
           { kind: 'download', template: 'factory-checklist' },
         ],
@@ -2378,7 +2378,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           // The free size chart and grading template (owner approved every word on 10 Dec 2026).
           {
             kind: 'text',
-            text: 'Free size chart and grading template. A spreadsheet with a page for your body-size chart, the step between sizes, and each fit check. Fill it in and send it with your inquiry.',
+            text: 'Free size chart and grading template. A spreadsheet with a page for your body-size chart, the step between sizes, and each fit check. Fill it in and send it with your inquiry. Each request is read by our team, and if it is approved, the template comes by email.',
           },
           { kind: 'download', template: 'size-chart' },
         ],

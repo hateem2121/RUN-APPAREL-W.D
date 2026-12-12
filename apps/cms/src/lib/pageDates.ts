@@ -132,9 +132,11 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
  * Merged in-page inquiry CTAs on /products, /about, the seven buyer pages, and `/contact`
  * (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with `#683` `data-contact-place` at
  * 2026-12-12T23:47:46+05:00) with lazy below-hero product card posters on `/products` (#703,
- * 2026-12-12T15:42:54+05:00) and new-tab WhatsApp links with accessible indicators on
+ * 2026-12-12T15:42:54+05:00), new-tab WhatsApp links with accessible indicators on
  * `FamilyLanding.tsx` and `ContactPage.tsx` (#729, `WHATSAPP_NEW_TAB`, 2026-12-12T23:17:24+05:00,
- * initially 2026-12-12T15:51:55+05:00). The time `date` printed in Asia/Karachi (+05:00).
+ * initially 2026-12-12T15:51:55+05:00), and mobile sticky contact bar / `/contact` CTA routing
+ * (#733, `MOBILE_CONTACT_ROUTING`, 2026-12-13T01:20:00+05:00). The time `date` printed in
+ * Asia/Karachi (+05:00).
  */
 const INQUIRY_CTAS_MERGED = '2026-12-13T01:12:17+05:00'
 
@@ -145,20 +147,23 @@ const INQUIRY_CTAS_MERGED = '2026-12-13T01:12:17+05:00'
 const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 12 Dec 2026: HomePage passes `locale` to `websiteJsonLd(settings, locale)` so /ru emits its
-  // Russian WebSite node (2026-12-12T15:56:55+05:00). Before: MINIMUM_GUIDE_TITLE
-  // (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on 10 Dec (15:28:49), the
-  // parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button
-  // (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour
-  // dots change the garment, the shipping map draws its routes with country names, and №03's first
-  // frame waits until it is on screen).
-  '/': page('2026-12-12T15:56:55+05:00', '352dc9a8d103'),
+  // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
+  // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
+  // (#733, MOBILE_CONTACT_ROUTING, 2026-12-13T01:20:00+05:00); the time `date` printed after the
+  // merge. Before: MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients' words between
+  // №04 and №05 on 10 Dec (15:28:49), the parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20)
+  // and the video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit
+  // fixes of 28 Nov (№02's colour dots change the garment, the shipping map draws its routes with
+  // country names, and №03's first frame waits until it is on screen).
+  '/': page('2026-12-12T22:56:35+05:00', '5158fb3e2a18'),
   // 13 Dec 2026: merged in-page inquiry CTAs (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged
   // with #703 lazy below-hero product card posters at `INQUIRY_CTAS_MERGED`,
   // 2026-12-13T01:12:17+05:00) with ProductsFilm.tsx reduced-motion subscription (#728,
-  // 2026-12-13T01:01:16+05:00 / 2026-12-12T16:06:48+05:00). Measured Asia/Karachi time from `date`.
-  // Before: 21 Nov 2026 (ProductsFilm.tsx play() guard, 2026-11-21T17:25:21+05:00).
-  '/products': page('2026-12-13T01:47:54+05:00', 'dd29f6acfc61'),
+  // 2026-12-13T01:01:16+05:00 / 2026-12-12T16:06:48+05:00) and /products closing WhatsApp CTA
+  // (#733, 2026-12-13T01:47:18+05:00). Measured Asia/Karachi time from `date`.
+  // Before: 2026-12-13T01:47:54+05:00, and 21 Nov 2026 (ProductsFilm.tsx play() guard,
+  // 2026-11-21T17:25:21+05:00).
+  '/products': page('2026-12-13T02:28:29+05:00', '88f477d067f0'),
   // 13 Dec 2026: merged hero WhatsApp button and allowlisted `#inquiry-family-*` inquiry links on
   // the seven buyer pages (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with `#683`
   // `data-contact-place` at 2026-12-12T23:47:46+05:00) with new-tab WhatsApp indicators on

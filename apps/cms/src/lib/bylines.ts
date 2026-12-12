@@ -155,6 +155,12 @@ const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
  */
 const GUIDE_BUYER_LINKS = '2026-12-12T16:03:08+05:00'
 /**
+ * Pre-form manual review copy added to the three template guides that omitted it (factory
+ * checklist, size chart and grading template, costing sheet), matching the tech pack guide's
+ * manual-review note. The time from `date`.
+ */
+const TEMPLATE_MANUAL_REVIEW = '2026-12-12T18:47:00+00:00'
+/**
  * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): updated H1s
  * on clothing-labels, apparel-trims, yarn-count-and-denier, apparel-design-software, and
  * fabric-and-garment-testing, plus apparel-trims metaTitle and description (re-measured after
@@ -218,8 +224,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    GUIDE_BUYER_LINKS,
-    '64635bc90e60',
+    TEMPLATE_MANUAL_REVIEW,
+    'd1c3aca3bdc2',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -245,8 +251,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '4d246ebdc190',
+    TEMPLATE_MANUAL_REVIEW,
+    'b878e2665cce',
   ),
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
@@ -275,8 +281,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    'c3378e791a7e',
+    TEMPLATE_MANUAL_REVIEW,
+    '9581dd3b0cc0',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,

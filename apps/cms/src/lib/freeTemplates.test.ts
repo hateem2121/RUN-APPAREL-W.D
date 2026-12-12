@@ -503,19 +503,19 @@ const OFFERED: Record<Template, { section: string; sectionRu: string; sentence: 
     section: 'What should I send for sizing and fit?',
     sectionRu: 'Что прислать для размеров и посадки?',
     sentence:
-      'Free size chart and grading template. A spreadsheet with a page for your body-size chart, the step between sizes, and each fit check. Fill it in and send it with your inquiry.',
+      'Free size chart and grading template. A spreadsheet with a page for your body-size chart, the step between sizes, and each fit check. Fill it in and send it with your inquiry. Each request is read by our team, and if it is approved, the template comes by email.',
   },
   'costing-sheet': {
     section: 'What the order costs at your door',
     sectionRu: 'Сколько заказ стоит у вашей двери',
     sentence:
-      'Free costing sheet. A spreadsheet to set out what moves the price of one piece, your landed cost, and quotes at several quantities. It holds no prices: each comes from your written quote.',
+      'Free costing sheet. A spreadsheet to set out what moves the price of one piece, your landed cost, and quotes at several quantities. It holds no prices: each comes from your written quote. Each request is read by our team, and if it is approved, the template comes by email.',
   },
   'factory-checklist': {
     section: 'What to ask a factory for before you order',
     sectionRu: 'Что запросить у фабрики перед заказом',
     sentence:
-      'Free factory checklist. A spreadsheet to compare up to three factories: the papers to ask for and where to check each one, the questions to ask, and your decision.',
+      'Free factory checklist. A spreadsheet to compare up to three factories: the papers to ask for and where to check each one, the questions to ask, and your decision. Each request is read by our team, and if it is approved, the template comes by email.',
   },
 }
 

@@ -232,6 +232,21 @@ export async function approveRequest(
     },
     overrideAccess: true,
   })
+  // Counted where every form is counted, with no personal data, so funnel reporting separates
+  // requests (`template_download`) from owner-approved sends (`template_approved`).
+  try {
+    await payload.create({
+      collection: 'events',
+      data: {
+        type: 'analytics',
+        event: 'template_approved',
+        placement: TEMPLATE_CATALOG[row.template].placement,
+      },
+      overrideAccess: true,
+    })
+  } catch (err) {
+    console.error('[template-request] approved but not counted:', err)
+  }
   return { ok: true, status: 'sent' }
 }
 

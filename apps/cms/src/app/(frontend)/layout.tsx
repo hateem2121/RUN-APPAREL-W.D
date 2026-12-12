@@ -36,7 +36,7 @@ import '@run-apparel/ui/footer.css'
 // The footer's tab, question and clock: the website's alone since the garment pages dropped them
 // (polish Q42), so the viewer does not download them (polish D1). After footer.css, as they were.
 import '@run-apparel/ui/footer-prompt.css'
-// site.css brings in the two stand-in faces shared with the garment pages, by @import (it says why).
+// site.css brings in the shared stand-in faces, dye layer and viewer-controls by @import (it says why).
 import './site.css'
 
 import type { Metadata, Viewport } from 'next'
@@ -51,6 +51,7 @@ import { GarmentWarm } from '../../components/site/GarmentWarm'
 import { SmoothScroll } from '../../components/site/SmoothScroll'
 import { JsonLd } from '../../components/site/JsonLd'
 import { NavProgress } from '../../components/site/NavProgress'
+import { MobileContactBar } from '../../components/site/MobileContactBar'
 import { SiteFooter } from '../../components/site/SiteFooter'
 import { LanguageNote } from '../../components/site/LanguageNote'
 import { SiteHeader } from '../../components/site/SiteHeader'
@@ -204,6 +205,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
           {children}
         </main>
         <SiteFooter settings={settings} />
+        <MobileContactBar whatsappNumber={settings.whatsappNumber} />
         <Analytics />
         {/* The viewer's dot-and-ring cursor, dependency-free; fine pointers only. */}
         <Cursor />

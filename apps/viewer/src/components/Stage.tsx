@@ -1,11 +1,20 @@
 import {
   containedBox,
   copyModelFrame,
+  DEFAULT_ORBIT_STEP_DEG,
   type DyeRun,
+  fieldOfViewBounds,
+  parseCameraTarget,
+  parseFieldOfViewDeg,
   playDye,
   readDyeTiming,
+  stepCameraOrbit,
+  stepCameraTarget,
+  stepFieldOfView,
+  type StepDirection,
   type ViewerApiSuccess,
   type ViewerColourway,
+  type ZoomDirection,
 } from '@run-apparel/shared'
 import {
   useCallback,
@@ -712,6 +721,18 @@ export function Stage({
         // jumps) re-read the adaptive `near` getter instead of projecting with a
         // stale near plane.
         refreshAdaptiveNearPlane(internalCamera(mvRef.current))
+        const fov = mvRef.current?.getFieldOfView?.()
+        if (typeof fov === 'number') {
+          const nextBounds = fieldOfViewBounds(fov, {
+            minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
+            maxDeg: maxFovDegRef.current,
+          })
+          setZoomBounds((prev) =>
+            prev.canZoomIn === nextBounds.canZoomIn && prev.canZoomOut === nextBounds.canZoomOut
+              ? prev
+              : nextBounds,
+          )
+        }
       }
       // The model loaded fine and THEN the GPU took the context away. Distinct
       // from `error`, which is a load failure, and previously unhandled: the
@@ -1099,6 +1120,13 @@ export function Stage({
     }
   }, [glbUrl, glbBytes, fallback, forCrawler, product.productCode])
 
+  const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
+  const maxFovDegRef = useRef(maxFovDeg)
+  maxFovDegRef.current = maxFovDeg
+  const [moveOpen, setMoveOpen] = useState(false)
+  const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
+  const [actionStatus, setActionStatus] = useState('')
+
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
     if (!mv) return
@@ -1113,12 +1141,74 @@ export function Stage({
     mv.fieldOfView = product.camera.defaultFieldOfView
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(view)
+    setZoomBounds({ canZoomIn: true, canZoomOut: false })
     // A FRONT/BACK/SIDE press is interaction too, and it does NOT come through
     // `camera-change` as `user-interaction` — that source is model-viewer's word
     // for a drag or a wheel. Without this the cue would still appear over a
     // visitor who has just used the controls.
     dismissCue()
     track(`camera_${view}_selected`)
+  }
+
+  const stepZoom = (direction: ZoomDirection) => {
+    const mv = mvRef.current
+    if (!mv) return
+    const minDeg = parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1)
+    const current = mv.getFieldOfView?.() ?? maxFovDeg
+    const next = stepFieldOfView(current, direction, { minDeg, maxDeg: maxFovDeg })
+    mv.fieldOfView = next.fieldOfView
+    if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
+    setActiveView(null)
+    setZoomBounds({ canZoomIn: !next.atMin, canZoomOut: !next.atMax })
+    setActionStatus(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
+    dismissCue()
+  }
+
+  const stepRotate = (direction: StepDirection) => {
+    const mv = mvRef.current
+    const current = mv?.getCameraOrbit?.()
+    if (!mv || !current) return
+    const deltaTheta =
+      direction === 'left'
+        ? -DEFAULT_ORBIT_STEP_DEG
+        : direction === 'right'
+          ? DEFAULT_ORBIT_STEP_DEG
+          : 0
+    const deltaPhi =
+      direction === 'up'
+        ? -DEFAULT_ORBIT_STEP_DEG
+        : direction === 'down'
+          ? DEFAULT_ORBIT_STEP_DEG
+          : 0
+    const next = stepCameraOrbit(current, deltaTheta, deltaPhi)
+    mv.cameraOrbit = next.orbit
+    if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
+    setActiveView(null)
+    dismissCue()
+  }
+
+  const stepPan = (direction: StepDirection) => {
+    const mv = mvRef.current
+    const orbit = mv?.getCameraOrbit?.()
+    const currentTarget = mv?.getCameraTarget?.()
+    if (!mv || !orbit || !currentTarget) return
+    const baseTarget = parseCameraTarget(product.camera.cameraTarget) ?? currentTarget
+    const fovDeg = mv.getFieldOfView?.() ?? maxFovDeg
+    const next = stepCameraTarget(currentTarget, direction, {
+      thetaRad: orbit.theta,
+      fovDeg,
+      radiusMeters: orbit.radius,
+      baseTarget,
+    })
+    mv.cameraTarget = next.cameraTarget
+    if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
+    setActiveView(null)
+    dismissCue()
+  }
+
+  const resetView = () => {
+    applyView('front')
+    setActionStatus(words().announceViewReset)
   }
 
   /*
@@ -1926,6 +2016,17 @@ export function Stage({
             disabled={!modelLoaded || swapping}
             // D9: no camera to point while the window shows the (front) picture.
             showCameras={!fallback && !showHd}
+            inspection={{
+              onZoomIn: () => stepZoom('in'),
+              onZoomOut: () => stepZoom('out'),
+              onReset: resetView,
+              onRotate: stepRotate,
+              onPan: stepPan,
+              canZoomIn: zoomBounds.canZoomIn,
+              canZoomOut: zoomBounds.canZoomOut,
+              moveOpen,
+              onToggleMove: () => setMoveOpen((open) => !open),
+            }}
             extra={
               selected.render ? (
                 <HdImageButton
@@ -1962,9 +2063,11 @@ export function Stage({
                   : announcedPercent === null
                     ? words().announceLoading
                     : words().announceLoadingPercent(announcedPercent)
-              : modelLoaded
-                ? words().announceShowing(product.productName, selected.displayName)
-                : ''}
+              : actionStatus
+                ? actionStatus
+                : modelLoaded
+                  ? words().announceShowing(product.productName, selected.displayName)
+                  : ''}
         </p>
         {/* Always mounted and never `hidden`, so iOS VoiceOver and desktop screen readers reliably
             announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}
