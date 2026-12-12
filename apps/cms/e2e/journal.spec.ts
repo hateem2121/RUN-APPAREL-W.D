@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The Journal and the case studies in a real browser (PLAN.md Task 4.7, Task 5.3; review focus 4:
@@ -151,11 +152,15 @@ test.describe('the Journal', () => {
     try {
       expect((await page.goto(`/journal/e2e-published-${suffix}`))?.status()).toBe(200)
       await expect(page.locator('header.notch-shell')).toBeVisible()
+      // Wait for hydration before pressing Shift: LanguageNote attaches its listener in an effect
+      // (pageReady.ts / languageNote.spec.ts), so an earlier key press is lost on a busy runner.
+      await scriptsHaveRun(page)
       await page.keyboard.press('Shift')
       await page.mouse.move(200, 300)
       await expect(page.locator('.language-note')).toHaveCount(0)
 
       expect((await page.goto('/journal'))?.status()).toBe(200)
+      await scriptsHaveRun(page)
       await page.keyboard.press('Shift')
       await expect(page.locator('.language-note')).toBeVisible()
       await expect(page.locator('.language-note a')).toHaveAttribute('href', '/ru/journal')
