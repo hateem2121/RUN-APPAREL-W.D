@@ -44,6 +44,11 @@ export const CRAWLER = new RegExp(
     'mastodon',
     'slack-imgproxy',
     'google-inspectiontool',
+    // Added 2026-12-12: generic Google crawler and Bing link/page previewer omit "bot",
+    // "crawler", and "spider" (`apps/cms/htmlLimitedBots.mjs` already names BingPreview
+    // and notes GoogleOther). Keep `googleother` unhyphenated so `Google-Other` stays unmatched.
+    'googleother',
+    'bingpreview',
     'link preview',
     'linkpreview',
     // AI agents without "bot" in their name (2026-10-08, above). The fetchers a person

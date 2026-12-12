@@ -464,11 +464,9 @@ async function runChecks() {
 
       // SO-02 / SO-03: the rewritten response must say its body depends on the
       // User-Agent, and must refuse Cloudflare's own injection — see
-      // apps/viewer/worker/crawlerCacheHeaders.ts for both reasons in full. The
-      // browser path (check 5 above) goes through a DIFFERENT mechanism
-      // (withNoTransform in noTransform.ts) that never sets Vary, since a plain
-      // visitor's response does not depend on their user-agent — so this is
-      // asserted only here, on the crawler path.
+      // apps/viewer/worker/crawlerCacheHeaders.ts for both reasons in full.
+      // Public browser HTML also carries `Vary: User-Agent` via `withNoTransform`
+      // in `noTransform.ts` (since 2026-12-12); this smoke asserts the crawler path.
       if (!variesOnUserAgent(nav.headers.vary)) {
         fail(
           `${url} answered vary: ${nav.headers.vary ?? '(none)'} to a rewritten crawler ` +
