@@ -130,14 +130,17 @@ export function CardGallery({
   garmentPages,
   colours,
   index,
+  belowHero,
   children,
 }: {
   productSlug: string
   productName: string
   garmentPages: string
   colours: CardColour[]
-  /** The card's position in the gallery, for the first picture's loading priority. */
+  /** The card's position in the gallery, for `startsFar` and (above the fold) loading priority. */
   index: number
+  /** Cards sit below a full-bleed hero, so even card 0 loads lazily behind the hero still. */
+  belowHero?: boolean
   children: ReactNode
 }) {
   const [active, setActive] = useState(0)
@@ -453,9 +456,10 @@ export function CardGallery({
                       ? productPictureAltRu(productName, colour.name, colour.image.kind)
                       : colour.image.alt
                   }
-                  // Only the first picture competes for the first screen; the rest are
-                  // lazy, so a colour loads when a visitor swipes to it.
-                  index={slide === 0 ? index : undefined}
+                  // Only the first picture competes for the first screen (unless the gallery sits
+                  // below a full-bleed hero, where the hero still owns the first screen); the rest
+                  // are lazy, so a colour loads when a visitor swipes to it.
+                  index={slide === 0 && !belowHero ? index : undefined}
                 />
               ) : (
                 <span className="product-card__placeholder">

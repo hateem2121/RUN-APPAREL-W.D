@@ -396,13 +396,18 @@ export function FamilyLanding({
                 <Link className="btn btn--ghost" href={subjectHref('Samples')}>
                   {t(locale, 'Request a sample')}
                 </Link>
-                <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+                <a
+                  className="btn btn--ghost"
+                  href={`mailto:${settings.email}`}
+                  data-contact-place="closing"
+                >
                   {t(locale, 'Email')} {settings.email}
                 </a>
                 <a
                   className="btn btn--ghost"
                   href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
                   rel="noopener"
+                  data-contact-place="closing"
                 >
                   WhatsApp
                 </a>

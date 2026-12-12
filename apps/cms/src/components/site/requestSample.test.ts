@@ -128,6 +128,23 @@ describe('the seven buyer pages offer "Request a sample" in their closing block'
       expect(hero).not.toContain(SAMPLE_HREF)
     })
   }
+
+  it('marks the buyer page closing Email and WhatsApp links with data-contact-place="closing"', () => {
+    const [firstPage] = FAMILY_PAGES
+    expect(firstPage).toBeDefined()
+    if (!firstPage) return
+    const html = renderToStaticMarkup(
+      createElement(FamilyLanding, { page: firstPage, products: [], settings, locale: 'en' }),
+    )
+    const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
+    const contactLinks = [...closing.matchAll(/<a [^>]*>/g)]
+      .map((m) => m[0])
+      .filter((tag) => tag.includes('href="mailto:') || tag.includes('href="https://wa.me/'))
+    expect(contactLinks).toHaveLength(2)
+    for (const tag of contactLinks) {
+      expect(tag).toContain('data-contact-place="closing"')
+    }
+  })
 })
 
 describe('every buyer guide offers "Request a sample" in its closing block (and mid-guide CTA on 6+ section guides)', () => {

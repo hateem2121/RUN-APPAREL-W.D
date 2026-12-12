@@ -1126,30 +1126,50 @@ test.describe('TY-12 — no heading splits a word across two lines', () => {
   }
 })
 
-test.describe('IM-05 / PF-20 — the first gallery poster is requested first', () => {
+test.describe('IM-05 / PF-20 — only the hero still is high priority on /products, and every card poster is lazy', () => {
   /**
-   * Every gallery poster was `loading="lazy"`, the first screen's included, so the picture
-   * Largest Contentful Paint times started late: Lighthouse measured /products at 4,012 ms on
-   * its phone profile (2026-09-11). `src/lib/posterLoading.ts` decides it.
+   * `ProductsFilmHero` fills the first screen on `/products` and `/ru/products` (on an 844px phone
+   * the first card starts at 970px, below the fold). Only the hero still (`.site-hero__film`)
+   * should carry `fetchpriority="high"` and `loading="eager"`; every `.product-card__img` below it
+   * loads lazily so off-screen cards do not compete with the hero still.
    *
    * ⚠️ READ FROM THE SERVED HTML, NOT THE LIVE PAGE. A poster that fails to load is swapped for
    * the designed placeholder after hydration (`ProductPoster.tsx`), and on CI the seeded
    * posters do 404 — so the `<img>` a browser test would inspect can be gone by the time it
    * looks.
    */
-  test('the first card is eager at high priority, and only the first', async ({ request }) => {
-    const html = await (await request.get('/products')).text()
-    const images = [...html.matchAll(/<img[^>]*class="product-card__img"[^>]*>/g)].map((m) => m[0])
-    if (images.length === 0 && process.env.CI) {
-      throw new Error('CI seeds a published garment with a poster, so /products must render one')
-    }
-    test.skip(images.length === 0, 'no garment with a poster in this database')
-    expect(images[0], 'the first poster is not eager').toMatch(/loading="eager"/)
-    expect(images[0], 'the first poster is not high priority').toMatch(/fetchpriority="high"/i)
-    expect(images.filter((img) => /fetchpriority="high"/i.test(img))).toHaveLength(1)
-    if (images.length > 3)
-      expect(images[3], 'the fourth poster is not lazy').toMatch(/loading="lazy"/)
-  })
+  for (const path of ['/products', '/ru/products']) {
+    test(`${path}: only the hero still has fetchpriority="high", and every card poster is lazy`, async ({
+      request,
+    }) => {
+      const html = await (await request.get(path)).text()
+      const allImgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0])
+      const highPriority = allImgs.filter((img) => /\bfetchpriority="high"/i.test(img))
+      expect(
+        highPriority,
+        `${path}: expected exactly one fetchpriority="high" image (the hero still)`,
+      ).toHaveLength(1)
+      expect(
+        highPriority[0],
+        `${path}: the single high-priority image is not .site-hero__film`,
+      ).toMatch(/\bclass="[^"]*\bsite-hero__film\b[^"]*"/)
+      expect(highPriority[0], `${path}: the hero still is not eager`).toMatch(/\bloading="eager"/)
+
+      const cardImages = allImgs.filter((img) =>
+        /\bclass="[^"]*\bproduct-card__img\b[^"]*"/.test(img),
+      )
+      if (cardImages.length === 0 && process.env.CI) {
+        throw new Error(`CI seeds a published garment with a poster, so ${path} must render one`)
+      }
+      test.skip(cardImages.length === 0, 'no garment with a poster in this database')
+      for (const img of cardImages) {
+        expect(img, `${path}: card poster is not lazy:\n${img}`).toMatch(/\bloading="lazy"/)
+        expect(img, `${path}: card poster must not request high priority:\n${img}`).not.toMatch(
+          /\bfetchpriority="high"/i,
+        )
+      }
+    })
+  }
 })
 
 /*

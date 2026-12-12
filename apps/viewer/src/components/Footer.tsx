@@ -115,7 +115,7 @@ export function Footer({
               (`viewer.spec.ts` pins that), and a buyer checking a supplier wants to read or copy
               the address, not send a prepared subject line.
             */}
-            <div className="footer-block footer-block--contact">
+            <div className="footer-block footer-block--contact" data-contact-place="footer">
               <h3>{words.contact}</h3>
               <ul>
                 <li>

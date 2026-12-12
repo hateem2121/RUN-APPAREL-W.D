@@ -39,14 +39,14 @@ const keepTapsOnPage = (page: Page) =>
   })
 
 const LINKS = [
-  { method: 'whatsapp', selector: 'a[href^="https://wa.me/"]' },
-  { method: 'phone', selector: 'a[href^="tel:"]' },
-  { method: 'email', selector: 'a[href^="mailto:inquiry@wear-run.com"]' },
+  { method: 'whatsapp', place: 'hero', selector: 'a[href^="https://wa.me/"]' },
+  { method: 'phone', place: 'details', selector: 'a[href^="tel:"]' },
+  { method: 'email', place: 'hero', selector: 'a[href^="mailto:inquiry@wear-run.com"]' },
 ] as const
 
 test.describe('a tap on a contact link tells Google Analytics how the buyer reached out', () => {
-  for (const { method, selector } of LINKS) {
-    test(`/contact: a tap on the ${method} link queues one "contact_click" with method ${method}`, async ({
+  for (const { method, place, selector } of LINKS) {
+    test(`/contact: a tap on the ${method} link queues one "contact_click" with method ${method} and place ${place}`, async ({
       page,
     }) => {
       await markTrackersStarted(page)
@@ -54,12 +54,12 @@ test.describe('a tap on a contact link tells Google Analytics how the buyer reac
       await page.goto('/contact')
       await page.locator(selector).first().click()
       expect(await queuedContactEvents(page)).toEqual([
-        { name: 'contact_click', params: { method } },
+        { name: 'contact_click', params: { method, place } },
       ])
     })
   }
 
-  test('the footer on the home page counts too, and sends no number or address', async ({
+  test('the footer on the home page counts too, with place "footer" and no number or address', async ({
     page,
   }) => {
     await markTrackersStarted(page)
@@ -67,7 +67,9 @@ test.describe('a tap on a contact link tells Google Analytics how the buyer reac
     await page.goto('/')
     await page.locator('footer a[href^="https://wa.me/"]').first().click()
     const events = await queuedContactEvents(page)
-    expect(events).toEqual([{ name: 'contact_click', params: { method: 'whatsapp' } }])
+    expect(events).toEqual([
+      { name: 'contact_click', params: { method: 'whatsapp', place: 'footer' } },
+    ])
     expect(JSON.stringify(events)).not.toMatch(/\d{8}|wear-run\.com/)
   })
 
@@ -115,9 +117,9 @@ test.describe('a tap on a contact link tells Google Analytics how the buyer reac
     await page.locator('.inquiry-form .site-actions a[href^="https://wa.me/"]').click()
 
     expect(await queuedContactEvents(page)).toEqual([
-      { name: 'contact_click', params: { method: 'whatsapp' } },
-      { name: 'contact_click', params: { method: 'email' } },
-      { name: 'contact_click', params: { method: 'whatsapp' } },
+      { name: 'contact_click', params: { method: 'whatsapp', place: 'form' } },
+      { name: 'contact_click', params: { method: 'email', place: 'form' } },
+      { name: 'contact_click', params: { method: 'whatsapp', place: 'form' } },
     ])
   })
 })

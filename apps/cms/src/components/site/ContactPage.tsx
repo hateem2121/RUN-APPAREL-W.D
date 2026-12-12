@@ -208,10 +208,14 @@ export async function ContactPageView({
            * because a screen has one primary action and "Send inquiry" is this page's (CT-08).
            */}
           <div className="site-actions">
-            <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+            <a
+              className="btn btn--ghost"
+              href={`mailto:${settings.email}`}
+              data-contact-place="hero"
+            >
               {t(locale, 'Email us')}
             </a>
-            <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+            <a className="btn btn--ghost" href={whatsapp} rel="noopener" data-contact-place="hero">
               {t(locale, 'WhatsApp us')}
             </a>
           </div>
@@ -261,10 +265,19 @@ export async function ContactPageView({
              * the form; ghost buttons so "Send inquiry" stays the page's sole primary action (CT-08).
              */}
             <div className="inquiry-layout__quick">
-              <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+              <a
+                className="btn btn--ghost"
+                href={whatsapp}
+                rel="noopener"
+                data-contact-place="form"
+              >
                 {t(locale, 'WhatsApp us')}
               </a>
-              <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+              <a
+                className="btn btn--ghost"
+                href={`mailto:${settings.email}`}
+                data-contact-place="form"
+              >
                 {t(locale, 'Email us')}
               </a>
             </div>
@@ -597,10 +610,19 @@ export async function ContactPageView({
                 <button className="btn btn--primary" type="submit">
                   {t(locale, 'Send inquiry')}
                 </button>
-                <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+                <a
+                  className="btn btn--ghost"
+                  href={`mailto:${settings.email}`}
+                  data-contact-place="form"
+                >
                   {t(locale, 'Or email us instead')}
                 </a>
-                <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+                <a
+                  className="btn btn--ghost"
+                  href={whatsapp}
+                  rel="noopener"
+                  data-contact-place="form"
+                >
                   {t(locale, 'WhatsApp us')}
                 </a>
               </div>
@@ -656,7 +678,7 @@ export async function ContactPageView({
             </ol>
           </section>
 
-          <div className="inquiry-layout__details contact-grid">
+          <div className="inquiry-layout__details contact-grid" data-contact-place="details">
             <div className="contact-block">
               <p className="field-label">{t(locale, '[ Partnerships ]')}</p>
               <a className="contact-block__value" href={`mailto:${settings.email}`}>

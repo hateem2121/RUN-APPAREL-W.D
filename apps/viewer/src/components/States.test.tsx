@@ -316,3 +316,23 @@ describe('CrashedState', () => {
     expect(decodeURIComponent(mailto)).not.toContain('QR reference unavailable')
   })
 })
+
+describe('error states mark contact links with data-contact-place="garment-error"', () => {
+  it.each([
+    ['UnavailableState', () => <UnavailableState />],
+    ['UnreachableState', () => <UnreachableState reason="server" onRetry={() => {}} />],
+    ['CrashedState', () => <CrashedState />],
+  ])('%s wraps its Email and WhatsApp links in data-contact-place="garment-error"', (_name, ui) => {
+    render(ui())
+    const mailto = host.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')
+    const whatsapp = host.querySelector<HTMLAnchorElement>('a[href*="wa.me"]')
+    expect(mailto).not.toBeNull()
+    expect(whatsapp).not.toBeNull()
+    expect(mailto?.closest('[data-contact-place]')?.getAttribute('data-contact-place')).toBe(
+      'garment-error',
+    )
+    expect(whatsapp?.closest('[data-contact-place]')?.getAttribute('data-contact-place')).toBe(
+      'garment-error',
+    )
+  })
+})
