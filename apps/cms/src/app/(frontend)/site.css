@@ -3469,6 +3469,10 @@ a.contact-block__value:active {
  */
 .see-also__groups {
   display: grid;
+  /* Explicit single-column bound below 900px (WCAG C32, 2026-12-12): an implicit grid track
+     expanded to its longest link's min-content width and overflowed /ru/policies by 36px at 320px
+     with 200% root font size. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin-block-start: 16px;
 }
@@ -3476,6 +3480,7 @@ a.contact-block__value:active {
 @media (min-width: 900px) {
   /* One row of however many groups there are: a guide ends with three since its "Answers" (2026-10-07). */
   .see-also__groups {
+    grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: 64px;
@@ -3486,6 +3491,10 @@ a.contact-block__value:active {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): wraps long policy and guide
+     links inside the bounded track at 200% text size on a 320px viewport. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 /*
@@ -3777,7 +3786,17 @@ a.contact-block__value:active {
  */
 .legal {
   display: grid;
+  /* Explicit single-column bound below 900px (WCAG C32, 2026-12-12): an implicit grid track
+     expanded past 320px at 200% root font size (/privacy 166px, /ru/privacy 166px, /ru/terms 29px). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
+}
+
+.legal__body {
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): wraps long legal words and
+     URLs inside the bounded `.legal` track at 200% text size without shrinking font-size. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .legal__body > :first-child {
@@ -8408,6 +8427,10 @@ a.contact-block__value:active {
   letter-spacing: var(--tracking-display-sm);
   color: var(--heading);
   text-wrap: balance;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): unwrapped long Russian
+     certification terms overflowed /ru/press by 42px at 320px with 200% root font size. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .ruled-grid__item::before {
@@ -9239,10 +9262,19 @@ a.contact-block__value:active {
   font-size: var(--text-lead);
   line-height: 1.15;
   color: var(--heading);
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): unwrapped long Russian
+     glossary terms overflowed /ru/glossary by 42px at 320px with 200% root font size. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .glossary-term__definition {
   margin: 8px 0 0;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): long Russian compound
+     words in definitions ("водоотталкивающее") overflowed /ru/glossary by 22-24px at 320px
+     with 200% root font size across Chromium, Firefox, and WebKit. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .glossary-term__definition p {
