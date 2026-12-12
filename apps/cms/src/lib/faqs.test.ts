@@ -15,6 +15,7 @@ import {
   faqVisibleAnswer,
   OWNER_FIGURES,
 } from './faqs'
+import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from './faqs.ru'
 import { GUIDES } from './guides'
 
 /**
@@ -104,6 +105,13 @@ describe('every FAQ page has an address, a route and a title that fits', () => {
   for (const page of [FAQ_INDEX, ...FAQ_TOPICS]) {
     it(`${page.path}: the whole title fits and the description can be the snippet`, () => {
       expect((metaTitleOf(page) + BRAND_SUFFIX).length).toBeLessThanOrEqual(TITLE_MAX)
+      expect(page.description.length).toBeGreaterThanOrEqual(DESCRIPTION_MIN)
+      expect(page.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
+    })
+  }
+
+  for (const page of [FAQ_INDEX_RU, ...FAQ_TOPICS_RU]) {
+    it(`/ru${page.path}: the Russian description can be the snippet`, () => {
       expect(page.description.length).toBeGreaterThanOrEqual(DESCRIPTION_MIN)
       expect(page.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
     })

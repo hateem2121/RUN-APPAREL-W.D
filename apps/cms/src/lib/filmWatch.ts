@@ -145,7 +145,7 @@ function filmWatchWordsEn(page: FilmWatch): FilmWatchWords {
     title: `${ball} Soccer Ball, 360° Studio Render`,
     heading: `${ball}, turning 360°`,
     caption: `${ball} in ${colour}. A 360° studio render, made by our designer from the ball’s 3D model. 10 seconds, no sound.`,
-    description: `Watch the ${ball}, ${kind}, turn 360° in ${colour}. A 10-second studio render from the ball’s 3D model.`,
+    description: `Watch the ${ball}, ${kind}, turn 360° in ${colour}. A 10-second studio render from its 3D model.`,
     crumbProducts: 'Products',
     crumbFilm: '360° film',
     ballHeading: 'The ball',
