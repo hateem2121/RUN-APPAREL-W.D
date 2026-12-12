@@ -107,4 +107,58 @@ describe("Header — the website's bar", () => {
     // light system, nothing stored: a press would switch to dark
     expect(theSwitch?.getAttribute('title')).toBe(THEME_SWITCH_NAMES.toDark)
   })
+
+  it('carries garment and colour context on the Contact link and updates when colour changes', () => {
+    const contactLink = () =>
+      [...host.querySelectorAll<HTMLAnchorElement>(`#${SITE_MENU_ID} a.nav-link`)].find(
+        (link) => link.textContent === 'Contact',
+      )
+
+    // Without garment prop, Contact keeps the plain /contact destination.
+    expect(contactLink()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
+
+    act(() =>
+      root.render(
+        <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'wine' }} />,
+      ),
+    )
+    expect(contactLink()?.getAttribute('href')).toBe(
+      `${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`,
+    )
+
+    // Switching colourway updates the Contact link to match the active colour.
+    act(() =>
+      root.render(
+        <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'navy' }} />,
+      ),
+    )
+    expect(contactLink()?.getAttribute('href')).toBe(
+      `${SITE_ORIGIN}/contact?garment=n001&colour=navy#inquiry`,
+    )
+    // Non-contact links stay untouched.
+    const productsLink = [
+      ...host.querySelectorAll<HTMLAnchorElement>(`#${SITE_MENU_ID} a.nav-link`),
+    ].find((link) => link.textContent === 'Products')
+    expect(productsLink?.getAttribute('href')).toBe(`${SITE_ORIGIN}/products`)
+  })
+
+  it('opens the Russian contact form with garment and colour context on Russian pages', () => {
+    const before = window.location.pathname
+    try {
+      window.history.pushState({}, '', '/ru/products/n001/wine')
+      act(() =>
+        root.render(
+          <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'wine' }} />,
+        ),
+      )
+      const contact = [
+        ...host.querySelectorAll<HTMLAnchorElement>(`#${SITE_MENU_ID} a.nav-link`),
+      ].find((link) => link.textContent === 'Contact' || link.textContent === 'Контакты')
+      expect(contact?.getAttribute('href')).toBe(
+        `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
+      )
+    } finally {
+      window.history.pushState({}, '', before)
+    }
+  })
 })

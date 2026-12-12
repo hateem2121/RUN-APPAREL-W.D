@@ -1,4 +1,5 @@
 import {
+  askAboutGarmentPath,
   closeMenuOnLeave,
   holdPageWhileOpen,
   markMenuClosing,
@@ -9,9 +10,12 @@ import { startBarAutoHide } from '../lib/barAutoHide'
 import { chrome, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { appliedTheme, type Theme, toggleTheme } from '../lib/theme'
+import type { AskedGarment } from './Contact'
 
 interface HeaderProps {
   wordmark: string
+  /** Active garment and colourway on a garment page, carried to the Contact form. */
+  garment?: Pick<AskedGarment, 'productSlug' | 'colourSlug'>
 }
 
 /**
@@ -34,8 +38,11 @@ interface HeaderProps {
  * ⚠️ IN THE PAGE FLOW. page.css makes this bar sticky (the site fixes its own), so the stage
  * band starts where the bar and the label row under it end, and --header-h is that measured start.
  */
-export function Header({ wordmark }: HeaderProps) {
+export function Header({ wordmark, garment }: HeaderProps) {
   const c = chrome()
+  const contactPath = garment
+    ? sitePath(askAboutGarmentPath(garment.productSlug, garment.colourSlug))
+    : null
   // Lazy init from the already-applied theme (client-only SPA), so the tooltip is right on
   // first paint. The NAME and the ICON are chosen by CSS (notch.css), not by this state.
   const [theme, setThemeState] = useState<Theme>(() => appliedTheme())
@@ -132,16 +139,22 @@ export function Header({ wordmark }: HeaderProps) {
               visitor is in (VA-37: nothing in the menu said where you were). `true`, not `page`:
               the link is the section, not this page.
             */}
-            {c.navLinks.map(({ href, label }) => (
-              <a
-                className="nav-link"
-                key={href}
-                href={`${SITE_ORIGIN}${href}`}
-                aria-current={href === sitePath('/products') ? 'true' : undefined}
-              >
-                {label}
-              </a>
-            ))}
+            {c.navLinks.map(({ href, label }) => {
+              const target =
+                contactPath && (href === '/contact' || href === sitePath('/contact'))
+                  ? contactPath
+                  : href
+              return (
+                <a
+                  className="nav-link"
+                  key={href}
+                  href={`${SITE_ORIGIN}${target}`}
+                  aria-current={href === sitePath('/products') ? 'true' : undefined}
+                >
+                  {label}
+                </a>
+              )
+            })}
             {c.menuLinks.map(({ href, label }) => (
               <a className="nav-link nav-link--menu" key={href} href={`${SITE_ORIGIN}${href}`}>
                 {label}
