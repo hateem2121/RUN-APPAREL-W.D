@@ -1246,12 +1246,14 @@ describe('loaderTiming: how long a loading screen showed, after Accept only (12 
 
   it('waits for PostHog to finish starting, then sends once', () => {
     const seen: Captured = []
-    const queue: { capture?: unknown } = {}
-    const { win, timers } = windowWith(queue, true)
+    const { win, scripts } = fakeWindow()
+    startTrackers(win)
     loaderTiming(win, 'curtain', 1600, 'cap')
     expect(seen).toHaveLength(0)
-    queue.capture = (name: string, props: Record<string, unknown>) => seen.push([name, props])
-    timers.shift()?.()
+    win.posthog = {
+      capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
+    }
+    scripts[2]?.onload?.()
     expect(seen).toEqual([['loader_timing', { loader: 'curtain', shown_ms: 1600, reason: 'cap' }]])
   })
 })
@@ -1278,30 +1280,44 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     return { win: win as unknown as Parameters<typeof trackerEvent>[0], timers }
   }
 
-  it('names the three that mean a buyer reached out', () => {
+  it('names the lead and 3D garment engagement events PostHog hears', () => {
     expect([...POSTHOG_LEAD_EVENTS].sort()).toEqual(
-      ['contact_click', 'inquiry_sent', TEMPLATE_DOWNLOADED_EVENT].sort(),
+      [
+        'ask_about_garment',
+        'contact_click',
+        'garment_3d_engaged',
+        'inquiry_sent',
+        TEMPLATE_DOWNLOADED_EVENT,
+      ].sort(),
     )
   })
 
-  it('sends each lead to PostHog with only its own small values', () => {
+  it('sends each lead and garment engagement event to PostHog with only its own small values', () => {
     const seen: Captured = []
     const { win } = started(seen)
     trackerEvent(win, 'inquiry_sent')
-    trackerEvent(win, 'contact_click', { method: 'whatsapp' })
+    trackerEvent(win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
     trackerEvent(win, TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' })
+    trackerEvent(win, 'ask_about_garment', { garment_code: 'R-XMP', colour: 'Wine' })
+    trackerEvent(win, 'garment_3d_engaged', {
+      garment_code: 'R-XMP',
+      colour: 'Wine',
+      trigger: 'dwell',
+    })
     expect(seen).toEqual([
       ['inquiry_sent', {}],
-      ['contact_click', { method: 'whatsapp' }],
+      ['contact_click', { method: 'whatsapp', location: 'contact_hero' }],
       [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
+      ['ask_about_garment', { garment_code: 'R-XMP', colour: 'Wine' }],
+      ['garment_3d_engaged', { garment_code: 'R-XMP', colour: 'Wine', trigger: 'dwell' }],
     ])
   })
 
-  it('keeps every other event out of PostHog (Google still hears it)', () => {
+  it('keeps non-lead events out of PostHog (Google still hears them)', () => {
     const seen: Captured = []
     const { win } = started(seen)
-    trackerEvent(win, 'ask_about_garment', { garment: 'rxps' })
-    trackerEvent(win, 'garment_3d_engaged')
+    trackerEvent(win, 'job_application_sent')
+    trackerEvent(win, 'page_view')
     expect(seen).toEqual([])
     expect((win as unknown as { dataLayer: unknown[] }).dataLayer.length).toBeGreaterThan(0)
   })
@@ -1316,28 +1332,248 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     expect(timers).toHaveLength(0)
   })
 
-  it('a lead made before the trackers start reaches PostHog once it has started', () => {
+  it('a lead made before the trackers start reaches PostHog once array.js initializes', () => {
     const seen: Captured = []
-    const queue: { capture?: unknown } = {}
     const timers: Array<() => void> = []
-    const win = {
-      setTimeout: (fn: () => void) => timers.push(fn),
-      posthog: queue,
-      document: { createElement: () => ({}), head: { appendChild: () => {} } },
-    } as unknown as Parameters<typeof startTrackers>[0]
+    const { win, scripts } = fakeWindow()
+    win.setTimeout = (fn: () => void) => timers.push(fn)
     startTrackers(win)
     trackerEvent(win, 'inquiry_sent')
     expect(seen).toEqual([])
-    // Run the start-up steps (Google empties the queue first), then PostHog arrives.
-    for (let guard = 0; guard < 20 && timers.length > 0 && !queue.capture; guard += 1) {
-      timers.shift()?.()
-      if ((win as unknown as { posthog?: unknown }).posthog !== queue) {
-        ;(win as unknown as { posthog: unknown }).posthog = queue
+    while (timers.length > 0) timers.shift()?.()
+    win.posthog = {
+      capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
+    }
+    scripts[2]?.onload?.()
+    expect(seen).toEqual([['inquiry_sent', {}]])
+  })
+})
+
+describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', () => {
+  function beaconWindow(
+    options: {
+      hostname?: string | undefined
+      href?: string
+      sendBeaconResult?: boolean
+      hasSendBeacon?: boolean
+      storedDistinctId?: string
+      cookieDistinctId?: string
+      gpc?: boolean
+    } = {},
+  ) {
+    const { win, scripts } = fakeWindow()
+    const winListeners = new Map<string, Array<() => void>>()
+    const docListeners = new Map<string, Array<() => void>>()
+    const beacons: Array<{ url: string; body: string }> = []
+    const fetches: Array<{ url: string; init: Record<string, unknown> }> = []
+    const storageWrites: Array<[string, string]> = []
+
+    const timers: Array<() => void> = []
+    win.setTimeout = (fn) => timers.push(fn)
+    if (options.hostname !== undefined) {
+      win.location = {
+        hostname: options.hostname,
+        href: options.href ?? `https://${options.hostname}/contact`,
       }
     }
-    queue.capture = (name: string, props: Record<string, unknown>) => seen.push([name, props])
-    while (timers.length > 0 && seen.length === 0) timers.shift()?.()
-    expect(seen).toEqual([['inquiry_sent', {}]])
+    win.addEventListener = (type, fn) => {
+      const list = winListeners.get(type) ?? []
+      list.push(fn)
+      winListeners.set(type, list)
+    }
+    win.document.addEventListener = (type, fn) => {
+      const list = docListeners.get(type) ?? []
+      list.push(fn)
+      docListeners.set(type, list)
+    }
+    win.document.visibilityState = 'visible'
+    if (options.cookieDistinctId) {
+      const key = `ph_${POSTHOG_PROJECT_TOKEN}_posthog`
+      win.document.cookie = `${key}=${encodeURIComponent(JSON.stringify({ distinct_id: options.cookieDistinctId }))}`
+    }
+    const store = fakeStorage(
+      options.storedDistinctId
+        ? {
+            [`ph_${POSTHOG_PROJECT_TOKEN}_posthog`]: JSON.stringify({
+              distinct_id: options.storedDistinctId,
+            }),
+          }
+        : {},
+    )
+    win.localStorage = {
+      getItem: (key) => store.getItem(key),
+    }
+    // Track any accidental write attempts via Object.assign if called
+    ;(win.localStorage as unknown as { setItem: (k: string, v: string) => void }).setItem = (
+      k,
+      v,
+    ) => {
+      storageWrites.push([k, v])
+    }
+    win.crypto = { randomUUID: () => 'ephemeral-uuid-1234' }
+    const nav: Record<string, unknown> = {}
+    if (options.gpc) nav.globalPrivacyControl = true
+    if (options.hasSendBeacon !== false) {
+      nav.sendBeacon = (url: string, body = '') => {
+        beacons.push({ url, body })
+        return options.sendBeaconResult ?? true
+      }
+    }
+    win.navigator = nav
+    win.fetch = (url, init) => {
+      fetches.push({ url, init: (init ?? {}) as Record<string, unknown> })
+      return Promise.resolve({})
+    }
+
+    const firePagehide = () => {
+      for (const fn of winListeners.get('pagehide') ?? []) fn()
+    }
+    const fireHidden = () => {
+      win.document.visibilityState = 'hidden'
+      for (const fn of docListeners.get('visibilitychange') ?? []) fn()
+    }
+
+    return {
+      win,
+      scripts,
+      timers,
+      beacons,
+      fetches,
+      storageWrites,
+      firePagehide,
+      fireHidden,
+    }
+  }
+
+  it('flushes queued lead events via sendBeacon to /rw/capture/ on pagehide on wear-run.com', () => {
+    const ctx = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/contact',
+      storedDistinctId: 'anon-existing-99',
+    })
+    startTrackers(ctx.win)
+    trackerEvent(ctx.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
+    expect(ctx.beacons).toHaveLength(0)
+
+    ctx.firePagehide()
+    expect(ctx.beacons).toHaveLength(1)
+    expect(ctx.beacons[0]?.url).toBe('/rw/capture/')
+    const payload = JSON.parse(ctx.beacons[0]?.body ?? '{}')
+    expect(payload).toEqual({
+      api_key: POSTHOG_PROJECT_TOKEN,
+      event: 'contact_click',
+      distinct_id: 'anon-existing-99',
+      properties: {
+        method: 'whatsapp',
+        location: 'contact_hero',
+        $process_person_profile: false,
+        $current_url: 'https://wear-run.com/contact',
+      },
+    })
+    expect(ctx.storageWrites).toEqual([])
+  })
+
+  it('reuses distinct_id from cookie or generates an ephemeral ID without writing to storage', () => {
+    const fromCookie = beaconWindow({
+      hostname: 'wear-run.com',
+      cookieDistinctId: 'cookie-id-42',
+    })
+    startTrackers(fromCookie.win)
+    trackerEvent(fromCookie.win, 'inquiry_sent')
+    fromCookie.firePagehide()
+    expect(JSON.parse(fromCookie.beacons[0]?.body ?? '{}').distinct_id).toBe('cookie-id-42')
+
+    const fresh = beaconWindow({ hostname: 'wear-run.com' })
+    startTrackers(fresh.win)
+    trackerEvent(fresh.win, 'inquiry_sent')
+    fresh.fireHidden()
+    const payload = JSON.parse(fresh.beacons[0]?.body ?? '{}')
+    expect(payload.distinct_id).toBe('ephemeral-uuid-1234')
+    expect(payload.properties.$process_person_profile).toBe(false)
+    expect(fresh.storageWrites).toEqual([])
+  })
+
+  it('falls back to fetch with keepalive when sendBeacon is absent or returns false', () => {
+    const noBeacon = beaconWindow({ hostname: 'wear-run.com', hasSendBeacon: false })
+    startTrackers(noBeacon.win)
+    trackerEvent(noBeacon.win, 'inquiry_sent')
+    noBeacon.firePagehide()
+    expect(noBeacon.fetches).toHaveLength(1)
+    expect(noBeacon.fetches[0]?.url).toBe('/rw/capture/')
+    expect(noBeacon.fetches[0]?.init.keepalive).toBe(true)
+    expect(noBeacon.fetches[0]?.init.method).toBe('POST')
+
+    const rejected = beaconWindow({ hostname: 'wear-run.com', sendBeaconResult: false })
+    startTrackers(rejected.win)
+    trackerEvent(rejected.win, 'inquiry_sent')
+    rejected.firePagehide()
+    expect(rejected.beacons).toHaveLength(1)
+    expect(rejected.fetches).toHaveLength(1)
+  })
+
+  it('never sends beacons off wear-run.com', () => {
+    for (const hostname of ['localhost', '127.0.0.1', 'wear-run.help', undefined]) {
+      const ctx = beaconWindow({ hostname })
+      startTrackers(ctx.win)
+      trackerEvent(ctx.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
+      ctx.firePagehide()
+      ctx.fireHidden()
+      expect(ctx.beacons).toHaveLength(0)
+      expect(ctx.fetches).toHaveLength(0)
+    }
+  })
+
+  it('never sends beacons before Accept, under GPC without Accept, or after Decline', () => {
+    const unaccepted = beaconWindow({ hostname: 'wear-run.com' })
+    trackerEvent(unaccepted.win, 'inquiry_sent')
+    unaccepted.firePagehide()
+    expect(unaccepted.beacons).toHaveLength(0)
+    expect(unaccepted.fetches).toHaveLength(0)
+
+    const gpcOnly = beaconWindow({ hostname: 'wear-run.com', gpc: true })
+    expect(effectiveConsent(fakeStorage(), gpcOnly.win.navigator)).toBe('declined')
+    trackerEvent(gpcOnly.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
+    gpcOnly.firePagehide()
+    expect(gpcOnly.beacons).toHaveLength(0)
+
+    const declined = beaconWindow({ hostname: 'wear-run.com' })
+    startTrackers(declined.win)
+    trackerEvent(declined.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
+    cancelTrackers(declined.win)
+    declined.firePagehide()
+    expect(declined.beacons).toHaveLength(0)
+  })
+
+  it('never double-sends: beacon then array.js load sends once, and posthog.capture then pagehide sends once', () => {
+    // Path 1: hidden triggers beacon first, then array.js finishes loading.
+    const beaconFirst = beaconWindow({ hostname: 'wear-run.com' })
+    const captured1: Array<[string, Record<string, unknown>]> = []
+    startTrackers(beaconFirst.win)
+    trackerEvent(beaconFirst.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
+    beaconFirst.fireHidden()
+    expect(beaconFirst.beacons).toHaveLength(1)
+    while (beaconFirst.timers.length > 0) beaconFirst.timers.shift()?.()
+    beaconFirst.win.posthog = {
+      capture: (name: string, props: Record<string, unknown>) => captured1.push([name, props]),
+    }
+    beaconFirst.scripts[2]?.onload?.()
+    beaconFirst.firePagehide()
+    expect(captured1).toEqual([])
+    expect(beaconFirst.beacons).toHaveLength(1)
+
+    // Path 2: array.js loads first and captures, then pagehide fires.
+    const captureFirst = beaconWindow({ hostname: 'wear-run.com' })
+    const captured2: Array<[string, Record<string, unknown>]> = []
+    startTrackers(captureFirst.win)
+    trackerEvent(captureFirst.win, 'inquiry_sent')
+    while (captureFirst.timers.length > 0) captureFirst.timers.shift()?.()
+    captureFirst.win.posthog = {
+      capture: (name: string, props: Record<string, unknown>) => captured2.push([name, props]),
+    }
+    captureFirst.scripts[2]?.onload?.()
+    captureFirst.firePagehide()
+    expect(captured2).toEqual([['inquiry_sent', {}]])
+    expect(captureFirst.beacons).toHaveLength(0)
   })
 })
 

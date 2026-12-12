@@ -332,6 +332,14 @@ export const TRACKERS_IDLE_TIMEOUT_MS = 2000
 /** How long after Accept the first tracker may start: past a visitor's first taps (`startTrackers`). */
 export const TRACKERS_DELAY_MS = 3000
 
+/** Queued PostHog event waiting for `array.js` to finish loading or for page exit. */
+interface QueuedPostHogEvent {
+  name: string
+  props: Record<string, unknown>
+  sent: boolean
+  beacon: boolean
+}
+
 /** The part of `window` the trackers touch. */
 export interface TrackerWindow {
   dataLayer?: unknown[]
@@ -345,16 +353,35 @@ export interface TrackerWindow {
   runTrackersStarted?: boolean
   /** Set while the trackers wait for an idle moment; `cancelTrackers` clears it. */
   runTrackersPending?: PendingTrackers
+  /** Pre-boot PostHog queue, flushed on `array.js` load or via `/rw/capture/` beacon on exit. */
+  runPostHogQueue?: QueuedPostHogEvent[]
+  /** Guards against binding `pagehide` / `visibilitychange` beacon flush listeners twice. */
+  runPostHogFlushBound?: boolean
   /** Absent in some browsers, and in a test that does not care. */
   requestIdleCallback?(callback: () => void, options?: { timeout: number }): number
   setTimeout?(callback: () => void, ms: number): number
+  addEventListener?(type: string, listener: () => void): void
+  fetch?(
+    input: string,
+    init?: {
+      method?: string
+      headers?: Record<string, string>
+      body?: string
+      keepalive?: boolean
+    },
+  ): unknown
+  localStorage?: Pick<ConsentStorage, 'getItem'>
+  crypto?: { randomUUID?(): string }
   document: {
     createElement(tag: 'script'): TrackerScript
     head: { appendChild(node: TrackerScript): unknown }
+    visibilityState?: string
+    cookie?: string
+    addEventListener?(type: string, listener: () => void): void
   }
   /** Where the page is being served from; absent in a test that does not care. */
-  location?: { hostname: string }
-  /** For Global Privacy Control (`sendsGpc`); absent in a test that does not care. */
+  location?: { hostname: string; href?: string }
+  /** For Global Privacy Control (`sendsGpc`) and `sendBeacon`; absent in a test that does not care. */
   navigator?: unknown
 }
 
@@ -503,6 +530,7 @@ export function startTrackers(win: TrackerWindow): void {
  */
 export function cancelTrackers(win: TrackerWindow): void {
   delete win.runTrackersPending
+  if (win.runPostHogQueue) win.runPostHogQueue.length = 0
 }
 
 /** Google's tag, then the taps queued while it waited, in the order they were made. */
@@ -532,10 +560,12 @@ function startGoogle(win: TrackerWindow, pending: PendingTrackers): void {
   // the page after Send, before the 3 s delay has run out, so it waits here; emptied into Google
   // alone, it would never reach Meta as a Lead (plan review, 2026-12-09).
   startMeta(win)
-  // Each waiting event goes the way of a later one (`trackerEvent`: Google, Meta, PostHog's leads);
-  // `runTrackersStarted` is already set above, so none is queued again. One path keeps the garment
-  // viewer's scripts within budget (10 Dec 2026: three copies of the sends ran it 49 B over in CI).
-  for (const [name, params] of pending.splice(0)) trackerEvent(win, name, params)
+  // Drain queued taps into Google and Meta; PostHog leads were already placed in `runPostHogQueue`
+  // at the moment of the tap so a fast exit before the 3 s boot delay can still flush via beacon.
+  for (const [name, params] of pending.splice(0)) {
+    gtagOn(win)('event', name, params)
+    metaEvent(win, name)
+  }
 }
 
 /** Meta's `fbq`, or null when it has not started on this page (no Accept, or not the live site). */
@@ -623,7 +653,7 @@ function startPostHog(win: TrackerWindow): void {
     _i: [[POSTHOG_PROJECT_TOKEN, posthogConfig(win.location?.hostname), 'posthog']],
     people: [],
   })
-  loadScript(win, POSTHOG_SCRIPT)
+  loadScript(win, POSTHOG_SCRIPT, () => flushPostHogQueue(win))
 }
 
 /** Ahrefs after the other three: its script is the smallest and it starts nothing else. Only Meta's file comes later. */
@@ -654,23 +684,146 @@ export function loaderTiming(
   posthogCapture(win, 'loader_timing', { loader, shown_ms: Math.round(shownMs), reason })
 }
 
-/** One event to PostHog once it has started: after Accept only, waiting up to 20 s (above). */
+const POSTHOG_CAPTURE_PATH = `${POSTHOG_PROXY_PATH}/capture/`
+const POSTHOG_STORAGE_KEY = `ph_${POSTHOG_PROJECT_TOKEN}_posthog`
+
+type PostHogCaptureFn = (name: string, props: Record<string, unknown>) => void
+
+function posthogCaptureFn(win: TrackerWindow): PostHogCaptureFn | null {
+  const capture = (win.posthog as { capture?: unknown } | undefined)?.capture
+  return typeof capture === 'function' ? (capture as PostHogCaptureFn) : null
+}
+
+/** Flush queued PostHog events once `array.js` has initialized `posthog.capture`. */
+function flushPostHogQueue(win: TrackerWindow): void {
+  const capture = posthogCaptureFn(win)
+  const queue = win.runPostHogQueue
+  if (!capture || !queue?.length) return
+  for (const entry of queue) {
+    if (entry.sent) continue
+    entry.sent = true
+    capture(entry.name, entry.props)
+  }
+  queue.length = 0
+}
+
+/**
+ * Reuse PostHog's existing anonymous `distinct_id` from storage or cookie when present, or
+ * generate an ephemeral ID without writing anything to storage.
+ */
+function posthogDistinctId(win: TrackerWindow): string {
+  try {
+    const raw = win.localStorage?.getItem(POSTHOG_STORAGE_KEY)
+    if (raw) {
+      const id = (JSON.parse(raw) as { distinct_id?: unknown }).distinct_id
+      if (typeof id === 'string' && id) return id
+    }
+  } catch {
+    /* storage blocked or malformed JSON */
+  }
+  try {
+    const cookies = win.document.cookie ?? ''
+    for (const pair of cookies.split(';')) {
+      const eq = pair.indexOf('=')
+      if (eq < 0) continue
+      if (pair.slice(0, eq).trim() !== POSTHOG_STORAGE_KEY) continue
+      const parsed = JSON.parse(decodeURIComponent(pair.slice(eq + 1).trim())) as {
+        distinct_id?: unknown
+      }
+      if (typeof parsed.distinct_id === 'string' && parsed.distinct_id) return parsed.distinct_id
+    }
+  } catch {
+    /* cookies blocked or malformed JSON */
+  }
+  return (
+    win.crypto?.randomUUID?.() ??
+    `anon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  )
+}
+
+function sendPostHogBeacon(win: TrackerWindow, payload: string): void {
+  try {
+    const nav = win.navigator as { sendBeacon?(url: string, data?: string): boolean } | undefined
+    if (typeof nav?.sendBeacon === 'function' && nav.sendBeacon(POSTHOG_CAPTURE_PATH, payload)) {
+      return
+    }
+    if (typeof win.fetch === 'function') {
+      void Promise.resolve(
+        win.fetch(POSTHOG_CAPTURE_PATH, {
+          method: 'POST',
+          headers: { 'content-type': 'text/plain' },
+          body: payload,
+          keepalive: true,
+        }),
+      ).catch(() => {})
+    }
+  } catch {
+    /* never throw from a pagehide / visibilitychange handler */
+  }
+}
+
+/**
+ * Flush unsent PostHog lead events on `pagehide` / `visibilitychange` (hidden) when `array.js`
+ * has not booted yet. Strictly gated by consent and `LIVE_HOSTNAME` (`wear-run.com`), and
+ * deduplicated by `entry.sent` so an event sent by beacon is never sent again when `array.js` loads.
+ */
+function flushPostHogBeacon(win: TrackerWindow): void {
+  if (!win.runTrackersStarted && !win.runTrackersPending) return
+  const queue = win.runPostHogQueue
+  if (!queue?.length) return
+  if (posthogCaptureFn(win)) {
+    flushPostHogQueue(win)
+    return
+  }
+  if (win.location?.hostname !== LIVE_HOSTNAME) return
+  const distinctId = posthogDistinctId(win)
+  const currentUrl = win.location?.href
+  for (const entry of queue) {
+    if (entry.sent || !entry.beacon) continue
+    entry.sent = true
+    const payload = JSON.stringify({
+      api_key: POSTHOG_PROJECT_TOKEN,
+      event: entry.name,
+      distinct_id: distinctId,
+      properties: {
+        ...entry.props,
+        $process_person_profile: false,
+        ...(currentUrl ? { $current_url: currentUrl } : {}),
+      },
+    })
+    sendPostHogBeacon(win, payload)
+  }
+}
+
+function bindPostHogFlush(win: TrackerWindow): void {
+  if (win.runPostHogFlushBound) return
+  win.runPostHogFlushBound = true
+  win.addEventListener?.('pagehide', () => flushPostHogBeacon(win))
+  win.document.addEventListener?.('visibilitychange', () => {
+    if (win.document.visibilityState === 'hidden') flushPostHogBeacon(win)
+  })
+}
+
+/**
+ * One event to PostHog after Accept only. If `array.js` is ready it sends immediately; otherwise
+ * it queues for `array.js` onload, and lead events also flush via `/rw/capture/` beacon on exit.
+ */
 function posthogCapture(
   win: TrackerWindow,
   name: string,
   props: Record<string, unknown>,
-  tries = 40,
+  beacon = false,
 ): void {
-  const posthog = win.posthog as {
-    capture?: (name: string, props: Record<string, unknown>) => void
-  }
-  if (typeof posthog?.capture === 'function') {
-    posthog.capture(name, props)
+  const capture = posthogCaptureFn(win)
+  if (capture) {
+    flushPostHogQueue(win)
+    capture(name, props)
     return
   }
   if (!win.runTrackersStarted && !win.runTrackersPending) return
-  if (tries <= 0 || !win.setTimeout) return
-  win.setTimeout(() => posthogCapture(win, name, props, tries - 1), 500)
+  if (!win.runPostHogQueue) win.runPostHogQueue = []
+  win.runPostHogQueue.push({ name, props, sent: false, beacon })
+  if (beacon) bindPostHogFlush(win)
 }
 
 /**
@@ -682,17 +835,19 @@ function posthogCapture(
 export const TEMPLATE_DOWNLOADED_EVENT = 'template_downloaded'
 
 /**
- * The site's events PostHog hears: the three that mean a buyer reached out (owner, 10 Dec 2026,
- * "Count leads in PostHog"; the media report found PostHog had page views but no lead event).
- * Google's names, sent by the same path (`trackerEvent`, and the queue `startGoogle` empties), so
- * ⚠️ ONLY AFTER ACCEPT, like everything here. PostHog adds the page and the visit, which is what
- * shows the page a lead came from. Nothing typed is sent: the only values are a contact `method`
- * or a template's id. The privacy page's "records how you use our pages" covers it.
+ * The site's events PostHog hears: the lead actions and 3D garment engagement signals that link
+ * buyer interaction to inquiries (owner, 10 Dec 2026; extended with viewer garment events).
+ * Google's names, sent by the same path (`trackerEvent`), so ⚠️ ONLY AFTER ACCEPT, like everything
+ * here. PostHog adds the page and the visit, which is what shows the page a lead came from.
+ * Nothing typed is sent: only fixed tokens (`method`, `location`, `template`, `garment_code`,
+ * `colour`, `trigger`). The privacy page's "records how you use our pages" covers it.
  */
 export const POSTHOG_LEAD_EVENTS: readonly string[] = [
   'inquiry_sent',
   'contact_click',
   TEMPLATE_DOWNLOADED_EVENT,
+  'ask_about_garment',
+  'garment_3d_engaged',
 ]
 
 /**
@@ -708,12 +863,14 @@ export function trackerEvent(
   params: Record<string, string> = {},
 ): void {
   // Before Google's tag has started a tap waits in the queue; once it has, it goes straight in.
-  if (!win.runTrackersStarted) win.runTrackersPending?.push([name, params])
-  else {
+  if (!win.runTrackersStarted) {
+    if (!win.runTrackersPending) return
+    win.runTrackersPending.push([name, params])
+  } else {
     gtagOn(win)('event', name, params)
     metaEvent(win, name)
-    if (POSTHOG_LEAD_EVENTS.includes(name)) posthogCapture(win, name, params)
   }
+  if (POSTHOG_LEAD_EVENTS.includes(name)) posthogCapture(win, name, params, true)
 }
 
 /** How `forgetTrackers` reaches cookies, so it can be tested without a browser. */

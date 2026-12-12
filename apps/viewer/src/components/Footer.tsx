@@ -119,7 +119,11 @@ export function Footer({
               <h3>{words.contact}</h3>
               <ul>
                 <li>
-                  <a href={`mailto:${settings.email}`} onClick={() => track('email_clicked')}>
+                  <a
+                    href={`mailto:${settings.email}`}
+                    data-contact-location="footer"
+                    onClick={() => track('email_clicked')}
+                  >
                     {settings.email}
                   </a>
                 </li>
@@ -127,6 +131,7 @@ export function Footer({
                   <a
                     href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
                     rel="noopener"
+                    data-contact-location="footer"
                     onClick={() => track('whatsapp_clicked')}
                   >
                     WhatsApp {formatPhoneForDisplay(settings.whatsappNumber)}

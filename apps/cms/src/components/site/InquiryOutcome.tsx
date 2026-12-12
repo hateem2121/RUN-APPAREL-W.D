@@ -36,8 +36,8 @@ import { NEED_US_SOONER_RU, RECEIVED_HEADING_RU, SEND_ANOTHER_RU } from '../../l
 function useArrival(target: RefObject<HTMLDivElement | null>, keyEvent?: string) {
   useEffect(() => {
     target.current?.focus()
+    if (keyEvent) trackerEvent(window as unknown as TrackerWindow, keyEvent)
     const tidy = () => {
-      if (keyEvent) trackerEvent(window as unknown as TrackerWindow, keyEvent)
       window.history.replaceState(null, '', `${window.location.pathname}#inquiry`)
     }
     if (document.readyState === 'complete') {
@@ -115,9 +115,23 @@ export function InquiryReceived({
       </h3>
       <p className="inquiry-done__text">{thanks}</p>
       <p className="inquiry-done__line">
-        {ru ? NEED_US_SOONER_RU : NEED_US_SOONER} <a href={`mailto:${email}`}>{email}</a> ·{' '}
-        <a href={whatsappHref} rel="noopener">
+        {ru ? NEED_US_SOONER_RU : NEED_US_SOONER}{' '}
+        <a href={`mailto:${email}`} data-contact-location="inquiry_done">
+          {email}
+        </a>{' '}
+        ·{' '}
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-contact-location="inquiry_done"
+        >
           WhatsApp {whatsappLabel}
+          <span aria-hidden="true"> ↗</span>
+          <span className="visually-hidden">
+            {' '}
+            {ru ? '(откроется в новой вкладке)' : '(opens in a new tab)'}
+          </span>
         </a>
       </p>
       <a

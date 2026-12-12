@@ -141,12 +141,15 @@ export function SiteFooter({
               <h3>{words.contact}</h3>
               <ul>
                 <li>
-                  <a href={`mailto:${settings.email}`}>{settings.email}</a>
+                  <a href={`mailto:${settings.email}`} data-contact-location="footer">
+                    {settings.email}
+                  </a>
                 </li>
                 <li>
                   <a
                     href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
                     rel="noopener"
+                    data-contact-location="footer"
                   >
                     WhatsApp {formatPhoneForDisplay(settings.whatsappNumber)}
                   </a>

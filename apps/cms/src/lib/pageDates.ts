@@ -127,6 +127,12 @@ const FILM_WATCH = '2026-12-11T23:40:55+05:00'
  */
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
+/**
+ * WhatsApp links open in a new tab with accessible indicators and contact links carry
+ * `data-contact-location` tokens (2026-12-12); the time `date` printed in Asia/Karachi (+05:00).
+ */
+const WHATSAPP_NEW_TAB = '2026-12-12T15:51:55+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
   // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
@@ -137,16 +143,16 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 21 Nov 2026: the film's play() call is guarded (ProductsFilm.tsx); the page's words did not
   // change, but its markup's source did, and the fingerprint dates that too (see above).
   '/products': page('2026-11-21T17:25:21+05:00', '143f43c6ada7'),
-  // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
-  // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
-  // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
-  '/custom-teamwear-manufacturer': page(MINIMUM_SITEWIDE, '9cd118d6b8a3'),
-  '/custom-activewear-manufacturer': page(MINIMUM_SITEWIDE, '264a4d2af579'),
-  '/custom-outerwear-manufacturer': page(MINIMUM_SITEWIDE, '3fd33d88936b'),
-  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '458130e457b7'),
-  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
-  '/custom-football-kit-manufacturer': page(MINIMUM_SITEWIDE, 'be51164ddac9'),
-  '/private-label-casual-wear-manufacturer': page(MINIMUM_SITEWIDE, '045bf739c14e'),
+  // 12 Dec 2026: new-tab WhatsApp indicator and data-contact-location on FamilyLanding.tsx
+  // (WHATSAPP_NEW_TAB). Before: site-wide minimum (MINIMUM_SITEWIDE) / parser-based fingerprint
+  // (PARSER_FINGERPRINT; clients' words and "Request a sample" on 10 Dec 2026).
+  '/custom-teamwear-manufacturer': page(WHATSAPP_NEW_TAB, 'd8c3beef8555'),
+  '/custom-activewear-manufacturer': page(WHATSAPP_NEW_TAB, '6739a9a3fa27'),
+  '/custom-outerwear-manufacturer': page(WHATSAPP_NEW_TAB, '05006b014541'),
+  '/custom-sports-accessories-manufacturer': page(WHATSAPP_NEW_TAB, '03d622aaca2d'),
+  '/custom-soccer-ball-manufacturer': page(WHATSAPP_NEW_TAB, '0e69f5f73130'),
+  '/custom-football-kit-manufacturer': page(WHATSAPP_NEW_TAB, 'cc4766e194cc'),
+  '/private-label-casual-wear-manufacturer': page(WHATSAPP_NEW_TAB, 'f155503e49ed'),
   '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
@@ -162,13 +168,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // WhatsApp link beside the form's Send button (2026-12-12); the time `date` printed after the
-  // edit. Before: site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS,
-  // 2026-12-10T15:15:55+05:00), then the parser-based fingerprint (PARSER_FINGERPRINT). Before:
-  // "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00), the phone became
-  // required (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the
-  // one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T12:45:17+05:00', 'ccbeb3110845'),
+  // New-tab WhatsApp links with accessible indicators and data-contact-location attributes
+  // (WHATSAPP_NEW_TAB, 2026-12-12). Before: WhatsApp link beside the form's Send button
+  // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
+  // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
+  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
+  // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
+  // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
+  '/contact': page(WHATSAPP_NEW_TAB, '9c18d5afa7c9'),
   // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
   // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
   // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that

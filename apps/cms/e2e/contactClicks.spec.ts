@@ -39,14 +39,18 @@ const keepTapsOnPage = (page: Page) =>
   })
 
 const LINKS = [
-  { method: 'whatsapp', selector: 'a[href^="https://wa.me/"]' },
-  { method: 'phone', selector: 'a[href^="tel:"]' },
-  { method: 'email', selector: 'a[href^="mailto:inquiry@wear-run.com"]' },
+  { method: 'whatsapp', location: 'contact_hero', selector: 'a[href^="https://wa.me/"]' },
+  { method: 'phone', location: 'contact_details', selector: 'a[href^="tel:"]' },
+  {
+    method: 'email',
+    location: 'contact_hero',
+    selector: 'a[href^="mailto:inquiry@wear-run.com"]',
+  },
 ] as const
 
 test.describe('a tap on a contact link tells Google Analytics how the buyer reached out', () => {
-  for (const { method, selector } of LINKS) {
-    test(`/contact: a tap on the ${method} link queues one "contact_click" with method ${method}`, async ({
+  for (const { method, location, selector } of LINKS) {
+    test(`/contact: a tap on the ${method} link queues one "contact_click" with method ${method} and location ${location}`, async ({
       page,
     }) => {
       await markTrackersStarted(page)
@@ -54,7 +58,7 @@ test.describe('a tap on a contact link tells Google Analytics how the buyer reac
       await page.goto('/contact')
       await page.locator(selector).first().click()
       expect(await queuedContactEvents(page)).toEqual([
-        { name: 'contact_click', params: { method } },
+        { name: 'contact_click', params: { method, location } },
       ])
     })
   }
@@ -67,7 +71,9 @@ test.describe('a tap on a contact link tells Google Analytics how the buyer reac
     await page.goto('/')
     await page.locator('footer a[href^="https://wa.me/"]').first().click()
     const events = await queuedContactEvents(page)
-    expect(events).toEqual([{ name: 'contact_click', params: { method: 'whatsapp' } }])
+    expect(events).toEqual([
+      { name: 'contact_click', params: { method: 'whatsapp', location: 'footer' } },
+    ])
     expect(JSON.stringify(events)).not.toMatch(/\d{8}|wear-run\.com/)
   })
 

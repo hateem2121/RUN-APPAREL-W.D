@@ -83,7 +83,10 @@ test.describe('a tap on a contact link on a garment page', () => {
     // the wait is up to 5 s, the poll's own default: 10 s leaves room on a slow runner.
     await expect
       .poll(() => contactEvents(page), { timeout: 10_000 })
-      .toEqual([{ method: 'whatsapp' }, { method: 'email' }])
+      .toEqual([
+        { method: 'whatsapp', location: 'footer' },
+        { method: 'email', location: 'footer' },
+      ])
     expect(JSON.stringify(await contactEvents(page))).not.toMatch(/\d{8}|@|wear-run/)
   })
 

@@ -19,6 +19,28 @@ export const CONTACT_CLICK_EVENT = 'contact_click'
 
 export type ContactMethod = 'whatsapp' | 'phone' | 'email'
 
+/** Fixed CTA section tokens accepted from `data-contact-location`; anything else is ignored. */
+export const CONTACT_LOCATIONS = [
+  'contact_hero',
+  'contact_form',
+  'contact_details',
+  'inquiry_done',
+  'family_cta',
+  'footer',
+  'viewer_stage',
+  'viewer_bar',
+  'viewer_section',
+] as const
+
+export type ContactLocation = (typeof CONTACT_LOCATIONS)[number]
+
+function parseContactLocation(raw: string | null | undefined): ContactLocation | null {
+  const value = raw?.trim()
+  return value && (CONTACT_LOCATIONS as readonly string[]).includes(value)
+    ? (value as ContactLocation)
+    : null
+}
+
 /**
  * Which kind of contact a link is, or null when it is not one.
  *
@@ -85,10 +107,13 @@ export function watchContactClicks(win: ClickWindow, inquiryEmail: string): () =
       closest?: (selector: string) => { getAttribute(name: string): string | null } | null
     } | null
     if (!target || typeof target.closest !== 'function') return
-    const href = target.closest('a[href]')?.getAttribute('href')
+    const link = target.closest('a[href]')
+    const href = link?.getAttribute('href')
     if (!href) return
     const method = contactMethod(href, inquiryEmail)
-    if (method) trackerEvent(win, CONTACT_CLICK_EVENT, { method })
+    if (!method) return
+    const location = parseContactLocation(link?.getAttribute('data-contact-location'))
+    trackerEvent(win, CONTACT_CLICK_EVENT, location ? { method, location } : { method })
   }
   win.document.addEventListener('click', onClick, true)
   return () => win.document.removeEventListener('click', onClick, true)

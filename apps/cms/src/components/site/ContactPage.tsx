@@ -200,11 +200,23 @@ export async function ContactPageView({
            * because a screen has one primary action and "Send inquiry" is this page's (CT-08).
            */}
           <div className="site-actions">
-            <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+            <a
+              className="btn btn--ghost"
+              href={`mailto:${settings.email}`}
+              data-contact-location="contact_hero"
+            >
               {t(locale, 'Email us')}
             </a>
-            <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+            <a
+              className="btn btn--ghost"
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-contact-location="contact_hero"
+            >
               {t(locale, 'WhatsApp us')}
+              <span aria-hidden="true"> ↗</span>
+              <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
             </a>
           </div>
         </div>
@@ -592,11 +604,23 @@ export async function ContactPageView({
                 <button className="btn btn--primary" type="submit">
                   {t(locale, 'Send inquiry')}
                 </button>
-                <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+                <a
+                  className="btn btn--ghost"
+                  href={`mailto:${settings.email}`}
+                  data-contact-location="contact_form"
+                >
                   {t(locale, 'Or email us instead')}
                 </a>
-                <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+                <a
+                  className="btn btn--ghost"
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-contact-location="contact_form"
+                >
                   {t(locale, 'WhatsApp us')}
+                  <span aria-hidden="true"> ↗</span>
+                  <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
                 </a>
               </div>
 
@@ -625,7 +649,11 @@ export async function ContactPageView({
           <div className="inquiry-layout__details contact-grid">
             <div className="contact-block">
               <p className="field-label">{t(locale, '[ Partnerships ]')}</p>
-              <a className="contact-block__value" href={`mailto:${settings.email}`}>
+              <a
+                className="contact-block__value"
+                href={`mailto:${settings.email}`}
+                data-contact-location="contact_details"
+              >
                 {settings.email}
               </a>
               <p className="contact-block__note">
@@ -638,10 +666,22 @@ export async function ContactPageView({
                 singlePhoneNumber.test.ts fails if any other real number comes back. */}
             <div className="contact-block contact-block--stack">
               <p className="field-label">{t(locale, '[ Call or WhatsApp ]')}</p>
-              <a className="contact-block__value" href={whatsapp} rel="noopener">
+              <a
+                className="contact-block__value"
+                href={whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-contact-location="contact_details"
+              >
                 {formatPhoneForDisplay(settings.whatsappNumber)}
+                <span aria-hidden="true"> ↗</span>
+                <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
               </a>
-              <a className="contact-block__value" href={telHref(settings.whatsappNumber)}>
+              <a
+                className="contact-block__value"
+                href={telHref(settings.whatsappNumber)}
+                data-contact-location="contact_details"
+              >
                 {t(locale, 'Call this number')}
               </a>
               <p className="contact-block__note">{t(locale, 'Fastest for a quick question.')}</p>

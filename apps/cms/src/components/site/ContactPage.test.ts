@@ -41,16 +41,16 @@ const formActionsHtml = (html: string): string => {
 const formWhatsAppLink = (html: string) => {
   const actions = formActionsHtml(html)
   return (
-    [...actions.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].find((match) =>
+    [...actions.matchAll(/<a [^>]*>[\s\S]*?<\/a>/g)].find((match) =>
       match[0].includes('href="https://wa.me/'),
     ) ?? null
   )
 }
 
 describe('ContactPageView form actions', () => {
-  for (const [locale, expectedLabel] of [
-    ['en', 'WhatsApp us'],
-    ['ru', 'Написать в WhatsApp'],
+  for (const [locale, expectedLabel, expectedNewTab] of [
+    ['en', 'WhatsApp us', '(opens in a new tab)'],
+    ['ru', 'Написать в WhatsApp', '(откроется в новой вкладке)'],
   ] as const) {
     it(`${locale}: renders a ghost WhatsApp link beside Send and Email with the expected wa.me href`, async () => {
       const html = await renderContact(locale)
@@ -61,8 +61,12 @@ describe('ContactPageView form actions', () => {
       expect(waLink, 'WhatsApp link missing from .inquiry-form .site-actions').not.toBeNull()
       expect(waLink?.[0]).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
       expect(waLink?.[0]).toContain('class="btn btn--ghost"')
-      expect(waLink?.[0]).toContain('rel="noopener"')
-      expect(waLink?.[1]).toBe(expectedLabel)
+      expect(waLink?.[0]).toContain('target="_blank"')
+      expect(waLink?.[0]).toContain('rel="noopener noreferrer"')
+      expect(waLink?.[0]).toContain('data-contact-location="contact_form"')
+      expect(waLink?.[0]).toContain(expectedLabel)
+      expect(waLink?.[0]).toContain('<span aria-hidden="true"> ↗</span>')
+      expect(waLink?.[0]).toContain(expectedNewTab)
 
       // Order: Send inquiry -> Or email us instead -> WhatsApp us
       const sendIdx = actions.indexOf('type="submit"')

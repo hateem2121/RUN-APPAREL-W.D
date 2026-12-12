@@ -126,4 +126,49 @@ describe('telling Google Analytics about a tap', () => {
     page.click(page.anchor('tel:+923361777313'))
     expect(page.events()).toEqual([])
   })
+
+  it('attaches location from data-contact-location when it matches an allowed token', () => {
+    const page = fakePage({ started: true })
+    watchContactClicks(page.win, INQUIRY)
+    const linkWithLocation = (href: string, location: string | null) => ({
+      closest: (selector: string) =>
+        selector === 'a[href]'
+          ? {
+              getAttribute: (name: string) =>
+                name === 'href' ? href : name === 'data-contact-location' ? location : null,
+            }
+          : null,
+    })
+    page.click(linkWithLocation('https://wa.me/923361777313', 'contact_hero'))
+    page.click(linkWithLocation('mailto:inquiry@wear-run.com', 'footer'))
+    page.click(linkWithLocation('tel:+923361777313', null))
+    expect(page.events()).toEqual([
+      ['event', 'contact_click', { method: 'whatsapp', location: 'contact_hero' }],
+      ['event', 'contact_click', { method: 'email', location: 'footer' }],
+      ['event', 'contact_click', { method: 'phone' }],
+    ])
+  })
+
+  it('ignores unknown or PII-bearing data-contact-location values', () => {
+    const page = fakePage({ started: true })
+    watchContactClicks(page.win, INQUIRY)
+    const linkWithLocation = (href: string, location: string) => ({
+      closest: (selector: string) =>
+        selector === 'a[href]'
+          ? {
+              getAttribute: (name: string) =>
+                name === 'href' ? href : name === 'data-contact-location' ? location : null,
+            }
+          : null,
+    })
+    page.click(linkWithLocation('https://wa.me/923361777313', '+15550100123'))
+    page.click(linkWithLocation('mailto:inquiry@wear-run.com', 'buyer@example.com'))
+    expect(page.events()).toEqual([
+      ['event', 'contact_click', { method: 'whatsapp' }],
+      ['event', 'contact_click', { method: 'email' }],
+    ])
+    const sent = JSON.stringify(page.events())
+    expect(sent).not.toContain('15550100123')
+    expect(sent).not.toContain('buyer@example.com')
+  })
 })
