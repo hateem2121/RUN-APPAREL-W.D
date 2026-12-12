@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { IMAGE_MIME_TYPES } from '../collections/mediaRules'
-import { isAdmin, isAdminPersonFieldLevel, isAuthenticated } from '../access/roles'
+import { isAdminPerson, isAdminPersonFieldLevel, isAuthenticated } from '../access/roles'
 import { keptPagesAfterGlobalChange } from '../lib/contentVersion'
 import { validateCatalogueUrl } from '../lib/privateDocumentLinks'
 
@@ -35,7 +35,12 @@ export const SiteSettings: GlobalConfig = {
   access: {
     // System configuration is Admin-only to change; editors may view it.
     read: isAuthenticated,
-    update: isAdmin,
+    // Signed-in admin person only, never an API key (security finding, 12 Dec 2026): the shrink
+    // robot's key has the admin role (roles.ts, isAdminPerson), and `SiteSettings` holds the
+    // company's contact email, WhatsApp/phone number (`whatsappNumber`), and social/sameAs links
+    // (`socialLinks`). Only reads (e.g. `logo` in apps/shrink) use an API key; changes happen in
+    // the CMS admin UI.
+    update: isAdminPerson,
   },
   // Every page shows these settings, so a save reaches the kept pages (pageCache.mjs, X15).
   hooks: {
@@ -48,11 +53,11 @@ export const SiteSettings: GlobalConfig = {
       type: 'email',
       required: true,
       access: {
-        // An admin signed in as a person, never an API key: the shrink robot's key has the admin
-        // role (roles.ts, isAdminPersonFieldLevel), and this address receives customer inquiries,
-        // template download notifications, reply-to headers, and daily held-inquiry digests.
-        // Keeping SiteSettings.access.update as `isAdmin` preserves API-key footer updates
-        // (`scripts/apply-footer-facts.mjs`) while stopping a key from diverting mail.
+        // Second layer of defence (security finding, 12 Dec 2026): an admin signed in as a person,
+        // never an API key. `SiteSettings.access.update` is already `isAdminPerson`, and keeping
+        // `isAdminPersonFieldLevel` here ensures that even if the global rule were ever widened,
+        // an API key still cannot divert customer inquiries, template download notifications,
+        // reply-to headers, or daily held-inquiry digests.
         update: isAdminPersonFieldLevel,
       },
       // inquiry@ since 2026-10-11 (owner; partner@ before), with `DEFAULT_SITE_SETTINGS`, which

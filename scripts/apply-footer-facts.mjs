@@ -24,8 +24,12 @@
  * would be sent; --apply reads before, writes, and reads back.
  *
  * Usage:
- *   node scripts/apply-footer-facts.mjs                    # dry run, no key needed
- *   node scripts/apply-footer-facts.mjs --apply    # asks for the key, hidden
+ *   node scripts/apply-footer-facts.mjs   # read-only check against CMS field rules, no key needed
+ *
+ * ⚠️ SITE SETTINGS IS ADMIN-UI-ONLY TO CHANGE (security finding, 12 Dec 2026).
+ * `SiteSettings.access.update` is `isAdminPerson`, which refuses every API key (including an
+ * admin's own key, because Payload marks all API-key requests `_strategy: 'api-key'`). Apply
+ * changes to footer facts by signing in as an admin in the CMS admin UI (`/admin/globals/site-settings`).
  *
  * ⚠️ DO NOT PUT THE KEY ON THE COMMAND LINE. This block used to read
  * `CMS_API_KEY=… node …`, and on 2026-09-16 that shape failed twice: a command block is
@@ -198,9 +202,9 @@ async function main() {
 
   if (!APPLY) {
     console.log(
-      '\nDry run. A global is not public, so the current values cannot be read without a key.',
+      '\nRead-only check passed. Site Settings can be changed only by a signed-in admin in the CMS admin UI.',
     )
-    console.log('To write them:  node scripts/apply-footer-facts.mjs --apply')
+    console.log('Apply footer facts there (/admin/globals/site-settings).')
     return
   }
 
@@ -298,7 +302,8 @@ async function main() {
      * ⚠️ A REFUSAL HERE IS THE KEY, NOT THE ROLE, and the message Payload sends says the
      * opposite. `SiteSettings.access.read` is `isAuthenticated` — ANY signed-in user
      * passes, editor included — so being refused means the key was not recognised as a
-     * user at all. Only `update` is admin-only, and that gate is further down.
+     * user at all. Only `update` requires a signed-in admin person (`isAdminPerson`), and
+     * that gate is further down.
      */
     if (before.status === 401 || before.status === 403) {
       console.error('  Reading Settings needs only a recognised key, so this is the key itself.')
@@ -349,16 +354,19 @@ async function main() {
   if (saved.stage === 'write') {
     console.error(`\nRefused (${saved.status}): ${saved.detail}`)
     /*
-     * ⚠️ THIS GATE IS STRICTER THAN THE READ ABOVE, AND THE ASYMMETRY IS THE TRAP.
-     * `SiteSettings.access` is `read: isAuthenticated` but `update: isAdmin`, so an
-     * editor's key passes the read and is refused only here — the same message, a
-     * different cause. Worse, the owner's previous CMS script wrote to
-     * `catalogue-defaults`, whose update is `isAdminOrEditor`, so prior experience
-     * teaches the wrong lesson about which key works.
+     * ⚠️ THIS GATE REFUSES EVERY API KEY (security finding, 12 Dec 2026).
+     * `SiteSettings.access` is `read: isAuthenticated` but `update: isAdminPerson`, so an
+     * API key passes the read and is refused here — even an admin's own key, because Payload
+     * marks every API-key request `_strategy: 'api-key'`. Site Settings can be changed only
+     * by a signed-in admin in the CMS admin UI, so footer facts are applied there.
      */
     if (saved.status === 401 || saved.status === 403) {
-      console.error('  Reading Settings worked, so the key is real — its user is not an admin.')
-      console.error('  Changing Settings needs the admin role. Issue the key on an admin user.')
+      console.error(
+        '  Reading Settings worked, so the key is real — API keys cannot change Site Settings.',
+      )
+      console.error(
+        '  Site Settings can be changed only by a signed-in admin in the CMS admin; apply footer facts there.',
+      )
     }
     process.exit(1)
   }
