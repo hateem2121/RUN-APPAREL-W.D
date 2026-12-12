@@ -20,11 +20,14 @@ import {
   optimizeGlb,
   parseOptimizeArgs,
 } from '../../../tools/asset-pipeline/src/optimize'
-import { describeGlb, readGltfJson } from '../../../tools/asset-pipeline/src/describe'
+import { describeGlb, parseGltfJsonFromBytes } from '../../../tools/asset-pipeline/src/describe'
 import { positionGrid } from '../../../tools/asset-pipeline/src/precision'
-import { readGlb } from '../../../tools/asset-pipeline/src/io'
+import { createIO } from '../../../tools/asset-pipeline/src/io'
 import { annotateGlbOverlays } from '../../../tools/asset-pipeline/src/overlay-annotate'
-import { measureOverlays } from '../../../tools/asset-pipeline/src/overlay-depth'
+import {
+  measureOverlays,
+  type PrimitiveReading,
+} from '../../../tools/asset-pipeline/src/overlay-depth'
 import {
   describeInkRow,
   type InkContrastRow,
@@ -73,16 +76,23 @@ export type OverlayScan =
  * depth-bias records the viewer obeys (tools/asset-pipeline/src/overlay-depth.ts).
  * Never throws: a failed scan is reported, not a failed job.
  */
+type GlbDocument = Parameters<typeof measureOverlays>[0]
+
+const asUint8Array = (buf: Buffer): Uint8Array =>
+  new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+
 /**
  * Does the ink come out the colour of the cloth it sits on? (fix plan Rank 9). Report,
  * never a change: two automatic fixes painted the wrong prints white. The owner rules
  * per print from the report and `pipeline ink --strip`.
  */
-async function scanInk(outPath: string): Promise<InkScan> {
+async function scanInk(
+  document: GlbDocument,
+  readings?: readonly PrimitiveReading[],
+): Promise<InkScan> {
   try {
-    const { document } = await readGlb(outPath)
-    const readings = measureOverlays(document)
-    const report = await measureInkContrast(document, readings)
+    const overlayReadings = readings ?? measureOverlays(document)
+    const report = await measureInkContrast(document, overlayReadings)
     return {
       prints: report.prints,
       colourways: report.colourways.length,
@@ -96,30 +106,49 @@ async function scanInk(outPath: string): Promise<InkScan> {
   }
 }
 
-async function scanOverlays(outPath: string, filename: string): Promise<OverlayScan> {
+async function scanOverlays(
+  outPath: string,
+  bytes: Uint8Array,
+  document: GlbDocument,
+  filename: string,
+): Promise<{
+  overlays: OverlayScan
+  readings?: PrimitiveReading[]
+  annotatedBytes?: Uint8Array
+  clones: number
+}> {
+  let readings: PrimitiveReading[] | undefined
   try {
-    const { document } = await readGlb(outPath)
-    const readings = measureOverlays(document)
+    readings = measureOverlays(document)
     const grid = positionGrid(document)
     const gaps = readings.map((r) => r.gapMm).filter((g) => Number.isFinite(g) && g > 0)
-    const annotated = annotateGlbOverlays(new Uint8Array(await readFile(outPath)), readings, {
+    const annotated = annotateGlbOverlays(bytes, readings, {
       garment: filename.replace(/\.glb$/i, ''),
     })
     const written = annotated.result.binIdentical && annotated.result.flagged.length > 0
     if (written) await writeFile(outPath, annotated.bytes)
     return {
-      measured: annotated.result.measured,
-      overlayReadings: annotated.result.overlayReadings,
-      flagged: annotated.result.flagged.length,
-      review: annotated.result.review.length,
-      clones: annotated.result.clones,
-      threadIgnored: annotated.result.threadIgnored,
-      written,
-      gridMm: grid.gridMm,
-      minGapMm: gaps.length ? Math.min(...gaps) : null,
+      overlays: {
+        measured: annotated.result.measured,
+        overlayReadings: annotated.result.overlayReadings,
+        flagged: annotated.result.flagged.length,
+        review: annotated.result.review.length,
+        clones: annotated.result.clones,
+        threadIgnored: annotated.result.threadIgnored,
+        written,
+        gridMm: grid.gridMm,
+        minGapMm: gaps.length ? Math.min(...gaps) : null,
+      },
+      readings,
+      ...(written ? { annotatedBytes: annotated.bytes } : {}),
+      clones: written ? annotated.result.clones : 0,
     }
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) }
+    return {
+      overlays: { error: error instanceof Error ? error.message : String(error) },
+      ...(readings ? { readings } : {}),
+      clones: 0,
+    }
   }
 }
 
@@ -181,6 +210,11 @@ export async function shrinkFile(
   const { options } = parseOptimizeArgs([rawPath, '--out', outPath, ...flags])
   const opt = await optimizeGlb(rawPath, outPath, options)
 
+  const filename = suggestedFilename(key)
+  let bytes: Buffer = await readFile(outPath)
+  const io = await createIO()
+  let document = await io.readBinary(asUint8Array(bytes))
+
   // 2b. Depth-bias records for printed layers stacked on cloth (fix plan Rank 7C).
   //
   // ⚠️ UNTIL 2026-09-03 THIS CONTAINER NEVER RAN THE OVERLAY SCAN — the detector
@@ -191,23 +225,38 @@ export async function shrinkFile(
   // the BIN chunk is copied byte for byte and the write is refused if it moved.
   // Wrapped: a scan that fails must not fail a job that otherwise succeeded, and
   // the report says so instead.
-  const overlays = await scanOverlays(outPath, suggestedFilename(key))
-  const ink = await scanInk(outPath)
+  const overlayStep = await scanOverlays(outPath, asUint8Array(bytes), document, filename)
+  const { overlays } = overlayStep
+  if (overlayStep.annotatedBytes) {
+    bytes = Buffer.from(
+      overlayStep.annotatedBytes.buffer,
+      overlayStep.annotatedBytes.byteOffset,
+      overlayStep.annotatedBytes.byteLength,
+    )
+    // Only re-parse in memory when material cloning added new `__overlay` materials,
+    // so `scanInk` and `inspectGlb` report the updated material count and names while
+    // still reusing `readings` (primitive order and BIN bytes are unchanged).
+    if (overlayStep.clones > 0) {
+      document = await io.readBinary(asUint8Array(bytes))
+    }
+  }
+  const ink = await scanInk(document, overlayStep.readings)
 
   // 3. Validate the result for the report (variants, warnings, translucency).
-  const glb = await inspectGlb(outPath)
-  const bytes = await readFile(outPath)
-  const textureCheck = checkModelTextures(new Uint8Array(bytes))
+  const finalBytesView = asUint8Array(bytes)
+  const glb = await inspectGlb(outPath, { document, bytes: finalBytesView })
+  const textureCheck = glb.textureCheck ?? checkModelTextures(finalBytesView)
   if (!textureCheck.ok) throw new ModelImageRefusal(textureCheck.problems)
 
-  const filename = suggestedFilename(key)
   const found = glb.variantsInFileOrder.length ? glb.variantsInFileOrder : glb.variants
   // Composition, computed from the finished file's JSON chunk only — no image decode,
   // so it costs a few milliseconds on a 1.25 GB garment exactly as on a 5 MB one.
   // Wrapped because reporting must never fail a job that otherwise succeeded.
   let composition: string[] | undefined
   try {
-    composition = formatAttributeBytes(attributeBytes(await readGltfJson(outPath), bytes.length))
+    composition = formatAttributeBytes(
+      attributeBytes(parseGltfJsonFromBytes(finalBytesView), bytes.length),
+    )
   } catch {
     composition = undefined
   }

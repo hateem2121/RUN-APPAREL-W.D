@@ -101,4 +101,23 @@ test.describe('a tap on a contact link tells Google Analytics how the buyer reac
     await page.locator('h1').first().click()
     expect(await queuedContactEvents(page)).toEqual([])
   })
+
+  test('/contact at 390x844: taps on the mobile quick-bar and form-footer WhatsApp/Email links queue contact_click', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await markTrackersStarted(page)
+    await keepTapsOnPage(page)
+    await page.goto('/contact#inquiry')
+
+    await page.locator('.inquiry-layout__quick a[href^="https://wa.me/"]').click()
+    await page.locator('.inquiry-layout__quick a[href^="mailto:"]').click()
+    await page.locator('.inquiry-form .site-actions a[href^="https://wa.me/"]').click()
+
+    expect(await queuedContactEvents(page)).toEqual([
+      { name: 'contact_click', params: { method: 'whatsapp' } },
+      { name: 'contact_click', params: { method: 'email' } },
+      { name: 'contact_click', params: { method: 'whatsapp' } },
+    ])
+  })
 })

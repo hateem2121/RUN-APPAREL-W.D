@@ -129,17 +129,19 @@ const FILM_WATCH = '2026-12-12T15:48:00+05:00'
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
-  // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
-  // Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment,
-  // the shipping map draws its routes with country names, and №03's first frame waits until it is
-  // on screen).
-  '/': page(MINIMUM_GUIDE_TITLE, 'fda30f0bc686'),
+  // 12 Dec 2026: HomePage passes `locale` to `websiteJsonLd(settings, locale)` so /ru emits its
+  // Russian WebSite node (2026-12-12T15:56:55+05:00). Before: MINIMUM_GUIDE_TITLE
+  // (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on 10 Dec (15:28:49), the
+  // parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button
+  // (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour
+  // dots change the garment, the shipping map draws its routes with country names, and №03's first
+  // frame waits until it is on screen).
+  '/': page('2026-12-12T15:56:55+05:00', '352dc9a8d103'),
   // 12 Dec 2026: product card posters below ProductsFilmHero load lazily (`belowHero` in
   // ProductsPage.tsx, FamilyGroup.tsx, ProductCardItem.tsx); the page's words did not change,
   // but its markup's source did, and the fingerprint dates that too (see above). Before: 21 Nov
-  // 2026 (ProductsFilm.tsx play() guard).
-  '/products': page('2026-12-12T10:42:54+00:00', '635609ce5fa7'),
+  // 2026 (ProductsFilm.tsx play() guard, 2026-11-21T17:25:21+05:00).
+  '/products': page('2026-12-12T15:42:54+05:00', '635609ce5fa7'),
   // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
   // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
   // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
@@ -165,16 +167,18 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // 12 Dec 2026: derived email/phone/non-blank input attributes (including autoCapitalize="none"
-  // and autoCorrect="off" on #inquiry-email) on ContactPage.tsx and allowlisted `fields` notice
-  // words in inquiryForm.ts / inquiryForm.ru.ts (the time `date` printed after the edit), merged
-  // with the WhatsApp link beside the form's Send button (2026-12-12T12:45:17+05:00).
-  // Before: site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS,
-  // 2026-12-10T15:15:55+05:00), then the parser-based fingerprint (PARSER_FINGERPRINT). Before:
-  // "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00), the phone became
-  // required (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the
-  // one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T15:26:53+05:00', '8ef39005a312'),
+  // Mobile inquiry top WhatsApp/Email bar and split 3-step guide below the form (2026-12-12;
+  // initially 2026-12-12T15:56:56+05:00), merged with derived email/phone/non-blank input
+  // attributes (including autoCapitalize="none" and autoCorrect="off" on #inquiry-email) on
+  // ContactPage.tsx and allowlisted `fields` notice words in inquiryForm.ts / inquiryForm.ru.ts
+  // (2026-12-12T15:26:53+05:00); the time `date` printed after the merge. Before: WhatsApp link
+  // beside the form's Send button (2026-12-12T12:45:17+05:00), site-wide minimum
+  // (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then
+  // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form
+  // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
+  // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number
+  // (2026-10-26T20:13:15+05:00).
+  '/contact': page('2026-12-12T17:20:42+05:00', '1f36b1b55fc7'),
   // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
   // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
   // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that

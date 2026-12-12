@@ -1,6 +1,6 @@
 import { mkdir, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { Document, Transform } from '@gltf-transform/core'
+import type { Document, Texture, Transform } from '@gltf-transform/core'
 import { dedup, draco, meshopt, prune } from '@gltf-transform/functions'
 import { ktx2 } from 'ktx2-encoder/gltf-transform'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
@@ -398,16 +398,31 @@ export async function solidifyMaterials(document: Document): Promise<SolidifyRes
     threadSoft: 0,
     doubleSided: 0,
   }
+  // One decode per unique texture: a CLO export binds one atlas or thread strip
+  // across dozens of BLEND materials, and dedup() has already merged identical
+  // raw images onto a single Texture instance before this pass runs.
+  const alphaProfiles = new Map<Texture, AlphaProfile>()
 
   for (const material of materials) {
     // Set only for thread THIS step would have cut out and now keeps soft.
     let threadKeptSoft = false
     if (material.getAlphaMode() === 'BLEND') {
-      const image = material.getBaseColorTexture()?.getImage()
-      // An untextured material has no pixels to profile: zero of everything, so
-      // it can never satisfy the cutout test and falls through to OPAQUE, which
-      // is the CLO stray-opacity case this step was built for.
-      const alpha: AlphaProfile = image ? await profileAlpha(image) : NO_ALPHA_PROFILE
+      const texture = material.getBaseColorTexture()
+      const image = texture?.getImage()
+      // An untextured material (or a texture without image bytes) has no pixels
+      // to profile: zero of everything, so it can never satisfy the cutout test
+      // and falls through to OPAQUE, which is the CLO stray-opacity case this
+      // step was built for.
+      let alpha: AlphaProfile = NO_ALPHA_PROFILE
+      if (texture && image) {
+        const cached = alphaProfiles.get(texture)
+        if (cached) {
+          alpha = cached
+        } else {
+          alpha = await profileAlpha(image)
+          alphaProfiles.set(texture, alpha)
+        }
+      }
       const factor = material.getBaseColorFactor()[3] ?? 1
 
       // ONE decision, shared with the gate that checks this step's output — see
