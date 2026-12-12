@@ -31,8 +31,8 @@ import { intentTreeFor, rscCode, stateTreeFor } from '../apps/cms/tapStore.mjs'
 export const SITE_ORIGIN = 'https://wear-run.com'
 export const API_ORIGIN = 'https://cms.wear-run.help'
 const KEPT_FILES = ['/llms.txt', '/robots.txt']
-const GARMENT_PAGE = /^\/products\/([^/]+)\/([^/]+)$/
-const PRODUCT_PAGES = /^\/products\/[^/]+/
+const GARMENT_PAGE = /^\/(?:ru\/)?products\/([^/]+)\/([^/]+)$/
+const PRODUCT_PAGES = /^\/(?:ru\/)?products\/[^/]+/
 const CONCURRENCY = 4
 const TIMEOUT_MS = 20_000
 
@@ -40,7 +40,7 @@ const TIMEOUT_MS = 20_000
 export function warmTargets(sitemapXml, origin = SITE_ORIGIN) {
   const host = new URL(origin).host
   const pages = []
-  const garments = []
+  const garments = new Set()
   for (const [, loc] of sitemapXml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
     let url
     try {
@@ -50,11 +50,11 @@ export function warmTargets(sitemapXml, origin = SITE_ORIGIN) {
     }
     if (url.host !== host) continue
     const garment = GARMENT_PAGE.exec(url.pathname)
-    if (garment) garments.push(`${API_ORIGIN}/api/public/viewer/${garment[1]}/${garment[2]}`)
+    if (garment) garments.add(`${API_ORIGIN}/api/public/viewer/${garment[1]}/${garment[2]}`)
     else if (!PRODUCT_PAGES.test(url.pathname)) pages.push(url.href)
   }
   if (pages.length > 0) for (const file of KEPT_FILES) pages.push(`${origin}${file}`)
-  return { pages, garments }
+  return { pages, garments: [...garments] }
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/
@@ -104,7 +104,16 @@ export async function warmTapTargets(paths, origin = SITE_ORIGIN) {
   for (const path of paths) {
     if (/\.[a-z]+$/i.test(path)) continue
     const segments = path.split('/').filter(Boolean)
-    const starts = segments.length > 1 ? ['/', `/${segments.slice(0, -1).join('/')}`] : ['/']
+    const russian = path === '/ru' || path.startsWith('/ru/')
+    const starts = russian
+      ? path === '/ru'
+        ? ['/ru/faq']
+        : segments.length > 2
+          ? ['/ru', `/${segments.slice(0, -1).join('/')}`]
+          : ['/ru']
+      : segments.length > 1
+        ? ['/', `/${segments.slice(0, -1).join('/')}`]
+        : ['/']
     for (const from of starts) {
       for (const tree of [stateTreeFor(path, from), intentTreeFor(path, from)]) {
         if (tree === null) continue
