@@ -8,11 +8,28 @@ import { expect, test } from './offlineMedia'
  * carries one of those parts is held here. Text set through the root, as a browser's minimum or
  * default font size does; a page zoom changes the viewport instead.
  */
-const ENGLISH = ['/', '/contact', '/products', '/about', '/faq', '/guides', '/careers']
+const ENGLISH = [
+  '/',
+  '/contact',
+  '/products',
+  '/about',
+  '/faq',
+  '/guides',
+  '/careers',
+  '/privacy',
+  '/terms',
+  '/policies',
+  '/glossary',
+  '/press',
+]
 /**
  * The Russian twins (29 Nov 2026): Russian words run longer than English ones, and at twice the
  * size `/ru/about` scrolled 18px sideways, `/ru/guides` 39px and `/ru/careers` 20px (the live site
  * 65, 39 and 39px on 28 Nov) while every English page passed, because none of them was held here.
+ * Legal, policy, glossary and press routes (12 Dec 2026): `/privacy` and `/ru/privacy` scrolled
+ * 166px, `/ru/terms` 29px, `/ru/policies` 36px, `/ru/glossary` 42px and `/ru/press` 42px until
+ * `.legal` and `.see-also__groups` gained `minmax(0, 1fr)` bounds and long-form/lead terms gained
+ * `overflow-wrap: anywhere`.
  */
 const PAGES = [...ENGLISH, ...ENGLISH.map((path) => (path === '/' ? '/ru' : `/ru${path}`))]
 

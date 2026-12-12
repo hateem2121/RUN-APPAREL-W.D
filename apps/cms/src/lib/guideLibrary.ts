@@ -244,6 +244,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'If you buy any of these goods from Pakistan, use the checks in this guide, and ask how the supplier keeps child labor and forced labor out of its own work and its supply chain.',
               'Our labor-rights policy is public, including how we check each new hire’s age.',
             ],
+            links: [{ phrase: 'Soccer balls', href: '/custom-soccer-ball-manufacturer' }],
           },
           { kind: 'legal', checked: '5 November 2026' },
         ],
@@ -621,6 +622,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Symbols. The rule lets symbols from ASTM D5489-96c stand in for the words. Care symbols are explained further down this page.',
               'Where the rule stands. Its text was last amended in 2004. The FTC voted 5 to 0 in July 2021 to keep it, and closed its review on 8 December 2023. A March 2025 petition asks the FTC to allow digital care labels; as of 6 November 2026 the Federal Register shows no decision on it.',
             ],
+            links: [{ phrase: 'gloves and hats', href: '/custom-sports-accessories-manufacturer' }],
           },
           { kind: 'legal', checked: '6 November 2026' },
         ],
@@ -1166,6 +1168,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'US safety rules define a drawstring as a non-retractable cord, ribbon or tape that pulls parts of upper outerwear together to close them. A toggle or cord lock holds the cord in place, and an aglet is the tip that stops its end fraying. We make printed drawcords and custom aglets.',
+            links: [{ phrase: 'upper outerwear', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -1674,6 +1677,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Cotton was 18% of the world’s fiber output in 2025. Two sportswear studies compared it with nylon: in one, a nylon compression top left much less clothing wetness than cotton; the other found no appreciable decreases in core or skin temperature, or in sweat rate or loss, with nylon. Wool fabrics can keep skin dry under sweating.',
+            links: [{ phrase: 'compression top', href: '/custom-activewear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -2103,6 +2107,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             links: [
               { phrase: 'our fibers', href: '/guides/sportswear-fibers' },
               { phrase: 'fabrics guides', href: '/guides/sportswear-fabrics-and-weights' },
+              { phrase: 'cutting and sewing', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -2259,6 +2264,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             links: [
               { phrase: 'our fabrics guide', href: '/guides/sportswear-fabrics-and-weights' },
               { phrase: 'our glossary', href: '/glossary#compression-fit' },
+              { phrase: 'Compression garments', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -2681,6 +2687,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               { phrase: 'Our glossary', href: '/glossary' },
               { phrase: 'our trims guide', href: '/guides/apparel-trims' },
               { phrase: 'our glossary', href: '/glossary#bar-tack' },
+              { phrase: 'sportswear construction', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -2810,7 +2817,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Hand stitching, in FIFA’s words. "On average, a worker can make two balls in 8 hours".',
               'The four builds. Our ball guide explains how each kind of ball is built.',
             ],
-            links: [{ phrase: 'Our ball guide', href: '/guides/how-soccer-balls-are-made' }],
+            links: [
+              { phrase: 'Our ball guide', href: '/guides/how-soccer-balls-are-made' },
+              { phrase: 'match balls', href: '/custom-soccer-ball-manufacturer' },
+            ],
           },
         ],
       },
@@ -2961,6 +2971,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'We make outerwear in ripstop, softshell, PU-coated (polyurethane-coated) fabric and membrane-laminated fabric, and other options as well. Ripstop’s woven grid stops a tear spreading, softshell adds stretch, and a coating or a laminated membrane keeps water out. The sections below explain how each works and which tests rate it.',
+            links: [{ phrase: 'outerwear', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -3317,6 +3328,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Our fabric suppliers dye the fabric, and we check color by eye in our color cabinet, under D65 daylight and other lights. A lab dip is fabric dyed to match your color. You approve a lab dip before bulk; your quote states the time. The steps below show the path.',
+            links: [{ phrase: 'a lab dip before bulk', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'list',
@@ -3829,6 +3841,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             links: [
               { phrase: 'Our glossary', href: '/glossary' },
               { phrase: 'our printing guide', href: '/guides/garment-printing-methods' },
+              { phrase: 'compression garments', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -4035,6 +4048,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             ],
             links: [
               { phrase: 'Our outerwear guide', href: '/guides/outerwear-and-waterproof-fabrics' },
+              { phrase: 'Jackets and coats', href: '/custom-outerwear-manufacturer' },
             ],
           },
           { kind: 'legal', checked: '6 November 2026' },
@@ -4078,6 +4092,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             ],
             links: [
               { phrase: 'Our fabrics guide', href: '/guides/sportswear-fabrics-and-weights' },
+              { phrase: 'Hats, gloves', href: '/custom-sports-accessories-manufacturer' },
             ],
           },
           { kind: 'legal', checked: '6 November 2026' },
@@ -4812,7 +4827,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             ],
             // The two entries joined the glossary with C1 and C6 (2026-11-06); until then this point
             // named entries the glossary did not have yet.
-            links: [{ phrase: 'our glossary', href: '/glossary#progressive-bundle-system' }],
+            links: [
+              { phrase: 'our glossary', href: '/glossary#progressive-bundle-system' },
+              { phrase: 'hoodie jackets', href: '/private-label-casual-wear-manufacturer' },
+            ],
           },
         ],
       },
@@ -5162,6 +5180,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             links: [
               { phrase: 'our pattern-making guide', href: '/guides/sportswear-pattern-making' },
               { phrase: 'our 3D guide', href: '/guides/3d-garment-reference' },
+              { phrase: 'Our soccer ball', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
         ],
@@ -5836,6 +5855,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'At the 2022 World Cup, FIFA placed an inertial measurement unit, a motion sensor, in the center of the match ball. It sent ball data to the video operation room 500 times a second, so officials could find the exact kick point. We can make soccer balls with a sensor inside on request.',
+            links: [{ phrase: 'match ball', href: '/custom-soccer-ball-manufacturer' }],
           },
           {
             kind: 'list',
@@ -6181,6 +6201,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
                 phrase: 'our FAQ on certificates and test reports',
                 href: '/faq/quality-and-certifications#order-certificates',
               },
+              { phrase: 'Stretch garments', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -6193,6 +6214,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             text: 'Our template is for garments. For a soccer ball, list its build, cover material, bladder, valve, size and print colors; you choose the valve for each order. For the panels, give the count: we make 32, 18 and 12 panels, and fewer, such as 8 or 6. How soccer balls are made describes each build.',
             links: [
               { phrase: 'How soccer balls are made', href: '/guides/how-soccer-balls-are-made' },
+              { phrase: 'a soccer ball', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
           { kind: 'list', items: ['New panel designs. More are in development.'] },
@@ -6462,6 +6484,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
                 phrase: 'our order guide',
                 href: '/guides/how-a-private-label-order-works',
               },
+              { phrase: 'Soccer balls', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
           {
@@ -6784,6 +6807,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Fleece. The random tumble method of ISO 12945-3 suits most woven and knitted fabrics, fleece included, but not fabric that cannot tumble freely.',
               'Abrasion. ISO 12947-2 finds the point at which a fabric breaks down on the Martindale abrasion machine, and does not apply to coated or laminated fabrics. ASTM D4966 also uses a Martindale tester.',
             ],
+            links: [{ phrase: 'Fleece', href: '/private-label-casual-wear-manufacturer' }],
           },
         ],
       },
@@ -7311,6 +7335,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'They show what buyers asked one sportswear and soccer-ball maker in Sialkot during one year. Buyers who never wrote to us are not in them, and a share built on a small number of inquiries can move a long way from one year to the next. Read them as a picture of our inquiries, set beside your own experience.',
+            links: [
+              { phrase: 'sportswear', href: '/custom-activewear-manufacturer' },
+              { phrase: 'soccer-ball maker', href: '/custom-soccer-ball-manufacturer' },
+            ],
           },
           {
             kind: 'list',
