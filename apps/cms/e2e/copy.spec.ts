@@ -322,7 +322,7 @@ test('X20 — the way to talk to us and the way to the 3D garments each have one
       if (link.kind === 'link') continue
       if (
         (link.kind === 'main' || link.kind === 'tab') &&
-        /^\/contact(?:#inquiry)?$/.test(link.href)
+        /^\/contact(?:#inquiry(?:-family-[a-z-]+)?)?$/.test(link.href)
       ) {
         talk++
         expect(link.text, `${path}: a way to the form named otherwise`).toBe('Start a conversation')

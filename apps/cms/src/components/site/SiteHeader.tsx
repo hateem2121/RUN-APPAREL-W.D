@@ -2,7 +2,7 @@ import { SITE_MENU_ID } from '@run-apparel/shared'
 import { CHROME, type ChromeWords } from '../../lib/i18n/chrome'
 import { IntentLink as Link } from './IntentLink'
 import { MotionSwitch } from './MotionSwitch'
-import { NavLinks } from './NavLinks'
+import { NavContactLink, NavLinks } from './NavLinks'
 import { ThemeSwitch } from './ThemeSwitch'
 
 /**
@@ -78,6 +78,7 @@ export function SiteHeader({
         </Link>
 
         <nav className="notch__nav" aria-label={chrome.navLabel}>
+          <NavContactLink />
           <button type="button" className="notch__menu-btn" popoverTarget={SITE_MENU_ID}>
             <span className="notch__icon" aria-hidden="true">
               <span className="notch__icon-line" />

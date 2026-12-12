@@ -121,22 +121,22 @@ describe('siteBarAriaSnapshot', () => {
     expect(siteBarAriaSnapshot('wide', 'RUN APPAREL')).toBe(
       [
         ...head,
-        '    - link "Products"',
         '    - link "Contact"',
+        '    - link "Products"',
         // No language link in the bar or the phone menu since 2026-11-18 (owner).
         motionSwitch,
         theSwitch,
       ].join('\n'),
     )
     expect(siteBarAriaSnapshot('phone-closed', 'RUN APPAREL')).toBe(
-      [...head, '    - button "Menu"'].join('\n'),
+      [...head, '    - link "Contact"', '    - button "Menu"'].join('\n'),
     )
     expect(siteBarAriaSnapshot('phone-open', 'RUN APPAREL')).toBe(
       [
         ...head,
+        '    - link "Contact"',
         '    - button "Menu"',
         '    - link "Products"',
-        '    - link "Contact"',
         '    - link "Guides"',
         motionSwitch,
         theSwitch,

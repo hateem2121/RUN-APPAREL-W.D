@@ -51,14 +51,19 @@ afterEach(() => {
 describe("Header — the website's bar", () => {
   it('links the name home to the site (D5), and each page to the site', () => {
     expect(host.querySelector('a.notch__wordmark')?.getAttribute('href')).toBe(SITE_ORIGIN)
+    const contact = host.querySelector('a.notch__contact')
+    const menuBtn = host.querySelector('button.notch__menu-btn')
+    expect(contact?.textContent).toBe('Contact')
+    expect(contact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
+    // Contact sits inline in the bar before the menu button and is not duplicated inside #site-menu.
+    expect(contact?.nextElementSibling).toBe(menuBtn)
     expect(
       [...host.querySelectorAll(`#${SITE_MENU_ID} a.nav-link`)].map((link) => [
         link.textContent,
         link.getAttribute('href'),
       ]),
     ).toEqual(
-      // The bar's two, then the phone menu's own (VA-37: Guides), all to the site.
-      [...SITE_NAV_LINKS, ...SITE_MENU_LINKS].map(({ href, label }) => [
+      [...SITE_NAV_LINKS.slice(0, -1), ...SITE_MENU_LINKS].map(({ href, label }) => [
         label,
         `${SITE_ORIGIN}${href}`,
       ]),
@@ -139,10 +144,7 @@ describe("Header — the website's bar", () => {
   })
 
   it('carries garment and colour context on the Contact link and updates when colour changes', () => {
-    const contactLink = () =>
-      [...host.querySelectorAll<HTMLAnchorElement>(`#${SITE_MENU_ID} a.nav-link`)].find(
-        (link) => link.textContent === 'Contact',
-      )
+    const contactLink = () => host.querySelector<HTMLAnchorElement>('a.notch__contact')
 
     // Without garment prop, Contact keeps the plain /contact destination.
     expect(contactLink()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
@@ -181,9 +183,7 @@ describe("Header — the website's bar", () => {
           <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'wine' }} />,
         ),
       )
-      const contact = [
-        ...host.querySelectorAll<HTMLAnchorElement>(`#${SITE_MENU_ID} a.nav-link`),
-      ].find((link) => link.textContent === 'Contact' || link.textContent === 'Контакты')
+      const contact = host.querySelector<HTMLAnchorElement>('a.notch__contact')
       expect(contact?.getAttribute('href')).toBe(
         `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
       )

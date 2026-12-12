@@ -88,7 +88,7 @@ for (const size of SIZES) {
       await expect(page.locator('.site-hero .btn--primary')).toHaveText('Start a conversation')
       await expect(page.locator('.site-hero .btn--primary')).toHaveAttribute(
         'href',
-        '/contact#inquiry',
+        '/contact#inquiry-family-teamwear-uniforms',
       )
       await expect(page.locator('.site-hero .site-lede')).toContainText('soccer kits')
     })

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   announcedQuarter,
+  FAMILY_INQUIRY_STARTERS,
   FILE_BOX_NOTE,
+  familyFromHash,
+  familyInquiryHref,
+  familyStarterFromHash,
   fieldError,
   inquiryAdminUrl,
   inquiryNotice,
@@ -28,7 +32,12 @@ import {
 import { EMAIL_INPUT_PATTERN, LOOKS_LIKE_EMAIL } from './inquiry'
 import { MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from './inquiryFileTypes'
-import { fieldErrorRu, inquiryNoticeRu } from './inquiryForm.ru'
+import {
+  FAMILY_INQUIRY_STARTERS_RU,
+  familyStarterFromHashRu,
+  fieldErrorRu,
+  inquiryNoticeRu,
+} from './inquiryForm.ru'
 
 const MB = 1024 * 1024
 
@@ -428,5 +437,60 @@ describe('a link can open the form on one subject, and only on one the form offe
     expect(linkedSubjectId('#inquiry-subject-samples', false)).toBe('inquiry-subject-samples')
     // A reload, Back, or a tap before the script arrived keeps the visitor's own answer.
     expect(linkedSubjectId('#inquiry-subject-samples', true)).toBeNull()
+  })
+})
+
+describe('a buyer-page link can pre-fill category context from an allowlisted hash only', () => {
+  const SLUGS = [
+    'sportswear',
+    'teamwear-uniforms',
+    'casual-wear',
+    'outerwear',
+    'sports-accessories',
+  ] as const
+
+  it('covers all five product families in English and Russian', () => {
+    expect(Object.keys(FAMILY_INQUIRY_STARTERS).sort()).toEqual([...SLUGS].sort())
+    expect(Object.keys(FAMILY_INQUIRY_STARTERS_RU).sort()).toEqual([...SLUGS].sort())
+  })
+
+  it('builds /contact#inquiry-family-<slug> and resolves subject + starter for each allowlisted family', () => {
+    for (const slug of SLUGS) {
+      const href = familyInquiryHref(slug)
+      expect(href).toBe(`/contact#inquiry-family-${slug}`)
+      const hash = new URL(href, 'https://wear-run.com').hash
+      expect(familyFromHash(hash)).toBe(slug)
+      expect(familyStarterFromHash(hash, '')).toBe(FAMILY_INQUIRY_STARTERS[slug])
+      expect(familyStarterFromHash(hash, '   ')).toBe(FAMILY_INQUIRY_STARTERS[slug])
+      expect(familyStarterFromHash(hash, 'Already typed')).toBeNull()
+      expect(familyStarterFromHashRu(hash, '')).toBe(FAMILY_INQUIRY_STARTERS_RU[slug])
+      expect(familyStarterFromHashRu(hash, 'Уже написано')).toBeNull()
+      expect(linkedSubjectId(hash, false)).toBe(SUBJECT_IDS['Request a quote'])
+      expect(linkedSubjectId(hash, true)).toBeNull()
+    }
+  })
+
+  it('falls back to /contact#inquiry for an unknown family slug', () => {
+    expect(familyInquiryHref('injected')).toBe('/contact#inquiry')
+    expect(familyInquiryHref('__proto__')).toBe('/contact#inquiry')
+  })
+
+  // NEGATIVE CONTROL: arbitrary or hostile hash values never produce a starter or subject choice.
+  it.each([
+    '',
+    '#',
+    '#inquiry',
+    '#inquiry-family-',
+    '#inquiry-family-injected',
+    '#inquiry-family-<script>alert(1)</script>',
+    '#inquiry-family-teamwear-uniforms&x=1',
+    '#inquiry-family-__proto__',
+    '#inquiry-family-constructor',
+    'inquiry-family-teamwear-uniforms',
+  ])('ignores non-allowlisted hash %j', (hash) => {
+    expect(familyFromHash(hash)).toBeNull()
+    expect(familyStarterFromHash(hash, '')).toBeNull()
+    expect(familyStarterFromHashRu(hash, '')).toBeNull()
+    expect(linkedSubjectId(hash, false)).toBeNull()
   })
 })

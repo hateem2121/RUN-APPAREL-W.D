@@ -9,6 +9,7 @@ import { ABOUT_PAGE_RU } from '../../lib/aboutPages.ru'
 import { CERTIFICATION_LINES, CERTIFICATION_PROMISE } from '../../lib/companyFacts'
 import { CERTIFICATION_LINES_RU, CERTIFICATION_PROMISE_RU } from '../../lib/companyFacts.ru'
 import { ABOUT_HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
+import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import {
   ABOUT_HERO_PHOTO,
@@ -140,7 +141,14 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
                 {page.hero.partRight} <span className="serif-accent">{page.hero.accent}</span>
               </span>
             </h1>
-            <p className="site-lede about-hero__subtitle">{page.hero.subtitle}</p>
+            <div className="about-hero__foot">
+              <p className="site-lede about-hero__subtitle">{page.hero.subtitle}</p>
+              <div className="site-actions">
+                <Link className="btn btn--primary" href="/contact#inquiry">
+                  {t(locale, 'Start a conversation')}
+                </Link>
+              </div>
+            </div>
           </div>
         </FootEdgeBox>
       </section>
@@ -273,6 +281,9 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
               "Tell us what you're making" block that followed it went, because the footer's own
               prompt asks the same thing directly below. */}
           <div className="site-actions">
+            <Link className="btn btn--primary" href="/contact#inquiry">
+              {t(locale, 'Start a conversation')}
+            </Link>
             <Link className="btn btn--ghost" href={page.crossLink.href}>
               {page.crossLink.name} <span aria-hidden="true">→</span>
             </Link>

@@ -8,6 +8,8 @@ import { careersMessageRu } from '../../lib/careersForm.ru'
 import { joinPhone, LOOKS_LIKE_EMAIL, looksLikePhone } from '../../lib/inquiry'
 import {
   announcedQuarter,
+  familyFromHash,
+  familyStarterFromHash,
   fieldError,
   linkedSubjectId,
   PROGRESS_HEADER,
@@ -20,6 +22,7 @@ import {
   uploadProgressLabel,
 } from '../../lib/inquiryForm'
 import {
+  familyStarterFromHashRu,
   fieldErrorRu,
   SENDING_LABEL_RU,
   SUMMARY_HEADING_RU,
@@ -142,19 +145,35 @@ export function InquiryFormEnhancer({
       }
     }
     /*
-     * A link that names a subject (`/contact#inquiry-subject-samples`, owner, 10 Dec 2026): choose
-     * that answer, unless one is chosen already. Only the five ids in `SUBJECT_IDS` are accepted;
-     * the browser has already scrolled to the answer by itself. Without scripting nothing is chosen
-     * and the form sends as before.
+     * A link that names a subject (`/contact#inquiry-subject-samples`, owner, 10 Dec 2026) or an
+     * allowlisted product family (`/contact#inquiry-family-teamwear-uniforms`): choose the linked
+     * answer unless one is chosen already, and seed an untouched message box with the allowlisted
+     * category sentence without ever echoing raw URL text.
      */
-    const linked = linkedSubjectId(
-      window.location.hash,
-      form.querySelector('input[name="subject"]:checked') !== null,
-    )
-    const answer = linked
-      ? form.querySelector<HTMLInputElement>(`input[type="radio"][name="subject"][id="${linked}"]`)
-      : null
-    if (answer) answer.checked = true
+    if (which === 'inquiry') {
+      const linked = linkedSubjectId(
+        window.location.hash,
+        form.querySelector('input[name="subject"]:checked') !== null,
+      )
+      const answer = linked
+        ? form.querySelector<HTMLInputElement>(
+            `input[type="radio"][name="subject"][id="${linked}"]`,
+          )
+        : null
+      if (answer) answer.checked = true
+
+      const message = form.querySelector<HTMLTextAreaElement>('textarea[name="message"]')
+      const starter = message
+        ? (ru ? familyStarterFromHashRu : familyStarterFromHash)(
+            window.location.hash,
+            message.value,
+          )
+        : null
+      if (message && starter) message.value = starter
+      if (familyFromHash(window.location.hash)) {
+        document.getElementById('inquiry')?.scrollIntoView({ block: 'start' })
+      }
+    }
 
     // Also on a form restored by Back, which keeps its choice.
     syncNeeded()
@@ -504,7 +523,7 @@ export function InquiryFormEnhancer({
       form.removeEventListener('submit', onSubmit)
       window.removeEventListener('pageshow', onShow)
     }
-  }, [messages, which, words])
+  }, [messages, ru, which, words])
 
   useEffect(() => {
     if (focusList.current && problems.length > 0) list.current?.focus()

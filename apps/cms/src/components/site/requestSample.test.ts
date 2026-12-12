@@ -2,16 +2,18 @@ import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { FAMILY_PAGES } from '../../lib/familyPages'
+import { FAMILY_PAGES, familyOf } from '../../lib/familyPages'
 import { FAMILY_PAGES_RU } from '../../lib/familyPages.ru'
 import { GUIDES, guideAt } from '../../lib/guides'
 import { localHref } from '../../lib/i18n/localHref'
 import { guideAtRu } from '../../lib/i18n/ruNames'
-import { SUBJECT_IDS, SUBJECTS, subjectHref } from '../../lib/inquiryForm'
+import { SUBJECT_IDS, SUBJECTS, familyInquiryHref, subjectHref } from '../../lib/inquiryForm'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
+import { AboutPage } from './AboutPage'
 import { ContactPageView } from './ContactPage'
 import { FamilyLanding } from './FamilyLanding'
 import { GuidePage, MID_GUIDE_MIN_SECTIONS } from './GuidePage'
+import { ProductsPageView } from './ProductsPage'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: unknown }) =>
@@ -119,13 +121,50 @@ describe('the seven buyer pages offer "Request a sample" in their closing block'
       const links = sampleLinks(html)
       expect(links.map((link) => link[2])).toEqual([WORDS[locale]])
       expect(links[0]?.[0]).toContain('class="btn btn--ghost"')
-      // In the closing block's row of buttons, after the one to the form, before the email.
+      // In the closing block's row of buttons, after the family-context link to the form, before the email.
+      const familyHref = familyInquiryHref(familyOf(page).slug)
       const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
       const at = closing.indexOf(SAMPLE_HREF)
-      expect(at).toBeGreaterThan(closing.indexOf('href="/contact#inquiry"'))
+      expect(closing).toContain(`href="${familyHref}"`)
+      expect(at).toBeGreaterThan(closing.indexOf(`href="${familyHref}"`))
       expect(at).toBeLessThan(closing.indexOf('href="mailto:'))
       const hero = /<section class="site-hero">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
       expect(hero).not.toContain(SAMPLE_HREF)
+      expect(hero).toContain(`href="${familyHref}"`)
+      expect(hero).toContain('href="https://wa.me/923361777313"')
+      expect(hero).toContain('class="btn btn--ghost"')
+    })
+  }
+})
+
+describe('ProductsPage and AboutPage offer in-page inquiry CTAs in EN and RU', () => {
+  for (const locale of ['en', 'ru'] as const) {
+    const startWords = locale === 'ru' ? 'Обсудить проект' : 'Start a conversation'
+
+    it(`${locale} /products: hero has Start a conversation + WhatsApp, closing has SiteClosing with Request a sample`, async () => {
+      const html = renderToStaticMarkup(
+        (await ProductsPageView({ searchParams: Promise.resolve({}), locale })) as ReactElement,
+      )
+      const hero = /<section class="site-hero[^"]*">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
+      expect(hero).toContain('href="/contact#inquiry"')
+      expect(hero).toContain(startWords)
+      expect(hero).toContain('href="https://wa.me/923361777313"')
+      expect(hero).toContain('WhatsApp')
+      const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
+      expect(closing).toContain('href="/contact#inquiry"')
+      expect(closing).toContain(`href="${SAMPLE_HREF}"`)
+      expect(closing).toContain(WORDS[locale])
+    })
+
+    it(`${locale} /about: hero and closing both offer Start a conversation`, async () => {
+      const html = renderToStaticMarkup((await AboutPage({ locale })) as ReactElement)
+      const hero = /<section class="site-hero[^"]*">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
+      expect(hero).toContain('href="/contact#inquiry"')
+      expect(hero).toContain(startWords)
+      const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
+      expect(closing).toContain('href="/contact#inquiry"')
+      expect(closing).toContain(startWords)
+      expect(closing).toContain('href="/inside-the-factory"')
     })
   }
 
