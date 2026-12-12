@@ -143,10 +143,12 @@ export default defineConfig({
     // radios outside the scrolling row and the Journal was 475-579 px wider than a phone; Firefox did not.
     // `yarnConverter` joined 2026-12-04: the yarn guide's converter, the first guide tool proven in
     // WebKit (its controlled radio chips and `<output>` are what an iPhone visitor uses).
+    // `learnPages` joined 2026-12-12: glossary sticky letter bar and `:root:has(.glossary-letters)`
+    // scroll-padding focus visibility (WCAG 2.2 SC 2.4.11) during forward and reverse tabbing.
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],
