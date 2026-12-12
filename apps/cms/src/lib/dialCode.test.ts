@@ -93,6 +93,13 @@ describe('countryByName (polish D7: the country is typed, with suggestions)', ()
     expect(country?.dial).toBe(dial)
   })
 
+  it('does not let the UK alias interfere with typing Ukraine', () => {
+    expect(countryByName('Ukr')).toBeUndefined()
+    const ukraine = countryByName('Ukraine')
+    expect(ukraine?.code).toBe('UA')
+    expect(ukraine?.dial).toBe('380')
+  })
+
   it('finds nothing for part of a name, or for nothing', () => {
     // A half-typed name must not fill a code: "Paki" is not a country yet.
     expect(countryByName('Paki')).toBeUndefined()
