@@ -192,4 +192,14 @@ describe('telling Google Analytics about a tap', () => {
     expect(sent).not.toContain('923361777313')
     expect(sent).not.toContain('wear-run.com')
   })
+
+  it('drops unlisted lowercase words outside the fixed allow-list', () => {
+    expect(contactPlace('john')).toBeNull()
+    expect(contactPlace('custom-button')).toBeNull()
+
+    const page = fakePage({ started: true })
+    watchContactClicks(page.win, INQUIRY)
+    page.click(page.anchor('https://wa.me/923361777313', { place: 'john' }))
+    expect(page.events()).toEqual([['event', 'contact_click', { method: 'whatsapp' }]])
+  })
 })

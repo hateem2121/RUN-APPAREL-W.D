@@ -77,6 +77,16 @@ describe('ContactPageView form actions', () => {
     })
   }
 
+  it('marks the form Email and WhatsApp links with data-contact-place="form"', async () => {
+    const html = await renderContact('en')
+    const actions = formActionsHtml(html)
+    const contactLinks = [...actions.matchAll(/<a [^>]*>/g)].map((m) => m[0])
+    expect(contactLinks).toHaveLength(2)
+    for (const tag of contactLinks) {
+      expect(tag).toContain('data-contact-place="form"')
+    }
+  })
+
   // NEGATIVE CONTROL: removing the form WhatsApp link causes the helper to return null.
   it('detects when the form WhatsApp link is missing', async () => {
     const html = await renderContact('en')

@@ -22,17 +22,30 @@ export const CONTACT_PLACE_ATTR = 'data-contact-place'
 
 export type ContactMethod = 'whatsapp' | 'phone' | 'email'
 
-const PLACE_TOKEN = /^[a-z][a-z-]{0,31}$/
+const ALLOWED_PLACES: ReadonlySet<string> = new Set([
+  'hero',
+  'form',
+  'details',
+  'inquiry-done',
+  'closing',
+  'footer-tab',
+  'footer',
+  'garment-top',
+  'garment-bar',
+  'garment-section',
+  'garment-error',
+])
 
 /**
- * Normalise a `data-contact-place` value to a short lowercase slug (`hero`, `footer`,
- * `garment-top`) or null. Rejects digits, `@`, `.`, `:`, `/` and spaces so a phone number,
- * email address or URL can never be sent as `place`.
+ * Normalise a `data-contact-place` value against the fixed allow-list of known contact surfaces
+ * (`hero`, `form`, `details`, `inquiry-done`, `closing`, `footer-tab`, `footer`, `garment-top`,
+ * `garment-bar`, `garment-section`, `garment-error`), returning null for anything else so no
+ * phone number, email address, URL, or unlisted word can ever be sent as `place`.
  */
 export function contactPlace(raw: string | null | undefined): string | null {
   if (!raw) return null
   const value = raw.trim().toLowerCase()
-  return PLACE_TOKEN.test(value) ? value : null
+  return ALLOWED_PLACES.has(value) ? value : null
 }
 
 /**

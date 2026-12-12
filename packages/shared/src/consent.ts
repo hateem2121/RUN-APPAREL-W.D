@@ -708,8 +708,8 @@ const IMMEDIATE_BOOT_EVENTS: readonly string[] = [
  * Google's names, sent by the same path (`trackerEvent`, and the queue `startGoogle` empties), so
  * ⚠️ ONLY AFTER ACCEPT, like everything here. PostHog adds the page and the visit, which is what
  * shows the page a lead came from. Nothing typed is sent: the only values are a contact `method`
- * / `place`, a template's id, or a garment code and colour. The privacy page's "records how you
- * use our pages" covers it.
+ * / `place`, a template's id, or a garment code, colour and engagement `trigger` (`dwell` or
+ * `colourway_selected`). The privacy page's "records how you use our pages" covers it.
  */
 export const POSTHOG_LEAD_EVENTS: readonly string[] = [
   'inquiry_sent',

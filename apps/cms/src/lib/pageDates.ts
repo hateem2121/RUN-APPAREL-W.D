@@ -132,7 +132,7 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
  * `/contact` (`ContactPage.tsx`) so `contact_click` carries which button was pressed. No words
  * changed; the JSX source fingerprint moves with the markup.
  */
-const CONTACT_PLACE_ATTRS = '2026-12-12T07:27:31+00:00'
+const CONTACT_PLACE_ATTRS = '2026-12-12T14:26:13+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
@@ -192,7 +192,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/videos/maxfly-360': page(FILM_WATCH, '79a89c063126'),
   '/videos/kura-360': page(FILM_WATCH, '398685ab3397'),
   '/videos/orbx-360': page(FILM_WATCH, '0b1c63c38e4c'),
-  '/privacy': page('2026-12-12T12:40:45+05:00', 'af953f80cee8'),
+  '/privacy': page('2026-12-12T14:26:13+05:00', '236ac75772f7'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 

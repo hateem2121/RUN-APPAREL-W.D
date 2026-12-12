@@ -1089,10 +1089,13 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     expect(fresh.scripts).toHaveLength(0)
     expect(fresh.win.dataLayer).toBeUndefined()
 
-    // Under GPC with no stored Accept
+    // Under GPC with no stored Accept: drive the real boot decision (mirroring ConsentBanner)
     const gpcWin = idleWindow()
     gpcWin.win.navigator = { globalPrivacyControl: true }
-    expect(effectiveConsent(fakeStorage(), gpcWin.win.navigator)).toBe('declined')
+    const gpcChoice = effectiveConsent(fakeStorage(), gpcWin.win.navigator)
+    expect(gpcChoice).toBe('declined')
+    if (gpcChoice === 'accepted') startTrackers(gpcWin.win)
+    expect(gpcWin.win.runTrackersPending).toBeUndefined()
     trackerEvent(gpcWin.win, 'inquiry_sent')
     gpcWin.settle()
     expect(gpcWin.scripts).toHaveLength(0)
@@ -1107,6 +1110,19 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     declined.settle()
     expect(declined.scripts).toHaveLength(0)
     expect(declined.win.dataLayer).toBeUndefined()
+  })
+
+  it('Decline after an early start, before the idle callback runs, still cancels trackers', () => {
+    const { win, scripts, settle } = idleWindow()
+    const storage = fakeStorage()
+    acceptTrackers(win, storage)
+    // contact_click skips TRACKERS_DELAY_MS and queues the first idle callback.
+    trackerEvent(win, 'contact_click', { method: 'whatsapp', place: 'hero' })
+    // Visitor declines before that idle callback runs.
+    declineTrackers(win, storage, jar)
+    settle()
+    expect(scripts).toHaveLength(0)
+    expect(win.dataLayer).toBeUndefined()
   })
 })
 
@@ -1369,13 +1385,17 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     trackerEvent(win, 'inquiry_sent')
     trackerEvent(win, 'contact_click', { method: 'whatsapp', place: 'hero' })
     trackerEvent(win, TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' })
-    trackerEvent(win, 'garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(win, 'garment_3d_engaged', {
+      garment_code: 'R-SNP',
+      colour: 'Wine',
+      trigger: 'dwell',
+    })
     trackerEvent(win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
     expect(seen).toEqual([
       ['inquiry_sent', {}],
       ['contact_click', { method: 'whatsapp', place: 'hero' }],
       [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
-      ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine' }],
+      ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' }],
       ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }],
     ])
   })
