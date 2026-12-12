@@ -254,29 +254,20 @@ export async function ContactPageView({
               )}
             </p>
             {/*
-             * WHAT HAPPENS NEXT (owner, 2026-11-11): who reads it, how the answer comes, and the
-             * first real step, in the site's own facts (`lib/contactSteps.ts` says why). The page's
-             * one main movement (the Notion guide's "guide the scroll", owner's choice): each step
-             * rises in once as it enters the view, on the site's existing reveal, which is off for
-             * a visitor who asks for less motion and leaves every word in place without scripting.
+             * Direct contact bar for phones landing on `#inquiry`: the hero's WhatsApp and email
+             * buttons scroll above the fold on `#inquiry`, so keeping both actions directly above
+             * the form lets mobile buyers tap WhatsApp or start typing without scrolling past the
+             * 3-step guide. Hidden from 1000px where `.inquiry-layout__details` already sits beside
+             * the form; ghost buttons so "Send inquiry" stays the page's sole primary action (CT-08).
              */}
-            <section className="inquiry-steps" aria-labelledby="inquiry-steps-heading">
-              <h3 className="label inquiry-steps__heading" id="inquiry-steps-heading">
-                {ru ? CONTACT_STEPS_HEADING_RU : CONTACT_STEPS_HEADING}
-              </h3>
-              <ol className="inquiry-steps__list">
-                {steps.map((step) => (
-                  <li className="inquiry-steps__item" key={step.number} data-site-reveal>
-                    <span className="inquiry-steps__number" aria-hidden="true">
-                      {step.number}
-                    </span>
-                    <span className="inquiry-steps__text">
-                      <b className="inquiry-steps__title">{step.title}</b> {step.body}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <div className="inquiry-layout__quick">
+              <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+                {t(locale, 'WhatsApp us')}
+              </a>
+              <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+                {t(locale, 'Email us')}
+              </a>
+            </div>
           </div>
 
           <div className="inquiry-layout__main">
@@ -635,6 +626,35 @@ export async function ContactPageView({
               </div>
             </form>
           </div>
+
+          {/*
+           * WHAT HAPPENS NEXT (owner, 2026-11-11): who reads it, how the answer comes, and the
+           * first real step, in the site's own facts (`lib/contactSteps.ts` says why). Kept as its
+           * own grid child (`.inquiry-layout__steps`) so phones see the form first and the 3-step
+           * guide directly below it, while screens from 1000px keep it in the left column beside
+           * the form. Each step rises in once as it enters the view on the site's existing reveal,
+           * which is off for reduced motion and leaves every word in place without scripting.
+           */}
+          <section
+            className="inquiry-steps inquiry-layout__steps"
+            aria-labelledby="inquiry-steps-heading"
+          >
+            <h3 className="label inquiry-steps__heading" id="inquiry-steps-heading">
+              {ru ? CONTACT_STEPS_HEADING_RU : CONTACT_STEPS_HEADING}
+            </h3>
+            <ol className="inquiry-steps__list">
+              {steps.map((step) => (
+                <li className="inquiry-steps__item" key={step.number} data-site-reveal>
+                  <span className="inquiry-steps__number" aria-hidden="true">
+                    {step.number}
+                  </span>
+                  <span className="inquiry-steps__text">
+                    <b className="inquiry-steps__title">{step.title}</b> {step.body}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
           <div className="inquiry-layout__details contact-grid">
             <div className="contact-block">

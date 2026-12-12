@@ -5726,6 +5726,7 @@ a.contact-block__value:focus-visible {
   grid-template-areas:
     "intro"
     "main"
+    "steps"
     "details";
 }
 
@@ -5750,17 +5751,13 @@ a.contact-block__value:focus-visible {
 @media (width >= 1000px) {
   .inquiry-layout {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "intro main"
+      "steps main"
       "details main";
     column-gap: 64px;
     align-items: start;
-  }
-
-  .inquiry-layout__details {
-    grid-template-columns: minmax(0, 1fr);
-    margin-block-start: 24px;
   }
 
   /*

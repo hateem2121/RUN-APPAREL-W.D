@@ -404,9 +404,44 @@ address.contact-block__value {
   text-underline-offset: 3px;
 }
 
+/*
+ * Compact mobile direct-contact bar above the form on `#inquiry` (< 1000px): two ghost buttons
+ * side by side over a hairline divider so WhatsApp, Email and the first form field fit in the
+ * initial 390x844 viewport without horizontal overflow. Hidden at >= 1000px where
+ * `.inquiry-layout__details` already sits beside the form.
+ */
+.inquiry-layout__quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 20px 24px;
+  padding-block-end: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.inquiry-layout__quick .btn {
+  padding-inline: 12px;
+  text-align: center;
+}
+
+.inquiry-layout__steps {
+  grid-area: steps;
+}
+
 .inquiry-layout__details {
   grid-area: details;
-  margin-block-start: 64px;
+  margin-block-start: 32px;
+}
+
+@media (width >= 1000px) {
+  .inquiry-layout__quick {
+    display: none;
+  }
+
+  .inquiry-layout__details {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 24px;
+  }
 }
 
 .inquiry-done__line {
