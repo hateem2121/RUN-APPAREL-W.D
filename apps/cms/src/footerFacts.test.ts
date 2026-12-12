@@ -6,14 +6,14 @@ import { LEAD_TIME } from './lib/companyFacts'
 import { buildLlmsTxt, PROFILES } from './lib/llmsTxt'
 
 /**
- * The owner's footer facts, checked BEFORE they are sent to the live CMS.
+ * The owner's footer facts, checked BEFORE they are entered in the live CMS.
  *
- * Why this exists rather than trusting Payload to refuse a bad value: the owner runs
- * `apply-footer-facts.mjs` themselves, with their own key, in their own terminal. A
- * validation error there is a message they did not write, about a field they did not
- * choose, with no way to tell whether it is their mistake or ours. Every rule the CMS
- * enforces is restated in `problems()` so a bad value fails here instead — on a dry run,
- * in CI, with a sentence that says which value and why.
+ * Why this exists rather than trusting Payload to refuse a bad value: Site Settings can be
+ * changed only by a signed-in admin in the CMS admin UI (12 Dec 2026, owner decision "All
+ * Settings, people only"; previously the owner ran `apply-footer-facts.mjs` with an API key).
+ * Every rule the CMS enforces is restated in `problems()` so a bad value fails here instead —
+ * on a read-only check, in CI, with a sentence that says which value and why — before anyone
+ * types it into `/admin/globals/site-settings` or drifts `FOOTER_FACTS` away from the schema.
  *
  * Each rule is shown CATCHING its fault as well as passing the real values, because a
  * validator that returns [] for everything passes every test written against it. Same
@@ -37,8 +37,8 @@ describe('the footer facts the owner supplied, 2026-09-16', () => {
 
   it('link the Instagram account that exists, never the one Meta disabled', () => {
     // Meta permanently disabled `run_apparel_` on 2026-11-25; the owner swapped in
-    // `runapparel.official` on 2026-12-08. A re-run of --apply with the old row would put the
-    // dead profile back in the footer and in the Organization `sameAs`.
+    // `runapparel.official` on 2026-12-08. Keeping the old row here would put the dead
+    // profile back into the reference list checked against the footer and Organization `sameAs`.
     const urls = FOOTER_FACTS.socialLinks.map((l) => l.url)
     expect(urls).toContain('https://www.instagram.com/runapparel.official')
     expect(urls.join(' ')).not.toContain('run_apparel_')

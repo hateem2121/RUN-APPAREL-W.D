@@ -2984,8 +2984,9 @@ without `PAYLOAD_LOCAL_D1=1` cannot reach the local D1, so every read falls back
 (`apps/cms/e2e/serve.mjs` says so), and those blocks render nothing while blank. With the real
 facts, the layout differed, and only `apps/viewer/e2e/siteFooter.spec.ts` showed it. So, before a
 footer picture: migrate and seed the local D1 (`migrate`, then `seed:cms`, as CI's `e2e-shard`
-does), write the owner's facts into the LOCAL settings from `FOOTER_FACTS` in
-`scripts/apply-footer-facts.mjs` (the same values the live site has), and start `next start`
+does), sign in to the local CMS admin (`/admin/globals/site-settings`) and enter the owner's
+footer facts from `FOOTER_FACTS` in `scripts/apply-footer-facts.mjs` (the same values the live
+site has; API keys can no longer write Site Settings since 12 Dec 2026), and start `next start`
 with `PAYLOAD_LOCAL_D1=1`. The CMS browser suite needs the seed too: without it,
 `apps/cms/e2e/footer.spec.ts` gets a 404 for `/api/public/viewer/n001/wine`.
 
