@@ -87,7 +87,7 @@ test.describe('the menu says where the visitor is — the viewer (VA-37)', () =>
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const products = page.locator('.notch__nav a[href$="/products"]')
     await expect(products).toHaveAttribute('aria-current', 'true')
-    await expect(page.locator('.notch__nav a[href$="/contact"]')).not.toHaveAttribute(
+    await expect(page.locator('.notch__nav a[href*="/contact"]')).not.toHaveAttribute(
       'aria-current',
       /.*/,
     )
@@ -96,6 +96,36 @@ test.describe('the menu says where the visitor is — the viewer (VA-37)', () =>
       'marked by colour alone',
     ).toBe('underline')
     await expect(page.locator('.notch__nav a[href$="/guides"]')).toBeHidden()
+  })
+
+  test('header Contact and footer contact links carry the active garment and colour and follow colourway switches', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('.site-footer__tab')).toHaveCount(1)
+
+    const expectContext = async (colourSlug: string) => {
+      const expected = `https://wear-run.com/contact?garment=n001&colour=${colourSlug}#inquiry`
+      await expect(page.locator('.notch__nav a[href*="/contact"]')).toHaveAttribute(
+        'href',
+        expected,
+      )
+      await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', expected)
+      await expect(
+        page.locator('.footer-legal a').filter({ hasText: /^Contact$/ }),
+      ).toHaveAttribute('href', expected)
+    }
+
+    await expectContext('wine')
+
+    const secondTab = page.getByRole('tab').nth(1)
+    await secondTab.click()
+    await expect(page).toHaveURL(/\/n001\/[a-z0-9-]+$/)
+    const nextColour = new URL(page.url()).pathname.split('/').pop() ?? ''
+    expect(nextColour).not.toBe('wine')
+    await expectContext(nextColour)
   })
 })
 
