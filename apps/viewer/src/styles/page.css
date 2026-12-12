@@ -774,7 +774,7 @@
    * `useIdentityInAside.test.tsx`, which reads this file.
    */
   .product-info--aside {
-    gap: 12px;
+    gap: 8px;
   }
 
   /*
@@ -821,7 +821,7 @@
   .stage__contact {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   .stage__contact .btn {
@@ -841,8 +841,8 @@
    after the two-column block, which it must beat by order. */
 @media (min-width: 1024px) and (min-height: 620px) and (orientation: landscape) {
   .stage__aside {
-    gap: 16px;
-    padding-block: 12px;
+    gap: 10px;
+    padding-block: 4px;
   }
 }
 
@@ -3012,7 +3012,9 @@ summary.spec-item__row:focus-visible {
      flex item will not shrink below its longest word: the Russian button ran 84px past the screen
      (audit 2026-11-28). It may shrink now, and a word that cannot fit breaks inside its own button. */
   min-width: 0;
-  padding: 6px 10px;
+  /* 8px vertical padding holds a 2-line label at 48px (< 50px ceiling, matching the 48.6px
+     single-line baseline so --action-bar-h stays 65px and .colourways__name clears .consent__card). */
+  padding: 8px 10px;
   line-height: 1.25;
   text-align: center;
   overflow-wrap: break-word;
@@ -3468,7 +3470,7 @@ summary.spec-item__row:focus-visible {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       align-items: start;
-      gap: 8px 4px;
+      gap: 4px 4px;
     }
 
     .stage__aside .colourways__list:has(> :nth-child(4):last-child) {
