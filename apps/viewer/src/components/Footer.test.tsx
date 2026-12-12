@@ -83,6 +83,9 @@ describe('Footer', () => {
     // detail to read, not a prefilled message to send.
     const mailto = links().find((a) => (a.getAttribute('href') ?? '').startsWith('mailto:'))
     expect(mailto?.getAttribute('href')).not.toContain('?')
+    expect(mailto?.closest('[data-contact-place]')?.getAttribute('data-contact-place')).toBe(
+      'footer',
+    )
   })
 
   it("offers routes out that are not an enquiry: the website's own pages", () => {

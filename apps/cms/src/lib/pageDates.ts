@@ -127,6 +127,13 @@ const FILM_WATCH = '2026-12-11T23:40:55+05:00'
  */
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
+/**
+ * `data-contact-place` attributes on the buyer pages' closing links (`FamilyLanding.tsx`) and on
+ * `/contact` (`ContactPage.tsx`) so `contact_click` carries which button was pressed. No words
+ * changed; the JSX source fingerprint moves with the markup.
+ */
+const CONTACT_PLACE_ATTRS = '2026-12-12T07:27:31+00:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words between №04 and №05, on /ru too (15:28:49), the parser-based
   // fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES). Before:
@@ -140,13 +147,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 10 Dec 2026: the clients' words before the questions, on the Russian twins too (15:28:49), and
   // "Request a sample" in the closing row (15:15:55), both dated by the parser-based fingerprint
   // (PARSER_FINGERPRINT; FOOTBALL_KIT_PAGE before).
-  '/custom-teamwear-manufacturer': page(MINIMUM_SITEWIDE, '9cd118d6b8a3'),
-  '/custom-activewear-manufacturer': page(MINIMUM_SITEWIDE, '264a4d2af579'),
-  '/custom-outerwear-manufacturer': page(MINIMUM_SITEWIDE, '3fd33d88936b'),
-  '/custom-sports-accessories-manufacturer': page(PARSER_FINGERPRINT, '458130e457b7'),
-  '/custom-soccer-ball-manufacturer': page(PARSER_FINGERPRINT, 'c6d311fbf719'),
-  '/custom-football-kit-manufacturer': page(MINIMUM_SITEWIDE, 'be51164ddac9'),
-  '/private-label-casual-wear-manufacturer': page(MINIMUM_SITEWIDE, '045bf739c14e'),
+  '/custom-teamwear-manufacturer': page(CONTACT_PLACE_ATTRS, 'a5ca73ccdc88'),
+  '/custom-activewear-manufacturer': page(CONTACT_PLACE_ATTRS, '1d72efbf7696'),
+  '/custom-outerwear-manufacturer': page(CONTACT_PLACE_ATTRS, 'e87cf6b63349'),
+  '/custom-sports-accessories-manufacturer': page(CONTACT_PLACE_ATTRS, 'bf7082dbc504'),
+  '/custom-soccer-ball-manufacturer': page(CONTACT_PLACE_ATTRS, '29ecef65040b'),
+  '/custom-football-kit-manufacturer': page(CONTACT_PLACE_ATTRS, '41da7f70d15a'),
+  '/private-label-casual-wear-manufacturer': page(CONTACT_PLACE_ATTRS, '2c0144ef7b0b'),
   '/guides': page(MINIMUM_SITEWIDE, '2a68f27673e7'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
@@ -166,7 +173,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner, 2026-11-11T09:35:13+00:00),
   // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
   // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page(MINIMUM_SITEWIDE, '31102399a4bf'),
+  '/contact': page(CONTACT_PLACE_ATTRS, '4cd94b61a169'),
   // A free template is a request the owner decides (owner, 2026-12-11), its section corrected after the
   // review passes the same day (the updates paragraph, "we" decide, Resend's second job); the time
   // `date` printed after the last. Before:

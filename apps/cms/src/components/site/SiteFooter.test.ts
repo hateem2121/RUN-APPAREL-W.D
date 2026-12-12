@@ -38,6 +38,8 @@ describe('SiteFooter', () => {
     // Not the default address: a tab that ignored the CMS and drew the default would pass with it.
     const out = html({ ...base, email: 'sales@example.com' })
     expect(out).toContain('class="site-footer__tab" href="mailto:sales@example.com"')
+    expect(out).toContain('data-contact-place="footer-tab"')
+    expect(out).toContain('class="footer-block footer-block--contact" data-contact-place="footer"')
     expect(out).not.toContain('site-footer__tab" href="/contact"')
     route.path = '/products'
   })

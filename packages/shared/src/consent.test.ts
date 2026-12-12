@@ -1035,6 +1035,79 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     const last = Array.from((win.dataLayer ?? []).at(-1) as ArrayLike<unknown>)
     expect(last).toEqual(['event', 'contact_click', { method: 'email' }])
   })
+
+  it.each([
+    ['inquiry_sent', {}],
+    ['contact_click', { method: 'whatsapp', place: 'hero' }],
+    [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
+  ] as const)(
+    'after Accept, a queued lead event (%s) boots trackers at once instead of waiting for TRACKERS_DELAY_MS',
+    (eventName, params) => {
+      const { win, scripts, goIdle, settle } = idleWindow()
+      const storage = fakeStorage()
+      acceptTrackers(win, storage)
+      // 0 ms elapsed: nothing has booted yet.
+      goIdle()
+      expect(scripts).toHaveLength(0)
+
+      // Lead event fires while trackers are pending: boots immediately on the next idle slice.
+      trackerEvent(win, eventName, { ...params })
+      goIdle()
+      expect(scripts).toHaveLength(1)
+      expect(scripts[0]?.src).toContain('googletagmanager.com')
+      const queue = (win.dataLayer ?? []).map((e) => Array.from(e as ArrayLike<unknown>))
+      expect(queue.map((e) => e[0])).toEqual(['consent', 'js', 'config', 'event'])
+      expect(queue.at(-1)).toEqual(['event', eventName, params])
+
+      // Remaining trackers finish, and the original 3 s timer firing later does NOT double-boot.
+      settle()
+      expect(scripts).toHaveLength(4)
+      vi.advanceTimersByTime(TRACKERS_DELAY_MS * 2)
+      settle()
+      expect(scripts).toHaveLength(4)
+    },
+  )
+
+  it('a non-lead event during the wait does NOT bypass TRACKERS_DELAY_MS', () => {
+    const { win, scripts, goIdle } = idleWindow()
+    startTrackers(win)
+    trackerEvent(win, 'language_note_shown', { lang: 'ru' })
+    goIdle()
+    expect(scripts).toHaveLength(0)
+    vi.advanceTimersByTime(TRACKERS_DELAY_MS)
+    goIdle()
+    expect(scripts).toHaveLength(1)
+  })
+
+  it('before Accept, after Decline, or under GPC, a lead event never queues or boots trackers', () => {
+    // Before Accept
+    const fresh = idleWindow()
+    trackerEvent(fresh.win, 'inquiry_sent')
+    trackerEvent(fresh.win, 'contact_click', { method: 'whatsapp', place: 'hero' })
+    trackerEvent(fresh.win, TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' })
+    fresh.settle()
+    expect(fresh.scripts).toHaveLength(0)
+    expect(fresh.win.dataLayer).toBeUndefined()
+
+    // Under GPC with no stored Accept
+    const gpcWin = idleWindow()
+    gpcWin.win.navigator = { globalPrivacyControl: true }
+    expect(effectiveConsent(fakeStorage(), gpcWin.win.navigator)).toBe('declined')
+    trackerEvent(gpcWin.win, 'inquiry_sent')
+    gpcWin.settle()
+    expect(gpcWin.scripts).toHaveLength(0)
+    expect(gpcWin.win.dataLayer).toBeUndefined()
+
+    // After Decline during the wait
+    const declined = idleWindow()
+    const storage = fakeStorage()
+    acceptTrackers(declined.win, storage)
+    declineTrackers(declined.win, storage, jar)
+    trackerEvent(declined.win, 'inquiry_sent')
+    declined.settle()
+    expect(declined.scripts).toHaveLength(0)
+    expect(declined.win.dataLayer).toBeUndefined()
+  })
 })
 
 /** Every call made to Meta's queue, as plain arrays, oldest first. */
@@ -1278,30 +1351,40 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     return { win: win as unknown as Parameters<typeof trackerEvent>[0], timers }
   }
 
-  it('names the three that mean a buyer reached out', () => {
+  it('names the five lead and viewer garment events forwarded to PostHog', () => {
     expect([...POSTHOG_LEAD_EVENTS].sort()).toEqual(
-      ['contact_click', 'inquiry_sent', TEMPLATE_DOWNLOADED_EVENT].sort(),
+      [
+        'ask_about_garment',
+        'contact_click',
+        'garment_3d_engaged',
+        'inquiry_sent',
+        TEMPLATE_DOWNLOADED_EVENT,
+      ].sort(),
     )
   })
 
-  it('sends each lead to PostHog with only its own small values', () => {
+  it('sends each lead and viewer garment event to PostHog with only its own small values', () => {
     const seen: Captured = []
     const { win } = started(seen)
     trackerEvent(win, 'inquiry_sent')
-    trackerEvent(win, 'contact_click', { method: 'whatsapp' })
+    trackerEvent(win, 'contact_click', { method: 'whatsapp', place: 'hero' })
     trackerEvent(win, TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' })
+    trackerEvent(win, 'garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine' })
+    trackerEvent(win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
     expect(seen).toEqual([
       ['inquiry_sent', {}],
-      ['contact_click', { method: 'whatsapp' }],
+      ['contact_click', { method: 'whatsapp', place: 'hero' }],
       [TEMPLATE_DOWNLOADED_EVENT, { template: 'tech-pack' }],
+      ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine' }],
+      ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }],
     ])
   })
 
   it('keeps every other event out of PostHog (Google still hears it)', () => {
     const seen: Captured = []
     const { win } = started(seen)
-    trackerEvent(win, 'ask_about_garment', { garment: 'rxps' })
-    trackerEvent(win, 'garment_3d_engaged')
+    trackerEvent(win, 'job_application_sent')
+    trackerEvent(win, 'language_note_shown', { lang: 'ru' })
     expect(seen).toEqual([])
     expect((win as unknown as { dataLayer: unknown[] }).dataLayer.length).toBeGreaterThan(0)
   })

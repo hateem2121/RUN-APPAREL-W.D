@@ -137,7 +137,7 @@ export function SiteFooter({
           <div className="footer-grow" />
 
           <div className="footer-facts">
-            <div className="footer-block footer-block--contact">
+            <div className="footer-block footer-block--contact" data-contact-place="footer">
               <h3>{words.contact}</h3>
               <ul>
                 <li>

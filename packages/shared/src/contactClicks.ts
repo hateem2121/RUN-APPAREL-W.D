@@ -17,7 +17,23 @@ import { type TrackerWindow, trackerEvent } from './consent.ts'
  */
 export const CONTACT_CLICK_EVENT = 'contact_click'
 
+/** HTML attribute naming which button or section a contact link sits in (`hero`, `footer`, …). */
+export const CONTACT_PLACE_ATTR = 'data-contact-place'
+
 export type ContactMethod = 'whatsapp' | 'phone' | 'email'
+
+const PLACE_TOKEN = /^[a-z][a-z-]{0,31}$/
+
+/**
+ * Normalise a `data-contact-place` value to a short lowercase slug (`hero`, `footer`,
+ * `garment-top`) or null. Rejects digits, `@`, `.`, `:`, `/` and spaces so a phone number,
+ * email address or URL can never be sent as `place`.
+ */
+export function contactPlace(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const value = raw.trim().toLowerCase()
+  return PLACE_TOKEN.test(value) ? value : null
+}
 
 /**
  * Which kind of contact a link is, or null when it is not one.
@@ -65,8 +81,8 @@ export interface ClickWindow extends TrackerWindow {
 }
 
 /**
- * Send one `contact_click` to Google Analytics for each tap on a contact link. Returns the call
- * that stops listening.
+ * Send one `contact_click` to Google Analytics (and PostHog/Meta) for each tap on a contact link.
+ * Returns the call that stops listening.
  *
  * ⚠️ IT LISTENS FROM THE START, NOT FROM `startTrackers`. `trackerEvent` checks, at the moment of
  * the tap, whether the visitor accepted, so a tap before Accept or after Decline queues nothing
@@ -76,8 +92,9 @@ export interface ClickWindow extends TrackerWindow {
  *
  * ⚠️ CAPTURE PHASE, so a link whose own handler stops the click still counts.
  *
- * ⚠️ THE EVENT CARRIES THE METHOD AND NOTHING ELSE. Never the number or the address: Analytics
- * already records the page, and a contact detail is not something to send to a third party.
+ * ⚠️ THE EVENT CARRIES ONLY THE METHOD AND (WHEN MARKED) THE PLACE SLUG. Never the number or the
+ * address: Analytics already records the page, and a contact detail is not something to send to a
+ * third party.
  */
 export function watchContactClicks(win: ClickWindow, inquiryEmail: string): () => void {
   const onClick = (event: { target: unknown }) => {
@@ -85,10 +102,16 @@ export function watchContactClicks(win: ClickWindow, inquiryEmail: string): () =
       closest?: (selector: string) => { getAttribute(name: string): string | null } | null
     } | null
     if (!target || typeof target.closest !== 'function') return
-    const href = target.closest('a[href]')?.getAttribute('href')
+    const link = target.closest('a[href]')
+    const href = link?.getAttribute('href')
     if (!href) return
     const method = contactMethod(href, inquiryEmail)
-    if (method) trackerEvent(win, CONTACT_CLICK_EVENT, { method })
+    if (!method) return
+    const place = contactPlace(
+      link?.getAttribute(CONTACT_PLACE_ATTR) ??
+        target.closest(`[${CONTACT_PLACE_ATTR}]`)?.getAttribute(CONTACT_PLACE_ATTR),
+    )
+    trackerEvent(win, CONTACT_CLICK_EVENT, place ? { method, place } : { method })
   }
   win.document.addEventListener('click', onClick, true)
   return () => win.document.removeEventListener('click', onClick, true)

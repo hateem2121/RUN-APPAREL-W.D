@@ -96,7 +96,7 @@ export function UnreachableState({
         a failed fetch needs. A crash needs a real reload; `ReloadPageButton` does
         that, and waits while offline.
       */}
-      <div className="unavailable__actions">
+      <div className="unavailable__actions" data-contact-place="garment-error">
         <button
           type="button"
           className="btn btn--primary"
@@ -185,7 +185,7 @@ export function CrashedState({
       <span className="label">{words().labelPageError}</span>
       <h1 className="display display--hero">{headingWithAccent(words().headingPageError)}</h1>
       <p style={{ color: 'var(--muted)' }}>{words().bodyPageError}</p>
-      <div className="unavailable__actions">
+      <div className="unavailable__actions" data-contact-place="garment-error">
         <ReloadPageButton online={online} reload={reload} />
         <a
           className="btn btn--ghost"
@@ -269,7 +269,7 @@ export function UnavailableState({ settings }: { settings?: ViewerSiteSettings }
         it must have exactly one obvious next step. A second ghost does not change
         that — the warning recorded then was against THREE ghosts and no primary.
       */}
-      <div className="unavailable__actions">
+      <div className="unavailable__actions" data-contact-place="garment-error">
         <a
           className="btn btn--primary"
           href={buildMailtoUrl(site.email, enquiry)}
