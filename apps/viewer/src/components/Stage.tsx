@@ -267,10 +267,12 @@ export function Stage({
   const retryWaiting = downloadAttempt > 1 && bytesLoaded === 0
   /**
    * What <model-viewer> is actually given: a `blob:` URL once we have fetched the
-   * file ourselves, or the plain URL if that failed.
+   * file ourselves.
    *
-   * The element is not rendered until this is set, which is load-bearing — with
-   * both the element and our fetch active at once the file downloads twice.
+   * `<model-viewer>` mounts as soon as `libReady && !fallback` holds so WebGL setup
+   * and HDR environment baking run alongside the GLB transfer, with `src` omitted
+   * (`undefined`) until this is set — omitting `src` is load-bearing, because giving
+   * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
 
@@ -654,11 +656,13 @@ export function Stage({
       }
       const onCameraChange = (event: Event) => {
         const detail = (event as CustomEvent<{ source?: string }>).detail
-        if (detail?.source === 'user-interaction') {
+        if (detail?.source === 'user-interaction' && loadedSrcRef.current) {
           setActiveView(null)
           // They have found it. `user-interaction` is model-viewer's own word for
           // "a human did this", so the programmatic sweep below cannot dismiss
-          // its own cue by firing this handler.
+          // its own cue by firing this handler. Gated on `loadedSrcRef.current`
+          // so drags over the blurred placeholder (`pointer-events: none`) while
+          // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
           dismissCue()
         }
         // Retune the pan for the new zoom level — see src/lib/adaptive-pan.ts.
@@ -757,6 +761,15 @@ export function Stage({
     // ref callback — which would detach and reattach every model event listener.
     [product.productCode, separateMode, dismissCue],
   )
+
+  // Keep the pending variant in sync if the visitor switches colourway while the
+  // GLB is still downloading. `attachRef` only writes `firstVariantRef.current` on
+  // mount, so without this the initial variant flashes for 13-22 ms after `load`.
+  useEffect(() => {
+    if (!separateMode && !modelLoaded && mvRef.current) {
+      mvRef.current.variantName = displayed.variantId
+    }
+  }, [displayed.variantId, modelLoaded, separateMode])
 
   // Apply the colourway currently being displayed — the hovered one if there is
   // one, otherwise the selected one.
@@ -1447,11 +1460,11 @@ export function Stage({
             </g>
           </svg>
 
-          {libReady && resolvedSrc && !fallback && (
+          {libReady && !fallback && (
             <model-viewer
               ref={attachRef}
               className="stage__model"
-              src={resolvedSrc}
+              src={resolvedSrc ?? undefined}
               alt={selected.altText}
               camera-controls=""
               camera-orbit={product.camera.frontCameraOrbit}
