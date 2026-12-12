@@ -123,6 +123,74 @@ test.describe('the colourway photo while the model downloads', () => {
     expect(started.hdr!).toBeLessThan(glbFinished!)
   })
 
+  test('model-viewer mounts before the GLB finishes, with no src during download and no duplicate fetches', async ({
+    page,
+  }) => {
+    await throttle(page)
+    const glbRequests: string[] = []
+    const hdrRequests: string[] = []
+    let glbFinished = false
+    let releaseGlb!: () => void
+    const glbGate = new Promise<void>((resolve) => {
+      releaseGlb = resolve
+    })
+
+    page.on('request', (request) => {
+      const url = request.url()
+      if (url.endsWith('.glb')) glbRequests.push(url)
+      if (url.endsWith('/env/studio-soft.hdr')) hdrRequests.push(url)
+    })
+    page.on('requestfinished', (request) => {
+      if (request.url().endsWith('.glb')) glbFinished = true
+    })
+
+    await page.route('**/*.glb', async (route) => {
+      await glbGate
+      await route.continue()
+    })
+
+    try {
+      await page.goto('/n001/wine')
+
+      // `<model-viewer>` mounts as soon as the module and HDR lighting are ready,
+      // while the `.glb` response is still held open.
+      await page.locator('model-viewer').waitFor({ state: 'attached', timeout: 20_000 })
+      const duringDownload = await page.evaluate(() => {
+        const mv = document.querySelector('model-viewer') as
+          | (HTMLElement & { src?: string | null; loaded?: boolean })
+          | null
+        return {
+          mounted: mv !== null,
+          srcProp: mv?.src ?? null,
+          srcAttr: mv?.getAttribute('src') ?? null,
+          loaded: Boolean(mv?.loaded),
+        }
+      })
+      expect(duringDownload.mounted, 'model-viewer did not mount before GLB finished').toBe(true)
+      expect(
+        duringDownload.srcProp,
+        'model-viewer must not have a src property during download',
+      ).toBeFalsy()
+      expect(
+        duringDownload.srcAttr,
+        'model-viewer must not have a src attribute during download',
+      ).toBeNull()
+      expect(duringDownload.loaded, 'model-viewer reported loaded before GLB finished').toBe(false)
+      expect(glbFinished, 'GLB had already finished before mount check').toBe(false)
+    } finally {
+      releaseGlb()
+    }
+
+    await page.waitForFunction(
+      () =>
+        Boolean((document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded),
+      undefined,
+      { timeout: 60_000 },
+    )
+    expect(glbRequests, 'the GLB must be fetched exactly once').toHaveLength(1)
+    expect(hdrRequests, 'the HDR environment must be fetched exactly once').toHaveLength(1)
+  })
+
   /*
    * THE PICTURE BEFORE THE MODEL (polish F13, 2026-10-04). The audit measured the live page at
    * 1.6 Mbit/s: an empty stage for 3 s and the blurred picture only at about 12 s, though the
