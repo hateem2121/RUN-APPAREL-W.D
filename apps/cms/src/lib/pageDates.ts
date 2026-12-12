@@ -167,9 +167,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // the phone became required (2026-11-10T22:50:33+05:00), the wide AVIF hero
   // (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
   '/contact': page(MINIMUM_SITEWIDE, '31102399a4bf'),
-  // /privacy: the three sentences naming Stitch Loop, the Google tool that can read what PostHog, Sentry and
-  // Cloudflare keep (owner's wording and his yes to the review's finding, 2026-12-12); the time `date` printed
-  // after the edit. Before:
+  // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
+  // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
+  // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that
+  // can read what PostHog, Sentry and Cloudflare keep (owner's wording, 2026-12-12T11:39:35+05:00);
   // a free template is a request the owner decides (owner, 2026-12-11T09:21:14+05:00), its section
   // corrected after the review passes the same day (the updates paragraph, "we" decide, Resend's second job);
   // the template paragraph naming all four free templates (2026-12-10T20:33:18+05:00), Meta's two
@@ -182,7 +183,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/videos/maxfly-360': page(FILM_WATCH, '79a89c063126'),
   '/videos/kura-360': page(FILM_WATCH, '398685ab3397'),
   '/videos/orbx-360': page(FILM_WATCH, '0b1c63c38e4c'),
-  '/privacy': page('2026-12-12T11:39:35+05:00', '2e7754fe3f6f'),
+  '/privacy': page('2026-12-12T12:40:45+05:00', 'af953f80cee8'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 
