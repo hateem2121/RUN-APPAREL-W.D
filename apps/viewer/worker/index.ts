@@ -435,16 +435,17 @@ export default {
       return asset
     }
 
-    // Not a garment link, not a GET, or not a crawler → what this project served before the
+    // Not a garment link, not a GET/HEAD, or not a crawler → what this project served before the
     // Worker existed, plus, on a person's garment page, its data when the edge has it in time.
     if (
       !route ||
-      request.method !== 'GET' ||
+      (request.method !== 'GET' && request.method !== 'HEAD') ||
       !CRAWLER.test(request.headers.get('user-agent') ?? '')
     ) {
       // A person's garment page: its data from the edge, if it comes within the budget, starting
       // with the page itself (personPayload.ts has the measurements, owner 2026-11-15). The fetch
-      // runs on past the budget so its answer is kept for the next visitor.
+      // runs on past the budget so its answer is kept for the next visitor. Kept GET-only so
+      // browser HEAD requests never trigger CMS fetches.
       const person = route && request.method === 'GET' ? route : null
       const pending = person ? loadPayload(env, person, url.origin, ctx) : null
       if (pending) ctx.waitUntil(pending.catch(() => null))
@@ -453,8 +454,8 @@ export default {
         env.ASSETS.fetch(person ? withoutValidators(request) : request),
         pending ? withinBudget(pending, PERSON_PAYLOAD_BUDGET_MS) : Promise.resolve(null),
       ])
-      // A Russian page's shell says `lang="ru"` (pageLanguage.ts); an English one is untouched.
-      const asset = withPageLanguage(shell, lang)
+      // A Russian page's shell says `lang="ru"` (pageLanguage.ts); an English one or HEAD is untouched.
+      const asset = request.method === 'HEAD' ? shell : withPageLanguage(shell, lang)
 
       /**
        * A path that cannot be a product page answers 404 — with the SAME body.
@@ -484,7 +485,7 @@ export default {
           request,
           withDocumentIsolation(
             withNoTransform(
-              new Response(asset.body, {
+              new Response(request.method === 'HEAD' ? null : asset.body, {
                 status: 404,
                 statusText: 'Not Found',
                 headers: asset.headers,
@@ -513,7 +514,7 @@ export default {
     }
 
     const [response, payload] = await Promise.all([
-      env.ASSETS.fetch(request),
+      env.ASSETS.fetch(withoutValidators(request)),
       loadPayload(env, route, url.origin, ctx),
     ])
 
@@ -527,11 +528,16 @@ export default {
      * keep the two apart, or a person could be handed a robot's "not found".
      */
     if (payload === MISSING) {
-      if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response
+      if (
+        response.status !== 200 ||
+        !(response.headers.get('content-type') ?? '').includes('text/html')
+      ) {
+        return response
+      }
       return withCompression(
         request,
         withDocumentIsolation(
-          new Response(response.body, {
+          new Response(request.method === 'HEAD' ? null : response.body, {
             status: 404,
             statusText: 'Not Found',
             headers: applyCrawlerCacheHeaders(new Headers(response.headers)),
@@ -541,10 +547,34 @@ export default {
     }
     if (!payload) {
       // No data in time: the shell still says which language it is in (pageLanguage.ts).
-      const shell = withPageLanguage(response, pageLanguage(url.pathname))
+      const shell =
+        request.method === 'HEAD'
+          ? response
+          : withPageLanguage(response, pageLanguage(url.pathname))
       return withCompression(request, withDocumentIsolation(withNoTransform(shell)))
     }
-    if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response
+    if (
+      response.status !== 200 ||
+      !(response.headers.get('content-type') ?? '').includes('text/html')
+    ) {
+      return response
+    }
+
+    // HEAD carries no body, so skip HTMLRewriter while keeping crawler cache, isolation, and
+    // compression headers consistent with GET (2026-12-12).
+    if (request.method === 'HEAD') {
+      const headers = applyCrawlerCacheHeaders(new Headers(response.headers))
+      return withCompression(
+        request,
+        withDocumentIsolation(
+          new Response(null, {
+            status: response.status,
+            statusText: response.statusText,
+            headers,
+          }),
+        ),
+      )
+    }
 
     const transformed = applyPreview(
       response,

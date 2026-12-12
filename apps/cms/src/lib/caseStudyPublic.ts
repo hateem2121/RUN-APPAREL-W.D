@@ -37,6 +37,33 @@ export const caseStudyQuery = (slug: string): FindArgs => ({
   pagination: false,
 })
 
+/**
+ * Lightweight query for the home page and buyer-page quotes: depth 0 with only the ten scalar
+ * fields `toCaseStudy` + `clientQuotes` read, skipping `images`, `shareImage` and
+ * `relatedProducts` hydration.
+ */
+export const clientQuotesQuery = (): FindArgs => ({
+  collection: 'case-studies',
+  where: PUBLISHED,
+  draft: false,
+  sort: '-firstPublishedAt',
+  limit: 100,
+  depth: 0,
+  pagination: false,
+  select: {
+    _status: true,
+    slug: true,
+    title: true,
+    firstPublishedAt: true,
+    updatedAt: true,
+    clientPermission: true,
+    clientNamed: true,
+    clientName: true,
+    clientQuote: true,
+    quoteAttribution: true,
+  },
+})
+
 export type CaseStudyView = {
   slug: string
   path: string
@@ -160,6 +187,12 @@ export function clientQuotes(studies: readonly CaseStudyView[]): ClientQuote[] {
 export async function readPublishedCaseStudies(find: Find): Promise<CaseStudyView[]> {
   const { docs } = await find(caseStudiesQuery())
   return studies(docs)
+}
+
+/** Published anonymous quotes only, using the depth-0 scalar query and the same projection rules. */
+export async function readPublishedClientQuotes(find: Find): Promise<ClientQuote[]> {
+  const { docs } = await find(clientQuotesQuery())
+  return clientQuotes(studies(docs))
 }
 
 export async function readPublishedCaseStudy(

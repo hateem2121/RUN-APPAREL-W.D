@@ -144,11 +144,9 @@ describe('per-render deduplication during kept-page draws', () => {
       await content.getJournalPost('how-we-grade-tech-fleece')
       await content.getJournalPost('another-slug')
 
-      await Promise.all([
-        content.getCaseStudies(),
-        content.getCaseStudies(),
-        content.getClientQuotes(),
-      ])
+      await Promise.all([content.getCaseStudies(), content.getCaseStudies()])
+      await Promise.all([content.getClientQuotes(), content.getClientQuotes()])
+      await content.getClientQuotes()
 
       await Promise.all([
         content.getCaseStudy('nordic-running-club-shell'),
@@ -166,11 +164,12 @@ describe('per-render deduplication during kept-page draws', () => {
       },
       {},
     )
-    // products: 1, journal-posts: 1 list + 2 distinct slugs = 3, case-studies: 1 list + 2 distinct slugs = 3
+    // products: 1, journal-posts: 1 list + 2 distinct slugs = 3,
+    // case-studies: 1 full list + 1 depth-0 quotes list + 2 distinct slugs = 4
     expect(countsByCollection).toEqual({
       products: 1,
       'journal-posts': 3,
-      'case-studies': 3,
+      'case-studies': 4,
     })
   })
 

@@ -17,7 +17,14 @@
  * address, so it matches the cards' full `https://wear-run.com/products/…` links on the live site.
  */
 export const GARMENT_PREFETCH_RULES = JSON.stringify({
-  prefetch: [{ where: { href_matches: '/products/*/*' }, eagerness: 'conservative' }],
+  prefetch: [
+    {
+      where: {
+        or: [{ href_matches: '/products/*/*' }, { href_matches: '/ru/products/*/*' }],
+      },
+      eagerness: 'conservative',
+    },
+  ],
 })
 
 /**

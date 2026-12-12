@@ -174,6 +174,7 @@ export const FOOTER_RU: Readonly<Record<string, string>> = {
     'Поставщики: ISO 9001, OEKO-TEX, GRS; аудиты amfori BSCI',
   'Both companies: registered with the SECP': 'Обе компании: зарегистрированы в SECP',
   'SME Climate Hub: Committed': 'SME Climate Hub: взяли обязательство',
+  'SME Climate Hub Committed 2026': 'SME Climate Hub: взяли обязательство, 2026',
   '32.41° N · 74.46° E': '32.41° с. ш. · 74.46° в. д.',
 }
 

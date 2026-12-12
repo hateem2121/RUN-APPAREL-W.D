@@ -1,5 +1,7 @@
+import { variesOnUserAgent } from './crawlerCacheHeaders'
+
 /**
- * Put `no-transform` on the HTML a VISITOR actually asks for.
+ * Put `no-transform` and `Vary: User-Agent` on the HTML a VISITOR actually asks for.
  *
  * ⚠️ `dist/_headers` already carries it — and it has never once applied to a garment.
  * The rule is written against `/index.html`, but `_headers` matches the REQUEST PATH and
@@ -84,8 +86,20 @@ export function withNoTransform(response: Response): Response {
   if (response.status !== 200) return response
   if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response
   const cacheControl = response.headers.get('cache-control') ?? ''
-  if (cacheControl.includes('no-transform')) return response
+  const hasNoTransform = cacheControl.includes('no-transform')
+  const hasVaryUserAgent = variesOnUserAgent(response.headers.get('vary'))
+  if (hasNoTransform && hasVaryUserAgent) return response
   const next = new Response(response.body, response)
-  next.headers.set('cache-control', cacheControl ? `${cacheControl}, no-transform` : 'no-transform')
+  if (!hasNoTransform) {
+    next.headers.set(
+      'cache-control',
+      cacheControl ? `${cacheControl}, no-transform` : 'no-transform',
+    )
+  }
+  // Public browser HTML shares a URL with crawler-rewritten HTML, so shared caches must key
+  // both variants on User-Agent (2026-12-12).
+  if (!hasVaryUserAgent) {
+    next.headers.append('vary', 'User-Agent')
+  }
   return next
 }

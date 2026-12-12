@@ -84,7 +84,7 @@ export const FAQ_INDEX_RU: {
 const ORDERS: FaqTopic = {
   path: '/faq/orders-and-samples',
   title: 'Вопросы: заказы и образцы',
-  description: `Стандартная минимальная партия RUN APPAREL — ${STANDARD_MINIMUM} изделий на модель, первый заказ — пробная партия в ${MINIMUM} изделий; образец обычно готов за ${SAMPLE_DAYS} рабочих дней, расчёт стоимости бесплатный. Ответы о заказах и образцах.`,
+  description: `Минимальная партия RUN APPAREL — ${STANDARD_MINIMUM} изделий на модель (пробная партия — ${MINIMUM}); образец обычно готов за ${SAMPLE_DAYS} рабочих дней, расчёт стоимости бесплатный.`,
   heading: 'Заказы',
   headingAccent: 'и образцы.',
   entries: [

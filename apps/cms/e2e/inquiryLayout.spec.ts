@@ -229,4 +229,90 @@ test.describe("the contact form in the owner's layout (D7)", () => {
       )
       .toContain('inquiry-shake')
   })
+
+  /*
+   * Mobile `/contact#inquiry` above-the-fold layout: landing on `#inquiry` at 390x844 must show
+   * the WhatsApp and Email ghost buttons and the first form input (`#inquiry-name`) without
+   * scrolling or horizontal overflow, with `.inquiry-steps` below `#inquiry-form`. At 1440x900
+   * `.inquiry-layout__quick` hides and `.inquiry-steps` stays in the left column beside the form.
+   */
+  test('at 390x844 /contact#inquiry shows WhatsApp, Email and Name above the fold with steps below the form', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/contact#inquiry')
+
+    const quick = page.locator('.inquiry-layout__quick')
+    const whatsappBtn = quick.getByRole('link', { name: 'WhatsApp us' })
+    const emailBtn = quick.getByRole('link', { name: 'Email us' })
+    const nameInput = page.locator('#inquiry-name')
+
+    await expect(whatsappBtn).toBeVisible()
+    await expect(emailBtn).toBeVisible()
+    await expect(nameInput).toBeVisible()
+
+    const metrics = await page.evaluate(() => {
+      const rect = (sel: string) => {
+        const r = (document.querySelector(sel) as HTMLElement).getBoundingClientRect()
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }
+      }
+      return {
+        innerHeight: window.innerHeight,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        whatsapp: rect('.inquiry-layout__quick a[href^="https://wa.me/"]'),
+        email: rect('.inquiry-layout__quick a[href^="mailto:"]'),
+        name: rect('#inquiry-name'),
+        form: rect('#inquiry-form'),
+        steps: rect('.inquiry-steps'),
+        details: rect('.inquiry-layout__details'),
+      }
+    })
+
+    expect(metrics.overflow, 'horizontal overflow at 390px').toBeLessThanOrEqual(0)
+    expect(metrics.whatsapp.top).toBeGreaterThanOrEqual(0)
+    expect(metrics.whatsapp.bottom).toBeLessThanOrEqual(metrics.innerHeight)
+    expect(metrics.whatsapp.height).toBeGreaterThanOrEqual(43.95)
+    expect(metrics.email.top).toBeGreaterThanOrEqual(0)
+    expect(metrics.email.bottom).toBeLessThanOrEqual(metrics.innerHeight)
+    expect(metrics.email.height).toBeGreaterThanOrEqual(43.95)
+    expect(metrics.name.top).toBeGreaterThanOrEqual(0)
+    expect(metrics.name.bottom, '#inquiry-name fell below the 844px fold').toBeLessThanOrEqual(
+      metrics.innerHeight,
+    )
+    expect(metrics.steps.top, '.inquiry-steps did not render below #inquiry-form').toBeGreaterThan(
+      metrics.form.bottom - 1,
+    )
+    expect(
+      metrics.details.top,
+      '.inquiry-layout__details did not render below .inquiry-steps',
+    ).toBeGreaterThan(metrics.steps.bottom - 1)
+  })
+
+  test('at 1440x900 .inquiry-layout__quick is hidden and .inquiry-steps sits beside #inquiry-form', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/contact')
+
+    await expect(page.locator('.inquiry-layout__quick')).toBeHidden()
+
+    const boxes = await page.evaluate(() => {
+      const rect = (sel: string) => {
+        const r = (document.querySelector(sel) as HTMLElement).getBoundingClientRect()
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }
+      }
+      return {
+        intro: rect('.inquiry-layout__intro'),
+        steps: rect('.inquiry-steps'),
+        details: rect('.inquiry-layout__details'),
+        form: rect('#inquiry-form'),
+      }
+    })
+
+    expect(boxes.steps.right, '.inquiry-steps is not in the left column').toBeLessThanOrEqual(
+      boxes.form.left,
+    )
+    expect(boxes.steps.top).toBeGreaterThanOrEqual(boxes.intro.bottom - 1)
+    expect(boxes.details.top).toBeGreaterThanOrEqual(boxes.steps.bottom - 1)
+  })
 })

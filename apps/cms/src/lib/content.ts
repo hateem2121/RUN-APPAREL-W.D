@@ -6,9 +6,9 @@ import { drawingToKeep, keptRender, spoilKeptRender } from '../../pageCache.mjs'
 import {
   type CaseStudyView,
   type ClientQuote,
-  clientQuotes,
   readPublishedCaseStudies,
   readPublishedCaseStudy,
+  readPublishedClientQuotes,
 } from './caseStudyPublic'
 import {
   type Find,
@@ -164,9 +164,43 @@ export async function getProductCards(): Promise<ProductCard[]> {
         where: { status: { equals: 'published' } },
         sort: 'sortOrder',
         limit: 200,
-        // depth 1 populates posterFallback and each colourway's posterPreview. At depth
+        // depth 1 populates posterFallback, glbAsset and each colourway's media. At depth
         // 0 they arrive as numeric IDs and every card would draw the placeholder.
         depth: 1,
+        // Two database round trips fewer, neither read by a card (relatedGarments.ts):
+        // no COUNT before the read, and no `rawUploads` join.
+        pagination: false,
+        joins: false,
+        // Only the fields read by `toProductCard` and `isAddressableColourway`.
+        select: {
+          slug: true,
+          productName: true,
+          productCode: true,
+          category: true,
+          garmentType: true,
+          shortDescription: true,
+          fabricComposition: true,
+          gsm: true,
+          garmentFit: true,
+          performanceFeatures: { feature: true },
+          posterFallback: true,
+          updatedAt: true,
+          variantMode: true,
+          glbAsset: true,
+          frontCameraOrbit: true,
+          cameraTarget: true,
+          defaultFieldOfView: true,
+          colourways: {
+            active: true,
+            slug: true,
+            displayName: true,
+            hexSwatch: true,
+            variantId: true,
+            renderImage: true,
+            posterPreview: true,
+            glbAsset: true,
+          },
+        },
       })
       const value = res.docs
         .map((doc) => toProductCard(doc as unknown as Record<string, unknown>))
@@ -199,6 +233,7 @@ export async function getProductCards(): Promise<ProductCard[]> {
 
 let journalCache: Cached<JournalPostView[]> | null = null
 let caseStudiesCache: Cached<CaseStudyView[]> | null = null
+let clientQuotesCache: Cached<ClientQuote[]> | null = null
 const journalPostCache = new Map<string, Cached<JournalPostView>>()
 const caseStudyCache = new Map<string, Cached<CaseStudyView>>()
 
@@ -280,14 +315,31 @@ export async function getCaseStudies(): Promise<CaseStudyView[]> {
 
 /**
  * The clients' words for the home page and the buyer pages (owner's choice, 10 Dec 2026), read
- * through `getCaseStudies` on purpose: the same memory, the same draft refusal, and the same
- * failure policy. A database wobble gives no quotes (the page draws without its block, never an
- * error), is reported as `content.case-studies`, and spoils the kept copy, so a page drawn without
- * its quotes is not kept for a day. A case-study save already marks every kept page stale
- * (`CaseStudies.ts` → `keptPagesAfterChange`), and these pages are kept under that same tag.
+ * via the depth-0 scalar query (`readPublishedClientQuotes`) so it skips hydrating case-study
+ * images, share images and related products while keeping the same 60-second memory, draft
+ * refusal, and failure policy. A database wobble gives no quotes (the page draws without its
+ * block, never an error), is reported as `content.case-studies`, and spoils the kept copy, so a
+ * page drawn without its quotes is not kept for a day. A case-study save already marks every kept
+ * page stale (`CaseStudies.ts` → `keptPagesAfterChange`), and these pages are kept under that
+ * same tag.
  */
 export async function getClientQuotes(): Promise<ClientQuote[]> {
-  return clientQuotes(await getCaseStudies())
+  if (!drawingToKeep() && clientQuotesCache && clientQuotesCache.expires > Date.now()) {
+    return clientQuotesCache.value
+  }
+  return perRender('client-quotes', async () => {
+    try {
+      const value = await readPublishedClientQuotes(await finder())
+      clientQuotesCache = { value, expires: Date.now() + TTL_MS }
+      return value
+    } catch (err) {
+      void reportCaught('content.case-studies', err)
+      spoilKeptRender()
+      evictPerRender('client-quotes')
+      console.error('[content] client quotes unavailable:', err)
+      return []
+    }
+  })
 }
 
 /** One published case study, as `getJournalPost`. */

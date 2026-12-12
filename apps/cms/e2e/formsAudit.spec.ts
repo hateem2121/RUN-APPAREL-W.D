@@ -90,7 +90,7 @@ test.describe('a wrong file: its alert is on the screen (audit 28 Nov 2026)', ()
       mimeType: 'application/pdf',
       buffer: PROGRAM,
     })
-    const alert = '#inquiry-form .form-notice--bad[role="alert"]'
+    const alert = '#inquiry-files-error'
     await expect(page.locator(alert)).toContainText('sketch.pdf')
     await expect
       .poll(() => inView(page, alert), { message: 'the alert is off the screen' })

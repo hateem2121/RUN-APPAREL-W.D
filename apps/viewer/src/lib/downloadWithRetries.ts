@@ -57,6 +57,8 @@ export async function downloadWithRetries(
     fetcher?: typeof fetchWithProgress
     /** The model's size from the garment data, for the percentage (fetchWithProgress, F12). */
     expectedBytes?: number | null
+    /** Minimum interval between onProgress callbacks in ms; omit for every chunk. */
+    progressIntervalMs?: number
   },
 ): Promise<Blob> {
   const { stallMs = STALL_MS, attempts = MAX_ATTEMPTS, fetcher = fetchWithProgress } = opts
@@ -70,6 +72,9 @@ export async function downloadWithRetries(
       return await fetcher(url, opts.onProgress, opts.signal, {
         stallMs,
         expectedBytes: opts.expectedBytes,
+        ...(opts.progressIntervalMs !== undefined
+          ? { progressIntervalMs: opts.progressIntervalMs }
+          : {}),
       })
     } catch (error) {
       if (opts.signal?.aborted) throw new DOMException('Download cancelled', 'AbortError')

@@ -76,3 +76,51 @@ export async function loadManifest(env, doc) {
   if (!result.ok) return { manifest: null, reason: `rejected: ${result.reason}` }
   return { manifest: result.manifest, reason: null }
 }
+
+/**
+ * How long a Worker isolate reuses a validated manifest before reading R2 again.
+ *
+ * WHY 30 SECONDS. On every matched HTML page and cold picture request, `index.js` needs the
+ * manifest; without an isolate cache, a cold 68-page catalogue scroll reads and validates
+ * `manifest.json` over 100 times in one scroll. Because `scripts/document-pages.mjs` uploads
+ * versioned immutable pictures before writing `manifest.json` last (manifest.js), a 30-second
+ * window only delays picking up a newly published version by at most 30 seconds without
+ * breaking old picture URLs. `loadManifest` itself stays uncached so `health.js` always reads
+ * live R2 state.
+ */
+export const MANIFEST_CACHE_TTL_MS = 30_000
+
+/**
+ * Per-isolate manifest cache for `createHandler` (index.js), following the closure-scoped
+ * isolate cache pattern in visits.js.
+ *
+ * Never caches `null` results or thrown R2 errors, never logs (health.js explains why a link
+ * path must stay silent), and never shares in-flight `env.ASSETS.get` promises across requests
+ * (Cloudflare `workerd` rejects awaiting one request's I/O promise from another request).
+ *
+ * @param {{ ttlMs?: number, now?: () => number }} [options]
+ * @returns {(
+ *   env: import('./index.js').ApexEnv,
+ *   doc: import('./documents.js').DocumentConfig,
+ * ) => Promise<{ manifest: import('./manifest.js').Manifest | null, reason: string | null }>}
+ */
+export function createManifestLoader({
+  ttlMs = MANIFEST_CACHE_TTL_MS,
+  now = () => Date.now(),
+} = {}) {
+  /** @type {Map<string, { manifest: import('./manifest.js').Manifest, expiresAt: number }>} */
+  const cache = new Map()
+
+  return async function loadCachedManifest(env, doc) {
+    const entry = cache.get(doc.manifestKey)
+    if (entry) {
+      if (now() < entry.expiresAt) return { manifest: entry.manifest, reason: null }
+      cache.delete(doc.manifestKey)
+    }
+    const result = await loadManifest(env, doc)
+    if (result.manifest !== null && ttlMs > 0) {
+      cache.set(doc.manifestKey, { manifest: result.manifest, expiresAt: now() + ttlMs })
+    }
+    return result
+  }
+}

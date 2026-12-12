@@ -115,10 +115,11 @@ const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
  * The soccer balls' film watch pages, `/videos/<ball>-360` (owner, 11 Dec 2026): the words the owner
  * approved that day, first published at 20:58:24. Laid out film beside words on a computer at
  * 22:30:26 (owner, "Film and text side by side"; the page component's source is in the fingerprint),
- * and "The ball" made a small mono label at 23:40:55 (owner, "Smaller label, with space").
+ * "The ball" made a small mono label at 23:40:55 (owner, "Smaller label, with space"), and the
+ * search descriptions trimmed within 160 characters on 12 Dec 2026.
  * The time from `date` when the page last changed.
  */
-const FILM_WATCH = '2026-12-11T23:40:55+05:00'
+const FILM_WATCH = '2026-12-12T15:48:00+05:00'
 
 /**
  * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
@@ -169,16 +170,19 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
   // 12 Dec 2026: merged new-tab WhatsApp links with accessible indicators and data-contact-location
-  // attributes (WHATSAPP_NEW_TAB, 2026-12-12T15:51:55+05:00) with derived email/phone/non-blank
-  // input attributes (including autoCapitalize="none" and autoCorrect="off" on #inquiry-email) on
+  // attributes (WHATSAPP_NEW_TAB, 2026-12-12T15:51:55+05:00; extended to .inquiry-layout__quick)
+  // with the mobile inquiry top WhatsApp/Email bar and split 3-step guide below the form (#721,
+  // 2026-12-12T15:56:56+05:00 / 2026-12-12T17:20:42+05:00) and derived email/phone/non-blank input
+  // attributes (including autoCapitalize="none" and autoCorrect="off" on #inquiry-email) on
   // ContactPage.tsx and allowlisted `fields` notice words in inquiryForm.ts / inquiryForm.ru.ts
-  // (2026-12-12T15:26:53+05:00, #684); the time `date` printed in Asia/Karachi (+05:00). Before:
-  // WhatsApp link beside the form's Send button (2026-12-12T12:45:17+05:00), site-wide minimum
-  // (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then
-  // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form
-  // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
-  // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T17:20:12+05:00', 'dcade592c0bc'),
+  // (2026-12-12T15:26:53+05:00, #684; prior merge 2026-12-12T17:20:12+05:00); the time `date`
+  // printed in Asia/Karachi (+05:00). Before: WhatsApp link beside the form's Send button
+  // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
+  // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
+  // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
+  // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
+  // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
+  '/contact': page('2026-12-12T21:38:36+05:00', '7c3f691e88a6'),
   // /privacy: after the post-merge review (owner, 2026-12-12), "a Google tool" at Stitch Loop's first
   // mention, Cloudflare's request log beside Sentry in "Where it goes", and a retention line; the time
   // `date` printed after the edit. Before: the three sentences naming Stitch Loop, the Google tool that
@@ -191,10 +195,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(FILM_WATCH, 'a6a7e5e22cbe'),
-  '/videos/maxfly-360': page(FILM_WATCH, '79a89c063126'),
-  '/videos/kura-360': page(FILM_WATCH, '398685ab3397'),
-  '/videos/orbx-360': page(FILM_WATCH, '0b1c63c38e4c'),
+  '/videos/kaizen-360': page(FILM_WATCH, '435e59eeffa2'),
+  '/videos/maxfly-360': page(FILM_WATCH, 'af9adffce0c6'),
+  '/videos/kura-360': page(FILM_WATCH, 'ec1e48103076'),
+  '/videos/orbx-360': page(FILM_WATCH, '26db8307734f'),
   '/privacy': page('2026-12-12T12:40:45+05:00', 'af953f80cee8'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
