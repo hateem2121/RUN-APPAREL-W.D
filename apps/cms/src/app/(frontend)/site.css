@@ -1072,6 +1072,59 @@ html {
   letter-spacing: var(--tracking-caps-snug);
 }
 
+/*
+ * ⚠️ THE TEXT PROPERTIES HERE ARE THE BROKEN-IMAGE FALLBACK, AND THEY LOOK POINTLESS.
+ *
+ * While the poster loads they change nothing — a rendered bitmap covers the box and an
+ * image has no text to style. The moment the request fails, the browser lays the ALT
+ * text out inside this same element, and without these it renders as sprawled serif
+ * prose in the top-left corner: measured 2026-09-05, a failed poster showed "Velocity
+ * Performance Tee in Navy, front three-quarter view" across an empty card and read as a
+ * broken page.
+ *
+ * The card already has a designed `[ 3D reference ]` placeholder, but that only renders
+ * when a poster is ABSENT. A poster that exists and fails to load took a different path
+ * with no treatment at all — and this domain has served CACHED media errors for up to
+ * 30 days (see the cached-404 trap in CLAUDE.md), so it is a documented event here
+ * rather than a hypothetical.
+ *
+ * ⚠️ THIS IS THE NO-JAVASCRIPT LAYER AND IT IS NOT SUFFICIENT ALONE — measured, not
+ * assumed. Chromium and WebKit honour all of it. FIREFOX applies the font and ignores
+ * `text-align` and `text-transform`, and no engine vertically centres alt text. Worse,
+ * `getComputedStyle` in Firefox reports `text-align: center` anyway, so the computed
+ * value says it worked and only a screenshot shows that it did not.
+ *
+ * `components/site/ProductPoster.tsx` is the second layer: it swaps in the real
+ * placeholder on `error` wherever scripting is available. This layer still earns its
+ * place — it covers the window before hydration, and every no-JS case.
+ *
+ * ⚠️ NO `padding` ON THIS RULE, THOUGH THE BROKEN TEXT WOULD READ BETTER WITH IT. Padding insets
+ * the content box of a replaced element, so `object-fit: contain` fits the poster inside
+ * it — measured, a 16px pad put a visible margin around every poster that loaded
+ * correctly. Changing the normal case to improve the failure case is the wrong trade.
+ * Since VA-55 (2026-10-02) the card pictures DO carry a margin, deliberately, on the three
+ * frames named under `.product-card__img` in `products.css`; this rule stays bare for the home page's
+ * 3D section, whose picture must fill its frame.
+ */
+/* The <picture> around a resized card picture (ProductPoster.tsx) adds no box of its own. */
+.product-card__picture {
+  display: contents;
+}
+
+.product-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-snug);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .viewer-cue {
   display: block;
   font-family: var(--font-mono);
@@ -1917,6 +1970,12 @@ a.contact-block__value:active {
   /* A long unbroken word (a garment called "Compression-Tights-Pro") in a 110px column would be
      clipped by the card's `overflow: hidden`; let it break instead (VA-42). */
   overflow-wrap: anywhere;
+}
+
+.product-card__desc {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  margin: 0;
 }
 
 .filter-chip {
@@ -4966,6 +5025,17 @@ a.contact-block__value:active {
     grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
     align-items: end;
     gap: 64px;
+  }
+}
+
+/* The closing's links, under its button in the right column (shared by CompanyPage and FaqPages). */
+.company-closing__more {
+  margin-block-start: clamp(24px, 3vw, 40px);
+}
+
+@supports (width: round(1px, 2px)) {
+  .company-closing__more {
+    margin-block-start: round(clamp(24px, 3vw, 40px), 2px);
   }
 }
 

@@ -631,11 +631,6 @@
   font-size: var(--text-mono-lg);
 }
 
-/* The closing's links, under its button in the right column. */
-.company-closing__more {
-  margin-block-start: clamp(24px, 3vw, 40px);
-}
-
 /*
  * Fluid spacing on the 2px scale for careers and company rules above (VA-17).
  * Each line twins one declaration above; `fluidSpacing.test.ts` fails one without its twin.
@@ -667,10 +662,6 @@
 
   .company-works {
     margin-block-start: round(clamp(24px, 4vw, 48px), 2px);
-  }
-
-  .company-closing__more {
-    margin-block-start: round(clamp(24px, 3vw, 40px), 2px);
   }
 }
 

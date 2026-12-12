@@ -364,8 +364,6 @@
  * 0.98: a large area shrinking 3% moves its edges further than a finger expects. The footer's
  * tab keeps its colour press (footer-prompt.css says why). Ungated, as every press here.
  */
-.card-gallery__arrow:active,
-.card-gallery__dot:active,
 .inquiry-files__remove:active {
   scale: 0.97;
 }
