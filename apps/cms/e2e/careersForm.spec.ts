@@ -128,6 +128,38 @@ test.describe('the careers form', () => {
     expect(posted, 'an empty form reached the server').toBe(false)
   })
 
+  test('error summary links scroll each field into view and focus it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 520 })
+    await page.goto('/careers')
+    await scriptReady(page)
+    await page.getByRole('button', { name: 'Send application' }).click()
+
+    const form = page.locator('#application-form')
+    const summary = form.locator('.inquiry-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+
+    // Sibling-labeled inputs (`htmlFor`, not wrapping `<label>`): phone sits below the fold here.
+    const phone = form.locator('#application-phone')
+    await expect(phone).not.toBeInViewport()
+    await summary.getByRole('link', { name: 'Enter a phone number we can call.' }).click()
+    await expect(phone).toBeFocused()
+    await expect(phone).toBeInViewport()
+
+    // Wrapping-labeled radio (`#application-role`): the visible chip and radio both enter the viewport.
+    const role = form.locator('#application-role')
+    const roleChip = form.locator('label:has(#application-role)')
+    await summary.getByRole('link', { name: 'Choose what you do.' }).click()
+    await expect(role).toBeFocused()
+    await expect(roleChip).toBeInViewport()
+
+    // First sibling-labeled input (`#application-name`), back up at the top of the form.
+    const name = form.locator('#application-name')
+    await summary.getByRole('link', { name: 'Enter your name.' }).click()
+    await expect(name).toBeFocused()
+    await expect(name).toBeInViewport()
+  })
+
   test('a floor applicant applies with name, phone and role alone', async ({ page }, testInfo) => {
     await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
     await page.goto('/careers')

@@ -523,6 +523,12 @@ describe('each measuring machine has its own floors', () => {
     // "GUIDE PAGE ADDED 2026-11-26"): phone medians 0.93/0.97/0.93/0.92/0.97/0.98, computer 1.
     'guide-soccer-balls.mobile': 0.92,
     'guide-soccer-balls.desktop': 1,
+    // Added 2026-12-12 from live Lighthouse 13.6.0 measurement (5 runs each, Linux cpu ~1120):
+    // ru-home 0.86 / 0.83, ru-guide-soccer-balls 0.88 / 1. Re-take from 6 GitHub runner dispatches.
+    'ru-home.mobile': 0.86,
+    'ru-home.desktop': 0.83,
+    'ru-guide-soccer-balls.mobile': 0.88,
+    'ru-guide-soccer-balls.desktop': 1,
   }
 
   it('each runner floor is its baseline worst median minus the recorded margin, no more, no less', () => {
@@ -542,15 +548,18 @@ describe('each measuring machine has its own floors', () => {
 
   it('NEGATIVE CONTROL: that rule check sees a floor moved by one hundredth either way', () => {
     const floors = PERFORMANCE_FLOORS['github-runner'] as Record<string, number>
-    const moved = (delta: number) =>
+    const moved = (targetKey: string, delta: number) =>
       Object.entries(WORST_MEDIAN_2026_10_24).some(([key, worst]) => {
-        const value = key === 'contact.mobile' ? (floors[key] as number) + delta : floors[key]
+        const value = key === targetKey ? (floors[key] as number) + delta : floors[key]
         const margin = key.endsWith('.mobile') ? 0.03 : 0.01
         return Math.abs((value as number) - (worst - margin)) > 1e-9
       })
-    expect(moved(0)).toBe(false)
-    expect(moved(-0.01)).toBe(true)
-    expect(moved(0.01)).toBe(true)
+    expect(moved('contact.mobile', 0)).toBe(false)
+    expect(moved('contact.mobile', -0.01)).toBe(true)
+    expect(moved('contact.mobile', 0.01)).toBe(true)
+    expect(moved('ru-home.mobile', 0)).toBe(false)
+    expect(moved('ru-home.mobile', -0.01)).toBe(true)
+    expect(moved('ru-home.mobile', 0.01)).toBe(true)
   })
 
   it('catches a phone home page slowing to 0.82, which the 2026-09-17 floor let through', () => {

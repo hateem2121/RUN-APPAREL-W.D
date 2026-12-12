@@ -37,12 +37,13 @@ test.describe('the yarn count converter', () => {
     await tool.getByRole('radio', { name: 'Denier' }).check()
     const box = tool.getByLabel('Yarn count in denier')
     await box.fill('0')
-    await expect(tool.getByText('The yarn count must be more than 0.')).toBeVisible()
+    await expect(tool.locator('#yarn-error')).toBeVisible()
+    await expect(tool.locator('#yarn-error')).toHaveText('The yarn count must be more than 0.')
     await expect(box).toHaveAttribute('aria-invalid', 'true')
     await expect(box).toHaveAttribute('aria-describedby', 'yarn-hint yarn-error')
     // NEGATIVE CONTROL: a good count clears the error and its marks.
     await box.fill('150')
-    await expect(tool.getByText('The yarn count must be more than 0.')).toBeHidden()
+    await expect(tool.locator('#yarn-error')).toBeHidden()
     await expect(box).not.toHaveAttribute('aria-invalid', 'true')
   })
 

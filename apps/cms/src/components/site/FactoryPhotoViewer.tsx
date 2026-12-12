@@ -45,7 +45,8 @@ export type ViewerPhoto = {
  */
 export function FactoryPhotoViewer({ photos }: { photos: readonly ViewerPhoto[] }) {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
-  const ru = useLocale() === 'ru'
+  const locale = useLocale()
+  const ru = locale === 'ru'
   const count = photos.length
   const [open, setOpen] = useState(false)
   const [index, setIndex] = useState(0)
@@ -208,7 +209,9 @@ export function FactoryPhotoViewer({ photos }: { photos: readonly ViewerPhoto[] 
         <Dialog.Backdrop className="photo-viewer__backdrop" />
         <Dialog.Popup className="photo-viewer" finalFocus={() => opener.current}>
           <div className="photo-viewer__bar">
-            <Dialog.Title className="visually-hidden">{viewerTitle(index, count)}</Dialog.Title>
+            <Dialog.Title className="visually-hidden">
+              {viewerTitle(index, count, locale)}
+            </Dialog.Title>
             <p className="photo-viewer__count" aria-live="polite">
               {counterText(index, count)}
             </p>
@@ -227,7 +230,9 @@ export function FactoryPhotoViewer({ photos }: { photos: readonly ViewerPhoto[] 
             </Dialog.Close>
           </div>
           <Dialog.Description className="visually-hidden">
-            Swipe, or use the left and right arrow keys or the buttons, to see the other photos.
+            {ru
+              ? RU_PHOTO_VIEWER.description
+              : 'Swipe, or use the left and right arrow keys or the buttons, to see the other photos.'}
           </Dialog.Description>
           {/* A scroll area a keyboard can reach and a screen reader can name (axe:
               scrollable-region-focusable, found with the viewer open, 2026-10-09). */}

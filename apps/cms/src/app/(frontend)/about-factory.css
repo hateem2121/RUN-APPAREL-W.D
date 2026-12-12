@@ -906,7 +906,7 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     .about-lead {
       animation: about-story-rise var(--slow) var(--ease-out-expo) both;

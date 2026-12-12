@@ -8,14 +8,38 @@ export function savesData(): boolean {
   return Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData)
 }
 
+let cachedWebGLSupport: boolean | null = null
+
+/** Clear the cached WebGL capability probe result between unit tests. */
+export function resetWebGLCapabilityCacheForTests(): void {
+  cachedWebGLSupport = null
+}
+
 export function canRender3D(): boolean {
-  // Respect reduced-data mode.
+  // Respect reduced-data mode dynamically on every call without poisoning the
+  // WebGL cache when Save-Data is active.
   if (savesData()) return false
-  // WebGL capability check.
+  if (cachedWebGLSupport !== null) return cachedWebGLSupport
+  // Probe WebGL at most once per page load and release the temporary context
+  // immediately so repeated Stage/Sentry calls do not leak contexts under the
+  // 256 MB iOS Safari canvas cap (Stage.tsx webglcontextlost handler).
   try {
     const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
+    const ctx = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    if (!ctx) {
+      cachedWebGLSupport = false
+      return false
+    }
+    try {
+      ctx.getExtension?.('WEBGL_lose_context')?.loseContext()
+    } catch {
+      // A stub or browser without a working WEBGL_lose_context extension still
+      // created a real WebGL context, so keep the positive probe result.
+    }
+    cachedWebGLSupport = true
+    return true
   } catch {
+    cachedWebGLSupport = false
     return false
   }
 }
