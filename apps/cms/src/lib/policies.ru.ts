@@ -288,7 +288,7 @@ export const POLICIES_RU: readonly Policy[] = [
   {
     ...fromEnglish('/policies/environmental'),
     title: 'Экология',
-    metaTitle: 'Экологическая политика: солнечная энергия и обрезки',
+    metaTitle: 'Экологическая политика: солнце и переработка',
     description:
       'Около 83% электроэнергии фабрики — от солнечных панелей, обрезки ткани идут в переработку или в дело, химикатов и сточных вод на производстве мало.',
     heading: 'Что мы используем',
@@ -342,7 +342,7 @@ type Widen<T> = T extends string
 export const POLICIES_INDEX_RU: Widen<typeof POLICIES_INDEX> = {
   path: POLICIES_INDEX.path,
   title: 'Политики',
-  metaTitle: 'Политики фабрики: труд, безопасность и качество',
+  metaTitle: 'Политики фабрики: труд, охрана и качество',
   description:
     'Политики, которые определяют, как RUN APPAREL относится к своим людям, шьёт одежду и ведёт дела. Мы соблюдаем их каждый день на нашем производстве в Сиалкоте.',
   heading: 'Как мы работаем —',

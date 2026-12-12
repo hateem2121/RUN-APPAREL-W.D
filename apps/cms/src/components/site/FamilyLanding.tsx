@@ -402,10 +402,19 @@ export function FamilyLanding({
                 <Link className="btn btn--ghost" href={subjectHref('Samples')}>
                   {t(locale, 'Request a sample')}
                 </Link>
-                <a className="btn btn--ghost" href={`mailto:${settings.email}`}>
+                <a
+                  className="btn btn--ghost"
+                  href={`mailto:${settings.email}`}
+                  data-contact-place="closing"
+                >
                   {t(locale, 'Email')} {settings.email}
                 </a>
-                <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+                <a
+                  className="btn btn--ghost"
+                  href={whatsappHref}
+                  rel="noopener"
+                  data-contact-place="closing"
+                >
                   WhatsApp
                 </a>
               </div>

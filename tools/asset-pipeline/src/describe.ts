@@ -170,6 +170,27 @@ export function familyFor(textureFraction: number): GlbFamily {
 }
 
 /**
+ * Parse a GLB's JSON chunk from already-loaded bytes without reading from disk.
+ * Mirrors `readGltfJson`'s header and length validation.
+ */
+export function parseGltfJsonFromBytes(bytes: Uint8Array): RawGltf {
+  if (bytes.byteLength < 20) throw new Error('File is too short to be a GLB.')
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.getUint32(0, true) !== GLB_MAGIC) throw new Error('File is not a GLB (bad magic).')
+  const jsonLength = view.getUint32(12, true)
+  if (view.getUint32(16, true) !== GLB_JSON_CHUNK) {
+    throw new Error('First GLB chunk is not JSON.')
+  }
+  if (jsonLength <= 0 || 20 + jsonLength > bytes.byteLength) {
+    throw new Error(
+      `JSON chunk length ${jsonLength} does not fit in a ${bytes.byteLength}-byte file.`,
+    )
+  }
+  const text = new TextDecoder('utf-8').decode(bytes.subarray(20, 20 + jsonLength))
+  return JSON.parse(text) as RawGltf
+}
+
+/**
  * Read and parse a GLB's JSON chunk with three positional reads and no full load.
  * Throws; `describeGlb` is what converts that into an `error` field.
  */

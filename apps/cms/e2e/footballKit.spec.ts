@@ -36,7 +36,7 @@ async function makesLine(page: Page, group: string): Promise<string | null> {
 
 test('the words come from the approved list', () => {
   expect(PAGE?.title).toBe('Custom Football Kit Manufacturer for Clubs')
-  expect(PAGE_RU?.title).toBe('Пошив футбольной формы на заказ для клубов')
+  expect(PAGE_RU?.title).toBe('Контрактный пошив футбольной формы оптом')
 })
 
 test.describe('the football kit page, as a search engine receives it', () => {

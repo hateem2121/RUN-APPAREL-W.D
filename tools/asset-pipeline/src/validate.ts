@@ -1,10 +1,11 @@
 import { GLB_HARD_MAX_BYTES } from '../../../packages/shared/src/media'
 import { checkModelTextures } from '../../../packages/shared/src/modelTextureSafety'
 import { open, readFile } from 'node:fs/promises'
-import type { Primitive } from '@gltf-transform/core'
+import type { Document, Primitive } from '@gltf-transform/core'
 import type { KHRMaterialsVariants, MappingList } from '@gltf-transform/extensions'
+import { parseGltfJsonFromBytes } from './describe'
 import { type GlbReport, SIZE_WARNING_BYTES, describeSoftArtwork } from './glb-report'
-import { checkGltfSpecFile } from './gltf-spec'
+import { checkGltfSpec, checkGltfSpecFile } from './gltf-spec'
 import { readGlb } from './io'
 import { auditArtworkAlpha, findCrushedArtwork } from './texture-artwork'
 import { CRUSHED_BYTES_PER_PIXEL, offUv0Warning, summariseUvSets } from './textures'
@@ -21,24 +22,15 @@ export { SIZE_WARNING_BYTES } from './glb-report'
 /** Uncompressed raster formats that should be re-encoded before upload. */
 const UNCOMPRESSED_TEXTURE_MIME = new Set(['image/png', 'image/jpeg'])
 
-const GLB_MAGIC = 0x46546c67 // 'glTF' little-endian
-const GLB_JSON_CHUNK = 0x4e4f534a // 'JSON' little-endian
-
 /**
- * Read `asset.generator` straight from the GLB's JSON chunk. This must NOT go
+ * Read `asset.generator` straight from loaded GLB bytes. This must NOT go
  * through gltf-transform: its reader overwrites `asset.generator` with its own
  * value on import, which would hide exactly the raw-CLO-export string we want to
- * catch. Returns '' for a non-GLB, malformed, or generator-less file.
+ * catch. Returns '' for non-GLB, malformed, or generator-less bytes.
  */
-export async function readGlbGenerator(file: string): Promise<string> {
+export function readGlbGeneratorFromBytes(bytes: Uint8Array): string {
   try {
-    const buf = await readFile(file)
-    if (buf.length < 20 || buf.readUInt32LE(0) !== GLB_MAGIC) return ''
-    const jsonLen = buf.readUInt32LE(12)
-    if (buf.readUInt32LE(16) !== GLB_JSON_CHUNK || 20 + jsonLen > buf.length) return ''
-    const json = JSON.parse(buf.toString('utf8', 20, 20 + jsonLen)) as {
-      asset?: { generator?: unknown }
-    }
+    const json = parseGltfJsonFromBytes(bytes)
     return typeof json.asset?.generator === 'string' ? json.asset.generator : ''
   } catch {
     return ''
@@ -46,23 +38,47 @@ export async function readGlbGenerator(file: string): Promise<string> {
 }
 
 /**
- * The file's size and, when it fits, its mobile image verdict. Finished files are capped at
- * 40 MiB, so a 1.3 GiB raw export is never buffered just to report acceptance; a missing
- * verdict is reported as unverified. One descriptor does both the size check and the read:
- * `stat(path)` followed by `readFile(path)` is a check-then-use race that GitHub's code scan
- * flagged on PR #294 (js/file-system-race, 2026-10-29).
+ * Read `asset.generator` straight from the GLB's JSON chunk. Returns '' for a
+ * non-GLB, malformed, or generator-less file.
  */
-async function sizeAndTextureCheck(
-  file: string,
-): Promise<{ size: number; textureCheck: ReturnType<typeof checkModelTextures> | undefined }> {
+export async function readGlbGenerator(file: string): Promise<string> {
+  try {
+    const buf = await readFile(file)
+    return readGlbGeneratorFromBytes(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength))
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * The file's size and, when it fits, its mobile image verdict and loaded bytes. Finished
+ * files are capped at 40 MiB, so a 1.3 GiB raw export is never buffered just to report
+ * acceptance; a missing verdict is reported as unverified. One descriptor does both the
+ * size check and the read: `stat(path)` followed by `readFile(path)` is a check-then-use
+ * race that GitHub's code scan flagged on PR #294 (js/file-system-race, 2026-10-29).
+ */
+async function sizeAndTextureCheck(file: string): Promise<{
+  size: number
+  textureCheck: ReturnType<typeof checkModelTextures> | undefined
+  bytes: Uint8Array | undefined
+}> {
   const handle = await open(file, 'r')
   try {
     const { size } = await handle.stat()
-    if (size > GLB_HARD_MAX_BYTES) return { size, textureCheck: undefined }
-    return { size, textureCheck: checkModelTextures(new Uint8Array(await handle.readFile())) }
+    if (size > GLB_HARD_MAX_BYTES) return { size, textureCheck: undefined, bytes: undefined }
+    const buf = await handle.readFile()
+    const bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+    return { size, textureCheck: checkModelTextures(bytes), bytes }
   } finally {
     await handle.close()
   }
+}
+
+export interface InspectGlbOptions {
+  /** Pre-parsed glTF-Transform document for `file`; skips `readGlb(file)` when provided. */
+  document?: Document
+  /** Pre-loaded raw GLB bytes for `file`; skips disk reads for size, textures, generator, and spec. */
+  bytes?: Uint8Array
 }
 
 export interface VariantCheck {
@@ -76,10 +92,10 @@ export interface VariantCheck {
  * list is collected from primitive-level mappings, not just the root array,
  * so unbound variants can never pass QA.
  */
-export async function inspectGlb(file: string): Promise<GlbReport> {
+export async function inspectGlb(file: string, options?: InspectGlbOptions): Promise<GlbReport> {
   // A garment that cannot be READ cannot be validated, and six of the 28 raw
   // exports cannot — see repair-dead-textures.ts.
-  const { document } = await readGlb(file)
+  const document = options?.document ?? (await readGlb(file)).document
   const root = document.getRoot()
 
   const variants = new Set<string>()
@@ -109,8 +125,22 @@ export async function inspectGlb(file: string): Promise<GlbReport> {
     .map((variant) => variant.getName())
     .filter((name) => name !== '' && variants.has(name))
 
-  const { size, textureCheck } = await sizeAndTextureCheck(file)
-  const generator = await readGlbGenerator(file)
+  let size: number
+  let textureCheck: ReturnType<typeof checkModelTextures> | undefined
+  let loadedBytes: Uint8Array | undefined
+  if (options?.bytes !== undefined) {
+    loadedBytes = options.bytes
+    size = loadedBytes.byteLength
+    textureCheck = size > GLB_HARD_MAX_BYTES ? undefined : checkModelTextures(loadedBytes)
+  } else {
+    const checked = await sizeAndTextureCheck(file)
+    size = checked.size
+    textureCheck = checked.textureCheck
+    loadedBytes = checked.bytes
+  }
+  const generator = loadedBytes
+    ? readGlbGeneratorFromBytes(loadedBytes)
+    : await readGlbGenerator(file)
   const textures = root.listTextures()
   const uncompressedTextureCount = textures.filter((t) =>
     UNCOMPRESSED_TEXTURE_MIME.has(t.getMimeType()),
@@ -215,7 +245,7 @@ export async function inspectGlb(file: string): Promise<GlbReport> {
     artworkAlphaProblems,
     artworkSoftOnBlend,
     variantColours: await readVariantColoursSampled(document),
-    spec: await checkGltfSpecFile(file),
+    spec: loadedBytes ? await checkGltfSpec(loadedBytes) : await checkGltfSpecFile(file),
     warnings,
   }
 }
