@@ -70,11 +70,16 @@ function AskGarmentButton({
   )
 }
 
-function EmailButton({ settings, enquiry }: Pick<ContactProps, 'settings' | 'enquiry'>) {
+function EmailButton({
+  settings,
+  enquiry,
+  place,
+}: Pick<ContactProps, 'settings' | 'enquiry'> & { place: string }) {
   return (
     <a
       className="btn btn--ghost"
       href={buildMailtoUrl(settings.email, enquiry)}
+      data-contact-place={place}
       onClick={() => track('email_clicked')}
     >
       {words().emailUs}
@@ -82,13 +87,18 @@ function EmailButton({ settings, enquiry }: Pick<ContactProps, 'settings' | 'enq
   )
 }
 
-function WhatsAppButton({ settings, enquiry }: Pick<ContactProps, 'settings' | 'enquiry'>) {
+function WhatsAppButton({
+  settings,
+  enquiry,
+  place,
+}: Pick<ContactProps, 'settings' | 'enquiry'> & { place: string }) {
   return (
     <a
       className="btn btn--ghost"
       href={buildWhatsAppUrl(settings.whatsappNumber, enquiry)}
       target="_blank"
       rel="noopener noreferrer"
+      data-contact-place={place}
       onClick={() => track('whatsapp_clicked')}
     >
       {words().whatsappUs}
@@ -127,8 +137,8 @@ export function ContactSection({
       <div className="contact__buttons">
         {/* `.contact .contact__ask`: what the phone's bar steps aside for (lib/actionBarStepsAside.ts). */}
         <AskGarmentButton garment={garment} enquiry={enquiry} actionGlow={actionGlow} />
-        <EmailButton settings={settings} enquiry={enquiry} />
-        <WhatsAppButton settings={settings} enquiry={enquiry} />
+        <EmailButton settings={settings} enquiry={enquiry} place="garment-section" />
+        <WhatsAppButton settings={settings} enquiry={enquiry} place="garment-section" />
       </div>
     </section>
   )
@@ -175,8 +185,8 @@ export function StageContact({
   return (
     <div className="stage__contact">
       <AskGarmentButton garment={garment} enquiry={enquiry} actionGlow={actionGlow} />
-      <WhatsAppButton settings={settings} enquiry={enquiry} />
-      <EmailButton settings={settings} enquiry={enquiry} />
+      <WhatsAppButton settings={settings} enquiry={enquiry} place="garment-top" />
+      <EmailButton settings={settings} enquiry={enquiry} place="garment-top" />
     </div>
   )
 }
@@ -211,7 +221,7 @@ export function MobileActionBar({
   return (
     <aside ref={bar} className="action-bar" aria-label="Contact">
       <AskGarmentButton garment={garment} enquiry={enquiry} actionGlow={actionGlow} />
-      <WhatsAppButton settings={settings} enquiry={enquiry} />
+      <WhatsAppButton settings={settings} enquiry={enquiry} place="garment-bar" />
     </aside>
   )
 }

@@ -116,8 +116,6 @@ const WAVE_ONE = '2026-11-05T20:07:40+05:00'
  * checks (2026-11-05), their last uses, so those constants went with them.
  */
 const LIBRARY = '2026-11-06T17:05:02+05:00'
-/** The order steps name FCA and DAP among the terms (owner, 2026-11-06); the order guide draws them. */
-const PRICE_TERMS = '2026-11-06T17:20:46+05:00'
 /** The solar share corrected from about 80% to 83% (owner, 2026-11-11), on the factory page and the environmental policy. */
 const SOLAR_83 = '2026-11-10T19:10:00+00:00'
 /**
@@ -125,17 +123,6 @@ const SOLAR_83 = '2026-11-10T19:10:00+00:00'
  * and ball guides (C6): owner approved every word on 2026-11-06. The time the words were committed.
  */
 const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
-/*
- * 29 Nov 2026 (AI-mistake audit): three dates here had outlived their last guide — France's knit
- * line (7 Nov), the four balls (21 Nov) and the SECP-abroad note (15 Nov) — and went, as in
- * `pageDates.ts`, where the same audit made Biome's `noUnusedVariables` an error.
- */
-/**
- * The owner's three guide photos (2026-11-19): the yarn cones, the taped seams and the neck labels,
- * each the whole background of the section that names it. The words did not change; a page's date
- * follows what it shows, and the photos are part of that.
- */
-const GUIDE_PHOTOS = '2026-11-19T19:44:55+05:00'
 /**
  * C2, C3 and C7 go live with the team's facts in (owner, 2026-11-08, question tool rounds 1-3: the
  * QC checklist's defect examples, the six check methods, and the C7 counts to 8 November 2026,
@@ -146,112 +133,27 @@ const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
  * The owner's new factory media (2026-12-09, "Build all of it"): the cutting room fills the factory
  * page's stage 3, new photos join its stages and gallery, and the fabrics, cutting and machinery
  * guides show a camera photo beside the words that name it. The time from `date` as it was built.
- * It replaced the date of the held guides' links in the machinery guide (2026-11-06), whose last
- * use that was.
  */
 const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
 /**
- * Factory photos in six guides that had none (owner, 2026-12-10, after the media report: "all 6"),
- * each beside the words that name it. The words did not change; a page's date follows what it shows.
- * The time from `date` as it was built.
- * It replaced the last uses of three older dates, which went with them: the guides page's AI check
- * (2026-11-05), the trims guide's mended source (2026-11-15) and the tech pack guide's archived
- * course outline (2026-12-01).
- */
-const GUIDE_PHOTOS_SIX = '2026-12-10T13:24:58+05:00'
-/**
- * Three more guide pictures (owner, 2026-12-10): the pattern screen in the pattern-making guide, a
- * classroom photo in the design software guide and an AI illustration, labeled as one, in the
- * compliance guide. The words did not change. The time from `date` as it was built.
- * It replaced the last use of the 2026-11-15 search wording date (the compliance guide), which went
- * with it.
- */
-const GUIDE_PHOTOS_THREE = '2026-12-10T14:38:23+05:00'
-/**
- * No visitor-facing text names the 3D program the team uses (owner, 2026-12-10: no enterprise plan;
- * every one of the 29 wording changes approved that day on the review page). Five guides changed
- * words, and the sources that were the program maker's own help pages went. The time from `date`.
- */
-const NO_PROGRAM_NAME = '2026-12-10T14:49:42+05:00'
-/**
- * The tech pack guide's free template is a request the owner decides (owner, 2026-12-11): its form
- * section says to request it ("if it is approved, the template comes by email", after the review pass
- * that day), and its description says "a free template on request". The time from `date` as the
- * words last changed.
- */
-const TEMPLATE_REQUESTS = '2026-12-11T09:13:41+05:00'
-/**
- * New search titles and descriptions for five guides (owner, 2026-12-10, search titles review: the words
- * people search, Search Console 11 Sep-10 Dec 2026); each guide keeps its card name. The time from `date`.
- * It replaced the last uses of two older dates, which went with them: the yarn guide's converter
- * (2026-12-04) and the ball guide's making steps (2026-11-24).
- */
-const SEARCH_TITLES = '2026-12-10T15:16:02+05:00'
-/**
- * The site's live 3D garment in two guides (owner, 2026-12-10): the fabrics guide turns the Apex Flex
- * Pullover beside its ten fabrics, the 3D reference guide the X-Milo Pro Skin-Suit beside "What it
- * shows". No word of either guide changed; a page's date follows what it shows. The time from `date`.
- * It replaced the last use of the 2026-11-06 "eco-poly" date (the 3D guide; its fabrics-guide use had
- * already gone to the factory media of 2026-12-09), which went with it, and with that date the note
- * on the fabrics guide's fiber list, which pointed at it.
- */
-const GUIDE_LIVE_3D = '2026-12-10T19:53:38+05:00'
-/**
- * The two guides' drawn diagrams, checked against the real thing and set moving (owner, 10 Dec 2026:
- * "Check how close are the diagrams against the realities ... can we animate"): embroidery's bobbin
- * thread, DTF's white base, seam class 6 drawn as a hem, the screen and DTG notes naming the ink and
- * garment differences, and each panel playing its steps in a loop (`guideDiagrams.ts`,
- * `DiagramMotion.tsx`). The time from `date` as the words changed. None of the diagrams was live
- * before: this replaced the recheck's date (2026-12-10 20:37, GUIDE_DIAGRAMS) and the printing guide's
- * first reality date (21:40), which went with it; those had replaced the first diagrams' date and the
- * last use of the SEO pass date (2026-11-15, the stitch guide's mended sources).
- */
-const GUIDE_DIAGRAMS = '2026-12-10T22:10:49+05:00'
-/**
- * The AQL guide draws how a single sampling plan decides a lot (owner approved the words, 11 Dec 2026):
- * n, c, c or fewer accepts, more than c rejects, with no figure from either standard
- * (`guideDiagrams.ts`). The time from `date` as the words changed.
- */
-const AQL_DIAGRAM = '2026-12-11T14:49:45+05:00'
-/**
- * The minimum-order guide states the standard minimum and the first-order test run together, in the
- * owner's sentence (11 Dec 2026, `STANDARD_MINIMUM`), answers "per style or per order?" and "the same
- * for activewear?", and quotes a reorder's minimum with the order. The time from `date` as the words
- * changed.
- */
-const MINIMUM_STANDARD = '2026-12-11T09:54:48+05:00'
-/**
- * The shipping guide gained five lines of typical transit times under "How long shipping takes",
- * estimates from published sources that the owner approved word for word (11 Dec 2026). The time
- * from `date` as the words changed.
- */
-const SHIPPING_TRANSIT = '2026-12-11T14:56:06+05:00'
-/**
- * Four guides gained one of the owner's factory photos beside words that name it: packing, the color
- * cabinet, the sewing floor and the final check (the guides audit, owner 2026-11-24). No word changed.
- */
-const PHOTOS_PLACED = '2026-11-24T10:38:07+05:00'
-/**
- * Three free templates, each offered under its guide's sentence that names it (owner approved every
- * word on 10 Dec 2026): the size chart and grading template in the pattern-making guide, the costing
- * sheet in the cost guide and the factory checklist in the vetting guide. The time from `date` as it
- * was built. It replaced the last uses of two older dates, which went with them: the cost guide's
- * showroom photo (2026-11-25) and the vetting guide's removed stray line (2026-11-20).
- */
-const FREE_TEMPLATES = '2026-12-10T20:17:28+05:00'
-/**
  * The timeline's last entry says the relationship sentence whole (owner's plan of 2026-12-06), and
- * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch. It was
- * the last use of ABOUT_REWORKED (the 28 November 2026 rework, commit 62f082bb), so that went.
+ * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch.
  */
 const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
 /**
- * The design-software guide with both of its 10 Dec 2026 changes, merged: "Send us your files" opens
- * the inquiry form on "Develop a new product" (owner; 15:26:57+05:00), so its sentence "opens with this
- * topic already chosen" is true at last, and its new search title and description (SEARCH_TITLES,
- * 15:16:02+05:00). The time from `date` when the two met in one guide.
+ * Inline buyer-page links added across the 29 guides that had none (2026-12-12): existing approved
+ * phrases linked to the 7 commercial buyer pages, with visible prose unchanged. The time from `date`.
+ * Replaced the last uses of 15 earlier guide dates, kept here in history: PRICE_TERMS
+ * (2026-11-06T17:20:46+05:00), GUIDE_PHOTOS (2026-11-19T19:44:55+05:00), PHOTOS_PLACED
+ * (2026-11-24T10:38:07+05:00), GUIDE_PHOTOS_SIX (2026-12-10T13:24:58+05:00), GUIDE_PHOTOS_THREE
+ * (2026-12-10T14:38:23+05:00), NO_PROGRAM_NAME (2026-12-10T14:49:42+05:00), SEARCH_TITLES
+ * (2026-12-10T15:16:02+05:00), FILES_LINK_AND_TITLE (2026-12-10T17:30:29+05:00), GUIDE_LIVE_3D
+ * (2026-12-10T19:53:38+05:00), FREE_TEMPLATES (2026-12-10T20:17:28+05:00), GUIDE_DIAGRAMS
+ * (2026-12-10T22:10:49+05:00), TEMPLATE_REQUESTS (2026-12-11T09:13:41+05:00), MINIMUM_STANDARD
+ * (2026-12-11T09:54:48+05:00), AQL_DIAGRAM (2026-12-11T14:49:45+05:00) and SHIPPING_TRANSIT
+ * (2026-12-11T14:56:06+05:00).
  */
-const FILES_LINK_AND_TITLE = '2026-12-10T17:30:29+05:00'
+const GUIDE_BUYER_LINKS = '2026-12-12T16:03:08+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -266,129 +168,139 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    PRICE_TERMS,
-    'b0ead3f206e3',
+    GUIDE_BUYER_LINKS,
+    '8d5635602479',
   ),
-  '/guides/3d-garment-reference': byline(AUTHORS.hateem, GUIDES_1, GUIDE_LIVE_3D, 'c2519e3ad821'),
+  '/guides/3d-garment-reference': byline(
+    AUTHORS.hateem,
+    GUIDES_1,
+    GUIDE_BUYER_LINKS,
+    '997aec779b10',
+  ),
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    MINIMUM_STANDARD,
-    '225584dd8628',
+    GUIDE_BUYER_LINKS,
+    '0b4b5050c000',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_DIAGRAMS,
-    '4e482c7bc568',
+    GUIDE_BUYER_LINKS,
+    'eecd70bc6067',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_LIVE_3D,
-    '022eda17602c',
+    GUIDE_BUYER_LINKS,
+    '85230a8aeddf',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
     GUIDES_2,
-    PHOTOS_PLACED,
-    '50f875c0fbd0',
+    GUIDE_BUYER_LINKS,
+    '075d4e100e96',
   ),
   '/guides/shipping-and-import-duties': byline(
     AUTHORS.merchandiser,
     GUIDES_3,
-    SHIPPING_TRANSIT,
-    'e22e7adecc79',
+    GUIDE_BUYER_LINKS,
+    '87d5b52c3f3c',
   ),
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    MINIMUM_SITEWIDE,
-    '1e8e1cc4cfab',
+    GUIDE_BUYER_LINKS,
+    '64635bc90e60',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    MINIMUM_SITEWIDE,
-    '8e21b8be9360',
+    GUIDE_BUYER_LINKS,
+    '1f8b9082f085',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    SEARCH_TITLES,
-    '620c1cfe2ed1',
+    GUIDE_BUYER_LINKS,
+    'b85865f915c0',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
     WAVE_ONE,
-    GUIDE_PHOTOS_SIX,
-    '18a95e3a46b0',
+    GUIDE_BUYER_LINKS,
+    '76d21609862d',
   ),
   // The buyer library's new guides, each signed as the owner chose (2026-11-06; drafts' section 1).
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    FREE_TEMPLATES,
-    'e8be5ff9e0cc',
+    GUIDE_BUYER_LINKS,
+    '4d246ebdc190',
   ),
-  '/guides/clothing-labels': byline(AUTHORS.merchandiser, LIBRARY, SEARCH_TITLES, '573ae53e0e16'),
-  '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_PHOTOS_SIX, 'f5c8aaab5c00'),
+  '/guides/clothing-labels': byline(
+    AUTHORS.merchandiser,
+    LIBRARY,
+    GUIDE_BUYER_LINKS,
+    '6a6ddd880271',
+  ),
+  '/guides/apparel-trims': byline(AUTHORS.production, LIBRARY, GUIDE_BUYER_LINKS, '876b2a9e7b19'),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_PHOTOS_SIX,
-    'f50336d9db47',
+    GUIDE_BUYER_LINKS,
+    '8e8b36265f0b',
   ),
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    SEARCH_TITLES,
-    '8516b2dd5d08',
+    GUIDE_BUYER_LINKS,
+    'f8038dfc9eea',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    FREE_TEMPLATES,
-    '5910b1c6576b',
+    GUIDE_BUYER_LINKS,
+    'c3378e791a7e',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_DIAGRAMS,
-    '4f3f533e3206',
+    GUIDE_BUYER_LINKS,
+    'bcef14a899f9',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_PHOTOS,
-    'd496addb82bc',
+    GUIDE_BUYER_LINKS,
+    '15c875ff1006',
   ),
   '/guides/dyeing-and-color-matching': byline(
     AUTHORS.production,
     LIBRARY,
-    PHOTOS_PLACED,
-    '2ae23df749a8',
+    GUIDE_BUYER_LINKS,
+    '6dd958f0144c',
   ),
-  '/guides/garment-cutting': byline(AUTHORS.production, LIBRARY, NEW_FACTORY_MEDIA, '356f732b8042'),
+  '/guides/garment-cutting': byline(AUTHORS.production, LIBRARY, GUIDE_BUYER_LINKS, '52c78f66954e'),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    GUIDE_PHOTOS_THREE,
-    '1e48eb8a2d92',
+    GUIDE_BUYER_LINKS,
+    '1b4814889513',
   ),
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
     LIBRARY,
-    NO_PROGRAM_NAME,
-    '93c12ebe43b6',
+    GUIDE_BUYER_LINKS,
+    'f5b614ff0c94',
   ),
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    FILES_LINK_AND_TITLE,
-    'f0771995ec85',
+    GUIDE_BUYER_LINKS,
+    '0a78ff1fa389',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -399,35 +311,35 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    NO_PROGRAM_NAME,
-    '0b3d05611bd7',
+    GUIDE_BUYER_LINKS,
+    'd4a6378a95f2',
   ),
   // C1, signed by the merchandiser (owner, 2026-11-06).
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    TEMPLATE_REQUESTS,
-    '7f4e4b268289',
+    GUIDE_BUYER_LINKS,
+    'f09a2e1e19fa',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.
   '/guides/aql-inspection': byline(
     AUTHORS.merchandiser,
     HELD_GUIDES_LIVE,
-    AQL_DIAGRAM,
-    '2a69f6e6ee66',
+    GUIDE_BUYER_LINKS,
+    '7fd600832444',
   ),
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    SEARCH_TITLES,
-    '1ba7b9eb3b8e',
+    GUIDE_BUYER_LINKS,
+    'd40490266272',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
     HELD_GUIDES_LIVE,
-    HELD_GUIDES_LIVE,
-    'bd1aea93e31c',
+    GUIDE_BUYER_LINKS,
+    '9059a98fc7e6',
   ),
   '/policies/workplace-conduct': byline(AUTHORS.hr, POLICIES_LIVE, SIX_BUILDINGS, 'c46e5065c8c4'),
   '/policies/health-and-safety': byline(AUTHORS.hr, POLICIES_LIVE, SIX_BUILDINGS, 'f28729f2a376'),

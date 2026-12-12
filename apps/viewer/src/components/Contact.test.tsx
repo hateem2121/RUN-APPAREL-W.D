@@ -212,6 +212,39 @@ describe('contact buttons (shared by all three surfaces)', () => {
       }
     },
   )
+
+  it.each([
+    [
+      'StageContact',
+      'garment-top',
+      2,
+      <StageContact key="t" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
+    [
+      'MobileActionBar',
+      'garment-bar',
+      1,
+      <MobileActionBar key="m" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
+    [
+      'ContactSection',
+      'garment-section',
+      2,
+      <ContactSection key="s" settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+    ],
+  ])(
+    '%s marks its direct contact links with data-contact-place="%s"',
+    (_label, place, expectedCount, node) => {
+      render(node)
+      const contactLinks = anchors().filter((a) =>
+        /^(mailto:|https:\/\/wa\.me\/)/.test(a.getAttribute('href') ?? ''),
+      )
+      expect(contactLinks).toHaveLength(expectedCount)
+      for (const a of contactLinks) {
+        expect(a.getAttribute('data-contact-place')).toBe(place)
+      }
+    },
+  )
 })
 
 describe('ContactSection', () => {

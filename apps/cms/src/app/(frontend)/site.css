@@ -3477,6 +3477,10 @@ a.contact-block__value:active {
  */
 .see-also__groups {
   display: grid;
+  /* Explicit single-column bound below 900px (WCAG C32, 2026-12-12): an implicit grid track
+     expanded to its longest link's min-content width and overflowed /ru/policies by 36px at 320px
+     with 200% root font size. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin-block-start: 16px;
 }
@@ -3484,6 +3488,7 @@ a.contact-block__value:active {
 @media (min-width: 900px) {
   /* One row of however many groups there are: a guide ends with three since its "Answers" (2026-10-07). */
   .see-also__groups {
+    grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: 64px;
@@ -3494,6 +3499,9 @@ a.contact-block__value:active {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): wraps long policy and guide
+     links inside the bounded track at 200% text size on a 320px viewport. */
+  overflow-wrap: anywhere;
 }
 
 /*
@@ -3785,7 +3793,17 @@ a.contact-block__value:active {
  */
 .legal {
   display: grid;
+  /* Explicit single-column bound below 900px (WCAG C32, 2026-12-12): an implicit grid track
+     expanded past 320px at 200% root font size (/privacy 166px, /ru/privacy 166px, /ru/terms 29px). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
+}
+
+.legal__body {
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): wraps long legal words and
+     URLs inside the bounded `.legal` track at 200% text size without shrinking font-size or
+     altering normal-size prose wrapping in visual.spec.ts. */
+  overflow-wrap: anywhere;
 }
 
 .legal__body > :first-child {
@@ -4347,15 +4365,15 @@ a.contact-block__value:active {
   padding-inline-end: 0;
 }
 
-@media (width < 420px) {
+@media (width < 600px) {
   .guide-table :is(th, td) {
     padding-inline-end: 12px;
     /*
-     * The buyer library's tables (2026-11-06) have three and four columns of longer words, standard
-     * numbers ("D1907/D1907M-12(2025)") and web addresses: seven ran past a 320px phone (7 to 19px,
-     * or the whole page sideways; `e2e/guides.spec.ts`, measured here). A cell may now hyphenate
-     * (the page is `lang="en"`), and break a word with no break in it only as a last resort, so the
-     * table keeps its rows and columns and no part changes its `display`.
+     * The buyer library's tables (2026-11-06) have longer words, standard numbers
+     * ("D1907/D1907M-12(2025)") and web addresses; extended from 420px to 600px (2026-12-12) so
+     * unstacked 2-column tables wrap cleanly on wider phones and narrow tablets too. A cell may
+     * hyphenate (the page is `lang="en"`), and break a word with no break in it only as a last
+     * resort, so the table keeps its rows and columns and no part changes its `display`.
      */
     hyphens: auto;
     overflow-wrap: anywhere;
@@ -4438,6 +4456,28 @@ a.contact-block__value:active {
     font-family: var(--font-mono);
     font-size: var(--text-mono-lg);
     color: var(--muted);
+  }
+}
+
+/*
+ * Mid-guide conversion band (`GuideMidCta` in GuidePage.tsx, 2026-12-12): a calm Paper & Ink
+ * bordered surface panel halfway through long buyer guides (6+ sections), reusing `SiteClosing`.
+ * Below 360px (320px and 340px phones), the band uses a full-bleed surface with no extra inline
+ * inset so "you're making." keeps the full column width and never splits a word (`e2e/composition.spec.ts`, TY-12).
+ */
+.guide-mid-cta {
+  background: var(--surface);
+}
+
+@media (min-width: 360px) {
+  .guide-mid-cta {
+    background: transparent;
+  }
+
+  .guide-mid-cta__panel {
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
   }
 }
 
@@ -7734,6 +7774,7 @@ a.contact-block__value:active {
   grid-template-areas:
     "intro"
     "main"
+    "steps"
     "details";
 }
 
@@ -7750,25 +7791,54 @@ a.contact-block__value:active {
   overflow-wrap: break-word;
 }
 
+/*
+ * Compact mobile direct-contact bar above the form on `#inquiry` (< 1000px): two ghost buttons
+ * side by side over a hairline divider so WhatsApp, Email and the first form field fit in the
+ * initial 390x844 viewport without horizontal overflow. Hidden at >= 1000px where
+ * `.inquiry-layout__details` already sits beside the form.
+ */
+.inquiry-layout__quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 20px 24px;
+  padding-block-end: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.inquiry-layout__quick .btn {
+  padding-inline: 12px;
+  text-align: center;
+}
+
 .inquiry-layout__main {
   grid-area: main;
   min-width: 0;
 }
 
+.inquiry-layout__steps {
+  grid-area: steps;
+}
+
 .inquiry-layout__details {
   grid-area: details;
-  margin-block-start: 64px;
+  margin-block-start: 32px;
 }
 
 @media (width >= 1000px) {
   .inquiry-layout {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "intro main"
+      "steps main"
       "details main";
     column-gap: 64px;
     align-items: start;
+  }
+
+  .inquiry-layout__quick {
+    display: none;
   }
 
   .inquiry-layout__details {
@@ -8416,6 +8486,9 @@ a.contact-block__value:active {
   letter-spacing: var(--tracking-display-sm);
   color: var(--heading);
   text-wrap: balance;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): unwrapped long Russian
+     certification terms overflowed /ru/press by 42px at 320px with 200% root font size. */
+  overflow-wrap: anywhere;
 }
 
 .ruled-grid__item::before {
@@ -9269,10 +9342,17 @@ a.contact-block__value:active {
   font-size: var(--text-lead);
   line-height: 1.15;
   color: var(--heading);
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): unwrapped long Russian
+     glossary terms overflowed /ru/glossary by 42px at 320px with 200% root font size. */
+  overflow-wrap: anywhere;
 }
 
 .glossary-term__definition {
   margin: 8px 0 0;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): long Russian compound
+     words in definitions ("водоотталкивающее") overflowed /ru/glossary by 22-24px at 320px
+     with 200% root font size across Chromium, Firefox, and WebKit. */
+  overflow-wrap: anywhere;
 }
 
 .glossary-term__definition p {

@@ -35,24 +35,29 @@ export function russianCountryName(country: Country): string {
  * Kept as whole-name entries in `BY_NAME` so partial prefixes (like "Paki") still never match.
  */
 const COUNTRY_ALIASES: readonly (readonly [string, string])[] = [
-  ['US', 'US'],
   ['USA', 'US'],
   ['U.S.', 'US'],
   ['U.S.A.', 'US'],
+  ['America', 'US'],
   ['США', 'US'],
   ['UK', 'GB'],
   ['U.K.', 'GB'],
+  ['Great Britain', 'GB'],
+  ['Britain', 'GB'],
   ['Великобритания', 'GB'],
   ['UAE', 'AE'],
   ['U.A.E.', 'AE'],
   ['ОАЭ', 'AE'],
+  ['Holland', 'NL'],
   ['KSA', 'SA'],
   ['КСА', 'SA'],
   ['РФ', 'RU'],
 ]
 
-// Both languages' names find the country, so a Russian buyer's «Россия» fills +7 as "Russia" does.
+// Both languages' names, exact ISO alpha-2 codes and common aliases find the country,
+// so "US", "GB", "USA", "UK", "Great Britain" and «Россия» all fill the dial code.
 const BY_NAME = new Map<string, Country>([
+  ...COUNTRIES.map((country) => [country.code.toLowerCase(), country] as const),
   ...COUNTRIES.map((country) => [russianCountryName(country).toLowerCase(), country] as const),
   ...COUNTRIES.map((country) => [country.name.toLowerCase(), country] as const),
   ...COUNTRY_ALIASES.flatMap(([alias, code]) => {
@@ -63,10 +68,11 @@ const BY_NAME = new Map<string, Country>([
 
 /**
  * The country as the buyer typed it (polish D7: a box that suggests as you type, where a list
- * was). Only a whole name counts, in any case: a half-typed "Paki" must not fill a code.
+ * was). Only a whole name, ISO-2 code or curated alias counts, in any case: a half-typed "Paki"
+ * must not fill a code.
  */
 export function countryByName(name: string): Country | undefined {
-  return BY_NAME.get(name.trim().toLowerCase())
+  return BY_NAME.get(name.trim().replace(/\s+/g, ' ').toLowerCase())
 }
 
 /** The country changed. An unknown or empty country leaves nothing to fill in. */

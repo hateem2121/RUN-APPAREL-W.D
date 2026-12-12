@@ -257,7 +257,6 @@ export function InquiryFormEnhancer({
     /** Show or clear one field's sentence, and say so to assistive technology. */
     const mark = (field: Checked): string | null => {
       const text = messages(field.name, field.validity, field.validationMessage)
-      // The file picker shows its own sentence, so it has no note here; it still joins the list.
       const note = document.getElementById(`${field.id}-error`)
       if (!note) return text
       // Only this note's id is added or removed, so a field's other descriptions survive.
@@ -532,10 +531,18 @@ export function InquiryFormEnhancer({
                   href={`#${problem.id}`}
                   onClick={(event) => {
                     // A link to an input scrolls to it in every browser but focuses it in few.
+                    // Most fields use sibling `<label htmlFor>` rather than wrapping labels (and
+                    // `#inquiry-files` is visually hidden behind its drop-zone label), so fall back
+                    // from the field wrapper / wrapping label to `labels?.[0]` and finally the field.
                     event.preventDefault()
                     const field = document.getElementById(problem.id)
-                    bringIntoView(field?.closest('.inquiry-form__field, label') ?? field)
-                    field?.focus({ preventScroll: true })
+                    if (!field) return
+                    const scrollTarget =
+                      field.closest('.inquiry-form__field, .inquiry-form__own, label') ??
+                      (field as HTMLInputElement | HTMLTextAreaElement).labels?.[0] ??
+                      field
+                    bringIntoView(scrollTarget)
+                    field.focus({ preventScroll: true })
                   }}
                 >
                   {problem.text}

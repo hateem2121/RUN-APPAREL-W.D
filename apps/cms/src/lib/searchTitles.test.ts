@@ -1,14 +1,26 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
+import { DESCRIPTION_MAX, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
+import { ABOUT_PAGE_RU, FACTORY_PAGE_RU } from './aboutPages.ru'
 import { CASE_STUDIES_HUB } from './caseStudies'
+import { CASE_STUDIES_HUB_RU } from './caseStudies.ru'
 import { COMMUNITY_PAGE, CAREERS_PAGE, PRESS_PAGE } from './companyPages'
+import { CAREERS_PAGE_RU, COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
+import { FAMILY_PAGES_RU } from './familyPages.ru'
 import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
+import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from './faqs.ru'
+import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { GLOSSARY_INDEX } from './glossary'
+import { GLOSSARY_INDEX_RU } from './glossary.ru'
+import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
+import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
 import { JOURNAL_HUB } from './journal'
+import { JOURNAL_HUB_RU } from './journal.ru'
+import { HOME_DESCRIPTION_RU, HOME_TITLE_RU } from './pageDescriptions.ru'
 import { POLICIES, POLICIES_INDEX } from './policies'
+import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 import { metaTitleOf } from './seo'
 
 /**
@@ -165,5 +177,96 @@ describe('the search titles the owner approved on 2026-10-26 and 2026-11-15', ()
       metaTitleOf(GUIDES_INDEX),
     ]
     expect(new Set(titles).size).toBe(titles.length)
+  })
+})
+
+describe('Russian B2B search titles and brand-suffix preservation', () => {
+  const RU_APP = join(__dirname, '..', 'app', '(ru)', 'ru')
+  const RU_MAX_RAW = TITLE_MAX - BRAND_SUFFIX.length // 46 characters
+
+  const ruTypedTitle = (folder: string) => {
+    const source = readFileSync(join(RU_APP, folder, 'page.tsx'), 'utf8')
+    const match = source.match(/buildMetadata\(\{\s*title: '([^']+)'/)
+    if (!match?.[1]) throw new Error(`ru/${folder}/page.tsx: no typed title`)
+    return match[1]
+  }
+
+  const ALL_RU_GUIDES = [...GUIDES_RU, ...LIBRARY_GUIDES_RU]
+  const TEMPLATED_RU_TITLES: ReadonlyArray<readonly [string, string]> = [
+    ['/ru/products', ruTypedTitle('products')],
+    ['/ru/contact', ruTypedTitle('contact')],
+    ['/ru/privacy', ruTypedTitle('privacy')],
+    ['/ru/terms', ruTypedTitle('terms')],
+    ...FAMILY_PAGES_RU.map((page) => [`/ru${page.path}`, metaTitleOf(page)] as const),
+    ['/ru/guides', metaTitleOf(GUIDES_INDEX_RU)],
+    ...ALL_RU_GUIDES.map((guide) => [`/ru${guide.path}`, metaTitleOf(guide)] as const),
+    ['/ru/policies', metaTitleOf(POLICIES_INDEX_RU)],
+    ...POLICIES_RU.map((entry) => [`/ru${entry.path}`, metaTitleOf(entry)] as const),
+    ['/ru/faq', metaTitleOf(FAQ_INDEX_RU)],
+    ...FAQ_TOPICS_RU.map((topic) => [`/ru${topic.path}`, metaTitleOf(topic)] as const),
+    ['/ru/glossary', metaTitleOf(GLOSSARY_INDEX_RU)],
+    ['/ru/careers', metaTitleOf(CAREERS_PAGE_RU)],
+    ['/ru/community', metaTitleOf(COMMUNITY_PAGE_RU)],
+    ['/ru/press', metaTitleOf(PRESS_PAGE_RU)],
+    ['/ru/about', metaTitleOf(ABOUT_PAGE_RU)],
+    ['/ru/inside-the-factory', metaTitleOf(FACTORY_PAGE_RU)],
+    ['/ru/journal', metaTitleOf(JOURNAL_HUB_RU)],
+    ['/ru/case-studies', metaTitleOf(CASE_STUDIES_HUB_RU)],
+    ...FILM_WATCH_PAGES.map(
+      (watch) => [`/ru${watch.path}`, filmWatchWords(watch, 'ru').title] as const,
+    ),
+  ]
+
+  it('keeps every templated /ru raw title within 46 characters so " | RUN APPAREL" fits in 60', () => {
+    expect(TEMPLATED_RU_TITLES).toHaveLength(68)
+    for (const [path, title] of TEMPLATED_RU_TITLES) {
+      expect(
+        title.length,
+        `${path}: "${title}" is ${title.length} chars (max ${RU_MAX_RAW})`,
+      ).toBeLessThanOrEqual(RU_MAX_RAW)
+      expect(`${title}${BRAND_SUFFIX}`.length, path).toBeLessThanOrEqual(TITLE_MAX)
+    }
+    expect(HOME_TITLE_RU.length).toBeLessThanOrEqual(TITLE_MAX)
+    expect(HOME_DESCRIPTION_RU.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
+  })
+
+  it('gives the 5 Russian twin guides from commit 51e47f93 and sportswear-fibers a metaTitle <= 46 chars', () => {
+    const required = [
+      '/guides/fabric-and-garment-testing',
+      '/guides/yarn-count-and-denier',
+      '/guides/how-soccer-balls-are-made',
+      '/guides/clothing-labels',
+      '/guides/apparel-design-software',
+      '/guides/sportswear-fibers',
+    ]
+    for (const path of required) {
+      const guide = ALL_RU_GUIDES.find((entry) => entry.path === path)
+      expect(guide?.metaTitle, `${path} missing metaTitle`).toBeTruthy()
+      expect(guide?.metaTitle?.length, path).toBeLessThanOrEqual(RU_MAX_RAW)
+    }
+    for (const guide of ALL_RU_GUIDES.filter((entry) => entry.metaTitle)) {
+      const slug = guide.path.replace('/guides/', '')
+      const source = readFileSync(join(RU_APP, 'guides', slug, 'page.tsx'), 'utf8')
+      expect(source, `ru/guides/${slug}/page.tsx`).toMatch(/title:\s*metaTitleOf\(/)
+    }
+  })
+
+  it('includes Russian B2B procurement terms and <= 160-char descriptions on /ru home and all 7 buyer pages', () => {
+    const homeCorpus = `${HOME_TITLE_RU} ${HOME_DESCRIPTION_RU}`.toLowerCase()
+    for (const term of ['контрактн', 'стм', 'оптом', 'пакистан']) {
+      expect(homeCorpus, `/ru home missing "${term}"`).toContain(term)
+    }
+    expect(FAMILY_PAGES_RU).toHaveLength(7)
+    for (const page of FAMILY_PAGES_RU) {
+      expect(
+        page.description.length,
+        `${page.path} description is ${page.description.length} chars`,
+      ).toBeLessThanOrEqual(DESCRIPTION_MAX)
+      const corpus = `${page.title} ${page.description} ${page.lede}`.toLowerCase()
+      expect(corpus, `${page.path} missing контрактн*`).toContain('контрактн')
+      expect(corpus, `${page.path} missing СТМ`).toContain('стм')
+      expect(corpus, `${page.path} missing оптом`).toContain('оптом')
+      expect(corpus, `${page.path} missing Пакистан`).toContain('пакистан')
+    }
   })
 })
