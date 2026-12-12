@@ -1,6 +1,7 @@
 import { SITE_MENU_ID } from '@run-apparel/shared'
 import { CHROME, type ChromeWords } from '../../lib/i18n/chrome'
 import { IntentLink as Link } from './IntentLink'
+import { MotionSwitch } from './MotionSwitch'
 import { NavLinks } from './NavLinks'
 import { ThemeSwitch } from './ThemeSwitch'
 
@@ -87,6 +88,7 @@ export function SiteHeader({
           </button>
           <div className="notch__menu" id={SITE_MENU_ID} popover="auto">
             <NavLinks />
+            <MotionSwitch />
             <ThemeSwitch />
           </div>
         </nav>

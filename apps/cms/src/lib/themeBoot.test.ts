@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { MOTION_STORAGE_KEY } from '@run-apparel/shared'
 import { describe, expect, it, vi } from 'vitest'
-import { THEME_BOOT_SCRIPT, THEME_STORAGE_KEY } from './themeBoot'
+import { MOTION_BOOT_SCRIPT, THEME_BOOT_SCRIPT, THEME_STORAGE_KEY } from './themeBoot'
 
-/** Runs the boot script against a fake `localStorage` and `document`, as the browser would. */
-function run(stored: string | null | Error) {
+/** Runs a boot script against a fake `localStorage` and `document`, as the browser would. */
+function run(stored: string | null | Error, script = THEME_BOOT_SCRIPT) {
   const setAttribute = vi.fn()
   const getItem = vi.fn(() => {
     if (stored instanceof Error) throw stored
     return stored
   })
-  new Function('localStorage', 'document', THEME_BOOT_SCRIPT)(
+  new Function('localStorage', 'document', script)(
     { getItem },
     { documentElement: { setAttribute } },
   )
@@ -54,5 +55,33 @@ describe('the theme boot script (XS-05)', () => {
     // A plain visit must leave nothing on the device (e2e/headers.spec.ts): reading only.
     expect(THEME_BOOT_SCRIPT).not.toMatch(/setItem|removeItem|cookie/)
     expect(THEME_BOOT_SCRIPT).not.toContain('</')
+  })
+})
+
+describe('the reduced-motion boot script', () => {
+  it("reads the shared key that the viewer's inline boot script also reads", () => {
+    expect(MOTION_STORAGE_KEY).toBe('run-motion')
+    const viewerHtml = readFileSync(
+      join(import.meta.dirname, '..', '..', '..', 'viewer', 'index.html'),
+      'utf8',
+    )
+    expect(viewerHtml).toContain(`localStorage.getItem('${MOTION_STORAGE_KEY}') === 'reduced'`)
+  })
+
+  it('applies a stored reduced choice and ignores anything else', () => {
+    const reduced = run('reduced', MOTION_BOOT_SCRIPT)
+    expect(reduced.getItem).toHaveBeenCalledWith('run-motion')
+    expect(reduced.setAttribute).toHaveBeenCalledWith('data-motion', 'reduced')
+
+    expect(run(null, MOTION_BOOT_SCRIPT).setAttribute).not.toHaveBeenCalled()
+    expect(run('normal', MOTION_BOOT_SCRIPT).setAttribute).not.toHaveBeenCalled()
+    expect(() => run(new Error('SecurityError'), MOTION_BOOT_SCRIPT)).not.toThrow()
+  })
+
+  it('never writes, and cannot end its own <script> element', () => {
+    expect(MOTION_STORAGE_KEY).toMatch(/^[a-z-]+$/)
+    expect(MOTION_BOOT_SCRIPT).toContain(`localStorage.getItem('${MOTION_STORAGE_KEY}')`)
+    expect(MOTION_BOOT_SCRIPT).not.toMatch(/setItem|removeItem|cookie/)
+    expect(MOTION_BOOT_SCRIPT).not.toContain('</')
   })
 })

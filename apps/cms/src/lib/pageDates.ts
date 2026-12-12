@@ -144,11 +144,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // dots change the garment, the shipping map draws its routes with country names, and №03's first
   // frame waits until it is on screen).
   '/': page('2026-12-12T15:56:55+05:00', '352dc9a8d103'),
-  // 12 Dec 2026: product card posters below ProductsFilmHero load lazily (`belowHero` in
-  // ProductsPage.tsx, FamilyGroup.tsx, ProductCardItem.tsx); the page's words did not change,
-  // but its markup's source did, and the fingerprint dates that too (see above). Before: 21 Nov
-  // 2026 (ProductsFilm.tsx play() guard, 2026-11-21T17:25:21+05:00).
-  '/products': page('2026-12-12T15:42:54+05:00', '635609ce5fa7'),
+  // 13 Dec 2026: ProductsFilm.tsx subscribes to the shared reduced-motion preference, merged with
+  // lazy loading of product card posters below ProductsFilmHero (`belowHero` in ProductsPage.tsx,
+  // FamilyGroup.tsx, ProductCardItem.tsx; #703, 2026-12-12T15:42:54+05:00); the page's words did
+  // not change, but its markup's source did, and the fingerprint dates that too. Before:
+  // 2026-12-12T16:06:48+05:00 (ProductsFilm.tsx reduced-motion subscription) and 21 Nov 2026
+  // (2026-11-21T17:25:21+05:00, when the film's play() call was guarded).
+  '/products': page('2026-12-13T01:01:16+05:00', 'd7f1197841c2'),
   // 12 Dec 2026: new-tab WhatsApp indicator on FamilyLanding.tsx (WHATSAPP_NEW_TAB), merged with
   // `data-contact-place="closing"` (#683, 2026-12-12T14:26:13+05:00). Before: site-wide minimum
   // (MINIMUM_SITEWIDE) / parser-based fingerprint (PARSER_FINGERPRINT; clients' words and "Request
