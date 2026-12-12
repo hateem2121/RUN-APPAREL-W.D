@@ -218,27 +218,27 @@ export default async function PrivacyPage() {
               <strong>If you accept the cookie question.</strong> Five more services start, and only
               then. Google Analytics, from Google, sets cookies named <code>_ga</code> so that it
               can tell us how many people visit, which pages they read, whether they tap our
-              WhatsApp, phone or email link, which country they are in and which website sent them.
-              We have switched off its advertising features. Apollo, a service based in the United
-              States, stores an identifier in your browser and tells us which companies visited, by
-              matching your connection to a company. We use it to recognize companies, not people,
-              and our pages block the part of it that identifies individuals. PostHog, a service
-              based in the United States, stores an identifier in your browser and records how you
-              use our pages (where you click, scroll and move the pointer) as a replay we can watch,
-              so that we can see which parts of our pages are hard to use. Anything you type into a
-              form is hidden in your browser before the recording leaves it, and we never tell
-              PostHog who you are. Ahrefs, a service based in Singapore, counts which pages are read
-              without cookies and without keeping your IP address, and stores nothing in your
-              browser. Meta, the company behind Facebook and Instagram, stores identifiers in your
-              browser through its Meta Pixel and can match your visit to your Facebook or Instagram
-              account. They are two cookies that belong to this site and last 90 days:{' '}
-              <code>_fbp</code>, and <code>_fbc</code> if you arrived from one of our Facebook or
-              Instagram ads. It tells us when a visit, an inquiry or a tap on our WhatsApp, phone or
-              email link follows one of our Facebook or Instagram ads, and it uses your visit to
-              measure our ads and to show you our ads. It receives your IP address, your browser
-              type and the pages you visit. We do not send Meta your name, your email address or
-              what you type into our forms. You can stop Meta using this for ads by declining here,
-              in your Facebook or Instagram ad settings, or at{' '}
+              WhatsApp, phone or email link and where on the page, which country they are in and
+              which website sent them. We have switched off its advertising features. Apollo, a
+              service based in the United States, stores an identifier in your browser and tells us
+              which companies visited, by matching your connection to a company. We use it to
+              recognize companies, not people, and our pages block the part of it that identifies
+              individuals. PostHog, a service based in the United States, stores an identifier in
+              your browser and records how you use our pages (where you click, scroll and move the
+              pointer) as a replay we can watch, so that we can see which parts of our pages are
+              hard to use. Anything you type into a form is hidden in your browser before the
+              recording leaves it, and we never tell PostHog who you are. Ahrefs, a service based in
+              Singapore, counts which pages are read without cookies and without keeping your IP
+              address, and stores nothing in your browser. Meta, the company behind Facebook and
+              Instagram, stores identifiers in your browser through its Meta Pixel and can match
+              your visit to your Facebook or Instagram account. They are two cookies that belong to
+              this site and last 90 days: <code>_fbp</code>, and <code>_fbc</code> if you arrived
+              from one of our Facebook or Instagram ads. It tells us when a visit, an inquiry or a
+              tap on our WhatsApp, phone or email link follows one of our Facebook or Instagram ads,
+              and it uses your visit to measure our ads and to show you our ads. It receives your IP
+              address, your browser type and the pages you visit. We do not send Meta your name,
+              your email address or what you type into our forms. You can stop Meta using this for
+              ads by declining here, in your Facebook or Instagram ad settings, or at{' '}
               <a className="prose__link" href="https://www.aboutads.info/choices/">
                 aboutads.info/choices
               </a>{' '}

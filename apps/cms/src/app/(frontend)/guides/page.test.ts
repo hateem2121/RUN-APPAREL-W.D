@@ -2,8 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../../scripts/strip-until-stable.mjs'
 import { describe, expect, it } from 'vitest'
-import { FAMILIES } from '../../../lib/families'
-import { familyPageFor } from '../../../lib/familyPages'
+import { FAMILY_PAGES } from '../../../lib/familyPages'
 import { GUIDES } from '../../../lib/guides'
 import GuidesPage from './page'
 
@@ -82,10 +81,8 @@ describe('the guides index lists each guide once (VA-47)', () => {
     expect(problemsWith(html)).toEqual([])
   })
 
-  it('keeps the four buyer pages linked at the foot, which the cards do not repeat', () => {
-    const wanted = FAMILIES.map((family) => familyPageFor(family)?.path).filter(
-      (path): path is string => path !== undefined,
-    )
+  it('keeps all seven buyer pages linked at the foot, which the cards do not repeat', () => {
+    const wanted = FAMILY_PAGES.map((page) => page.path)
     expect(wanted.length, 'no buyer pages to look for').toBeGreaterThan(0)
     const hrefs = anchorsIn(html).map((anchor) => anchor.href)
     for (const path of wanted) expect(hrefs, `${path} is no longer linked`).toContain(path)
@@ -94,16 +91,17 @@ describe('the guides index lists each guide once (VA-47)', () => {
   /*
    * Polish X22 (audit of 3 October 2026): "followed by 4 family buttons with no heading". The foot
    * is now a navigation named by its own heading, "What we make" (the home page's №02 and the
-   * footer's group for the same four pages), holding those four and no guide, and no chips.
+   * footer's group for the same four pages), holding all seven buyer pages (expanded 2026-12-12 to
+   * include the two product-line pages) and no guide, and no chips.
    */
-  it('names the foot "What we make", with the four buyer pages, no guide and no chip', () => {
+  it('names the foot "What we make", with all seven buyer pages, no guide and no chip', () => {
     const nav = /<nav\b[^>]*aria-labelledby="([^"]+)"[^>]*>([\s\S]*?)<\/nav>/.exec(html)
     expect(nav, 'the foot is no navigation').not.toBeNull()
     const [, labelledBy, inside = ''] = nav ?? []
     const heading = new RegExp(`<h2\\b[^>]*id="${labelledBy}"[^>]*>([^<]*)</h2>`).exec(inside)
     expect(heading?.[1], 'the navigation is not named by a heading of its own').toBe('What we make')
     const hrefs = [...inside.matchAll(/href="([^"]*)"/g)].map((match) => match[1])
-    const wanted = FAMILIES.flatMap((family) => familyPageFor(family)?.path ?? [])
+    const wanted = FAMILY_PAGES.map((page) => page.path)
     expect(hrefs).toEqual(wanted)
     for (const guide of GUIDES) expect(hrefs).not.toContain(guide.path)
     expect(inside).not.toMatch(/filter-chip/)

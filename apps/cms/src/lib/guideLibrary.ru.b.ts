@@ -351,6 +351,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
             links: [
               { phrase: 'нашем глоссарии', href: '/glossary' },
               { phrase: 'нашем руководстве по печати', href: '/guides/garment-printing-methods' },
+              { phrase: 'компрессионной одежды', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -561,6 +562,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
                 phrase: 'наше руководство по верхней одежде',
                 href: '/guides/outerwear-and-waterproof-fabrics',
               },
+              { phrase: 'курток и пальто', href: '/custom-outerwear-manufacturer' },
             ],
           },
           { kind: 'legal', checked: '6 November 2026' },
@@ -606,6 +608,10 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
               {
                 phrase: 'Наше руководство по тканям',
                 href: '/guides/sportswear-fabrics-and-weights',
+              },
+              {
+                phrase: 'Головные уборы, перчатки',
+                href: '/custom-sports-accessories-manufacturer',
               },
             ],
           },
@@ -1361,7 +1367,10 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
               'На нашем производстве. Крупные партии идут на пачечных поточных линиях, а небольшие тиражи шьют бригады модульным способом.',
               'В нашем глоссарии. Обе системы описаны там отдельными статьями.',
             ],
-            links: [{ phrase: 'нашем глоссарии', href: '/glossary#progressive-bundle-system' }],
+            links: [
+              { phrase: 'нашем глоссарии', href: '/glossary#progressive-bundle-system' },
+              { phrase: 'курток-худи', href: '/private-label-casual-wear-manufacturer' },
+            ],
           },
         ],
       },
@@ -1514,6 +1523,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
   {
     path: '/guides/apparel-design-software',
     title: 'Программы для дизайна одежды: САПР, 3D и PLM',
+    metaTitle: 'САПР, 3D и PLM программы для дизайна одежды',
     description:
       'Что делают САПР для 2D-лекал, программы 3D-моделирования одежды и PLM, какие файлы лекал и 3D присылать фабрике и как сделаны наши 3D-страницы.',
     heading: 'Программы, стоящие за изделием,',
@@ -1725,6 +1735,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
                 href: '/guides/sportswear-pattern-making',
               },
               { phrase: 'нашем руководстве по 3D', href: '/guides/3d-garment-reference' },
+              { phrase: 'Наш футбольный мяч', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
         ],
@@ -2441,6 +2452,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
           {
             kind: 'text',
             text: 'На чемпионате мира 2022 года FIFA поместила в центр матчевого мяча инерциальный измерительный блок — датчик движения. Он передавал данные о мяче в комнату видеоассистентов 500 раз в секунду, чтобы судьи могли точно определить момент удара. По запросу мы можем сделать футбольные мячи с датчиком внутри.',
+            links: [{ phrase: 'матчевого мяча', href: '/custom-soccer-ball-manufacturer' }],
           },
           {
             kind: 'list',
@@ -2792,6 +2804,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
                 phrase: 'нашем разделе FAQ о сертификатах и протоколах испытаний',
                 href: '/faq/quality-and-certifications#order-certificates',
               },
+              { phrase: 'Эластичные изделия', href: '/custom-activewear-manufacturer' },
             ],
           },
         ],
@@ -2804,6 +2817,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
             text: 'Наш шаблон — для одежды. Для футбольного мяча укажите конструкцию, материал покрышки, камеру, ниппель, размер и цвета печати; ниппель вы выбираете для каждого заказа. Для панелей укажите их число: мы делаем мячи из 32, 18 и 12 панелей, а также из меньшего числа, например 8 или 6. Руководство «Как делают футбольные мячи» описывает каждую конструкцию.',
             links: [
               { phrase: 'Как делают футбольные мячи', href: '/guides/how-soccer-balls-are-made' },
+              { phrase: 'футбольного мяча', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
           { kind: 'list', items: ['Новые конструкции панелей. Над новыми мы работаем.'] },
@@ -3068,6 +3082,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
                 phrase: 'нашем руководстве по заказу',
                 href: '/guides/how-a-private-label-order-works',
               },
+              { phrase: 'Футбольные мячи', href: '/custom-soccer-ball-manufacturer' },
             ],
           },
           {
@@ -3224,6 +3239,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
   {
     path: '/guides/fabric-and-garment-testing',
     title: 'Испытания тканей и одежды: как это работает',
+    metaTitle: 'Испытания тканей, текстиля и одежды',
     description:
       'Какие испытания отвечают на вопросы об усадке, перекосе, пиллинге, продавливании, швах и стирке, что метод оставляет на ваше решение и как проверить протокол.',
     heading: 'Испытания тканей и одежды:',
@@ -3392,6 +3408,7 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
               'Флис. Метод случайного вращения в барабане по ISO 12945-3 подходит для большинства тканых и трикотажных полотен, включая флис, но не для ткани, которая не может свободно вращаться.',
               'Истирание. ISO 12947-2 определяет момент, когда ткань разрушается на приборе Мартиндейла для испытания на истирание, и не применяется к тканям с покрытием или ламинированным. ASTM D4966 тоже использует прибор Мартиндейла.',
             ],
+            links: [{ phrase: 'Флис', href: '/private-label-casual-wear-manufacturer' }],
           },
         ],
       },
@@ -3923,6 +3940,10 @@ export const LIBRARY_GUIDES_RU_B: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Они показывают, о чём заказчики спрашивали одного производителя спортивной одежды и футбольных мячей в Сиалкоте за один год. Заказчиков, которые нам не писали, в них нет, а доля, построенная на небольшом числе запросов, может сильно измениться от года к году. Читайте их как картину наших запросов рядом с вашим собственным опытом.',
+            links: [
+              { phrase: 'спортивной одежды', href: '/custom-activewear-manufacturer' },
+              { phrase: 'футбольных мячей', href: '/custom-soccer-ball-manufacturer' },
+            ],
           },
           {
             kind: 'list',
