@@ -1279,7 +1279,9 @@ already rises into place by `translate`), and the words' sheet is revealed by `c
 themselves are not clipped, because the title's link stretches over the whole card from inside them.
 The card no longer gives the minimum (the hero does), and its second picture is silent to a screen
 reader (the first already names the garment). The lists live in Site Settings, one array per family,
-so they change without a release; the owner asked Claude to keep them up to date through the API. They
+so they change without a release; the owner asked Claude to keep them up to date through the API.
+(Note, 12 Dec 2026, owner decision "All Settings, people only": API keys can no longer write Site
+Settings, so these lists are now changed by a signed-in admin in the CMS admin.) They
 arrive by migration `20261016_150000_family_lists` (five new leaf tables, no rebuild) and are written
 into the live CMS after the deploy, after a D1 backup. A phone and a tablet keep the sideways card,
 with no dots; one column now up to 900px (it was 560), because a two-up card's words would be about

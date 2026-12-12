@@ -100,6 +100,18 @@ export const metadata: Metadata = buildMetadata({
  * (the notification email's carrier, unnamed until then) approved by the owner 2026-09-29.
  * Booking a call through Apollo (the home page's "Or book a call", D40), both sentences approved
  * word for word by the owner 2026-10-16: a booking reaches Apollo whatever the cookie answer.
+ *
+ * Stitch Loop (Google Labs' product agent) was connected to the PostHog and Sentry accounts on
+ * 2026-12-12. The one sentence naming it, at the end of "When something breaks", was chosen word for
+ * word by the owner the same day, in its shorter form; Google's location is left out because it was
+ * not checked. "Where it goes" gained a second sentence the same day (owner's yes to the reviewer's
+ * finding): Sentry runs whatever the cookie answer, so Google's reading of it is not consent-only; no
+ * contractual protections are claimed for it, as none were checked. "When you visit" gained a third
+ * the same day: the owner gave Stitch Loop a read-only Cloudflare token that includes Workers
+ * Observability, and every site Worker keeps invocation logs (`observability.enabled` in each
+ * wrangler.jsonc), which Cloudflare's Workers Logs page says hold each request's metadata and headers.
+ * How long Cloudflare keeps them is not stated (not checked). All three pinned by
+ * e2e/privacyClaims.spec.ts.
  */
 /**
  * The notice's parts, each a real heading since polish X4 (2026-10-04): they were small code-style
@@ -178,8 +190,9 @@ export default async function PrivacyPage() {
             <p>
               <strong>When you visit.</strong> Our hosting provider, Cloudflare, processes your IP
               address, the page you asked for and your browser type in order to serve the site and
-              protect it from abuse. We use Cloudflare Web Analytics, which counts visits without
-              cookies and without identifying you.
+              protect it from abuse. Cloudflare also keeps a log of these requests, and Stitch Loop
+              can read it. We use Cloudflare Web Analytics, which counts visits without cookies and
+              without identifying you.
             </p>
             {/* Turnstile, owner 2026-11-11 (lib/turnstile.ts). Cloudflare requires this link for its
                 invisible mode. e2e/privacyClaims.spec.ts pins these words. */}
@@ -265,7 +278,8 @@ export default async function PrivacyPage() {
               to Sentry, a service based in the United States, so that we can fix them. A report
               contains the error and the page it happened on. Your IP address reaches Sentry with
               the report, as it does with any connection, but Sentry is set not to store it. A
-              report does not include your name, cookies or anything you type.
+              report does not include your name, cookies or anything you type. Stitch Loop, a Google
+              tool we use to fix problems on our pages, can read what PostHog and Sentry collect.
             </p>
             <p>
               <strong>When you contact us.</strong> If you email us, message us on WhatsApp or send
@@ -461,8 +475,9 @@ export default async function PrivacyPage() {
               templates we send) process data outside Pakistan, including in the United States and
               the European Union, under their standard contractual protections. So do Google,
               PostHog and Ahrefs (in Singapore) if you accepted the cookie question, and Apollo if
-              you accepted it or booked a call through it. We do not sell your data. If you accept
-              the cookie question, Meta also receives your visit, to measure our Facebook and
+              you accepted it or booked a call through it. Through Stitch Loop, Google can also read
+              what Sentry collects, whatever your cookie answer. We do not sell your data. If you
+              accept the cookie question, Meta also receives your visit, to measure our Facebook and
               Instagram ads and to show you our ads; if you decline, nothing is shared for
               advertising.
             </p>
