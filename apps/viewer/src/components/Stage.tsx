@@ -7,7 +7,15 @@ import {
   type ViewerApiSuccess,
   type ViewerColourway,
 } from '@run-apparel/shared'
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { boundingRadius, installAdaptiveNearPlane, internalCamera } from '../lib/camera-near-plane'
 import { applyDecalDepthBias, askForFrame, correlatedThreeMaterials } from '../lib/decal-depth-bias'
@@ -931,6 +939,8 @@ export function Stage({
       downloadWithRetries(glbUrl, {
         signal: controller.signal,
         expectedBytes: glbBytes,
+        // Match the 10 Hz throughput rate window so chunk bursts do not re-render Stage per packet.
+        progressIntervalMs: 100,
         onProgress: ({ loaded, total }) => {
           if (cancelled) return
           setBytesLoaded(loaded)
@@ -1402,6 +1412,11 @@ export function Stage({
    * live region below therefore takes this value, which changes four times.
    */
   const announcedPercent = load.percent === null ? null : Math.floor(load.percent / 25) * 25
+  const placeholderBlur = placeholderBlurPx(load.phase, load.percent)
+  const placeholderStyle = useMemo(
+    () => ({ filter: `blur(${placeholderBlur}px)` }),
+    [placeholderBlur],
+  )
 
   return (
     // The name claimed "Interactive" in every fallback state — no GLB, no WebGL,
@@ -1613,7 +1628,7 @@ export function Stage({
               {...(placeholder.width && placeholder.height
                 ? { width: placeholder.width, height: placeholder.height }
                 : {})}
-              style={{ filter: `blur(${placeholderBlurPx(load.phase, load.percent)}px)` }}
+              style={placeholderStyle}
               onLoad={() => holdPoster(placeholder.url)}
             />
           )}
