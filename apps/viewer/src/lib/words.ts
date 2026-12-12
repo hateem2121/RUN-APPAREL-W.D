@@ -228,7 +228,7 @@ const EN: ViewerWords = {
   announceLoadingPercent: (percent) => `Loading the interactive 3D model, ${percent} percent.`,
   announceShowing: (name, colour) => `Showing ${name} in ${colour}.`,
   keyboardHelp:
-    'Drag, press the arrow keys, or use the rotate and pan buttons to move the model. Scroll, pinch, press Page Up and Page Down, or use the zoom buttons to zoom.',
+    'Drag or press the arrow keys to rotate, or use the rotate and pan buttons. Scroll, pinch, press Page Up and Page Down, or use the zoom buttons to zoom.',
   labelNoConnection: '[ NO CONNECTION ]',
   labelUnavailableNow: '[ TEMPORARILY UNAVAILABLE ]',
   labelPageError: '[ PAGE ERROR ]',

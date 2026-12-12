@@ -8,6 +8,8 @@
 @import "@run-apparel/ui/fallback-faces.css";
 /* The colour change's layer, shared with the garment pages (2026-10-26), here for the same reason. */
 @import "@run-apparel/ui/dye.css";
+/* Single-pointer 3D viewer controls, shared with the garment pages, here for the same reason. */
+@import "@run-apparel/ui/viewer-controls.css";
 
 /*
  * Public marketing site chrome — header, footer, page sections, product grid.
