@@ -6,6 +6,7 @@ import { bringIntoView } from '../../lib/bringIntoView'
 import { CV_HELP, pickedCvProblem } from '../../lib/careersForm'
 import { CAREERS_LABELS_RU, CV_HELP_RU, pickedCvProblemRu } from '../../lib/careersForm.ru'
 import { useLocale } from '../../lib/i18n/uiClient'
+import { FieldError } from './FieldError'
 
 /**
  * The careers form's CV: ONE optional file (owner, F23, 2026-10-07). A plain file box, so it
@@ -57,9 +58,7 @@ export function CvPicker() {
           )
         }}
       />
-      <p className="inquiry-form__error" id="application-cv-error" hidden={!problem} ref={error}>
-        {problem}
-      </p>
+      <FieldError id="application-cv-error" message={problem} politeness="assertive" ref={error} />
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 type Request = Awaited<ReturnType<Page['waitForRequest']>>
 
@@ -28,60 +29,70 @@ function wholePageRequests(page: Page, path: string): Request[] {
 async function settledOn(page: Page, path: string) {
   await page.goto(path)
   await expect(page.locator('h1')).toBeVisible()
+  await scriptsHaveRun(page)
   // The links in view are prefetched (layout only) as the page settles; wait them out.
   await page.waitForTimeout(1500)
 }
 
-const productsLink = (page: Page) =>
-  page.locator('a[href="/products"]').filter({ visible: true }).first()
+const CASES = [
+  { start: '/faq', target: '/products' },
+  { start: '/ru/faq', target: '/ru/products' },
+] as const
 
-test('hovering the Products link fetches the whole page before any click', async ({ page }) => {
-  await settledOn(page, '/faq')
-  const seen = wholePageRequests(page, '/products')
-  await productsLink(page).hover()
-  await expect.poll(() => seen.length, { timeout: 5_000 }).toBe(1)
-})
+for (const { start, target } of CASES) {
+  const productsLink = (page: Page) =>
+    page.locator(`a[href="${target}"]`).filter({ visible: true }).first()
 
-test('the click after a hover needs no second request', async ({ page }) => {
-  await settledOn(page, '/faq')
-  const seen = wholePageRequests(page, '/products')
-  await productsLink(page).hover()
-  await expect.poll(() => seen.length, { timeout: 5_000 }).toBe(1)
-  await productsLink(page).click()
-  await page.waitForURL((url) => url.pathname === '/products')
-  await page.waitForTimeout(500)
-  expect(seen.length, 'the click fetched the page again instead of using the prefetch').toBe(1)
-})
+  test.describe(`intent prefetch (${start} → ${target})`, () => {
+    test('hovering the Products link fetches the whole page before any click', async ({ page }) => {
+      await settledOn(page, start)
+      const seen = wholePageRequests(page, target)
+      await productsLink(page).hover()
+      await expect.poll(() => seen.length, { timeout: 5_000 }).toBe(1)
+    })
 
-test('with Save-Data the same hover fetches nothing ahead', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', {
-      value: { saveData: true },
-      configurable: true,
+    test('the click after a hover needs no second request', async ({ page }) => {
+      await settledOn(page, start)
+      const seen = wholePageRequests(page, target)
+      await productsLink(page).hover()
+      await expect.poll(() => seen.length, { timeout: 5_000 }).toBe(1)
+      await productsLink(page).click()
+      await page.waitForURL((url) => url.pathname === target)
+      await page.waitForTimeout(500)
+      expect(seen.length, 'the click fetched the page again instead of using the prefetch').toBe(1)
+    })
+
+    test('with Save-Data the same hover fetches nothing ahead', async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'connection', {
+          value: { saveData: true },
+          configurable: true,
+        })
+      })
+      await settledOn(page, start)
+      const seen = wholePageRequests(page, target)
+      await productsLink(page).hover()
+      await page.waitForTimeout(1500)
+      expect(seen.length).toBe(0)
+    })
+
+    // On `next start` there is no shared store, so this cannot fail the way production would (one
+    // visitor's drawing kept and served to the next). src/websiteRequestHeaders.test.ts holds the rule
+    // that prevents that: nothing the website draws reads the visitor's request (review of 27 Oct).
+    test('a dark-mode visitor arrives on the dark page', async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme: 'dark' })
+      const page = await context.newPage()
+      await settledOn(page, start)
+      await productsLink(page).hover()
+      await page.waitForTimeout(500)
+      await productsLink(page).click()
+      await page.waitForURL((url) => url.pathname === target)
+      await expect(page.locator('h1')).toBeVisible()
+      // --bg in dark mode, packages/ui/src/tokens.css: #1c1f18.
+      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+        'rgb(28, 31, 24)',
+      )
+      await context.close()
     })
   })
-  await settledOn(page, '/faq')
-  const seen = wholePageRequests(page, '/products')
-  await productsLink(page).hover()
-  await page.waitForTimeout(1500)
-  expect(seen.length).toBe(0)
-})
-
-// On `next start` there is no shared store, so this cannot fail the way production would (one
-// visitor's drawing kept and served to the next). src/websiteRequestHeaders.test.ts holds the rule
-// that prevents that: nothing the website draws reads the visitor's request (review of 27 Oct).
-test('a dark-mode visitor arrives on the dark page', async ({ browser }) => {
-  const context = await browser.newContext({ colorScheme: 'dark' })
-  const page = await context.newPage()
-  await settledOn(page, '/faq')
-  await productsLink(page).hover()
-  await page.waitForTimeout(500)
-  await productsLink(page).click()
-  await page.waitForURL((url) => url.pathname === '/products')
-  await expect(page.locator('h1')).toBeVisible()
-  // --bg in dark mode, packages/ui/src/tokens.css: #1c1f18.
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
-    'rgb(28, 31, 24)',
-  )
-  await context.close()
-})
+}

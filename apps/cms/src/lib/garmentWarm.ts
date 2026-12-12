@@ -7,7 +7,7 @@
  * has arrived (apps/viewer/worker/apiPreload.ts). Asking at the touch starts that drawing about a
  * second earlier, in the buyer's own region.
  */
-const GARMENT = /^\/products\/([^/]+)\/([^/]+)$/
+import { isGarmentPagePath, parseViewerPath } from '@run-apparel/shared'
 
 /**
  * `siteOrigin` is seo.ts SITE_ORIGIN: a card links to the address printed on the QR tags, always
@@ -28,6 +28,7 @@ export function garmentWarmPath(
     return null
   }
   if (to.origin !== here.origin && to.origin !== siteOrigin) return null
-  const match = GARMENT.exec(to.pathname)
-  return match ? `/__warm/garment/${match[1]}/${match[2]}` : null
+  if (!isGarmentPagePath(to.pathname)) return null
+  const parsed = parseViewerPath(to.pathname)
+  return parsed?.colourSlug ? `/__warm/garment/${parsed.productSlug}/${parsed.colourSlug}` : null
 }

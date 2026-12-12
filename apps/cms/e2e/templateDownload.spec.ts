@@ -141,10 +141,16 @@ test.describe('the tech pack template request', () => {
     })
     // Nothing above scrolls, so this press is the first to reach the button far down the page.
     await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
-    await expect(page.getByText('Enter your name.')).toBeVisible()
-    await expect(page.getByText('Enter your company email address.')).toBeVisible()
-    await expect(page.getByText('Enter your company’s name.')).toBeVisible()
-    await expect(page.getByText('Enter your country.')).toBeVisible()
+    await expect(page.locator('#template-name-error')).toBeVisible()
+    await expect(page.locator('#template-name-error')).toHaveText('Enter your name.')
+    await expect(page.locator('#template-email-error')).toBeVisible()
+    await expect(page.locator('#template-email-error')).toHaveText(
+      'Enter your company email address.',
+    )
+    await expect(page.locator('#template-company-error')).toBeVisible()
+    await expect(page.locator('#template-company-error')).toHaveText('Enter your company’s name.')
+    await expect(page.locator('#template-country-error')).toBeVisible()
+    await expect(page.locator('#template-country-error')).toHaveText('Enter your country.')
     await expect(page.locator('#template-name')).toBeFocused()
     await expect(page.locator('#template-name')).toHaveAttribute('aria-invalid', 'true')
     expect(posted, 'an empty form reached the server').toBe(false)
@@ -253,9 +259,10 @@ test.describe('the guides’ small tools (C6)', () => {
       'One carton: 0.058 cubic meters (CBM), or 2.04 cubic feet. All 25 cartons: 1.444 cubic meters, or 50.99 cubic feet.',
     )
     await tool.getByLabel('Number of cartons').fill('2.5')
-    await expect(
-      tool.getByText('The number of cartons must be a whole number, 1 or more.'),
-    ).toBeVisible()
+    await expect(tool.locator('#cbm-count-error')).toBeVisible()
+    await expect(tool.locator('#cbm-count-error')).toHaveText(
+      'The number of cartons must be a whole number, 1 or more.',
+    )
   })
 
   test('the ball size lookup answers from the chosen country’s list', async ({ page }) => {

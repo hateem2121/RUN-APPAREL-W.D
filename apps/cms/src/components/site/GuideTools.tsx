@@ -28,6 +28,7 @@ import {
   YARN_WORDS_RU,
 } from '../../lib/guideTools.ru'
 import { useLocale } from '../../lib/i18n/uiClient'
+import { FieldError } from './FieldError'
 
 /**
  * The guides' small tools (C6, owner approved every word on 6 Nov 2026; the yarn converter added
@@ -132,6 +133,7 @@ function GsmConverter() {
   const [typed, setTyped] = useState('')
   const answer = convertWeight(typed, unit, locale)
   const shown = useSettled(answer?.result ?? '')
+  const announcedError = useSettled(answer?.error ?? '')
   const words = GSM.units[unit]
   return (
     <ToolFrame
@@ -168,9 +170,12 @@ function GsmConverter() {
           aria-describedby={answer?.error ? 'gsm-hint gsm-error' : 'gsm-hint'}
           aria-invalid={answer?.error ? true : undefined}
         />
-        <p className="inquiry-form__error" id="gsm-error" hidden={!answer?.error}>
-          {answer?.error}
-        </p>
+        <FieldError
+          id="gsm-error"
+          message={answer?.error}
+          announced={announcedError}
+          politeness="polite"
+        />
       </div>
       <output className="guide-tool__result" htmlFor="gsm-input">
         {shown}
@@ -187,6 +192,8 @@ function CbmCalculator() {
   const [count, setCount] = useState('')
   const answer = cartonVolume(sizes, count, unit, locale)
   const shown = useSettled(answer.lines.join(' '))
+  const announcedMeasureError = useSettled(answer.measureError ?? '')
+  const announcedCountError = useSettled(answer.countError ?? '')
   const wrongMeasure = (measure: Measure) => Boolean(answer.wrong?.includes(measure))
   return (
     <ToolFrame
@@ -226,9 +233,12 @@ function CbmCalculator() {
         ))}
       </div>
       {/* ONE message for every measurement in error, so three wrong boxes never say it three times. */}
-      <p className="inquiry-form__error" id="cbm-measure-error" hidden={!answer.measureError}>
-        {answer.measureError}
-      </p>
+      <FieldError
+        id="cbm-measure-error"
+        message={answer.measureError}
+        announced={announcedMeasureError}
+        politeness="polite"
+      />
       <div className="inquiry-form__field">
         <label className="inquiry-form__label" htmlFor="cbm-count">
           {CBM.countLabel}
@@ -247,9 +257,12 @@ function CbmCalculator() {
           aria-describedby={answer.countError ? 'cbm-count-hint cbm-count-error' : 'cbm-count-hint'}
           aria-invalid={answer.countError ? true : undefined}
         />
-        <p className="inquiry-form__error" id="cbm-count-error" hidden={!answer.countError}>
-          {answer.countError}
-        </p>
+        <FieldError
+          id="cbm-count-error"
+          message={answer.countError}
+          announced={announcedCountError}
+          politeness="polite"
+        />
       </div>
       <output className="guide-tool__result" htmlFor="cbm-length cbm-width cbm-height cbm-count">
         {shown}
@@ -321,6 +334,7 @@ function YarnCountConverter() {
   const [typed, setTyped] = useState('')
   const answer = convertYarn(typed, unit, locale)
   const shown = useSettled(answer?.result ?? '')
+  const announcedError = useSettled(answer?.error ?? '')
   const words = YARN.units[unit]
   return (
     <ToolFrame
@@ -354,9 +368,12 @@ function YarnCountConverter() {
           aria-describedby={answer?.error ? 'yarn-hint yarn-error' : 'yarn-hint'}
           aria-invalid={answer?.error ? true : undefined}
         />
-        <p className="inquiry-form__error" id="yarn-error" hidden={!answer?.error}>
-          {answer?.error}
-        </p>
+        <FieldError
+          id="yarn-error"
+          message={answer?.error}
+          announced={announcedError}
+          politeness="polite"
+        />
       </div>
       <output className="guide-tool__result" htmlFor="yarn-input">
         {shown}
