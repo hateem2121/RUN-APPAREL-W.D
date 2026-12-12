@@ -1,6 +1,12 @@
 'use client'
 
-import { TEMPLATE_DOWNLOADED_EVENT, type TrackerWindow, trackerEvent } from '@run-apparel/shared'
+import {
+  DEFAULT_SITE_SETTINGS,
+  normalizeWhatsAppNumber,
+  TEMPLATE_DOWNLOADED_EVENT,
+  type TrackerWindow,
+  trackerEvent,
+} from '@run-apparel/shared'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { HONEYPOT_FIELD, MAX_LENGTHS } from '../../lib/inquiry'
 import { PROGRESS_HEADER } from '../../lib/inquiryForm'
@@ -284,6 +290,13 @@ export function TemplateDownload({
           <button className="btn btn--primary" type="submit" disabled={busy} aria-busy={busy}>
             {WORDS.button}
           </button>
+          <a
+            className="btn btn--ghost"
+            href={`https://wa.me/${normalizeWhatsAppNumber(DEFAULT_SITE_SETTINGS.whatsappNumber)}`}
+            rel="noopener"
+          >
+            {WORDS.whatsapp}
+          </a>
         </div>
 
         <p className="template-form__notice">

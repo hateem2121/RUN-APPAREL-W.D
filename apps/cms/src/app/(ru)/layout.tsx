@@ -37,6 +37,7 @@ import { Cursor } from '../../components/site/Cursor'
 import { GarmentWarm } from '../../components/site/GarmentWarm'
 import { JsonLd } from '../../components/site/JsonLd'
 import { NavProgress } from '../../components/site/NavProgress'
+import { MobileContactBar } from '../../components/site/MobileContactBar'
 import { SiteFooter } from '../../components/site/SiteFooter'
 import { LanguageNote } from '../../components/site/LanguageNote'
 import { SiteHeader } from '../../components/site/SiteHeader'
@@ -113,6 +114,7 @@ export default async function RussianLayout({ children }: { children: React.Reac
           {children}
         </main>
         <SiteFooter settings={settings} chrome={chrome} />
+        <MobileContactBar whatsappNumber={settings.whatsappNumber} locale="ru" />
         <Analytics />
         <Cursor />
         <SmoothScroll />

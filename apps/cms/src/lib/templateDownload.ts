@@ -153,6 +153,7 @@ export const TEMPLATE_FORM_WORDS = {
   updates: 'Send me occasional updates',
   // A request the owner decides (11 Dec 2026), so the button asks rather than downloads.
   button: 'Request the template',
+  whatsapp: 'WhatsApp us',
   notice:
     'We use these details to review your request, email you the template if we approve it, and know who asked for it. We keep them for 2 years from our last contact with you. Apart from the template, we do not email, message or call you unless you tick the box or write to us first.',
   privacyLink: 'Privacy notice.',

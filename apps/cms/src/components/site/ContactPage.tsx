@@ -245,6 +245,11 @@ export async function ContactPageView({
                 'Styles and quantities, your target fabric or a reference garment, any artwork, and the date you need it by. None of it is required to start the conversation.',
               )}
             </p>
+            <div className="site-actions">
+              <a className="btn btn--ghost" href={whatsapp} rel="noopener">
+                {t(locale, 'WhatsApp us')}
+              </a>
+            </div>
             {/*
              * WHAT HAPPENS NEXT (owner, 2026-11-11): who reads it, how the answer comes, and the
              * first real step, in the site's own facts (`lib/contactSteps.ts` says why). The page's

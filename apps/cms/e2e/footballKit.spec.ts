@@ -86,10 +86,7 @@ for (const size of SIZES) {
       await expect(page.locator('.site-hero .label')).toHaveText('[ Football Kit · From 20 kits ]')
       await expect(page.locator('h1')).toHaveText('Custom football kits, made to your spec.')
       await expect(page.locator('.site-hero .btn--primary')).toHaveText('Start a conversation')
-      await expect(page.locator('.site-hero .btn--primary')).toHaveAttribute(
-        'href',
-        '/contact#inquiry',
-      )
+      await expect(page.locator('.site-hero .btn--primary')).toHaveAttribute('href', '/contact')
       await expect(page.locator('.site-hero .site-lede')).toContainText('soccer kits')
     })
 
