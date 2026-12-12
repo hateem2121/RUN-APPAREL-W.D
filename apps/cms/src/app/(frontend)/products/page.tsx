@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import '../products.css'
 import { ProductsPageView } from '../../../components/site/ProductsPage'
 import { PRODUCTS_DESCRIPTION } from '../../../lib/pageDescriptions'
 import { buildMetadata } from '../../../lib/seo'

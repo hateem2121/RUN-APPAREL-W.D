@@ -102,10 +102,10 @@ describe('cardImage: a card-sized copy of a gallery picture (owner, 2026-09-29)'
    * browser suite).
    */
   it('asks for the picture inside VA-55’s margin, so phones and tablets take the smaller file that still covers it', () => {
-    const css = readFileSync(
-      join(import.meta.dirname, '..', 'app', '(frontend)', 'site.css'),
-      'utf8',
-    )
+    const css =
+      readFileSync(join(import.meta.dirname, '..', 'app', '(frontend)', 'site.css'), 'utf8') +
+      '\n' +
+      readFileSync(join(import.meta.dirname, '..', 'app', '(frontend)', 'products.css'), 'utf8')
     expect(css).toMatch(/--picture-inset:\s*7%;/)
     expect(css).toMatch(
       /\.card-gallery__slide \.product-card__img\s*\{\s*padding: calc\(var\(--picture-inset\) \* 1\.25\) var\(--picture-inset\);/,

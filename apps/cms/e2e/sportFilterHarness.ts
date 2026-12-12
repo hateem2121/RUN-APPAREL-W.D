@@ -65,6 +65,7 @@ export function sportFilterHarnessHtml(): Promise<string> {
       'packages/ui/src/tokens.css',
       'packages/ui/src/base.css',
       'apps/cms/src/app/(frontend)/site.css',
+      'apps/cms/src/app/(frontend)/products.css',
     ]
       .map((file) => readFileSync(join(REPO, file), 'utf8'))
       .join('\n')

@@ -1,3 +1,4 @@
+import '../../app/(frontend)/products.css'
 import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import type { ClientQuote, ProductCard, PublicSiteSettings } from '../../lib/content'

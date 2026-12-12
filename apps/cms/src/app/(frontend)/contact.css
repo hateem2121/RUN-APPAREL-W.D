@@ -1,0 +1,549 @@
+/*
+ * The contact and inquiry-form stylesheet (extracted from site.css under D35/D36).
+ *
+ * ⚠️ ITS OWN FILE BECAUSE OF D35, MEASURED. Keeping shared layout CSS under Turbopack's ~137 KB
+ * single-chunk threshold keeps / and /ru on one cached stylesheet chunk and restores Slow-3G FCP.
+ *
+ * Everything site.css's own header says applies here: tokens only, both themes, DESIGN.md §3 and
+ * §6 lists, motion inside the site's guards. The style tests read this file beside site.css.
+ */
+
+/* ------------------------------------------------------------ contact */
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+}
+
+/* ------------------------------------------------ what happens next (contact) */
+
+/*
+ * The three steps beside the form (owner, 2026-11-11; `lib/contactSteps.ts`). The receipt email's
+ * list in the page's own type: a mono number in the accent, the step's name in bold, then its line,
+ * each on a hairline, as the order process sets its steps.
+ */
+/*
+ * ⚠️ HELD TO THE SITE'S MEASURE. At 768px the form stacks under the intro and the list ran the
+ * column's full 584px: 79 characters on a line, past the 75 legibility.spec.ts allows (FA-C-52, CI
+ * on #372). `--site-measure` is the lede's own width.
+ */
+.inquiry-steps {
+  max-width: var(--site-measure);
+  margin-top: 24px;
+}
+
+/*
+ * 10px top margin matches `.label + *` in site.css (which previously overrode `12px` by source
+ * order before this rule moved into contact.css, keeping the FA-B-01 eyebrow rhythm and
+ * `e2e/visual.spec.ts` /contact baselines intact).
+ */
+.inquiry-steps__list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.inquiry-steps__item {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.inquiry-steps__number {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  color: var(--dimension);
+}
+
+.inquiry-steps__text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.inquiry-steps__title {
+  display: block;
+  color: var(--text);
+}
+
+/* ------------------------------------------------ contact globe */
+
+/*
+ * The text is the section; the globe is a picture beside it. On a phone the text comes first and
+ * the globe sits under it, so the address and the directions link are on the first screen of the
+ * section and the picture never pushes them away. No `opacity` fade anywhere: the text is on the
+ * page from the first paint, and the canvas only ever appears after it.
+ */
+.contact-globe {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  margin-top: 24px;
+}
+
+/*
+ * ⚠️ THE COPY READS AS AN ADDRESS, AND THE LINK AS AN ACTION (polish X24, 2026-10-05). The audit of
+ * 3 October found the section half-built: one line of address in body text, the coordinates, an
+ * underlined link and, beside them, a globe with no land (ContactGlobe.tsx says why). Now the
+ * street sits on its own line in the card title's type, the town and country under it, and
+ * "Get directions" is the site's outline button, to the company's Google listing (`lib/globe.ts`).
+ */
+.contact-globe__address {
+  display: grid;
+  gap: 4px;
+  font-style: normal;
+  font-size: var(--text-card-title);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.contact-globe__street {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: var(--tracking-card-title);
+}
+
+.contact-globe__coords {
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  color: var(--muted);
+}
+
+/* The outline button (`.btn--ghost`, base.css), at its own width, under the address. */
+.contact-globe__link {
+  margin-top: 24px;
+}
+
+/*
+ * Square, never taller than the column. `touch-action: pan-y` on the canvas lets a vertical
+ * swipe scroll the page past it while a sideways drag turns the globe.
+ */
+.contact-globe__stage {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  /*
+   * ⚠️ A STILL BALL BEHIND THE DRAWN ONE (2026-11-11). The drawn ball's radius is 40% of the square
+   * (`BALL` in ContactGlobe.tsx), and this disc is exactly that (`closest-side`, 80%), so the drawing
+   * covers it completely. It shows for the moment before the canvas draws. Its light is the token
+   * ground, so it follows the theme like everything else.
+   *
+   * The dashed orbit ring that sat around the ball until 28 Nov 2026 is gone: the country names now
+   * reach out towards the edge of the square, and the ring ran through them (the owner's approved
+   * mock-up of that day has none).
+   */
+  background:
+    radial-gradient(circle closest-side at 42% 38%, var(--raised) 0, transparent 45%),
+    radial-gradient(circle closest-side at 50% 50%, var(--wash) 79%, transparent 80%);
+}
+
+.contact-globe__canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.contact-globe__stage[data-dragging="true"] .contact-globe__canvas {
+  cursor: grabbing;
+}
+
+@media (min-width: 768px) {
+  .contact-globe {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 64px;
+  }
+}
+
+.form-progress {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 16px;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.form-progress[hidden],
+.form-progress__bar[hidden] {
+  display: none;
+}
+
+.form-progress__bar {
+  inline-size: 100%;
+  block-size: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.form-progress__bar::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.form-progress__bar::-webkit-progress-value {
+  background: var(--text);
+}
+
+.form-progress__bar::-moz-progress-bar {
+  background: var(--text);
+}
+
+.inquiry-summary {
+  margin-block-end: 8px;
+  padding: 16px 18px;
+}
+
+.inquiry-summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.inquiry-summary__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.inquiry-summary__list {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+
+.inquiry-summary__list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--danger);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/*
+ * What replaces the form after a successful Send (W8–W10, VA-27): one panel, arriving with a fade
+ * and an 8px rise on --settle, once. It takes focus so a screen reader reads it (VA-01). It is a
+ * `.form-notice--ok` too, so its edge is the result notice's own (VC-07's one allowed use).
+ */
+
+.inquiry-form__file {
+  padding-block: 8px;
+}
+
+/*
+ * X6: ONCE THE FORM'S SCRIPT RUNS, THE GREY FILE BUTTON GOES OUT OF SIGHT and the drop area,
+ * its own <label>, is what shows (FilePicker.tsx). Visually hidden, never `display: none`: the
+ * input stays focusable and named, and the area shows its focus ring for it. Without scripting
+ * nothing sets `data-enhanced`, so the plain control shows and still works.
+ */
+.inquiry-form[data-enhanced] .inquiry-form__file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.inquiry-form__file::file-selector-button {
+  margin-inline-end: 12px;
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+}
+
+.inquiry-files {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inquiry-files__item {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.inquiry-files__name {
+  overflow-wrap: anywhere;
+}
+
+.inquiry-files__size {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.inquiry-form__drop {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 24px 16px;
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+  transition:
+    border-color var(--ui) var(--ease),
+    background-color var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+.inquiry-form__drop[data-over] {
+  border-color: var(--dimension);
+  background: color-mix(in srgb, var(--dimension) 8%, var(--surface));
+}
+
+@media (hover: hover) {
+  .inquiry-form__drop:hover {
+    border-color: var(--dimension);
+  }
+}
+
+.inquiry-form__file:focus-visible + .inquiry-form__drop {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.inquiry-form__drop-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.inquiry-files__name {
+  flex: 1;
+}
+
+.inquiry-files__item {
+  align-items: center;
+}
+
+/* Takes one file off the list again: a 44px target, as every control on the site. */
+.inquiry-files__remove {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  padding: 0;
+  font-size: var(--text-body);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .inquiry-files__remove:hover {
+    color: var(--danger);
+  }
+}
+
+/*
+ * MO6, "EVERY BUTTON PRESSES THE SAME WAY" (owner, 3 Oct): the controls that answered a press with
+ * nothing get the site's one press, `scale: 0.97` on --instant (base.css `.btn:active` has the
+ * account). The gallery's arrows and dots, and the form's × on a file; the subject answers are
+ * `.filter-chip`s and press with them. The drop area is a surface, and presses as the cards do,
+ * 0.98: a large area shrinking 3% moves its edges further than a finger expects. The footer's
+ * tab keeps its colour press (footer-prompt.css says why). Ungated, as every press here.
+ */
+.inquiry-files__remove:active {
+  scale: 0.97;
+}
+
+.inquiry-form__drop:active {
+  scale: 0.98;
+}
+
+.inquiry-files__remove:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* F10: the form's buttons take the boxes' height too. */
+
+.contact-block--stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+address.contact-block__value {
+  font-style: normal;
+}
+
+.inquiry-form__about {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.inquiry-form__about a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+/*
+ * Compact mobile direct-contact bar above the form on `#inquiry` (< 1000px): two ghost buttons
+ * side by side over a hairline divider so WhatsApp, Email and the first form field fit in the
+ * initial 390x844 viewport without horizontal overflow. Hidden at >= 1000px where
+ * `.inquiry-layout__details` already sits beside the form.
+ */
+.inquiry-layout__quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 20px 24px;
+  padding-block-end: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.inquiry-layout__quick .btn {
+  padding-inline: 12px;
+  text-align: center;
+}
+
+.inquiry-layout__steps {
+  grid-area: steps;
+}
+
+.inquiry-layout__details {
+  grid-area: details;
+  margin-block-start: 32px;
+}
+
+@media (width >= 1000px) {
+  .inquiry-layout__quick {
+    display: none;
+  }
+
+  .inquiry-layout__details {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 24px;
+  }
+}
+
+.inquiry-done {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  font-size: var(--text-body);
+  animation: inquiry-done-in var(--settle) var(--ease) both;
+}
+
+.inquiry-done:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.inquiry-done__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-card-title);
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.inquiry-done__text,
+.inquiry-done .btn {
+  justify-self: start;
+}
+
+@keyframes inquiry-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The tick on "Got it." that draws itself once (MO5): one dash the stroke's length, run in. */
+.inquiry-done__tick {
+  inline-size: 54px;
+  block-size: 54px;
+}
+
+.inquiry-done__tick circle {
+  fill: var(--dimension);
+}
+
+.inquiry-done__tick path {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: inquiry-tick-draw var(--slow) var(--ease) var(--fast) both;
+}
+
+@keyframes inquiry-tick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.inquiry-done__line {
+  margin: 0;
+}
+
+.inquiry-done__line {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.inquiry-form__phone-labels {
+  display: flex;
+}
+
+/* `0 1`, not `0 0`: "Code" gives way when the row cannot hold both names. With text at twice the
+   size on a 320px phone the Russian "Телефон *" (114px) ran 1px past the screen (29 Nov 2026);
+   "Код страны" wraps onto two lines instead. At the usual size both fit and nothing moves. */
+.inquiry-form__phone-labels > .inquiry-form__label:first-child {
+  flex: 0 1 calc(5.5 * var(--text-body));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inquiry-form .btn.is-refused {
+    animation: inquiry-shake var(--settle) var(--ease);
+  }
+}
+
+@keyframes inquiry-shake {
+  20% {
+    translate: -6px 0;
+  }
+  40% {
+    translate: 5px 0;
+  }
+  60% {
+    translate: -4px 0;
+  }
+  80% {
+    translate: 2px 0;
+  }
+}

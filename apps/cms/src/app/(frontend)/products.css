@@ -1,0 +1,1417 @@
+/*
+ * The /products catalogue stylesheet: family group headers and the /products film hero (extracted
+ * from site.css under D35/D36). Shared garment-card and filter-chip rules stay in site.css.
+ *
+ * ⚠️ ITS OWN FILE BECAUSE OF D35, MEASURED. Keeping shared layout CSS under Turbopack's ~137 KB
+ * single-chunk threshold keeps / and /ru on one cached stylesheet chunk and restores Slow-3G FCP.
+ *
+ * Everything site.css's own header says applies here: tokens only, both themes, DESIGN.md §3 and
+ * §6 lists, motion inside the site's guards. The style tests read this file beside site.css.
+ */
+
+.gallery-group + .gallery-group {
+  margin-block-start: 64px;
+}
+
+.gallery-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+/* A real 44px box (navbar.spec.ts measures every link on the page): a plain link inside the
+   heading is its letters' height, about 31px at a phone's 26px. A block, not a flex row, so a
+   name that wraps keeps the arrow beside its last word (a no-break space joins them; in a flex
+   row the arrow was a box of its own and fell alone to a third line at 390px). */
+.gallery-group__link {
+  display: inline-block;
+  min-height: var(--target-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gallery-group__link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+}
+
+.gallery-group__soon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* A real 44px row: navbar.spec.ts measures every link on the page. */
+.gallery-group__ask {
+  display: inline-flex;
+  align-items: center;
+  column-gap: 0.3em;
+  min-height: var(--target-min);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+/*
+ * ------------------------------------------------ the /products film
+ *
+ * The hoodie film behind the /products hero's words (owner, 2026-10-01), under the photo hero's own
+ * dark wash above, so the words read exactly as they do on the home page. `ProductsFilm.tsx` has the
+ * behaviour; this places the still and the film on top of each other. There is no pause button, by
+ * the owner's choice (polish D5, 2026-10-04; the component explains).
+ *
+ * ⚠️ THE HERO'S HEIGHT IS STILL ITS WORDS. The still and the film are absolutely placed inside
+ * `.site-hero__photo`, like the home photo, so they fill the hero without sizing it: measured before
+ * the change, the first garment card starts 662px down at 390x844 and 798px at 1440x900, and
+ * `e2e/productsFilm.spec.ts` holds both.
+ *
+ * `object-position: 50% 42%`, chosen by looking at the frame: it is a 9:16 portrait and the hero is
+ * wider than tall from a small tablet up, so only a band of it shows, and 42% keeps the embroidered
+ * logo in that band. The still uses the same, so the swap from still to film moves nothing.
+ */
+.site-hero__film {
+  position: absolute;
+  inset: 0;
+  object-position: 50% 42%;
+}
+
+/* ------------------------------------------------------- product gallery */
+
+/*
+ * ⚠️ THE TOP MARGIN IS HERE BECAUSE IT USED TO BE AN INLINE STYLE.
+ *
+ * Both pages that render this grid wrote `style={{ marginTop: '24px' }}` on it. The
+ * value was right and the placement was the problem: tokens.test.ts polices hard-coded
+ * spacing, and it reads `.css` files — so spacing written inside a `.tsx` file walked
+ * straight past the gate that exists to catch exactly that. Three such values were in
+ * the tree. The gate now scans JSX too.
+ */
+/*
+ * The column count is ONE NUMBER, `--grid-columns`, and the gap one more (polish D3b, 2026-10-05):
+ * the tracks are drawn from them, and each card works out its own width from them (`--card-w`, "The
+ * product tickets" below), so the two cannot part. The grid is the container that width is measured
+ * against (`container-type`: style and inline-size containment only; MDN `container-type`, modified
+ * 24 August 2026); a card's `100cqi` reads its nearest ANCESTOR container, which is this grid. ⚠️ Its
+ * width is "computed in isolation, ignoring the child elements" (the same page), so it must stay a
+ * block that takes its parent's width: inside a shrink-to-fit parent it would collapse.
+ */
+.product-grid {
+  --grid-columns: 1;
+  --grid-gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  gap: var(--grid-gap);
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+
+/*
+ * ⚠️ ONE TICKET A ROW ON A PHONE, TWO FROM 560px, THREE FROM 900px, FOUR FROM 1440px. One a row below
+ * 560px since polish M1 (2026-10-05; the owner's Q3, "one sideways ticket card per row on phones"):
+ * a sideways ticket is about a square picture tall, so a phone row is shorter than VA-42's two-up row
+ * of a square picture over its words (visual audit VA-42, the owner's choice 2026-10-02, which gave two
+ * a row everywhere below 900px; it stays for tablets). Four from 1440px, not 1600px, is the owner's own
+ * call of 2026-10-02, so the catalogue's 40 garments fill ten rows of four on a 1440px screen. The
+ * audit had measured /products at 30,363px on a 390px phone, 36 screens, each card about a screen tall;
+ * decision D1 stands: one long page, every garment in the document.
+ *
+ * ⚠️ THE COUNTS ARE WRITTEN OUT, NOT `auto-fill`. The rule that keeps one card from standing alone on
+ * the last row (below) has to know how many columns a row has, and `auto-fill` leaves that to the
+ * browser. Three from 900px matches what `auto-fill, minmax(260px, 1fr)` gave from 920px, so
+ * 900-919px now has three columns of 254px rather than two of 393px. Four started at 1600px
+ * (decision D4) until the owner moved it to 1440px on 2026-10-02; 1280px keeps three, as D4 asks,
+ * and five from 1920px came with the wider page (polish D1, below). `e2e/composition.spec.ts`
+ * (LA-12) asserts the counts at 375, 700, 1280, 1440 and 1920px.
+ */
+@media (min-width: 560px) {
+  .product-grid {
+    --grid-columns: 2;
+  }
+}
+
+@media (min-width: 900px) {
+  .product-grid {
+    --grid-columns: 3;
+    --grid-gap: 24px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .product-grid {
+    --grid-columns: 4;
+  }
+}
+
+/*
+ * FIVE FROM 1920px (polish D1, 2026-10-04): the page is 1600px wide there, 1472px of content, so
+ * five cards are 275px each with 24px gaps: wider than the 260px a card had as its smallest track,
+ * and close to the 310px four cards have at 1440, so a card keeps about one size on every computer
+ * where four would grow it to 350px. 40 garments are eight full rows of five.
+ */
+@media (min-width: 1920px) {
+  .product-grid {
+    --grid-columns: 5;
+  }
+}
+
+/*
+ * ⚠️ NO CARD IS LEFT ALONE ON THE LAST ROW, WHATEVER THE COUNT (visual audit VA-42: at 1440px the 40
+ * cards made 13 rows of three and one card on its own, 40 being 3 x 13 + 1). The three rules below
+ * answer the column counts (four rules since five columns came in, polish D1), and each matches only
+ * when the count leaves exactly one card over:
+ *
+ *   three, four or five columns, count = a multiple + 1: the card BEFORE the last starts the last
+ *     row (`grid-column-start: 1`), so the last row holds two cards and the row above it two (three
+ *     columns), three (four) or four (five). A grid with the default sparse packing only ever moves forward, so a
+ *     column behind the cursor means the next row: that is the whole mechanism, and why this does
+ *     not use `grid-auto-flow: dense`, which would pull a card out of reading order instead.
+ *   two columns (a tablet, 560-899px), odd count: the last card spans both and lies down, a sideways
+ *     ticket with its picture on the left and its words on the right ("The product tickets" below).
+ *     Two columns cannot give a last row two cards from an odd count, so the card fills the row
+ *     instead of leaving a hole beside it. A phone's one column needs nothing.
+ *
+ * `:nth-last-child(2):nth-child(3n)` is the second-to-last card, and only when that card is a
+ * multiple of three, which is the same as the count being one more. A lone card (`:only-child`) is
+ * left as it is: there is nothing for it to be beside. `src/productGridOrphans.test.ts` runs these
+ * exact selectors over every count from 2 to 60 at each column count, and `e2e/productsGrid.spec.ts`
+ * does the same with real cards in a browser.
+ */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .product-grid > .product-card:nth-last-child(2):nth-child(3n) {
+    grid-column-start: 1;
+  }
+}
+
+@media (min-width: 1440px) and (max-width: 1919px) {
+  .product-grid > .product-card:nth-last-child(2):nth-child(4n) {
+    grid-column-start: 1;
+  }
+}
+
+/* Five columns (polish D1): the last row two cards, the row above it four. */
+@media (min-width: 1920px) {
+  .product-grid > .product-card:nth-last-child(2):nth-child(5n) {
+    grid-column-start: 1;
+  }
+}
+
+/* The two-column odd last card's rule follows the sport filter's reset ("A tablet's odd last card lies down"). */
+
+/*
+ * A product card (polish D3b: a ticket, "The product tickets" below). `--card-w` is the card's own
+ * width, worked out from the grid's (`100cqi`, the grid being the nearest container) and its column
+ * count: registered as a length, so it is computed ONCE, here, to pixels, and the card's parts inherit
+ * the pixels. Unregistered, each part would read `cqi` against ITS nearest container (the name's on a
+ * phone), and get another number (CSS Properties and Values API, editor's draft of 6 August 2026: a
+ * registered `<length>` computes to an absolute length).
+ *
+ * The −4px lift on hover is gone (D3b): a card that opens in place should not also jump. The border
+ * still answers the pointer, and the press still scales it.
+ */
+@property --card-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* How far an opening ticket has risen: registered so it glides, inherited so its parts move with it. */
+@property --ticket-rise {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.product-card {
+  --card-w: calc((100cqi - (var(--grid-columns) - 1) * var(--grid-gap)) / var(--grid-columns));
+  --ticket-wait: 0s;
+  --ticket-rise: calc(var(--ticket-open, 0) * var(--ticket-rise-to, 0px));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* A list item, so the site caps it at about 60 characters (584px): a tablet's odd last ticket, across
+     both columns, is wider (628px at 700px; measured, the cap left a hole beside it). */
+  max-inline-size: none;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  transition:
+    border-color var(--ui) var(--ease),
+    scale var(--instant) var(--ease),
+    --ticket-rise var(--ui) var(--ease) var(--ticket-wait);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover {
+    border-color: var(--dimension);
+  }
+}
+
+/*
+ * ⚠️ `flex: 1`, NOT `height: 100%`, SINCE 2026-09-28. The link used to wrap the whole card;
+ * now the picture strip and its dots sit ABOVE it as siblings (`CardGallery.tsx`), so a
+ * full-height link would be pushed past the card's bottom edge and clipped by its
+ * `overflow: hidden`. Growing into the space that is left keeps equal-height cards in a
+ * row lined up at the bottom, as before.
+ */
+.product-card__link {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  text-decoration: none;
+  color: inherit;
+}
+
+/*
+ * 4:5 portrait, matching the 1200x1500 posters the pipeline already produces, so a
+ * card never letterboxes or crops the garment. `object-fit: contain` over the wash
+ * rather than `cover`: a cropped garment is a misleading product reference, which is
+ * the whole reason this system exists.
+ */
+.product-card__figure {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  margin: 0;
+  /*
+   * --bg, NOT --wash. The placeholder label sits on this surface, and --muted on
+   * --wash measures 4.48:1 — under the 4.5:1 AA floor by two hundredths, which axe
+   * flagged on all nine placeholder cards. On --bg it is 5.10:1 and the recessed look
+   * survives, because the card body is the lighter --surface.
+   *
+   * Not fixed by darkening the text: --muted is the design system's one muted ink and
+   * changing it would move every muted string on both apps.
+   *
+   * No border under it since polish D3b: the ticket's tear line marks where it ends.
+   */
+  background: var(--bg);
+}
+
+/*
+ * ⚠️ SQUARE BELOW 560px (visual audit VA-42, owner's choice 2026-10-02: "a shorter picture"; kept by
+ * the sideways ticket of polish M1, whose mock has the same proportions). The picture is the ticket's
+ * left 44%: 122px at 320px, 153px at 390px, 220px at 559px, and at least that tall, more only when a
+ * long name needs the room ("The product tickets"). The render keeps its own shape inside it
+ * (`object-fit: contain`, the note above). From 560px the box is 4:5 as before.
+ */
+@media (max-width: 559px) {
+  .product-card__figure {
+    aspect-ratio: 1 / 1;
+  }
+}
+
+/*
+ * ⚠️ THE INSET (visual audit VA-55, owner's choice 2026-10-02; the measure is `--picture-inset`
+ * at the top of this file). Padding on a replaced element insets the box `object-fit` fits the
+ * picture into, so `contain` draws the garment inside the margin and the frame behind it, the
+ * 4:5 box the card keeps (MDN, `object-fit`: it applies to the content box; read 2026-10-02), is
+ * the same size it was. On one picture: the swipe gallery's slides on the product cards (so
+ * /products and the buyer pages). The buyer page's hero had it until 28 Nov 2026, when its garment
+ * started turning in 3D over the still (the same reason as the next paragraph). The home family tickets keep the
+ * same 7% another way, since polish D3: their picture boxes are not 4:5 (`.family-card__img`).
+ *
+ * ⚠️ NOT ON `.product-card__img` ITSELF. That rule is also the home page's 3D section picture, and
+ * the live model lies exactly over its frame (`.live-garment`, D24): an inset still under a model
+ * that fills the frame would make the garment jump larger as the model fades in. The swipe's own
+ * geometry is untouched too: a slide is still the strip's whole width (`slideAt` in
+ * `lib/cardGallery.ts`), and the padding sits inside the picture, not on the slide. A broken
+ * picture's alt text is inset by the same margin, which is a fine place for it.
+ */
+.card-gallery__slide .product-card__img {
+  padding: calc(var(--picture-inset) * 1.25) var(--picture-inset);
+}
+
+/*
+ * R1, dye first (D51): each card in its own colour until its picture lands, then the colour passes
+ * off in 24 px picks from alternating sides. It is BEHIND the picture, so a picture that landed
+ * before the scripts arrived is never hidden, and with no script at all the colour stays behind it.
+ */
+.card-gallery__slide[style]::before,
+.card-gallery__slide[style]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hero-grid);
+  background: var(--dye);
+  pointer-events: none;
+}
+
+.card-gallery__slide[style]::before {
+  mask: repeating-linear-gradient(#000 0 24px, transparent 24px 48px);
+}
+
+.card-gallery__slide[style]::after {
+  mask: repeating-linear-gradient(transparent 0 24px, #000 24px 48px);
+}
+
+.card-gallery__slide[data-landed]::before,
+.card-gallery__slide[data-landed]::after {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-gallery__slide[style]::before,
+  .card-gallery__slide[style]::after {
+    transition:
+      translate var(--ui) var(--ease),
+      visibility var(--instant) var(--ui);
+  }
+
+  .card-gallery__slide[data-landed]::before {
+    translate: 100% 0;
+  }
+
+  .card-gallery__slide[data-landed]::after {
+    translate: -100% 0;
+  }
+}
+
+/*
+ * ⚠️ THE COLOUR STRIP IS A NATIVE SCROLL-SNAP ROW (`CardGallery.tsx` says why: no gesture
+ * handler can fight the page's vertical scroll, and it swipes with scripting off).
+ *
+ * `overscroll-behavior-x: contain` stops a swipe past the last colour from turning into
+ * the browser's back-navigation gesture — on a phone that swipe is exactly the one a
+ * visitor makes at the end of the strip. The scrollbar is hidden because the dots below
+ * say where you are; a scrollbar across a product photograph reads as a rendering fault.
+ *
+ * ⚠️ `position: absolute; inset: 0`, NOT `height: 100%`. With the strip in the normal flow,
+ * a loaded picture stretched the 4:5 figure — `aspect-ratio` lets content grow a box past
+ * its ratio (its automatic minimum size), and a percentage height inside it resolves to
+ * `auto`. Measured 2026-09-28 at 1280px: the card with a render drew its figure 435px tall
+ * against 417px for its placeholder neighbours. Out of the flow, the figure's size comes
+ * from its ratio alone.
+ */
+/*
+ * ⚠️ `overflow-anchor: none` — OR A RELOAD LOSES THE VISITOR'S PLACE ON THE PAGE. Measured
+ * 2026-09-28 in Chromium at 1280x800: scrolled to 1000, reloaded, the browser restored 1000
+ * and ~30ms later jumped to 585 — every run, with the page height unchanged throughout.
+ * Chrome's scroll anchoring picked a node inside the strip (a slide's picture) as the anchor
+ * and "corrected" for it. Hiding the pictures, or `overflow-anchor: none` on the strip or on
+ * the whole page, each restored 1000 three runs out of three; turning off scroll-snap did
+ * not. Scoped to the strip so the rest of the site keeps the browser's anchoring.
+ * `e2e/motion.spec.ts` (SC-01, a plain reload) is the test that caught it.
+ */
+/*
+ * An opening ticket's strip gives up `--ticket-rise` at its foot (polish D3b), exactly the height the
+ * name band rises over: "the picture steps back, the garment stays whole". The pictures re-fit the
+ * shorter box (`object-fit: contain`), so VA-55's margin holds and no garment is cut, where a name
+ * band laid over a still picture would cover the garment's foot.
+ */
+.card-gallery {
+  overflow-anchor: none;
+  position: absolute;
+  inset: 0 0 var(--ticket-rise);
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.card-gallery::-webkit-scrollbar {
+  display: none;
+}
+
+.card-gallery__slide {
+  --dye: transparent;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/*
+ * ⚠️ THE OTHER COLOURS OF A CARD FAR DOWN THE PAGE ARE NOT DRAWN UNTIL IT COMES WITHIN FOUR SCREENS
+ * (2026-10-21), AND SINCE 2026-11-30 NEITHER IS THE REST OF THE CARD: see the rule after this one,
+ * which says why the card may wait while the picture box alone may not.
+ *
+ * Why: /products draws 41 cards of up to five slides, 2,449 elements, and a GitHub runner spent
+ * 1.1 s of a phone load on style and layout (Lighthouse live, 440 reports, 11 runs from 18 Oct). The
+ * "cost nothing measurable" figures at `.gallery-group` were measured on the Mac, about 1.7x a
+ * runner's CPU; they still hold for the groups, which stay drawn whole. Live page, phone, Lighthouse
+ * 13.5.0 at a runner's CPU, six runs each: blocking time 233 -> 156 ms, score 0.95 -> 0.97, and the
+ * runs no longer spread down to 0.92.
+ *
+ * Why these and nothing wider, all measured that day:
+ * - A slide's size is the strip's (`flex: 0 0 100%`, `height: 100%`), never its contents', so
+ *   skipping one cannot move anything. Polish S9 failed on a guessed stand-in height; there is none.
+ * - The same rule on `.product-card__figure` scored as well and started every card picture only once
+ *   it was 29-408px ON the screen, against about 2,700px ahead today: a lazy picture inside an undrawn
+ *   box has no position. These slides' pictures wait for `slidesToLoad` (CardGallery.tsx) anyway, so
+ *   their timing did not move (2,619-2,975px ahead, both ways). Lighthouse cannot see that regression.
+ *
+ * ⚠️ WHY A MARK (`data-far`) AND NOT THE BROWSER'S OWN NEARNESS: WEBKIT, EVERY IPHONE. Chromium and
+ * Firefox draw the colours beside a card in view (they are near the screen). WebKit counts them as
+ * off screen behind the strip's clip, so on a card in view the next colour stayed undrawn, its picture
+ * never loaded on a touch, and it was still undrawn a frame after a swipe began (Playwright WebKit,
+ * live page). So `CardGallery.tsx` marks cards from the fifth on as far and clears the mark for good
+ * once a card is within four screens (`NEAR_MARGIN`; two until 2026-11-30), long before a finger can reach it.
+ * `e2e/productsDrawing.spec.ts` holds all of this in three engines, with negative controls.
+ * Skipped slides stay in the page and the accessibility tree: links, names and find-in-page work.
+ */
+.product-card__figure[data-far] .card-gallery__slide + .card-gallery__slide {
+  content-visibility: auto;
+}
+
+/*
+ * ⚠️ A WHOLE CARD FAR DOWN THE PAGE WAITS TOO, UNTIL IT COMES WITHIN FOUR SCREENS (2026-11-30).
+ *
+ * Why: the page grows with the catalogue. 41 cards on 2026-10-21, 48 on 2026-11-30, and 2,588 ->
+ * 2,913 elements in the 12 days to 30 Nov; Lighthouse live's phone median for /products fell from
+ * 0.87 (1-8 Nov) to 0.81 (24-30 Nov) while the home page in the same jobs held, and failed the
+ * 0.74 floor twice on 30 Nov. Live page, phone, Lighthouse 13.6.0 simulated at 7x CPU on the Mac
+ * (about a runner's 4x), 20 back-to-back pairs: blocking time down a median 25% (50 ms there; the
+ * runner's is about three times longer), largest paint unchanged (+23 ms, inside the noise). Three
+ * screens saved 31% but started pictures late (`NEAR_MARGIN` says where). And the cards drawn on
+ * arrival now depend on the screen, not the catalogue: a card added later waits like the rest.
+ *
+ * Why the card may wait when the picture box alone could not (the rule above has that measurement):
+ * the box that waits keeps a stand-in size, so it has a position, and `CardGallery.tsx` watches THAT
+ * box and clears the mark four screens ahead (`NEAR_MARGIN`). The picture is then laid out in time
+ * and starts as early as it did before: 2,318 / 2,496 px ahead of the screen (p50 / max), both ways.
+ * Watching the figure inside it instead started every far picture 23-312px ON the screen.
+ *
+ * The stand-in is the card's measured height, so a card that is drawn late (a jump to the footer,
+ * then up) barely moves anything; `auto` keeps its real height once it has been drawn. Phone, a
+ * ticket row: the square picture is 44% of the card (142 / 155 / 171px at 360 / 390 / 430 wide,
+ * within 4px). Wider, the 4:5 picture over the words: the words measured 106-130px at 700-1600px.
+ * Without `:has()` (before Safari 15.4) the card is simply drawn, as before. While marked, a card
+ * also clips its own painting to its box (the rule's paint containment); scripted, the mark is gone
+ * four screens before anyone sees the card, so only a visitor without scripts meets that clip.
+ */
+.product-card:has(> .product-card__figure[data-far]) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(var(--card-w) * 0.44);
+}
+
+@media (min-width: 560px) {
+  .product-card:has(> .product-card__figure[data-far]) {
+    contain-intrinsic-block-size: auto calc(var(--card-w) * 1.25 + 120px);
+  }
+}
+
+/*
+ * The dots row. Each dot is a real 44px button (`--target-min`) with the visible dot drawn
+ * inside it — never a small button with padding or negative margins, which overlaps its
+ * neighbours and hides the miss (`e2e/navbar.spec.ts` records the footer that shipped
+ * 16px rows).
+ *
+ * Since polish D3b the dots sit under the name, starting on its edge: 6px of row and the first
+ * button's 14px either side of its painted dot make the words' 20px. The 6px under them is the
+ * keyboard ring's room: a focused dot's ring reaches 4px past its button, and the card clips what
+ * passes its edge (F1; `e2e/productTickets.spec.ts` reads it in pixels). The colour's NAME is no
+ * longer in the row: it shows above it while the ticket is open (below).
+ */
+.card-gallery__dots {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0 6px 6px;
+}
+
+/*
+ * ⚠️ THE DOTS WRAPPED AS ONE GROUP, NEVER ONE BY ONE (2026-09-28): with the colour's name at the start
+ * of the row, "WINE / BLACK" on a 333px desktop card left four dots beside the name and the fifth
+ * alone on the next row, measured live. The name has left the row since polish D3b, so the dots
+ * have it to themselves: five 44px buttons fit every card from 246px wide, and a sixth colour or
+ * more wraps. `e2e/pages.spec.ts` still writes a long name into a card and checks the dots share one
+ * row.
+ */
+.card-gallery__pick {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.card-gallery__colour {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-snug);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-gallery__dot {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* Paints nothing; it shapes the focus ring, which the shared rule no longer does (2026-10-21). */
+  border-radius: var(--radius-chip);
+  transition: scale var(--instant) var(--ease);
+}
+
+/*
+ * Each dot is its colour (visual audit VA-30, 2026-10-02): `--swatch` is the colour's
+ * `hexSwatch`, set on the button by CardGallery.tsx, the value the garment page paints its
+ * swatches with. The ring is --line-control, the control-edge token, with the paper inset,
+ * exactly as `.colourway-tab__swatch` draws it on the garment page — so a near-white colour
+ * (Butter, #FDFDC8) still reads against the card and a near-black one in dark mode. A colour
+ * with no swatch keeps the empty ring.
+ *
+ * The chosen dot wears an OUTLINE 2px clear of it, in the headline colour: a shape that
+ * appears, not a fill that changes, so it survives every colour the swatch could be. It did NOT
+ * survive Windows High Contrast as first written: see the forced-colours block below (VA-08).
+ */
+.card-gallery__dot::before {
+  content: "";
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-control);
+  background: var(--swatch, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper) 55%, transparent);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color var(--ui) var(--ease);
+}
+
+.card-gallery__dot[aria-pressed="true"]::before {
+  outline-color: var(--headline);
+}
+
+/*
+ * ⚠️ HIGH CONTRAST: ONLY THE CHOSEN DOT MAY WEAR A RING (visual audit VA-08, the gallery-dots half,
+ * 2026-10-02). The comment above says Windows High Contrast "keeps outlines". It keeps them as
+ * outlines, and repaints the colour of every one: CSS Color Adjustment 1 §3.1 (read 2026-10-02)
+ * force-adjusts "the <color> components of all properties", and gives only `background-color` an
+ * exception, for transparency. So the `outline: 2px solid transparent` that every UNCHOSEN dot
+ * carries became a solid system-colour ring on all five dots, the swatch fill became one system
+ * colour on all five, and the ring that marks the chosen one marked every one. (The state was still
+ * spoken: `aria-pressed`, and the colour's name sits in the row.)
+ *
+ * Fixed with SHAPE, which forced colours never touches, not colour: an unchosen dot has no outline
+ * at all, and the chosen one has a 2px solid ring in `Highlight`, the system's own colour for what is
+ * selected (the garment page's colour tab and camera buttons use it the same way). The chosen dot is
+ * found by `:not(…)` on the unchosen side so both rules are equally specific.
+ *
+ * ⚠️ THE SWATCH KEEPS ITS COLOUR (look-and-feel audit, 28 Nov 2026). Until then every dot became the
+ * same system colour (measured: 40 of 40 painted `rgb(255, 255, 255)` in an emulated forced-colours
+ * Chromium), so the dots said how many colours but not which; the garment page's swatches kept theirs.
+ * `forced-color-adjust: none` on the painted dot only, as `.colourway-tab__swatch` has it: the button,
+ * its focus ring and the ring that marks the chosen one still follow the visitor's palette, and the
+ * dot's edge is `CanvasText`, so a swatch near the palette's own background still has an outline.
+ * tokens.test.ts holds the list of elements allowed this to three. Written from the specification and shown in an
+ * emulated forced-colours browser (Chromium and Firefox; `e2e/pages.spec.ts`), never on a real
+ * Windows machine.
+ */
+@media (forced-colors: active) {
+  .card-gallery__dot::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+
+  .card-gallery__dot:not([aria-pressed="true"])::before {
+    outline-style: none;
+  }
+
+  .card-gallery__dot[aria-pressed="true"]::before {
+    outline: 2px solid Highlight;
+  }
+}
+
+/*
+ * ⚠️ THE DOTS FIT A PHONE'S TICKET (visual audit VA-42, 2026-10-02, for the two-up card; since polish
+ * M1 the sideways ticket's right half). Five buttons 44px wide are 220px, and that half is 156px wide
+ * at 320px and 195px at 390px: the row would have run off the card, which clips what is past its
+ * edge, so a colour would have been unreachable. Each dot is 24 to 40px wide and still 44px TALL, and
+ * the row has the half's whole width to share out: five dots are 37.4px wide at 390px and 29.5px at
+ * 320px, and the painted 16px dot stays in the middle of its button. The colour's name is out of
+ * sight on a phone (M1), still read to a screen reader, and announced as it changes.
+ *
+ * Why those numbers. WCAG 2.2 SC 2.5.8 asks for a target of at least 24 by 24 CSS px (Understanding
+ * page "updated 11 May 2026", read 2026-10-02), so 24px is the narrowest a dot may get; and the
+ * 44px HEIGHT is what `e2e/navbar.spec.ts` holds every button on /products to at 390px, so the
+ * height stays. The width is narrower than the 44px DESIGN.md states for touch targets, which is
+ * the cost of five colours in 134px; a card with more than five wraps its dots onto a second
+ * row rather than clipping one. The colour's name goes above the dots, not beside them, so the
+ * dots of two neighbouring cards sit on one line.
+ */
+@media (max-width: 559px) {
+  /* A column, so the dots' group takes the half's whole width to share out. */
+  .card-gallery__dots {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    padding: 0 4px 8px;
+  }
+
+  .card-gallery__dot {
+    flex: 1 1 24px;
+    inline-size: auto;
+    min-inline-size: 24px;
+    max-inline-size: 40px;
+  }
+}
+
+/*
+ * Previous / next over the picture (VA-30): 44px buttons at the picture's middle edges, on the
+ * theme surface (`--bg`, with an opaque fallback before `color-mix`) and a `--line-control` border
+ * so `--headline` chevrons clear 3:1 over any photo in both light and dark modes (WCAG 1.4.11).
+ * Shown while a mouse is over the picture or the card holds keyboard focus; never on a touch
+ * screen, which swipes.
+ */
+.card-gallery__arrow {
+  position: absolute;
+  /*
+   * The middle of the picture that shows once the ticket is open (D3b), from the moment it starts
+   * opening: `--ticket-open` switches at once, where `--ticket-rise` glides. ⚠️ NOT `--ticket-rise`
+   * (until 2026-10-05): the arrows appeared and then slid 58px up as the strip shortened, 120-340ms
+   * after the pointer arrived, so a press aimed where an arrow appeared could land on the picture,
+   * which opens the garment page. The MO6 press test measured an arrow, then pressed where it had
+   * been, and missed it (CI's image, 2026-10-05).
+   */
+  inset-block-start: calc((100% - var(--ticket-open, 0) * var(--ticket-rise-to, 0px)) / 2);
+  z-index: var(--z-card-control);
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  padding: 0;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--headline);
+  cursor: pointer;
+  translate: 0 -50%;
+  opacity: 0;
+  transition:
+    opacity var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+@supports (background: color-mix(in srgb, currentColor 88%, transparent)) {
+  .card-gallery__arrow {
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
+}
+
+.card-gallery__arrow--prev {
+  inset-inline-start: 8px;
+}
+
+.card-gallery__arrow--next {
+  inset-inline-end: 8px;
+}
+
+.product-card__figure:focus-within .card-gallery__arrow,
+.card-gallery__arrow:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card__figure:hover .card-gallery__arrow {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .card-gallery__arrow {
+    display: none;
+  }
+}
+
+/* MO6: the gallery's arrows and dots press with the site's one press (base.css `.btn:active`). */
+.card-gallery__arrow:active,
+.card-gallery__dot:active {
+  scale: 0.97;
+}
+
+/*
+ * The name band: what rises when a ticket opens (polish D3b). Positioned for its opening part and
+ * its keyboard ring, on the card's own ground so the picture's foot is covered as it rises over it,
+ * and moved by `translate`, which the layout never sees, so nothing around it moves.
+ */
+.product-card__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: var(--surface);
+  translate: 0 calc(-1 * var(--ticket-rise));
+}
+
+/* A phone ticket's words have its right half: 156px at 320px and 195px at 390px, so 12px of padding, not 20px, leaves them 132 and 171px (M1). */
+@media (max-width: 559px) {
+  .product-card__body {
+    gap: 6px;
+    padding: 12px;
+  }
+}
+
+/*
+ * An upright ticket's name keeps room for two lines, so a one-line name ends where a two-line one does
+ * and the cards of a row end together (site check, impeccable I-08, 2026-10-26: on the live page 4 of
+ * 22 rows at 700px, 8 of 16 at 1000px and 3 of 12 at 1440px ended 28px apart; 0 with this). The cost,
+ * the owner's call: a row of one-line names keeps the empty line too, 28px a row. Scoped to the garment
+ * grid: `.product-card__name` is also the card-title type of guides, policies, the FAQ and the closing
+ * link lists, whose one-line headings must not grow.
+ *
+ * ⚠️ IT WAS TAKEN OUT ONCE FOR A FAULT IT DID NOT HAVE. `e2e/productTickets.spec.ts` saw the row below
+ * an opening ticket move 0.8px in CI's Linux WebKit, but that row never moved in layout: its cards'
+ * scroll-in rise (`card-rise`, below) resolved about 600ms after the test copied them, inside the
+ * test's 700ms watch. The band only put that row 28px further into its rise (0.34px without it). The
+ * test now reads with the rise off (measured 2026-10-26 in CI's image, 5 of 5 each way).
+ */
+@media (min-width: 560px) {
+  .product-grid .product-card__name {
+    min-block-size: 2lh;
+  }
+}
+
+/*
+ * A hyphenated word (V-NECK, ZIP-UP) in one piece: it moves to the next line whole, and still wraps
+ * inside itself when it alone is wider than the card, so nothing is clipped (`lib/cardName.ts`;
+ * owner's call 2026-10-02, after "V-" ended a line at 390px).
+ */
+.product-card__word {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/*
+ * ⚠️ ON A PHONE A GARMENT NAME SHRINKS RATHER THAN SPLIT A WORD (owner's choice 2026-10-02, the rule
+ * set for the hero headline on 2026-09-11). Two cards a row (VA-42) left a name 108px at 320px,
+ * 135.5px at 375 and 143px at 390, and the live catalogue's widest word, PERFORMANCE, is 140.1px at
+ * 18px (139.0px in CI's Linux). Measured with all 40 live names in this card at 18px: eight words
+ * broke mid-word at 320px, three or four at 375, and V-NECK and ZIP-UP at their hyphen at 390. CI
+ * caught one of them, "Performance" in its seeded name at 320px.
+ *
+ * So the size follows the card's own width: the body is the container, and 12.3cqi is 12.3% of the
+ * room a name has. PERFORMANCE is 7.78 times its font size wide, and 7.78 x 12.3% = 96% of the room,
+ * so the widest word fits with 4% to spare. Since polish M1 a phone's sideways ticket gives the name
+ * its right half less 24px of padding, 132px at 320px and 171px at 390: about 16.2px at 320px, and the
+ * full 18px from about 350px. `--text-xs` (13px) is the floor; below it `overflow-wrap: anywhere`
+ * above is still the last resort. A garment with a word wider than PERFORMANCE needs this number
+ * measured again: `e2e/productsGrid.spec.ts` sets the catalogue's long words in a phone card at seven
+ * widths and fails when one splits.
+ */
+@media (max-width: 559px) {
+  .product-card__body {
+    container-type: inline-size;
+  }
+
+  .product-card__body .product-card__name {
+    font-size: clamp(var(--text-xs), 12.3cqi, var(--text-card-title));
+  }
+}
+
+.product-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  color: var(--muted);
+}
+
+/*
+ * ⚠️ EVERY LINK TO THE 3D VIEWER SAYS SO, IN THE OWNER'S WORDS (audit XS-09, 2026-09-17).
+ *
+ * A card here opens a different host, and measured live that day nothing on a card said so,
+ * while docs/DECISIONS-BETA-WEBSITE.md D2 described the links as marked. The caption is
+ * `components/site/ViewerCue.tsx`; this is its look — the meta line's mono voice and muted
+ * ink, 5.57:1 on a card in light and 6.10:1 in dark, and 5.10:1 / 6.69:1 on the page ground
+ * the home page sets it on. It takes no letter-spacing and no capitals of its own, so it
+ * reads the same in a card and under the home page's capitalised figure caption;
+ * `e2e/viewerCue.spec.ts` checks the words a visitor gets, in both themes.
+ */
+
+/* ------------------------------------------------ the product tickets (polish D3b, X9, M1, F1) */
+
+/*
+ * ⚠️ EACH PRODUCT CARD IS A TICKET (polish D3b, 2026-10-05: the owner's D3, "the same shape for every
+ * product card on computers. Phones get the sideways version all the time", M1, and X9, "the front
+ * shows picture + name + dots, and the rest appears when the card opens"). The home family tickets'
+ * language (`.family-card`, "№02 the family tickets"): two halves, a dashed tear line, and a notch
+ * where the line meets each edge, cut by a mask (Baseline since 7 December 2023; web-guidance
+ * "shaped-cutouts", index of 4 September 2026). The mask cuts 10px half-circles at the edges only,
+ * clear of every word.
+ *
+ * BELOW 560px, SIDEWAYS (M1): one a row, the picture the left 44% and at least square, the name at the
+ * top right and the dots at the bottom right, the notches on the top and bottom edges. The code, the
+ * description, "Opens the 3D viewer" and the colour's name are out of sight, by the visually-hidden
+ * technique, so a screen reader still reads them, and not by opacity, which `scripts/contrast-rules.mjs`
+ * multiplies up the tree into a 1:1 caption. A phone's ticket never opens: nothing sticks open under
+ * a finger.
+ *
+ * FROM 560px, UPRIGHT: the picture, the tear line with a notch on each side, the name, the dots. It
+ * opens when a pointer that can hover rests on it for `--instant` (one crossing the grid opens
+ * nothing), or at once when the keyboard reaches any of its controls; it closes the moment the pointer
+ * leaves or focus moves on, and on Escape (`TicketDismiss.tsx`). A touch screen of any width keeps it
+ * closed, as a phone does. Opening is ONE registered length, `--ticket-rise`: the picture's strip gives
+ * it up at its foot (the pictures re-fit, the garment stays whole), the name band rises by it over the
+ * picture's foot, and the opening part under the band is exactly that tall, so the card never changes
+ * height and nothing around it moves. The tear line and the notches ride up with the band.
+ *
+ * No neighbour fade, unlike the family row: forty cards fading as a pointer crossed the grid would
+ * flicker.
+ */
+@media (max-width: 559px) {
+  .product-card {
+    --ticket-seam: 44%;
+    display: grid;
+    grid-template-columns: var(--ticket-seam) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    mask:
+      radial-gradient(circle 10px at var(--ticket-seam) 0, transparent 98%, var(--ink)),
+      radial-gradient(circle 10px at var(--ticket-seam) 100%, transparent 98%, var(--ink));
+    mask-composite: intersect;
+  }
+
+  /* The tear line, top to bottom, between the halves; the card's last box, so it paints over them. */
+  .product-card::after {
+    content: "";
+    position: absolute;
+    inset-block: 16px;
+    inset-inline-start: var(--ticket-seam);
+    border-inline-start: 1px dashed var(--line);
+    pointer-events: none;
+  }
+
+  /*
+   * Square (its aspect ratio, above) or, when a long name needs more room, as tall as the words.
+   * ⚠️ `justify-self: stretch` TOO: a grid item with an aspect ratio does not stretch across by
+   * default, so the stretched height came back through the ratio as width, and at 320px a picture
+   * 126px wide ran 4px under the dots of a 122px column (measured).
+   */
+  .product-card__figure {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: stretch;
+    justify-self: stretch;
+  }
+
+  .product-card__link {
+    grid-area: 1 / 2;
+  }
+
+  .card-gallery__dots {
+    grid-area: 2 / 2;
+  }
+
+  /* Out of the name band's flow, so the band ends at the name. */
+  .product-card__more {
+    position: absolute;
+  }
+
+  .product-card__more > *,
+  .card-gallery__colour {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/*
+ * THE UPRIGHT TICKET. `--ticket-y` is the tear line's height from the card's top: the 1px border and a
+ * 4:5 picture inside it, worked out from the card's width (`--card-w`), less the rise. The mask and the
+ * line both read it, so the notches and the line stay on the name band's top edge as it rises.
+ *
+ * `--ticket-rise-to`, the opened height, is MEASURED: the opening part's lines (the code, two lines of
+ * description, "Opens the 3D viewer", 6px apart) and, under them, room for the colour's name, which
+ * shows over the dots. `e2e/productTickets.spec.ts` opens a card at eight widths, 246 to 420px wide,
+ * with a description longer than any live one, and fails when a line is cut or runs into the name.
+ */
+@media (min-width: 560px) {
+  .product-card {
+    --ticket-rise-to: 116px;
+    --ticket-y: calc(1px + (var(--card-w) - 2px) * 1.25 - var(--ticket-rise));
+    mask:
+      radial-gradient(circle 10px at 0 var(--ticket-y), transparent 98%, var(--ink)),
+      radial-gradient(circle 10px at 100% var(--ticket-y), transparent 98%, var(--ink));
+    mask-composite: intersect;
+  }
+
+  /* The tear line across, at the picture's foot. `top` is from the padding box, 1px inside the border. */
+  .product-card::after {
+    content: "";
+    position: absolute;
+    inset-inline: 16px;
+    inset-block-start: calc(var(--ticket-y) - 1px);
+    border-block-start: 1px dashed var(--line);
+    pointer-events: none;
+  }
+
+  /*
+   * The opening part: under the name band, exactly the rise tall, on the card's own ground. No block
+   * padding: closed it must be 0px tall (padding would hold it open, its first line inside), so the
+   * colour's name's room is the foot of the rise that the lines leave empty.
+   */
+  .product-card__more {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    block-size: var(--ticket-rise);
+    padding: 0 20px;
+    overflow: clip;
+    background: var(--surface);
+  }
+
+  /*
+   * Each line arrives `--stagger` after the one before, once the band has begun to rise (the family
+   * tickets' order); all leave at once. `--ticket-open` is 0 or 1, so one rule serves both ways.
+   */
+  .product-card__more > * {
+    margin: 0;
+    opacity: var(--ticket-open, 0);
+    translate: 0 calc(8px - var(--ticket-open, 0) * 8px);
+    transition:
+      opacity var(--fast) var(--ease)
+      calc(
+        var(--ticket-open, 0) *
+        (var(--ticket-wait) + var(--instant) + var(--i, 0) * var(--stagger))
+      ),
+      translate var(--settle) var(--ease)
+      calc(
+        var(--ticket-open, 0) *
+        (var(--ticket-wait) + var(--instant) + var(--i, 0) * var(--stagger))
+      );
+  }
+
+  .product-card__more > :nth-child(2) {
+    --i: 1;
+  }
+
+  .product-card__more > :nth-child(3) {
+    --i: 2;
+  }
+
+  /* The colour's name, in the opening part's foot, over the dots: shown only while it is open. */
+  .card-gallery__colour {
+    position: absolute;
+    inset-inline-start: 20px;
+    inset-block-end: 100%;
+    opacity: var(--ticket-open, 0);
+    pointer-events: none;
+    transition: opacity var(--fast) var(--ease)
+      calc(var(--ticket-open, 0) * (var(--ticket-wait) + var(--instant) + 3 * var(--stagger)));
+  }
+}
+
+/* Open: on a resting pointer that can hover, after `--instant`; at once for the keyboard; never once Escape closed it. */
+@media (min-width: 560px) and (hover: hover) and (pointer: fine) {
+  .product-card:hover:not([data-dismissed]) {
+    --ticket-open: 1;
+    --ticket-wait: var(--instant);
+  }
+}
+
+@media (min-width: 560px) {
+  .product-card:has(:focus-visible):not([data-dismissed]) {
+    --ticket-open: 1;
+    --ticket-wait: 0s;
+  }
+}
+
+/*
+ * ⚠️ THE KEYBOARD RINGS ARE DRAWN INSIDE THE TICKET (F1). The card clips what lies past its edge (its
+ * corners and its notches), and a ring drawn 2px outside, as everywhere else, lost 3 or 4 of its 4px:
+ * on a picture none of it showed (W3C "Understanding 2.4.7 Focus Visible", updated 6 September 2026,
+ * failure F78). The picture's ring is 2-4px inside the picture. The name's is drawn by the name band's
+ * `::after`, round the band and the opening part under it, so it encloses everything the link holds;
+ * the link's own would be a second ring. The dots' row keeps 6px under them for theirs, and the
+ * arrows sit 8px in from the picture's edge.
+ */
+.card-gallery__slide:focus-visible {
+  outline-offset: -4px;
+}
+
+.product-card__link:focus-visible {
+  outline: none;
+}
+
+.product-card__link:focus-visible .product-card__body::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--ticket-rise));
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -4px;
+  border-radius: var(--radius-chip);
+  pointer-events: none;
+}
+
+/*
+ * ⚠️ ONE SPORT AT A TIME ON THE TEAMWEAR PAGE (polish S7; the six groups are the owner's, Q44,
+ * 2026-10-04). The buttons are radios (`GarmentGrid.tsx`) and these rules do the rest, with no
+ * script, so a browser that runs none filters the same: "filter on the same page", no new
+ * addresses (the owner's answer Q27). `:has()` lets the list answer the radio checked above it;
+ * Baseline, widely available since 19 December 2023 (web-guidance "child-state-based-styling",
+ * index of 4 September 2026).
+ *
+ * While a sport is chosen the last-row rules above stand down. They find "the card before the last"
+ * by its place in the HTML, which counts the cards not on show, so they would move a card of another
+ * sport or one in the middle, and leave a card alone. Each card carries its place among its own
+ * sport instead (`lib/sports.ts`): `data-cut`, the column counts at which it starts the last row,
+ * and `data-lie`, that it lies across a tablet's two columns. `src/productGridOrphans.test.ts` holds
+ * these to the rules above for every count from 1 to 60; `e2e/sportFilter.spec.ts` presses every
+ * button in a browser.
+ *
+ * The reset below undoes the column the three-to-five-column rules give. The two-column rule that
+ * lies the odd last card down needs no reset since polish D3b: it holds only while the whole list
+ * shows (its `:not(…)`, below), and `data-lie` takes its place, in the same rule.
+ */
+.sport-scope:has(.sport-filter__input:checked:not([value="all"])) .product-grid > .product-card {
+  grid-column: auto;
+}
+
+@media (min-width: 900px) and (max-width: 1439px) {
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-cut~="3"] {
+    grid-column-start: 1;
+  }
+}
+
+@media (min-width: 1440px) and (max-width: 1919px) {
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-cut~="4"] {
+    grid-column-start: 1;
+  }
+}
+
+@media (min-width: 1920px) {
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-cut~="5"] {
+    grid-column-start: 1;
+  }
+}
+
+/*
+ * ⚠️ A TABLET'S ODD LAST CARD LIES DOWN (VA-42's two-column rule, 560-899px since polish M1 gave a
+ * phone one column): across both columns, a sideways ticket with its picture one column wide and
+ * 4:5, the notches top and bottom at the seam, and its opening part laid open beside the picture,
+ * as the family row's fifth card is. It never rises (`--ticket-rise-to: 0px`).
+ *
+ * ⚠️ TWO SELECTORS FOR EACH RULE, ONE FOR EACH LIST. The first lies down the last card of the whole
+ * list, and only while the whole list shows (the `:not(…)`); while one Teamwear sport is chosen the
+ * second does, for the last of THAT sport's cards (`data-lie`, polish S7: the first counts cards not on
+ * show). A selector list keeps each selector's own weight; `:is()` would give the first the second's,
+ * and the filter's rules below are ordered by weight (the hide rule is last because it weighs the same
+ * as the second).
+ */
+@media (min-width: 560px) and (max-width: 899px) {
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie],
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    ) {
+    --ticket-seam: calc((100% - var(--grid-gap)) / 2);
+    --ticket-rise-to: 0px;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: var(--ticket-seam) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    mask:
+      radial-gradient(circle 10px at var(--ticket-seam) 0, transparent 98%, var(--ink)),
+      radial-gradient(circle 10px at var(--ticket-seam) 100%, transparent 98%, var(--ink));
+    /* Again after the shorthand, which puts it back to `add`: two layers added cover each other's notch. */
+    mask-composite: intersect;
+  }
+
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]::after,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )::after {
+    inset: 16px auto 16px var(--ticket-seam);
+    border-block-start: 0;
+    border-inline-start: 1px dashed var(--line);
+  }
+
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]
+    > .product-card__figure,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )
+    > .product-card__figure {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]
+    > .product-card__link,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )
+    > .product-card__link {
+    grid-area: 1 / 2;
+  }
+
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]
+    > .card-gallery__dots,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )
+    > .card-gallery__dots {
+    grid-area: 2 / 2;
+  }
+
+  /* Laid open: in the band's flow, every line drawn. */
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]
+    .product-card__more,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )
+    .product-card__more {
+    position: static;
+    block-size: auto;
+    padding: 0;
+  }
+
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]
+    .product-card__more
+    > *,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )
+    .product-card__more
+    > * {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* The colour's name back in its row, before the dots, on the words' 20px edge. */
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]
+    .card-gallery__colour,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )
+    .card-gallery__colour {
+    position: static;
+    margin-inline: 14px 12px;
+    opacity: 1;
+  }
+}
+
+/*
+ * The other sports' cards go. One selector per sport, because CSS cannot compare a radio's value
+ * with a card's (`lib/sports.test.ts` fails on a sport with none). LAST, on purpose: it weighs the
+ * same as the `data-lie` branch of the lying rule above, and a card of another
+ * sport must stay hidden even where that rule would draw it.
+ */
+.sport-scope:has(.sport-filter__input[value="soccer"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="soccer"]),
+.sport-scope:has(.sport-filter__input[value="american-football"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="american-football"]),
+.sport-scope:has(.sport-filter__input[value="cycling"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="cycling"]),
+.sport-scope:has(.sport-filter__input[value="tennis-pickleball"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="tennis-pickleball"]),
+.sport-scope:has(.sport-filter__input[value="training"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="training"]),
+.sport-scope:has(.sport-filter__input[value="water-sports"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="water-sports"]) {
+  display: none;
+}
+
+.family-hero__body {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.family-hero__picture {
+  max-width: 420px;
+}
+
+.family-hero__frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+}
+
+/*
+ * The 3D layer, exactly over the still (`HeroGarment.tsx`): absolutely placed, so the hero is the
+ * same height with it, without it and while it arrives. The live garment inside is the home page's
+ * (`.live-garment`, below), set edge to edge here because this frame has no 1px border to sit in.
+ * The still steps back once the model is shown (as №03's does, VA-28: two garments at once read as
+ * two logos), and is back if the 3D fails or before it arrives.
+ */
+.hero-garment {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The placeholder too: a still that failed to load draws the `[ 3D reference ]` panel, which would
+   otherwise sit as a gridded box behind the turning garment (seen in a local check, 28 Nov 2026). */
+.family-hero__frame > :is(img, picture, .product-card__placeholder) {
+  transition: opacity var(--settle) var(--ease);
+}
+
+.family-hero__frame:has(.live-garment[data-phase="shown"])
+  > :is(img, picture, .product-card__placeholder) {
+  opacity: 0;
+}
+
+@media (min-width: 900px) {
+  .family-hero__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    gap: 64px;
+  }
+
+  .family-hero__picture {
+    margin-block-start: 16px;
+  }
+}
+
+.sport-filter {
+  /* A fieldset is as wide as its content unless told otherwise, and would stop the row scrolling. */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sport-filter__chip {
+  position: relative;
+  cursor: pointer;
+}
+
+.makes-link {
+  display: block;
+  min-height: var(--target-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+.makes-link p {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .makes-link:hover p {
+    text-decoration-color: currentColor;
+  }
+}
+
+.hero-products {
+  --font-display: "Archivo Variable", "Archivo Display Fallback Products", system-ui, sans-serif;
+  --font-serif:
+    "Instrument Serif", "Instrument Serif Fallback Products",
+    "Instrument Serif Fallback Products Liberation", Georgia, serif;
+}
+
+@media (forced-colors: active) {
+  .product-card {
+    border: 1px solid CanvasText;
+  }
+
+  .sport-filter__chip:has(.sport-filter__input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.site-empty {
+  max-width: 35.508em;
+  margin-inline: auto;
+  padding: 64px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-panel);
+  text-align: center;
+  color: var(--muted);
+}
+
+.product-card:active:not(
+  :has(.card-gallery :active, .card-gallery__dots :active, .card-gallery__arrow:active)
+) {
+  scale: 0.97;
+}
+
+@media (min-width: 900px) {
+  .product-grid {
+    align-items: start;
+  }
+}
+
+.product-card .product-card__desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+.filter-chip[data-empty="true"] {
+  border-style: dashed;
+}
+
+.sport-filter__chip:has(.sport-filter__input:checked) {
+  background: var(--volt);
+  border-color: var(--volt);
+  color: var(--ink);
+}
+
+.sport-filter__chip:has(.sport-filter__input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (width < 420px) {
+  .display.display--hero.hero-family--wide-word {
+    font-size: 8.6vw;
+  }
+}
+
+@media print {
+  .product-card,
+  .site-empty {
+    break-inside: avoid;
+  }
+}

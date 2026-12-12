@@ -36,6 +36,7 @@ const STYLESHEETS = [
   'packages/ui/src/footer.css',
   'packages/ui/src/footer-prompt.css',
   'apps/cms/src/app/(frontend)/site.css',
+  'apps/cms/src/app/(frontend)/products.css',
 ]
 
 /** Where the harness page asks for its fonts; the spec answers each with `harnessFontFile`. */

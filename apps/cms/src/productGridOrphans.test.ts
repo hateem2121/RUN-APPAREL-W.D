@@ -19,7 +19,11 @@ import { type SportPlace, sportPlaces, TEAMWEAR_SPORTS } from './lib/sports'
  * count the rules assume.
  */
 
-const SITE_CSS = readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'site.css'), 'utf8')
+const SITE_CSS = (
+  readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'site.css'), 'utf8') +
+  '\n' +
+  readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'products.css'), 'utf8')
+)
   // Comments are left out: they quote the selectors and numbers they replaced.
   .replace(/\/\*[\s\S]*?\*\//g, '')
 

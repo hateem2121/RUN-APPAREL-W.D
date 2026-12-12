@@ -1,3 +1,4 @@
+import '../../../(frontend)/company.css'
 // The Russian twin of app/(frontend)/community/page.tsx (Russian section, 2026-11-15): the same page in
 // Russian, drawn by the same component with locale="ru".
 import type { Metadata } from 'next'

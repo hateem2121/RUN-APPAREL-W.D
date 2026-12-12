@@ -1198,3 +1198,50 @@
   height: calc(100% - 24px);
   object-fit: contain;
 }
+
+/* The factory page's stage film (2026-12-09): the video lies over its still, in the same frame. */
+.photo-figure__frame--film {
+  position: relative;
+}
+
+.photo-figure__film {
+  position: absolute;
+  inset: 0;
+}
+
+@media (min-width: 900px) {
+  /* A portrait's year: huge, quiet, and the card's own (the timeline above says it small). */
+  .photo-stage__year {
+    display: block;
+    position: absolute;
+    inset-inline-start: 3vw;
+    inset-block-start: 6svh;
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 13vw, 13.125rem);
+    font-weight: 800;
+    letter-spacing: var(--tracking-display-large);
+    line-height: 0.8;
+    color: color-mix(in srgb, var(--text) 10%, transparent);
+    pointer-events: none;
+  }
+
+  .photo-stage__year p {
+    margin: 0;
+  }
+
+  /* Over a bright part of the picture (M. Iqbal Sandal's wall), ink instead of paper: the light
+     year was half readable there (owner, 2026-11-05: "darken it"). `--ink` is the page's own. */
+  .photo-stage__year--dark {
+    color: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+}
+
+@media (min-width: 900px) {
+  .photo-stage--tall .photo-stage__img {
+    object-position: 72% 50%;
+  }
+}
+
+.photo-stage__year {
+  display: none;
+}
