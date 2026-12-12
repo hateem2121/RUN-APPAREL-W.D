@@ -29,15 +29,29 @@ import {
   uploadPercent,
   uploadProgressLabel,
 } from './inquiryForm'
-import { FAMILY_INQUIRY_STARTERS_RU, familyStarterFromHashRu } from './inquiryForm.ru'
+import { EMAIL_INPUT_PATTERN, LOOKS_LIKE_EMAIL } from './inquiry'
 import { MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from './inquiryFileTypes'
+import {
+  FAMILY_INQUIRY_STARTERS_RU,
+  familyStarterFromHashRu,
+  fieldErrorRu,
+  inquiryNoticeRu,
+} from './inquiryForm.ru'
 
 const MB = 1024 * 1024
 
-const fine = { valid: true, valueMissing: false, typeMismatch: false }
-const empty = { valid: false, valueMissing: true, typeMismatch: false }
-const malformed = { valid: false, valueMissing: false, typeMismatch: true }
+const fine = {
+  valid: true,
+  valueMissing: false,
+  typeMismatch: false,
+  patternMismatch: false,
+  customError: false,
+}
+const empty = { ...fine, valid: false, valueMissing: true }
+const malformed = { ...fine, valid: false, typeMismatch: true }
+const patternBad = { ...fine, valid: false, patternMismatch: true }
+const customBad = { ...fine, valid: false, customError: true }
 
 describe('the form says exactly the words the owner approved (W1–W10, D7)', () => {
   it('keeps each approved line word for word', () => {
@@ -77,10 +91,65 @@ describe('fieldError — the sentence under a wrongly filled field', () => {
 
   it('shows what a valid email looks like when one is mistyped (W4)', () => {
     expect(fieldError('email', malformed)).toBe('Enter an email address like name@company.com.')
+    expect(fieldError('email', patternBad)).toBe('Enter an email address like name@company.com.')
+    expect(fieldError('email', customBad)).toBe('Enter an email address like name@company.com.')
+    expect(fieldErrorRu('email', malformed)).toBe('Укажите адрес в виде name@company.com.')
+    expect(fieldErrorRu('email', patternBad)).toBe('Укажите адрес в виде name@company.com.')
+    expect(fieldErrorRu('email', customBad)).toBe('Укажите адрес в виде name@company.com.')
+  })
+
+  it('gives phone format instructions when phone fails pattern or custom validation', () => {
+    expect(fieldError('phone', empty)).toBe('Enter a phone number we can call or WhatsApp.')
+    expect(fieldError('phone', patternBad)).toBe(
+      'Enter a phone number with 7 to 15 digits, like +44 7700 900123.',
+    )
+    expect(fieldError('phone', customBad)).toBe(
+      'Enter a phone number with 7 to 15 digits, like +44 7700 900123.',
+    )
+    expect(fieldErrorRu('phone', patternBad)).toBe(
+      'Укажите номер телефона из 7–15 цифр, например +44 7700 900123.',
+    )
+    expect(fieldErrorRu('phone', customBad)).toBe(
+      'Укажите номер телефона из 7–15 цифр, например +44 7700 900123.',
+    )
+  })
+
+  it('treats whitespace-only name and message as missing in EN and RU', () => {
+    expect(fieldError('name', patternBad)).toBe('Enter your name.')
+    expect(fieldError('name', customBad)).toBe('Enter your name.')
+    expect(fieldError('message', customBad)).toBe(
+      'Tell us what you are making. One sentence is enough.',
+    )
+    expect(fieldErrorRu('name', patternBad)).toBe('Укажите имя.')
+    expect(fieldErrorRu('name', customBad)).toBe('Укажите имя.')
+    expect(fieldErrorRu('message', customBad)).toBe(
+      'Расскажите, что вам нужно сшить. Достаточно одного предложения.',
+    )
+  })
+
+  it('derives EMAIL_INPUT_PATTERN from LOOKS_LIKE_EMAIL so browser and server rules match', () => {
+    const htmlPattern = new RegExp(`^(?:${EMAIL_INPUT_PATTERN})$`, 'v')
+    const cases = [
+      'dana@northfield.example',
+      'dana+rfq@mail.northfield.co.uk',
+      'ivan@почта.рф',
+      'иван@mail.ru',
+      'dana@mail.com.',
+      ' dana@northfield.example ',
+      'dana@localhost',
+      'dana@',
+      'not-an-email',
+      '   ',
+    ]
+    for (const value of cases) {
+      expect(htmlPattern.test(value), `pattern mismatch for ${JSON.stringify(value)}`).toBe(
+        LOOKS_LIKE_EMAIL.test(value.trim()),
+      )
+    }
   })
 
   it("passes the file picker's own explanation through unchanged", () => {
-    const refused = { valid: false, valueMissing: false, typeMismatch: false }
+    const refused = { ...fine, valid: false }
     expect(fieldError('files', refused, 'You chose 6 files.')).toBe('You chose 6 files.')
   })
 
@@ -141,10 +210,66 @@ describe('inquiryNotice — what the page says after a submission', () => {
     expect(inquiryNotice({ error: 'files', reason: 'type' })?.text).toMatch(/PDF/)
   })
 
+  it('names allowlisted rejected fields in EN and RU on ?error=invalid', () => {
+    expect(inquiryNotice({ error: 'invalid', fields: 'phone' })).toEqual({
+      kind: 'bad',
+      text: 'Your message has not been sent. Please check your phone number and send again.',
+    })
+    expect(inquiryNotice({ error: 'invalid', fields: 'email,phone,phone' })).toEqual({
+      kind: 'bad',
+      text: 'Your message has not been sent. Please check your email address and phone number and send again.',
+    })
+    expect(inquiryNotice({ error: 'invalid', fields: 'name,email,phone,message' })?.text).toBe(
+      'Your message has not been sent. Please check your name, email address, phone number and message and send again.',
+    )
+    expect(inquiryNoticeRu({ error: 'invalid', fields: 'phone' })).toEqual({
+      kind: 'bad',
+      text: 'Сообщение не отправлено. Проверьте номер телефона, затем отправьте форму ещё раз.',
+    })
+    expect(inquiryNoticeRu({ error: 'invalid', fields: 'email,phone' })).toEqual({
+      kind: 'bad',
+      text: 'Сообщение не отправлено. Проверьте адрес электронной почты и номер телефона, затем отправьте форму ещё раз.',
+    })
+  })
+
+  it('handles repeated fields query params arriving as string[] without throwing', () => {
+    expect(inquiryNotice({ error: 'invalid', fields: ['email', 'phone'] })).toEqual({
+      kind: 'bad',
+      text: 'Your message has not been sent. Please check your email address and phone number and send again.',
+    })
+    expect(
+      inquiryNotice({ error: 'invalid', fields: ['email,phone', 'phone', 'name'] })?.text,
+    ).toBe(
+      'Your message has not been sent. Please check your email address, phone number and name and send again.',
+    )
+    expect(inquiryNotice({ error: 'invalid', fields: ['<script>', 'phone'] })?.text).toBe(
+      'Your message has not been sent. Please check your phone number and send again.',
+    )
+    expect(inquiryNoticeRu({ error: 'invalid', fields: ['email', 'phone'] })).toEqual({
+      kind: 'bad',
+      text: 'Сообщение не отправлено. Проверьте адрес электронной почты и номер телефона, затем отправьте форму ещё раз.',
+    })
+  })
+
   it('never echoes a query value back onto the page', () => {
     const hostile = '<script>alert(1)</script>'
     expect(inquiryNotice({ error: hostile })?.text).not.toContain('script')
     expect(inquiryNotice({ error: 'files', reason: hostile })?.text).not.toContain('script')
+    expect(inquiryNotice({ error: 'invalid', fields: hostile })?.text).toBe(
+      'Something in the form was not filled in. Please check and send again.',
+    )
+    expect(
+      inquiryNotice({ error: 'invalid', fields: 'constructor,__proto__,toString' })?.text,
+    ).toBe('Something in the form was not filled in. Please check and send again.')
+    expect(inquiryNotice({ error: 'invalid', fields: `phone,${hostile}` })?.text).toBe(
+      'Your message has not been sent. Please check your phone number and send again.',
+    )
+    expect(inquiryNoticeRu({ error: 'invalid', fields: hostile })?.text).toBe(
+      'Одно из полей формы не заполнено. Проверьте форму и отправьте её ещё раз.',
+    )
+    expect(inquiryNoticeRu({ error: 'invalid', fields: `email,${hostile}` })?.text).toBe(
+      'Сообщение не отправлено. Проверьте адрес электронной почты, затем отправьте форму ещё раз.',
+    )
   })
 })
 

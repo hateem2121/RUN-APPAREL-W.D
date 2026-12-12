@@ -1232,6 +1232,124 @@ describe('progress indicators', () => {
   })
 })
 
+/**
+ * Gallery arrow buttons (`.card-gallery__arrow` in `site.css`): previously paired a fixed
+ * `--paper` (`#f1efea`) pill with theme-switching `--headline` (`#cdf345` in dark mode), dropping
+ * chevron contrast to 1.14:1–1.18:1 in dark mode against the 3.0:1 WCAG 1.4.11 floor, and used
+ * `--line` instead of `--line-control` for the border.
+ */
+function cardGalleryArrowFailures(siteCss: string, tokensSource: string): string[] {
+  const source = stripComments(siteCss)
+  const blocks = [...source.matchAll(/(?:^|[}\s])\.card-gallery__arrow\s*\{([^}]*)\}/g)].map(
+    (m) => m[1] ?? '',
+  )
+  if (blocks.length === 0) return ['site.css: no rule found for `.card-gallery__arrow`']
+  const body = blocks.join('\n')
+  const failures: string[] = []
+
+  if (!/(?:^|;)\s*border\s*:[^;]*var\(\s*--line-control\s*\)/i.test(body)) {
+    failures.push('site.css .card-gallery__arrow: border must use var(--line-control)')
+  }
+
+  const colourMatch = /(?:^|;)\s*color\s*:\s*var\(\s*(--[a-z0-9-]+)\s*\)/i.exec(body)
+  if (!colourMatch?.[1]) {
+    failures.push('site.css .card-gallery__arrow: color is not a bare var(--token)')
+    return failures
+  }
+  const fg = resolveToken(tokensSource, colourMatch[1])
+  if (!fg) {
+    failures.push(`site.css .card-gallery__arrow: ${colourMatch[1]} does not resolve to a hex pair`)
+    return failures
+  }
+
+  const backgrounds = [...body.matchAll(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/gi)].map(
+    (m) => m[1]?.trim() ?? '',
+  )
+  const mixIndex = backgrounds.findIndex((bg) => /color-mix\(/i.test(bg))
+  const activeBg = mixIndex >= 0 ? backgrounds[mixIndex] : backgrounds.at(-1)
+  if (!activeBg) {
+    failures.push('site.css .card-gallery__arrow: no background declaration found')
+    return failures
+  }
+
+  let bgTokenName: string | null = null
+  let alpha = 1
+  const mixMatch =
+    /color-mix\(\s*in\s+srgb\s*,\s*var\(\s*(--[a-z0-9-]+)\s*\)\s*([\d.]+)%\s*,\s*transparent\s*\)/i.exec(
+      activeBg,
+    )
+  if (mixMatch?.[1] && mixMatch[2]) {
+    bgTokenName = mixMatch[1]
+    alpha = Number(mixMatch[2]) / 100
+    const solidFallback = backgrounds
+      .slice(0, mixIndex)
+      .some((bg) => new RegExp(`^var\\(\\s*${bgTokenName}\\s*\\)$`, 'i').test(bg))
+    if (!solidFallback) {
+      failures.push(
+        `site.css .card-gallery__arrow: missing solid fallback \`background: var(${bgTokenName})\` before color-mix()`,
+      )
+    }
+  } else {
+    const bareMatch = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(activeBg)
+    if (bareMatch?.[1]) bgTokenName = bareMatch[1]
+  }
+
+  if (!bgTokenName) {
+    failures.push(`site.css .card-gallery__arrow: unsupported background value \`${activeBg}\``)
+    return failures
+  }
+
+  const bg = resolveToken(tokensSource, bgTokenName)
+  if (!bg) {
+    failures.push(`site.css .card-gallery__arrow: ${bgTokenName} does not resolve to a hex pair`)
+    return failures
+  }
+
+  for (const mode of ['light', 'dark'] as const) {
+    for (const behind of ['#000000', '#ffffff'] as const) {
+      const pill = composite(bg[mode], behind, alpha)
+      const ratio = contrast(fg[mode], pill)
+      if (ratio < 3) {
+        failures.push(
+          `site.css .card-gallery__arrow: ${colourMatch[1]} (${fg[mode]}) on ${Math.round(alpha * 100)}% ${bgTokenName} (${bg[mode]}) over ${behind} in ${mode} mode is ${ratio.toFixed(2)}:1 (below 3:1)`,
+        )
+      }
+    }
+  }
+
+  return failures
+}
+
+describe('gallery arrow buttons (.card-gallery__arrow)', () => {
+  const tokensSource = readFileSync(cssPath('tokens.css'), 'utf8')
+  const siteCss = readFileSync(cssPath('site.css'), 'utf8')
+
+  it('clears 3:1 contrast over #000000 and #ffffff in both themes with --line-control border', () => {
+    expect(cardGalleryArrowFailures(siteCss, tokensSource)).toEqual([])
+  })
+
+  it('NEGATIVE CONTROL: fixed --paper background with --headline fails dark-mode contrast', () => {
+    const broken = siteCss
+      .replace(
+        /border: 1px solid var\(--line-control\);\s*border-radius: var\(--radius-pill\);\s*background: var\(--bg\);/,
+        'border: 1px solid var(--line);\n  border-radius: var(--radius-pill);\n  background: color-mix(in srgb, var(--paper) 88%, transparent);',
+      )
+      .replace(
+        /@supports \(background: color-mix\(in srgb, currentColor 88%, transparent\)\) \{\s*\.card-gallery__arrow \{\s*background: color-mix\(in srgb, var\(--bg\) 88%, transparent\);\s*\}\s*\}/,
+        '',
+      )
+    expect(broken, 'the planted fault must change site.css').not.toBe(siteCss)
+    const failures = cardGalleryArrowFailures(broken, tokensSource)
+    expect(failures.some((f) => f.includes('in dark mode') && f.includes('over #000000'))).toBe(
+      true,
+    )
+    expect(failures.some((f) => f.includes('in dark mode') && f.includes('over #ffffff'))).toBe(
+      true,
+    )
+    expect(failures.some((f) => f.includes('--line-control'))).toBe(true)
+  })
+})
+
 describe('user preferences the stylesheets answer', () => {
   /**
    * Each of these is a real accessibility need with a real consumer on this page,

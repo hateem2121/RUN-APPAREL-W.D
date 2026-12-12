@@ -102,6 +102,20 @@ export const cleanText = (value: unknown, max: number): string =>
 export const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/
 
 /**
+ * HTML `pattern` derived from `LOOKS_LIKE_EMAIL`, allowing surrounding whitespace because
+ * the server trims `email` with `clean()` before testing `LOOKS_LIKE_EMAIL`. Used on
+ * `#inquiry-email` with `type="text" inputMode="email"` so Cyrillic/IDN addresses and trailing
+ * dots that the server accepts are never refused by `type="email"`.
+ */
+export const EMAIL_INPUT_PATTERN = `\\s*${LOOKS_LIKE_EMAIL.source.replace(/^\^|\$$/g, '')}\\s*`
+
+/** HTML `pattern` for `#inquiry-phone`: no ASCII letters and at least one digit (matches `looksLikePhone` without blocking 6-digit national numbers paired with a country code). */
+export const PHONE_INPUT_PATTERN = '[^A-Za-z]*[0-9][^A-Za-z]*'
+
+/** HTML `pattern` for single-line required text inputs (`#inquiry-name`): at least one non-whitespace character. */
+export const NON_BLANK_INPUT_PATTERN = '.*\\S.*'
+
+/**
  * Seven digits is the shortest number anyone can call back; 15 is E.164's longest. Shared by the
  * contact and careers forms (it lived in `application.ts` until 2026-11-10).
  */

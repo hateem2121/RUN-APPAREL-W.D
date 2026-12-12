@@ -1788,8 +1788,10 @@ html {
 
 /*
  * Previous / next over the picture (VA-30): 44px buttons at the picture's middle edges, on the
- * paper tone so they read over a dark render as well as the light ground. Shown while a mouse
- * is over the picture or the card holds keyboard focus; never on a touch screen, which swipes.
+ * theme surface (`--bg`, with an opaque fallback before `color-mix`) and a `--line-control` border
+ * so `--headline` chevrons clear 3:1 over any photo in both light and dark modes (WCAG 1.4.11).
+ * Shown while a mouse is over the picture or the card holds keyboard focus; never on a touch
+ * screen, which swipes.
  */
 .card-gallery__arrow {
   position: absolute;
@@ -1808,9 +1810,9 @@ html {
   inline-size: var(--target-min);
   block-size: var(--target-min);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  background: var(--bg);
   color: var(--headline);
   cursor: pointer;
   translate: 0 -50%;
@@ -1818,6 +1820,12 @@ html {
   transition:
     opacity var(--ui) var(--ease),
     scale var(--instant) var(--ease);
+}
+
+@supports (background: color-mix(in srgb, currentColor 88%, transparent)) {
+  .card-gallery__arrow {
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
 }
 
 .card-gallery__arrow--prev {
