@@ -239,6 +239,9 @@ test.describe('the tech pack template request', () => {
 })
 
 test.describe('the guides’ small tools (C6)', () => {
+  // Wait for hydration before typing/selecting: `templateDownload` joined WebKit on 12 Dec 2026,
+  // and under load `page.goto` resolves before React attaches handlers (e.g. carton calculator
+  // left `<output>` empty on PR #767's `site webkit 2/2`, matching `yarnConverter.spec.ts`).
   test('the GSM converter shows the draft’s figure, both ways', async ({ page }) => {
     await page.goto('/guides/sportswear-fabrics-and-weights#gsm-converter')
     await scriptsHaveRun(page)
