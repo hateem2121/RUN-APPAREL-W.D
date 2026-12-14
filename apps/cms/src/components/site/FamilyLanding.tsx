@@ -1,5 +1,9 @@
 import '../../app/(frontend)/products.css'
-import { normalizeWhatsAppNumber } from '@run-apparel/shared'
+import {
+  normalizeWhatsAppNumber,
+  PRODUCT_LINE_LABELS_RU,
+  PRODUCT_LINE_PAGES,
+} from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import type { ClientQuote, ProductCard, PublicSiteSettings } from '../../lib/content'
 import { FACTORY_PAGE } from '../../lib/aboutPages'
@@ -152,8 +156,10 @@ export function FamilyLanding({
       : null
   const others = FAMILIES.filter(
     (entry) =>
-      entry.slug !== family.slug && products.some((product) => product.category === entry.name),
+      familyHref(entry) !== page.path &&
+      products.some((product) => product.category === entry.name),
   )
+  const otherLines = PRODUCT_LINE_PAGES.filter((entry) => entry.path !== page.path)
 
   // The order block's parts, drawn on paper or over a whole photo (2026-11-05).
   const orderHeading = <h2 className="display display--section">{page.stepsHeading}</h2>
@@ -439,6 +445,11 @@ export function FamilyLanding({
               {others.map((entry) => (
                 <Link key={entry.slug} className="filter-chip" href={familyHref(entry)}>
                   {familyName(entry.name)}
+                </Link>
+              ))}
+              {otherLines.map((entry) => (
+                <Link key={entry.path} className="filter-chip" href={entry.path}>
+                  {ru ? (PRODUCT_LINE_LABELS_RU[entry.path] ?? entry.label) : entry.label}
                 </Link>
               ))}
               <Link className="filter-chip" href="/products">

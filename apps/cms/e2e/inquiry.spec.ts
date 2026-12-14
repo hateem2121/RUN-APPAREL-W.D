@@ -458,7 +458,9 @@ test.describe('the inquiry form', () => {
       mimeType: 'application/octet-stream',
       buffer: Buffer.from('MZ\x90\x00'),
     })
-    await expect(form.locator('[role="alert"]')).toContainText('bad.exe')
+    await expect(
+      form.locator('[role="alert"][data-field-error-live="inquiry-files-error"]'),
+    ).toContainText('bad.exe')
 
     await form.getByRole('button', { name: /^send inquiry$/i }).click()
     const summary = form.locator('.inquiry-summary')

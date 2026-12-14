@@ -23,14 +23,248 @@ import type { CardColour } from '../../lib/projectPublic'
 import { ProductPoster } from './ProductPoster'
 import { ViewerCue } from './ViewerCue'
 
-/** The pressed control's centre, in px from the top-left of `layer`. */
-function pointFrom(from: Element, layer: Element): { x: number; y: number } {
-  const pressed = from.getBoundingClientRect()
-  const box = layer.getBoundingClientRect()
+/**
+ * The pressed control's centre, in unscaled CSS px from the top-left of the dye layer, computed
+ * from rectangles read BEFORE `layer.style` is mutated. Dividing by `stripRect.width / slideWidth`
+ * keeps the origin centred even while `.product-card:active` scales the card to 0.97 during a tap.
+ */
+export function dyePointFromRects(
+  fromRect: { left: number; top: number; width: number; height: number },
+  stripRect: { left: number; top: number; width: number },
+  drawn: { x: number; y: number },
+  width: number,
+): { x: number; y: number } {
+  const scale = width > 0 && stripRect.width > 0 ? stripRect.width / width : 1
   return {
-    x: pressed.left + pressed.width / 2 - box.left,
-    y: pressed.top + pressed.height / 2 - box.top,
+    x: (fromRect.left + fromRect.width / 2 - stripRect.left) / scale - drawn.x,
+    y: (fromRect.top + fromRect.height / 2 - stripRect.top) / scale - drawn.y,
   }
+}
+
+/**
+ * Watches a strip glide until `REST_FRAMES` consecutive still frames using the cached slide width
+ * and starting scroll offset — zero `getComputedStyle` calls per frame and zero post-write layout
+ * reads on startup.
+ */
+export function watchStripRest({
+  strip,
+  target,
+  width,
+  from,
+  stillHeading,
+  onRest,
+  frame,
+  cancelFrame,
+}: {
+  strip: () => { scrollLeft: number } | null
+  target: number
+  width: number
+  from: number
+  stillHeading: () => boolean
+  onRest: () => void
+  frame: (callback: () => void) => number
+  cancelFrame: (id: number) => void
+}): () => void {
+  let id = 0
+  let last = from
+  let still = 0
+  const tick = () => {
+    const el = strip()
+    if (!el || !stillHeading()) return
+    const left = el.scrollLeft
+    still = left === last ? still + 1 : 0
+    last = left
+    // A glide the browser has not started yet is not a rest: still counts only once the strip
+    // has moved or already stands where it was sent, or after `REST_FRAMES` × 5 without either.
+    const settled = left !== from || Math.abs(left - target * width) <= 1
+    if (still >= (settled ? REST_FRAMES : REST_FRAMES * 5)) onRest()
+    else id = frame(tick)
+  }
+  id = frame(tick)
+  return () => cancelFrame(id)
+}
+
+type FollowStripElement = {
+  scrollLeft: number
+  scrollTo(options: { left: number; behavior: ScrollBehavior }): void
+}
+
+/**
+ * Handles a strip scroll or rest event: reads `scrollLeft` and `slideWidth` once BEFORE
+ * `holdSnap(false)` mutates `scrollSnapType`, then reuses both values for `slideAt`,
+ * `restingTarget`, `scrollTo`, and `watchRest`.
+ */
+export function followStrip<E extends FollowStripElement>({
+  el,
+  coloursCount,
+  rested,
+  restsReported,
+  heading,
+  settling,
+  readWidth,
+  holdSnap,
+  glide,
+  watchRest,
+}: {
+  el: E
+  coloursCount: number
+  rested: boolean
+  restsReported: boolean
+  heading: number | null
+  settling: boolean
+  readWidth: (el: E) => number
+  holdSnap: (hold: boolean) => void
+  glide: () => ScrollBehavior
+  watchRest: (target: number, width: number, from: number) => void
+}): { heading: number | null; settling: boolean; show: number | null } {
+  const left = el.scrollLeft
+  const width = readWidth(el)
+  // At rest the snap is back on (`holdSnap`): a glide of ours rests on a snap point.
+  if (rested) holdSnap(false)
+  const at = slideAt(left, width, coloursCount)
+  const next = afterScroll(heading, at, { rested, restsReported })
+  let nextHeading = next.heading
+  let nextSettling = settling
+  if (rested) {
+    const settle = settling ? null : restingTarget(left, width, coloursCount)
+    nextSettling = settle !== null
+    if (settle !== null) {
+      // Settling onto the picture it shows: a glide of our own, so none of its passing is shown.
+      nextHeading = settle
+      el.scrollTo({ left: settle * width, behavior: glide() })
+      watchRest(settle, width, left)
+    }
+  }
+  return { heading: nextHeading, settling: nextSettling, show: next.show }
+}
+
+type RectLike = { left: number; top: number; width: number; height: number }
+type DyeImageLike = {
+  complete: boolean
+  naturalWidth: number
+  naturalHeight: number
+  offsetWidth: number
+  offsetHeight: number
+}
+type DyeSlideLike = {
+  dataset: { kind?: string }
+  querySelector(selector: 'img'): DyeImageLike | null
+}
+type DyeStripLike = {
+  offsetLeft: number
+  offsetTop: number
+  getBoundingClientRect(): RectLike
+  querySelectorAll(selector: '.card-gallery__slide'): ArrayLike<DyeSlideLike>
+}
+type DyeCanvasLike = {
+  width: number
+  height: number
+  style: { left: string; top: string; width: string; height: string }
+  hasAttribute(name: string): boolean
+  getBoundingClientRect(): RectLike
+  getContext: Parameters<typeof playDye>[0]['layer']['getContext']
+  setAttribute(name: string, value: string): void
+  removeAttribute(name: string): void
+}
+type ComputedStyleLike = {
+  paddingTop: string
+  paddingRight: string
+  paddingBottom: string
+  paddingLeft: string
+  getPropertyValue(name: string): string
+}
+
+/**
+ * Starts the card dye with all layout and computed-style reads batched BEFORE `layer.style` is
+ * mutated, passing the pre-measured `box` to `playDye` so it does not force a post-write reflow.
+ */
+export function runCardDye({
+  el,
+  layer,
+  from,
+  target,
+  width,
+  scrollLeft,
+  colours,
+  readStyle,
+  after,
+  play = playDye,
+}: {
+  el: DyeStripLike
+  layer: DyeCanvasLike
+  from: { getBoundingClientRect(): RectLike }
+  target: number
+  width: number
+  scrollLeft: number
+  colours: readonly CardColour[]
+  readStyle: (node: unknown) => ComputedStyleLike
+  after: (slide: DyeSlideLike) => Promise<void>
+  play?: typeof playDye
+}): DyeRun | null {
+  const slides = el.querySelectorAll('.card-gallery__slide')
+  const now = slides[slideAt(scrollLeft, width, colours.length)]
+  const next = slides[target]
+  const old = now?.querySelector('img')
+  if (!now || !next || now === next || now.dataset.kind !== next.dataset.kind) return null
+  if (!old?.complete || !old.naturalWidth) {
+    // A press during a dye still holding for its picture: the new dye takes over from what is on
+    // screen, where the layer already lies (whole-branch review, 2026-10-26: it glided over a
+    // blank slide).
+    if (!layer.hasAttribute('data-running')) return null
+    const fromRect = from.getBoundingClientRect()
+    const layerRect = layer.getBoundingClientRect()
+    const layerStyle = readStyle(layer)
+    return play({
+      layer,
+      old: null,
+      point: {
+        x: fromRect.left + fromRect.width / 2 - layerRect.left,
+        y: fromRect.top + fromRect.height / 2 - layerRect.top,
+      },
+      box: { width: layerRect.width, height: layerRect.height },
+      swatch: colours[target]?.swatch || null,
+      kind: 'full',
+      timing: readDyeTiming((token) => layerStyle.getPropertyValue(token)),
+      after: after(next),
+    })
+  }
+  const oldStyle = readStyle(old)
+  const drawn = containedBox(
+    { width: old.offsetWidth, height: old.offsetHeight },
+    {
+      top: Number.parseFloat(oldStyle.paddingTop) || 0,
+      right: Number.parseFloat(oldStyle.paddingRight) || 0,
+      bottom: Number.parseFloat(oldStyle.paddingBottom) || 0,
+      left: Number.parseFloat(oldStyle.paddingLeft) || 0,
+    },
+    { width: old.naturalWidth, height: old.naturalHeight },
+  )
+  if (!drawn) return null
+  // Batch every layout and style read before mutating `layer.style`.
+  const offsetLeft = el.offsetLeft
+  const offsetTop = el.offsetTop
+  const stripRect = el.getBoundingClientRect()
+  const fromRect = from.getBoundingClientRect()
+  const layerStyle = readStyle(layer)
+  const timing = readDyeTiming((token) => layerStyle.getPropertyValue(token))
+  const point = dyePointFromRects(fromRect, stripRect, drawn, width)
+
+  Object.assign(layer.style, {
+    left: `${offsetLeft + drawn.x}px`,
+    top: `${offsetTop + drawn.y}px`,
+    width: `${drawn.width}px`,
+    height: `${drawn.height}px`,
+  })
+  return play({
+    layer,
+    old,
+    point,
+    box: { width: drawn.width, height: drawn.height },
+    swatch: colours[target]?.swatch || null,
+    kind: 'full',
+    timing,
+    after: after(next),
+  })
 }
 
 /** The longest the old picture is held over a new one still loading (CardGallery's header). */
@@ -260,52 +494,40 @@ export function CardGallery({
    * as a rest. It stops as soon as the glide is no longer ours (`heading` changed: a finger, the
    * wheel, a key or another press).
    */
-  const watcher = useRef(0)
-  const watchRest = (target: number) => {
-    cancelAnimationFrame(watcher.current)
-    const from = strip.current?.scrollLeft ?? 0
-    let last = from
-    let still = 0
-    const tick = () => {
-      const el = strip.current
-      if (!el || heading.current !== target) return
-      still = el.scrollLeft === last ? still + 1 : 0
-      last = el.scrollLeft
-      // A glide the browser has not started yet is not a rest: still counts only once the strip
-      // has moved or already stands where it was sent, or after `REST_FRAMES` × 5 without either.
-      const settled =
-        el.scrollLeft !== from || Math.abs(el.scrollLeft - target * slideWidth(el)) <= 1
-      if (still >= (settled ? REST_FRAMES : REST_FRAMES * 5)) follow(true)
-      else watcher.current = requestAnimationFrame(tick)
-    }
-    watcher.current = requestAnimationFrame(tick)
+  const cancelWatcher = useRef<() => void>(() => {})
+  const watchRest = (target: number, width: number, from: number) => {
+    cancelWatcher.current()
+    cancelWatcher.current = watchStripRest({
+      strip: () => strip.current,
+      target,
+      width,
+      from,
+      stillHeading: () => heading.current === target,
+      onRest: () => follow(true),
+      frame: (callback) => requestAnimationFrame(callback),
+      cancelFrame: (id) => cancelAnimationFrame(id),
+    })
   }
-  useEffect(() => () => cancelAnimationFrame(watcher.current), [])
+  useEffect(() => () => cancelWatcher.current(), [])
 
   /** The strip moved; `rested` once it has come to rest (`scrollend`, or `watchRest`). */
   const follow = (rested: boolean) => {
     const el = strip.current
     if (!el) return
-    // At rest the snap is back on (`holdSnap`): a glide of ours rests on a snap point.
-    if (rested) holdSnap(false)
-    const at = slideAt(el.scrollLeft, slideWidth(el), colours.length)
-    const next = afterScroll(heading.current, at, {
+    const next = followStrip({
+      el,
+      coloursCount: colours.length,
       rested,
       restsReported: 'onscrollend' in window,
+      heading: heading.current,
+      settling: settling.current,
+      readWidth: slideWidth,
+      holdSnap,
+      glide,
+      watchRest,
     })
     heading.current = next.heading
-    if (rested) {
-      const settle = settling.current
-        ? null
-        : restingTarget(el.scrollLeft, slideWidth(el), colours.length)
-      settling.current = settle !== null
-      if (settle !== null) {
-        // Settling onto the picture it shows: a glide of our own, so none of its passing is shown.
-        heading.current = settle
-        el.scrollTo({ left: settle * slideWidth(el), behavior: glide() })
-        watchRest(settle)
-      }
-    }
+    settling.current = next.settling
     if (next.show === null) return
     setActive(next.show)
     want(next.show)
@@ -316,61 +538,24 @@ export function CardGallery({
   const dyeRun = useRef<DyeRun | null>(null)
   useEffect(() => () => dyeRun.current?.cancel(), [])
   /** Starts the dye from the showing picture to `target`'s, from `from`'s centre; false if it cannot. */
-  const dyeTo = (target: number, from: Element): boolean => {
+  const dyeTo = (target: number, from: Element, width: number, scrollLeft: number): boolean => {
     dyeRun.current?.cancel()
     dyeRun.current = null
     const el = strip.current
     const layer = dyeLayer.current
     if (!el || !layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-    const slides = el.querySelectorAll<HTMLElement>('.card-gallery__slide')
-    const now = slides[slideAt(el.scrollLeft, slideWidth(el), colours.length)]
-    const next = slides[target]
-    const old = now?.querySelector('img')
-    if (!now || !next || now === next || now.dataset.kind !== next.dataset.kind) return false
-    if (!old?.complete || !old.naturalWidth) {
-      // A press during a dye still holding for its picture: the new dye takes over from what is on
-      // screen, where the layer already lies (whole-branch review, 2026-10-26: it glided over a
-      // blank slide).
-      if (!layer.hasAttribute('data-running')) return false
-      dyeRun.current = playDye({
-        layer,
-        old: null,
-        point: pointFrom(from, layer),
-        swatch: colours[target]?.swatch || null,
-        kind: 'full',
-        timing: readDyeTiming((token) => getComputedStyle(layer).getPropertyValue(token)),
-        after: arrived(next),
-      })
-      return true
-    }
-    const style = getComputedStyle(old)
-    const drawn = containedBox(
-      { width: old.offsetWidth, height: old.offsetHeight },
-      {
-        top: Number.parseFloat(style.paddingTop) || 0,
-        right: Number.parseFloat(style.paddingRight) || 0,
-        bottom: Number.parseFloat(style.paddingBottom) || 0,
-        left: Number.parseFloat(style.paddingLeft) || 0,
-      },
-      { width: old.naturalWidth, height: old.naturalHeight },
-    )
-    if (!drawn) return false
-    Object.assign(layer.style, {
-      left: `${el.offsetLeft + drawn.x}px`,
-      top: `${el.offsetTop + drawn.y}px`,
-      width: `${drawn.width}px`,
-      height: `${drawn.height}px`,
-    })
-    dyeRun.current = playDye({
+    dyeRun.current = runCardDye({
+      el,
       layer,
-      old,
-      point: pointFrom(from, layer),
-      swatch: colours[target]?.swatch || null,
-      kind: 'full',
-      timing: readDyeTiming((token) => getComputedStyle(layer).getPropertyValue(token)),
-      after: arrived(next),
+      from,
+      target,
+      width,
+      scrollLeft,
+      colours,
+      readStyle: (node) => getComputedStyle(node as Element),
+      after: (slide) => arrived(slide as HTMLElement),
     })
-    return true
+    return dyeRun.current !== null
   }
 
   /** A smooth glide, or an instant move when the visitor asks for reduced motion. */
@@ -381,8 +566,11 @@ export function CardGallery({
   const show = (target: number, from?: Element) => {
     const el = strip.current
     if (!el) return
+    // Read layout geometry once before `dyeTo` or `holdSnap` mutates any inline style.
+    const width = slideWidth(el)
+    const startLeft = el.scrollLeft
     // Before the strip moves: the dye starts from the picture showing now.
-    const dyed = from ? dyeTo(target, from) : false
+    const dyed = from ? dyeTo(target, from, width, startLeft) : false
     heading.current = target
     // A press is a new glide, not the settling one: its own rest may be corrected again (review,
     // 11 Oct 2026: a dot pressed while a correction ran skipped the correction it needed).
@@ -390,8 +578,8 @@ export function CardGallery({
     const behavior = dyed ? 'auto' : glide()
     // A glide holds the snap off until it rests (`holdSnap`); a jump has nothing to cut short.
     holdSnap(behavior === 'smooth')
-    el.scrollTo({ left: target * slideWidth(el), behavior })
-    watchRest(target)
+    el.scrollTo({ left: target * width, behavior })
+    watchRest(target, width, startLeft)
     setActive(target)
     want(target)
   }

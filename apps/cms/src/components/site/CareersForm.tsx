@@ -14,6 +14,7 @@ import { REQUIRED_KEY_RU } from '../../lib/inquiryForm.ru'
 import type { Locale } from '../../lib/locale'
 import { ApplicationProblem, ApplicationReceived } from './ApplicationOutcome'
 import { CvPicker } from './CvPicker'
+import { FieldError } from './FieldError'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
 
 /** The tick in a needed box once rightly filled (contact/page.tsx, polish MO5). Decoration. */
@@ -97,7 +98,7 @@ export function CareersForm({
               />
               <Tick />
             </div>
-            <p className="inquiry-form__error" id="application-name-error" hidden />
+            <FieldError id="application-name-error" message={null} politeness="assertive" />
           </div>
 
           <div className="inquiry-form__field">
@@ -139,7 +140,7 @@ export function CareersForm({
             <p className="inquiry-form__note" id="application-phone-note">
               {ru ? PHONE_HELP_RU : PHONE_HELP}
             </p>
-            <p className="inquiry-form__error" id="application-phone-error" hidden />
+            <FieldError id="application-phone-error" message={null} politeness="assertive" />
           </div>
         </div>
 
@@ -157,7 +158,7 @@ export function CareersForm({
             spellCheck={false}
             data-check
           />
-          <p className="inquiry-form__error" id="application-email-error" hidden />
+          <FieldError id="application-email-error" message={null} politeness="assertive" />
         </div>
 
         {/*
@@ -213,9 +214,9 @@ export function CareersForm({
               data-check
               data-needed-when={`role=${ROLE_OTHER}`}
             />
-            <p className="inquiry-form__error" id="application-role-own-error" hidden />
+            <FieldError id="application-role-own-error" message={null} politeness="assertive" />
           </div>
-          <p className="inquiry-form__error" id="application-role-error" hidden />
+          <FieldError id="application-role-error" message={null} politeness="assertive" />
         </fieldset>
 
         <div className="inquiry-form__field">

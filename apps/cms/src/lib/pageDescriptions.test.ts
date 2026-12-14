@@ -6,6 +6,7 @@ import {
   findEmoji,
   findPlaceholders,
 } from '../../../../scripts/copy-rules.mjs'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import {
   CONTACT_DESCRIPTION,
   HOME_DESCRIPTION,
@@ -45,13 +46,27 @@ describe('page descriptions (L-06, FI-01)', () => {
     expect(text).not.toContain('—')
   })
 
-  it('keeps the wording the owner chose (home 2026-10-11, products 2026-09-16)', () => {
+  it('keeps the wording the owner chose (home 2026-10-11, products 2026-09-16) with both minimums', () => {
     expect(HOME_DESCRIPTION).toBe(
-      'RUN APPAREL is a private label sportswear manufacturer in Pakistan: teamwear, uniforms, casual wear, outerwear and sports accessories, from 50 pieces per style.',
+      'RUN APPAREL is a private label sportswear manufacturer in Pakistan: teamwear, uniforms, casual wear, outerwear, sports accessories. 250 MOQ, 50-piece test run.',
     )
     expect(PRODUCTS_DESCRIPTION).toBe(
       'Every RUN APPAREL garment in 3D. Turn it, check how it is made and see the print before a sample ships.',
     )
+  })
+
+  it('states both STANDARD_MINIMUM and the first-order test run in HOME_DESCRIPTION', () => {
+    const firstOrderMinimum =
+      FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+    const hasBothMinimums = (text: string) =>
+      text.includes(STANDARD_MINIMUM) && text.includes(firstOrderMinimum)
+    expect(hasBothMinimums(HOME_DESCRIPTION)).toBe(true)
+    // NEGATIVE CONTROL: a stale description mentioning only 50 pieces fails.
+    expect(
+      hasBothMinimums(
+        'RUN APPAREL is a private label sportswear manufacturer in Pakistan, from 50 pieces per style.',
+      ),
+    ).toBe(false)
   })
 
   it('leaves Sialkot out of the home description, as the owner chose on 2026-09-16 and kept on 2026-10-11', () => {
