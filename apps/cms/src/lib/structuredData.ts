@@ -632,6 +632,42 @@ export function guideTemplateJsonLd(
 }
 
 /**
+ * The guides hub (`/guides` and `/ru/guides`), as a `CollectionPage` whose `mainEntity` is an
+ * `ItemList` of every guide in displayed order. Matches `caseStudiesJsonLd` (`#page`, `publisher`
+ * by `@id`, `inLanguage: 'ru'` on Russian) and `productListJsonLd` (`ItemList` with 1-indexed
+ * `ListItem` entries).
+ */
+export function guidesCollectionJsonLd(
+  page: { path: string; title: string; metaTitle?: string; description: string },
+  guides: ReadonlyArray<{ path: string; title: string }>,
+  locale: Locale = 'en',
+) {
+  const ru = locale === 'ru'
+  const pagePath = ru ? ruPath(page.path) : page.path
+  const url = `${SITE_ORIGIN}${pagePath}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': `${url}#page`,
+    url,
+    name: metaTitleOf(page),
+    description: page.description,
+    ...(ru ? { inLanguage: 'ru' } : {}),
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: guides.length,
+      itemListElement: guides.map((guide, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: guide.title,
+        url: `${SITE_ORIGIN}${ru ? ruPath(guide.path) : guide.path}`,
+      })),
+    },
+  }
+}
+
+/**
  * The case-study hub once at least one is published (Part C): a CollectionPage of its articles.
  * With none, the hub carries `noindex` and no data at all (T5).
  */

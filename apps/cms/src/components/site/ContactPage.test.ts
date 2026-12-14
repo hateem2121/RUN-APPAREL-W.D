@@ -8,6 +8,7 @@ import {
   PHONE_INPUT_PATTERN,
 } from '../../lib/inquiry'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
+import { SITE_ORIGIN } from '../../lib/seo'
 import { ContactPageView } from './ContactPage'
 
 vi.mock('next/link', () => ({
@@ -183,6 +184,47 @@ describe('ContactPageView validation attributes and repeated query params', () =
     )
     expect(html).toContain(
       'Your message has not been sent. Please check your email address and phone number and send again.',
+    )
+  })
+})
+
+const jsonLdBlocksIn = (html: string): Record<string, unknown>[] =>
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+    (match) => JSON.parse(match[1] ?? '{}') as Record<string, unknown>,
+  )
+
+describe('ContactPageView BreadcrumbList JSON-LD', () => {
+  it('emits BreadcrumbList alongside ContactPage in EN and RU', async () => {
+    const enBlocks = jsonLdBlocksIn(await renderContact('en'))
+    expect(enBlocks.map((block) => block['@type'])).toEqual(['BreadcrumbList', 'ContactPage'])
+    expect(enBlocks[0]).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Contact', item: `${SITE_ORIGIN}/contact` },
+      ],
+    })
+
+    const ruBlocks = jsonLdBlocksIn(await renderContact('ru'))
+    expect(ruBlocks.map((block) => block['@type'])).toEqual(['BreadcrumbList', 'ContactPage'])
+    expect(ruBlocks[0]).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_ORIGIN}/ru` },
+        { '@type': 'ListItem', position: 2, name: 'Контакты', item: `${SITE_ORIGIN}/ru/contact` },
+      ],
+    })
+  })
+
+  // NEGATIVE CONTROL: stripping JSON-LD scripts from the rendered HTML is caught.
+  it('negative control: detects when BreadcrumbList is missing from the rendered HTML', async () => {
+    const html = await renderContact('en')
+    const stripped = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+    expect(jsonLdBlocksIn(html).some((block) => block['@type'] === 'BreadcrumbList')).toBe(true)
+    expect(jsonLdBlocksIn(stripped).some((block) => block['@type'] === 'BreadcrumbList')).toBe(
+      false,
     )
   })
 })

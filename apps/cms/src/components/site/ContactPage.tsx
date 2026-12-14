@@ -23,7 +23,7 @@ import {
   SUBJECT_OTHER_LABEL,
   SUBJECTS,
 } from '../../lib/inquiryForm'
-import { contactPageJsonLd, formatAddress } from '../../lib/structuredData'
+import { breadcrumbJsonLd, contactPageJsonLd, formatAddress } from '../../lib/structuredData'
 import { ContactGlobe } from './ContactGlobe'
 import { FilePicker } from './FilePicker'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
@@ -132,6 +132,9 @@ export async function ContactPageView({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd({ title: ru ? 'Контакты' : 'Contact', path: '/contact' }, locale)}
+      />
       <JsonLd data={contactPageJsonLd(settings, locale)} />
       {/*
        * ⚠️ THE SHOWROOM BEHIND THE HERO, AS THE HOME PAGE HAS THE STITCHING FLOOR (owner,

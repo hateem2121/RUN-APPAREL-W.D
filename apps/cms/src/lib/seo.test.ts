@@ -102,6 +102,33 @@ describe('buildMetadata', () => {
     ])
     expect(JSON.stringify(meta)).not.toContain('og-default')
   })
+
+  it('uses an explicit image override for OpenGraph and Twitter without altering default fallback', () => {
+    const override = {
+      url: 'https://media.wear-run.com/kaizen-360-still.webp',
+      width: 1080,
+      height: 1080,
+      alt: 'KAIZEN Soccer Ball, 360° Studio Render',
+    }
+    const video = buildMetadata({
+      title: override.alt,
+      description: 'Watch the KAIZEN turn 360°.',
+      path: '/videos/kaizen-360',
+      image: override,
+    })
+    expect(video.openGraph?.images).toEqual([override])
+    expect(video.twitter?.images).toEqual([{ url: override.url, alt: override.alt }])
+    // NEGATIVE CONTROL: omitting `image` still falls back to the home share card.
+    const fallback = buildMetadata({
+      title: 'Terms',
+      description: 'Terms of use.',
+      path: '/terms',
+    })
+    expect(fallback.openGraph?.images).toEqual([
+      expect.objectContaining({ url: `${SITE_ORIGIN}/share/home.jpg?v=2` }),
+    ])
+    expect(fallback.openGraph?.images).not.toEqual([override])
+  })
 })
 
 /**
