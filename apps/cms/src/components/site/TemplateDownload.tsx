@@ -8,8 +8,14 @@ import {
   trackerEvent,
 } from '@run-apparel/shared'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { HONEYPOT_FIELD, MAX_LENGTHS } from '../../lib/inquiry'
-import { PROGRESS_HEADER } from '../../lib/inquiryForm'
+import {
+  EMAIL_INPUT_PATTERN,
+  HONEYPOT_FIELD,
+  LOOKS_LIKE_EMAIL,
+  MAX_LENGTHS,
+  NON_BLANK_INPUT_PATTERN,
+} from '../../lib/inquiry'
+import { allowlistedFieldKeys, PROGRESS_HEADER } from '../../lib/inquiryForm'
 import {
   TEMPLATE_CATALOG,
   type TemplateId,
@@ -18,9 +24,11 @@ import {
 import {
   TEMPLATE_FORM_ID,
   TEMPLATE_FORM_WORDS,
+  TEMPLATE_INVALID_FIELDS,
   TEMPLATE_PROBLEM_ID,
   type TemplateNotice,
   templateFieldError,
+  templateNotice,
   UPDATES_VALUE,
 } from '../../lib/templateDownload'
 import { TEMPLATE_FORM_WORDS_RU } from '../../lib/templateDownload.ru'
@@ -62,6 +70,8 @@ const FIELDS = [
     id: 'template-name',
     label: 'name',
     type: 'text',
+    inputMode: undefined,
+    pattern: NON_BLANK_INPUT_PATTERN,
     auto: 'name',
     max: MAX_LENGTHS.name,
     needed: true,
@@ -70,7 +80,9 @@ const FIELDS = [
     name: 'email',
     id: 'template-email',
     label: 'email',
-    type: 'email',
+    type: 'text',
+    inputMode: 'email' as const,
+    pattern: EMAIL_INPUT_PATTERN,
     auto: 'email',
     max: MAX_LENGTHS.email,
     needed: true,
@@ -80,6 +92,8 @@ const FIELDS = [
     id: 'template-company',
     label: 'company',
     type: 'text',
+    inputMode: undefined,
+    pattern: NON_BLANK_INPUT_PATTERN,
     auto: 'organization',
     max: MAX_LENGTHS.company,
     needed: true,
@@ -89,6 +103,8 @@ const FIELDS = [
     id: 'template-country',
     label: 'country',
     type: 'text',
+    inputMode: undefined,
+    pattern: NON_BLANK_INPUT_PATTERN,
     auto: 'country-name',
     max: MAX_LENGTHS.country,
     needed: true,
@@ -98,6 +114,8 @@ const FIELDS = [
     id: 'template-job',
     label: 'jobTitle',
     type: 'text',
+    inputMode: undefined,
+    pattern: undefined,
     auto: 'organization-title',
     max: MAX_LENGTHS.jobTitle,
     needed: false,
@@ -107,6 +125,8 @@ const FIELDS = [
     id: 'template-whatsapp',
     label: 'whatsapp',
     type: 'tel',
+    inputMode: undefined,
+    pattern: undefined,
     auto: 'tel',
     max: MAX_LENGTHS.phone,
     needed: false,
@@ -141,10 +161,19 @@ export function TemplateDownload({
   const problem = useRef<HTMLDivElement>(null)
   const confirmation = useRef<HTMLDivElement>(null)
   const focusErrorId = useRef<string | null>(null)
+  const inlineNoticeSeq = useRef(0)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [serverInvalid, setServerInvalid] = useState<ReadonlySet<string>>(() => new Set())
+  const [inlineNotice, setInlineNotice] = useState<{ notice: TemplateNotice; seq: number } | null>(
+    null,
+  )
+  const [dismissedNotice, setDismissedNotice] = useState(false)
   const [busy, setBusy] = useState(false)
   const [submitted, setSubmitted] = useState<{ email: string } | null>(null)
   const [failed, setFailed] = useState(false)
+  const activeNotice = submitted
+    ? null
+    : (inlineNotice?.notice ?? (dismissedNotice ? null : notice))
 
   // The script checks the boxes itself, in the contact form's words, so the browser's own bubbles
   // stay away; without the script they are the check.
@@ -163,6 +192,13 @@ export function TemplateDownload({
     else window.addEventListener('load', tidy, { once: true })
     return () => window.removeEventListener('load', tidy)
   }, [notice])
+
+  // Focus `#template-problem` after an inline server refusal without touching browser history.
+  useEffect(() => {
+    if (!inlineNotice) return
+    problem.current?.scrollIntoView({ block: 'center' })
+    problem.current?.focus({ preventScroll: true })
+  }, [inlineNotice])
 
   // Move keyboard focus and viewport to the confirmation panel after a JavaScript submit so a
   // buyer never sees a silent reset with the status off-screen.
@@ -187,10 +223,20 @@ export function TemplateDownload({
     for (const field of FIELDS) {
       const input = element.elements.namedItem(field.name)
       if (!(input instanceof HTMLInputElement)) continue
+      if (field.name === 'email') {
+        const trimmed = input.value.trim()
+        if (!input.value) input.setCustomValidity('')
+        else if (!trimmed) input.setCustomValidity('blank')
+        else input.setCustomValidity(LOOKS_LIKE_EMAIL.test(trimmed) ? '' : 'invalid')
+      } else if (field.needed) {
+        if (!input.value) input.setCustomValidity('')
+        else input.setCustomValidity(input.value.trim() ? '' : 'blank')
+      }
       const message = templateFieldError(field.name, input.validity, locale)
       if (message) found[field.name] = message
     }
     setErrors(found)
+    setServerInvalid(new Set())
     const first = FIELDS.find((field) => found[field.name])
     if (first) {
       // Focus after `errors` commits so `aria-invalid="true"` and `#template-*-error` are already
@@ -202,6 +248,7 @@ export function TemplateDownload({
     const submittedEmail = String(formData.get('email') ?? '').trim()
     setBusy(true)
     setFailed(false)
+    setInlineNotice(null)
     try {
       const res = await fetch(element.action, {
         method: 'POST',
@@ -210,11 +257,25 @@ export function TemplateDownload({
       })
       if (!res.ok) throw new Error(`answered ${res.status}`)
       const { to } = (await res.json()) as { to: string }
-      if (!new URL(to, window.location.href).searchParams.has('sent')) {
-        // A refusal: go where a plain post would have gone, so the page shows the same notice.
-        window.location.assign(to)
+      const target = new URL(to, window.location.href)
+      if (target.searchParams.get('sent') !== '1') {
+        const error = target.searchParams.get('error') ?? undefined
+        const fields = target.searchParams.getAll('fields')
+        const nextNotice = templateNotice({ error, fields }, locale)
+        if (error === 'invalid') {
+          setServerInvalid(new Set(allowlistedFieldKeys(fields, TEMPLATE_INVALID_FIELDS)))
+        }
+        if (nextNotice) {
+          inlineNoticeSeq.current += 1
+          setInlineNotice({ notice: nextNotice, seq: inlineNoticeSeq.current })
+        } else {
+          setFailed(true)
+        }
         return
       }
+      setDismissedNotice(true)
+      setInlineNotice(null)
+      setServerInvalid(new Set())
       setSubmitted({ email: submittedEmail })
       element.reset()
       // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted, with
@@ -233,23 +294,38 @@ export function TemplateDownload({
 
   function renderField(field: (typeof FIELDS)[number]) {
     const errorId = `${field.id}-error`
+    const isInvalid = Boolean(errors[field.name]) || serverInvalid.has(field.name)
     const input = (
       <input
         className="inquiry-form__input"
         id={field.id}
         type={field.type}
+        inputMode={field.inputMode}
         name={field.name}
         required={field.needed}
+        pattern={field.pattern}
         maxLength={field.max}
         autoComplete={field.auto}
-        {...(field.type === 'email' ? { spellCheck: false, autoCapitalize: 'off' } : {})}
+        {...(field.name === 'email'
+          ? { spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' }
+          : {})}
         {...(field.needed
           ? {
               'aria-describedby': errorId,
-              'aria-invalid': errors[field.name] ? true : undefined,
+              'aria-invalid': isInvalid ? true : undefined,
             }
           : {})}
-        onInput={() => errors[field.name] && setErrors(({ [field.name]: _gone, ...rest }) => rest)}
+        onInput={(event) => {
+          event.currentTarget.setCustomValidity('')
+          if (errors[field.name]) setErrors(({ [field.name]: _gone, ...rest }) => rest)
+          if (serverInvalid.has(field.name)) {
+            setServerInvalid((prev) => {
+              const next = new Set(prev)
+              next.delete(field.name)
+              return next
+            })
+          }
+        }}
       />
     )
     return (
@@ -282,15 +358,15 @@ export function TemplateDownload({
 
   return (
     <div className="template-download">
-      {notice ? (
+      {activeNotice ? (
         <div
           ref={problem}
           id={TEMPLATE_PROBLEM_ID}
-          className={`form-notice form-notice--${notice.kind}`}
-          role={notice.kind === 'bad' ? 'alert' : 'status'}
+          className={`form-notice form-notice--${activeNotice.kind}`}
+          role={activeNotice.kind === 'bad' ? 'alert' : 'status'}
           tabIndex={-1}
         >
-          {notice.text}
+          {activeNotice.text}
         </div>
       ) : null}
 

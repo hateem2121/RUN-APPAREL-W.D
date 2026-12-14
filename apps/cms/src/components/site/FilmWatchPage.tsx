@@ -1,3 +1,4 @@
+import '../../app/(frontend)/company.css'
 import { RU_GARMENT_PATH_PREFIX, buildViewerPath } from '@run-apparel/shared'
 import {
   FILM_DURATION,
@@ -6,6 +7,7 @@ import {
   type FilmWatch,
   filmWatchWords,
 } from '../../lib/filmWatch'
+import { resolveLocalizedText } from '../../lib/i18n/langAttr'
 import type { Locale } from '../../lib/locale'
 import { russianDescription } from '../../lib/productDescriptions.ru'
 import type { ProductCard } from '../../lib/projectPublic'
@@ -38,7 +40,7 @@ export function FilmWatchPage({
   const words = filmWatchWords(page, locale)
   const card = cards.find((each) => each.slug === page.slug)
   const english = card?.shortDescription ?? ''
-  const about = (locale === 'ru' && russianDescription(page.slug, english)) || english
+  const about = resolveLocalizedText(locale, english, russianDescription(page.slug, english))
   const trail = [
     { name: words.crumbProducts, path: FILM_WATCH_LINKS.products },
     { name: page.ball, path: page.garmentPath, plain: true },
@@ -84,12 +86,14 @@ export function FilmWatchPage({
               <figcaption className="film-watch__caption">{words.caption}</figcaption>
             </figure>
             <div className="film-watch__about">
-              {about ? (
+              {about.text ? (
                 <>
                   {/* A small mono label, not a display heading: beside the film the two display
                       headings read as one line (owner, 11 Dec 2026, "Smaller label, with space"). */}
                   <h2 className="mono film-watch__about-heading">{words.ballHeading}</h2>
-                  <p className="site-lede">{about}</p>
+                  <p className="site-lede" lang={about.lang}>
+                    {about.text}
+                  </p>
                 </>
               ) : null}
               <div className="site-actions">

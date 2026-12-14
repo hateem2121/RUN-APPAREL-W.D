@@ -97,7 +97,10 @@ describe('each card knows its place among its own sport (VA-42 while one sport i
  * here without its selector would show every garment under its button.
  */
 describe('site.css shows each sport’s cards alone', () => {
-  const css = readFileSync(join(import.meta.dirname, '..', 'app', '(frontend)', 'site.css'), 'utf8')
+  const css = readFileSync(
+    join(import.meta.dirname, '..', 'app', '(frontend)', 'products.css'),
+    'utf8',
+  )
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s+/g, ' ')
 

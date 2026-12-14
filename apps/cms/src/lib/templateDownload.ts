@@ -2,10 +2,13 @@ import type { Locale } from './locale'
 import {
   TEMPLATE_EMAIL_FORMAT_RU,
   TEMPLATE_FORM_WORDS_RU,
+  TEMPLATE_INVALID_FIELDS_RU,
   TEMPLATE_MISSING_RU,
   TEMPLATE_NOTICES_RU,
+  templateInvalidFieldsNoticeRu,
 } from './templateDownload.ru'
 import { clean, LOOKS_LIKE_EMAIL, MAX_LENGTHS } from './inquiry'
+import { allowlistedFieldLabels } from './inquiryForm'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
 
 /**
@@ -120,18 +123,31 @@ const MISSING: Record<RequiredField, string> = {
   country: 'Enter your country.',
 }
 
+export type TemplateFieldValidity = Pick<ValidityState, 'valid' | 'valueMissing' | 'typeMismatch'> &
+  Partial<Pick<ValidityState, 'patternMismatch' | 'customError'>>
+
 export function templateFieldError(
   name: string,
-  validity: Pick<ValidityState, 'valid' | 'valueMissing' | 'typeMismatch'>,
+  validity: TemplateFieldValidity,
   locale: Locale = 'en',
 ): string | null {
   if (validity.valid) return null
   const missing = locale === 'ru' ? TEMPLATE_MISSING_RU : MISSING
   if (validity.valueMissing && name in missing) return missing[name as RequiredField]
-  if (name === 'email' && validity.typeMismatch)
+  if (
+    (name === 'name' || name === 'company' || name === 'country') &&
+    (validity.patternMismatch || validity.customError)
+  ) {
+    return missing[name]
+  }
+  if (
+    name === 'email' &&
+    (validity.typeMismatch || validity.patternMismatch || validity.customError)
+  ) {
     return locale === 'ru'
       ? TEMPLATE_EMAIL_FORMAT_RU
       : 'Enter an email address like name@company.com.'
+  }
   return null
 }
 
@@ -185,12 +201,24 @@ export const templateFormWords = (): string[] => [
 
 export type TemplateNotice = { kind: 'bad' | 'ok'; text: string }
 
+export const TEMPLATE_INVALID_FIELDS: Readonly<Record<RequiredField, string>> = {
+  name: 'name',
+  email: 'company email address',
+  company: 'company',
+  country: 'country',
+}
+
+function joinListEn(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+}
+
 /**
  * The page's message after a refused download, chosen from this table by CODE. No query value is ever
  * shown: a URL can be written by anyone (the contact form's rule, `inquiryForm.ts`).
  */
 export function templateNotice(
-  query: { error?: string; sent?: string },
+  query: { error?: string; sent?: string; fields?: string | readonly string[] },
   locale: Locale = 'en',
 ): TemplateNotice | null {
   // A request received (`?sent=1`, owner 11 Dec 2026): the same thanks the page's script shows.
@@ -202,6 +230,12 @@ export function templateNotice(
   }
   if (!query.error) return null
   if (locale === 'ru') {
+    if (query.error === 'invalid') {
+      const labels = allowlistedFieldLabels(query.fields, TEMPLATE_INVALID_FIELDS_RU)
+      if (labels.length > 0) {
+        return { kind: 'bad', text: templateInvalidFieldsNoticeRu(labels) }
+      }
+    }
     const code = query.error === 'too-many' || query.error === 'storage' ? query.error : 'invalid'
     return { kind: 'bad', text: TEMPLATE_NOTICES_RU[code] }
   }
@@ -215,6 +249,15 @@ export function templateNotice(
     return {
       kind: 'bad',
       text: 'We could not save your details, so your request was not sent. Please try again in a few minutes.',
+    }
+  }
+  if (query.error === 'invalid') {
+    const labels = allowlistedFieldLabels(query.fields, TEMPLATE_INVALID_FIELDS)
+    if (labels.length > 0) {
+      return {
+        kind: 'bad',
+        text: `Your request has not been sent. Please check your ${joinListEn(labels)} and try again.`,
+      }
     }
   }
   return {
