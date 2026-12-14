@@ -1,8 +1,12 @@
 'use client'
 
-import { normalizeWhatsAppNumber } from '@run-apparel/shared'
+import {
+  type FocusRect,
+  liftClearOfBottomOverlay,
+  normalizeWhatsAppNumber,
+} from '@run-apparel/shared'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { type FocusEvent as ReactFocusEvent, useEffect, useRef, useState } from 'react'
 import type { Locale } from '../../lib/locale'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
@@ -51,6 +55,91 @@ export function buildMobileWhatsAppHref(
 }
 
 /**
+ * Computes `tabIndex` for the mobile contact bar's links.
+ * Defers setting `tabIndex={-1}` while keyboard focus is inside the bar so focused links never
+ * vanish or lose focusability while active (WCAG 2.2 SC 2.4.7, G149, F55, F78).
+ */
+export function resolveActionBarTabIndex(tucked: boolean, focusedWithin: boolean): -1 | undefined {
+  return tucked && !focusedWithin ? -1 : undefined
+}
+
+/** Whether a `blur`/`focusout` event moves focus outside the bar container. */
+export function isFocusLeavingContainer(
+  container: { contains(other: Node | null): boolean },
+  relatedTarget: EventTarget | null,
+): boolean {
+  if (!relatedTarget) return true
+  return !container.contains(relatedTarget as Node)
+}
+
+export interface FocusClearanceElement {
+  contains(other: Node | null): boolean
+  getBoundingClientRect(): FocusRect & { readonly height: number }
+}
+
+export interface FocusClearanceDocument {
+  addEventListener(
+    type: 'focusin',
+    listener: (event: { readonly target: EventTarget | null }) => void,
+  ): void
+  removeEventListener(
+    type: 'focusin',
+    listener: (event: { readonly target: EventTarget | null }) => void,
+  ): void
+  querySelector(
+    selector: string,
+  ): { getBoundingClientRect(): FocusRect & { readonly height: number } } | null
+}
+
+export interface FocusClearanceWindow {
+  readonly innerHeight: number
+  getComputedStyle(element: Element): {
+    readonly display: string
+    readonly visibility: string
+  }
+  scrollBy(options: { top: number; behavior: 'instant' }): void
+}
+
+function hasBoundingRect(target: EventTarget | null): target is Element {
+  return (
+    typeof target === 'object' &&
+    target !== null &&
+    'getBoundingClientRect' in target &&
+    typeof (target as { getBoundingClientRect: unknown }).getBoundingClientRect === 'function'
+  )
+}
+
+/**
+ * Attaches a `focusin` listener that scrolls overlapping external focused controls clear of
+ * `.site-action-bar` on WebKit and any browser that does not auto-scroll already-in-viewport
+ * elements (WCAG 2.2 SC 2.4.11).
+ */
+export function attachMobileBarFocusClearance(
+  barEl: FocusClearanceElement,
+  doc: FocusClearanceDocument,
+  win: FocusClearanceWindow,
+): () => void {
+  const keepClear = (event: { readonly target: EventTarget | null }) => {
+    const target = event.target
+    if (!hasBoundingRect(target) || barEl.contains(target)) return
+    const style = win.getComputedStyle(barEl as Element)
+    if (style.display === 'none' || style.visibility === 'hidden') return
+    const barBox = barEl.getBoundingClientRect()
+    if (barBox.height <= 0) return
+    const targetBox = target.getBoundingClientRect()
+    const headerRect = doc.querySelector('.notch-shell')?.getBoundingClientRect()
+    const topInset =
+      headerRect && headerRect.height > 0 && headerRect.bottom > 0 ? headerRect.bottom : 0
+    const lift = liftClearOfBottomOverlay(barBox, targetBox, win.innerHeight, { topInset })
+    if (lift > 0) {
+      win.scrollBy({ top: lift, behavior: 'instant' })
+    }
+  }
+  doc.addEventListener('focusin', keepClear)
+  return () => doc.removeEventListener('focusin', keepClear)
+}
+
+/**
  * Mobile-only sticky bottom contact bar (`max-width: 899px` in `site.css`), modeled on the 3D
  * viewer's `MobileActionBar`.
  *
@@ -71,9 +160,11 @@ export function MobileContactBar({
   const bar = useRef<HTMLElement>(null)
   const onContact = isContactPath(pathname)
   const [tuckedByPage, setTuckedByPage] = useState(false)
+  const [focusedWithin, setFocusedWithin] = useState(false)
   const tucked = onContact || tuckedByPage
 
   useEffect(() => {
+    setFocusedWithin(false)
     if (isContactPath(pathname)) {
       setTuckedByPage(false)
       return
@@ -203,10 +294,30 @@ export function MobileContactBar({
     }
   }, [pathname])
 
+  useEffect(() => {
+    if (tucked) return
+    const barEl = bar.current
+    if (!barEl) return
+    const doc = barEl.ownerDocument
+    const win = doc.defaultView
+    if (!win) return
+    return attachMobileBarFocusClearance(barEl, doc, win)
+  }, [tucked])
+
   const ru = locale === 'ru'
   const whatsappHref = buildMobileWhatsAppHref(whatsappNumber, pathname, locale)
   const contactHref = ru ? '/ru/contact' : '/contact'
-  const tabIndex = tucked ? -1 : undefined
+  const tabIndex = resolveActionBarTabIndex(tucked, focusedWithin)
+
+  const handleFocus = () => {
+    setFocusedWithin(true)
+  }
+
+  const handleBlur = (event: ReactFocusEvent<HTMLElement>) => {
+    if (isFocusLeavingContainer(event.currentTarget, event.relatedTarget)) {
+      setFocusedWithin(false)
+    }
+  }
 
   return (
     <aside
@@ -214,6 +325,8 @@ export function MobileContactBar({
       className="site-action-bar"
       aria-label={ru ? 'Контакты' : 'Contact'}
       data-tucked={tucked ? '' : undefined}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
     >
       <ExternalContactLink
         className="btn site-action-bar__whatsapp"

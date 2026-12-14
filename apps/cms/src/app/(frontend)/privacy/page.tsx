@@ -1,3 +1,4 @@
+import '../company.css'
 import type { Metadata } from 'next'
 import { ConsentChange } from '../../../components/site/ConsentChange'
 import { OnThisPage, type PageSection } from '../../../components/site/OnThisPage'

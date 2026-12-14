@@ -34,7 +34,7 @@ export const metadata: Metadata = buildMetadata({
 export default async function HowToVetAClothingManufacturerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; sent?: string }>
+  searchParams: Promise<{ error?: string; sent?: string; fields?: string | string[] }>
 }) {
   const [params, settings] = await Promise.all([searchParams, getSiteSettings()])
   return (

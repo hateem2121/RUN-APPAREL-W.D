@@ -1,3 +1,4 @@
+import '../../../(frontend)/company.css'
 // The Russian twin of app/(frontend)/privacy/page.tsx (Russian section, 2026-11-15): the same notice,
 // the same sections, ids, links and figures, every visible word in Russian. Every claim, retention
 // period and provider is the English page's; read the English page's comments for why each sentence
