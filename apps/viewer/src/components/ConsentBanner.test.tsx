@@ -3,6 +3,8 @@ import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConsentBanner } from './ConsentBanner'
+import { registerRussian } from '../lib/locale'
+import { RU_PACK } from '../lib/ru'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let host: HTMLDivElement
@@ -268,5 +270,26 @@ describe('ConsentBanner focus restoration', () => {
     expect(host.querySelector('.consent')).toBeNull()
     expect(document.activeElement).toBe(main)
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  it('uses localized landmark aria-label on English and Russian routes', () => {
+    registerRussian(RU_PACK)
+    try {
+      window.history.replaceState({}, '', '/products/rxps/wine')
+      render(<ConsentBanner />)
+      expect(host.querySelector('section.consent')?.getAttribute('aria-label')).toBe(
+        'Cookie choice',
+      )
+
+      act(() => root.unmount())
+      root = createRoot(host)
+      window.history.replaceState({}, '', '/ru/products/rxps/wine')
+      render(<ConsentBanner />)
+      expect(host.querySelector('section.consent')?.getAttribute('aria-label')).toBe(
+        'Выбор файлов cookie',
+      )
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 })
