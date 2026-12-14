@@ -582,7 +582,7 @@ li {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn--action-glow {
+  :root:not([data-motion="full"]) .btn--action-glow:not(:focus-visible) {
     animation: none;
     box-shadow:
       0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
@@ -668,9 +668,9 @@ li {
 
 /* ── Reduced motion: disable, not just shorten ─────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -692,8 +692,8 @@ li {
     animation-delay: -0.01ms !important;
   }
   /* The universal rule above does not reach View Transition pseudos. */
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  :root:not([data-motion="full"])::view-transition-old(root),
+  :root:not([data-motion="full"])::view-transition-new(root) {
     animation: none !important;
   }
 }
