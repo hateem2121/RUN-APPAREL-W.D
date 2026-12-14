@@ -147,10 +147,12 @@ export default defineConfig({
     // scroll-padding focus visibility (WCAG 2.2 SC 2.4.11) during forward and reverse tabbing.
     // `templateDownload` joined 2026-12-12: verifies native `<details>` progressive disclosure and
     // focus/scroll confirmation on Safari/WebKit as well as Chromium and Firefox.
+    // `fieldErrorLiveRegion` joined 2026-12-14: verifies WCAG 2.2 SC 4.1.3 persistent live-region
+    // announcements across contact, careers, file pickers, and guide tools on Safari/WebKit.
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|fieldErrorLiveRegion)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

@@ -183,19 +183,21 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // 12 Dec 2026: merged new-tab WhatsApp links with accessible indicators (WHATSAPP_NEW_TAB,
-  // 2026-12-12T15:51:55+05:00; prior merge 2026-12-12T21:38:36+05:00) with `data-contact-place`
-  // attributes (#683, 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 /
-  // 2026-12-12T15:26:25+05:00), the mobile inquiry top WhatsApp/Email bar and split 3-step guide
-  // below the form (#721, 2026-12-12T17:20:42+05:00 / 2026-12-12T15:56:56+05:00), and derived
-  // email/phone/non-blank input attributes (#684, 2026-12-12T15:26:53+05:00); the time `date`
-  // printed in Asia/Karachi (+05:00). Before: WhatsApp link beside the form's Send button
+  // 14 Dec 2026: replaced the four bare inline error paragraphs in ContactPage with shared
+  // FieldError slots (WCAG 2.2 SC 4.1.3 / ARIA19); the time `date` printed in Asia/Karachi (+05:00).
+  // Before: 12 Dec 2026 (2026-12-12T23:17:24+05:00): merged new-tab WhatsApp links with accessible
+  // indicators (WHATSAPP_NEW_TAB, 2026-12-12T15:51:55+05:00; prior merge 2026-12-12T21:38:36+05:00)
+  // with `data-contact-place` attributes (#683, 2026-12-12T21:43:33+05:00 /
+  // 2026-12-12T21:37:53+05:00 / 2026-12-12T15:26:25+05:00), the mobile inquiry top WhatsApp/Email
+  // bar and split 3-step guide below the form (#721, 2026-12-12T17:20:42+05:00 /
+  // 2026-12-12T15:56:56+05:00), and derived email/phone/non-blank input attributes (#684,
+  // 2026-12-12T15:26:53+05:00). Before: WhatsApp link beside the form's Send button
   // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
   // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
   // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
   // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T23:17:24+05:00', '79b3471e3210'),
+  '/contact': page('2026-12-14T08:42:50+05:00', 'ed096f1e5956'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

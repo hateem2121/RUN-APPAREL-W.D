@@ -122,9 +122,18 @@ export function InquiryFormEnhancer({
     if (!form) return
     const fields = () => [...form.querySelectorAll<Checked>(CHECKED)]
     const touched = new WeakSet<Element>()
+    const pendingFrames = new Map<HTMLElement, number>()
     let batch: number | null = null
     let sending = false
     form.dataset.enhanced = ''
+
+    const cancelPendingFrame = (node: HTMLElement) => {
+      const frame = pendingFrames.get(node)
+      if (frame !== undefined) {
+        window.cancelAnimationFrame(frame)
+        pendingFrames.delete(node)
+      }
+    }
 
     /*
      * ⚠️ A BOX NEEDED FOR ONE ANSWER ONLY — the careers form's "Something else" (2026-10-07).
@@ -222,7 +231,7 @@ export function InquiryFormEnhancer({
         phoneField.getAttribute('aria-invalid') === 'true' ||
         (phoneField.value !== '' && touched.has(phoneField))
       ) {
-        refresh(phoneField)
+        refresh(phoneField, { announce: true })
       }
     }
 
@@ -255,10 +264,19 @@ export function InquiryFormEnhancer({
     }
 
     /** Show or clear one field's sentence, and say so to assistive technology. */
-    const mark = (field: Checked): string | null => {
+    const mark = (
+      field: Checked,
+      { announce = false }: { announce?: boolean } = {},
+    ): string | null => {
       const text = messages(field.name, field.validity, field.validationMessage)
       const note = document.getElementById(`${field.id}-error`)
       if (!note) return text
+      // FilePicker and CvPicker own their FieldError live regions via React state; skipping
+      // imperative writes on file inputs avoids React text-node conflicts and double speech.
+      const live =
+        field.type === 'file'
+          ? null
+          : form.querySelector<HTMLElement>(`[data-field-error-live="${note.id}"]`)
       // Only this note's id is added or removed, so a field's other descriptions survive.
       const others = (field.getAttribute('aria-describedby') ?? '')
         .split(/\s+/)
@@ -268,12 +286,33 @@ export function InquiryFormEnhancer({
         note.hidden = false
         field.setAttribute('aria-invalid', 'true')
         field.setAttribute('aria-describedby', [...others, note.id].join(' '))
+        if (live) {
+          cancelPendingFrame(live)
+          if (announce) {
+            if (live.textContent === text) {
+              // Clearing and re-setting on the next animation frame prompts AT to re-announce
+              // when the visitor blurs the same invalid field again with an unchanged sentence.
+              live.textContent = ''
+              const frame = window.requestAnimationFrame(() => {
+                pendingFrames.delete(live)
+                live.textContent = text
+              })
+              pendingFrames.set(live, frame)
+            } else {
+              live.textContent = text
+            }
+          }
+        }
       } else {
         note.textContent = ''
         note.hidden = true
         field.removeAttribute('aria-invalid')
         if (others.length > 0) field.setAttribute('aria-describedby', others.join(' '))
         else field.removeAttribute('aria-describedby')
+        if (live) {
+          cancelPendingFrame(live)
+          live.textContent = ''
+        }
       }
       return text
     }
@@ -290,7 +329,8 @@ export function InquiryFormEnhancer({
       if (!field.matches?.(CHECKED)) return
       event.preventDefault()
       touched.add(field)
-      mark(field)
+      // Do not announce per-field alerts on submit: the focused error summary announces once.
+      mark(field, { announce: false })
       // One list per attempt: every `invalid` of one Send fires before this timer runs.
       if (batch === null) {
         shake()
@@ -309,14 +349,14 @@ export function InquiryFormEnhancer({
       syncFieldValidity(field)
       // Corrections are acknowledged at once; new complaints wait for the field to be left.
       if (field.getAttribute('aria-invalid') === 'true' && field.validity.valid) {
-        mark(field)
+        mark(field, { announce: false })
         setProblems((open) => (open.length > 0 ? collect() : open))
       }
     }
 
     /** One field's sentence again, and the list again if it is showing. */
-    const refresh = (field: Checked) => {
-      mark(field)
+    const refresh = (field: Checked, options?: { announce?: boolean }) => {
+      mark(field, options)
       setProblems((open) => (open.length > 0 ? collect() : open))
     }
 
@@ -327,7 +367,7 @@ export function InquiryFormEnhancer({
       // Clicking Send blurs the focused field on mousedown; showing its inline error here shifts
       // the button down before mouseup in Firefox, swallowing the click. Submit's `invalid` runs next.
       if ((event as FocusEvent).relatedTarget === button) return
-      refresh(field)
+      refresh(field, { announce: true })
     }
 
     /*
@@ -343,16 +383,17 @@ export function InquiryFormEnhancer({
       if (field.type === 'radio') {
         syncNeeded()
         // A sentence already showing goes when its need goes; a new one waits for Send or a leave.
-        for (const box of needed()) if (box.getAttribute('aria-invalid') === 'true') refresh(box)
+        for (const box of needed())
+          if (box.getAttribute('aria-invalid') === 'true') refresh(box, { announce: false })
       }
       if (field.matches?.(CHECKED) && field.type === 'file') {
         touched.add(field)
-        window.setTimeout(() => refresh(field), 0)
+        window.setTimeout(() => refresh(field, { announce: false }), 0)
       }
     }
     const onChecked = (event: Event) => {
       const field = event.target as Checked
-      if (field.matches?.(CHECKED)) refresh(field)
+      if (field.matches?.(CHECKED)) refresh(field, { announce: false })
     }
 
     const label = button?.textContent ?? ''
@@ -491,6 +532,8 @@ export function InquiryFormEnhancer({
     window.addEventListener('pageshow', onShow)
     return () => {
       if (batch !== null) window.clearTimeout(batch)
+      for (const frame of pendingFrames.values()) window.cancelAnimationFrame(frame)
+      pendingFrames.clear()
       progress.remove()
       delete form.dataset.enhanced
       form.removeEventListener('input', onCountry)
