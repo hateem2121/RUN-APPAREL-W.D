@@ -25,22 +25,150 @@ function fakeFind(
 
 const NOW = new Date('2026-09-15T10:00:00.000Z') // 2026-09-15 in Asia/Karachi too
 
+const EXPECTED_VISITS_SELECT = {
+  day: true,
+  document: true,
+  kind: true,
+  visitor: true,
+  opens: true,
+  furthestPage: true,
+  pagesTotal: true,
+  downloads: true,
+  country: true,
+  city: true,
+  device: true,
+}
+
+const EXPECTED_EMAILS_SELECT = {
+  week: true,
+  status: true,
+  sentAt: true,
+  error: true,
+}
+
+/** Payload runs a SELECT plus a COUNT(*) unless `pagination: false` is passed. */
+const sqlStatementsFor = (args: Record<string, unknown>): number =>
+  args.pagination === false ? 1 : 2
+
 describe('loadVisitSummaries', () => {
-  it('queries document-visits with the exact where/pagination/depth, and document-visit-emails with sort/limit/depth', async () => {
+  it('queries document-visits and document-visit-emails with exact where/sort/limit/pagination/depth/select', async () => {
     const { find, calls } = fakeFind([], [])
     await loadVisitSummaries({ find }, NOW)
-    expect(calls[0]).toMatchObject({
+    expect(calls).toHaveLength(2)
+    expect(calls[0]).toEqual({
       collection: 'document-visits',
       where: { day: { greater_than_equal: '2026-08-17' } },
       pagination: false,
       depth: 0,
+      select: EXPECTED_VISITS_SELECT,
     })
-    expect(calls[1]).toMatchObject({
+    expect(calls[1]).toEqual({
       collection: 'document-visit-emails',
       sort: '-week',
       limit: 1,
+      pagination: false,
       depth: 0,
+      select: EXPECTED_EMAILS_SELECT,
     })
+  })
+
+  it('starts both payload.find calls concurrently in 1 sequential round-trip wave (not 2)', async () => {
+    const events: string[] = []
+    let inFlight = 0
+    let maxInFlight = 0
+
+    const find = (async (args: Record<string, unknown>) => {
+      const collection = String(args.collection)
+      events.push(`${collection} asked`)
+      inFlight += 1
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      if (collection === 'document-visits') {
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      }
+      inFlight -= 1
+      events.push(`${collection} answered`)
+      return { docs: [] }
+    }) as unknown as FakeFind
+
+    await loadVisitSummaries({ find }, NOW)
+
+    expect(maxInFlight).toBe(2)
+    expect(events.indexOf('document-visit-emails asked')).toBeGreaterThan(-1)
+    expect(events.indexOf('document-visit-emails asked')).toBeLessThan(
+      events.indexOf('document-visits answered'),
+    )
+  })
+
+  it('runs 2 SQL statements instead of 3 by disabling pagination on both queries', async () => {
+    // Negative control: the previous shape (pagination: false on visits, default pagination on emails)
+    // cost 3 SQL statements (visits SELECT + emails COUNT(*) + emails SELECT).
+    expect(sqlStatementsFor({ pagination: false }) + sqlStatementsFor({})).toBe(3)
+
+    const { find, calls } = fakeFind([], [])
+    await loadVisitSummaries({ find }, NOW)
+    const statements = calls.reduce((sum, args) => sum + sqlStatementsFor(args), 0)
+    expect(statements).toBe(2)
+  })
+
+  it('produces identical summaries from projected rows while reducing serialized row bytes', async () => {
+    const fullVisitDoc: Record<string, unknown> = {
+      id: 42,
+      day: '2026-09-15',
+      document: 'catalogue',
+      kind: 'person',
+      visitor: 'v-9f3a8c12',
+      firstAt: '2026-09-15T08:12:00.000Z',
+      lastAt: '2026-09-15T08:27:00.000Z',
+      minutesActive: 15,
+      opens: 2,
+      furthestPage: 24,
+      pagesTotal: 32,
+      downloads: 1,
+      country: 'United Kingdom',
+      region: 'England',
+      city: 'London',
+      timezone: 'Europe/London',
+      network: 'British Telecommunications PLC',
+      device: 'computer',
+      system: 'macOS 15.1',
+      browser: 'Safari 18.1',
+      language: 'en-GB',
+      cameFrom: 'https://mail.google.com/mail/u/0/',
+      createdAt: '2026-09-15T08:12:00.000Z',
+      updatedAt: '2026-09-15T08:27:00.000Z',
+    }
+    const fullEmailDoc: Record<string, unknown> = {
+      id: 9,
+      week: '2026-09-08',
+      status: 'sent',
+      sentAt: '2026-09-14T04:00:00.000Z',
+      error: '',
+      createdAt: '2026-09-14T04:00:00.000Z',
+      updatedAt: '2026-09-14T04:00:00.000Z',
+    }
+
+    const project = (doc: Record<string, unknown>, select: Record<string, boolean>) =>
+      Object.fromEntries(Object.entries(doc).filter(([key]) => select[key]))
+
+    const fullResult = await loadVisitSummaries(
+      { find: fakeFind([fullVisitDoc], [fullEmailDoc]).find },
+      NOW,
+    )
+
+    const projectedVisitDoc = project(fullVisitDoc, EXPECTED_VISITS_SELECT)
+    const projectedEmailDoc = project(fullEmailDoc, EXPECTED_EMAILS_SELECT)
+    const projectedResult = await loadVisitSummaries(
+      { find: fakeFind([projectedVisitDoc], [projectedEmailDoc]).find },
+      NOW,
+    )
+
+    expect(projectedResult).toEqual(fullResult)
+    expect(Buffer.byteLength(JSON.stringify(projectedVisitDoc), 'utf8')).toBeLessThan(
+      Buffer.byteLength(JSON.stringify(fullVisitDoc), 'utf8'),
+    )
+    expect(Buffer.byteLength(JSON.stringify(projectedEmailDoc), 'utf8')).toBeLessThan(
+      Buffer.byteLength(JSON.stringify(fullEmailDoc), 'utf8'),
+    )
   })
 
   it('last7 excludes a row from 8 days ago that last30 includes', async () => {

@@ -266,7 +266,7 @@ const EN: ViewerWords = {
   noteLabel: '[ NOTE ]',
   closeRender: 'Close the studio render',
   renderHelp:
-    'A 3D studio render, not a photograph. Pinch, double-tap, scroll, use the zoom buttons or press plus and minus to zoom; drag or use the pan buttons to move around.',
+    'A 3D studio render, not a photograph. Pinch, double-tap, scroll, or use the zoom buttons to zoom; drag or use the pan buttons to move around.',
   zoomPanControls: 'Zoom and pan controls',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',

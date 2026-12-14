@@ -140,7 +140,6 @@ function StageStatusLiveRegion({
   loading,
   modelLoaded,
   swapping,
-  actionStatus,
   productName,
   colourDisplayName,
 }: {
@@ -149,7 +148,6 @@ function StageStatusLiveRegion({
   loading: boolean
   modelLoaded: boolean
   swapping: boolean
-  actionStatus: string
   productName: string
   colourDisplayName: string
 }) {
@@ -157,7 +155,6 @@ function StageStatusLiveRegion({
     // The picture first: while it shows, the 3D downloading behind it is not news.
     if (showHd) return words().announceShowingPicture(productName, colourDisplayName)
     if (!loading) {
-      if (actionStatus) return actionStatus
       return modelLoaded ? words().announceShowing(productName, colourDisplayName) : ''
     }
     const snapshot = store.getSnapshot()
@@ -419,6 +416,26 @@ export function Stage({
    * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
+  const [actionStatus, setActionStatus] = useState('')
+  const actionStatusRafRef = useRef<number | null>(null)
+  const clearActionStatus = useCallback(() => {
+    if (actionStatusRafRef.current !== null) {
+      cancelAnimationFrame(actionStatusRafRef.current)
+      actionStatusRafRef.current = null
+    }
+    setActionStatus('')
+  }, [])
+  const announceAction = useCallback((message: string) => {
+    if (actionStatusRafRef.current !== null) {
+      cancelAnimationFrame(actionStatusRafRef.current)
+      actionStatusRafRef.current = null
+    }
+    setActionStatus('')
+    actionStatusRafRef.current = requestAnimationFrame(() => {
+      actionStatusRafRef.current = null
+      setActionStatus(message)
+    })
+  }, [])
   /**
    * Clear downloaded-model and progress state before starting a fresh load (WebGL context loss,
    * context restore, or manual retry). Without this, `resolvedSrc` keeps a revoked blob URL,
@@ -430,7 +447,8 @@ export function Stage({
     setResolvedSrc(null)
     progressStore.reset()
     setNotice(null)
-  }, [progressStore])
+    clearActionStatus()
+  }, [progressStore, clearActionStatus])
 
   // Attempt 3D only when the device/browser/network can carry it.
   //
@@ -1298,7 +1316,6 @@ export function Stage({
   maxFovDegRef.current = maxFovDeg
   const [moveOpen, setMoveOpen] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
-  const [actionStatus, setActionStatus] = useState('')
 
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
@@ -1333,7 +1350,7 @@ export function Stage({
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
     setZoomBounds({ canZoomIn: !next.atMin, canZoomOut: !next.atMax })
-    setActionStatus(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
+    announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
     dismissCue()
   }
 
@@ -1381,7 +1398,7 @@ export function Stage({
 
   const resetView = () => {
     applyView('front')
-    setActionStatus(words().announceViewReset)
+    announceAction(words().announceViewReset)
   }
 
   /*
@@ -1396,6 +1413,20 @@ export function Stage({
   const [hdShown, setHdShown] = useState(false)
   const hdPicture = selected.renderScreen ?? selected.render ?? null
   const showHd = hdShown && hdPicture !== null && !fallback
+
+  useEffect(() => {
+    if (fallback || showHd) clearActionStatus()
+  }, [fallback, showHd, clearActionStatus])
+
+  useEffect(
+    () => () => {
+      if (actionStatusRafRef.current !== null) {
+        cancelAnimationFrame(actionStatusRafRef.current)
+        actionStatusRafRef.current = null
+      }
+    },
+    [],
+  )
 
   /**
    * Show the cue only if nobody has touched the garment for a few seconds, then
@@ -2228,7 +2259,6 @@ export function Stage({
           loading={loading}
           modelLoaded={modelLoaded}
           swapping={swapping}
-          actionStatus={actionStatus}
           productName={product.productName}
           colourDisplayName={selected.displayName}
         />
@@ -2236,6 +2266,12 @@ export function Stage({
             announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}
         <p className="visually-hidden" role="status" data-stage-error-live="">
           {notice ?? (fallback ? failureNotice : '')}
+        </p>
+        {/* Always mounted and never `hidden`, so repeated camera actions (zoom, reset) announce
+            independently without blocking colourway updates in the primary status region or
+            suffering F103 `hidden`-toggle loss on iOS VoiceOver. */}
+        <p className="visually-hidden" role="status" data-stage-action-live="">
+          {actionStatus}
         </p>
         {/* ONE instruction, and it names the keyboard.
             Three overlapping strings described this object — this one, the

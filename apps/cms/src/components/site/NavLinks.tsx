@@ -34,6 +34,28 @@ import { useEffect } from 'react'
  * WHY NOT MIDDLEWARE, the other server-side route to a pathname: it would run on every
  * request to this Worker, including `/admin` and `/api/*`, to decorate two links.
  */
+/**
+ * The Contact link rendered inline inside `.notch__nav` beside `.notch__menu-btn`, reading from
+ * the same single link list (`SITE_NAV_LINKS` / `RU_NAV_LINKS`) with no props so nothing extra is
+ * serialised into the page HTML.
+ */
+export function NavContactLink() {
+  const pathname = usePathname()
+  const navLinks = isRussianPath(pathname) ? RU_NAV_LINKS : SITE_NAV_LINKS
+  const contact = navLinks[navLinks.length - 1]
+  if (!contact) return null
+  return (
+    <Link
+      className="nav-link notch__contact"
+      href={contact.href}
+      aria-current={pathname === contact.href ? 'page' : undefined}
+    >
+      {contact.label}
+      <LinkPending />
+    </Link>
+  )
+}
+
 export function NavLinks() {
   const pathname = usePathname()
   // The Russian section's links (2026-11-15), chosen by the page's own address: no props here.
@@ -105,20 +127,22 @@ export function NavLinks() {
 
   return (
     <>
-      {navLinks.map(({ href, label }) => (
-        <Link
-          className="nav-link"
-          key={href}
-          href={href}
-          // `page`, not `true` — the value names WHAT is current, and assistive
-          // technology announces "current page" for it. `true` is the generic fallback
-          // and reads as "current item" with no context.
-          aria-current={pathname === href ? 'page' : undefined}
-        >
-          {label}
-          <LinkPending />
-        </Link>
-      ))}
+      {navLinks.map(({ href, label }, index) =>
+        index === navLinks.length - 1 ? null : (
+          <Link
+            className="nav-link"
+            key={href}
+            href={href}
+            // `page`, not `true` — the value names WHAT is current, and assistive
+            // technology announces "current page" for it. `true` is the generic fallback
+            // and reads as "current item" with no context.
+            aria-current={pathname === href ? 'page' : undefined}
+          >
+            {label}
+            <LinkPending />
+          </Link>
+        ),
+      )}
       {/* In the phone menu only (VA-37): `nav-link--menu` is hidden in the wide bar (notch.css). */}
       {menuLinks.map(({ href, label }) => (
         <Link

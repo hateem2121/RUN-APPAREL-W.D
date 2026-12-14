@@ -72,6 +72,161 @@ describe('FooterGlow', () => {
     // A publish after unmount must reach no slab and throw nothing.
     expect(() => publishCursor({ x: 0, y: 0, placed: true, now: 2000 })).not.toThrow()
   })
+
+  it('skips layout reads while off-screen, lights on intersection, and resets on exit', () => {
+    vi.useFakeTimers()
+    const observed: Element[] = []
+    let notify: ((entries: IntersectionObserverEntry[]) => void) | undefined
+    let disconnected = false
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          notify = (entries) => callback(entries, this as unknown as IntersectionObserver)
+        }
+        observe(el: Element) {
+          observed.push(el)
+        }
+        disconnect() {
+          disconnected = true
+        }
+      },
+    )
+
+    over(() => host.querySelector('.footer-q'))
+    render(
+      <div className="site-footer__slab">
+        <FooterGlow />
+        <p className="footer-q">Question</p>
+        <div className="footer-mark" data-lit="false">
+          <div className="footer-mark__layer">RUN APPAREL</div>
+          <div className="footer-mark__layer footer-mark__layer--lit">RUN APPAREL</div>
+        </div>
+      </div>,
+    )
+
+    const slabEl = slab() as HTMLElement
+    const markEl = host.querySelector<HTMLElement>('.footer-mark') as HTMLElement
+    expect(observed).toEqual([slabEl])
+
+    const slabRectSpy = vi.spyOn(slabEl, 'getBoundingClientRect')
+    const markRectSpy = vi.spyOn(markEl, 'getBoundingClientRect')
+
+    // Pointer moves while footer is off-screen: zero layout reads and no glow writes.
+    act(() => publishCursor({ x: 0, y: 0, placed: true, now: 1000 }))
+    act(() => publishCursor({ x: 0, y: 0, placed: true, now: 1016 }))
+    expect(slabRectSpy).not.toHaveBeenCalled()
+    expect(markRectSpy).not.toHaveBeenCalled()
+    expect(slabEl.dataset.glow).toBeUndefined()
+
+    // Footer enters viewport: cursorBus replays the last point and activates glow + wordmark.
+    act(() => notify?.([{ isIntersecting: true } as IntersectionObserverEntry]))
+    expect(slabRectSpy).toHaveBeenCalledTimes(1)
+    expect(markRectSpy).toHaveBeenCalledTimes(1)
+    expect(slabEl.dataset.glow).toBe('true')
+    expect(slabEl.dataset.over).toBe('true')
+    expect(markEl.dataset.lit).toBe('true')
+
+    // Move off content to start the 180ms linger timer, then scroll footer off-screen.
+    over(() => null)
+    act(() => publishCursor({ x: 0, y: 0, placed: true, now: 1050 }))
+    expect(slabEl.dataset.over).toBe('true')
+
+    slabRectSpy.mockClear()
+    markRectSpy.mockClear()
+    act(() => notify?.([{ isIntersecting: false } as IntersectionObserverEntry]))
+    expect(slabEl.dataset.glow).toBe('false')
+    expect(slabEl.dataset.over).toBe('false')
+    expect(markEl.dataset.lit).toBe('false')
+
+    // Advancing past the linger window and publishing more cursor frames does nothing off-screen.
+    act(() => {
+      vi.advanceTimersByTime(300)
+      publishCursor({ x: 0, y: 0, placed: true, now: 1400 })
+    })
+    expect(slabRectSpy).not.toHaveBeenCalled()
+    expect(markRectSpy).not.toHaveBeenCalled()
+    expect(slabEl.dataset.glow).toBe('false')
+
+    act(() => root.unmount())
+    root = createRoot(host)
+    expect(disconnected).toBe(true)
+  })
+
+  it('batches all DOM geometry reads before style and dataset writes inside light()', () => {
+    const events: string[] = []
+    render(
+      <div className="site-footer__slab">
+        <FooterGlow />
+        <p className="footer-q">Question</p>
+        <div className="footer-mark" data-lit="false">
+          <div className="footer-mark__layer">RUN APPAREL</div>
+          <div className="footer-mark__layer footer-mark__layer--lit">RUN APPAREL</div>
+        </div>
+      </div>,
+    )
+
+    const slabEl = slab() as HTMLElement
+    const markEl = host.querySelector<HTMLElement>('.footer-mark') as HTMLElement
+    const litEl = host.querySelector<HTMLElement>('.footer-mark__layer--lit') as HTMLElement
+    const rect = { left: 0, top: 0, right: 200, bottom: 200, width: 200, height: 200 } as DOMRect
+
+    vi.spyOn(slabEl, 'getBoundingClientRect').mockImplementation(() => {
+      events.push('read:slabRect')
+      return rect
+    })
+    vi.spyOn(markEl, 'getBoundingClientRect').mockImplementation(() => {
+      events.push('read:markRect')
+      return rect
+    })
+    document.elementFromPoint = () => {
+      events.push('read:elementFromPoint')
+      return host.querySelector('.footer-q')
+    }
+
+    const origSlabSetProp = slabEl.style.setProperty.bind(slabEl.style)
+    vi.spyOn(slabEl.style, 'setProperty').mockImplementation((prop, val) => {
+      events.push(`write:slabStyle:${prop}`)
+      origSlabSetProp(prop, val)
+    })
+    const origLitSetProp = litEl.style.setProperty.bind(litEl.style)
+    vi.spyOn(litEl.style, 'setProperty').mockImplementation((prop, val) => {
+      events.push(`write:litStyle:${prop}`)
+      origLitSetProp(prop, val)
+    })
+    const origSlabSetAttr = slabEl.setAttribute.bind(slabEl)
+    vi.spyOn(slabEl, 'setAttribute').mockImplementation((name, val) => {
+      events.push(`write:slabAttr:${name}`)
+      origSlabSetAttr(name, val)
+    })
+    const origMarkSetAttr = markEl.setAttribute.bind(markEl)
+    vi.spyOn(markEl, 'setAttribute').mockImplementation((name, val) => {
+      events.push(`write:markAttr:${name}`)
+      origMarkSetAttr(name, val)
+    })
+
+    act(() => publishCursor({ x: 50, y: 60, placed: true, now: 1000 }))
+
+    const lastReadIndex = Math.max(
+      events.lastIndexOf('read:slabRect'),
+      events.lastIndexOf('read:elementFromPoint'),
+      events.lastIndexOf('read:markRect'),
+    )
+    const firstWriteIndex = events.findIndex((e) => e.startsWith('write:'))
+
+    expect(events.filter((e) => e.startsWith('read:'))).toEqual([
+      'read:slabRect',
+      'read:elementFromPoint',
+      'read:markRect',
+    ])
+    expect(firstWriteIndex).toBeGreaterThan(-1)
+    expect(lastReadIndex).toBeLessThan(firstWriteIndex)
+    expect(slabEl.style.getPropertyValue('--gx')).toBe('50px')
+    expect(slabEl.style.getPropertyValue('--gy')).toBe('60px')
+    expect(litEl.style.getPropertyValue('--mx')).toBe('50px')
+    expect(litEl.style.getPropertyValue('--my')).toBe('60px')
+    expect(markEl.dataset.lit).toBe('true')
+  })
 })
 
 describe('FooterWordmark', () => {

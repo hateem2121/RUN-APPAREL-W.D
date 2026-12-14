@@ -1,5 +1,5 @@
 import type { GlobalConfig } from 'payload'
-import { isAdminOrEditor, isAuthenticated } from '../access/roles'
+import { isAdminPerson, isAuthenticated } from '../access/roles'
 import { DEFAULT_RETIRED_MESSAGE } from '../collections/Products'
 import { validateCatalogueUrl } from '../lib/privateDocumentLinks'
 
@@ -45,10 +45,10 @@ export const CatalogueDefaults: GlobalConfig = {
   },
   access: {
     // Anonymous visitors never see this — it never reaches the public viewer
-    // API, only new products' starting copy. Editors may view it; see update
-    // below for who may change it.
+    // API, only new products' starting copy. Editors may view it; only a
+    // signed-in human admin may update this retired global (never an API key).
     read: isAuthenticated,
-    update: isAdminOrEditor,
+    update: isAdminPerson,
   },
   fields: [
     /**
