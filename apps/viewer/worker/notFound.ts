@@ -96,11 +96,19 @@ export function shouldReturnNotFound(args: {
   // The website's garment folders (`/products/<file>` since 2026-09-28 and
   // `/ru/products/<file>` since 2026-11-16) are looked past first, or a missing
   // file there is two or three segments and escapes this rule (2026-12-12).
-  const prefix = garmentPathPrefix(pathname)
-  const segments = (prefix ? pathname.slice(prefix.length) : pathname).split('/').filter(Boolean)
-  if (segments.length === 1 && segments[0]?.includes('.')) return true
+  if (isMissingFileSegment(pathname)) return true
   if (routeParsed) return false
   return true
+}
+
+/**
+ * True when a path's single garment-folder segment carries a dot (e.g. `/manifest.webmanifest`,
+ * `/products/favicon.ico`) — a missing file rather than a garment slug.
+ */
+export function isMissingFileSegment(pathname: string): boolean {
+  const prefix = garmentPathPrefix(pathname)
+  const segments = (prefix ? pathname.slice(prefix.length) : pathname).split('/').filter(Boolean)
+  return segments.length === 1 && Boolean(segments[0]?.includes('.'))
 }
 
 /**
