@@ -162,6 +162,19 @@ export function pointIn(
 
 let libraryLoading: Promise<void> | null = null
 
+/** Yield to the main thread before heavy 3D module evaluation so active taps paint first. */
+function yieldToMain(): Promise<void> {
+  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
+  if (typeof scheduler?.yield === 'function') return scheduler.yield()
+  return new Promise((resolve) => {
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(() => resolve(), { timeout: 200 })
+    } else {
+      setTimeout(resolve, 0)
+    }
+  })
+}
+
 /** Seed the decoder globals, THEN import, once per page. */
 function loadLibrary(): Promise<void> {
   if (!libraryLoading) {
@@ -364,16 +377,28 @@ export function LiveGarment({
     }
     const element = layer.current
     if (!element) return
+    let cancelled = false
+    const coarse =
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
         observer.disconnect()
-        start()
+        if (coarse) {
+          void yieldToMain().then(() => {
+            if (!cancelled) start()
+          })
+        } else {
+          start()
+        }
       },
-      { rootMargin: '100% 0px' },
+      { rootMargin: coarse ? '0px' : '100% 0px' },
     )
     observer.observe(element)
-    return () => observer.disconnect()
+    return () => {
+      cancelled = true
+      observer.disconnect()
+    }
   }, [start])
 
   const parsedFov = parseFieldOfViewDeg(model.camera.fieldOfView)

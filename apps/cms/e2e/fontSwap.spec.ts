@@ -434,6 +434,33 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
     })
   }
 
+  for (const [path, width] of [
+    ['/', 360],
+    ['/', 390],
+    ['/ru', 360],
+    ['/ru', 390],
+  ] as const) {
+    test(`${path} at ${width}px scores 0.000 CLS when fonts arrive late (optional home headline)`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
+      await installObserver(page)
+      await page.route(FONT_FILES, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        await route.continue()
+      })
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready.then(() => true))
+      await page.waitForTimeout(300)
+      expect(
+        await readCls(page),
+        `layout shift on ${path} at ${width}px; moved: ${(await readMoved(page)).join(', ')}`,
+      ).toBeLessThanOrEqual(0.002)
+    })
+  }
+
   test('/ WITH THE SHARED STAND-INS PUT BACK shifts (negative control)', async ({
     page,
     browserName,
