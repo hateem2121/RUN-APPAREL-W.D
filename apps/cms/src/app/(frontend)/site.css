@@ -487,9 +487,9 @@
 }
 
 .hero-home {
-  --font-display: "Archivo Variable", "Archivo Display Fallback Home", system-ui, sans-serif;
+  --font-display: "Archivo Optional", "Archivo Display Fallback Home", system-ui, sans-serif;
   --font-serif:
-    "Instrument Serif", "Instrument Serif Fallback Home",
+    "Instrument Serif Optional", "Instrument Serif Fallback Home",
     "Instrument Serif Fallback Home Liberation", Georgia, serif;
 }
 
