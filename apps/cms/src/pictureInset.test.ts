@@ -20,7 +20,11 @@ import { escapeRegExp } from '../regexEscape.mjs'
  * geometry, or the family tickets lose the margin they keep by position (polish D3).
  */
 
-const SITE_CSS = readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'site.css'), 'utf8')
+const SITE_CSS = (
+  readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'site.css'), 'utf8') +
+  '\n' +
+  readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'products.css'), 'utf8')
+)
   // Comments are left out: they quote the values and selectors they discuss.
   .replace(/\/\*[\s\S]*?\*\//g, '')
 
