@@ -120,7 +120,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function mountDialog(onOpenChange = vi.fn()) {
+async function mountDialog(onOpenChange = vi.fn(), onSelectColourway = vi.fn()) {
   const wine = colourway('wine')
   const lime = colourway('lime')
   const returnFocusTo = createRef<HTMLButtonElement>()
@@ -132,12 +132,12 @@ async function mountDialog(onOpenChange = vi.fn()) {
         productName="Velocity Performance Tee"
         colourways={[wine, lime]}
         selected={wine}
-        onSelectColourway={vi.fn()}
+        onSelectColourway={onSelectColourway}
         returnFocusTo={returnFocusTo}
       />,
     )
   })
-  return { onOpenChange }
+  return { onOpenChange, onSelectColourway, wine, lime }
 }
 
 describe('HdImageDialog single-pointer zoom, reset, and pan controls', () => {
@@ -337,5 +337,121 @@ describe('HdImageDialog single-pointer zoom, reset, and pan controls', () => {
     expect(isAriaDisabled('Сдвинуть вправо')).toBe(true)
     expect(isAriaDisabled('Сдвинуть вверх')).toBe(true)
     expect(isAriaDisabled('Сдвинуть вниз')).toBe(true)
+  })
+})
+
+describe('HdImageDialog keyboard shortcuts and modifier guards (WCAG 2.1.4 & 1.4.4)', () => {
+  function dispatchKey(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    })
+    act(() => {
+      document.dispatchEvent(event)
+    })
+    return event
+  }
+
+  it('does not intercept bare +, =, -, or 0 at scale 1 or while zoomed in', async () => {
+    await mountDialog()
+
+    for (const key of ['+', '=', '-', '0']) {
+      const event = dispatchKey(key)
+      expect(event.defaultPrevented, `bare "${key}" at scale 1 must not call preventDefault`).toBe(
+        false,
+      )
+      expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
+    }
+
+    // Zoom in via the focusable button, then verify bare character keys still do nothing.
+    act(() => buttonByLabel('Zoom in').click())
+    const zoomedTransform = readTransform()
+    expect(zoomedTransform.scale).toBeCloseTo(1.5, 5)
+
+    for (const key of ['+', '=', '-', '0']) {
+      const event = dispatchKey(key)
+      expect(
+        event.defaultPrevented,
+        `bare "${key}" while zoomed must not call preventDefault`,
+      ).toBe(false)
+      expect(readTransform()).toEqual(zoomedTransform)
+    }
+  })
+
+  it('passes through Ctrl, Meta, and Alt chords for zoom keys and arrow keys untouched', async () => {
+    const { onSelectColourway } = await mountDialog()
+    const modifiers: Array<[string, KeyboardEventInit]> = [
+      ['Ctrl', { ctrlKey: true }],
+      ['Meta', { metaKey: true }],
+      ['Alt', { altKey: true }],
+    ]
+    const keys = ['+', '=', '-', '0', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+
+    // At scale 1: no zoom, no colourway step, no preventDefault.
+    for (const [label, mod] of modifiers) {
+      for (const key of keys) {
+        const event = dispatchKey(key, mod)
+        expect(
+          event.defaultPrevented,
+          `${label}+${key} at scale 1 must not call preventDefault`,
+        ).toBe(false)
+      }
+    }
+    expect(readTransform()).toEqual({ x: 0, y: 0, scale: 1 })
+    expect(onSelectColourway).not.toHaveBeenCalled()
+
+    // While zoomed in: no zoom, no pan, no colourway step, no preventDefault.
+    act(() => buttonByLabel('Zoom in').click())
+    const zoomedTransform = readTransform()
+    for (const [label, mod] of modifiers) {
+      for (const key of keys) {
+        const event = dispatchKey(key, mod)
+        expect(
+          event.defaultPrevented,
+          `${label}+${key} while zoomed must not call preventDefault`,
+        ).toBe(false)
+      }
+    }
+    expect(readTransform()).toEqual(zoomedTransform)
+    expect(onSelectColourway).not.toHaveBeenCalled()
+  })
+
+  it('preserves bare arrow keys for colourway stepping at scale 1 and panning while zoomed', async () => {
+    const { onSelectColourway, lime } = await mountDialog()
+
+    // At scale 1, ArrowRight and ArrowLeft step colourways.
+    const rightAt1 = dispatchKey('ArrowRight')
+    expect(rightAt1.defaultPrevented).toBe(true)
+    expect(onSelectColourway).toHaveBeenCalledWith(lime)
+
+    const leftAt1 = dispatchKey('ArrowLeft')
+    expect(leftAt1.defaultPrevented).toBe(true)
+    expect(onSelectColourway).toHaveBeenCalledTimes(2)
+
+    // Shift+Arrow is not guarded out.
+    const shiftRight = dispatchKey('ArrowRight', { shiftKey: true })
+    expect(shiftRight.defaultPrevented).toBe(true)
+    expect(onSelectColourway).toHaveBeenCalledTimes(3)
+
+    // While zoomed in, arrow keys pan without stepping colourways.
+    onSelectColourway.mockClear()
+    act(() => buttonByLabel('Zoom in').click())
+    const centred = readTransform()
+
+    expect(dispatchKey('ArrowLeft').defaultPrevented).toBe(true)
+    expect(readTransform().x).toBeGreaterThan(centred.x)
+
+    expect(dispatchKey('ArrowRight').defaultPrevented).toBe(true)
+    expect(readTransform().x).toBeCloseTo(centred.x, 2)
+
+    expect(dispatchKey('ArrowUp').defaultPrevented).toBe(true)
+    expect(readTransform().y).toBeGreaterThan(centred.y)
+
+    expect(dispatchKey('ArrowDown').defaultPrevented).toBe(true)
+    expect(readTransform().y).toBeCloseTo(centred.y, 2)
+
+    expect(onSelectColourway).not.toHaveBeenCalled()
   })
 })

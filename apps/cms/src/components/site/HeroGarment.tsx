@@ -44,16 +44,83 @@ export const WAKE_EVENTS = [
  * 3D" button instead of a download, reduced motion never turns it by itself, the first touch stops
  * the turning, a click switches zoom on.
  */
+/**
+ * Coarse-pointer settle window before scheduling an idle 3D boot (ms). Keeps `setAwake(true)` and
+ * the `@google/model-viewer` import out of active `touchstart`/`pointerdown`/`click` frames and
+ * waits for momentum scroll to settle before booting WebGL.
+ */
+const COARSE_SETTLE_MS = 200
+
 export function HeroGarment({ model, label }: { model: LiveModel; label: string }) {
   const [awake, setAwake] = useState(false)
   useEffect(() => {
-    const wake = () => {
-      setAwake(true)
-      for (const name of WAKE_EVENTS) window.removeEventListener(name, wake)
+    const coarse =
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    if (!coarse) {
+      const wake = () => {
+        setAwake(true)
+        for (const name of WAKE_EVENTS) window.removeEventListener(name, wake)
+      }
+      for (const name of WAKE_EVENTS) window.addEventListener(name, wake, { passive: true })
+      return () => {
+        for (const name of WAKE_EVENTS) window.removeEventListener(name, wake)
+      }
     }
-    for (const name of WAKE_EVENTS) window.addEventListener(name, wake, { passive: true })
+
+    let settleTimer: ReturnType<typeof setTimeout> | null = null
+    let idleId: number | null = null
+    let settled = false
+
+    const clearScheduled = () => {
+      if (settleTimer !== null) {
+        clearTimeout(settleTimer)
+        settleTimer = null
+      }
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId)
+        idleId = null
+      }
+    }
+
+    const cleanup = () => {
+      clearScheduled()
+      for (const name of WAKE_EVENTS) window.removeEventListener(name, onActivity)
+    }
+
+    const scheduleIdleWake = () => {
+      if (settled) return
+      clearScheduled()
+      settleTimer = setTimeout(() => {
+        settleTimer = null
+        const run = () => {
+          idleId = null
+          if (settled) return
+          settled = true
+          cleanup()
+          setAwake(true)
+        }
+        if (typeof window.requestIdleCallback === 'function') {
+          idleId = window.requestIdleCallback(run, { timeout: 1000 })
+        } else {
+          run()
+        }
+      }, COARSE_SETTLE_MS)
+    }
+
+    const onActivity = (event: Event) => {
+      // Remove non-scroll listeners after the first touch/input so we only debounce further scroll.
+      if (event.type !== 'scroll') {
+        for (const name of WAKE_EVENTS) {
+          if (name !== 'scroll') window.removeEventListener(name, onActivity)
+        }
+      }
+      scheduleIdleWake()
+    }
+
+    for (const name of WAKE_EVENTS) window.addEventListener(name, onActivity, { passive: true })
     return () => {
-      for (const name of WAKE_EVENTS) window.removeEventListener(name, wake)
+      settled = true
+      cleanup()
     }
   }, [])
   return (

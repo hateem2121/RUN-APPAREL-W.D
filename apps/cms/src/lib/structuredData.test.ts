@@ -897,10 +897,47 @@ describe('the Organization node on a Russian page', () => {
     expect(
       statesBothMinimums('made to order from 50 pieces per style, with capacity for 100,000'),
     ).toBe(false)
-    // Everything but the two sentences in the page's language (the description, and the
-    // relationship since 2026-12-06) is the same node.
-    const bare = { description: '', disambiguatingDescription: '' }
+    // Everything but the localized copy (description, relationship) and share card is the same node.
+    expect(russian.image).toBe(shareImageUrl(shareCardFor('/', 'ru'), SITE_ORIGIN))
+    expect(russian.image).toContain('/share/ru/home.jpg')
+    expect(english.image).toBe(shareImageUrl(shareCardFor('/', 'en'), SITE_ORIGIN))
+    const bare = { description: '', disambiguatingDescription: '', image: '' }
     expect({ ...russian, ...bare }).toEqual({ ...english, ...bare })
+  })
+
+  it('links Russian AboutPage and Factory WebPage isPartOf to /ru#website', () => {
+    const aboutRu = aboutPageJsonLd(
+      { title: 'О компании', description: 'О компании RUN APPAREL.', path: '/about' },
+      'ru',
+    )
+    expect(aboutRu.url).toBe(`${SITE_ORIGIN}/ru/about`)
+    expect(aboutRu.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru#website` })
+    expect(aboutRu).toHaveProperty('inLanguage', 'ru')
+
+    const factoryRu = factoryPageJsonLd(
+      {
+        title: 'Внутри фабрики',
+        description: 'Производство RUN APPAREL.',
+        path: '/inside-the-factory',
+      },
+      [],
+      'ru',
+    )
+    expect(factoryRu.url).toBe(`${SITE_ORIGIN}/ru/inside-the-factory`)
+    expect(factoryRu.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru#website` })
+    expect(factoryRu).toHaveProperty('inLanguage', 'ru')
+  })
+
+  it('localizes person author jobTitle and profile url in Russian guideArticleJsonLd', () => {
+    const guide = GUIDES.find((entry) => entry.path === '/guides/3d-garment-reference')
+    if (!guide) throw new Error('missing /guides/3d-garment-reference')
+    const ruArticle = guideArticleJsonLd(guide, 'ru')
+    expect(ruArticle.author).toEqual({
+      '@type': 'Person',
+      name: 'M. Hateem Jamshaid',
+      jobTitle: 'Директор по развитию бизнеса',
+      url: `${SITE_ORIGIN}/ru/about`,
+    })
   })
 
   it('lists the garments at their Russian pages on a Russian page, with inLanguage and Russian garment types', () => {

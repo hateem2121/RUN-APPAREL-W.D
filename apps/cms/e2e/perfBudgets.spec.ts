@@ -34,12 +34,17 @@ const PAGES = [
  * ask for none: the layout's own comment records a font preload costing them 68ms (2026-09-05).
  */
 const HEADLINE_FONTS: Record<(typeof PAGES)[number], RegExp[]> = {
-  '/': [],
+  '/': [/archivo-latin-860-122\./, /instrument-serif-latin-400-italic\./],
   '/products': [],
   '/contact': [],
   '/about': [],
   '/inside-the-factory': [/archivo-latin-860-122\./, /instrument-serif-latin-400-italic\./],
-  '/ru': [],
+  '/ru': [
+    /roboto-flex-cyrillic-860-122\./,
+    /cormorant-italic-500-cyrillic\./,
+    /archivo-latin-860-122-caps\./,
+    /instrument-serif-italic-punctuation\./,
+  ],
   '/ru/products': [],
   '/ru/contact': [],
   '/ru/about': [],

@@ -311,7 +311,7 @@ export default function HdImageDialog({
   }, [layerEl, box])
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const centre = { x: box.width / 2, y: box.height / 2 }
+    if (event.ctrlKey || event.metaKey || event.altKey) return
     const zoomed = view.scale > 1
     const act = (next: View) => {
       event.preventDefault()
@@ -319,13 +319,6 @@ export default function HdImageDialog({
       setView(next)
     }
     switch (event.key) {
-      case '+':
-      case '=':
-        return act(zoomAt(view, KEY_ZOOM, centre, box))
-      case '-':
-        return act(zoomAt(view, 1 / KEY_ZOOM, centre, box))
-      case '0':
-        return act(IDENTITY)
       case 'ArrowLeft':
         if (zoomed) return act(panBy(view, KEY_PAN_PX, 0, box))
         event.preventDefault()
@@ -445,7 +438,7 @@ export default function HdImageDialog({
             }}
           >
             {box.width > 0 && (
-              // biome-ignore lint/a11y/noStaticElementInteractions: a pinch/pan surface; the keyboard route is the popup's own +, -, 0 and arrow keys
+              // biome-ignore lint/a11y/noStaticElementInteractions: a pinch/pan surface; the keyboard route is the footer zoom/pan buttons and arrow keys
               <div
                 ref={setLayerEl}
                 className="hd-image__viewport"

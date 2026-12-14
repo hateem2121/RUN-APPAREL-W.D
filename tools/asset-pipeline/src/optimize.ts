@@ -1,11 +1,11 @@
 import { mkdir, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { Document, Texture, Transform } from '@gltf-transform/core'
+import type { Document, Transform } from '@gltf-transform/core'
 import { dedup, draco, meshopt, prune } from '@gltf-transform/functions'
 import { ktx2 } from 'ktx2-encoder/gltf-transform'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
-import { resolveTextureConcurrency } from './concurrency-pool'
+import { resolveTextureConcurrency, runWithTexturePool } from './concurrency-pool'
 import { createIO, readGlb } from './io'
 import { stripRootExtras, type StripRootExtrasResult } from './strip-root-extras'
 import {
@@ -21,7 +21,12 @@ import { remapUvRanges, UV_QUANTIZE_BITS, type UvRemapResult } from './uv-remap'
 import { alignVariantTexCoords } from './variant-texcoord'
 import { DEFAULT_STITCH_PATTERN, type TopstitchResult, reduceTopstitch } from './topstitch'
 import { type PbrNormalizeResult, normalizePbr } from './pbr-normalize'
-import { type AlphaProfile, NO_ALPHA_PROFILE, profileAlpha, resolveBlendAlpha } from './textures'
+import {
+  type AlphaProfile,
+  NO_ALPHA_PROFILE,
+  resolveBlendAlpha,
+  TextureProbeCache,
+} from './textures'
 import {
   type AttributeSimplifier,
   type SimplifyTexturedResult,
@@ -389,7 +394,14 @@ export function scaleNormalMaps(document: Document, factor: number): NormalScale
  *
  * Genuinely sheer garments must skip all of this — see `--keep-transparency`.
  */
-export async function solidifyMaterials(document: Document): Promise<SolidifyResult> {
+export async function solidifyMaterials(
+  document: Document,
+  options: {
+    probeCache?: TextureProbeCache | undefined
+    concurrency?: number | undefined
+  } = {},
+): Promise<SolidifyResult> {
+  const probeCache = options.probeCache ?? new TextureProbeCache()
   const materials = document.getRoot().listMaterials()
   const result: SolidifyResult = {
     opaqued: 0,
@@ -398,10 +410,20 @@ export async function solidifyMaterials(document: Document): Promise<SolidifyRes
     threadSoft: 0,
     doubleSided: 0,
   }
-  // One decode per unique texture: a CLO export binds one atlas or thread strip
+  // One decode per unique buffer: a CLO export binds one atlas or thread strip
   // across dozens of BLEND materials, and dedup() has already merged identical
-  // raw images onto a single Texture instance before this pass runs.
-  const alphaProfiles = new Map<Texture, AlphaProfile>()
+  // raw images before this pass runs. Profile all unique BLEND images concurrently
+  // through the texture pool, then apply material mutations in original document order.
+  const seenImages = new Set<Uint8Array>()
+  const imagesToProfile: Uint8Array[] = []
+  for (const material of materials) {
+    if (material.getAlphaMode() !== 'BLEND') continue
+    const image = material.getBaseColorTexture()?.getImage()
+    if (!image || seenImages.has(image)) continue
+    seenImages.add(image)
+    imagesToProfile.push(image)
+  }
+  await runWithTexturePool(imagesToProfile, options.concurrency, (image) => probeCache.alpha(image))
 
   for (const material of materials) {
     // Set only for thread THIS step would have cut out and now keeps soft.
@@ -413,16 +435,8 @@ export async function solidifyMaterials(document: Document): Promise<SolidifyRes
       // to profile: zero of everything, so it can never satisfy the cutout test
       // and falls through to OPAQUE, which is the CLO stray-opacity case this
       // step was built for.
-      let alpha: AlphaProfile = NO_ALPHA_PROFILE
-      if (texture && image) {
-        const cached = alphaProfiles.get(texture)
-        if (cached) {
-          alpha = cached
-        } else {
-          alpha = await profileAlpha(image)
-          alphaProfiles.set(texture, alpha)
-        }
-      }
+      const alpha: AlphaProfile =
+        texture && image ? await probeCache.alpha(image) : NO_ALPHA_PROFILE
       const factor = material.getBaseColorFactor()[3] ?? 1
 
       // ONE decision, shared with the gate that checks this step's output — see
@@ -539,6 +553,7 @@ export async function buildOptimizeTransforms(
   telemetry: OptimizeTelemetry = {},
 ): Promise<Transform[]> {
   const textureConcurrency = resolveTextureConcurrency(options.textureConcurrency)
+  const probeCache = new TextureProbeCache()
   const transforms: Transform[] = [
     // FIRST, before dedup merges the duplicate pictures it is there to count: what CLO
     // wrote — duplicate and oversized pictures, thread by both names, flat cloth, print
@@ -601,7 +616,10 @@ export async function buildOptimizeTransforms(
   // no OIT and would render it see-through. Opt in — the CLI defaults it on.
   if (options.opaque === true) {
     transforms.push(async (document: Document) => {
-      telemetry.solidify = await solidifyMaterials(document)
+      telemetry.solidify = await solidifyMaterials(document, {
+        probeCache,
+        concurrency: textureConcurrency,
+      })
     })
   }
 
@@ -618,6 +636,7 @@ export async function buildOptimizeTransforms(
   transforms.push(
     foldConstantTextures({
       concurrency: textureConcurrency,
+      probeCache,
       onResult: (result) => {
         telemetry.fold = result
       },
@@ -642,6 +661,7 @@ export async function buildOptimizeTransforms(
           ? {}
           : { cutoutMaxSize: options.cutoutMaxTextureSize }),
         concurrency: textureConcurrency,
+        probeCache,
         onResult: (result) => {
           telemetry.textures = result
         },
@@ -806,6 +826,7 @@ export async function buildOptimizeTransforms(
   transforms.push(
     estimateGpuTextures({
       concurrency: textureConcurrency,
+      probeCache,
       onResult: (result) => {
         telemetry.gpu = result
       },
