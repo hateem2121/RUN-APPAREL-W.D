@@ -84,6 +84,8 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
     await expect(moveToggle).toHaveAttribute('aria-expanded', 'true')
     const tray = page.locator('#stage-move-tray')
     await expect(tray).toBeVisible()
+    // Above 34rem the toolbar already shows Zoom/Reset, so the tray's fallback row stays hidden.
+    await expect(tray.locator('.viewer-ctrl-tray__zoom')).toBeHidden()
 
     const trayButtons = await tray.locator('button:visible').evaluateAll((els) =>
       els.map((el) => {
@@ -179,4 +181,92 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
       .toBeLessThan(initial.fov - 1)
   })
+
+  const compactPlinthCases = [
+    {
+      label: '570x800 viewport above the old 560px media query',
+      viewport: { width: 570, height: 800 },
+      rootFontSize: null,
+    },
+    {
+      label: '844x390 landscape phone in two-column layout',
+      viewport: { width: 844, height: 390 },
+      rootFontSize: null,
+    },
+    {
+      label: '1440x900 desktop at 200% root font size',
+      viewport: { width: 1440, height: 900 },
+      rootFontSize: '200%',
+    },
+  ] as const
+
+  for (const { label, viewport, rootFontSize } of compactPlinthCases) {
+    test(`tray zoom and reset stay visible and functional on ${label}`, async ({ page }) => {
+      if (rootFontSize) {
+        await page.addInitScript((size) => {
+          const apply = () => {
+            document.documentElement.style.fontSize = size
+          }
+          if (document.documentElement) apply()
+          else window.addEventListener('DOMContentLoaded', apply, { once: true })
+        }, rootFontSize)
+      }
+      await page.setViewportSize(viewport)
+      await page.goto('/n001/wine')
+      await waitForModel(page)
+
+      // Quick toolbar zoom/reset buttons are hidden at <=34rem plinth width (no duplicates).
+      for (const btn of await page.locator('.stage__inspect-quick').all()) {
+        await expect(btn).toBeHidden()
+      }
+
+      const moveToggle = page.locator('button[aria-controls="stage-move-tray"]')
+      await moveToggle.click()
+
+      const tray = page.locator('#stage-move-tray')
+      const trayZoom = tray.locator('.viewer-ctrl-tray__zoom')
+      await expect(trayZoom).toBeVisible()
+
+      const initial = await readCamera(page)
+
+      const trayZoomOut = trayZoom.locator('button[aria-label="Zoom out"]')
+      const trayZoomIn = trayZoom.locator('button[aria-label="Zoom in"]')
+      const trayReset = trayZoom.locator('button[aria-label="Reset view"]')
+      await expect(trayZoomOut).toBeVisible()
+      await expect(trayZoomIn).toBeVisible()
+      await expect(trayReset).toBeVisible()
+
+      const sizes = await trayZoom.locator('button').evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect()
+          return { label: el.getAttribute('aria-label'), width: r.width, height: r.height }
+        }),
+      )
+      for (const btn of sizes) {
+        expect(btn.width, `${btn.label} width < 44px`).toBeGreaterThanOrEqual(44)
+        expect(btn.height, `${btn.label} height < 44px`).toBeGreaterThanOrEqual(44)
+      }
+
+      await trayZoomIn.click()
+      await expect
+        .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+        .toBeLessThan(initial.fov - 1)
+      const zoomedIn = await readCamera(page)
+
+      await trayZoomOut.click()
+      await expect
+        .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+        .toBeGreaterThan(zoomedIn.fov + 1)
+
+      await trayZoomIn.click()
+      await expect
+        .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+        .toBeLessThan(initial.fov - 1)
+
+      await trayReset.click()
+      await expect
+        .poll(async () => Math.abs((await readCamera(page)).fov - initial.fov), { timeout: 5000 })
+        .toBeLessThan(0.5)
+    })
+  }
 })
