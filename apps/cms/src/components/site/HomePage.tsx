@@ -315,13 +315,13 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
                 <p>
                   {ru ? (
                     <>
-                      <b>Приблизьте принт.</b> Нажмите на изделие, затем прокрутите колёсико мыши
-                      или разведите пальцы, чтобы рассмотреть ближе.
+                      <b>Приблизьте принт.</b> Коснитесь изделия или нажмите на него, затем
+                      разведите пальцы или прокрутите колёсико мыши, чтобы рассмотреть ближе.
                     </>
                   ) : (
                     <>
-                      <b>Zoom into the print.</b> Click the garment, then scroll or pinch to look
-                      closer.
+                      <b>Zoom into the print.</b> Tap or click the garment, then pinch or scroll to
+                      look closer.
                     </>
                   )}
                 </p>

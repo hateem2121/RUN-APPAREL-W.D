@@ -701,9 +701,18 @@ export default function App() {
               affordance and already has the document outline. It is not
               animated — see the CSS.
             */}
-            <div className="stage__more" aria-hidden="true">
-              <svg viewBox="0 0 16 10" width="16" height="10" focusable="false">
-                <title>{words().moreBelow}</title>
+            <button
+              type="button"
+              className="stage__more"
+              aria-label={words().moreBelow}
+              onClick={() => {
+                const target = document.getElementById('garment-specs')
+                if (!target) return
+                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+              }}
+            >
+              <svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true" focusable="false">
                 <path
                   d="M1 1l7 7 7-7"
                   fill="none"
@@ -712,10 +721,10 @@ export default function App() {
                   strokeLinecap="square"
                 />
               </svg>
-            </div>
+            </button>
           </div>
           {retiredNotice && <RetiredNotice message={retiredNotice} />}
-          <div className="content">
+          <div className="content" id="garment-specs">
             {/* Where the garment sits on the website (polish S5). Here, under the garment band,
                 not above it: the owner gave the garment the row a label once took (D8, M5). */}
             <GarmentTrail product={data.product} />

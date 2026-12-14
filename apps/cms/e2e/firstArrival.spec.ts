@@ -166,3 +166,44 @@ test.describe('a visitor who acts ends the curtain', () => {
     await page.waitForURL('**/products')
   })
 })
+
+test('coarse-pointer mobile never shows the curtain and accepts a tap within 100 ms', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'one engine: the rule is in the inline script')
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false })
+  })
+  for (const path of ['/', '/custom-outerwear-manufacturer', '/products', '/inside-the-factory']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' })
+    const preloadAttr = await page.evaluate(() =>
+      document.documentElement.getAttribute('data-preload'),
+    )
+    expect(preloadAttr, `${path} should never set data-preload on coarse-pointer mobile`).toBeNull()
+    await expect(page.locator('.preloader')).toBeHidden()
+    // Tap a real target within 100 ms of first paint — zero suppressed clicks.
+    await page.evaluate(() => {
+      const btn = document.createElement('button')
+      btn.id = 'mobile-tap-probe'
+      btn.type = 'button'
+      btn.style.cssText = 'position:fixed;top:80px;left:20px;width:48px;height:48px;z-index:9999'
+      let clicks = 0
+      btn.addEventListener('click', () => {
+        clicks += 1
+        btn.dataset.clicks = String(clicks)
+      })
+      document.body.append(btn)
+    })
+    await page.locator('#mobile-tap-probe').tap()
+    await expect(page.locator('#mobile-tap-probe')).toHaveAttribute('data-clicks', '1')
+  }
+  await context.close()
+})

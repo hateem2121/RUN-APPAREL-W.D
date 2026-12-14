@@ -5,6 +5,7 @@ import {
   CONSENT_ANSWERED_EVENT,
   CONSENT_COPY,
   CONSENT_OPEN_EVENT,
+  CONSENT_VISIBILITY_EVENT,
   type CookieJar,
   declineTrackers,
   effectiveConsent,
@@ -149,6 +150,17 @@ export function ConsentBanner({
    */
   useEffect(() => {
     if (open && returnTo.current) card.current?.focus()
+  }, [open])
+
+  useEffect(() => {
+    document.dispatchEvent(new CustomEvent(CONSENT_VISIBILITY_EVENT, { detail: { open } }))
+    return () => {
+      if (open) {
+        document.dispatchEvent(
+          new CustomEvent(CONSENT_VISIBILITY_EVENT, { detail: { open: false } }),
+        )
+      }
+    }
   }, [open])
 
   /*

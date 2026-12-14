@@ -1,6 +1,6 @@
 'use client'
 
-import { normalizeWhatsAppNumber } from '@run-apparel/shared'
+import { CONSENT_VISIBILITY_EVENT, normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import type { Locale } from '../../lib/locale'
@@ -100,21 +100,22 @@ export function MobileContactBar({
     }
     decide()
 
-    const mutations =
-      typeof MutationObserver === 'undefined'
-        ? null
-        : new MutationObserver(() => {
-            const nextConsent = Boolean(doc.querySelector(CONSENT_SELECTOR))
-            if (nextConsent !== consentOpen) {
-              consentOpen = nextConsent
-              decide()
-            }
-          })
-    mutations?.observe(doc.body, { childList: true, subtree: true })
+    const onConsentVisibility = (event: Event) => {
+      const detail = (event as CustomEvent<{ open?: boolean }>).detail
+      const nextConsent =
+        typeof detail?.open === 'boolean'
+          ? detail.open
+          : Boolean(doc.querySelector(CONSENT_SELECTOR))
+      if (nextConsent !== consentOpen) {
+        consentOpen = nextConsent
+        decide()
+      }
+    }
+    doc.addEventListener(CONSENT_VISIBILITY_EVENT, onConsentVisibility)
 
     if (typeof IntersectionObserver === 'undefined') {
       return () => {
-        mutations?.disconnect()
+        doc.removeEventListener(CONSENT_VISIBILITY_EVENT, onConsentVisibility)
       }
     }
 
@@ -198,7 +199,7 @@ export function MobileContactBar({
     return () => {
       for (const observer of observers) observer.disconnect()
       resizes?.disconnect()
-      mutations?.disconnect()
+      doc.removeEventListener(CONSENT_VISIBILITY_EVENT, onConsentVisibility)
     }
   }, [pathname])
 

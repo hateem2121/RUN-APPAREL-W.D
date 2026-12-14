@@ -438,7 +438,9 @@
    * phone's size (393px), and the clip took that row. The lit layer starts under it too (2px).
    */
   padding-block-start: 2px;
-  block-size: calc(0.54em + 2px);
+  /* Locked to `--text-footer-mark` rather than `em` so `watchWordmarkFit`'s post-font
+     `fontSize` adjustment fits the width without changing the box's block height (CLS). */
+  block-size: calc(var(--text-footer-mark) * 0.54 + 2px);
   min-block-size: 0;
   overflow: clip;
   font-size: var(--text-footer-mark);

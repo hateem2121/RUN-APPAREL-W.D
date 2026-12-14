@@ -143,15 +143,9 @@ const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
 const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
-  // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
-  // (MOBILE_CONTACT_ROUTING); the time `date` printed after the merge. Before:
-  // MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on
-  // 10 Dec (15:28:49), the parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the
-  // video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of
-  // 28 Nov (№02's colour dots change the garment, the shipping map draws its routes with country
-  // names, and №03's first frame waits until it is on screen).
-  '/': page('2026-12-12T22:56:35+05:00', '5158fb3e2a18'),
+  // 14 Dec 2026: mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
+  // certification popovers; before: 12 Dec 2026 (websiteJsonLd locale + mobile sticky contact bar).
+  '/': page('2026-12-14T08:53:04+05:00', 'd0145bec83b5'),
   // 13 Dec 2026: merged mobile sticky contact bar closing CTA with ProductsFilm.tsx reduced-motion
   // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
   // (ProductsFilm.tsx play() guard).

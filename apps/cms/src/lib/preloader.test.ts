@@ -25,14 +25,16 @@ import { escapeRegExp } from '../../regexEscape.mjs'
 type Visit = {
   webdriver?: boolean
   reducedMotion?: boolean
+  coarsePointer?: boolean
   navigation?: string | null
   referrer?: string
   host?: string
 }
 
-function run(visit: Visit): { shown: boolean; stored: number } {
+function run(visit: Visit): { shown: boolean; stored: number; clickListeners: number } {
   const attributes = new Map<string, string>()
   let stored = 0
+  let clickListeners = 0
   const storage = {
     setItem: () => {
       stored += 1
@@ -46,9 +48,16 @@ function run(visit: Visit): { shown: boolean; stored: number } {
       },
       referrer: visit.referrer ?? '',
     },
+    addEventListener: (type: string) => {
+      if (type === 'click' || type === 'pointerdown') clickListeners += 1
+    },
     navigator: { webdriver: visit.webdriver ?? false },
     matchMedia: (query: string) => ({
-      matches: query.includes('reduce') ? (visit.reducedMotion ?? false) : false,
+      matches: query.includes('reduce')
+        ? (visit.reducedMotion ?? false)
+        : query.includes('coarse')
+          ? (visit.coarsePointer ?? false)
+          : false,
     }),
     performance: {
       getEntriesByType: () =>
@@ -60,7 +69,7 @@ function run(visit: Visit): { shown: boolean; stored: number } {
     localStorage: storage,
   }
   new Function(...Object.keys(scope), PRELOADER_BOOT_SCRIPT)(...Object.values(scope))
-  return { shown: attributes.get('data-preload') === 'on', stored }
+  return { shown: attributes.get('data-preload') === 'on', stored, clickListeners }
 }
 
 describe('the /about preloader decides before the first paint', () => {
@@ -74,11 +83,14 @@ describe('the /about preloader decides before the first paint', () => {
     expect(run({ referrer: 'https://wear-run.com/products' }).shown).toBe(false)
   })
 
-  it('stays hidden on a reload or a step back, never under reduced motion or automation', () => {
+  it('stays hidden on a reload or a step back, never under reduced motion, automation, or coarse-pointer mobile', () => {
     expect(run({ navigation: 'reload' }).shown).toBe(false)
     expect(run({ navigation: 'back_forward' }).shown).toBe(false)
     expect(run({ reducedMotion: true }).shown).toBe(false)
     expect(run({ webdriver: true }).shown).toBe(false)
+    const mobile = run({ coarsePointer: true, referrer: 'https://www.google.com/' })
+    expect(mobile.shown).toBe(false)
+    expect(mobile.clickListeners).toBe(0)
   })
 
   it('stores nothing on the device, whatever it decides (the privacy page promises it)', () => {
