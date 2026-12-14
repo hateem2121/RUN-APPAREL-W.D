@@ -360,15 +360,19 @@ const WORDS_RU: Readonly<Record<string, string>> = {
     ],
   }),
   ...Object.fromEntries(
-    FAMILY_PAGES_RU.map(({ path, ...words }) => [
-      path,
-      sha({
-        words,
-        family: FAMILY_NAMES_RU[words.familySlug],
-        parts: ruComponents('FamilyLanding', 'ClientQuotes'),
-        quotesLabel: CASE_STUDIES_HUB_RU.title,
-      }),
-    ]),
+    FAMILY_PAGES_RU.map((page) => {
+      const { path, ...words } = page
+      return [
+        path,
+        sha({
+          words,
+          family: FAMILY_NAMES_RU[words.familySlug],
+          guides: rangeGuidePaths(page),
+          parts: ruComponents('FamilyLanding', 'ClientQuotes'),
+          quotesLabel: CASE_STUDIES_HUB_RU.title,
+        }),
+      ]
+    }),
   ),
   '/guides': sha({
     index: GUIDES_INDEX_RU,
@@ -401,6 +405,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
         topic,
         lede: FAQ_TOPIC_LEDE_RU,
         guides: FAQ_GUIDES[topic.path],
+        buyerPages: FAQ_BUYER_PAGES[topic.path],
         parts: ruComponents('FaqPages'),
       }),
     ]),

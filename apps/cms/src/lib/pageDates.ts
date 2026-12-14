@@ -65,35 +65,9 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  * lint run, and warnings never fail CI, so `noUnusedVariables` is an error since then.
  */
 
-/*
- * A TEST FIX, NOT NEW WORDS (owner approved the fix, 10 Dec 2026): PARSER_FINGERPRINT
- * (2026-12-10T15:30:20+05:00). The fingerprint took Russian out with a pattern that also cut
- * English code between two template literals whenever Russian lay between them. A parser finds the
- * Russian now (`pageDates.test.ts`), moving 17 pages' fingerprints while no word on them changed.
- * Replaced the last uses of Meta's domain tag (2026-12-08T15:36:37+05:00), press pattern-screen
- * photo (2026-12-10T14:38:23+05:00), glossary terms (2026-11-06T22:35:29+05:00), CLIENT_QUOTES_RU
- * (2026-12-10T15:28:49+05:00), and SUBJECT_LINKS (2026-12-10T15:15:55+05:00).
- */
-
 /**
- * The minimum-order guide's new title and description, "Minimum Order for Private Label Clothing"
- * (owner, 11 Dec 2026, `STANDARD_MINIMUM` in `companyFacts.ts`), on the three pages that list the
- * guides: the home page, the guides index and the journal. The same time as `bylines.ts`'s date for
- * that guide. It replaced three dates whose last uses these were: the home page's video-call button
- * and client quotes (2026-12-10 16:51), the guides index's five search titles (2026-12-10 15:16) and
- * the journal's football kit page (2026-12-06 13:37).
+ * The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit).
  */
-const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
-
-/**
- * The guides index with both changes of 11 Dec 2026, merged: the minimum-order guide's new title
- * (`MINIMUM_GUIDE_TITLE`) and the tech pack guide's "free template on request" description (owner,
- * #653, 09:00:18) met in one page at 2026-12-11T10:58:38+05:00. That date had no other use and
- * went on 12 Dec 2026, when the index's guide descriptions took the site-wide minimum
- * (`MINIMUM_SITEWIDE`, below).
- */
-
-/** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 /**
  * The access-and-polish fixes of the audit (28 Nov 2026): Community points to the benefits on
@@ -102,13 +76,35 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
  */
 const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 /**
- * Consolidation of PRs #732–#780 (2026-12-14): combines external contact link unification (#743),
- * Russian/English copy and metadata updates (#739, #741, #755, #766, #772, #775, #779), and
- * mobile/accessibility component refinements (#764, #778, #780). Measured `Asia/Karachi` time from
- * `date`. Replaced the last uses of CASE_LIVE_3D (2026-12-11T14:47:04+05:00), FILM_WATCH
- * (2026-12-12T15:48:00+05:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00), INQUIRY_CTAS_MERGED
- * (2026-12-13T01:12:17+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00), RU_PRIVACY_STITCH
- * (2026-12-12T13:29:49+05:00), and RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00).
+ * WCAG 2.2 SC 3.1.2 (Language of Parts, Technique H58): shared language tagging helper applied to
+ * English CMS specs, news links, case study facts, and fallback descriptions on Russian routes
+ * (2026-12-13). Replaces CASE_LIVE_3D (2026-12-11T14:47:04+05:00) and FILM_WATCH
+ * (2026-12-12T15:48:00+05:00), whose last uses moved here.
+ */
+const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
+
+/**
+ * The minimum-order guide's new title and description, "Minimum Order for Private Label Clothing"
+ * (owner, 11 Dec 2026, `STANDARD_MINIMUM` in `companyFacts.ts`), on the journal.
+ */
+const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
+
+/**
+ * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
+ * /faq/* topics, /glossary, and FamilyLanding.tsx's "Other ranges" bar, plus Buyer Library guides
+ * on the 5 family buyer pages. Measured `Asia/Karachi` time from `date`. Replaced the last uses of
+ * `PARSER_FINGERPRINT` (2026-12-10T15:30:20+05:00), `MINIMUM_SITEWIDE`
+ * (2026-12-12T10:21:11+05:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00), and
+ * `MOBILE_CONTACT_ROUTING` (2026-12-13T01:20:00+05:00).
+ */
+const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
+
+/**
+ * Consolidation of PRs #732–#780 (2026-12-14): combines external contact link unification (#769),
+ * hub JSON-LD and video still metadata (#756), and mobile 3D curtain / hero refinements (#780) on
+ * top of `origin/main`. Measured `Asia/Karachi` time from `date`. Replaced the last uses of
+ * `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00) and `TOP_GUIDES_SNIPPETS`
+ * (2026-12-14T08:40:37+05:00).
  */
 const CONSOLIDATION_732_780 = '2026-12-14T16:06:17+05:00'
 
@@ -126,134 +122,160 @@ const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
 const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Consolidation of PRs #732–#780 Russian page updates (measured Asia/Karachi time from `date`). */
+/** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
+const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
+/**
+ * Consolidation of PRs #732–#780 Russian page updates (#756, #769, #780; measured `Asia/Karachi`
+ * time from `date`). Replaced the last uses of `RU_PRIVACY_STITCH` (2026-12-12T13:29:49+05:00)
+ * and `RU_MINIMUM_METADATA` (2026-12-14T16:18:02+00:00).
+ */
 const RU_CONSOLIDATION_732_780 = '2026-12-14T16:09:18+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 14 Dec 2026: home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece test
-  // run) in `pageDescriptions.ts` (2026-12-14T08:40:50+05:00). Before: 12 Dec 2026
-  // (2026-12-12T22:56:35+05:00, merged HomePage `locale` for `websiteJsonLd(settings, locale)`
-  // at 2026-12-12T15:56:55+05:00 with mobile sticky contact bar and `/contact` CTA routing,
-  // MOBILE_CONTACT_ROUTING); MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients' words
-  // between №04 and №05 on 10 Dec (15:28:49), the parser-based fingerprint (PARSER_FINGERPRINT,
-  // 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and
-  // the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping map draws its
-  // routes with country names, and №03's first frame waits until it is on screen).
+  // 14 Dec 2026: merged home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece
+  // test run) in `pageDescriptions.ts` (2026-12-14T08:40:50+05:00) with WCAG 2.2 SC 3.1.2
+  // language tagging (#773, `LANG_TAGGING`, 2026-12-13T19:48:00-08:00); measured Asia/Karachi time
+  // after merge (2026-12-14T15:45:55+05:00). Before: HomePage `locale` for
+  // `websiteJsonLd(settings, locale)` (2026-12-12T15:56:55+05:00) and mobile sticky contact bar /
+  // `/contact` CTA routing (#733, MOBILE_CONTACT_ROUTING, 2026-12-13T01:20:00+05:00; merged
+  // 2026-12-12T22:56:35+05:00); MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients'
+  // words between №04 and №05 on 10 Dec (15:28:49), the parser-based fingerprint
+  // (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES); Meta's domain
+  // tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping
+  // map draws its routes with country names, and №03's first frame waits until it is on screen).
   '/': page(CONSOLIDATION_732_780, '6134f8b2f77f', RU_CONSOLIDATION_732_780, '5664ea350ffc'),
-  // 13 Dec 2026: merged in-page inquiry CTAs (`INQUIRY_CTAS_MERGED`) with ProductsFilm.tsx
-  // reduced-motion subscription (#728) and lazy `belowHero` gallery posters (#703); before:
-  // 21 Nov 2026 (ProductsFilm.tsx play() guard). Updated 14 Dec 2026 in consolidation (#732–#780).
+  // 14 Dec 2026: merged in-page inquiry CTAs (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged
+  // with #703 lazy below-hero product card posters at `INQUIRY_CTAS_MERGED`,
+  // 2026-12-13T01:12:17+05:00, and #728/#733 at 2026-12-13T02:28:29+05:00) with WCAG 2.2 SC 3.1.2
+  // language tagging (#773, `LANG_TAGGING`, 2026-12-13T19:48:00-08:00). Updated in consolidation
+  // (#769 ExternalContactLink, #780 mobile card refinements). Before: 2026-12-14T15:45:43+05:00,
+  // 2026-12-13T01:47:54+05:00, and 21 Nov 2026 (ProductsFilm.tsx play() guard,
+  // 2026-11-21T17:25:21+05:00).
   '/products': page(
     CONSOLIDATION_732_780,
     '71db4c8393d3',
     RU_CONSOLIDATION_732_780,
     '67eafedaff58',
   ),
-  // 13 Dec 2026: merged hero WhatsApp button and allowlisted `#inquiry-family-*` inquiry links on
-  // the seven buyer pages (`INQUIRY_CTAS_MERGED`). Updated 14 Dec 2026 in consolidation (#732–#780).
+  // 14 Dec 2026: merged product-line chips in "Other ranges" and Buyer Library guides on the 5
+  // family buyer pages (`BUYER_PAGE_LINKING`, 2026-12-14T08:41:41+05:00) with hero WhatsApp CTA
+  // and allowlisted `#inquiry-family-*` inquiry links (#732, `INQUIRY_CTAS_MERGED`,
+  // 2026-12-13T01:12:17+05:00) and `<ExternalContactLink>` (#769). Before:
+  // `BUYER_PAGE_LINKING_MERGED` / `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` /
+  // `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
     CONSOLIDATION_732_780,
     'fa28ffc825e1',
-    RU_SEO_TITLES,
-    '48549420f24d',
+    RU_BUYER_PAGE_LINKING,
+    '4371190eed16',
   ),
+  // 14 Dec 2026: merged buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`) with #759
+  // EN/RU activewear Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T18:06:02+05:00;
+  // RU updated in #759 commit c915a173, then #779 commit 98f093a9) and `<ExternalContactLink>`
+  // (#769).
   '/custom-activewear-manufacturer': page(
     CONSOLIDATION_732_780,
     '8f2789489ed7',
-    RU_CONSOLIDATION_732_780,
-    'f1b91a3e083f',
+    RU_BUYER_PAGE_LINKING,
+    '211d6490cee6',
   ),
   '/custom-outerwear-manufacturer': page(
     CONSOLIDATION_732_780,
     '40a11ca74a2b',
-    RU_SEO_TITLES,
-    'fbe943ccea6f',
-  ),
-  '/custom-sports-accessories-manufacturer': page(
-    CONSOLIDATION_732_780,
-    'df4ebbc4fbc1',
-    RU_SEO_TITLES,
-    '9d0422d3eb55',
-  ),
-  '/custom-soccer-ball-manufacturer': page(
-    CONSOLIDATION_732_780,
-    '6136232883f6',
-    RU_SEO_TITLES,
-    '32df227fabfa',
-  ),
-  '/custom-football-kit-manufacturer': page(
-    CONSOLIDATION_732_780,
-    '77000bff869d',
-    RU_SEO_TITLES,
-    '981244446889',
+    RU_BUYER_PAGE_LINKING,
+    '9733a06209d7',
   ),
   '/private-label-casual-wear-manufacturer': page(
     CONSOLIDATION_732_780,
     '3c52cd83ddde',
-    RU_SEO_TITLES,
-    '4e8c1c6f898c',
+    RU_BUYER_PAGE_LINKING,
+    '63a4cb34f8ad',
+  ),
+  '/custom-sports-accessories-manufacturer': page(
+    CONSOLIDATION_732_780,
+    'df4ebbc4fbc1',
+    RU_BUYER_PAGE_LINKING,
+    '8fd634643e3c',
+  ),
+  '/custom-soccer-ball-manufacturer': page(
+    CONSOLIDATION_732_780,
+    '6136232883f6',
+    RU_BUYER_PAGE_LINKING,
+    '3a2986d2f32d',
+  ),
+  '/custom-football-kit-manufacturer': page(
+    CONSOLIDATION_732_780,
+    '77000bff869d',
+    RU_BUYER_PAGE_LINKING,
+    '047cd91c40f5',
   ),
   // 2026-12-14: fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
-  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); updated in consolidation (#732–#780).
+  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS) and guides hub CollectionPage
+  // JSON-LD (#756); before: GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00),
+  // RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
   '/guides': page(CONSOLIDATION_732_780, '77919d086e16', RU_CONSOLIDATION_732_780, '02f77fafa33b'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(CONSOLIDATION_732_780, 'defc8ebd922c', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page(CONSOLIDATION_732_780, '3219f77c3d18', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
-  // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
+  '/press': page(LANG_TAGGING, 'defc8ebd922c', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
+  '/faq': page(BUYER_PAGE_LINKING, '3219f77c3d18', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    CONSOLIDATION_732_780,
+    BUYER_PAGE_LINKING,
     '83c526f54df2',
-    RU_TRIM_DESCRIPTIONS,
-    '0fd83430e43f',
+    RU_BUYER_PAGE_LINKING,
+    '6729291a14f2',
   ),
   '/faq/quality-and-certifications': page(
-    CONSOLIDATION_732_780,
+    BUYER_PAGE_LINKING,
     '6a40b5e7b78e',
-    RU_LAUNCH,
-    '98e4eb0be7ea',
+    RU_BUYER_PAGE_LINKING,
+    '6e0484614bdd',
   ),
   '/faq/shipping-and-importing': page(
-    CONSOLIDATION_732_780,
+    BUYER_PAGE_LINKING,
     '36f02e7c44c4',
-    RU_LAUNCH,
-    '52d525da4b02',
+    RU_BUYER_PAGE_LINKING,
+    'fa86bf3c7e42',
   ),
   '/faq/fabrics-and-printing': page(
-    CONSOLIDATION_732_780,
+    BUYER_PAGE_LINKING,
     '180e2b53bdce',
-    RU_LAUNCH,
-    '8f7bc33a6173',
+    RU_BUYER_PAGE_LINKING,
+    'bd9a15044ee9',
   ),
-  '/faq/working-with-us': page(CONSOLIDATION_732_780, '0cd5e1cfdf9e', RU_LAUNCH, '7b592e2bb86a'),
-  '/glossary': page(
-    CONSOLIDATION_732_780,
-    '23666a9a3e5e',
-    RU_CONSOLIDATION_732_780,
-    '94a32e760298',
+  '/faq/working-with-us': page(
+    BUYER_PAGE_LINKING,
+    '0cd5e1cfdf9e',
+    RU_BUYER_PAGE_LINKING,
+    '3261d6a2bd21',
   ),
+  '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea', RU_LAUNCH, 'fda027631a9d'),
-  '/case-studies': page(CONSOLIDATION_732_780, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
-  // 14 Dec 2026: `pageDescriptions.ts` (included in `/contact`'s fingerprint) aligned with
-  // STANDARD_MINIMUM (2026-12-14T08:40:50+05:00), merged with allowlisted `#inquiry-family-*`
-  // category context on /contact (`INQUIRY_CTAS_MERGED`). Before: 12 Dec 2026
-  // (2026-12-12T23:17:24+05:00, merged new-tab WhatsApp links with accessible indicators,
-  // WHATSAPP_NEW_TAB 2026-12-12T15:51:55+05:00 / prior merge 2026-12-12T21:38:36+05:00, with
-  // `data-contact-place` attributes #683, 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 /
-  // 2026-12-12T15:26:25+05:00, the mobile inquiry top WhatsApp/Email bar and split 3-step guide
-  // below the form #721, 2026-12-12T17:20:42+05:00 / 2026-12-12T15:56:56+05:00, and derived
-  // email/phone/non-blank input attributes #684, 2026-12-12T15:26:53+05:00). Before: WhatsApp
+  '/case-studies': page(LANG_TAGGING, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
+  // 14 Dec 2026: merged `pageDescriptions.ts` (included in `/contact`'s fingerprint) aligned with
+  // STANDARD_MINIMUM (2026-12-14T08:40:50+05:00; prior merge 2026-12-14T18:05:31+05:00) with shared
+  // FieldError live-region slots in ContactPage (#770, WCAG 2.2 SC 4.1.3 / ARIA19,
+  // 2026-12-14T18:06:04+05:00; prior 2026-12-14T08:42:50+05:00) and allowlisted `#inquiry-family-*`
+  // category context on /contact (#732, `INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00;
+  // `INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; prior merges 2026-12-12T23:47:46+05:00,
+  // 2026-12-12T21:55:56+05:00, 2026-12-12T17:20:38+05:00); measured Asia/Karachi time from `date`.
+  // Before: new-tab WhatsApp links and accessible indicators (#729, `WHATSAPP_NEW_TAB`,
+  // 2026-12-12T23:17:24+05:00; prior 2026-12-12T21:38:36+05:00 / 2026-12-12T15:51:55+05:00),
+  // `data-contact-place` attributes (#683, 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 /
+  // 2026-12-12T15:26:25+05:00), mobile inquiry top WhatsApp/Email bar and split 3-step guide below
+  // the form (#721, 2026-12-12T17:20:42+05:00 / 2026-12-12T15:56:56+05:00), and derived
+  // email/phone/non-blank input attributes (#684, 2026-12-12T15:26:53+05:00). Before: WhatsApp
   // link beside the form's Send button (2026-12-12T12:45:17+05:00), site-wide minimum
   // (MINIMUM_SITEWIDE), the subjects' link ids (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then
-  // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the
-  // form (owner, 2026-11-11T09:35:13+00:00), the phone became required
-  // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one
-  // phone number (2026-10-26T20:13:15+05:00).
+  // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form
+  // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
+  // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
+  // Russian /contact updated on 14 Dec 2026 (#741, commit 8c96fe9a, pageDescriptions.ru.ts);
+  // before: #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00) and RU_SEO_TITLES (2026-12-12T17:55:30+00:00).
   '/contact': page(CONSOLIDATION_732_780, 'c5c12f62c122', RU_CONSOLIDATION_732_780, 'f3e7972202b9'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
-  // the time `date` printed after the edit (2026-12-12T14:26:13+05:00). Updated 14 Dec 2026 in
-  // consolidation (#732–#780). Before: after the post-merge review (owner,
+  // the time `date` printed after the edit (2026-12-12T14:26:13+05:00). Updated in consolidation
+  // (#769 ExternalContactLink). Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
   // log beside Sentry in "Where it goes", and a retention line; the three sentences naming Stitch
   // Loop, the Google tool that can read what PostHog, Sentry and Cloudflare keep (owner's wording,
