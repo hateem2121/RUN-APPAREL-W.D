@@ -43,6 +43,8 @@ export const RU_PROOF_WORDS = {
   resetView: 'Сбросить вид',
   zoomIn: 'Увеличить',
   zoomOut: 'Уменьшить',
+  zoomOn: 'Масштабирование колесом мыши и жестом включено.',
+  zoomOff: 'Масштабирование колесом мыши и жестом выключено.',
 }
 
 /** The glossary's search box (GlossaryFilter, a client island). «из 71 термина», «из 72 терминов». */

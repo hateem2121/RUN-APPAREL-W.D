@@ -23,11 +23,22 @@ describe('the Russian garment page shell (2026-11-16)', () => {
     expect(INDEX).toMatch(/<title>/)
     expect(INDEX).toMatch(/<meta\s+name="description"/)
     expect(INDEX).toMatch(/<meta property="og:locale" content="en_US" \/>/)
-    // The preloader's two lines, as direct children of `.preloader__inner` (the selectors' `>`).
+    // The preloader's lines, inside `.preloader__inner`, including `.preloader__status`.
     expect(INDEX).toContain(
       `<div class="preloader__inner"><span class="visually-hidden">${WORDS_EN.preloader.sentence}</span><span class="label" aria-hidden="true">${WORDS_EN.preloader.label}</span>`,
     )
-    expect(SHELL_SELECTORS).toHaveLength(6)
+    expect(INDEX).toContain(
+      `<span class="mono preloader__status" aria-hidden="true">${WORDS_EN.preparingEllipsis.toUpperCase()}</span>`,
+    )
+    expect(INDEX).toMatch(/<noscript>[\s\S]*https:\/\/wear-run\.com\/contact[\s\S]*<\/noscript>/)
+    const doc = new DOMParser().parseFromString(INDEX, 'text/html')
+    for (const selector of SHELL_SELECTORS) {
+      expect(
+        doc.querySelector(selector),
+        `selector "${selector}" must match index.html`,
+      ).not.toBeNull()
+    }
+    expect(SHELL_SELECTORS).toHaveLength(8)
   })
 
   // 29 Nov 2026 (AI-mistake audit): the shell's preloader stayed English on all 240 Russian
@@ -36,6 +47,7 @@ describe('the Russian garment page shell (2026-11-16)', () => {
   it('the Russian shell says what the Russian page then draws', () => {
     expect(RU_SHELL.preloaderSentence).toBe(WORDS_RU.preloader.sentence)
     expect(RU_SHELL.preloaderLabel).toBe(WORDS_RU.preloader.label)
+    expect(RU_SHELL.preloaderStatus).toBe(WORDS_RU.preparingEllipsis)
   })
 
   it('says en_US for English, as index.html does, and ru_RU for Russian', () => {
@@ -43,10 +55,13 @@ describe('the Russian garment page shell (2026-11-16)', () => {
     expect(OG_LOCALE.ru).toBe('ru_RU')
   })
 
-  it('the Russian floor words are Russian', () => {
+  it('the Russian floor words are Russian and noscript links to the Russian contact page', () => {
     expect(RU_SHELL.title).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.description).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.preloaderSentence).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.preloaderLabel).toMatch(/[Ѐ-ӿ]/)
+    expect(RU_SHELL.preloaderStatus).toMatch(/[Ѐ-ӿ]/)
+    expect(RU_SHELL.noscriptText).toMatch(/[Ѐ-ӿ]/)
+    expect(RU_SHELL.noscriptContactUrl).toBe('https://wear-run.com/ru/contact')
   })
 })

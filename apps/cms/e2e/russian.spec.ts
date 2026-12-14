@@ -303,4 +303,14 @@ test.describe('what a screen reader hears on a Russian page', () => {
     await page.goto('/products')
     expect((await englishHeard(page)).length).toBeGreaterThan(0)
   })
+
+  test('English garment spec values on /ru carry lang="en" (WCAG 3.1.2)', async ({ page }) => {
+    await page.goto('/ru')
+    const specs = page.locator('.proof__specs dd')
+    const count = await specs.count()
+    expect(count).toBeGreaterThan(0)
+    for (let i = 0; i < count; i++) {
+      await expect(specs.nth(i)).toHaveAttribute('lang', 'en')
+    }
+  })
 })

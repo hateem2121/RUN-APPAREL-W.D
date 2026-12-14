@@ -823,6 +823,79 @@ test.describe('the lighting file', () => {
     expect(lightingRequests).toHaveLength(1)
     expect(diagnostics.join('\n')).not.toContain('environment-fallback')
   })
+
+  test('when it is truncated after the #? magic, the model stays in neutral light with no uncaught error', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = []
+    const diagnostics: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(String(error)))
+    page.on('console', (msg) => {
+      if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+    })
+    await page.route('**/env/studio-soft.hdr', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/octet-stream',
+        body: '#?RADIANCE\n',
+      }),
+    )
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+    await expect(page.locator(NOTICE)).toHaveCount(0)
+    expect(
+      await page.evaluate(
+        () =>
+          (document.querySelector('model-viewer') as { environmentImage?: string } | null)
+            ?.environmentImage,
+      ),
+    ).toBe('neutral')
+    expect(pageErrors).toEqual([])
+    expect(diagnostics.join('\n')).toContain('[viewer:environment-fallback]')
+    expect(diagnostics.join('\n')).toContain('not-hdr')
+  })
+
+  test('when it stalls past 4,000 ms, the model opens in neutral light with no uncaught error', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = []
+    const diagnostics: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(String(error)))
+    page.on('console', (msg) => {
+      if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+    })
+    let releaseHdr!: () => void
+    const hdrHold = new Promise<void>((resolve) => {
+      releaseHdr = resolve
+    })
+    await page.route('**/env/studio-soft.hdr', async (route) => {
+      await hdrHold
+      await route.abort('timedout').catch(() => {})
+    })
+
+    await page.clock.install()
+    try {
+      const hdrRequested = page.waitForRequest('**/env/studio-soft.hdr')
+      await page.goto('/n001/wine')
+      await hdrRequested
+      await page.clock.fastForward(4_500)
+      await page.clock.resume()
+      await waitForModel(page)
+      await expect(page.locator(NOTICE)).toHaveCount(0)
+      expect(
+        await page.evaluate(
+          () =>
+            (document.querySelector('model-viewer') as { environmentImage?: string } | null)
+              ?.environmentImage,
+        ),
+      ).toBe('neutral')
+      expect(pageErrors).toEqual([])
+      expect(diagnostics.join('\n')).toContain('[viewer:environment-fallback]')
+      expect(diagnostics.join('\n')).toContain('timeout')
+    } finally {
+      releaseHdr()
+    }
+  })
 })
 
 test.describe('the 3D view shows a focus ring', () => {
@@ -1250,9 +1323,11 @@ test('the offline shell caches the shell and never the garment', async ({ page }
 
   // POSITIVE CONTROL, and it is not optional: without it a worker that failed to
   // install at all would satisfy every assertion below by having an empty cache.
+  // The main stylesheet is inlined into index.html and no longer in SHELL, so check
+  // the precached shell scripts instead.
   expect(
-    state.cached.filter((path) => path.endsWith('.css')),
-    'the shell stylesheet must be cached, or the cache is simply empty',
+    state.cached.filter((path) => path.endsWith('.js')),
+    'the shell scripts must be cached, or the cache is simply empty',
   ).not.toEqual([])
 
   // The model really was downloaded — this is what makes the next assertion mean
