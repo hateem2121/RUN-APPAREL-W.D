@@ -1,3 +1,4 @@
+import '../../../(frontend)/editorial.css'
 // The Russian twin of app/(frontend)/glossary/page.tsx (Russian section, 2026-11-15): the same page,
 // the Russian words (lib/glossary.ru.ts) and locale="ru". Made from it by script.
 import type { Metadata } from 'next'
