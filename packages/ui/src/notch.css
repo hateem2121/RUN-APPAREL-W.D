@@ -1115,11 +1115,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-toggle__face--to-reduce {
+  :root:not([data-motion="full"]) .motion-toggle__face--to-reduce {
     display: none;
   }
 
-  .motion-toggle__face--to-resume {
+  :root:not([data-motion="full"]) .motion-toggle__face--to-resume {
     display: inline-flex;
   }
 }

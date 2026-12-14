@@ -566,4 +566,53 @@ test.describe('global reduced-motion toggle — the viewer', () => {
     expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
     await expect(page.getByRole('button', { name: 'Pause motion', exact: true })).toBeVisible()
   })
+
+  test('under OS reduced motion, clicking Resume motion sets data-motion="full", updates label and title, persists across reload, and toggles back', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    // Plain visit writes nothing to storage and starts with Resume motion visible.
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
+    expect(
+      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
+    ).toBeNull()
+
+    const motionBtn = page.locator('.motion-toggle')
+    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
+    await expect(resumeBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
+
+    // Click Resume motion -> sets data-motion="full", flips button to Pause motion.
+    await resumeBtn.click()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'full',
+    )
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('full')
+    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
+    await expect(pauseBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
+    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toHaveCount(0)
+
+    // Reload: pre-paint boot script restores data-motion="full".
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'full',
+    )
+    await expect(pauseBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
+
+    // Click Pause motion -> sets data-motion="reduced" and flips back to Resume motion.
+    await pauseBtn.click()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'reduced',
+    )
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
+    await expect(resumeBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
+  })
 })

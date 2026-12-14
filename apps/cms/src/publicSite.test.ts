@@ -65,9 +65,14 @@ const code = (...parts: string[]) => stripComments(read(...parts))
  * paragraph explaining why interpolate-size is NOT used. Third time that shape of
  * false positive appeared here — the fix is always to read the code, not the prose.
  */
-// With the about and factory pages' own sheet (2026-10-09, D36): the site's rules hold there too.
+// With the about-factory and section sheets (D35/D36): the site's rules hold across every one.
 const css = () =>
-  stripComments(read(FRONTEND, 'site.css')) + stripComments(read(FRONTEND, 'about-factory.css'))
+  stripComments(read(FRONTEND, 'site.css')) +
+  stripComments(read(FRONTEND, 'about-factory.css')) +
+  stripComments(read(FRONTEND, 'products.css')) +
+  stripComments(read(FRONTEND, 'contact.css')) +
+  stripComments(read(FRONTEND, 'editorial.css')) +
+  stripComments(read(FRONTEND, 'company.css'))
 
 /** The bar's stylesheet — shared with the 3D viewer since 2026-09-24 — comments blanked. */
 const barCss = () =>

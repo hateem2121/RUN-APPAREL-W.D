@@ -179,8 +179,9 @@
               tag.setAttribute('content', onPhone ? phone : page)
             }
           }
-          if (localStorage.getItem('run-motion') === 'reduced') {
-            document.documentElement.setAttribute('data-motion', 'reduced')
+          const motion = localStorage.getItem('run-motion')
+          if (motion === 'reduced' || motion === 'full') {
+            document.documentElement.setAttribute('data-motion', motion)
           }
         } catch {
           /* storage unavailable — system preference applies */

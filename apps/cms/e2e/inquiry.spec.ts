@@ -634,31 +634,33 @@ test.describe('the inquiry form', () => {
 
   test('while sending the button says so and a second press sends nothing', async ({ page }) => {
     await page.goto('/contact')
+    await scriptsHaveRun(page)
     await fillRequired(page)
-    /*
-     * ⚠️ THE NAVIGATION IS STOPPED IN THE PAGE, NOT HELD AT THE NETWORK. With the POST held by
-     * `page.route`, Playwright could not read the page at all while the browser was leaving it
-     * (measured 2026-10-01: an empty label, then a 30s timeout). A listener on `window` runs after
-     * the form's own, so it counts only the sends the form let through, then cancels each one.
-     */
-    await page.evaluate(() => {
-      const w = window as unknown as { sends: number }
-      w.sends = 0
-      window.addEventListener('submit', (event) => {
-        if (!event.defaultPrevented) w.sends += 1
-        event.preventDefault()
+    let sends = 0
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/contact/submit', async (route) => {
+      sends += 1
+      await held
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ to: '/contact?error=too-many#inquiry-problem' }),
       })
     })
     const send = page.locator('.inquiry-form button[type="submit"]')
     await send.click()
     await expect(send).toHaveText('Sending…')
     await expect(send).toHaveAttribute('aria-disabled', 'true')
+    // Text-only XHR submissions keep the progress bar hidden while in flight.
+    await expect(page.locator('.inquiry-form .form-progress')).toBeHidden()
     // `force`: Playwright will not press an `aria-disabled` control, but a person still can.
     await send.click({ force: true })
-    expect(
-      await page.evaluate(() => (window as unknown as { sends: number }).sends),
-      'a second press sent the inquiry again',
-    ).toBe(1)
+    expect(sends, 'a second press sent the inquiry again').toBe(1)
+    release()
+    await expect(send).toHaveText('Send inquiry')
   })
 
   /*
@@ -904,6 +906,139 @@ test.describe('the inquiry form', () => {
     await expect(page.locator('.form-notice--bad')).toContainText('25 MB')
   })
 
+  test('inline server refusals on /contact stay on the page, preserve inputs and files, reset Turnstile, and allow retry', async ({
+    page,
+  }) => {
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await fillRequired(page)
+    await form.locator('[name="company"]').fill('Northline Apparel')
+    await form.locator('[name="files"]').setInputFiles({
+      name: 'spring-hoodie-techpack.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
+    })
+    await expect(form.getByText('spring-hoodie-techpack.pdf', { exact: true })).toBeVisible()
+
+    // Track `inquiry-refused` custom event dispatches that reset Turnstile.
+    await page.evaluate(() => {
+      const w = window as unknown as { refusedEvents: number }
+      w.refusedEvents = 0
+      document.getElementById('inquiry-form')?.addEventListener('inquiry-refused', () => {
+        w.refusedEvents += 1
+      })
+    })
+
+    const refusals: { to: string; expectedText: string; invalidIds?: string[] }[] = [
+      {
+        to: '/contact?error=invalid&fields=phone#inquiry-problem',
+        expectedText:
+          'Your message has not been sent. Please check your phone number and send again.',
+        invalidIds: ['inquiry-phone'],
+      },
+      {
+        to: '/contact?error=files&reason=too-big#inquiry-problem',
+        expectedText: 'The files came to more than 25 MB in total.',
+      },
+      {
+        to: '/contact?error=too-many#inquiry-problem',
+        expectedText: 'That is several inquiries in a short time.',
+      },
+      {
+        to: '/contact?error=storage#inquiry-problem',
+        expectedText: 'We could not save your message.',
+      },
+    ]
+
+    let attempt = 0
+    await page.route('**/contact/submit', (route) => {
+      const current = refusals[attempt]
+      attempt += 1
+      if (current) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ to: current.to }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ to: '/contact?sent=1#inquiry-done' }),
+      })
+    })
+
+    const send = form.getByRole('button', { name: /^send inquiry$/i })
+    for (let i = 0; i < refusals.length; i += 1) {
+      const refusal = refusals[i]!
+      await send.click()
+      const alert = form.locator('#inquiry-problem[role="alert"]')
+      await expect(alert).toBeVisible()
+      await expect(alert).toContainText(refusal.expectedText)
+      await expect(alert).toBeFocused()
+      await expect(send).toHaveText('Send inquiry')
+      await expect(send).not.toHaveAttribute('aria-disabled', 'true')
+      await expect(page).toHaveURL(/\/contact$/)
+      // Inputs and attached files survive every refusal.
+      await expect(form.locator('[name="name"]')).toHaveValue('Dana Okafor')
+      await expect(form.locator('[name="company"]')).toHaveValue('Northline Apparel')
+      await expect(form.locator('[name="message"]')).toHaveValue('400 training tops.')
+      await expect(form.getByText('spring-hoodie-techpack.pdf', { exact: true })).toBeVisible()
+      for (const id of refusal.invalidIds ?? []) {
+        await expect(form.locator(`#${id}`)).toHaveAttribute('aria-invalid', 'true')
+      }
+      expect(
+        await page.evaluate(() => (window as unknown as { refusedEvents: number }).refusedEvents),
+      ).toBe(i + 1)
+    }
+
+    // Subsequent valid retry succeeds and navigates to the confirmation screen.
+    await send.click()
+    await expect(page.locator('.inquiry-done')).toBeVisible()
+  })
+
+  test('inline server refusal on /ru/contact renders Russian alert, keeps inputs, and lets retry succeed', async ({
+    page,
+  }) => {
+    await page.goto('/ru/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await fillRequired(page)
+
+    let attempt = 0
+    await page.route('**/contact/submit', (route) => {
+      attempt += 1
+      if (attempt === 1) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ to: '/ru/contact?error=invalid&fields=phone#inquiry-problem' }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ to: '/ru/contact?sent=1#inquiry-done' }),
+      })
+    })
+
+    const send = form.locator('button[type="submit"]')
+    await send.click()
+    const alert = form.locator('#inquiry-problem[role="alert"]')
+    await expect(alert).toBeVisible()
+    await expect(alert).toHaveText(
+      'Сообщение не отправлено. Проверьте номер телефона, затем отправьте форму ещё раз.',
+    )
+    await expect(alert).toBeFocused()
+    await expect(form.locator('#inquiry-phone')).toHaveAttribute('aria-invalid', 'true')
+    await expect(form.locator('[name="name"]')).toHaveValue('Dana Okafor')
+    await expect(form.locator('[name="message"]')).toHaveValue('400 training tops.')
+
+    await send.click()
+    await expect(page.locator('.inquiry-done')).toBeVisible()
+  })
+
   test.describe('with scripting off', () => {
     test.use({ javaScriptEnabled: false })
 
@@ -1007,6 +1142,27 @@ test.describe('the inquiry form', () => {
       await form.locator('[name="email"]').fill('ivan@почта.рф')
       await form.locator('[name="phone"]').fill('+44 7700 900123')
       expect(await form.evaluate((el) => (el as HTMLFormElement).checkValidity())).toBe(true)
+    })
+
+    test('plain POST refusal redirects via HTTP 303 to #inquiry-problem with field-specific notice', async ({
+      page,
+    }, testInfo) => {
+      await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+      await page.goto('/contact')
+      // Submit a phone with too few digits (passes HTML pattern, fails server 7-15 digit check).
+      await page.fill('.inquiry-form [name="name"]', 'No Script')
+      await page.fill('.inquiry-form [name="email"]', 'noscript@example.com')
+      await page.fill('.inquiry-form [name="phone"]', '123')
+      await page.fill('.inquiry-form [name="message"]', 'Sent without JS.')
+
+      const responsePromise = page.waitForResponse((res) => res.url().endsWith('/contact/submit'))
+      await page.locator('.inquiry-form button[type="submit"]').click()
+      const response = await responsePromise
+      expect(response.status()).toBe(303)
+      await expect(page).toHaveURL(/\/contact\?error=invalid&fields=phone#inquiry-problem$/)
+      await expect(page.locator('#inquiry-problem')).toHaveText(
+        'Your message has not been sent. Please check your phone number and send again.',
+      )
     })
   })
 })
