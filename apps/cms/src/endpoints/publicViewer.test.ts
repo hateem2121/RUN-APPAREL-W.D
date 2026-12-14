@@ -1,5 +1,7 @@
 import type { PayloadRequest } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { keptRenders } from '../../pageCache.mjs'
+import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
 import { publicViewerDefaultColourEndpoint, publicViewerEndpoint } from './publicViewer'
 import { __clearRelatedCache } from './relatedGarments'
 import { __clearViewerCache } from './viewerCache'
@@ -654,5 +656,86 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     expect(JSON.stringify(withJoin(PRODUCT))).toContain('N001-export.glb')
     expect(before).not.toContain('N001-export.glb')
     expect(before).toContain('"n002"')
+  })
+
+  it('projects only related-card fields in D1 (excludes glbAsset) and passes req into payload.find()', async () => {
+    const { req, find } = reqCounting()
+    const res = await withColour(req)
+    expect(res.status).toBe(200)
+    const relatedCall = find.mock.calls.find(([args]) => !Array.isArray(args?.where?.and))?.[0] as
+      | {
+          select?: Record<string, unknown>
+          pagination?: boolean
+          joins?: boolean
+          depth?: number
+          req?: unknown
+        }
+      | undefined
+    expect(relatedCall).toBeDefined()
+    expect(relatedCall?.pagination).toBe(false)
+    expect(relatedCall?.joins).toBe(false)
+    expect(relatedCall?.depth).toBe(1)
+    expect(relatedCall?.req).toBe(req)
+    expect(relatedCall?.select).toEqual({
+      slug: true,
+      productName: true,
+      productCode: true,
+      category: true,
+      status: true,
+      sortOrder: true,
+      posterFallback: true,
+      colourways: {
+        slug: true,
+        active: true,
+        renderImage: true,
+        posterPreview: true,
+      },
+    })
+    expect(relatedCall?.select).not.toHaveProperty('glbAsset')
+    expect(relatedCall?.select?.colourways).not.toHaveProperty('glbAsset')
+  })
+
+  it('reuses the 60s related-garment cache across kept draws for the same content version, and refreshes when the version changes', async () => {
+    const listReads = (find: ReturnType<typeof vi.fn>) =>
+      find.mock.calls.filter(([args]) => !Array.isArray(args?.where?.and)).length
+
+    const makeKeptReq = (colourSlug: string, copyKey?: string) => {
+      const { req, find } = reqCounting()
+      req.routeParams = { productSlug: 'n001', colourSlug }
+      if (copyKey) {
+        ;(req as unknown as { headers: Headers }).headers = new Headers({
+          [COPY_KEY_HEADER]: copyKey,
+        })
+      }
+      return { req, find }
+    }
+
+    const v42a = makeKeptReq(
+      'wine',
+      'pages/cms.wear-run.help/shape-abc/42/api/public/viewer/n001/wine',
+    )
+    const v42b = makeKeptReq(
+      'navy',
+      'pages/cms.wear-run.help/shape-abc/42/api/public/viewer/n001/navy',
+    )
+    const v43 = makeKeptReq(
+      'wine',
+      'pages/cms.wear-run.help/shape-abc/43/api/public/viewer/n001/wine',
+    )
+    const unversioned = makeKeptReq('navy')
+
+    await keptRenders().run({ spoiled: false }, () => withColour(v42a.req))
+    expect(listReads(v42a.find)).toBe(1)
+
+    await keptRenders().run({ spoiled: false }, () => withColour(v42b.req))
+    expect(listReads(v42b.find), 'same content version reuses the 60s cache').toBe(0)
+
+    await keptRenders().run({ spoiled: false }, () => withColour(v43.req))
+    expect(listReads(v43.find), 'new content version refreshes from D1').toBe(1)
+
+    await keptRenders().run({ spoiled: false }, () => withColour(unversioned.req))
+    expect(listReads(unversioned.find), 'missing version header falls back to fresh D1 read').toBe(
+      1,
+    )
   })
 })
