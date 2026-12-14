@@ -99,7 +99,7 @@ export default async function RussianLayout({ children }: { children: React.Reac
         <ConsentBanner
           copy={chrome.consent}
           privacyHref={chrome.footerLinks.find((link) => link.consent)?.href ?? '/ru/privacy'}
-          label="Выбор файлов cookie"
+          label={chrome.consent.label}
         />
         <ContactClicks email={settings.email} />
         <NavProgress lang="ru" />

@@ -193,6 +193,7 @@ export const CONSENT_ANSWERED_EVENT = 'run:consent-answered'
  * visitor chooses (`consent.test.ts`).
  */
 export const CONSENT_COPY = {
+  label: 'Cookie choice',
   text: 'May we count your visit? If you accept, Google Analytics, Apollo, PostHog, Ahrefs and Meta count it, and Meta may show you our ads. Nothing is stored until you choose.',
   accept: 'Accept',
   decline: 'Decline',

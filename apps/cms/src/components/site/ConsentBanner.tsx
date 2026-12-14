@@ -69,7 +69,7 @@ const cookieJar = (): CookieJar => ({
 export function ConsentBanner({
   copy = CONSENT_COPY,
   privacyHref = '/privacy#cookies',
-  label = 'Cookie choice',
+  label = copy.label,
 }: {
   /** The Russian section passes its own words and /ru link (lib/i18n/chrome.ts). */
   copy?: { readonly [K in keyof typeof CONSENT_COPY]: string }

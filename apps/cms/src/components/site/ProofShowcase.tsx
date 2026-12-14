@@ -18,6 +18,7 @@ import { LiveGarment, type PickedFrom, pointIn } from './LiveGarment'
 import { ProductPoster } from './ProductPoster'
 import { garmentColour, productPictureAltRu } from '../../lib/i18n/garmentColour'
 import { RU_PROOF_WORDS } from '../../lib/i18n/islandWords'
+import { englishLangAttr } from '../../lib/i18n/langAttr'
 import { useLocale } from '../../lib/i18n/uiClient'
 
 /** What №03 needs of its garment: one published product with a poster. */
@@ -35,6 +36,8 @@ export type ProofProduct = {
 export type ProofDetails = {
   /** "Women's Crop Hoodie": the garment's plain type, `''` when none is typed. */
   type: string
+  /** Set to `'en'` when `type` fell back to English on a Russian route. */
+  typeLang?: 'en'
   rows: readonly (readonly [label: string, value: string])[]
 }
 
@@ -230,19 +233,30 @@ export function ProofShowcase({
       {product && details && details.rows.length > 0 ? (
         <div className="proof__details">
           <p className="proof__label">
-            {ru
-              ? details.type
-                ? `${RU_PROOF_WORDS.reference} · ${details.type}`
-                : RU_PROOF_WORDS.reference
-              : details.type
-                ? `This reference · ${details.type}`
-                : 'This reference'}
+            {ru ? (
+              details.type ? (
+                <>
+                  {RU_PROOF_WORDS.reference} ·{' '}
+                  {details.typeLang ? (
+                    <span lang={details.typeLang}>{details.type}</span>
+                  ) : (
+                    details.type
+                  )}
+                </>
+              ) : (
+                RU_PROOF_WORDS.reference
+              )
+            ) : details.type ? (
+              `This reference · ${details.type}`
+            ) : (
+              'This reference'
+            )}
           </p>
           <dl className="proof__specs">
             {details.rows.map(([name, value]) => (
               <div key={name}>
                 <dt>{name}</dt>
-                <dd>{value}</dd>
+                <dd {...englishLangAttr(ru)}>{value}</dd>
               </div>
             ))}
           </dl>
