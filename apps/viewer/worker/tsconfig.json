@@ -17,6 +17,8 @@
   },
   "include": [
     "index.ts",
+    "pageLanguage.ts",
+    "russianAssets.ts",
     "preview.ts",
     "og-cards.ts",
     "securityHeaders.ts",

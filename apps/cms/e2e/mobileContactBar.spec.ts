@@ -101,7 +101,9 @@ test.describe('Mobile sticky contact bar', () => {
     await page.goto('/products')
     await scriptsHaveRun(page)
 
+    // Scroll past the /products hero CTA so the sticky bar appears while browsing the catalogue.
     const aside = bar(page)
+    await page.evaluate(() => window.scrollTo(0, 700))
     await expect(aside).not.toHaveAttribute('data-tucked', '')
     await expect(aside).toBeVisible()
 
@@ -110,8 +112,8 @@ test.describe('Mobile sticky contact bar', () => {
     await expect(aside).toHaveAttribute('data-tucked', '')
     await expect(aside.locator('a').first()).toHaveAttribute('tabindex', '-1')
 
-    // Scroll back to top: bar returns.
-    await page.evaluate(() => window.scrollTo(0, 0))
+    // Scroll back into the catalogue: bar returns.
+    await page.evaluate(() => window.scrollTo(0, 700))
     await expect(aside).not.toHaveAttribute('data-tucked', '')
     await expect(aside).toBeVisible()
   })
@@ -124,6 +126,7 @@ test.describe('Mobile sticky contact bar', () => {
     await page.setViewportSize(MOBILE_390)
     await page.goto('/products')
     await scriptsHaveRun(page)
+    await page.evaluate(() => window.scrollTo(0, 700))
     await afterCurtain(page)
 
     const consent = page.locator('.consent')
@@ -154,7 +157,9 @@ test.describe('Mobile sticky contact bar', () => {
 })
 
 test.describe('Contact CTA routing and in-page WhatsApp actions', () => {
-  for (const path of ['/', '/custom-activewear-manufacturer', '/guides/tech-pack-template']) {
+  // Buyer pages carry an allowlisted `#inquiry-family-<slug>` hash to pre-select the category
+  // (`inquiry.spec.ts`); pages without a family slug route straight to `/contact`.
+  for (const path of ['/', '/products', '/guides/tech-pack-template']) {
     test(`${path}: primary CTA navigates to /contact showing hero Email us and WhatsApp us above the fold`, async ({
       page,
     }) => {
@@ -227,6 +232,9 @@ test.describe('WhatsApp contact_click consent gating', () => {
     await page.setViewportSize(MOBILE_390)
     await page.goto('/products')
     await scriptsHaveRun(page)
+    // Scroll past the /products hero CTA so the sticky bar is visible and interactive.
+    await page.evaluate(() => window.scrollTo(0, 700))
+    await expect(bar(page)).not.toHaveAttribute('data-tucked', '')
 
     // Prevent external navigation while letting capture-phase watchContactClicks run.
     await page.evaluate(() => {

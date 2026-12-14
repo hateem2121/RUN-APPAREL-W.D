@@ -3,11 +3,12 @@ import { LEGAL_NAME, RELATIONSHIP, WHAT_WE_ARE, WHAT_WE_MAKE } from './companyFa
 import { ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { bylineFor } from './bylines'
+import { AUTHOR_JOB_TITLES_RU } from './bylines.ru'
 import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import type { GuideBlock, GuideTool } from './guides'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { BALL_WORDS_RU, CBM_WORDS_RU, GSM_WORDS_RU, YARN_WORDS_RU } from './guideTools.ru'
-import { type Locale, ruPath } from './locale'
+import { hasRussianTwin, type Locale, ruPath } from './locale'
 import { SITE_NAME, SITE_ORIGIN, garmentPagesFor, metaTitleOf } from './seo'
 import { SHARE_IMAGE, shareCardFor, shareImageUrl } from './shareImages'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
@@ -124,7 +125,7 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
     // viewer's theme. On 4 Dec 2026 Google showed it as pale volt letters (owner, 2026-12-04).
     logo: settings.logoUrl ? `${SITE_ORIGIN}${settings.logoUrl}` : `${SITE_ORIGIN}/logo-square.png`,
     // The home page's share picture (polish X14): `og-default.png` showed the old address.
-    image: shareImageUrl(shareCardFor('/'), SITE_ORIGIN),
+    image: shareImageUrl(shareCardFor('/', locale), SITE_ORIGIN),
     email: settings.email,
     ...(telephone ? { telephone } : {}),
     address: {
@@ -471,6 +472,15 @@ export function articleJsonLd(article: ArticleInput) {
   return articleData('Article', article)
 }
 
+function authorJobTitle(jobTitle: string, locale: Locale): string {
+  if (locale === 'en') return jobTitle
+  const localized = AUTHOR_JOB_TITLES_RU[jobTitle]
+  if (!localized) {
+    throw new Error(`bylines.ru.ts: no Russian for the author job title "${jobTitle}"`)
+  }
+  return localized
+}
+
 /**
  * A buyer guide as an `Article` (findability audit, 2026-10-08), from the facts its byline prints
  * (`bylines.ts`): first published, last changed, and who wrote it. Google's Article guide (updated
@@ -499,8 +509,8 @@ export function guideArticleJsonLd(
       byline?.author.kind === 'person'
         ? {
             name: byline.author.name,
-            jobTitle: byline.author.jobTitle,
-            url: `${SITE_ORIGIN}${byline.author.path}`,
+            jobTitle: authorJobTitle(byline.author.jobTitle, locale),
+            url: `${SITE_ORIGIN}${locale === 'ru' && hasRussianTwin(byline.author.path) ? ruPath(byline.author.path) : byline.author.path}`,
           }
         : null,
   })
@@ -700,7 +710,7 @@ export function aboutPageJsonLd(
     description: page.description,
     about: { '@id': `${SITE_ORIGIN}/#organization` },
     mainEntity: { '@id': `${SITE_ORIGIN}/#organization` },
-    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    isPartOf: { '@id': locale === 'ru' ? `${SITE_ORIGIN}/ru#website` : `${SITE_ORIGIN}/#website` },
     ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
   }
 }
@@ -737,7 +747,7 @@ export function factoryPageJsonLd(
     description: page.description,
     about: { '@id': `${SITE_ORIGIN}/#organization` },
     ...(image.length > 0 ? { primaryImageOfPage: image[0], image } : {}),
-    isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+    isPartOf: { '@id': locale === 'ru' ? `${SITE_ORIGIN}/ru#website` : `${SITE_ORIGIN}/#website` },
     ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
   }
 }
@@ -754,14 +764,17 @@ export function buyerQuestionsDatasetJsonLd(
   guide: { path: string; title: string; description: string },
   window: { start: string; end: string | null },
   csvPath: string,
+  locale: Locale = 'en',
 ) {
+  const path = locale === 'ru' ? ruPath(guide.path) : guide.path
   return {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
-    '@id': `${SITE_ORIGIN}${guide.path}#dataset`,
+    '@id': `${SITE_ORIGIN}${path}#dataset`,
     name: guide.title,
     description: guide.description,
-    url: `${SITE_ORIGIN}${guide.path}`,
+    url: `${SITE_ORIGIN}${path}`,
+    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
     creator: { '@id': `${SITE_ORIGIN}/#organization` },
     license: 'https://creativecommons.org/licenses/by/4.0/',
     isAccessibleForFree: true,

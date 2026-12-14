@@ -88,6 +88,33 @@ test('under automation there is no curtain', async ({ page, browserName }) => {
   await expect(page.locator('.preloader')).toBeHidden()
 })
 
+for (const path of ['/', '/ru'] as const) {
+  test(`on a coarse-pointer mobile visit (${path}), the curtain never activates or intercepts taps`, async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'isMobile coarse-pointer emulation is Chromium-only')
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'no-preference',
+    })
+    const page = await context.newPage()
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', { get: () => false })
+    })
+    await page.goto(path)
+    const state = await page.evaluate(() => ({
+      preload: document.documentElement.getAttribute('data-preload'),
+      curtain: (window as { __runCurtain?: unknown }).__runCurtain ?? null,
+    }))
+    expect(state).toEqual({ preload: null, curtain: null })
+    await expect(page.locator('.preloader')).toBeHidden()
+    await context.close()
+  })
+}
+
 /*
  * A visitor who acts ends the curtain (12 Nov 2026, A5 and A8). Live, Tab twice under the curtain
  * focused "RUN APPAREL" and "Products" behind it (WCAG 2.2 SC 2.4.11), and a tap reached whatever
