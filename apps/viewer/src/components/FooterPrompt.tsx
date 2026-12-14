@@ -1,4 +1,3 @@
-import '@run-apparel/ui/footer-prompt.css'
 import {
   type ChromeWords,
   type FooterHours,
@@ -17,11 +16,12 @@ import { useEffect, useState } from 'react'
  * page (2026-10-17, home page audit Q11), so the garment pages show it too, beside their own
  * "Ask about this garment".
  *
- * ⚠️ LOADED AFTER THE PAGE HAS PAINTED, WITH ITS OWN STYLESHEET. `Footer.tsx` imports this file
- * lazily, so `footer-prompt.css` arrives with it and never joins the stylesheet that holds a garment
- * page's first paint (2,400 ms on slow 3G, apps/viewer/e2e/firstPaint.spec.ts; 37 more compressed
- * bytes there once cost a whole 150 ms step). The footer is far below the first screen, so the
- * prompt is in place long before anyone scrolls to it.
+ * ⚠️ LOADED AFTER THE PAGE HAS PAINTED, WITH THE FOOTER'S STYLESHEET. `App.tsx` imports `Footer.tsx`
+ * lazily, and `Footer.tsx` statically imports this file alongside `footer.css` and
+ * `footer-prompt.css`, so both stylesheets arrive in one cached asset chunk and never join the
+ * inlined stylesheet that holds a garment page's first paint (2,400 ms on slow 3G,
+ * apps/viewer/e2e/firstPaint.spec.ts). The footer is far below the first screen, so it is in place
+ * long before anyone scrolls to it.
  */
 
 /** The volt tab on the slab's edge, to the website's Contact page (this page is never Contact). */

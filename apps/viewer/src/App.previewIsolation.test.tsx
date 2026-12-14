@@ -249,9 +249,16 @@ describe('App colourway hover preview isolation via StageBand', () => {
       await vi.dynamicImportSettled()
       await flushMicrotasks(6)
     })
+    // LazyFooter resolves via dynamic import() on mount; flush one more act turn so
+    // its Suspense boundary commits before we snapshot the sibling render baseline.
+    await act(async () => {
+      await vi.dynamicImportSettled()
+      await flushMicrotasks(10)
+    })
 
     const blackTab = host.querySelector('#colourway-tab-black') as HTMLButtonElement | null
     expect(blackTab).not.toBeNull()
+    expect(renderCounts.Footer).toBeGreaterThan(0)
 
     const baseline = { ...renderCounts }
 
