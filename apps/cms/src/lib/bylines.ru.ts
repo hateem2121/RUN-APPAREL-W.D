@@ -10,3 +10,11 @@ export const AUTHOR_ROLES_RU: Readonly<Record<string, string>> = {
   'HR, RUN APPAREL': 'Отдел кадров, RUN APPAREL',
   'Content Team, RUN APPAREL': 'Контент-команда RUN APPAREL',
 }
+
+/**
+ * The Russian for each person author's `jobTitle` in `bylines.ts`, matching the title printed on
+ * `/ru/about` (`aboutPages.ru.ts`) and in Russian guide prose (`guides.ru.ts`).
+ */
+export const AUTHOR_JOB_TITLES_RU: Readonly<Record<string, string>> = {
+  'Business Development Director': 'Директор по развитию бизнеса',
+}

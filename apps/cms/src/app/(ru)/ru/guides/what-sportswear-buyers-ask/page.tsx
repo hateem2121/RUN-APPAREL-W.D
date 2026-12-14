@@ -40,6 +40,7 @@ export default async function WhatSportswearBuyersAskPage() {
           guide,
           { start: WINDOW_START_ISO, end: COUNT_DATE_ISO },
           CSV_PATH,
+          'ru',
         )}
       />
       <GuidePage locale="ru" guide={guide} cards={await getProductCards()} />
