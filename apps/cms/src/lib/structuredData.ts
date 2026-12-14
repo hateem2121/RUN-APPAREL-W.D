@@ -1,5 +1,12 @@
 import { formatPhoneForDisplay, normalizeWhatsAppNumber, POSTAL_ADDRESS } from '@run-apparel/shared'
-import { LEGAL_NAME, RELATIONSHIP, WHAT_WE_ARE, WHAT_WE_MAKE } from './companyFacts'
+import {
+  FACTS,
+  LEGAL_NAME,
+  RELATIONSHIP,
+  STANDARD_MINIMUM,
+  WHAT_WE_ARE,
+  WHAT_WE_MAKE,
+} from './companyFacts'
 import { ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { bylineFor } from './bylines'
@@ -47,6 +54,14 @@ export { formatAddress, POSTAL_ADDRESS } from '@run-apparel/shared'
  */
 /** A phrase that starts a sentence, with its first letter capitalized. */
 const capitalized = (phrase: string): string => phrase.charAt(0).toUpperCase() + phrase.slice(1)
+
+const factValue = (prefix: string): string => {
+  const found = FACTS.find((entry) => entry.label.startsWith(prefix))
+  if (!found) throw new Error(`structuredData.ts: no fact "${prefix}"`)
+  return found.value
+}
+const FIRST_ORDER_MINIMUM = factValue('Minimum order')
+const MONTHLY_CAPACITY = factValue('Pieces per month')
 
 function alternateNames(settings: PublicSiteSettings): { alternateName?: string[] } {
   const names = [settings.companyName.trim(), LEGAL_NAME].filter(
@@ -162,8 +177,9 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
     description:
       locale === 'ru'
         ? ORGANIZATION_DESCRIPTION_RU
-        : `${SITE_NAME} is a ${WHAT_WE_ARE}. ${capitalized(WHAT_WE_MAKE)}, made to order from 50 ` +
-          'pieces per style, with capacity for 100,000 pieces a month. A 3D reference a customer ' +
+        : `${SITE_NAME} is a ${WHAT_WE_ARE}. ${capitalized(WHAT_WE_MAKE)}, made to order from ` +
+          `${STANDARD_MINIMUM} pieces per style (${FIRST_ORDER_MINIMUM}-piece first-order test run), ` +
+          `with capacity for ${MONTHLY_CAPACITY} pieces a month. A 3D reference a customer ` +
           'can turn and inspect before a sample is cut is available on request.',
     /*
      * How RUN APPAREL and DURUS INDUSTRIES relate, in the sentence the pages say (`RELATIONSHIP`;
