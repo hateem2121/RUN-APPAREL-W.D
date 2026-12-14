@@ -1,3 +1,4 @@
+import '../company.css'
 import type { Metadata } from 'next'
 import { OnThisPage, type PageSection } from '../../../components/site/OnThisPage'
 import { getSiteSettings } from '../../../lib/content'

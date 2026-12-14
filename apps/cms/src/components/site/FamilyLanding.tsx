@@ -1,3 +1,4 @@
+import '../../app/(frontend)/products.css'
 import {
   normalizeWhatsAppNumber,
   PRODUCT_LINE_LABELS_RU,
