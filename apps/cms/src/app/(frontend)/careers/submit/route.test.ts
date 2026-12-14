@@ -13,13 +13,17 @@ import { __resetInquiryRate } from '../../../../lib/inquiryRate'
  * (always `hr@`), the optional email, the one CV and the counters of its own.
  */
 
-const payload = vi.hoisted(() => ({
-  create: vi.fn(),
-  update: vi.fn(),
-  findGlobal: vi.fn(),
+const { payload, getCloudflareContext } = vi.hoisted(() => ({
+  payload: {
+    create: vi.fn(),
+    update: vi.fn(),
+    findGlobal: vi.fn(),
+  },
+  getCloudflareContext: vi.fn(),
 }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => payload) }))
+vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
 
 const fetchMock = vi.fn()
 
@@ -63,6 +67,7 @@ beforeEach(() => {
   __resetApplicationRate()
   __resetInquiryRate()
   __resetRefusalCounts()
+  getCloudflareContext.mockReset().mockRejectedValue(new Error('no cloudflare context'))
   payload.create.mockReset().mockResolvedValue({ id: 9 })
   payload.update.mockReset().mockResolvedValue({})
   payload.findGlobal.mockReset().mockResolvedValue({ email: 'sales@example.com' })
@@ -376,5 +381,81 @@ describe('when something fails after the form is accepted', () => {
     })
     const res = await post()
     expect(where(res)).toContain('sent=1')
+  })
+})
+
+describe('post-save offloading via waitUntil', () => {
+  const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+  it('returns 303 immediately after storing the application and CV, and finishes post-save work in ctx.waitUntil', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    let releaseMail!: () => void
+    const mailGate = new Promise<void>((resolve) => {
+      releaseMail = resolve
+    })
+    fetchMock.mockImplementation(async () => {
+      await mailGate
+      return new Response('{}', { status: 200 })
+    })
+
+    const res = await post(GOOD, { cv: [new File([PDF], 'cv.pdf')] })
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/careers?sent=1#application-done')
+    expect(rowsOf('job-applications')).toHaveLength(1)
+    expect(rowsOf('application-files')).toHaveLength(1)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    expect(payload.update).not.toHaveBeenCalled()
+
+    releaseMail()
+    await pending
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(payload.update).toHaveBeenCalledWith({
+      collection: 'job-applications',
+      id: 9,
+      data: { notified: true },
+      overrideAccess: true,
+    })
+    expect(rowsOf('events')).toHaveLength(1)
+  })
+
+  it('does not include Resend or analytics latency in confirmation response time when ctx.waitUntil is present', async () => {
+    const D1_MS = 35
+    const RESEND_MS = 120
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    payload.create.mockImplementation(async () => {
+      await delay(D1_MS)
+      return { id: 9 }
+    })
+    payload.update.mockImplementation(async () => {
+      await delay(D1_MS)
+      return {}
+    })
+    fetchMock.mockImplementation(async () => {
+      await delay(RESEND_MS)
+      return new Response('{}', { status: 200 })
+    })
+
+    const started = performance.now()
+    const res = await post(GOOD)
+    const elapsed = performance.now() - started
+
+    expect(res.status).toBe(303)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    expect(elapsed).toBeLessThan(RESEND_MS)
+
+    await pending
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(rowsOf('events')).toHaveLength(1)
   })
 })

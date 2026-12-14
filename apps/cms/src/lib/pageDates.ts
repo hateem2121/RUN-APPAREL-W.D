@@ -131,10 +131,12 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 const INQUIRY_CTAS_MERGED = '2026-12-13T01:12:17+05:00'
 
 /**
- * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
- * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
+ * Top three guides snippet and targeted body copy upgrade (2026-12-14): /guides cards list the
+ * updated descriptions for fabric-and-garment-testing, yarn-count-and-denier, and
+ * how-soccer-balls-are-made. Measured `Asia/Karachi` time from `date`. Replaced
+ * GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), whose last use was /guides.
  */
-const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
+const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 13 Dec 2026: WCAG 2.2 SC 3.1.2 language tagging (#773, LANG_TAGGING, 2026-12-13T19:48:00-08:00)
@@ -168,9 +170,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(INQUIRY_CTAS_MERGED, '25587d1cb6f3'),
   '/custom-football-kit-manufacturer': page(INQUIRY_CTAS_MERGED, '0b117bb010d0'),
   '/private-label-casual-wear-manufacturer': page(INQUIRY_CTAS_MERGED, 'eea1eeaaa9c4'),
-  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
-  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
+  // 2026-12-14: fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
+  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); before: GUIDE_HEADLINES_AND_JSONLD
+  // (2026-12-12T15:57:21+05:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(TOP_GUIDES_SNIPPETS, '5d7304c82fe4'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
