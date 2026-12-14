@@ -13,7 +13,12 @@ import {
   UploadFeature,
 } from '@payloadcms/richtext-lexical'
 import type { Access, CollectionConfig } from 'payload'
-import { isAdmin, isAdminOrEditor, isSignedInPerson } from '../access/roles'
+import {
+  isAdminOrEditor,
+  isAdminOrEditorPerson,
+  isAdminPerson,
+  isSignedInPerson,
+} from '../access/roles'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
 import { JOURNAL_CLUSTERS, JOURNAL_RELATED_PAGES } from '../lib/journal'
 import {
@@ -94,9 +99,11 @@ export const JournalPosts: CollectionConfig = {
     read: publishedOrSignedIn,
     // Every draft lives in the version history; Payload sets no default here (any caller signed in).
     readVersions: isSignedInPerson,
+    // `create` keeps `isAdminOrEditor` so `scripts/publish-journal-post.mjs` can POST published
+    // posts with `CMS_API_KEY`; that script never PATCHes or DELETEs.
     create: isAdminOrEditor,
-    update: isAdminOrEditor,
-    delete: isAdmin,
+    update: isAdminOrEditorPerson,
+    delete: isAdminPerson,
   },
   hooks: {
     beforeChange: [lockPublishedSlug, markFirstPublished, requireShareImageSize],

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The tech pack guide's download form and the three guide tools (C1 and C6, owner approved every
@@ -225,6 +226,110 @@ test.describe('the tech pack template request', () => {
     await expect(page.locator('#template-problem')).toHaveCount(0)
   })
 
+  test('whitespace-only fields and dotless emails are stopped on the client', async ({ page }) => {
+    await page.goto(GUIDE)
+    await formScriptHasRun(page)
+    let posted = false
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith(`${GUIDE}/download`)) posted = true
+    })
+    await page.locator('#template-name').fill('   ')
+    await page.locator('#template-email').fill('buyer@localhost')
+    await page.locator('#template-company').fill('   ')
+    await page.locator('#template-country').fill('   ')
+    await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
+
+    await expect(page.locator('#template-name-error')).toHaveText('Enter your name.')
+    await expect(page.locator('#template-email-error')).toHaveText(
+      'Enter an email address like name@company.com.',
+    )
+    await expect(page.locator('#template-company-error')).toHaveText('Enter your company’s name.')
+    await expect(page.locator('#template-country-error')).toHaveText('Enter your country.')
+    expect(posted, 'whitespace/dotless form reached the server').toBe(false)
+  })
+
+  test('inline server refusal on EN and RU template guides focuses #template-problem and preserves all 6 fields and updates checkbox', async ({
+    page,
+  }) => {
+    for (const { path, button, to, expectedNotice } of [
+      {
+        path: GUIDE,
+        button: 'Request the template',
+        to: `${GUIDE}?error=invalid&fields=email,country#template-problem`,
+        expectedNotice:
+          'Your request has not been sent. Please check your company email address and country and try again.',
+      },
+      {
+        path: `/ru${GUIDE}`,
+        button: 'Запросить шаблон',
+        to: `/ru${GUIDE}?error=invalid&fields=email,country#template-problem`,
+        expectedNotice:
+          'Запрос не отправлен. Проверьте корпоративную почту и страну, затем попробуйте ещё раз.',
+      },
+    ]) {
+      await page.goto(path)
+      await formScriptHasRun(page)
+      await page.locator('summary.template-form__more-summary').click()
+      await fillForm(page)
+      await page.locator('#template-job').fill('Product Manager')
+      await page.locator('#template-whatsapp').fill('+44 7700 900123')
+      await page.locator('#template-updates').check()
+
+      await page.route(`**${GUIDE}/download`, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ to }),
+        }),
+      )
+
+      await pressAtRest(page.getByRole('button', { name: button }))
+      const notice = page.locator('#template-problem[role="alert"]')
+      await expect(notice).toBeVisible()
+      await expect(notice).toHaveText(expectedNotice)
+      await expect(notice).toBeFocused()
+      await expect(page.locator('#template-email')).toHaveAttribute('aria-invalid', 'true')
+      await expect(page.locator('#template-country')).toHaveAttribute('aria-invalid', 'true')
+      await expect(page.locator('#template-name')).not.toHaveAttribute('aria-invalid', 'true')
+      // All 6 fields and updates checkbox stay intact without a reload.
+      await expect(page).toHaveURL(new RegExp(`${path}$`))
+      await expect(page.locator('#template-name')).toHaveValue('Test Buyer')
+      await expect(page.locator('#template-email')).toHaveValue('buyer@e2e.example')
+      await expect(page.locator('#template-company')).toHaveValue('E2E Club')
+      await expect(page.locator('#template-country')).toHaveValue('Canada')
+      await expect(page.locator('#template-job')).toHaveValue('Product Manager')
+      await expect(page.locator('#template-whatsapp')).toHaveValue('+44 7700 900123')
+      await expect(page.locator('#template-updates')).toBeChecked()
+      await page.unroute(`**${GUIDE}/download`)
+    }
+  })
+
+  test('with scripting off, a plain POST refusal redirects via HTTP 303 to #template-problem with field-specific notice', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
+    await page.goto(GUIDE)
+    // Post directly without JS-only headers to verify 303 redirect and server-rendered field notice.
+    const res = await page.request.post(`${GUIDE}/download`, {
+      form: {
+        name: 'Test Buyer',
+        email: 'bad-email',
+        company: 'E2E Club',
+        country: '',
+      },
+      maxRedirects: 0,
+    })
+    expect(res.status()).toBe(303)
+    const location = res.headers().location ?? ''
+    expect(location).toContain(`${GUIDE}?error=invalid&fields=email,country#template-problem`)
+    await page.goto(location)
+    await expect(page.locator('#template-problem')).toHaveText(
+      'Your request has not been sent. Please check your company email address and country and try again.',
+    )
+    await context.close()
+  })
+
   test('the line beside the button links to the privacy page’s own section', async ({ page }) => {
     await page.goto(GUIDE)
     const link = page.getByRole('link', { name: 'Privacy notice.' })
@@ -238,8 +343,12 @@ test.describe('the tech pack template request', () => {
 })
 
 test.describe('the guides’ small tools (C6)', () => {
+  // Wait for hydration before typing/selecting: `templateDownload` joined WebKit on 12 Dec 2026,
+  // and under load `page.goto` resolves before React attaches handlers (e.g. carton calculator
+  // left `<output>` empty on PR #767's `site webkit 2/2`, matching `yarnConverter.spec.ts`).
   test('the GSM converter shows the draft’s figure, both ways', async ({ page }) => {
     await page.goto('/guides/sportswear-fabrics-and-weights#gsm-converter')
+    await scriptsHaveRun(page)
     const tool = page.locator('#gsm-converter')
     await tool.getByLabel('Fabric weight (grams per square meter)').fill('180')
     await expect(tool.locator('output')).toHaveText('180 GSM is 5.31 ounces per square yard.')
@@ -250,6 +359,7 @@ test.describe('the guides’ small tools (C6)', () => {
 
   test('the carton calculator rounds once, after the total', async ({ page }) => {
     await page.goto('/guides/shipping-and-import-duties#cbm-calculator')
+    await scriptsHaveRun(page)
     const tool = page.locator('#cbm-calculator')
     await tool.getByLabel('Length, in centimeters').fill('55')
     await tool.getByLabel('Width, in centimeters').fill('35')
@@ -267,6 +377,7 @@ test.describe('the guides’ small tools (C6)', () => {
 
   test('the ball size lookup answers from the chosen country’s list', async ({ page }) => {
     await page.goto('/guides/how-soccer-balls-are-made#ball-size-lookup')
+    await scriptsHaveRun(page)
     const tool = page.locator('#ball-size-lookup')
     await tool.getByLabel('Age group, as The FA names it').selectOption('Under 12 (Year 7)')
     await expect(tool.locator('output')).toHaveText(
