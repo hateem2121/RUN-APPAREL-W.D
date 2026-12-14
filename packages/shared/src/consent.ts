@@ -20,6 +20,8 @@
  * and the two apps pass their real `window` and `localStorage` in.
  */
 
+import { AUTOMATION_UA } from './analyticsBeacon.ts'
+
 /** One key, two possible values. Written only when a visitor presses a button. */
 export const CONSENT_STORAGE_KEY = 'run-consent'
 
@@ -381,7 +383,7 @@ export interface TrackerWindow {
     addEventListener?(type: string, listener: () => void): void
   }
   /** Where the page is being served from; absent in a test that does not care. */
-  location?: { hostname: string; href?: string }
+  location?: { hostname: string; href?: string; pathname?: string }
   /** For Global Privacy Control (`sendsGpc`) and `sendBeacon`; absent in a test that does not care. */
   navigator?: unknown
 }
@@ -694,8 +696,51 @@ export function loaderTiming(
 
 const POSTHOG_CAPTURE_PATH = `${POSTHOG_PROXY_PATH}/capture/`
 const POSTHOG_STORAGE_KEY = `ph_${POSTHOG_PROJECT_TOKEN}_posthog`
+const AUTOMATION_UA_RE = new RegExp(AUTOMATION_UA)
 
 type PostHogCaptureFn = (name: string, props: Record<string, unknown>) => void
+
+function isAutomatedBrowser(nav: unknown): boolean {
+  const n = nav as { webdriver?: unknown; userAgent?: unknown } | undefined
+  return Boolean(
+    n?.webdriver || (typeof n?.userAgent === 'string' && AUTOMATION_UA_RE.test(n.userAgent)),
+  )
+}
+
+function deviceType(nav: unknown): 'Desktop' | 'Mobile' | 'Tablet' | undefined {
+  const ua = (nav as { userAgent?: unknown } | undefined)?.userAgent
+  if (typeof ua !== 'string' || !ua) return undefined
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+    return 'Tablet'
+  }
+  if (/Mobi|iPhone|iPod|Android|Windows Phone/i.test(ua)) return 'Mobile'
+  return 'Desktop'
+}
+
+function posthogPathname(loc: TrackerWindow['location']): string | undefined {
+  if (typeof loc?.pathname === 'string' && loc.pathname) return loc.pathname
+  if (!loc?.href) return undefined
+  try {
+    const UrlCtor = (globalThis as { URL?: new (input: string) => { pathname: string } }).URL
+    if (UrlCtor) return new UrlCtor(loc.href).pathname || undefined
+  } catch {
+    /* invalid URL: omit $pathname */
+  }
+  return undefined
+}
+
+function parsePostHogState(raw: string): { distinctId?: string; sessionId?: string } {
+  const parsed = JSON.parse(raw) as { distinct_id?: unknown; $sesid?: unknown } | null
+  if (!parsed || typeof parsed !== 'object') return {}
+  const out: { distinctId?: string; sessionId?: string } = {}
+  if (typeof parsed.distinct_id === 'string' && parsed.distinct_id) {
+    out.distinctId = parsed.distinct_id
+  }
+  if (Array.isArray(parsed.$sesid) && typeof parsed.$sesid[1] === 'string' && parsed.$sesid[1]) {
+    out.sessionId = parsed.$sesid[1]
+  }
+  return out
+}
 
 function posthogCaptureFn(win: TrackerWindow): PostHogCaptureFn | null {
   const capture = (win.posthog as { capture?: unknown } | undefined)?.capture
@@ -716,37 +761,47 @@ function flushPostHogQueue(win: TrackerWindow): void {
 }
 
 /**
- * Reuse PostHog's existing anonymous `distinct_id` from storage or cookie when present, or
- * generate an ephemeral ID without writing anything to storage.
+ * Reuse PostHog's existing anonymous `distinct_id` and `$sesid` session ID from storage or cookie
+ * when present, or generate an ephemeral `distinct_id` without writing anything to storage.
  */
-function posthogDistinctId(win: TrackerWindow): string {
+function posthogIdentity(win: TrackerWindow): {
+  distinctId: string
+  sessionId: string | undefined
+} {
+  let distinctId: string | undefined
+  let sessionId: string | undefined
   try {
     const raw = win.localStorage?.getItem(POSTHOG_STORAGE_KEY)
     if (raw) {
-      const id = (JSON.parse(raw) as { distinct_id?: unknown }).distinct_id
-      if (typeof id === 'string' && id) return id
+      const state = parsePostHogState(raw)
+      distinctId = state.distinctId
+      sessionId = state.sessionId
     }
   } catch {
     /* storage blocked or malformed JSON */
   }
-  try {
-    const cookies = win.document.cookie ?? ''
-    for (const pair of cookies.split(';')) {
-      const eq = pair.indexOf('=')
-      if (eq < 0) continue
-      if (pair.slice(0, eq).trim() !== POSTHOG_STORAGE_KEY) continue
-      const parsed = JSON.parse(decodeURIComponent(pair.slice(eq + 1).trim())) as {
-        distinct_id?: unknown
+  if (!distinctId || !sessionId) {
+    try {
+      const cookies = win.document.cookie ?? ''
+      for (const pair of cookies.split(';')) {
+        const eq = pair.indexOf('=')
+        if (eq < 0 || pair.slice(0, eq).trim() !== POSTHOG_STORAGE_KEY) continue
+        const state = parsePostHogState(decodeURIComponent(pair.slice(eq + 1).trim()))
+        distinctId ??= state.distinctId
+        sessionId ??= state.sessionId
+        break
       }
-      if (typeof parsed.distinct_id === 'string' && parsed.distinct_id) return parsed.distinct_id
+    } catch {
+      /* cookies blocked or malformed JSON */
     }
-  } catch {
-    /* cookies blocked or malformed JSON */
   }
-  return (
-    win.crypto?.randomUUID?.() ??
-    `anon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-  )
+  return {
+    distinctId:
+      distinctId ??
+      win.crypto?.randomUUID?.() ??
+      `anon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+    sessionId,
+  }
 }
 
 function sendPostHogBeacon(win: TrackerWindow, payload: string): void {
@@ -772,8 +827,9 @@ function sendPostHogBeacon(win: TrackerWindow, payload: string): void {
 
 /**
  * Flush unsent PostHog lead events on `pagehide` / `visibilitychange` (hidden) when `array.js`
- * has not booted yet. Strictly gated by consent and `LIVE_HOSTNAME` (`wear-run.com`), and
- * deduplicated by `entry.sent` so an event sent by beacon is never sent again when `array.js` loads.
+ * has not booted yet. Strictly gated by consent, `LIVE_HOSTNAME` (`wear-run.com`), and
+ * non-automated browsers (`navigator.webdriver` and `AUTOMATION_UA`), and deduplicated by
+ * `entry.sent` so an event sent by beacon is never sent again when `array.js` loads.
  */
 function flushPostHogBeacon(win: TrackerWindow): void {
   if (!win.runTrackersStarted && !win.runTrackersPending) return
@@ -783,9 +839,11 @@ function flushPostHogBeacon(win: TrackerWindow): void {
     flushPostHogQueue(win)
     return
   }
-  if (win.location?.hostname !== LIVE_HOSTNAME) return
-  const distinctId = posthogDistinctId(win)
-  const currentUrl = win.location?.href
+  if (win.location?.hostname !== LIVE_HOSTNAME || isAutomatedBrowser(win.navigator)) return
+  const { distinctId, sessionId } = posthogIdentity(win)
+  const currentUrl = win.location.href
+  const pathname = posthogPathname(win.location)
+  const device = deviceType(win.navigator)
   for (const entry of queue) {
     if (entry.sent || !entry.beacon) continue
     entry.sent = true
@@ -796,7 +854,12 @@ function flushPostHogBeacon(win: TrackerWindow): void {
       properties: {
         ...entry.props,
         $process_person_profile: false,
+        $host: win.location.hostname,
+        $lib: 'web',
         ...(currentUrl ? { $current_url: currentUrl } : {}),
+        ...(pathname ? { $pathname: pathname } : {}),
+        ...(sessionId ? { $session_id: sessionId } : {}),
+        ...(device ? { $device_type: device } : {}),
       },
     })
     sendPostHogBeacon(win, payload)
