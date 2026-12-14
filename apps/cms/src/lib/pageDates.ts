@@ -162,7 +162,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // `#inquiry-family-*` inquiry links (`INQUIRY_CTAS_MERGED`, #732) with new-tab WhatsApp
   // indicators (#729) and `data-contact-place` (#683).
   '/custom-teamwear-manufacturer': page(EXTERNAL_CONTACT_HERO, '5e9b10700e01'),
-  '/custom-activewear-manufacturer': page(EXTERNAL_CONTACT_HERO, '435acf1156bb'),
+  // 14 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_HERO`) with
+  // updated EN/RU activewear headings and Pakistan export duty and shipping FAQs (#759).
+  '/custom-activewear-manufacturer': page('2026-12-14T19:35:18+05:00', 'b6b0d3121d52'),
   '/custom-outerwear-manufacturer': page(EXTERNAL_CONTACT_HERO, '71bc07b70a28'),
   '/custom-sports-accessories-manufacturer': page(EXTERNAL_CONTACT_HERO, '6949f3724991'),
   '/custom-soccer-ball-manufacturer': page(EXTERNAL_CONTACT_HERO, '86a48f018ee4'),

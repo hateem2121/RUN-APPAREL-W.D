@@ -68,8 +68,8 @@ const ON_SCREEN = 0.95
 export function startActionBarStepsAside(bar: HTMLElement): () => void {
   if (typeof IntersectionObserver === 'undefined') return () => {}
   const pair = bar.ownerDocument.querySelector(IN_PAGE_CONTACT)
-  const footer = bar.ownerDocument.querySelector(FOOTER)
-  if (!pair && !footer) return () => {}
+  let footer = bar.ownerDocument.querySelector(FOOTER)
+  if (!pair && !footer && typeof MutationObserver === 'undefined') return () => {}
 
   let pairShows = false
   let footerShows = false
@@ -113,11 +113,29 @@ export function startActionBarStepsAside(bar: HTMLElement): () => void {
       observers.push(observer)
     }
   }
-  watch()
+  if (pair || footer) watch()
   const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(watch)
-  resizes?.observe(bar)
+  if (pair || footer) resizes?.observe(bar)
+
+  // The footer loads lazily (App.tsx), so it may mount after this bar does. Watch for its
+  // insertion once and attach the footer observer as soon as `.site-footer` enters the DOM.
+  let waitingForFooter: MutationObserver | null = null
+  if (!footer && typeof MutationObserver !== 'undefined' && bar.ownerDocument.body) {
+    waitingForFooter = new MutationObserver(() => {
+      const found = bar.ownerDocument.querySelector(FOOTER)
+      if (!found) return
+      footer = found
+      waitingForFooter?.disconnect()
+      waitingForFooter = null
+      if (!pair) resizes?.observe(bar)
+      inset = -1
+      watch()
+    })
+    waitingForFooter.observe(bar.ownerDocument.body, { childList: true, subtree: true })
+  }
 
   return () => {
+    waitingForFooter?.disconnect()
     for (const observer of observers) observer.disconnect()
     resizes?.disconnect()
     bar.removeAttribute(TUCKED_ATTRIBUTE)

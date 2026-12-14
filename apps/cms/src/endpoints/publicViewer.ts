@@ -199,7 +199,7 @@ const buildHandler =
       req.payload.findGlobal({ slug: 'site-settings', depth: 0, req }),
       // The other garments for "More from <category>" (polish S6): relatedGarments.ts says
       // why they travel in this answer, and keeps them a minute per isolate.
-      publishedCards(req.payload, { fresh: keeping }),
+      publishedCards(req.payload, { fresh: keeping, req }),
     ])
     const product = products.docs[0]
     if (!product) {
