@@ -154,18 +154,22 @@ export function TurnstileOnInteract() {
       resetWidget()
     }
 
-    // Back from the result page restores the form from the page cache: clear the spent token and
-    // refresh the widget so a retry does not send a used token (`InquiryFormEnhancer.tsx`).
-    const onShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return
+    // Clear the spent token and refresh the widget after a bfcache restore or an inline server
+    // refusal so a retry never submits a spent token (`InquiryFormEnhancer.tsx`).
+    const resetForRetry = () => {
       released = false
       token = ''
       refreshing = false
       resetWidget()
     }
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      resetForRetry()
+    }
 
     form.addEventListener('focusin', start)
     form.addEventListener('submit', onSubmit, true)
+    form.addEventListener('inquiry-refused', resetForRetry)
     window.addEventListener('pageshow', onShow)
     return () => {
       cancelled = true
@@ -176,6 +180,7 @@ export function TurnstileOnInteract() {
       waiting = null
       form.removeEventListener('focusin', start)
       form.removeEventListener('submit', onSubmit, true)
+      form.removeEventListener('inquiry-refused', resetForRetry)
       window.removeEventListener('pageshow', onShow)
       if (turnstileApi && widgetId) {
         try {
