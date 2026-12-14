@@ -798,6 +798,7 @@ test('every footer link is at least 44 x 44', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/n001/wine')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('footer.site-footer')).toBeAttached()
   // The website's footer since 2026-10-02 (VA-31): every link in it, the tab included.
   const links = page.locator('footer.site-footer a')
   expect(await links.count(), 'no footer links found').toBeGreaterThan(0)
