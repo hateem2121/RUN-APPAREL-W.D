@@ -4325,6 +4325,7 @@ test.describe('the lower sections start where the stage starts (wide screens)', 
       await page.setViewportSize({ width, height: 1000 })
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.locator('footer.site-footer')).toBeAttached()
       const edges = await page.evaluate(() => {
         const left = (selector: string) =>
           (document.querySelector(selector) as Element).getBoundingClientRect().left

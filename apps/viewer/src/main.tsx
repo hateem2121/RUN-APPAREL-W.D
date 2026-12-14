@@ -13,7 +13,6 @@ import '@fontsource/instrument-serif/400-italic.css'
 import '@run-apparel/ui/tokens.css'
 import '@run-apparel/ui/base.css'
 import '@run-apparel/ui/notch.css'
-import '@run-apparel/ui/footer.css'
 // The two stand-in faces shared with the website (2026-10-25); page.css names them.
 import '@run-apparel/ui/fallback-faces.css'
 // The colour change's layer, shared with the website (2026-10-26).

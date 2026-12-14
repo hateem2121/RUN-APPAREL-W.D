@@ -7,17 +7,17 @@ import {
   trackerEvent,
   viewerApiPath,
 } from '@run-apparel/shared'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { COLOURWAY_PANEL_ID, ColourwayTabs, colourwayTabId } from './components/ColourwayTabs'
 import { ConsentBanner } from './components/ConsentBanner'
 import { ContactClicks } from './components/ContactClicks'
 import { ContactSection, MobileActionBar, StageContact } from './components/Contact'
 import { CustomisationSection } from './components/CustomisationSection'
 import { ProductFilm } from './components/ProductFilm'
-import { Footer } from './components/Footer'
 import { GarmentTrail } from './components/GarmentTrail'
 import { Header } from './components/Header'
 import { LanguageNote } from './components/LanguageNote'
+import { LazyPieceBoundary } from './components/LazyPieceBoundary'
 import { Preloader } from './components/Preloader'
 import { ProductIdentity } from './components/ProductIdentity'
 import { ProductNameLine } from './components/ProductNameLine'
@@ -87,6 +87,23 @@ const PAGE_TOP_ID = 'viewer-top'
 /** The page's own retired-colour notice, when the CMS has none (the words are in lib/words.ts). */
 const retiredFallback = () => words().retiredNotice
 
+/*
+ * ⚠️ THE FOOTER AND ITS STYLESHEETS LOAD LAZILY AS ONE CACHED CHUNK.
+ * Keeping `footer.css` and `footer-prompt.css` out of `main.tsx` drops ~9,000 B raw (~2.3 KB gzip)
+ * from every garment page's uncached HTML document and caches the footer under `/assets/*`.
+ *
+ * A missing Footer chunk reloads the page once (`reloadOnChunkFailure`) and never blanks the
+ * garment page: `<LazyPieceBoundary piece="footer">` below catches any refused reload (guard hit,
+ * offline, no storage) so the garment, specs and contact buttons stay usable. ONE shared promise
+ * ensures preload + render share one request and at most one reload.
+ */
+let footerModule: Promise<typeof import('./components/Footer')> | undefined
+const loadFooter = () => {
+  footerModule ??= reloadOnChunkFailure('footer', import('./components/Footer'))
+  return footerModule
+}
+const LazyFooter = lazy(() => loadFooter().then((m) => ({ default: m.Footer })))
+
 export default function App() {
   const [state, setState] = useState<AppState>({ kind: 'loading' })
   const [preloaderGone, setPreloaderGone] = useState(false)
@@ -142,6 +159,12 @@ export default function App() {
    * Set once and never cleared: a colourway change keeps the visitor a robot.
    */
   const [crawlerCopy, setCrawlerCopy] = useState(false)
+
+  // Start fetching the footer chunk (JS + footer.css + footer-prompt.css) as soon as the app
+  // mounts so Vite preloads it in parallel with the garment payload, before visitors scroll down.
+  useEffect(() => {
+    void loadFooter().catch(() => {})
+  }, [])
 
   const load = useCallback(async () => {
     const route = currentRoute()
@@ -746,7 +769,11 @@ export default function App() {
           garment={garment}
           actionGlow={actionGlow}
         />
-        <Footer settings={data.siteSettings} garment={garment} />
+        <LazyPieceBoundary piece="footer">
+          <Suspense fallback={null}>
+            <LazyFooter settings={data.siteSettings} garment={garment} />
+          </Suspense>
+        </LazyPieceBoundary>
       </div>
     </>
   )
