@@ -1,4 +1,5 @@
 import { garmentPathPrefix, type Locale, RU_GARMENT_PATH_PREFIX } from '@run-apparel/shared'
+import { RUSSIAN_ASSETS } from './russianAssets'
 
 /**
  * THE RUSSIAN GARMENT PAGE'S SHELL (owner, 2026-11-16: `/ru/products/<product>/<colour>`).
@@ -43,42 +44,82 @@ export const SHELL_SELECTORS = [
 ] as const
 
 /**
- * A Russian page's shell: `lang="ru"`, `og:locale` and the generic title and description in
- * Russian. An English page passes through untouched, byte for byte.
+ * Preload hints for the lazy Russian bundle (`src/lib/ru.ts` and its stylesheet).
+ *
+ * Appended into `<head>` only on Russian HTML responses so the browser downloads
+ * `ru-*.js` and `ru-*.css` alongside `index-*.js` instead of waiting for `index-*.js`
+ * to execute `loadRussian()`.
  */
-export function withPageLanguage(response: Response, lang: Locale): Response {
-  if (lang === 'en') return response
+export function russianAssetPreloads(
+  assets: { readonly js: string; readonly css: string } = RUSSIAN_ASSETS,
+): string {
+  return (
+    `<link rel="modulepreload" crossorigin href="${assets.js}" />` +
+    `<link rel="preload" as="style" crossorigin href="${assets.css}" />`
+  )
+}
+
+/**
+ * Attaches the Russian shell rewrites and optional `<head>` markup to an `HTMLRewriter`
+ * so a single streaming pass handles both language rewriting and per-request head injection.
+ */
+export function applyPageLanguage(
+  rewriter: HTMLRewriter,
+  lang: Locale,
+  extraHeadMarkup = '',
+): HTMLRewriter {
+  const headMarkup = (lang === 'ru' ? russianAssetPreloads() : '') + extraHeadMarkup
+  if (lang === 'ru') {
+    rewriter
+      .on('html', {
+        element(el) {
+          el.setAttribute('lang', 'ru')
+        },
+      })
+      .on('title', {
+        element(el) {
+          el.setInnerContent(RU_SHELL.title)
+        },
+      })
+      .on('meta[name="description"]', {
+        element(el) {
+          el.setAttribute('content', RU_SHELL.description)
+        },
+      })
+      .on('meta[property="og:locale"]', {
+        element(el) {
+          el.setAttribute('content', OG_LOCALE.ru)
+        },
+      })
+      .on('.preloader__inner > .visually-hidden', {
+        element(el) {
+          el.setInnerContent(RU_SHELL.preloaderSentence)
+        },
+      })
+      .on('.preloader__inner > .label', {
+        element(el) {
+          el.setInnerContent(RU_SHELL.preloaderLabel)
+        },
+      })
+  }
+  if (headMarkup) {
+    rewriter.on('head', {
+      element(el) {
+        el.append(headMarkup, { html: true })
+      },
+    })
+  }
+  return rewriter
+}
+
+/**
+ * A Russian page's shell: `lang="ru"`, `og:locale`, the generic title/description/preloader in
+ * Russian, and preload links for the Russian bundle. An English page passes through untouched,
+ * byte for byte (unless `extraHeadMarkup` is provided).
+ */
+export function withPageLanguage(response: Response, lang: Locale, extraHeadMarkup = ''): Response {
+  if (lang === 'en' && !extraHeadMarkup) return response
+  if (response.status === 204 || response.status === 304) return response
   if (!(response.headers.get('content-type') ?? '').includes('text/html')) return response
-  return new HTMLRewriter()
-    .on('html', {
-      element(el) {
-        el.setAttribute('lang', 'ru')
-      },
-    })
-    .on('title', {
-      element(el) {
-        el.setInnerContent(RU_SHELL.title)
-      },
-    })
-    .on('meta[name="description"]', {
-      element(el) {
-        el.setAttribute('content', RU_SHELL.description)
-      },
-    })
-    .on('meta[property="og:locale"]', {
-      element(el) {
-        el.setAttribute('content', OG_LOCALE.ru)
-      },
-    })
-    .on('.preloader__inner > .visually-hidden', {
-      element(el) {
-        el.setInnerContent(RU_SHELL.preloaderSentence)
-      },
-    })
-    .on('.preloader__inner > .label', {
-      element(el) {
-        el.setInnerContent(RU_SHELL.preloaderLabel)
-      },
-    })
-    .transform(response)
+  return applyPageLanguage(new HTMLRewriter(), lang, extraHeadMarkup).transform(response)
 }

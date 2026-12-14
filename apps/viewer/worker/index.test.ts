@@ -1,6 +1,8 @@
 import type { ViewerApiSuccess } from '@run-apparel/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker from './index'
+import { SHELL_SELECTORS } from './pageLanguage'
+import { RUSSIAN_ASSETS } from './russianAssets'
 
 const CRAWLER_UA = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
 const SHELL_HTML =
@@ -296,5 +298,166 @@ describe('crawler garment fetch handler', () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toContain('no-transform')
+  })
+})
+
+describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRewriter)', () => {
+  const BROWSER_UA =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'
+
+  function installRecordingRewriter() {
+    const runs: Array<{ selectors: string[]; headAppends: string[] }> = []
+    class RecordingHTMLRewriter {
+      private run: { selectors: string[]; headAppends: string[] }
+      constructor() {
+        this.run = { selectors: [], headAppends: [] }
+        runs.push(this.run)
+      }
+      on(selector: string, handler: { element?: (el: unknown) => void }) {
+        this.run.selectors.push(selector)
+        if (selector === 'head' && handler.element) {
+          handler.element({
+            append: (content: string) => {
+              this.run.headAppends.push(content)
+            },
+          })
+        }
+        return this
+      }
+      transform(response: Response): Response {
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        })
+      }
+    }
+    vi.stubGlobal('HTMLRewriter', RecordingHTMLRewriter)
+    return runs
+  }
+
+  function makeEnv(options: { cmsResponse?: Response; assetResponse?: Response } = {}) {
+    return {
+      ASSETS: {
+        fetch: vi.fn(async () => options.assetResponse ?? staticShellResponse()),
+      },
+      CMS: {
+        fetch: vi.fn(
+          async () =>
+            options.cmsResponse ??
+            new Response(JSON.stringify(samplePayload()), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      },
+    }
+  }
+
+  it('uses a single HTMLRewriter pass on Russian visitor GET with in-budget payload and injects Russian preloads + personHeadMarkup', async () => {
+    const runs = installRecordingRewriter()
+    const env = makeEnv()
+    const request = new Request('https://wear-run.com/ru/products/rxps/wine', {
+      headers: { 'user-agent': BROWSER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+
+    expect(res.status).toBe(200)
+    expect(runs).toHaveLength(1)
+    for (const selector of SHELL_SELECTORS) {
+      expect(runs[0]?.selectors).toContain(selector)
+    }
+    const appended = runs[0]?.headAppends.join('') ?? ''
+    expect(appended).toContain(
+      `<link rel="modulepreload" crossorigin href="${RUSSIAN_ASSETS.js}" />`,
+    )
+    expect(appended).toContain(
+      `<link rel="preload" as="style" crossorigin href="${RUSSIAN_ASSETS.css}" />`,
+    )
+    expect(appended).toContain('id="viewer-payload"')
+    expect(appended).toContain('data-for="person"')
+    expect(res.headers.get('etag')).toBeNull()
+    expect(res.headers.get('last-modified')).toBeNull()
+    expect(res.headers.get('cache-control')).toBe('private, max-age=0, no-transform')
+    expect(res.headers.get('link')).toBeNull()
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
+  })
+
+  it('emits Russian preloads in one pass and keeps withApiPreload fallback when CMS payload is unavailable', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const runs = installRecordingRewriter()
+    const env = makeEnv({ cmsResponse: new Response('Unavailable', { status: 503 }) })
+    const request = new Request('https://wear-run.com/ru/products/rxps/wine', {
+      headers: { 'user-agent': BROWSER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+
+    expect(res.status).toBe(200)
+    expect(runs).toHaveLength(1)
+    const appended = runs[0]?.headAppends.join('') ?? ''
+    expect(appended).toContain(RUSSIAN_ASSETS.js)
+    expect(appended).toContain(RUSSIAN_ASSETS.css)
+    expect(appended).not.toContain('viewer-payload')
+    expect(res.headers.get('link')).toContain('/api/public/viewer/rxps/wine')
+    expect(res.headers.get('cache-control')).toContain('no-transform')
+  })
+
+  it('emits zero Russian preload links on English GET requests (with and without payload)', async () => {
+    const runsWithPayload = installRecordingRewriter()
+    const envWithPayload = makeEnv()
+    const req = new Request('https://wear-run.com/products/rxps/wine', {
+      headers: { 'user-agent': BROWSER_UA },
+    })
+
+    const resWithPayload = await worker.fetch(req, envWithPayload as never, stubCtx())
+    expect(resWithPayload.status).toBe(200)
+    expect(runsWithPayload).toHaveLength(1)
+    const appended = runsWithPayload[0]?.headAppends.join('') ?? ''
+    expect(appended).toContain('id="viewer-payload"')
+    expect(appended).not.toContain(RUSSIAN_ASSETS.js)
+    expect(appended).not.toContain(RUSSIAN_ASSETS.css)
+    expect(appended).not.toContain('rel="modulepreload"')
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const runsFallback = installRecordingRewriter()
+    const envFallback = makeEnv({ cmsResponse: new Response('Unavailable', { status: 503 }) })
+    const resFallback = await worker.fetch(req, envFallback as never, stubCtx())
+    expect(resFallback.status).toBe(200)
+    expect(runsFallback).toHaveLength(0)
+    expect(resFallback.headers.get('link')).toContain('/api/public/viewer/rxps/wine')
+  })
+
+  it('emits zero Russian preload links and skips HTMLRewriter on HEAD and non-HTML responses', async () => {
+    const runs = installRecordingRewriter()
+    const env = makeEnv()
+
+    const headRes = await worker.fetch(
+      new Request('https://wear-run.com/ru/products/rxps/wine', {
+        method: 'HEAD',
+        headers: { 'user-agent': BROWSER_UA },
+      }),
+      env as never,
+      stubCtx(),
+    )
+    expect(headRes.status).toBe(200)
+    expect(runs).toHaveLength(0)
+
+    const nonHtmlEnv = makeEnv({
+      assetResponse: new Response('{"ok":true}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    })
+    const jsonRes = await worker.fetch(
+      new Request('https://wear-run.com/ru/products/rxps/wine', {
+        headers: { 'user-agent': BROWSER_UA },
+      }),
+      nonHtmlEnv as never,
+      stubCtx(),
+    )
+    expect(jsonRes.status).toBe(200)
+    expect(runs).toHaveLength(0)
   })
 })

@@ -14,7 +14,7 @@ import {
   withoutValidators,
 } from './personPayload'
 import { withNoTransform } from './noTransform'
-import type { ViewerApiSuccess } from '@run-apparel/shared'
+import type { Locale, ViewerApiSuccess } from '@run-apparel/shared'
 import { OG_CARDS } from './og-cards'
 import { oldViewerHostRedirect } from './oldViewerHost'
 import { isMissingGarment, isWellKnownPath, shouldReturnNotFound } from './notFound'
@@ -354,19 +354,17 @@ function applyPreview(response: Response, preview: Preview, payloadScript: strin
  * A person's page with its data and the poster's preload in the head (`personHeadMarkup`), and
  * no validator (`personPageHeaders`). No API preload: the app reads the data from the page, and a
  * preload it never uses would be a second download.
+ *
+ * Runs the Russian shell rewrite, Russian asset preloads, and `personHeadMarkup` in ONE
+ * `HTMLRewriter` pass (`withPageLanguage`) rather than chaining two streaming rewriters.
  */
 function withPersonPayload(
   asset: Response,
   payload: ViewerApiSuccess,
   route: { productSlug: string; colourSlug: string | null },
+  lang: Locale,
 ): Response {
-  const transformed = new HTMLRewriter()
-    .on('head', {
-      element(el) {
-        el.append(personHeadMarkup(payload, route), { html: true })
-      },
-    })
-    .transform(asset)
+  const transformed = withPageLanguage(asset, lang, personHeadMarkup(payload, route))
   return new Response(transformed.body, {
     status: transformed.status,
     statusText: transformed.statusText,
@@ -454,8 +452,6 @@ export default {
         env.ASSETS.fetch(person ? withoutValidators(request) : request),
         pending ? withinBudget(pending, PERSON_PAYLOAD_BUDGET_MS) : Promise.resolve(null),
       ])
-      // A Russian page's shell says `lang="ru"` (pageLanguage.ts); an English one or HEAD is untouched.
-      const asset = request.method === 'HEAD' ? shell : withPageLanguage(shell, lang)
 
       /**
        * A path that cannot be a product page answers 404 — with the SAME body.
@@ -478,9 +474,10 @@ export default {
           pathname: url.pathname,
           method: request.method,
           routeParsed: route !== null,
-          contentType: asset.headers.get('content-type'),
+          contentType: shell.headers.get('content-type'),
         })
       ) {
+        const asset = request.method === 'HEAD' ? shell : withPageLanguage(shell, lang)
         return withCompression(
           request,
           withDocumentIsolation(
@@ -499,16 +496,17 @@ export default {
         person &&
         payload &&
         payload !== MISSING &&
-        asset.status === 200 &&
-        (asset.headers.get('content-type') ?? '').includes('text/html')
+        shell.status === 200 &&
+        (shell.headers.get('content-type') ?? '').includes('text/html')
       ) {
         return withCompression(
           request,
-          withDocumentIsolation(withPersonPayload(asset, payload, person)),
+          withDocumentIsolation(withPersonPayload(shell, payload, person, lang)),
         )
       }
-      // Too late, or no data: tell the browser to start the API request now (`apiPreload.ts`),
-      // exactly as before 2026-11-15.
+      // Too late, or no data: rewrite a Russian shell (and its preloads) in one pass and tell the
+      // browser to start the API request now (`apiPreload.ts`), exactly as before 2026-11-15.
+      const asset = request.method === 'HEAD' ? shell : withPageLanguage(shell, lang)
       const page = person ? withApiPreload(asset, person) : asset
       return withCompression(request, withDocumentIsolation(withNoTransform(page)))
     }
