@@ -94,7 +94,6 @@ import {
   PAN_SENSITIVITY,
   PAN_TARGET_STYLE,
   TOUCH_ACTION,
-  VARIANT_NOTICE,
 } from './stageConfig'
 import { russian } from '../lib/locale'
 import { words } from '../lib/words'
@@ -685,7 +684,7 @@ export function Stage({
           dispatchPhase({ type: 'load-failed', reason: 'load-failed' })
         } else {
           dispatchPhase({ type: 'loaded' })
-          setNotice(VARIANT_NOTICE)
+          setNotice(words().variantNotice)
         }
         diagnostic('model-load-error', {
           product: product.productCode,
@@ -909,7 +908,7 @@ export function Stage({
       setNotice(null)
     } else {
       // Keep the current model visible; never a blank stage.
-      setNotice(VARIANT_NOTICE)
+      setNotice(words().variantNotice)
       // Only report a variant the visitor actually CHOSE. A hover that finds no
       // variant is a no-op they never see, and logging it would bury the real
       // signal — `variant-missing` is one of the two diagnostics that had
@@ -1621,7 +1620,10 @@ export function Stage({
               ref={attachRef}
               className="stage__model"
               src={resolvedSrc ?? undefined}
-              alt={selected.altText}
+              alt={
+                (!russian() && selected.altText) ||
+                words().garmentInColour(product.productName, selected.displayName)
+              }
               camera-controls=""
               camera-orbit={product.camera.frontCameraOrbit}
               camera-target={product.camera.cameraTarget}
@@ -1726,7 +1728,8 @@ export function Stage({
               onLoad={keepHdCopy}
               src={hdPicture.url}
               alt={
-                hdPicture.alt || words().studioRenderAlt(product.productName, selected.displayName)
+                (!russian() && hdPicture.alt) ||
+                words().studioRenderAlt(product.productName, selected.displayName)
               }
               decoding="async"
               draggable={false}

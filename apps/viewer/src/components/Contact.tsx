@@ -219,7 +219,7 @@ export function MobileActionBar({
    * automated finding of the 2026-10-01 visual audit across 40 scans.
    */
   return (
-    <aside ref={bar} className="action-bar" aria-label="Contact">
+    <aside ref={bar} className="action-bar" aria-label={chrome().footer.contact}>
       <AskGarmentButton garment={garment} enquiry={enquiry} actionGlow={actionGlow} />
       <WhatsAppButton settings={settings} enquiry={enquiry} place="garment-bar" />
     </aside>

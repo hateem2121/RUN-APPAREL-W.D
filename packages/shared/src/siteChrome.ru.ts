@@ -130,6 +130,7 @@ export const CHROME_RU: ChromeWords = {
   company: SITE_FOOTER_COMPANY.map(ruLink),
   learn: SITE_FOOTER_LEARN.map(ruLink),
   consent: {
+    label: 'Выбор файлов cookie',
     text: 'Можно учесть ваш визит? Если вы согласитесь, Google Analytics, Apollo, PostHog, Ahrefs и Meta учтут его, а Meta сможет показывать вам нашу рекламу. Пока вы не выберете, ничего не сохраняется.',
     accept: 'Принять',
     decline: 'Отклонить',
