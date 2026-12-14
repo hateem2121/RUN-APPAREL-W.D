@@ -33,7 +33,7 @@ export const metadata: Metadata = buildMetadata({
 export default async function SportswearPatternMakingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; sent?: string }>
+  searchParams: Promise<{ error?: string; sent?: string; fields?: string | string[] }>
 }) {
   return (
     <GuidePage
