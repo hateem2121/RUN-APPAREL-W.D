@@ -1,5 +1,5 @@
 import type { ViewerProduct, ViewerColourway } from '@run-apparel/shared'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
 import { longestFittingSentences } from '../lib/sentenceCut'
 import { categoryName, pageLocale } from '../lib/locale'
 import { words } from '../lib/words'
@@ -245,7 +245,7 @@ export function ProductIdentityFields({
  * failure mode rather than papering over it — and this content is the page's own
  * product name, which should be present on arrival rather than fading in.
  */
-export function ProductIdentity(props: ProductIdentityProps) {
+export const ProductIdentity = memo(function ProductIdentity(props: ProductIdentityProps) {
   return (
     <section
       className="product-info product-info--aside"
@@ -255,4 +255,4 @@ export function ProductIdentity(props: ProductIdentityProps) {
       <ProductIdentityFields {...props} />
     </section>
   )
-}
+})

@@ -140,7 +140,7 @@ describe('the bar leaves', () => {
   it('is instant under reduced motion, because the shared rule reaches every transition and delay', () => {
     const rule =
       BASE.match(
-        /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*,\s*\*::before,\s*\*::after\s*\{([^}]*)\}/,
+        /@media \(prefers-reduced-motion: reduce\)\s*\{\s*:root:not\(\[data-motion="full"\]\)\s+\*,\s*:root:not\(\[data-motion="full"\]\)\s+\*::before,\s*:root:not\(\[data-motion="full"\]\)\s+\*::after\s*\{([^}]*)\}/,
       )?.[1] ?? ''
     expect(rule, 'the universal reduced-motion rule is gone').not.toBe('')
     expect(rule).toMatch(/transition-duration:\s*0\.01ms\s*!important/)

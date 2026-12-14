@@ -3,6 +3,8 @@ import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CrashedState, RetiredNotice, UnavailableState, UnreachableState } from './States'
+import { registerRussian } from '../lib/locale'
+import { RU_PACK } from '../lib/ru'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 /**
@@ -72,6 +74,21 @@ describe('RetiredNotice', () => {
   it('renders whatever message the CMS supplied, per-product', () => {
     render(<RetiredNotice message="Ask us about the replacement." />)
     expect(host.textContent).toContain('Ask us about the replacement.')
+  })
+
+  it('localizes the note label on Russian routes', () => {
+    registerRussian(RU_PACK)
+    try {
+      window.history.replaceState({}, '', '/products/n001/wine')
+      render(<RetiredNotice message="Retired colourway." />)
+      expect(host.querySelector('.notice .label')?.textContent).toBe('[ NOTE ]')
+
+      window.history.replaceState({}, '', '/ru/products/n001/wine')
+      render(<RetiredNotice message="Расцветка больше не производится." />)
+      expect(host.querySelector('.notice .label')?.textContent).toBe('[ ПРИМЕЧАНИЕ ]')
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 })
 

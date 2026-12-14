@@ -115,7 +115,10 @@ test.describe('the loading line', () => {
     await page.clock.install()
     await page.goto('/faq')
     await expect(page.locator('h1')).toBeVisible()
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100)
+    await scriptsHaveRun(page)
+    // 5 s headroom: under --workers=3 on WebKit the IPC round-trip between Date.now() and
+    // pauseAt() exceeded +100 ms and threw "Cannot fast-forward to the past".
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000)
   }
 
   test('a tap still waiting shows the line at 0.4 s, not before', async ({ page }) => {

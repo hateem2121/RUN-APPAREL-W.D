@@ -3,6 +3,8 @@ import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ContactSection, MobileActionBar, StageContact } from './Contact'
+import { registerRussian } from '../lib/locale'
+import { RU_PACK } from '../lib/ru'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 /**
@@ -347,6 +349,21 @@ describe('ContactSection', () => {
     )
     const askBtn = host.querySelector<HTMLAnchorElement>('.contact__ask')
     expect(askBtn?.classList.contains('btn--action-glow')).toBe(true)
+  })
+
+  it('localizes MobileActionBar landmark aria-label on Russian routes', () => {
+    registerRussian(RU_PACK)
+    try {
+      window.history.replaceState({}, '', '/products/n001/wine')
+      render(<MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
+      expect(host.querySelector('aside.action-bar')?.getAttribute('aria-label')).toBe('Contact')
+
+      window.history.replaceState({}, '', '/ru/products/n001/wine')
+      render(<MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
+      expect(host.querySelector('aside.action-bar')?.getAttribute('aria-label')).toBe('Контакты')
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 })
 
