@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isAdminOrEditor } from '../access/roles'
+import { isAdminOrEditor, isAdminOrEditorPerson, isAdminPerson } from '../access/roles'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
 import { consentRecorded, linkedinUrl } from '../lib/journalHooks'
 
@@ -26,9 +26,11 @@ export const Authors: CollectionConfig = {
   },
   access: {
     read: () => true,
+    // `create` keeps `isAdminOrEditor` so `scripts/publish-journal-post.mjs` can POST an author
+    // with `CMS_API_KEY`; that script never PATCHes or DELETEs.
     create: isAdminOrEditor,
-    update: isAdminOrEditor,
-    delete: isAdmin,
+    update: isAdminOrEditorPerson,
+    delete: isAdminPerson,
   },
   hooks: {
     afterChange: [keptPagesAfterChange],
