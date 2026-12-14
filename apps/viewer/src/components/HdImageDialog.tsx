@@ -238,7 +238,11 @@ export default function HdImageDialog({
   }
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId)
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // Firefox throws NotFoundError if pointerId is synthetic or already released.
+    }
     lastPointerType.current = event.pointerType
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     pressStart.current =
