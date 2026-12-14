@@ -390,6 +390,15 @@ describe('the guides a buyer page links to', () => {
     expect(new Set(paths).size).toBe(paths.length)
     for (const path of paths) expect(() => guideAt(path)).not.toThrow()
   })
+
+  it('links the 5 family buyer pages to relevant Buyer Library guides including testing and yarn count', () => {
+    const linked = new Set(OWN_PAGES.flatMap((page) => rangeGuidePaths(page)))
+    expect(linked.has('/guides/fabric-and-garment-testing')).toBe(true)
+    expect(linked.has('/guides/yarn-count-and-denier')).toBe(true)
+    for (const page of OWN_PAGES) {
+      expect(rangeGuidePaths(page).length, page.path).toBeGreaterThan(3)
+    }
+  })
 })
 
 /*

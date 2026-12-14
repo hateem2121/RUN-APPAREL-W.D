@@ -1,3 +1,4 @@
+import { PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { FACTORY_PAGE } from '../src/lib/aboutPages'
 import { FAMILIES } from '../src/lib/families'
 import { wholePhoto } from '../src/lib/factoryPhotos'
@@ -271,10 +272,13 @@ test.describe('a buyer page is its family’s list, and copies nothing but one w
       const others = await browser
         .locator('.see-also a.filter-chip')
         .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+      const allowedOtherRanges = [
+        ...FAMILIES.map((family) => familyHref(family)),
+        ...PRODUCT_LINE_PAGES.map((line) => line.path),
+        '/products',
+      ]
       for (const href of others) {
-        expect([...FAMILIES.map((family) => familyHref(family)), '/products'], `${href}`).toContain(
-          href,
-        )
+        expect(allowedOtherRanges, `${href}`).toContain(href)
       }
     })
   }

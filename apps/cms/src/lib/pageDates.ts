@@ -55,47 +55,8 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  */
 
 /**
- * A TEST FIX, NOT NEW WORDS (owner approved the fix, 10 Dec 2026). The fingerprint took Russian out
- * with a pattern that also cut English code between two template literals whenever Russian lay
- * between them: 2,953 of FamilyLanding.tsx's 18,924 characters, and parts of FamilyCard, PressPage,
- * FaqPages, GlossaryPage and ContactPage. A parser finds the Russian now (`pageDates.test.ts`), so
- * the 17 pages that read those files see more of their own English, and their fingerprints moved
- * while no word on them changed: the home page, the seven buyer pages, /press, /faq and its five
- * topics, /glossary and /contact. Dating them to the fix is a date a little early, never one that
- * stands still while the words change.
- * It replaced the last uses of three dates: Meta's domain tag on the home page
- * (2026-12-08T15:36:37+05:00, itself after the Russian picture names of 29 Nov), the pattern-screen
- * photo in the press downloads (2026-12-10T14:38:23+05:00), and the seven glossary terms
- * (2026-11-06T22:35:29+05:00). The buyer pages and the FAQ's minimum answer were FOOTBALL_KIT_PAGE,
- * the FAQ's other pages ACCESS_POLISH, and /contact 2026-11-11T09:35:13+00:00.
- * Merged after the clients' words (#637), it also replaced CLIENT_QUOTES_RU (2026-12-10T15:28:49+05:00,
- * the quotes on the home page and the seven buyer pages, English and Russian), whose last use that
- * was: the parser dates those eight pages 91 seconds later, with the quotes in them.
- * And after "Request a sample" (#636) it replaced SUBJECT_LINKS (2026-12-10T15:15:55+05:00, the
- * subjects' link ids on /contact): the parser saw the button that change added to the seven buyer
- * pages' closing row, which the old pattern had cut out, so their fingerprints moved too.
+ * The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit).
  */
-const PARSER_FINGERPRINT = '2026-12-10T15:30:20+05:00'
-
-/**
- * The minimum-order guide's new title and description, "Minimum Order for Private Label Clothing"
- * (owner, 11 Dec 2026, `STANDARD_MINIMUM` in `companyFacts.ts`), on the three pages that list the
- * guides: the home page, the guides index and the journal. The same time as `bylines.ts`'s date for
- * that guide. It replaced three dates whose last uses these were: the home page's video-call button
- * and client quotes (2026-12-10 16:51), the guides index's five search titles (2026-12-10 15:16) and
- * the journal's football kit page (2026-12-06 13:37).
- */
-const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
-
-/**
- * The guides index with both changes of 11 Dec 2026, merged: the minimum-order guide's new title
- * (`MINIMUM_GUIDE_TITLE`) and the tech pack guide's "free template on request" description (owner,
- * #653, 09:00:18) met in one page at 2026-12-11T10:58:38+05:00. That date had no other use and
- * went on 12 Dec 2026, when the index's guide descriptions took the site-wide minimum
- * (`MINIMUM_SITEWIDE`, below).
- */
-
-/** The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit). */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
 /**
  * The access-and-polish fixes of the audit (28 Nov 2026): Community points to the benefits on
@@ -129,12 +90,19 @@ const FILM_WATCH = '2026-12-12T15:48:00+05:00'
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
 /**
- * Mobile sticky contact bar, `/contact` CTA routing, `/products` closing CTA with WhatsApp, and
- * top-of-`#inquiry` ghost WhatsApp button (2026-12-12), merged with `belowHero` lazy gallery
- * posters on `/products` (#703), `data-contact-place` attributes on buyer pages and `/contact`
- * (#683), and new-tab WhatsApp links with accessible indicators on `FamilyLanding.tsx` (#729).
+ * The minimum-order guide's new title and description, "Minimum Order for Private Label Clothing"
+ * (owner, 11 Dec 2026, `STANDARD_MINIMUM` in `companyFacts.ts`), on the journal.
  */
-const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
+const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
+
+/**
+ * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
+ * /faq/* topics, /glossary, and FamilyLanding.tsx's "Other ranges" bar, plus Buyer Library guides
+ * on the 5 family buyer pages. Measured `Asia/Karachi` time from `date`. Replaced the last uses of
+ * `PARSER_FINGERPRINT` (2026-12-10T15:30:20+05:00) and `MOBILE_CONTACT_ROUTING`
+ * (2026-12-13T01:20:00+05:00).
+ */
+const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
 
 /**
  * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
@@ -156,16 +124,15 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
   // (ProductsFilm.tsx play() guard).
   '/products': page('2026-12-13T01:47:18+05:00', '882dfc88fa0d'),
-  // 12 Dec 2026: merged `/contact` CTA routing with `data-contact-place="closing"` (#683) and
-  // new-tab WhatsApp indicator on FamilyLanding.tsx (#729); before: 10 Dec 2026 (client quotes
-  // and "Request a sample", PARSER_FINGERPRINT).
-  '/custom-teamwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'e4cde9dd764d'),
-  '/custom-activewear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'c61aa36d7fba'),
-  '/custom-outerwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'f7ac4145ea27'),
-  '/custom-sports-accessories-manufacturer': page(MOBILE_CONTACT_ROUTING, '93b68be85ef7'),
-  '/custom-soccer-ball-manufacturer': page(MOBILE_CONTACT_ROUTING, '979e1ce43ff5'),
-  '/custom-football-kit-manufacturer': page(MOBILE_CONTACT_ROUTING, '25857967d5dd'),
-  '/private-label-casual-wear-manufacturer': page(MOBILE_CONTACT_ROUTING, '3179ee8195b8'),
+  // 14 Dec 2026: added product-line pages to "Other ranges" and Buyer Library guides on the 5
+  // family buyer pages (BUYER_PAGE_LINKING); before: 13 Dec 2026 (MOBILE_CONTACT_ROUTING).
+  '/custom-teamwear-manufacturer': page(BUYER_PAGE_LINKING, 'b97cfab9157d'),
+  '/custom-activewear-manufacturer': page(BUYER_PAGE_LINKING, '6b3abbca6365'),
+  '/custom-outerwear-manufacturer': page(BUYER_PAGE_LINKING, 'c299b89bb0b4'),
+  '/private-label-casual-wear-manufacturer': page(BUYER_PAGE_LINKING, '1f6010ef4f20'),
+  '/custom-sports-accessories-manufacturer': page(BUYER_PAGE_LINKING, 'c4e9f22a0ee9'),
+  '/custom-soccer-ball-manufacturer': page(BUYER_PAGE_LINKING, '3b54089d373b'),
+  '/custom-football-kit-manufacturer': page(BUYER_PAGE_LINKING, 'd713d7d7927f'),
   // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
   // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
   '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
@@ -173,14 +140,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page(MINIMUM_SITEWIDE, 'a3027b60719a'),
-  '/faq': page(MINIMUM_SITEWIDE, '3259a224ce5a'),
-  // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
-  '/faq/orders-and-samples': page(MINIMUM_SITEWIDE, 'fd02054af150'),
-  '/faq/quality-and-certifications': page(PARSER_FINGERPRINT, 'fc772cb83386'),
-  '/faq/shipping-and-importing': page(PARSER_FINGERPRINT, 'b55ae88ec516'),
-  '/faq/fabrics-and-printing': page(PARSER_FINGERPRINT, '27ffb13552d4'),
-  '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
-  '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
+  '/faq': page(BUYER_PAGE_LINKING, '3219f77c3d18'),
+  '/faq/orders-and-samples': page(BUYER_PAGE_LINKING, '83c526f54df2'),
+  '/faq/quality-and-certifications': page(BUYER_PAGE_LINKING, '6a40b5e7b78e'),
+  '/faq/shipping-and-importing': page(BUYER_PAGE_LINKING, '36f02e7c44c4'),
+  '/faq/fabrics-and-printing': page(BUYER_PAGE_LINKING, '180e2b53bdce'),
+  '/faq/working-with-us': page(BUYER_PAGE_LINKING, '0cd5e1cfdf9e'),
+  '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
   // 12 Dec 2026: merged new-tab WhatsApp links with accessible indicators (WHATSAPP_NEW_TAB,
