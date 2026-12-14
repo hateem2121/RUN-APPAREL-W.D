@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import '../contact.css'
 import { ContactPageView } from '../../../components/site/ContactPage'
 import { CONTACT_DESCRIPTION } from '../../../lib/pageDescriptions'
 import { buildMetadata } from '../../../lib/seo'

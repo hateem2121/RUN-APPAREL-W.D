@@ -185,7 +185,7 @@ export function ConsentBanner() {
   }
 
   return (
-    <section className="consent" aria-label="Cookie choice">
+    <section className="consent" aria-label={copy.label}>
       <div className="consent__card" ref={card} tabIndex={-1}>
         <p className="consent__text">
           {copy.text} <a href={`${SITE_ORIGIN}${sitePath('/privacy')}#cookies`}>{copy.more}</a>

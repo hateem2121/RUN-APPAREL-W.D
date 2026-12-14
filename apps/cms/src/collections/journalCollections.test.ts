@@ -22,6 +22,10 @@ const ask = (rule: unknown, user: Principal) =>
 
 const admin = { role: 'admin' }
 const editor = { role: 'editor' }
+const adminPerson = { role: 'admin', _strategy: 'local-jwt' }
+const editorPerson = { role: 'editor', _strategy: 'local-jwt' }
+const adminRobot = { role: 'admin', _strategy: 'api-key' }
+const editorRobot = { role: 'editor', _strategy: 'api-key' }
 
 /**
  * Applies the one shape an access rule here returns (`{ field: { equals } }`, or `true`) to a
@@ -85,13 +89,25 @@ describe.each([
   })
 
   it('editors write, only an admin deletes, nobody anonymous does either', () => {
+    expect(ask(collection.access?.create, admin)).toBe(true)
     expect(ask(collection.access?.create, editor)).toBe(true)
+    expect(ask(collection.access?.update, adminPerson)).toBe(true)
+    expect(ask(collection.access?.update, editorPerson)).toBe(true)
     expect(ask(collection.access?.update, editor)).toBe(true)
     expect(ask(collection.access?.create, null)).toBe(false)
     expect(ask(collection.access?.update, null)).toBe(false)
+    expect(ask(collection.access?.delete, adminPerson)).toBe(true)
     expect(ask(collection.access?.delete, admin)).toBe(true)
+    expect(ask(collection.access?.delete, editorPerson)).toBe(false)
     expect(ask(collection.access?.delete, editor)).toBe(false)
     expect(ask(collection.access?.delete, null)).toBe(false)
+  })
+
+  it('refuses API-key principals on update and delete so keys cannot bypass draft protection', () => {
+    expect(ask(collection.access?.update, adminRobot)).toBe(false)
+    expect(ask(collection.access?.update, editorRobot)).toBe(false)
+    expect(ask(collection.access?.delete, adminRobot)).toBe(false)
+    expect(ask(collection.access?.delete, editorRobot)).toBe(false)
   })
 
   it('runs the slug lock, the first-publish mark and the share-picture check on every save', () => {
@@ -141,10 +157,24 @@ describe('a Journal post’s choices come from the lists the pages read', () => 
 describe('authors', () => {
   it('are public to read (a post shows them), written by editors, deleted by an admin', () => {
     expect(ask(Authors.access?.read, null)).toBe(true)
+    expect(ask(Authors.access?.create, admin)).toBe(true)
     expect(ask(Authors.access?.create, editor)).toBe(true)
     expect(ask(Authors.access?.create, null)).toBe(false)
+    expect(ask(Authors.access?.update, adminPerson)).toBe(true)
+    expect(ask(Authors.access?.update, editorPerson)).toBe(true)
+    expect(ask(Authors.access?.update, null)).toBe(false)
+    expect(ask(Authors.access?.delete, editorPerson)).toBe(false)
     expect(ask(Authors.access?.delete, editor)).toBe(false)
+    expect(ask(Authors.access?.delete, adminPerson)).toBe(true)
     expect(ask(Authors.access?.delete, admin)).toBe(true)
+    expect(ask(Authors.access?.delete, null)).toBe(false)
+  })
+
+  it('refuse API-key principals on update and delete', () => {
+    expect(ask(Authors.access?.update, adminRobot)).toBe(false)
+    expect(ask(Authors.access?.update, editorRobot)).toBe(false)
+    expect(ask(Authors.access?.delete, adminRobot)).toBe(false)
+    expect(ask(Authors.access?.delete, editorRobot)).toBe(false)
   })
 
   it('cannot be saved without consent recorded', () => {
