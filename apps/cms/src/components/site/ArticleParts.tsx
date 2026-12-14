@@ -26,6 +26,7 @@ export function SiteClosing({
   children,
   locale = 'en',
   requestSample = false,
+  whatsappHref,
 }: {
   children?: ReactNode
   /** The page's language (Russian section, 2026-11-15). */
@@ -35,11 +36,18 @@ export function SiteClosing({
    * 10 Dec 2026; `subjectHref`). The samples guide draws it; the one primary button stays one.
    */
   requestSample?: boolean
+  /** Optional ghost WhatsApp button shown beside the primary CTA (used on /products). */
+  whatsappHref?: string
 }) {
   const sample = requestSample ? (
     <Link className="btn btn--ghost" href={subjectHref('Samples')}>
       {t(locale, 'Request a sample')}
     </Link>
+  ) : null
+  const whatsapp = whatsappHref ? (
+    <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+      {t(locale, 'WhatsApp us')}
+    </a>
   ) : null
   if (locale === 'ru') {
     return (
@@ -53,10 +61,11 @@ export function SiteClosing({
             )}
           </p>
           <div className="site-actions">
-            <Link className="btn btn--primary" href="/contact#inquiry">
+            <Link className="btn btn--primary" href="/contact">
               {t(locale, 'Start a conversation')}
             </Link>
             {sample}
+            {whatsapp}
           </div>
           {children}
         </div>
@@ -72,10 +81,11 @@ export function SiteClosing({
           within 24 hours.
         </p>
         <div className="site-actions">
-          <Link className="btn btn--primary" href="/contact#inquiry">
+          <Link className="btn btn--primary" href="/contact">
             {FAMILY_PAGE_ACTION}
           </Link>
           {sample}
+          {whatsapp}
         </div>
         {children}
       </div>

@@ -95,7 +95,7 @@ describe('FactsBento — where we ship | certification, then the ask', () => {
       out.indexOf('class="works-slab"'),
     )
     expect(ask).toContain(`>${WORKS_ASK.heading}<`)
-    expect(ask).toMatch(/class="btn btn--primary" href="\/contact#inquiry">Start a conversation</)
+    expect(ask).toMatch(/class="btn btn--primary" href="\/contact">Start a conversation</)
     expect(ask).toContain(`class="btn btn--ghost" href="${BOOKING_URL}">${WORKS_ASK.call}`)
     expect(ask).toContain(`<b>${WORKS_ASK.clock}</b>`)
     // The clock is honest before it hydrates: a placeholder, and no open or closed light.

@@ -38,7 +38,7 @@ describe('SiteClosing draws the heading, the lede and one primary button', () =>
     expect(html.indexOf(HEADING)).toBeLessThan(html.indexOf('Send the styles'))
     expect(html.indexOf('Send the styles')).toBeLessThan(html.indexOf('btn btn--primary'))
     expect(countOf(html, 'btn--primary')).toBe(1)
-    expect(html).toContain('href="/contact#inquiry"')
+    expect(html).toContain('href="/contact"')
   })
 
   it('draws its children inside the column of words, after the button', () => {
@@ -97,7 +97,7 @@ describe('every page that ends on the closing block draws its heading', () => {
     it(`${name}: the heading and button appear ${expectedCount} time(s), in SiteClosing`, () => {
       const html = render()
       expect(countOf(html, HEADING)).toBe(expectedCount)
-      expect(countOf(html, 'href="/contact#inquiry"')).toBe(expectedCount)
+      expect(countOf(html, 'href="/contact"')).toBe(expectedCount)
       expect(html).toContain('<div class="section-head"><h2 class="display display--section">')
     })
   }

@@ -37,6 +37,12 @@ export const RU_PROOF_WORDS = {
   dragToTurn: 'Потяните, чтобы повернуть',
   turnIn3d: 'Повернуть в 3D',
   modelAlt: (label: string) => `${label}: 3D-модель, которую можно повернуть`,
+  controls: 'Управление 3D-моделью',
+  turnLeft: 'Повернуть влево',
+  turnRight: 'Повернуть вправо',
+  resetView: 'Сбросить вид',
+  zoomIn: 'Увеличить',
+  zoomOut: 'Уменьшить',
 }
 
 /** The glossary's search box (GlossaryFilter, a client island). «из 71 термина», «из 72 терминов». */
