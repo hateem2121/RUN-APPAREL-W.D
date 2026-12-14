@@ -612,11 +612,17 @@ test('a lost WebGL context is reported as such, not as a failed colour swap', as
  */
 test.describe('a lost WebGL context', () => {
   let blobSrcBeforeLoss: string | null = null
+  let glbRequests = 0
 
   test.beforeEach(async ({ page }) => {
+    glbRequests = 0
+    page.on('request', (req) => {
+      if (/\.glb(\?|$)/.test(req.url())) glbRequests++
+    })
     await captureWebglContexts(page)
     await page.goto('/n001/wine')
     await waitForModel(page)
+    expect(glbRequests).toBe(1)
     blobSrcBeforeLoss = await page.evaluate(
       () => (document.querySelector('model-viewer') as { src?: string } | null)?.src ?? null,
     )
@@ -629,7 +635,9 @@ test.describe('a lost WebGL context', () => {
     await expect(page.locator('model-viewer')).toHaveCount(0)
   })
 
-  test('comes back as a turnable model when the GPU restores it', async ({ page }) => {
+  test('comes back as a turnable model when the GPU restores it without re-downloading the GLB', async ({
+    page,
+  }) => {
     const diagnostics: string[] = []
     page.on('console', (msg) => {
       if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
@@ -645,6 +653,7 @@ test.describe('a lost WebGL context', () => {
       })
       observer.observe(canvas, { childList: true, subtree: true })
     })
+    const requestsBeforeRestore = glbRequests
     await restoreWebglContexts(page)
     await waitForModel(page)
     await expect(page.locator(NOTICE)).toHaveCount(0)
@@ -664,20 +673,22 @@ test.describe('a lost WebGL context', () => {
     )
     expect(mountedSrcs).not.toContain(blobSrcBeforeLoss)
     expect(mountedSrcs.length).toBeGreaterThan(0)
+    expect(
+      glbRequests,
+      'restore must reuse the cached GLB blob instead of re-downloading over the network',
+    ).toBe(requestsBeforeRestore)
   })
 
   test('falls back to the picture instead of VARIANT_NOTICE when recovery load fails', async ({
     page,
   }) => {
-    // Serve malformed GLB bytes on the fresh download after restore so downloadWithRetries
-    // succeeds and <model-viewer> dispatches its own `error` event (Stage.tsx onError).
-    await page.route(/\.glb(\?|$)/, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'model/gltf-binary',
-        body: 'not a valid glb',
-      }),
-    )
+    // Inject invalid GLB bytes when Stage mints a fresh blob URL on recovery so <model-viewer>
+    // dispatches its own real `error` event (Stage.tsx onError) without a network re-fetch.
+    await page.evaluate(() => {
+      const originalCreate = URL.createObjectURL.bind(URL)
+      URL.createObjectURL = () =>
+        originalCreate(new Blob(['not a valid glb'], { type: 'model/gltf-binary' }))
+    })
     await restoreWebglContexts(page)
     const notice = page.locator(NOTICE)
     await expect(notice).toBeVisible()
@@ -695,10 +706,39 @@ test.describe('a lost WebGL context', () => {
     await page.waitForTimeout(5_000)
     await expect(page.locator('model-viewer')).toHaveCount(0)
     await expect(page.locator(NOTICE)).toBeVisible()
+    await expect(page.getByRole('button', { name: /try 3d again/i })).toBeVisible()
     const announced = (await page.locator('.stage [role="status"]').allInnerTexts()).join(' ')
     expect(announced).not.toMatch(/Showing/)
     await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(0)
   })
+})
+
+test('manual TRY 3D AGAIN recovers from context-lost without webglcontextrestored or GLB re-download', async ({
+  page,
+}) => {
+  let glbRequests = 0
+  page.on('request', (req) => {
+    if (/\.glb(\?|$)/.test(req.url())) glbRequests++
+  })
+  await page.goto('/n001/wine')
+  await waitForModel(page)
+  expect(glbRequests).toBe(1)
+
+  // Simulate iOS Safari losing WebGL without ever firing webglcontextrestored.
+  await page.evaluate(() => {
+    const mv = document.querySelector('model-viewer')
+    mv?.dispatchEvent(new CustomEvent('error', { detail: { type: 'webglcontextlost' } }))
+  })
+  await expect(page.locator(NOTICE)).toBeVisible()
+  await expect(page.locator('model-viewer')).toHaveCount(0)
+
+  const retryButton = page.getByRole('button', { name: /try 3d again/i })
+  await expect(retryButton).toBeVisible()
+  await retryButton.click()
+
+  await waitForModel(page)
+  await expect(page.locator(NOTICE)).toHaveCount(0)
+  expect(glbRequests, 'manual TRY 3D AGAIN must reuse the cached GLB blob').toBe(1)
 })
 
 test('a restored WebGL context after an earlier download retry shows no stale retry readout', async ({
