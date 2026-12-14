@@ -1,3 +1,4 @@
+import '../company.css'
 import type { Metadata } from 'next'
 import { CommunityPage as CommunityLayout } from '../../../components/site/CommunityPage'
 import { COMMUNITY_PAGE } from '../../../lib/companyPages'

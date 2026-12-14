@@ -1,18 +1,24 @@
 import { describe, expect, it, vi } from 'vitest'
-import { chooseEnvironment, NEUTRAL_ENVIRONMENT } from './environmentImage'
+import { chooseEnvironment, ENVIRONMENT_TIMEOUT_MS, NEUTRAL_ENVIRONMENT } from './environmentImage'
 
 const URL_ = '/env/studio-soft.hdr'
+const VALID_HDR_RGBE = '#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 12 +X 24\n\x02\x02\x00\x18'
+const VALID_HDR_XYZE = '#?RGBE\nFORMAT=32-bit_rle_xyze\n\n-Y 4 +X 8\n\x00\x00\x00\x00'
 const answer = (body: string, status = 200) =>
   vi.fn(async () => new Response(body, { status })) as unknown as typeof fetch
 
 /*
  * The bodies are what production sends and what broke it: a real Radiance header (the shipped
- * file starts `#?RADIANCE`), and an HTML page, which is what a hotel Wi-Fi sign-in or a blocker
- * returns — the live VIEWER-R case (audit VWR-01).
+ * file starts `#?RADIANCE`), truncated headers, and an HTML page, which is what a hotel Wi-Fi
+ * sign-in or a blocker returns — the live VIEWER-R case (audit VWR-01).
  */
 describe('chooseEnvironment', () => {
+  it('bounds the default HDR timeout to 4,000 ms', () => {
+    expect(ENVIRONMENT_TIMEOUT_MS).toBe(4_000)
+  })
+
   it('keeps the studio lighting when the file is an HDR, as the bytes already fetched', async () => {
-    const body = '#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 12 +X 24\n'
+    const body = VALID_HDR_RGBE
     const given: string[] = []
     const toAddress = (bytes: ArrayBuffer) => {
       given.push(new TextDecoder().decode(bytes))
@@ -26,13 +32,35 @@ describe('chooseEnvironment', () => {
     expect(choice.src).toMatch(/\.hdr(\.js)?$/)
   })
 
+  it('accepts valid 32-bit_rle_xyze Radiance HDR buffers', async () => {
+    const choice = await chooseEnvironment(URL_, answer(VALID_HDR_XYZE), 1000, () => 'blob:xyze')
+    expect(choice).toEqual({ src: 'blob:xyze#studio-soft.hdr', failure: null })
+  })
+
   it('asks the way the preload did, so the preloaded response is reused', async () => {
-    const fetchFn = answer('#?RGBE\n')
+    const fetchFn = answer(VALID_HDR_XYZE)
     await chooseEnvironment(URL_, fetchFn, 1000, () => 'blob:x')
     expect(fetchFn).toHaveBeenCalledWith(
       URL_,
       expect.objectContaining({ mode: 'cors', credentials: 'same-origin' }),
     )
+  })
+
+  it('falls back to neutral light when a truncated HDR lacks FORMAT, resolution, or pixel bytes', async () => {
+    const truncatedCases = [
+      '#?RADIANCE\n',
+      '#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n',
+      '#?RADIANCE\n\n-Y 12 +X 24\n\x02\x02',
+      '#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n',
+      '#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\nnot-a-resolution\n\x02\x02',
+      '#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 12 +X 24\n',
+    ]
+    for (const body of truncatedCases) {
+      expect(await chooseEnvironment(URL_, answer(body), 1000, () => 'blob:bad')).toEqual({
+        src: NEUTRAL_ENVIRONMENT,
+        failure: 'not-hdr',
+      })
+    }
   })
 
   it('falls back to neutral light when the file is an HTML page (VWR-01)', async () => {
