@@ -7,7 +7,7 @@ import {
   trackerEvent,
   type ViewerSiteSettings,
 } from '@run-apparel/shared'
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { startActionBarStepsAside } from '../lib/actionBarStepsAside'
 import { track } from '../lib/analytics'
 import { chrome, sitePath } from '../lib/locale'
@@ -176,7 +176,7 @@ export function ContactSection({
  * "WhatsApp Us" and "Email Us" ghost buttons so desktop buyers can start a prefilled
  * inquiry above the fold without scrolling past five sections.
  */
-export function StageContact({
+export const StageContact = memo(function StageContact({
   garment,
   actionGlow = false,
   settings,
@@ -189,7 +189,7 @@ export function StageContact({
       <EmailButton settings={settings} enquiry={enquiry} place="garment-top" />
     </div>
   )
-}
+})
 
 /**
  * Mobile persistent bottom action bar (safe-area aware).
