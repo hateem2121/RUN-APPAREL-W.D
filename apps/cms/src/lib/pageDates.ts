@@ -160,7 +160,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // new-tab WhatsApp indicator on FamilyLanding.tsx (#729); before: 10 Dec 2026 (client quotes
   // and "Request a sample", PARSER_FINGERPRINT).
   '/custom-teamwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'e4cde9dd764d'),
-  '/custom-activewear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'c61aa36d7fba'),
+  // 14 Dec 2026: updated EN/RU activewear headings and added Pakistan export duty and shipping FAQs.
+  '/custom-activewear-manufacturer': page('2026-12-14T08:45:45+05:00', '4318652f731e'),
   '/custom-outerwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'f7ac4145ea27'),
   '/custom-sports-accessories-manufacturer': page(MOBILE_CONTACT_ROUTING, '93b68be85ef7'),
   '/custom-soccer-ball-manufacturer': page(MOBILE_CONTACT_ROUTING, '979e1ce43ff5'),
