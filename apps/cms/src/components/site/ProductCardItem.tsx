@@ -1,6 +1,7 @@
 import { nameSegments } from '../../lib/cardName'
 import type { ProductCard } from '../../lib/content'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
+import { resolveLocalizedText } from '../../lib/i18n/langAttr'
 import type { Locale } from '../../lib/locale'
 import { russianDescription } from '../../lib/productDescriptions.ru'
 import { garmentPagesFor } from '../../lib/seo'
@@ -56,14 +57,17 @@ export function ProductCardItem({
   /** Russian section (2026-11-15): the family name and the cue in Russian; the CMS words stay. */
   locale?: Locale
 }) {
-  const category =
-    locale === 'ru' && product.category
-      ? (FAMILY_NAMES_RU[product.category] ?? product.category)
-      : product.category
+  const category = resolveLocalizedText(
+    locale,
+    product.category ?? '',
+    product.category ? FAMILY_NAMES_RU[product.category] : undefined,
+  )
   // The approved Russian (2026-11-21), only while it still translates the CMS's English exactly.
-  const description =
-    (locale === 'ru' && russianDescription(product.slug, product.shortDescription)) ||
-    product.shortDescription
+  const description = resolveLocalizedText(
+    locale,
+    product.shortDescription ?? '',
+    russianDescription(product.slug, product.shortDescription),
+  )
   return (
     <li
       className="product-card"
@@ -99,9 +103,13 @@ export function ProductCardItem({
                 group names every colour to a screen reader (CardGallery.tsx). */}
             <p className="product-card__meta">
               <span translate="no">{product.productCode}</span>
-              {category ? <span>· {category}</span> : null}
+              {category.text ? <span lang={category.lang}>· {category.text}</span> : null}
             </p>
-            {description ? <p className="product-card__desc">{description}</p> : null}
+            {description.text ? (
+              <p className="product-card__desc" lang={description.lang}>
+                {description.text}
+              </p>
+            ) : null}
             <ViewerCue locale={locale} />
           </div>
         </div>

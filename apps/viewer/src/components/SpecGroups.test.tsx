@@ -1,7 +1,7 @@
 import type { SpecGroup, ViewerProduct } from '@run-apparel/shared'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SPEC_NOTES_NAME, SpecGroups } from './SpecGroups'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -164,5 +164,58 @@ describe('the features, one to a line (VA-59)', () => {
       (li) => li.textContent,
     )
     expect(rows).toEqual(['Stretch', 'Stretch', 'Flex jersey panels'])
+  })
+})
+
+function SpecGroupsHost({
+  tick,
+  specProduct,
+  placement,
+}: {
+  tick: number
+  specProduct: ViewerProduct
+  placement: 'corners' | 'list'
+}) {
+  return (
+    <div data-tick={tick}>
+      <SpecGroups product={specProduct} placement={placement} />
+    </div>
+  )
+}
+
+describe('memoization', () => {
+  it('skips re-rendering SpecGroups and running withKeys when product and placement are unchanged', () => {
+    expect((SpecGroups as { $$typeof?: symbol }).$$typeof).toBe(Symbol.for('react.memo'))
+
+    const stableSpecs: SpecGroup[] = SPECS.map((group) => ({
+      ...group,
+      items: [...group.items],
+    }))
+    const itemMapSpies = stableSpecs.map((group) => vi.spyOn(group.items, 'map'))
+    const specsGetter = vi.fn(() => stableSpecs)
+    const stableProduct = product()
+    Object.defineProperty(stableProduct, 'specs', {
+      configurable: true,
+      get: specsGetter,
+    })
+
+    act(() =>
+      root.render(<SpecGroupsHost tick={1} specProduct={stableProduct} placement="corners" />),
+    )
+    expect(specsGetter).toHaveBeenCalledTimes(1)
+    for (const spy of itemMapSpies) expect(spy).toHaveBeenCalledTimes(1)
+
+    // Re-rendering the parent with the same `product` and `placement` skips `SpecGroups` and `withKeys`.
+    act(() =>
+      root.render(<SpecGroupsHost tick={2} specProduct={stableProduct} placement="corners" />),
+    )
+    expect(specsGetter).toHaveBeenCalledTimes(1)
+    for (const spy of itemMapSpies) expect(spy).toHaveBeenCalledTimes(1)
+
+    // Changing `placement` re-renders `SpecGroups`, but keeps the same `groups` reference so
+    // `withKeys` stays memoized and does not re-map `group.items`.
+    act(() => root.render(<SpecGroupsHost tick={3} specProduct={stableProduct} placement="list" />))
+    expect(specsGetter).toHaveBeenCalledTimes(2)
+    for (const spy of itemMapSpies) expect(spy).toHaveBeenCalledTimes(1)
   })
 })

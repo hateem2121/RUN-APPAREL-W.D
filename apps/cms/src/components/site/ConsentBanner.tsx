@@ -10,6 +10,7 @@ import {
   effectiveConsent,
   followOtherTab,
   forgetTrackers,
+  liftClearOfBottomOverlay,
   questionAvailable,
   restoreTrackers,
   safeStorage,
@@ -68,7 +69,7 @@ const cookieJar = (): CookieJar => ({
 export function ConsentBanner({
   copy = CONSENT_COPY,
   privacyHref = '/privacy#cookies',
-  label = 'Cookie choice',
+  label = copy.label,
 }: {
   /** The Russian section passes its own words and /ru link (lib/i18n/chrome.ts). */
   copy?: { readonly [K in keyof typeof CONSENT_COPY]: string }
@@ -177,9 +178,11 @@ export function ConsentBanner({
       const box = card.current?.getBoundingClientRect()
       if (!box || !(event.target instanceof Element) || card.current?.contains(event.target)) return
       const target = event.target.getBoundingClientRect()
-      if (target.height > box.top) return
-      const lift = Math.min(target.bottom - box.top + 16, target.top)
-      if (target.bottom > box.top && lift > 0 && target.top < window.innerHeight) {
+      const headerRect = document.querySelector('.notch-shell')?.getBoundingClientRect()
+      const topInset =
+        headerRect && headerRect.height > 0 && headerRect.bottom > 0 ? headerRect.bottom : 0
+      const lift = liftClearOfBottomOverlay(box, target, window.innerHeight, { topInset })
+      if (lift > 0) {
         window.scrollBy({ top: lift, behavior: 'instant' })
       }
     }

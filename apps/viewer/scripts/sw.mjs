@@ -47,8 +47,11 @@ export const UNHASHED_SHELL = ['/meshopt_decoder.js', '/env/studio-soft.hdr']
  * helper once dragged 287 KB of three.js onto the critical path (apps/viewer/CLAUDE.md).
  *
  * An offline visitor cannot fetch the payload from `cms.wear-run.help` anyway, so
- * they reach the branded unavailable state — which needs React and the stylesheet,
- * and nothing else.
+ * they reach the branded unavailable state — which needs React and the inlined
+ * stylesheet carried by `OFFLINE_DOCUMENT`, and nothing else. Because
+ * `vite.config.ts` inlines the main stylesheet directly into `index.html`, precaching
+ * `/assets/index-*.css` is dead weight; the emitted `.css` file stays in `dist/` so
+ * `scripts/check-bundle-budget.mjs` keeps counting the same bytes.
  *
  * @param {Record<string, {type: string, isEntry?: boolean, fileName: string, imports?: string[], viteMetadata?: {importedCss?: Set<string>}}>} bundle
  * @returns {string[]} absolute paths, sorted, deduplicated
@@ -66,8 +69,6 @@ export function shellFromBundle(bundle) {
     const chunk = bundle[fileName]
     if (chunk?.type !== 'chunk') continue
     for (const imported of chunk.imports ?? []) queue.push(imported)
-    // The stylesheet is not an "import" in rollup's graph; Vite records it here.
-    for (const css of chunk.viteMetadata?.importedCss ?? []) seen.add(css)
   }
 
   // NO DOCUMENT. `/` was here until 2026-09-28, and on wear-run.com `/` is the WEBSITE's
@@ -116,6 +117,7 @@ const CACHE = ${JSON.stringify(CACHE_PREFIX)} + VERSION
 const SHELL = [
   ${list},
 ]
+const UNHASHED_SHELL = ${JSON.stringify(UNHASHED_SHELL)}
 
 /* Same-origin prefixes that are safe to serve cache-first: every one is immutable,
    either by content hash (/assets/) or by version (the other two). */
@@ -142,6 +144,113 @@ function isCacheableAsset(response) {
   )
 }
 
+/* A redirected, foreign, non-200, or non-HTML response replayed for a navigation is
+   refused or wrong, so only a plain same-origin 200 text/html may become OFFLINE_DOCUMENT. */
+function isHtmlDocumentResponse(response) {
+  const type = (response.headers.get('content-type') || '').toLowerCase()
+  return (
+    response.ok &&
+    response.type === 'basic' &&
+    !response.redirected &&
+    type.includes('text/html')
+  )
+}
+
+function hasViewerPayloadId(openTag) {
+  const patterns = ['id="viewer-payload"', "id='viewer-payload'"]
+  for (let i = 0; i < patterns.length; i += 1) {
+    let at = openTag.indexOf(patterns[i])
+    while (at !== -1) {
+      const before = at > 0 ? openTag[at - 1] : ''
+      if (before === ' ' || before === '\\t' || before === '\\n' || before === '\\r') {
+        return true
+      }
+      at = openTag.indexOf(patterns[i], at + 1)
+    }
+  }
+  return false
+}
+
+/* Strip embedded garment JSON before caching OFFLINE_DOCUMENT so an offline visit never
+   renders stale or unpublished garment data via takeEmbeddedPayload(). Index-based slicing
+   in a while loop (no regex replace) matches inlineStylesheet.mjs for CodeQL Extended. */
+function stripEmbeddedPayload(html) {
+  let out = html
+  let searchFrom = 0
+  while (true) {
+    const lower = out.toLowerCase()
+    const start = lower.indexOf('<script', searchFrom)
+    if (start === -1) break
+    const openEnd = lower.indexOf('>', start)
+    if (openEnd === -1) break
+    const openTag = lower.slice(start, openEnd + 1)
+    if (!hasViewerPayloadId(openTag)) {
+      searchFrom = openEnd + 1
+      continue
+    }
+    const closeStart = lower.indexOf('</script', openEnd + 1)
+    if (closeStart === -1) {
+      out = out.slice(0, start)
+      break
+    }
+    const closeEnd = lower.indexOf('>', closeStart)
+    if (closeEnd === -1) {
+      out = out.slice(0, start)
+      break
+    }
+    out = out.slice(0, start) + out.slice(closeEnd + 1)
+    searchFrom = 0
+  }
+  return out
+}
+
+function storeOfflineDocument(cache, response) {
+  return response.text().then((html) => {
+    const headers = new Headers(response.headers)
+    headers.delete('content-length')
+    const stripped = new Response(stripEmbeddedPayload(html), {
+      status: response.status || 200,
+      statusText: response.statusText || '',
+      headers,
+    })
+    return cache.put(OFFLINE_DOCUMENT, stripped)
+  })
+}
+
+function carryOverOfflineDocument(cache) {
+  const entryScript =
+    SHELL.find((path) => path.startsWith('/assets/index-') && path.endsWith('.js')) ||
+    SHELL.find((path) => path.startsWith('/assets/') && path.endsWith('.js')) ||
+    null
+  if (!entryScript) return Promise.resolve(undefined)
+  return caches.keys().then((keys) => {
+    const prior = keys.filter(
+      (key) => key.startsWith(${JSON.stringify(CACHE_PREFIX)}) && key !== CACHE,
+    )
+    function tryPrior(index) {
+      if (index >= prior.length) return Promise.resolve(undefined)
+      return caches
+        .match(OFFLINE_DOCUMENT, { cacheName: prior[index] })
+        .then((cached) => {
+          if (!cached) return tryPrior(index + 1)
+          return cached.text().then((html) => {
+            if (!html.includes(entryScript)) return tryPrior(index + 1)
+            const headers = new Headers(cached.headers)
+            headers.delete('content-length')
+            const cleaned = new Response(stripEmbeddedPayload(html), {
+              status: cached.status || 200,
+              statusText: cached.statusText || '',
+              headers,
+            })
+            return cache.put(OFFLINE_DOCUMENT, cleaned)
+          })
+        })
+        .catch(() => tryPrior(index + 1))
+    }
+    return tryPrior(0)
+  })
+}
+
 function cacheOfflineDocument(cache) {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then((clients) => {
@@ -155,17 +264,19 @@ function cacheOfflineDocument(cache) {
          301 (measured the same day: viewer.wear-run.help/rxps/wine -> wear-run.com, 200). */
       const scopePath = new URL(self.registration.scope).pathname
       if (scopePath === '/') return undefined
-      const opened = clients.find((client) => client.url.startsWith(self.registration.scope))
-      const source = opened ? opened.url : null
-      if (!source) return undefined
-      return fetch(source).then((response) => {
-        /* A redirected or foreign response replayed for a navigation is refused by the
-           browser, so only a plain same-origin 200 may become the offline page. */
-        if (response.ok && response.type === 'basic' && !response.redirected) {
-          return cache.put(OFFLINE_DOCUMENT, response)
-        }
-        return undefined
-      })
+      const inScope = clients.filter((client) => client.url.startsWith(self.registration.scope))
+      function tryClient(index) {
+        if (index >= inScope.length) return carryOverOfflineDocument(cache)
+        return fetch(inScope[index].url)
+          .then((response) => {
+            if (isHtmlDocumentResponse(response)) {
+              return storeOfflineDocument(cache, response)
+            }
+            return tryClient(index + 1)
+          })
+          .catch(() => tryClient(index + 1))
+      }
+      return tryClient(0)
     })
     /* Offline caching is an enhancement: a failure here must never fail the install. */
     .catch(() => undefined)
@@ -178,7 +289,10 @@ self.addEventListener('install', (event) => {
       .then((cache) =>
         Promise.all(
           SHELL.map((path) =>
-            fetch(path).then((response) => {
+            (UNHASHED_SHELL.includes(path)
+              ? fetch(path, { cache: 'reload' })
+              : fetch(path)
+            ).then((response) => {
               if (!isCacheableAsset(response)) {
                 throw new Error('sw: uncacheable shell asset ' + path)
               }
@@ -228,9 +342,27 @@ self.addEventListener('fetch', (event) => {
     /* NETWORK-FIRST, and the comment in scripts/sw.mjs says why in full: answering a
        navigation from cache returns 200 and bypasses the Worker's 404 semantics. */
     event.respondWith(
-      fetch(request).catch(() =>
-        caches.match(OFFLINE_DOCUMENT, { cacheName: CACHE }).then((cached) => cached || Response.error()),
-      ),
+      fetch(request)
+        .then((response) => {
+          const scopePath = new URL(self.registration.scope).pathname
+          if (
+            scopePath !== '/' &&
+            request.url.startsWith(self.registration.scope) &&
+            isHtmlDocumentResponse(response)
+          ) {
+            const copy = response.clone()
+            event.waitUntil(
+              caches
+                .open(CACHE)
+                .then((cache) => storeOfflineDocument(cache, copy))
+                .catch(() => undefined),
+            )
+          }
+          return response
+        })
+        .catch(() =>
+          caches.match(OFFLINE_DOCUMENT, { cacheName: CACHE }).then((cached) => cached || Response.error()),
+        ),
     )
     return
   }
@@ -243,7 +375,12 @@ self.addEventListener('fetch', (event) => {
       return fetch(request).then((response) => {
         if (isCacheableAsset(response)) {
           const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put(request, copy))
+          event.waitUntil(
+            caches
+              .open(CACHE)
+              .then((cache) => cache.put(request, copy))
+              .catch(() => undefined),
+          )
         }
         return response
       })

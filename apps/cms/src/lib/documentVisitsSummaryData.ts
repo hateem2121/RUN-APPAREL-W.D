@@ -93,9 +93,13 @@ function toVisitRow(doc: Record<string, unknown>): VisitRow {
 
 /**
  * The last-7-days and last-30-days summaries for the admin's "Document visits" list
- * (Task 2), plus the most recent weekly-email outcome (Task 8's own table). One
- * `find` for the visit rows — sliced in memory into "last 7" rather than queried
- * twice, since the 30-day set is a superset — and one for the newest email row.
+ * (Task 2), plus the most recent weekly-email outcome (Task 8's own table). Both reads
+ * run concurrently with `pagination: false` and explicit `select` projections: one
+ * `find` for the 11 visit columns `toVisitRow` reads — sliced in memory into "last 7"
+ * rather than queried twice, since the 30-day set is a superset — and one for the
+ * newest email row's 4 columns. Running them together removes a sequential remote D1
+ * round-trip, and `pagination: false` drops the unused `COUNT(*)` query on
+ * `document-visit-emails`.
  */
 export async function loadVisitSummaries(
   payload: Pick<BasePayload, 'find'>,
@@ -105,22 +109,43 @@ export async function loadVisitSummaries(
   const since30 = addDays(today, -29)
   const since7 = addDays(today, -6)
 
-  const visits = await payload.find({
-    collection: 'document-visits',
-    where: { day: { greater_than_equal: since30 } },
-    pagination: false,
-    depth: 0,
-  })
+  const [visits, emails] = await Promise.all([
+    payload.find({
+      collection: 'document-visits',
+      where: { day: { greater_than_equal: since30 } },
+      pagination: false,
+      depth: 0,
+      select: {
+        day: true,
+        document: true,
+        kind: true,
+        visitor: true,
+        opens: true,
+        furthestPage: true,
+        pagesTotal: true,
+        downloads: true,
+        country: true,
+        city: true,
+        device: true,
+      },
+    }),
+    payload.find({
+      collection: 'document-visit-emails',
+      sort: '-week',
+      limit: 1,
+      pagination: false,
+      depth: 0,
+      select: {
+        week: true,
+        status: true,
+        sentAt: true,
+        error: true,
+      },
+    }),
+  ])
 
   const rows = visits.docs.map((doc) => toVisitRow(doc as unknown as Record<string, unknown>))
   const last7Rows = rows.filter((row) => row.day >= since7)
-
-  const emails = await payload.find({
-    collection: 'document-visit-emails',
-    sort: '-week',
-    limit: 1,
-    depth: 0,
-  })
   const emailDoc = emails.docs[0] as unknown as Record<string, unknown> | undefined
   const lastEmail: LastWeeklyEmail | null = emailDoc
     ? {

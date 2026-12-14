@@ -43,6 +43,18 @@ export const isSignedInPerson: Access = ({ req }) =>
 export const isAdminPerson: Access = (args) =>
   Boolean(isAdmin(args)) && Boolean(isSignedInPerson(args))
 
+/**
+ * An ADMIN or EDITOR signed in as a person: `isAdminOrEditor` and `isSignedInPerson` together.
+ *
+ * WHY (2026-12-13). `CaseStudies`, `JournalPosts` and `Authors` used `isAdminOrEditor` for
+ * `update` and `isAdmin` for `delete`. Because the shrink robot's API key has the `admin` role,
+ * `PATCH` and `DELETE` let an API key bypass `publishedOrSignedIn` and `readVersions` to read,
+ * publish, modify or delete drafts and authors. Restricting `update` to people keeps API keys
+ * out while preserving human editor/admin workflows.
+ */
+export const isAdminOrEditorPerson: Access = (args) =>
+  Boolean(isAdminOrEditor(args)) && Boolean(isSignedInPerson(args))
+
 export const isAdminFieldLevel: FieldAccess = ({ req }) => roleOf(req.user) === 'admin'
 
 /**

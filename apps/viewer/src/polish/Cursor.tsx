@@ -109,8 +109,17 @@ export function Cursor() {
     // Whether the ring is currently parked at a known pointer position. Cleared on
     // exit so re-entry snaps instead of springing in from wherever the pointer left.
     let placed = false
+    let lastTarget: EventTarget | null = null
 
     const isInteractive = (node: Element | null) => cursorGrows(node)
+
+    const syncTarget = (target: EventTarget | null) => {
+      if (target === lastTarget) return
+      lastTarget = target
+      const el = target as Element | null
+      setPointer(isInteractive(el))
+      setThreeD(cursorOverThreeD(el))
+    }
 
     const onMove = (event: MouseEvent) => {
       x.set(event.clientX)
@@ -130,8 +139,7 @@ export function Cursor() {
       // re-querying the DOM for magnets and rebinding two listeners per magnet,
       // on an event that fires continuously. A no-op when unchanged.
       setArmed((was) => (was ? was : true))
-      setPointer(isInteractive(event.target as Element | null))
-      setThreeD(cursorOverThreeD(event.target as Element | null))
+      syncTarget(event.target)
     }
 
     /**
@@ -146,8 +154,7 @@ export function Cursor() {
      */
     const onOver = (event: PointerEvent) => {
       if (!placed) return
-      setPointer(isInteractive(event.target as Element | null))
-      setThreeD(cursorOverThreeD(event.target as Element | null))
+      syncTarget(event.target)
     }
 
     /*
@@ -169,6 +176,7 @@ export function Cursor() {
 
     const onLeave = () => {
       placed = false
+      lastTarget = null
       setArmed(false)
       publishCursor({ x: ringX.get(), y: ringY.get(), placed, now: performance.now() })
     }

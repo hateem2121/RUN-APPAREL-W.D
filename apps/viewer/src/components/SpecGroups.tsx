@@ -1,4 +1,5 @@
 import { type SpecItem, specGroups, type ViewerProduct } from '@run-apparel/shared'
+import { memo, useMemo } from 'react'
 import { russian } from '../lib/locale'
 
 /**
@@ -63,17 +64,21 @@ function Bullet({ item }: { item: SpecItem }) {
   )
 }
 
-export function SpecGroups({ product, placement }: SpecGroupsProps) {
+export const SpecGroups = memo(function SpecGroups({ product, placement }: SpecGroupsProps) {
   // `specs` is the CMS's, with the notes. An answer cached before the field existed has none:
   // the same groups are built here from the plain fields, with no notes, so nothing is lost.
   // A Russian page builds them here in Russian (2026-11-16): the CMS sends the English notes, and
   // the Russian twins live in the shared package (specNotes.ru.ts), so they need no CMS change.
   // The garment's own values ("88% Nylon", "Race fit") are CMS text and stay as typed.
   const groups = russian()?.specGroups(product) ?? product.specs ?? specGroups(product)
-  if (groups.length === 0) return null
+  const keyedGroups = useMemo(
+    () => groups.map((group) => ({ group, items: withKeys(group.items) })),
+    [groups],
+  )
+  if (keyedGroups.length === 0) return null
   const list = (
     <dl className={`spec-groups spec-groups--${placement}`}>
-      {groups.map((group) => (
+      {keyedGroups.map(({ group, items }) => (
         <div key={group.key} className={`spec-group spec-group--${group.key}`}>
           <dt className="spec-group__heading">{group.heading}</dt>
           <dd className="spec-group__body">
@@ -83,7 +88,7 @@ export function SpecGroups({ product, placement }: SpecGroupsProps) {
             */}
             {/* biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics under list-style: none unless the role is written out */}
             <ul className="spec-group__items" role="list">
-              {withKeys(group.items).map(({ item, key }) => (
+              {items.map(({ item, key }) => (
                 <li key={key}>
                   <Bullet item={item} />
                 </li>
@@ -97,4 +102,4 @@ export function SpecGroups({ product, placement }: SpecGroupsProps) {
   // Under the description the list sits in a frame whose width decides two columns or one
   // (`.spec-groups-frame`, page.css): a container cannot restyle its own grid, only its children.
   return placement === 'list' ? <div className="spec-groups-frame">{list}</div> : list
-}
+})
