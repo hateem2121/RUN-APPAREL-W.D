@@ -1,9 +1,10 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { COUNT_DATE, COUNT_DATE_ISO, CSV_PATH, WINDOW_START_ISO } from './buyerQuestions'
 import { guideAt } from './guides'
+import { guideAtRu } from './i18n/ruNames'
 import { SITE_ORIGIN } from './seo'
 import { buyerQuestionsDatasetJsonLd } from './structuredData'
 
@@ -14,6 +15,9 @@ import { buyerQuestionsDatasetJsonLd } from './structuredData'
  */
 const PATH = '/guides/what-sportswear-buyers-ask'
 const APP = fileURLToPath(new URL('../app/(frontend)', import.meta.url))
+const RU_PAGE = fileURLToPath(
+  new URL('../app/(ru)/ru/guides/what-sportswear-buyers-ask/page.tsx', import.meta.url),
+)
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 describe('the buyer-questions Dataset', () => {
@@ -74,5 +78,40 @@ describe('the buyer-questions Dataset', () => {
       expect(COUNT_DATE_ISO).toMatch(ISO_DAY)
       expect(COUNT_DATE_ISO > WINDOW_START_ISO).toBe(true)
     }
+  })
+
+  it('localizes @id, url, and inLanguage for the Russian page while keeping the shared CSV download URL', () => {
+    const ruGuide = guideAtRu(PATH)
+    const ruData = buyerQuestionsDatasetJsonLd(
+      ruGuide,
+      { start: WINDOW_START_ISO, end: COUNT_DATE_ISO },
+      CSV_PATH,
+      'ru',
+    )
+    expect(ruData['@id']).toBe(`${SITE_ORIGIN}/ru${PATH}#dataset`)
+    expect(ruData.url).toBe(`${SITE_ORIGIN}/ru${PATH}`)
+    expect(ruData).toHaveProperty('inLanguage', 'ru')
+    expect(ruData.name).toBe(ruGuide.title)
+    expect(ruData.description).toBe(ruGuide.description)
+    expect(ruData.distribution).toEqual([
+      {
+        '@type': 'DataDownload',
+        encodingFormat: 'text/csv',
+        contentUrl: `${SITE_ORIGIN}${CSV_PATH}`,
+      },
+    ])
+
+    const enData = buyerQuestionsDatasetJsonLd(
+      guide,
+      { start: WINDOW_START_ISO, end: COUNT_DATE_ISO },
+      CSV_PATH,
+    )
+    expect(enData['@id']).toBe(`${SITE_ORIGIN}${PATH}#dataset`)
+    expect(enData.url).toBe(`${SITE_ORIGIN}${PATH}`)
+    expect(enData).not.toHaveProperty('inLanguage')
+
+    // The Russian page must pass 'ru' to buyerQuestionsDatasetJsonLd so it does not emit English URLs.
+    const ruPageSource = readFileSync(RU_PAGE, 'utf8')
+    expect(ruPageSource).toMatch(/buyerQuestionsDatasetJsonLd\([\s\S]*?'ru',?\s*\)/)
   })
 })
