@@ -1,0 +1,53 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { BYLINES } from '../../lib/bylines'
+import { POLICIES_RU } from '../../lib/policies.ru'
+import { Byline } from './Byline'
+
+describe('Byline', () => {
+  it('renders the Russian modification date on non-policy Russian byline pages', () => {
+    for (const path of [
+      '/guides/minimum-order-and-samples',
+      '/careers',
+      '/about',
+      '/inside-the-factory',
+    ]) {
+      const entry = BYLINES[path]
+      if (!entry) throw new Error(`missing byline for ${path}`)
+      const enHtml = renderToStaticMarkup(createElement(Byline, { path, locale: 'en' }))
+      const ruHtml = renderToStaticMarkup(createElement(Byline, { path, locale: 'ru' }))
+      expect(enHtml, `${path} en`).toContain(`dateTime="${entry.changed.on.slice(0, 10)}"`)
+      expect(ruHtml, `${path} ru`).toContain(`dateTime="${entry.changedRu.on.slice(0, 10)}"`)
+    }
+    // Negative control: /careers has distinct EN (2026-10-26) and RU (2026-11-15) dates.
+    const careers = BYLINES['/careers']
+    expect(careers?.changed.on.slice(0, 10)).not.toBe(careers?.changedRu.on.slice(0, 10))
+  })
+
+  it('keeps Russian policy pages aligned with the owner-approved English lastReviewed date', () => {
+    for (const policy of POLICIES_RU) {
+      const entry = BYLINES[policy.path]
+      if (!entry) throw new Error(`missing byline for ${policy.path}`)
+      const ruHtml = renderToStaticMarkup(
+        createElement(Byline, { path: policy.path, dateLabel: 'Last reviewed', locale: 'ru' }),
+      )
+      expect(ruHtml, policy.path).toContain(`dateTime="${policy.lastReviewed}"`)
+      expect(ruHtml, policy.path).toContain(`dateTime="${entry.changed.on.slice(0, 10)}"`)
+    }
+    // Negative control: /policies/environmental has a newer Russian sitemap date (2026-12-12)
+    // than its owner-approved review date (2026-11-10), and Byline must display 2026-11-10.
+    const envPolicy = POLICIES_RU.find((p) => p.path === '/policies/environmental')
+    const envByline = BYLINES['/policies/environmental']
+    expect(envByline?.changedRu.on.slice(0, 10)).not.toBe(envPolicy?.lastReviewed)
+    const html = renderToStaticMarkup(
+      createElement(Byline, {
+        path: '/policies/environmental',
+        dateLabel: 'Last reviewed',
+        locale: 'ru',
+      }),
+    )
+    expect(html).toContain(`dateTime="${envPolicy?.lastReviewed}"`)
+    expect(html).not.toContain(`dateTime="${envByline?.changedRu.on.slice(0, 10)}"`)
+  })
+})
