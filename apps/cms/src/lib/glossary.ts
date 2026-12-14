@@ -76,6 +76,13 @@ const TEAM_KITS_GUIDE = '/guides/how-to-order-team-kits'
 const TECHNOLOGY_GUIDE = '/guides/apparel-manufacturing-technology'
 const DYEING_GUIDE = '/guides/dyeing-and-color-matching'
 const PATTERN_GUIDE = '/guides/sportswear-pattern-making'
+const TEAMWEAR_PAGE = '/custom-teamwear-manufacturer'
+const ACTIVEWEAR_PAGE = '/custom-activewear-manufacturer'
+const OUTERWEAR_PAGE = '/custom-outerwear-manufacturer'
+const CASUAL_WEAR_PAGE = '/private-label-casual-wear-manufacturer'
+const ACCESSORIES_PAGE = '/custom-sports-accessories-manufacturer'
+const SOCCER_BALL_PAGE = '/custom-soccer-ball-manufacturer'
+const FOOTBALL_KIT_PAGE = '/custom-football-kit-manufacturer'
 
 /** A guide's point, found by the start of its title. Throws on a missing one: caught at build. */
 function guidePoint(path: string, titleStart: string): { title: string; text: string } {
@@ -164,7 +171,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     name: 'Softshell',
     category: 'Fabrics',
     definition: note(FEATURE_NOTES, 'hydro-repellent softshell'),
-    seeAlso: [],
+    seeAlso: [OUTERWEAR_PAGE],
   },
 
   {
@@ -207,7 +214,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     name: 'Organic cotton',
     category: 'Fibers',
     definition: note(FIBRE_NOTES, 'organic cotton'),
-    seeAlso: [],
+    seeAlso: [CASUAL_WEAR_PAGE],
   },
   {
     id: 'neoprene',
@@ -216,7 +223,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     // The note names neoprene by its chemical name; the glossary leads with the word buyers use.
     definition:
       'The chemical name is polychloroprene: a rubbery foam that keeps you warm when wet. Neoprene is sold by thickness: thicker is warmer, thinner bends more easily.',
-    seeAlso: [],
+    seeAlso: [TEAMWEAR_PAGE],
   },
 
   printing('screen-printing', 'Screen printing', 'Screen printing'),
@@ -258,63 +265,63 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     category: 'Construction and performance',
     definition:
       'A short, dense run of zigzag stitches that strengthens a point under strain, such as a pocket corner or a belt loop.',
-    seeAlso: [STITCH_GUIDE],
+    seeAlso: [STITCH_GUIDE, ACCESSORIES_PAGE],
   },
   {
     id: 'raglan-sleeve',
     name: 'Raglan sleeve',
     category: 'Construction and performance',
     definition: 'A sleeve sewn on a diagonal from the neck to the underarm, for free arm movement.',
-    seeAlso: [],
+    seeAlso: [TEAMWEAR_PAGE, FOOTBALL_KIT_PAGE],
   },
   {
     id: 'taped-seams',
     name: 'Taped seams',
     category: 'Construction and performance',
     definition: note(FEATURE_NOTES, 'taped waterproof seams'),
-    seeAlso: [STITCH_GUIDE],
+    seeAlso: [STITCH_GUIDE, OUTERWEAR_PAGE],
   },
   {
     id: 'bonded-seams',
     name: 'Bonded seams',
     category: 'Construction and performance',
     definition: note(FEATURE_NOTES, 'reinforced bonded seams'),
-    seeAlso: [STITCH_GUIDE],
+    seeAlso: [STITCH_GUIDE, OUTERWEAR_PAGE],
   },
   {
     id: 'ripstop',
     name: 'Ripstop',
     category: 'Construction and performance',
     definition: 'A fabric woven with a grid that stops tears spreading.',
-    seeAlso: [],
+    seeAlso: [OUTERWEAR_PAGE],
   },
   {
     id: 'dwr',
     name: 'DWR finish',
     category: 'Construction and performance',
     definition: note(FEATURE_NOTES, 'dwr water-repellent finish'),
-    seeAlso: [],
+    seeAlso: [OUTERWEAR_PAGE],
   },
   {
     id: 'moisture-wicking',
     name: 'Moisture-wicking',
     category: 'Construction and performance',
     definition: note(FEATURE_NOTES, 'moisture-wicking'),
-    seeAlso: [FABRICS_GUIDE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
   },
   {
     id: 'four-way-stretch',
     name: '4-way stretch',
     category: 'Construction and performance',
     definition: note(FEATURE_NOTES, 'four-way stretch'),
-    seeAlso: [FABRICS_GUIDE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
   },
   {
     id: 'compression-fit',
     name: 'Compression fit',
     category: 'Construction and performance',
     definition: note(FIT_NOTES, 'high-support compression'),
-    seeAlso: [FABRICS_GUIDE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
   },
 
   {
@@ -322,7 +329,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     name: 'Private label',
     category: 'Ordering and production',
     definition: 'Private label means the garment leaves under your brand, not ours.',
-    seeAlso: [PACKAGING_GUIDE],
+    seeAlso: [PACKAGING_GUIDE, CASUAL_WEAR_PAGE],
   },
   // F26 (owner, 2026-10-07), as the placement print.
   {
@@ -388,7 +395,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     category: 'Ordering and production',
     definition:
       'The shirt, shorts, socks, shin guards and footwear the Laws of the Game make compulsory.',
-    seeAlso: [TEAM_KITS_GUIDE],
+    seeAlso: [TEAM_KITS_GUIDE, FOOTBALL_KIT_PAGE, TEAMWEAR_PAGE],
   },
   // Seven terms the technology (B8) and tech pack (C1) guides name without defining. The owner
   // approved these definitions as proposed on 2026-11-06 (GLOSSARY-PROPOSALS, kept privately);
@@ -454,7 +461,12 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     name: 'MOQ (minimum order quantity)',
     category: 'Ordering and production',
     definition: `The fewest pieces a factory makes in one order. At RUN APPAREL it is ${STANDARD_MINIMUM} pieces per style for clothing, or a ${MINIMUM}-piece test run for a first order; soccer balls and accessories start at ${MINIMUM}.`,
-    seeAlso: [MINIMUM_GUIDE, '/faq/orders-and-samples#minimum-order'],
+    seeAlso: [
+      MINIMUM_GUIDE,
+      '/faq/orders-and-samples#minimum-order',
+      SOCCER_BALL_PAGE,
+      ACCESSORIES_PAGE,
+    ],
   },
   {
     id: 'sample',

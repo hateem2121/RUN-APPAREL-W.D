@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
 import { metaTitleOf } from './seo'
 import { PUBLIC_PAGE_SOURCES } from '../../publicViewerHeaders.mjs'
+import { FAMILY_PAGES } from './familyPages'
 import { FAQ_TOPICS, faqVisibleAnswer } from './faqs'
 import { GLOSSARY_CATEGORIES, GLOSSARY_INDEX, GLOSSARY_TERMS, termsIn } from './glossary'
 import { GUIDES } from './guides'
@@ -133,6 +134,13 @@ describe('the glossary terms', () => {
 
   it('names spandex, never the LYCRA brand', () => {
     expect(JSON.stringify(GLOSSARY_TERMS)).not.toMatch(/lycra/i)
+  })
+
+  it('links all 7 commercial buyer pages from matching glossary terms', () => {
+    const linked = new Set(GLOSSARY_TERMS.flatMap((term) => term.seeAlso))
+    for (const page of FAMILY_PAGES) {
+      expect(linked.has(page.path), `missing glossary link to ${page.path}`).toBe(true)
+    }
   })
 })
 

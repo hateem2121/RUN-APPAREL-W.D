@@ -550,6 +550,42 @@ export function faqTopicForGuide(guidePath: string): string | undefined {
   return Object.keys(FAQ_GUIDES).find((topic) => FAQ_GUIDES[topic]?.includes(guidePath))
 }
 
+/**
+ * Which commercial buyer pages each FAQ topic sends a reader on to, covering all 7 buyer pages
+ * across the 5 topics so readers can move straight from a sourcing answer to the matching range.
+ */
+export const FAQ_BUYER_PAGES: Readonly<Record<string, readonly string[]>> = {
+  '/faq/orders-and-samples': [
+    '/custom-teamwear-manufacturer',
+    '/custom-activewear-manufacturer',
+    '/custom-football-kit-manufacturer',
+    '/custom-soccer-ball-manufacturer',
+  ],
+  '/faq/quality-and-certifications': [
+    '/custom-soccer-ball-manufacturer',
+    '/custom-outerwear-manufacturer',
+    '/custom-activewear-manufacturer',
+  ],
+  '/faq/shipping-and-importing': [
+    '/custom-teamwear-manufacturer',
+    '/private-label-casual-wear-manufacturer',
+    '/custom-sports-accessories-manufacturer',
+  ],
+  '/faq/fabrics-and-printing': [
+    '/custom-teamwear-manufacturer',
+    '/custom-activewear-manufacturer',
+    '/custom-outerwear-manufacturer',
+    '/private-label-casual-wear-manufacturer',
+    '/custom-football-kit-manufacturer',
+  ],
+  '/faq/working-with-us': [
+    '/custom-activewear-manufacturer',
+    '/private-label-casual-wear-manufacturer',
+    '/custom-sports-accessories-manufacturer',
+    '/custom-teamwear-manufacturer',
+  ],
+}
+
 /** The topic pages, in the hub's order. */
 export const FAQ_TOPICS: readonly FaqTopic[] = [ORDERS, QUALITY, SHIPPING, FABRICS, WORKING]
 
