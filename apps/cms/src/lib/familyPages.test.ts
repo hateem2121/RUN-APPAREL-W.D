@@ -575,3 +575,106 @@ describe('the football kit page', () => {
     expect(football?.lede).toMatch(/\bsoccer\b/)
   })
 })
+
+describe('the activewear page Pakistan sourcing, duty and shipping copy', () => {
+  const ACTIVEWEAR_PATH = '/custom-activewear-manufacturer'
+  const activewear = FAMILY_PAGES.find((page) => page.path === ACTIVEWEAR_PATH)
+  const activewearRu = FAMILY_PAGES_RU.find((page) => page.path === ACTIVEWEAR_PATH)
+
+  const hasEnPakistanHeadings = (page: (typeof FAMILY_PAGES)[number] | undefined) =>
+    /pakistan/i.test(`${page?.heading ?? ''} ${page?.headingAccent ?? ''}`) &&
+    /sialkot|pakistan/i.test(page?.makesHeading ?? '')
+
+  const hasEnPakistanFaqs = (questions: readonly { question: string; answer: string }[]) => {
+    const duty = questions.find(
+      (entry) =>
+        /pakistan/i.test(entry.question) &&
+        /GSP\+/.test(entry.answer) &&
+        /DCTS/.test(entry.answer) &&
+        /Section 301/.test(entry.answer) &&
+        entry.answer.includes('/guides/pakistan-vs-china-vs-turkey'),
+    )
+    const shipping = questions.find(
+      (entry) =>
+        /ship/i.test(entry.question) &&
+        /pakistan/i.test(entry.question) &&
+        /EXW/.test(entry.answer) &&
+        /DDP/.test(entry.answer) &&
+        /certificate of origin/i.test(entry.answer),
+    )
+    return Boolean(duty && shipping)
+  }
+
+  const hasRuPakistanTitle = (title: string | undefined) =>
+    Boolean(title && /пакистан/i.test(title) && `${title}${BRAND_SUFFIX}`.length <= TITLE_MAX)
+
+  const hasRuPakistanHeadings = (page: (typeof FAMILY_PAGES_RU)[number] | undefined) =>
+    /пакистан/i.test(`${page?.heading ?? ''} ${page?.headingAccent ?? ''}`) &&
+    /сиалкот|пакистан/i.test(page?.makesHeading ?? '')
+
+  const hasRuPakistanFaqs = (questions: readonly { question: string; answer: string }[]) => {
+    const duty = questions.find(
+      (entry) =>
+        /пакистан/i.test(entry.question) &&
+        /GSP\+/.test(entry.answer) &&
+        /DCTS/.test(entry.answer) &&
+        /301/.test(entry.answer) &&
+        entry.answer.includes('/guides/pakistan-vs-china-vs-turkey'),
+    )
+    const shipping = questions.find(
+      (entry) =>
+        /доставляете/i.test(entry.question) &&
+        /пакистан/i.test(entry.question) &&
+        /EXW/.test(entry.answer) &&
+        /DDP/.test(entry.answer) &&
+        /сертификат происхождения/i.test(entry.answer),
+    )
+    return Boolean(duty && shipping)
+  }
+
+  it('surfaces Pakistan and Sialkot in EN activewear headings and duty/shipping FAQs', () => {
+    expect(hasEnPakistanHeadings(activewear)).toBe(true)
+    expect(hasEnPakistanFaqs(activewear?.questions ?? [])).toBe(true)
+    // NEGATIVE CONTROLS: stripping Pakistan from headings or dropping the duty FAQ is caught.
+    expect(
+      hasEnPakistanHeadings(
+        activewear
+          ? {
+              ...activewear,
+              headingAccent: 'made to your spec.',
+              makesHeading: 'What we make for active brands',
+            }
+          : undefined,
+      ),
+    ).toBe(false)
+    expect(
+      hasEnPakistanFaqs(
+        (activewear?.questions ?? []).filter((entry) => !/import duties/i.test(entry.question)),
+      ),
+    ).toBe(false)
+  })
+
+  it('includes Пакистан in RU activewear title (<= 46 raw chars), headings and FAQs', () => {
+    expect(hasRuPakistanTitle(activewearRu?.title)).toBe(true)
+    expect(hasRuPakistanHeadings(activewearRu)).toBe(true)
+    expect(hasRuPakistanFaqs(activewearRu?.questions ?? [])).toBe(true)
+    // NEGATIVE CONTROLS: omitting Пакистан from the title or dropping the shipping FAQ is caught.
+    expect(hasRuPakistanTitle('Контрактный пошив одежды для фитнеса СТМ')).toBe(false)
+    expect(
+      hasRuPakistanHeadings(
+        activewearRu
+          ? {
+              ...activewearRu,
+              headingAccent: 'по вашему ТЗ.',
+              makesHeading: 'Что мы шьём для спортивных брендов',
+            }
+          : undefined,
+      ),
+    ).toBe(false)
+    expect(
+      hasRuPakistanFaqs(
+        (activewearRu?.questions ?? []).filter((entry) => !/доставляете/i.test(entry.question)),
+      ),
+    ).toBe(false)
+  })
+})

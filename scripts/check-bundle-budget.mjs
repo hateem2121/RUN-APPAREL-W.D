@@ -380,6 +380,13 @@ const REPORT_ONLY = process.argv.includes('--report')
  *   Measured on this branch after merging main 2c28d1c1 (`--report`, gzip level 9):
  *   stylesheet 18,570 B vs 18,023 B (+547 B over).
  *       stylesheet    budget 18,023 -> 18,800 (+777 B; headroom 230 B)
+ *   ⚠️ 2026-12-14, lazy-loading `Footer` + `footer.css` + `footer-prompt.css` into one cached
+ *   `assets/Footer-*.css` chunk (3,414 B gz) after merging main 7276a0c0 (`#760`, `#767`, `#777`).
+ *   Moving `footer.css` out of `index-*.css` removes ~9,000 B raw (-1.62 KB gz) from every
+ *   uncached `dist/index.html` navigation (74,182 B raw / 16,555 B gz), but splitting `footer.css`
+ *   into a separate gzip stream adds 54 B to the summed `.css` total across `dist/assets/*.css`
+ *   (18,854 B gz vs 18,800 B). Raised by the exact 54 B overage (headroom 0 B):
+ *       stylesheet    budget 18,800 -> 18,854 (+54 B; headroom 0 B)
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
@@ -406,7 +413,7 @@ const BUDGETS = {
     expectEmpty: true,
   },
   font: { bytes: 317_000, note: 'self-hosted Archivo + Instrument Serif subsets' },
-  stylesheet: { bytes: 18_800, note: 'CSS' },
+  stylesheet: { bytes: 18_854, note: 'CSS' },
 }
 
 /**

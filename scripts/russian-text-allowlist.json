@@ -2096,6 +2096,11 @@
   },
   {
     "tool": "speller",
+    "word": "DAP",
+    "reason": "A Latin name kept as the English writes it: a company, standard, certificate, file type or person."
+  },
+  {
+    "tool": "speller",
     "word": "DDP",
     "reason": "A Latin name kept as the English writes it: a company, standard, certificate, file type or person."
   },

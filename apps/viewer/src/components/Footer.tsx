@@ -1,3 +1,5 @@
+import '@run-apparel/ui/footer.css'
+import '@run-apparel/ui/footer-prompt.css'
 import {
   askAboutGarmentPath,
   CLIMATE_COMMITMENT,
@@ -13,14 +15,13 @@ import {
   standardsLines,
   type ViewerSiteSettings,
 } from '@run-apparel/shared'
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
 import { track } from '../lib/analytics'
-import { reloadOnChunkFailure } from '../lib/staleChunkReload'
 import { chrome, footerLine, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import type { AskedGarment } from './Contact'
 import { FooterGlow, FooterWordmark } from './FooterLive'
-import { LazyPieceBoundary } from './LazyPieceBoundary'
+import { FooterQuestion, FooterTab } from './FooterPrompt'
 
 /**
  * The website's footer, drawn on the garment pages too (visual audit VA-31, owner-approved
@@ -40,25 +41,11 @@ import { LazyPieceBoundary } from './LazyPieceBoundary'
  * ⚠️ THE TAB, THE QUESTION AND THE CLOCK TOO, SINCE 2026-10-17 (the owner, home page audit Q11:
  * the footer the same on every page). From polish Q42 (2026-10-04) until then a garment page's
  * footer left them out, because the page ends on its own "Ask about this garment"; the owner now
- * keeps both. They load lazily with their own stylesheet (`FooterPrompt.tsx` says why), and both
- * suites hold the footer to the website's full template.
+ * keeps both. The whole footer — `Footer`, `FooterLive`, `FooterPrompt`, `footer.css` and
+ * `footer-prompt.css` — loads lazily from `App.tsx` as one cached chunk after first paint, behind
+ * `reloadOnChunkFailure` and `LazyPieceBoundary`, and both suites hold the footer to the website's
+ * full template.
  */
-/*
- * ⚠️ A MISSING FOOTERPROMPT CHUNK RELOADS THE PAGE ONCE AND NEVER BLANKS IT (owner, 2026-10-22).
- * A deploy deletes the old chunk names (staleChunkReload.ts), and until then a page left open
- * across one threw out of `lazy()` into main.tsx's page-wide boundary: the whole garment became
- * "This page ran into a problem". Now the `import()` itself asks for the shared once-only reload
- * (`reloadOnChunkFailure`), and each piece sits in its own `LazyPieceBoundary` below, so where the
- * reload is refused (guard hit, offline, no storage) the footer simply lacks the tab and the
- * question. ONE shared promise: two failures of the same file are one report and one reload.
- */
-let promptModule: Promise<typeof import('./FooterPrompt')> | undefined
-const loadPrompt = () => {
-  promptModule ??= reloadOnChunkFailure('footer-prompt', import('./FooterPrompt'))
-  return promptModule
-}
-const FooterTab = lazy(() => loadPrompt().then((m) => ({ default: m.FooterTab })))
-const FooterQuestion = lazy(() => loadPrompt().then((m) => ({ default: m.FooterQuestion })))
 export function Footer({
   settings,
   garment,
@@ -83,30 +70,20 @@ export function Footer({
 
   return (
     <footer className="site-footer">
-      <LazyPieceBoundary piece="footer-tab">
-        <Suspense fallback={null}>
-          {/* Words and links in the page's language are worked out HERE and passed down: this lazy
-              piece imports no language helper, so it adds no chunk to the first load (PF-16). */}
-          <FooterTab label={footerLine(f.ctaLabel)} href={`${SITE_ORIGIN}${contactPath}`} />
-        </Suspense>
-      </LazyPieceBoundary>
+      <FooterTab label={footerLine(f.ctaLabel)} href={`${SITE_ORIGIN}${contactPath}`} />
       <div className="site-footer__slab">
         <FooterGlow />
 
         <div className="site-footer__inner">
-          <LazyPieceBoundary piece="footer-question">
-            <Suspense fallback={null}>
-              <FooterQuestion
-                footer={{
-                  ...f,
-                  ctaQuestion: footerLine(f.ctaQuestion),
-                  ctaSubline: footerLine(f.ctaSubline),
-                  ctaPromise: footerLine(f.ctaPromise),
-                }}
-                words={c}
-              />
-            </Suspense>
-          </LazyPieceBoundary>
+          <FooterQuestion
+            footer={{
+              ...f,
+              ctaQuestion: footerLine(f.ctaQuestion),
+              ctaSubline: footerLine(f.ctaSubline),
+              ctaPromise: footerLine(f.ctaPromise),
+            }}
+            words={c}
+          />
           <div className="footer-facts">
             {/*
               THE CONTACT DETAILS (audit FA-Q-09, 2026-09-07): this is the page someone lands on

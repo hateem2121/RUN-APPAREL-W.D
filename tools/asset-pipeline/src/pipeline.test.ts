@@ -1963,7 +1963,7 @@ describe('mergeVariants — opaque step preserves variants', () => {
 
     const report = await inspectGlb(out)
     expect(report.variants).toEqual(VARIANT_IDS_SORTED) // still bound
-  })
+  }, 60_000) // same 5-colourway merge as lines 249/269/779: 1.7–1.9 s alone, > 5 s under parallel `pnpm -r test:coverage`
 })
 
 describe('optimizeGlb — simplify (geometry decimation)', () => {

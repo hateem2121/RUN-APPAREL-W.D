@@ -438,7 +438,7 @@ const FAMILY_CARDS_RU: readonly (readonly [
     'sportswear',
     '[ Спортивная одежда · От 250 изделий на модель · пробная партия 50 ]',
     'Одежда для фитнеса под вашим брендом,',
-    'по вашему ТЗ.',
+    'пошив в Пакистане.',
   ],
   [
     '/custom-outerwear-manufacturer',

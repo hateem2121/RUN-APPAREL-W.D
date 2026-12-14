@@ -251,6 +251,7 @@ test.describe("the website's footer on the garment pages (VA-31)", () => {
   test("the footer's words line up with the garment page's own column", async ({ page }) => {
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(footer(page)).toBeAttached()
     const misses: string[] = []
     for (const width of [390, 768, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
@@ -279,6 +280,7 @@ test.describe("the website's footer on the garment pages (VA-31)", () => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(footer(page)).toBeAttached()
       await page.evaluate(() => document.fonts.ready)
       // Font readiness schedules fitting in the next animation frame (29 October).
       // Wait for its actual geometry; an absent/broken fit must still fail all the
@@ -345,6 +347,7 @@ test.describe('the room kept for the cookie question on the garment pages (VA-25
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/n001/wine')
     await expect(page.locator('.consent')).toBeVisible()
+    await expect(footer(page)).toBeAttached()
     await expect
       .poll(async () => (await readFoot(page)).aboveMark, {
         message: 'the room is not the 11rem the card needs',
@@ -375,6 +378,7 @@ test.describe('the room kept for the cookie question on the garment pages (VA-25
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/n001/wine')
     await expect(page.locator('.consent')).toBeVisible()
+    await expect(footer(page)).toBeAttached()
     await page.addStyleTag({
       content:
         ':root:has(.consent) body::after { content: ""; display: block; block-size: var(--consent-reserve); }',
@@ -395,6 +399,7 @@ test.describe('the room kept for the cookie question on the garment pages (VA-25
       test.skip(browserName === 'firefox', 'Firefox has no mobile emulation (isMobile)')
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(footer(page)).toBeAttached()
       const look = await page.evaluate(() => {
         const probe = document.createElement('div')
         probe.style.background = 'var(--bg)'
@@ -443,6 +448,7 @@ test.describe('the room kept for the cookie question on the garment pages (VA-25
       test.skip(browserName === 'firefox', 'Firefox has no mobile emulation (isMobile)')
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(footer(page)).toBeAttached()
       const colours = await page.evaluate(() => {
         const probe = document.createElement('div')
         probe.style.background = 'var(--bg)'
@@ -519,6 +525,7 @@ test.describe('the room kept for the cookie question on the garment pages (VA-25
       test.skip(browserName === 'firefox', 'Firefox has no mobile emulation (isMobile)')
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(footer(page)).toBeAttached()
       const look = await page.evaluate(() => {
         const probe = document.createElement('div')
         probe.style.background = 'var(--bg)'
