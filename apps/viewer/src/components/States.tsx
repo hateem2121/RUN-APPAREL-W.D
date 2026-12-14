@@ -17,7 +17,7 @@ import { words } from '../lib/words'
 export function RetiredNotice({ message }: { message: string }) {
   return (
     <div className="notice" role="status">
-      <span className="label">[ NOTE ]</span>
+      <span className="label">{words().noteLabel}</span>
       <span>{message}</span>
     </div>
   )

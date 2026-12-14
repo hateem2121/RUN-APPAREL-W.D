@@ -254,3 +254,134 @@ test.describe('WhatsApp contact_click consent gating', () => {
     ])
   })
 })
+
+const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+
+test.describe('Mobile contact bar focus clearance (WCAG 2.2 SC 2.4.11 & 2.4.7)', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  for (const path of ['/guides', '/ru/guides']) {
+    test(`${path}: Tab sweep at 390x844 never obscures focused links behind .site-action-bar`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize(MOBILE_390)
+      await page.goto(path)
+      await scriptsHaveRun(page)
+
+      const aside = bar(page)
+      await expect(aside).toBeVisible()
+      await expect(aside).not.toHaveAttribute('data-tucked', '')
+
+      const scrollPaddingEnd = await page.evaluate(
+        () => getComputedStyle(document.documentElement).scrollPaddingBlockEnd,
+      )
+      expect(
+        scrollPaddingEnd,
+        `scroll-padding-block-end must be set on ${path} when bar is untucked`,
+      ).not.toBe('auto')
+      expect(Number.parseFloat(scrollPaddingEnd)).toBeGreaterThanOrEqual(72)
+
+      const obscured: string[] = []
+      let mainStops = 0
+
+      for (let stop = 0; stop < 45; stop += 1) {
+        await page.keyboard.press(tabKey(browserName))
+        const check = await page.evaluate(() => {
+          const el = document.activeElement
+          const barEl = document.querySelector('aside.site-action-bar')
+          if (!(el instanceof HTMLElement) || !barEl || el === document.body) {
+            return { inMain: false, obscured: null }
+          }
+          const inMain = Boolean(el.closest('main'))
+          if (barEl.contains(el)) return { inMain, obscured: null }
+          const style = getComputedStyle(barEl)
+          if (style.display === 'none' || style.visibility === 'hidden') {
+            return { inMain, obscured: null }
+          }
+          const barRect = barEl.getBoundingClientRect()
+          if (barRect.height <= 0) return { inMain, obscured: null }
+          const elRect = el.getBoundingClientRect()
+          if (elRect.height <= 0 || elRect.height > barRect.top) {
+            return { inMain, obscured: null }
+          }
+          const overlapsBar = elRect.bottom > barRect.top + 1 && elRect.top < barRect.bottom
+          if (!overlapsBar) return { inMain, obscured: null }
+          const label = el.textContent?.trim().slice(0, 40) ?? ''
+          return {
+            inMain,
+            obscured: `${el.tagName.toLowerCase()} "${label}" (bottom=${Math.round(elRect.bottom)} > bar.top=${Math.round(barRect.top)})`,
+          }
+        })
+        if (check.inMain) mainStops += 1
+        if (check.obscured) obscured.push(check.obscured)
+      }
+
+      expect(
+        mainStops,
+        `Tab sweep on ${path} must reach interactive controls in <main>`,
+      ).toBeGreaterThan(0)
+      expect(obscured, `focused controls obscured by .site-action-bar on ${path}`).toEqual([])
+    })
+  }
+
+  test('/guides: focusing inside .site-action-bar keeps it visible and focusable when data-tucked toggles', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await page.goto('/guides')
+    await scriptsHaveRun(page)
+
+    const aside = bar(page)
+    const whatsapp = aside.locator('a').first()
+    await expect(aside).toBeVisible()
+    await whatsapp.focus()
+    await expect(whatsapp).toBeFocused()
+
+    // Scroll footer into view so MobileContactBar sets data-tucked="" while focus is inside the bar.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect(aside).toHaveAttribute('data-tucked', '')
+
+    // While focus remains inside the bar, it stays visible and its links remain focusable.
+    const whileFocused = await aside.evaluate((el) => ({
+      visibility: getComputedStyle(el).visibility,
+      opacity: Number(getComputedStyle(el).opacity),
+      tabIndices: [...el.querySelectorAll('a')].map((a) => a.getAttribute('tabindex')),
+    }))
+    expect(whileFocused.visibility).toBe('visible')
+    expect(whileFocused.opacity).toBeGreaterThan(0.9)
+    expect(whileFocused.tabIndices).toEqual([null, null])
+
+    // Once focus leaves the bar, it tucks away and removes its links from tab order.
+    await page.locator('.site-footer a').first().focus()
+    await expect(whatsapp).toHaveAttribute('tabindex', '-1')
+    await expect(aside).toHaveCSS('visibility', 'hidden')
+    const afterBlurTabIndices = await aside.evaluate((el) =>
+      [...el.querySelectorAll('a')].map((a) => a.getAttribute('tabindex')),
+    )
+    expect(afterBlurTabIndices).toEqual(['-1', '-1'])
+  })
+
+  for (const viewport of [
+    { width: 390, height: 500 },
+    { width: 844, height: 390 },
+  ]) {
+    test(`/guides: hides .site-action-bar and clears scroll-padding-block-end at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/guides')
+      await scriptsHaveRun(page)
+
+      const state = await page.evaluate(() => {
+        const barEl = document.querySelector('aside.site-action-bar')
+        return {
+          display: barEl ? getComputedStyle(barEl).display : null,
+          scrollPaddingEnd: getComputedStyle(document.documentElement).scrollPaddingBlockEnd,
+        }
+      })
+      expect(state.display).toBe('none')
+      expect(state.scrollPaddingEnd).toBe('auto')
+    })
+  }
+})

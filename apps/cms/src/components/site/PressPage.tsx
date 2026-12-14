@@ -3,6 +3,7 @@ import { WHAT_WE_ARE_RU } from '../../lib/companyFacts.ru'
 import { PRESS_PAGE } from '../../lib/companyPages'
 import { PRESS_PAGE_RU } from '../../lib/companyPages.ru'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
+import { englishLinkLangAttrs } from '../../lib/i18n/langAttr'
 import type { Locale } from '../../lib/locale'
 import { PRESS_FACTS_RU, PRESS_PHOTO_USAGE_RU } from '../../lib/press.ru'
 import { factoryPhotoImage } from '../../lib/factoryPhotos'
@@ -169,7 +170,9 @@ export function PressPage({
             <ul className="section-head__words press-news">
               {news.map((post) => (
                 <li key={post.slug}>
-                  <a href={post.path}>{post.title}</a>{' '}
+                  <a href={post.path} {...englishLinkLangAttrs(ru)}>
+                    {post.title}
+                  </a>{' '}
                   <time dateTime={post.publishedAt}>
                     {formatPostDate(post.publishedAt, locale)}
                   </time>
