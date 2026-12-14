@@ -571,6 +571,8 @@ export async function profileAlpha(buffer: Uint8Array): Promise<AlphaProfile> {
   return { character: 'graded', ...profile }
 }
 
+export { TextureProbeCache } from './texture-probe-cache'
+
 /** Filesystem-safe stem for a texture, so dumped PNGs are recognisable. */
 function safeStem(index: number, texture: Texture): string {
   const raw = texture.getName() || texture.getURI() || `texture-${index}`
