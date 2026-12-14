@@ -15,6 +15,18 @@ vi.mock('../lib/pictureFirst', () => ({
   pictureHeadStart: () => Promise.resolve(),
 }))
 
+const stageControlsRenderSpy = vi.fn()
+vi.mock('./StageControls', async () => {
+  const actual = await vi.importActual<typeof import('./StageControls')>('./StageControls')
+  return {
+    ...actual,
+    StageControls: (props: Parameters<typeof actual.StageControls>[0]) => {
+      stageControlsRenderSpy()
+      return actual.StageControls(props)
+    },
+  }
+})
+
 import { STALL_MS } from '../lib/downloadWithRetries'
 import { GarmentSeam } from './GarmentSeam'
 import { Stage } from './Stage'
@@ -203,6 +215,7 @@ async function flushMicrotasks(turns = 6) {
 
 beforeEach(() => {
   vi.useFakeTimers()
+  stageControlsRenderSpy.mockClear()
   installCanvasAndBrowserStubs()
   host = document.createElement('div')
   document.body.append(host)
@@ -262,12 +275,23 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       )
       await flushMicrotasks()
     })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+    })
 
     // Baseline renders before chunks arrive (mount, libReady, initial download setup, GarmentSeam layout).
     const rendersBeforeChunks = totalStageRenders
+    const mainTreeRendersBeforeChunks = stageControlsRenderSpy.mock.calls.length
     const drawsBeforeChunks = seamDrawCount
     expect(drawsBeforeChunks).toBeGreaterThanOrEqual(1)
     seamDrawFrames = []
+
+    // <model-viewer> stays non-interactive while !modelLoaded so early mobile taps do not queue on it.
+    const mvBeforeLoad = host.querySelector('model-viewer') as HTMLElement | null
+    expect(mvBeforeLoad?.style.pointerEvents).toBe('none')
 
     // Feed 200 chunks at 5 ms intervals (1,000 ms total).
     for (let i = 0; i < CHUNKS; i++) {
@@ -278,6 +302,15 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
         await vi.advanceTimersByTimeAsync(INTERVAL_MS)
       })
     }
+
+    // Stage's main tree must NOT re-render during the 10 Hz download progress ticks.
+    const mainTreeRendersDuringChunks =
+      stageControlsRenderSpy.mock.calls.length - mainTreeRendersBeforeChunks
+    expect(mainTreeRendersDuringChunks).toBe(0)
+    // WorkingBlock and GarmentSeam still updated during the stream.
+    expect(
+      Number.parseInt(host.querySelector('.working__pct')?.textContent ?? '0', 10),
+    ).toBeGreaterThanOrEqual(80)
 
     // Close stream and flush completion + final rAF.
     await act(async () => {
@@ -298,9 +331,16 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     expect(mv).not.toBeNull()
     expect(mv?.src ?? mv?.getAttribute('src')).toBe('blob:https://viewer.test/model')
 
-    // Throttled: ~10-12 progress renders (first byte + 10 Hz ticks + completion/resolvedSrc), not ~200.
+    // Once `load` fires, <model-viewer> becomes interactive again.
+    await act(async () => {
+      mv?.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+    expect(mv?.style.pointerEvents).toBe('')
+
+    // Overlay commits stay bounded (~10-12 progress ticks + completion/load), never ~200.
     expect(progressRenders).toBeGreaterThanOrEqual(10)
-    expect(progressRenders).toBeLessThanOrEqual(15)
+    expect(progressRenders).toBeLessThanOrEqual(20)
 
     // Coalesced: GarmentSeam draws at most once per animation frame (and bounded by throttled commits).
     expect(progressDraws).toBeGreaterThanOrEqual(10)
@@ -540,6 +580,12 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       )
       await flushMicrotasks()
     })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+    })
 
     // Initial layout painted once.
     const drawsAfterLayout = seamDrawCount
@@ -611,6 +657,12 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
           reduceMotion={false}
         />,
       )
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+      await vi.advanceTimersByTimeAsync(1)
       await flushMicrotasks()
     })
     await act(async () => {

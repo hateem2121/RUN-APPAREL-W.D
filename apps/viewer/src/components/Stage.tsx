@@ -2,28 +2,34 @@ import {
   containedBox,
   copyModelFrame,
   DEFAULT_ORBIT_STEP_DEG,
+  deferTrackers,
   type DyeRun,
   fieldOfViewBounds,
   parseCameraTarget,
   parseFieldOfViewDeg,
   playDye,
   readDyeTiming,
+  releaseTrackers,
   stepCameraOrbit,
   stepCameraTarget,
   stepFieldOfView,
   type StepDirection,
+  type TrackerWindow,
   type ViewerApiSuccess,
   type ViewerColourway,
   type ZoomDirection,
 } from '@run-apparel/shared'
 import {
+  type CSSProperties,
+  memo,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -45,7 +51,7 @@ import {
 } from '../lib/interactionCue'
 import { downloadWithRetries, MAX_ATTEMPTS } from '../lib/downloadWithRetries'
 import { DownloadStalledError, fetchFailureReason } from '../lib/fetchWithProgress'
-import { describeLoad, smoothRate } from '../lib/loadProgress'
+import { describeLoad, type LoadPhase, smoothRate } from '../lib/loadProgress'
 import { CAMERA_DECAY_MS } from '../lib/motion'
 import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
@@ -53,7 +59,13 @@ import { pictureHeadStart } from '../lib/pictureFirst'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
 import { chooseEnvironment } from '../lib/environmentImage'
 import { watchContextRestore } from '../lib/contextRestore'
-import { placeholderAsset, placeholderBlurPx, placeholderLeaveMs } from '../lib/placeholder'
+import {
+  PLACEHOLDER_BLUR_MAX_PX,
+  PLACEHOLDER_BLUR_MIN_PX,
+  placeholderAsset,
+  placeholderBlurPx,
+  placeholderLeaveMs,
+} from '../lib/placeholder'
 import { useCoarsePointer } from '../lib/useCoarsePointer'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import { usePrinting } from '../lib/usePrinting'
@@ -67,6 +79,236 @@ import { SpecGroups } from './SpecGroups'
 
 /** How far the dye opens, as a share of its trip, before model-viewer has drawn the new colour. */
 const DYE_GATE = 0.2
+
+/** Quantize placeholder blur updates to coarse integer steps to avoid frequent style invalidation. */
+const PLACEHOLDER_BLUR_STEP_PX = 4
+const INITIAL_PLACEHOLDER_STYLE: CSSProperties = {
+  filter: `blur(${PLACEHOLDER_BLUR_MAX_PX}px)`,
+}
+/** Keep `<model-viewer>` non-interactive until `load` fires so early mobile taps do not queue behind decode. */
+const INACTIVE_MODEL_STYLE: CSSProperties = { pointerEvents: 'none' }
+
+function quantizedPlaceholderBlurPx(phase: LoadPhase, percent: number | null): number {
+  const raw = placeholderBlurPx(phase, percent)
+  if (raw <= PLACEHOLDER_BLUR_MIN_PX) return PLACEHOLDER_BLUR_MIN_PX
+  if (raw >= PLACEHOLDER_BLUR_MAX_PX) return PLACEHOLDER_BLUR_MAX_PX
+  const stepped = Math.round(raw / PLACEHOLDER_BLUR_STEP_PX) * PLACEHOLDER_BLUR_STEP_PX
+  return Math.min(PLACEHOLDER_BLUR_MAX_PX, Math.max(PLACEHOLDER_BLUR_MIN_PX, stepped))
+}
+
+interface DownloadProgressSnapshot {
+  bytesLoaded: number
+  bytesTotal: number
+  rate: number | null
+  downloadAttempt: number
+}
+
+interface DownloadProgressStore {
+  subscribe: (listener: () => void) => () => void
+  getSnapshot: () => DownloadProgressSnapshot
+  update: (patch: Partial<DownloadProgressSnapshot>) => void
+  reset: (keepAttempt?: boolean) => void
+}
+
+function createDownloadProgressStore(): DownloadProgressStore {
+  let snapshot: DownloadProgressSnapshot = {
+    bytesLoaded: 0,
+    bytesTotal: 0,
+    rate: null,
+    downloadAttempt: 1,
+  }
+  const listeners = new Set<() => void>()
+  const emit = () => {
+    for (const listener of listeners) listener()
+  }
+  return {
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    getSnapshot: () => snapshot,
+    update: (patch) => {
+      const nextLoaded = patch.bytesLoaded ?? snapshot.bytesLoaded
+      const nextTotal = patch.bytesTotal ?? snapshot.bytesTotal
+      const nextRate = patch.rate !== undefined ? patch.rate : snapshot.rate
+      const nextAttempt = patch.downloadAttempt ?? snapshot.downloadAttempt
+      if (
+        nextLoaded === snapshot.bytesLoaded &&
+        nextTotal === snapshot.bytesTotal &&
+        nextRate === snapshot.rate &&
+        nextAttempt === snapshot.downloadAttempt
+      ) {
+        return
+      }
+      snapshot = {
+        bytesLoaded: nextLoaded,
+        bytesTotal: nextTotal,
+        rate: nextRate,
+        downloadAttempt: nextAttempt,
+      }
+      emit()
+    },
+    reset: (keepAttempt = false) => {
+      const nextAttempt = keepAttempt ? snapshot.downloadAttempt : 1
+      if (
+        snapshot.bytesLoaded === 0 &&
+        snapshot.bytesTotal === 0 &&
+        snapshot.rate === null &&
+        snapshot.downloadAttempt === nextAttempt
+      ) {
+        return
+      }
+      snapshot = {
+        bytesLoaded: 0,
+        bytesTotal: 0,
+        rate: null,
+        downloadAttempt: nextAttempt,
+      }
+      emit()
+    },
+  }
+}
+
+interface StageDownloadOverlayProps {
+  store: DownloadProgressStore
+  modelReady: boolean
+  loading: boolean
+  showHd: boolean
+  showPlaceholder: boolean
+  swapping: boolean
+  placeholderUrl: string | null
+  placeholderRef: RefObject<HTMLImageElement | null>
+  canvasRef: RefObject<HTMLDivElement | null>
+  hexSwatch: string | null
+  reduceMotion: boolean
+}
+
+const StageDownloadOverlay = memo(function StageDownloadOverlay({
+  store,
+  modelReady,
+  loading,
+  showHd,
+  showPlaceholder,
+  swapping,
+  placeholderUrl,
+  placeholderRef,
+  canvasRef,
+  hexSwatch,
+  reduceMotion,
+}: StageDownloadOverlayProps) {
+  const progress = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const load = describeLoad({
+    bytesLoaded: progress.bytesLoaded,
+    bytesTotal: progress.bytesTotal,
+    modelLoaded: modelReady,
+    bytesPerSecond: progress.rate,
+  })
+  const retryWaiting = progress.downloadAttempt > 1 && progress.bytesLoaded === 0
+  const quantizedBlur = quantizedPlaceholderBlurPx(load.phase, load.percent)
+  const lastAppliedBlurRef = useRef<number | null>(null)
+  const lastPlaceholderUrlRef = useRef<string | null>(placeholderUrl)
+
+  useEffect(() => {
+    if (lastPlaceholderUrlRef.current !== placeholderUrl) {
+      lastPlaceholderUrlRef.current = placeholderUrl
+      lastAppliedBlurRef.current = null
+    }
+    const img = placeholderRef.current
+    if (!showPlaceholder || !placeholderUrl || showHd || !img) return
+    // Once GarmentSeam sets `data-drawn`, CSS drops the blur (`filter: none !important`);
+    // skip writing inline filter styles so progress ticks do not trigger style invalidation.
+    if (canvasRef.current?.querySelector('.stage__seam[data-drawn]')) return
+    if (lastAppliedBlurRef.current === quantizedBlur) return
+    lastAppliedBlurRef.current = quantizedBlur
+    img.style.filter = `blur(${quantizedBlur}px)`
+  }, [showPlaceholder, placeholderUrl, showHd, quantizedBlur, placeholderRef, canvasRef])
+
+  return (
+    <>
+      {showPlaceholder && placeholderUrl && !showHd && !swapping && (
+        <GarmentSeam
+          key={`seam-${placeholderUrl}`}
+          url={placeholderUrl}
+          hex={hexSwatch}
+          fraction={
+            progress.bytesTotal > 0 ? Math.min(1, progress.bytesLoaded / progress.bytesTotal) : 0
+          }
+          done={!loading}
+          reduceMotion={reduceMotion}
+        />
+      )}
+      {loading && !showHd && (
+        <WorkingBlock
+          phase={load.phase}
+          percent={load.percent}
+          bytesLoaded={progress.bytesLoaded}
+          bytesTotal={progress.bytesTotal}
+          reduceMotion={reduceMotion}
+          retryNote={
+            retryWaiting && load.phase === 'downloading'
+              ? words().downloadRetrying(progress.downloadAttempt, MAX_ATTEMPTS)
+              : null
+          }
+        />
+      )}
+    </>
+  )
+})
+
+interface StageStatusLiveRegionProps {
+  store: DownloadProgressStore
+  showHd: boolean
+  loading: boolean
+  modelLoaded: boolean
+  modelReady: boolean
+  actionStatus: string
+  productName: string
+  colourName: string
+}
+
+const StageStatusLiveRegion = memo(function StageStatusLiveRegion({
+  store,
+  showHd,
+  loading,
+  modelLoaded,
+  modelReady,
+  actionStatus,
+  productName,
+  colourName,
+}: StageStatusLiveRegionProps) {
+  const progress = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const load = describeLoad({
+    bytesLoaded: progress.bytesLoaded,
+    bytesTotal: progress.bytesTotal,
+    modelLoaded: modelReady,
+    bytesPerSecond: progress.rate,
+  })
+  const retryWaiting = progress.downloadAttempt > 1 && progress.bytesLoaded === 0
+  const announcedPercent = load.percent === null ? null : Math.floor(load.percent / 25) * 25
+
+  return (
+    <p className="visually-hidden" role="status">
+      {/* The picture first: while it shows, the 3D downloading behind it is not news. */}
+      {showHd
+        ? words().announceShowingPicture(productName, colourName)
+        : loading
+          ? load.phase === 'preparing'
+            ? words().announceDownloadDone
+            : retryWaiting
+              ? words().announceDownloadStopped(progress.downloadAttempt, MAX_ATTEMPTS)
+              : announcedPercent === null
+                ? words().announceLoading
+                : words().announceLoadingPercent(announcedPercent)
+          : actionStatus
+            ? actionStatus
+            : modelLoaded
+              ? words().announceShowing(productName, colourName)
+              : ''}
+    </p>
+  )
+})
 
 /**
  * A colour's dot, in px from the top-left of `layer`'s box, for the dye to start from: found by its
@@ -277,16 +519,11 @@ export function Stage({
   const firstVariantRef = useRef(displayed.variantId)
   firstVariantRef.current = displayed.variantId
 
-  // Real bytes, counted by us. See `fetchWithProgress` for why model-viewer's own
-  // `progress` event cannot supply them.
-  const [bytesLoaded, setBytesLoaded] = useState(0)
-  const [bytesTotal, setBytesTotal] = useState(0)
-  const [rate, setRate] = useState<number | null>(null)
-  // Which try the download is on, from 1. Above 1 the readout says "TRYING AGAIN (N OF 3)" — issue #41.
-  const [downloadAttempt, setDownloadAttempt] = useState(1)
-  // "STOPPED · TRYING AGAIN" only until the retry's first byte. Once bytes flow again the ordinary readout and
-  // its percentages take over: a moving bar under the word STOPPED would contradict itself.
-  const retryWaiting = downloadAttempt > 1 && bytesLoaded === 0
+  // Real bytes, counted by us in a ref-backed store so 10 Hz progress ticks re-render only
+  // StageDownloadOverlay and StageStatusLiveRegion instead of the full Stage tree.
+  const progressStoreRef = useRef<DownloadProgressStore | null>(null)
+  if (!progressStoreRef.current) progressStoreRef.current = createDownloadProgressStore()
+  const progressStore = progressStoreRef.current
   /**
    * What <model-viewer> is actually given: a `blob:` URL once we have fetched the
    * file ourselves.
@@ -306,12 +543,27 @@ export function Stage({
   const resetModelLoadState = useCallback(() => {
     loadedSrcRef.current = null
     setResolvedSrc(null)
-    setDownloadAttempt(1)
-    setBytesLoaded(0)
-    setBytesTotal(0)
-    setRate(null)
+    progressStore.reset()
     setNotice(null)
-  }, [])
+  }, [progressStore])
+
+  // Keep third-party trackers deferred while the initial 3D load completes (bounded by
+  // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.
+  const initialLoadReleasedRef = useRef(false)
+  const initialLoadDone = modelLoaded || fallback
+  useEffect(() => {
+    if (initialLoadReleasedRef.current) return
+    const win = window as unknown as TrackerWindow
+    if (initialLoadDone) {
+      initialLoadReleasedRef.current = true
+      releaseTrackers(win)
+      return
+    }
+    deferTrackers(win)
+    return () => {
+      releaseTrackers(win)
+    }
+  }, [initialLoadDone])
 
   // Attempt 3D only when the device/browser/network can carry it.
   //
@@ -530,7 +782,7 @@ export function Stage({
         // EVERY three.js material behind each wrapper, not the first (audit DV-01): a
         // colourway switch draws another entry of the same set, and the bib drew 0 of 5.
         const result = applyDecalDepthBias(materials, (m) => correlatedThreeMaterials(m))
-        if (result.biased.length > 0) askForFrame(materials)
+        if (result.changed > 0) askForFrame(materials)
         // `pending` is the normal case — those materials belong to colourways the
         // visitor has not opened, and the next `variant-applied` catches them. Only
         // a LOADED material with no backing means the internal symbol has gone, and
@@ -979,9 +1231,7 @@ export function Stage({
     let objectUrl: string | null = null
     const controller = new AbortController()
 
-    setBytesLoaded(0)
-    setBytesTotal(0)
-    setRate(null)
+    progressStore.reset(true)
     setResolvedSrc(null)
 
     // Instantaneous rate between samples, exponentially smoothed. The running
@@ -1003,7 +1253,7 @@ export function Stage({
       downloadWithRetries(glbUrl, {
         signal: controller.signal,
         expectedBytes: glbBytes,
-        // Match the 10 Hz throughput rate window so chunk bursts do not re-render Stage per packet.
+        // Match the 10 Hz throughput rate window so chunk bursts do not spam store subscribers per packet.
         progressIntervalMs: 100,
         onProgress: ({ loaded, total }) => {
           if (cancelled) return
@@ -1013,35 +1263,40 @@ export function Stage({
           const now = performance.now()
           const seconds = (now - lastAt) / 1000
           // Sample no faster than ~10 Hz: below that the deltas are dominated by
-          // chunk boundaries rather than throughput, and committing every chunk
-          // rerenders the full stage and redraws GarmentSeam synchronously while
-          // model-viewer parses concurrently.
+          // chunk boundaries rather than throughput.
           const rateTick = seconds >= 0.1
           if (rateTick) {
             smoothed = smoothRate(smoothed, (loaded - lastLoaded) / seconds)
-            setRate(smoothed)
             lastAt = now
             lastLoaded = loaded
           }
           const isFirstByte = loaded > 0 && committedLoaded === 0
           const isComplete = total > 0 && loaded >= total
           if (isFirstByte || rateTick || isComplete) {
-            setBytesLoaded(loaded)
-            setBytesTotal(total)
+            progressStore.update({
+              bytesLoaded: loaded,
+              bytesTotal: total,
+              ...(rateTick ? { rate: smoothed } : {}),
+            })
             committedLoaded = loaded
             committedTotal = total
           }
         },
         onAttempt: (attempt) => {
           if (cancelled) return
-          setDownloadAttempt(attempt)
-          if (attempt === 1) return
+          if (attempt === 1) {
+            progressStore.update({ downloadAttempt: 1 })
+            return
+          }
           // A retry starts from byte 0, so the readout must too — otherwise it would
           // hold the dead attempt's count, and the rate would be computed across the
           // 12 s of silence and promise a countdown nobody could meet.
-          setBytesLoaded(0)
-          setBytesTotal(0)
-          setRate(null)
+          progressStore.update({
+            downloadAttempt: attempt,
+            bytesLoaded: 0,
+            bytesTotal: 0,
+            rate: null,
+          })
           smoothed = null
           lastAt = performance.now()
           lastLoaded = 0
@@ -1072,8 +1327,7 @@ export function Stage({
         .then((blob) => {
           if (cancelled) return
           if (latestLoaded !== committedLoaded || latestTotal !== committedTotal) {
-            setBytesLoaded(latestLoaded)
-            setBytesTotal(latestTotal)
+            progressStore.update({ bytesLoaded: latestLoaded, bytesTotal: latestTotal })
             committedLoaded = latestLoaded
             committedTotal = latestTotal
           }
@@ -1118,7 +1372,7 @@ export function Stage({
       // between colourways in separate-GLB mode accumulates a copy per swap.
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [glbUrl, glbBytes, fallback, forCrawler, product.productCode])
+  }, [glbUrl, glbBytes, fallback, forCrawler, product.productCode, progressStore])
 
   const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
   const maxFovDegRef = useRef(maxFovDeg)
@@ -1317,19 +1571,14 @@ export function Stage({
    * garment a visitor whose device cannot run WebGL will ever see, and it now
    * comes from a photo the owner uploaded by hand, so it costs nothing to show.
    */
-  const load = describeLoad({
-    bytesLoaded,
-    bytesTotal,
-    modelLoaded: modelLoaded && !swapping,
-    bytesPerSecond: rate,
-  })
+  const modelReady = modelLoaded && !swapping
   // No longer gated on `libReady`: the download now starts immediately rather
   // than after the model-viewer module lands, so gating the readout on the
   // module would leave the stage blank for the first seconds of a 1.9-8.2 MB
   // transfer — the exact dead time the byte-accurate readout exists to remove.
   // `!fallback` already covers Save-Data and no-WebGL, which is what libReady
   // was standing in for here.
-  const loading = !fallback && load.phase !== 'ready'
+  const loading = !fallback && !modelReady
 
   /**
    * The colourway's photo WHILE THE MODEL DOWNLOADS (fix plan Rank 6, 2026-09-03; audits
@@ -1558,20 +1807,6 @@ export function Stage({
     }
   }, [])
 
-  /**
-   * Coarse progress for assistive technology, at 25% steps.
-   *
-   * The visible readout changes several times a second. Announcing that verbatim
-   * is what made the old preloader read out ~90 times in under two seconds; the
-   * live region below therefore takes this value, which changes four times.
-   */
-  const announcedPercent = load.percent === null ? null : Math.floor(load.percent / 25) * 25
-  const placeholderBlur = placeholderBlurPx(load.phase, load.percent)
-  const placeholderStyle = useMemo(
-    () => ({ filter: `blur(${placeholderBlur}px)` }),
-    [placeholderBlur],
-  )
-
   return (
     // The name claimed "Interactive" in every fallback state — no GLB, no WebGL,
     // Save-Data, module load failure, lost context — where nothing in the section
@@ -1620,6 +1855,7 @@ export function Stage({
             <model-viewer
               ref={attachRef}
               className="stage__model"
+              style={!modelLoaded ? INACTIVE_MODEL_STYLE : undefined}
               src={resolvedSrc ?? undefined}
               alt={selected.altText}
               camera-controls=""
@@ -1782,19 +2018,8 @@ export function Stage({
               {...(placeholder.width && placeholder.height
                 ? { width: placeholder.width, height: placeholder.height }
                 : {})}
-              style={placeholderStyle}
+              style={INITIAL_PLACEHOLDER_STYLE}
               onLoad={() => holdPoster(placeholder.url)}
-            />
-          )}
-
-          {showPlaceholder && placeholder && !showHd && !swapping && (
-            <GarmentSeam
-              key={`seam-${placeholder.url}`}
-              url={placeholder.url}
-              hex={selected.hexSwatch ?? null}
-              fraction={bytesTotal > 0 ? Math.min(1, bytesLoaded / bytesTotal) : 0}
-              done={!loading}
-              reduceMotion={reduceMotion}
             />
           )}
 
@@ -1908,23 +2133,22 @@ export function Stage({
           )}
 
           {/*
-            The honest readout, centred where the garment will appear rather than
-            tucked at the top edge. `aria-hidden` because it changes several times
-            a second; the coarse live region at the end of the section is what
-            assistive technology hears.
+            The honest readout and pattern-piece seam, isolated into their own progress subscriber
+            so 10 Hz byte ticks never re-render the main Stage tree.
           */}
-          {loading && !showHd && (
-            <WorkingBlock
-              phase={load.phase}
-              percent={load.percent}
-              bytesLoaded={bytesLoaded}
-              bytesTotal={bytesTotal}
+          {((showPlaceholder && placeholder && !showHd) || (loading && !showHd)) && (
+            <StageDownloadOverlay
+              store={progressStore}
+              modelReady={modelReady}
+              loading={loading}
+              showHd={showHd}
+              showPlaceholder={showPlaceholder}
+              swapping={swapping}
+              placeholderUrl={placeholder?.url ?? null}
+              placeholderRef={placeholderRef}
+              canvasRef={canvasRef}
+              hexSwatch={selected.hexSwatch ?? null}
               reduceMotion={reduceMotion}
-              retryNote={
-                retryWaiting && load.phase === 'downloading'
-                  ? words().downloadRetrying(downloadAttempt, MAX_ATTEMPTS)
-                  : null
-              }
             />
           )}
 
@@ -2051,24 +2275,16 @@ export function Stage({
         {/* Coarse on purpose — see `announcedPercent`. This string changes at most
             four times during a download, where the visible readout changes
             several times a second. */}
-        <p className="visually-hidden" role="status">
-          {/* The picture first: while it shows, the 3D downloading behind it is not news. */}
-          {showHd
-            ? words().announceShowingPicture(product.productName, selected.displayName)
-            : loading
-              ? load.phase === 'preparing'
-                ? words().announceDownloadDone
-                : retryWaiting
-                  ? words().announceDownloadStopped(downloadAttempt, MAX_ATTEMPTS)
-                  : announcedPercent === null
-                    ? words().announceLoading
-                    : words().announceLoadingPercent(announcedPercent)
-              : actionStatus
-                ? actionStatus
-                : modelLoaded
-                  ? words().announceShowing(product.productName, selected.displayName)
-                  : ''}
-        </p>
+        <StageStatusLiveRegion
+          store={progressStore}
+          showHd={showHd}
+          loading={loading}
+          modelLoaded={modelLoaded}
+          modelReady={modelReady}
+          actionStatus={actionStatus}
+          productName={product.productName}
+          colourName={selected.displayName}
+        />
         {/* Always mounted and never `hidden`, so iOS VoiceOver and desktop screen readers reliably
             announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}
         <p className="visually-hidden" role="status" data-stage-error-live="">
