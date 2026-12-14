@@ -28,6 +28,18 @@ describe('the old viewer host forwards to the website (domain move, 2026-09-28)'
     expect(location('/products/rxps/wine')).toBe('https://wear-run.com/products/rxps/wine')
   })
 
+  it('preserves the /ru/products prefix on legacy Russian garment links with security headers', () => {
+    const response = on(OLD_VIEWER_HOST, '/ru/products/rxps/wine')
+    expect(response?.status).toBe(301)
+    expect(response?.headers.get('location')).toBe('https://wear-run.com/ru/products/rxps/wine')
+    expect(response?.headers.get('strict-transport-security')).toBeTruthy()
+    expect(response?.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(location('/ru/products/rxps')).toBe('https://wear-run.com/ru/products/rxps')
+    expect(location('/ru/products/rxps/wine?src=qr')).toBe(
+      'https://wear-run.com/ru/products/rxps/wine?src=qr',
+    )
+  })
+
   it('sends the old home page to the garment listing, which is what it showed a visitor', () => {
     expect(location('/')).toBe('https://wear-run.com/products')
   })

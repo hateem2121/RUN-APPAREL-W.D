@@ -322,3 +322,57 @@ describe('fetchViewerData — why it failed', () => {
     await expect(fetchViewerData('a', 'b')).rejects.toMatchObject({ kind: 'network' })
   })
 })
+
+describe('fetchViewerData — caller AbortSignal', () => {
+  it('aborts an in-flight request immediately without retrying', async () => {
+    const controller = new AbortController()
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const pending = fetchViewerData('rxps', 'wine', controller.signal)
+    controller.abort()
+
+    await expect(pending).rejects.toThrow(/abort/i)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels the 5xx retry pause immediately when the caller aborts', async () => {
+    vi.useFakeTimers()
+    const controller = new AbortController()
+    const cancel = vi.fn().mockResolvedValue(undefined)
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      body: { cancel },
+      json: async () => ({}),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const pending = fetchViewerData('rxps', 'wine', controller.signal)
+    // Allow attempt 1 to settle into the 5xx retry pause.
+    await vi.advanceTimersByTimeAsync(100)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    controller.abort()
+    await expect(pending).rejects.toThrow(/abort/i)
+
+    // Advancing past the full retry window must not trigger a second fetch.
+    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAY_MS + SERVER_RETRY_JITTER_MS)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects immediately without calling fetch when the signal is already aborted', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchViewerData('rxps', 'wine', controller.signal)).rejects.toThrow(/abort/i)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

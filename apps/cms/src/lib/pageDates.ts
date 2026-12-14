@@ -197,11 +197,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     RU_SEO_TITLES,
     '48549420f24d',
   ),
+  // 14 Dec 2026: updated EN/RU activewear headings and added Pakistan export duty and shipping FAQs
+  // (merged with INQUIRY_CTAS_MERGED; RU updated in #759, commit c915a173).
   '/custom-activewear-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    'ed6752ca7aee',
-    RU_SEO_TITLES,
-    'ce747abb43eb',
+    '2026-12-14T18:06:02+05:00',
+    '539a81aa3e3e',
+    '2026-12-14T14:33:49+00:00',
+    'f1b91a3e083f',
   ),
   '/custom-outerwear-manufacturer': page(
     INQUIRY_CTAS_MERGED,
