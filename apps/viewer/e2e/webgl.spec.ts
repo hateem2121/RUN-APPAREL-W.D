@@ -1323,9 +1323,11 @@ test('the offline shell caches the shell and never the garment', async ({ page }
 
   // POSITIVE CONTROL, and it is not optional: without it a worker that failed to
   // install at all would satisfy every assertion below by having an empty cache.
+  // The main stylesheet is inlined into index.html and no longer in SHELL, so check
+  // the precached shell scripts instead.
   expect(
-    state.cached.filter((path) => path.endsWith('.css')),
-    'the shell stylesheet must be cached, or the cache is simply empty',
+    state.cached.filter((path) => path.endsWith('.js')),
+    'the shell scripts must be cached, or the cache is simply empty',
   ).not.toEqual([])
 
   // The model really was downloaded — this is what makes the next assertion mean

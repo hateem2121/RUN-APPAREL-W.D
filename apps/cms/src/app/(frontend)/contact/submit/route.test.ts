@@ -13,14 +13,18 @@ import { __resetInquiryRate, MAX_PER_IP } from '../../../../lib/inquiryRate'
  * that will not save, a database that is down).
  */
 
-const payload = vi.hoisted(() => ({
-  create: vi.fn(),
-  update: vi.fn(),
-  findGlobal: vi.fn(),
-  find: vi.fn(),
+const { payload, getCloudflareContext } = vi.hoisted(() => ({
+  payload: {
+    create: vi.fn(),
+    update: vi.fn(),
+    findGlobal: vi.fn(),
+    find: vi.fn(),
+  },
+  getCloudflareContext: vi.fn(),
 }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => payload) }))
+vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
 
 const fetchMock = vi.fn()
 
@@ -68,6 +72,7 @@ const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
 beforeEach(() => {
   __resetInquiryRate()
   __resetRefusalCounts()
+  getCloudflareContext.mockReset().mockRejectedValue(new Error('no cloudflare context'))
   payload.create.mockReset().mockResolvedValue({ id: 7 })
   payload.update.mockReset().mockResolvedValue({})
   payload.findGlobal.mockReset().mockResolvedValue({ email: ' sales@example.com ' })
@@ -639,5 +644,143 @@ describe('a form sent from the Russian page (Russian section, 2026-11-15)', () =
     const res = await post(GOOD)
     expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
     expect(emailBody().text).not.toContain('Language:')
+  })
+})
+
+describe('post-save offloading via waitUntil and memoized settings', () => {
+  const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+  it('reads site-settings at most once per submission across team notice and buyer receipt', async () => {
+    const res = await post(GOOD)
+    expect(res.status).toBe(303)
+    expect(payload.findGlobal).toHaveBeenCalledTimes(1)
+    expect(payload.findGlobal).toHaveBeenCalledWith({ slug: 'site-settings', depth: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('returns 303 immediately after storing the row and files, and finishes post-save work in ctx.waitUntil', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    let releaseBackground!: () => void
+    const backgroundGate = new Promise<void>((resolve) => {
+      releaseBackground = resolve
+    })
+    fetchMock.mockImplementation(async () => {
+      await backgroundGate
+      return new Response('{}', { status: 200 })
+    })
+
+    const res = await post(GOOD, { files: [new File([PDF], 'tech.pdf')] })
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    // Inquiry and attachment are already persisted before returning confirmation.
+    expect(rowsOf('inquiries')).toHaveLength(1)
+    expect(rowsOf('inquiry-files')).toHaveLength(1)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    expect(pending).toBeInstanceOf(Promise)
+    // Notification annotation has not completed yet because Resend is still pending.
+    expect(payload.update).not.toHaveBeenCalled()
+
+    releaseBackground()
+    await pending
+
+    expect(payload.findGlobal).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(payload.update).toHaveBeenCalledWith({
+      collection: 'inquiries',
+      id: 7,
+      data: { notified: true },
+      overrideAccess: true,
+    })
+    expect(rowsOf('events')).toHaveLength(1)
+  })
+
+  it('returns 200 JSON immediately for x-form-progress: 1 while offloading post-save work', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    const res = await post(GOOD, { headers: { 'x-form-progress': '1' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ to: '/contact?sent=1#inquiry-done' })
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+
+    await pending
+    expect(payload.findGlobal).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('records notified: false in the background when Resend fails during a waitUntil request', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+    fetchMock.mockRejectedValue(new Error('Resend outage'))
+
+    const res = await post(GOOD)
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+
+    await pending
+    expect(payload.update).toHaveBeenCalledWith({
+      collection: 'inquiries',
+      id: 7,
+      data: { notified: false, notifyError: 'Error: Resend outage' },
+      overrideAccess: true,
+    })
+  })
+
+  it('does not include Resend or post-save D1 latency in confirmation response time when ctx.waitUntil is present', async () => {
+    const D1_MS = 35
+    const RESEND_MS = 120
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    payload.create.mockImplementation(async () => {
+      await delay(D1_MS)
+      return { id: 7 }
+    })
+    payload.findGlobal.mockImplementation(async () => {
+      await delay(D1_MS)
+      return { email: 'sales@example.com' }
+    })
+    payload.find.mockImplementation(async () => {
+      await delay(D1_MS)
+      return { docs: [] }
+    })
+    payload.update.mockImplementation(async () => {
+      await delay(D1_MS)
+      return {}
+    })
+    fetchMock.mockImplementation(async () => {
+      await delay(RESEND_MS)
+      return new Response('{}', { status: 200 })
+    })
+
+    const started = performance.now()
+    const res = await post(GOOD)
+    const elapsed = performance.now() - started
+
+    expect(res.status).toBe(303)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    // Only the single inquiries create (~35 ms) ran before responding; waiting for Resend (120 ms)
+    // or post-save D1 queries would push elapsed well past RESEND_MS.
+    expect(elapsed).toBeLessThan(RESEND_MS)
+
+    await pending
+    expect(payload.findGlobal).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(rowsOf('events')).toHaveLength(1)
   })
 })

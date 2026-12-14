@@ -24,14 +24,24 @@ export const OG_LOCALE: Readonly<Record<Locale, string>> = { en: 'en_US', ru: 'r
 
 /** The shell's generic words in Russian, the floor until the garment's own replace them. */
 export const RU_SHELL = {
-  // The preloader's two lines, as `WORDS_RU` has them (pageLanguage.test.ts holds the pair equal):
+  // The preloader's three lines, as `WORDS_RU` has them (pageLanguage.test.ts holds them equal):
   // until 29 Nov 2026 index.html's English stood on every Russian page until the script drew.
   preloaderSentence: 'Загружаем 3D-модель изделия.',
   preloaderLabel: '[ 3D-МОДЕЛЬ ИЗДЕЛИЯ ]',
+  preloaderStatus: 'Готовим…',
+  noscriptText:
+    'Для просмотра этой 3D-модели изделия нужен JavaScript. Включите его, чтобы увидеть изделие, или свяжитесь с\u00a0RUN APPAREL:',
+  noscriptContactUrl: 'https://wear-run.com/ru/contact',
+  noscriptContactLabel: 'wear-run.com/ru/contact',
   title: 'RUN APPAREL\u00a0— 3D-модель изделия',
   description:
     'RUN APPAREL\u00a0— интерактивная 3D-модель изделия для B2B-партнёров. Поворачивайте, приближайте и\u00a0смотрите расцветки.',
 } as const
+
+const RU_NOSCRIPT_HTML =
+  '<main><p style="margin: 2rem; max-width: 36rem; font: 1rem/1.5 system-ui, sans-serif">' +
+  `${RU_SHELL.noscriptText} <a href="${RU_SHELL.noscriptContactUrl}">${RU_SHELL.noscriptContactLabel}</a>.` +
+  '</p></main>'
 
 /** The tags this file rewrites, by selector: `pageLanguage.test.ts` checks each is in index.html. */
 export const SHELL_SELECTORS = [
@@ -41,6 +51,8 @@ export const SHELL_SELECTORS = [
   'meta[property="og:locale"]',
   '.preloader__inner > .visually-hidden',
   '.preloader__inner > .label',
+  '.preloader__status',
+  'noscript',
 ] as const
 
 /**
@@ -101,6 +113,16 @@ export function applyPageLanguage(
           el.setInnerContent(RU_SHELL.preloaderLabel)
         },
       })
+      .on('.preloader__status', {
+        element(el) {
+          el.setInnerContent(RU_SHELL.preloaderStatus)
+        },
+      })
+      .on('noscript', {
+        element(el) {
+          el.setInnerContent(RU_NOSCRIPT_HTML, { html: true })
+        },
+      })
   }
   if (headMarkup) {
     rewriter.on('head', {
@@ -113,9 +135,9 @@ export function applyPageLanguage(
 }
 
 /**
- * A Russian page's shell: `lang="ru"`, `og:locale`, the generic title/description/preloader in
- * Russian, and preload links for the Russian bundle. An English page passes through untouched,
- * byte for byte (unless `extraHeadMarkup` is provided).
+ * A Russian page's shell: `lang="ru"`, `og:locale`, the generic title and description, the
+ * preloader copy, the `<noscript>` notice in Russian, and preload links for the Russian bundle.
+ * An English page passes through untouched, byte for byte (unless `extraHeadMarkup` is provided).
  */
 export function withPageLanguage(response: Response, lang: Locale, extraHeadMarkup = ''): Response {
   if (lang === 'en' && !extraHeadMarkup) return response

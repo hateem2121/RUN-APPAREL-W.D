@@ -1,4 +1,9 @@
-import { garmentPathPrefix, parseViewerPath, viewerApiPath } from '@run-apparel/shared'
+import {
+  canonicalViewerPath,
+  garmentPathPrefix,
+  parseViewerPath,
+  viewerApiPath,
+} from '@run-apparel/shared'
 import { CMS_API_ORIGIN, withApiPreload } from './apiPreload'
 import { OG_LOCALE, pageLanguage, withPageLanguage } from './pageLanguage'
 import { withCompression } from './compression'
@@ -17,7 +22,12 @@ import { withNoTransform } from './noTransform'
 import type { Locale, ViewerApiSuccess } from '@run-apparel/shared'
 import { OG_CARDS } from './og-cards'
 import { oldViewerHostRedirect } from './oldViewerHost'
-import { isMissingGarment, isWellKnownPath, shouldReturnNotFound } from './notFound'
+import {
+  isMissingFileSegment,
+  isMissingGarment,
+  isWellKnownPath,
+  shouldReturnNotFound,
+} from './notFound'
 import { buildPreview, type Preview } from './preview'
 import { workerResponseHeaders } from './securityHeaders'
 import { securityTxtResponse } from './securityTxt'
@@ -285,7 +295,8 @@ function applyPreview(response: Response, preview: Preview, payloadScript: strin
             // The same garment and colour in the other language, both ways, English the default,
             // as every English/Russian pair on the website declares itself (2026-11-16).
             (preview.alternates
-              ? `<link rel="alternate" hreflang="en" href="${attr(preview.alternates.en)}" />` +
+              ? `<meta property="og:locale:alternate" content="${preview.lang === 'ru' ? OG_LOCALE.en : OG_LOCALE.ru}" />` +
+                `<link rel="alternate" hreflang="en" href="${attr(preview.alternates.en)}" />` +
                 `<link rel="alternate" hreflang="ru" href="${attr(preview.alternates.ru)}" />` +
                 `<link rel="alternate" hreflang="x-default" href="${attr(preview.alternates.en)}" />`
               : '') +
@@ -433,6 +444,27 @@ export default {
       return asset
     }
 
+    // Canonicalize trailing-slash and mixed-case garment URLs on GET/HEAD while preserving
+    // colourless QR tag routes (`/products/<slug>`, `/ru/products/<slug>`) and letting missing
+    // dot-files (`/manifest.webmanifest`, `/products/favicon.ico`) reach `shouldReturnNotFound`.
+    if (
+      route &&
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      !isMissingFileSegment(url.pathname)
+    ) {
+      const canonicalPath = canonicalViewerPath(url.pathname)
+      if (canonicalPath && url.pathname !== canonicalPath) {
+        return new Response(null, {
+          status: 308,
+          headers: {
+            ...workerResponseHeaders(),
+            Location: `${url.origin}${canonicalPath}${url.search}`,
+            'Cache-Control': 'public, max-age=86400',
+          },
+        })
+      }
+    }
+
     // Not a garment link, not a GET/HEAD, or not a crawler → what this project served before the
     // Worker existed, plus, on a person's garment page, its data when the edge has it in time.
     if (
@@ -575,7 +607,7 @@ export default {
     }
 
     const transformed = applyPreview(
-      response,
+      withPageLanguage(response, pageLanguage(url.pathname)),
       buildPreview(payload, {
         origin: url.origin,
         cards: OG_CARDS,
