@@ -20,10 +20,10 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -43,6 +43,10 @@ import {
   CUE_SWEEP_DEGREES,
   offsetOrbitAzimuth,
 } from '../lib/interactionCue'
+import {
+  createDownloadProgressStore,
+  type DownloadProgressStore,
+} from '../lib/downloadProgressStore'
 import { downloadWithRetries, MAX_ATTEMPTS } from '../lib/downloadWithRetries'
 import { DownloadStalledError, fetchFailureReason } from '../lib/fetchWithProgress'
 import { describeLoad, smoothRate } from '../lib/loadProgress'
@@ -65,8 +69,126 @@ import { HdImageButton } from './HdImageButton'
 import { RecoverablePicture } from './RecoverablePicture'
 import { SpecGroups } from './SpecGroups'
 
+function StageWorkingBlock({
+  store,
+  modelReady,
+  reduceMotion,
+}: {
+  store: DownloadProgressStore
+  modelReady: boolean
+  reduceMotion: boolean
+}) {
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const load = describeLoad({
+    bytesLoaded: snapshot.bytesLoaded,
+    bytesTotal: snapshot.bytesTotal,
+    modelLoaded: modelReady,
+    bytesPerSecond: snapshot.rate,
+  })
+  // "STOPPED · TRYING AGAIN" only until the retry's first byte. Once bytes flow again the ordinary
+  // readout and its percentages take over: a moving bar under the word STOPPED would contradict itself.
+  const retryWaiting = snapshot.downloadAttempt > 1 && snapshot.bytesLoaded === 0
+  return (
+    <WorkingBlock
+      phase={load.phase}
+      percent={load.percent}
+      bytesLoaded={snapshot.bytesLoaded}
+      bytesTotal={snapshot.bytesTotal}
+      reduceMotion={reduceMotion}
+      retryNote={
+        retryWaiting && load.phase === 'downloading'
+          ? words().downloadRetrying(snapshot.downloadAttempt, MAX_ATTEMPTS)
+          : null
+      }
+    />
+  )
+}
+
+function StageGarmentSeam({
+  store,
+  url,
+  hex,
+  done,
+  reduceMotion,
+}: {
+  store: DownloadProgressStore
+  url: string
+  hex: string | null
+  done: boolean
+  reduceMotion: boolean
+}) {
+  const fraction = useSyncExternalStore(store.subscribe, () => {
+    const { bytesLoaded, bytesTotal } = store.getSnapshot()
+    return bytesTotal > 0 ? Math.min(1, bytesLoaded / bytesTotal) : 0
+  })
+  return (
+    <GarmentSeam url={url} hex={hex} fraction={fraction} done={done} reduceMotion={reduceMotion} />
+  )
+}
+
+/**
+ * Coarse progress for assistive technology, at 25% steps.
+ *
+ * The visible readout changes several times a second. Announcing that verbatim
+ * is what made the old preloader read out ~90 times in under two seconds; the
+ * selector returns the derived announcement string so this live region
+ * re-renders at most four times during a download.
+ */
+function StageStatusLiveRegion({
+  store,
+  showHd,
+  loading,
+  modelLoaded,
+  swapping,
+  productName,
+  colourDisplayName,
+}: {
+  store: DownloadProgressStore
+  showHd: boolean
+  loading: boolean
+  modelLoaded: boolean
+  swapping: boolean
+  productName: string
+  colourDisplayName: string
+}) {
+  const message = useSyncExternalStore(store.subscribe, () => {
+    // The picture first: while it shows, the 3D downloading behind it is not news.
+    if (showHd) return words().announceShowingPicture(productName, colourDisplayName)
+    if (!loading) {
+      return modelLoaded ? words().announceShowing(productName, colourDisplayName) : ''
+    }
+    const snapshot = store.getSnapshot()
+    const load = describeLoad({
+      bytesLoaded: snapshot.bytesLoaded,
+      bytesTotal: snapshot.bytesTotal,
+      modelLoaded: modelLoaded && !swapping,
+      bytesPerSecond: snapshot.rate,
+    })
+    if (load.phase === 'preparing') return words().announceDownloadDone
+    if (snapshot.downloadAttempt > 1 && snapshot.bytesLoaded === 0) {
+      return words().announceDownloadStopped(snapshot.downloadAttempt, MAX_ATTEMPTS)
+    }
+    const announcedPercent = load.percent === null ? null : Math.floor(load.percent / 25) * 25
+    return announcedPercent === null
+      ? words().announceLoading
+      : words().announceLoadingPercent(announcedPercent)
+  })
+
+  return (
+    <p className="visually-hidden" role="status">
+      {message}
+    </p>
+  )
+}
+
 /** How far the dye opens, as a share of its trip, before model-viewer has drawn the new colour. */
 const DYE_GATE = 0.2
+
+/**
+ * Visible time allowed for `<model-viewer>` to decode and paint a downloaded GLB (`preparing`
+ * phase) before exiting to the sharp picture and TRY 3D AGAIN. Paused while the tab is hidden.
+ */
+export const DECODE_TIMEOUT_MS = 15_000
 
 /**
  * A colour's dot, in px from the top-left of `layer`'s box, for the dye to start from: found by its
@@ -94,7 +216,6 @@ import {
   PAN_SENSITIVITY,
   PAN_TARGET_STYLE,
   TOUCH_ACTION,
-  VARIANT_NOTICE,
 } from './stageConfig'
 import { russian } from '../lib/locale'
 import { words } from '../lib/words'
@@ -277,16 +398,14 @@ export function Stage({
   const firstVariantRef = useRef(displayed.variantId)
   firstVariantRef.current = displayed.variantId
 
-  // Real bytes, counted by us. See `fetchWithProgress` for why model-viewer's own
-  // `progress` event cannot supply them.
-  const [bytesLoaded, setBytesLoaded] = useState(0)
-  const [bytesTotal, setBytesTotal] = useState(0)
-  const [rate, setRate] = useState<number | null>(null)
-  // Which try the download is on, from 1. Above 1 the readout says "TRYING AGAIN (N OF 3)" — issue #41.
-  const [downloadAttempt, setDownloadAttempt] = useState(1)
-  // "STOPPED · TRYING AGAIN" only until the retry's first byte. Once bytes flow again the ordinary readout and
-  // its percentages take over: a moving bar under the word STOPPED would contradict itself.
-  const retryWaiting = downloadAttempt > 1 && bytesLoaded === 0
+  // Real bytes, counted by us in a per-instance external store so 10 Hz progress ticks
+  // do not re-render `Stage`, `<model-viewer>`, `<SpecGroups>`, or `<StageControls>`.
+  // See `fetchWithProgress` for why model-viewer's own `progress` event cannot supply them.
+  const progressStoreRef = useRef<DownloadProgressStore | null>(null)
+  if (progressStoreRef.current === null) {
+    progressStoreRef.current = createDownloadProgressStore()
+  }
+  const progressStore = progressStoreRef.current
   /**
    * What <model-viewer> is actually given: a `blob:` URL once we have fetched the
    * file ourselves.
@@ -297,6 +416,26 @@ export function Stage({
    * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
+  const [actionStatus, setActionStatus] = useState('')
+  const actionStatusRafRef = useRef<number | null>(null)
+  const clearActionStatus = useCallback(() => {
+    if (actionStatusRafRef.current !== null) {
+      cancelAnimationFrame(actionStatusRafRef.current)
+      actionStatusRafRef.current = null
+    }
+    setActionStatus('')
+  }, [])
+  const announceAction = useCallback((message: string) => {
+    if (actionStatusRafRef.current !== null) {
+      cancelAnimationFrame(actionStatusRafRef.current)
+      actionStatusRafRef.current = null
+    }
+    setActionStatus('')
+    actionStatusRafRef.current = requestAnimationFrame(() => {
+      actionStatusRafRef.current = null
+      setActionStatus(message)
+    })
+  }, [])
   /**
    * Clear downloaded-model and progress state before starting a fresh load (WebGL context loss,
    * context restore, or manual retry). Without this, `resolvedSrc` keeps a revoked blob URL,
@@ -306,12 +445,10 @@ export function Stage({
   const resetModelLoadState = useCallback(() => {
     loadedSrcRef.current = null
     setResolvedSrc(null)
-    setDownloadAttempt(1)
-    setBytesLoaded(0)
-    setBytesTotal(0)
-    setRate(null)
+    progressStore.reset()
     setNotice(null)
-  }, [])
+    clearActionStatus()
+  }, [progressStore, clearActionStatus])
 
   // Attempt 3D only when the device/browser/network can carry it.
   //
@@ -685,7 +822,7 @@ export function Stage({
           dispatchPhase({ type: 'load-failed', reason: 'load-failed' })
         } else {
           dispatchPhase({ type: 'loaded' })
-          setNotice(VARIANT_NOTICE)
+          setNotice(words().variantNotice)
         }
         diagnostic('model-load-error', {
           product: product.productCode,
@@ -909,7 +1046,7 @@ export function Stage({
       setNotice(null)
     } else {
       // Keep the current model visible; never a blank stage.
-      setNotice(VARIANT_NOTICE)
+      setNotice(words().variantNotice)
       // Only report a variant the visitor actually CHOSE. A hover that finds no
       // variant is a no-op they never see, and logging it would bury the real
       // signal — `variant-missing` is one of the two diagnostics that had
@@ -979,9 +1116,7 @@ export function Stage({
     let objectUrl: string | null = null
     const controller = new AbortController()
 
-    setBytesLoaded(0)
-    setBytesTotal(0)
-    setRate(null)
+    progressStore.update({ bytesLoaded: 0, bytesTotal: 0, rate: null })
     setResolvedSrc(null)
 
     // Instantaneous rate between samples, exponentially smoothed. The running
@@ -1003,7 +1138,7 @@ export function Stage({
       downloadWithRetries(glbUrl, {
         signal: controller.signal,
         expectedBytes: glbBytes,
-        // Match the 10 Hz throughput rate window so chunk bursts do not re-render Stage per packet.
+        // Match the 10 Hz throughput rate window so chunk bursts do not re-render subscribers per packet.
         progressIntervalMs: 100,
         onProgress: ({ loaded, total }) => {
           if (cancelled) return
@@ -1014,34 +1149,40 @@ export function Stage({
           const seconds = (now - lastAt) / 1000
           // Sample no faster than ~10 Hz: below that the deltas are dominated by
           // chunk boundaries rather than throughput, and committing every chunk
-          // rerenders the full stage and redraws GarmentSeam synchronously while
-          // model-viewer parses concurrently.
+          // redraws GarmentSeam synchronously while model-viewer parses concurrently.
           const rateTick = seconds >= 0.1
           if (rateTick) {
             smoothed = smoothRate(smoothed, (loaded - lastLoaded) / seconds)
-            setRate(smoothed)
             lastAt = now
             lastLoaded = loaded
           }
           const isFirstByte = loaded > 0 && committedLoaded === 0
           const isComplete = total > 0 && loaded >= total
           if (isFirstByte || rateTick || isComplete) {
-            setBytesLoaded(loaded)
-            setBytesTotal(total)
+            progressStore.update({
+              bytesLoaded: loaded,
+              bytesTotal: total,
+              ...(rateTick ? { rate: smoothed } : {}),
+            })
             committedLoaded = loaded
             committedTotal = total
           }
         },
         onAttempt: (attempt) => {
           if (cancelled) return
-          setDownloadAttempt(attempt)
-          if (attempt === 1) return
+          if (attempt === 1) {
+            progressStore.update({ downloadAttempt: attempt })
+            return
+          }
           // A retry starts from byte 0, so the readout must too — otherwise it would
           // hold the dead attempt's count, and the rate would be computed across the
           // 12 s of silence and promise a countdown nobody could meet.
-          setBytesLoaded(0)
-          setBytesTotal(0)
-          setRate(null)
+          progressStore.update({
+            downloadAttempt: attempt,
+            bytesLoaded: 0,
+            bytesTotal: 0,
+            rate: null,
+          })
           smoothed = null
           lastAt = performance.now()
           lastLoaded = 0
@@ -1072,8 +1213,7 @@ export function Stage({
         .then((blob) => {
           if (cancelled) return
           if (latestLoaded !== committedLoaded || latestTotal !== committedTotal) {
-            setBytesLoaded(latestLoaded)
-            setBytesTotal(latestTotal)
+            progressStore.update({ bytesLoaded: latestLoaded, bytesTotal: latestTotal })
             committedLoaded = latestLoaded
             committedTotal = latestTotal
           }
@@ -1092,11 +1232,15 @@ export function Stage({
           }
           // All network attempts belong to the counted loader. A second direct loader
           // would repeat permanent failures and bypass both the budget and the watchdog.
+          // Captive portals return `200 text/html` (`html page`): no auto-retry, but once the
+          // visitor signs in to Wi-Fi, TRY 3D AGAIN recovers without reloading the page.
+          const failureReason = fetchFailureReason(error)
           dispatchPhase({
             type: 'load-failed',
             reason:
               error instanceof TypeError ||
-              /^http (408|429|500|502|503|504)$/.test(fetchFailureReason(error))
+              failureReason === 'html page' ||
+              /^http (408|429|500|502|503|504)$/.test(failureReason)
                 ? 'connection-failed'
                 : 'load-failed',
           })
@@ -1118,14 +1262,60 @@ export function Stage({
       // between colourways in separate-GLB mode accumulates a copy per swap.
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [glbUrl, glbBytes, fallback, forCrawler, product.productCode])
+  }, [glbUrl, glbBytes, fallback, forCrawler, product.productCode, progressStore])
+
+  // Bound the `preparing` decode phase so a hung decoder or stalled `/meshopt_decoder.js`
+  // cannot freeze the stage indefinitely. Paused while the tab is hidden, matching
+  // `fetchWithProgress.ts`, so backgrounding the tab never cuts off a healthy decode.
+  useEffect(() => {
+    if (!(libReady && resolvedSrc !== null && !modelLoaded && !fallback)) return
+    let remainingMs = DECODE_TIMEOUT_MS
+    let armedAt: number | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+    const pause = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        timer = undefined
+      }
+      if (armedAt !== null) {
+        remainingMs = Math.max(0, remainingMs - (Date.now() - armedAt))
+        armedAt = null
+      }
+    }
+    const arm = () => {
+      if (hidden()) return
+      if (timer !== undefined) clearTimeout(timer)
+      armedAt = Date.now()
+      timer = setTimeout(() => {
+        timer = undefined
+        armedAt = null
+        resetModelLoadState()
+        diagnostic('model-decode-timeout', {
+          product: product.productCode,
+          reason: 'preparing-timeout',
+        })
+        dispatchPhase({ type: 'load-failed', reason: 'connection-failed' })
+      }, remainingMs)
+    }
+    const onVisibility = () => (hidden() ? pause() : arm())
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility)
+    }
+    arm()
+    return () => {
+      clearTimeout(timer)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility)
+      }
+    }
+  }, [libReady, resolvedSrc, modelLoaded, fallback, product.productCode, resetModelLoadState])
 
   const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
   const maxFovDegRef = useRef(maxFovDeg)
   maxFovDegRef.current = maxFovDeg
   const [moveOpen, setMoveOpen] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
-  const [actionStatus, setActionStatus] = useState('')
 
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
@@ -1160,7 +1350,7 @@ export function Stage({
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
     setZoomBounds({ canZoomIn: !next.atMin, canZoomOut: !next.atMax })
-    setActionStatus(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
+    announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
     dismissCue()
   }
 
@@ -1208,7 +1398,7 @@ export function Stage({
 
   const resetView = () => {
     applyView('front')
-    setActionStatus(words().announceViewReset)
+    announceAction(words().announceViewReset)
   }
 
   /*
@@ -1223,6 +1413,20 @@ export function Stage({
   const [hdShown, setHdShown] = useState(false)
   const hdPicture = selected.renderScreen ?? selected.render ?? null
   const showHd = hdShown && hdPicture !== null && !fallback
+
+  useEffect(() => {
+    if (fallback || showHd) clearActionStatus()
+  }, [fallback, showHd, clearActionStatus])
+
+  useEffect(
+    () => () => {
+      if (actionStatusRafRef.current !== null) {
+        cancelAnimationFrame(actionStatusRafRef.current)
+        actionStatusRafRef.current = null
+      }
+    },
+    [],
+  )
 
   /**
    * Show the cue only if nobody has touched the garment for a few seconds, then
@@ -1317,19 +1521,14 @@ export function Stage({
    * garment a visitor whose device cannot run WebGL will ever see, and it now
    * comes from a photo the owner uploaded by hand, so it costs nothing to show.
    */
-  const load = describeLoad({
-    bytesLoaded,
-    bytesTotal,
-    modelLoaded: modelLoaded && !swapping,
-    bytesPerSecond: rate,
-  })
   // No longer gated on `libReady`: the download now starts immediately rather
   // than after the model-viewer module lands, so gating the readout on the
   // module would leave the stage blank for the first seconds of a 1.9-8.2 MB
   // transfer — the exact dead time the byte-accurate readout exists to remove.
   // `!fallback` already covers Save-Data and no-WebGL, which is what libReady
-  // was standing in for here.
-  const loading = !fallback && load.phase !== 'ready'
+  // was standing in for here. `describeLoad` only returns `'ready'` when
+  // `modelLoaded && !swapping` holds, so `loading` needs no progress state.
+  const loading = !fallback && !(modelLoaded && !swapping)
 
   /**
    * The colourway's photo WHILE THE MODEL DOWNLOADS (fix plan Rank 6, 2026-09-03; audits
@@ -1558,19 +1757,26 @@ export function Stage({
     }
   }, [])
 
-  /**
-   * Coarse progress for assistive technology, at 25% steps.
-   *
-   * The visible readout changes several times a second. Announcing that verbatim
-   * is what made the old preloader read out ~90 times in under two seconds; the
-   * live region below therefore takes this value, which changes four times.
-   */
-  const announcedPercent = load.percent === null ? null : Math.floor(load.percent / 25) * 25
-  const placeholderBlur = placeholderBlurPx(load.phase, load.percent)
-  const placeholderStyle = useMemo(
-    () => ({ filter: `blur(${placeholderBlur}px)` }),
-    [placeholderBlur],
-  )
+  // Update the placeholder image's blur radius directly from the progress store so
+  // 10 Hz progress ticks do not re-render `Stage`, while keeping `placeholderRef.current`
+  // populated on initial mount for `pictureHeadStart(placeholderRef.current, ...)`.
+  useLayoutEffect(() => {
+    if (!showPlaceholder || !placeholder || showHd) return
+    const applyBlur = () => {
+      const el = placeholderRef.current
+      if (!el) return
+      const snapshot = progressStore.getSnapshot()
+      const load = describeLoad({
+        bytesLoaded: snapshot.bytesLoaded,
+        bytesTotal: snapshot.bytesTotal,
+        modelLoaded: modelLoaded && !swapping,
+        bytesPerSecond: snapshot.rate,
+      })
+      el.style.filter = `blur(${placeholderBlurPx(load.phase, load.percent)}px)`
+    }
+    applyBlur()
+    return progressStore.subscribe(applyBlur)
+  }, [showPlaceholder, placeholder, showHd, modelLoaded, swapping, progressStore])
 
   return (
     // The name claimed "Interactive" in every fallback state — no GLB, no WebGL,
@@ -1621,7 +1827,10 @@ export function Stage({
               ref={attachRef}
               className="stage__model"
               src={resolvedSrc ?? undefined}
-              alt={selected.altText}
+              alt={
+                (!russian() && selected.altText) ||
+                words().garmentInColour(product.productName, selected.displayName)
+              }
               camera-controls=""
               camera-orbit={product.camera.frontCameraOrbit}
               camera-target={product.camera.cameraTarget}
@@ -1726,7 +1935,8 @@ export function Stage({
               onLoad={keepHdCopy}
               src={hdPicture.url}
               alt={
-                hdPicture.alt || words().studioRenderAlt(product.productName, selected.displayName)
+                (!russian() && hdPicture.alt) ||
+                words().studioRenderAlt(product.productName, selected.displayName)
               }
               decoding="async"
               draggable={false}
@@ -1782,17 +1992,16 @@ export function Stage({
               {...(placeholder.width && placeholder.height
                 ? { width: placeholder.width, height: placeholder.height }
                 : {})}
-              style={placeholderStyle}
               onLoad={() => holdPoster(placeholder.url)}
             />
           )}
 
           {showPlaceholder && placeholder && !showHd && !swapping && (
-            <GarmentSeam
+            <StageGarmentSeam
               key={`seam-${placeholder.url}`}
+              store={progressStore}
               url={placeholder.url}
               hex={selected.hexSwatch ?? null}
-              fraction={bytesTotal > 0 ? Math.min(1, bytesLoaded / bytesTotal) : 0}
               done={!loading}
               reduceMotion={reduceMotion}
             />
@@ -1914,17 +2123,10 @@ export function Stage({
             assistive technology hears.
           */}
           {loading && !showHd && (
-            <WorkingBlock
-              phase={load.phase}
-              percent={load.percent}
-              bytesLoaded={bytesLoaded}
-              bytesTotal={bytesTotal}
+            <StageWorkingBlock
+              store={progressStore}
+              modelReady={modelLoaded && !swapping}
               reduceMotion={reduceMotion}
-              retryNote={
-                retryWaiting && load.phase === 'downloading'
-                  ? words().downloadRetrying(downloadAttempt, MAX_ATTEMPTS)
-                  : null
-              }
             />
           )}
 
@@ -2048,31 +2250,28 @@ export function Stage({
           />
         </div>
 
-        {/* Coarse on purpose — see `announcedPercent`. This string changes at most
+        {/* Coarse on purpose — see `StageStatusLiveRegion`. This string changes at most
             four times during a download, where the visible readout changes
             several times a second. */}
-        <p className="visually-hidden" role="status">
-          {/* The picture first: while it shows, the 3D downloading behind it is not news. */}
-          {showHd
-            ? words().announceShowingPicture(product.productName, selected.displayName)
-            : loading
-              ? load.phase === 'preparing'
-                ? words().announceDownloadDone
-                : retryWaiting
-                  ? words().announceDownloadStopped(downloadAttempt, MAX_ATTEMPTS)
-                  : announcedPercent === null
-                    ? words().announceLoading
-                    : words().announceLoadingPercent(announcedPercent)
-              : actionStatus
-                ? actionStatus
-                : modelLoaded
-                  ? words().announceShowing(product.productName, selected.displayName)
-                  : ''}
-        </p>
+        <StageStatusLiveRegion
+          store={progressStore}
+          showHd={showHd}
+          loading={loading}
+          modelLoaded={modelLoaded}
+          swapping={swapping}
+          productName={product.productName}
+          colourDisplayName={selected.displayName}
+        />
         {/* Always mounted and never `hidden`, so iOS VoiceOver and desktop screen readers reliably
             announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}
         <p className="visually-hidden" role="status" data-stage-error-live="">
           {notice ?? (fallback ? failureNotice : '')}
+        </p>
+        {/* Always mounted and never `hidden`, so repeated camera actions (zoom, reset) announce
+            independently without blocking colourway updates in the primary status region or
+            suffering F103 `hidden`-toggle loss on iOS VoiceOver. */}
+        <p className="visually-hidden" role="status" data-stage-action-live="">
+          {actionStatus}
         </p>
         {/* ONE instruction, and it names the keyboard.
             Three overlapping strings described this object — this one, the

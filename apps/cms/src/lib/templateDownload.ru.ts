@@ -40,6 +40,14 @@ export const TEMPLATE_MISSING_RU: Record<RequiredField, string> = {
 /** As the contact form's (`inquiryForm.ru.ts`). */
 export const TEMPLATE_EMAIL_FORMAT_RU = 'Укажите адрес в виде name@company.com.'
 
+/** Allowlisted Russian field labels (accusative case after «Проверьте») for invalid template requests. */
+export const TEMPLATE_INVALID_FIELDS_RU: Readonly<Record<RequiredField, string>> = {
+  name: 'имя',
+  email: 'корпоративную почту',
+  company: 'компанию',
+  country: 'страну',
+}
+
 /** The page's message after a refused download, by its code. */
 export const TEMPLATE_NOTICES_RU = {
   'too-many':
@@ -48,3 +56,11 @@ export const TEMPLATE_NOTICES_RU = {
     'Нам не удалось сохранить ваши данные, поэтому запрос не отправлен. Попробуйте ещё раз через несколько минут.',
   invalid: 'Не все обязательные поля заполнены. Проверьте форму и попробуйте ещё раз.',
 } as const
+
+export function templateInvalidFieldsNoticeRu(labels: readonly string[]): string {
+  const joined =
+    labels.length <= 1
+      ? (labels[0] ?? '')
+      : `${labels.slice(0, -1).join(', ')} и ${labels[labels.length - 1]}`
+  return `Запрос не отправлен. Проверьте ${joined}, затем попробуйте ещё раз.`
+}

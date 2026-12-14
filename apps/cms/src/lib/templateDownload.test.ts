@@ -17,6 +17,20 @@ import { TEMPLATE_FORM_WORDS_RU } from './templateDownload.ru'
  */
 const MISSING = { valid: false, valueMissing: true, typeMismatch: false }
 const BAD_EMAIL = { valid: false, valueMissing: false, typeMismatch: true }
+const PATTERN_BAD = {
+  valid: false,
+  valueMissing: false,
+  typeMismatch: false,
+  patternMismatch: true,
+  customError: false,
+}
+const CUSTOM_BAD = {
+  valid: false,
+  valueMissing: false,
+  typeMismatch: false,
+  patternMismatch: false,
+  customError: true,
+}
 
 describe('the tech pack template form in Russian', () => {
   it('has a Russian word for every English one, and only Russian', () => {
@@ -44,6 +58,62 @@ describe('the tech pack template form in Russian', () => {
       'That is several requests in a short time. Please wait a few minutes and try again.',
     )
     expect(templateNotice({}, 'ru')).toBeNull()
+  })
+
+  it('rejects whitespace-only required fields and dotless emails via pattern/custom validity in EN and RU', () => {
+    expect(templateFieldError('name', PATTERN_BAD)).toBe('Enter your name.')
+    expect(templateFieldError('company', PATTERN_BAD)).toBe('Enter your company’s name.')
+    expect(templateFieldError('country', CUSTOM_BAD)).toBe('Enter your country.')
+    expect(templateFieldError('email', PATTERN_BAD)).toBe(
+      'Enter an email address like name@company.com.',
+    )
+    expect(templateFieldError('email', CUSTOM_BAD)).toBe(
+      'Enter an email address like name@company.com.',
+    )
+
+    expect(templateFieldError('name', PATTERN_BAD, 'ru')).toBe('Укажите имя.')
+    expect(templateFieldError('company', CUSTOM_BAD, 'ru')).toBe('Укажите название компании.')
+    expect(templateFieldError('country', PATTERN_BAD, 'ru')).toBe('Укажите страну.')
+    expect(templateFieldError('email', PATTERN_BAD, 'ru')).toBe(
+      'Укажите адрес в виде name@company.com.',
+    )
+    expect(templateFieldError('email', CUSTOM_BAD, 'ru')).toBe(
+      'Укажите адрес в виде name@company.com.',
+    )
+  })
+
+  it('formats allowlisted invalid fields in EN and RU while ignoring unknown or hostile keys', () => {
+    expect(templateNotice({ error: 'invalid', fields: 'email' })).toEqual({
+      kind: 'bad',
+      text: 'Your request has not been sent. Please check your company email address and try again.',
+    })
+    expect(templateNotice({ error: 'invalid', fields: 'name,email,country' })).toEqual({
+      kind: 'bad',
+      text: 'Your request has not been sent. Please check your name, company email address and country and try again.',
+    })
+    expect(templateNotice({ error: 'invalid', fields: 'email,email,unknown,<script>' })).toEqual({
+      kind: 'bad',
+      text: 'Your request has not been sent. Please check your company email address and try again.',
+    })
+    expect(templateNotice({ error: 'invalid', fields: '<script>alert(1)</script>' })).toEqual({
+      kind: 'bad',
+      text: 'Something in the form was not filled in. Please check it and try again.',
+    })
+
+    expect(templateNotice({ error: 'invalid', fields: 'email' }, 'ru')).toEqual({
+      kind: 'bad',
+      text: 'Запрос не отправлен. Проверьте корпоративную почту, затем попробуйте ещё раз.',
+    })
+    expect(templateNotice({ error: 'invalid', fields: 'name,company,country' }, 'ru')).toEqual({
+      kind: 'bad',
+      text: 'Запрос не отправлен. Проверьте имя, компанию и страну, затем попробуйте ещё раз.',
+    })
+    expect(templateNotice({ error: 'invalid', fields: '<script>alert(1)</script>' }, 'ru')).toEqual(
+      {
+        kind: 'bad',
+        text: 'Не все обязательные поля заполнены. Проверьте форму и попробуйте ещё раз.',
+      },
+    )
   })
 
   // A request the owner decides (11 Dec 2026): `?sent=1` thanks them, in their language, and only

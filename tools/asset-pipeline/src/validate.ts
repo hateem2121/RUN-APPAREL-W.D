@@ -8,7 +8,12 @@ import { type GlbReport, SIZE_WARNING_BYTES, describeSoftArtwork } from './glb-r
 import { checkGltfSpec, checkGltfSpecFile } from './gltf-spec'
 import { readGlb } from './io'
 import { auditArtworkAlpha, findCrushedArtwork } from './texture-artwork'
-import { CRUSHED_BYTES_PER_PIXEL, offUv0Warning, summariseUvSets } from './textures'
+import {
+  CRUSHED_BYTES_PER_PIXEL,
+  offUv0Warning,
+  summariseUvSets,
+  TextureProbeCache,
+} from './textures'
 import { readVariantColoursSampled } from './variant-colour'
 
 // The report's shape and the size limit live in glb-report.ts since 2026-10-03, so the
@@ -187,7 +192,8 @@ export async function inspectGlb(file: string, options?: InspectGlbOptions): Pro
   // The measurement that was already defined and never connected. N001's live
   // file has a 2048x2048 colour map at 0.003 bpp; this is the line that says so
   // on every job instead of only when somebody runs `pipeline textures` by hand.
-  const crushedArtwork = await findCrushedArtwork(document)
+  const probeCache = new TextureProbeCache()
+  const crushedArtwork = await findCrushedArtwork(document, { probeCache })
   if (crushedArtwork.length > 0) {
     warnings.push(
       `${crushedArtwork.length} printed-artwork texture(s) are stored below ${CRUSHED_BYTES_PER_PIXEL} bytes per INK pixel — ` +
@@ -200,8 +206,10 @@ export async function inspectGlb(file: string, options?: InspectGlbOptions): Pro
   // <model-viewer> has no order-independent transparency, so BLEND is the "half
   // visible, half not" symptom directly — and the solidify step's OUTPUT was
   // never checked, only its inputs.
-  const { problems: artworkAlphaProblems, soft: artworkSoftOnBlend } =
-    await auditArtworkAlpha(document)
+  const { problems: artworkAlphaProblems, soft: artworkSoftOnBlend } = await auditArtworkAlpha(
+    document,
+    { probeCache },
+  )
   const blend = artworkAlphaProblems.filter((p) => p.problem === 'blend').map((p) => p.material)
   const cutoff = artworkAlphaProblems.filter((p) => p.problem === 'cutoff').map((p) => p.material)
   if (blend.length > 0) {

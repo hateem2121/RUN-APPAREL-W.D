@@ -1,5 +1,10 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isAdminOrEditor, isSignedInPerson } from '../access/roles'
+import {
+  isAdminOrEditor,
+  isAdminOrEditorPerson,
+  isAdminPerson,
+  isSignedInPerson,
+} from '../access/roles'
 import { keptPagesAfterChange, keptPagesAfterDelete } from '../lib/contentVersion'
 import {
   clientPermissionRequired,
@@ -33,9 +38,11 @@ export const CaseStudies: CollectionConfig = {
     read: publishedOrSignedIn,
     // Every draft lives in the version history; Payload sets no default here (any caller signed in).
     readVersions: isSignedInPerson,
+    // `create` keeps `isAdminOrEditor` so `scripts/publish-case-study.mjs` can POST published
+    // case studies with `CMS_API_KEY`; that script never PATCHes or DELETEs.
     create: isAdminOrEditor,
-    update: isAdminOrEditor,
-    delete: isAdmin,
+    update: isAdminOrEditorPerson,
+    delete: isAdminPerson,
   },
   hooks: {
     beforeChange: [lockPublishedSlug, markFirstPublished, requireShareImageSize],

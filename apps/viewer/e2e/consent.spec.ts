@@ -558,6 +558,111 @@ test.describe('the cookie choice on a garment page', () => {
       ).toBeLessThanOrEqual(4)
     }
   })
+
+  /*
+   * 400% zoom on a 1280x1024 desktop screen is 320x256 CSS px (WCAG 2.2 SC 1.4.10 Reflow and
+   * SC 2.4.11 Focus Not Obscured). On short narrow viewports the banner leaves fixed positioning
+   * for normal document flow, drops --consent-reserve to 0px, and wraps English and Russian copy
+   * without horizontal overflow or obscured Tab stops.
+   */
+  test('at 320x256 CSS px (400% zoom) the question reflows in flow without overflow or obscured focus', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await page.setViewportSize({ width: 320, height: 256 })
+    const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+    for (const { path, decline, accept, privacy } of [
+      { path: '/n001/wine', decline: 'Decline', accept: 'Accept', privacy: 'Privacy notice' },
+      {
+        path: '/ru/products/n001/wine',
+        decline: 'Отклонить',
+        accept: 'Принять',
+        privacy: 'Политика конфиденциальности',
+      },
+    ]) {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await page.waitForFunction(() => document.activeElement?.id === 'viewer-top')
+      const region = page.locator('.consent')
+      await expect(region).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+
+      const metrics = await page.evaluate(() => {
+        const root = document.documentElement
+        const consent = document.querySelector('.consent') as HTMLElement
+        return {
+          scrollWidth: root.scrollWidth,
+          clientWidth: root.clientWidth,
+          position: getComputedStyle(consent).position,
+          reserve: getComputedStyle(root).getPropertyValue('--consent-reserve').trim(),
+        }
+      })
+      expect(
+        metrics.scrollWidth,
+        `${path}: horizontal overflow at 320x256 (${metrics.scrollWidth} > ${metrics.clientWidth})`,
+      ).toBeLessThanOrEqual(metrics.clientWidth)
+      expect(metrics.position, `${path}: .consent must be in normal flow at 320x256`).toBe(
+        'relative',
+      )
+      expect(metrics.reserve, `${path}: --consent-reserve must be 0px at 320x256`).toBe('0px')
+
+      const declineBtn = region.getByRole('button', { name: decline })
+      const acceptBtn = region.getByRole('button', { name: accept })
+      const privacyLink = region.getByRole('link', { name: privacy })
+      const [dBox, aBox, pBox] = [
+        await declineBtn.boundingBox(),
+        await acceptBtn.boundingBox(),
+        await privacyLink.boundingBox(),
+      ]
+      expect(dBox && aBox && pBox, `${path}: missing consent controls`).toBeTruthy()
+      for (const [label, box] of [
+        [decline, dBox],
+        [accept, aBox],
+        [privacy, pBox],
+      ] as const) {
+        expect(box?.x ?? -1, `${path}: ${label} clipped on left`).toBeGreaterThanOrEqual(0)
+        expect(
+          (box?.x ?? 0) + (box?.width ?? 0),
+          `${path}: ${label} overflows 320px viewport`,
+        ).toBeLessThanOrEqual(320)
+      }
+      expect(dBox?.height ?? 0, `${path}: ${decline} under 44px`).toBeGreaterThanOrEqual(44)
+      expect(aBox?.height ?? 0, `${path}: ${accept} under 44px`).toBeGreaterThanOrEqual(44)
+      expect(
+        Math.abs((aBox?.width ?? 0) - (dBox?.width ?? 0)),
+        `${path}: Accept/Decline widths diverge`,
+      ).toBeLessThanOrEqual(1)
+
+      const hidden: string[] = []
+      let reachedCard = false
+      for (let stop = 0; stop < 30; stop += 1) {
+        await page.keyboard.press(tabKey)
+        const under = await page.evaluate(() => {
+          const el = document.activeElement
+          const card = document.querySelector('.consent__card')
+          if (!(el instanceof HTMLElement) || !card || el === document.body) return null
+          if (card.contains(el)) return 'IN_CARD'
+          const a = el.getBoundingClientRect()
+          const c = card.getBoundingClientRect()
+          if (c.bottom <= 0 || c.top >= window.innerHeight) return null
+          const entirely =
+            a.top >= c.top && a.bottom <= c.bottom && a.left >= c.left && a.right <= c.right
+          if (!entirely) return null
+          const topAtCenter = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)
+          return topAtCenter && card.contains(topAtCenter)
+            ? `${el.tagName.toLowerCase()} “${el.textContent?.trim().slice(0, 30)}”`
+            : null
+        })
+        if (under === 'IN_CARD') reachedCard = true
+        else if (under) hidden.push(under)
+      }
+      expect(reachedCard, `${path}: Tab walk never reached consent card`).toBe(true)
+      expect(hidden, `${path}: Tab stops obscured by consent card at 320x256`).toEqual([])
+    }
+  })
 })
 
 /*

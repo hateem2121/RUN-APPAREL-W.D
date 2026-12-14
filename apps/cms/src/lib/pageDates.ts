@@ -104,22 +104,12 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
  */
 const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 /**
- * The case studies' first garment turns in live 3D over its studio render (owner, 11 Dec 2026). The
- * hub's words did not change, but `CaseStudyPage.tsx`'s source did, and the fingerprint dates that
- * too. The time from `date`. It replaced the date of the studio renders and their approved note
- * (2026-12-10T16:04:01+05:00), whose last use this was.
+ * WCAG 2.2 SC 3.1.2 (Language of Parts, Technique H58): shared language tagging helper applied to
+ * English CMS specs, news links, case study facts, and fallback descriptions on Russian routes
+ * (2026-12-13). Replaces CASE_LIVE_3D (2026-12-11T14:47:04+05:00) and FILM_WATCH
+ * (2026-12-12T15:48:00+05:00), whose last uses moved here.
  */
-const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
-
-/**
- * The soccer balls' film watch pages, `/videos/<ball>-360` (owner, 11 Dec 2026): the words the owner
- * approved that day, first published at 20:58:24. Laid out film beside words on a computer at
- * 22:30:26 (owner, "Film and text side by side"; the page component's source is in the fingerprint),
- * "The ball" made a small mono label at 23:40:55 (owner, "Smaller label, with space"), and the
- * search descriptions trimmed within 160 characters on 12 Dec 2026.
- * The time from `date` when the page last changed.
- */
-const FILM_WATCH = '2026-12-12T15:48:00+05:00'
+const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 
 /**
  * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
@@ -129,51 +119,67 @@ const FILM_WATCH = '2026-12-12T15:48:00+05:00'
 const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 
 /**
- * Mobile sticky contact bar, `/contact` CTA routing, `/products` closing CTA with WhatsApp, and
- * top-of-`#inquiry` ghost WhatsApp button (2026-12-12), merged with `belowHero` lazy gallery
- * posters on `/products` (#703), `data-contact-place` attributes on buyer pages and `/contact`
- * (#683), and new-tab WhatsApp links with accessible indicators on `FamilyLanding.tsx` (#729).
+ * Merged in-page inquiry CTAs on /products, /about, the seven buyer pages, and `/contact`
+ * (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with `#683` `data-contact-place` at
+ * 2026-12-12T23:47:46+05:00) with lazy below-hero product card posters on `/products` (#703,
+ * 2026-12-12T15:42:54+05:00), new-tab WhatsApp links with accessible indicators on
+ * `FamilyLanding.tsx` and `ContactPage.tsx` (#729, `WHATSAPP_NEW_TAB`, 2026-12-12T23:17:24+05:00,
+ * initially 2026-12-12T15:51:55+05:00), and mobile sticky contact bar / `/contact` CTA routing
+ * (#733, `MOBILE_CONTACT_ROUTING`, 2026-12-13T01:20:00+05:00). The time `date` printed in
+ * Asia/Karachi (+05:00).
  */
-const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
+const INQUIRY_CTAS_MERGED = '2026-12-13T01:12:17+05:00'
 
 /**
- * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
- * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
+ * Top three guides snippet and targeted body copy upgrade (2026-12-14): /guides cards list the
+ * updated descriptions for fabric-and-garment-testing, yarn-count-and-denier, and
+ * how-soccer-balls-are-made. Measured `Asia/Karachi` time from `date`. Replaced
+ * GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), whose last use was /guides.
  */
-const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
+const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
-  // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
-  // (MOBILE_CONTACT_ROUTING); the time `date` printed after the merge. Before:
-  // MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on
-  // 10 Dec (15:28:49), the parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the
-  // video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of
-  // 28 Nov (№02's colour dots change the garment, the shipping map draws its routes with country
-  // names, and №03's first frame waits until it is on screen).
-  '/': page('2026-12-12T22:56:35+05:00', '5158fb3e2a18'),
-  // 13 Dec 2026: merged mobile sticky contact bar closing CTA with ProductsFilm.tsx reduced-motion
-  // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
-  // (ProductsFilm.tsx play() guard).
-  '/products': page('2026-12-13T01:47:18+05:00', '882dfc88fa0d'),
-  // 12 Dec 2026: merged `/contact` CTA routing with `data-contact-place="closing"` (#683) and
-  // new-tab WhatsApp indicator on FamilyLanding.tsx (#729); before: 10 Dec 2026 (client quotes
-  // and "Request a sample", PARSER_FINGERPRINT).
-  '/custom-teamwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'e4cde9dd764d'),
-  // 14 Dec 2026: updated EN/RU activewear headings and added Pakistan export duty and shipping FAQs.
-  '/custom-activewear-manufacturer': page('2026-12-14T08:45:45+05:00', '4318652f731e'),
-  '/custom-outerwear-manufacturer': page(MOBILE_CONTACT_ROUTING, 'f7ac4145ea27'),
-  '/custom-sports-accessories-manufacturer': page(MOBILE_CONTACT_ROUTING, '93b68be85ef7'),
-  '/custom-soccer-ball-manufacturer': page(MOBILE_CONTACT_ROUTING, '979e1ce43ff5'),
-  '/custom-football-kit-manufacturer': page(MOBILE_CONTACT_ROUTING, '25857967d5dd'),
-  '/private-label-casual-wear-manufacturer': page(MOBILE_CONTACT_ROUTING, '3179ee8195b8'),
-  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
-  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
+  // 13 Dec 2026: WCAG 2.2 SC 3.1.2 language tagging (#773, LANG_TAGGING, 2026-12-13T19:48:00-08:00)
+  // merged with HomePage `locale` for `websiteJsonLd(settings, locale)` (2026-12-12T15:56:55+05:00)
+  // and mobile sticky contact bar / `/contact` CTA routing (#733, MOBILE_CONTACT_ROUTING,
+  // 2026-12-13T01:20:00+05:00; merged 2026-12-12T22:56:35+05:00). Before: MINIMUM_GUIDE_TITLE
+  // (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on 10 Dec (15:28:49), the
+  // parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the video-call button
+  // (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of 28 Nov (№02's colour
+  // dots change the garment, the shipping map draws its routes with country names, and №03's first
+  // frame waits until it is on screen).
+  '/': page(LANG_TAGGING, 'bae0a25d5a56'),
+  // 14 Dec 2026: merged in-page inquiry CTAs (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged
+  // with #703 lazy below-hero product card posters at `INQUIRY_CTAS_MERGED`,
+  // 2026-12-13T01:12:17+05:00, and #728/#733 at 2026-12-13T02:28:29+05:00) with WCAG 2.2 SC 3.1.2
+  // language tagging (#773, `LANG_TAGGING`, 2026-12-13T19:48:00-08:00). Measured Asia/Karachi time
+  // from `date`. Before: 2026-12-13T01:47:54+05:00, and 21 Nov 2026 (ProductsFilm.tsx play() guard,
+  // 2026-11-21T17:25:21+05:00).
+  '/products': page('2026-12-14T15:45:43+05:00', '3ceaae3f141d'),
+  // 13 Dec 2026: merged hero WhatsApp button and allowlisted `#inquiry-family-*` inquiry links on
+  // the seven buyer pages (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with `#683`
+  // `data-contact-place` at 2026-12-12T23:47:46+05:00) with new-tab WhatsApp indicators on
+  // `FamilyLanding.tsx` (#729, `WHATSAPP_NEW_TAB`, 2026-12-12T23:17:24+05:00; `#683`
+  // `CONTACT_PLACE_ATTRS`, 2026-12-12T14:26:13+05:00). Before: site-wide minimum
+  // (MINIMUM_SITEWIDE) / parser-based fingerprint (PARSER_FINGERPRINT; clients' words on 10 Dec
+  // 15:28:49 and "Request a sample" at 15:15:55; FOOTBALL_KIT_PAGE before).
+  '/custom-teamwear-manufacturer': page(INQUIRY_CTAS_MERGED, '3bcdf25719f2'),
+  // 14 Dec 2026: updated EN/RU activewear headings and added Pakistan export duty and shipping FAQs
+  // (merged with INQUIRY_CTAS_MERGED).
+  '/custom-activewear-manufacturer': page('2026-12-14T18:06:02+05:00', '539a81aa3e3e'),
+  '/custom-outerwear-manufacturer': page(INQUIRY_CTAS_MERGED, 'bbc8b60b88a2'),
+  '/custom-sports-accessories-manufacturer': page(INQUIRY_CTAS_MERGED, '8489368ec640'),
+  '/custom-soccer-ball-manufacturer': page(INQUIRY_CTAS_MERGED, '25587d1cb6f3'),
+  '/custom-football-kit-manufacturer': page(INQUIRY_CTAS_MERGED, '0b117bb010d0'),
+  '/private-label-casual-wear-manufacturer': page(INQUIRY_CTAS_MERGED, 'eea1eeaaa9c4'),
+  // 2026-12-14: fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
+  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); before: GUIDE_HEADLINES_AND_JSONLD
+  // (2026-12-12T15:57:21+05:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(TOP_GUIDES_SNIPPETS, '5d7304c82fe4'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(MINIMUM_SITEWIDE, 'a3027b60719a'),
+  '/press': page(LANG_TAGGING, 'defc8ebd922c'),
   '/faq': page(MINIMUM_SITEWIDE, '3259a224ce5a'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
   '/faq/orders-and-samples': page(MINIMUM_SITEWIDE, 'fd02054af150'),
@@ -183,20 +189,23 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
-  '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
-  // 12 Dec 2026: merged new-tab WhatsApp links with accessible indicators (WHATSAPP_NEW_TAB,
-  // 2026-12-12T15:51:55+05:00; prior merge 2026-12-12T21:38:36+05:00) with `data-contact-place`
-  // attributes (#683, 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 /
-  // 2026-12-12T15:26:25+05:00), the mobile inquiry top WhatsApp/Email bar and split 3-step guide
-  // below the form (#721, 2026-12-12T17:20:42+05:00 / 2026-12-12T15:56:56+05:00), and derived
-  // email/phone/non-blank input attributes (#684, 2026-12-12T15:26:53+05:00); the time `date`
-  // printed in Asia/Karachi (+05:00). Before: WhatsApp link beside the form's Send button
+  '/case-studies': page(LANG_TAGGING, '60669c892a7f'),
+  // 13 Dec 2026: merged allowlisted `#inquiry-family-*` category context on /contact
+  // (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; prior merges 2026-12-12T23:47:46+05:00,
+  // 2026-12-12T21:55:56+05:00, 2026-12-12T17:20:38+05:00) with new-tab WhatsApp links and
+  // accessible indicators (#729, `WHATSAPP_NEW_TAB`, 2026-12-12T23:17:24+05:00; prior
+  // 2026-12-12T21:38:36+05:00 / 2026-12-12T15:51:55+05:00), `data-contact-place` attributes (#683,
+  // 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 / 2026-12-12T15:26:25+05:00), mobile
+  // inquiry top WhatsApp/Email bar and split 3-step guide below the form (#721,
+  // 2026-12-12T17:20:42+05:00 / 2026-12-12T15:56:56+05:00), and derived email/phone/non-blank
+  // input attributes (#684, 2026-12-12T15:26:53+05:00); the time `date` printed in Asia/Karachi
+  // (+05:00). Before: WhatsApp link beside the form's Send button
   // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
   // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
   // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
   // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T23:17:24+05:00', '79b3471e3210'),
+  '/contact': page(INQUIRY_CTAS_MERGED, 'a44778fafd0e'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
@@ -210,10 +219,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(FILM_WATCH, '435e59eeffa2'),
-  '/videos/maxfly-360': page(FILM_WATCH, 'af9adffce0c6'),
-  '/videos/kura-360': page(FILM_WATCH, 'ec1e48103076'),
-  '/videos/orbx-360': page(FILM_WATCH, '26db8307734f'),
+  '/videos/kaizen-360': page(LANG_TAGGING, '45553ce6ea51'),
+  '/videos/maxfly-360': page(LANG_TAGGING, '7067981c1c48'),
+  '/videos/kura-360': page(LANG_TAGGING, '9ebbbc1cc536'),
+  '/videos/orbx-360': page(LANG_TAGGING, '66986ee1e7af'),
   '/privacy': page('2026-12-12T14:26:13+05:00', '236ac75772f7'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }

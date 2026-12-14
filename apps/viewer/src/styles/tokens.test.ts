@@ -660,12 +660,12 @@ describe('raw values in component stylesheets', () => {
   const DISPLAY_RANGES = [
     // A guide heading with a very long word shrinks to fit it (buyer library, 2026-11-06; GuidePage.tsx).
     {
-      file: 'site.css',
+      file: 'editorial.css',
       selector: '.fit-heading > .fit-words',
       value: 'min(1em, calc(100cqi / (var(--fit-letters, 14) * 0.9)))',
     },
     {
-      file: 'site.css',
+      file: 'products.css',
       selector: '.display.display--hero.hero-family--wide-word',
       value: '8.6vw',
     },
@@ -711,7 +711,7 @@ describe('raw values in component stylesheets', () => {
     // has, and the catalogue's widest word fits from 13.3px at 320px to 18px from about 415px.
     // `apps/cms/e2e/productsGrid.spec.ts` sets the catalogue's long words at seven phone widths.
     {
-      file: 'site.css',
+      file: 'products.css',
       selector: '.product-card__body .product-card__name',
       value: 'clamp(var(--text-xs), 12.3cqi, var(--text-card-title))',
     },
@@ -726,14 +726,22 @@ describe('raw values in component stylesheets', () => {
     // The About page's portrait screens (owner, 2026-11-05): a portrait's year, drawn huge and quiet
     // behind the picture. Decoration only, hidden from screen readers (`PhotoStage.tsx`), so the
     // range is a look and not a reading size: 72px to 210px.
-    { file: 'site.css', selector: '.photo-stage__year', value: 'clamp(4.5rem, 13vw, 13.125rem)' },
+    {
+      file: 'about-factory.css',
+      selector: '.photo-stage__year',
+      value: 'clamp(4.5rem, 13vw, 13.125rem)',
+    },
     // Site check-up (2026-10-22): a careers step's name shrinks with its step when the reader's
     // text is large, rather than run off a 320px phone or break inside a word. The step is the
     // container; `apps/cms/e2e/bigText.spec.ts` sets seven pages at twice the text.
-    { file: 'site.css', selector: '.career-path__name', value: 'min(var(--text-lead), 13cqi)' },
+    { file: 'company.css', selector: '.career-path__name', value: 'min(var(--text-lead), 13cqi)' },
     // The same for the careers roles list once each role became a link (28 Nov 2026): each group
     // is the container, and a role's name still never breaks inside a word.
-    { file: 'site.css', selector: '.careers-roles__link', value: 'min(var(--text-lead), 10cqi)' },
+    {
+      file: 'company.css',
+      selector: '.careers-roles__link',
+      value: 'min(var(--text-lead), 10cqi)',
+    },
     // The Russian pages at twice the text (29 Nov 2026): a word wider than its column made the page
     // scroll sideways, so each of these shrinks with its own box and never breaks a word. The
     // timeline entry, the guide card and the row of answers are the containers.
@@ -743,12 +751,22 @@ describe('raw values in component stylesheets', () => {
       value: 'min(var(--text-lead), 12cqi)',
     },
     {
-      file: 'site.css',
+      file: 'editorial.css',
       selector: '.guide-card .product-card__name',
       value: 'min(var(--text-card-title), 9.5cqi)',
     },
     {
-      file: 'site.css',
+      file: 'contact.css',
+      selector: '.inquiry-form__answer',
+      value: 'min(var(--text-mono-lg), 7.5cqi)',
+    },
+    {
+      file: 'company.css',
+      selector: '.inquiry-form__answer',
+      value: 'min(var(--text-mono-lg), 7.5cqi)',
+    },
+    {
+      file: 'editorial.css',
       selector: '.inquiry-form__answer',
       value: 'min(var(--text-mono-lg), 7.5cqi)',
     },
@@ -949,7 +967,11 @@ describe('pointer-only styling', () => {
  * dimension lines to volt-deep in light and volt in dark — which is exactly the
  * `--dimension` token. A progress fill is a dimension line.
  */
-const PROGRESS_FILLS = [{ file: 'page.css', selector: '.stage__loading-bar span' }]
+// `.stage__loading` is inverted (`background: var(--text)`, `color: var(--bg)` since 2026-10-30),
+// so the progress bar's fill (`--bg`) sits on `--text`, not on `--bg`.
+const PROGRESS_FILLS = [
+  { file: 'page.css', selector: '.stage__loading-bar span', surface: '--text' },
+]
 
 /** sRGB relative luminance, per WCAG. */
 function luminance(hex: string): number {
@@ -1111,11 +1133,11 @@ describe('secondary text and the serif accent on every light ground', () => {
 describe('progress indicators', () => {
   it('every progress fill clears 3:1 against the background it sits on, in BOTH themes', () => {
     const tokensSource = readFileSync(cssPath('tokens.css'), 'utf8')
-    const bg = resolveToken(tokensSource, '--bg')
-    expect(bg, '--bg must resolve for this test to mean anything').not.toBeNull()
 
     const failures: string[] = []
-    for (const { file, selector } of PROGRESS_FILLS) {
+    for (const { file, selector, surface } of PROGRESS_FILLS) {
+      const surfaceColors = resolveToken(tokensSource, surface)
+      expect(surfaceColors, `${surface} must resolve for this test to mean anything`).not.toBeNull()
       const source = stripComments(readFileSync(cssPath(file), 'utf8'))
       // Find the rule block for this selector and read its `background`.
       const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -1137,10 +1159,10 @@ describe('progress indicators', () => {
         continue
       }
       for (const mode of ['light', 'dark'] as const) {
-        const ratio = contrast(fill[mode], bg?.[mode] ?? '#ffffff')
+        const ratio = contrast(fill[mode], surfaceColors?.[mode] ?? '#ffffff')
         if (ratio < 3) {
           failures.push(
-            `${file} ${selector} fills with ${background[1]} (${fill[mode]}) on ${bg?.[mode]} ` +
+            `${file} ${selector} fills with ${background[1]} (${fill[mode]}) on ${surfaceColors?.[mode]} ` +
               `in ${mode} mode — ${ratio.toFixed(2)}:1, below the 3:1 floor for a graphical object`,
           )
         }
@@ -1233,32 +1255,34 @@ describe('progress indicators', () => {
 })
 
 /**
- * Gallery arrow buttons (`.card-gallery__arrow` in `site.css`): previously paired a fixed
+ * Gallery arrow buttons (`.card-gallery__arrow` in `products.css`): previously paired a fixed
  * `--paper` (`#f1efea`) pill with theme-switching `--headline` (`#cdf345` in dark mode), dropping
  * chevron contrast to 1.14:1–1.18:1 in dark mode against the 3.0:1 WCAG 1.4.11 floor, and used
  * `--line` instead of `--line-control` for the border.
  */
-function cardGalleryArrowFailures(siteCss: string, tokensSource: string): string[] {
-  const source = stripComments(siteCss)
+function cardGalleryArrowFailures(productsCss: string, tokensSource: string): string[] {
+  const source = stripComments(productsCss)
   const blocks = [...source.matchAll(/(?:^|[}\s])\.card-gallery__arrow\s*\{([^}]*)\}/g)].map(
     (m) => m[1] ?? '',
   )
-  if (blocks.length === 0) return ['site.css: no rule found for `.card-gallery__arrow`']
+  if (blocks.length === 0) return ['products.css: no rule found for `.card-gallery__arrow`']
   const body = blocks.join('\n')
   const failures: string[] = []
 
   if (!/(?:^|;)\s*border\s*:[^;]*var\(\s*--line-control\s*\)/i.test(body)) {
-    failures.push('site.css .card-gallery__arrow: border must use var(--line-control)')
+    failures.push('products.css .card-gallery__arrow: border must use var(--line-control)')
   }
 
   const colourMatch = /(?:^|;)\s*color\s*:\s*var\(\s*(--[a-z0-9-]+)\s*\)/i.exec(body)
   if (!colourMatch?.[1]) {
-    failures.push('site.css .card-gallery__arrow: color is not a bare var(--token)')
+    failures.push('products.css .card-gallery__arrow: color is not a bare var(--token)')
     return failures
   }
   const fg = resolveToken(tokensSource, colourMatch[1])
   if (!fg) {
-    failures.push(`site.css .card-gallery__arrow: ${colourMatch[1]} does not resolve to a hex pair`)
+    failures.push(
+      `products.css .card-gallery__arrow: ${colourMatch[1]} does not resolve to a hex pair`,
+    )
     return failures
   }
 
@@ -1268,7 +1292,7 @@ function cardGalleryArrowFailures(siteCss: string, tokensSource: string): string
   const mixIndex = backgrounds.findIndex((bg) => /color-mix\(/i.test(bg))
   const activeBg = mixIndex >= 0 ? backgrounds[mixIndex] : backgrounds.at(-1)
   if (!activeBg) {
-    failures.push('site.css .card-gallery__arrow: no background declaration found')
+    failures.push('products.css .card-gallery__arrow: no background declaration found')
     return failures
   }
 
@@ -1286,7 +1310,7 @@ function cardGalleryArrowFailures(siteCss: string, tokensSource: string): string
       .some((bg) => new RegExp(`^var\\(\\s*${bgTokenName}\\s*\\)$`, 'i').test(bg))
     if (!solidFallback) {
       failures.push(
-        `site.css .card-gallery__arrow: missing solid fallback \`background: var(${bgTokenName})\` before color-mix()`,
+        `products.css .card-gallery__arrow: missing solid fallback \`background: var(${bgTokenName})\` before color-mix()`,
       )
     }
   } else {
@@ -1295,13 +1319,15 @@ function cardGalleryArrowFailures(siteCss: string, tokensSource: string): string
   }
 
   if (!bgTokenName) {
-    failures.push(`site.css .card-gallery__arrow: unsupported background value \`${activeBg}\``)
+    failures.push(`products.css .card-gallery__arrow: unsupported background value \`${activeBg}\``)
     return failures
   }
 
   const bg = resolveToken(tokensSource, bgTokenName)
   if (!bg) {
-    failures.push(`site.css .card-gallery__arrow: ${bgTokenName} does not resolve to a hex pair`)
+    failures.push(
+      `products.css .card-gallery__arrow: ${bgTokenName} does not resolve to a hex pair`,
+    )
     return failures
   }
 
@@ -1311,7 +1337,7 @@ function cardGalleryArrowFailures(siteCss: string, tokensSource: string): string
       const ratio = contrast(fg[mode], pill)
       if (ratio < 3) {
         failures.push(
-          `site.css .card-gallery__arrow: ${colourMatch[1]} (${fg[mode]}) on ${Math.round(alpha * 100)}% ${bgTokenName} (${bg[mode]}) over ${behind} in ${mode} mode is ${ratio.toFixed(2)}:1 (below 3:1)`,
+          `products.css .card-gallery__arrow: ${colourMatch[1]} (${fg[mode]}) on ${Math.round(alpha * 100)}% ${bgTokenName} (${bg[mode]}) over ${behind} in ${mode} mode is ${ratio.toFixed(2)}:1 (below 3:1)`,
         )
       }
     }
@@ -1322,14 +1348,14 @@ function cardGalleryArrowFailures(siteCss: string, tokensSource: string): string
 
 describe('gallery arrow buttons (.card-gallery__arrow)', () => {
   const tokensSource = readFileSync(cssPath('tokens.css'), 'utf8')
-  const siteCss = readFileSync(cssPath('site.css'), 'utf8')
+  const productsCss = readFileSync(cssPath('products.css'), 'utf8')
 
   it('clears 3:1 contrast over #000000 and #ffffff in both themes with --line-control border', () => {
-    expect(cardGalleryArrowFailures(siteCss, tokensSource)).toEqual([])
+    expect(cardGalleryArrowFailures(productsCss, tokensSource)).toEqual([])
   })
 
   it('NEGATIVE CONTROL: fixed --paper background with --headline fails dark-mode contrast', () => {
-    const broken = siteCss
+    const broken = productsCss
       .replace(
         /border: 1px solid var\(--line-control\);\s*border-radius: var\(--radius-pill\);\s*background: var\(--bg\);/,
         'border: 1px solid var(--line);\n  border-radius: var(--radius-pill);\n  background: color-mix(in srgb, var(--paper) 88%, transparent);',
@@ -1338,7 +1364,7 @@ describe('gallery arrow buttons (.card-gallery__arrow)', () => {
         /@supports \(background: color-mix\(in srgb, currentColor 88%, transparent\)\) \{\s*\.card-gallery__arrow \{\s*background: color-mix\(in srgb, var\(--bg\) 88%, transparent\);\s*\}\s*\}/,
         '',
       )
-    expect(broken, 'the planted fault must change site.css').not.toBe(siteCss)
+    expect(broken, 'the planted fault must change products.css').not.toBe(productsCss)
     const failures = cardGalleryArrowFailures(broken, tokensSource)
     expect(failures.some((f) => f.includes('in dark mode') && f.includes('over #000000'))).toBe(
       true,
@@ -1454,7 +1480,7 @@ describe('user preferences the stylesheets answer', () => {
       // colour. Each is scoped to the painted dot, never the button around it.
     ).toEqual([
       'page.css .colourway-tab__swatch',
-      'site.css .card-gallery__dot::before',
+      'products.css .card-gallery__dot::before',
       'site.css .proof__pill i',
     ])
   })
@@ -1934,6 +1960,8 @@ describe('TY-01 (VC-05, VC-06) — two brand typefaces and IBM Plex Mono for lab
   /** Brand faces a stylesheet declares itself, and the only package each may load files from. */
   const BRAND_FILES: Record<string, RegExp> = {
     'IBM Plex Mono': /^\s*url\("@fontsource\/ibm-plex-mono\/files\/ibm-plex-mono-[\w-]+\.woff2"\)/,
+    'Instrument Serif':
+      /^\s*url\("@fontsource\/instrument-serif\/files\/instrument-serif-(?:latin|latin-ext)-400-italic\.woff2"\)/,
     // Archivo cut to 100-125% wide (packages/ui/src/archivo.css, 2026-10-21): the brand's own font,
     // made from its package by packages/ui/scripts/cut-archivo.py, and only those three files.
     'Archivo Variable':

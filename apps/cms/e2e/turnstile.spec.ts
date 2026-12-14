@@ -304,4 +304,54 @@ test.describe('Turnstile on the contact form', () => {
     await page.waitForTimeout(300)
     expect(submissions).toHaveLength(1)
   })
+
+  test('resets Turnstile after an inline server refusal so the retry sends a fresh token', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'sync')
+    const submissions: { token: string }[] = []
+    await page.route('**/contact/submit', (route) => {
+      const postData = route.request().postData() ?? ''
+      submissions.push({ token: extractTurnstileToken(postData) })
+      if (submissions.length === 1) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ to: '/contact?error=too-many#inquiry-problem' }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ to: '/contact?sent=1#inquiry-done' }),
+      })
+    })
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        widgetId: 'widget-1',
+        currentInputValue: 'initial-token',
+      })
+
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect(page.locator('#inquiry-problem[role="alert"]')).toBeVisible()
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({
+        resetCalls: ['widget-1'],
+        currentInputValue: 'refreshed-token-1',
+      })
+
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect
+      .poll(() => submissions)
+      .toEqual([{ token: 'initial-token' }, { token: 'refreshed-token-1' }])
+  })
 })
