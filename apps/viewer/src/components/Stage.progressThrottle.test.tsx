@@ -15,6 +15,43 @@ vi.mock('../lib/pictureFirst', () => ({
   pictureHeadStart: () => Promise.resolve(),
 }))
 
+let stageBodyRenders = 0
+let workingBlockRenders = 0
+
+vi.mock('./StageControls', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./StageControls')>()
+  return {
+    ...actual,
+    StageControls: (props: Parameters<typeof actual.StageControls>[0]) => (
+      <Profiler
+        id="stage-controls"
+        onRender={() => {
+          stageBodyRenders += 1
+        }}
+      >
+        <actual.StageControls {...props} />
+      </Profiler>
+    ),
+  }
+})
+
+vi.mock('./WorkingBlock', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./WorkingBlock')>()
+  return {
+    ...actual,
+    WorkingBlock: (props: Parameters<typeof actual.WorkingBlock>[0]) => (
+      <Profiler
+        id="working-block"
+        onRender={() => {
+          workingBlockRenders += 1
+        }}
+      >
+        <actual.WorkingBlock {...props} />
+      </Profiler>
+    ),
+  }
+})
+
 import { STALL_MS } from '../lib/downloadWithRetries'
 import { GarmentSeam } from './GarmentSeam'
 import { Stage } from './Stage'
@@ -202,6 +239,8 @@ async function flushMicrotasks(turns = 6) {
 }
 
 beforeEach(() => {
+  stageBodyRenders = 0
+  workingBlockRenders = 0
   vi.useFakeTimers()
   installCanvasAndBrowserStubs()
   host = document.createElement('div')
@@ -248,26 +287,21 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       })),
     )
 
-    let totalStageRenders = 0
     await act(async () => {
-      root.render(
-        <Profiler
-          id="stage"
-          onRender={() => {
-            totalStageRenders += 1
-          }}
-        >
-          <Stage data={makeData(TOTAL_BYTES)} selected={SELECTED} />
-        </Profiler>,
-      )
+      root.render(<Stage data={makeData(TOTAL_BYTES)} selected={SELECTED} />)
       await flushMicrotasks()
     })
 
     // Baseline renders before chunks arrive (mount, libReady, initial download setup, GarmentSeam layout).
-    const rendersBeforeChunks = totalStageRenders
+    const stageRendersBeforeChunks = stageBodyRenders
+    const workingRendersBeforeChunks = workingBlockRenders
     const drawsBeforeChunks = seamDrawCount
     expect(drawsBeforeChunks).toBeGreaterThanOrEqual(1)
     seamDrawFrames = []
+
+    const placeholderImg = host.querySelector('.stage__placeholder') as HTMLImageElement | null
+    expect(placeholderImg).not.toBeNull()
+    expect(placeholderImg?.style.filter).toBe('blur(12px)')
 
     // Feed 200 chunks at 5 ms intervals (1,000 ms total).
     for (let i = 0; i < CHUNKS; i++) {
@@ -279,6 +313,10 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       })
     }
 
+    const stageRendersDuringChunks = stageBodyRenders - stageRendersBeforeChunks
+    // Zero progress-driven renders of Stage while chunks stream in.
+    expect(stageRendersDuringChunks).toBe(0)
+
     // Close stream and flush completion + final rAF.
     await act(async () => {
       currentFrameId += 1
@@ -287,7 +325,8 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       await vi.advanceTimersByTimeAsync(20)
     })
 
-    const progressRenders = totalStageRenders - rendersBeforeChunks
+    const stageRendersAfterStream = stageBodyRenders - stageRendersBeforeChunks
+    const workingProgressRenders = workingBlockRenders - workingRendersBeforeChunks
     const progressDraws = seamDrawCount - drawsBeforeChunks
 
     // Verify Stage transitioned to `preparing` at 100% and passed the blob URL to <model-viewer>.
@@ -297,10 +336,13 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     const mv = host.querySelector('model-viewer') as (HTMLElement & { src?: string }) | null
     expect(mv).not.toBeNull()
     expect(mv?.src ?? mv?.getAttribute('src')).toBe('blob:https://viewer.test/model')
+    expect(placeholderImg?.style.filter).toBe('blur(2px)')
 
-    // Throttled: ~10-12 progress renders (first byte + 10 Hz ticks + completion/resolvedSrc), not ~200.
-    expect(progressRenders).toBeGreaterThanOrEqual(10)
-    expect(progressRenders).toBeLessThanOrEqual(15)
+    // Isolated: Stage commits at most 2 renders (completion/resolvedSrc), not 10-15 progress ticks.
+    expect(stageRendersAfterStream).toBeLessThanOrEqual(2)
+    // WorkingBlock still updates at ~10 Hz (first byte + 10 Hz ticks + completion/resolvedSrc).
+    expect(workingProgressRenders).toBeGreaterThanOrEqual(10)
+    expect(workingProgressRenders).toBeLessThanOrEqual(16)
 
     // Coalesced: GarmentSeam draws at most once per animation frame (and bounded by throttled commits).
     expect(progressDraws).toBeGreaterThanOrEqual(10)
