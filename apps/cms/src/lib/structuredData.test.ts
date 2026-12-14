@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import { BYLINES } from './bylines'
-import { RELATIONSHIP } from './companyFacts'
+import { FACTS, RELATIONSHIP, STANDARD_MINIMUM } from './companyFacts'
 import { RELATIONSHIP_RU } from './faqs.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
 import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
@@ -885,10 +885,21 @@ describe('the Organization node on a Russian page', () => {
     expect(russian.description).not.toMatch(/private label|sportswear/i)
     expect(english.description).toBe(
       'RUN APPAREL is a private label sportswear manufacturer in Sialkot, Pakistan. Teamwear, ' +
-        'activewear, casual wear, outerwear and sports accessories, made to order from 50 pieces ' +
-        'per style, with capacity for 100,000 pieces a month. A 3D reference a customer can turn ' +
-        'and inspect before a sample is cut is available on request.',
+        'activewear, casual wear, outerwear and sports accessories, made to order from 250 pieces ' +
+        'per style (50-piece first-order test run), with capacity for 100,000 pieces a month. A 3D ' +
+        'reference a customer can turn and inspect before a sample is cut is available on request.',
     )
+    // Both EN and RU Organization descriptions state STANDARD_MINIMUM and the first-order test run.
+    const firstOrderMinimum =
+      FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+    const statesBothMinimums = (text: string) =>
+      text.includes(STANDARD_MINIMUM) && text.includes(firstOrderMinimum)
+    expect(statesBothMinimums(english.description)).toBe(true)
+    expect(statesBothMinimums(russian.description)).toBe(true)
+    // NEGATIVE CONTROL: a stale description citing only the 50-piece figure fails the check.
+    expect(
+      statesBothMinimums('made to order from 50 pieces per style, with capacity for 100,000'),
+    ).toBe(false)
     // Everything but the localized copy (description, relationship) and share card is the same node.
     expect(russian.image).toBe(shareImageUrl(shareCardFor('/', 'ru'), SITE_ORIGIN))
     expect(russian.image).toContain('/share/ru/home.jpg')

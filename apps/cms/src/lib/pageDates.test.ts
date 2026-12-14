@@ -8,9 +8,9 @@ import { BYLINES } from './bylines'
 import { CASE_STUDIES_HUB, CASE_STUDY_FACTS, CASE_STUDY_STORY } from './caseStudies'
 import { COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
 import * as companyFacts from './companyFacts'
-import { FAQ_GUIDES, FAQ_INDEX, FAQ_TOPIC_LEDE, FAQ_TOPICS } from './faqs'
+import { FAQ_BUYER_PAGES, FAQ_GUIDES, FAQ_INDEX, FAQ_TOPIC_LEDE, FAQ_TOPICS } from './faqs'
 import { FAMILIES } from './families'
-import { FAMILY_PAGES, FAMILY_SOON } from './familyPages'
+import { FAMILY_PAGES, FAMILY_SOON, rangeGuidePaths } from './familyPages'
 import { FILM_WATCH_LINKS, FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { GLOSSARY_CATEGORIES, GLOSSARY_INDEX, GLOSSARY_TERMS } from './glossary'
 import { GUIDES, GUIDES_INDEX } from './guides'
@@ -150,15 +150,19 @@ const WORDS: Readonly<Record<string, string>> = {
     copy: [pageDescriptions.PRODUCTS_DESCRIPTION, FAMILIES, FAMILY_SOON],
   }),
   ...Object.fromEntries(
-    FAMILY_PAGES.map(({ path, ...words }) => [
-      path,
-      sha({
-        words,
-        family: familyName(words.familySlug),
-        parts: components('FamilyLanding', 'ClientQuotes'),
-        quotesLabel: CASE_STUDIES_HUB.title,
-      }),
-    ]),
+    FAMILY_PAGES.map((page) => {
+      const { path, ...words } = page
+      return [
+        path,
+        sha({
+          words,
+          family: familyName(words.familySlug),
+          guides: rangeGuidePaths(page),
+          parts: components('FamilyLanding', 'ClientQuotes'),
+          quotesLabel: CASE_STUDIES_HUB.title,
+        }),
+      ]
+    }),
   ),
   '/guides': sha({
     index: GUIDES_INDEX,
@@ -191,6 +195,7 @@ const WORDS: Readonly<Record<string, string>> = {
         topic,
         lede: FAQ_TOPIC_LEDE,
         guides: FAQ_GUIDES[topic.path],
+        buyerPages: FAQ_BUYER_PAGES[topic.path],
         parts: components('FaqPages'),
       }),
     ]),
