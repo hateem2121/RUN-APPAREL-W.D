@@ -29,6 +29,8 @@ const uploadSourceMaps = Boolean(
   SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
 )
 
+const inlinedCss = new Set<string>()
+
 export default defineConfig({
   plugins: [
     react(),
@@ -124,6 +126,9 @@ export default defineConfig({
       name: 'run-inline-main-stylesheet',
       apply: 'build' as const,
       enforce: 'post' as const,
+      buildStart() {
+        inlinedCss.clear()
+      },
       transformIndexHtml: {
         order: 'post' as const,
         handler(
@@ -132,8 +137,11 @@ export default defineConfig({
         ) {
           const bundle = ctx.bundle ?? {}
           return inlineStylesheets(html, (href: string) => {
-            const item = bundle[href.replace(/^\//, '')]
-            return item?.type === 'asset' ? String(item.source) : undefined
+            const fileName = href.replace(/^\//, '')
+            const item = bundle[fileName]
+            if (item?.type !== 'asset') return undefined
+            inlinedCss.add(fileName)
+            return String(item.source)
           })
         },
       },
@@ -159,8 +167,9 @@ export default defineConfig({
     {
       name: 'run-offline-shell',
       apply: 'build' as const,
+      enforce: 'post' as const,
       generateBundle(_options: unknown, bundle: Record<string, unknown>) {
-        const shell = shellFromBundle(bundle) as string[]
+        const shell = shellFromBundle(bundle, inlinedCss) as string[]
         // The two immutable-but-unhashed files are read from public/ so their BYTES
         // reach the version hash. Without this a decoder bump leaves the worker
         // byte-identical and the stale decoder is served from cache indefinitely.

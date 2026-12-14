@@ -53,6 +53,18 @@ describe('shellFromBundle', () => {
     expect(shell).toContain('/assets/index-EEEE.css')
   })
 
+  it('omits stylesheets already inlined into index.html while keeping non-inlined CSS', () => {
+    const withTwoCss = bundle()
+    withTwoCss['assets/index-AAAA.js'].viteMetadata.importedCss.add('assets/extra-GGGG.css')
+    const shell = shellFromBundle(withTwoCss, new Set(['assets/index-EEEE.css']))
+    expect(shell).not.toContain('/assets/index-EEEE.css')
+    // Negative control: any stylesheet that was NOT inlined stays in SHELL for offline rendering.
+    expect(shell).toContain('/assets/extra-GGGG.css')
+    expect(shell).toContain('/assets/index-AAAA.js')
+    expect(shell).toContain('/assets/react-BBBB.js')
+    expect(shell).toContain('/assets/rolldown-runtime-CCCC.js')
+  })
+
   it('precaches no document: neither "/" nor "/index.html"', () => {
     // ⚠️ `/` WAS HERE UNTIL 2026-09-28, and on wear-run.com it is the WEBSITE's home
     // page, not the viewer — the offline fallback would have shown the wrong site. The
