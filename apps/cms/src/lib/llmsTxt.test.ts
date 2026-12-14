@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { llmsTxtProblems } from '../../../../scripts/copy-rules.mjs'
 import { TRAINING_ONLY_UAS } from '../../htmlLimitedBots.mjs'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
-import { CERTIFICATION, FACTS, LINEAGE, SHIPS_TO } from './companyFacts'
+import { CERTIFICATION, FACTS, LINEAGE, SHIPS_TO, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES } from './families'
 import { familyHref } from './familyPages'
 import { buildLlmsTxt } from './llmsTxt'
@@ -29,6 +29,19 @@ describe('every confirmed fact reaches the file', () => {
       expect(text).toContain(fact.label)
     })
   }
+
+  it('states STANDARD_MINIMUM and qualifies the 50-piece figure as a first-order test run', () => {
+    const confirmed = text.split('## Confirmed numbers')[1]?.split('\n## ')[0] ?? ''
+    const firstOrderMinimum =
+      FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+    const hasQualifiedMinimum = (section: string) =>
+      section.includes(STANDARD_MINIMUM) &&
+      section.includes(firstOrderMinimum) &&
+      /first-order test run/i.test(section)
+    expect(hasQualifiedMinimum(confirmed)).toBe(true)
+    // NEGATIVE CONTROL: a section listing only the 50-piece figure without STANDARD_MINIMUM fails.
+    expect(hasQualifiedMinimum(`- Minimum order, per style: ${firstOrderMinimum}`)).toBe(false)
+  })
 
   it('carries the shipping regions, the certification paragraph and the 1889 wording', () => {
     expect(text).toContain(SHIPS_TO)
