@@ -56,7 +56,7 @@ export type StageEvent =
   | { type: 'swap-started' }
   | { type: 'context-lost' }
   | { type: 'load-failed'; reason: PosterReason }
-  /** The visitor pressed TRY 3D AGAIN. Honoured only after a stall or recoverable connection failure. */
+  /** The visitor pressed TRY 3D AGAIN. Honoured after a stall, recoverable connection failure, or lost WebGL context. */
   | { type: 'retry' }
   /**
    * The GPU handed a lost WebGL context back (`webglcontextrestored`, lib/contextRestore.ts). Honoured
@@ -73,10 +73,11 @@ export type StageEvent =
  * it — which is the same class of bug as the one this module exists to prevent,
  * approached from the other side.
  *
- * ⚠️ ONE EXCEPTION, AND ONLY ON THE VISITOR'S OWN PRESS (issue #41): a stalled or connection-failed poster leaves for `loading` on
- * `retry`. A device state (no WebGL, a lost context, a missing model) does not change because someone asked again;
- * a network route does — the 2026-09-24 Islamabad stall recovered within hours. No automatic event can leave any
- * poster, so the late-event protection above still holds for every reason, `stalled` included.
+ * ⚠️ ONE EXCEPTION, AND ONLY ON THE VISITOR'S OWN PRESS (issue #41): a stalled, connection-failed, or
+ * context-lost poster leaves for `loading` on `retry`. A permanent state (no WebGL, a missing model,
+ * a broken file, a failed module) does not change because someone asked again; a network route or a
+ * phone GPU that never emitted `webglcontextrestored` (iOS Safari) can. No automatic event can leave
+ * any poster, so the late-event protection above still holds for every reason, `context-lost` included.
  *
  * ⚠️ AND ONE DEVICE SIGNAL (audit VWR-05, 29 Nov 2026): the GPU itself saying the lost context is
  * back. Not a stray model event — `webglcontextrestored` on model-viewer's shared canvas, which the
@@ -86,7 +87,10 @@ export type StageEvent =
  */
 export function stagePhase(current: StagePhase, event: StageEvent): StagePhase {
   if (current.kind === 'poster') {
-    const retryable = current.reason === 'stalled' || current.reason === 'connection-failed'
+    const retryable =
+      current.reason === 'stalled' ||
+      current.reason === 'connection-failed' ||
+      current.reason === 'context-lost'
     if (event.type === 'retry' && retryable) return { kind: 'loading' }
     if (event.type === 'context-restored' && current.reason === 'context-lost') {
       return { kind: 'loading' }

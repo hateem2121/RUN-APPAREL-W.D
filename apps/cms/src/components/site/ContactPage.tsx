@@ -25,6 +25,7 @@ import {
 } from '../../lib/inquiryForm'
 import { breadcrumbJsonLd, contactPageJsonLd, formatAddress } from '../../lib/structuredData'
 import { ContactGlobe } from './ContactGlobe'
+import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
 import { InquiryProblem, InquiryReceived } from './InquiryOutcome'
@@ -395,7 +396,7 @@ export async function ContactPageView({
                     />
                     <Tick />
                   </div>
-                  <p className="inquiry-form__error" id="inquiry-name-error" hidden />
+                  <FieldError id="inquiry-name-error" message={null} politeness="assertive" />
                 </div>
                 <div className="inquiry-form__field">
                   <label className="inquiry-form__label" htmlFor="inquiry-job">
@@ -482,7 +483,7 @@ export async function ContactPageView({
                     />
                     <Tick />
                   </div>
-                  <p className="inquiry-form__error" id="inquiry-email-error" hidden />
+                  <FieldError id="inquiry-email-error" message={null} politeness="assertive" />
                 </div>
                 {/*
                  * ONE PHONE BOX (D7): the code and the number side by side inside one frame, the code
@@ -535,7 +536,7 @@ export async function ContactPageView({
                       data-check
                     />
                   </div>
-                  <p className="inquiry-form__error" id="inquiry-phone-error" hidden />
+                  <FieldError id="inquiry-phone-error" message={null} politeness="assertive" />
                 </div>
               </div>
 
@@ -614,7 +615,7 @@ export async function ContactPageView({
                   />
                   <Tick />
                 </div>
-                <p className="inquiry-form__error" id="inquiry-message-error" hidden />
+                <FieldError id="inquiry-message-error" message={null} politeness="assertive" />
               </div>
 
               <FilePicker />

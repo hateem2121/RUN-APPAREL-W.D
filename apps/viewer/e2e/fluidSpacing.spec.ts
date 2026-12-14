@@ -20,7 +20,7 @@ const AT: Record<number, { selector: string; property: string }[]> = {
     { selector: '.content', property: 'padding-top' },
     { selector: '.content', property: 'padding-left' },
     { selector: '.content', property: 'row-gap' },
-    // The footer's facts (footer.css, loaded with the page; the prompt's own sheet is lazy).
+    // The footer's facts (footer.css, loaded lazily with Footer.tsx).
     { selector: '.footer-facts', property: 'padding-bottom' },
   ],
   557: [

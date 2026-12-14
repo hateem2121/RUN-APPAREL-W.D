@@ -62,7 +62,13 @@ import { copyBuckets } from './pageCopy.mjs'
 import { answerPosthog } from './posthogProxy.mjs'
 import { createSiteFetch } from './siteEdge.mjs'
 import { RSC_STORE_KEY } from './tapStore.mjs'
-import { VIEWER_DATA_SHAPE } from './viewerApiCache.mjs'
+import {
+  answerWarmRequest,
+  keepableApiRequest,
+  serveViewerApi,
+  VIEWER_DATA_SHAPE,
+  warmGarmentTarget,
+} from './viewerApiCache.mjs'
 import { forwardsToViewer } from './viewerForward.mjs'
 import { WORKER_VERSION_PATH } from './workerVersion.mjs'
 
@@ -641,8 +647,35 @@ export default {
         }
         return handOn(request, env)
       }
-      // Garment pages and the viewer's files: straight to the small viewer Worker.
-      if (env.VIEWER && forwardsToViewer(url)) return env.VIEWER.fetch(request)
+      // Garment pages and the viewer's files: straight to the small viewer Worker, re-encoded
+      // to match the visitor's Accept-Encoding (inVisitorsEncoding says why: PF-13, 20 Nov 2026).
+      if (env.VIEWER && forwardsToViewer(url)) {
+        return inVisitorsEncoding(request, await env.VIEWER.fetch(request))
+      }
+      // Garment data (`cms.wear-run.help/api/public/viewer/*`) and same-origin warm requests
+      // (`wear-run.com/__warm/garment/*`): keyed by VIEWER_DATA_SHAPE, never by SITE_BUILD, so
+      // serve them directly from SITE_PAGES without waiting on liveBuild(), siteOnlyOn(), or
+      // `/__site-build.txt` (153-231 ms cold door-build wait, 24 Nov 2026).
+      const isViewerApi = keepableApiRequest(request)
+      const isWarm = !isViewerApi && request.method === 'GET' && warmGarmentTarget(url) !== null
+      if (isViewerApi || isWarm) {
+        if (!env.SITE_PAGES || !env.SITE_CACHE) return handOn(request, env)
+        const spans = { switchMs: 0, flagsMs: 0, buildMs: 0 }
+        const startedAt = doorClock.now()
+        const doorRead = memoKvGet(env.SITE_CACHE, DOOR_SWITCH_KEY).catch(() => null)
+        memoKvGet(env.SITE_CACHE, CONTENT_VERSION_KEY).catch(() => null)
+        memoKvGet(env.SITE_CACHE, STORE_MODE_KEY).catch(() => null)
+        const mode = await doorRead
+        spans.switchMs = doorClock.now() - startedAt
+        if (mode === DOOR_OFF) return handOn(request, env)
+        const answer = isViewerApi
+          ? await serveViewerApi(request, env, ctx, env.SITE_PAGES)
+          : await answerWarmRequest(request, env, ctx, (asked, e, c) =>
+              serveViewerApi(asked, e, c, env.SITE_PAGES),
+            )
+        if (!answer) return handOn(request, env)
+        return withDoorTiming(answer, spans)
+      }
       // Asked only when the site-only Worker is bound: without it a file still costs no KV read.
       // Every settings read this request will need, started together (startSettingsReads says
       // why). Not for a file: it reads one key at most, and must not cost the namespace four.

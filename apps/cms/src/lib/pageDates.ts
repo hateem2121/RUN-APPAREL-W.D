@@ -168,7 +168,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (MINIMUM_SITEWIDE) / parser-based fingerprint (PARSER_FINGERPRINT; clients' words on 10 Dec
   // 15:28:49 and "Request a sample" at 15:15:55; FOOTBALL_KIT_PAGE before).
   '/custom-teamwear-manufacturer': page(INQUIRY_CTAS_MERGED, '3bcdf25719f2'),
-  '/custom-activewear-manufacturer': page(INQUIRY_CTAS_MERGED, 'ed6752ca7aee'),
+  // 14 Dec 2026: updated EN/RU activewear headings and added Pakistan export duty and shipping FAQs
+  // (merged with INQUIRY_CTAS_MERGED).
+  '/custom-activewear-manufacturer': page('2026-12-14T18:06:02+05:00', '539a81aa3e3e'),
   '/custom-outerwear-manufacturer': page(INQUIRY_CTAS_MERGED, 'bbc8b60b88a2'),
   '/custom-sports-accessories-manufacturer': page(INQUIRY_CTAS_MERGED, '8489368ec640'),
   '/custom-soccer-ball-manufacturer': page(INQUIRY_CTAS_MERGED, '25587d1cb6f3'),
@@ -194,24 +196,27 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
   '/case-studies': page(LANG_TAGGING, '60669c892a7f'),
-  // 13 Dec 2026: merged allowlisted `#inquiry-family-*` category context on /contact
-  // (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; prior merges 2026-12-12T23:47:46+05:00,
-  // 2026-12-12T21:55:56+05:00, 2026-12-12T17:20:38+05:00) with new-tab WhatsApp links and
-  // accessible indicators (#729, `WHATSAPP_NEW_TAB`, 2026-12-12T23:17:24+05:00; prior
-  // 2026-12-12T21:38:36+05:00 / 2026-12-12T15:51:55+05:00), `data-contact-place` attributes (#683,
-  // 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 / 2026-12-12T15:26:25+05:00), mobile
-  // inquiry top WhatsApp/Email bar and split 3-step guide below the form (#721,
-  // 2026-12-12T17:20:42+05:00 / 2026-12-12T15:56:56+05:00), and derived email/phone/non-blank
-  // input attributes (#684, 2026-12-12T15:26:53+05:00); the time `date` printed in Asia/Karachi
-  // (+05:00). Before: WhatsApp link beside the form's Send button
+  // 14 Dec 2026: merged shared FieldError live-region slots in ContactPage (WCAG 2.2 SC 4.1.3 /
+  // ARIA19; prior 2026-12-14T08:42:50+05:00) with allowlisted `#inquiry-family-*` category context
+  // on /contact (`INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00; `INQUIRY_CTAS`,
+  // 2026-12-12T16:28:47+05:00; prior merges 2026-12-12T23:47:46+05:00, 2026-12-12T21:55:56+05:00,
+  // 2026-12-12T17:20:38+05:00), new-tab WhatsApp links and accessible indicators (#729,
+  // `WHATSAPP_NEW_TAB`, 2026-12-12T23:17:24+05:00; prior 2026-12-12T21:38:36+05:00 /
+  // 2026-12-12T15:51:55+05:00), `data-contact-place` attributes (#683, 2026-12-12T21:43:33+05:00 /
+  // 2026-12-12T21:37:53+05:00 / 2026-12-12T15:26:25+05:00), mobile inquiry top WhatsApp/Email bar
+  // and split 3-step guide below the form (#721, 2026-12-12T17:20:42+05:00 /
+  // 2026-12-12T15:56:56+05:00), and derived email/phone/non-blank input attributes (#684,
+  // 2026-12-12T15:26:53+05:00); the time `date` printed in Asia/Karachi (+05:00). Before: WhatsApp
+  // link beside the form's Send button
   // (2026-12-12T12:45:17+05:00), site-wide minimum (MINIMUM_SITEWIDE), the subjects' link ids
   // (SUBJECT_LINKS, 2026-12-10T15:15:55+05:00), then the parser-based fingerprint
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
   // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
   // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
-  // with allowlisted `#inquiry-family-*` category context (`INQUIRY_CTAS_MERGED`, #732).
-  '/contact': page('2026-12-14T18:05:25+05:00', '02fc6b977bc2'),
+  // with shared FieldError live-region slots (#770, 2026-12-14T18:06:04+05:00) and allowlisted
+  // `#inquiry-family-*` category context (`INQUIRY_CTAS_MERGED`, #732).
+  '/contact': page('2026-12-14T19:53:39+05:00', 'b771f733bb23'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
