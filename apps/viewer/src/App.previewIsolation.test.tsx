@@ -247,6 +247,12 @@ describe('App colourway hover preview isolation via StageBand', () => {
       await flushMicrotasks(10)
       await vi.advanceTimersByTimeAsync(1_500)
       await vi.dynamicImportSettled()
+      await vi.advanceTimersByTimeAsync(10)
+      await flushMicrotasks(6)
+    })
+    await act(async () => {
+      await vi.dynamicImportSettled()
+      await vi.advanceTimersByTimeAsync(10)
       await flushMicrotasks(6)
     })
 

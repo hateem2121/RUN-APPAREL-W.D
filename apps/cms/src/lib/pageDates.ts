@@ -65,28 +65,15 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  * lint run, and warnings never fail CI, so `noUnusedVariables` is an error since then.
  */
 
-/**
- * A TEST FIX, NOT NEW WORDS (owner approved the fix, 10 Dec 2026). The fingerprint took Russian out
- * with a pattern that also cut English code between two template literals whenever Russian lay
- * between them: 2,953 of FamilyLanding.tsx's 18,924 characters, and parts of FamilyCard, PressPage,
- * FaqPages, GlossaryPage and ContactPage. A parser finds the Russian now (`pageDates.test.ts`), so
- * the 17 pages that read those files see more of their own English, and their fingerprints moved
- * while no word on them changed: the home page, the seven buyer pages, /press, /faq and its five
- * topics, /glossary and /contact. Dating them to the fix is a date a little early, never one that
- * stands still while the words change.
- * It replaced the last uses of three dates: Meta's domain tag on the home page
- * (2026-12-08T15:36:37+05:00, itself after the Russian picture names of 29 Nov), the pattern-screen
- * photo in the press downloads (2026-12-10T14:38:23+05:00), and the seven glossary terms
- * (2026-11-06T22:35:29+05:00). The buyer pages and the FAQ's minimum answer were FOOTBALL_KIT_PAGE,
- * the FAQ's other pages ACCESS_POLISH, and /contact 2026-11-11T09:35:13+00:00.
- * Merged after the clients' words (#637), it also replaced CLIENT_QUOTES_RU (2026-12-10T15:28:49+05:00,
- * the quotes on the home page and the seven buyer pages, English and Russian), whose last use that
- * was: the parser dates those eight pages 91 seconds later, with the quotes in them.
- * And after "Request a sample" (#636) it replaced SUBJECT_LINKS (2026-12-10T15:15:55+05:00, the
- * subjects' link ids on /contact): the parser saw the button that change added to the seven buyer
- * pages' closing row, which the old pattern had cut out, so their fingerprints moved too.
+/*
+ * A TEST FIX, NOT NEW WORDS (owner approved the fix, 10 Dec 2026): PARSER_FINGERPRINT
+ * (2026-12-10T15:30:20+05:00). The fingerprint took Russian out with a pattern that also cut
+ * English code between two template literals whenever Russian lay between them. A parser finds the
+ * Russian now (`pageDates.test.ts`), moving 17 pages' fingerprints while no word on them changed.
+ * Replaced the last uses of Meta's domain tag (2026-12-08T15:36:37+05:00), press pattern-screen
+ * photo (2026-12-10T14:38:23+05:00), glossary terms (2026-11-06T22:35:29+05:00), CLIENT_QUOTES_RU
+ * (2026-12-10T15:28:49+05:00), and SUBJECT_LINKS (2026-12-10T15:15:55+05:00).
  */
-const PARSER_FINGERPRINT = '2026-12-10T15:30:20+05:00'
 
 /**
  * The minimum-order guide's new title and description, "Minimum Order for Private Label Clothing"
@@ -115,49 +102,15 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
  */
 const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 /**
- * The case studies' first garment turns in live 3D over its studio render (owner, 11 Dec 2026). The
- * hub's words did not change, but `CaseStudyPage.tsx`'s source did, and the fingerprint dates that
- * too. The time from `date`. It replaced the date of the studio renders and their approved note
- * (2026-12-10T16:04:01+05:00), whose last use this was.
+ * Consolidation of PRs #732–#780 (2026-12-14): combines external contact link unification (#743),
+ * Russian/English copy and metadata updates (#739, #741, #755, #766, #772, #775, #779), and
+ * mobile/accessibility component refinements (#764, #778, #780). Measured `Asia/Karachi` time from
+ * `date`. Replaced the last uses of CASE_LIVE_3D (2026-12-11T14:47:04+05:00), FILM_WATCH
+ * (2026-12-12T15:48:00+05:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00), INQUIRY_CTAS_MERGED
+ * (2026-12-13T01:12:17+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00), RU_PRIVACY_STITCH
+ * (2026-12-12T13:29:49+05:00), and RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00).
  */
-const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
-
-/**
- * The soccer balls' film watch pages, `/videos/<ball>-360` (owner, 11 Dec 2026): the words the owner
- * approved that day, first published at 20:58:24. Laid out film beside words on a computer at
- * 22:30:26 (owner, "Film and text side by side"; the page component's source is in the fingerprint),
- * "The ball" made a small mono label at 23:40:55 (owner, "Smaller label, with space"), and the
- * search descriptions trimmed within 160 characters on 12 Dec 2026.
- * The time from `date` when the page last changed.
- */
-const FILM_WATCH = '2026-12-12T15:48:00+05:00'
-
-/**
- * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
- * first-order test run, said on these pages; soccer balls and accessories stay at 50, the home page's
- * figure and the footer unchanged. The time from `date`.
- */
-const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
-
-/**
- * Merged in-page inquiry CTAs on /products, /about, the seven buyer pages, and `/contact`
- * (`INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with `#683` `data-contact-place` at
- * 2026-12-12T23:47:46+05:00) with lazy below-hero product card posters on `/products` (#703,
- * 2026-12-12T15:42:54+05:00), new-tab WhatsApp links with accessible indicators on
- * `FamilyLanding.tsx` and `ContactPage.tsx` (#729, `WHATSAPP_NEW_TAB`, 2026-12-12T23:17:24+05:00,
- * initially 2026-12-12T15:51:55+05:00), and mobile sticky contact bar / `/contact` CTA routing
- * (#733, `MOBILE_CONTACT_ROUTING`, 2026-12-13T01:20:00+05:00). The time `date` printed in
- * Asia/Karachi (+05:00).
- */
-const INQUIRY_CTAS_MERGED = '2026-12-13T01:12:17+05:00'
-
-/**
- * Top three guides snippet and targeted body copy upgrade (2026-12-14): /guides cards list the
- * updated descriptions for fabric-and-garment-testing, yarn-count-and-denier, and
- * how-soccer-balls-are-made. Measured `Asia/Karachi` time from `date`. Replaced
- * GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), whose last use was /guides.
- */
-const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
+const CONSOLIDATION_732_780 = '2026-12-14T16:06:17+05:00'
 
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
@@ -169,14 +122,12 @@ const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
 const RU_AUDIT_POLISH = '2026-11-29T10:06:27+05:00'
 /** Site-wide 250-piece minimum / 50-piece first-order test run in Russian copy (#673, commit 022894b4). */
 const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
-/** Russian privacy policy Stitch Loop and Cloudflare log update (#682, commit 69de0683). */
-const RU_PRIVACY_STITCH = '2026-12-12T13:29:49+05:00'
 /** Trimmed overlong Russian search descriptions (#697, commit 77536005). */
 const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Guide headlines and Russian apparel-trims card description (#720, commit c2b4a8ed). */
-const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
+/** Consolidation of PRs #732–#780 Russian page updates (measured Asia/Karachi time from `date`). */
+const RU_CONSOLIDATION_732_780 = '2026-12-14T16:09:18+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 14 Dec 2026: home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece test
@@ -188,89 +139,102 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and
   // the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping map draws its
   // routes with country names, and №03's first frame waits until it is on screen).
-  '/': page('2026-12-14T08:40:50+05:00', 'c8d29d960969', RU_SEO_TITLES, 'a0c1cbada609'),
+  '/': page(CONSOLIDATION_732_780, '6134f8b2f77f', RU_CONSOLIDATION_732_780, '5664ea350ffc'),
   // 13 Dec 2026: merged in-page inquiry CTAs (`INQUIRY_CTAS_MERGED`) with ProductsFilm.tsx
   // reduced-motion subscription (#728) and lazy `belowHero` gallery posters (#703); before:
-  // 21 Nov 2026 (ProductsFilm.tsx play() guard).
-  '/products': page('2026-12-13T02:28:29+05:00', '88f477d067f0', RU_LAUNCH, '7bf406ffedc5'),
+  // 21 Nov 2026 (ProductsFilm.tsx play() guard). Updated 14 Dec 2026 in consolidation (#732–#780).
+  '/products': page(
+    CONSOLIDATION_732_780,
+    '71db4c8393d3',
+    RU_CONSOLIDATION_732_780,
+    '67eafedaff58',
+  ),
   // 13 Dec 2026: merged hero WhatsApp button and allowlisted `#inquiry-family-*` inquiry links on
-  // the seven buyer pages (`INQUIRY_CTAS_MERGED`). Before: site-wide minimum (MINIMUM_SITEWIDE) /
-  // parser-based fingerprint (PARSER_FINGERPRINT).
+  // the seven buyer pages (`INQUIRY_CTAS_MERGED`). Updated 14 Dec 2026 in consolidation (#732–#780).
   '/custom-teamwear-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    '3bcdf25719f2',
+    CONSOLIDATION_732_780,
+    'fa28ffc825e1',
     RU_SEO_TITLES,
     '48549420f24d',
   ),
   '/custom-activewear-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    'ed6752ca7aee',
-    RU_SEO_TITLES,
-    'ce747abb43eb',
+    CONSOLIDATION_732_780,
+    '8f2789489ed7',
+    RU_CONSOLIDATION_732_780,
+    'f1b91a3e083f',
   ),
   '/custom-outerwear-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    'bbc8b60b88a2',
+    CONSOLIDATION_732_780,
+    '40a11ca74a2b',
     RU_SEO_TITLES,
     'fbe943ccea6f',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    '8489368ec640',
+    CONSOLIDATION_732_780,
+    'df4ebbc4fbc1',
     RU_SEO_TITLES,
     '9d0422d3eb55',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    '25587d1cb6f3',
+    CONSOLIDATION_732_780,
+    '6136232883f6',
     RU_SEO_TITLES,
     '32df227fabfa',
   ),
   '/custom-football-kit-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    '0b117bb010d0',
+    CONSOLIDATION_732_780,
+    '77000bff869d',
     RU_SEO_TITLES,
     '981244446889',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    INQUIRY_CTAS_MERGED,
-    'eea1eeaaa9c4',
+    CONSOLIDATION_732_780,
+    '3c52cd83ddde',
     RU_SEO_TITLES,
     '4e8c1c6f898c',
   ),
   // 2026-12-14: fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
-  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); before: GUIDE_HEADLINES_AND_JSONLD
-  // (2026-12-12T15:57:21+05:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(TOP_GUIDES_SNIPPETS, '5d7304c82fe4', RU_GUIDE_HEADLINES, '4704e56c1e69'),
+  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); updated in consolidation (#732–#780).
+  '/guides': page(CONSOLIDATION_732_780, '77919d086e16', RU_CONSOLIDATION_732_780, '02f77fafa33b'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(MINIMUM_SITEWIDE, 'a3027b60719a', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page(MINIMUM_SITEWIDE, '3259a224ce5a', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/press': page(CONSOLIDATION_732_780, 'defc8ebd922c', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
+  '/faq': page(CONSOLIDATION_732_780, '3219f77c3d18', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
   '/faq/orders-and-samples': page(
-    MINIMUM_SITEWIDE,
-    'fd02054af150',
+    CONSOLIDATION_732_780,
+    '83c526f54df2',
     RU_TRIM_DESCRIPTIONS,
     '0fd83430e43f',
   ),
   '/faq/quality-and-certifications': page(
-    PARSER_FINGERPRINT,
-    'fc772cb83386',
+    CONSOLIDATION_732_780,
+    '6a40b5e7b78e',
     RU_LAUNCH,
     '98e4eb0be7ea',
   ),
   '/faq/shipping-and-importing': page(
-    PARSER_FINGERPRINT,
-    'b55ae88ec516',
+    CONSOLIDATION_732_780,
+    '36f02e7c44c4',
     RU_LAUNCH,
     '52d525da4b02',
   ),
-  '/faq/fabrics-and-printing': page(PARSER_FINGERPRINT, '27ffb13552d4', RU_LAUNCH, '8f7bc33a6173'),
-  '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab', RU_LAUNCH, '7b592e2bb86a'),
-  '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382', RU_MINIMUM_SITEWIDE, '1c91fbdaad44'),
+  '/faq/fabrics-and-printing': page(
+    CONSOLIDATION_732_780,
+    '180e2b53bdce',
+    RU_LAUNCH,
+    '8f7bc33a6173',
+  ),
+  '/faq/working-with-us': page(CONSOLIDATION_732_780, '0cd5e1cfdf9e', RU_LAUNCH, '7b592e2bb86a'),
+  '/glossary': page(
+    CONSOLIDATION_732_780,
+    '23666a9a3e5e',
+    RU_CONSOLIDATION_732_780,
+    '94a32e760298',
+  ),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea', RU_LAUNCH, 'fda027631a9d'),
-  '/case-studies': page(CASE_LIVE_3D, '441049c5437c', RU_AUDIT_POLISH, '16b43bb03058'),
+  '/case-studies': page(CONSOLIDATION_732_780, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
   // 14 Dec 2026: `pageDescriptions.ts` (included in `/contact`'s fingerprint) aligned with
   // STANDARD_MINIMUM (2026-12-14T08:40:50+05:00), merged with allowlisted `#inquiry-family-*`
   // category context on /contact (`INQUIRY_CTAS_MERGED`). Before: 12 Dec 2026
@@ -286,9 +250,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // form (owner, 2026-11-11T09:35:13+00:00), the phone became required
   // (2026-11-10T22:50:33+05:00), the wide AVIF hero (2026-11-04T19:52:09+05:00), and the one
   // phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-14T08:40:50+05:00', 'a44778fafd0e', RU_SEO_TITLES, 'ee69658efea4'),
+  '/contact': page(CONSOLIDATION_732_780, 'c5c12f62c122', RU_CONSOLIDATION_732_780, 'f3e7972202b9'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
-  // the time `date` printed after the edit. Before: after the post-merge review (owner,
+  // the time `date` printed after the edit (2026-12-12T14:26:13+05:00). Updated 14 Dec 2026 in
+  // consolidation (#732–#780). Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
   // log beside Sentry in "Where it goes", and a retention line; the three sentences naming Stitch
   // Loop, the Google tool that can read what PostHog, Sentry and Cloudflare keep (owner's wording,
@@ -300,11 +265,31 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(FILM_WATCH, '435e59eeffa2', RU_TRIM_DESCRIPTIONS, '984e4c12eac2'),
-  '/videos/maxfly-360': page(FILM_WATCH, 'af9adffce0c6', RU_TRIM_DESCRIPTIONS, 'ee444615df4b'),
-  '/videos/kura-360': page(FILM_WATCH, 'ec1e48103076', RU_TRIM_DESCRIPTIONS, 'aa3a50a4a805'),
-  '/videos/orbx-360': page(FILM_WATCH, '26db8307734f', RU_TRIM_DESCRIPTIONS, 'dbe6786b74ea'),
-  '/privacy': page('2026-12-12T14:26:13+05:00', '236ac75772f7', RU_PRIVACY_STITCH, '1e29407b4a2b'),
+  '/videos/kaizen-360': page(
+    CONSOLIDATION_732_780,
+    '9bd859e7941c',
+    RU_CONSOLIDATION_732_780,
+    '371f6918ff19',
+  ),
+  '/videos/maxfly-360': page(
+    CONSOLIDATION_732_780,
+    '48e533b58ad8',
+    RU_CONSOLIDATION_732_780,
+    '276b24b45d35',
+  ),
+  '/videos/kura-360': page(
+    CONSOLIDATION_732_780,
+    '0466801d7a31',
+    RU_CONSOLIDATION_732_780,
+    '99d725a27a54',
+  ),
+  '/videos/orbx-360': page(
+    CONSOLIDATION_732_780,
+    'd25155a49dcf',
+    RU_CONSOLIDATION_732_780,
+    '58331c3cd2d2',
+  ),
+  '/privacy': page(CONSOLIDATION_732_780, 'e397e16e20fa', RU_CONSOLIDATION_732_780, 'b4c7e93255ba'),
   '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
 }
 

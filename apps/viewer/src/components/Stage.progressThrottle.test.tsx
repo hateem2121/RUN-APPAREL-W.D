@@ -291,6 +291,12 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       root.render(<Stage data={makeData(TOTAL_BYTES)} selected={SELECTED} />)
       await flushMicrotasks()
     })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+    })
 
     // Baseline renders before chunks arrive (mount, libReady, initial download setup, GarmentSeam layout).
     const stageRendersBeforeChunks = stageBodyRenders
@@ -582,6 +588,12 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       )
       await flushMicrotasks()
     })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+    })
 
     // Initial layout painted once.
     const drawsAfterLayout = seamDrawCount
@@ -653,6 +665,12 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
           reduceMotion={false}
         />,
       )
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+      await flushMicrotasks()
+      await vi.advanceTimersByTimeAsync(1)
       await flushMicrotasks()
     })
     await act(async () => {

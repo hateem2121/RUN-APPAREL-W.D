@@ -222,6 +222,11 @@ const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
 /** Pre-form manual review copy added to Russian template guides (#724, commit 26169cf5). */
 const RU_TEMPLATE_MANUAL_REVIEW = '2026-12-12T21:07:10+00:00'
+/**
+ * Consolidation of PRs #732–#780 (2026-12-14): Russian top-three guide snippets and body copy
+ * updated alongside English (`TOP_GUIDES_SNIPPETS`). Measured `Asia/Karachi` time from `date`.
+ */
+const RU_TOP_GUIDES_SNIPPETS = '2026-12-14T16:06:17+05:00'
 
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
@@ -303,8 +308,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     WAVE_ONE,
     TOP_GUIDES_SNIPPETS,
     'eb4c753bf1fd',
-    RU_SEO_TITLES,
-    '000615583711',
+    RU_TOP_GUIDES_SNIPPETS,
+    '33de9afb9838',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -352,8 +357,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     LIBRARY,
     TOP_GUIDES_SNIPPETS,
     '083345435e26',
-    RU_GUIDE_HEADLINES,
-    'bbe3a3a3232b',
+    RU_TOP_GUIDES_SNIPPETS,
+    '975d61e6df08',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
@@ -459,8 +464,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     HELD_GUIDES_LIVE,
     TOP_GUIDES_SNIPPETS,
     'a9c30957ad0a',
-    RU_GUIDE_HEADLINES,
-    '48fa6814ec1e',
+    RU_TOP_GUIDES_SNIPPETS,
+    '3a95aab5b5b6',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
