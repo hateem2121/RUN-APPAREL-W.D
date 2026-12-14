@@ -1,4 +1,11 @@
-import { type FooterHours, logosFor, markBox, POSTAL_ADDRESS } from '@run-apparel/shared'
+import {
+  BOOKING_URL,
+  type FooterHours,
+  logosFor,
+  markBox,
+  POSTAL_ADDRESS,
+} from '@run-apparel/shared'
+import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import type { CSSProperties } from 'react'
 import { CERTIFICATION_LINES, CERTIFICATION_PROMISE, FACTS, SHIPS_TO } from '../../lib/companyFacts'
@@ -44,7 +51,7 @@ export const WORKS_ASK = {
  * "video call from our floor" (owner, 2026-12-10: calls booked this way can be held on video from the
  * factory floor, about 15 minutes), and `FloorCall.tsx` offers the same page under "On our floor".
  */
-export const BOOKING_URL = 'https://wear-run.com/meeting'
+export { BOOKING_URL }
 
 /** `WORKS_ASK` on the Russian home (2026-11-15). */
 export const WORKS_ASK_RU: { readonly [K in keyof typeof WORKS_ASK]: string } = {
@@ -251,9 +258,14 @@ export function FactsBento({
           <Link className="btn btn--primary" href="/contact">
             {ask.action}
           </Link>
-          <a className="btn btn--ghost" href={BOOKING_URL}>
+          <ExternalContactLink
+            className="btn btn--ghost"
+            href={BOOKING_URL}
+            place="works-ask"
+            locale={locale}
+          >
             {ask.call} <span aria-hidden="true">↗</span>
-          </a>
+          </ExternalContactLink>
         </div>
       </div>
     </>

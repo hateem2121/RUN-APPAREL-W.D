@@ -143,15 +143,10 @@ const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
 const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
-  // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
-  // (MOBILE_CONTACT_ROUTING); the time `date` printed after the merge. Before:
-  // MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients' words between №04 and №05 on
-  // 10 Dec (15:28:49), the parser-based fingerprint (PARSER_FINGERPRINT, 15:30:20) and the
-  // video-call button (HOME_CALL_AND_QUOTES); Meta's domain tag (8 Dec), and the audit fixes of
-  // 28 Nov (№02's colour dots change the garment, the shipping map draws its routes with country
-  // names, and №03's first frame waits until it is on screen).
-  '/': page('2026-12-12T22:56:35+05:00', '5158fb3e2a18'),
+  // 14 Dec 2026: FactsBento booking CTA migrated to ExternalContactLink (`works-ask`, new tab, SR
+  // hint); before: 12 Dec 2026 (merged HomePage `locale` for `websiteJsonLd(settings, locale)`
+  // with mobile sticky contact bar and `/contact` CTA routing).
+  '/': page('2026-12-14T08:42:37+05:00', 'd6e2d28f17d0'),
   // 13 Dec 2026: merged mobile sticky contact bar closing CTA with ProductsFilm.tsx reduced-motion
   // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
   // (ProductsFilm.tsx play() guard).
@@ -213,7 +208,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/videos/maxfly-360': page(FILM_WATCH, 'af9adffce0c6'),
   '/videos/kura-360': page(FILM_WATCH, 'ec1e48103076'),
   '/videos/orbx-360': page(FILM_WATCH, '26db8307734f'),
-  '/privacy': page('2026-12-12T14:26:13+05:00', '236ac75772f7'),
+  // 14 Dec 2026: added "or video-call booking link" to the Google Analytics and Meta Pixel
+  // contact_click sentences on /privacy and /ru/privacy.
+  '/privacy': page('2026-12-14T08:42:37+05:00', 'e397e16e20fa'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }
 

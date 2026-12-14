@@ -4,6 +4,7 @@ import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import type { Locale } from '../../lib/locale'
+import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 
 /** The in-page primary CTAs the sticky bar steps aside for while they are on screen. */
@@ -214,10 +215,11 @@ export function MobileContactBar({
       aria-label={ru ? 'Контакты' : 'Contact'}
       data-tucked={tucked ? '' : undefined}
     >
-      <a
+      <ExternalContactLink
         className="btn site-action-bar__whatsapp"
         href={whatsappHref}
-        rel="noopener"
+        place="mobile-bar"
+        locale={locale}
         tabIndex={tabIndex}
       >
         <svg
@@ -234,7 +236,7 @@ export function MobileContactBar({
           <path d="M3.5 10a6.5 6.5 0 1 1 2.2 4.88L3 16l.85-2.6A6.47 6.47 0 0 1 3.5 10Z" />
         </svg>
         <span>{ru ? 'Написать в WhatsApp' : 'WhatsApp us'}</span>
-      </a>
+      </ExternalContactLink>
       <Link
         className="btn btn--ghost site-action-bar__contact"
         href={contactHref}
