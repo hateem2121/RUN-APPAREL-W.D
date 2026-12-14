@@ -8,9 +8,13 @@ import type { CheckedFile } from './inquiryFiles'
  * by recorders.
  */
 
-const payload = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }))
+const { payload, getCloudflareContext } = vi.hoisted(() => ({
+  payload: { create: vi.fn(), update: vi.fn() },
+  getCloudflareContext: vi.fn(),
+}))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => payload) }))
+vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
 
 import {
   annotate,
@@ -43,6 +47,7 @@ const checked = (name: string, size = 2048): CheckedFile => ({
 const fetchMock = vi.fn()
 
 beforeEach(() => {
+  getCloudflareContext.mockReset().mockRejectedValue(new Error('no cloudflare context'))
   payload.create.mockReset().mockResolvedValue({ id: 1 })
   payload.update.mockReset().mockResolvedValue({})
   fetchMock.mockReset().mockResolvedValue(new Response('{}', { status: 200 }))
@@ -238,7 +243,7 @@ describe('completeSubmission', () => {
   })
   const sentMail = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
 
-  it('saves files, then mail, then the note, then the count, in that order', async () => {
+  it('saves files first, then runs notification (recipient -> mail -> note) and count concurrently', async () => {
     const order: string[] = []
     payload.create.mockImplementation(async ({ collection }: { collection: string }) => {
       order.push(`create:${collection}`)
@@ -261,13 +266,11 @@ describe('completeSubmission', () => {
         },
       }),
     )
-    expect(order).toEqual([
-      'create:inquiry-files',
-      'recipient',
-      'mail',
-      'update:notified',
-      'create:events',
-    ])
+    expect(order[0]).toBe('create:inquiry-files')
+    expect(order.indexOf('recipient')).toBeGreaterThan(0)
+    expect(order.indexOf('recipient')).toBeLessThan(order.indexOf('mail'))
+    expect(order.indexOf('mail')).toBeLessThan(order.indexOf('update:notified'))
+    expect(order.indexOf('create:events')).toBeGreaterThan(0)
   })
 
   it('sends to the resolved recipient with the files named and sized, and links the admin', async () => {
@@ -356,6 +359,89 @@ describe('completeSubmission', () => {
     await expect(completeSubmission(base())).resolves.toBeUndefined()
     expect(console.error).toHaveBeenCalledWith(
       '[inquiry] stored but not counted:',
+      expect.any(Error),
+    )
+  })
+
+  it('offloads post-save branches to ctx.waitUntil after awaiting saveFiles', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    let releaseMail!: () => void
+    const mailGate = new Promise<void>((resolve) => {
+      releaseMail = resolve
+    })
+    fetchMock.mockImplementation(async () => {
+      await mailGate
+      return new Response('{}', { status: 200 })
+    })
+    const afterSave = vi.fn(async () => {
+      await mailGate
+    })
+
+    await completeSubmission(base({ files: [checked('tech.pdf')], afterSave }))
+
+    // Files were saved before returning; background work was registered with waitUntil.
+    expect(payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'inquiry-files' }),
+    )
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    expect(pending).toBeInstanceOf(Promise)
+    expect(payload.update).not.toHaveBeenCalled()
+
+    releaseMail()
+    await pending
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(afterSave).toHaveBeenCalledTimes(1)
+    expect(payload.update).toHaveBeenCalledWith({
+      collection: 'inquiries',
+      id: 3,
+      data: { notified: true },
+      overrideAccess: true,
+    })
+    expect(payload.create).toHaveBeenCalledWith({
+      collection: 'events',
+      data: { type: 'analytics', event: 'thing_submitted', placement: 'site-thing' },
+      overrideAccess: true,
+    })
+  })
+
+  it('isolates errors across concurrent branches so no unhandled rejection escapes waitUntil', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    await completeSubmission(
+      base({
+        recipient: async () => {
+          throw new Error('settings exploded')
+        },
+        afterSave: async () => {
+          throw new Error('receipt exploded')
+        },
+      }),
+    )
+
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await expect(pending).resolves.toBeUndefined()
+    // The analytics branch still succeeded despite recipient and afterSave throwing.
+    expect(payload.create).toHaveBeenCalledWith({
+      collection: 'events',
+      data: { type: 'analytics', event: 'thing_submitted', placement: 'site-thing' },
+      overrideAccess: true,
+    })
+    expect(console.error).toHaveBeenCalledWith(
+      '[inquiry] stored but not notified:',
+      expect.any(Error),
+    )
+    expect(console.error).toHaveBeenCalledWith(
+      '[inquiry] post-save task failed:',
       expect.any(Error),
     )
   })

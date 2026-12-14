@@ -65,13 +65,16 @@ describe('the reduced-motion boot script', () => {
       join(import.meta.dirname, '..', '..', '..', 'viewer', 'index.html'),
       'utf8',
     )
-    expect(viewerHtml).toContain(`localStorage.getItem('${MOTION_STORAGE_KEY}') === 'reduced'`)
+    expect(viewerHtml).toContain(`localStorage.getItem('${MOTION_STORAGE_KEY}')`)
+    expect(viewerHtml).toMatch(/motion === 'reduced' \|\| motion === 'full'/)
   })
 
-  it('applies a stored reduced choice and ignores anything else', () => {
-    const reduced = run('reduced', MOTION_BOOT_SCRIPT)
-    expect(reduced.getItem).toHaveBeenCalledWith('run-motion')
-    expect(reduced.setAttribute).toHaveBeenCalledWith('data-motion', 'reduced')
+  it('applies a stored reduced or full choice and ignores anything else', () => {
+    for (const choice of ['reduced', 'full']) {
+      const result = run(choice, MOTION_BOOT_SCRIPT)
+      expect(result.getItem).toHaveBeenCalledWith('run-motion')
+      expect(result.setAttribute).toHaveBeenCalledWith('data-motion', choice)
+    }
 
     expect(run(null, MOTION_BOOT_SCRIPT).setAttribute).not.toHaveBeenCalled()
     expect(run('normal', MOTION_BOOT_SCRIPT).setAttribute).not.toHaveBeenCalled()

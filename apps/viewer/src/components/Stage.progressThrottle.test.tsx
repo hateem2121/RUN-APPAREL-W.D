@@ -15,21 +15,46 @@ vi.mock('../lib/pictureFirst', () => ({
   pictureHeadStart: () => Promise.resolve(),
 }))
 
-const stageControlsRenderSpy = vi.fn()
-vi.mock('./StageControls', async () => {
-  const actual = await vi.importActual<typeof import('./StageControls')>('./StageControls')
+let stageBodyRenders = 0
+let workingBlockRenders = 0
+
+vi.mock('./StageControls', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./StageControls')>()
   return {
     ...actual,
-    StageControls: (props: Parameters<typeof actual.StageControls>[0]) => {
-      stageControlsRenderSpy()
-      return actual.StageControls(props)
-    },
+    StageControls: (props: Parameters<typeof actual.StageControls>[0]) => (
+      <Profiler
+        id="stage-controls"
+        onRender={() => {
+          stageBodyRenders += 1
+        }}
+      >
+        <actual.StageControls {...props} />
+      </Profiler>
+    ),
+  }
+})
+
+vi.mock('./WorkingBlock', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./WorkingBlock')>()
+  return {
+    ...actual,
+    WorkingBlock: (props: Parameters<typeof actual.WorkingBlock>[0]) => (
+      <Profiler
+        id="working-block"
+        onRender={() => {
+          workingBlockRenders += 1
+        }}
+      >
+        <actual.WorkingBlock {...props} />
+      </Profiler>
+    ),
   }
 })
 
 import { STALL_MS } from '../lib/downloadWithRetries'
 import { GarmentSeam } from './GarmentSeam'
-import { Stage } from './Stage'
+import { DECODE_TIMEOUT_MS, Stage } from './Stage'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -214,8 +239,9 @@ async function flushMicrotasks(turns = 6) {
 }
 
 beforeEach(() => {
+  stageBodyRenders = 0
+  workingBlockRenders = 0
   vi.useFakeTimers()
-  stageControlsRenderSpy.mockClear()
   installCanvasAndBrowserStubs()
   host = document.createElement('div')
   document.body.append(host)
@@ -261,18 +287,8 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       })),
     )
 
-    let totalStageRenders = 0
     await act(async () => {
-      root.render(
-        <Profiler
-          id="stage"
-          onRender={() => {
-            totalStageRenders += 1
-          }}
-        >
-          <Stage data={makeData(TOTAL_BYTES)} selected={SELECTED} />
-        </Profiler>,
-      )
+      root.render(<Stage data={makeData(TOTAL_BYTES)} selected={SELECTED} />)
       await flushMicrotasks()
     })
     await act(async () => {
@@ -283,8 +299,8 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     })
 
     // Baseline renders before chunks arrive (mount, libReady, initial download setup, GarmentSeam layout).
-    const rendersBeforeChunks = totalStageRenders
-    const mainTreeRendersBeforeChunks = stageControlsRenderSpy.mock.calls.length
+    const stageRendersBeforeChunks = stageBodyRenders
+    const workingRendersBeforeChunks = workingBlockRenders
     const drawsBeforeChunks = seamDrawCount
     expect(drawsBeforeChunks).toBeGreaterThanOrEqual(1)
     seamDrawFrames = []
@@ -292,6 +308,10 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     // <model-viewer> stays non-interactive while !modelLoaded so early mobile taps do not queue on it.
     const mvBeforeLoad = host.querySelector('model-viewer') as HTMLElement | null
     expect(mvBeforeLoad?.style.pointerEvents).toBe('none')
+
+    const placeholderImg = host.querySelector('.stage__placeholder') as HTMLImageElement | null
+    expect(placeholderImg).not.toBeNull()
+    expect(placeholderImg?.style.filter).toBe('blur(12px)')
 
     // Feed 200 chunks at 5 ms intervals (1,000 ms total).
     for (let i = 0; i < CHUNKS; i++) {
@@ -303,14 +323,9 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       })
     }
 
-    // Stage's main tree must NOT re-render during the 10 Hz download progress ticks.
-    const mainTreeRendersDuringChunks =
-      stageControlsRenderSpy.mock.calls.length - mainTreeRendersBeforeChunks
-    expect(mainTreeRendersDuringChunks).toBe(0)
-    // WorkingBlock and GarmentSeam still updated during the stream.
-    expect(
-      Number.parseInt(host.querySelector('.working__pct')?.textContent ?? '0', 10),
-    ).toBeGreaterThanOrEqual(80)
+    const stageRendersDuringChunks = stageBodyRenders - stageRendersBeforeChunks
+    // Zero progress-driven renders of Stage while chunks stream in.
+    expect(stageRendersDuringChunks).toBe(0)
 
     // Close stream and flush completion + final rAF.
     await act(async () => {
@@ -320,7 +335,8 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       await vi.advanceTimersByTimeAsync(20)
     })
 
-    const progressRenders = totalStageRenders - rendersBeforeChunks
+    const stageRendersAfterStream = stageBodyRenders - stageRendersBeforeChunks
+    const workingProgressRenders = workingBlockRenders - workingRendersBeforeChunks
     const progressDraws = seamDrawCount - drawsBeforeChunks
 
     // Verify Stage transitioned to `preparing` at 100% and passed the blob URL to <model-viewer>.
@@ -330,6 +346,13 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     const mv = host.querySelector('model-viewer') as (HTMLElement & { src?: string }) | null
     expect(mv).not.toBeNull()
     expect(mv?.src ?? mv?.getAttribute('src')).toBe('blob:https://viewer.test/model')
+    expect(placeholderImg?.style.filter).toBe('blur(2px)')
+
+    // Isolated: Stage commits at most 2 renders (completion/resolvedSrc), not 10-15 progress ticks.
+    expect(stageRendersAfterStream).toBeLessThanOrEqual(2)
+    // WorkingBlock still updates at ~10 Hz (first byte + 10 Hz ticks + completion/resolvedSrc).
+    expect(workingProgressRenders).toBeGreaterThanOrEqual(10)
+    expect(workingProgressRenders).toBeLessThanOrEqual(16)
 
     // Once `load` fires, <model-viewer> becomes interactive again.
     await act(async () => {
@@ -337,10 +360,6 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       await flushMicrotasks()
     })
     expect(mv?.style.pointerEvents).toBe('')
-
-    // Overlay commits stay bounded (~10-12 progress ticks + completion/load), never ~200.
-    expect(progressRenders).toBeGreaterThanOrEqual(10)
-    expect(progressRenders).toBeLessThanOrEqual(20)
 
     // Coalesced: GarmentSeam draws at most once per animation frame (and bounded by throttled commits).
     expect(progressDraws).toBeGreaterThanOrEqual(10)
@@ -683,5 +702,127 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       root.render(null)
     })
     expect(cancelSpy).toHaveBeenCalledWith(unmountQueuedId)
+  })
+
+  it('times out a hung preparing decode after 15,000 ms of visible time and pauses while the tab is hidden', async () => {
+    const diagnostics: CustomEvent[] = []
+    const onDiagnostic = (event: Event) => diagnostics.push(event as CustomEvent)
+    document.addEventListener('run:diagnostic', onDiagnostic)
+    const originalVisibility = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    let visibility: DocumentVisibilityState = 'visible'
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visibility,
+    })
+
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({
+          ok: true,
+          status: 200,
+          headers: {
+            get: (name: string) => {
+              const key = name.toLowerCase()
+              if (key === 'content-length') return '1000'
+              if (key === 'content-type') return 'model/gltf-binary'
+              return null
+            },
+          },
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new Uint8Array(1000))
+              controller.close()
+            },
+          }),
+        })),
+      )
+
+      const onFallbackChange = vi.fn()
+      await act(async () => {
+        root.render(
+          <Stage data={makeData(1000)} selected={SELECTED} onFallbackChange={onFallbackChange} />,
+        )
+        await flushMicrotasks(10)
+      })
+
+      // GLB finished and `<model-viewer>` received the blob URL, so Stage is now in `preparing`.
+      expect(host.querySelector('.stage__loading')).not.toBeNull()
+      expect(host.querySelector('.stage__retry')).toBeNull()
+
+      // Advance 10,000 ms of visible time: still decoding (5,000 ms left).
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000)
+        await flushMicrotasks(4)
+      })
+      expect(host.querySelector('.stage__retry')).toBeNull()
+
+      // Hide the tab and advance 30,000 ms: countdown must remain paused.
+      await act(async () => {
+        visibility = 'hidden'
+        document.dispatchEvent(new Event('visibilitychange'))
+        await vi.advanceTimersByTimeAsync(30_000)
+        await flushMicrotasks(4)
+      })
+      expect(host.querySelector('.stage__retry')).toBeNull()
+      expect(diagnostics.filter((e) => e.detail?.kind === 'model-decode-timeout')).toHaveLength(0)
+
+      // Return to the tab: 4,000 ms visible is still below the remaining 5,000 ms.
+      await act(async () => {
+        visibility = 'visible'
+        document.dispatchEvent(new Event('visibilitychange'))
+        await vi.advanceTimersByTimeAsync(4_000)
+        await flushMicrotasks(4)
+      })
+      expect(host.querySelector('.stage__retry')).toBeNull()
+
+      // The remaining 1,000 ms (+ buffer) expires the 15,000 ms visible watchdog.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(DECODE_TIMEOUT_MS - 14_000 + 100)
+        await flushMicrotasks(6)
+      })
+      expect(onFallbackChange).toHaveBeenLastCalledWith(true)
+      expect(host.querySelector('.stage__loading')).toBeNull()
+      expect(host.querySelector('.stage__picture')).not.toBeNull()
+      expect(host.querySelector('.stage__retry')?.textContent).toBe('TRY 3D AGAIN')
+      expect(diagnostics.map((e) => e.detail)).toContainEqual(
+        expect.objectContaining({
+          kind: 'model-decode-timeout',
+          product: 'N001',
+          reason: 'preparing-timeout',
+        }),
+      )
+    } finally {
+      document.removeEventListener('run:diagnostic', onDiagnostic)
+      if (originalVisibility) {
+        Object.defineProperty(document, 'visibilityState', originalVisibility)
+      } else {
+        delete (document as unknown as { visibilityState?: DocumentVisibilityState })
+          .visibilityState
+      }
+    }
+  })
+
+  it('shows TRY 3D AGAIN after 1 request on a captive-portal 200 text/html GLB response', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: {
+        get: (name: string) =>
+          name.toLowerCase() === 'content-type' ? 'text/html; charset=utf-8' : null,
+      },
+      body: { cancel: vi.fn(async () => {}) },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await act(async () => {
+      root.render(<Stage data={makeData(100_000)} selected={SELECTED} />)
+      await flushMicrotasks(10)
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('.stage__picture')).not.toBeNull()
+    const retry = host.querySelector('.stage__retry') as HTMLButtonElement | null
+    expect(retry?.textContent).toBe('TRY 3D AGAIN')
   })
 })
