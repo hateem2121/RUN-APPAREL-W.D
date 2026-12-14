@@ -46,12 +46,24 @@ function bundle() {
 
 describe('shellFromBundle', () => {
   it('walks the entry chunk and excludes inlined CSS', () => {
-    const shell = shellFromBundle(bundle())
+    const shell = shellFromBundle(bundle(), new Set(['assets/index-EEEE.css']))
     expect(shell).toContain('/assets/index-AAAA.js')
     expect(shell).toContain('/assets/react-BBBB.js')
     expect(shell).toContain('/assets/rolldown-runtime-CCCC.js')
     expect(shell).not.toContain('/assets/index-EEEE.css')
     expect(shell.filter((path) => path.endsWith('.css'))).toEqual([])
+  })
+
+  it('omits stylesheets already inlined into index.html while keeping non-inlined CSS', () => {
+    const withTwoCss = bundle()
+    withTwoCss['assets/index-AAAA.js'].viteMetadata.importedCss.add('assets/extra-GGGG.css')
+    const shell = shellFromBundle(withTwoCss, new Set(['assets/index-EEEE.css']))
+    expect(shell).not.toContain('/assets/index-EEEE.css')
+    // Negative control: any stylesheet that was NOT inlined stays in SHELL for offline rendering.
+    expect(shell).toContain('/assets/extra-GGGG.css')
+    expect(shell).toContain('/assets/index-AAAA.js')
+    expect(shell).toContain('/assets/react-BBBB.js')
+    expect(shell).toContain('/assets/rolldown-runtime-CCCC.js')
   })
 
   it('precaches no document: neither "/" nor "/index.html"', () => {
