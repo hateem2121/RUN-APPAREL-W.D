@@ -45,6 +45,7 @@ import { SmoothScroll } from '../../components/site/SmoothScroll'
 import { ThemeBoot } from '../../components/site/ThemeBoot'
 import { getSiteSettings } from '../../lib/content'
 import { CHROME } from '../../lib/i18n/chrome'
+import { HOME_TITLE_RU } from '../../lib/pageDescriptions.ru'
 import { robotsFor, searchVisibility } from '../../lib/searchVisibility'
 import { SITE_ORIGIN } from '../../lib/seo'
 import { GARMENT_PREFETCH_RULES } from '../../lib/speculationRules'
@@ -55,16 +56,13 @@ export const viewport: Viewport = { themeColor: THEME_COLOR }
 
 const DEFAULT_ICON = '/icon.svg'
 
-/** The Russian home page's title when a page sets none; each Russian page sets its own. */
-export const RU_HOME_TITLE = 'Производитель спортивной одежды под вашей маркой'
-
 export async function generateMetadata(): Promise<Metadata> {
   const [settings, visibility] = await Promise.all([getSiteSettings(), searchVisibility()])
   return {
     metadataBase: new URL(SITE_ORIGIN),
     title: {
       template: '%s | RUN APPAREL',
-      default: RU_HOME_TITLE,
+      default: HOME_TITLE_RU,
     },
     robots: robotsFor(visibility),
     icons: {
