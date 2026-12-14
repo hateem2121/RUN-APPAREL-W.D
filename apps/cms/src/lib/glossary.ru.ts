@@ -57,6 +57,13 @@ const TEAM_KITS_GUIDE = '/guides/how-to-order-team-kits'
 const TECHNOLOGY_GUIDE = '/guides/apparel-manufacturing-technology'
 const DYEING_GUIDE = '/guides/dyeing-and-color-matching'
 const PATTERN_GUIDE = '/guides/sportswear-pattern-making'
+const TEAMWEAR_PAGE = '/custom-teamwear-manufacturer'
+const ACTIVEWEAR_PAGE = '/custom-activewear-manufacturer'
+const OUTERWEAR_PAGE = '/custom-outerwear-manufacturer'
+const CASUAL_WEAR_PAGE = '/private-label-casual-wear-manufacturer'
+const ACCESSORIES_PAGE = '/custom-sports-accessories-manufacturer'
+const SOCCER_BALL_PAGE = '/custom-soccer-ball-manufacturer'
+const FOOTBALL_KIT_PAGE = '/custom-football-kit-manufacturer'
 
 /** The English guide point's title, found as `glossary.ts` finds it. Throws on a missing one. */
 function guideTitle(path: string, titleStart: string): string {
@@ -184,7 +191,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     name: 'Софтшелл',
     category: 'Fabrics',
     definition: 'Эластичная ткань верхнего слоя, с которой дождь скатывается каплями.',
-    seeAlso: [],
+    seeAlso: [OUTERWEAR_PAGE],
   },
 
   {
@@ -229,7 +236,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     name: 'Органический хлопок',
     category: 'Fibers',
     definition: 'Хлопок, выращенный без синтетических пестицидов и удобрений; мягкий и дышащий.',
-    seeAlso: [],
+    seeAlso: [CASUAL_WEAR_PAGE],
   },
   {
     id: 'neoprene',
@@ -237,7 +244,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     category: 'Fibers',
     definition:
       'Химическое название — полихлоропрен: резиноподобный вспененный материал, который сохраняет тепло даже мокрым. Неопрен продаётся по толщине: чем толще, тем теплее, чем тоньше, тем легче гнётся.',
-    seeAlso: [],
+    seeAlso: [TEAMWEAR_PAGE],
   },
 
   printingRu(
@@ -305,28 +312,28 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     category: 'Construction and performance',
     definition:
       'Короткая плотная зигзагообразная строчка, которая укрепляет место под нагрузкой, например угол кармана или шлёвку.',
-    seeAlso: [STITCH_GUIDE],
+    seeAlso: [STITCH_GUIDE, ACCESSORIES_PAGE],
   },
   {
     id: 'raglan-sleeve',
     name: 'Рукав реглан',
     category: 'Construction and performance',
     definition: 'Рукав, вшитый по диагонали от горловины до подмышки, — для свободы движения рук.',
-    seeAlso: [],
+    seeAlso: [TEAMWEAR_PAGE, FOOTBALL_KIT_PAGE],
   },
   {
     id: 'taped-seams',
     name: 'Проклеенные швы',
     category: 'Construction and performance',
     definition: 'Лента, проклеенная поверх швов, чтобы дождь не проникал через проколы от иглы.',
-    seeAlso: [STITCH_GUIDE],
+    seeAlso: [STITCH_GUIDE, OUTERWEAR_PAGE],
   },
   {
     id: 'bonded-seams',
     name: 'Клеевые швы',
     category: 'Construction and performance',
     definition: 'Швы, соединённые термоклеевой лентой, — для прочности и лучшей защиты от дождя.',
-    seeAlso: [STITCH_GUIDE],
+    seeAlso: [STITCH_GUIDE, OUTERWEAR_PAGE],
   },
   {
     id: 'ripstop',
@@ -334,21 +341,21 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     category: 'Construction and performance',
     definition:
       'Ткань с вплетённой сеткой из прочных нитей, которая не даёт разрывам расползаться.',
-    seeAlso: [],
+    seeAlso: [OUTERWEAR_PAGE],
   },
   {
     id: 'dwr',
     name: 'Пропитка DWR',
     category: 'Construction and performance',
     definition: 'Стойкое водоотталкивающее покрытие (DWR), с которого дождь скатывается каплями.',
-    seeAlso: [],
+    seeAlso: [OUTERWEAR_PAGE],
   },
   {
     id: 'moisture-wicking',
     name: 'Отвод влаги',
     category: 'Construction and performance',
     definition: 'Отводит пот от кожи, чтобы вы оставались суше.',
-    seeAlso: [FABRICS_GUIDE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
   },
   {
     id: 'four-way-stretch',
@@ -356,14 +363,14 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     category: 'Construction and performance',
     definition:
       'Тянется и поперёк, и вдоль полотна, поэтому движется вместе с вами в любую сторону.',
-    seeAlso: [FABRICS_GUIDE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
   },
   {
     id: 'compression-fit',
     name: 'Компрессионная посадка',
     category: 'Construction and performance',
     definition: 'Плотное облегание, которое поддерживает тело и уменьшает колебания.',
-    seeAlso: [FABRICS_GUIDE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
   },
 
   {
@@ -371,7 +378,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     name: 'Private label (под вашим брендом)',
     category: 'Ordering and production',
     definition: 'Private label означает, что одежда выходит под вашим брендом, а не под нашим.',
-    seeAlso: [PACKAGING_GUIDE],
+    seeAlso: [PACKAGING_GUIDE, CASUAL_WEAR_PAGE],
   },
   {
     id: 'cut-and-sew',
@@ -433,7 +440,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     name: 'Игровая форма команды',
     category: 'Ordering and production',
     definition: 'Футболка, трусы, гетры, щитки и обувь, обязательные по Правилам игры.',
-    seeAlso: [TEAM_KITS_GUIDE],
+    seeAlso: [TEAM_KITS_GUIDE, FOOTBALL_KIT_PAGE, TEAMWEAR_PAGE],
   },
   {
     id: 'digital-product-passport',
@@ -496,7 +503,12 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     name: 'MOQ (минимальная партия)',
     category: 'Ordering and production',
     definition: `Наименьшее количество изделий, которое фабрика выпускает в одном заказе. В RUN APPAREL это ${STANDARD_MINIMUM} изделий на модель для одежды или пробная партия в ${MINIMUM} изделий для первого заказа; футбольные мячи и другие аксессуары — от ${MINIMUM} штук.`,
-    seeAlso: [MINIMUM_GUIDE, '/faq/orders-and-samples#minimum-order'],
+    seeAlso: [
+      MINIMUM_GUIDE,
+      '/faq/orders-and-samples#minimum-order',
+      SOCCER_BALL_PAGE,
+      ACCESSORIES_PAGE,
+    ],
   },
   {
     id: 'sample',
