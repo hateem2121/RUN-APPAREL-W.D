@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * The tech pack guide's download form and the three guide tools (C1 and C6, owner approved every
@@ -240,6 +241,7 @@ test.describe('the tech pack template request', () => {
 test.describe('the guides’ small tools (C6)', () => {
   test('the GSM converter shows the draft’s figure, both ways', async ({ page }) => {
     await page.goto('/guides/sportswear-fabrics-and-weights#gsm-converter')
+    await scriptsHaveRun(page)
     const tool = page.locator('#gsm-converter')
     await tool.getByLabel('Fabric weight (grams per square meter)').fill('180')
     await expect(tool.locator('output')).toHaveText('180 GSM is 5.31 ounces per square yard.')
@@ -250,6 +252,7 @@ test.describe('the guides’ small tools (C6)', () => {
 
   test('the carton calculator rounds once, after the total', async ({ page }) => {
     await page.goto('/guides/shipping-and-import-duties#cbm-calculator')
+    await scriptsHaveRun(page)
     const tool = page.locator('#cbm-calculator')
     await tool.getByLabel('Length, in centimeters').fill('55')
     await tool.getByLabel('Width, in centimeters').fill('35')
@@ -267,6 +270,7 @@ test.describe('the guides’ small tools (C6)', () => {
 
   test('the ball size lookup answers from the chosen country’s list', async ({ page }) => {
     await page.goto('/guides/how-soccer-balls-are-made#ball-size-lookup')
+    await scriptsHaveRun(page)
     const tool = page.locator('#ball-size-lookup')
     await tool.getByLabel('Age group, as The FA names it').selectOption('Under 12 (Year 7)')
     await expect(tool.locator('output')).toHaveText(
