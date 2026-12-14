@@ -24,13 +24,29 @@ export const WAKE_EVENTS = [
   'touchstart',
 ] as const
 
+/**
+ * A buyer page's garment, turning in 3D in the hero (the look-and-feel audit of 28 November 2026;
+ * the owner: "it must feel like the garment lives in the hero section").
+ *
+ * ⚠️ THE STILL IS THE PAGE, AND THIS IS LAID OVER IT. The server draws the family's picture as
+ * before (`FamilyHeroPicture`), the page's largest paint; this layer is absolutely placed over that
+ * picture's frame (`.hero-garment` in site.css), so nothing on the page moves when the 3D arrives,
+ * and every way the 3D can fail (no WebGL, a 404, no JavaScript, automation) leaves the still.
+ *
+ * ⚠️ THE 3D STARTS AT THE VISITOR'S FIRST MOVEMENT ON DESKTOP, AND ON AN EXPLICIT TAP ON MOBILE.
+ * Until a desktop pointer moves, a wheel turns, the page scrolls, or a key is pressed — or a
+ * coarse-pointer visitor taps "Turn it in 3D" — not one byte of the 3D is fetched: neither
+ * `LiveGarment`'s own script (it is loaded with `lazy`) nor model-viewer, nor the model.
+ */
 export function HeroGarment({ model, label }: { model: LiveModel; label: string }) {
   const ru = useLocale() === 'ru'
   const [awake, setAwake] = useState(false)
   const [coarseMobile, setCoarseMobile] = useState(false)
 
   useEffect(() => {
-    if (window.matchMedia('(pointer: coarse)').matches) {
+    const coarse =
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    if (coarse) {
       setCoarseMobile(true)
       return
     }

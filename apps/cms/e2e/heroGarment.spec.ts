@@ -159,7 +159,10 @@ test.describe('the buyer page’s garment lives in the hero', () => {
     expect(Math.abs(model.height - before.frame.height)).toBeLessThanOrEqual(1)
   })
 
-  test('a finger’s first touch starts it on a phone too', async ({ browser, browserName }) => {
+  test('on a phone, touch does not wake synchronously and boots once idle', async ({
+    browser,
+    browserName,
+  }) => {
     test.skip(browserName === 'firefox', 'Firefox has no touch emulation in Playwright')
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },

@@ -399,7 +399,9 @@ export function LiveGarment({
       return
     }
     const connection = (navigator as Navigator & { connection?: ConnectionHint }).connection
-    if (!autoLoadAllowed(connection) || window.matchMedia('(pointer: coarse)').matches) {
+    const coarse =
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    if (!autoLoadAllowed(connection) || coarse) {
       setPhase('offer')
       return
     }
