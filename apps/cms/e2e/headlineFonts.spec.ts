@@ -65,6 +65,7 @@ const countRequests = (page: Page) => {
 
 const PAGES = {
   en: [
+    '/',
     '/guides/garment-printing-methods',
     '/custom-teamwear-manufacturer',
     '/privacy',
@@ -72,7 +73,12 @@ const PAGES = {
     '/inside-the-factory',
     '/careers',
   ],
-  ru: ['/ru/guides/garment-printing-methods', '/ru/custom-teamwear-manufacturer', '/ru/privacy'],
+  ru: [
+    '/ru',
+    '/ru/guides/garment-printing-methods',
+    '/ru/custom-teamwear-manufacturer',
+    '/ru/privacy',
+  ],
 } as const
 
 // The built names carry a content hash: archivo-latin-860-122.07v_jk65b623m.woff2.
@@ -129,7 +135,7 @@ for (const locale of ['en', 'ru'] as const) {
   }
 }
 
-for (const path of ['/', '/products', '/contact', '/about', '/guides', '/ru', '/ru/products']) {
+for (const path of ['/products', '/contact', '/about', '/guides', '/ru/products']) {
   test(`${path}: a swapping headline preloads no font`, async ({ page }) => {
     await page.goto(path)
     expect(await page.evaluate(fontPreloads)).toEqual([])
