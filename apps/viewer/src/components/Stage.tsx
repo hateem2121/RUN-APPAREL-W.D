@@ -189,6 +189,12 @@ function StageStatusLiveRegion({
 const DYE_GATE = 0.2
 
 /**
+ * Visible time allowed for `<model-viewer>` to decode and paint a downloaded GLB (`preparing`
+ * phase) before exiting to the sharp picture and TRY 3D AGAIN. Paused while the tab is hidden.
+ */
+export const DECODE_TIMEOUT_MS = 15_000
+
+/**
  * A colour's dot, in px from the top-left of `layer`'s box, for the dye to start from: found by its
  * tab's id (`colourwayTabId`, which the stage panel already names). `null` where it has none.
  */
@@ -1317,11 +1323,15 @@ export function Stage({
           }
           // All network attempts belong to the counted loader. A second direct loader
           // would repeat permanent failures and bypass both the budget and the watchdog.
+          // Captive portals return `200 text/html` (`html page`): no auto-retry, but once the
+          // visitor signs in to Wi-Fi, TRY 3D AGAIN recovers without reloading the page.
+          const failureReason = fetchFailureReason(error)
           dispatchPhase({
             type: 'load-failed',
             reason:
               error instanceof TypeError ||
-              /^http (408|429|500|502|503|504)$/.test(fetchFailureReason(error))
+              failureReason === 'html page' ||
+              /^http (408|429|500|502|503|504)$/.test(failureReason)
                 ? 'connection-failed'
                 : 'load-failed',
           })
@@ -1344,6 +1354,53 @@ export function Stage({
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [glbUrl, glbBytes, fallback, forCrawler, product.productCode, progressStore])
+
+  // Bound the `preparing` decode phase so a hung decoder or stalled `/meshopt_decoder.js`
+  // cannot freeze the stage indefinitely. Paused while the tab is hidden, matching
+  // `fetchWithProgress.ts`, so backgrounding the tab never cuts off a healthy decode.
+  useEffect(() => {
+    if (!(libReady && resolvedSrc !== null && !modelLoaded && !fallback)) return
+    let remainingMs = DECODE_TIMEOUT_MS
+    let armedAt: number | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+    const pause = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        timer = undefined
+      }
+      if (armedAt !== null) {
+        remainingMs = Math.max(0, remainingMs - (Date.now() - armedAt))
+        armedAt = null
+      }
+    }
+    const arm = () => {
+      if (hidden()) return
+      if (timer !== undefined) clearTimeout(timer)
+      armedAt = Date.now()
+      timer = setTimeout(() => {
+        timer = undefined
+        armedAt = null
+        resetModelLoadState()
+        diagnostic('model-decode-timeout', {
+          product: product.productCode,
+          reason: 'preparing-timeout',
+        })
+        dispatchPhase({ type: 'load-failed', reason: 'connection-failed' })
+      }, remainingMs)
+    }
+    const onVisibility = () => (hidden() ? pause() : arm())
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility)
+    }
+    arm()
+    return () => {
+      clearTimeout(timer)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility)
+      }
+    }
+  }, [libReady, resolvedSrc, modelLoaded, fallback, product.productCode, resetModelLoadState])
 
   const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
   const maxFovDegRef = useRef(maxFovDeg)
