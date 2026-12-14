@@ -112,13 +112,14 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 
 /**
- * Hub JSON-LD and video still metadata override (2026-12-14), merged with `LANG_TAGGING`:
- * BreadcrumbList on /products, /contact and /guides, CollectionPage + ItemList on /guides, and
- * dedicated studio still metadata on all four `/videos/<ball>-360` routes. Measured
- * `Asia/Karachi` time from `date`. Replaced `GUIDE_HEADLINES_AND_JSONLD`
- * (2026-12-12T15:57:21+05:00), whose last use this was.
+ * Hub JSON-LD and video still metadata override (2026-12-14), merged with `LANG_TAGGING` and
+ * `TOP_GUIDES_SNIPPETS` (2026-12-14T08:40:37+05:00): BreadcrumbList on /products, /contact and
+ * /guides, CollectionPage + ItemList on /guides, and dedicated studio still metadata on all four
+ * `/videos/<ball>-360` routes. Measured `Asia/Karachi` time from `date`. Replaced
+ * `GUIDE_HEADLINES_AND_JSONLD` (2026-12-12T15:57:21+05:00) and `TOP_GUIDES_SNIPPETS`, whose last
+ * use was `/guides`.
  */
-const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T15:45:33+05:00'
+const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 
 /**
  * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
@@ -159,9 +160,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(MOBILE_CONTACT_ROUTING, '979e1ce43ff5'),
   '/custom-football-kit-manufacturer': page(MOBILE_CONTACT_ROUTING, '25857967d5dd'),
   '/private-label-casual-wear-manufacturer': page(MOBILE_CONTACT_ROUTING, '3179ee8195b8'),
-  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
-  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(HUB_JSONLD_AND_VIDEO_STILLS, '9411ad6712b7'),
+  // 2026-12-14: merged hub JSON-LD on /guides (HUB_JSONLD_AND_VIDEO_STILLS) with
+  // fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
+  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS, 2026-12-14T08:40:37+05:00);
+  // before: GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), MINIMUM_SITEWIDE
+  // (2026-12-12T10:21:11+05:00).
+  '/guides': page(HUB_JSONLD_AND_VIDEO_STILLS, '77919d086e16'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.

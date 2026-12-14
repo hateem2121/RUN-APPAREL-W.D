@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { hasRussianTwin, ruPath } from './locale'
 import { GARMENT_PAGES, SITE_ORIGIN, buildArticleMetadata, buildMetadata } from './seo'
 import { shareCardFor } from './shareImages'
 
@@ -309,7 +310,11 @@ describe('a buyer guide is shared as an article (guides audit, 2026-11-24)', () 
         })
         const authors = (meta.openGraph as { authors?: string[] }).authors
         if (byline.author.kind === 'person') {
-          expect(authors).toEqual([`${SITE_ORIGIN}${byline.author.path}`])
+          const expectedAuthorPath =
+            locale === 'ru' && hasRussianTwin(byline.author.path)
+              ? ruPath(byline.author.path)
+              : byline.author.path
+          expect(authors).toEqual([`${SITE_ORIGIN}${expectedAuthorPath}`])
         } else {
           expect(authors).toBeUndefined()
         }

@@ -143,7 +143,17 @@ export function buildMetadata({
         type: 'article' as const,
         publishedTime: byline.published,
         modifiedTime: byline.changed.on,
-        ...(byline.author.kind === 'person' ? { authors: [at(byline.author.path)] } : {}),
+        ...(byline.author.kind === 'person'
+          ? {
+              authors: [
+                at(
+                  locale === 'ru' && hasRussianTwin(byline.author.path)
+                    ? ruPath(byline.author.path)
+                    : byline.author.path,
+                ),
+              ],
+            }
+          : {}),
       }
     : { type: 'website' as const }
   /*

@@ -1886,9 +1886,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     title: 'Yarn Count, Tex and Denier, Explained',
     // The search result's own title and description (owner, 2026-12-10, search titles review: the
     // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
-    metaTitle: 'Yarn Count Converter: Ne, Nm, Tex and Denier',
+    metaTitle: 'Yarn Count Converter: Tex, Dtex, Denier & Ne',
     description:
-      'Convert yarn count between Ne, Nm, tex, dtex and denier, see what each unit means, and which yarn tests to ask for.',
+      'Free yarn count calculator and conversion formulas for tex, dtex, denier, Ne and Nm, plus why denier cannot convert directly to mm diameter.',
     heading: 'Yarn count, tex and denier',
     headingAccent: 'converter and guide.',
     lede: 'Yarn is what a fabric is knitted or woven from, and its thickness, spinning and texture change how the fabric feels and wears. This guide explains each unit, how to convert between them, and what each yarn choice changes.',
@@ -1951,6 +1951,14 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'A range in two systems. A range from Ne 20 to Ne 40 runs from about 266 down to about 133 denier: the finer Ne 40 yarn has the smaller denier.',
               'ASTM D2260, Standard Tables of Conversion Factors and Equivalent Yarn Numbers Measured in Various Numbering Systems, gives the factors to convert a yarn’s number in one system to its number in others.',
             ],
+          },
+          {
+            kind: 'text',
+            text: 'Conversion formulas used by the calculator below (ISO 1144 and ASTM D2260): dtex = tex × 10, denier = tex × 9, tex = 590.54 ÷ Ne, and tex = 1,000 ÷ Nm. In reverse: tex = dtex ÷ 10, tex = denier ÷ 9, Ne = 590.54 ÷ tex, and Nm = 1,000 ÷ tex.',
+          },
+          {
+            kind: 'text',
+            text: 'Why 1 denier has no single mm diameter: denier, tex and dtex measure mass per length, not physical width. Calculating a filament diameter in mm requires the fiber’s material density and cross-section, and a spun or multifilament yarn’s apparent diameter also depends on twist and air space.',
           },
           // The converter (owner approved adding it, 2026-12-04): after the tables and their notes.
           { kind: 'tool', tool: 'yarn-count-converter' },
@@ -6644,9 +6652,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     title: 'Fabric and Garment Testing, Explained',
     // The search result's own title and description (owner, 2026-12-10, search titles review: the
     // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
-    metaTitle: 'Fabric, Textile and Garment Testing Guide',
+    metaTitle: 'Fabric & Apparel Testing: ISO, AATCC & ASTM',
     description:
-      'Which lab tests check shrinkage, twist, pilling, bursting strength, seams and washing, what each test leaves to you, and how to read a lab report.',
+      'ISO, AATCC and ASTM lab tests for fabric, activewear and apparel testing: shrinkage, twist, pilling, seam strength, wash care, and reading reports.',
     heading: 'Fabric, textile and garment testing,',
     headingAccent: 'test by test.',
     lede: 'A test method tells a lab exactly how to measure one property of a fabric or garment, such as shrinkage or pilling. This guide names the methods buyers ask for, says what each one covers, and sets out the tests we run on your order.',
@@ -6656,7 +6664,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Start from what your customers will notice: shrinking or twisting in the wash, color that fades or rubs off, pilling, bursting and seams that split. Each has its own test method from ISO, AATCC or ASTM, and the table below names them with the guide that explains each.',
+            text: 'Start from what your customers will notice: shrinking or twisting in the wash, color that fades or rubs off, pilling, bursting and seams that split. Whether you need a single cloth test, full apparel testing, or activewear testing for stretch knits, each check has its own method from ISO, AATCC or ASTM, and the table below names them with the guide that explains each.',
           },
           {
             kind: 'table',

@@ -16,6 +16,7 @@ import {
   OPAQUE_FACTOR_THRESHOLD,
   profileAlpha,
   resolveBlendAlpha,
+  TextureProbeCache,
 } from './textures'
 
 /**
@@ -111,6 +112,8 @@ export interface ArtworkTextureOptions {
   cutoutMaxSize?: number
   /** Maximum number of textures processed concurrently. Defaults to min(availableParallelism(), 4). */
   concurrency?: number | undefined
+  /** Shared per-phase cache for sharp metadata and alpha profiles, keyed by Uint8Array. */
+  probeCache?: TextureProbeCache | undefined
   onResult?: (result: TextureArtworkResult) => void
 }
 
@@ -252,8 +255,14 @@ export interface CrushedArtwork {
  * fraction those are 0.024 and 0.074; the wordmark that really WAS crushed (N001's
  * live file, 0.003 over the picture) is 0.009. The 0.02 line separates them both ways.
  */
-export async function findCrushedArtwork(document: Document): Promise<CrushedArtwork[]> {
-  const crushed: CrushedArtwork[] = []
+export async function findCrushedArtwork(
+  document: Document,
+  options: {
+    probeCache?: TextureProbeCache | undefined
+    concurrency?: number | undefined
+  } = {},
+): Promise<CrushedArtwork[]> {
+  const probeCache = options.probeCache ?? new TextureProbeCache()
   // WHICH TEXTURES ARE PRINTS. `isArtworkTexture` reads the TEXTURE's name, aspect
   // and alpha — and a CLO export leaves every texture anonymous, so an opaque
   // 1800x1200 care label (alpha none, aspect 1.5) was invisible to it: the crushed
@@ -262,53 +271,67 @@ export async function findCrushedArtwork(document: Document): Promise<CrushedArt
   // (classifyArtworkForGate, findArtworkTexturesByGeometry); a texture any of the
   // three calls artwork is judged.
   const named = new Set<Texture>(findArtworkTexturesByGeometry(document))
-  const cache = new Map<Texture, AlphaProfile>()
-  for (const material of document.getRoot().listMaterials()) {
-    if (!(await classifyArtworkForGate(material, cache)).artwork) continue
+  const materials = document.getRoot().listMaterials()
+  const classifications = await runWithTexturePool(materials, options.concurrency, (material) =>
+    classifyArtworkForGate(material, probeCache),
+  )
+  for (let i = 0; i < materials.length; i++) {
+    if (!classifications[i]?.artwork) continue
+    const material = materials[i]!
     for (const texture of [material.getBaseColorTexture(), material.getEmissiveTexture()]) {
       if (texture) named.add(texture)
     }
   }
-  for (const [index, texture] of document.getRoot().listTextures().entries()) {
-    const image = texture.getImage()
-    if (!image) continue
-    let width: number | undefined
-    let height: number | undefined
-    try {
-      // Header only — sharp does not decode pixels for `metadata()`.
-      ;({ width, height } = await sharp(image).metadata())
-    } catch {
-      continue // KTX2 and other GPU formats: not measurable this way, not our call.
-    }
-    if (!width || !height) continue
-    const bytesPerPixel = image.byteLength / (width * height)
-    // CHEAP TEST FIRST. Bytes per pixel of the whole picture is a header-only
-    // number and an UPPER bound on the ink figure (ink is at most every pixel), so a
-    // picture that clears the line here clears it over the ink too — the decode runs
-    // only for the few that do not. Measured on output/n001.glb: 0.21 ms/call for the
-    // whole function, against 0.90 ms for `inspectGlb` end to end.
-    if (bytesPerPixel >= CRUSHED_BYTES_PER_PIXEL) continue
-    if (!named.has(texture) && !(await isArtworkTexture(texture))) continue
-    const alpha = await profileAlpha(image)
-    const inkFraction =
-      alpha.character === 'none' || alpha.character === 'unknown'
-        ? 1
-        : alpha.midFraction + alpha.opaqueFraction
-    const bytesPerInkPixel = inkFraction > 0 ? bytesPerPixel / inkFraction : bytesPerPixel
-    if (bytesPerInkPixel >= CRUSHED_BYTES_PER_PIXEL) continue
-    // A flat one-colour print stores tiny and crisp — see isFlatInk. Decoded only here.
-    const detail = await profileInkDetail(image)
-    if (detail && isFlatInk(detail)) continue
-    crushed.push({
-      index,
-      name: texture.getName() || texture.getURI() || `#${index}`,
-      width,
-      height,
-      bytes: image.byteLength,
-      bytesPerPixel: Math.round(bytesPerPixel * 10000) / 10000,
-      inkFraction: Math.round(inkFraction * 1000) / 1000,
-      bytesPerInkPixel: Math.round(bytesPerInkPixel * 10000) / 10000,
-    })
+  const textures = document.getRoot().listTextures()
+  const textureItems = textures.map((texture, index) => ({ index, texture }))
+  const results = await runWithTexturePool(
+    textureItems,
+    options.concurrency,
+    async ({ index, texture }): Promise<CrushedArtwork | null> => {
+      const image = texture.getImage()
+      if (!image) return null
+      let width: number | undefined
+      let height: number | undefined
+      try {
+        // Header only — sharp does not decode pixels for `metadata()`.
+        ;({ width, height } = await probeCache.metadata(image))
+      } catch {
+        return null // KTX2 and other GPU formats: not measurable this way, not our call.
+      }
+      if (!width || !height) return null
+      const bytesPerPixel = image.byteLength / (width * height)
+      // CHEAP TEST FIRST. Bytes per pixel of the whole picture is a header-only
+      // number and an UPPER bound on the ink figure (ink is at most every pixel), so a
+      // picture that clears the line here clears it over the ink too — the decode runs
+      // only for the few that do not. Measured on output/n001.glb: 0.21 ms/call for the
+      // whole function, against 0.90 ms for `inspectGlb` end to end.
+      if (bytesPerPixel >= CRUSHED_BYTES_PER_PIXEL) return null
+      if (!named.has(texture) && !(await isArtworkTexture(texture, probeCache))) return null
+      const alpha = await probeCache.alpha(image)
+      const inkFraction =
+        alpha.character === 'none' || alpha.character === 'unknown'
+          ? 1
+          : alpha.midFraction + alpha.opaqueFraction
+      const bytesPerInkPixel = inkFraction > 0 ? bytesPerPixel / inkFraction : bytesPerPixel
+      if (bytesPerInkPixel >= CRUSHED_BYTES_PER_PIXEL) return null
+      // A flat one-colour print stores tiny and crisp — see isFlatInk. Decoded only here.
+      const detail = await profileInkDetail(image)
+      if (detail && isFlatInk(detail)) return null
+      return {
+        index,
+        name: texture.getName() || texture.getURI() || `#${index}`,
+        width,
+        height,
+        bytes: image.byteLength,
+        bytesPerPixel: Math.round(bytesPerPixel * 10000) / 10000,
+        inkFraction: Math.round(inkFraction * 1000) / 1000,
+        bytesPerInkPixel: Math.round(bytesPerInkPixel * 10000) / 10000,
+      }
+    },
+  )
+  const crushed: CrushedArtwork[] = []
+  for (const item of results) {
+    if (item) crushed.push(item)
   }
   return crushed
 }
@@ -395,30 +418,35 @@ export interface GateClassification {
  */
 export async function classifyArtworkForGate(
   material: Material,
-  cache: Map<Texture, AlphaProfile> = new Map(),
+  cache: TextureProbeCache | Map<Texture, AlphaProfile> = new TextureProbeCache(),
 ): Promise<GateClassification> {
   const name = material.getName() || ''
+  if (isThreadOrHardwareName(name)) {
+    return { artwork: false, reason: null, excluded: true, alpha: null }
+  }
   const base = material.getBaseColorTexture()
   const emissive = material.getEmissiveTexture()
-  const alpha = base ? await profileFor(base, cache) : null
-  if (isThreadOrHardwareName(name)) return { artwork: false, reason: null, excluded: true, alpha }
   const byName =
     isArtworkMaterialByName(material) ||
     (base ? isArtworkTextureByName(base) : false) ||
     (emissive ? isArtworkTextureByName(emissive) : false)
-  if (byName) return { artwork: true, reason: 'name', excluded: false, alpha }
+  if (byName) return { artwork: true, reason: 'name', excluded: false, alpha: null }
+  const alpha = base ? await profileFor(base, cache) : null
   if (alpha?.character === 'binary')
     return { artwork: true, reason: 'cutout', excluded: false, alpha }
   return { artwork: false, reason: null, excluded: false, alpha }
 }
 
-/** One decode per texture: a CLO export binds one thread strip to hundreds of materials. */
+/** One decode per unique buffer/texture: a CLO export binds one thread strip to hundreds of materials. */
 async function profileFor(
   texture: Texture,
-  cache: Map<Texture, AlphaProfile>,
+  cache: TextureProbeCache | Map<Texture, AlphaProfile>,
 ): Promise<AlphaProfile | null> {
   const image = texture.getImage()
   if (!image) return null
+  if (cache instanceof TextureProbeCache) {
+    return cache.alpha(image)
+  }
   const cached = cache.get(texture)
   if (cached) return cached
   const profile = await profileAlpha(image)
@@ -451,37 +479,69 @@ async function profileFor(
  * flagging every translucent material would make this noise, and the existing
  * `translucentMaterialCount` already reports that broader number.
  */
-export async function auditArtworkAlpha(document: Document): Promise<ArtworkAlphaAudit> {
+export async function auditArtworkAlpha(
+  document: Document,
+  options: {
+    probeCache?: TextureProbeCache | undefined
+    concurrency?: number | undefined
+  } = {},
+): Promise<ArtworkAlphaAudit> {
+  const probeCache = options.probeCache ?? new TextureProbeCache()
+  const candidates = document
+    .getRoot()
+    .listMaterials()
+    .filter((material) => material.getAlphaMode() !== 'OPAQUE')
+
+  type AuditOutcome =
+    | { kind: 'problem'; problem: ArtworkAlphaProblem }
+    | { kind: 'soft'; soft: SoftArtworkOnBlend }
+    | null
+
+  const outcomes = await runWithTexturePool(
+    candidates,
+    options.concurrency,
+    async (material): Promise<AuditOutcome> => {
+      const mode = material.getAlphaMode()
+      const classification = await classifyArtworkForGate(material, probeCache)
+      if (!classification.artwork) return null
+      const name = material.getName() || '(unnamed material)'
+      if (mode === 'MASK') {
+        if (material.getAlphaCutoff() !== EXPECTED_ALPHA_CUTOFF) {
+          return { kind: 'problem', problem: { material: name, problem: 'cutoff' } }
+        }
+        return null
+      }
+      // BLEND: ask the solidify decision itself. When `classifyArtworkForGate` matched
+      // synchronously by name, load the alpha profile lazily from the shared cache.
+      // An untextured material gets the same no-pixels profile solidifyMaterials gives it.
+      const factor = material.getBaseColorFactor()[3] ?? 1
+      const base = material.getBaseColorTexture()
+      const alpha =
+        classification.alpha ??
+        (base ? await profileFor(base, probeCache) : null) ??
+        NO_ALPHA_PROFILE
+      if (resolveBlendAlpha(alpha, factor) !== 'keep') {
+        return { kind: 'problem', problem: { material: name, problem: 'blend' } }
+      }
+      const reason: SoftArtworkOnBlend['reason'] =
+        alpha.character === 'unknown'
+          ? 'undecodable'
+          : factor < OPAQUE_FACTOR_THRESHOLD
+            ? 'sheer-factor'
+            : 'graded'
+      return {
+        kind: 'soft',
+        soft: { material: name, reason, factor, midFraction: alpha.midFraction },
+      }
+    },
+  )
+
   const problems: ArtworkAlphaProblem[] = []
   const soft: SoftArtworkOnBlend[] = []
-  const cache = new Map<Texture, AlphaProfile>()
-  for (const material of document.getRoot().listMaterials()) {
-    const mode = material.getAlphaMode()
-    if (mode === 'OPAQUE') continue
-    const classification = await classifyArtworkForGate(material, cache)
-    if (!classification.artwork) continue
-    const name = material.getName() || '(unnamed material)'
-    if (mode === 'MASK') {
-      if (material.getAlphaCutoff() !== EXPECTED_ALPHA_CUTOFF) {
-        problems.push({ material: name, problem: 'cutoff' })
-      }
-      continue
-    }
-    // BLEND: ask the solidify decision itself. An untextured material gets the same
-    // no-pixels profile solidifyMaterials gives it.
-    const factor = material.getBaseColorFactor()[3] ?? 1
-    const alpha = classification.alpha ?? NO_ALPHA_PROFILE
-    if (resolveBlendAlpha(alpha, factor) !== 'keep') {
-      problems.push({ material: name, problem: 'blend' })
-      continue
-    }
-    const reason: SoftArtworkOnBlend['reason'] =
-      alpha.character === 'unknown'
-        ? 'undecodable'
-        : factor < OPAQUE_FACTOR_THRESHOLD
-          ? 'sheer-factor'
-          : 'graded'
-    soft.push({ material: name, reason, factor, midFraction: alpha.midFraction })
+  for (const outcome of outcomes) {
+    if (!outcome) continue
+    if (outcome.kind === 'problem') problems.push(outcome.problem)
+    else soft.push(outcome.soft)
   }
   return { problems, soft }
 }
@@ -496,7 +556,10 @@ export async function findArtworkAlphaProblems(document: Document): Promise<Artw
  * Feeds `compressTexturesForArtwork` and the crushed-artwork warning. Since
  * 2026-09-02 it feeds NO blocking gate — see `classifyArtworkForGate`.
  */
-export async function isArtworkTexture(texture: Texture): Promise<boolean> {
+export async function isArtworkTexture(
+  texture: Texture,
+  probeCache?: TextureProbeCache,
+): Promise<boolean> {
   if (isDataTexture(texture)) return false
   if (isArtworkTextureByName(texture)) return true
 
@@ -504,7 +567,9 @@ export async function isArtworkTexture(texture: Texture): Promise<boolean> {
   if (!image) return false
 
   try {
-    const { width, height } = await sharp(image).metadata()
+    const { width, height } = probeCache
+      ? await probeCache.metadata(image)
+      : await sharp(image).metadata()
     // Wordmarks and printed bands are long thin strips; fabric maps are square.
     // The real file had 853x142 and 1944x121 textures — 6:1 and 16:1.
     if (
@@ -520,7 +585,8 @@ export async function isArtworkTexture(texture: Texture): Promise<boolean> {
 
   // A hard alpha cutout means a decal sitting on the garment rather than a
   // fabric map. Graded alpha is sheer fabric; absent or solid alpha is neither.
-  return (await profileAlpha(image)).character === 'binary'
+  const alpha = probeCache ? await probeCache.alpha(image) : await profileAlpha(image)
+  return alpha.character === 'binary'
 }
 
 /**
@@ -532,6 +598,7 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
   return createTransform(
     'compressTexturesForArtwork',
     async (document: Document): Promise<void> => {
+      const probeCache = options.probeCache ?? new TextureProbeCache()
       // ⚠️ THE SIGNAL THAT RESCUES 8 GARMENTS. Computed once per document, from UV
       // spans alone — no decode, no names. Measured across all 28 raw exports:
       // 8 garments have ZERO materials matching the artwork word list, because
@@ -586,7 +653,8 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
         // geometric one is language-independent and catches what no word list can.
         // Their failure directions are the same and safe: a false positive gives
         // fabric a higher quality budget, which costs bytes and damages nothing.
-        const artwork = artworkByGeometry.has(texture) || (await isArtworkTexture(texture))
+        const artwork =
+          artworkByGeometry.has(texture) || (await isArtworkTexture(texture, probeCache))
         // A texture used ONLY as normal/ORM/occlusion gets its own, smaller cap.
         // `isDataTexture` requires EVERY slot to be a data slot, so a map that is
         // also somebody's baseColor keeps the full colour cap and is never
@@ -607,7 +675,7 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
           // has lost stroke detail and becomes a sentence in the owner's report;
           // fabric and data resizes are routine and go only into the result, where
           // the artwork eval checks the caps actually acted (HE-05).
-          const before = await sharp(image).metadata()
+          const before = await probeCache.metadata(image)
 
           const webpOptions = {
             quality,
