@@ -106,6 +106,12 @@ export interface DepthBiasResult {
    */
   targets: number
   /**
+   * three.js materials whose polygon offset properties actually changed on this pass.
+   * Subsequent `variant-applied` passes skip already-biased materials so `needsUpdate`
+   * and `askForFrame` only fire when a newly loaded colourway introduces un-biased decals.
+   */
+  updated: number
+  /**
    * Materials that ARE loaded and still have no backing material. A real fault.
    *
    * ⚠️ THIS COUNT USED TO INCLUDE `pending`, AND THAT IS WHY THE BUG SURVIVED.
@@ -215,6 +221,7 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
     rejected: 0,
     pending: 0,
     targets: 0,
+    updated: 0,
     unreachable: 0,
   }
 
@@ -268,10 +275,21 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
       // Assignment, never accumulation — this runs again on every `variant-applied`, so
       // anything that ADDED to the current value would deepen the bias each colourway
       // switch until a far-side decal bled through the front of the garment.
-      backing.polygonOffset = true
-      backing.polygonOffsetFactor = overlay ? overlay.factor : OFFSET_FACTOR
-      backing.polygonOffsetUnits = overlay ? overlay.units : OFFSET_UNITS
-      backing.needsUpdate = true
+      // Skip writing and dirtying `needsUpdate` when the target values already match so
+      // repeat colourway switches do not trigger redundant shader/state updates.
+      const factor = overlay ? overlay.factor : OFFSET_FACTOR
+      const units = overlay ? overlay.units : OFFSET_UNITS
+      if (
+        backing.polygonOffset !== true ||
+        backing.polygonOffsetFactor !== factor ||
+        backing.polygonOffsetUnits !== units
+      ) {
+        backing.polygonOffset = true
+        backing.polygonOffsetFactor = factor
+        backing.polygonOffsetUnits = units
+        backing.needsUpdate = true
+        result.updated++
+      }
       result.targets++
       wrapperBiased = true
       if (overlay) wrapperOverlay = true
@@ -288,6 +306,19 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
   return result
 }
 
+let cachedCorrelatedObjectsSymbol: symbol | null = null
+let cachedBackingThreeMaterialSymbol: symbol | null = null
+
+function readCorrelatedTargets(value: unknown): DepthBiasTarget[] | null {
+  if (value == null) return []
+  if (typeof (value as Iterable<unknown>)[Symbol.iterator] === 'function') {
+    return [...(value as Iterable<unknown>)].filter(
+      (entry): entry is DepthBiasTarget => !!entry && typeof entry === 'object',
+    )
+  }
+  return null
+}
+
 /**
  * EVERY three.js material behind a model-viewer Material wrapper.
  *
@@ -300,16 +331,20 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
  * fails loudly, which is the point of counting the scene.
  */
 export function correlatedThreeMaterials(material: object): DepthBiasTarget[] {
+  if (cachedCorrelatedObjectsSymbol !== null && cachedCorrelatedObjectsSymbol in material) {
+    const resolved = readCorrelatedTargets(
+      (material as Record<symbol, unknown>)[cachedCorrelatedObjectsSymbol],
+    )
+    if (resolved !== null) return resolved
+  }
   for (const source of [material, Object.getPrototypeOf(material) as object | null]) {
     if (!source) continue
     for (const symbol of Object.getOwnPropertySymbols(source)) {
       if (symbol.description !== 'correlatedObjects') continue
-      const value = (material as Record<symbol, unknown>)[symbol]
-      if (value == null) return []
-      if (typeof (value as Iterable<unknown>)[Symbol.iterator] === 'function') {
-        return [...(value as Iterable<unknown>)].filter(
-          (entry): entry is DepthBiasTarget => !!entry && typeof entry === 'object',
-        )
+      const resolved = readCorrelatedTargets((material as Record<symbol, unknown>)[symbol])
+      if (resolved !== null) {
+        cachedCorrelatedObjectsSymbol = symbol
+        return resolved
       }
     }
   }
@@ -331,10 +366,17 @@ export function correlatedThreeMaterials(material: object): DepthBiasTarget[] {
 export function backingThreeMaterial<T extends object = DepthBiasTarget>(
   material: object,
 ): T | null {
+  if (cachedBackingThreeMaterialSymbol !== null && cachedBackingThreeMaterialSymbol in material) {
+    const value = (material as Record<symbol, unknown>)[cachedBackingThreeMaterialSymbol]
+    if (value && typeof value === 'object') return value as T
+  }
   for (const symbol of Object.getOwnPropertySymbols(material)) {
     if (symbol.description !== 'backingThreeMaterial') continue
     const value = (material as Record<symbol, unknown>)[symbol]
-    if (value && typeof value === 'object') return value as T
+    if (value && typeof value === 'object') {
+      cachedBackingThreeMaterialSymbol = symbol
+      return value as T
+    }
   }
   // Not an own symbol — model-viewer defines it as a prototype getter, so walk up.
   const prototype = Object.getPrototypeOf(material) as object | null
@@ -342,7 +384,10 @@ export function backingThreeMaterial<T extends object = DepthBiasTarget>(
     for (const symbol of Object.getOwnPropertySymbols(prototype)) {
       if (symbol.description !== 'backingThreeMaterial') continue
       const value = (material as Record<symbol, unknown>)[symbol]
-      if (value && typeof value === 'object') return value as T
+      if (value && typeof value === 'object') {
+        cachedBackingThreeMaterialSymbol = symbol
+        return value as T
+      }
     }
   }
   return null

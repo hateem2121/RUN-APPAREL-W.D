@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   MAX_ABS_OVERLAY_BIAS,
   MIN_ABS_OVERLAY_BIAS,
@@ -81,6 +81,7 @@ describe('applyDecalDepthBias', () => {
       rejected: 0,
       pending: 0,
       targets: 0,
+      updated: 0,
       unreachable: 0,
     })
   })
@@ -359,12 +360,28 @@ describe('overlay bias — a printed OPAQUE layer flagged by the pipeline', () =
     }
   })
 
-  it('IS IDEMPOTENT — re-running on every colourway swap must not deepen the bias', () => {
+  it('IS IDEMPOTENT — re-running on every colourway swap must not deepen the bias or re-dirty needsUpdate', () => {
     // This runs on `load` AND on every `variant-applied`. Anything that ADDED to the
     // current value would grow without bound as the visitor browses colourways, until a
-    // far-side decal bled through the front of the garment.
+    // far-side decal bled through the front of the garment. Re-running on an already-biased
+    // material must also leave `needsUpdate` false and report `updated: 0` so three.js does
+    // not re-dirty materials on every colourway switch.
     const graphic = target(0, flag())
-    for (let i = 0; i < 5; i++) applyDecalDepthBias([{ name: 'Material_Graphic' }], () => graphic)
+    const first = applyDecalDepthBias([{ name: 'Material_Graphic' }], () => graphic)
+    expect(first.updated).toBe(1)
+    expect(first.targets).toBe(1)
+    expect(graphic.needsUpdate).toBe(true)
+
+    // Simulate three.js clearing needsUpdate after rendering the frame.
+    graphic.needsUpdate = false
+    for (let i = 0; i < 4; i++) {
+      const repeat = applyDecalDepthBias([{ name: 'Material_Graphic' }], () => graphic)
+      expect(repeat.updated).toBe(0)
+      expect(repeat.targets).toBe(1)
+      expect(repeat.biased).toEqual(['Material_Graphic'])
+      expect(repeat.overlays).toEqual(['Material_Graphic'])
+      expect(graphic.needsUpdate).toBe(false)
+    }
     expect(graphic.polygonOffsetFactor).toBe(-8)
     expect(graphic.polygonOffsetUnits).toBe(-8)
   })
@@ -402,6 +419,8 @@ describe('overlay bias — a printed OPAQUE layer flagged by the pipeline', () =
     const second = applyDecalDepthBias(materials, backingOf)
     expect(second.overlays).toEqual(['Material_Graphic_330411', 'Material_Graphic_331044'])
     expect(second.pending).toBe(0)
+    expect(second.targets).toBe(2)
+    expect(second.updated).toBe(1)
   })
 })
 
@@ -467,6 +486,64 @@ describe('every three.js material behind a wrapper (DV-01)', () => {
     const wrapper = { [Symbol('backingThreeMaterial')]: backing }
     expect(correlatedThreeMaterials(wrapper)).toEqual([backing])
     expect(correlatedThreeMaterials({})).toEqual([])
+  })
+
+  it('caches the correlatedObjects symbol across materials and falls back on distinct symbols', () => {
+    const sharedSymbol = Symbol('correlatedObjects')
+    const a = target(0.5)
+    const b = target(0.5)
+    const c = target(0.5)
+    const first = { [sharedSymbol]: new Set([a]) }
+    const second = { [sharedSymbol]: new Set([b]) }
+    const third = Object.create({ [sharedSymbol]: new Set([c]) })
+
+    // Prime the cache with the shared symbol.
+    expect(correlatedThreeMaterials(first)).toEqual([a])
+
+    const symbolSpy = vi.spyOn(Object, 'getOwnPropertySymbols')
+    let secondResult: DepthBiasTarget[]
+    let thirdResult: DepthBiasTarget[]
+    let distinctResult: DepthBiasTarget[]
+    let callsAfterCachedLookups: number
+    let callsAfterDistinctLookup: number
+    const distinctSymbol = Symbol('correlatedObjects')
+    const d = target(0.5)
+    try {
+      secondResult = correlatedThreeMaterials(second)
+      thirdResult = correlatedThreeMaterials(third)
+      callsAfterCachedLookups = symbolSpy.mock.calls.length
+
+      // A test double or future runtime with a distinct Symbol('correlatedObjects')
+      // must fall back cleanly to scanning own/prototype symbols.
+      distinctResult = correlatedThreeMaterials({ [distinctSymbol]: new Set([d]) })
+      callsAfterDistinctLookup = symbolSpy.mock.calls.length
+    } finally {
+      symbolSpy.mockRestore()
+    }
+
+    expect(secondResult).toEqual([b])
+    expect(thirdResult).toEqual([c])
+    expect(callsAfterCachedLookups).toBe(0)
+    expect(distinctResult).toEqual([d])
+    expect(callsAfterDistinctLookup).toBeGreaterThan(0)
+  })
+
+  it('caches the backingThreeMaterial symbol across materials sharing it', () => {
+    const sharedSymbol = Symbol('backingThreeMaterial')
+    const a = target(0.5)
+    const b = target(0.5)
+    const first = { [sharedSymbol]: a }
+    const second = Object.create({ [sharedSymbol]: b })
+
+    expect(backingThreeMaterial(first)).toBe(a)
+
+    const symbolSpy = vi.spyOn(Object, 'getOwnPropertySymbols')
+    try {
+      expect(backingThreeMaterial(second)).toBe(b)
+      expect(symbolSpy).not.toHaveBeenCalled()
+    } finally {
+      symbolSpy.mockRestore()
+    }
   })
 })
 
