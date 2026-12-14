@@ -7,7 +7,7 @@ import { GUIDE_PATHS } from './guides'
 import { COMPANY_PATHS } from './companyPages'
 import { FAQ_PATHS } from './faqs'
 import { GLOSSARY_INDEX } from './glossary'
-import { hasRussianTwin, ruPath } from './locale'
+import { hasRussianTwin, type Locale, ruPath } from './locale'
 import { FAMILIES } from './families'
 import {
   FILM_SECONDS,
@@ -138,8 +138,9 @@ function isListablePicture(url: string): boolean {
 function wordsChanged(
   path: string,
   items: ReadonlyArray<string | null | undefined> = [],
+  locale: Locale = 'en',
 ): { lastModified?: Date } {
-  const dates = [bylineFor(path)?.changed.on ?? pageDateFor(path)?.on, ...items]
+  const dates = [bylineFor(path, locale)?.changed.on ?? pageDateFor(path, locale)?.on, ...items]
     .map(realDate)
     .filter((date): date is Date => date !== null)
   if (dates.length === 0) return {}
@@ -214,102 +215,126 @@ export function sitemapFor(
       .filter((garment) => garment.category === name)
       .map((garment) => garment.updatedAt)
   }
-  return withRussianTwins(origin, [
-    {
-      url: origin,
-      changeFrequency: 'monthly',
-      priority: 1,
-      ...wordsChanged('/', [...saved, ...quoted]),
-    },
-    {
-      url: `${origin}/products`,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-      ...wordsChanged('/products', saved),
-    },
-    // The buyer pages (2026-09-30), read from the list that holds their words, so a page
-    // the owner approves is offered to crawlers in the same change that creates it.
-    ...FAMILY_PAGES.map((page) => ({
-      url: `${origin}${page.path}`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.8,
-      ...wordsChanged(page.path, [...familySaved(page.familySlug), ...quoted]),
-    })),
-    ...GUIDE_PATHS.map((path) => ({
-      url: `${origin}${path}`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-      ...wordsChanged(path),
-    })),
-    // The policies hub and the approved policies (2026-10-07), from the list that holds
-    // their words, so an approved policy is offered to crawlers in the same change.
-    ...POLICY_PATHS.map((path) => ({
-      url: `${origin}${path}`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-      ...wordsChanged(path),
-    })),
-    // The company pages — careers and community (2026-10-07), same reasoning.
-    ...COMPANY_PATHS.map((path) => ({
-      url: `${origin}${path}`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-      ...wordsChanged(path),
-    })),
-    // The FAQ and the glossary (2026-10-07), from the lists that hold their words.
-    ...[...FAQ_PATHS, GLOSSARY_INDEX.path].map((path) => ({
-      url: `${origin}${path}`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-      ...wordsChanged(path),
-    })),
-    ...articleEntries(origin, '/journal', content.posts),
-    ...articleEntries(origin, '/case-studies', content.caseStudies),
-    // The soccer balls' film watch pages (owner, 11 Dec 2026), each with its video entry. Dated by
-    // their words (`pageDates.ts`) or, when later, the ball's own save: "The ball" is its description.
-    ...FILM_WATCH_PAGES.map((page) => ({
-      url: `${origin}${page.path}`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.5,
-      ...wordsChanged(
-        page.path,
-        garments
-          .filter((garment) => garment.slug === page.slug)
-          .map((garment) => garment.updatedAt),
-      ),
-      videos: filmSitemapVideos(page, 'en'),
-    })),
-    {
-      url: `${origin}/contact`,
-      changeFrequency: 'yearly',
-      priority: 0.5,
-      ...wordsChanged('/contact'),
-    },
-    {
-      url: `${origin}/privacy`,
-      changeFrequency: 'yearly',
-      priority: 0.2,
-      ...wordsChanged('/privacy'),
-    },
-    { url: `${origin}/terms`, changeFrequency: 'yearly', priority: 0.2, ...wordsChanged('/terms') },
-    ...garments.flatMap((garment) => {
-      const colour = garment.defaultColourSlug || garment.colours[0]?.slug
-      if (!colour) return []
-      const changed = realDate(garment.updatedAt)
-      const pictures = [
-        ...new Set(garment.colours.map((each) => each.image?.url ?? '').filter(isListablePicture)),
-      ]
-      return [
-        {
-          url: `${origin}${buildViewerPath(garment.slug, colour, GARMENT_PATH_PREFIX)}`,
-          changeFrequency: 'monthly' as const,
-          priority: 0.7,
-          ...(changed ? { lastModified: changed } : {}),
-          ...(pictures.length > 0 ? { images: pictures } : {}),
-        },
-      ]
-    }),
+  const dynamicItems = new Map<string, ReadonlyArray<string | null | undefined>>([
+    ['/', [...saved, ...quoted]],
+    ['/products', saved],
+    ...FAMILY_PAGES.map(
+      (page) => [page.path, [...familySaved(page.familySlug), ...quoted]] as const,
+    ),
+    ['/journal', (content.posts ?? []).map((article) => article.updatedAt)],
+    ['/case-studies', (content.caseStudies ?? []).map((article) => article.updatedAt)],
+    ...FILM_WATCH_PAGES.map(
+      (page) =>
+        [
+          page.path,
+          garments
+            .filter((garment) => garment.slug === page.slug)
+            .map((garment) => garment.updatedAt),
+        ] as const,
+    ),
   ])
+  return withRussianTwins(
+    origin,
+    [
+      {
+        url: origin,
+        changeFrequency: 'monthly',
+        priority: 1,
+        ...wordsChanged('/', dynamicItems.get('/')),
+      },
+      {
+        url: `${origin}/products`,
+        changeFrequency: 'weekly',
+        priority: 0.8,
+        ...wordsChanged('/products', dynamicItems.get('/products')),
+      },
+      // The buyer pages (2026-09-30), read from the list that holds their words, so a page
+      // the owner approves is offered to crawlers in the same change that creates it.
+      ...FAMILY_PAGES.map((page) => ({
+        url: `${origin}${page.path}`,
+        changeFrequency: 'monthly' as const,
+        priority: 0.8,
+        ...wordsChanged(page.path, dynamicItems.get(page.path)),
+      })),
+      ...GUIDE_PATHS.map((path) => ({
+        url: `${origin}${path}`,
+        changeFrequency: 'monthly' as const,
+        priority: 0.6,
+        ...wordsChanged(path),
+      })),
+      // The policies hub and the approved policies (2026-10-07), from the list that holds
+      // their words, so an approved policy is offered to crawlers in the same change.
+      ...POLICY_PATHS.map((path) => ({
+        url: `${origin}${path}`,
+        changeFrequency: 'monthly' as const,
+        priority: 0.6,
+        ...wordsChanged(path),
+      })),
+      // The company pages — careers and community (2026-10-07), same reasoning.
+      ...COMPANY_PATHS.map((path) => ({
+        url: `${origin}${path}`,
+        changeFrequency: 'monthly' as const,
+        priority: 0.6,
+        ...wordsChanged(path),
+      })),
+      // The FAQ and the glossary (2026-10-07), from the lists that hold their words.
+      ...[...FAQ_PATHS, GLOSSARY_INDEX.path].map((path) => ({
+        url: `${origin}${path}`,
+        changeFrequency: 'monthly' as const,
+        priority: 0.6,
+        ...wordsChanged(path),
+      })),
+      ...articleEntries(origin, '/journal', content.posts),
+      ...articleEntries(origin, '/case-studies', content.caseStudies),
+      // The soccer balls' film watch pages (owner, 11 Dec 2026), each with its video entry. Dated by
+      // their words (`pageDates.ts`) or, when later, the ball's own save: "The ball" is its description.
+      ...FILM_WATCH_PAGES.map((page) => ({
+        url: `${origin}${page.path}`,
+        changeFrequency: 'yearly' as const,
+        priority: 0.5,
+        ...wordsChanged(page.path, dynamicItems.get(page.path)),
+        videos: filmSitemapVideos(page, 'en'),
+      })),
+      {
+        url: `${origin}/contact`,
+        changeFrequency: 'yearly',
+        priority: 0.5,
+        ...wordsChanged('/contact'),
+      },
+      {
+        url: `${origin}/privacy`,
+        changeFrequency: 'yearly',
+        priority: 0.2,
+        ...wordsChanged('/privacy'),
+      },
+      {
+        url: `${origin}/terms`,
+        changeFrequency: 'yearly',
+        priority: 0.2,
+        ...wordsChanged('/terms'),
+      },
+      ...garments.flatMap((garment) => {
+        const colour = garment.defaultColourSlug || garment.colours[0]?.slug
+        if (!colour) return []
+        const changed = realDate(garment.updatedAt)
+        const pictures = [
+          ...new Set(
+            garment.colours.map((each) => each.image?.url ?? '').filter(isListablePicture),
+          ),
+        ]
+        return [
+          {
+            url: `${origin}${buildViewerPath(garment.slug, colour, GARMENT_PATH_PREFIX)}`,
+            changeFrequency: 'monthly' as const,
+            priority: 0.7,
+            ...(changed ? { lastModified: changed } : {}),
+            ...(pictures.length > 0 ? { images: pictures } : {}),
+          },
+        ]
+      }),
+    ],
+    dynamicItems,
+  )
 }
 
 /**
@@ -339,12 +364,16 @@ const FILM_WATCH_BY_PATH = new Map(FILM_WATCH_PAGES.map((page) => [page.path, pa
 
 /**
  * The Russian section (2026-11-15): every listed page that has a Russian twin (`hasRussianTwin`)
- * gains the hreflang pair, and its twin is listed right after it with the same pair, date and
- * priority. Derived from the English entries rather than listed again, so a page added in
- * English cannot be forgotten in Russian. Posts and 3D garment pages have no twin and pass
- * through untouched.
+ * gains the hreflang pair, and its twin is listed right after it with the same pair and priority.
+ * Static pages compute their own Russian `lastModified` from `bylines.ts`/`pageDates.ts` plus any
+ * dynamic item dates, rather than copying English `lastModified`; 3D garment pages keep their
+ * database `updatedAt`. Posts and case studies have no twin and pass through untouched.
  */
-function withRussianTwins(origin: string, english: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
+function withRussianTwins(
+  origin: string,
+  english: MetadataRoute.Sitemap,
+  dynamicItems: ReadonlyMap<string, ReadonlyArray<string | null | undefined>>,
+): MetadataRoute.Sitemap {
   return english.flatMap((entry) => {
     const path = entry.url.slice(origin.length) || '/'
     if (!hasRussianTwin(path)) return [entry]
@@ -354,10 +383,13 @@ function withRussianTwins(origin: string, english: MetadataRoute.Sitemap): Metad
     }
     // A film's Russian page describes its video in Russian.
     const film = FILM_WATCH_BY_PATH.get(path)
+    const hasStaticRuDate = Boolean(bylineFor(path, 'ru') || pageDateFor(path, 'ru'))
+    const ruModified = hasStaticRuDate ? wordsChanged(path, dynamicItems.get(path), 'ru') : {}
     return [
       { ...entry, alternates },
       {
         ...entry,
+        ...ruModified,
         url: at(ruPath(path)),
         alternates,
         ...(film ? { videos: filmSitemapVideos(film, 'ru') } : {}),

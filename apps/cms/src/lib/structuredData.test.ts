@@ -625,13 +625,19 @@ describe('a buyer guide’s Article data', () => {
       expect(data.dateModified).toBe(BYLINES[entry.path]?.changed.on)
       expect(data.image?.[0]?.url).toBe(shareImageUrl(shareCardFor(entry.path), SITE_ORIGIN))
     }
-    // Russian guides also emit headline = metaTitleOf(entry) with inLanguage: 'ru'.
+    // Russian guides emit headline = metaTitleOf(entry), inLanguage: 'ru', and Russian dateModified.
+    let distinctDates = 0
     for (const entry of [...GUIDES_RU, ...LIBRARY_GUIDES_RU]) {
       const data = guideArticleJsonLd(entry, 'ru')
+      const byline = BYLINES[entry.path]
       expect(data['@type']).toBe('Article')
       expect(data.headline).toBe(metaTitleOf(entry))
+      expect(data.datePublished).toBe(byline?.published)
+      expect(data.dateModified).toBe(byline?.changedRu.on)
       expect(data).toHaveProperty('inLanguage', 'ru')
+      if (byline && byline.changed.on !== byline.changedRu.on) distinctDates += 1
     }
+    expect(distinctDates).toBeGreaterThan(0)
   })
 
   // NEGATIVE CONTROL: if guideArticleJsonLd ignored metaTitle and emitted guide.title,
