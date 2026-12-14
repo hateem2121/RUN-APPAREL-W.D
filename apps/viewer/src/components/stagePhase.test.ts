@@ -72,8 +72,8 @@ describe('stagePhase', () => {
 })
 
 /**
- * TRY 3D AGAIN — issue #41. A stalled download is the ONE poster a visitor may leave: a network route can
- * recover, a device that has no WebGL or lost its context cannot, so those stay terminal exactly as before.
+ * TRY 3D AGAIN — issue #41 + WebGL recovery. Stalled, connection-failed, and context-lost posters
+ * may leave for `loading` on an explicit visitor press; permanent states stay terminal.
  */
 describe('retry', () => {
   it('leaves a stalled poster for loading', () => {
@@ -82,15 +82,26 @@ describe('retry', () => {
     })
   })
 
-  it.each(['no-model', 'no-webgl', 'module-failed', 'context-lost', 'load-failed'] as const)(
-    'cannot resurrect a %s poster',
-    (reason) => {
-      expect(stagePhase({ kind: 'poster', reason }, { type: 'retry' })).toEqual({
-        kind: 'poster',
-        reason,
-      })
-    },
-  )
+  it('leaves a context-lost poster for loading while still ignoring automatic events', () => {
+    const lost = { kind: 'poster', reason: 'context-lost' } as const
+    expect(stagePhase(lost, { type: 'loaded' })).toEqual(lost)
+    expect(stagePhase(lost, { type: 'swap-started' })).toEqual(lost)
+    expect(stagePhase(lost, { type: 'retry' })).toEqual({ kind: 'loading' })
+  })
+
+  it.each([
+    'no-model',
+    'no-webgl',
+    'module-failed',
+    'load-failed',
+    'coming-soon',
+    'crawler',
+  ] as const)('cannot resurrect a %s poster', (reason) => {
+    expect(stagePhase({ kind: 'poster', reason }, { type: 'retry' })).toEqual({
+      kind: 'poster',
+      reason,
+    })
+  })
 
   it('is ignored outside a poster', () => {
     expect(stagePhase({ kind: 'loading' }, { type: 'retry' })).toEqual({ kind: 'loading' })
