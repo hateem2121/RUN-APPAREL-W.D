@@ -30,7 +30,11 @@ function sharedFocusRules(css: string): string[] {
 
 /** Every declaration block for `.btn--action-glow` (at top level or inside an @media block). */
 function actionGlowRules(css: string): string[] {
-  return [...css.matchAll(/(?:^|[{}])\s*\.btn--action-glow\s*\{([^}]*)\}/g)].map((m) => m[1] ?? '')
+  return [
+    ...css.matchAll(
+      /(?:^|[{}])\s*(?::root(?:\[[^\]]+\]|:not\(\[[^\]]+\]\))\s+)?\.btn--action-glow(?::not\(:focus-visible\))?\s*\{([^}]*)\}/g,
+    ),
+  ].map((m) => m[1] ?? '')
 }
 
 /** Every declaration block for `.btn--action-glow:focus-visible`. */
