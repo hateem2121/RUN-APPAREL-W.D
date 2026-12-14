@@ -61,7 +61,60 @@ const RETRY_ATTEMPTS = 1
 export const SERVER_RETRY_DELAY_MS = 2000
 export const SERVER_RETRY_JITTER_MS = 500
 
-const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+function abortReason(signal: AbortSignal, fallback?: unknown): unknown {
+  if (signal.reason !== undefined) return signal.reason
+  if (fallback !== undefined) return fallback
+  return new DOMException('The operation was aborted.', 'AbortError')
+}
+
+function combineSignals(
+  timeoutSignal: AbortSignal | undefined,
+  callerSignal: AbortSignal | undefined,
+): { signal: AbortSignal | undefined; cleanup: () => void } {
+  if (!callerSignal) return { signal: timeoutSignal, cleanup: () => {} }
+  if (!timeoutSignal) return { signal: callerSignal, cleanup: () => {} }
+  if (typeof AbortSignal.any === 'function') {
+    return { signal: AbortSignal.any([timeoutSignal, callerSignal]), cleanup: () => {} }
+  }
+  const controller = new AbortController()
+  const forward = (source: AbortSignal) => () => {
+    if (!controller.signal.aborted) controller.abort(abortReason(source))
+  }
+  const onTimeout = forward(timeoutSignal)
+  const onCaller = forward(callerSignal)
+  if (timeoutSignal.aborted) {
+    onTimeout()
+  } else if (callerSignal.aborted) {
+    onCaller()
+  } else {
+    timeoutSignal.addEventListener('abort', onTimeout, { once: true })
+    callerSignal.addEventListener('abort', onCaller, { once: true })
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      timeoutSignal.removeEventListener('abort', onTimeout)
+      callerSignal.removeEventListener('abort', onCaller)
+    },
+  }
+}
+
+const pause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortReason(signal))
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(abortReason(signal!))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 
 /**
  * Why the payload could not be fetched — and it matters because the viewer used to
@@ -124,35 +177,51 @@ function transportKind(): ViewerFetchFailure {
 export async function fetchViewerData(
   productSlug: string,
   colourSlug: string | null,
+  signal?: AbortSignal,
 ): Promise<ViewerApiResponse> {
+  if (signal?.aborted) throw abortReason(signal)
   const url = `${API_BASE}${viewerApiPath(productSlug, colourSlug)}`
 
   let lastError: unknown
   for (let attempt = 0; attempt <= RETRY_ATTEMPTS; attempt++) {
+    if (signal?.aborted) throw abortReason(signal)
+    // AbortSignal.timeout is supported by every browser that can run WebGL 2
+    // here; guarded anyway because jsdom in the unit suite has shipped without
+    // it, and an undefined `signal` is simply "no timeout" rather than a throw.
+    const { signal: requestSignal, cleanup } = combineSignals(
+      AbortSignal.timeout?.(REQUEST_TIMEOUT_MS),
+      signal,
+    )
     let res: Response
     try {
       res = await fetch(url, {
         headers: { accept: 'application/json' },
-        // AbortSignal.timeout is supported by every browser that can run WebGL 2
-        // here; guarded anyway because jsdom in the unit suite has shipped without
-        // it, and an undefined `signal` is simply "no timeout" rather than a throw.
-        signal: AbortSignal.timeout?.(REQUEST_TIMEOUT_MS),
+        signal: requestSignal,
       })
     } catch (error) {
+      if (signal?.aborted) throw abortReason(signal, error)
       // Timeout, offline, DNS, CORS preflight failure — no response exists.
       lastError = error
       continue
+    } finally {
+      cleanup()
+    }
+    if (signal?.aborted) {
+      void res.body?.cancel().catch(() => {})
+      throw abortReason(signal)
     }
     if (res.status >= 500 && attempt < RETRY_ATTEMPTS) {
       // The failed answer's body is never read; release it rather than hold the connection.
       void res.body?.cancel().catch(() => {})
-      await pause(SERVER_RETRY_DELAY_MS + Math.random() * SERVER_RETRY_JITTER_MS)
+      await pause(SERVER_RETRY_DELAY_MS + Math.random() * SERVER_RETRY_JITTER_MS, signal)
       continue
     }
     if (!res.ok && res.status !== 404) {
       throw new ViewerFetchError('server', `Viewer API responded ${res.status}`)
     }
-    return (await res.json()) as ViewerApiResponse
+    const payload = (await res.json()) as ViewerApiResponse
+    if (signal?.aborted) throw abortReason(signal)
+    return payload
   }
   // The message keeps the underlying error's text — it is what reaches the
   // diagnostic beacon, and "TimeoutError: signal timed out" and "Failed to fetch"

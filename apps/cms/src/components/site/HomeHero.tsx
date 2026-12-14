@@ -1,3 +1,4 @@
+import { HeadlineFonts } from './HeadlineFonts'
 import { IntentLink as Link } from './IntentLink'
 import { FACTS, WHAT_WE_ARE, WHAT_WE_MAKE } from '../../lib/companyFacts'
 import { WHAT_WE_ARE_RU, WHAT_WE_MAKE_RU } from '../../lib/companyFacts.ru'
@@ -94,7 +95,8 @@ export function HomeHero({ locale = 'en' }: { locale?: Locale } = {}) {
             <span className="label__tail">Start from {minimum} pieces per style ]</span>
           </p>
         )}
-        {/* `hero-home`: stand-in faces sized to these words, so the font swap moves nothing (site.css). */}
+        {/* `hero-home`: preloaded no-swap optional headline fonts, so mobile never shifts (site.css, HeadlineFonts.tsx). */}
+        <HeadlineFonts locale={locale} />
         {ru ? (
           <h1 className="display display--hero hero-home">
             Шьём на заказ. <span className="serif-accent">Шьём на совесть.</span>

@@ -558,7 +558,7 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     }
     // Not vacuous: guides do carry the line, in both languages.
     expect(withTheLine).toEqual({ en: 12, ru: 12 })
-  })
+  }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 586 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 
   it('draws the labels guide’s line once where its sections held it many times', () => {
     const guide = guideAt('/guides/clothing-labels')
@@ -657,15 +657,25 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     const html = render(guideAt('/guides/sportswear-compliance-by-market'))
     expect(html).toContain('class="guide-table guide-table--stack"')
     expect(html).toContain('data-label="European Union"')
-    // The fabrics guide's 3-column GSM table stacks inside .guide-table-wrap with data-label.
+    // The fabrics guide's 3-column GSM table wraps in .guide-table-wrap with data-label and
+    // explicit ARIA table roles so stacked mobile blocks keep screen reader table navigation.
     const fabrics = render(guideAt('/guides/sportswear-fabrics-and-weights'))
     expect(fabrics).toContain(
-      '<div class="guide-table-wrap"><table class="guide-table guide-table--stack">',
+      '<div class="guide-table-wrap"><table class="guide-table guide-table--stack" role="table">',
     )
-    expect(fabrics).toContain('data-label="GSM"')
-    expect(fabrics).toContain('data-label="Ounces per square yard"')
-    // Two-column tables stay unstacked tables, with no labels.
-    expect(render(guideAt('/guides/garment-printing-methods'))).not.toContain('guide-table--stack')
+    expect(fabrics).toContain('<thead role="rowgroup"><tr role="row">')
+    expect(fabrics).toContain('<th scope="col" role="columnheader">')
+    expect(fabrics).toContain('<tbody role="rowgroup"><tr role="row">')
+    expect(fabrics).toContain('<th scope="row" role="rowheader">')
+    expect(fabrics).toContain('role="cell" data-label="GSM"')
+    expect(fabrics).toContain('role="cell" data-label="Ounces per square yard"')
+    // Two-column tables stay unstacked tables, with no labels and no explicit ARIA role overrides.
+    const printing = render(guideAt('/guides/garment-printing-methods'))
+    const printingTable = /<table\b[^>]*>[\s\S]*?<\/table>/.exec(printing)?.[0] ?? ''
+    expect(printingTable).not.toBe('')
+    expect(printingTable).not.toContain('guide-table--stack')
+    expect(printingTable).not.toContain('data-label=')
+    expect(printingTable).not.toMatch(/\brole="/)
   })
 
   // NEGATIVE CONTROL, run both ways: each reason to stack is seen, and a short table is left alone.
@@ -985,7 +995,7 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
         templatePaths.has(path),
       )
     }
-  })
+  }, 20_000) // renders every EN guide + 8 RU guides via renderToStaticMarkup: 347 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 })
 
 describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
@@ -1027,7 +1037,7 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
         }
       }
     }
-  })
+  }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 755 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 
   // NEGATIVE CONTROL: a guide with fewer than 6 sections omits the mid-guide CTA band.
   it('omits the mid-guide CTA band on a guide with fewer than 6 sections', () => {

@@ -143,7 +143,6 @@ function StageStatusLiveRegion({
   loading,
   modelLoaded,
   swapping,
-  actionStatus,
   productName,
   colourDisplayName,
 }: {
@@ -152,7 +151,6 @@ function StageStatusLiveRegion({
   loading: boolean
   modelLoaded: boolean
   swapping: boolean
-  actionStatus: string
   productName: string
   colourDisplayName: string
 }) {
@@ -160,7 +158,6 @@ function StageStatusLiveRegion({
     // The picture first: while it shows, the 3D downloading behind it is not news.
     if (showHd) return words().announceShowingPicture(productName, colourDisplayName)
     if (!loading) {
-      if (actionStatus) return actionStatus
       return modelLoaded ? words().announceShowing(productName, colourDisplayName) : ''
     }
     const snapshot = store.getSnapshot()
@@ -298,8 +295,15 @@ export function Stage({
    */
   const dyeRef = useRef<HTMLCanvasElement | null>(null)
   /** The dye running on the garment and the colour it is taking it to (the colour effect below). */
-  const dyeRunRef = useRef<{ run: DyeRun; target: string } | null>(null)
-  useEffect(() => () => dyeRunRef.current?.run.cancel(), [])
+  const dyeRunRef = useRef<{ run: DyeRun; target: string; stopApplied: () => void } | null>(null)
+  useEffect(
+    () => () => {
+      dyeRunRef.current?.stopApplied()
+      dyeRunRef.current?.run.cancel()
+      dyeRunRef.current = null
+    },
+    [],
+  )
   // The HD picture's dye: its own layer, a copy of the picture last drawn, and that picture's address.
   const hdRef = useRef<HTMLImageElement | null>(null)
   const hdDyeRef = useRef<HTMLCanvasElement | null>(null)
@@ -341,6 +345,7 @@ export function Stage({
   const swapping = isSwapping(phase)
   const stalled = phase.kind === 'poster' && phase.reason === 'stalled'
   const connectionFailed = phase.kind === 'poster' && phase.reason === 'connection-failed'
+  const contextLost = phase.kind === 'poster' && phase.reason === 'context-lost'
   const comingSoon = phase.kind === 'poster' && phase.reason === 'coming-soon'
   // App.tsx keeps the garment's facts out of the corners while there is no garment (polish D10).
   useEffect(() => {
@@ -424,6 +429,44 @@ export function Stage({
    * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
+  const [actionStatus, setActionStatus] = useState('')
+  const actionStatusRafRef = useRef<number | null>(null)
+  const clearActionStatus = useCallback(() => {
+    if (actionStatusRafRef.current !== null) {
+      cancelAnimationFrame(actionStatusRafRef.current)
+      actionStatusRafRef.current = null
+    }
+    setActionStatus('')
+  }, [])
+  const announceAction = useCallback((message: string) => {
+    if (actionStatusRafRef.current !== null) {
+      cancelAnimationFrame(actionStatusRafRef.current)
+      actionStatusRafRef.current = null
+    }
+    setActionStatus('')
+    actionStatusRafRef.current = requestAnimationFrame(() => {
+      actionStatusRafRef.current = null
+      setActionStatus(message)
+    })
+  }, [])
+  /**
+   * Downloaded GLB blob retained for the active `glbUrl` so WebGL context recovery
+   * (`webglcontextrestored` or manual TRY 3D AGAIN) reuses the already-fetched bytes via a fresh
+   * object URL instead of re-downloading 2–10 MB over the network. Cleared when `glbUrl` changes,
+   * on unmount, or on a non-context-loss load error.
+   */
+  const cachedGlbRef = useRef<{ url: string; blob: Blob } | null>(null)
+  useEffect(
+    () => () => {
+      cachedGlbRef.current = null
+    },
+    [],
+  )
+  useEffect(() => {
+    if (cachedGlbRef.current && cachedGlbRef.current.url !== glbUrl) {
+      cachedGlbRef.current = null
+    }
+  }, [glbUrl])
   /**
    * Clear downloaded-model and progress state before starting a fresh load (WebGL context loss,
    * context restore, or manual retry). Without this, `resolvedSrc` keeps a revoked blob URL,
@@ -431,13 +474,17 @@ export function Stage({
    * download leaves `downloadAttempt > 1` so `retryWaiting` flashes during `pictureHeadStart`.
    */
   const resetModelLoadState = useCallback(() => {
+    dyeRunRef.current?.stopApplied()
+    dyeRunRef.current?.run.cancel()
+    dyeRunRef.current = null
     loadedSrcRef.current = null
     downloadTotalRef.current = 0
     downloadLoadedRef.current = 0
     setResolvedSrc(null)
     progressStore.reset()
     setNotice(null)
-  }, [progressStore])
+    clearActionStatus()
+  }, [progressStore, clearActionStatus])
 
   // Attempt 3D only when the device/browser/network can carry it.
   //
@@ -808,6 +855,7 @@ export function Stage({
           return
         }
 
+        cachedGlbRef.current = null
         if (!loadedSrcRef.current) {
           dispatchPhase({ type: 'load-failed', reason: 'load-failed' })
         } else {
@@ -994,41 +1042,60 @@ export function Stage({
         setNotice(null)
         return
       }
+      // Superseding an in-flight colourway switch: detach its pending `variant-applied` listener
+      // immediately so an intermediate event cannot resolve or leak.
+      current?.stopApplied()
       const layer = dyeRef.current
-      const old = document.createElement('canvas')
-      const applied = new Promise((done) =>
-        mv.addEventListener('variant-applied', done, { once: true }),
-      )
-      const run =
-        layer &&
+      const canPlayDye =
+        Boolean(layer) &&
         appliedVariantRef.current !== null &&
         mv.variantName !== target &&
         !reduceMotion &&
-        !canvasRef.current?.hasAttribute('data-hd') &&
-        copyModelFrame(mv, old)
-          ? playDye({
-              layer,
-              old,
-              point: dotIn(layer, displayed.slug),
-              swatch: displayed.hexSwatch || null,
-              kind: chosen ? 'full' : 'short',
-              timing: readDyeTiming((token) => getComputedStyle(layer).getPropertyValue(token)),
-              gate: { until: applied, at: DYE_GATE },
-            })
-          : null
-      if (!run) current?.run.cancel()
+        !canvasRef.current?.hasAttribute('data-hd')
+      let old: HTMLCanvasElement | null = null
+      if (canPlayDye) {
+        old = document.createElement('canvas')
+        if (!copyModelFrame(mv, old)) old = null
+      }
+      let mine: { run: DyeRun; target: string; stopApplied: () => void } | null = null
+      if (layer && old) {
+        let stopApplied = () => {}
+        const applied = new Promise<void>((done) => {
+          const onVariantApplied = () => {
+            if (mv.variantName !== target) return
+            stopApplied()
+            done()
+          }
+          stopApplied = () => {
+            mv.removeEventListener('variant-applied', onVariantApplied)
+          }
+          mv.addEventListener('variant-applied', onVariantApplied)
+        })
+        const run = playDye({
+          layer,
+          old,
+          point: dotIn(layer, displayed.slug),
+          swatch: displayed.hexSwatch || null,
+          kind: chosen ? 'full' : 'short',
+          timing: readDyeTiming((token) => getComputedStyle(layer).getPropertyValue(token)),
+          gate: { until: applied, at: DYE_GATE },
+        })
+        mine = { run, target, stopApplied }
+      }
+      if (!mine) current?.run.cancel()
       appliedVariantRef.current = target
-      const mine = run ? { run, target } : null
       dyeRunRef.current = mine
       if (mine) {
+        const active = mine
         // Applied only while this is still the newest colour: a newer one applies its own.
-        mine.run.firstFrame.then(() =>
+        active.run.firstFrame.then(() =>
           requestAnimationFrame(() => {
-            if (dyeRunRef.current === mine) mv.variantName = target
+            if (dyeRunRef.current === active) mv.variantName = target
           }),
         )
-        mine.run.finished.then(() => {
-          if (dyeRunRef.current === mine) dyeRunRef.current = null
+        active.run.finished.finally(() => {
+          active.stopApplied()
+          if (dyeRunRef.current === active) dyeRunRef.current = null
         })
       } else {
         mv.variantName = target
@@ -1105,6 +1172,25 @@ export function Stage({
     let cancelled = false
     let objectUrl: string | null = null
     const controller = new AbortController()
+
+    const cached = cachedGlbRef.current
+    if (cached && cached.url === glbUrl) {
+      downloadStartedAtRef.current = performance.now()
+      downloadTotalRef.current = cached.blob.size
+      downloadLoadedRef.current = cached.blob.size
+      progressStore.update({
+        bytesLoaded: cached.blob.size,
+        bytesTotal: cached.blob.size,
+        rate: null,
+      })
+      objectUrl = URL.createObjectURL(cached.blob)
+      setResolvedSrc(objectUrl)
+      return () => {
+        cancelled = true
+        controller.abort()
+        if (objectUrl) URL.revokeObjectURL(objectUrl)
+      }
+    }
 
     downloadTotalRef.current = 0
     downloadLoadedRef.current = 0
@@ -1212,6 +1298,7 @@ export function Stage({
             committedLoaded = latestLoaded
             committedTotal = latestTotal
           }
+          cachedGlbRef.current = { url: glbUrl, blob }
           objectUrl = URL.createObjectURL(blob)
           setResolvedSrc(objectUrl)
         })
@@ -1311,7 +1398,6 @@ export function Stage({
   maxFovDegRef.current = maxFovDeg
   const [moveOpen, setMoveOpen] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
-  const [actionStatus, setActionStatus] = useState('')
 
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
@@ -1346,7 +1432,7 @@ export function Stage({
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
     setZoomBounds({ canZoomIn: !next.atMin, canZoomOut: !next.atMax })
-    setActionStatus(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
+    announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
     dismissCue()
   }
 
@@ -1394,7 +1480,7 @@ export function Stage({
 
   const resetView = () => {
     applyView('front')
-    setActionStatus(words().announceViewReset)
+    announceAction(words().announceViewReset)
   }
 
   /*
@@ -1409,6 +1495,20 @@ export function Stage({
   const [hdShown, setHdShown] = useState(false)
   const hdPicture = selected.renderScreen ?? selected.render ?? null
   const showHd = hdShown && hdPicture !== null && !fallback
+
+  useEffect(() => {
+    if (fallback || showHd) clearActionStatus()
+  }, [fallback, showHd, clearActionStatus])
+
+  useEffect(
+    () => () => {
+      if (actionStatusRafRef.current !== null) {
+        cancelAnimationFrame(actionStatusRafRef.current)
+        actionStatusRafRef.current = null
+      }
+    },
+    [],
+  )
 
   /**
    * Show the cue only if nobody has touched the garment for a few seconds, then
@@ -2145,9 +2245,10 @@ export function Stage({
               {notice ?? (fallback ? failureNotice : '')}
             </p>
             {/*
-            TRY 3D AGAIN: only a stall or temporary connection failure. Device limits,
-            malformed files and permanent responses remain terminal. A visitor's press
-            starts a fresh, bounded download and restores focus to the stage.
+            TRY 3D AGAIN: a stall, temporary connection failure, or lost WebGL context. Device
+            limits without WebGL, malformed files and permanent responses remain terminal. A
+            visitor's press starts a fresh, bounded download (or reuses the cached GLB after
+            context loss) and restores focus to the stage.
 
             ⚠️ FOCUS: the press unmounts the button, which would drop a keyboard
             visitor's focus to <body>. It goes to the stage instead — where the model
@@ -2155,11 +2256,13 @@ export function Stage({
             scroll call (apps/viewer/CLAUDE.md). The stage is made focusable only for
             that moment (tabindex -1, removed on blur), so it never joins the tab order.
           */}
-            {(stalled || connectionFailed) && (
+            {(stalled || connectionFailed || contextLost) && (
               <button
                 type="button"
                 className="stage__retry"
                 onClick={() => {
+                  stopRestoreWatchRef.current?.()
+                  stopRestoreWatchRef.current = null
                   resetModelLoadState()
                   dispatchPhase({ type: 'retry' })
                   const canvas = canvasRef.current
@@ -2253,7 +2356,6 @@ export function Stage({
           loading={loading}
           modelLoaded={modelLoaded}
           swapping={swapping}
-          actionStatus={actionStatus}
           productName={product.productName}
           colourDisplayName={selected.displayName}
         />
@@ -2261,6 +2363,12 @@ export function Stage({
             announce 3D fallback and download failures without F103 `hidden`-toggle loss. */}
         <p className="visually-hidden" role="status" data-stage-error-live="">
           {notice ?? (fallback ? failureNotice : '')}
+        </p>
+        {/* Always mounted and never `hidden`, so repeated camera actions (zoom, reset) announce
+            independently without blocking colourway updates in the primary status region or
+            suffering F103 `hidden`-toggle loss on iOS VoiceOver. */}
+        <p className="visually-hidden" role="status" data-stage-action-live="">
+          {actionStatus}
         </p>
         {/* ONE instruction, and it names the keyboard.
             Three overlapping strings described this object — this one, the

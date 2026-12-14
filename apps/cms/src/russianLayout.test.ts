@@ -45,4 +45,12 @@ describe('the Russian layout mirrors the English one (2026-11-15)', () => {
     expect(russian).toContain('<html lang="ru"')
     expect(english).toContain('<html lang="en"')
   })
+
+  it('uses HOME_TITLE_RU as the default title, mirroring HOME_TITLE in English', () => {
+    expect(english).toContain("import { HOME_TITLE } from '../../lib/pageDescriptions'")
+    expect(english).toContain('default: HOME_TITLE,')
+    expect(russian).toContain("import { HOME_TITLE_RU } from '../../lib/pageDescriptions.ru'")
+    expect(russian).toContain('default: HOME_TITLE_RU,')
+    expect(russian).not.toContain('RU_HOME_TITLE')
+  })
 })

@@ -61,12 +61,21 @@ export function FooterGlow() {
     let lastOverAt = Number.NEGATIVE_INFINITY
     let lastPoint: CursorPoint | null = null
     let settle = 0
+    let unsubscribe: (() => void) | null = null
 
     const light = (point: CursorPoint) => {
       lastPoint = point
       window.clearTimeout(settle)
+      settle = 0
+
+      // Read phase: measure geometry and hit-test before any style or dataset writes
+      // so the browser does not run forced synchronous layouts mid-frame.
       const r = slab.getBoundingClientRect()
       const on = point.placed && inside(r, point.x, point.y)
+      const under = on ? document.elementFromPoint(point.x, point.y) : null
+      const markRect = on && mark && lit ? mark.getBoundingClientRect() : null
+
+      // Write phase: apply all attribute and CSS custom property mutations together.
       if (on !== glowOn) {
         glowOn = on
         slab.dataset.glow = String(on)
@@ -78,7 +87,6 @@ export function FooterGlow() {
       slab.style.setProperty('--gx', `${point.x - r.left}px`)
       slab.style.setProperty('--gy', `${point.y - r.top}px`)
 
-      const under = document.elementFromPoint(point.x, point.y)
       const overNow = Boolean(under && slab.contains(under) && under.closest(CONTENT))
       if (overNow) lastOverAt = point.now
       const lingering = !overNow && point.now - lastOverAt < LINGER_MS
@@ -93,21 +101,53 @@ export function FooterGlow() {
         )
       }
 
-      if (mark && lit) {
-        const m = mark.getBoundingClientRect()
-        if (inside(m, point.x, point.y)) {
-          lit.style.setProperty('--mx', `${point.x - m.left}px`)
-          lit.style.setProperty('--my', `${point.y - m.top}px`)
+      if (mark && lit && markRect) {
+        if (inside(markRect, point.x, point.y)) {
+          lit.style.setProperty('--mx', `${point.x - markRect.left}px`)
+          lit.style.setProperty('--my', `${point.y - markRect.top}px`)
           mark.dataset.lit = 'true'
         } else if (mark.dataset.lit === 'true') {
           mark.dataset.lit = 'false'
         }
       }
     }
-    const unsubscribe = subscribeToCursor(light)
-    return () => {
+
+    const start = () => {
+      if (!unsubscribe) unsubscribe = subscribeToCursor(light)
+    }
+
+    const stop = () => {
+      if (unsubscribe) {
+        unsubscribe()
+        unsubscribe = null
+      }
       window.clearTimeout(settle)
-      unsubscribe()
+      settle = 0
+      glowOn = false
+      lastOverAt = Number.NEGATIVE_INFINITY
+      if (slab.dataset.glow === 'true') slab.dataset.glow = 'false'
+      if (slab.dataset.over === 'true') slab.dataset.over = 'false'
+      if (mark?.dataset.lit === 'true') mark.dataset.lit = 'false'
+    }
+
+    let observer: IntersectionObserver | null = null
+    if (typeof IntersectionObserver === 'undefined') {
+      start()
+    } else {
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) start()
+          else stop()
+        }
+      })
+      observer.observe(slab)
+    }
+
+    return () => {
+      observer?.disconnect()
+      window.clearTimeout(settle)
+      unsubscribe?.()
+      unsubscribe = null
     }
   }, [])
 
