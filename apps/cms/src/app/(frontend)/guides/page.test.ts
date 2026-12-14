@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../../scripts/strip-until-stable.mjs'
 import { describe, expect, it } from 'vitest'
 import { FAMILY_PAGES } from '../../../lib/familyPages'
-import { GUIDES } from '../../../lib/guides'
+import { GUIDES, GUIDES_INDEX } from '../../../lib/guides'
+import { GUIDES_INDEX_RU } from '../../../lib/i18n/ruNames'
+import { SITE_ORIGIN, metaTitleOf } from '../../../lib/seo'
+import RussianGuidesPage from '../../(ru)/ru/guides/page'
 import GuidesPage from './page'
 
 /**
@@ -136,5 +139,73 @@ describe('the guides index lists each guide once (VA-47)', () => {
     expect(problemsWith(nested)).toContain(`the link to ${first.path} holds something interactive`)
     const two = `<ul><li class="panel guide-card"><a href="${first.path}">${first.title}</a><a href="/x">x</a></li></ul>`
     expect(problemsWith(two)).toContain('card 1 holds 2 links, not one')
+  })
+})
+
+const jsonLdBlocksIn = (html: string): Record<string, unknown>[] =>
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+    (match) => JSON.parse(match[1] ?? '{}') as Record<string, unknown>,
+  )
+
+describe('the guides hub emits BreadcrumbList and CollectionPage JSON-LD in both languages', () => {
+  it('emits BreadcrumbList (Home › Guides) and CollectionPage (30 guides) on /guides', () => {
+    const blocks = jsonLdBlocksIn(renderToStaticMarkup(createElement(GuidesPage)))
+    const breadcrumb = blocks.find((block) => block['@type'] === 'BreadcrumbList')
+    expect(breadcrumb).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE_ORIGIN}/guides` },
+      ],
+    })
+    const collection = blocks.find((block) => block['@type'] === 'CollectionPage')
+    expect(collection).toMatchObject({
+      '@type': 'CollectionPage',
+      '@id': `${SITE_ORIGIN}/guides#page`,
+      url: `${SITE_ORIGIN}/guides`,
+      name: metaTitleOf(GUIDES_INDEX),
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      mainEntity: { '@type': 'ItemList', numberOfItems: GUIDES.length },
+    })
+  })
+
+  it('emits Russian BreadcrumbList (Главная › Руководства) and CollectionPage on /ru/guides', () => {
+    const blocks = jsonLdBlocksIn(renderToStaticMarkup(createElement(RussianGuidesPage)))
+    const breadcrumb = blocks.find((block) => block['@type'] === 'BreadcrumbList')
+    expect(breadcrumb).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_ORIGIN}/ru` },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Руководства',
+          item: `${SITE_ORIGIN}/ru/guides`,
+        },
+      ],
+    })
+    const collection = blocks.find((block) => block['@type'] === 'CollectionPage')
+    expect(collection).toMatchObject({
+      '@type': 'CollectionPage',
+      '@id': `${SITE_ORIGIN}/ru/guides#page`,
+      url: `${SITE_ORIGIN}/ru/guides`,
+      name: metaTitleOf(GUIDES_INDEX_RU),
+      inLanguage: 'ru',
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      mainEntity: { '@type': 'ItemList', numberOfItems: GUIDES.length },
+    })
+  })
+
+  // NEGATIVE CONTROL: stripping JSON-LD scripts from the rendered HTML is caught.
+  it('negative control: detects when BreadcrumbList or CollectionPage is omitted', () => {
+    const html = renderToStaticMarkup(createElement(GuidesPage))
+    const stripped = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+    expect(jsonLdBlocksIn(html).map((block) => block['@type'])).toEqual([
+      'BreadcrumbList',
+      'CollectionPage',
+    ])
+    expect(jsonLdBlocksIn(stripped)).toEqual([])
   })
 })

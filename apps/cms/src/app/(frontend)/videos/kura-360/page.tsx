@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { FilmWatchPage } from '../../../../components/site/FilmWatchPage'
 import { getProductCards } from '../../../../lib/content'
-import { filmWatchAt, filmWatchWords } from '../../../../lib/filmWatch'
-import { buildMetadata } from '../../../../lib/seo'
+import { filmWatchAt, filmWatchMetadata } from '../../../../lib/filmWatch'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
@@ -17,11 +16,7 @@ export const dynamic = 'force-dynamic'
  */
 const PATH = '/videos/kura-360'
 
-export const metadata: Metadata = buildMetadata({
-  title: filmWatchWords(filmWatchAt(PATH)).title,
-  description: filmWatchWords(filmWatchAt(PATH)).description,
-  path: PATH,
-})
+export const metadata: Metadata = filmWatchMetadata(filmWatchAt(PATH))
 
 // The live catalogue, for "The ball" section only. It never throws: with no catalogue, or no KURA in
 // it, the film and its links still draw.

@@ -112,14 +112,13 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
 
 /**
- * The soccer balls' film watch pages, `/videos/<ball>-360` (owner, 11 Dec 2026): the words the owner
- * approved that day, first published at 20:58:24. Laid out film beside words on a computer at
- * 22:30:26 (owner, "Film and text side by side"; the page component's source is in the fingerprint),
- * "The ball" made a small mono label at 23:40:55 (owner, "Smaller label, with space"), and the
- * search descriptions trimmed within 160 characters on 12 Dec 2026.
- * The time from `date` when the page last changed.
+ * Hub JSON-LD and video still metadata override (2026-12-14): BreadcrumbList on /products, /contact
+ * and /guides, CollectionPage + ItemList on /guides, and dedicated studio still metadata on all
+ * four `/videos/<ball>-360` routes. Measured `Asia/Karachi` time from `date`. Replaced
+ * `FILM_WATCH` (2026-12-12T15:48:00+05:00) and `GUIDE_HEADLINES_AND_JSONLD`
+ * (2026-12-12T15:57:21+05:00), whose last uses these were.
  */
-const FILM_WATCH = '2026-12-12T15:48:00+05:00'
+const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T08:41:50+05:00'
 
 /**
  * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
@@ -136,12 +135,6 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
  */
 const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
 
-/**
- * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
- * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
- */
-const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
-
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 12 Dec 2026: merged HomePage `locale` for `websiteJsonLd(settings, locale)`
   // (2026-12-12T15:56:55+05:00) with mobile sticky contact bar and `/contact` CTA routing
@@ -155,7 +148,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 13 Dec 2026: merged mobile sticky contact bar closing CTA with ProductsFilm.tsx reduced-motion
   // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
   // (ProductsFilm.tsx play() guard).
-  '/products': page('2026-12-13T01:47:18+05:00', '882dfc88fa0d'),
+  '/products': page(HUB_JSONLD_AND_VIDEO_STILLS, 'b22086ebc14a'),
   // 12 Dec 2026: merged `/contact` CTA routing with `data-contact-place="closing"` (#683) and
   // new-tab WhatsApp indicator on FamilyLanding.tsx (#729); before: 10 Dec 2026 (client quotes
   // and "Request a sample", PARSER_FINGERPRINT).
@@ -168,7 +161,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/private-label-casual-wear-manufacturer': page(MOBILE_CONTACT_ROUTING, '3179ee8195b8'),
   // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
   // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
+  '/guides': page(HUB_JSONLD_AND_VIDEO_STILLS, '9411ad6712b7'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
@@ -195,7 +188,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (PARSER_FINGERPRINT). Before: "What happens next" beside the form (owner,
   // 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the wide
   // AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-12T23:17:24+05:00', '79b3471e3210'),
+  '/contact': page(HUB_JSONLD_AND_VIDEO_STILLS, '332eed8114e3'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
@@ -209,10 +202,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(FILM_WATCH, '435e59eeffa2'),
-  '/videos/maxfly-360': page(FILM_WATCH, 'af9adffce0c6'),
-  '/videos/kura-360': page(FILM_WATCH, 'ec1e48103076'),
-  '/videos/orbx-360': page(FILM_WATCH, '26db8307734f'),
+  '/videos/kaizen-360': page(HUB_JSONLD_AND_VIDEO_STILLS, '23e39ea18a5e'),
+  '/videos/maxfly-360': page(HUB_JSONLD_AND_VIDEO_STILLS, '7ff368f11355'),
+  '/videos/kura-360': page(HUB_JSONLD_AND_VIDEO_STILLS, '32c01548c4e1'),
+  '/videos/orbx-360': page(HUB_JSONLD_AND_VIDEO_STILLS, '7e6fb063a9f9'),
   '/privacy': page('2026-12-12T14:26:13+05:00', '236ac75772f7'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }

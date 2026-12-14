@@ -106,6 +106,7 @@ export function buildMetadata({
   description,
   path,
   locale = 'en',
+  image,
 }: {
   title: string
   description: string
@@ -113,11 +114,13 @@ export function buildMetadata({
   path: string
   /** `ru` for a page of the Russian section: its canonical becomes `/ru…` (lib/locale.ts). */
   locale?: Locale
+  /** Optional share picture override (e.g. a video still); defaults to `shareCardFor(path, locale)`. */
+  image?: { url: string; width: number; height: number; alt: string; type?: string }
 }): Metadata {
   const at = (pagePath: string) => `${SITE_ORIGIN}${pagePath === '/' ? '' : pagePath}`
   const url = at(locale === 'ru' ? ruPath(path) : path)
   // Russian pages serve their own Cyrillic share card under /share/ru/ with Russian alt text.
-  const image = shareImage(path, locale)
+  const picture = image ? { ...image } : shareImage(path, locale)
   /*
    * hreflang (Russian section, 2026-11-15). BOTH twins carry the same pair, as Google and Yandex
    * require: a one-way pair is ignored. `x-default` is English, the site's language for everyone
@@ -174,13 +177,13 @@ export function buildMetadata({
       // The other language, where there is one (ogp.me: `og:locale:alternate`, "other locales this
       // page is available in"; the language audit of 2026-11-15 found it on no page).
       ...(languages ? { alternateLocale: locale === 'ru' ? 'en_US' : 'ru_RU' } : {}),
-      images: [image],
+      images: [picture],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [{ url: image.url, alt: image.alt }],
+      images: [{ url: picture.url, alt: picture.alt }],
     },
   }
 }
