@@ -1,39 +1,126 @@
-import { describe, expect, it, vi } from 'vitest'
-import { registerServiceWorker, SERVICE_WORKER_URL } from './registerServiceWorker'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  REGISTRATION_FALLBACK_MS,
+  registerServiceWorker,
+  SERVICE_WORKER_URL,
+} from './registerServiceWorker'
 
 function harness(overrides: { register?: () => Promise<unknown> } = {}) {
   const register = overrides.register ?? vi.fn(() => Promise.resolve({}))
-  const listeners: Record<string, (() => void)[]> = {}
+  const windowListeners: Record<string, (() => void)[]> = {}
+  const documentListeners: Record<string, ((event: Event) => void)[]> = {}
   const windowLike = {
     addEventListener: (type: string, listener: () => void) => {
-      const forType = listeners[type] ?? []
+      const forType = windowListeners[type] ?? []
       forType.push(listener)
-      listeners[type] = forType
+      windowListeners[type] = forType
     },
   } as unknown as Window
+  const documentLike = {
+    addEventListener: (type: string, listener: (event: Event) => void) => {
+      const forType = documentListeners[type] ?? []
+      forType.push(listener)
+      documentListeners[type] = forType
+    },
+    removeEventListener: (type: string, listener: (event: Event) => void) => {
+      const forType = documentListeners[type]
+      if (!forType) return
+      documentListeners[type] = forType.filter((fn) => fn !== listener)
+    },
+  } as unknown as Document
+  const fireAnalytics = (eventName: string) => {
+    const event = { detail: { event: eventName } } as unknown as Event
+    for (const listener of [...(documentListeners['run:analytics'] ?? [])]) listener(event)
+  }
   return {
     register,
     windowLike,
+    documentLike,
     navigatorLike: { serviceWorker: { register } } as unknown as Navigator,
     fireLoad: () => {
-      for (const listener of listeners.load ?? []) listener()
+      for (const listener of windowListeners.load ?? []) listener()
     },
+    fireAnalytics,
+    fireModelLoaded: () => fireAnalytics('model_loaded'),
+    analyticsListenerCount: () => (documentListeners['run:analytics'] ?? []).length,
   }
 }
 
 describe('registerServiceWorker', () => {
-  it('registers /sw.js once the page has loaded', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('defers /sw.js registration until both load and model_loaded have fired', () => {
     const h = harness()
     const attempted = registerServiceWorker({
       production: true,
       navigatorLike: h.navigatorLike,
       windowLike: h.windowLike,
+      documentLike: h.documentLike,
     })
     expect(attempted).toBe(true)
+    expect(h.analyticsListenerCount()).toBe(1)
     // NOT before load — registration competes for the connection the shell is on.
     expect(h.register).not.toHaveBeenCalled()
     h.fireLoad()
+    // Still deferred while the 3D model is transferring.
+    expect(h.register).not.toHaveBeenCalled()
+    // Unrelated analytics events must not trigger registration.
+    h.fireAnalytics('colour_switch')
+    expect(h.register).not.toHaveBeenCalled()
+    h.fireModelLoaded()
+    expect(h.register).toHaveBeenCalledTimes(1)
     expect(h.register).toHaveBeenCalledWith(SERVICE_WORKER_URL, undefined)
+    // Listener and fallback timer are cleaned up after the first registration.
+    expect(h.analyticsListenerCount()).toBe(0)
+    vi.advanceTimersByTime(REGISTRATION_FALLBACK_MS * 2)
+    h.fireModelLoaded()
+    expect(h.register).toHaveBeenCalledTimes(1)
+  })
+
+  it('registers immediately on load when model_loaded fired before load', () => {
+    const h = harness()
+    registerServiceWorker({
+      production: true,
+      navigatorLike: h.navigatorLike,
+      windowLike: h.windowLike,
+      documentLike: h.documentLike,
+    })
+    h.fireModelLoaded()
+    // Still waits for window.load.
+    expect(h.register).not.toHaveBeenCalled()
+    h.fireLoad()
+    // Runs immediately on load without waiting for the fallback timer.
+    expect(h.register).toHaveBeenCalledTimes(1)
+    expect(h.register).toHaveBeenCalledWith(SERVICE_WORKER_URL, undefined)
+    expect(h.analyticsListenerCount()).toBe(0)
+    vi.advanceTimersByTime(REGISTRATION_FALLBACK_MS * 2)
+    expect(h.register).toHaveBeenCalledTimes(1)
+  })
+
+  it('registers once on the fallback timer when model_loaded never fires', () => {
+    const h = harness()
+    registerServiceWorker({
+      production: true,
+      navigatorLike: h.navigatorLike,
+      windowLike: h.windowLike,
+      documentLike: h.documentLike,
+    })
+    h.fireLoad()
+    vi.advanceTimersByTime(REGISTRATION_FALLBACK_MS - 1)
+    expect(h.register).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(h.register).toHaveBeenCalledTimes(1)
+    expect(h.register).toHaveBeenCalledWith(SERVICE_WORKER_URL, undefined)
+    expect(h.analyticsListenerCount()).toBe(0)
+    // A late model_loaded after the fallback must not register a second time.
+    h.fireModelLoaded()
+    expect(h.register).toHaveBeenCalledTimes(1)
   })
 
   // On wear-run.com the viewer shares its host with the website (2026-09-28). Its
@@ -45,9 +132,11 @@ describe('registerServiceWorker', () => {
       production: true,
       navigatorLike: h.navigatorLike,
       windowLike: h.windowLike,
+      documentLike: h.documentLike,
       pathname: '/products/n001/wine',
     })
     h.fireLoad()
+    h.fireModelLoaded()
     expect(h.register).toHaveBeenCalledWith(SERVICE_WORKER_URL, { scope: '/products/' })
   })
 
@@ -67,10 +156,14 @@ describe('registerServiceWorker', () => {
         production: false,
         navigatorLike: h.navigatorLike,
         windowLike: h.windowLike,
+        documentLike: h.documentLike,
       }),
     ).toBe(false)
     h.fireLoad()
+    h.fireModelLoaded()
+    vi.advanceTimersByTime(REGISTRATION_FALLBACK_MS)
     expect(h.register).not.toHaveBeenCalled()
+    expect(h.analyticsListenerCount()).toBe(0)
   })
 
   it('does nothing where the API is absent — an old engine, or an insecure origin', () => {
@@ -80,6 +173,7 @@ describe('registerServiceWorker', () => {
         production: true,
         navigatorLike: {} as Navigator,
         windowLike: h.windowLike,
+        documentLike: h.documentLike,
       }),
     ).toBe(false)
     expect(
@@ -87,6 +181,7 @@ describe('registerServiceWorker', () => {
         production: true,
         navigatorLike: null,
         windowLike: h.windowLike,
+        documentLike: h.documentLike,
       }),
     ).toBe(false)
   })
@@ -98,6 +193,7 @@ describe('registerServiceWorker', () => {
         production: true,
         navigatorLike: h.navigatorLike,
         windowLike: null,
+        documentLike: h.documentLike,
       }),
     ).toBe(false)
   })
@@ -111,6 +207,7 @@ describe('registerServiceWorker', () => {
    * page failure caused by an optional feature.
    */
   it('swallows a rejected registration', async () => {
+    vi.useRealTimers()
     const h = harness({ register: vi.fn(() => Promise.reject(new Error('refused'))) })
     const unhandled = vi.fn()
     process.on('unhandledRejection', unhandled)
@@ -118,8 +215,12 @@ describe('registerServiceWorker', () => {
       production: true,
       navigatorLike: h.navigatorLike,
       windowLike: h.windowLike,
+      documentLike: h.documentLike,
     })
-    expect(() => h.fireLoad()).not.toThrow()
+    expect(() => {
+      h.fireLoad()
+      h.fireModelLoaded()
+    }).not.toThrow()
     await new Promise((resolve) => setTimeout(resolve, 0))
     process.off('unhandledRejection', unhandled)
     expect(unhandled).not.toHaveBeenCalled()
@@ -140,8 +241,12 @@ describe('registerServiceWorker', () => {
       production: true,
       navigatorLike: h.navigatorLike,
       windowLike: h.windowLike,
+      documentLike: h.documentLike,
     })
-    expect(() => h.fireLoad()).not.toThrow()
+    expect(() => {
+      h.fireLoad()
+      h.fireModelLoaded()
+    }).not.toThrow()
     // The control that the planted stand-in was really used.
     expect(h.register).toHaveBeenCalledTimes(1)
   })
@@ -156,8 +261,12 @@ describe('registerServiceWorker', () => {
       production: true,
       navigatorLike: h.navigatorLike,
       windowLike: h.windowLike,
+      documentLike: h.documentLike,
     })
-    expect(() => h.fireLoad()).not.toThrow()
+    expect(() => {
+      h.fireLoad()
+      h.fireModelLoaded()
+    }).not.toThrow()
     expect(h.register).toHaveBeenCalledTimes(1)
   })
 })

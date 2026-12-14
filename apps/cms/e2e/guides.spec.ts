@@ -59,10 +59,16 @@ const tableFit = (page: Page) =>
         const contentRight = columnBox
           ? columnBox.right - Number.parseFloat(getComputedStyle(column as Element).paddingRight)
           : Number.NEGATIVE_INFINITY
+        const thead = table.tHead
+        const theadVisuallyHidden =
+          thead !== null && getComputedStyle(thead).clipPath === 'inset(50%)'
         const cells = [...table.querySelectorAll<HTMLElement>('caption, th, td')]
+        const visibleCells = theadVisuallyHidden
+          ? cells.filter((cell) => !cell.closest('thead'))
+          : cells
         return {
           pastTheColumn: table.getBoundingClientRect().right - contentRight,
-          clipped: cells
+          clipped: visibleCells
             .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
             .map((cell) => cell.textContent?.trim() ?? ''),
           smallest: Math.min(
@@ -318,7 +324,7 @@ test.describe('mid-guide CTA band and 3-column GSM table stacking (2026-12-12)',
           ).toBeLessThanOrEqual(0.5)
           expect(table.clipped, `${path} table ${index + 1} at ${width}px`).toEqual([])
         }
-        const stacked = await page.evaluate(() => {
+        const tableState = await page.evaluate(() => {
           const wraps = [...document.querySelectorAll('.guide-table-wrap')]
           const tables = wraps.flatMap((wrap) => [
             ...wrap.querySelectorAll<HTMLTableElement>('table.guide-table--stack'),
@@ -332,21 +338,64 @@ test.describe('mid-guide CTA band and 3-column GSM table stacking (2026-12-12)',
               ),
             ),
           ]
-          return { wraps: wraps.length, tables: tables.length, labels }
+          const first = tables[0]
+          const thead = first?.tHead ?? null
+          return {
+            wraps: wraps.length,
+            tables: tables.length,
+            labels,
+            tableDisplay: first ? getComputedStyle(first).display : null,
+            theadDisplay: thead ? getComputedStyle(thead).display : null,
+            theadClipPath: thead ? getComputedStyle(thead).clipPath : null,
+          }
         })
         expect(
-          stacked.wraps,
+          tableState.wraps,
           `${path} at ${width}px missing .guide-table-wrap`,
         ).toBeGreaterThanOrEqual(1)
         expect(
-          stacked.tables,
+          tableState.tables,
           `${path} at ${width}px missing .guide-table--stack`,
         ).toBeGreaterThanOrEqual(1)
         for (const label of expectedLabels) {
-          expect(stacked.labels, `${path} at ${width}px missing data-label "${label}"`).toContain(
-            label,
-          )
+          expect(
+            tableState.labels,
+            `${path} at ${width}px missing data-label "${label}"`,
+          ).toContain(label)
         }
+        if (width >= 1280) {
+          expect(tableState.tableDisplay, `${path} at ${width}px should be native table`).toBe(
+            'table',
+          )
+          expect(
+            tableState.theadDisplay,
+            `${path} at ${width}px should show native table-header-group`,
+          ).toBe('table-header-group')
+          expect(
+            tableState.theadClipPath,
+            `${path} at ${width}px thead should not be clipped`,
+          ).toBe('none')
+        } else {
+          expect(tableState.tableDisplay, `${path} at ${width}px should stack as block`).toBe(
+            'block',
+          )
+          expect(
+            tableState.theadDisplay,
+            `${path} at ${width}px thead must not use display: none`,
+          ).not.toBe('none')
+          expect(
+            tableState.theadClipPath,
+            `${path} at ${width}px thead should be visually hidden`,
+          ).toBe('inset(50%)')
+        }
+        // Programmatic table semantics stay intact at every viewport width (WCAG 2.2 SC 1.3.1).
+        const wideTable = page.locator('.guide-table-wrap table.guide-table--stack').first()
+        await expect(wideTable).toHaveAttribute('role', 'table')
+        expect(await wideTable.getByRole('rowgroup').count()).toBe(2)
+        expect(await wideTable.getByRole('row').count()).toBeGreaterThan(1)
+        expect(await wideTable.getByRole('columnheader').count()).toBe(3)
+        expect(await wideTable.getByRole('rowheader').count()).toBeGreaterThan(0)
+        expect(await wideTable.getByRole('cell').count()).toBeGreaterThan(0)
       }
     })
   }

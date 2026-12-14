@@ -1,9 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WORDS_EN } from '../src/lib/words'
 import { WORDS_RU } from '../src/lib/words.ru'
-import { OG_LOCALE, pageLanguage, RU_SHELL, SHELL_SELECTORS } from './pageLanguage'
+import {
+  OG_LOCALE,
+  pageLanguage,
+  RU_SHELL,
+  russianAssetPreloads,
+  SHELL_SELECTORS,
+  withPageLanguage,
+} from './pageLanguage'
+import { RUSSIAN_ASSETS } from './russianAssets'
 
 const INDEX = readFileSync(join(import.meta.dirname, '..', 'index.html'), 'utf8')
 
@@ -63,5 +71,93 @@ describe('the Russian garment page shell (2026-11-16)', () => {
     expect(RU_SHELL.preloaderStatus).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.noscriptText).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.noscriptContactUrl).toBe('https://wear-run.com/ru/contact')
+  })
+
+  it('builds modulepreload and style preload tags from the generated Russian asset manifest', () => {
+    expect(RUSSIAN_ASSETS.js).toMatch(/^\/assets\/ru-[^/]+\.js$/)
+    expect(RUSSIAN_ASSETS.css).toMatch(/^\/assets\/ru-[^/]+\.css$/)
+    const markup = russianAssetPreloads()
+    expect(markup).toContain(`<link rel="modulepreload" crossorigin href="${RUSSIAN_ASSETS.js}" />`)
+    expect(markup).toContain(
+      `<link rel="preload" as="style" crossorigin href="${RUSSIAN_ASSETS.css}" />`,
+    )
+  })
+})
+
+describe('withPageLanguage single-pass HTMLRewriter', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function installRecorder() {
+    const instances: Array<{ selectors: string[]; headAppends: string[] }> = []
+    class RecordingHTMLRewriter {
+      private record: { selectors: string[]; headAppends: string[] }
+      constructor() {
+        this.record = { selectors: [], headAppends: [] }
+        instances.push(this.record)
+      }
+      on(selector: string, handler: { element?: (el: unknown) => void }) {
+        this.record.selectors.push(selector)
+        if (selector === 'head' && handler.element) {
+          handler.element({
+            append: (content: string) => {
+              this.record.headAppends.push(content)
+            },
+          })
+        }
+        return this
+      }
+      transform(response: Response): Response {
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        })
+      }
+    }
+    vi.stubGlobal('HTMLRewriter', RecordingHTMLRewriter)
+    return instances
+  }
+
+  it('rewrites all 8 shell selectors and appends Russian preloads + extra head markup in one pass', () => {
+    const instances = installRecorder()
+    const html = new Response('<html><head></head></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    })
+
+    withPageLanguage(html, 'ru', '<script id="viewer-payload" data-for="person">{}</script>')
+
+    expect(instances).toHaveLength(1)
+    for (const selector of SHELL_SELECTORS) {
+      expect(instances[0]?.selectors).toContain(selector)
+    }
+    expect(instances[0]?.selectors).toContain('head')
+    const appended = instances[0]?.headAppends.join('') ?? ''
+    expect(appended).toContain(RUSSIAN_ASSETS.js)
+    expect(appended).toContain(RUSSIAN_ASSETS.css)
+    expect(appended).toContain('id="viewer-payload"')
+  })
+
+  it('leaves English HTML without extra markup and non-HTML responses untouched without constructing HTMLRewriter', () => {
+    const instances = installRecorder()
+    const html = new Response('<html><head></head></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    })
+    const json = new Response('{}', {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+    const notModified = new Response(null, {
+      status: 304,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    })
+
+    expect(withPageLanguage(html, 'en')).toBe(html)
+    expect(withPageLanguage(json, 'ru')).toBe(json)
+    expect(withPageLanguage(notModified, 'ru')).toBe(notModified)
+    expect(instances).toHaveLength(0)
   })
 })

@@ -48,18 +48,21 @@ export const UNHASHED_SHELL = ['/meshopt_decoder.js', '/env/studio-soft.hdr']
  *
  * An offline visitor cannot fetch the payload from `cms.wear-run.help` anyway, so
  * they reach the branded unavailable state — which needs React and the inlined
- * stylesheet carried by `OFFLINE_DOCUMENT`, and nothing else. Because
- * `vite.config.ts` inlines the main stylesheet directly into `index.html`, precaching
- * `/assets/index-*.css` is dead weight; the emitted `.css` file stays in `dist/` so
- * `scripts/check-bundle-budget.mjs` keeps counting the same bytes.
+ * stylesheet carried by `OFFLINE_DOCUMENT`, and nothing else. Any stylesheet already
+ * inlined into `index.html` by `run-inline-main-stylesheet` rides inside
+ * `OFFLINE_DOCUMENT`, so precaching its unreferenced `/assets/*.css` copy wastes
+ * 72,452 B (14.4 KB gzip) on every install; the emitted `.css` file stays in `dist/`
+ * so `scripts/check-bundle-budget.mjs` keeps counting the same bytes.
  *
  * @param {Record<string, {type: string, isEntry?: boolean, fileName: string, imports?: string[], viteMetadata?: {importedCss?: Set<string>}}>} bundle
+ * @param {Iterable<string>} [inlinedCss] bundle filenames already inlined into index.html
  * @returns {string[]} absolute paths, sorted, deduplicated
  */
-export function shellFromBundle(bundle) {
+export function shellFromBundle(bundle, inlinedCss = new Set()) {
   const entry = Object.values(bundle).find((item) => item.type === 'chunk' && item.isEntry)
   if (!entry) throw new Error('sw: no entry chunk in the bundle')
 
+  const skipCss = new Set([...inlinedCss].map((name) => name.replace(/^\//, '')))
   const seen = new Set()
   const queue = [entry.fileName]
   while (queue.length > 0) {
@@ -69,6 +72,11 @@ export function shellFromBundle(bundle) {
     const chunk = bundle[fileName]
     if (chunk?.type !== 'chunk') continue
     for (const imported of chunk.imports ?? []) queue.push(imported)
+    // The stylesheet is not an "import" in rollup's graph; Vite records it here.
+    // Skip stylesheets already inlined into dist/index.html; keep any non-inlined CSS.
+    for (const css of chunk.viteMetadata?.importedCss ?? []) {
+      if (!skipCss.has(css)) seen.add(css)
+    }
   }
 
   // NO DOCUMENT. `/` was here until 2026-09-28, and on wear-run.com `/` is the WEBSITE's
