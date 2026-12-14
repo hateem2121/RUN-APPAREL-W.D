@@ -8,7 +8,7 @@ import {
   rawUploadKey,
 } from '@run-apparel/shared'
 import { APIError, type CollectionConfig } from 'payload'
-import { isAdmin, isAdminOrEditor } from '../access/roles'
+import { isAdminOrEditor, isAdminPerson } from '../access/roles'
 import { checkRawUpload } from './rawRules'
 import { EXPIRED_UPLOAD_REPORT, retryBoxVisible, retryDecision } from './rawUploadRetry'
 
@@ -66,11 +66,11 @@ export const RawUploads: CollectionConfig = {
   },
   access: {
     // PRIVATE: never public. Editors run the flow; the shrink robot updates via
-    // an editor API key; only admins delete.
+    // an API key; only a signed-in human admin may delete (never an API key).
     read: isAdminOrEditor,
     create: isAdminOrEditor,
     update: isAdminOrEditor,
-    delete: isAdmin,
+    delete: isAdminPerson,
   },
   upload: {
     // ⚠️ DO NOT ADD `mimeTypes` HERE. Setting it breaks every upload over 50 MB —

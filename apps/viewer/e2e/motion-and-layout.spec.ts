@@ -657,11 +657,11 @@ test.describe('the bar survives a phone', () => {
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )
-      // Products, Contact, Guides, Pause motion, and the theme switch.
+      // Products, Guides, Pause motion, and the theme switch (Contact sits inline beside Menu).
       expect(
         rows,
-        'the open menu holds Products, Contact, Guides, Pause motion, and the theme switch',
-      ).toHaveLength(5)
+        'the open menu holds Products, Guides, Pause motion, and the theme switch',
+      ).toHaveLength(4)
       for (const height of rows) expect(height).toBeGreaterThanOrEqual(43.95)
     })
   }
@@ -2409,6 +2409,7 @@ test.describe('text follows the browser text-size setting', () => {
         await page.setViewportSize({ width, height })
         await page.goto('/n001/wine')
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.locator('footer.site-footer')).toBeAttached()
         await page.addStyleTag({ content: `html { font-size: ${root}px }` })
         await page.waitForTimeout(400)
 
@@ -3600,6 +3601,7 @@ test.describe('the page keeps its structure (LA-03, LA-11, LA-15)', () => {
   test('the document reads header, stage, colourway rail, details, footer', async ({ page }) => {
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('footer.site-footer')).toBeAttached()
     const order = await page.evaluate(() => {
       const parts = {
         header: document.querySelector('header.notch-shell'),
@@ -3698,6 +3700,7 @@ test.describe('the page keeps its structure (LA-03, LA-11, LA-15)', () => {
       await page.setViewportSize({ width, height })
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.locator('footer.site-footer')).toBeAttached()
       // Measured 2026-09-25: read straight after the heading, the bar was still in the
       // fallback font (74.25px), against 73.6px once the webfont swapped in. A visitor never
       // reaches the bottom inside that first instant, so measure the settled page: fonts in,
@@ -4325,6 +4328,7 @@ test.describe('the lower sections start where the stage starts (wide screens)', 
       await page.setViewportSize({ width, height: 1000 })
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.locator('footer.site-footer')).toBeAttached()
       const edges = await page.evaluate(() => {
         const left = (selector: string) =>
           (document.querySelector(selector) as Element).getBoundingClientRect().left

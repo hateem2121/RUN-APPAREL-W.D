@@ -34,9 +34,12 @@ interface Piece {
 }
 
 const FOOTER: Piece = {
-  name: 'footer prompt',
-  chunk: /\/assets\/FooterPrompt-[^/]*\.js$/,
-  arrived: (page) => expect(page.locator('.site-footer__tab')).toBeAttached(),
+  name: 'footer',
+  chunk: /\/assets\/Footer-[^/]*\.js$/,
+  arrived: async (page) => {
+    await expect(page.locator('footer.site-footer')).toBeAttached()
+    await expect(page.locator('.site-footer__tab')).toBeAttached()
+  },
 }
 const RELATED: Piece = {
   name: 'related cards',

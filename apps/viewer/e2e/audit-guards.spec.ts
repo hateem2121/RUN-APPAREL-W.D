@@ -1998,9 +1998,13 @@ test.describe('prefers-contrast: more raises viewer ratios too (CO-10)', () => {
     await page.evaluate(() => document.fonts.ready)
     return page.evaluate(() => {
       const bar = document.querySelector('.notch') as HTMLElement
-      // A link that is NOT marked current: since VA-37 the garment page marks Products, which
-      // is already at full contrast, so it has nothing for prefers-contrast to raise.
-      const navLink = document.querySelector('.nav-link:not([aria-current])') as HTMLElement
+      // A link that is NOT marked current and NOT the mobile inline Contact CTA: since VA-37 the
+      // garment page marks Products at full contrast, and on phones .notch__contact renders in
+      // full-contrast volt (13.06:1) rather than --notch-muted, so neither has muted alpha for
+      // prefers-contrast: more to raise.
+      const navLink = document.querySelector(
+        '.nav-link:not([aria-current]):not(.notch__contact)',
+      ) as HTMLElement
       return {
         matches: matchMedia('(prefers-contrast: more)').matches,
         line: getComputedStyle(document.documentElement).getPropertyValue('--line').trim(),
