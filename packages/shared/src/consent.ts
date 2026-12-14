@@ -374,7 +374,10 @@ export interface TrackerWindow {
     },
   ): unknown
   localStorage?: Pick<ConsentStorage, 'getItem'>
-  crypto?: { randomUUID?(): string }
+  crypto?: {
+    randomUUID?(): string
+    getRandomValues?(array: Uint8Array): Uint8Array
+  }
   document: {
     createElement(tag: 'script'): TrackerScript
     head: { appendChild(node: TrackerScript): unknown }
@@ -760,6 +763,19 @@ function flushPostHogQueue(win: TrackerWindow): void {
   queue.length = 0
 }
 
+function ephemeralDistinctId(win: TrackerWindow): string {
+  const uuid = win.crypto?.randomUUID?.()
+  if (uuid) return uuid
+  if (typeof win.crypto?.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16)
+    win.crypto.getRandomValues(bytes)
+    let hex = ''
+    for (const b of bytes) hex += b.toString(16).padStart(2, '0')
+    return `anon-${hex}`
+  }
+  return `anon-${Date.now().toString(36)}`
+}
+
 /**
  * Reuse PostHog's existing anonymous `distinct_id` and `$sesid` session ID from storage or cookie
  * when present, or generate an ephemeral `distinct_id` without writing anything to storage.
@@ -796,10 +812,7 @@ function posthogIdentity(win: TrackerWindow): {
     }
   }
   return {
-    distinctId:
-      distinctId ??
-      win.crypto?.randomUUID?.() ??
-      `anon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+    distinctId: distinctId ?? ephemeralDistinctId(win),
     sessionId,
   }
 }

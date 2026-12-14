@@ -1615,6 +1615,29 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(payload.properties.$process_person_profile).toBe(false)
     expect(payload.properties.$session_id).toBeUndefined()
     expect(fresh.storageWrites).toEqual([])
+
+    const getRandomValuesOnly = beaconWindow({ hostname: 'wear-run.com' })
+    getRandomValuesOnly.win.crypto = {
+      getRandomValues: (arr) => {
+        for (let i = 0; i < arr.length; i++) arr[i] = i
+        return arr
+      },
+    }
+    startTrackers(getRandomValuesOnly.win)
+    trackerEvent(getRandomValuesOnly.win, 'inquiry_sent')
+    getRandomValuesOnly.firePagehide()
+    const grvPayload = JSON.parse(getRandomValuesOnly.beacons[0]?.body ?? '{}')
+    expect(grvPayload.distinct_id).toBe('anon-000102030405060708090a0b0c0d0e0f')
+    expect(getRandomValuesOnly.storageWrites).toEqual([])
+
+    const noCrypto = beaconWindow({ hostname: 'wear-run.com' })
+    delete noCrypto.win.crypto
+    startTrackers(noCrypto.win)
+    trackerEvent(noCrypto.win, 'inquiry_sent')
+    noCrypto.firePagehide()
+    const noCryptoPayload = JSON.parse(noCrypto.beacons[0]?.body ?? '{}')
+    expect(noCryptoPayload.distinct_id).toMatch(/^anon-[0-9a-z]+$/)
+    expect(noCrypto.storageWrites).toEqual([])
   })
 
   it('omits $session_id safely when ph_<token>_posthog is malformed or $sesid is invalid', () => {
