@@ -541,7 +541,12 @@ describe('the other garments of its category (polish S6)', () => {
  * answer did not change by a byte for it.
  */
 describe('the database round trips behind one answer (2026-10-07)', () => {
-  type FindArgs = { where?: { and?: unknown }; pagination?: boolean; joins?: unknown }
+  type FindArgs = {
+    where?: { and?: unknown }
+    pagination?: boolean
+    joins?: unknown
+    select?: Record<string, unknown>
+  }
   /** Database trips a `find` costs before its pictures: the read, a COUNT, the join. */
   const tripsFor = (args: FindArgs): number =>
     1 + (args.pagination === false ? 0 : 1) + (args.joins === false ? 0 : 1)
@@ -602,11 +607,25 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     expect(events.indexOf('list asked')).toBeLessThan(events.indexOf('garment answered'))
   })
 
-  it('answers byte for byte as it did with the COUNT and the join (the projection ignores both)', async () => {
-    // What Payload returned BEFORE: pagination fields on the result, and the populated
-    // `rawUploads` join on every garment (its shape at depth 1).
-    const withJoin = (product: Record<string, unknown>) => ({
+  it('answers byte for byte as it did with the COUNT, the join and unprojected list docs', async () => {
+    // What Payload returned BEFORE: pagination fields on the result, the populated `rawUploads`
+    // join, and unprojected columns/child tables/uploads on every garment in the related list.
+    const withExtraFields = (product: Record<string, unknown>) => ({
       ...product,
+      shortDescription: 'Unselected description',
+      fileColours: ['Navy', 'Wine'],
+      fileColourDetails: [{ name: 'Navy', hex: '#112233' }],
+      performanceFeatures: [{ feature: 'Moisture wicking' }],
+      customisationIntro: { root: { children: [] } },
+      customisationSteps: [{ title: 'Step 1', body: 'Print' }],
+      colourways: (product.colourways as Record<string, unknown>[]).map((colour) => ({
+        ...colour,
+        glbAsset: media('/media/colourway.glb'),
+        renderScreen: media('/media/render-screen.webp'),
+      })),
+    })
+    const withJoin = (product: Record<string, unknown>) => ({
+      ...withExtraFields(product),
       rawUploads: {
         docs: [
           {
@@ -619,6 +638,23 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
         hasNextPage: false,
       },
     })
+    const applySelect = (
+      doc: Record<string, unknown>,
+      select?: Record<string, unknown>,
+    ): Record<string, unknown> => {
+      if (!select) return doc
+      const out: Record<string, unknown> = {}
+      for (const [key, spec] of Object.entries(select)) {
+        if (spec === true) {
+          out[key] = doc[key]
+        } else if (spec && typeof spec === 'object' && Array.isArray(doc[key])) {
+          out[key] = (doc[key] as Record<string, unknown>[]).map((row) =>
+            applySelect(row, spec as Record<string, unknown>),
+          )
+        }
+      }
+      return out
+    }
     const paged = (docs: unknown[]) => ({
       docs,
       totalDocs: docs.length,
@@ -631,12 +667,17 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
       prevPage: null,
       nextPage: null,
     })
+    let projectedListDocs: Record<string, unknown>[] = []
     const answer = async (before: boolean) => {
       __clearViewerCache()
       __clearRelatedCache()
-      const list = LIST.map((doc) => (before ? withJoin(doc) : doc))
+      const list = LIST.map((doc) => (before ? withJoin(doc) : withExtraFields(doc)))
       const find = vi.fn(async (args: FindArgs) => {
-        const docs = Array.isArray(args?.where?.and) ? [list[0]] : list
+        if (Array.isArray(args?.where?.and)) {
+          return before ? paged([list[0]]) : { docs: [list[0]] }
+        }
+        const docs = before ? list : list.map((doc) => applySelect(withJoin(doc), args.select))
+        if (!before) projectedListDocs = docs
         return before ? paged(docs) : { docs }
       })
       const req = {
@@ -651,9 +692,12 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     const before = await answer(true)
     const after = await answer(false)
     expect(after).toBe(before)
-    // Control: the fixture really did carry the join and a second garment for the list, so
-    // the comparison had something that could have leaked into the answer.
+    // Control: the fixture really did carry the join, extra columns and a second garment for the
+    // list, and the projected list docs really had those unused fields stripped out.
     expect(JSON.stringify(withJoin(PRODUCT))).toContain('N001-export.glb')
+    expect(JSON.stringify(projectedListDocs)).not.toContain('N001-export.glb')
+    expect(JSON.stringify(projectedListDocs)).not.toContain('render-screen.webp')
+    expect(JSON.stringify(projectedListDocs)).not.toContain('Moisture wicking')
     expect(before).not.toContain('N001-export.glb')
     expect(before).toContain('"n002"')
   })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildViewerPath,
+  canonicalViewerPath,
   GARMENT_PATH_PREFIX,
   garmentPathPrefix,
   isGarmentPagePath,
@@ -142,5 +143,30 @@ describe('the Russian garment folder', () => {
     expect(isGarmentPagePath('/ru/products/rxps')).toBe(true)
     expect(isGarmentPagePath('/ru/products')).toBe(false)
     expect(buildViewerPath('rxps', 'lime', RU_GARMENT_PATH_PREFIX)).toBe('/ru/products/rxps/lime')
+  })
+})
+
+describe('canonicalViewerPath', () => {
+  it('returns the canonical lowercase, trailing-slash-free path for English, Russian, and bare routes', () => {
+    expect(canonicalViewerPath('/products/rxps/wine')).toBe('/products/rxps/wine')
+    expect(canonicalViewerPath('/products/rxps/wine/')).toBe('/products/rxps/wine')
+    expect(canonicalViewerPath('/products/RXPS/Wine')).toBe('/products/rxps/wine')
+    expect(canonicalViewerPath('/products/rxps')).toBe('/products/rxps')
+    expect(canonicalViewerPath('/products/rxps/')).toBe('/products/rxps')
+    expect(canonicalViewerPath('/ru/products/rxps/wine')).toBe('/ru/products/rxps/wine')
+    expect(canonicalViewerPath('/ru/products/RXPS/WINE/')).toBe('/ru/products/rxps/wine')
+    expect(canonicalViewerPath('/ru/products/rxps')).toBe('/ru/products/rxps')
+    expect(canonicalViewerPath('/ru/products/rxps/')).toBe('/ru/products/rxps')
+    expect(canonicalViewerPath('/RXPS/Wine/')).toBe('/rxps/wine')
+    expect(canonicalViewerPath('/RXPS/')).toBe('/rxps')
+  })
+
+  it('returns null for unparseable paths', () => {
+    expect(canonicalViewerPath('/')).toBeNull()
+    expect(canonicalViewerPath('/products')).toBeNull()
+    expect(canonicalViewerPath('/products/')).toBeNull()
+    expect(canonicalViewerPath('/ru/products/')).toBeNull()
+    expect(canonicalViewerPath('/products/a/b/c')).toBeNull()
+    expect(canonicalViewerPath('/products/rxps/wine%')).toBeNull()
   })
 })
