@@ -1,3 +1,4 @@
+import '../editorial.css'
 import type { Metadata } from 'next'
 import { GlossaryPage } from '../../../components/site/GlossaryPage'
 import { GLOSSARY_INDEX } from '../../../lib/glossary'
