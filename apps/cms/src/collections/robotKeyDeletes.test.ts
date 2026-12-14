@@ -2,19 +2,22 @@ import { type Access, executeAccess, type PayloadRequest } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { isAdmin } from '../access/roles'
 import { ApplicationFiles } from './ApplicationFiles'
+import { Authors } from './Authors'
+import { CaseStudies } from './CaseStudies'
 import { DocumentVisits } from './DocumentVisits'
 import { Events } from './Events'
 import { Inquiries } from './Inquiries'
 import { InquiryFiles } from './InquiryFiles'
 import { JobApplications } from './JobApplications'
+import { JournalPosts } from './JournalPosts'
 import { Products } from './Products'
 import { RawUploads } from './RawUploads'
 import { TemplateDownloads } from './TemplateDownloads'
 
 /**
- * Customer, applicant, visitor, product and raw-upload records are deleted by a person, never by
- * an API key (first six collections: health check 2026-12-03; `TemplateDownloads`: 12 Dec 2026;
- * `Products` and `RawUploads`: 13 Dec 2026).
+ * Customer, applicant, visitor, product, raw-upload and editorial records are deleted by a person,
+ * never by an API key (first six collections: health check 2026-12-03; `TemplateDownloads`:
+ * 12 Dec 2026; `Products`, `RawUploads`, `CaseStudies`, `JournalPosts`, `Authors`: 13 Dec 2026).
  *
  * WHAT WOULD HAVE TO BREAK FOR THIS TO FAIL. The robot in production is an ADMIN that signs in
  * with `users API-Key` (D1 `users`, read 2026-10-26), and Payload marks it `_strategy: 'api-key'`
@@ -56,6 +59,9 @@ describe.each([
   ['TemplateDownloads', TemplateDownloads],
   ['Products', Products],
   ['RawUploads', RawUploads],
+  ['CaseStudies', CaseStudies],
+  ['JournalPosts', JournalPosts],
+  ['Authors', Authors],
 ])('%s delete access', (_name, collection) => {
   it('refuses the admin robot key, an editor and a visitor', () => {
     expect(ask(collection.access?.delete, adminRobot)).toBe(false)
