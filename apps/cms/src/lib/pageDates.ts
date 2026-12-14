@@ -1,3 +1,5 @@
+import type { Locale } from './locale'
+
 /**
  * When the words of each page WITHOUT a byline last changed: the home page, /products, the buyer
  * pages, the hubs, the FAQ, the glossary, contact and the legal pages (site check of 2026-10-26,
@@ -19,15 +21,24 @@
  *
  * A page that also shows garments or posts (the home page, /products, a buyer page, the Journal,
  * the case studies) is dated by whichever is newer: its words or its newest item
- * (`searchVisibility.ts`).
+ * (`searchVisibility.ts`). Each entry holds both English (`on`, `words`) and Russian (`ru`)
+ * measured timestamps and fingerprints so Russian-only edits advance `/ru/*` dates independently.
  */
-export type PageDate = {
+export type PageWordStamp = {
   /** ISO 8601 with the zone, like a byline's. */
   readonly on: string
   readonly words: string
 }
 
-const page = (on: string, words: string): PageDate => ({ on, words })
+export type PageDate = PageWordStamp & {
+  readonly ru: PageWordStamp
+}
+
+const page = (on: string, words: string, ruOn: string, ruWords: string): PageDate => ({
+  on,
+  words,
+  ru: { on: ruOn, words: ruWords },
+})
 
 /*
  * Each date is the time the commit that brought the page's present words landed on `main`, found
@@ -111,43 +122,123 @@ const EXTERNAL_CONTACT_HERO = '2026-12-14T18:07:04+05:00'
  */
 const EXTERNAL_CONTACT_BUYER_MERGED = '2026-12-14T22:16:41+05:00'
 
+/*
+ * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
+ * carries the exact commit time its Russian copy last changed).
+ */
+/** Russian section launch (#398, commit 1ca9639e). */
+const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
+/** 28 Nov look-and-feel audit fixes on Russian pages (#509, commit fb49fd61). */
+const RU_AUDIT_POLISH = '2026-11-29T10:06:27+05:00'
+/** Site-wide 250-piece minimum / 50-piece first-order test run in Russian copy (#673, commit 022894b4). */
+const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
+/** Trimmed overlong Russian search descriptions (#697, commit 77536005). */
+const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
+/** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
+const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
+/** Russian metadata and facts aligned with the 250-piece standard minimum (#741, commit 8c96fe9a). */
+const RU_MINIMUM_METADATA = '2026-12-14T16:18:02+00:00'
+/** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
+const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 14 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
   // SR hint, #769) with home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece test
   // run) in `pageDescriptions.ts` (#741), WCAG 2.2 SC 3.1.2 language tagging (#773, LANG_TAGGING,
   // 2026-12-13T19:48:00-08:00), and HomeHero mobile 3D deferral (#778). Measured Asia/Karachi time.
-  '/': page('2026-12-14T22:16:41+05:00', '04b5729fd010'),
+  '/': page('2026-12-14T22:16:41+05:00', '04b5729fd010', RU_MINIMUM_METADATA, 'c25542d7872f'),
   // 14 Dec 2026: migrated hero WhatsApp CTA on ProductsPage.tsx to ExternalContactLink
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`), after merging in-page inquiry CTAs (`INQUIRY_CTAS`
   // / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language tagging (`LANG_TAGGING`, #773).
-  '/products': page(EXTERNAL_CONTACT_HERO, '975c4252ee15'),
+  '/products': page(EXTERNAL_CONTACT_HERO, '975c4252ee15', RU_LAUNCH, '7bf406ffedc5'),
   // 14 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_HERO`, #769) with
   // buyer-page internal linking ("Other ranges" product-line chips and Buyer Library guides, #779,
   // `BUYER_PAGE_LINKING_MERGED`) and EN/RU activewear Pakistan sourcing headings/FAQs (#759).
-  '/custom-teamwear-manufacturer': page(EXTERNAL_CONTACT_BUYER_MERGED, 'fa28ffc825e1'),
-  '/custom-activewear-manufacturer': page(EXTERNAL_CONTACT_BUYER_MERGED, '8f2789489ed7'),
-  '/custom-outerwear-manufacturer': page(EXTERNAL_CONTACT_BUYER_MERGED, '40a11ca74a2b'),
-  '/custom-sports-accessories-manufacturer': page(EXTERNAL_CONTACT_BUYER_MERGED, 'df4ebbc4fbc1'),
-  '/custom-soccer-ball-manufacturer': page(EXTERNAL_CONTACT_BUYER_MERGED, '6136232883f6'),
-  '/custom-football-kit-manufacturer': page(EXTERNAL_CONTACT_BUYER_MERGED, '77000bff869d'),
-  '/private-label-casual-wear-manufacturer': page(EXTERNAL_CONTACT_BUYER_MERGED, '3c52cd83ddde'),
+  '/custom-teamwear-manufacturer': page(
+    EXTERNAL_CONTACT_BUYER_MERGED,
+    'fa28ffc825e1',
+    RU_BUYER_PAGE_LINKING,
+    '4371190eed16',
+  ),
+  '/custom-activewear-manufacturer': page(
+    EXTERNAL_CONTACT_BUYER_MERGED,
+    '8f2789489ed7',
+    RU_BUYER_PAGE_LINKING,
+    '211d6490cee6',
+  ),
+  '/custom-outerwear-manufacturer': page(
+    EXTERNAL_CONTACT_BUYER_MERGED,
+    '40a11ca74a2b',
+    RU_BUYER_PAGE_LINKING,
+    '9733a06209d7',
+  ),
+  '/private-label-casual-wear-manufacturer': page(
+    EXTERNAL_CONTACT_BUYER_MERGED,
+    '3c52cd83ddde',
+    RU_BUYER_PAGE_LINKING,
+    '63a4cb34f8ad',
+  ),
+  '/custom-sports-accessories-manufacturer': page(
+    EXTERNAL_CONTACT_BUYER_MERGED,
+    'df4ebbc4fbc1',
+    RU_BUYER_PAGE_LINKING,
+    '8fd634643e3c',
+  ),
+  '/custom-soccer-ball-manufacturer': page(
+    EXTERNAL_CONTACT_BUYER_MERGED,
+    '6136232883f6',
+    RU_BUYER_PAGE_LINKING,
+    '3a2986d2f32d',
+  ),
+  '/custom-football-kit-manufacturer': page(
+    EXTERNAL_CONTACT_BUYER_MERGED,
+    '77000bff869d',
+    RU_BUYER_PAGE_LINKING,
+    '047cd91c40f5',
+  ),
   // 2026-12-14: fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
   // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); before: GUIDE_HEADLINES_AND_JSONLD
-  // (2026-12-12T15:57:21+05:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(TOP_GUIDES_SNIPPETS, '5d7304c82fe4'),
-  '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
-  '/community': page(ACCESS_POLISH, '7b171a1b531c'),
+  // (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE
+  // (2026-12-12T10:21:11+05:00).
+  '/guides': page(TOP_GUIDES_SNIPPETS, '5d7304c82fe4', TOP_GUIDES_SNIPPETS, '78a2b046b71b'),
+  '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
+  '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(LANG_TAGGING, 'defc8ebd922c'),
-  '/faq': page(BUYER_PAGE_LINKING, '3219f77c3d18'),
-  '/faq/orders-and-samples': page(BUYER_PAGE_LINKING, '83c526f54df2'),
-  '/faq/quality-and-certifications': page(BUYER_PAGE_LINKING, '6a40b5e7b78e'),
-  '/faq/shipping-and-importing': page(BUYER_PAGE_LINKING, '36f02e7c44c4'),
-  '/faq/fabrics-and-printing': page(BUYER_PAGE_LINKING, '180e2b53bdce'),
-  '/faq/working-with-us': page(BUYER_PAGE_LINKING, '0cd5e1cfdf9e'),
-  '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e'),
-  '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
-  '/case-studies': page(LANG_TAGGING, '60669c892a7f'),
+  '/press': page(LANG_TAGGING, 'defc8ebd922c', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
+  '/faq': page(BUYER_PAGE_LINKING, '3219f77c3d18', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/faq/orders-and-samples': page(
+    BUYER_PAGE_LINKING,
+    '83c526f54df2',
+    RU_BUYER_PAGE_LINKING,
+    '6729291a14f2',
+  ),
+  '/faq/quality-and-certifications': page(
+    BUYER_PAGE_LINKING,
+    '6a40b5e7b78e',
+    RU_BUYER_PAGE_LINKING,
+    '6e0484614bdd',
+  ),
+  '/faq/shipping-and-importing': page(
+    BUYER_PAGE_LINKING,
+    '36f02e7c44c4',
+    RU_BUYER_PAGE_LINKING,
+    'fa86bf3c7e42',
+  ),
+  '/faq/fabrics-and-printing': page(
+    BUYER_PAGE_LINKING,
+    '180e2b53bdce',
+    RU_BUYER_PAGE_LINKING,
+    'bd9a15044ee9',
+  ),
+  '/faq/working-with-us': page(
+    BUYER_PAGE_LINKING,
+    '0cd5e1cfdf9e',
+    RU_BUYER_PAGE_LINKING,
+    '3261d6a2bd21',
+  ),
+  '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
+  '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea', RU_LAUNCH, 'fda027631a9d'),
+  '/case-studies': page(LANG_TAGGING, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
   // 14 Dec 2026: merged `pageDescriptions.ts` (included in `/contact`'s fingerprint) aligned with
   // STANDARD_MINIMUM (2026-12-14T08:40:50+05:00; prior merge 2026-12-14T18:05:31+05:00) with shared
   // FieldError live-region slots in ContactPage (#770, WCAG 2.2 SC 4.1.3 / ARIA19,
@@ -166,7 +257,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form
   // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
   // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  '/contact': page('2026-12-14T19:53:31+05:00', 'f7d36e9b3d75'),
+  // Russian /contact updated on 14 Dec 2026 (#741, commit 8c96fe9a, pageDescriptions.ru.ts);
+  // before: #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00) and RU_SEO_TITLES (2026-12-12T17:55:30+00:00).
+  '/contact': page(
+    '2026-12-14T19:53:31+05:00',
+    'f7d36e9b3d75',
+    RU_MINIMUM_METADATA,
+    'ef0ae6da5899',
+  ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
@@ -180,17 +278,25 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(LANG_TAGGING, '45553ce6ea51'),
-  '/videos/maxfly-360': page(LANG_TAGGING, '7067981c1c48'),
-  '/videos/kura-360': page(LANG_TAGGING, '9ebbbc1cc536'),
-  '/videos/orbx-360': page(LANG_TAGGING, '66986ee1e7af'),
-  // 14 Dec 2026: added "or video-call booking link" to the Google Analytics and Meta Pixel
-  // contact_click sentences on /privacy and /ru/privacy.
-  '/privacy': page('2026-12-14T08:42:37+05:00', 'e397e16e20fa'),
-  '/terms': page(SITE_CHECK, '852a77676dab'),
+  '/videos/kaizen-360': page(LANG_TAGGING, '45553ce6ea51', RU_TRIM_DESCRIPTIONS, '984e4c12eac2'),
+  '/videos/maxfly-360': page(LANG_TAGGING, '7067981c1c48', RU_TRIM_DESCRIPTIONS, 'ee444615df4b'),
+  '/videos/kura-360': page(LANG_TAGGING, '9ebbbc1cc536', RU_TRIM_DESCRIPTIONS, 'aa3a50a4a805'),
+  '/videos/orbx-360': page(LANG_TAGGING, '66986ee1e7af', RU_TRIM_DESCRIPTIONS, 'dbe6786b74ea'),
+  // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
+  // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
+  // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00).
+  '/privacy': page(
+    '2026-12-14T08:42:37+05:00',
+    'e397e16e20fa',
+    '2026-12-14T08:42:37+05:00',
+    'b4c7e93255ba',
+  ),
+  '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
 }
 
-/** The date of a page this registry holds. */
-export function pageDateFor(path: string): PageDate | undefined {
-  return PAGE_DATES[path]
+/** The date of a page this registry holds, in the requested language (`en` by default). */
+export function pageDateFor(path: string, locale: Locale = 'en'): PageWordStamp | undefined {
+  const entry = PAGE_DATES[path]
+  if (!entry) return undefined
+  return locale === 'ru' ? entry.ru : entry
 }
