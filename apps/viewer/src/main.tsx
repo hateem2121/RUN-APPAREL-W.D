@@ -2,7 +2,7 @@
 // display type can use the 122% width (docs/DESIGN.md § Type). Swapping this for
 // the weight-only build silently flattens every headline back to normal width.
 import '@run-apparel/ui/archivo.css'
-import '@fontsource/instrument-serif/400-italic.css'
+import '@run-apparel/ui/instrument-serif.css'
 // tokens + base moved to packages/ui on 2026-09-04 so the public marketing site
 // (apps/cms) renders from the SAME design system rather than a second copy of it.
 // biome.jsonc bans cross-app imports, so a shared workspace is the only way both

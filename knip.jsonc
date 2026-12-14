@@ -124,7 +124,15 @@
       // tools/asset-pipeline and "must not become" a viewer dependency (that script says why).
       // @fontsource/ibm-plex-mono loads through CSS @font-face src url("@fontsource/…")
       // (src/styles/page.css, polish X5) — real use knip's import analysis cannot see.
-      "ignoreDependencies": ["wrangler", "sharp", "@fontsource/ibm-plex-mono"]
+      // @fontsource/instrument-serif loads the same way through packages/ui/src/instrument-serif.css
+      // (resolved to apps/viewer/node_modules via apps/viewer/vite.config.ts) so the viewer ships
+      // woff2-only faces without the unused .woff fallbacks.
+      "ignoreDependencies": [
+        "wrangler",
+        "sharp",
+        "@fontsource/ibm-plex-mono",
+        "@fontsource/instrument-serif"
+      ]
     },
     "apps/shrink": {
       // The container is plain Node outside the pnpm workspace, with its own
