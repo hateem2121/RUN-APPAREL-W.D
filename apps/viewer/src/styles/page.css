@@ -25,37 +25,12 @@
    * has gone there, with the text at its largest too (`e2e/motion-and-layout.spec.ts`). The
    * reserve's history (a WebKit build that never re-resolved it, the rem floor) is in git:
    * `git log -S"4.5rem" -- apps/viewer/src/styles/page.css`.
+   *
+   * ⚠️ THIS PAGE'S COLUMN IS TWO TOKENS, AND THE FOOTER READS THE SAME TWO (polish D1, 2026-10-04;
+   * 1200px of words with gutters outside it, owner 2026-10-26). The shared footer centres its words
+   * in `--site-max` less two `--site-gutter`s; setting both here keeps `.content` and the footer
+   * aligned at x=120 from 1296px wide (`e2e/siteFooter.spec.ts`).
    */
-}
-
-/*
- * ⚠️ THIS PAGE'S COLUMN IS TWO TOKENS, AND THE FOOTER READS THE SAME TWO (polish D1, 2026-10-04).
- * The shared footer (packages/ui/src/footer.css) centres its words in `--site-max` less two
- * `--site-gutter`s, which are the website's column unless a page says otherwise, and from D1 the
- * website is 1440px from a 1280px screen and 1600px from 1920px. A garment page keeps its own
- * 1200px column, which its stage was measured against, so it sets both here and `.content` (below)
- * is drawn from them too: the column and the footer cannot drift apart. Until D1 they were two
- * numbers and missed by 26px at 1440 (1180px against 1200px, 64px gutters against 48px); with the
- * website's new widths they would have missed by 104px from 1440, 14px at 1280 and 4px on a phone
- * (measured 2026-10-04, `e2e/siteFooter.spec.ts`). Now the footer's first word sits under the
- * trail's, at every width.
- */
-/*
- * ⚠️ 1200px OF WORDS, WITH THE GUTTERS OUTSIDE IT (owner, 2026-10-26, site check). `--site-max`
- * was 1200px, so the box held the gutters and its words were 1,104px wide, 48px in from each
- * edge of the 3D stage above them: at 1440px wide the stage began at x=120 and the trail, every
- * section and the footer's words at x=168. The stage band centres 1200px of ITS OWN
- * (`.stage-block`, below), so the page's column is now 1200px plus the two gutters and both
- * start at x=120. The widths are the same two numbers DESIGN.md §4 fixes, 1200px for a garment
- * page; what changed is what the 1200px counts. The footer reads these same two tokens, so its
- * words moved with the content (`e2e/siteFooter.spec.ts` holds them to each other).
- *
- * Exact from 1296px wide (1200px + two 48px gutters). Between 900px and 1296px the stage's
- * padding is its `--stage-gutter` (3vw, up to 40px) against this gutter (4vw, up to 48px), so
- * the two still differ by up to 10px there, as they did before. Left as it was on purpose: the
- * stage's width is what its height floors were measured against (`useIdentityInAside.ts`).
- */
-.page {
   --site-max: calc(1200px + 2 * var(--site-gutter));
   --site-gutter: clamp(16px, 4vw, 48px);
 }
@@ -179,6 +154,7 @@
   );
   display: flex;
   flex-direction: column;
+  container: stageblock / inline-size;
   /* The containing block for `.stage__more`, which is taken out of flow so it
      can sit in this band's own reserved bottom padding without costing the
      garment any height. Safe to add: every other absolutely positioned thing in
@@ -613,12 +589,8 @@
  * (`.hd-image-btn__more`), so it asks "is the text large for this width?": no phone is narrower than
  * 18rem (288px) at the default size, so the line there is exactly what the owner approved, and from
  * about 1.15x text on a 320px phone the name takes the lines it needs. The code wraps under it.
- * `.stage-block` is the container: inline-size only, it is a full-width block.
+ * `.stage-block` is the container: inline-size only, it is a full-width block (declared above).
  */
-.stage-block {
-  container: stageblock / inline-size;
-}
-
 @container stageblock (max-width: 18rem) {
   .stage-block__title {
     flex-wrap: wrap;
@@ -1860,7 +1832,7 @@ model-viewer.stage__model {
   width: 100%;
   height: 100%;
   transform-origin: left center;
-  background: var(--dimension);
+  background: var(--bg);
   /* `--fast` (200ms) and nothing slower. `--settle`/`--slow` are for entrances
      and wipes; a fill retargeted several times a second over 500ms visibly
      trails the number beside it, which is complaint A restated as a bug.
@@ -1875,10 +1847,6 @@ model-viewer.stage__model {
  * all. An indeterminate sweep rather than a percentage: inventing one here is
  * exactly the habit this change removes.
  */
-
-.stage__loading-bar span {
-  background: var(--bg);
-}
 .stage__loading-bar--indeterminate span {
   width: 100%;
   --from: 0% 50%;
@@ -3312,6 +3280,7 @@ summary.spec-item__row:focus-visible {
 
 /* ══ Preloader ════════════════════════════════════════════════════════ */
 .preloader {
+  view-transition-name: garment-opening;
   position: fixed;
   inset: 0;
   z-index: var(--z-preloader);
@@ -3360,10 +3329,7 @@ summary.spec-item__row:focus-visible {
    the opt-in itself cost nothing. Comments in this file are removed when it is minified.
    The `expect` link beside it holds the browser until the loading screen is in the page, or the
    picture has nothing to grow into (web.dev, "consistent cross-document transitions", read
-   2026-10-05). */
-.preloader {
-  view-transition-name: garment-opening;
-}
+   2026-10-05). `view-transition-name: garment-opening` is declared on `.preloader` above. */
 ::view-transition-group(garment-opening),
 ::view-transition-old(garment-opening),
 ::view-transition-new(garment-opening) {

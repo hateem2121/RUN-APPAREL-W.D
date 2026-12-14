@@ -12,6 +12,44 @@
 @import "@run-apparel/ui/viewer-controls.css";
 
 /*
+ * THE TAPPED LINK TAKES THE UNDERLINE AT ONCE (look B, the owner's yes on 27 Oct after a live
+ * demo). While its page is on the way, the link a visitor tapped wears the current page's mark and
+ * the page being left gives it up, so the mark moves the moment they tap; a slow first visit took
+ * 0.4–3.8 s longer than a warm one that day. `data-pending` comes from LinkPending.tsx, inside the
+ * link, which is why the link is styled through `:has()`. High contrast keeps the same cue as the
+ * current page (the forced-colors rule below). apps/cms/e2e/pressedLink.spec.ts holds all three.
+ */
+.nav-link:has(> .link-pending[data-pending]) {
+  color: var(--notch-text, var(--text));
+  text-decoration: underline;
+  text-decoration-color: var(--volt);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.notch:has(.link-pending[data-pending])
+  .nav-link[aria-current]:not(:has(> .link-pending[data-pending])) {
+  color: var(--notch-muted, var(--muted));
+  text-decoration: none;
+}
+
+@media (forced-colors: active) {
+  .nav-link:has(> .link-pending[data-pending]) {
+    text-decoration-color: LinkText;
+  }
+}
+
+/* Compact bottom-anchored pill for embedded 3D frames (LiveGarment). */
+.viewer-ctrl-pill--embedded {
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: var(--z-card-control);
+  pointer-events: auto;
+}
+
+/*
  * Public marketing site chrome — header, footer, page sections, product grid.
  *
  * WHAT IS DELIBERATELY *NOT* HERE. Colours, type, buttons, [ MONO LABELS ], the

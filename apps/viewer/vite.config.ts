@@ -32,6 +32,16 @@ const uploadSourceMaps = Boolean(
 const inlinedCss = new Set<string>()
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      // packages/ui/src/instrument-serif.css is a shared CSS-only workspace package with no
+      // node_modules of its own; resolve the font files through the viewer's installed copy.
+      '@fontsource/instrument-serif': join(
+        import.meta.dirname,
+        'node_modules/@fontsource/instrument-serif',
+      ),
+    },
+  },
   plugins: [
     react(),
     /**
