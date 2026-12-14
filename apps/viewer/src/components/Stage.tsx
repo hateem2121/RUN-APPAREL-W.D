@@ -59,7 +59,7 @@ import { useCoarsePointer } from '../lib/useCoarsePointer'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import { usePrinting } from '../lib/usePrinting'
 import { GarmentSeam } from './GarmentSeam'
-import { WorkingBlock } from './WorkingBlock'
+import { WorkingBlock, type WorkingBlockExitReason } from './WorkingBlock'
 import { isLive, isPoster, isSwapping, type StagePhase, stagePhase } from './stagePhase'
 import { colourwayTabId } from './ColourwayTabs'
 import { HdImageButton } from './HdImageButton'
@@ -274,6 +274,8 @@ export function Stage({
    * has one value and it is always the current one.
    */
   const downloadTotalRef = useRef(0)
+  /** Actual downloaded bytes, used when a stream omits Content-Length and outgrows expectedBytes. */
+  const downloadLoadedRef = useRef(0)
   /** The colour to open on, a ref for the reason above: `attachRef` must not re-run when it changes. */
   const firstVariantRef = useRef(displayed.variantId)
   firstVariantRef.current = displayed.variantId
@@ -326,6 +328,8 @@ export function Stage({
    */
   const resetModelLoadState = useCallback(() => {
     loadedSrcRef.current = null
+    downloadTotalRef.current = 0
+    downloadLoadedRef.current = 0
     setResolvedSrc(null)
     setDownloadAttempt(1)
     setBytesLoaded(0)
@@ -651,12 +655,13 @@ export function Stage({
            * the 1.8 MB pullover than for the 7.8 MB bib.
            */
           const startedAt = downloadStartedAtRef.current
+          const loadedBytes = downloadTotalRef.current || downloadLoadedRef.current
           track('model_loaded', {
             product: product.productCode,
             ...(startedAt !== null
               ? { durationMs: String(Math.round((performance.now() - startedAt) / 10) * 10) }
               : {}),
-            ...(downloadTotalRef.current > 0 ? { bytes: String(downloadTotalRef.current) } : {}),
+            ...(loadedBytes > 0 ? { bytes: String(loadedBytes) } : {}),
           })
         }
       }
@@ -1008,6 +1013,8 @@ export function Stage({
     let objectUrl: string | null = null
     const controller = new AbortController()
 
+    downloadTotalRef.current = 0
+    downloadLoadedRef.current = 0
     setBytesLoaded(0)
     setBytesTotal(0)
     setRate(null)
@@ -1038,6 +1045,7 @@ export function Stage({
           if (cancelled) return
           latestLoaded = loaded
           latestTotal = total
+          downloadLoadedRef.current = loaded
           downloadTotalRef.current = total
           const now = performance.now()
           const seconds = (now - lastAt) / 1000
@@ -1068,6 +1076,8 @@ export function Stage({
           // A retry starts from byte 0, so the readout must too — otherwise it would
           // hold the dead attempt's count, and the rate would be computed across the
           // 12 s of silence and promise a countdown nobody could meet.
+          downloadLoadedRef.current = 0
+          downloadTotalRef.current = 0
           setBytesLoaded(0)
           setBytesTotal(0)
           setRate(null)
@@ -1372,6 +1382,11 @@ export function Stage({
   // `!fallback` already covers Save-Data and no-WebGL, which is what libReady
   // was standing in for here.
   const loading = !fallback && load.phase !== 'ready'
+  // Written during render so WorkingBlock's unmount cleanup sees why it left on the exact commit
+  // that hides it; if Stage itself unmounts while still loading, this stays 'unmount'.
+  const workingExitReasonRef = useRef<WorkingBlockExitReason>('unmount')
+  workingExitReasonRef.current =
+    load.phase === 'ready' ? 'ready' : fallback ? 'fallback' : showHd ? 'hd_toggle' : 'unmount'
 
   /**
    * The colourway's photo WHILE THE MODEL DOWNLOADS (fix plan Rank 6, 2026-09-03; audits
@@ -1967,6 +1982,7 @@ export function Stage({
                   ? words().downloadRetrying(downloadAttempt, MAX_ATTEMPTS)
                   : null
               }
+              exitReasonRef={workingExitReasonRef}
             />
           )}
 
