@@ -62,6 +62,47 @@ export const SUBJECT_IDS: Readonly<Record<Subject, string>> = {
   'Repeat or bulk order': 'inquiry-subject-repeat-order',
 }
 
+/**
+ * Allowlisted product-family hash targets (`#inquiry-family-<slug>`), keeping `/contact` free of
+ * query parameters so Cloudflare edge caching (`pageCache.mjs`) stays intact. Only these five
+ * slugs are accepted; raw URL text is never echoed into the form.
+ */
+export const FAMILY_INQUIRY_STARTERS = {
+  sportswear: 'Inquiry about custom sportswear: ',
+  'teamwear-uniforms': 'Inquiry about custom teamwear & uniforms: ',
+  'casual-wear': 'Inquiry about custom casual wear: ',
+  outerwear: 'Inquiry about custom outerwear: ',
+  'sports-accessories': 'Inquiry about custom sports accessories: ',
+} as const
+
+export type FamilyInquirySlug = keyof typeof FAMILY_INQUIRY_STARTERS
+
+const FAMILY_INQUIRY_PREFIX = '#inquiry-family-'
+
+/** The contact form's address with an allowlisted family hash, e.g. `/contact#inquiry-family-outerwear`. */
+export function familyInquiryHref(slug: string): string {
+  return Object.hasOwn(FAMILY_INQUIRY_STARTERS, slug)
+    ? `/contact#inquiry-family-${slug}`
+    : '/contact#inquiry'
+}
+
+/** The allowlisted family slug named by `location.hash`, or null for anything else. */
+export function familyFromHash(hash: string): FamilyInquirySlug | null {
+  if (!hash.startsWith(FAMILY_INQUIRY_PREFIX)) return null
+  const slug = hash.slice(FAMILY_INQUIRY_PREFIX.length)
+  return Object.hasOwn(FAMILY_INQUIRY_STARTERS, slug) ? (slug as FamilyInquirySlug) : null
+}
+
+/**
+ * Starter sentence for an untouched message box when arriving from a buyer page's family hash,
+ * or null if the hash is not allowlisted or the visitor has already typed a message.
+ */
+export function familyStarterFromHash(hash: string, currentMessage: string): string | null {
+  if (currentMessage.trim().length > 0) return null
+  const slug = familyFromHash(hash)
+  return slug ? FAMILY_INQUIRY_STARTERS[slug] : null
+}
+
 /** The contact form's address with one subject chosen, e.g. `/contact#inquiry-subject-samples`. */
 export function subjectHref(subject: Subject): string {
   return `/contact#${SUBJECT_IDS[subject]}`
@@ -81,8 +122,10 @@ export function subjectFromHash(hash: string): Subject | null {
  * tapped one before the script arrived.
  */
 export function linkedSubjectId(hash: string, alreadyChosen: boolean): string | null {
+  if (alreadyChosen) return null
   const subject = subjectFromHash(hash)
-  return subject && !alreadyChosen ? SUBJECT_IDS[subject] : null
+  if (subject) return SUBJECT_IDS[subject]
+  return familyFromHash(hash) ? SUBJECT_IDS['Request a quote'] : null
 }
 /** W6, the heading of the list of mistakes shown on Send. */
 export const SUMMARY_HEADING = 'Check these before sending:'

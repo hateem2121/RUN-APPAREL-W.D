@@ -77,6 +77,23 @@ export async function publishedCards(
       // no COUNT before the read, and no `rawUploads` join (the CLO files of 200 garments).
       pagination: false,
       joins: false,
+      // Only the fields read by `toProductCard`, `isAddressableColourway` and `pickRelated`:
+      // skips unused columns, child tables (`performanceFeatures`, `customisationSteps`) and
+      // depth-1 media joins (`glbAsset`, `colourways.glbAsset`, `colourways.renderScreen`).
+      select: {
+        slug: true,
+        productName: true,
+        productCode: true,
+        category: true,
+        posterFallback: true,
+        colourways: {
+          active: true,
+          slug: true,
+          displayName: true,
+          renderImage: true,
+          posterPreview: true,
+        },
+      },
     })
     const cards = res.docs
       .map((doc) => toProductCard(doc as unknown as Record<string, unknown>))

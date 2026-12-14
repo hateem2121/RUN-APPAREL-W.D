@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { RUSSIAN_ASSETS } from '../worker/russianAssets'
 
 /**
  * The build must not preload the two chunks `manualChunks` exists to defer.
@@ -164,6 +165,36 @@ describe('the Latin fonts are preloaded, and only those', () => {
       const ruCssSource = readFileSync(join(assets, ruCss[0] as string), 'utf8')
       expect(ruCssSource).toMatch(/roboto-flex-cyrillic-wdth-100-125/)
       expect(ruCssSource).toMatch(/cormorant-italic-500-cyrillic/)
+    },
+  )
+
+  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
+    'keeps worker/russianAssets.ts in sync with dist/assets/ and out of dist/index.html',
+    () => {
+      const assets = join(DIST, 'assets')
+      const files = existsSync(assets) ? readdirSync(assets) : []
+      const ruJs = files.filter((f) => /^ru-.*\.js$/.test(f))
+      const ruCss = files.filter((f) => /^ru-.*\.css$/.test(f))
+      expect(ruJs, 'expected a single lazy ru-*.js chunk').toHaveLength(1)
+      expect(ruCss, 'expected a single lazy ru-*.css chunk').toHaveLength(1)
+      expect(
+        RUSSIAN_ASSETS.js,
+        'worker/russianAssets.ts js path disagrees with dist/assets/ — rebuild the viewer',
+      ).toBe(`/assets/${ruJs[0]}`)
+      expect(
+        RUSSIAN_ASSETS.css,
+        'worker/russianAssets.ts css path disagrees with dist/assets/ — rebuild the viewer',
+      ).toBe(`/assets/${ruCss[0]}`)
+
+      const html = readFileSync(INDEX, 'utf8')
+      expect(
+        html,
+        'dist/index.html must not preload the Russian JS chunk on English pages',
+      ).not.toContain(RUSSIAN_ASSETS.js)
+      expect(
+        html,
+        'dist/index.html must not preload the Russian CSS chunk on English pages',
+      ).not.toContain(RUSSIAN_ASSETS.css)
     },
   )
 })

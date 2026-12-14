@@ -3179,9 +3179,9 @@ export const GUIDES: readonly Guide[] = [
     title: 'How Soccer Balls Are Made: Materials and Sizes',
     // The search result's own title and description (owner, 2026-12-10, search titles review: the
     // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
-    metaTitle: 'Soccer Balls: What They Are Made Of and How',
+    metaTitle: 'How Soccer Balls Are Made: Materials & Steps',
     description:
-      'What a soccer ball is made of, how hand-stitched, machine-stitched, thermobonded and hybrid balls are built, the size for each age, and FIFA’s quality marks.',
+      'How soccer balls are made step by step, cover and bladder materials, FIFA quality marks, and an interactive ball size lookup tool by age group.',
     heading: 'How a soccer ball is made,',
     headingAccent: 'panel by panel.',
     // The first sentence answers "how is a soccer ball made" outright, with the parts named in

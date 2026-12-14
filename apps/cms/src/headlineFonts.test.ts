@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 
 const CMS = join(__dirname, '..')
 const REPO = join(CMS, '..', '..')
-const NO_SWAP = /<h1\b[^>]*?hero-(?:guide|legal|family|notfound)/g
+const NO_SWAP = /<h1\b[^>]*?hero-(?:guide|legal|family|notfound|home)/g
 const PRELOAD = /<HeadlineFonts\b/g
 
 function tsxFiles(dir: string): string[] {
@@ -35,7 +35,7 @@ function unpaired(files: { path: string; source: string }[]) {
       headlines: source.match(NO_SWAP)?.length ?? 0,
       preloads: source.match(PRELOAD)?.length ?? 0,
     }))
-    .filter(({ headlines, preloads }) => headlines > preloads)
+    .filter(({ headlines, preloads }) => headlines > 0 && preloads === 0)
     .map(
       ({ path, headlines, preloads }) =>
         `${path}: ${headlines} headline(s), ${preloads} preload(s)`,

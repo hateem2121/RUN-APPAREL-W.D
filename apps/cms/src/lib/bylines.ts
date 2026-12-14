@@ -168,6 +168,14 @@ const TEMPLATE_MANUAL_REVIEW = '2026-12-12T18:47:00+00:00'
  * time from `date`.
  */
 const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T22:20:05+05:00'
+/**
+ * Top three guides snippet and targeted body copy upgrade (2026-12-14): updated metaTitle and
+ * description on fabric-and-garment-testing (ISO/AATCC/ASTM + apparel/activewear/cloth test copy),
+ * yarn-count-and-denier (calculator/formulas/dtex + ASTM D2260/ISO 1144 formulas and mm diameter
+ * note), and how-soccer-balls-are-made (natural title + ball-size-lookup tool callout). Measured
+ * `Asia/Karachi` time from `date`.
+ */
+const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -238,8 +246,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    GUIDE_BUYER_LINKS,
-    'b85865f915c0',
+    TOP_GUIDES_SNIPPETS,
+    'eb4c753bf1fd',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -275,8 +283,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_HEADLINES_AND_JSONLD,
-    '91a63e5c15ef',
+    TOP_GUIDES_SNIPPETS,
+    '083345435e26',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
@@ -351,8 +359,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    GUIDE_HEADLINES_AND_JSONLD,
-    'ac1de4a42a76',
+    TOP_GUIDES_SNIPPETS,
+    'a9c30957ad0a',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,

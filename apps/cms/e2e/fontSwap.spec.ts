@@ -434,6 +434,73 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
     })
   }
 
+  const hasGeorgia = (page: Page) =>
+    page.evaluate(() =>
+      new FontFace('probe', 'local("Georgia Italic"), local("Georgia")').load().then(
+        () => true,
+        () => false,
+      ),
+    )
+
+  for (const [path, width] of [
+    ['/', 360],
+    ['/', 390],
+    ['/ru', 360],
+    ['/ru', 390],
+  ] as const) {
+    test(`${path} at ${width}px scores 0.000 CLS when fonts arrive late (optional home headline)`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
+      await installObserver(page)
+      await page.addInitScript(() => {
+        const store = window as unknown as { __heroHeadlineCls: number }
+        store.__heroHeadlineCls = 0
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const shift = entry as unknown as {
+              hadRecentInput: boolean
+              value: number
+              sources?: { node?: Node | null }[]
+            }
+            if (shift.hadRecentInput) continue
+            const hitsHeroHeadline = (shift.sources ?? []).some((source) => {
+              const node = source.node
+              const el = node instanceof Element ? node : node?.parentElement
+              return Boolean(el?.closest('.hero-home'))
+            })
+            if (hitsHeroHeadline) store.__heroHeadlineCls += shift.value
+          }
+        }).observe({ type: 'layout-shift', buffered: true })
+      })
+      await page.route(FONT_FILES, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        await route.continue()
+      })
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready.then(() => true))
+      await page.waitForTimeout(300)
+      const heroHeadlineCls = await page.evaluate(
+        () => (window as unknown as { __heroHeadlineCls: number }).__heroHeadlineCls ?? 0,
+      )
+      expect(
+        heroHeadlineCls,
+        `optional .hero-home shifted on ${path} at ${width}px; moved: ${(await readMoved(page)).join(', ')}`,
+      ).toBeLessThanOrEqual(0.002)
+      // On /ru, section №01's swapping h2.display--section is also visible inside 844px and its
+      // Cyrillic serif stand-in is calibrated against Georgia (packages/ui/src/cyrillic.css), which
+      // Linux CI lacks (same reason ruHomeAt below skips without Georgia).
+      if (path === '/' || (await hasGeorgia(page))) {
+        expect(
+          await readCls(page),
+          `layout shift on ${path} at ${width}px; moved: ${(await readMoved(page)).join(', ')}`,
+        ).toBeLessThanOrEqual(0.002)
+      }
+    })
+  }
+
   test('/ WITH THE SHARED STAND-INS PUT BACK shifts (negative control)', async ({
     page,
     browserName,
@@ -509,13 +576,6 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
     await page.waitForTimeout(300)
     return readCls(page)
   }
-  const hasGeorgia = (page: Page) =>
-    page.evaluate(() =>
-      new FontFace('probe', 'local("Georgia Italic"), local("Georgia")').load().then(
-        () => true,
-        () => false,
-      ),
-    )
   for (const width of [390, 1440]) {
     for (const order of Object.keys(RU_ORDERS) as (keyof typeof RU_ORDERS)[]) {
       test(`/ru at ${width}px, fonts ${order}, stays at or under 0.02 in four loads`, async ({

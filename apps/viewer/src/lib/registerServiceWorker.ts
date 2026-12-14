@@ -29,6 +29,12 @@ import { garmentPathPrefix } from '@run-apparel/shared'
 /** Exported for the test; the browser has exactly one. */
 export const SERVICE_WORKER_URL = '/sw.js'
 
+/**
+ * Fallback delay after `window.load` so pages that never emit `model_loaded`
+ * (poster-only, `saveData`, non-WebGL, or error pages) still register `/sw.js` once.
+ */
+export const REGISTRATION_FALLBACK_MS = 15_000
+
 interface RegisterOptions {
   /**
    * Defaults to `navigator`. Pass `null` to assert the absent case — an explicit
@@ -41,8 +47,12 @@ interface RegisterOptions {
   production?: boolean
   /** Defaults to `window`. `null` asserts the absent case; see above. */
   windowLike?: Pick<Window, 'addEventListener'> | null
+  /** Defaults to `document`. `null` asserts the absent case; see above. */
+  documentLike?: Pick<Document, 'addEventListener' | 'removeEventListener'> | null
   /** Defaults to `window.location.pathname`. */
   pathname?: string
+  /** Fallback delay after `window.load` in ms; defaults to `REGISTRATION_FALLBACK_MS`. */
+  fallbackDelayMs?: number
 }
 
 /**
@@ -69,7 +79,9 @@ export function registerServiceWorker(options: RegisterOptions = {}): boolean {
     navigatorLike = typeof navigator === 'undefined' ? undefined : navigator,
     production = import.meta.env.PROD,
     windowLike = typeof window === 'undefined' ? undefined : window,
+    documentLike = typeof document === 'undefined' ? undefined : document,
     pathname = typeof window === 'undefined' ? '/' : window.location.pathname,
+    fallbackDelayMs = REGISTRATION_FALLBACK_MS,
   } = options
 
   if (!production) return false
@@ -78,7 +90,19 @@ export function registerServiceWorker(options: RegisterOptions = {}): boolean {
   if (!navigatorLike?.serviceWorker) return false
   if (!windowLike) return false
 
-  windowLike.addEventListener('load', () => {
+  let loaded = false
+  let modelLoaded = false
+  let registered = false
+  let fallbackTimer: ReturnType<typeof setTimeout> | undefined
+
+  const registerOnce = () => {
+    if (registered) return
+    registered = true
+    if (fallbackTimer !== undefined) {
+      clearTimeout(fallbackTimer)
+      fallbackTimer = undefined
+    }
+    documentLike?.removeEventListener('run:analytics', onAnalytics)
     // A rejected registration must never reach the error boundary. Offline caching
     // is an enhancement; the page works without it, and a visitor whose browser
     // refuses the worker should see the garment, not a branded failure screen.
@@ -96,6 +120,29 @@ export function registerServiceWorker(options: RegisterOptions = {}): boolean {
     } catch {
       // Refused outright: the page works without the offline shell.
     }
+  }
+
+  const onAnalytics = (event: Event) => {
+    const detail = (event as CustomEvent<{ event?: unknown }>).detail
+    if (detail?.event !== 'model_loaded') return
+    modelLoaded = true
+    if (loaded) registerOnce()
+  }
+
+  // Track `model_loaded` from startup so if the 3D model finishes before `window.load`,
+  // registration runs immediately on `load` instead of waiting for the fallback timer.
+  documentLike?.addEventListener('run:analytics', onAnalytics)
+
+  windowLike.addEventListener('load', () => {
+    loaded = true
+    if (modelLoaded) {
+      registerOnce()
+      return
+    }
+    // Defer `/sw.js` registration while the 3D GLB is still transferring on mobile
+    // connections; the bounded fallback ensures poster-only, saveData, non-WebGL, or
+    // error pages still register the offline shell once.
+    fallbackTimer = setTimeout(registerOnce, fallbackDelayMs)
   })
   return true
 }

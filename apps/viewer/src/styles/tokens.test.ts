@@ -967,7 +967,11 @@ describe('pointer-only styling', () => {
  * dimension lines to volt-deep in light and volt in dark — which is exactly the
  * `--dimension` token. A progress fill is a dimension line.
  */
-const PROGRESS_FILLS = [{ file: 'page.css', selector: '.stage__loading-bar span' }]
+// `.stage__loading` is inverted (`background: var(--text)`, `color: var(--bg)` since 2026-10-30),
+// so the progress bar's fill (`--bg`) sits on `--text`, not on `--bg`.
+const PROGRESS_FILLS = [
+  { file: 'page.css', selector: '.stage__loading-bar span', surface: '--text' },
+]
 
 /** sRGB relative luminance, per WCAG. */
 function luminance(hex: string): number {
@@ -1129,11 +1133,11 @@ describe('secondary text and the serif accent on every light ground', () => {
 describe('progress indicators', () => {
   it('every progress fill clears 3:1 against the background it sits on, in BOTH themes', () => {
     const tokensSource = readFileSync(cssPath('tokens.css'), 'utf8')
-    const bg = resolveToken(tokensSource, '--bg')
-    expect(bg, '--bg must resolve for this test to mean anything').not.toBeNull()
 
     const failures: string[] = []
-    for (const { file, selector } of PROGRESS_FILLS) {
+    for (const { file, selector, surface } of PROGRESS_FILLS) {
+      const surfaceColors = resolveToken(tokensSource, surface)
+      expect(surfaceColors, `${surface} must resolve for this test to mean anything`).not.toBeNull()
       const source = stripComments(readFileSync(cssPath(file), 'utf8'))
       // Find the rule block for this selector and read its `background`.
       const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -1155,10 +1159,10 @@ describe('progress indicators', () => {
         continue
       }
       for (const mode of ['light', 'dark'] as const) {
-        const ratio = contrast(fill[mode], bg?.[mode] ?? '#ffffff')
+        const ratio = contrast(fill[mode], surfaceColors?.[mode] ?? '#ffffff')
         if (ratio < 3) {
           failures.push(
-            `${file} ${selector} fills with ${background[1]} (${fill[mode]}) on ${bg?.[mode]} ` +
+            `${file} ${selector} fills with ${background[1]} (${fill[mode]}) on ${surfaceColors?.[mode]} ` +
               `in ${mode} mode — ${ratio.toFixed(2)}:1, below the 3:1 floor for a graphical object`,
           )
         }
@@ -1956,6 +1960,8 @@ describe('TY-01 (VC-05, VC-06) — two brand typefaces and IBM Plex Mono for lab
   /** Brand faces a stylesheet declares itself, and the only package each may load files from. */
   const BRAND_FILES: Record<string, RegExp> = {
     'IBM Plex Mono': /^\s*url\("@fontsource\/ibm-plex-mono\/files\/ibm-plex-mono-[\w-]+\.woff2"\)/,
+    'Instrument Serif':
+      /^\s*url\("@fontsource\/instrument-serif\/files\/instrument-serif-(?:latin|latin-ext)-400-italic\.woff2"\)/,
     // Archivo cut to 100-125% wide (packages/ui/src/archivo.css, 2026-10-21): the brand's own font,
     // made from its package by packages/ui/scripts/cut-archivo.py, and only those three files.
     'Archivo Variable':
