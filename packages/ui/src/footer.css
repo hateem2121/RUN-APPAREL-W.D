@@ -438,9 +438,7 @@
    * phone's size (393px), and the clip took that row. The lit layer starts under it too (2px).
    */
   padding-block-start: 2px;
-  /* Locked to `--text-footer-mark` rather than `em` so `watchWordmarkFit`'s post-font
-     `fontSize` adjustment fits the width without changing the box's block height (CLS). */
-  block-size: calc(var(--text-footer-mark) * 0.54 + 2px);
+  block-size: calc(0.54em + 2px);
   min-block-size: 0;
   overflow: clip;
   font-size: var(--text-footer-mark);
@@ -455,6 +453,16 @@
    * nothing else: this box has no transition of its own, the layers' fades are their own.
    */
   transition-property: none;
+}
+
+/* On coarse-pointer mobile viewports (< 768px, where .site-footer__slab has no 100svh min-height),
+   lock `.footer-mark`'s height to `--text-footer-mark` so `watchWordmarkFit`'s post-font
+   `fontSize` adjustment fits the width without shifting footer height (CLS), while keeping desktop
+   `.footer-grow` inside DS-09's 48–323px range at 1920px. */
+@media (max-width: 767px) and (pointer: coarse) {
+  .footer-mark {
+    block-size: calc(var(--text-footer-mark) * 0.54 + 2px);
+  }
 }
 
 .footer-mark__layer {

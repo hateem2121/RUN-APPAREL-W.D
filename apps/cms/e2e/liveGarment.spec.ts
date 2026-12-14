@@ -957,6 +957,9 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     await serveModel(page, true)
     await openWithGarment(page)
     await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    // Coarse-pointer mobile stays in 'offer' until the visitor taps "Turn it in 3D".
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'offer')
+    await page.locator('.live-garment__offer').tap()
     await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
       timeout: 30000,
     })
@@ -1050,7 +1053,11 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'paired with the phone case above')
-    const desk = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const desk = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      hasTouch: false,
+      isMobile: false,
+    })
     try {
       await serveModel(desk, true)
       await openWithGarment(desk)
@@ -1078,6 +1085,9 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     await serveModel(page, true)
     await openWithGarment(page)
     await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    // This test inherits `isMobile: true` (coarse pointer) from the describe block, so opt in first.
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'offer')
+    await page.locator('.live-garment__offer').click()
     await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
       timeout: 30000,
     })

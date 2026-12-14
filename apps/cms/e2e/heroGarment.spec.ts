@@ -170,7 +170,18 @@ test.describe('the buyer page’s garment lives in the hero', () => {
     await serve(page, 'real')
     await openWithHeroGarment(page)
     await expect(page.locator('.hero-garment')).toHaveAttribute('data-hero-garment', 'waiting')
-    await page.touchscreen.tap(40, 120)
+    const isCoarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)
+    if (isCoarse) {
+      // On coarse-pointer mobile, arbitrary page taps do not auto-download 3D; tapping the
+      // explicit "Turn it in 3D" button wakes the garment.
+      await page.touchscreen.tap(40, 120)
+      await expect(page.locator('.hero-garment')).toHaveAttribute('data-hero-garment', 'waiting')
+      const offer = page.locator('.hero-garment .live-garment__offer')
+      await expect(offer).toBeVisible()
+      await offer.tap()
+    } else {
+      await page.touchscreen.tap(40, 120)
+    }
     await expect(page.locator('.hero-garment')).toHaveAttribute('data-hero-garment', 'awake')
     await expect(page.locator('.hero-garment .live-garment')).toHaveCount(1)
     // On a phone the garment comes after the buttons and stays inside the screen's width.
