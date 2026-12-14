@@ -57,6 +57,9 @@ describe.skipIf(!existsSync(BUILT))('the built index.html', () => {
     expect(style?.[1].length).toBeGreaterThan(30_000)
     expect(style?.[1]).toContain('.preloader')
     expect(style?.[1]).toContain('.notch')
-    expect(style?.[1]).toContain('.site-footer')
+    // Footer styles load lazily with Footer.tsx under /assets/*, never inlined in index.html
+    // (base.css keeps :not(:has(.site-footer)) and page.css keeps @media print overrides).
+    expect(style?.[1]).not.toContain('.site-footer{')
+    expect(style?.[1]).not.toContain('--footer-bg:')
   })
 })

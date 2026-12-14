@@ -137,7 +137,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-13T01:12:17+05:00). Before: `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` /
   // `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(BUYER_PAGE_LINKING_MERGED, 'd2d80e408d78'),
-  '/custom-activewear-manufacturer': page(BUYER_PAGE_LINKING_MERGED, '55385d1231d8'),
+  // 14 Dec 2026: merged buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`) with #759
+  // EN/RU activewear Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T18:06:02+05:00).
+  '/custom-activewear-manufacturer': page('2026-12-14T19:35:16+05:00', 'e917c615d96f'),
   '/custom-outerwear-manufacturer': page(BUYER_PAGE_LINKING_MERGED, 'c675c1e715cf'),
   '/private-label-casual-wear-manufacturer': page(BUYER_PAGE_LINKING_MERGED, '58e26ca73712'),
   '/custom-sports-accessories-manufacturer': page(BUYER_PAGE_LINKING_MERGED, 'a95b776fc21d'),
