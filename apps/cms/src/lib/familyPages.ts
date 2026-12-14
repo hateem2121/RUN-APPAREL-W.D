@@ -736,7 +736,32 @@ const BALL_GUIDE_PATHS = [
 ] as const
 
 const FAMILY_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
-  sportswear: ['/guides/cost-to-start-an-activewear-brand'],
+  'teamwear-uniforms': [
+    '/guides/how-to-order-team-kits',
+    '/guides/dyeing-and-color-matching',
+    '/guides/fabric-and-garment-testing',
+  ],
+  sportswear: [
+    '/guides/cost-to-start-an-activewear-brand',
+    '/guides/sportswear-fibers',
+    '/guides/yarn-count-and-denier',
+    '/guides/fabric-and-garment-testing',
+  ],
+  outerwear: [
+    '/guides/outerwear-and-waterproof-fabrics',
+    '/guides/stitch-and-seam-types',
+    '/guides/fabric-and-garment-testing',
+  ],
+  'casual-wear': [
+    '/guides/yarn-count-and-denier',
+    '/guides/clothing-labels',
+    '/guides/fabric-and-garment-testing',
+  ],
+  'sports-accessories': [
+    '/guides/apparel-trims',
+    '/guides/aql-inspection',
+    '/guides/sportswear-compliance-by-market',
+  ],
 }
 
 /**
