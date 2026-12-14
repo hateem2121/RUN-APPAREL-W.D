@@ -2,30 +2,34 @@ import { type Access, executeAccess, type PayloadRequest } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { isAdmin } from '../access/roles'
 import { ApplicationFiles } from './ApplicationFiles'
+import { Authors } from './Authors'
+import { CaseStudies } from './CaseStudies'
 import { DocumentVisits } from './DocumentVisits'
 import { Events } from './Events'
 import { Inquiries } from './Inquiries'
 import { InquiryFiles } from './InquiryFiles'
 import { JobApplications } from './JobApplications'
+import { JournalPosts } from './JournalPosts'
 import { Products } from './Products'
 import { RawUploads } from './RawUploads'
 import { TemplateDownloads } from './TemplateDownloads'
 
 /**
- * Customer, applicant, visitor, product and raw-upload records are deleted by a person, never by
- * an API key (first six collections: health check 2026-12-03; `TemplateDownloads`: 12 Dec 2026;
- * `Products` and `RawUploads`: 13 Dec 2026).
+ * Customer, applicant, visitor, editorial, product and raw-upload records are deleted by a person,
+ * never by an API key (first six collections: health check 2026-12-03; `TemplateDownloads`: added
+ * after the security finding of 12 Dec 2026; `CaseStudies`, `JournalPosts`, `Authors`, `Products`
+ * and `RawUploads`: added 13 Dec 2026).
  *
  * WHAT WOULD HAVE TO BREAK FOR THIS TO FAIL. The robot in production is an ADMIN that signs in
  * with `users API-Key` (D1 `users`, read 2026-10-26), and Payload marks it `_strategy: 'api-key'`
- * (`auth/strategies/apiKey.js`). These nine used `delete: isAdmin`, which admits that key, so a
+ * (`auth/strategies/apiKey.js`). These twelve used `delete: isAdmin`, which admits that key, so a
  * leaked robot key could erase a buyer's inquiry, a CV, a template request / suppression record,
- * a live garment page, or a raw CLO upload record. Nothing deletes them by key: the Inquiries and
- * JobApplications hooks use the Local API, the events prune is `wrangler d1 execute`
- * (nightly-backup.yml), old visit lines go in raw D1 (infra/apex-404/weekly.js), expired template
- * downloads are pruned in raw D1 (apps/cms/templateDownloadRetention.mjs), and the shrink robot
- * only reads or patches `products` and `raw-uploads` (it deletes only `media`). Switch one back
- * to `isAdmin` and its row here fails.
+ * editorial pages, a live garment page, or a raw CLO upload record. Nothing deletes them by key:
+ * the Inquiries and JobApplications hooks use the Local API, the events prune is
+ * `wrangler d1 execute` (nightly-backup.yml), old visit lines go in raw D1
+ * (infra/apex-404/weekly.js), expired template downloads are pruned in raw D1
+ * (apps/cms/templateDownloadRetention.mjs), and the shrink robot only reads or patches `products`
+ * and `raw-uploads` (it deletes only `media`). Switch one back to `isAdmin` and its row here fails.
  */
 
 type Principal = { id?: string; role?: string; _strategy?: string } | null
@@ -54,6 +58,9 @@ describe.each([
   ['Events', Events],
   ['DocumentVisits', DocumentVisits],
   ['TemplateDownloads', TemplateDownloads],
+  ['CaseStudies', CaseStudies],
+  ['JournalPosts', JournalPosts],
+  ['Authors', Authors],
   ['Products', Products],
   ['RawUploads', RawUploads],
 ])('%s delete access', (_name, collection) => {

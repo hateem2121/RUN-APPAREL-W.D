@@ -18,6 +18,7 @@ test('the Russian page speaks Russian around an untranslated garment', async ({ 
   await expect(page.locator('#contact-heading')).toHaveText('Разработаем это вместе.')
   await expect(page.locator('.contact__buttons')).toContainText('Написать на почту')
   await expect(page.getByRole('navigation', { name: 'Навигационная цепочка' })).toBeAttached()
+  await expect(page.locator('aside.action-bar')).toHaveAttribute('aria-label', 'Контакты')
   await expect(page.locator('.product-info__colour-note').first()).toHaveText(
     'Эти расцветки\u00a0— примеры. Мы воспроизведём ваши собственные цвета по\u00a0вашим требованиям.',
   )
@@ -245,5 +246,23 @@ test('no bar or phone menu offers the other language; the Russian footer offers 
       'href',
       'https://wear-run.com/',
     )
+  }
+})
+
+test('Russian garment page localizes ConsentBanner landmark and model-viewer alt', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
+  })
+  await page.goto(RU)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('section.consent')).toHaveAttribute('aria-label', 'Выбор файлов cookie')
+  const model = page.locator('model-viewer')
+  if ((await model.count()) > 0) {
+    const alt = await model.evaluate(
+      (el) => (el as HTMLElement & { alt?: string }).alt ?? el.getAttribute('alt') ?? '',
+    )
+    expect(alt).toMatch(/расцветка/)
   }
 })

@@ -260,6 +260,29 @@ const INVALID_FIELDS: Readonly<Record<string, string>> = {
 }
 
 /**
+ * Return unique allowlisted keys from a comma-separated `fields` query parameter.
+ * Never echoes raw query text; unknown and duplicate keys are ignored.
+ */
+export function allowlistedFieldKeys<K extends string>(
+  raw: string | readonly string[] | undefined,
+  allowed: Readonly<Record<K, string>>,
+): K[] {
+  if (!raw) return []
+  const chunks = Array.isArray(raw) ? raw : [raw]
+  const seen = new Set<string>()
+  const out: K[] = []
+  for (const chunk of chunks) {
+    for (const part of chunk.split(',')) {
+      const key = part.trim()
+      if (!Object.hasOwn(allowed, key) || seen.has(key)) continue
+      seen.add(key)
+      out.push(key as K)
+    }
+  }
+  return out
+}
+
+/**
  * Map a comma-separated `fields` query parameter to static labels from an allowlist.
  * Never echoes raw query text; unknown and duplicate keys are ignored.
  */
@@ -267,20 +290,7 @@ export function allowlistedFieldLabels(
   raw: string | readonly string[] | undefined,
   labels: Readonly<Record<string, string>>,
 ): string[] {
-  if (!raw) return []
-  const chunks = Array.isArray(raw) ? raw : [raw]
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const chunk of chunks) {
-    for (const part of chunk.split(',')) {
-      const key = part.trim()
-      const label = Object.hasOwn(labels, key) ? labels[key] : undefined
-      if (!label || seen.has(key)) continue
-      seen.add(key)
-      out.push(label)
-    }
-  }
-  return out
+  return allowlistedFieldKeys(raw, labels).map((key) => labels[key]!)
 }
 
 function joinList(items: readonly string[], conjunction: string): string {

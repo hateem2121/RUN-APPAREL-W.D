@@ -179,4 +179,158 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
       .toBeLessThan(initial.fov - 1)
   })
+
+  for (const route of ['/n001/wine', '/ru/products/n001/wine'] as const) {
+    for (const scenario of [
+      { name: '844x390 landscape', width: 844, height: 390, textScale: 100, expectTwoCols: false },
+      {
+        name: '900x600 narrow desktop',
+        width: 900,
+        height: 600,
+        textScale: 100,
+        expectTwoCols: false,
+      },
+      { name: '320x568 mobile', width: 320, height: 568, textScale: 100, expectTwoCols: false },
+      {
+        name: '320x568 mobile at 200% text',
+        width: 320,
+        height: 568,
+        textScale: 200,
+        expectTwoCols: false,
+      },
+      { name: '1440x900 desktop', width: 1440, height: 900, textScale: 100, expectTwoCols: true },
+    ] as const) {
+      test(`move tray reflows without horizontal overflow on ${route} (${scenario.name})`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.setViewportSize({ width: scenario.width, height: scenario.height })
+        if (scenario.textScale === 200) {
+          await page.addInitScript(() => {
+            const double = () => {
+              const root = document.documentElement
+              if (!root) return false
+              root.style.setProperty('font-size', '200%', 'important')
+              return true
+            }
+            if (!double()) {
+              new MutationObserver((_records, watcher) => {
+                if (double()) watcher.disconnect()
+              }).observe(document, { childList: true })
+            }
+          })
+        }
+
+        await page.goto(route)
+        await waitForModel(page)
+
+        if (scenario.textScale === 200) {
+          expect(
+            await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
+            '200% root text size did not apply',
+          ).toBe('32px')
+        }
+
+        await page.locator('button[aria-controls="stage-move-tray"]').click()
+        const tray = page.locator('#stage-move-tray')
+        await expect(tray).toBeVisible()
+
+        const metrics = await page.evaluate(() => {
+          const doc = document.documentElement
+          const trayEl = document.querySelector<HTMLElement>('#stage-move-tray')
+          if (!trayEl) throw new Error('missing #stage-move-tray')
+          const trayRect = trayEl.getBoundingClientRect()
+          const pads = [...trayEl.querySelectorAll<HTMLElement>('.viewer-ctrl-pad')].map((pad) => {
+            const r = pad.getBoundingClientRect()
+            const style = getComputedStyle(pad)
+            return {
+              scrollWidth: pad.scrollWidth,
+              clientWidth: pad.clientWidth,
+              left: r.left,
+              right: r.right,
+              top: r.top,
+              borderLeftWidth: Number.parseFloat(style.borderLeftWidth),
+              borderTopWidth: Number.parseFloat(style.borderTopWidth),
+            }
+          })
+          const dpadButtons = [
+            ...trayEl.querySelectorAll<HTMLElement>('.viewer-ctrl-dpad button'),
+          ].map((btn) => {
+            const r = btn.getBoundingClientRect()
+            return {
+              label: btn.getAttribute('aria-label'),
+              width: r.width,
+              height: r.height,
+              left: r.left,
+              right: r.right,
+            }
+          })
+          return {
+            docScrollWidth: doc.scrollWidth,
+            docClientWidth: doc.clientWidth,
+            trayScrollWidth: trayEl.scrollWidth,
+            trayClientWidth: trayEl.clientWidth,
+            trayLeft: trayRect.left,
+            trayRight: trayRect.right,
+            pads,
+            dpadButtons,
+          }
+        })
+
+        expect(
+          metrics.docScrollWidth,
+          `document overflows horizontally (${metrics.docScrollWidth} > ${metrics.docClientWidth})`,
+        ).toBeLessThanOrEqual(metrics.docClientWidth)
+        expect(
+          metrics.trayScrollWidth,
+          `#stage-move-tray overflows horizontally (${metrics.trayScrollWidth} > ${metrics.trayClientWidth})`,
+        ).toBeLessThanOrEqual(metrics.trayClientWidth)
+
+        expect(metrics.pads).toHaveLength(2)
+        const [firstPad, secondPad] = metrics.pads
+        expect(firstPad).toBeDefined()
+        expect(secondPad).toBeDefined()
+        if (!firstPad || !secondPad) return
+
+        for (const pad of metrics.pads) {
+          expect(
+            pad.scrollWidth,
+            `.viewer-ctrl-pad overflows horizontally (${pad.scrollWidth} > ${pad.clientWidth})`,
+          ).toBeLessThanOrEqual(pad.clientWidth)
+          expect(pad.left).toBeGreaterThanOrEqual(metrics.trayLeft - 1)
+          expect(pad.right).toBeLessThanOrEqual(metrics.trayRight + 1)
+        }
+
+        if (scenario.expectTwoCols) {
+          expect(
+            Math.abs(firstPad.top - secondPad.top),
+            'desktop tray pads should sit side by side',
+          ).toBeLessThanOrEqual(2)
+          expect(secondPad.borderLeftWidth).toBeGreaterThan(0)
+          expect(secondPad.borderTopWidth).toBe(0)
+        } else {
+          expect(secondPad.top, 'narrow tray pads should stack vertically').toBeGreaterThan(
+            firstPad.top + 20,
+          )
+          expect(secondPad.borderTopWidth).toBeGreaterThan(0)
+          expect(secondPad.borderLeftWidth).toBe(0)
+        }
+
+        expect(metrics.dpadButtons).toHaveLength(8)
+        for (const btn of metrics.dpadButtons) {
+          expect(btn.width, `${btn.label} width < 44px`).toBeGreaterThanOrEqual(44)
+          expect(btn.height, `${btn.label} height < 44px`).toBeGreaterThanOrEqual(44)
+          expect(btn.left, `${btn.label} clipped on left`).toBeGreaterThanOrEqual(
+            metrics.trayLeft - 1,
+          )
+          expect(btn.right, `${btn.label} clipped on right`).toBeLessThanOrEqual(
+            metrics.trayRight + 1,
+          )
+          expect(btn.right, `${btn.label} extends past viewport`).toBeLessThanOrEqual(
+            metrics.docClientWidth + 1,
+          )
+        }
+      })
+    }
+  }
 })

@@ -24,6 +24,7 @@ import { garmentCount, garmentCountRu, pickProofGarment } from '../../lib/proofS
 import { garmentPagesFor } from '../../lib/seo'
 import { websiteJsonLd } from '../../lib/structuredData'
 import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
+import { resolveLocalizedText } from '../../lib/i18n/langAttr'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 
@@ -96,11 +97,16 @@ function proofDetails(product: ProductCard | null, locale: Locale = 'en'): Proof
     [ru ? 'Посадка' : 'Fit', product.garmentFit ?? ''],
     [ru ? 'Особенности' : 'Built with', (product.performanceFeatures ?? []).join(' · ')],
   ]
-  const type =
-    ru && product.garmentType
-      ? (GARMENT_TYPE_RU[product.garmentType] ?? product.garmentType)
-      : product.garmentType
-  return { type, rows: rows.filter(([, value]) => value) }
+  const type = resolveLocalizedText(
+    ru,
+    product.garmentType,
+    product.garmentType ? GARMENT_TYPE_RU[product.garmentType] : undefined,
+  )
+  return {
+    type: type.text,
+    ...(type.lang ? { typeLang: type.lang } : {}),
+    rows: rows.filter(([, value]) => value),
+  }
 }
 
 /** A point's icon: the site's line drawing, 1.6 wide, round ends (the "Drag to turn" hint's). */
