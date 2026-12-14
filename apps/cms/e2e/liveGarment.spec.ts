@@ -1087,10 +1087,13 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     const turnLeft = controls.locator('button[aria-label="Turn garment left"]')
     const turnRight = controls.locator('button[aria-label="Turn garment right"]')
     const resetBtn = controls.locator('button[aria-label="Reset garment view"]')
+    const zoomOut = controls.locator('button[aria-label="Zoom out"]')
+    const zoomIn = controls.locator('button[aria-label="Zoom in"]')
     await expect(turnLeft).toBeVisible()
     await expect(turnRight).toBeVisible()
     await expect(resetBtn).toBeVisible()
-    await expect(controls.locator('button[aria-label="Zoom in"]')).toHaveCount(0)
+    await expect(zoomOut).toBeVisible()
+    await expect(zoomIn).toBeVisible()
 
     // Every control button meets the 44x44px minimum target size.
     const sizes = await controls.locator('button').evaluateAll((els) =>
@@ -1099,6 +1102,7 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
         return { label: el.getAttribute('aria-label'), width: r.width, height: r.height }
       }),
     )
+    expect(sizes).toHaveLength(5)
     for (const s of sizes) {
       expect(s.width, `${s.label} width < 44px`).toBeGreaterThanOrEqual(44)
       expect(s.height, `${s.label} height < 44px`).toBeGreaterThanOrEqual(44)
@@ -1124,7 +1128,21 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
       .poll(async () => Math.abs((await readState()).theta - beforeTurn.theta), { timeout: 5000 })
       .toBeGreaterThan(0.15)
 
+    // Zoom buttons work directly without activating wheel zoom or dropping disable-zoom.
+    const initialFov = (await readState()).fov
+    await zoomIn.click()
+    await expect
+      .poll(async () => (await readState()).fov, { timeout: 5000 })
+      .toBeLessThan(initialFov - 1)
+    await expect(page.locator('.live-garment')).not.toHaveAttribute('data-zoom')
+    await expect(page.locator('.live-garment model-viewer')).toHaveAttribute('disable-zoom', '')
+    await resetBtn.click()
+    await expect
+      .poll(async () => Math.abs((await readState()).fov - initialFov), { timeout: 5000 })
+      .toBeLessThan(0.5)
+
     // Activate zoom mode by clicking the garment canvas, then move mouse to Zoom in button.
+    const status = page.locator('.live-garment > [role="status"]')
     const box = await page.locator('.live-garment model-viewer').boundingBox()
     expect(box).not.toBeNull()
     await page.mouse.click(
@@ -1132,11 +1150,7 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
       (box?.y ?? 0) + (box?.height ?? 0) * 0.4,
     )
     await expect(page.locator('.live-garment')).toHaveAttribute('data-zoom', '')
-
-    const zoomIn = controls.locator('button[aria-label="Zoom in"]')
-    const zoomOut = controls.locator('button[aria-label="Zoom out"]')
-    await expect(zoomIn).toBeVisible()
-    await expect(zoomOut).toBeVisible()
+    await expect(status).toHaveText('Wheel and pinch zoom on.')
 
     // Moving mouse onto the controls pill must NOT dismiss zoom mode.
     const beforeZoom = await readState()
@@ -1146,6 +1160,17 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     await expect
       .poll(async () => (await readState()).fov, { timeout: 5000 })
       .toBeLessThan(beforeZoom.fov - 1)
+
+    // Pressing Escape while a zoom button is focused clears data-zoom without dropping focus to body.
+    await zoomIn.focus()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.live-garment')).not.toHaveAttribute('data-zoom')
+    await expect(status).toHaveText('Wheel and pinch zoom off.')
+    const focusedAfterEscape = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName ?? null,
+      label: document.activeElement?.getAttribute('aria-label') ?? null,
+    }))
+    expect(focusedAfterEscape).toEqual({ tag: 'BUTTON', label: 'Zoom in' })
 
     const zoomedIn = await readState()
     await zoomOut.click()
