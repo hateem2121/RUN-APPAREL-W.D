@@ -17,7 +17,7 @@ vi.mock('../lib/pictureFirst', () => ({
 
 import { STALL_MS } from '../lib/downloadWithRetries'
 import { GarmentSeam } from './GarmentSeam'
-import { Stage } from './Stage'
+import { DECODE_TIMEOUT_MS, Stage } from './Stage'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -631,5 +631,127 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
       root.render(null)
     })
     expect(cancelSpy).toHaveBeenCalledWith(unmountQueuedId)
+  })
+
+  it('times out a hung preparing decode after 15,000 ms of visible time and pauses while the tab is hidden', async () => {
+    const diagnostics: CustomEvent[] = []
+    const onDiagnostic = (event: Event) => diagnostics.push(event as CustomEvent)
+    document.addEventListener('run:diagnostic', onDiagnostic)
+    const originalVisibility = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    let visibility: DocumentVisibilityState = 'visible'
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visibility,
+    })
+
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({
+          ok: true,
+          status: 200,
+          headers: {
+            get: (name: string) => {
+              const key = name.toLowerCase()
+              if (key === 'content-length') return '1000'
+              if (key === 'content-type') return 'model/gltf-binary'
+              return null
+            },
+          },
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new Uint8Array(1000))
+              controller.close()
+            },
+          }),
+        })),
+      )
+
+      const onFallbackChange = vi.fn()
+      await act(async () => {
+        root.render(
+          <Stage data={makeData(1000)} selected={SELECTED} onFallbackChange={onFallbackChange} />,
+        )
+        await flushMicrotasks(10)
+      })
+
+      // GLB finished and `<model-viewer>` received the blob URL, so Stage is now in `preparing`.
+      expect(host.querySelector('.stage__loading')).not.toBeNull()
+      expect(host.querySelector('.stage__retry')).toBeNull()
+
+      // Advance 10,000 ms of visible time: still decoding (5,000 ms left).
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000)
+        await flushMicrotasks(4)
+      })
+      expect(host.querySelector('.stage__retry')).toBeNull()
+
+      // Hide the tab and advance 30,000 ms: countdown must remain paused.
+      await act(async () => {
+        visibility = 'hidden'
+        document.dispatchEvent(new Event('visibilitychange'))
+        await vi.advanceTimersByTimeAsync(30_000)
+        await flushMicrotasks(4)
+      })
+      expect(host.querySelector('.stage__retry')).toBeNull()
+      expect(diagnostics.filter((e) => e.detail?.kind === 'model-decode-timeout')).toHaveLength(0)
+
+      // Return to the tab: 4,000 ms visible is still below the remaining 5,000 ms.
+      await act(async () => {
+        visibility = 'visible'
+        document.dispatchEvent(new Event('visibilitychange'))
+        await vi.advanceTimersByTimeAsync(4_000)
+        await flushMicrotasks(4)
+      })
+      expect(host.querySelector('.stage__retry')).toBeNull()
+
+      // The remaining 1,000 ms (+ buffer) expires the 15,000 ms visible watchdog.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(DECODE_TIMEOUT_MS - 14_000 + 100)
+        await flushMicrotasks(6)
+      })
+      expect(onFallbackChange).toHaveBeenLastCalledWith(true)
+      expect(host.querySelector('.stage__loading')).toBeNull()
+      expect(host.querySelector('.stage__picture')).not.toBeNull()
+      expect(host.querySelector('.stage__retry')?.textContent).toBe('TRY 3D AGAIN')
+      expect(diagnostics.map((e) => e.detail)).toContainEqual(
+        expect.objectContaining({
+          kind: 'model-decode-timeout',
+          product: 'N001',
+          reason: 'preparing-timeout',
+        }),
+      )
+    } finally {
+      document.removeEventListener('run:diagnostic', onDiagnostic)
+      if (originalVisibility) {
+        Object.defineProperty(document, 'visibilityState', originalVisibility)
+      } else {
+        delete (document as unknown as { visibilityState?: DocumentVisibilityState })
+          .visibilityState
+      }
+    }
+  })
+
+  it('shows TRY 3D AGAIN after 1 request on a captive-portal 200 text/html GLB response', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: {
+        get: (name: string) =>
+          name.toLowerCase() === 'content-type' ? 'text/html; charset=utf-8' : null,
+      },
+      body: { cancel: vi.fn(async () => {}) },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await act(async () => {
+      root.render(<Stage data={makeData(100_000)} selected={SELECTED} />)
+      await flushMicrotasks(10)
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('.stage__picture')).not.toBeNull()
+    const retry = host.querySelector('.stage__retry') as HTMLButtonElement | null
+    expect(retry?.textContent).toBe('TRY 3D AGAIN')
   })
 })
