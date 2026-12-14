@@ -1248,6 +1248,8 @@ model-viewer.stage__model {
   width: 100%;
   min-height: var(--target-min);
   margin-top: 12px;
+  /* Containment lives on the plinth so both `.stage__controls` and its sibling
+     `#stage-move-tray` switch zoom controls at the exact same `34rem` boundary. */
   container-type: inline-size;
 }
 
@@ -1324,11 +1326,9 @@ model-viewer.stage__model {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  /* The plinth is a centring flex box, so without a width this item shrinks to its
-     content — and inline-size containment makes that content 0 wide (measured: 0px,
-     both pills wrapped, at every viewport). It takes the plinth's width instead. */
+  /* The plinth is a centring flex box, so keep `width: 100%` so this row always
+     spans the plinth instead of shrinking to its content. */
   width: 100%;
-  container-type: inline-size;
 }
 
 @media (max-width: 420px) {
@@ -1452,8 +1452,9 @@ model-viewer.stage__model {
   display: none;
 }
 
-/* On narrow phones (320px–375px), keep the plinth on ONE 46px row by showing only the
-   44px Move toggle in the inspection pill and moving Zoom/Reset into the expanded tray. */
+/* When the plinth is <= 34rem (narrow phones, two-column landscape phones, or enlarged
+   root text size), keep the plinth on ONE 46px row by hiding the quick toolbar buttons and
+   exposing Zoom/Reset inside the expanded Move tray from the same container query. */
 @container (max-width: 34rem) {
   .stage__inspect-quick,
   .stage__move-label {
@@ -3266,8 +3267,9 @@ summary.spec-item__row:focus-visible {
 
 /* ── Footer ────────────────────────────────────────────────────────── */
 /* The website's footer since 2026-10-02 (visual audit VA-31): its rules are
-   packages/ui/src/footer.css, shared with the website, imported in main.tsx. The pale
-   three-line footer these rules drew is gone. */
+   packages/ui/src/footer.css and packages/ui/src/footer-prompt.css, shared with the
+   website and imported lazily with Footer.tsx. The pale three-line footer these rules
+   drew is gone. */
 
 /* ── Unavailable state ─────────────────────────────────────────────── */
 .unavailable {
@@ -3678,18 +3680,19 @@ summary.spec-item__row:focus-visible {
 
   /* The footer under the facts, at the sheet's left edge like everything above it. On paper a
      width query measures the whole page box, margins included (MDN "width", modified 2026-04-20),
-     so A4 counts as 794px and the footer took the wide screen's right-hand column. */
-  .site-footer__slab {
+     so A4 counts as 794px and the footer took the wide screen's right-hand column. Scoped under
+     `.page` so these print overrides still win when `footer.css` loads lazily after `page.css`. */
+  .page .site-footer__slab {
     padding-inline: 0;
   }
 
-  .site-footer__inner {
+  .page .site-footer__inner {
     max-width: none;
   }
 
   /* Contact is the one block left on paper, so it takes the sheet's width (polish X23 made the
      facts a grid of columns). */
-  .footer-facts {
+  .page .footer-facts {
     grid-template-columns: minmax(0, 1fr);
     border-top: 0;
   }

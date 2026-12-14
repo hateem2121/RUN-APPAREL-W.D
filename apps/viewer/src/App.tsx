@@ -7,16 +7,25 @@ import {
   trackerEvent,
   viewerApiPath,
 } from '@run-apparel/shared'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { ConsentBanner } from './components/ConsentBanner'
 import { ContactClicks } from './components/ContactClicks'
 import { ContactSection, MobileActionBar } from './components/Contact'
 import { CustomisationSection } from './components/CustomisationSection'
 import { ProductFilm } from './components/ProductFilm'
-import { Footer } from './components/Footer'
 import { GarmentTrail } from './components/GarmentTrail'
 import { Header } from './components/Header'
 import { LanguageNote } from './components/LanguageNote'
+import { LazyPieceBoundary } from './components/LazyPieceBoundary'
 import { Preloader } from './components/Preloader'
 import { ProductPanel } from './components/ProductPanel'
 import { RelatedGarments } from './components/RelatedGarments'
@@ -84,8 +93,34 @@ const PAGE_TOP_ID = 'viewer-top'
 /** The page's own retired-colour notice, when the CMS has none (the words are in lib/words.ts). */
 const retiredFallback = () => words().retiredNotice
 
+/*
+ * ⚠️ THE FOOTER AND ITS STYLESHEETS LOAD LAZILY AS ONE CACHED CHUNK.
+ * Keeping `footer.css` and `footer-prompt.css` out of `main.tsx` drops ~9,000 B raw (~2.3 KB gzip)
+ * from every garment page's uncached HTML document and caches the footer under `/assets/*`.
+ *
+ * A missing Footer chunk reloads the page once (`reloadOnChunkFailure`) and never blanks the
+ * garment page: `<LazyPieceBoundary piece="footer">` below catches any refused reload (guard hit,
+ * offline, no storage) so the garment, specs and contact buttons stay usable. ONE shared promise
+ * ensures preload + render share one request and at most one reload.
+ */
+let footerModule: Promise<typeof import('./components/Footer')> | undefined
+const loadFooter = () => {
+  footerModule ??= reloadOnChunkFailure('footer', import('./components/Footer'))
+  return footerModule
+}
+const LazyFooter = lazy(() => loadFooter().then((m) => ({ default: m.Footer })))
+
 export default function App() {
   const [state, setState] = useState<AppState>({ kind: 'loading' })
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const loadControllerRef = useRef<AbortController | null>(null)
+  const loadSeqRef = useRef(0)
+  const cancelPendingLoad = useCallback(() => {
+    loadSeqRef.current += 1
+    loadControllerRef.current?.abort()
+    loadControllerRef.current = null
+  }, [])
   const [preloaderGone, setPreloaderGone] = useState(false)
   // The opening screen leaves once the stage has its picture too (B2, lib/firstPicture.ts).
   const [pictureSettled, setPictureSettled] = useState(false)
@@ -136,9 +171,22 @@ export default function App() {
    */
   const [crawlerCopy, setCrawlerCopy] = useState(false)
 
+  // Start fetching the footer chunk (JS + footer.css + footer-prompt.css) as soon as the app
+  // mounts so Vite preloads it in parallel with the garment payload, before visitors scroll down.
+  useEffect(() => {
+    void loadFooter().catch(() => {})
+  }, [])
+
   const load = useCallback(async () => {
+    cancelPendingLoad()
+    const seq = loadSeqRef.current
+    const controller = new AbortController()
+    loadControllerRef.current = controller
+
     const route = currentRoute()
     if (!route) {
+      if (loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       setState({ kind: 'unavailable' })
       diagnostic('route-unparsed', { reason: window.location.pathname })
       return
@@ -151,7 +199,10 @@ export default function App() {
       const embedded = takeEmbeddedPayload(viewerApiPath(route.productSlug, route.colourSlug))
       if (embedded?.forRobot) setCrawlerCopy(true)
       const response =
-        embedded?.payload ?? (await fetchViewerData(route.productSlug, route.colourSlug))
+        embedded?.payload ??
+        (await fetchViewerData(route.productSlug, route.colourSlug, controller.signal))
+      if (controller.signal.aborted || loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       if (isViewerApiError(response)) {
         setState({ kind: 'unavailable' })
         // A real product that will not load and a URL nobody ever published look
@@ -191,6 +242,8 @@ export default function App() {
         track('viewer_page_loaded', { product: response.product.productCode })
       }
     } catch (error) {
+      if (controller.signal.aborted || loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       // The KIND decides which screen, and it is deliberately conservative:
       // anything that is not a recognised transport/server failure — malformed
       // JSON, a thrown parse error, a bug in here — is treated as `network`,
@@ -208,11 +261,12 @@ export default function App() {
         reason: error instanceof Error ? error.message : String(error),
       })
     }
-  }, [])
+  }, [cancelPendingLoad])
 
   useEffect(() => {
     void load()
-  }, [load])
+    return () => cancelPendingLoad()
+  }, [load, cancelPendingLoad])
 
   /**
    * The retry the unreachable screen offers — audit FA-P-05 ("there is no retry
@@ -279,17 +333,23 @@ export default function App() {
     () =>
       onRouteChange(() => {
         const route = currentRoute()
-        setState((previous) => {
-          if (!route) return previous
-          if (previous.kind === 'ready' && previous.data.product.slug === route.productSlug) {
-            const match = previous.data.colourways.find((c) => c.slug === route.colourSlug)
-            if (match) return { ...previous, selected: match }
+        if (!route) return
+        const previous = stateRef.current
+        if (previous.kind === 'ready' && previous.data.product.slug === route.productSlug) {
+          const match = previous.data.colourways.find((c) => c.slug === route.colourSlug)
+          if (match) {
+            cancelPendingLoad()
+            setState((current) =>
+              current.kind === 'ready' && current.data.product.slug === route.productSlug
+                ? { ...current, selected: match }
+                : current,
+            )
+            return
           }
-          void load()
-          return previous
-        })
+        }
+        void load()
       }),
-    [load],
+    [load, cancelPendingLoad],
   )
 
   useEffect(() => {
@@ -500,6 +560,7 @@ export default function App() {
     (colourway: ViewerColourway) => {
       if (!readyData || !readySelected) return
       if (colourway.slug === readySelected.slug) return
+      cancelPendingLoad()
       if (!actionGlowRef.current) {
         setActionGlow(true)
         const selectedSlug = colourway.slug
@@ -525,7 +586,7 @@ export default function App() {
       // whatever CLO writes on the next export.
       track('colourway_selected', { variant: colourway.slug })
     },
-    [readyData, readySelected],
+    [readyData, readySelected, cancelPendingLoad],
   )
 
   if (state.kind === 'unavailable') {
@@ -665,7 +726,11 @@ export default function App() {
           garment={garment}
           actionGlow={actionGlow}
         />
-        <Footer settings={data.siteSettings} garment={garment} />
+        <LazyPieceBoundary piece="footer">
+          <Suspense fallback={null}>
+            <LazyFooter settings={data.siteSettings} garment={garment} />
+          </Suspense>
+        </LazyPieceBoundary>
       </div>
     </>
   )

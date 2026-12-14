@@ -1,4 +1,4 @@
-import { GARMENT_PATH_PREFIX, parseViewerPath } from '@run-apparel/shared'
+import { GARMENT_PATH_PREFIX, garmentPathPrefix, parseViewerPath } from '@run-apparel/shared'
 import { SITE_ORIGIN } from '../src/lib/siteLinks'
 import { isWellKnownPath } from './notFound'
 import { workerResponseHeaders } from './securityHeaders'
@@ -47,8 +47,9 @@ export function oldViewerHostRedirect(request: Request): Response | null {
   const route = isWellKnownPath(url.pathname) ? null : parseViewerPath(url.pathname)
   let path = url.pathname
   if (route) {
+    const prefix = garmentPathPrefix(url.pathname) || GARMENT_PATH_PREFIX
     const colour = route.colourSlug ? `/${route.colourSlug}` : ''
-    path = `${GARMENT_PATH_PREFIX}/${route.productSlug}${colour}`
+    path = `${prefix}/${route.productSlug}${colour}`
   } else if (url.pathname === '/') {
     path = GARMENT_PATH_PREFIX
   }

@@ -158,7 +158,9 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (MINIMUM_SITEWIDE) / parser-based fingerprint (PARSER_FINGERPRINT; clients' words on 10 Dec
   // 15:28:49 and "Request a sample" at 15:15:55; FOOTBALL_KIT_PAGE before).
   '/custom-teamwear-manufacturer': page(INQUIRY_CTAS_MERGED, '3bcdf25719f2'),
-  '/custom-activewear-manufacturer': page(INQUIRY_CTAS_MERGED, 'ed6752ca7aee'),
+  // 14 Dec 2026: updated EN/RU activewear headings and added Pakistan export duty and shipping FAQs
+  // (merged with INQUIRY_CTAS_MERGED).
+  '/custom-activewear-manufacturer': page('2026-12-14T18:06:02+05:00', '539a81aa3e3e'),
   '/custom-outerwear-manufacturer': page(INQUIRY_CTAS_MERGED, 'bbc8b60b88a2'),
   '/custom-sports-accessories-manufacturer': page(INQUIRY_CTAS_MERGED, '8489368ec640'),
   '/custom-soccer-ball-manufacturer': page(INQUIRY_CTAS_MERGED, '25587d1cb6f3'),

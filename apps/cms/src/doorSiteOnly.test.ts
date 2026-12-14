@@ -311,7 +311,9 @@ describe('the door’s settings reads, started together', () => {
   /** The contact form's address: a stand-in request inside this test, sent to no server. */
   const FORM_PATH = '/contact/submit'
 
-  it('a garment’s data: all four keys are asked for before the first one answers', async () => {
+  const GARMENT_DATA_READS = [CONTENT_VERSION_KEY, DOOR_SWITCH_KEY, STORE_MODE_KEY].sort()
+
+  it('a garment’s data: only its three keys are asked for before the first one answers, and no build file is read', async () => {
     const w = heldWorld()
     const answer = door.fetch(
       get('https://cms.wear-run.help/api/public/viewer/rxps/wine'),
@@ -319,15 +321,15 @@ describe('the door’s settings reads, started together', () => {
       w.ctx,
     )
     await w.settle()
-    // NEGATIVE CONTROL, run on the door as it was before this change: only the switch had been
-    // asked for here (`['front-door']`), and the other three waited their turn.
-    expect(w.asked()).toEqual(EVERY_READ)
+    expect(w.asked()).toEqual(GARMENT_DATA_READS)
     w.release()
     const response = await answer
     expect(await response.text()).toBe('CMS store')
     expect(response.headers.get('server-timing')).toContain('api-cache;desc="hit"')
-    // Asked for once each: the steps behind found the reads already made.
-    expect(w.asked()).toEqual(EVERY_READ)
+    // Asked for once each: no STORE_BUILD_KEY read and no build-name file fetch.
+    expect(w.asked()).toEqual(GARMENT_DATA_READS)
+    expect(w.siteOnly.fetch).not.toHaveBeenCalled()
+    expect(w.cmsFiles.fetch).not.toHaveBeenCalled()
   })
 
   it('a website page: the same four, at once, and the page is the store’s', async () => {
@@ -375,22 +377,18 @@ describe('the door’s settings reads, started together', () => {
    * the settings reads had been started together: `door-build` 223 to 231 ms on a copy of the
    * door that had just started, because the file was asked for only once the switch had answered.
    */
-  it('the build-name file is asked for before the switch answers', async () => {
+  it('the build-name file is asked for before the switch answers on a website page', async () => {
     const w = heldWorld()
     const buildReads = () =>
       w.siteOnly.fetch.mock.calls.filter(
         ([request]) => new URL(request.url).pathname === SITE_BUILD_PATH,
       ).length
-    const answer = door.fetch(
-      get('https://cms.wear-run.help/api/public/viewer/rxps/wine'),
-      w.env,
-      w.ctx,
-    )
+    const answer = door.fetch(get('https://wear-run.com/faq'), w.env, w.ctx)
     await w.settle()
     // NEGATIVE CONTROL, run on the door as it was on 24 Nov 2026: 0 here, the file not yet asked.
     expect(buildReads()).toBe(1)
     w.release()
-    expect(await (await answer).text()).toBe('CMS store')
+    expect(await (await answer).text()).toBe('site-only store')
     // Asked once: liveBuild found the read already made, and the other Worker's file is not read.
     expect(buildReads()).toBe(1)
     expect(w.cmsFiles.fetch).not.toHaveBeenCalled()
