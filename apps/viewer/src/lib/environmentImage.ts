@@ -40,10 +40,61 @@
 export const NEUTRAL_ENVIRONMENT = 'neutral'
 
 /**
- * Every Radiance HDR starts with `#?` (`#?RADIANCE` or `#?RGBE`): three.js's HDRLoader rejects
- * a file without it with "no header found", which is the live VIEWER-R error.
+ * Every Radiance HDR starts with `#?` (`#?RADIANCE` or `#?RGBE`), carries a `FORMAT=` line
+ * (`32-bit_rle_rgbe` or `32-bit_rle_xyze`), ends its header with a blank line, states its
+ * dimensions (`-Y <height> +X <width>`), and follows with scanline bytes. Checking only `#?`
+ * let truncated responses reach `THREE.HDRLoader` and fail the whole model with an uncaught error.
  */
 const HDR_MAGIC = [0x23, 0x3f] // '#', '?'
+const HDR_HEADER_SCAN_LIMIT = 4096
+const HDR_FORMATS = new Set(['FORMAT=32-bit_rle_rgbe', 'FORMAT=32-bit_rle_xyze'])
+const HDR_RESOLUTION_RE = /^-Y\s+[1-9]\d*\s+\+X\s+[1-9]\d*$/
+
+function readAsciiLine(
+  bytes: Uint8Array,
+  start: number,
+  limit: number,
+): { line: string; nextOffset: number } | null {
+  const end = Math.min(bytes.byteLength, limit)
+  for (let i = start; i < end; i++) {
+    if (bytes[i] === 0x0a) {
+      const lineEnd = i > start && bytes[i - 1] === 0x0d ? i - 1 : i
+      let line = ''
+      for (let j = start; j < lineEnd; j++) {
+        line += String.fromCharCode(bytes[j]!)
+      }
+      return { line, nextOffset: i + 1 }
+    }
+  }
+  return null
+}
+
+function isValidRadianceHdr(bytes: Uint8Array): boolean {
+  if (!HDR_MAGIC.every((byte, i) => bytes[i] === byte)) return false
+  const magicLine = readAsciiLine(bytes, 0, HDR_HEADER_SCAN_LIMIT)
+  if (!magicLine) return false
+
+  let offset = magicLine.nextOffset
+  let hasFormat = false
+  let foundBlankLine = false
+  while (offset < Math.min(bytes.byteLength, HDR_HEADER_SCAN_LIMIT)) {
+    const next = readAsciiLine(bytes, offset, HDR_HEADER_SCAN_LIMIT)
+    if (!next) return false
+    offset = next.nextOffset
+    if (next.line === '') {
+      foundBlankLine = true
+      break
+    }
+    if (HDR_FORMATS.has(next.line)) hasFormat = true
+  }
+  if (!foundBlankLine || !hasFormat) return false
+
+  const resolution = readAsciiLine(bytes, offset, HDR_HEADER_SCAN_LIMIT)
+  if (!resolution || !HDR_RESOLUTION_RE.test(resolution.line)) return false
+
+  // Require at least one scanline byte after the resolution line.
+  return resolution.nextOffset < bytes.byteLength
+}
 
 export type EnvironmentChoice =
   | { src: string; failure: null }
@@ -53,9 +104,10 @@ export type EnvironmentChoice =
 /**
  * The model waits for this answer, so a lighting file that stops sending must not hold the garment
  * back for ever: past this the model opens in neutral light. The file is 100,649 bytes; at the
- * slow-3G profile the suite throttles to (50,000 B/s, e2e/firstPaint.spec.ts) that is about 2 s.
+ * slow-3G profile the suite throttles to (50,000 B/s, e2e/firstPaint.spec.ts) that is about 2 s,
+ * so 4 s leaves 2x headroom while bounding worst-case HDR stalls before falling back to neutral.
  */
-export const ENVIRONMENT_TIMEOUT_MS = 20_000
+export const ENVIRONMENT_TIMEOUT_MS = 4_000
 
 /** An address for bytes already in memory; `URL.createObjectURL` in the browser. */
 type ToAddress = (bytes: ArrayBuffer) => string
@@ -80,7 +132,7 @@ export async function chooseEnvironment(
     if (!response.ok) return { src: NEUTRAL_ENVIRONMENT, failure: `http-${response.status}` }
     const bytes = await response.arrayBuffer()
     const head = new Uint8Array(bytes)
-    if (!HDR_MAGIC.every((byte, i) => head[i] === byte)) {
+    if (!isValidRadianceHdr(head)) {
       return { src: NEUTRAL_ENVIRONMENT, failure: 'not-hdr' }
     }
     const name = url.split('/').pop() || 'environment.hdr'

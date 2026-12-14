@@ -4,6 +4,7 @@ import {
   isAdmin,
   isAdminFieldLevel,
   isAdminOrEditor,
+  isAdminOrEditorPerson,
   isAdminPerson,
   isAdminPersonFieldLevel,
   isAuthenticated,
@@ -124,6 +125,24 @@ describe('role access matrix', () => {
     expect(call(isAdminPerson, { role: 'administrator' })).toBe(false)
     // Negative control: the rule it replaced lets the admin robot's key straight in.
     expect(call(isAdmin, adminRobot)).toBe(true)
+  })
+
+  it('isAdminOrEditorPerson admits signed-in admins and editors and refuses every API key', () => {
+    const adminRobot = { role: 'admin', _strategy: 'api-key' }
+    const editorRobot = { role: 'editor', _strategy: 'api-key' }
+    expect(call(isAdminOrEditorPerson, { role: 'admin', _strategy: 'local-jwt' })).toBe(true)
+    expect(call(isAdminOrEditorPerson, { role: 'admin' })).toBe(true)
+    expect(call(isAdminOrEditorPerson, { role: 'editor', _strategy: 'local-jwt' })).toBe(true)
+    expect(call(isAdminOrEditorPerson, { role: 'editor' })).toBe(true)
+    expect(call(isAdminOrEditorPerson, adminRobot)).toBe(false)
+    expect(call(isAdminOrEditorPerson, editorRobot)).toBe(false)
+    expect(call(isAdminOrEditorPerson, null)).toBe(false)
+    expect(call(isAdminOrEditorPerson, { role: 'administrator' })).toBe(false)
+    expect(call(isAdminOrEditorPerson, { role: null })).toBe(false)
+    expect(call(isAdminOrEditorPerson, {})).toBe(false)
+    // Negative control: the rule it replaced lets both API-key principals straight in.
+    expect(call(isAdminOrEditor, adminRobot)).toBe(true)
+    expect(call(isAdminOrEditor, editorRobot)).toBe(true)
   })
 
   /** Health check 2026-12-03: the Users `role` field, so the robot key cannot make anyone an admin. */
