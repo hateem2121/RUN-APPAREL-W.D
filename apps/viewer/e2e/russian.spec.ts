@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { RUSSIAN_ASSETS } from '../worker/russianAssets'
 
 /**
  * THE RUSSIAN GARMENT PAGE (owner, 2026-11-16): `/ru/products/<product>/<colour>` is the same
@@ -246,4 +247,100 @@ test('no bar or phone menu offers the other language; the Russian footer offers 
       'https://wear-run.com/',
     )
   }
+})
+
+/**
+ * RUSSIAN ASSET PRELOADS: `worker/pageLanguage.ts` injects `<link rel="modulepreload" crossorigin>`
+ * for `ru-*.js` and `<link rel="preload" as="style" crossorigin>` for `ru-*.css` on `/ru/products/*`
+ * so the browser fetches them in the same initial request burst as `index-*.js`, rather than
+ * waiting for `index-*.js` to download and execute `loadRussian()`.
+ *
+ * Delaying `index-*.js` creates an unmistakable causal barrier: with the preload hints, `ru-*.js`
+ * and `ru-*.css` are requested BEFORE `index-*.js` finishes arriving (and each is fetched once,
+ * proving the browser reused the preloads); without the hints (negative control), `ru-*.js` cannot
+ * start until AFTER `index-*.js` finishes.
+ */
+test.describe('Russian asset preloads start concurrently with index-*.js', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  const INDEX_DELAY_MS = 300
+  const PRELOAD_TAGS =
+    `<link rel="modulepreload" crossorigin href="${RUSSIAN_ASSETS.js}" />` +
+    `<link rel="preload" as="style" crossorigin href="${RUSSIAN_ASSETS.css}" />`
+
+  test('with Worker preload hints, ru-*.js and ru-*.css start before index-*.js finishes and are fetched once', async ({
+    page,
+  }) => {
+    let indexFulfilledAt = 0
+    const ruJsTimes: number[] = []
+    const ruCssTimes: number[] = []
+
+    await page.route(`**${RU}`, async (route) => {
+      const res = await route.fetch()
+      const html = (await res.text()).replace('</head>', `${PRELOAD_TAGS}</head>`)
+      await route.fulfill({ response: res, body: html })
+    })
+    await page.route('**/assets/index-*.js', async (route) => {
+      const res = await route.fetch()
+      await new Promise((resolve) => setTimeout(resolve, INDEX_DELAY_MS))
+      indexFulfilledAt = Date.now()
+      await route.fulfill({ response: res })
+    })
+    page.on('request', (req) => {
+      const url = req.url()
+      if (/\/assets\/ru-[^/]+\.js(\?|$)/.test(url)) ruJsTimes.push(Date.now())
+      if (/\/assets\/ru-[^/]+\.css(\?|$)/.test(url)) ruCssTimes.push(Date.now())
+    })
+
+    await page.goto(RU)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Навигационная цепочка' })).toBeAttached()
+    await page.waitForLoadState('networkidle')
+
+    expect(indexFulfilledAt).toBeGreaterThan(0)
+    expect(
+      ruJsTimes,
+      'ru-*.js should be fetched exactly once (reusing modulepreload)',
+    ).toHaveLength(1)
+    expect(
+      ruCssTimes,
+      'ru-*.css should be fetched exactly once (reusing style preload)',
+    ).toHaveLength(1)
+    expect(
+      ruJsTimes[0],
+      'ru-*.js did not start downloading concurrently while index-*.js was in flight',
+    ).toBeLessThan(indexFulfilledAt)
+    expect(
+      ruCssTimes[0],
+      'ru-*.css did not start downloading concurrently while index-*.js was in flight',
+    ).toBeLessThan(indexFulfilledAt)
+  })
+
+  test('NEGATIVE CONTROL: without the preload hints, ru-*.js waits until after index-*.js finishes', async ({
+    page,
+  }) => {
+    let indexFulfilledAt = 0
+    const ruJsTimes: number[] = []
+
+    await page.route('**/assets/index-*.js', async (route) => {
+      const res = await route.fetch()
+      await new Promise((resolve) => setTimeout(resolve, INDEX_DELAY_MS))
+      indexFulfilledAt = Date.now()
+      await route.fulfill({ response: res })
+    })
+    page.on('request', (req) => {
+      if (/\/assets\/ru-[^/]+\.js(\?|$)/.test(req.url())) ruJsTimes.push(Date.now())
+    })
+
+    await page.goto(RU)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Навигационная цепочка' })).toBeAttached()
+
+    expect(indexFulfilledAt).toBeGreaterThan(0)
+    expect(ruJsTimes).toHaveLength(1)
+    expect(
+      ruJsTimes[0],
+      'without preload hints, ru-*.js should not start until after index-*.js finishes',
+    ).toBeGreaterThanOrEqual(indexFulfilledAt)
+  })
 })
