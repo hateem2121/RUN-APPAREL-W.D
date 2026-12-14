@@ -782,6 +782,12 @@
 @supports selector(:popover-open) {
   /* Phones — and any width too narrow for the inline row at the reader's text size (below). */
   @media (width < 720px), (width < calc(234px + 16rem)) {
+    /* Inline Contact link beside the menu button on mobile. */
+    .notch__contact {
+      border: 1px solid color-mix(in srgb, var(--volt) 45%, transparent);
+      border-radius: var(--radius-panel);
+      color: var(--volt);
+    }
     /* A button in the notch must invert (the comment above): volt on ink. */
     .notch__menu-btn {
       display: inline-flex;
@@ -1025,31 +1031,20 @@
   /* Wide screens: the SAME list, inline — the browser's hide rule undone. */
   @media (width >= 720px) and (width >= calc(234px + 16rem)) {
     .notch__menu {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      position: static;
-      inset: auto;
-      width: auto;
-      height: auto;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      overflow: visible;
+      display: contents;
+    }
+
+    .notch__menu > .nav-link {
+      order: -1;
     }
   }
 
   /*
-   * ⚠️ THE ONE PLACE A SECOND ROW SURVIVES. On a narrow phone at very large text even the
-   * name and the 44px button do not fit one row: measured 2026-09-23 on the live site, they
-   * need `111.6px + 7.208rem` (227px at the 16px default, 342px at 200%), so at 320-345px
-   * and ~190% text or more the name would be cut. The button drops to a second row there,
-   * and `--notch-lines` moves the bar's height, the page's clearance (site.css) and the open
-   * menu's top together — the one dial the comment on :root describes.
+   * ⚠️ THE ONE PLACE A SECOND ROW SURVIVES. On a narrow phone at larger text, name + Contact +
+   * menu button exceed one row; wrap so the wordmark is never clipped and `--notch-lines` moves
+   * the bar's height, hero clearance and open menu top together.
    */
-  @media (width < calc(114px + 7.25rem)) {
+  @media (width < calc(114px + 12.5rem)) {
     :root {
       --notch-lines: 2;
     }
