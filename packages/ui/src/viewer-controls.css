@@ -173,16 +173,6 @@
   }
 }
 
-/* Compact bottom-anchored pill for embedded 3D frames (LiveGarment). */
-.viewer-ctrl-pill--embedded {
-  position: absolute;
-  inset-block-end: 12px;
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  z-index: var(--z-card-control);
-  pointer-events: auto;
-}
-
 @media (forced-colors: active) {
   .viewer-ctrl-pill,
   .viewer-ctrl-tray,
