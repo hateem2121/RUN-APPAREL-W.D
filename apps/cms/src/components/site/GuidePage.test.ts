@@ -537,9 +537,7 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
   const drawn = (guide: Guide, locale: 'en' | 'ru') =>
     renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
 
-  it('states the legal line at most once per checked date on every guide, in English and Russian', {
-    timeout: 20_000,
-  }, () => {
+  it('states the legal line at most once per checked date on every guide, in English and Russian', () => {
     const withTheLine = { en: 0, ru: 0 }
     for (const [locale, guides, line] of [
       ['en', GUIDES, legalLine],
@@ -957,9 +955,7 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
     }
   })
 
-  it('emits WebApplication on the four calculator guides, DigitalDocument on the four template guides, and neither elsewhere', {
-    timeout: 20_000,
-  }, () => {
+  it('emits WebApplication on the four calculator guides, DigitalDocument on the four template guides, and neither elsewhere', () => {
     const jsonLdTypes = (html: string): string[] =>
       [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
         (match) => (JSON.parse(match[1] ?? '{}') as { '@type'?: string })['@type'] ?? '',
@@ -1013,9 +1009,7 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
     expect(midGuideAfterIndex(10)).toBe(4)
   })
 
-  it('renders the mid-guide CTA band with Start a conversation and Request a sample on every 6+ section guide (en and ru)', {
-    timeout: 20_000,
-  }, () => {
+  it('renders the mid-guide CTA band with Start a conversation and Request a sample on every 6+ section guide (en and ru)', () => {
     const sets: readonly [readonly Guide[], 'en' | 'ru', string, string][] = [
       [GUIDES, 'en', 'Start a conversation', 'Request a sample'],
       [[...GUIDES_RU, ...LIBRARY_GUIDES_RU], 'ru', 'Обсудить проект', 'Запросить образец'],
