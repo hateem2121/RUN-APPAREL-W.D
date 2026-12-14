@@ -135,9 +135,9 @@ export function applyPageLanguage(
 }
 
 /**
- * A Russian page's shell: `lang="ru"`, `og:locale`, the generic title/description/preloader,
- * `<noscript>` notice in Russian, and preload links for the Russian bundle. An English page
- * passes through untouched, byte for byte (unless `extraHeadMarkup` is provided).
+ * A Russian page's shell: `lang="ru"`, `og:locale`, the generic title and description, the
+ * preloader copy, the `<noscript>` notice in Russian, and preload links for the Russian bundle.
+ * An English page passes through untouched, byte for byte (unless `extraHeadMarkup` is provided).
  */
 export function withPageLanguage(response: Response, lang: Locale, extraHeadMarkup = ''): Response {
   if (lang === 'en' && !extraHeadMarkup) return response

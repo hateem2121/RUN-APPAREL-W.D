@@ -120,7 +120,7 @@ describe('withPageLanguage single-pass HTMLRewriter', () => {
     return instances
   }
 
-  it('rewrites all 6 shell selectors and appends Russian preloads + extra head markup in one pass', () => {
+  it('rewrites all 8 shell selectors and appends Russian preloads + extra head markup in one pass', () => {
     const instances = installRecorder()
     const html = new Response('<html><head></head></html>', {
       status: 200,

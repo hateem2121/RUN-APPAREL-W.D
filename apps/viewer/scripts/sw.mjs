@@ -47,10 +47,12 @@ export const UNHASHED_SHELL = ['/meshopt_decoder.js', '/env/studio-soft.hdr']
  * helper once dragged 287 KB of three.js onto the critical path (apps/viewer/CLAUDE.md).
  *
  * An offline visitor cannot fetch the payload from `cms.wear-run.help` anyway, so
- * they reach the branded unavailable state — which needs React and the stylesheet,
- * and nothing else. Any stylesheet already inlined into `index.html` by
- * `run-inline-main-stylesheet` rides inside `OFFLINE_DOCUMENT`, so precaching its
- * unreferenced `/assets/*.css` copy wastes 72,452 B (14.4 KB gzip) on every install.
+ * they reach the branded unavailable state — which needs React and the inlined
+ * stylesheet carried by `OFFLINE_DOCUMENT`, and nothing else. Any stylesheet already
+ * inlined into `index.html` by `run-inline-main-stylesheet` rides inside
+ * `OFFLINE_DOCUMENT`, so precaching its unreferenced `/assets/*.css` copy wastes
+ * 72,452 B (14.4 KB gzip) on every install; the emitted `.css` file stays in `dist/`
+ * so `scripts/check-bundle-budget.mjs` keeps counting the same bytes.
  *
  * @param {Record<string, {type: string, isEntry?: boolean, fileName: string, imports?: string[], viteMetadata?: {importedCss?: Set<string>}}>} bundle
  * @param {Iterable<string>} [inlinedCss] bundle filenames already inlined into index.html
