@@ -10,6 +10,7 @@ import {
   effectiveConsent,
   followOtherTab,
   forgetTrackers,
+  liftClearOfBottomOverlay,
   questionAvailable,
   restoreTrackers,
   safeStorage,
@@ -177,9 +178,11 @@ export function ConsentBanner({
       const box = card.current?.getBoundingClientRect()
       if (!box || !(event.target instanceof Element) || card.current?.contains(event.target)) return
       const target = event.target.getBoundingClientRect()
-      if (target.height > box.top) return
-      const lift = Math.min(target.bottom - box.top + 16, target.top)
-      if (target.bottom > box.top && lift > 0 && target.top < window.innerHeight) {
+      const headerRect = document.querySelector('.notch-shell')?.getBoundingClientRect()
+      const topInset =
+        headerRect && headerRect.height > 0 && headerRect.bottom > 0 ? headerRect.bottom : 0
+      const lift = liftClearOfBottomOverlay(box, target, window.innerHeight, { topInset })
+      if (lift > 0) {
         window.scrollBy({ top: lift, behavior: 'instant' })
       }
     }

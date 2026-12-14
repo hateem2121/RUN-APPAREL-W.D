@@ -5676,13 +5676,29 @@ html[data-preload="lifting"] .preloader__lockup {
   pointer-events: none;
 }
 
-.site-action-bar[data-tucked] {
+/*
+ * `:not(:focus-within)`: a bar with keyboard focus inside it stays visible until focus leaves,
+ * matching `apps/viewer/src/styles/page.css`, so a keyboard user is never left on a hidden link
+ * (WCAG 2.2 SC 2.4.7).
+ */
+.site-action-bar[data-tucked]:not(:focus-within) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition:
     opacity var(--fast) var(--ease),
     visibility var(--fast) linear;
+}
+
+/*
+ * Reserve bottom scroll padding while the mobile contact bar is visible and untucked so keyboard
+ * focus scrolls clear of it (WCAG 2.2 SC 2.4.11, Technique C43). `:not(:has(.consent))` keeps
+ * `packages/ui/src/base.css`'s taller `--consent-reserve` rule active when ConsentBanner is open.
+ */
+@media (max-width: 899.98px) {
+  :root:has(.site-action-bar:not([data-tucked])):not(:has(.consent)) {
+    scroll-padding-block-end: calc(var(--action-bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 359.98px) {
@@ -5704,6 +5720,20 @@ html[data-preload="lifting"] .preloader__lockup {
 @media (min-width: 900px) {
   .site-action-bar {
     display: none;
+  }
+}
+
+/*
+ * Give a zoomed-in or landscape-phone visitor their screen back, matching
+ * `apps/viewer/src/styles/page.css` (WCAG 1.4.4 / 1.4.10).
+ */
+@media (max-height: 500px) {
+  .site-action-bar {
+    display: none;
+  }
+
+  :root:has(.site-action-bar:not([data-tucked])):not(:has(.consent)) {
+    scroll-padding-block-end: auto;
   }
 }
 
