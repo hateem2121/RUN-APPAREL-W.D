@@ -1281,6 +1281,19 @@ test.describe('AR — iOS Quick Look only', () => {
  * garments are NOT precached, for four measured reasons.
  */
 test('the offline shell caches the shell and never the garment', async ({ page }) => {
+  let glbFinished = false
+  let swRequestedDuringGlb = false
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/sw.js' && !glbFinished) {
+      swRequestedDuringGlb = true
+    }
+  })
+  page.on('requestfinished', (request) => {
+    if (new URL(request.url()).pathname.endsWith('.glb')) {
+      glbFinished = true
+    }
+  })
+
   await page.goto('/n001/wine')
 
   const hasWebGL = await page.evaluate(() => {
@@ -1292,14 +1305,9 @@ test('the offline shell caches the shell and never the garment', async ({ page }
   })
   test.skip(!hasWebGL, 'no WebGL context on this runner')
 
-  // Wait for the worker to take control. Registration happens on `load`, so it is
-  // deliberately not instant; polling beats a fixed timeout, which is a race this
-  // suite has already lost twice.
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, {
-    timeout: 30_000,
-  })
-
-  // And wait for a real model, so the .glb assertion below is not vacuous.
+  // Wait for a real model first — registration is deferred until `model_loaded`, so
+  // the GLB transfer finishes before `/sw.js` is requested and the .glb assertion below
+  // is not vacuous.
   await page.waitForFunction(
     () => {
       const mv = document.querySelector('model-viewer') as { loaded?: boolean } | null
@@ -1307,6 +1315,16 @@ test('the offline shell caches the shell and never the garment', async ({ page }
     },
     null,
     { timeout: 60_000 },
+  )
+
+  // Wait for the worker to take control. Registration happens after `load` + `model_loaded`,
+  // so polling beats a fixed timeout, which is a race this suite has already lost twice.
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, {
+    timeout: 30_000,
+  })
+
+  expect(swRequestedDuringGlb, '/sw.js was requested before the 3D GLB finished transferring').toBe(
+    false,
   )
 
   const state = await page.evaluate(async () => {
@@ -1323,8 +1341,11 @@ test('the offline shell caches the shell and never the garment', async ({ page }
 
   // POSITIVE CONTROL, and it is not optional: without it a worker that failed to
   // install at all would satisfy every assertion below by having an empty cache.
-  // The main stylesheet is inlined into index.html and no longer in SHELL, so check
-  // the precached shell scripts instead.
+  // The entry stylesheet is inlined into index.html and deliberately omitted from SHELL,
+  // so check the cached shell scripts and `/meshopt_decoder.js` instead.
+  expect(state.cached, 'the shell decoder must be cached, or the cache is simply empty').toContain(
+    '/meshopt_decoder.js',
+  )
   expect(
     state.cached.filter((path) => path.endsWith('.js')),
     'the shell scripts must be cached, or the cache is simply empty',
@@ -1376,6 +1397,10 @@ test('the offline shell caches the shell and never the garment', async ({ page }
   expect(shell?.length ?? 0, 'an empty shell would satisfy every assertion below').toBeGreaterThan(
     3,
   )
+  expect(
+    (shell ?? []).filter((path) => path.endsWith('.css')),
+    'inlined entry CSS must not be precached in SHELL',
+  ).toEqual([])
   expect(
     (shell ?? []).filter((path) => path.includes('model-viewer')),
     'model-viewer is in the PRECACHE SHELL, defeating its own dynamic import',

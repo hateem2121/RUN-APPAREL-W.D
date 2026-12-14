@@ -309,6 +309,9 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
   const restyles = (source: string) =>
     [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .filter(([, selector = '', body = '']) => {
+        // `.link-pending` is CMS-only Next.js `useLinkStatus()` state (LinkPending.tsx), moved
+        // out of packages/ui/src/notch.css so the viewer does not ship dead pending-link rules.
+        if (selector.includes('.link-pending')) return false
         const names = selector.split(',').map((part) => part.trim())
         const bar = names.some((name) => BAR.test(` ${name}`))
         const bareLink = names.some((name) => /^\.nav-link(?![\w-])/.test(name))
