@@ -1,4 +1,6 @@
+import { type Access, executeAccess, type PayloadRequest } from 'payload'
 import { describe, expect, it } from 'vitest'
+import { isAdminOrEditor } from '../access/roles'
 import { BuildProcess } from './BuildProcess'
 import { CatalogueDefaults } from './CatalogueDefaults'
 
@@ -107,5 +109,64 @@ describe('CatalogueDefaults no longer owns the build-process copy', () => {
     expect(validate('wear-run.help/catalogue')).toContain('https://')
     expect(validate('')).toBe('A catalogue link is required.')
     expect(validate(undefined)).toBe('A catalogue link is required.')
+  })
+})
+
+/**
+ * Retired globals stay in D1 (dropping tables on D1 is hazardous), hidden from the admin UI,
+ * and must never be mutated by an API key or an editor (13 Dec 2026). Matching `SiteSettings`,
+ * only a signed-in human admin (`isAdminPerson`) may update them via the REST API.
+ */
+describe('retired globals update access via Payload executeAccess', () => {
+  type Principal = { id?: string; role?: string; _strategy?: string } | null
+
+  const makeReq = (user: Principal): PayloadRequest =>
+    ({
+      context: {},
+      payload: {
+        config: { localization: false },
+        logger: { warn: () => {}, error: () => {} },
+      },
+      user,
+    }) as unknown as PayloadRequest
+
+  const adminPerson: Principal = { id: '1', role: 'admin', _strategy: 'local-jwt' }
+  const editorPerson: Principal = { id: '2', role: 'editor', _strategy: 'local-jwt' }
+  const adminRobot: Principal = { id: '3', role: 'admin', _strategy: 'api-key' }
+  const editorRobot: Principal = { id: '4', role: 'editor', _strategy: 'api-key' }
+
+  describe.each([
+    ['CatalogueDefaults', CatalogueDefaults],
+    ['BuildProcess', BuildProcess],
+  ])('%s update access', (_name, globalConfig) => {
+    it('denies admin and editor API keys, editors, and anonymous callers while allowing a human admin', async () => {
+      const updateAccess = globalConfig.access?.update
+      expect(updateAccess).toBeTypeOf('function')
+
+      await expect(
+        executeAccess({ disableErrors: true, req: makeReq(adminRobot) }, updateAccess as Access),
+      ).resolves.toBe(false)
+      await expect(
+        executeAccess({ disableErrors: true, req: makeReq(editorRobot) }, updateAccess as Access),
+      ).resolves.toBe(false)
+      await expect(
+        executeAccess({ disableErrors: true, req: makeReq(editorPerson) }, updateAccess as Access),
+      ).resolves.toBe(false)
+      await expect(
+        executeAccess({ disableErrors: true, req: makeReq(null) }, updateAccess as Access),
+      ).resolves.toBe(false)
+      await expect(
+        executeAccess({ disableErrors: true, req: makeReq(adminPerson) }, updateAccess as Access),
+      ).resolves.toBe(true)
+    })
+  })
+
+  it('negative control: the rule these replaced admits both admin and editor API keys', async () => {
+    await expect(
+      executeAccess({ disableErrors: true, req: makeReq(adminRobot) }, isAdminOrEditor),
+    ).resolves.toBe(true)
+    await expect(
+      executeAccess({ disableErrors: true, req: makeReq(editorRobot) }, isAdminOrEditor),
+    ).resolves.toBe(true)
   })
 })
