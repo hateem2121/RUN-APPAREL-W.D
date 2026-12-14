@@ -104,22 +104,12 @@ const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
  */
 const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 /**
- * The case studies' first garment turns in live 3D over its studio render (owner, 11 Dec 2026). The
- * hub's words did not change, but `CaseStudyPage.tsx`'s source did, and the fingerprint dates that
- * too. The time from `date`. It replaced the date of the studio renders and their approved note
- * (2026-12-10T16:04:01+05:00), whose last use this was.
+ * WCAG 2.2 SC 3.1.2 (Language of Parts, Technique H58): shared language tagging helper applied to
+ * English CMS specs, news links, case study facts, and fallback descriptions on Russian routes
+ * (2026-12-13). Replaces CASE_LIVE_3D (2026-12-11T14:47:04+05:00) and FILM_WATCH
+ * (2026-12-12T15:48:00+05:00), whose last uses moved here.
  */
-const CASE_LIVE_3D = '2026-12-11T14:47:04+05:00'
-
-/**
- * The soccer balls' film watch pages, `/videos/<ball>-360` (owner, 11 Dec 2026): the words the owner
- * approved that day, first published at 20:58:24. Laid out film beside words on a computer at
- * 22:30:26 (owner, "Film and text side by side"; the page component's source is in the fingerprint),
- * "The ball" made a small mono label at 23:40:55 (owner, "Smaller label, with space"), and the
- * search descriptions trimmed within 160 characters on 12 Dec 2026.
- * The time from `date` when the page last changed.
- */
-const FILM_WATCH = '2026-12-12T15:48:00+05:00'
+const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 
 /**
  * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
@@ -137,19 +127,22 @@ const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
 const MOBILE_CONTACT_ROUTING = '2026-12-13T01:20:00+05:00'
 
 /**
- * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): /guides lists
- * the updated apparel-trims description. Measured `Asia/Karachi` time from `date`.
+ * Top three guides snippet and targeted body copy upgrade (2026-12-14): /guides cards list the
+ * updated descriptions for fabric-and-garment-testing, yarn-count-and-denier, and
+ * how-soccer-balls-are-made. Measured `Asia/Karachi` time from `date`. Replaced
+ * GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), whose last use was /guides.
  */
-const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T15:57:21+05:00'
+const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 14 Dec 2026: mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
-  // certification popovers; before: 12 Dec 2026 (websiteJsonLd locale + mobile sticky contact bar).
-  '/': page('2026-12-14T08:53:04+05:00', 'd0145bec83b5'),
+  // certification popovers merged with LANG_TAGGING; before: 12 Dec 2026 (websiteJsonLd locale +
+  // mobile sticky contact bar).
+  '/': page('2026-12-14T15:49:00+05:00', '84f64547a158'),
   // 13 Dec 2026: merged mobile sticky contact bar closing CTA with ProductsFilm.tsx reduced-motion
   // subscription (#728) and lazy `belowHero` gallery posters (#703); before: 21 Nov 2026
   // (ProductsFilm.tsx play() guard).
-  '/products': page('2026-12-13T01:47:18+05:00', '882dfc88fa0d'),
+  '/products': page(LANG_TAGGING, '806602137014'),
   // 12 Dec 2026: merged `/contact` CTA routing with `data-contact-place="closing"` (#683) and
   // new-tab WhatsApp indicator on FamilyLanding.tsx (#729); before: 10 Dec 2026 (client quotes
   // and "Request a sample", PARSER_FINGERPRINT).
@@ -160,13 +153,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-soccer-ball-manufacturer': page(MOBILE_CONTACT_ROUTING, '979e1ce43ff5'),
   '/custom-football-kit-manufacturer': page(MOBILE_CONTACT_ROUTING, '25857967d5dd'),
   '/private-label-casual-wear-manufacturer': page(MOBILE_CONTACT_ROUTING, '3179ee8195b8'),
-  // 2026-12-12: apparel-trims description updated on /guides cards (GUIDE_HEADLINES_AND_JSONLD);
-  // before: MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(GUIDE_HEADLINES_AND_JSONLD, 'b587234b1587'),
+  // 2026-12-14: fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
+  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); before: GUIDE_HEADLINES_AND_JSONLD
+  // (2026-12-12T15:57:21+05:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(TOP_GUIDES_SNIPPETS, '5d7304c82fe4'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(MINIMUM_SITEWIDE, 'a3027b60719a'),
+  '/press': page(LANG_TAGGING, 'defc8ebd922c'),
   '/faq': page(MINIMUM_SITEWIDE, '3259a224ce5a'),
   // The football kit minimum joined the minimum answer (2026-12-06); ACCESS_POLISH before it.
   '/faq/orders-and-samples': page(MINIMUM_SITEWIDE, 'fd02054af150'),
@@ -176,7 +170,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/working-with-us': page(PARSER_FINGERPRINT, '4f41e0fe48ab'),
   '/glossary': page(MINIMUM_SITEWIDE, '32f009f0f382'),
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea'),
-  '/case-studies': page(CASE_LIVE_3D, '441049c5437c'),
+  '/case-studies': page(LANG_TAGGING, '60669c892a7f'),
   // 12 Dec 2026: merged new-tab WhatsApp links with accessible indicators (WHATSAPP_NEW_TAB,
   // 2026-12-12T15:51:55+05:00; prior merge 2026-12-12T21:38:36+05:00) with `data-contact-place`
   // attributes (#683, 2026-12-12T21:43:33+05:00 / 2026-12-12T21:37:53+05:00 /
@@ -203,10 +197,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(FILM_WATCH, '435e59eeffa2'),
-  '/videos/maxfly-360': page(FILM_WATCH, 'af9adffce0c6'),
-  '/videos/kura-360': page(FILM_WATCH, 'ec1e48103076'),
-  '/videos/orbx-360': page(FILM_WATCH, '26db8307734f'),
+  '/videos/kaizen-360': page(LANG_TAGGING, '45553ce6ea51'),
+  '/videos/maxfly-360': page(LANG_TAGGING, '7067981c1c48'),
+  '/videos/kura-360': page(LANG_TAGGING, '9ebbbc1cc536'),
+  '/videos/orbx-360': page(LANG_TAGGING, '66986ee1e7af'),
   '/privacy': page('2026-12-12T14:26:13+05:00', '236ac75772f7'),
   '/terms': page(SITE_CHECK, '852a77676dab'),
 }

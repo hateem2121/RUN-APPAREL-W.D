@@ -13,7 +13,17 @@ vi.mock('next/link', () => ({
     createElement('a', { ...rest, href }, children as never),
 }))
 
-import { buildMobileWhatsAppHref, isContactPath, MobileContactBar } from './MobileContactBar'
+import {
+  attachMobileBarFocusClearance,
+  buildMobileWhatsAppHref,
+  type FocusClearanceDocument,
+  type FocusClearanceElement,
+  type FocusClearanceWindow,
+  isContactPath,
+  isFocusLeavingContainer,
+  MobileContactBar,
+  resolveActionBarTabIndex,
+} from './MobileContactBar'
 
 describe('MobileContactBar helpers', () => {
   it('identifies /contact and /ru/contact as contact routes', () => {
@@ -86,5 +96,111 @@ describe('MobileContactBar SSR markup', () => {
     const source = readFileSync(join(import.meta.dirname, 'MobileContactBar.tsx'), 'utf8')
     expect(source).toContain('CONSENT_VISIBILITY_EVENT')
     expect(source).not.toContain('MutationObserver')
+  })
+})
+
+describe('MobileContactBar focus retention and clearance', () => {
+  it('keeps links focusable while internal focus is active and restores tabIndex=-1 after focusout', () => {
+    const whatsappLink = {} as unknown as Node
+    const contactLink = {} as unknown as Node
+    const outsideLink = {} as unknown as Node
+    const container = {
+      contains: (node: Node | null) => node === whatsappLink || node === contactLink,
+    }
+
+    // Untucked: links are always focusable.
+    expect(resolveActionBarTabIndex(false, false)).toBeUndefined()
+    expect(resolveActionBarTabIndex(false, true)).toBeUndefined()
+
+    // Tucked while focus is inside the bar: links stay focusable (tabIndex undefined).
+    expect(resolveActionBarTabIndex(true, true)).toBeUndefined()
+
+    // Moving focus between the two bar links does NOT leave the container.
+    expect(isFocusLeavingContainer(container, contactLink)).toBe(false)
+
+    // Moving focus outside the bar (or to null) leaves the container, restoring tabIndex=-1.
+    expect(isFocusLeavingContainer(container, outsideLink)).toBe(true)
+    expect(isFocusLeavingContainer(container, null)).toBe(true)
+    expect(resolveActionBarTabIndex(true, false)).toBe(-1)
+  })
+
+  it('scrolls overlapping external elements clear on focusin and ignores internal, hidden, or tall targets', () => {
+    const listeners = new Set<(event: { readonly target: EventTarget | null }) => void>()
+    const scrollCalls: Array<{ top: number; behavior: 'instant' }> = []
+    let barDisplay = 'flex'
+    let barVisibility = 'visible'
+    let barHeight = 72
+    const internalLink = {
+      getBoundingClientRect: () => ({ top: 780, bottom: 824 }),
+    } as unknown as EventTarget
+
+    const barEl: FocusClearanceElement = {
+      contains: (node) => node === (internalLink as unknown as Node),
+      getBoundingClientRect: () => ({ top: 772, bottom: 844, height: barHeight }),
+    }
+    const doc: FocusClearanceDocument = {
+      addEventListener: (_type, listener) => {
+        listeners.add(listener)
+      },
+      removeEventListener: (_type, listener) => {
+        listeners.delete(listener)
+      },
+      querySelector: (selector) =>
+        selector === '.notch-shell'
+          ? { getBoundingClientRect: () => ({ top: 0, bottom: 60, height: 60 }) }
+          : null,
+    }
+    const win: FocusClearanceWindow = {
+      innerHeight: 844,
+      getComputedStyle: () => ({ display: barDisplay, visibility: barVisibility }),
+      scrollBy: (opts) => {
+        scrollCalls.push(opts)
+      },
+    }
+
+    const fireFocusIn = (target: EventTarget | null) => {
+      for (const listener of listeners) listener({ target })
+    }
+
+    const detach = attachMobileBarFocusClearance(barEl, doc, win)
+
+    // Overlapping external element behind the 72px bar -> scrolled clear by overlap + 16px.
+    const obscuredLink = {
+      getBoundingClientRect: () => ({ top: 780, bottom: 824 }),
+    } as unknown as EventTarget
+    fireFocusIn(obscuredLink)
+    expect(scrollCalls).toEqual([{ top: 68, behavior: 'instant' }])
+
+    // Non-overlapping element above the bar -> no scroll.
+    scrollCalls.length = 0
+    fireFocusIn({
+      getBoundingClientRect: () => ({ top: 400, bottom: 444 }),
+    } as unknown as EventTarget)
+    expect(scrollCalls).toEqual([])
+
+    // Internal link inside the bar -> no scroll.
+    fireFocusIn(internalLink)
+    expect(scrollCalls).toEqual([])
+
+    // Tall element (<main tabIndex={-1}>) -> no scroll.
+    fireFocusIn({
+      getBoundingClientRect: () => ({ top: 60, bottom: 2600 }),
+    } as unknown as EventTarget)
+    expect(scrollCalls).toEqual([])
+
+    // Hidden bar (display: none or visibility: hidden or zero height) -> no scroll.
+    barDisplay = 'none'
+    fireFocusIn(obscuredLink)
+    barDisplay = 'flex'
+    barVisibility = 'hidden'
+    fireFocusIn(obscuredLink)
+    barVisibility = 'visible'
+    barHeight = 0
+    fireFocusIn(obscuredLink)
+    expect(scrollCalls).toEqual([])
+
+    // Cleanup removes listener.
+    detach()
+    expect(listeners.size).toBe(0)
   })
 })

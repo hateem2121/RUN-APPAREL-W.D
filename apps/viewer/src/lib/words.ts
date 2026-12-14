@@ -1,4 +1,9 @@
-import { COMING_SOON_NOTICE, LOAD_NOTICE, STALL_NOTICE } from '../components/stageConfig'
+import {
+  COMING_SOON_NOTICE,
+  LOAD_NOTICE,
+  STALL_NOTICE,
+  VARIANT_NOTICE,
+} from '../components/stageConfig'
 import { TIME_LEFT_EN, type TimeLeftWords } from './timeLeft'
 import { russian } from './locale'
 
@@ -62,6 +67,7 @@ export type ViewerWords = {
   readonly loadNotice: string
   readonly comingSoonNotice: string
   readonly stallNotice: string
+  readonly variantNotice: string
   readonly try3dAgain: string
   readonly productReference: string
   /**
@@ -204,6 +210,7 @@ const EN: ViewerWords = {
   loadNotice: LOAD_NOTICE,
   comingSoonNotice: COMING_SOON_NOTICE,
   stallNotice: STALL_NOTICE,
+  variantNotice: VARIANT_NOTICE,
   try3dAgain: 'TRY 3D AGAIN',
   productReference: 'Product reference',
   preloader: { sentence: 'Loading the product reference.', label: '[ 3D PRODUCT REFERENCE ]' },
@@ -259,7 +266,7 @@ const EN: ViewerWords = {
   noteLabel: '[ NOTE ]',
   closeRender: 'Close the studio render',
   renderHelp:
-    'A 3D studio render, not a photograph. Pinch, double-tap, scroll, use the zoom buttons or press plus and minus to zoom; drag or use the pan buttons to move around.',
+    'A 3D studio render, not a photograph. Pinch, double-tap, scroll, or use the zoom buttons to zoom; drag or use the pan buttons to move around.',
   zoomPanControls: 'Zoom and pan controls',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',

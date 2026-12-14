@@ -3,6 +3,7 @@ import {
   isMotionReduced,
   MOTION_ATTRIBUTE,
   MOTION_CHANGE_EVENT,
+  MOTION_FULL_VALUE,
   MOTION_REDUCED_VALUE,
   MOTION_STORAGE_KEY,
   setMotionReduced,
@@ -145,6 +146,41 @@ describe('shared motion preference contract', () => {
     expect(setMotionReduced(true)).toBe(true)
     expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
     expect(seen).toEqual([true])
+
+    media.setMatches(true)
+    expect(setMotionReduced(false)).toBe(false)
+    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_FULL_VALUE)
+    expect(isMotionReduced()).toBe(false)
+    expect(seen).toEqual([true, true, false])
+    stop()
+  })
+
+  it('overrides OS prefers-reduced-motion with data-motion="full" when resuming and toggles back', () => {
+    media.setMatches(true)
+    const seen: boolean[] = []
+    const stop = subscribeMotion((reduced) => seen.push(reduced))
+
+    expect(isMotionReduced()).toBe(true)
+    expect(storage.size).toBe(0)
+
+    expect(toggleMotion()).toBe(false)
+    expect(isMotionReduced()).toBe(false)
+    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_FULL_VALUE)
+    expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_FULL_VALUE)
+    expect(storedMotion()).toBe(MOTION_FULL_VALUE)
+    expect(seen).toEqual([false])
+
+    expect(toggleMotion()).toBe(true)
+    expect(isMotionReduced()).toBe(true)
+    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
+    expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_REDUCED_VALUE)
+    expect(storedMotion()).toBe(MOTION_REDUCED_VALUE)
+    expect(seen).toEqual([false, true])
+
+    expect(setMotionReduced(false)).toBe(false)
+    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_FULL_VALUE)
+    expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_FULL_VALUE)
+    expect(seen).toEqual([false, true, false])
     stop()
   })
 })

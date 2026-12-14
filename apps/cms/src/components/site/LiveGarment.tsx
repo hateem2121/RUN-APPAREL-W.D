@@ -207,7 +207,10 @@ export function LiveGarment({
   // Zoom is on only after a click on the garment (owner, 2026-10-17); see the header.
   const [zoom, setZoom] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
+  const [zoomAnnouncement, setZoomAnnouncement] = useState('')
+  const prevZoom = useRef(false)
   const layer = useRef<HTMLDivElement>(null)
+  const resetButton = useRef<HTMLButtonElement>(null)
   // The canvas the dye is drawn on, laid over the garment.
   const dye = useRef<HTMLCanvasElement>(null)
   // The visitor's reduced-motion setting, followed live (see the effect below). The state draws
@@ -281,6 +284,20 @@ export function LiveGarment({
     }
   }, [phase, variant, model.variantId])
 
+  useEffect(() => {
+    if (prevZoom.current === zoom) return
+    prevZoom.current = zoom
+    setZoomAnnouncement(
+      zoom
+        ? ru
+          ? RU_PROOF_WORDS.zoomOn
+          : 'Wheel and pinch zoom on.'
+        : ru
+          ? RU_PROOF_WORDS.zoomOff
+          : 'Wheel and pinch zoom off.',
+    )
+  }, [zoom, ru])
+
   /*
    * Zoom off again when the garment leaves the screen, when a press lands anywhere else on the
    * page, and on Escape (the pointer leaving is in `attach`, below, with the press that switches
@@ -295,7 +312,24 @@ export function LiveGarment({
       if (!element.contains(event.target as Node)) off()
     }
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') off()
+      if (event.key !== 'Escape') return
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const wasInside = Boolean(active && element.contains(active))
+      off()
+      if (wasInside) {
+        requestAnimationFrame(() => {
+          if (!layer.current?.isConnected) return
+          if (active?.isConnected) {
+            if (document.activeElement !== active) active.focus()
+          } else if (
+            !document.activeElement ||
+            document.activeElement === document.body ||
+            !document.activeElement.isConnected
+          ) {
+            resetButton.current?.focus()
+          }
+        })
+      }
     }
     const away = new IntersectionObserver((entries) => {
       if (entries.every((entry) => !entry.isIntersecting)) off()
@@ -681,6 +715,7 @@ export function LiveGarment({
             </svg>
           </button>
           <button
+            ref={resetButton}
             type="button"
             className="viewer-ctrl-btn"
             aria-label={ru ? RU_PROOF_WORDS.resetView : 'Reset garment view'}
@@ -700,64 +735,51 @@ export function LiveGarment({
               />
             </svg>
           </button>
-          {zoom ? (
-            <>
-              <button
-                type="button"
-                className="viewer-ctrl-btn"
-                aria-label={ru ? RU_PROOF_WORDS.zoomOut : 'Zoom out'}
-                aria-disabled={!zoomBounds.canZoomOut || undefined}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  if (zoomBounds.canZoomOut) stepZoom('out')
-                }}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path
-                    d="M3.5 8h9"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="viewer-ctrl-btn"
-                aria-label={ru ? RU_PROOF_WORDS.zoomIn : 'Zoom in'}
-                aria-disabled={!zoomBounds.canZoomIn || undefined}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  if (zoomBounds.canZoomIn) stepZoom('in')
-                }}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path
-                    d="M8 3.5v9M3.5 8h9"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </>
-          ) : null}
+          <button
+            type="button"
+            className="viewer-ctrl-btn"
+            aria-label={ru ? RU_PROOF_WORDS.zoomOut : 'Zoom out'}
+            aria-disabled={!zoomBounds.canZoomOut || undefined}
+            onClick={(event) => {
+              event.stopPropagation()
+              if (zoomBounds.canZoomOut) stepZoom('out')
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path
+                d="M3.5 8h9"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="viewer-ctrl-btn"
+            aria-label={ru ? RU_PROOF_WORDS.zoomIn : 'Zoom in'}
+            aria-disabled={!zoomBounds.canZoomIn || undefined}
+            onClick={(event) => {
+              event.stopPropagation()
+              if (zoomBounds.canZoomIn) stepZoom('in')
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path
+                d="M8 3.5v9M3.5 8h9"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
         </div>
       ) : null}
+      <span className="visually-hidden" role="status" aria-live="polite">
+        {zoomAnnouncement}
+      </span>
       {phase === 'offer' ? (
         <button type="button" className="btn btn--ghost live-garment__offer" onClick={start}>
           {ru ? RU_PROOF_WORDS.turnIn3d : 'Turn it in 3D'}

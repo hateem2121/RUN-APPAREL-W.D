@@ -141,3 +141,17 @@ export function buildViewerPath(
 ): string {
   return `${prefix}/${productSlug}/${colourSlug}`
 }
+
+/**
+ * The canonical lowercase, trailing-slash-free path for a parseable viewer route, preserving its
+ * garment folder prefix (`/products`, `/ru/products`, or `''`) and whether a colourway was named.
+ * Returns null when the path is not a parseable viewer route.
+ */
+export function canonicalViewerPath(pathname: string): string | null {
+  const route = parseViewerPath(pathname)
+  if (!route) return null
+  const prefix = garmentPathPrefix(pathname)
+  return route.colourSlug === null
+    ? `${prefix}/${route.productSlug}`
+    : `${prefix}/${route.productSlug}/${route.colourSlug}`
+}

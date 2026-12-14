@@ -224,15 +224,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     lang() === 'ru' ? { ...extras, language: 'ru' } : extras
   // The address the site shows, read AFTER the inquiry is stored so a settings outage can never
   // cost the inquiry; when it cannot be read, `inquiryRecipient` answers with the default.
-  const recipient = async () => {
-    const settings = await getPayload({ config })
+  // Memoized per request so team notification and buyer receipt share one `site-settings` read.
+  let recipientPromise: Promise<string> | undefined
+  const recipient = () => {
+    recipientPromise ??= getPayload({ config })
       .then((p) => p.findGlobal({ slug: 'site-settings', depth: 0 }))
       .catch(() => null)
-    return inquiryRecipient(settings as Record<string, unknown> | null)
+      .then((settings) => inquiryRecipient(settings as Record<string, unknown> | null))
+    return recipientPromise
   }
 
-  // The files, the email, what happened to it and the count: `lib/formSubmission.ts`, shared with
-  // the careers form. Never throws past here, and never changes what the visitor is told.
+  // The files, the email, what happened to it, the count, and the buyer receipt:
+  // `lib/formSubmission.ts`, shared with the careers form. Files are awaited first; the
+  // independent post-save work runs concurrently inside `ctx.waitUntil` when available so D1 and
+  // Resend latency never stalls the confirmation response. Never throws past here.
   await completeSubmission({
     storage: INQUIRY_STORAGE,
     id,
@@ -251,55 +256,64 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }),
     adminUrl: inquiryAdminUrl(id),
     count: { event: 'inquiry_submitted', placement: 'site-contact-form' },
-  })
-
-  /*
-   * ⚠️ THE BUYER'S RECEIPT GOES ONLY HERE: after every check, and never to spam (owner,
-   * 2026-11-10). It repeats nothing they typed (`lib/inquiryEmailHtml.ts` says why), and a reply to
-   * it reaches the team's inbox. Like the notice it never throws, and a failure is logged, not shown:
-   * the inquiry is stored and the team has it either way.
-   */
-  /*
-   * ⚠️ ONE RECEIPT PER MAILBOX PER DAY, AND A CEILING FOR THE SITE (security reviews, 2026-11-10).
-   * The receipt goes to an address nobody has proven is theirs; `lib/inquiryReceipt.ts` has the
-   * two bounds and why. The day's other inquiries are read from the database (every Worker sees the
-   * same rows; the rate limit lives in one isolate's memory), spam rows included. When they cannot
-   * be read, no receipt: the team still has the inquiry.
-   */
-  const earlier = await getPayload({ config })
-    .then((p) =>
-      p.find({
-        collection: 'inquiries',
-        where: {
-          and: [
-            {
-              createdAt: {
-                greater_than: new Date(receivedAt.getTime() - RECEIPT_WINDOW_MS).toISOString(),
+    afterSave: async () => {
+      /*
+       * ⚠️ THE BUYER'S RECEIPT GOES ONLY HERE: after every check, and never to spam (owner,
+       * 2026-11-10). It repeats nothing they typed (`lib/inquiryEmailHtml.ts` says why), and a
+       * reply to it reaches the team's inbox. Like the notice it never throws, and a failure is
+       * logged, not shown: the inquiry is stored and the team has it either way.
+       */
+      /*
+       * ⚠️ ONE RECEIPT PER MAILBOX PER DAY, AND A CEILING FOR THE SITE (security reviews,
+       * 2026-11-10). The receipt goes to an address nobody has proven is theirs;
+       * `lib/inquiryReceipt.ts` has the two bounds and why. The day's other inquiries are read
+       * from the database (every Worker sees the same rows; the rate limit lives in one isolate's
+       * memory), spam rows included. When they cannot be read, no receipt: the team still has the
+       * inquiry.
+       */
+      try {
+        const earlier = await getPayload({ config })
+          .then((p) =>
+            p.find({
+              collection: 'inquiries',
+              where: {
+                and: [
+                  {
+                    createdAt: {
+                      greater_than: new Date(
+                        receivedAt.getTime() - RECEIPT_WINDOW_MS,
+                      ).toISOString(),
+                    },
+                  },
+                  { id: { not_equals: id } },
+                ],
               },
-            },
-            { id: { not_equals: id } },
-          ],
-        },
-        select: { email: true },
-        depth: 0,
-        limit: RECEIPTS_PER_DAY,
-        pagination: false,
-        overrideAccess: true,
-      }),
-    )
-    .then((found) => found.docs.map((doc) => String(doc.email ?? '')))
-    .catch(() => null)
-  if (receiptAllowed(result.value.email, earlier)) {
-    // In the sender's language: an inquiry from /ru/contact gets the Russian receipt (owner, 2026-11-15).
-    const receipt = buyerReceipt({ id, subject: result.value.subject, lang: lang() })
-    const confirmed = await sendNotification({
-      fromName: 'RUN APPAREL',
-      to: result.value.email,
-      replyTo: await recipient(),
-      ...receipt,
-    })
-    if (!confirmed.notified) console.error('[inquiry] receipt not sent:', confirmed.notifyError)
-  }
+              select: { email: true },
+              depth: 0,
+              limit: RECEIPTS_PER_DAY,
+              pagination: false,
+              overrideAccess: true,
+            }),
+          )
+          .then((found) => found.docs.map((doc) => String(doc.email ?? '')))
+          .catch(() => null)
+        if (receiptAllowed(result.value.email, earlier)) {
+          // In the sender's language: an inquiry from /ru/contact gets the Russian receipt (owner, 2026-11-15).
+          const receipt = buyerReceipt({ id, subject: result.value.subject, lang: lang() })
+          const confirmed = await sendNotification({
+            fromName: 'RUN APPAREL',
+            to: result.value.email,
+            replyTo: await recipient(),
+            ...receipt,
+          })
+          if (!confirmed.notified)
+            console.error('[inquiry] receipt not sent:', confirmed.notifyError)
+        }
+      } catch (err) {
+        console.error('[inquiry] receipt not sent:', err)
+      }
+    },
+  })
 
   // The visitor's experience does not depend on the email. Their message is safe either way.
   return sent(request)
