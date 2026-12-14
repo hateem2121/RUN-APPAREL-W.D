@@ -1,6 +1,6 @@
 import { isValidProductCode, isValidSlug } from '@run-apparel/shared'
 import { APIError, type CollectionConfig, type PayloadRequest } from 'payload'
-import { isAdmin, isAdminOrEditor, isAuthenticated } from '../access/roles'
+import { isAdminOrEditor, isAdminPerson, isAuthenticated } from '../access/roles'
 import { cameraFields } from '../fields/camera'
 import { colourwaysField } from '../fields/colourways'
 import { deriveSlug } from '../fields/deriveSlug'
@@ -114,10 +114,11 @@ export const Products: CollectionConfig = {
   },
   access: {
     // Anonymous visitors read only through the dedicated public viewer endpoint.
+    // Only a signed-in human admin may delete a product (never an API key).
     read: isAuthenticated,
     create: isAdminOrEditor,
     update: isAdminOrEditor,
-    delete: isAdmin,
+    delete: isAdminPerson,
   },
   hooks: {
     beforeChange: [

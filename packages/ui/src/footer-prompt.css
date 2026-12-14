@@ -124,9 +124,15 @@
   text-align: end;
 }
 
+/*
+ * Two-tone focus ring: the tab straddles the paper page and dark slab (visual audit, 2026-10-01).
+ * The ink box-shadow shows on paper; the --footer-text outline shows on the slab. Forced-colours
+ * mode drops the shadow and keeps the outline. Offset is 2px to match every other control (FA-R-08).
+ */
 .site-footer__tab:focus-visible {
   outline: 2px solid var(--footer-text);
-  outline-offset: 4px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -166,7 +172,7 @@
 /* ── the question ──────────────────────────────────────────────────────── */
 .footer-cta {
   position: relative;
-  padding-block-start: clamp(44px, 6vw, 84px);
+  padding-block-start: clamp(32px, 4vw, 56px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 24px;
@@ -177,7 +183,7 @@
    why, and why behind `@supports`: the note above `--site-gutter`'s rounding in tokens.css). */
 @supports (width: round(1px, 2px)) {
   .footer-cta {
-    padding-block-start: round(clamp(44px, 6vw, 84px), 2px);
+    padding-block-start: round(clamp(32px, 4vw, 56px), 2px);
   }
 }
 
@@ -422,48 +428,18 @@
 }
 
 /*
- * The question's part of the one-screen fit (footer.css, "ONE SCREEN WITH THE REAL FACTS"; home page
- * audit, 2026-10-17): less air above it, and on a tablet a smaller question with 24px above it.
+ * The question's part of the one-screen fit on tablet widths (footer.css, "ONE SCREEN WITH THE REAL
+ * FACTS"; home page audit, 2026-10-17): smaller question with 24px above it, kept after `@supports`
+ * so `padding-block-start: 24px` still wins.
  */
-.footer-cta {
-  padding-block-start: clamp(32px, 4vw, 56px);
-}
-
-@supports (width: round(1px, 2px)) {
-  .footer-cta {
-    padding-block-start: round(clamp(32px, 4vw, 56px), 2px);
-  }
-}
-
 @media (min-width: 720px) and (max-width: 1279px) {
   .footer-q {
     font-size: clamp(27px, 2.8vw, 52px);
   }
 
-  /* After the `@supports` rule above, so it wins there too. */
   .footer-cta {
     padding-block-start: 24px;
   }
-}
-
-/*
- * Every focusable element already had a visible ring; the finding was that there were
- * three variants on one page (audit FA-R-08). The page/footer split is justified — the
- * volt ring is what carries contrast against the dark slab — but the tab's 4px offset
- * made it the only ring on the site that does not sit 2px from its control, for no
- * reason the design gives.
- */
-.site-footer__tab:focus-visible {
-  outline-offset: 2px;
-  /*
-   * ⚠️ TWO TONES, BECAUSE THE TAB STRADDLES TWO GROUNDS (visual audit, 2026-10-01). It sits on the
-   * slab's top edge, half over the paper page and half over the dark slab, and its ring is
-   * `--footer-text` (paper). Photographed focused at 1440x900: the ring showed only along the
-   * slab and vanished on the paper half. An ink band behind it (the shadow, under the outline)
-   * shows on paper; the outline shows on the slab. Forced-colours mode drops the shadow and keeps
-   * the outline, which the system colours then make visible on both.
-   */
-  box-shadow: 0 0 0 6px var(--ink);
 }
 
 @media print {

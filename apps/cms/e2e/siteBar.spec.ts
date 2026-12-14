@@ -411,8 +411,8 @@ test.describe('the open phone menu holds the page still and dims it (polish F3, 
     await page.locator(`#${SITE_MENU_ID} .nav-link`).first().hover()
     await expect.poll(ring).toEqual({ lifted: true, hidden: 'false', grows: 'true' })
 
-    await page.locator(`#${SITE_MENU_ID}`).getByRole('link', { name: 'Contact' }).click()
-    await expect(page).toHaveURL(/\/contact$/)
+    await page.locator(`#${SITE_MENU_ID}`).getByRole('link', { name: 'Guides' }).click()
+    await expect(page).toHaveURL(/\/guides$/)
     await expect
       .poll(ring, { message: 'the dot and ring stayed in the top layer after the menu closed' })
       .toMatchObject({ lifted: false })
