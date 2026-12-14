@@ -185,4 +185,21 @@ describe('ContactPageView validation attributes and repeated query params', () =
       'Your message has not been sent. Please check your email address and phone number and send again.',
     )
   })
+
+  for (const locale of ['en', 'ru'] as const) {
+    it(`${locale}: renders all four inline error slots through FieldError with persistent alert live regions`, async () => {
+      const html = await renderContact(locale)
+      for (const id of [
+        'inquiry-name-error',
+        'inquiry-email-error',
+        'inquiry-phone-error',
+        'inquiry-message-error',
+      ]) {
+        expect(html).toContain(`<p class="inquiry-form__error" id="${id}" hidden=""></p>`)
+        expect(html).toContain(
+          `<span class="visually-hidden" role="alert" data-field-error-live="${id}"></span>`,
+        )
+      }
+    })
+  }
 })
