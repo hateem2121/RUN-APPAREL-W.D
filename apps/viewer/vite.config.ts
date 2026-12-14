@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import react from '@vitejs/plugin-react'
@@ -218,7 +218,12 @@ export default defineConfig({
           '} as const',
           '',
         ].join('\n')
-        const prev = existsSync(target) ? readFileSync(target, 'utf8') : ''
+        let prev = ''
+        try {
+          prev = readFileSync(target, 'utf8')
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+        }
         if (prev !== content) writeFileSync(target, content, 'utf8')
       },
     },
