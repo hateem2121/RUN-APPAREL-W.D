@@ -90,6 +90,92 @@ describe('pickRelated', () => {
   })
 })
 
+describe('toRelatedCard', () => {
+  it('projects only the minimal fields and preserves colourway order and image fallback', () => {
+    const projected = toRelatedCard({
+      slug: 'rxps',
+      productName: 'Pro Jersey',
+      productCode: 'RXPS',
+      category: 'Sportswear',
+      posterFallback: { url: 'https://media.wear-run.com/fallback.webp' },
+      colourways: [
+        {
+          slug: 'retired',
+          active: false,
+          renderImage: { url: 'https://media.wear-run.com/retired.webp' },
+        },
+        {
+          slug: 'wine',
+          active: true,
+          posterPreview: { url: 'https://media.wear-run.com/wine.webp' },
+        },
+        {
+          slug: 'navy',
+          active: true,
+          renderImage: { url: 'https://media.wear-run.com/navy.webp' },
+        },
+      ],
+    })
+    expect(projected).toEqual({
+      slug: 'rxps',
+      productName: 'Pro Jersey',
+      productCode: 'RXPS',
+      category: 'Sportswear',
+      defaultColourSlug: 'wine',
+      imageUrl: 'https://media.wear-run.com/wine.webp',
+    })
+  })
+
+  it('prefers renderImage over posterPreview over posterFallback and drops unfetchable URLs', () => {
+    expect(
+      toRelatedCard({
+        slug: 'a',
+        productName: 'A',
+        productCode: 'A',
+        category: 'Outerwear',
+        posterFallback: { url: 'https://media.wear-run.com/fb.webp' },
+        colourways: [
+          {
+            slug: 'black',
+            active: true,
+            renderImage: { url: '/api/media/file/private.webp' },
+            posterPreview: { url: 'https://media.wear-run.com/poster.webp' },
+          },
+        ],
+      })?.imageUrl,
+    ).toBe('https://media.wear-run.com/poster.webp')
+
+    expect(
+      toRelatedCard({
+        slug: 'b',
+        colourways: [{ slug: 'black', active: true }],
+        posterFallback: { url: 'https://media.wear-run.com/fb.webp' },
+      }),
+    ).toMatchObject({ productName: 'b', imageUrl: 'https://media.wear-run.com/fb.webp' })
+  })
+
+  it('returns null when product has no slug or no addressable colourway', () => {
+    expect(toRelatedCard(null)).toBeNull()
+    expect(toRelatedCard({ slug: '', colourways: [{ slug: 'wine', active: true }] })).toBeNull()
+    expect(toRelatedCard({ slug: 'x', colourways: [{ slug: 'wine', active: false }] })).toBeNull()
+  })
+})
+
+describe('contentVersionFromCopyKey', () => {
+  it('extracts the content version segment and returns null for none or malformed keys', () => {
+    expect(
+      contentVersionFromCopyKey('pages/cms.wear-run.help/shape-abc/42/api/public/viewer/rxps/wine'),
+    ).toBe('42')
+    expect(
+      contentVersionFromCopyKey(
+        'pages/cms.wear-run.help/shape-abc/none/api/public/viewer/rxps/wine',
+      ),
+    ).toBeNull()
+    expect(contentVersionFromCopyKey(null)).toBeNull()
+    expect(contentVersionFromCopyKey('invalid')).toBeNull()
+  })
+})
+
 describe('publishedCards', () => {
   afterEach(() => {
     __clearRelatedCache()
@@ -245,91 +331,5 @@ describe('publishedCards', () => {
         imageUrl: 'https://media.wear-run.com/ft-fallback.webp',
       },
     ])
-  })
-})
-
-describe('toRelatedCard', () => {
-  it('projects only the minimal fields and preserves colourway order and image fallback', () => {
-    const projected = toRelatedCard({
-      slug: 'rxps',
-      productName: 'Pro Jersey',
-      productCode: 'RXPS',
-      category: 'Sportswear',
-      posterFallback: { url: 'https://media.wear-run.com/fallback.webp' },
-      colourways: [
-        {
-          slug: 'retired',
-          active: false,
-          renderImage: { url: 'https://media.wear-run.com/retired.webp' },
-        },
-        {
-          slug: 'wine',
-          active: true,
-          posterPreview: { url: 'https://media.wear-run.com/wine.webp' },
-        },
-        {
-          slug: 'navy',
-          active: true,
-          renderImage: { url: 'https://media.wear-run.com/navy.webp' },
-        },
-      ],
-    })
-    expect(projected).toEqual({
-      slug: 'rxps',
-      productName: 'Pro Jersey',
-      productCode: 'RXPS',
-      category: 'Sportswear',
-      defaultColourSlug: 'wine',
-      imageUrl: 'https://media.wear-run.com/wine.webp',
-    })
-  })
-
-  it('prefers renderImage over posterPreview over posterFallback and drops unfetchable URLs', () => {
-    expect(
-      toRelatedCard({
-        slug: 'a',
-        productName: 'A',
-        productCode: 'A',
-        category: 'Outerwear',
-        posterFallback: { url: 'https://media.wear-run.com/fb.webp' },
-        colourways: [
-          {
-            slug: 'black',
-            active: true,
-            renderImage: { url: '/api/media/file/private.webp' },
-            posterPreview: { url: 'https://media.wear-run.com/poster.webp' },
-          },
-        ],
-      })?.imageUrl,
-    ).toBe('https://media.wear-run.com/poster.webp')
-
-    expect(
-      toRelatedCard({
-        slug: 'b',
-        colourways: [{ slug: 'black', active: true }],
-        posterFallback: { url: 'https://media.wear-run.com/fb.webp' },
-      }),
-    ).toMatchObject({ productName: 'b', imageUrl: 'https://media.wear-run.com/fb.webp' })
-  })
-
-  it('returns null when product has no slug or no addressable colourway', () => {
-    expect(toRelatedCard(null)).toBeNull()
-    expect(toRelatedCard({ slug: '', colourways: [{ slug: 'wine', active: true }] })).toBeNull()
-    expect(toRelatedCard({ slug: 'x', colourways: [{ slug: 'wine', active: false }] })).toBeNull()
-  })
-})
-
-describe('contentVersionFromCopyKey', () => {
-  it('extracts the content version segment and returns null for none or malformed keys', () => {
-    expect(
-      contentVersionFromCopyKey('pages/cms.wear-run.help/shape-abc/42/api/public/viewer/rxps/wine'),
-    ).toBe('42')
-    expect(
-      contentVersionFromCopyKey(
-        'pages/cms.wear-run.help/shape-abc/none/api/public/viewer/rxps/wine',
-      ),
-    ).toBeNull()
-    expect(contentVersionFromCopyKey(null)).toBeNull()
-    expect(contentVersionFromCopyKey('invalid')).toBeNull()
   })
 })

@@ -558,7 +558,7 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     }
     // Not vacuous: guides do carry the line, in both languages.
     expect(withTheLine).toEqual({ en: 12, ru: 12 })
-  })
+  }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 586 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 
   it('draws the labels guide’s line once where its sections held it many times', () => {
     const guide = guideAt('/guides/clothing-labels')
@@ -995,7 +995,7 @@ describe('29 Nov 2026 mutation audit: what a reader of a guide gets', () => {
         templatePaths.has(path),
       )
     }
-  })
+  }, 20_000) // renders every EN guide + 8 RU guides via renderToStaticMarkup: 347 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 })
 
 describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
@@ -1037,7 +1037,7 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
         }
       }
     }
-  })
+  }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 755 ms alone, > 5 s under parallel `pnpm -r test:coverage`
 
   // NEGATIVE CONTROL: a guide with fewer than 6 sections omits the mid-guide CTA band.
   it('omits the mid-guide CTA band on a guide with fewer than 6 sections', () => {

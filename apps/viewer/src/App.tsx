@@ -595,7 +595,7 @@ export default function App() {
       // whatever CLO writes on the next export.
       track('colourway_selected', { variant: colourway.slug })
     },
-    [cancelPendingLoad, readyData, readySelected],
+    [readyData, readySelected, cancelPendingLoad],
   )
 
   if (state.kind === 'unavailable') {
