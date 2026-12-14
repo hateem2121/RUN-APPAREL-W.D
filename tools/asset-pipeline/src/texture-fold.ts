@@ -23,6 +23,7 @@ import { findArtworkTexturesByGeometry } from './artwork-geometry'
 import { srgbToLinear } from './colour-name'
 import { runWithTexturePool } from './concurrency-pool'
 import { isArtworkMaterialByName, isArtworkTexture } from './texture-artwork'
+import { TextureProbeCache } from './textures'
 
 /**
  * The band inside which a channel counts as constant. Measured 2026-08-28 on the live
@@ -129,9 +130,14 @@ function bindingsOf(document: Document, texture: Texture): { material: Material;
  * the classifier that says so is the one the compression budget trusts.
  */
 export function foldConstantTextures(
-  options: { concurrency?: number | undefined; onResult?: (result: FoldResult) => void } = {},
+  options: {
+    concurrency?: number | undefined
+    probeCache?: TextureProbeCache | undefined
+    onResult?: (result: FoldResult) => void
+  } = {},
 ) {
   return createTransform('foldConstantTextures', async (document: Document): Promise<void> => {
+    const probeCache = options.probeCache ?? new TextureProbeCache()
     const result: FoldResult = { folded: [], kept: [], measured: 0 }
     const artworkByGeometry = findArtworkTexturesByGeometry(document)
     const textures = document.getRoot().listTextures()
@@ -175,14 +181,14 @@ export function foldConstantTextures(
       },
       FoldAnalysis
     >(candidates, options.concurrency, async ({ texture, image }) => {
-      if (await isArtworkTexture(texture)) return { kind: 'skip' }
+      if (await isArtworkTexture(texture, probeCache)) return { kind: 'skip' }
       const stats = await channelStats(image)
       if (!stats) return { kind: 'skip' }
       const [r, g, b, a] = stats as [ChannelStats, ChannelStats, ChannelStats, ChannelStats]
       const rgbConstant = isConstant(r) && isConstant(g) && isConstant(b)
       if (!rgbConstant) return { kind: 'nonConstant' }
-      const { width = 0, height = 0 } = await sharp(image)
-        .metadata()
+      const { width = 0, height = 0 } = await probeCache
+        .metadata(image)
         .catch(() => ({}) as { width?: number; height?: number })
       return { kind: 'constant', stats: [r, g, b, a], width, height }
     })
@@ -292,9 +298,14 @@ export interface GpuEstimate {
  * that resizes, folds or de-duplicates, so it counts what ships.
  */
 export function estimateGpuTextures(
-  options: { concurrency?: number | undefined; onResult?: (result: GpuEstimate) => void } = {},
+  options: {
+    concurrency?: number | undefined
+    probeCache?: TextureProbeCache | undefined
+    onResult?: (result: GpuEstimate) => void
+  } = {},
 ) {
   return createTransform('estimateGpuTextures', async (document: Document): Promise<void> => {
+    const probeCache = options.probeCache ?? new TextureProbeCache()
     const artworkByGeometry = findArtworkTexturesByGeometry(document)
     const seen = new Set<Uint8Array>()
     const estimate: GpuEstimate = {
@@ -333,11 +344,11 @@ export function estimateGpuTextures(
         let width = 0
         let height = 0
         try {
-          ;({ width = 0, height = 0 } = await sharp(image).metadata())
+          ;({ width = 0, height = 0 } = await probeCache.metadata(image))
         } catch {
           return null
         }
-        const artwork = syncArtwork || (!shading && (await isArtworkTexture(texture)))
+        const artwork = syncArtwork || (!shading && (await isArtworkTexture(texture, probeCache)))
         return { width, height, artwork }
       },
     )
