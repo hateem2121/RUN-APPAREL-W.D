@@ -1,0 +1,465 @@
+import type { ViewerApiSuccess, ViewerColourway, ViewerProduct } from '@run-apparel/shared'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@google/model-viewer', () => ({
+  ModelViewerElement: {},
+}))
+
+vi.mock('../lib/environmentImage', () => ({
+  chooseEnvironment: () => Promise.resolve({ image: null, failure: null }),
+}))
+
+vi.mock('../lib/pictureFirst', () => ({
+  pictureHeadStart: () => Promise.resolve(),
+}))
+
+import { words } from '../lib/words'
+import { Stage } from './Stage'
+
+;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const WINE: ViewerColourway = {
+  variantId: 'N001-WINE',
+  displayName: 'Wine',
+  slug: 'wine',
+  hexSwatch: '#5b1e2d',
+  glbUrl: null,
+  glbBytes: null,
+  poster: {
+    url: 'https://media.example/wine-poster.png',
+    alt: 'Velocity Performance Tee in Wine',
+    width: 1200,
+    height: 1600,
+  },
+  posterPreview: null,
+  render: {
+    url: 'https://media.example/wine-hd.png',
+    alt: 'Velocity Performance Tee in Wine',
+    width: 1200,
+    height: 1600,
+  },
+  renderScreen: {
+    url: 'https://media.example/wine-screen.png',
+    alt: 'Velocity Performance Tee in Wine',
+    width: 1200,
+    height: 1600,
+  },
+} as unknown as ViewerColourway
+
+const SLATE: ViewerColourway = {
+  variantId: 'N001-SLATE',
+  displayName: 'Slate',
+  slug: 'slate',
+  hexSwatch: '#3b4a59',
+  glbUrl: null,
+  glbBytes: null,
+  poster: {
+    url: 'https://media.example/slate-poster.png',
+    alt: 'Velocity Performance Tee in Slate',
+    width: 1200,
+    height: 1600,
+  },
+  posterPreview: null,
+  render: {
+    url: 'https://media.example/slate-hd.png',
+    alt: 'Velocity Performance Tee in Slate',
+    width: 1200,
+    height: 1600,
+  },
+  renderScreen: {
+    url: 'https://media.example/slate-screen.png',
+    alt: 'Velocity Performance Tee in Slate',
+    width: 1200,
+    height: 1600,
+  },
+} as unknown as ViewerColourway
+
+function makeData(selected: ViewerColourway = WINE): ViewerApiSuccess {
+  return {
+    product: {
+      slug: 'n001',
+      productCode: 'N001',
+      productName: 'Velocity Performance Tee',
+      category: 'athletic',
+      shortDescription: 'A race-fit training tee.',
+      fabricComposition: '88% Nylon / 12% Spandex',
+      gsm: '160–220 GSM',
+      garmentFit: 'Race fit',
+      performanceFeatures: ['Moisture management'],
+      variantMode: 'single-glb-variants',
+      glbUrl: 'https://media.example/n001.glb',
+      glbBytes: 1024,
+      colourways: [WINE, SLATE],
+      camera: {
+        frontCameraOrbit: '0deg 75deg 105%',
+        backCameraOrbit: '180deg 75deg 105%',
+        sideCameraOrbit: '90deg 75deg 105%',
+        cameraTarget: '0m 0.8m 0m',
+        defaultFieldOfView: '30deg',
+      },
+    } as unknown as ViewerProduct,
+    colourways: [WINE, SLATE],
+    selectedColourway: selected,
+  } as unknown as ViewerApiSuccess
+}
+
+class FakePath2D {
+  moveTo() {}
+  lineTo() {}
+  closePath() {}
+}
+
+class FakeImage {
+  crossOrigin = ''
+  naturalWidth = 100
+  naturalHeight = 100
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  private _src = ''
+  get src() {
+    return this._src
+  }
+  set src(value: string) {
+    this._src = value
+    queueMicrotask(() => {
+      this.onload?.()
+    })
+  }
+}
+
+type FakeModelViewer = HTMLElement & {
+  src?: string
+  loaded?: boolean
+  fieldOfView?: string
+  cameraOrbit?: string
+  cameraTarget?: string
+  availableVariants?: string[]
+  variantName?: string | null
+  getFieldOfView?: () => number
+  jumpCameraToGoal?: () => void
+}
+
+let host: HTMLDivElement
+let root: Root
+let rafCallbacks: Map<number, FrameRequestCallback>
+let nextRafId: number
+let cancelRafSpy: ReturnType<typeof vi.fn>
+
+function flushRafFrames() {
+  const entries = [...rafCallbacks.entries()]
+  rafCallbacks.clear()
+  for (const [, cb] of entries) cb(16)
+}
+
+async function flushMicrotasks(turns = 8) {
+  for (let i = 0; i < turns; i++) {
+    await Promise.resolve()
+  }
+}
+
+function getPrimaryStatusLive(container: HTMLElement): HTMLElement {
+  const el = container.querySelector(
+    'p.visually-hidden[role="status"]:not([data-stage-error-live]):not([data-stage-action-live])',
+  )
+  expect(el).not.toBeNull()
+  return el as HTMLElement
+}
+
+function getActionStatusLive(container: HTMLElement): HTMLElement {
+  const el = container.querySelector('p.visually-hidden[role="status"][data-stage-action-live]')
+  expect(el).not.toBeNull()
+  return el as HTMLElement
+}
+
+function getButton(container: HTMLElement, label: string): HTMLButtonElement {
+  const btn = container.querySelector(`button[aria-label="${label}"]`)
+  expect(btn, `Expected button with aria-label="${label}"`).not.toBeNull()
+  return btn as HTMLButtonElement
+}
+
+async function mountAndLoadStage(initial: ViewerColourway = WINE) {
+  let currentFovDeg = 30
+
+  await act(async () => {
+    root.render(<Stage data={makeData(initial)} selected={initial} />)
+    await flushMicrotasks()
+  })
+
+  const mv = host.querySelector('model-viewer') as FakeModelViewer | null
+  expect(mv).not.toBeNull()
+  if (!mv) throw new Error('model-viewer did not mount')
+
+  mv.loaded = true
+  mv.availableVariants = [WINE.variantId, SLATE.variantId]
+  mv.getFieldOfView = () => currentFovDeg
+  Object.defineProperty(mv, 'fieldOfView', {
+    configurable: true,
+    get: () => `${currentFovDeg}deg`,
+    set: (value: string) => {
+      const parsed = Number.parseFloat(value)
+      if (Number.isFinite(parsed)) currentFovDeg = parsed
+    },
+  })
+  mv.jumpCameraToGoal = vi.fn()
+
+  await act(async () => {
+    mv.dispatchEvent(new Event('load'))
+    await flushMicrotasks()
+    flushRafFrames()
+  })
+
+  return mv
+}
+
+beforeEach(() => {
+  rafCallbacks = new Map()
+  nextRafId = 1
+  cancelRafSpy = vi.fn((id: number) => {
+    rafCallbacks.delete(id)
+  })
+
+  vi.stubGlobal('Path2D', FakePath2D)
+  vi.stubGlobal('Image', FakeImage)
+  vi.stubGlobal(
+    'requestAnimationFrame',
+    vi.fn((cb: FrameRequestCallback) => {
+      const id = nextRafId++
+      rafCallbacks.set(id, cb)
+      return id
+    }),
+  )
+  vi.stubGlobal('cancelAnimationFrame', cancelRafSpy)
+
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: vi.fn((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  })
+
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:https://viewer.test/model')
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+    this: HTMLCanvasElement,
+    type: string,
+  ) {
+    if (type === 'webgl2' || type === 'webgl') {
+      return {} as unknown as RenderingContext
+    }
+    if (type === '2d') {
+      return {
+        setTransform: vi.fn(),
+        drawImage: vi.fn(),
+        getImageData: (_x: number, _y: number, w: number, h: number) => ({
+          data: new Uint8ClampedArray(w * h * 4),
+        }),
+        isPointInPath: () => false,
+        createPattern: () => ({}),
+        fillRect: vi.fn(),
+        clearRect: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        setLineDash: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        arc: vi.fn(),
+      } as unknown as RenderingContext
+    }
+    return null
+  })
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: {
+        get: (name: string) => {
+          const key = name.toLowerCase()
+          if (key === 'content-length') return '1024'
+          if (key === 'content-type') return 'model/gltf-binary'
+          return null
+        },
+      },
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(1024))
+          controller.close()
+        },
+      }),
+    })),
+  )
+
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('Stage camera action and primary status live regions', () => {
+  it('keeps data-stage-action-live always mounted without hidden and lets colourway switches announce after zoom and reset', async () => {
+    const w = words()
+    await mountAndLoadStage(WINE)
+
+    const primaryLive = getPrimaryStatusLive(host)
+    const actionLive = getActionStatusLive(host)
+
+    expect(actionLive.hasAttribute('hidden')).toBe(false)
+    expect(actionLive.textContent).toBe('')
+    expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Wine'))
+
+    // Zoom in announces in data-stage-action-live without overwriting the primary region.
+    await act(async () => {
+      getButton(host, w.zoomIn).click()
+    })
+    expect(actionLive.textContent).toBe('')
+    await act(async () => {
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceZoomedIn)
+    expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Wine'))
+
+    // Zoom out updates data-stage-action-live on the next frame.
+    await act(async () => {
+      getButton(host, w.zoomOut).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceZoomedOut)
+
+    // Reset view updates data-stage-action-live on the next frame.
+    await act(async () => {
+      getButton(host, w.resetView).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceViewReset)
+    expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Wine'))
+
+    // Switching colourway still updates the primary status live region.
+    await act(async () => {
+      root.render(<Stage data={makeData(SLATE)} selected={SLATE} />)
+      await flushMicrotasks()
+      flushRafFrames()
+    })
+    expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Slate'))
+  })
+
+  it('mutates data-stage-action-live on repeated zoom clicks and cancels superseded rAF on rapid clicks', async () => {
+    const w = words()
+    await mountAndLoadStage(WINE)
+
+    const actionLive = getActionStatusLive(host)
+    const observedTexts: string[] = []
+    const observer = new MutationObserver(() => {
+      observedTexts.push(actionLive.textContent ?? '')
+    })
+    observer.observe(actionLive, { childList: true, characterData: true, subtree: true })
+
+    // First zoom in.
+    await act(async () => {
+      getButton(host, w.zoomIn).click()
+    })
+    await act(async () => {
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceZoomedIn)
+
+    // Second identical zoom in clears to '' synchronously, then writes 'Zoomed in.' on next frame.
+    await act(async () => {
+      getButton(host, w.zoomIn).click()
+    })
+    expect(actionLive.textContent).toBe('')
+    await act(async () => {
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceZoomedIn)
+    expect(observedTexts).toEqual([w.announceZoomedIn, '', w.announceZoomedIn])
+
+    // Rapid clicks before the frame fires cancel the pending rAF so only the latest message lands.
+    cancelRafSpy.mockClear()
+    await act(async () => {
+      getButton(host, w.zoomIn).click()
+      getButton(host, w.resetView).click()
+    })
+    expect(cancelRafSpy).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceViewReset)
+
+    observer.disconnect()
+  })
+
+  it('clears actionStatus and cancels pending rAF on WebGL context loss, HD mode, and unmount', async () => {
+    const w = words()
+    const mv = await mountAndLoadStage(WINE)
+    const actionLive = getActionStatusLive(host)
+
+    // 1. Entering HD mode cancels a pending camera action rAF and keeps actionStatus empty.
+    cancelRafSpy.mockClear()
+    await act(async () => {
+      getButton(host, w.zoomIn).click()
+    })
+    expect(rafCallbacks.size).toBeGreaterThan(0)
+
+    const hdButton = getButton(host, w.hdImageName('Velocity Performance Tee', 'Wine'))
+    await act(async () => {
+      hdButton.click()
+      await flushMicrotasks()
+      flushRafFrames()
+    })
+    expect(cancelRafSpy).toHaveBeenCalled()
+    expect(actionLive.textContent).toBe('')
+
+    // Return from HD mode to 3D.
+    const view3dButton = getButton(host, w.viewIn3d)
+    await act(async () => {
+      view3dButton.click()
+      await flushMicrotasks()
+    })
+
+    // 2. WebGL context loss calls resetModelLoadState, cancelling pending rAF and clearing actionStatus.
+    cancelRafSpy.mockClear()
+    await act(async () => {
+      getButton(host, w.zoomIn).click()
+    })
+    await act(async () => {
+      mv.dispatchEvent(new CustomEvent('error', { detail: { type: 'webglcontextlost' } }))
+      await flushMicrotasks()
+      flushRafFrames()
+    })
+    expect(cancelRafSpy).toHaveBeenCalled()
+    expect(actionLive.textContent).toBe('')
+
+    // 3. Unmounting while a camera action rAF is pending cancels the frame.
+    await act(async () => {
+      root.unmount()
+    })
+    root = createRoot(host)
+    await mountAndLoadStage(WINE)
+    cancelRafSpy.mockClear()
+    await act(async () => {
+      getButton(host, w.zoomIn).click()
+    })
+    expect(rafCallbacks.size).toBeGreaterThan(0)
+    await act(async () => {
+      root.unmount()
+    })
+    expect(cancelRafSpy).toHaveBeenCalled()
+    // Re-create root so afterEach unmount is a clean no-op.
+    root = createRoot(host)
+  })
+})
