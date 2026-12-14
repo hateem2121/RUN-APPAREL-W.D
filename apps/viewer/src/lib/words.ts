@@ -1,4 +1,9 @@
-import { COMING_SOON_NOTICE, LOAD_NOTICE, STALL_NOTICE } from '../components/stageConfig'
+import {
+  COMING_SOON_NOTICE,
+  LOAD_NOTICE,
+  STALL_NOTICE,
+  VARIANT_NOTICE,
+} from '../components/stageConfig'
 import { TIME_LEFT_EN, type TimeLeftWords } from './timeLeft'
 import { russian } from './locale'
 
@@ -62,6 +67,7 @@ export type ViewerWords = {
   readonly loadNotice: string
   readonly comingSoonNotice: string
   readonly stallNotice: string
+  readonly variantNotice: string
   readonly try3dAgain: string
   readonly productReference: string
   /**
@@ -204,6 +210,7 @@ const EN: ViewerWords = {
   loadNotice: LOAD_NOTICE,
   comingSoonNotice: COMING_SOON_NOTICE,
   stallNotice: STALL_NOTICE,
+  variantNotice: VARIANT_NOTICE,
   try3dAgain: 'TRY 3D AGAIN',
   productReference: 'Product reference',
   preloader: { sentence: 'Loading the product reference.', label: '[ 3D PRODUCT REFERENCE ]' },

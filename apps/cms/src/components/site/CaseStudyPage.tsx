@@ -3,6 +3,7 @@ import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from '../../lib/caseStudies'
 import { CASE_STUDIES_HUB_RU } from '../../lib/caseStudies.ru'
 import type { CaseStudyView } from '../../lib/caseStudyPublic'
 import { IN_ENGLISH_RU } from '../../lib/journal.ru'
+import { englishLangAttr, englishLinkLangAttrs } from '../../lib/i18n/langAttr'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { FAMILY_PAGE_ACTION } from '../../lib/familyPages'
@@ -166,7 +167,9 @@ function CaseStudyCard({
       <div className="journal-card__words">
         <p className="journal-card__meta">
           {study.facts.slice(0, 2).map((fact) => (
-            <span key={fact.label}>{fact.value}</span>
+            <span key={fact.label} {...englishLangAttr(locale)}>
+              {fact.value}
+            </span>
           ))}
           {locale === 'ru' ? <span>{IN_ENGLISH_RU}</span> : null}
         </p>
@@ -178,17 +181,12 @@ function CaseStudyCard({
           }
         >
           {/* The case study is English: so its link, title and summary say on a Russian hub. */}
-          <Link
-            className="journal-card__link"
-            href={study.path}
-            hrefLang={locale === 'ru' ? 'en' : undefined}
-            lang={locale === 'ru' ? 'en' : undefined}
-          >
+          <Link className="journal-card__link" href={study.path} {...englishLinkLangAttrs(locale)}>
             {study.title}
           </Link>
         </h2>
         {study.description ? (
-          <p className="product-card__desc" lang={locale === 'ru' ? 'en' : undefined}>
+          <p className="product-card__desc" {...englishLangAttr(locale)}>
             {study.description}
           </p>
         ) : null}

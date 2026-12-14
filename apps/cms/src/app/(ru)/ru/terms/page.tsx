@@ -1,3 +1,4 @@
+import '../../../(frontend)/company.css'
 // The Russian twin of app/(frontend)/terms/page.tsx (Russian section, 2026-11-15): the same terms,
 // sections, ids and links, every visible word in Russian. Read the English page's comments for why
 // each term is here. NOT LEGAL ADVICE, as the English: a solicitor should review both before either

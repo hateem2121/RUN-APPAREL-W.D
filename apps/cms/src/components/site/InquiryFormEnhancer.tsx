@@ -7,8 +7,10 @@ import { careersFieldError } from '../../lib/careersForm'
 import { careersMessageRu } from '../../lib/careersForm.ru'
 import { joinPhone, LOOKS_LIKE_EMAIL, looksLikePhone } from '../../lib/inquiry'
 import {
+  allowlistedFieldKeys,
   announcedQuarter,
   fieldError,
+  inquiryNotice,
   linkedSubjectId,
   PROGRESS_HEADER,
   SENDING_LABEL,
@@ -21,6 +23,7 @@ import {
 } from '../../lib/inquiryForm'
 import {
   fieldErrorRu,
+  inquiryNoticeRu,
   SENDING_LABEL_RU,
   SUMMARY_HEADING_RU,
   UPLOAD_DROPPED_RU,
@@ -35,6 +38,14 @@ type Problem = { id: string; text: string }
 
 /** The fields that can be wrong: the three required ones and the file picker. */
 const CHECKED = '[data-check]'
+
+/** Allowlisted contact field names mapped to their static DOM ids for inline server refusals. */
+const INQUIRY_FIELD_IDS = {
+  name: 'inquiry-name',
+  email: 'inquiry-email',
+  phone: 'inquiry-phone',
+  message: 'inquiry-message',
+} as const
 
 /** The helper's own words in each language (Russian section, 2026-11-15); module constants, so stable. */
 /** `careersFieldError` in Russian: the same rules, each English sentence looked up (careersForm.ru.ts). */
@@ -114,7 +125,10 @@ export function InquiryFormEnhancer({
         : fieldError
   const anchor = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const refusalBox = useRef<HTMLDivElement>(null)
   const [problems, setProblems] = useState<Problem[]>([])
+  const [refusal, setRefusal] = useState<{ text: string; seq: number } | null>(null)
+  const refusalSeq = useRef(0)
   const focusList = useRef(false)
 
   useEffect(() => {
@@ -333,6 +347,7 @@ export function InquiryFormEnhancer({
       mark(field, { announce: false })
       // One list per attempt: every `invalid` of one Send fires before this timer runs.
       if (batch === null) {
+        setRefusal(null)
         shake()
         batch = window.setTimeout(() => {
           batch = null
@@ -446,9 +461,10 @@ export function InquiryFormEnhancer({
     const upload = (bytes: number) => {
       let quarter = -1
       let arrived = false
+      const hasFiles = bytes > 0
       progress.classList.remove('form-notice', 'form-notice--bad')
-      progress.hidden = false
-      bar.hidden = false
+      progress.hidden = !hasFiles
+      bar.hidden = !hasFiles
       const show = (loaded: number, total: number) => {
         const percent = uploadPercent(loaded, total)
         bar.value = percent
@@ -460,23 +476,27 @@ export function InquiryFormEnhancer({
       }
       const fail = () => {
         ready()
+        progress.hidden = false
         bar.hidden = true
         progress.classList.add('form-notice', 'form-notice--bad')
         // Once every byte is in, the server may well have stored it: never invite a second copy.
         line.textContent = arrived ? words.unconfirmed : words.dropped
         said.textContent = line.textContent
       }
-      show(0, bytes)
+      if (hasFiles) show(0, bytes)
 
       const xhr = new XMLHttpRequest()
       xhr.open('POST', form.action)
       xhr.setRequestHeader(PROGRESS_HEADER, '1')
       xhr.responseType = 'json'
-      xhr.upload.addEventListener('progress', (event) =>
-        show(event.loaded, event.lengthComputable ? event.total : bytes),
-      )
+      if (hasFiles) {
+        xhr.upload.addEventListener('progress', (event) =>
+          show(event.loaded, event.lengthComputable ? event.total : bytes),
+        )
+      }
       xhr.upload.addEventListener('load', () => {
         arrived = true
+        if (!hasFiles) return
         bar.value = 100
         line.textContent = words.finishing
         said.textContent = words.finishing
@@ -486,6 +506,37 @@ export function InquiryFormEnhancer({
         const to = (xhr.response as { to?: unknown } | null)?.to
         // Only an address on this site, never a protocol-relative one: `//elsewhere.example`.
         if (xhr.status === 200 && typeof to === 'string' && /^\/(?!\/)/.test(to)) {
+          const target = new URL(to, window.location.origin)
+          if (target.searchParams.has('sent')) {
+            window.location.assign(to)
+            return
+          }
+          if (which === 'inquiry' && target.searchParams.has('error')) {
+            ready()
+            progress.hidden = true
+            const query = {
+              error: target.searchParams.get('error') ?? undefined,
+              reason: target.searchParams.get('reason') ?? undefined,
+              fields: target.searchParams.getAll('fields'),
+            }
+            const notice = ru ? inquiryNoticeRu(query) : inquiryNotice(query)
+            const existing = document.getElementById('inquiry-problem')
+            if (existing && !form.contains(existing)) existing.hidden = true
+            if (query.error === 'invalid') {
+              for (const key of allowlistedFieldKeys(query.fields, INQUIRY_FIELD_IDS)) {
+                document
+                  .getElementById(INQUIRY_FIELD_IDS[key])
+                  ?.setAttribute('aria-invalid', 'true')
+              }
+            }
+            setProblems([])
+            if (notice) {
+              refusalSeq.current += 1
+              setRefusal({ text: notice.text, seq: refusalSeq.current })
+            }
+            form.dispatchEvent(new CustomEvent('inquiry-refused'))
+            return
+          }
           window.location.assign(to)
           return
         }
@@ -503,12 +554,14 @@ export function InquiryFormEnhancer({
         return
       }
       sending = true
+      setRefusal(null)
+      setProblems([])
       if (button) {
         button.textContent = words.sending
         button.setAttribute('aria-disabled', 'true')
       }
       const bytes = attachedBytes()
-      if (bytes > 0 && typeof XMLHttpRequest === 'function') {
+      if ((which === 'inquiry' || bytes > 0) && typeof XMLHttpRequest === 'function') {
         event.preventDefault()
         upload(bytes)
       }
@@ -547,15 +600,34 @@ export function InquiryFormEnhancer({
       form.removeEventListener('submit', onSubmit)
       window.removeEventListener('pageshow', onShow)
     }
-  }, [messages, which, words])
+  }, [messages, ru, which, words])
 
   useEffect(() => {
     if (focusList.current && problems.length > 0) list.current?.focus()
     focusList.current = false
   }, [problems])
 
+  useEffect(() => {
+    if (!refusal) return
+    const box = refusalBox.current
+    if (!box) return
+    bringIntoView(box)
+    box.focus({ preventScroll: true })
+  }, [refusal])
+
   return (
     <div ref={anchor} className="inquiry-summary-slot">
+      {refusal ? (
+        <div
+          ref={refusalBox}
+          id="inquiry-problem"
+          className="form-notice form-notice--bad"
+          role="alert"
+          tabIndex={-1}
+        >
+          {refusal.text}
+        </div>
+      ) : null}
       {problems.length > 0 ? (
         <div
           ref={list}
