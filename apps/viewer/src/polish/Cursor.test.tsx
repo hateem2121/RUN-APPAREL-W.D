@@ -164,6 +164,34 @@ describe('the ring reports whether it is over an interactive control', () => {
     expect(ring()?.dataset.pointer).toBe('false')
     expect(hasCursorClass()).toBe(false)
   })
+
+  it('skips redundant closest() scans on repeated mousemove over the same target and resets on mouseleave', () => {
+    const { button, inner } = withButton()
+    const buttonClosest = vi.spyOn(button, 'closest')
+    const innerClosest = vi.spyOn(inner, 'closest')
+
+    move(10, 10, button)
+    move(12, 14, button)
+    move(16, 18, button)
+    expect(buttonClosest).toHaveBeenCalledTimes(1)
+    expect(ring()?.dataset.pointer).toBe('true')
+
+    // Switching to another target still updates interactive state.
+    move(20, 20, document.body)
+    expect(ring()?.dataset.pointer).toBe('false')
+    move(22, 22, inner)
+    move(24, 24, inner)
+    expect(innerClosest).toHaveBeenCalledTimes(1)
+    expect(ring()?.dataset.pointer).toBe('true')
+
+    // Leaving the window clears the cached target so re-entry re-evaluates it.
+    act(() => {
+      document.dispatchEvent(new MouseEvent('mouseleave'))
+    })
+    move(26, 26, inner)
+    expect(innerClosest).toHaveBeenCalledTimes(2)
+    expect(ring()?.dataset.pointer).toBe('true')
+  })
 })
 
 describe('the inflation belongs to the transform, never to a standalone property', () => {
