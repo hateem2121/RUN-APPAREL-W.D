@@ -197,6 +197,7 @@ export function LiveGarment({
   label,
   variant = null,
   from,
+  autoStartOnMount = false,
 }: {
   model: LiveModel
   label: string
@@ -207,6 +208,8 @@ export function LiveGarment({
   variant?: string | null
   /** Where the chosen dot is, read as the new colour lands, so the wipe opens from it. */
   from?: () => PickedFrom | null
+  /** Start immediately on mount when the visitor already tapped an explicit 3D trigger. */
+  autoStartOnMount?: boolean
 }) {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
@@ -404,8 +407,12 @@ export function LiveGarment({
 
   useEffect(() => {
     if (navigator.webdriver) return
+    if (autoStartOnMount) {
+      start()
+      return
+    }
     const connection = (navigator as Navigator & { connection?: ConnectionHint }).connection
-    if (!autoLoadAllowed(connection)) {
+    if (!autoLoadAllowed(connection) || window.matchMedia('(pointer: coarse)').matches) {
       setPhase('offer')
       return
     }
@@ -433,7 +440,7 @@ export function LiveGarment({
       cancelled = true
       observer.disconnect()
     }
-  }, [start])
+  }, [autoStartOnMount, start])
 
   const parsedFov = parseFieldOfViewDeg(model.camera.fieldOfView)
   const maxFovRef = useRef(parsedFov ?? DEFAULT_MAX_FOV_DEG)

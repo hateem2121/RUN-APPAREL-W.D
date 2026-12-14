@@ -492,7 +492,7 @@
  */
 .product-card:has(> .product-card__figure[data-far]) {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto calc(var(--card-w) * 0.44);
+  contain-intrinsic-block-size: auto max(168px, calc(var(--card-w) * 0.44));
 }
 
 @media (min-width: 560px) {
@@ -896,6 +896,7 @@
     grid-area: 1 / 1 / 3 / 2;
     align-self: stretch;
     justify-self: stretch;
+    border-inline-end: 1px solid var(--line);
   }
 
   .product-card__link {
@@ -1367,10 +1368,12 @@
   color: var(--muted);
 }
 
-.product-card:active:not(
-  :has(.card-gallery :active, .card-gallery__dots :active, .card-gallery__arrow:active)
-) {
-  scale: 0.97;
+@media (hover: hover) and (pointer: fine) {
+  .product-card:active:not(
+    :has(.card-gallery :active, .card-gallery__dots :active, .card-gallery__arrow:active)
+  ) {
+    scale: 0.97;
+  }
 }
 
 @media (min-width: 900px) {

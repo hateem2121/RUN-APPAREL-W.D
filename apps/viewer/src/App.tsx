@@ -704,7 +704,7 @@ export default function App() {
             forCrawler={crawlerCopy}
           />
           {retiredNotice && <RetiredNotice message={retiredNotice} />}
-          <div className="content">
+          <div className="content" id="garment-specs">
             {/* Where the garment sits on the website (polish S5). Here, under the garment band,
                 not above it: the owner gave the garment the row a label once took (D8, M5). */}
             <MemoGarmentTrail product={data.product} />

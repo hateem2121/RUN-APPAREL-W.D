@@ -21,6 +21,7 @@ import { parseCoordinates } from '../../lib/globe'
 import { SHIP_MAP_LABEL_SETS, shipMapDrawing } from '../../lib/shipMap'
 import { mapPoint, WORLD_MAP } from '../../lib/worldMap'
 import { CountUp } from './CountUp'
+import { CertMarkPopover } from './CertMarkPopover'
 import { WorksClockLine } from './FooterClock'
 import { ShipMapPlay } from './ShipMapPlay'
 
@@ -184,18 +185,30 @@ export function FactsBento({
             ) : null}
             {drawing ? <ShipMapPlay /> : null}
             {pin ? (
-              <span
+              <Link
                 className="ship-map__pin"
+                href={ru ? '/ru/inside-the-factory' : '/inside-the-factory'}
                 style={
                   {
                     '--pin-x': `${(pin.x * 100).toFixed(2)}%`,
                     '--pin-y': `${(pin.y * 100).toFixed(2)}%`,
                   } as CSSProperties
                 }
-                aria-hidden="true"
+                aria-label={
+                  ru
+                    ? 'Сиалкот — заглянуть на производство'
+                    : `${POSTAL_ADDRESS.locality} — inside the factory`
+                }
               >
-                <span className="ship-map__name">{ru ? 'Сиалкот' : POSTAL_ADDRESS.locality}</span>
-              </span>
+                <span className="ship-map__dot" aria-hidden="true" />
+                <span className="ship-map__name">
+                  {ru ? 'Сиалкот' : POSTAL_ADDRESS.locality}
+                  <span className="ship-map__arrow" aria-hidden="true">
+                    {' '}
+                    →
+                  </span>
+                </span>
+              </Link>
             ) : null}
           </div>
           <p className="works-slab__line">{ru ? SHIPS_TO_RU : SHIPS_TO}</p>
@@ -205,27 +218,25 @@ export function FactsBento({
           <ul className="cert-list">
             {(ru ? CERTIFICATION_LINES_RU : CERTIFICATION_LINES).map((line) => {
               const marks = logosFor(line)
+              const markItems = marks.map((logo) => {
+                const box = markBox(logo, MARK_AREA_HERE)
+                return {
+                  slug: logo.slug,
+                  src: logo.src,
+                  width: box.width,
+                  height: box.height,
+                  alt: logo.alt,
+                }
+              })
               return (
                 <li className="cert" key={line}>
-                  {marks.length > 0 ? (
-                    <span className="cert__marks">
-                      {marks.map((logo) => {
-                        const box = markBox(logo, MARK_AREA_HERE)
-                        return (
-                          // biome-ignore lint/performance/noImgElement: the footer's marks, already-optimised SVGs of a few KB (SiteFooter.tsx says why not next/image).
-                          <img
-                            key={logo.slug}
-                            className="cert__mark"
-                            src={logo.src}
-                            width={box.width}
-                            height={box.height}
-                            alt={logo.alt}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )
-                      })}
-                    </span>
+                  {markItems.length > 0 ? (
+                    <CertMarkPopover
+                      marks={markItems}
+                      line={line}
+                      promise={ru ? CERTIFICATION_PROMISE_RU : CERTIFICATION_PROMISE}
+                      locale={locale}
+                    />
                   ) : null}
                   <span className="works-slab__line">{line}</span>
                 </li>
