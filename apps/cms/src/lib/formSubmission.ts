@@ -222,6 +222,18 @@ type EmailExtras = {
   adminUrl: string
 }
 
+async function waitUntilOf(): Promise<((promise: Promise<unknown>) => void) | null> {
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+    const context = await getCloudflareContext({ async: true })
+    return typeof context?.ctx?.waitUntil === 'function'
+      ? (promise) => context.ctx.waitUntil(promise)
+      : null
+  } catch {
+    return null
+  }
+}
+
 export type CompletedSubmission = {
   storage: SubmissionStorage
   /** The id Payload returned for the stored row. */
@@ -239,12 +251,24 @@ export type CompletedSubmission = {
   adminUrl: string
   /** The count, with NO personal data (audit FA-I-16). */
   count: { event: string; placement: string }
+  /**
+   * Optional route-specific post-save work (such as the buyer receipt) that runs concurrently
+   * with team notification, annotation, and analytics counting inside the same background task.
+   */
+  afterSave?: () => Promise<void>
 }
 
 /**
  * Everything after the row is stored: its files, the email, the outcome written back onto the row,
- * and the count. Never throws past the one unguarded `getPayload` in `saveFiles` (see the file's
- * header), and never changes what the visitor is told: the caller answers "sent" afterwards.
+ * the count, and any route-specific follow-up. Never throws past the one unguarded `getPayload` in
+ * `saveFiles` (see the file's header), and never changes what the visitor is told: the caller
+ * answers "sent" afterwards.
+ *
+ * Files are always awaited first so the request body is consumed one file at a time (memory
+ * guardrail). Once the row and its files are safely stored, the independent post-save branches run
+ * concurrently inside `Promise.allSettled` and are handed to Cloudflare `ctx.waitUntil` when
+ * available (so D1 and Resend latency never stalls the confirmation response), or awaited directly
+ * when no Worker execution context is present (Vitest, `next start`).
  */
 export async function completeSubmission(submission: CompletedSubmission): Promise<void> {
   const { storage, id, logTag } = submission
@@ -254,25 +278,37 @@ export async function completeSubmission(submission: CompletedSubmission): Promi
     submission.files.length > 0
       ? await saveFiles(storage, Number(id), submission.files, logTag, submission.fileNoun)
       : { saved: [] as CheckedFile[], filesError: undefined }
-  if (stored.filesError) await annotate(storage.collection, id, { filesError: stored.filesError })
 
-  // Only now, and never in a way that can fail the request.
-  const to = await submission.recipient()
-  const outcome = await sendNotification({
-    ...submission.compose({
-      files: stored.saved.map((file) => ({ name: file.name, size: formatBytes(file.size) })),
-      filesError: stored.filesError,
-      adminUrl: submission.adminUrl,
-    }),
-    to,
-  })
+  const notifyTeam = async (): Promise<void> => {
+    try {
+      // Only now, and never in a way that can fail the request.
+      const to = await submission.recipient()
+      const outcome = await sendNotification({
+        ...submission.compose({
+          files: stored.saved.map((file) => ({ name: file.name, size: formatBytes(file.size) })),
+          filesError: stored.filesError,
+          adminUrl: submission.adminUrl,
+        }),
+        to,
+      })
 
-  if (!outcome.notified) console.error(`[${logTag}] stored but not notified:`, outcome.notifyError)
-  await annotate(
-    storage.collection,
-    id,
-    outcome.notified ? { notified: true } : { notified: false, notifyError: outcome.notifyError },
-  )
+      if (!outcome.notified)
+        console.error(`[${logTag}] stored but not notified:`, outcome.notifyError)
+      await annotate(
+        storage.collection,
+        id,
+        outcome.notified
+          ? { notified: true }
+          : { notified: false, notifyError: outcome.notifyError },
+      )
+    } catch (err) {
+      console.error(`[${logTag}] stored but not notified:`, err)
+    }
+  }
+
+  const recordFilesError = async (): Promise<void> => {
+    if (stored.filesError) await annotate(storage.collection, id, { filesError: stored.filesError })
+  }
 
   /*
    * ⚠️ COUNT IT WHERE THE VIEWER'S ARE COUNTED — audit FA-I-16. A row in `events`, not a beacon
@@ -285,14 +321,35 @@ export async function completeSubmission(submission: CompletedSubmission): Promi
    * events. Never awaited in a way that can fail the request: the row is stored and the visitor
    * served, and a missing count is not worth a 500.
    */
-  try {
-    const payload = await getPayload({ config })
-    await payload.create({
-      collection: 'events',
-      data: { type: 'analytics', ...submission.count },
-      overrideAccess: true,
-    })
-  } catch (err) {
-    console.error(`[${logTag}] stored but not counted:`, err)
+  const recordCount = async (): Promise<void> => {
+    try {
+      const payload = await getPayload({ config })
+      await payload.create({
+        collection: 'events',
+        data: { type: 'analytics', ...submission.count },
+        overrideAccess: true,
+      })
+    } catch (err) {
+      console.error(`[${logTag}] stored but not counted:`, err)
+    }
   }
+
+  const runPostSave = async (): Promise<void> => {
+    const tasks: Promise<unknown>[] = [notifyTeam(), recordCount()]
+    if (stored.filesError) tasks.push(recordFilesError())
+    if (submission.afterSave) {
+      tasks.push(
+        Promise.resolve()
+          .then(() => submission.afterSave?.())
+          .catch((err) => {
+            console.error(`[${logTag}] post-save task failed:`, err)
+          }),
+      )
+    }
+    await Promise.allSettled(tasks)
+  }
+
+  const waitUntil = await waitUntilOf()
+  if (waitUntil) waitUntil(runPostSave())
+  else await runPostSave()
 }
