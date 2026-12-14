@@ -30,6 +30,7 @@ import {
   boundingRadius,
   installAdaptiveNearPlane,
   internalCamera,
+  type NearPlaneCamera,
   refreshAdaptiveNearPlane,
 } from '../lib/camera-near-plane'
 import { applyDecalDepthBias, askForFrame, correlatedThreeMaterials } from '../lib/decal-depth-bias'
@@ -503,6 +504,9 @@ export function Stage({
       // `load`, as it was until 31 Oct 2026, the file's own default stood for 13-22 ms on a fast Mac with
       // the picture already gone (live r-vpj/blue: purple, no "17"; every garment, longer on a phone).
       if (!separateMode) (el as ModelViewerEl).variantName = firstVariantRef.current
+      // Cached per loaded model so `camera-change` (60-120 Hz) does not re-scan
+      // `Object.getOwnPropertySymbols(mv)` on every frame. Cleared on context loss and detach.
+      let cachedCamera: NearPlaneCamera | null = null
 
       /**
        * Pull printed cut-outs toward the camera so they win the depth test.
@@ -530,7 +534,7 @@ export function Stage({
         // EVERY three.js material behind each wrapper, not the first (audit DV-01): a
         // colourway switch draws another entry of the same set, and the bib drew 0 of 5.
         const result = applyDecalDepthBias(materials, (m) => correlatedThreeMaterials(m))
-        if (result.biased.length > 0) askForFrame(materials)
+        if (result.updated > 0) askForFrame(materials)
         // `pending` is the normal case — those materials belong to colourways the
         // visitor has not opened, and the next `variant-applied` catches them. Only
         // a LOADED material with no backing means the internal symbol has gone, and
@@ -559,8 +563,10 @@ export function Stage({
         const mv = el as ModelViewerEl
         const dims = mv.getDimensions?.()
         if (!dims) return
+        const camera = internalCamera(mv)
+        cachedCamera = camera
         const ok = installAdaptiveNearPlane(
-          internalCamera(mv),
+          camera,
           () => mv.getCameraOrbit?.().radius ?? 0,
           boundingRadius(dims),
         )
@@ -661,6 +667,7 @@ export function Stage({
           // invited to interact with a model that no longer exists. Found
           // 2026-08-14. The model is genuinely gone here, so the flag saying it
           // is loaded was simply wrong.
+          cachedCamera = null
           resetModelLoadState()
           dispatchPhase({ type: 'context-lost' })
           diagnostic('webgl-context-lost', { product: product.productCode })
@@ -716,11 +723,11 @@ export function Stage({
         // the field of view, and the next two-finger gesture after one must not
         // inherit the sensitivity from wherever the visitor had zoomed to before.
         applyAdaptivePan(mvRef.current, panSensRef)
-        // Rebuild the projection matrix on every camera move so radius-only changes
-        // (such as `resetRadius()` after a two-finger release or programmatic view
-        // jumps) re-read the adaptive `near` getter instead of projecting with a
-        // stale near plane.
-        refreshAdaptiveNearPlane(internalCamera(mvRef.current))
+        // Rebuild the projection matrix when the orbit radius changes so radius-only
+        // moves (such as `resetRadius()` after a two-finger release or programmatic view
+        // jumps) re-read the adaptive `near` getter instead of projecting with a stale
+        // near plane, without rescanning symbols on every `camera-change`.
+        refreshAdaptiveNearPlane(cachedCamera)
         const fov = mvRef.current?.getFieldOfView?.()
         if (typeof fov === 'number') {
           const nextBounds = fieldOfViewBounds(fov, {
@@ -805,6 +812,7 @@ export function Stage({
       // every catalogue link is external. One line removes the need for that
       // four-step argument to keep being true.
       return () => {
+        cachedCamera = null
         el.removeEventListener('load', onLoad)
         el.removeEventListener('variant-applied', biasDecals)
         el.removeEventListener('error', onError)
