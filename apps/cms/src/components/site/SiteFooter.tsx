@@ -14,6 +14,7 @@ import { formatAddress } from '../../lib/structuredData'
 import { CHROME, type ChromeWords } from '../../lib/i18n/chrome'
 import { ruFooter } from '../../lib/i18n/footerRu'
 import { ConsentLink } from './ConsentLink'
+import { ExternalContactLink } from './ExternalContactLink'
 import { FooterClock } from './FooterClock'
 import { FooterGlow } from './FooterGlow'
 import { FooterInView } from './FooterInView'
@@ -144,12 +145,13 @@ export function SiteFooter({
                   <a href={`mailto:${settings.email}`}>{settings.email}</a>
                 </li>
                 <li>
-                  <a
+                  <ExternalContactLink
                     href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
-                    rel="noopener"
+                    place="footer"
+                    locale={chrome.lang}
                   >
                     WhatsApp {formatPhoneForDisplay(settings.whatsappNumber)}
-                  </a>
+                  </ExternalContactLink>
                 </li>
                 <li className="footer-block__address">{formatAddress()}</li>
                 {f.worksCoordinates ? (

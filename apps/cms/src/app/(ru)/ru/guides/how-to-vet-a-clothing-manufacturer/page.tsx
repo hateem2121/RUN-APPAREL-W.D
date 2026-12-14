@@ -2,6 +2,7 @@
 // the same page, the Russian guide (lib/i18n/ruNames.ts) and locale="ru". Made from it by script.
 import type { Metadata } from 'next'
 import { GuidePage } from '../../../../../components/site/GuidePage'
+import { getSiteSettings } from '../../../../../lib/content'
 import { guideAtRu as guideAt } from '../../../../../lib/i18n/ruNames'
 import { buildMetadata } from '../../../../../lib/seo'
 import { templateNotice } from '../../../../../lib/templateDownload'
@@ -35,11 +36,13 @@ export default async function HowToVetAClothingManufacturerPage({
 }: {
   searchParams: Promise<{ error?: string; sent?: string }>
 }) {
+  const [params, settings] = await Promise.all([searchParams, getSiteSettings()])
   return (
     <GuidePage
       locale="ru"
       guide={guideAt(PATH)}
-      notice={templateNotice(await searchParams, 'ru')}
+      notice={templateNotice(params, 'ru')}
+      whatsappNumber={settings.whatsappNumber}
     />
   )
 }
