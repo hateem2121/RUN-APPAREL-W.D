@@ -7,6 +7,7 @@ import {
   CONSENT_STORAGE_KEY,
   cancelTrackers,
   declineTrackers,
+  deferTrackers,
   effectiveConsent,
   followOtherTab,
   forgetTrackers,
@@ -22,13 +23,16 @@ import {
   posthogConfig,
   questionAvailable,
   readConsent,
+  releaseTrackers,
   restoreTrackers,
   safeStorage,
   sendsGpc,
   startTrackers,
   TRACKER_CSP,
+  TRACKERS_DEFER_MAX_MS,
   TRACKERS_DELAY_MS,
   TRACKERS_IDLE_TIMEOUT_MS,
+  TRACKERS_STEP_FALLBACK_MS,
   type TrackerWindow,
   POSTHOG_LEAD_EVENTS,
   TEMPLATE_DOWNLOADED_EVENT,
@@ -906,20 +910,86 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     expect(asked).toEqual([{ timeout: 2000 }])
   })
 
-  it('a browser without requestIdleCallback still gives each tracker a task of its own', () => {
+  it('a browser without requestIdleCallback paces each tracker step with a positive fallback delay instead of 0 ms', () => {
     const { win, scripts } = fakeWindow()
-    win.setTimeout = (callback, ms) => setTimeout(callback, ms)
+    const delays: number[] = []
+    win.setTimeout = (callback, ms) => {
+      delays.push(ms)
+      return setTimeout(callback, ms)
+    }
     startTrackers(win)
+    expect(delays).toEqual([TRACKERS_DELAY_MS])
     vi.advanceTimersByTime(TRACKERS_DELAY_MS)
     expect(scripts).toHaveLength(0)
-    vi.advanceTimersToNextTimer()
+
+    // Each tracker step must wait TRACKERS_STEP_FALLBACK_MS (> 0), not 0 ms (iOS Safari INP).
+    expect(TRACKERS_STEP_FALLBACK_MS).toBeGreaterThan(0)
+    expect(delays.at(-1)).toBe(TRACKERS_STEP_FALLBACK_MS)
+    vi.advanceTimersByTime(TRACKERS_STEP_FALLBACK_MS - 1)
+    expect(scripts).toHaveLength(0)
+
+    vi.advanceTimersByTime(1)
     expect(scripts).toHaveLength(1)
-    vi.advanceTimersToNextTimer()
+    expect(delays.at(-1)).toBe(TRACKERS_STEP_FALLBACK_MS)
+
+    vi.advanceTimersByTime(TRACKERS_STEP_FALLBACK_MS)
     expect(scripts).toHaveLength(2)
-    vi.advanceTimersToNextTimer()
+    expect(delays.at(-1)).toBe(TRACKERS_STEP_FALLBACK_MS)
+
+    vi.advanceTimersByTime(TRACKERS_STEP_FALLBACK_MS)
     expect(scripts).toHaveLength(3)
-    vi.advanceTimersToNextTimer()
+    expect(delays.at(-1)).toBe(TRACKERS_STEP_FALLBACK_MS)
+
+    vi.advanceTimersByTime(TRACKERS_STEP_FALLBACK_MS)
     expect(scripts).toHaveLength(4)
+  })
+
+  it('defers tracker startup while initial 3D load is active until released, bounded by TRACKERS_DEFER_MAX_MS', () => {
+    const { win, scripts, goIdle } = idleWindow()
+    startTrackers(win)
+    deferTrackers(win)
+
+    // Past TRACKERS_DELAY_MS, trackers stay deferred while 3D is still loading.
+    vi.advanceTimersByTime(TRACKERS_DELAY_MS)
+    goIdle()
+    expect(scripts).toHaveLength(0)
+
+    // Releasing after TRACKERS_DELAY_MS immediately schedules the first tracker.
+    releaseTrackers(win)
+    goIdle()
+    expect(scripts).toHaveLength(1)
+  })
+
+  it('boots deferred trackers at TRACKERS_DEFER_MAX_MS ceiling even if initial 3D load never finishes', () => {
+    const { win, scripts, goIdle } = idleWindow()
+    deferTrackers(win)
+    startTrackers(win)
+
+    vi.advanceTimersByTime(TRACKERS_DEFER_MAX_MS - 1)
+    goIdle()
+    expect(scripts).toHaveLength(0)
+
+    vi.advanceTimersByTime(1)
+    goIdle()
+    expect(scripts).toHaveLength(1)
+  })
+
+  it('still cancels deferred trackers on Decline and boots immediately on lead events', () => {
+    const cancelled = idleWindow()
+    deferTrackers(cancelled.win)
+    startTrackers(cancelled.win)
+    cancelTrackers(cancelled.win)
+    vi.advanceTimersByTime(TRACKERS_DEFER_MAX_MS)
+    releaseTrackers(cancelled.win)
+    cancelled.goIdle()
+    expect(cancelled.scripts).toHaveLength(0)
+
+    const lead = idleWindow()
+    deferTrackers(lead.win)
+    startTrackers(lead.win)
+    trackerEvent(lead.win, 'contact_click', { method: 'whatsapp' })
+    lead.goIdle()
+    expect(lead.scripts).toHaveLength(1)
   })
 
   it('keeps the order: consent default is queued before config, after the wait too', () => {

@@ -2,21 +2,25 @@ import {
   containedBox,
   copyModelFrame,
   DEFAULT_ORBIT_STEP_DEG,
+  deferTrackers,
   type DyeRun,
   fieldOfViewBounds,
   parseCameraTarget,
   parseFieldOfViewDeg,
   playDye,
   readDyeTiming,
+  releaseTrackers,
   stepCameraOrbit,
   stepCameraTarget,
   stepFieldOfView,
   type StepDirection,
+  type TrackerWindow,
   type ViewerApiSuccess,
   type ViewerColourway,
   type ZoomDirection,
 } from '@run-apparel/shared'
 import {
+  type CSSProperties,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -187,6 +191,9 @@ function StageStatusLiveRegion({
 
 /** How far the dye opens, as a share of its trip, before model-viewer has drawn the new colour. */
 const DYE_GATE = 0.2
+
+/** Keep `<model-viewer>` non-interactive until `load` fires so early mobile taps do not queue behind decode. */
+const INACTIVE_MODEL_STYLE: CSSProperties = { pointerEvents: 'none' }
 
 /**
  * Visible time allowed for `<model-viewer>` to decode and paint a downloaded GLB (`preparing`
@@ -486,6 +493,24 @@ export function Stage({
     setNotice(null)
     clearActionStatus()
   }, [clearActionStatus, progressStore])
+
+  // Hold PostHog and GA4 until the first 3D load settles or falls back (bounded by
+  // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.
+  const initialLoadReleasedRef = useRef(false)
+  const initialLoadDone = modelLoaded || fallback
+  useEffect(() => {
+    if (initialLoadReleasedRef.current) return
+    const win = window as unknown as TrackerWindow
+    if (initialLoadDone) {
+      initialLoadReleasedRef.current = true
+      releaseTrackers(win)
+      return
+    }
+    deferTrackers(win)
+    return () => {
+      releaseTrackers(win)
+    }
+  }, [initialLoadDone])
 
   // Attempt 3D only when the device/browser/network can carry it.
   //
@@ -1927,6 +1952,7 @@ export function Stage({
             <model-viewer
               ref={attachRef}
               className="stage__model"
+              style={!modelLoaded ? INACTIVE_MODEL_STYLE : undefined}
               src={resolvedSrc ?? undefined}
               alt={
                 (!russian() && selected.altText) ||
