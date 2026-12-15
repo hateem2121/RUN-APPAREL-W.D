@@ -28,7 +28,8 @@ import { expect, type Page, test } from './offlineMedia'
  * that call's own mark, so waiting for it waits for the thing, on any machine.
  */
 async function queuedEvents(page: Page, path: string): Promise<string[]> {
-  const tidied = path === '/careers' ? 'apply' : 'inquiry'
+  const tidied =
+    path === '/careers' ? 'apply' : path.startsWith('/guides/') ? 'template-download' : 'inquiry'
   await expect(page, "the panel's script never tidied the address").toHaveURL(
     new RegExp(`${path}#${tidied}$`),
   )
@@ -37,6 +38,26 @@ async function queuedEvents(page: Page, path: string): Promise<string[]> {
       .map((entry) => Array.from(entry))
       .filter((args) => args[0] === 'event')
       .map((args) => String(args[1])),
+  )
+}
+
+async function queuedEventEntries(
+  page: Page,
+  path: string,
+): Promise<Array<{ name: string; params: Record<string, unknown> | undefined }>> {
+  const tidied =
+    path === '/careers' ? 'apply' : path.startsWith('/guides/') ? 'template-download' : 'inquiry'
+  await expect(page, "the panel's script never tidied the address").toHaveURL(
+    new RegExp(`${path}#${tidied}$`),
+  )
+  return page.evaluate(() =>
+    ((window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
+      .map((entry) => Array.from(entry))
+      .filter((args) => args[0] === 'event')
+      .map((args) => ({
+        name: String(args[1]),
+        params: args[2] as Record<string, unknown> | undefined,
+      })),
   )
 }
 
@@ -70,5 +91,36 @@ test.describe('the forms tell Google Analytics a buyer or an applicant got throu
     await markTrackersStarted(page)
     await page.goto('/careers?error=too-many#application-problem')
     expect(await queuedEvents(page, '/careers')).toEqual([])
+  })
+
+  test('/guides/tech-pack-template: ?sent=1 queues "template_downloaded" once with template and stage when consented', async ({
+    page,
+  }) => {
+    await markTrackersStarted(page)
+    await page.goto('/guides/tech-pack-template?sent=1#template-problem')
+    await expect(page.locator('#template-problem')).toBeVisible()
+    expect(await queuedEventEntries(page, '/guides/tech-pack-template')).toEqual([
+      {
+        name: 'template_downloaded',
+        params: { template: 'tech-pack', stage: 'requested' },
+      },
+    ])
+  })
+
+  test('/guides/tech-pack-template: ?sent=1 queues nothing when consent is absent', async ({
+    page,
+  }) => {
+    await page.goto('/guides/tech-pack-template?sent=1#template-problem')
+    await expect(page.locator('#template-problem')).toBeVisible()
+    expect(await queuedEvents(page, '/guides/tech-pack-template')).toEqual([])
+  })
+
+  test('/guides/tech-pack-template: a refused template request (?error=too-many) queues nothing', async ({
+    page,
+  }) => {
+    await markTrackersStarted(page)
+    await page.goto('/guides/tech-pack-template?error=too-many#template-problem')
+    await expect(page.locator('#template-problem')).toBeVisible()
+    expect(await queuedEvents(page, '/guides/tech-pack-template')).toEqual([])
   })
 })

@@ -495,6 +495,10 @@
   display: contents;
 }
 
+.guide-intro__action {
+  margin-block-start: 20px;
+}
+
 .guide-toc {
   margin-block-start: 32px;
 }
@@ -505,9 +509,10 @@
     /* The halves a section's heading and its words use below (`.spread`), so the list starts on
        the same line as the words under it. */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    /* The byline keeps its place under the lede: a list taller than both gives its extra height to
-       the second row, below the byline, never between the two. */
-    grid-template-rows: auto 1fr;
+    /* The byline keeps its place under the lede: a list taller than the left column gives its
+       extra height to the third row (holding the optional template jump link), never between lede
+       and byline. */
+    grid-template-rows: auto auto 1fr;
     column-gap: 64px;
     align-items: start;
   }
@@ -518,7 +523,7 @@
 
   .guide-intro > .guide-toc {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     position: static;
     margin-block-start: 16px;
   }
@@ -839,6 +844,10 @@
   margin-top: 12px;
   font-size: var(--text-sm);
   color: var(--muted);
+}
+
+.guide-tool__action {
+  margin-top: 20px;
 }
 
 /* The three measurements side by side once the panel can hold them (the pairs' own width rule). */
