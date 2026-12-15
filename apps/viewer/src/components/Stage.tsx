@@ -2362,6 +2362,7 @@ export function Stage({
             activeView={activeView}
             onSelect={applyView}
             disabled={!modelLoaded || swapping}
+            loadingHint={!modelLoaded || swapping ? words().controlsLoading : undefined}
             // D9: no camera to point while the window shows the (front) picture.
             showCameras={!fallback && !showHd}
             inspection={{

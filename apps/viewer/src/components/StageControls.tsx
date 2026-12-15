@@ -1,5 +1,16 @@
 import type { StepDirection } from '@run-apparel/shared'
-import type { ReactNode } from 'react'
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import { words } from '../lib/words'
 
 export type CameraView = 'front' | 'back' | 'side'
@@ -28,6 +39,12 @@ interface StageControlsProps {
    * 2026-09-04, so it is shorter, not gone. See rendering-while-disabled below.
    */
   disabled: boolean
+  /**
+   * Short status note shown directly under the disabled controls while the 3D model
+   * downloads or swaps colourways. Keeps `aria-live="off"` because StageStatusLiveRegion
+   * already announces download progress.
+   */
+  loadingHint?: string
   /**
    * False in the poster branch, where there is no camera to point. The row still
    * renders when `extra` is set: a device that cannot draw 3D is exactly the one the
@@ -94,6 +111,221 @@ function MoveIcon() {
 }
 
 const MOVE_TRAY_ID = 'stage-move-tray'
+const LOADING_HINT_ID = 'stage-controls-loading-hint'
+
+/**
+ * Press-and-hold repeat cadence for 3D camera stepping (20 deg orbit / 0.8x FOV / 12% pan).
+ * Reduced-motion users get a slower discrete cadence paired with `jumpCameraToGoal()` in Stage.
+ */
+const HOLD_INITIAL_DELAY_MS = 280
+const HOLD_REPEAT_INTERVAL_MS = 100
+const HOLD_REDUCED_MOTION_INTERVAL_MS = 250
+
+/** Prevent touch long-press selection/callout on repeat buttons without adding CSS bytes. */
+const REPEAT_BTN_STYLE: CSSProperties = {
+  userSelect: 'none',
+  WebkitUserSelect: 'none',
+  WebkitTouchCallout: 'none',
+}
+
+/** Held-button highlight reusing the locked primary button tokens (0 B stylesheet overhead). */
+const REPEAT_BTN_HELD_STYLE: CSSProperties = {
+  ...REPEAT_BTN_STYLE,
+  background: 'var(--btn-primary-bg)',
+  color: 'var(--btn-primary-text)',
+  borderColor: 'var(--btn-primary-bg)',
+}
+
+interface RepeatActionEntry {
+  action: () => void
+  enabled: boolean
+}
+
+interface ActiveHold {
+  id: string
+  pointerId: number
+  target: HTMLButtonElement
+  delayTimer: ReturnType<typeof setTimeout> | null
+  repeatTimer: ReturnType<typeof setInterval> | null
+}
+
+/**
+ * Press-and-hold repeat helper for camera step buttons (zoom, rotate, pan).
+ * Fires once on primary `pointerdown`, then repeats after a short delay while suppressing the
+ * trailing synthetic `click` so single taps never double-fire. Keyboard `Space` and `Enter`
+ * step cleanly through native key repeat with `preventDefault()` to avoid duplicate clicks.
+ */
+function useHoldRepeat(reducedMotion: boolean) {
+  const [heldId, setHeldId] = useState<string | null>(null)
+  const actionsRef = useRef<Map<string, RepeatActionEntry>>(new Map())
+  const activeRef = useRef<ActiveHold | null>(null)
+  const suppressClickRef = useRef<{ id: string; seq: number } | null>(null)
+  const suppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const holdSeqRef = useRef(0)
+  const lastKeyStepAtRef = useRef(0)
+  const reducedMotionRef = useRef(reducedMotion)
+  reducedMotionRef.current = reducedMotion
+
+  const clearSuppressTimer = useCallback(() => {
+    if (suppressTimerRef.current !== null) {
+      clearTimeout(suppressTimerRef.current)
+      suppressTimerRef.current = null
+    }
+  }, [])
+
+  const stopHold = useCallback(
+    (scheduleClickClear = true) => {
+      const current = activeRef.current
+      if (!current) return
+      activeRef.current = null
+      if (current.delayTimer !== null) clearTimeout(current.delayTimer)
+      if (current.repeatTimer !== null) clearInterval(current.repeatTimer)
+      try {
+        if (current.target.hasPointerCapture?.(current.pointerId)) {
+          current.target.releasePointerCapture?.(current.pointerId)
+        }
+      } catch {
+        // Synthetic or detached pointer events may not hold capture.
+      }
+      setHeldId(null)
+      if (scheduleClickClear) {
+        const seq = holdSeqRef.current
+        clearSuppressTimer()
+        suppressTimerRef.current = setTimeout(() => {
+          if (suppressClickRef.current?.seq === seq) {
+            suppressClickRef.current = null
+          }
+          suppressTimerRef.current = null
+        }, 0)
+      }
+    },
+    [clearSuppressTimer],
+  )
+
+  useEffect(() => {
+    const onWindowBlur = () => stopHold(true)
+    window.addEventListener('blur', onWindowBlur)
+    return () => {
+      window.removeEventListener('blur', onWindowBlur)
+      stopHold(false)
+      clearSuppressTimer()
+    }
+  }, [stopHold, clearSuppressTimer])
+
+  // Clear any active hold immediately if the held control becomes disabled or hits a zoom bound.
+  const syncEnabledState = () => {
+    const current = activeRef.current
+    if (!current) return
+    const entry = actionsRef.current.get(current.id)
+    if (!entry || !entry.enabled) {
+      stopHold(false)
+      suppressClickRef.current = null
+      clearSuppressTimer()
+    }
+  }
+
+  const bindRepeatButton = (id: string, enabled: boolean, action: () => void) => {
+    actionsRef.current.set(id, { action, enabled })
+
+    const runStep = () => {
+      const entry = actionsRef.current.get(id)
+      if (!entry || !entry.enabled) {
+        stopHold(false)
+        suppressClickRef.current = null
+        clearSuppressTimer()
+        return false
+      }
+      entry.action()
+      return true
+    }
+
+    return {
+      'data-holding': heldId === id ? 'true' : undefined,
+      style: heldId === id ? REPEAT_BTN_HELD_STYLE : REPEAT_BTN_STYLE,
+      onContextMenu: (e: MouseEvent<HTMLButtonElement>) => {
+        e.preventDefault()
+      },
+      onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+        if (e.button !== 0) return
+        const entry = actionsRef.current.get(id)
+        if (!entry || !entry.enabled) return
+
+        stopHold(false)
+        clearSuppressTimer()
+
+        const seq = ++holdSeqRef.current
+        suppressClickRef.current = { id, seq }
+
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId)
+        } catch {
+          // Synthetic or detached pointer events may throw NotFoundError.
+        }
+
+        const hold: ActiveHold = {
+          id,
+          pointerId: e.pointerId,
+          target: e.currentTarget,
+          delayTimer: null,
+          repeatTimer: null,
+        }
+        activeRef.current = hold
+        setHeldId(id)
+
+        entry.action()
+
+        hold.delayTimer = setTimeout(() => {
+          if (activeRef.current !== hold) return
+          hold.delayTimer = null
+          if (!runStep()) return
+          const intervalMs = reducedMotionRef.current
+            ? HOLD_REDUCED_MOTION_INTERVAL_MS
+            : HOLD_REPEAT_INTERVAL_MS
+          hold.repeatTimer = setInterval(() => {
+            if (activeRef.current !== hold) return
+            runStep()
+          }, intervalMs)
+        }, HOLD_INITIAL_DELAY_MS)
+      },
+      onPointerUp: () => stopHold(true),
+      onPointerCancel: () => stopHold(true),
+      onLostPointerCapture: () => stopHold(true),
+      onBlur: () => stopHold(true),
+      onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
+        if (e.key !== ' ' && e.key !== 'Enter') return
+        if (e.altKey || e.ctrlKey || e.metaKey) return
+        e.preventDefault()
+        suppressClickRef.current = null
+        clearSuppressTimer()
+        const entry = actionsRef.current.get(id)
+        if (!entry || !entry.enabled) return
+        if (e.repeat && reducedMotionRef.current) {
+          const now = Date.now()
+          if (now - lastKeyStepAtRef.current < HOLD_REDUCED_MOTION_INTERVAL_MS) return
+          lastKeyStepAtRef.current = now
+        } else {
+          lastKeyStepAtRef.current = Date.now()
+        }
+        entry.action()
+      },
+      onClick: () => {
+        if (suppressClickRef.current?.id === id) {
+          suppressClickRef.current = null
+          clearSuppressTimer()
+          return
+        }
+        const entry = actionsRef.current.get(id)
+        if (entry?.enabled) entry.action()
+      },
+    }
+  }
+
+  return {
+    actionsRef,
+    bindRepeatButton,
+    syncEnabledState,
+  }
+}
 
 /**
  * FRONT / BACK / SIDE, single-pointer inspection controls, and HD IMAGE in a row
@@ -111,18 +343,91 @@ export function StageControls({
   activeView,
   onSelect,
   disabled,
+  loadingHint,
   showCameras = true,
   inspection,
   extra = null,
 }: StageControlsProps) {
+  const reducedMotion = usePrefersReducedMotion()
+  const { actionsRef, bindRepeatButton, syncEnabledState } = useHoldRepeat(reducedMotion)
+
+  // Clear action registry before populating the current render's active buttons so closed
+  // tray controls are treated as unavailable if the tray closes mid-hold.
+  actionsRef.current.clear()
+
+  const zoomOutEnabled = Boolean(showCameras && inspection && !disabled && inspection.canZoomOut)
+  const zoomInEnabled = Boolean(showCameras && inspection && !disabled && inspection.canZoomIn)
+  const moveButtonsEnabled = Boolean(showCameras && inspection?.moveOpen && !disabled)
+
+  const toolbarZoomOutProps = inspection
+    ? bindRepeatButton('toolbar-zoom-out', zoomOutEnabled, inspection.onZoomOut)
+    : undefined
+  const toolbarZoomInProps = inspection
+    ? bindRepeatButton('toolbar-zoom-in', zoomInEnabled, inspection.onZoomIn)
+    : undefined
+  const trayZoomOutProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('tray-zoom-out', zoomOutEnabled, inspection.onZoomOut)
+      : undefined
+  const trayZoomInProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('tray-zoom-in', zoomInEnabled, inspection.onZoomIn)
+      : undefined
+
+  const rotateUpProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('rotate-up', moveButtonsEnabled, () => inspection.onRotate('up'))
+      : undefined
+  const rotateLeftProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('rotate-left', moveButtonsEnabled, () => inspection.onRotate('left'))
+      : undefined
+  const rotateDownProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('rotate-down', moveButtonsEnabled, () => inspection.onRotate('down'))
+      : undefined
+  const rotateRightProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('rotate-right', moveButtonsEnabled, () => inspection.onRotate('right'))
+      : undefined
+
+  const panUpProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('pan-up', moveButtonsEnabled, () => inspection.onPan('up'))
+      : undefined
+  const panLeftProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('pan-left', moveButtonsEnabled, () => inspection.onPan('left'))
+      : undefined
+  const panDownProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('pan-down', moveButtonsEnabled, () => inspection.onPan('down'))
+      : undefined
+  const panRightProps =
+    inspection && inspection.moveOpen
+      ? bindRepeatButton('pan-right', moveButtonsEnabled, () => inspection.onPan('right'))
+      : undefined
+
+  // Cancel any active hold immediately when disabled, zoom bounds, or tray state changes.
+  useEffect(() => {
+    syncEnabledState()
+  })
+
   if (!showCameras && extra === null) return null
   const w = words()
+  const showLoadingHint = disabled && showCameras && Boolean(loadingHint)
+  const loadingDescribedBy = showLoadingHint ? LOADING_HINT_ID : undefined
 
   return (
     <>
       <div className="stage__controls">
         {showCameras && (
-          <div className="stage__views" role="group" aria-label={w.cameraPositions}>
+          <div
+            className="stage__views"
+            role="group"
+            aria-label={w.cameraPositions}
+            aria-describedby={loadingDescribedBy}
+          >
             {CAMERA_VIEWS.map((view) => (
               <button
                 key={view}
@@ -143,6 +448,7 @@ export function StageControls({
             className="viewer-ctrl-pill stage__inspect"
             role="group"
             aria-label={w.inspectionControls}
+            aria-describedby={loadingDescribedBy}
           >
             <button
               type="button"
@@ -150,9 +456,7 @@ export function StageControls({
               aria-label={w.zoomOut}
               disabled={disabled}
               aria-disabled={!inspection.canZoomOut || undefined}
-              onClick={() => {
-                if (inspection.canZoomOut) inspection.onZoomOut()
-              }}
+              {...toolbarZoomOutProps}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -164,9 +468,7 @@ export function StageControls({
               aria-label={w.zoomIn}
               disabled={disabled}
               aria-disabled={!inspection.canZoomIn || undefined}
-              onClick={() => {
-                if (inspection.canZoomIn) inspection.onZoomIn()
-              }}
+              {...toolbarZoomInProps}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -198,6 +500,12 @@ export function StageControls({
         {extra}
       </div>
 
+      {showLoadingHint && (
+        <p id={LOADING_HINT_ID} className="viewer-ctrl-pad__sub" aria-live="off">
+          {loadingHint}
+        </p>
+      )}
+
       {showCameras && inspection?.moveOpen && (
         <div
           id={MOVE_TRAY_ID}
@@ -213,9 +521,7 @@ export function StageControls({
               aria-label={w.zoomOut}
               disabled={disabled}
               aria-disabled={!inspection.canZoomOut || undefined}
-              onClick={() => {
-                if (inspection.canZoomOut) inspection.onZoomOut()
-              }}
+              {...trayZoomOutProps}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -227,9 +533,7 @@ export function StageControls({
               aria-label={w.zoomIn}
               disabled={disabled}
               aria-disabled={!inspection.canZoomIn || undefined}
-              onClick={() => {
-                if (inspection.canZoomIn) inspection.onZoomIn()
-              }}
+              {...trayZoomInProps}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -257,7 +561,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__up"
                 aria-label={w.rotateUp}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('up')}
+                {...rotateUpProps}
               >
                 <ArrowIcon direction="up" />
               </button>
@@ -266,7 +570,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__left"
                 aria-label={w.rotateLeft}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('left')}
+                {...rotateLeftProps}
               >
                 <ArrowIcon direction="left" />
               </button>
@@ -275,7 +579,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__down"
                 aria-label={w.rotateDown}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('down')}
+                {...rotateDownProps}
               >
                 <ArrowIcon direction="down" />
               </button>
@@ -284,7 +588,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__right"
                 aria-label={w.rotateRight}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('right')}
+                {...rotateRightProps}
               >
                 <ArrowIcon direction="right" />
               </button>
@@ -302,7 +606,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__up"
                 aria-label={w.panUp}
                 disabled={disabled}
-                onClick={() => inspection.onPan('up')}
+                {...panUpProps}
               >
                 <ArrowIcon direction="up" />
               </button>
@@ -311,7 +615,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__left"
                 aria-label={w.panLeft}
                 disabled={disabled}
-                onClick={() => inspection.onPan('left')}
+                {...panLeftProps}
               >
                 <ArrowIcon direction="left" />
               </button>
@@ -320,7 +624,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__down"
                 aria-label={w.panDown}
                 disabled={disabled}
-                onClick={() => inspection.onPan('down')}
+                {...panDownProps}
               >
                 <ArrowIcon direction="down" />
               </button>
@@ -329,7 +633,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__right"
                 aria-label={w.panRight}
                 disabled={disabled}
-                onClick={() => inspection.onPan('right')}
+                {...panRightProps}
               >
                 <ArrowIcon direction="right" />
               </button>

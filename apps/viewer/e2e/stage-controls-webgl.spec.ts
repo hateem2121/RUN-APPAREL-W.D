@@ -182,6 +182,58 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       .toBeLessThan(initial.fov - 1)
   })
 
+  test('holding Rotate right orbits more than one 20-degree step while keeping 320px controls clear and on one row', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+
+    // Verify `.stage__controls` stays clear of `.stage__canvas` and fits on one row at 320px.
+    const layout = await page.evaluate(() => {
+      const canvas = document.querySelector('.stage__canvas')?.getBoundingClientRect()
+      const controls = document.querySelector('.stage__controls')?.getBoundingClientRect()
+      const children = [...document.querySelectorAll('.stage__controls > *')].map((el) =>
+        el.getBoundingClientRect(),
+      )
+      const tops = [...new Set(children.map((r) => Math.round(r.top)))]
+      return {
+        clearOfCanvas: canvas && controls ? controls.top >= canvas.bottom - 1 : false,
+        rows: tops.length,
+      }
+    })
+    expect(layout.clearOfCanvas, 'controls overlap .stage__canvas at 320px').toBe(true)
+    expect(layout.rows, 'controls wrapped onto multiple rows at 320px').toBe(1)
+
+    await page.locator('button[aria-controls="stage-move-tray"]').click()
+    const tray = page.locator('#stage-move-tray')
+    await expect(tray).toBeVisible()
+    await expect(tray).toContainText('Hold to orbit 3D model')
+    await expect(tray).toContainText('Hold to shift frame axis')
+
+    const rotateRight = tray.locator('button[aria-label="Rotate right"]')
+    await rotateRight.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const box = await rotateRight.boundingBox()
+    expect(box).not.toBeNull()
+    if (!box) return
+
+    const beforeHold = await readCamera(page)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await expect(rotateRight).toHaveAttribute('data-holding', 'true')
+    // Hold past the 280 ms initial delay + multiple 100 ms repeat ticks (~4-5 steps).
+    await page.waitForTimeout(700)
+    await page.mouse.up()
+    await expect(rotateRight).not.toHaveAttribute('data-holding', 'true')
+
+    // One 20-degree step is ~0.349 rad; holding must orbit strictly more than one step.
+    await expect
+      .poll(async () => Math.abs((await readCamera(page)).theta - beforeHold.theta), {
+        timeout: 5000,
+      })
+      .toBeGreaterThan(0.5)
+  })
+
   const compactPlinthCases = [
     {
       label: '570x800 viewport above the old 560px media query',

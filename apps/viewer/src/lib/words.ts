@@ -50,6 +50,7 @@ export type ViewerWords = {
   readonly cameraPositions: string
   readonly cameraViews: { readonly front: string; readonly back: string; readonly side: string }
   readonly inspectionControls: string
+  readonly controlsLoading: string
   readonly resetView: string
   readonly move: string
   readonly moveControls: string
@@ -194,17 +195,18 @@ const EN: ViewerWords = {
   cameraPositions: 'Camera positions',
   cameraViews: { front: 'front', back: 'back', side: 'side' },
   inspectionControls: 'Inspection controls',
+  controlsLoading: 'Loading 3D model…',
   resetView: 'Reset view',
   move: 'Move',
   moveControls: 'Rotate and pan controls',
   rotateControls: 'Rotate',
-  rotateSubtitle: 'Orbit 3D model',
+  rotateSubtitle: 'Hold to orbit 3D model',
   rotateUp: 'Rotate up',
   rotateDown: 'Rotate down',
   rotateLeft: 'Rotate left',
   rotateRight: 'Rotate right',
   panControls: 'Pan',
-  panSubtitle: 'Shift frame axis',
+  panSubtitle: 'Hold to shift frame axis',
   announceZoomedIn: 'Zoomed in.',
   announceZoomedOut: 'Zoomed out.',
   announceViewReset: 'View reset.',
