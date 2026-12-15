@@ -22,6 +22,9 @@ const value: InquiryInput = {
   country: 'United Kingdom',
   phone: '+44 7700 900123',
   subject: 'Request a quote',
+  quantityTier: 'Test run (50 pcs)',
+  productCategory: 'Teamwear',
+  targetDelivery: '6-8 weeks',
 }
 const at = new Date('2026-11-10T06:04:54Z')
 
@@ -43,6 +46,9 @@ describe('the team notice escapes everything a stranger types', () => {
     country: `${TAG}${BREAKOUT}`,
     phone: `+44 ${TAG}`,
     subject: `${TAG}${BREAKOUT}`,
+    quantityTier: `${TAG}${BREAKOUT}`,
+    productCategory: `${TAG}${BREAKOUT}`,
+    targetDelivery: `${TAG}${BREAKOUT}`,
   }
   const html = teamEmailHtml({
     value: planted,
@@ -103,6 +109,24 @@ describe('the team notice', () => {
 
   it('keeps the message’s own lines', () => {
     expect(html).toContain('We need 400 training tops.<br>Two colourways.<br><br>March delivery.')
+  })
+
+  it('renders scope rows when populated and omits them when blank', () => {
+    expect(html).toContain('>Quantity<')
+    expect(html).toContain('Test run (50 pcs)')
+    expect(html).toContain('>Category<')
+    expect(html).toContain('Teamwear')
+    expect(html).toContain('>Delivery<')
+    expect(html).toContain('6-8 weeks')
+
+    const blankScope = teamEmailHtml({
+      value: { ...value, quantityTier: '', productCategory: '', targetDelivery: '' },
+      id: 82,
+      receivedAt: at,
+    })
+    expect(blankScope).not.toContain('>Quantity<')
+    expect(blankScope).not.toContain('>Category<')
+    expect(blankScope).not.toContain('>Delivery<')
   })
 
   it('draws no WhatsApp button for a number without its country code', () => {

@@ -283,12 +283,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-12T17:55:30+00:00).
   // 15 Dec 2026: merged quiet Turnstile verification status copy (`VERIFYING_STATUS` /
   // `VERIFYING_STATUS_RU`) in `inquiryForm.ts` and `inquiryForm.ru.ts` with main's ContactPage and
-  // FilePicker updates; measured Asia/Karachi time from `date`.
+  // FilePicker updates (`2026-12-15T15:15:29+05:00`); added structured scope controls (`Order
+  // quantity` radio chips, `Product category` and `Target delivery` datalist inputs) on /contact
+  // and /ru/contact; measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-15T15:15:29+05:00',
-    'af2f5fdff9b3',
-    '2026-12-15T15:15:29+05:00',
-    'a7a15f1fae6b',
+    '2026-12-15T18:41:22+05:00',
+    '7cfe057b338d',
+    '2026-12-15T18:41:23+05:00',
+    '8b1238c3349e',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

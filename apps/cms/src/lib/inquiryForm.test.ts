@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { FACTS, STANDARD_MINIMUM, WHAT_WE_MAKE } from './companyFacts'
+import { FOOTBALL_KIT_MINIMUM } from './footballKit'
 import {
   announcedQuarter,
   FAMILY_INQUIRY_STARTERS,
@@ -13,6 +15,8 @@ import {
   NEED_US_SOONER,
   pickedFileProblem,
   pickProblem,
+  PRODUCT_CATEGORIES,
+  QUANTITY_TIERS,
   RECEIVED_HEADING,
   SEND_ANOTHER,
   REQUIRED_KEY,
@@ -23,6 +27,7 @@ import {
   subjectFromHash,
   subjectHref,
   SUMMARY_HEADING,
+  TARGET_DELIVERIES,
   UPLOAD_DROPPED,
   UPLOAD_FINISHING,
   UPLOAD_UNCONFIRMED,
@@ -33,10 +38,14 @@ import { EMAIL_INPUT_PATTERN, LOOKS_LIKE_EMAIL } from './inquiry'
 import { MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from './inquiryFileTypes'
 import {
+  canonicalizeScopeValue,
   FAMILY_INQUIRY_STARTERS_RU,
   familyStarterFromHashRu,
   fieldErrorRu,
   inquiryNoticeRu,
+  PRODUCT_CATEGORY_LABELS_RU,
+  QUANTITY_TIER_LABELS_RU,
+  TARGET_DELIVERY_LABELS_RU,
 } from './inquiryForm.ru'
 
 const MB = 1024 * 1024
@@ -77,6 +86,39 @@ describe('the form says exactly the words the owner approved (W1–W10, D7)', ()
       'Repeat or bulk order',
       'Something else…',
     ])
+  })
+
+  it('aligns quantity tiers, product categories, and delivery suggestions to company facts with full RU parity', () => {
+    const firstOrderMin = FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value
+    expect(QUANTITY_TIERS).toEqual([
+      `Test run (${firstOrderMin} pcs)`,
+      `${STANDARD_MINIMUM}-500 pcs`,
+      '500-2,000 pcs',
+      '2,000+ pcs',
+      `Football kits (${FOOTBALL_KIT_MINIMUM}+)`,
+    ])
+    for (const category of PRODUCT_CATEGORIES) {
+      expect(WHAT_WE_MAKE.toLowerCase()).toContain(category.toLowerCase())
+    }
+    expect(TARGET_DELIVERIES).toEqual(['4-6 weeks', '6-8 weeks', '2-3 months', 'Flexible'])
+    expect(TARGET_DELIVERIES.join(' ')).not.toMatch(/21.?45\s*days/i)
+
+    for (const tier of QUANTITY_TIERS) {
+      expect(QUANTITY_TIER_LABELS_RU[tier]).toBeTruthy()
+      expect(canonicalizeScopeValue('quantityTier', QUANTITY_TIER_LABELS_RU[tier])).toBe(tier)
+    }
+    for (const category of PRODUCT_CATEGORIES) {
+      expect(PRODUCT_CATEGORY_LABELS_RU[category]).toBeTruthy()
+      expect(canonicalizeScopeValue('productCategory', PRODUCT_CATEGORY_LABELS_RU[category])).toBe(
+        category,
+      )
+    }
+    for (const delivery of TARGET_DELIVERIES) {
+      expect(TARGET_DELIVERY_LABELS_RU[delivery]).toBeTruthy()
+      expect(canonicalizeScopeValue('targetDelivery', TARGET_DELIVERY_LABELS_RU[delivery])).toBe(
+        delivery,
+      )
+    }
   })
 })
 

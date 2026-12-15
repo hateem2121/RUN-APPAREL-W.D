@@ -42,6 +42,7 @@ test.describe("the contact form in the owner's layout (D7)", () => {
           ['name', 'jobTitle'],
           ['company', 'country'],
           ['email', 'phone'],
+          ['productCategory', 'targetDelivery'],
         ].map(([a, b]) => ({ pair: `${a}+${b}`, a: box(a ?? ''), b: box(b ?? '') }))
       })
       for (const { pair, a, b } of rows) {
@@ -69,9 +70,15 @@ test.describe("the contact form in the owner's layout (D7)", () => {
       await page.goto('/contact')
       const heights = await page.locator('.inquiry-form').evaluate((form) => {
         const parts = [
-          ...['name', 'jobTitle', 'company', 'country', 'email'].map(
-            (name) => form.querySelector(`[name="${name}"]`) as Element,
-          ),
+          ...[
+            'name',
+            'jobTitle',
+            'company',
+            'country',
+            'email',
+            'productCategory',
+            'targetDelivery',
+          ].map((name) => form.querySelector(`[name="${name}"]`) as Element),
           form.querySelector('.inquiry-form__phone') as Element,
           ...form.querySelectorAll('.inquiry-form__answer'),
           ...form.querySelectorAll('.site-actions .btn'),
