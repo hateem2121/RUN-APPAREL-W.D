@@ -510,9 +510,15 @@ describe('the key a request is kept under, and its off switch', () => {
   })
 })
 
-describe('the three generated files', () => {
-  it('keeps exactly the sitemap, llms.txt and robots.txt', () => {
-    expect([...KEPT_FILES].sort()).toEqual(['/llms.txt', '/robots.txt', '/sitemap.xml'])
+describe('the five generated files', () => {
+  it('keeps exactly the sitemap, llms.txt, llms-full.txt, robots.txt and journal rss', () => {
+    expect([...KEPT_FILES].sort()).toEqual([
+      '/journal/rss.xml',
+      '/llms-full.txt',
+      '/llms.txt',
+      '/robots.txt',
+      '/sitemap.xml',
+    ])
     for (const path of KEPT_FILES) expect(keptFileRequest(page(path)), path).toBe(true)
   })
 
@@ -530,16 +536,34 @@ describe('the three generated files', () => {
 
   const sitemap =
     '<?xml version="1.0"?><urlset><url><loc>https://wear-run.com/</loc></url></urlset>\n'
+  const llmsFull =
+    '# RUN APPAREL — Complete Technical & Manufacturing Compendium\n\n## 10. Russian Section (/ru)\n'
+  const rssEmpty =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>RUN APPAREL Journal</title>\n  </channel>\n</rss>\n'
+  const rssWithItem =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <item><title>Post</title></item>\n  </channel>\n</rss>\n'
   it('keeps only a file that arrived whole', () => {
     expect(wholeFile('/sitemap.xml', sitemap)).toBe(true)
     expect(wholeFile('/sitemap.xml', sitemap.slice(0, 60))).toBe(false)
     expect(wholeFile('/sitemap.xml', '<urlset></urlset>')).toBe(false)
     expect(wholeFile('/llms.txt', '# RUN APPAREL\n\n> A private label maker')).toBe(true)
     expect(wholeFile('/llms.txt', '')).toBe(false)
+    expect(wholeFile('/llms-full.txt', llmsFull)).toBe(true)
+    expect(
+      wholeFile(
+        '/llms-full.txt',
+        '# RUN APPAREL — Complete Technical & Manufacturing Compendium\n',
+      ),
+    ).toBe(false)
+    expect(wholeFile('/llms-full.txt', '## 10. Russian Section (/ru)\n')).toBe(false)
     expect(wholeFile('/robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://x/s.xml\n')).toBe(
       true,
     )
     expect(wholeFile('/robots.txt', 'User-agent: *\nAllow: /\n')).toBe(false)
+    expect(wholeFile('/journal/rss.xml', rssEmpty)).toBe(true)
+    expect(wholeFile('/journal/rss.xml', rssWithItem)).toBe(true)
+    expect(wholeFile('/journal/rss.xml', rssEmpty.slice(0, 80))).toBe(false)
+    expect(wholeFile('/journal/rss.xml', '<rss></rss>')).toBe(false)
     expect(wholeFile('/products', sitemap)).toBe(false)
   })
 
@@ -547,6 +571,8 @@ describe('the three generated files', () => {
     new Response(sitemap, { status, headers: { 'content-type': 'application/xml', ...headers } })
   it('keeps an ordinary answer and nothing personal or compressed', () => {
     expect(keepableFile(file())).toBe(true)
+    expect(keepableFile(file({ 'content-type': 'application/rss+xml; charset=utf-8' }))).toBe(true)
+    expect(keepableFile(file({ 'content-type': 'text/plain; charset=utf-8' }))).toBe(true)
     expect(keepableFile(file({}, 500))).toBe(false)
     expect(keepableFile(file({ 'set-cookie': 'a=1' }))).toBe(false)
     expect(keepableFile(file({ 'content-encoding': 'gzip' }))).toBe(false)

@@ -438,6 +438,23 @@ export const notFoundCspRule = {
   headers: [{ key: 'Content-Security-Policy', value: PUBLIC_PAGE_CSP }, ...OTHER_PATH_ISOLATION],
 }
 
+/**
+ * Explicit header rules for the dynamic text/XML feeds (`/llms-full.txt` and `/journal/rss.xml`).
+ * Appended AFTER `publicPageCspRules` so `/journal/rss.xml` overrides the `same-origin` CORP
+ * inherited from `/journal/:slug` with `cross-origin` for RSS readers, and both feeds drop
+ * Payload's `Critical-CH` hint (`NO_CRITICAL_CLIENT_HINTS`).
+ */
+export const PUBLIC_FEED_SOURCES = ['/llms-full.txt', '/journal/rss.xml']
+
+export const publicFeedHeaderRules = PUBLIC_FEED_SOURCES.map((source) => ({
+  source,
+  headers: [
+    { key: 'Content-Security-Policy', value: PUBLIC_PAGE_CSP },
+    ...OTHER_PATH_ISOLATION,
+    NO_CRITICAL_CLIENT_HINTS,
+  ],
+}))
+
 export const publicViewerVaryRule = {
   source: PUBLIC_VIEWER_SOURCE,
   headers: [{ key: 'Vary', value: PUBLIC_VIEWER_VARY }],
@@ -464,6 +481,7 @@ export function withPublicViewerVary(config) {
       // this catches everything else, which in practice is the 404. See its docblock.
       notFoundCspRule,
       ...publicPageCspRules,
+      ...publicFeedHeaderRules,
     ],
   }
 }

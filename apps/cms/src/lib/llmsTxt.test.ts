@@ -4,8 +4,9 @@ import { TRAINING_ONLY_UAS } from '../../htmlLimitedBots.mjs'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { CERTIFICATION, FACTS, LINEAGE, SHIPS_TO, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES } from './families'
-import { familyHref } from './familyPages'
+import { FAMILY_PAGES, familyHref } from './familyPages'
 import { buildLlmsTxt } from './llmsTxt'
+import { ruPath } from './locale'
 
 /**
  * The drift gate for `/llms.txt` (audit FA-N-16).
@@ -227,5 +228,18 @@ describe('says only what the site does (findability audit, 2026-10-08)', () => {
         `- [${page.path}](${SITE}${page.path})`,
       )
     }
+  })
+})
+
+describe('Russian section (/ru) discovery links', () => {
+  it('links the Russian core pages, every buyer family page, and the 3D garment pattern', () => {
+    expect(text).toContain('## Russian Section (/ru)')
+    for (const path of ['/', '/products', '/guides', '/contact']) {
+      expect(text, path).toContain(`](${SITE}${ruPath(path)})`)
+    }
+    for (const page of FAMILY_PAGES) {
+      expect(text, page.path).toContain(`](${SITE}${ruPath(page.path)})`)
+    }
+    expect(text).toContain(`${SITE}/ru/products/<product-code>/<colorway>`)
   })
 })

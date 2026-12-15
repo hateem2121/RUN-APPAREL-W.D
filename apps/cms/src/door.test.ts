@@ -219,8 +219,14 @@ describe('the site’s static files', () => {
     expect(w.pages.fetch).toHaveBeenCalledTimes(1)
   })
 
-  it('the three generated text files the store keeps are still asked of the store', async () => {
-    expect(KEPT_FILES).toEqual(['/sitemap.xml', '/llms.txt', '/robots.txt'])
+  it('the five generated text files the store keeps are still asked of the store', async () => {
+    expect(KEPT_FILES).toEqual([
+      '/sitemap.xml',
+      '/llms.txt',
+      '/llms-full.txt',
+      '/robots.txt',
+      '/journal/rss.xml',
+    ])
     for (const path of KEPT_FILES) {
       expect(isStaticFile(path), path).toBe(false)
       expect(alwaysHandedOn(new URL(`https://wear-run.com${path}`)), path).toBe(false)

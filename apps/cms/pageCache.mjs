@@ -354,7 +354,10 @@ export function sharedCacheKey(url, deployVersion, contentVersion) {
 const WHOLE_FILE = Object.freeze({
   '/sitemap.xml': (text) => /<\/urlset>\s*$/.test(text) && text.includes('<loc>'),
   '/llms.txt': (text) => text.startsWith('# '),
+  '/llms-full.txt': (text) =>
+    text.startsWith('# RUN APPAREL') && text.includes('## 10. Russian Section (/ru)'),
   '/robots.txt': (text) => /^User-agent:/im.test(text) && /^Sitemap:/im.test(text),
+  '/journal/rss.xml': (text) => text.includes('<channel>') && /<\/rss>\s*$/.test(text),
 })
 
 export const KEPT_FILES = Object.freeze(Object.keys(WHOLE_FILE))
@@ -381,7 +384,10 @@ export function keepableFile(response) {
   if ((response.headers.get('vary') ?? '').includes('*')) return false
   const encoding = (response.headers.get('content-encoding') ?? 'identity').toLowerCase()
   const type = response.headers.get('content-type') ?? ''
-  return encoding === 'identity' && /^(?:text\/plain|application\/xml|text\/xml)\b/.test(type)
+  return (
+    encoding === 'identity' &&
+    /^(?:text\/plain|application\/xml|application\/rss\+xml|text\/xml)\b/.test(type)
+  )
 }
 
 /**
