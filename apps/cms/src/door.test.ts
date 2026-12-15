@@ -219,8 +219,15 @@ describe('the site’s static files', () => {
     expect(w.pages.fetch).toHaveBeenCalledTimes(1)
   })
 
-  it('the three generated text files the store keeps are still asked of the store', async () => {
-    expect(KEPT_FILES).toEqual(['/sitemap.xml', '/llms.txt', '/robots.txt'])
+  it('the six generated text files the store keeps are still asked of the store', async () => {
+    expect(KEPT_FILES).toEqual([
+      '/sitemap.xml',
+      '/llms.txt',
+      '/robots.txt',
+      '/llms-full.txt',
+      '/journal/rss.xml',
+      '/guides/what-sportswear-buyers-ask/buyer-questions.csv',
+    ])
     for (const path of KEPT_FILES) {
       expect(isStaticFile(path), path).toBe(false)
       expect(alwaysHandedOn(new URL(`https://wear-run.com${path}`)), path).toBe(false)
@@ -310,6 +317,67 @@ describe('a kept answer', () => {
     expect(response.headers.get('server-timing')).toContain('api-cache;desc="hit"')
     expect(w.drawn()).toHaveLength(0)
   })
+
+  it.each<[string, string, Record<string, string>, string]>([
+    [
+      '/llms-full.txt',
+      '# RUN APPAREL\n\n## 9. Instructions',
+      {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',
+      },
+      'public, max-age=3600, stale-while-revalidate=86400',
+    ],
+    [
+      '/journal/rss.xml',
+      '<?xml version="1.0"?><rss><channel></channel></rss>\n',
+      {
+        'content-type': 'application/rss+xml; charset=utf-8',
+        'cache-control': 'public, max-age=300',
+      },
+      'public, max-age=300',
+    ],
+    [
+      '/guides/what-sportswear-buyers-ask/buyer-questions.csv',
+      'Topic,Inquiries that asked,Share of all inquiries\r\nAll inquiries counted,20,100 percent\r\n',
+      {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': 'attachment; filename="run-apparel-buyer-questions-2026.csv"',
+        'cache-control': 'public, max-age=300',
+        'x-content-type-options': 'nosniff',
+      },
+      'public, max-age=300',
+    ],
+  ])(
+    'kept file %s is served from the store without starting the site Worker, preserving its headers',
+    async (path, body, originHeaders, expectedCacheControl) => {
+      const w = world()
+      w.pages.fetch.mockImplementation(
+        async () =>
+          new Response(body, {
+            headers: keptHeaders(new Headers(originHeaders), Date.now() - 60_000),
+          }),
+      )
+      const response = await door.fetch(get(`https://wear-run.com${path}`), w.env, w.ctx)
+      expect(response.status).toBe(200)
+      expect(await response.text()).toBe(body)
+      expect(response.headers.get('server-timing')).toContain('page-cache;desc="hit"')
+      expect(response.headers.get('content-type')).toBe(originHeaders['content-type'])
+      expect(response.headers.get('cache-control')).toBe(expectedCacheControl)
+      if (originHeaders['content-disposition']) {
+        expect(response.headers.get('content-disposition')).toBe(
+          originHeaders['content-disposition'],
+        )
+      }
+      if (originHeaders['x-content-type-options']) {
+        expect(response.headers.get('x-content-type-options')).toBe(
+          originHeaders['x-content-type-options'],
+        )
+      }
+      expect(w.pages.fetch).toHaveBeenCalledTimes(1)
+      expect(w.drawn()).toHaveLength(0)
+    },
+  )
 })
 
 /**
