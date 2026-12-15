@@ -7,6 +7,7 @@ import {
   IDENTITY,
   MAX_SCALE,
   panBy,
+  swipeStepDirection,
   toggleZoomAt,
   type View,
   zoomAt,
@@ -237,7 +238,11 @@ export default function HdImageDialog({
   }
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId)
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // Firefox throws NotFoundError if pointerId is synthetic or already released.
+    }
     lastPointerType.current = event.pointerType
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     pressStart.current =
@@ -272,8 +277,23 @@ export default function HdImageDialog({
     pointers.current.delete(event.pointerId)
     const start = pressStart.current
     pressStart.current = null
+    if (!wasOnly || !start) return
+    if (start.moved) {
+      if (canStep) {
+        const direction = swipeStepDirection(
+          event.clientX - start.x,
+          event.clientY - start.y,
+          viewRef.current.scale,
+        )
+        if (direction !== 0) {
+          lastTap.current = null
+          step(direction)
+        }
+      }
+      return
+    }
     // Mouse double-clicks come through onDoubleClick; this is the touch and pen path.
-    if (!wasOnly || !start || start.moved || event.pointerType === 'mouse') return
+    if (event.pointerType === 'mouse') return
     const now = event.timeStamp
     const tap = lastTap.current
     if (

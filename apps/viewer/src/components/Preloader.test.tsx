@@ -101,6 +101,19 @@ describe('Preloader under reduced motion', () => {
     render({ done: true, onExited })
     expect(onExited).toHaveBeenCalled()
   })
+
+  it('hands control immediately on coarse-pointer mobile without 400 ms dwell or 800 ms wipe', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('coarse'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const onExited = vi.fn()
+    render({ done: true, onExited })
+    expect(onExited).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
+  })
 })
 
 describe('Preloader progress reporting', () => {

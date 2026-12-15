@@ -276,7 +276,7 @@ const EN: ViewerWords = {
   panLeft: 'Pan left',
   panRight: 'Pan right',
   dialogName: (name, colour) => `Studio render: ${name} in ${colour}`,
-  useArrows: ' Use the arrows to see the other colours.',
+  useArrows: ' Swipe or use the arrows to see the other colours.',
   loadingHd: 'LOADING HD IMAGE',
   previousColour: (colour) => `Previous colour: ${colour}`,
   nextColour: (colour) => `Next colour: ${colour}`,

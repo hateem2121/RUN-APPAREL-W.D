@@ -431,6 +431,16 @@
   transition-property: none;
 }
 
+/* On coarse-pointer mobile viewports (< 768px, where .site-footer__slab has no 100svh min-height),
+   lock `.footer-mark`'s height to `--text-footer-mark` so `watchWordmarkFit`'s post-font
+   `fontSize` adjustment fits the width without shifting footer height (CLS), while keeping desktop
+   `.footer-grow` inside DS-09's 48–323px range at 1920px. */
+@media (max-width: 767px) and (pointer: coarse) {
+  .footer-mark {
+    block-size: calc(var(--text-footer-mark) * 0.54 + 2px);
+  }
+}
+
 .footer-mark__layer {
   font-family: var(--font-display);
   font-weight: 900;

@@ -3,11 +3,13 @@
 import type { Metadata } from 'next'
 import { GuideCard } from '../../../../components/site/GuideCard'
 import { GuideLinks } from '../../../../components/site/GuidePage'
+import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
+import { JsonLd } from '../../../../components/site/JsonLd'
 import { guidesByTopic, topicId } from '../../../../lib/guideTopics'
 import { GUIDES_INDEX_RU, guideAtRu } from '../../../../lib/i18n/ruNames'
 import { t } from '../../../../lib/i18n/ui'
 import { buildMetadata, metaTitleOf } from '../../../../lib/seo'
-import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
+import { breadcrumbJsonLd, guidesCollectionJsonLd } from '../../../../lib/structuredData'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,8 +21,12 @@ export const metadata: Metadata = buildMetadata({
 })
 
 export default function RussianGuidesPage() {
+  const topics = guidesByTopic()
+  const guides = topics.flatMap((topic) => topic.guides.map((guide) => guideAtRu(guide.path)))
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd({ title: 'Руководства', path: GUIDES_INDEX_RU.path }, 'ru')} />
+      <JsonLd data={guidesCollectionJsonLd(GUIDES_INDEX_RU, guides, 'ru')} />
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />
         <div className="site-container">
@@ -43,7 +49,7 @@ export default function RussianGuidesPage() {
       <section className="site-section" data-site-reveal>
         <div className="site-container guide-topics">
           {/* The English index's five groups (lib/guideTopics.ts), named in Russian. */}
-          {guidesByTopic().map((topic) => (
+          {topics.map((topic) => (
             <section key={topic.name} className="guide-topic" aria-labelledby={topicId(topic.name)}>
               <h2 className="subhead guide-topic__name" id={topicId(topic.name)}>
                 {topic.nameRu}
