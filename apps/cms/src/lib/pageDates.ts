@@ -112,6 +112,13 @@ const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
  */
 const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
 
+/**
+ * Buyer-page internal linking (#779) and ExternalContactLink hero WhatsApp CTA (#769,
+ * `EXTERNAL_CONTACT_BUYER_MERGED`, 2026-12-14T22:16:41+05:00) merged with non-activewear buyer
+ * pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
+ * (`NON_ACTIVEWEAR_SEO_FAQS`, 2026-12-15T08:40:27+05:00). Measured `Asia/Karachi` time from `date`.
+ */
+const NON_ACTIVEWEAR_SEO_FAQS_MERGED = '2026-12-15T13:05:54+05:00'
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
  * carries the exact commit time its Russian copy last changed).
@@ -122,92 +129,86 @@ const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
 const RU_AUDIT_POLISH = '2026-11-29T10:06:27+05:00'
 /** Site-wide 250-piece minimum / 50-piece first-order test run in Russian copy (#673, commit 022894b4). */
 const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
-/** Russian privacy policy Stitch Loop and Cloudflare log update (#682, commit 69de0683). */
-const RU_PRIVACY_STITCH = '2026-12-12T13:29:49+05:00'
 /** Trimmed overlong Russian search descriptions (#697, commit 77536005). */
 const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Russian metadata and facts aligned with the 250-piece standard minimum (#741, commit 8c96fe9a). */
-const RU_MINIMUM_METADATA = '2026-12-14T16:18:02+00:00'
 /** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
 const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 14 Dec 2026: merged home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece
-  // test run) in `pageDescriptions.ts` (2026-12-14T08:40:50+05:00) with WCAG 2.2 SC 3.1.2
-  // language tagging (#773, `LANG_TAGGING`, 2026-12-13T19:48:00-08:00); measured Asia/Karachi time
-  // after merge (2026-12-14T15:45:55+05:00). Before: HomePage `locale` for
-  // `websiteJsonLd(settings, locale)` (2026-12-12T15:56:55+05:00) and mobile sticky contact bar /
-  // `/contact` CTA routing (#733, MOBILE_CONTACT_ROUTING, 2026-12-13T01:20:00+05:00; merged
-  // 2026-12-12T22:56:35+05:00); MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients'
-  // words between №04 and №05 on 10 Dec (15:28:49), the parser-based fingerprint
-  // (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES); Meta's domain
-  // tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping
-  // map draws its routes with country names, and №03's first frame waits until it is on screen).
-  '/': page('2026-12-14T15:45:55+05:00', '531819039014', RU_MINIMUM_METADATA, 'c25542d7872f'),
-  // 14 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`,
-  // 2026-12-14T16:52:48+05:00) with in-page inquiry CTAs (`#732`, 2026-12-14T15:45:43+05:00;
-  // `INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with #703 lazy below-hero product card
-  // posters at `INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00, #728/#733 at
-  // 2026-12-13T02:28:29+05:00, and WCAG 2.2 SC 3.1.2 language tagging #773, `LANG_TAGGING`,
-  // 2026-12-13T19:48:00-08:00). Measured Asia/Karachi time from `date`. Before:
-  // 2026-12-13T01:47:54+05:00, and 21 Nov 2026 (ProductsFilm.tsx play() guard,
-  // 2026-11-21T17:25:21+05:00).
+  // 15 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
+  // SR hint, #769) with mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
+  // certification popovers (#780, 2026-12-14T22:14:39+05:00 / RU 2026-12-14T23:05:18+05:00), home
+  // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
+  // (#773). Measured Asia/Karachi time from `date`.
+  '/': page(
+    '2026-12-15T11:35:48+05:00',
+    '6134f8b2f77f',
+    '2026-12-14T23:05:18+05:00',
+    '5664ea350ffc',
+  ),
+  // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
+  // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
+  // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
+  // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
+  // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
   '/products': page(
-    '2026-12-14T18:05:25+05:00',
-    '16ec07aa6a71',
+    '2026-12-15T10:35:35+05:00',
+    '71db4c8393d3',
     HUB_JSONLD_AND_VIDEO_STILLS,
     '67eafedaff58',
   ),
-  // 15 Dec 2026: updated EN/RU titles, headings, shared shipping/import-duty FAQs, and accessories
-  // FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`, 2026-12-15T08:40:27+05:00). Before:
-  // `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00), `BUYER_PAGE_LINKING`
-  // (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING` (2026-12-14T16:19:50+00:00),
-  // `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00), `MOBILE_CONTACT_ROUTING` /
-  // `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
+  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
+  // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
+  // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
+  // 2026-12-15T08:40:27+05:00). Before: `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00,
+  // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
+  // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
+  // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS,
-    'd441371c21d1',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '7e02efc19c83',
     NON_ACTIVEWEAR_SEO_FAQS,
     'ccaabadb2e29',
   ),
-  // 15 Dec 2026: shared shipping and import-duty FAQs updated (`NON_ACTIVEWEAR_SEO_FAQS`). Before:
-  // merged buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`) with #759 EN/RU activewear
+  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
+  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
+  // buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`, #779) with #759 EN/RU activewear
   // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS,
-    'c56bf0b457a7',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    'd744d9d62cdb',
     NON_ACTIVEWEAR_SEO_FAQS,
     '690c583de620',
   ),
   '/custom-outerwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '96419d454e14',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '744bfbe70eb0',
     NON_ACTIVEWEAR_SEO_FAQS,
     '24450e39217e',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '6761185c75c1',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    'c4d3f5fc8c14',
     NON_ACTIVEWEAR_SEO_FAQS,
     '57544659f50e',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '5c32a23a683d',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '09c90b182418',
     NON_ACTIVEWEAR_SEO_FAQS,
     '6a03a01f7663',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS,
-    'f8384d4ad9fe',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '488a5352bc9e',
     NON_ACTIVEWEAR_SEO_FAQS,
     '43184fe70279',
   ),
   '/custom-football-kit-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '516ea87e7249',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    'f59f9f7f1d67',
     NON_ACTIVEWEAR_SEO_FAQS,
     '9c59894d60af',
   ),
@@ -315,7 +316,15 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     HUB_JSONLD_AND_VIDEO_STILLS,
     '58331c3cd2d2',
   ),
-  '/privacy': page('2026-12-12T14:26:13+05:00', '236ac75772f7', RU_PRIVACY_STITCH, '1e29407b4a2b'),
+  // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
+  // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
+  // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00).
+  '/privacy': page(
+    '2026-12-14T08:42:37+05:00',
+    'e397e16e20fa',
+    '2026-12-14T08:42:37+05:00',
+    'b4c7e93255ba',
+  ),
   '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
 }
 

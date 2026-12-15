@@ -55,7 +55,7 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
     expect(body).not.toContain('Four more services start')
     expect(body).toContain('Google Analytics, from Google, sets cookies named')
     expect(body).toContain(
-      'whether they tap our WhatsApp, phone or email link and where on the page,',
+      'whether they tap our WhatsApp, phone, email or video-call booking link and where on the page,',
     )
     expect(body).toContain('We have switched off its advertising features.')
     expect(body).toContain(
@@ -117,9 +117,9 @@ test.describe('the privacy notice says what it does (SE-09, SE-10)', () => {
         'Instagram, <code>_fbc</code>.',
     )
     expect(body).toContain(
-      'It tells us when a visit, an inquiry or a tap on our WhatsApp, phone or email link ' +
-        'follows one of our Facebook or Instagram ads, and it uses your visit to measure our ads ' +
-        'and to show you our ads.',
+      'It tells us when a visit, an inquiry or a tap on our WhatsApp, phone, email or video-call ' +
+        'booking link follows one of our Facebook or Instagram ads, and it uses your visit to ' +
+        'measure our ads and to show you our ads.',
     )
     expect(body).toContain(
       'It receives your IP address, your browser type and the pages you visit. We do not send ' +

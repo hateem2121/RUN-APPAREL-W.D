@@ -434,6 +434,7 @@ export function Block({
   cards = [],
   notice = null,
   locale = 'en',
+  whatsappNumber,
 }: {
   block: GuideBlock
   /** The live catalogue, so a link to a garment finds its default colour (`GuideAnchor`). */
@@ -442,11 +443,15 @@ export function Block({
   notice?: TemplateNotice | null
   /** The page's language (Russian section, 2026-11-15). */
   locale?: Locale
+  /** Live WhatsApp number from CMS site settings, threaded into the template form. */
+  whatsappNumber?: string
 }) {
   // The home page's eight cards, not a copy (polish D4, the owner's answer Q41).
   if (block.kind === 'orderSteps') return <OrderSteps locale={locale} />
   if (block.kind === 'download')
-    return <TemplateDownload notice={notice} template={block.template} />
+    return (
+      <TemplateDownload notice={notice} template={block.template} whatsappNumber={whatsappNumber} />
+    )
   if (block.kind === 'tool') return <GuideToolBlock tool={block.tool} />
   if (block.kind === 'chart') return <BuyerQuestionsChart />
   // The stitch, seam and print diagrams (owner, 10 Dec 2026), in the page's language.
@@ -899,6 +904,7 @@ export function GuidePage({
   cards = [],
   notice = null,
   locale = 'en',
+  whatsappNumber,
 }: {
   guide: Guide
   cards?: readonly ProductCard[]
@@ -909,6 +915,8 @@ export function GuidePage({
    * (same `path`, the English one) and `ru`; the component's own words follow.
    */
   locale?: Locale
+  /** Live WhatsApp number from CMS site settings, threaded into the template form. */
+  whatsappNumber?: string
 }) {
   // A headline with a very long word shrinks to fit it (`FitWords`); read before the markup so the
   // className stays one template literal (`headlineLeading.test.ts` reads it).
@@ -997,6 +1005,7 @@ export function GuidePage({
             cards={cards}
             notice={notice}
             locale={locale}
+            whatsappNumber={whatsappNumber}
           />
         ))
         // Under every "On our floor", the floor offered live (owner, 2026-12-10; `FloorCall.tsx`).
