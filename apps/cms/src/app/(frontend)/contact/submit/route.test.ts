@@ -844,3 +844,35 @@ describe('post-save offloading via waitUntil and memoized settings', () => {
     expect(rowsOf('events')).toHaveLength(1)
   })
 })
+
+describe('unreadable POST locale fallback', () => {
+  const postUnreadable = (headers: Record<string, string> = {}) =>
+    POST(
+      new Request('https://wear-run.com/contact/submit', {
+        method: 'POST',
+        body: 'not-multipart',
+        headers: { 'content-type': 'multipart/form-data; boundary=broken', ...headers },
+      }) as NextRequest,
+    )
+
+  it('redirects Russian visitors back to /ru/contact when the same-origin Referer is Russian', async () => {
+    const res = await postUnreadable({ referer: 'https://wear-run.com/ru/contact' })
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/ru/contact?error=unreadable#inquiry-problem')
+    expect(storedOnlyRefusalCounts()).toBe(true)
+  })
+
+  it('defaults safely to /contact when Referer is missing, malformed, English, or cross-origin', async () => {
+    const cases: Record<string, string>[] = [
+      {},
+      { referer: 'not a valid url' },
+      { referer: 'https://wear-run.com/contact' },
+      { referer: 'https://evil.example/ru/contact' },
+    ]
+    for (const headers of cases) {
+      const res = await postUnreadable(headers)
+      expect(res.status).toBe(303)
+      expect(where(res)).toBe('https://wear-run.com/contact?error=unreadable#inquiry-problem')
+    }
+  })
+})

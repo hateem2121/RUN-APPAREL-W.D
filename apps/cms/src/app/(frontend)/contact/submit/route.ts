@@ -2,7 +2,7 @@ import config from '@payload-config'
 import type { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import { composeHeldAlert } from '../../../../../heldInquiryList.mjs'
-import { formResult } from '../../../../lib/formResult'
+import { fallbackFormLocale, formResult } from '../../../../lib/formResult'
 import { countRefusal } from '../../../../lib/formRefusals'
 import {
   annotate,
@@ -80,7 +80,7 @@ const INQUIRY_STORAGE: SubmissionStorage = {
 /**
  * Back to the page the form was on (Russian section, 2026-11-15): a form sent from /ru/contact
  * carries `lang=ru` and lands on /ru/contact, in Russian; anything else lands where it always has.
- * A form that cannot even be read has no `lang` to give, so it lands on the English page.
+ * When the body cannot be read at all, `fallbackFormLocale` checks the same-origin `Referer` path.
  */
 const back = (
   request: NextRequest,
@@ -99,16 +99,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const lang = (): 'en' | 'ru' => (raw.lang === 'ru' ? 'ru' : 'en')
   const sent = (request: NextRequest) => back(request, '?sent=1', 'inquiry-done', lang())
   // Every refusal is counted by its reason code alone (WEB-02, `countRefusal`).
-  const refused = async (request: NextRequest, params: string) => {
+  const refused = async (request: NextRequest, params: string, overrideLang?: 'en' | 'ru') => {
     await countRefusal('site-contact-form', params)
-    return back(request, params, 'inquiry-problem', lang())
+    return back(request, params, 'inquiry-problem', overrideLang ?? lang())
   }
   try {
     const form = await request.formData()
     raw = Object.fromEntries(form.entries())
     attached = form.getAll('files')
   } catch {
-    return refused(request, '?error=unreadable')
+    return refused(request, '?error=unreadable', fallbackFormLocale(request))
   }
 
   /*

@@ -1,7 +1,7 @@
 import config from '@payload-config'
 import type { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
-import { formResult } from './formResult'
+import { fallbackFormLocale, formResult } from './formResult'
 import { annotate, clientAddress, sendNotification } from './formSubmission'
 import { inquiryRecipient, isHoneypotTripped, LOOKS_LIKE_EMAIL } from './inquiry'
 import { ruPath } from './locale'
@@ -53,8 +53,8 @@ export function templateDownloadPost(
 
   /**
    * Back to the page the form was on: the Russian guide sends `lang=ru` (Russian section, 2026-11-15),
-   * as the contact form does, so a Russian visitor's notice is in Russian on the Russian page. A post
-   * that cannot be read at all has no fields to say so, and goes to the English page.
+   * as the contact form does, so a Russian visitor's notice is in Russian on the Russian page. When
+   * the body cannot be read at all, `fallbackFormLocale` checks the same-origin `Referer` path.
    */
   const refused = (request: NextRequest, params: string, russian = false) =>
     formResult(
@@ -84,7 +84,7 @@ export function templateDownloadPost(
     try {
       raw = Object.fromEntries((await request.formData()).entries())
     } catch {
-      return refused(request, '?error=unreadable')
+      return refused(request, '?error=unreadable', fallbackFormLocale(request) === 'ru')
     }
 
     // A tripped honeypot gets what a person gets, so the bot learns nothing; nothing is stored or sent.

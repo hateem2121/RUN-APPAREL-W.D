@@ -146,6 +146,7 @@ export const WORDS_RU: ViewerWords = {
   },
   preparing: 'Подготовка',
   working: 'Загрузка',
+  view3dSuffix: ' · 3D-просмотр',
   preparingEllipsis: 'Готовим…',
   mbDownloaded: (mb) => `Загружено ${mb}\u00a0МБ`,
   mbDone: (mb) => `Загружено ${mb}\u00a0МБ`,

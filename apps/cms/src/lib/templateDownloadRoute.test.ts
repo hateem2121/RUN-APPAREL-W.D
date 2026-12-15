@@ -191,6 +191,37 @@ describe.each(CASES)('POST $template', (c) => {
     expect(rowsOf('template-downloads')[0]?.[0].data.language).toBe('ru')
     expect(emailBody().text).toContain(`Language:  Russian (/ru${page})`)
   })
+
+  it('keeps Russian visitors on /ru when an unreadable POST has a same-origin Russian Referer', async () => {
+    const postUnreadable = (headers: Record<string, string> = {}) =>
+      c.post(
+        new Request(`https://wear-run.com${page}/download`, {
+          method: 'POST',
+          body: 'not-multipart',
+          headers: { 'content-type': 'multipart/form-data; boundary=broken', ...headers },
+        }) as NextRequest,
+      )
+
+    const ruRes = await postUnreadable({ referer: `https://wear-run.com/ru${page}` })
+    expect(ruRes.status).toBe(303)
+    expect(ruRes.headers.get('location')).toBe(
+      `https://wear-run.com/ru${page}?error=unreadable#template-problem`,
+    )
+
+    const cases: Record<string, string>[] = [
+      {},
+      { referer: 'not a valid url' },
+      { referer: `https://wear-run.com${page}` },
+      { referer: `https://evil.example/ru${page}` },
+    ]
+    for (const headers of cases) {
+      const enRes = await postUnreadable(headers)
+      expect(enRes.status).toBe(303)
+      expect(enRes.headers.get('location')).toBe(
+        `https://wear-run.com${page}?error=unreadable#template-problem`,
+      )
+    }
+  })
 })
 
 it('one rate limit covers every template, so a bot gets no fresh allowance on another guide', async () => {

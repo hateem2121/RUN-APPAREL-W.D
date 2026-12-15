@@ -11,7 +11,7 @@ import {
 } from '../../../../lib/application'
 import { checkApplicationFiles } from '../../../../lib/applicationFileTypes'
 import { checkApplicationRate } from '../../../../lib/applicationRate'
-import { formResult } from '../../../../lib/formResult'
+import { fallbackFormLocale, formResult } from '../../../../lib/formResult'
 import { countRefusal } from '../../../../lib/formRefusals'
 import { clientAddress, completeSubmission } from '../../../../lib/formSubmission'
 
@@ -59,9 +59,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const lang = (): 'en' | 'ru' => (raw.lang === 'ru' ? 'ru' : 'en')
   const sent = (request: NextRequest) => back(request, '?sent=1', 'application-done', lang())
   // Every refusal is counted by its reason code alone (WEB-02, `countRefusal`).
-  const refused = async (request: NextRequest, params: string) => {
+  const refused = async (request: NextRequest, params: string, overrideLang?: 'en' | 'ru') => {
     await countRefusal('site-careers-form', params)
-    return back(request, params, 'application-problem', lang())
+    return back(request, params, 'application-problem', overrideLang ?? lang())
   }
   let attached: unknown[] = []
   try {
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     raw = Object.fromEntries(form.entries())
     attached = form.getAll('cv')
   } catch {
-    return refused(request, '?error=unreadable')
+    return refused(request, '?error=unreadable', fallbackFormLocale(request))
   }
 
   // Answered with success, on purpose: telling a bot it was caught teaches the next one.

@@ -212,6 +212,17 @@ function buildDescription(payload: ViewerApiSuccess, lang: Locale = 'en'): strin
   const code = p.garmentType.trim() ? p.productCode.trim() : ''
   const lead = [code, specs].filter(Boolean).join(' · ')
   const after = [shown, tail].filter(Boolean).join(' ')
+  if (ru) {
+    // On Russian pages, lead with the Russian sentences (`Расцветка: <colour>.` + 3D tail) and
+    // place untranslated CMS specs cleanly after them so snippets open in Russian and long specs
+    // truncate before ever dropping `Расцветка: <colour>.`.
+    if (!lead) return truncate(after)
+    const wholeRu = after ? `${after} ${lead}.` : `${lead}.`
+    if (wholeRu.length <= MAX_DESCRIPTION) return wholeRu
+    const room = MAX_DESCRIPTION - after.length - 1
+    if (!after || room < 24) return truncate(after || `${lead}.`)
+    return `${after} ${truncate(`${lead}.`, room)}`
+  }
   const whole = [lead ? `${lead}.` : '', after].filter(Boolean).join(' ')
   if (whole.length <= MAX_DESCRIPTION) return whole
   // ⚠️ CUT THE SPECS, NEVER THE COLOUR (2026-11-07). Cutting the whole line at 160 characters
@@ -406,9 +417,14 @@ function buildCrawlerBody(
   }
 
   // The description is the one CMS text with an approved Russian (owner, 2026-11-21); the CMS
-  // sends it only while it matches the English word for word.
-  const description = ((ru && p.shortDescriptionRu) || p.shortDescription).trim()
-  if (description) parts.push(`<p>${esc(description)}</p>`)
+  // sends it only while it matches the English word for word. Mark English fallbacks with
+  // `lang="en"` on Russian pages (WCAG 2.2 SC 3.1.2, matching ProofShowcase.tsx).
+  const hasRuDescription = Boolean(ru && p.shortDescriptionRu?.trim())
+  const description = (hasRuDescription ? p.shortDescriptionRu! : p.shortDescription).trim()
+  if (description) {
+    const descLang = ru && !hasRuDescription ? ' lang="en"' : ''
+    parts.push(`<p${descLang}>${esc(description)}</p>`)
+  }
 
   const specs: Array<[string, string]> = [
     [ru ? PREVIEW_RU.fabricComposition : 'Fabric composition', p.fabricComposition.trim()],
@@ -416,9 +432,10 @@ function buildCrawlerBody(
     [ru ? PREVIEW_RU.fit : 'Fit', p.garmentFit.trim()],
     [ru ? PREVIEW_RU.performance : 'Performance features', p.performanceFeatures.join(', ').trim()],
   ]
+  const ddLang = ru ? ' lang="en"' : ''
   const rows = specs
     .filter(([, value]) => value)
-    .map(([name, value]) => `<dt>${name}</dt><dd>${esc(value)}</dd>`)
+    .map(([name, value]) => `<dt>${name}</dt><dd${ddLang}>${esc(value)}</dd>`)
   if (rows.length > 0) parts.push(`<dl>${rows.join('')}</dl>`)
 
   // Each colour is its own page with its own canonical address; these links are how a
