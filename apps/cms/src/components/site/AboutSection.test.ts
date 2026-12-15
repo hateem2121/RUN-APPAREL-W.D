@@ -18,7 +18,7 @@ import { AboutSection, GROUND_ALT } from './AboutSection'
  */
 
 const SITE_CSS = readFileSync(
-  join(import.meta.dirname, '..', '..', 'app', '(frontend)', 'site.css'),
+  join(import.meta.dirname, '..', '..', 'app', '(frontend)', 'home.css'),
   'utf8',
 )
 

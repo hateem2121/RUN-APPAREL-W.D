@@ -1503,3 +1503,335 @@ a.contact-block__value:focus-visible {
     stroke-dashoffset: 1;
   }
 }
+
+/*
+ * A "see also" group after a page's own buttons (polish M4 and X2, 2026-10-04): the other ranges
+ * at the end of a buyer page, the other guides at the end of a guide. Measured 0px between
+ * WhatsApp and the first range, and between "Get a free quote" and the first guide, and the chips
+ * looked enough like the buttons that the two rows read as one jumble. Its own `.subhead` title
+ * and 40px above it make it a separate group. Only when it FOLLOWS something: on the guides index
+ * it opens a section, where the section's own padding is the space.
+ */
+* + .see-also {
+  margin-block-start: 40px;
+}
+
+/*
+ * ⚠️ AT THE END OF A GUIDE, TWO GROUPS UNDER THEIR OWN HEADINGS, NOT ONE CLOUD OF CHIPS (polish
+ * X22). The audit of 3 October 2026 found the other guides and the four families "together in one
+ * cloud of 12 small 'filter' chips", the chips `/products` filters with. Each group is now a list of
+ * plain links, "Buyer guides" and "What we make" (`GuidePage.tsx` says where the words come from),
+ * drawn as "On this page" draws its links (`.legal__toc a`, below), and side by side from 900px in
+ * the halves a guide's sections use (`.spread`). On the guides index the one group left is the whole
+ * navigation.
+ */
+.see-also__groups {
+  display: grid;
+  /* Explicit single-column bound below 900px (WCAG C32, 2026-12-12): an implicit grid track
+     expanded to its longest link's min-content width and overflowed /ru/policies by 36px at 320px
+     with 200% root font size. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-block-start: 16px;
+}
+
+@media (min-width: 900px) {
+  /* One row of however many groups there are: a guide ends with three since its "Answers" (2026-10-07). */
+  .see-also__groups {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 64px;
+  }
+}
+
+.see-also__list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): wraps long policy and guide
+     links inside the bounded track at 200% text size on a 320px viewport. */
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A line under a link in those lists (2026-10-08): the reason to read a guide next (its own
+ * description), or a reference garment's type and what its page names. The link above keeps its
+ * own 44px row; this line is words, not a target.
+ */
+.see-also__why {
+  margin: 0 0 12px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* The links at the end of a guide are drawn the same way (`.see-also__list`, polish X22). */
+.see-also__list a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .see-also__list a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/*
+ * The sport buttons on the Teamwear page (polish S7) are radios dressed as the chips above: one Tab
+ * stop, the arrow keys move the choice, and a chip's words are its name. The group is a fieldset
+ * with a legend (W3C WAI, "Grouping Controls", updated 27 March 2026). The radio is hidden from
+ * sight, kept for the keyboard and a screen reader (`.visually-hidden`, inside its chip so a focused
+ * one scrolls its chip into view), and its chip shows the focus ring and the choice. The choice is
+ * filled, as the products page's chosen filter was: never by colour alone (WCAG 1.4.1). WebKit
+ * stops matching `:focus-visible` on a radio the arrow keys reach (measured 2026-10-05), so there
+ * the ring goes after the first arrow; the fill moves with the focus, which in a radio group always
+ * sits on the chosen chip.
+ */
+
+.inquiry-form__answer:has(input:checked) {
+  background: var(--volt);
+  border-color: var(--volt);
+  color: var(--ink);
+}
+
+.inquiry-form__answer:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * With the system's colours forced, the fill is repainted away (CSS Color Adjustment 1 §3.1), so
+ * the chosen chip is marked by SHAPE, as the gallery's chosen dot is (VA-08): a ring in `Highlight`,
+ * the system's own colour for what is selected. Not `forced-color-adjust: none`, which would put the
+ * brand's colours over the user's (`tokens.test.ts` allows it on the garment page's swatch alone).
+ */
+@media (forced-colors: active) {
+  .inquiry-form__answer:has(input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* ------------------------------------------------ prose pages (privacy, terms) */
+
+/*
+ * The two legal pages are the only long-form reading on the site, and body copy needs a
+ * rhythm the marketing sections — one paragraph at a time — never needed.
+ *
+ * ⚠️ THE MEASURE IS RESTATED HERE, AND UNTIL 2026-09-07 IT WAS NOT. This comment used
+ * to say the measure was "inherited rather than restated" from base.css's
+ * `p, li { max-width: 60ch }`. It was — and 60ch rendered an 81-character line on both
+ * legal pages, six characters past the upper bound (audit FA-C-52). `--site-measure`
+ * carries the counted value and its provenance; base.css is shared with the viewer and
+ * is deliberately left alone.
+ *
+ * The rhythm is 24px above each sub-heading and 16px between paragraphs, both existing
+ * steps. ⚠️ The 16px comes from `.prose p` below and NOT from `.subhead + *`, which is
+ * 8px: `.prose p` is (0,1,1) and the sibling rule (0,1,0), so the sibling rule loses
+ * here. That was true of `.section-number + *` before the rename too — measured 16px on
+ * /privacy both before and after — and it is written down because the selectors read as
+ * though the 8px applies.
+ */
+.prose p,
+.prose li {
+  max-width: var(--site-measure);
+}
+
+.prose p {
+  margin-block-start: 16px;
+}
+
+.prose .subhead {
+  margin-block-start: 24px;
+}
+
+.prose .subhead:first-child {
+  margin-block-start: 0;
+}
+
+/*
+ * A real heading inside running text (the buyer pages' steps and questions, 2026-09-30).
+ * It borrows the card title's type; this only gives it the gap `.subhead` has, which the
+ * card title's own `margin: 0` would otherwise remove.
+ */
+.prose .prose__heading {
+  margin-block-start: 24px;
+}
+
+/*
+ * The guides' running text, at 50ch of Archivo rather than `--site-measure` (55ch). A line of
+ * narrow letters ("Puff, silicone, high-density and reflective…") set 78 characters at 55ch in
+ * Firefox on 2026-09-30, past the 75 that `legibility.spec.ts` (FA-C-52) allows. The order
+ * steps' words use 50ch for the same measured reason. In em since polish D11, for the reason at
+ * `--site-measure`: 28.635em is 50 of Archivo's zeros, and it does not move when the font swaps.
+ */
+.prose--guide p,
+.prose--guide li {
+  max-width: 28.635em;
+}
+
+/*
+ * ⚠️ UNLESS THE READER'S TEXT SIZE LEAVES THE WORD NO ROOM (the guides audit, 2026-11-24). With the
+ * browser's text size doubled, "duty-free?", "Ring-spun," and "tech-pack" ran 15 to 47px past a
+ * 390px phone (WCAG 1.4.4). Each guide heading is a container, and a heading narrower than 14rem lets
+ * the word break at its hyphen again. At the default size the narrowest heading is 17.5rem (a 280px
+ * column at 320px wide), so TY-12 still holds everywhere it did; with the text doubled a 390px
+ * phone's 350px column is 10.9rem. In rem, the reader's own text size, so the rule answers to
+ * exactly the setting that causes the overflow. Measured in Chromium, Firefox and WebKit: the word
+ * breaks in two and the page is 0px wider than the screen (e2e/guideParts.spec.ts).
+ */
+/*
+ * A word longer than its line breaks instead of widening the page. Measured 24 Nov 2026 at twice
+ * the text size on a 390px phone: three Russian guides scrolled 8, 31 and 28px sideways, each from
+ * one long word in a paragraph or a list («воздухопроницаемость» is twenty letters), and 0px with
+ * this rule (Chromium, all three). `break-word` acts only on a word that cannot fit a whole line,
+ * so nothing moves at the default size.
+ */
+.prose--guide .spread__body :is(p, li) {
+  overflow-wrap: break-word;
+}
+
+/* ------------------------------------------------ the company pages' shared shapes (CompanyParts.tsx) */
+
+/* A section's heading beside its sentences, above whatever spans the page under them. */
+.company-head {
+  display: grid;
+  gap: 24px;
+}
+
+.company-head__words .site-lede + .site-lede {
+  margin-block-start: 16px;
+}
+
+@media (width >= 900px) {
+  .company-head {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    align-items: end;
+    gap: 64px;
+  }
+}
+
+/* The closing's links, under its button in the right column (shared by CompanyPage and FaqPages). */
+.company-closing__more {
+  margin-block-start: clamp(24px, 3vw, 40px);
+}
+
+@supports (width: round(1px, 2px)) {
+  .company-closing__more {
+    margin-block-start: round(clamp(24px, 3vw, 40px), 2px);
+  }
+}
+
+.case-facts {
+  margin: 0;
+}
+
+.case-facts > div {
+  padding-block: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.case-facts dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.case-facts dd {
+  margin: 4px 0 0;
+  color: var(--heading);
+}
+
+/* One case study: the facts across the page, the photos, the story in three columns. */
+@media (width >= 640px) {
+  .case-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+  }
+}
+
+@media (width >= 1000px) {
+  .case-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.page-byline dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.page-byline dd {
+  margin: 4px 0 0;
+  color: var(--heading);
+}
+
+/*
+ * Who wrote a guide, a policy or the careers page, and when its words last changed (findability
+ * audit, 2026-10-08; `Byline.tsx`): the Journal's labels above, set in one row under the lede.
+ *
+ * ⚠️ ON A PHONE IT IS ALWAYS ONE ITEM PER ROW, NEVER "WRAP IF IT DOES NOT FIT" (owner, 2026-10-14).
+ * Wrapping let the FONT decide the row count, and the row count moved the page: at 412px the
+ * column is 372px, the two items measured 226 + 24 + 120 = 370px in the stand-in faces (one row)
+ * and 231 + 24 + 125 = 380px in Archivo (two rows), so the byline grew 49 -> 110px when the
+ * webfont arrived and pushed the first section down (Lighthouse CLS 0.133 on four guides; 1 run in
+ * 6 in CI's Linux image, 6 in 6 on a Mac with the brand fonts installed). A proportional stand-in
+ * matches only on average, and each phone brings its own, so no size-adjust could promise those
+ * 8px. Stacked, the row count is 2 in any font. From 560px up the one row has at least 71px to
+ * spare, about seven times the 10px the two fonts differ by (measured on six pages at 560-1440px;
+ * the least is /inside-the-factory at 900px, where its column narrows to 450px). One exception: a
+ * guide's intro from 1280px, where the byline sits in a third and is stacked again (above).
+ */
+.page-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 24px 0 0;
+}
+
+@media (max-width: 559px) {
+  .page-byline {
+    flex-direction: column;
+  }
+}
+
+/*
+ * ------------------------------------------------ breadcrumbs and the policies' closing line (the company pages, 2026-10-07)
+ *
+ * The new company pages carry a visible breadcrumb that matches their `breadcrumbTrailJsonLd`
+ * trail (PLAN.md E4/G15), drawn in the site's mono register, and the owner's closing sentence,
+ * set off from the sections above it by the same hairline the panels use. The breadcrumb's links
+ * are 44px touch rows, like every other link here.
+ */
+.crumbs {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-tight);
+  margin-bottom: 12px;
+}
+
+.crumbs a {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  min-height: var(--target-min);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    color: var(--text);
+  }
+}

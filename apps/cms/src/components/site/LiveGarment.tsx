@@ -171,10 +171,13 @@ function loadLibrary(): Promise<void> {
     global.ModelViewerElement = global.ModelViewerElement ?? {}
     global.ModelViewerElement.dracoDecoderLocation = LIVE_RENDER.dracoDecoderUrl
     global.ModelViewerElement.ktx2TranscoderLocation = LIVE_RENDER.ktx2TranscoderUrl
-    libraryLoading = import('@google/model-viewer').then(({ ModelViewerElement }) => {
-      const element = ModelViewerElement as unknown as { meshoptDecoderLocation?: string }
-      element.meshoptDecoderLocation = LIVE_RENDER.meshoptDecoderUrl
-    })
+    libraryLoading = Promise.all([
+      import('@run-apparel/ui/viewer-controls.css'),
+      import('@google/model-viewer').then(({ ModelViewerElement }) => {
+        const element = ModelViewerElement as unknown as { meshoptDecoderLocation?: string }
+        element.meshoptDecoderLocation = LIVE_RENDER.meshoptDecoderUrl
+      }),
+    ]).then(() => undefined)
   }
   return libraryLoading
 }

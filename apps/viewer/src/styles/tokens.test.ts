@@ -1067,6 +1067,7 @@ describe('text on the --wash surface', () => {
       'footer-prompt.css',
       'page.css',
       'site.css',
+      'home.css',
     ].flatMap((file) => washTextFailures(readFileSync(cssPath(file), 'utf8'), tokensSource, file))
     expect(failures).toEqual([])
   })
@@ -1479,9 +1480,9 @@ describe('user preferences the stylesheets answer', () => {
       // only job is to show a garment's colour. Forced colours turned all five into one system
       // colour. Each is scoped to the painted dot, never the button around it.
     ).toEqual([
+      'home.css .proof__pill i',
       'page.css .colourway-tab__swatch',
       'products.css .card-gallery__dot::before',
-      'site.css .proof__pill i',
     ])
   })
 })
@@ -1727,9 +1728,7 @@ describe('CO-06 — both surfaces declare the colour schemes they support', () =
         // with the order steps' photo cards, and since D41 (2026-10-16) with №01 on its roof photo;
         // the scanner names the selector nearest the brace, `.about-ground`.
         'site.css .about-ground: dark',
-        // ...and on paper they go light like every page (VA-04, found 2026-10-02 when the film made
-        // /products a photo hero): their re-declared dark colours were out of the paper rule's reach.
-        'site.css .about-ground: light',
+        // On paper they go light via public/print.css (loaded non-blocking via media="print").
         // The /about hero's motion layout (2026-10-09): its words sit on the page's own
         // ground, so the photo hero's forced dark is handed back. `inherit`, not `light dark`: the
         // tokens are `light-dark()`, and only `inherit` also follows a theme the toggle forced.

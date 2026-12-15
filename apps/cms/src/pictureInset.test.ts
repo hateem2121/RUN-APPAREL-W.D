@@ -23,6 +23,8 @@ import { escapeRegExp } from '../regexEscape.mjs'
 const SITE_CSS = (
   readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'site.css'), 'utf8') +
   '\n' +
+  readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'home.css'), 'utf8') +
+  '\n' +
   readFileSync(join(import.meta.dirname, 'app', '(frontend)', 'products.css'), 'utf8')
 )
   // Comments are left out: they quote the values and selectors they discuss.

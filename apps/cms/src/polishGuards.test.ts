@@ -31,6 +31,7 @@ const NOTCH = css('packages', 'ui', 'src', 'notch.css')
 // The about-factory and section sheets (D35/D36) are held to the same rules as site.css.
 const SITE =
   css('apps', 'cms', 'src', 'app', '(frontend)', 'site.css') +
+  css('apps', 'cms', 'src', 'app', '(frontend)', 'home.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'about-factory.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'contact.css') +
   css('apps', 'cms', 'src', 'app', '(frontend)', 'editorial.css') +

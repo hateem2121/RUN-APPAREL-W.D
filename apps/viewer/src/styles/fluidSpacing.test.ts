@@ -24,6 +24,7 @@ const SHEETS = [
   'packages/ui/src/footer-prompt.css',
   'apps/cms/src/app/(frontend)/site.css',
   // The about-factory and section sheets (D35/D36): site.css by another name.
+  'apps/cms/src/app/(frontend)/home.css',
   'apps/cms/src/app/(frontend)/about-factory.css',
   'apps/cms/src/app/(frontend)/contact.css',
   'apps/cms/src/app/(frontend)/editorial.css',

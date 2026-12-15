@@ -2704,3 +2704,1390 @@
     white-space: normal;
   }
 }
+
+/* ------------------------------------------------ №04 how an order works: the stage cards (D42) */
+
+/*
+ * ⚠️ FOUR FULL-SCREEN STAGE CARDS, TWO STEPS TO A CARD (owner, option A3, 2026-10-15; D42). Each
+ * card is one stage, named once in a volt pill; each half is one step over the photo of its room
+ * (`OrderSteps.tsx`). From 900px the halves sit side by side, below it one above the other. Each
+ * card stops 8px below the one before, and the next slides up over it; nothing animates (the
+ * option's own words). The SAME cards are the order guide's "The eight steps" (Q41, confirmed for
+ * the four cards on 2026-10-16), so the two places cannot word the steps differently (X21).
+ *
+ * Eight half-width cards that sank back and darkened as the next covered them until D42 (polish
+ * D4), and a timeline of rows before that.
+ *
+ * The cards are the screen's whole width, outside the page's column (`OrderTimeline.tsx`), and
+ * their words keep the column's edge: `--stage-edge` is where the column's content starts, the
+ * gutter on a narrow screen and the gutter plus the margin beside `--site-max` on a wide one. In
+ * `cqi`, the list's own width: a custom property is worked out where it is USED, so `100%` there
+ * meant the step's half, and the words sat 160px off the heading's edge at 1920px (measured).
+ *
+ * ⚠️ A STOPPED CARD FILLS THE SCREEN, TOP EDGE TO FOOT, AND THE BAR FLOATS OVER IT (home page
+ * audit, 2026-10-17; the owner: no blank space, said many times). The bar is a notch in the
+ * middle of the top edge, not a band across it, so a card that stopped at the bar's foot left the
+ * pale page showing on both sides of the bar: about 30px of it until this branch (84px down), and
+ * still 52px in this branch's first build, which stopped the cards at the bar's foot. So a stopped
+ * card starts at the screen's top edge, and `--card-lead` (the bar's room) moves its pill, its
+ * numbers and its darkened top down by exactly the bar, where they were; the photo fills the rest.
+ * `--stage-top` is the bar's foot once it has condensed (`notch-condense`: 4px of padding, 52px
+ * at one row), since the bar has always condensed by the time №04 is on screen. Where the bar never
+ * condenses (no scroll timeline), it is the bar's own height.
+ *
+ * `--card-lead` is 0 in the plain list (reduced motion), where no card stops under the bar.
+ * `--stage-h` is the list's card height there: the screen under the bar. svh, the screen with the
+ * browser's bars shown, so a phone's bar sliding in hides nothing.
+ */
+.order-stages {
+  --stage-top: calc(var(--notch-h) - 2 * (var(--notch-pad-y) - 4px));
+  --stage-h: calc(100svh - var(--stage-top));
+  --card-lead: 0px;
+  --stage-edge: max(var(--site-gutter), calc((100cqi - var(--site-max)) / 2 + var(--site-gutter)));
+  container-type: inline-size;
+  display: grid;
+  row-gap: 24px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* `max-width: none`: base.css caps every `li` at 60ch. */
+.order-stages > .order-stage {
+  position: relative;
+  min-block-size: var(--stage-h);
+  max-width: none;
+  background: var(--ink);
+}
+
+.order-stage__name {
+  position: absolute;
+  z-index: var(--z-stage-name);
+  top: calc(var(--card-lead) + 18px);
+  left: var(--stage-edge);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--volt);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-wide);
+  text-transform: uppercase;
+}
+
+.order-stage__steps {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  min-block-size: inherit;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * ⚠️ THE STEP IS DARK IN BOTH THEMES: it takes the photo hero's own tokens (the block that starts
+ * "THE HERO IS DARK IN BOTH THEMES" above names `.order-step`), and for the same reason its words
+ * are `--text`, never `--muted`.
+ *
+ * The number and whose move it is at the top, the words at the foot, and the photo showing in the
+ * row between (at least 16px of it).
+ *
+ * The list item and its slot step aside, so the card is laid out where the item was; only a
+ * phone's stack gives the slot a box (below, "ON A PHONE, ONE STEP TO A CARD").
+ */
+.order-step-item,
+.order-step-slot {
+  display: contents;
+}
+
+.order-stage__steps .order-step {
+  --pad-start: var(--stage-edge);
+  --pad-end: var(--stage-edge);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(16px, 1fr) auto;
+  max-width: none;
+  padding: 18px var(--pad-end) 0 var(--pad-start);
+  overflow: clip;
+}
+
+/* Under the stage's pill, on the first step: the pill's 18px, its height and 18px under it. */
+.order-step-item:first-child .order-step {
+  padding-block-start: calc(var(--card-lead) + 64px);
+}
+
+.order-step-item + .order-step-item .order-step {
+  border-block-start: 1px solid var(--line);
+}
+
+/*
+ * From 900px the halves sit side by side, and both share the card's three rows (subgrid), so the
+ * taller words set the row and the other half's title starts level with its neighbour's: the two
+ * titles read as one line (measured on the options page, 2026-10-15).
+ */
+@media (min-width: 900px) {
+  .order-stage__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(16px, 1fr) auto;
+  }
+
+  /* Each half keeps the column's edge on its outer side and the gutter on its inner one. */
+  .order-stage__steps .order-step {
+    --pad-end: var(--site-gutter);
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    padding-block-start: calc(var(--card-lead) + 64px);
+  }
+
+  /* Two classes: the plain rule further down would win otherwise. */
+  .order-step .order-step__words {
+    --fade: 64px;
+  }
+
+  .order-step-item + .order-step-item .order-step {
+    --pad-start: var(--site-gutter);
+    --pad-end: var(--stage-edge);
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--line);
+  }
+}
+
+/* The <picture> that offers the step's own crops (2026-11-11) adds no box: the card is a grid, and
+   a box here would take a cell. The <img> stays absolute against `.order-step`, as before. */
+.order-step__picture {
+  display: contents;
+}
+
+/* Behind everything: the picture's own `focus` (lib/factoryPhotos.ts) is its `object-position`. */
+.order-step__photo {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hero-grid);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/*
+ * The number's ground: the photo darkened at the top, so the volt figure is at least 4.85:1 over the
+ * whitest pixel a photo could have (70% ink: 0.7 × #1c1f18 + 0.3 × white = rgb(96, 98, 93)), and
+ * clear to the middle, where the photo is meant to be seen. The 70% holds over the whole top row:
+ * the first step's pill room (64px) and the number at its largest (4.5rem, `.display--hero`'s cap).
+ * It stopped at 64px in the first build, and over a white photo the number measured 2.14:1 there.
+ * Painted after the photo, at its layer.
+ */
+.order-step::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hero-grid);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 70%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 70%, transparent) calc(var(--card-lead) + 64px + 4.5rem),
+    transparent max(40%, calc(var(--card-lead) + 64px + 4.5rem + 64px))
+  );
+  pointer-events: none;
+}
+
+.order-step__top {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 1;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The hero's number size, in the volt: the step's place in the order, for the eye. */
+.order-step .order-step__number {
+  color: var(--dimension);
+  line-height: 1;
+}
+
+/* Whose move it is, on its own dark ground so it reads on any photo: "You" ringed in the volt. */
+.order-step__actor {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.order-step__actor--You {
+  border-color: var(--dimension);
+}
+
+/*
+ * ⚠️ THE WORDS SIT ON 80% INK AT THE LEAST, the photo hero's rule and arithmetic: over the whitest
+ * pixel a photo could have, `--text` is about 7:1. The words' own ground fades in from the photo
+ * over the `--fade` above them (64px, 24px on a phone, where a card's height is scarcest), so it
+ * starts at 80% exactly where the title does, and deepens to 90% at the card's foot. `e2e/orderTimeline.spec.ts` measures every line against the real pixels
+ * behind it, and again over a white picture.
+ */
+.order-step__words {
+  --fade: 24px;
+  display: grid;
+  grid-row: 3;
+  align-content: start;
+  gap: 8px;
+  margin-inline: calc(-1 * var(--pad-start)) calc(-1 * var(--pad-end));
+  padding: var(--fade) var(--pad-end) 24px var(--pad-start);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      color-mix(in srgb, var(--bg) 80%, transparent) var(--fade),
+      color-mix(in srgb, var(--bg) 90%, transparent) 100%
+    );
+  background-size:
+    26px 26px,
+    26px 26px,
+    auto;
+}
+
+.order-step .order-step__title {
+  margin: 0;
+}
+
+/*
+ * 28.635em is 50ch of Archivo, the steps' measure since the timeline (CI counted 77 a line at 55ch).
+ * The smaller second line keeps it too: at `p`'s 34.362em it ran 77–82 characters at 768px and at
+ * 1440px (FA-C-52, 2026-10-16). In em, so it narrows with the smaller size. Up to 412px wide a step is
+ * already narrower than this (372px at 412).
+ */
+.order-step .order-step__body,
+.order-step .order-step__detail {
+  max-width: 28.635em;
+  margin: 0;
+  color: var(--text);
+}
+
+.order-step .order-step__detail {
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 899px) {
+  .order-step .order-step__body {
+    font-size: var(--text-sm);
+  }
+
+  .order-step .order-step__detail {
+    font-size: var(--text-xs);
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .order-stages {
+    --stage-top: var(--notch-h);
+  }
+}
+
+/*
+ * ⚠️ THE STACK, FOR SOMEONE WHO ALLOWS MOTION, ON EVERY SCREEN (the owner, 2026-10-17: "stack on
+ * all phones"). Under reduced motion the cards are a plain list, as the eight were (polish D4).
+ *
+ * Card i stops 8px below the card before it, from the screen's top edge (the bar floats over the
+ * cards, above), so each card's top edge stays in sight under the next, and is the screen's height
+ * less its stop, so every card's foot is the screen's foot.
+ *
+ * ⚠️ A CARD TALLER THAN THAT SCROLLS UNTIL ITS FOOT SHOWS, THEN STOPS (the owner's "scroll, then
+ * stop"). A card that stops with its foot below the screen hides its last words for good, because
+ * the next card covers it from the foot up. The fullest card needs 626px at 375–390px wide and 666px
+ * at 360px (measured 2026-10-16), more than an iPhone in Safari has under the bar, so until this the
+ * stack was off below an 800px screen and no iPhone stacked (#197). Now its height may grow, and
+ * `--stage-fit`, the height `OrderStagesList.tsx` measures, moves its stop up to `100svh` less it.
+ * Without scripting, `--stage-fit` is unset and the card stops at its place at the top.
+ *
+ * ⚠️ EACH CARD RESTS A THIRD OF A SCREEN (the owner, 2026-10-17). The gap between cards is the
+ * scroll over which a stopped card is wholly on the screen before the next one's edge comes up
+ * over its foot. It was 24px, and at 1440 × 900 the next card covered the last line a buyer was
+ * still reading (home page audit, 2026-10-17). The last card's rest is the empty row after it, not
+ * a margin: a stopped card may not leave its list, margin and all (measured 2026-10-05).
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .order-stages {
+    --card-lead: var(--stage-top);
+    row-gap: calc(100svh / 3);
+  }
+
+  .order-stages > .order-stage {
+    position: sticky;
+    top: min(calc(var(--i) * 8px), calc(100svh - var(--stage-fit, 0px)));
+    min-block-size: calc(100svh - var(--i) * 8px);
+  }
+
+  .order-stages::after {
+    content: "";
+  }
+}
+
+/*
+ * ⚠️ ON A PHONE, ONE STEP TO A CARD (owner, 2026-10-19: "single card stacking … is how it must be").
+ * The stage card held two steps one above the other, so a phone's stack moved two at a time. Below
+ * 900px, for someone who allows motion, the stage and its list step aside (`display: contents`), and
+ * each of the eight steps is a card of its own in the stack's grid: it stops 8px below the one before
+ * (`--step`, its place in the eight, OrderSteps.tsx), reaches the screen's foot, scrolls on first if it
+ * is taller (`--stage-fit`, now measured per step by OrderStagesList.tsx), and rests a third of a screen
+ * before the next covers it. The grid's row gap is that rest, as it is for the four cards.
+ *
+ * Every step now starts under the floating bar, so each keeps the bar's room above its number; the
+ * first step of a stage keeps the pill's room as well (the pill is drawn in it, OrderSteps.tsx). A
+ * line along each card's top edge keeps the 8px strips of the cards beneath apart.
+ *
+ * Lists with `display: contents` keep their list and item roles in Safari since 17 (Safari 17 release
+ * notes; WebKit bug 255325) and in Chromium; `e2e/orderTimeline.spec.ts` reads the accessibility
+ * tree at a phone's width to hold that.
+ */
+@media screen and (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+  .order-stages > .order-stage,
+  .order-stage__steps {
+    display: contents;
+  }
+
+  /* The stack's own ground, the cards' ink: a covered card sinks narrower (below), and beside its
+     strip a visitor sees the deck's dark edge, never the pale page (the owner's "no blank space"). */
+  .order-stages {
+    background: var(--ink);
+  }
+
+  /*
+   * ⚠️ THE SLOT STICKS AND PAINTS NOTHING; THE CARD INSIDE IT IS DRAWN (2026-10-20). iPhone Safari
+   * keeps the colour of the last sticky box at the screen's foot while that box stays visible, so a
+   * step that left the foot kept the bar's strip ink over paper (OrderStagesList.tsx has the WebKit
+   * source). The slot is hidden unless it covers the foot; the card stays visible, so nothing moves.
+   */
+  .order-stage__steps .order-step-slot {
+    display: block;
+    position: sticky;
+    top: min(calc(var(--step, 0) * 8px), calc(100svh - var(--stage-fit, 0px)));
+  }
+
+  .order-step-slot[data-edge="off"] {
+    visibility: hidden;
+  }
+
+  /*
+   * DRAFT FOR THE OWNER (site check-up #4, 2026-10-22): ONE fade at the screen's foot over the whole
+   * stack, so a photo never meets the ink iPhone Safari fills under its bar with a hard edge (275 of
+   * 441 apart, iOS 27.0 simulator, Bottom layout). A per-card fade could not reach the foot while the
+   * next card was only entering, and a sticky item of the stack's grid cannot leave its own row, so
+   * this is the SECTION's: a plain block, its sticky range the whole stack. Drawn only while a step
+   * covers the foot (its slot's `data-edge`,
+   * OrderStagesList.tsx), and `visibility: hidden` otherwise: a sticky full-width box at the foot is
+   * what Safari keeps, and one left visible after the stack would bring back the 2026-10-20 strip.
+   */
+  .site-section:has(> .order-stages) {
+    --foot-fade: 120px;
+  }
+
+  /*
+   * ⚠️ THE WORDS END ABOVE THE FADE (site check, 2026-10-26). A stopped card is a screen tall, so
+   * its foot IS the screen's foot, and the last line sat 28-29px above it, where the fade is solid
+   * paper: on cards 1-7 it was never readable (a 20px-step walk at iPhone 15, iPhone SE and iPad
+   * sizes; card 8 has no next card, so it scrolls up and was fine). The words keep the fade's own
+   * height clear under their last line; the card's ground still runs to its foot.
+   */
+  .order-stage__steps .order-step__words {
+    padding-block-end: calc(24px + var(--foot-fade));
+  }
+
+  .site-section:has(> .order-stages)::after {
+    content: "";
+    display: block;
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-card-control);
+    height: var(--foot-fade);
+    margin-block-start: calc(-1 * var(--foot-fade));
+    background: linear-gradient(to bottom, transparent, var(--bg) 70%);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .site-section:has(.order-step-slot[data-edge="on"])::after {
+    visibility: visible;
+  }
+
+  .order-stage__steps .order-step {
+    visibility: visible;
+    min-block-size: calc(100svh - var(--step, 0) * 8px);
+    padding-block-start: calc(var(--card-lead) + 18px);
+    border-block-start: 1px solid var(--line);
+    background: var(--ink);
+  }
+
+  .order-step-item:first-child .order-step {
+    padding-block-start: calc(var(--card-lead) + 64px);
+  }
+}
+
+/*
+ * ⚠️ AND A COVERED CARD SINKS BACK (owner, 2026-10-19, choosing it over D42's "nothing animates", on
+ * phones only). As the next step comes up over a stopped one, that one shrinks to 94% about its top
+ * edge, so its strip stays where it stopped, and dims, run by the NEXT step's own progress onto the
+ * screen (its view timeline, from its top at the screen's foot to its whole height on screen):
+ * nothing moves unless the page does, and scrolling back undoes it. Each step names its own timeline
+ * and reads the next one's (`--step-name`, `--next-name`, OrderSteps.tsx); `timeline-scope` lets a
+ * step read its sibling's. A browser without scroll-driven animations (Firefox, October 2026) keeps
+ * the plain stack above.
+ */
+@supports (timeline-scope: --a) and (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+    .order-stages {
+      timeline-scope:
+        --step-1, --step-2, --step-3, --step-4, --step-5, --step-6, --step-7, --step-8;
+    }
+
+    .order-stage__steps .order-step-slot {
+      transform-origin: 50% 0;
+      view-timeline-name: var(--step-name, none);
+      animation: order-step-sink linear both;
+      animation-timeline: var(--next-name, none);
+      animation-range: entry 0% entry 100%;
+    }
+
+    /* The last step has nothing to come over it. Its next timeline is `none`, which Chromium still
+       ran from the start, so the last card stood at 94% (measured 2026-10-19): no sink at all. */
+    .order-stages > .order-stage:last-child .order-step-item:last-child .order-step-slot {
+      animation: none;
+    }
+  }
+}
+
+@keyframes order-step-sink {
+  to {
+    scale: 0.94;
+    filter: brightness(0.62);
+  }
+}
+
+/* ------------------------------------------------ chip rows: the products page's jump bar (S8) */
+
+/*
+ * A row of chips: the products page's jump bar (polish S8, 2026-10-05), and the "see also" rows
+ * at the end of a buyer page and a guide. Every chip is a plain link, so the row needs no
+ * JavaScript, no state and no hydration. The products page's chips filtered the grid until
+ * polish S3, each the current one filled in volt (`aria-current`); they jump to their family's
+ * group on the same page now, so no chip is ever the current page and that style went with them.
+ */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 24px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target-min);
+  padding-inline: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps-snug);
+  text-decoration: none;
+  color: var(--muted);
+  background: transparent;
+  transition:
+    color var(--ui) var(--ease),
+    border-color var(--ui) var(--ease),
+    background-color var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+.filter-chip__count {
+  font-size: var(--text-mono-lg);
+  /*
+   * ⚠️ NO `opacity`. It was 0.7 over `--muted`, measured 2.85:1 in light mode and 3.98:1
+   * in dark (audit CO-01, CO-04): the only text on the site under the 4.5:1 AA floor. The
+   * count is already quieter than its label by size, so dimming it as well made it
+   * unreadable rather than secondary.
+   */
+}
+
+/*
+ * A family with no references yet is still part of what the company makes, so the chip
+ * stays and stays clickable — its group explains, and says so honestly (D17).
+ *
+ * ⚠️ A DASHED BORDER, NOT `opacity: 0.55`. The first version dimmed it, and axe caught the
+ * result on its first run: `--muted` at 55% over the page ground is #a3a49b on #f1efea,
+ * which measures **2.19:1** against a 4.5:1 requirement — a serious WCAG 1.4.3 failure, on
+ * a site the audit scored 10/10 for accessibility. Opacity is never a safe way to de-
+ * emphasise TEXT.
+ *
+ * A border carries no text-contrast requirement, and the count beside the label already
+ * says "0" — so the state is signalled twice, by shape and by number, and never by
+ * lowering legibility.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .filter-chip:hover {
+    color: var(--text);
+    border-color: var(--dimension);
+  }
+}
+
+.filter-chip:active {
+  scale: 0.97;
+}
+
+/*
+ * ⚠️ ONE ROW THAT SCROLLS SIDEWAYS BELOW 560px (visual audit VA-42, owner's choice 2026-10-02). On a
+ * 390px phone the six chips wrapped into three rows, 172px of the first screen, and with the heading
+ * and the intro they pushed every garment below the fold. One row is 44px. The row runs to the
+ * screen's edges (the gutter is taken back with a negative margin and given back as padding, so the
+ * first chip still lines up with the page) and a half-hidden chip at the right edge says there
+ * is more.
+ *
+ * Usable by keyboard with no script: every chip is a link, so Tab walks them and the browser
+ * scrolls each focused chip into view; the row itself needs no tab stop because it holds focusable
+ * things (axe's `scrollable-region-focusable` is about a scroller with none). It cannot make the PAGE
+ * scroll sideways: the row is its own scroller and ends at the viewport's edges, and
+ * `overscroll-behavior-x: contain` stops a swipe past the last chip turning into the browser's Back.
+ * 4px of padding above and below keeps the 2px focus ring + 2px offset from being clipped by the
+ * scroller. From 560px the chips wrap, as they always did. Only /products' own row (its jump bar
+ * since polish S8) carries `filter-bar--scroll`: a buyer page's "Other ranges" list shares
+ * `.filter-bar` and was not part of the finding.
+ */
+@media (max-width: 559px) {
+  .filter-bar--scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: calc(var(--site-gutter) * -1);
+    padding-block: 4px;
+    padding-inline: var(--site-gutter);
+    scroll-padding-inline: var(--site-gutter);
+  }
+
+  .filter-bar--scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-bar--scroll .filter-chip {
+    flex: 0 0 auto;
+  }
+}
+
+/*
+ * A "see also" group after a page's own buttons (polish M4 and X2, 2026-10-04): the other ranges
+ * at the end of a buyer page, the other guides at the end of a guide. Measured 0px between
+ * WhatsApp and the first range, and between "Get a free quote" and the first guide, and the chips
+ * looked enough like the buttons that the two rows read as one jumble. Its own `.subhead` title
+ * and 40px above it make it a separate group. Only when it FOLLOWS something: on the guides index
+ * it opens a section, where the section's own padding is the space.
+ */
+* + .see-also {
+  margin-block-start: 40px;
+}
+
+/*
+ * ⚠️ AT THE END OF A GUIDE, TWO GROUPS UNDER THEIR OWN HEADINGS, NOT ONE CLOUD OF CHIPS (polish
+ * X22). The audit of 3 October 2026 found the other guides and the four families "together in one
+ * cloud of 12 small 'filter' chips", the chips `/products` filters with. Each group is now a list of
+ * plain links, "Buyer guides" and "What we make" (`GuidePage.tsx` says where the words come from),
+ * drawn as "On this page" draws its links (`.legal__toc a`, below), and side by side from 900px in
+ * the halves a guide's sections use (`.spread`). On the guides index the one group left is the whole
+ * navigation.
+ */
+.see-also__groups {
+  display: grid;
+  /* Explicit single-column bound below 900px (WCAG C32, 2026-12-12): an implicit grid track
+     expanded to its longest link's min-content width and overflowed /ru/policies by 36px at 320px
+     with 200% root font size. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-block-start: 16px;
+}
+
+@media (min-width: 900px) {
+  /* One row of however many groups there are: a guide ends with three since its "Answers" (2026-10-07). */
+  .see-also__groups {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 64px;
+  }
+}
+
+.see-also__list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  /* Matches `.reflow-wrap` in packages/ui/src/base.css (2026-12-12): wraps long policy and guide
+     links inside the bounded track at 200% text size on a 320px viewport. */
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A line under a link in those lists (2026-10-08): the reason to read a guide next (its own
+ * description), or a reference garment's type and what its page names. The link above keeps its
+ * own 44px row; this line is words, not a target.
+ */
+.see-also__why {
+  margin: 0 0 12px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* The links at the end of a guide are drawn the same way (`.see-also__list`, polish X22). */
+.see-also__list a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .see-also__list a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/*
+ * The sport buttons on the Teamwear page (polish S7) are radios dressed as the chips above: one Tab
+ * stop, the arrow keys move the choice, and a chip's words are its name. The group is a fieldset
+ * with a legend (W3C WAI, "Grouping Controls", updated 27 March 2026). The radio is hidden from
+ * sight, kept for the keyboard and a screen reader (`.visually-hidden`, inside its chip so a focused
+ * one scrolls its chip into view), and its chip shows the focus ring and the choice. The choice is
+ * filled, as the products page's chosen filter was: never by colour alone (WCAG 1.4.1). WebKit
+ * stops matching `:focus-visible` on a radio the arrow keys reach (measured 2026-10-05), so there
+ * the ring goes after the first arrow; the fill moves with the focus, which in a radio group always
+ * sits on the chosen chip.
+ */
+
+.inquiry-form__answer:has(input:checked) {
+  background: var(--volt);
+  border-color: var(--volt);
+  color: var(--ink);
+}
+
+.inquiry-form__answer:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * With the system's colours forced, the fill is repainted away (CSS Color Adjustment 1 §3.1), so
+ * the chosen chip is marked by SHAPE, as the gallery's chosen dot is (VA-08): a ring in `Highlight`,
+ * the system's own colour for what is selected. Not `forced-color-adjust: none`, which would put the
+ * brand's colours over the user's (`tokens.test.ts` allows it on the garment page's swatch alone).
+ */
+@media (forced-colors: active) {
+  .inquiry-form__answer:has(input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* ------------------------------------------------ prose pages (privacy, terms) */
+
+/*
+ * The two legal pages are the only long-form reading on the site, and body copy needs a
+ * rhythm the marketing sections — one paragraph at a time — never needed.
+ *
+ * ⚠️ THE MEASURE IS RESTATED HERE, AND UNTIL 2026-09-07 IT WAS NOT. This comment used
+ * to say the measure was "inherited rather than restated" from base.css's
+ * `p, li { max-width: 60ch }`. It was — and 60ch rendered an 81-character line on both
+ * legal pages, six characters past the upper bound (audit FA-C-52). `--site-measure`
+ * carries the counted value and its provenance; base.css is shared with the viewer and
+ * is deliberately left alone.
+ *
+ * The rhythm is 24px above each sub-heading and 16px between paragraphs, both existing
+ * steps. ⚠️ The 16px comes from `.prose p` below and NOT from `.subhead + *`, which is
+ * 8px: `.prose p` is (0,1,1) and the sibling rule (0,1,0), so the sibling rule loses
+ * here. That was true of `.section-number + *` before the rename too — measured 16px on
+ * /privacy both before and after — and it is written down because the selectors read as
+ * though the 8px applies.
+ */
+.prose p,
+.prose li {
+  max-width: var(--site-measure);
+}
+
+.prose p {
+  margin-block-start: 16px;
+}
+
+.prose .subhead {
+  margin-block-start: 24px;
+}
+
+.prose .subhead:first-child {
+  margin-block-start: 0;
+}
+
+/*
+ * A real heading inside running text (the buyer pages' steps and questions, 2026-09-30).
+ * It borrows the card title's type; this only gives it the gap `.subhead` has, which the
+ * card title's own `margin: 0` would otherwise remove.
+ */
+.prose .prose__heading {
+  margin-block-start: 24px;
+}
+
+/*
+ * The guides' running text, at 50ch of Archivo rather than `--site-measure` (55ch). A line of
+ * narrow letters ("Puff, silicone, high-density and reflective…") set 78 characters at 55ch in
+ * Firefox on 2026-09-30, past the 75 that `legibility.spec.ts` (FA-C-52) allows. The order
+ * steps' words use 50ch for the same measured reason. In em since polish D11, for the reason at
+ * `--site-measure`: 28.635em is 50 of Archivo's zeros, and it does not move when the font swaps.
+ */
+.prose--guide p,
+.prose--guide li {
+  max-width: 28.635em;
+}
+
+/*
+ * ⚠️ UNLESS THE READER'S TEXT SIZE LEAVES THE WORD NO ROOM (the guides audit, 2026-11-24). With the
+ * browser's text size doubled, "duty-free?", "Ring-spun," and "tech-pack" ran 15 to 47px past a
+ * 390px phone (WCAG 1.4.4). Each guide heading is a container, and a heading narrower than 14rem lets
+ * the word break at its hyphen again. At the default size the narrowest heading is 17.5rem (a 280px
+ * column at 320px wide), so TY-12 still holds everywhere it did; with the text doubled a 390px
+ * phone's 350px column is 10.9rem. In rem, the reader's own text size, so the rule answers to
+ * exactly the setting that causes the overflow. Measured in Chromium, Firefox and WebKit: the word
+ * breaks in two and the page is 0px wider than the screen (e2e/guideParts.spec.ts).
+ */
+/*
+ * A word longer than its line breaks instead of widening the page. Measured 24 Nov 2026 at twice
+ * the text size on a 390px phone: three Russian guides scrolled 8, 31 and 28px sideways, each from
+ * one long word in a paragraph or a list («воздухопроницаемость» is twenty letters), and 0px with
+ * this rule (Chromium, all three). `break-word` acts only on a word that cannot fit a whole line,
+ * so nothing moves at the default size.
+ */
+.prose--guide .spread__body :is(p, li) {
+  overflow-wrap: break-word;
+}
+
+/* The hub's most-asked questions: a ruled table across the page, question beside its answer. */
+.faq-most {
+  margin: clamp(24px, 4vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.faq-most__row {
+  display: grid;
+  gap: 12px;
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.faq-most__row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq-most__question {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 105%;
+  font-size: var(--text-lead);
+  line-height: 1.15;
+  letter-spacing: var(--tracking-display-sm);
+  color: var(--heading);
+  text-wrap: balance;
+}
+
+.faq-most__answer p {
+  margin: 0;
+  max-width: var(--site-measure);
+}
+
+.faq-most__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target-min);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--dimension);
+  text-decoration: none;
+}
+
+.faq-most__more span[aria-hidden] {
+  transition: translate var(--ui) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .faq-most__more:hover span[aria-hidden] {
+    translate: 4px 0;
+  }
+}
+
+@media (width >= 900px) {
+  .faq-most__row {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+  }
+}
+
+/*
+ * ⚠️ THESE LIST ITEMS ARE LAYOUT, NOT A LINE OF TEXT. Every `li` is capped at 60ch for reading
+ * (base.css). `.faq-most` is shared with buyer pages (`FamilyLanding.tsx`).
+ */
+.faq-most__row {
+  max-width: none;
+}
+
+@supports (width: round(1px, 2px)) {
+  .faq-most {
+    margin: round(clamp(24px, 4vw, 48px), 2px) 0 0;
+  }
+}
+
+/* The closing's links, under its button in the right column (shared by CompanyPage and FaqPages). */
+.company-closing__more {
+  margin-block-start: clamp(24px, 3vw, 40px);
+}
+
+@supports (width: round(1px, 2px)) {
+  .company-closing__more {
+    margin-block-start: round(clamp(24px, 3vw, 40px), 2px);
+  }
+}
+
+.case-facts {
+  margin: 0;
+}
+
+.case-facts > div {
+  padding-block: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.case-facts dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.case-facts dd {
+  margin: 4px 0 0;
+  color: var(--heading);
+}
+
+/* One case study: the facts across the page, the photos, the story in three columns. */
+@media (width >= 640px) {
+  .case-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+  }
+}
+
+@media (width >= 1000px) {
+  .case-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.page-byline dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.page-byline dd {
+  margin: 4px 0 0;
+  color: var(--heading);
+}
+
+/*
+ * Who wrote a guide, a policy or the careers page, and when its words last changed (findability
+ * audit, 2026-10-08; `Byline.tsx`): the Journal's labels above, set in one row under the lede.
+ *
+ * ⚠️ ON A PHONE IT IS ALWAYS ONE ITEM PER ROW, NEVER "WRAP IF IT DOES NOT FIT" (owner, 2026-10-14).
+ * Wrapping let the FONT decide the row count, and the row count moved the page: at 412px the
+ * column is 372px, the two items measured 226 + 24 + 120 = 370px in the stand-in faces (one row)
+ * and 231 + 24 + 125 = 380px in Archivo (two rows), so the byline grew 49 -> 110px when the
+ * webfont arrived and pushed the first section down (Lighthouse CLS 0.133 on four guides; 1 run in
+ * 6 in CI's Linux image, 6 in 6 on a Mac with the brand fonts installed). A proportional stand-in
+ * matches only on average, and each phone brings its own, so no size-adjust could promise those
+ * 8px. Stacked, the row count is 2 in any font. From 560px up the one row has at least 71px to
+ * spare, about seven times the 10px the two fonts differ by (measured on six pages at 560-1440px;
+ * the least is /inside-the-factory at 900px, where its column narrows to 450px). One exception: a
+ * guide's intro from 1280px, where the byline sits in a third and is stacked again (above).
+ */
+.page-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 24px 0 0;
+}
+
+@media (max-width: 559px) {
+  .page-byline {
+    flex-direction: column;
+  }
+}
+
+.case-quote {
+  margin: 0;
+  padding-block: 24px;
+  border-block: 1px solid var(--line);
+}
+
+.case-quote blockquote {
+  margin: 0;
+  color: var(--heading);
+  font-family: var(--font-serif);
+  font-size: var(--text-card-title);
+}
+
+.case-quote figcaption {
+  margin-top: 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/*
+ * ------------------------------------------------ a whole photo as a screen's background
+ *
+ * `PhotoStage.tsx` has the markup and the why (owner, 2026-11-05: the images are never cut, and the
+ * photo is the whole background). It uses the photo hero's DARK token set (the group above), so
+ * its words are paper on ink in both themes, as that hero's are.
+ *
+ * ⚠️ NOTHING IS CUT: `object-fit: contain`, never `cover`. A screen-high box fits the whole picture;
+ * what it leaves over is the picture's own blurred, darkened copy (`__ext`), not bars. A tall
+ * picture sits right of centre (`72%`), so the words' panel stands on the dark ground at the left
+ * and not over the subject. Below 900px the stage takes the picture's own shape (`--stage-ratio`
+ * from `PhotoStage.tsx`), so a phone shows it edge to edge with nothing left over, and the words
+ * follow under it on ink.
+ *
+ * ⚠️ THE WORDS' PANEL IS 84% INK, the photo hero's 80% at the least (the arithmetic above): axe
+ * cannot compute contrast over an image, so no word sits bare on one. `--text` on 84% `--bg` over
+ * the stitching floor's white wall is about 7:1.
+ *
+ * No `z-index`: the blurred copy, the picture and the words are in that order in the markup, and
+ * `isolation` keeps them from reaching the page's layers.
+ */
+.photo-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.photo-stage__ext,
+.photo-stage__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--stage-ratio, 4 / 5);
+}
+
+.photo-stage__copy {
+  display: grid;
+  gap: 14px;
+  padding: 24px 20px;
+  justify-items: start;
+}
+
+.photo-stage__copy .display {
+  margin: 0;
+}
+
+.photo-stage__copy p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--text);
+}
+
+/*
+ * A list on the panel keeps the paragraph's measure (6 Nov 2026). The buyer guides put lists on
+ * their photo sections, and an `li` here had only base.css's 60ch (584px at 768px), so lines of 76
+ * to 82 characters ran past FA-C-52's 75 in CI's Firefox (`legibility.spec.ts`, PR #331).
+ */
+.photo-stage__copy li {
+  max-width: 46ch;
+}
+
+@media (min-width: 900px) {
+  .photo-stage {
+    display: block;
+    height: clamp(520px, 100svh, 960px);
+  }
+
+  .photo-stage__ext {
+    display: block;
+    position: absolute;
+    inset: -6%;
+    background-position: center;
+    background-size: cover;
+    filter: blur(36px) brightness(0.5) saturate(1.1);
+  }
+
+  .photo-stage__img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .photo-stage__copy {
+    position: absolute;
+    inset-inline-start: max(24px, 5vw);
+    inset-block-end: max(28px, 6svh);
+    width: min(560px, calc(100% - 48px));
+    padding: 24px;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+  }
+}
+
+/* ------------------------------------------------ №03 the live garment (D24) */
+
+/*
+ * Laid exactly over `.proof__frame` (same box, inside its 1px border) and outside the link, so a
+ * drag turns the garment rather than following the link. Until the model is shown the layer lets
+ * every pointer through to the poster link underneath, which is what the page had before.
+ */
+.proof__figure {
+  position: relative;
+}
+
+.live-garment {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline: 1px;
+  aspect-ratio: 4 / 5;
+  pointer-events: none;
+}
+
+/* A buyer page's hero frame has no 1px border to sit inside (`.hero-garment`, 28 Nov 2026). */
+.hero-garment .live-garment {
+  inset: 0;
+}
+
+.live-garment[data-phase="shown"] {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+/*
+ * ⚠️ THE LAYER STEPS ASIDE WHILE THE LINK UNDER IT HAS KEYBOARD FOCUS (WCAG 2.2 SC 2.4.11). Lying
+ * over the poster link is the point of the layer (a drag turns the garment, see above), and it
+ * means the link's focus ring was drawn UNDER the model: the visual audit of 2026-10-01 found the
+ * X-MILO link at 1440x900 entirely covered when focused. For as long as the link has focus, the
+ * poster it shows — the same garment, still — is what a keyboard user sees, ring and all; the
+ * model is back the moment focus moves on. `:focus-visible`, so a mouse never sees it flicker.
+ *
+ * ⚠️ `display: none`, NOT `visibility: hidden` (issue #542, 1 Dec 2026). model-viewer decides what
+ * is on screen with an IntersectionObserver, and that ignores `visibility`, so a hidden layer kept
+ * drawing a turning garment nobody could see: 360–456 WebGL draws a second in CI's Playwright
+ * image beside two other browsers drawing 3D (as CI's other workers do), more than the 240–264 it
+ * drew while shown, because nothing waited for frames no one looked at. On a software GPU those
+ * frames piled up, and closing the page held the next page in the same browser without a single
+ * frame: about 7 s in CI run 46650032812, so the press test's curtain wait in
+ * e2e/liveGarment.spec.ts ran out in about half of all runs from 29 Nov. An element with no box is
+ * off screen to model-viewer, so it draws nothing until focus moves on, and its size is kept (it
+ * ignores a 0x0 resize).
+ */
+.proof__figure:has(.proof__link:focus-visible) .live-garment {
+  display: none;
+}
+
+/*
+ * ⚠️ THE STILL STEPS BACK ONCE THE MODEL IS SHOWN (visual audit VA-28, reported by the owner). The
+ * model's canvas is transparent and lies over the still, so once the garment turned away from the
+ * photo's pose the page showed it twice — the photo behind, the model in front, two logos. The
+ * still fades out on --settle as the model is shown, and is back whenever the model is not:
+ * before it loads, if it fails, and while the link under it has keyboard focus (the rule above,
+ * which moves the model aside). Reduced motion makes the fade instant (base.css).
+ */
+.proof__frame > :is(img, picture) {
+  transition: opacity var(--settle) var(--ease);
+}
+
+.proof__figure:has(.live-garment[data-phase="shown"]):not(:has(.proof__link:focus-visible))
+  .proof__frame
+  > :is(img, picture) {
+  opacity: 0;
+}
+
+.live-garment__model {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  --progress-bar-color: var(--dimension);
+}
+
+/*
+ * The strips down each side that scroll the page on a touch screen (LiveGarment.tsx says why):
+ * over the garment's edges, a thumb wide, and nothing to see. A mouse screen has none, so every
+ * part of the garment turns it there.
+ */
+.live-garment__scroll {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inline-size: var(--target-min);
+  touch-action: pan-y;
+}
+
+.live-garment__scroll--start {
+  inset-inline-start: 0;
+}
+
+.live-garment__scroll--end {
+  inset-inline-end: 0;
+}
+
+@media (pointer: coarse) {
+  .live-garment__scroll {
+    display: block;
+  }
+}
+
+/*
+ * Zoom is on (a click on the garment, owner 2026-10-17; LiveGarment.tsx): the frame's own line turns
+ * to the control line, so the visitor sees the garment is now theirs to zoom, and the page's wheel is
+ * back the moment it goes.
+ */
+.live-garment[data-zoom] {
+  outline: 1px solid var(--line-control);
+  outline-offset: -1px;
+}
+
+/*
+ * №03's colour change (LiveGarment.tsx and ProofShowcase.tsx; one dye everywhere a garment changes
+ * colour since 2026-10-26): the shared `.dye-layer` (packages/ui/src/dye.css) lies over the garment
+ * and over the still picture. Until then a CSS `radial-gradient` mask opened a perfect circle here,
+ * which read as a screen wipe; dyePlayer.ts draws a noisy front instead, which no CSS mask can.
+ */
+.live-garment__offer {
+  position: absolute;
+  inset-block-end: 16px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+
+/*
+ * "Drag to turn" (polish M3, 2026-10-04): the garment pages' hint (`.stage__hint` in apps/viewer's
+ * page.css) in this page's words, shown while the model is up and gone at the first touch
+ * (LiveGarment.tsx). Opaque like that one, because a garment of any colour sits behind it, and
+ * `max-content` so the words, not the room beside the centre, decide its width. Under reduced
+ * motion base.css makes the rise instant: it simply arrives.
+ */
+.live-garment__hint {
+  position: absolute;
+  inset-block-end: 64px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-tight);
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: live-garment-hint-in var(--settle) var(--ease) both;
+}
+
+.live-garment__hint svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: 0 0 auto;
+}
+
+@keyframes live-garment-hint-in {
+  from {
+    opacity: 0;
+    translate: -50% 6px;
+  }
+}
+
+/* Compact bottom-anchored pill for embedded 3D frames (LiveGarment). */
+.viewer-ctrl-pill--embedded {
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: var(--z-card-control);
+  pointer-events: auto;
+}
+
+/* ------------------------------------------------ a factory photo inside a section */
+
+.photo-figure {
+  margin: 0;
+}
+
+/*
+ * "See it live" under each guide's "On our floor" and above the factory page's closing ask
+ * (`FloorCall.tsx`, owner 2026-12-10): one quiet line in the guide's own text style, set off a
+ * little from the section's words above it.
+ */
+.floor-call {
+  margin-block-start: 16px;
+}
+
+/*
+ * The label under an AI-made picture ("AI illustration"; owner, 2026-12-10). The only words drawn
+ * under a photo since the owner removed the room names (2026-10-05), because this one is a
+ * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).
+ */
+/*
+ * As small as the scale allows (owner, 2026-12-10: "very small"): `--text-mono`, 11px at every
+ * width, the smallest fixed size (`--text-mono-sm` grows to 12-13px from 1280px). Sentence case
+ * and no tracking, which reads smaller than the tracked capitals of the other labels. Smaller than
+ * this would leave the scale, and the disclosure must stay readable (Art. 50(5), "clear").
+ */
+.photo-figure__ai {
+  margin-block-start: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.photo-figure__frame {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.photo-figure__frame--wide {
+  aspect-ratio: 8 / 5;
+}
+
+.photo-figure__frame--single {
+  aspect-ratio: 4 / 5;
+}
+
+.photo-figure__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/*
+ * A guide section's factory photo goes under its heading (polish X22): from 900px that is the
+ * heading's half of the `.spread`, which stood empty beside the words, and on a phone it comes
+ * between the heading and the words, as in the markup. The half is `.about`'s, so the photo's
+ * `sizes` is too (`GuidePage.tsx`). After `.photo-figure`, which it refines.
+ */
+.spread__head > .photo-figure {
+  margin-block-start: 24px;
+}
+
+/* ------------------------------------------------ scroll motion (owner's points 2 and 6) */
+
+/*
+ * Each factory photo in №01 wipes open as it arrives and drifts slightly against the page (the
+ * owner, 2026-09-29: the photos "make the website feel static"). Until polish D4 (2026-10-05) the
+ * order timeline's line drew itself here too, and its eight photos wiped and drifted; the order
+ * steps are photo cards now, and their motion is the stack ("the order steps" above).
+ *
+ * The SAME contract as `site-reveal` above, for the same reasons: scroll-driven CSS rather
+ * than script, so a browser that runs no JavaScript still gets the finished page; inside
+ * `@supports (animation-timeline: view())`, so a browser without scroll timelines never enters
+ * the block and shows everything drawn and open; and only with `prefers-reduced-motion:
+ * no-preference`. No keyframe touches `opacity` (the axe contrast trap recorded above).
+ *
+ * ⚠️ THE DRIFT NEEDS HEADROOM. The picture is scaled 1.12 inside a frame that clips, so a 5%
+ * move never shows an edge; the frame keeps its reserved size, so nothing around it moves.
+ */
+@keyframes photo-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes photo-drift {
+  from {
+    translate: 0 -5%;
+  }
+  to {
+    translate: 0 5%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  @supports (animation-timeline: view()) {
+    .photo-wipe {
+      animation: photo-wipe var(--slow) var(--ease-out-expo) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+
+    .photo-parallax {
+      scale: 1.12;
+      animation: photo-drift var(--slow) linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/*
+ * ------------------------------------------------ breadcrumbs and the policies' closing line (the company pages, 2026-10-07)
+ *
+ * The new company pages carry a visible breadcrumb that matches their `breadcrumbTrailJsonLd`
+ * trail (PLAN.md E4/G15), drawn in the site's mono register, and the owner's closing sentence,
+ * set off from the sections above it by the same hairline the panels use. The breadcrumb's links
+ * are 44px touch rows, like every other link here.
+ */
+.crumbs {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-tight);
+  margin-bottom: 12px;
+}
+
+.crumbs a {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  min-height: var(--target-min);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    color: var(--text);
+  }
+}

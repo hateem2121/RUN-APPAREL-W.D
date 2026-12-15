@@ -68,6 +68,7 @@ const code = (...parts: string[]) => stripComments(read(...parts))
 // With the about-factory and section sheets (D35/D36): the site's rules hold across every one.
 const css = () =>
   stripComments(read(FRONTEND, 'site.css')) +
+  stripComments(read(FRONTEND, 'home.css')) +
   stripComments(read(FRONTEND, 'about-factory.css')) +
   stripComments(read(FRONTEND, 'products.css')) +
   stripComments(read(FRONTEND, 'contact.css')) +

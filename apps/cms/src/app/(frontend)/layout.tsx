@@ -157,6 +157,9 @@ export default async function FrontendLayout({ children }: { children: React.Rea
   // It silences that one element; its children are still checked.
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="stylesheet" href="/print.css" media="print" />
+      </head>
       <body>
         <ThemeBoot />
         {/* The first-arrival curtain: right after the theme, so it is drawn in the visitor's colours. */}

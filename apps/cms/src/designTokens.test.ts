@@ -385,8 +385,13 @@ const COPIES = [
 const NEAR_ON_PURPOSE: Record<string, Record<string, string>> = {
   'apps/cms/src/app/(frontend)/site.css': {
     '#63665b': 'the 2026-09 fade incident, solved from the --muted of that day',
-    '#a3a49b': 'the same incident: the old --muted at 55% over the page ground',
     '#4a4c46': 'arithmetic: 80% ink over a white wall, the worst case under the photo hero',
+  },
+  'apps/cms/src/app/(frontend)/editorial.css': {
+    '#a3a49b': 'the 2026-09 fade incident: the old --muted at 55% over the page ground',
+  },
+  'apps/cms/src/app/(frontend)/products.css': {
+    '#a3a49b': 'the 2026-09 fade incident: the old --muted at 55% over the page ground',
   },
   'apps/viewer/src/styles/tokens.test.ts': {
     '#63665b': 'negative controls plant the retired --muted',
@@ -511,6 +516,7 @@ function sharedTokensRaisedOutsideTokensCss(file: string, source: string): strin
 describe('the high-contrast values live only in tokens.css', () => {
   const HOSTS = [
     'apps/cms/src/app/(frontend)/site.css',
+    'apps/cms/src/app/(frontend)/home.css',
     'apps/cms/src/app/(frontend)/about-factory.css',
     'apps/cms/src/app/(frontend)/contact.css',
     'apps/cms/src/app/(frontend)/editorial.css',

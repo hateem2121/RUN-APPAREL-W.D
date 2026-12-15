@@ -2,6 +2,7 @@
  * The home page itself (moved here from app/(frontend)/page.tsx on 2026-11-15, word for word, so the
  * Russian home at /ru draws the same page; every comment below is the page's own).
  */
+import '../../app/(frontend)/home.css'
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
 import { AboutSection } from './AboutSection'

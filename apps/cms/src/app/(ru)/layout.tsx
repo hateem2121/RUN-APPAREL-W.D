@@ -84,6 +84,9 @@ export default async function RussianLayout({ children }: { children: React.Reac
   const chrome = CHROME.ru
   return (
     <html lang="ru" suppressHydrationWarning>
+      <head>
+        <link rel="stylesheet" href="/print.css" media="print" />
+      </head>
       <body>
         <ThemeBoot />
         <AboutPreloader loading={chrome.loading} />

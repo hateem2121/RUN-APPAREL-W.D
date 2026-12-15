@@ -288,9 +288,11 @@ describe('the pages read the quotes', () => {
 
 describe('the link is a real touch target', () => {
   it('its row is at least 44px tall (`--target-min`)', () => {
-    const css = readFileSync(join(CMS, 'src', 'app', '(frontend)', 'site.css'), 'utf8')
-    const rule = css.match(/\n\.client-quotes__link \{([^}]*)\}/)?.[1] ?? ''
-    expect(rule).toContain('min-height: var(--target-min)')
-    expect(rule).toMatch(/display: inline-flex/)
+    for (const file of ['home.css', 'products.css']) {
+      const css = readFileSync(join(CMS, 'src', 'app', '(frontend)', file), 'utf8')
+      const rule = css.match(/\n\.client-quotes__link \{([^}]*)\}/)?.[1] ?? ''
+      expect(rule, `${file} .client-quotes__link`).toContain('min-height: var(--target-min)')
+      expect(rule, `${file} .client-quotes__link`).toMatch(/display: inline-flex/)
+    }
   })
 })

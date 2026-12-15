@@ -1293,3 +1293,335 @@
 .photo-stage__year {
   display: none;
 }
+
+/* ------------------------------------------------ prose pages (privacy, terms) */
+
+/*
+ * The two legal pages are the only long-form reading on the site, and body copy needs a
+ * rhythm the marketing sections — one paragraph at a time — never needed.
+ *
+ * ⚠️ THE MEASURE IS RESTATED HERE, AND UNTIL 2026-09-07 IT WAS NOT. This comment used
+ * to say the measure was "inherited rather than restated" from base.css's
+ * `p, li { max-width: 60ch }`. It was — and 60ch rendered an 81-character line on both
+ * legal pages, six characters past the upper bound (audit FA-C-52). `--site-measure`
+ * carries the counted value and its provenance; base.css is shared with the viewer and
+ * is deliberately left alone.
+ *
+ * The rhythm is 24px above each sub-heading and 16px between paragraphs, both existing
+ * steps. ⚠️ The 16px comes from `.prose p` below and NOT from `.subhead + *`, which is
+ * 8px: `.prose p` is (0,1,1) and the sibling rule (0,1,0), so the sibling rule loses
+ * here. That was true of `.section-number + *` before the rename too — measured 16px on
+ * /privacy both before and after — and it is written down because the selectors read as
+ * though the 8px applies.
+ */
+.prose p,
+.prose li {
+  max-width: var(--site-measure);
+}
+
+.prose p {
+  margin-block-start: 16px;
+}
+
+.prose .subhead {
+  margin-block-start: 24px;
+}
+
+.prose .subhead:first-child {
+  margin-block-start: 0;
+}
+
+/*
+ * A real heading inside running text (the buyer pages' steps and questions, 2026-09-30).
+ * It borrows the card title's type; this only gives it the gap `.subhead` has, which the
+ * card title's own `margin: 0` would otherwise remove.
+ */
+.prose .prose__heading {
+  margin-block-start: 24px;
+}
+
+.page-byline dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.page-byline dd {
+  margin: 4px 0 0;
+  color: var(--heading);
+}
+
+/*
+ * Who wrote a guide, a policy or the careers page, and when its words last changed (findability
+ * audit, 2026-10-08; `Byline.tsx`): the Journal's labels above, set in one row under the lede.
+ *
+ * ⚠️ ON A PHONE IT IS ALWAYS ONE ITEM PER ROW, NEVER "WRAP IF IT DOES NOT FIT" (owner, 2026-10-14).
+ * Wrapping let the FONT decide the row count, and the row count moved the page: at 412px the
+ * column is 372px, the two items measured 226 + 24 + 120 = 370px in the stand-in faces (one row)
+ * and 231 + 24 + 125 = 380px in Archivo (two rows), so the byline grew 49 -> 110px when the
+ * webfont arrived and pushed the first section down (Lighthouse CLS 0.133 on four guides; 1 run in
+ * 6 in CI's Linux image, 6 in 6 on a Mac with the brand fonts installed). A proportional stand-in
+ * matches only on average, and each phone brings its own, so no size-adjust could promise those
+ * 8px. Stacked, the row count is 2 in any font. From 560px up the one row has at least 71px to
+ * spare, about seven times the 10px the two fonts differ by (measured on six pages at 560-1440px;
+ * the least is /inside-the-factory at 900px, where its column narrows to 450px). One exception: a
+ * guide's intro from 1280px, where the byline sits in a third and is stacked again (above).
+ */
+.page-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 24px 0 0;
+}
+
+@media (max-width: 559px) {
+  .page-byline {
+    flex-direction: column;
+  }
+}
+
+/*
+ * ------------------------------------------------ a whole photo as a screen's background
+ *
+ * `PhotoStage.tsx` has the markup and the why (owner, 2026-11-05: the images are never cut, and the
+ * photo is the whole background). It uses the photo hero's DARK token set (the group above), so
+ * its words are paper on ink in both themes, as that hero's are.
+ *
+ * ⚠️ NOTHING IS CUT: `object-fit: contain`, never `cover`. A screen-high box fits the whole picture;
+ * what it leaves over is the picture's own blurred, darkened copy (`__ext`), not bars. A tall
+ * picture sits right of centre (`72%`), so the words' panel stands on the dark ground at the left
+ * and not over the subject. Below 900px the stage takes the picture's own shape (`--stage-ratio`
+ * from `PhotoStage.tsx`), so a phone shows it edge to edge with nothing left over, and the words
+ * follow under it on ink.
+ *
+ * ⚠️ THE WORDS' PANEL IS 84% INK, the photo hero's 80% at the least (the arithmetic above): axe
+ * cannot compute contrast over an image, so no word sits bare on one. `--text` on 84% `--bg` over
+ * the stitching floor's white wall is about 7:1.
+ *
+ * No `z-index`: the blurred copy, the picture and the words are in that order in the markup, and
+ * `isolation` keeps them from reaching the page's layers.
+ */
+.photo-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.photo-stage__ext,
+.photo-stage__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--stage-ratio, 4 / 5);
+}
+
+.photo-stage__copy {
+  display: grid;
+  gap: 14px;
+  padding: 24px 20px;
+  justify-items: start;
+}
+
+.photo-stage__copy .display {
+  margin: 0;
+}
+
+.photo-stage__copy p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--text);
+}
+
+/*
+ * A list on the panel keeps the paragraph's measure (6 Nov 2026). The buyer guides put lists on
+ * their photo sections, and an `li` here had only base.css's 60ch (584px at 768px), so lines of 76
+ * to 82 characters ran past FA-C-52's 75 in CI's Firefox (`legibility.spec.ts`, PR #331).
+ */
+.photo-stage__copy li {
+  max-width: 46ch;
+}
+
+@media (min-width: 900px) {
+  .photo-stage {
+    display: block;
+    height: clamp(520px, 100svh, 960px);
+  }
+
+  .photo-stage__ext {
+    display: block;
+    position: absolute;
+    inset: -6%;
+    background-position: center;
+    background-size: cover;
+    filter: blur(36px) brightness(0.5) saturate(1.1);
+  }
+
+  .photo-stage__img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .photo-stage__copy {
+    position: absolute;
+    inset-inline-start: max(24px, 5vw);
+    inset-block-end: max(28px, 6svh);
+    width: min(560px, calc(100% - 48px));
+    padding: 24px;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+  }
+}
+
+/* ------------------------------------------------ a factory photo inside a section */
+
+.photo-figure {
+  margin: 0;
+}
+
+/*
+ * "See it live" under each guide's "On our floor" and above the factory page's closing ask
+ * (`FloorCall.tsx`, owner 2026-12-10): one quiet line in the guide's own text style, set off a
+ * little from the section's words above it.
+ */
+.floor-call {
+  margin-block-start: 16px;
+}
+
+/*
+ * The label under an AI-made picture ("AI illustration"; owner, 2026-12-10). The only words drawn
+ * under a photo since the owner removed the room names (2026-10-05), because this one is a
+ * disclosure, not a caption: it must be seen at first exposure (EU AI Act Art. 50(5)).
+ */
+/*
+ * As small as the scale allows (owner, 2026-12-10: "very small"): `--text-mono`, 11px at every
+ * width, the smallest fixed size (`--text-mono-sm` grows to 12-13px from 1280px). Sentence case
+ * and no tracking, which reads smaller than the tracked capitals of the other labels. Smaller than
+ * this would leave the scale, and the disclosure must stay readable (Art. 50(5), "clear").
+ */
+.photo-figure__ai {
+  margin-block-start: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.photo-figure__frame {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.photo-figure__frame--wide {
+  aspect-ratio: 8 / 5;
+}
+
+.photo-figure__frame--single {
+  aspect-ratio: 4 / 5;
+}
+
+.photo-figure__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/*
+ * A guide section's factory photo goes under its heading (polish X22): from 900px that is the
+ * heading's half of the `.spread`, which stood empty beside the words, and on a phone it comes
+ * between the heading and the words, as in the markup. The half is `.about`'s, so the photo's
+ * `sizes` is too (`GuidePage.tsx`). After `.photo-figure`, which it refines.
+ */
+.spread__head > .photo-figure {
+  margin-block-start: 24px;
+}
+
+/* ------------------------------------------------ scroll motion (owner's points 2 and 6) */
+
+/*
+ * Each factory photo in №01 wipes open as it arrives and drifts slightly against the page (the
+ * owner, 2026-09-29: the photos "make the website feel static"). Until polish D4 (2026-10-05) the
+ * order timeline's line drew itself here too, and its eight photos wiped and drifted; the order
+ * steps are photo cards now, and their motion is the stack ("the order steps" above).
+ *
+ * The SAME contract as `site-reveal` above, for the same reasons: scroll-driven CSS rather
+ * than script, so a browser that runs no JavaScript still gets the finished page; inside
+ * `@supports (animation-timeline: view())`, so a browser without scroll timelines never enters
+ * the block and shows everything drawn and open; and only with `prefers-reduced-motion:
+ * no-preference`. No keyframe touches `opacity` (the axe contrast trap recorded above).
+ *
+ * ⚠️ THE DRIFT NEEDS HEADROOM. The picture is scaled 1.12 inside a frame that clips, so a 5%
+ * move never shows an edge; the frame keeps its reserved size, so nothing around it moves.
+ */
+@keyframes photo-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes photo-drift {
+  from {
+    translate: 0 -5%;
+  }
+  to {
+    translate: 0 5%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  @supports (animation-timeline: view()) {
+    .photo-wipe {
+      animation: photo-wipe var(--slow) var(--ease-out-expo) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+
+    .photo-parallax {
+      scale: 1.12;
+      animation: photo-drift var(--slow) linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/*
+ * ------------------------------------------------ breadcrumbs and the policies' closing line (the company pages, 2026-10-07)
+ *
+ * The new company pages carry a visible breadcrumb that matches their `breadcrumbTrailJsonLd`
+ * trail (PLAN.md E4/G15), drawn in the site's mono register, and the owner's closing sentence,
+ * set off from the sections above it by the same hairline the panels use. The breadcrumb's links
+ * are 44px touch rows, like every other link here.
+ */
+.crumbs {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-tight);
+  margin-bottom: 12px;
+}
+
+.crumbs a {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  min-height: var(--target-min);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .crumbs a:hover {
+    color: var(--text);
+  }
+}

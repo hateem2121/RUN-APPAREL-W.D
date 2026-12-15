@@ -1,0 +1,203 @@
+/* Print styles extracted from site.css — loaded non-blocking via media="print". */
+
+/* On paper there is no dark ground (browsers drop backgrounds), so the page's own colours; the map
+   and the marks, drawn for a dark ground, give way to the lines, which carry every claim. */
+@media print {
+  .works-slab {
+    --slab-bg: transparent;
+    --slab-text: var(--text);
+    --slab-muted: var(--muted);
+    --slab-line: var(--line);
+  }
+
+  .ship-map,
+  .cert__marks {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ print (FA-M-52) */
+
+/*
+ * The FOOTER's print palette (FA-M-52: pressing Cmd-P once lost every way of contacting the
+ * company) lives with the footer in packages/ui/src/footer.css since 2026-10-02 (VA-31), at
+ * the end of that file. What follows is the rest of the page.
+ */
+@media print {
+  /* Fixed chrome cannot be fixed on paper — it reprints on every sheet. */
+  .notch-shell {
+    position: static;
+  }
+
+  /* Decoration, interaction and things that only mean something on a screen. */
+  .site-hero__grid,
+  .skip-link,
+  .cursor-dot,
+  .cursor-ring {
+    display: none !important;
+  }
+
+  /*
+   * ⚠️ EXPANDED ONLY WHERE THE TEXT IS NOT ALREADY THE ADDRESS. The contact page prints
+   * `inquiry@wear-run.com (mailto:inquiry@wear-run.com)` if this is applied blindly, and
+   * the footer does the same. `:not()` on the two classes whose visible text IS the
+   * destination keeps the expansion where it earns its space — a "Browse the references"
+   * button that prints as nothing but its label.
+   */
+  a[href^="http"]:not(.contact-block__value):not(.footer-block a)::after {
+    content: " (" attr(href) ")";
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    word-break: break-all;
+  }
+
+  /*
+   * Nothing that reads as one block should be split across a sheet.
+   *
+   * ⚠️ `:root h1` RATHER THAN A BARE `h1`, and the reason is ordering, not taste. This
+   * whole block has to stay at the END of the file: `@media print` rules take part in the
+   * normal cascade and only differ in when they APPLY, so moving it above
+   * `.site-footer { --footer-bg: … }` would let the screen rule win in print and the
+   * override would be silently dead. Staying last means a bare `h1, h2, h3` at (0,0,1)
+   * sits after `.footer-block h3` at (0,1,1) and loses to it — which is exactly what
+   * Biome's noDescendingSpecificity warns about. `:root` costs nothing, matches
+   * identically, and lifts this to (0,1,1) so the later rule wins as intended.
+   */
+  :root h1,
+  :root h2,
+  :root h3 {
+    break-after: avoid;
+  }
+
+  .family-card,
+  .fact,
+  .contact-block {
+    break-inside: avoid;
+  }
+
+  .site-section,
+  .site-hero {
+    padding-block: 24px;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}
+
+/*
+ * ⚠️ ON PAPER A PHOTO HERO IS AN ORDINARY HERO (visual audit VA-04, found 2026-10-02 when the film
+ * made /products one). The block above re-declares the hero's tokens with the dark theme's own
+ * values, so the paper rule in tokens.css (`color-scheme: light`) cannot reach them: printed from
+ * either theme, the home, contact and products headlines came out volt on white, 1.27:1, over a
+ * photograph the browser still printed while dropping its wash. So on paper the photo and the film
+ * go, and every re-declared token takes the page's value again (`inherit`: the
+ * parent's, which the paper rule has already made light). e2e/print.spec.ts prints all three.
+ */
+@media print {
+  .site-hero--photo,
+  .order-step,
+  .photo-stage,
+  .about-ground {
+    color-scheme: light;
+    --bg: inherit;
+    --text: inherit;
+    --muted: inherit;
+    --grid: inherit;
+    --line: inherit;
+    --line-control: inherit;
+    --label-bg: inherit;
+    --label-text: inherit;
+    --btn-primary-bg: inherit;
+    --btn-primary-text: inherit;
+    --headline: inherit;
+    --heading: inherit;
+    --serif-accent: inherit;
+    --dimension: inherit;
+    --focus-ring: inherit;
+  }
+
+  .site-hero__photo,
+  .about-ground__photo {
+    display: none;
+  }
+}
+
+@media print {
+  .photo-stage {
+    display: block;
+    height: auto;
+  }
+
+  .photo-stage__ext,
+  .photo-stage__img,
+  .photo-stage__year {
+    display: none;
+  }
+
+  .photo-stage__copy {
+    position: static;
+    width: auto;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* On paper: the list (the stack is for screens only), without photos or washes, in the page's own
+   colours (the photo hero's print rule names the step too). */
+@media print {
+  .order-stages > .order-stage {
+    border: 1px solid var(--line);
+    background: none;
+    break-inside: avoid;
+  }
+
+  .order-stage__name {
+    position: static;
+    display: inline-block;
+    margin: 12px 0 0 12px;
+  }
+
+  .order-step__photo,
+  .order-step::after {
+    display: none;
+  }
+
+  .order-step__words {
+    background: none;
+  }
+}
+
+@media print {
+  .photo-wipe,
+  .photo-parallax {
+    animation: none;
+    scale: none;
+  }
+}
+
+@media print {
+  .product-card,
+  .family-card {
+    animation: none;
+  }
+}
+
+@media print {
+  .nav-progress,
+  .nav-weave {
+    display: none;
+  }
+}
+
+@media print {
+  html[data-preload] .preloader {
+    display: none;
+  }
+}
+
+@media print {
+  .site-action-bar {
+    display: none;
+  }
+}

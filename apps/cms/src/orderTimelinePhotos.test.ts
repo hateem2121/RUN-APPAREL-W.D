@@ -31,7 +31,10 @@ vi.mock('next/link', () => ({
  */
 
 const FRONTEND = join(import.meta.dirname, 'app', '(frontend)')
-const SITE_CSS = readFileSync(join(FRONTEND, 'site.css'), 'utf8')
+const SITE_CSS =
+  readFileSync(join(FRONTEND, 'site.css'), 'utf8') +
+  readFileSync(join(FRONTEND, 'home.css'), 'utf8') +
+  readFileSync(join(FRONTEND, 'editorial.css'), 'utf8')
 // Comments are left out: the page's own comments name what was removed and why, in the words
 // that must no longer be DRAWN, so a check on the file's text would fail on its own history.
 // The home page's markup since 2026-11-15 (so /ru draws the same page).
@@ -408,7 +411,7 @@ describe('the cards, in the stylesheet (D42)', () => {
     const own = guards.find((block) => block.includes('.order-stage {')) ?? ''
     expect(own, 'the stack’s guard is not where this test looks').toMatch(/\.order-stage \{/)
     expect(own).toMatch(/position:\s*sticky/)
-    const outside = SITE_CSS.replace(own, '')
+    const outside = SITE_CSS.replaceAll(own, '')
     expect(outside).not.toMatch(/\.order-stage\b[^{]*\{[^}]*position:\s*sticky/)
     // The sink: only inside the scroll-timeline support check, for a phone that allows motion.
     const sink =
@@ -416,7 +419,7 @@ describe('the cards, in the stylesheet (D42)', () => {
         SITE_CSS,
       )?.[1]
     expect(sink, 'the sink is not inside its phone guard').toMatch(/animation:\s*order-step-sink/)
-    const rest = SITE_CSS.replace(sink ?? '', '')
+    const rest = SITE_CSS.replaceAll(sink ?? '', '')
     expect(rest).not.toMatch(/animation(?:-name)?\s*:[^;]*order-step-sink/)
     expect(SITE_CSS).not.toMatch(/order-step-shade|--order-steps/)
   })
