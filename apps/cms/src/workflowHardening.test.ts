@@ -1613,4 +1613,166 @@ jobs:
       { job: 'digest', line: 5, secret: 'CLOUDFLARE_API_TOKEN' },
     ])
   })
+
+  /**
+   * NINETEENTH RULE, added 2026-12-15 — every `actions/upload-artifact` step must be
+   * safe to re-run.
+   *
+   * Re-running a failed job in the same workflow run re-uploads its artifacts. Without
+   * `overwrite: true` (or `${{ github.run_attempt }}` in `with.name`), GitHub's artifact
+   * service rejects the second upload with `409 Conflict`, turning a recovery re-run of
+   * a deploy-gating job, nightly backup, or Scorecard scan into a fresh failure (or
+   * silently discarding updated reports under `continue-on-error: true`).
+   */
+  type ArtifactUpload = {
+    line: number
+    name: string
+    overwrite: boolean
+    hasRunAttempt: boolean
+  }
+
+  function artifactUploadSteps(source: string): ArtifactUpload[] {
+    const lines = source.split('\n')
+    const uploads: ArtifactUpload[] = []
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? ''
+      if (line.trimStart().startsWith('#')) continue
+      const match = /^(\s*)(-\s+)?uses:\s*actions\/upload-artifact@/.exec(line)
+      if (!match) continue
+
+      const uploadLine = i + 1
+      let stepStart = i
+      let stepDashIndent = match[1]?.length ?? 0
+      if (!match[2]) {
+        const usesIndent = stepDashIndent
+        for (let k = i - 1; k >= 0; k--) {
+          const prev = lines[k] ?? ''
+          if (prev.trim() === '' || prev.trimStart().startsWith('#')) continue
+          const prevIndent = prev.search(/\S/)
+          if (prevIndent < usesIndent) {
+            stepStart = k
+            stepDashIndent = prevIndent
+            break
+          }
+        }
+      }
+
+      let withIndent: number | null = null
+      let withKeyIndent: number | null = null
+      let name = ''
+      let overwrite = false
+      let hasRunAttempt = false
+
+      for (let j = stepStart; j < lines.length; j++) {
+        const cur = lines[j] ?? ''
+        if (cur.trim() === '' || cur.trimStart().startsWith('#')) continue
+        const curIndent = cur.search(/\S/)
+        if (j > stepStart && curIndent <= stepDashIndent) break
+
+        if (withIndent !== null && curIndent <= withIndent) {
+          withIndent = null
+          withKeyIndent = null
+        }
+
+        if (withIndent === null) {
+          const withMatch = /^(\s*)(?:-\s+)?with:\s*(?:#.*)?$/.exec(cur)
+          if (withMatch) {
+            withIndent = curIndent + (cur.trimStart().startsWith('- ') ? 2 : 0)
+            withKeyIndent = null
+          }
+          continue
+        }
+
+        if (withKeyIndent === null) withKeyIndent = curIndent
+        if (curIndent !== withKeyIndent) continue
+
+        const clean = cur.replace(/\s+#.*$/, '')
+        const nameMatch = /^\s*name:\s*(.+?)\s*$/.exec(clean)
+        if (nameMatch?.[1]) {
+          name = nameMatch[1]
+          if (/\$\{\{[^}]*\bgithub\.run_attempt\b[^}]*\}\}/.test(name)) {
+            hasRunAttempt = true
+          }
+        }
+        if (/^\s*overwrite:\s*['"]?true['"]?\s*$/.test(clean)) {
+          overwrite = true
+        }
+      }
+
+      uploads.push({ line: uploadLine, name, overwrite, hasRunAttempt })
+    }
+
+    return uploads
+  }
+
+  it('makes every actions/upload-artifact step safe to re-run (overwrite: true or github.run_attempt)', async () => {
+    const offenders: string[] = []
+    let seen = 0
+
+    for (const file of await workflowFiles()) {
+      for (const upload of artifactUploadSteps(read(file))) {
+        seen++
+        if (!upload.overwrite && !upload.hasRunAttempt) {
+          offenders.push(
+            `${file}:${upload.line} upload "${upload.name || '(unnamed)'}" sets neither overwrite: true nor github.run_attempt`,
+          )
+        }
+      }
+    }
+
+    expect(seen, 'no actions/upload-artifact step was parsed out of any workflow').toBeGreaterThan(
+      0,
+    )
+    expect(
+      offenders,
+      'Re-running a failed job triggers 409 Conflict on static-named artifact uploads.\n' +
+        'Add `overwrite: true` (or include github.run_attempt in `with.name`).\n' +
+        `${offenders.join('\n')}`,
+    ).toEqual([])
+  })
+
+  it('the upload-artifact re-run safety rule can actually fail (negative control)', () => {
+    const unsafeOf = (source: string) =>
+      artifactUploadSteps(source)
+        .filter((u) => !u.overwrite && !u.hasRunAttempt)
+        .map(({ line, name }) => ({ line, name }))
+
+    const RUN_ID = `$${'{{'} github.run_id }}`
+    const RUN_ATTEMPT = `$${'{{'} github.run_attempt }}`
+
+    const synthetic = [
+      'jobs:',
+      '  test:',
+      '    steps:',
+      '      - name: Unsafe upload',
+      '        uses: actions/upload-artifact@v7.0.2',
+      '        with:',
+      `          name: static-${RUN_ID}`,
+      '          path: out/',
+      '          # overwrite: true',
+      '      - uses: actions/upload-artifact@v7.0.2',
+      '        with:',
+      `          name: explicit-false-${RUN_ID}`,
+      '          path: out/',
+      '          overwrite: false',
+      '      - name: Safe with overwrite',
+      '        uses: actions/upload-artifact@v7.0.2',
+      '        with:',
+      `          name: overwritten-${RUN_ID}`,
+      '          path: out/',
+      '          overwrite: true # prevents 409 Conflict on re-runs',
+      '      - name: Safe with run_attempt',
+      '        uses: actions/upload-artifact@v7.0.2',
+      '        with:',
+      `          name: attempt-${RUN_ID}-${RUN_ATTEMPT}`,
+      '          path: out/',
+    ].join('\n')
+
+    expect(artifactUploadSteps(synthetic)).toHaveLength(4)
+    expect(unsafeOf(synthetic)).toEqual([
+      { line: 5, name: `static-${RUN_ID}` },
+      { line: 10, name: `explicit-false-${RUN_ID}` },
+    ])
+  })
 })

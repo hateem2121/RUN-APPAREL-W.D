@@ -731,6 +731,8 @@ jobs:
           path: ${{ matrix.dir }}/blob-report
           retention-days: 1
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running a failed shard.
+          overwrite: true
       # THE NEW REFERENCE PICTURES, READY-MADE (2026-11-07). `visual.spec.ts` compares pages with
       # pictures that must be made in THIS image, and 7 of 10 failed PR runs sampled (25 Oct-7 Nov)
       # were a page changed on purpose — each then cost the 4-step Docker procedure in
@@ -745,6 +747,8 @@ jobs:
           path: apps/cms/test-results/**/*-actual.png
           retention-days: 14
           if-no-files-found: ignore
+          # Prevents 409 Conflict errors when re-running a failed shard.
+          overwrite: true
 
   # THE GATE THE DEPLOY AND THE RULESET NAME (see `e2e-shard` above for why it exists).
   # It merges every shard's report into one HTML report per suite — screenshots and
@@ -817,6 +821,8 @@ jobs:
           path: ${{ runner.temp }}/report
           retention-days: 14
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running e2e.
+          overwrite: true
       # The tests that did not simply pass, kept 30 days (27 Nov 2026). A test that fails and then
       # passes on its retry leaves the run green, and a shard's own report lasts one day, so a
       # test needing its retry week after week was invisible: `languageNote.spec.ts` did it on
@@ -846,6 +852,8 @@ jobs:
           path: ${{ runner.temp }}/outcomes/*.json
           retention-days: 30
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running e2e.
+          overwrite: true
       # Passes when every shard passed, or — on a push to `main` only — when the shards were
       # skipped BECAUSE `changes` proved the same files passed on the pull request. Every other
       # skip fails: scripts/ci-already-tested.mjs (`verdict`) and its test hold each case.
@@ -995,6 +1003,8 @@ jobs:
           name: sbom-${{ github.sha }}
           path: sbom.cdx.json
           retention-days: 90
+          # Prevents 409 Conflict errors when re-running audit after a registry timeout.
+          overwrite: true
 
   # Secret scanning, and it GATES THE DEPLOY.
   #
@@ -1398,6 +1408,8 @@ jobs:
           path: ${{ runner.temp }}/artwork-eval/sheet-*.png
           retention-days: 7
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running a failed artwork job.
+          overwrite: true
 
       # THE INSTRUMENTS, READ BACK FROM A REAL BROWSER — audit HR-7, 2026-09-02.
       # Every earlier test of the two local <model-viewer> pages checked TEXT: that the

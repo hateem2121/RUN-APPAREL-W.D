@@ -285,6 +285,8 @@ jobs:
           # repository's 30. Settings → Actions → General → "Artifact and log retention"
           # is the value that actually applies; keep the two in step.
           retention-days: 90
+          # Prevents 409 Conflict errors when re-running a failed nightly backup.
+          overwrite: true
 
       - name: Mirror R2 (weekly, Mondays)
         env:
@@ -376,6 +378,8 @@ jobs:
           # run (the output is unset then). See the plan-change note above: this used
           # to be 90 when the organisation had 50 GB.
           retention-days: ${{ steps.mirror-scheduled.outputs.retention || 21 }}
+          # Prevents 409 Conflict errors when re-running a failed nightly backup.
+          overwrite: true
 
       # RETENTION SHORTENED 180 -> 90 DAYS on 2026-08-18 (audit H1, owner
       # decision). Ninety days covers investigating a bug reported weeks ago and
