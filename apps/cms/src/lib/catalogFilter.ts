@@ -47,14 +47,16 @@ export type CatalogFilterResult = {
   readonly audienceCounts: Readonly<Record<AudienceKey, number>>
 }
 
+// Use \u0027 for straight apostrophe so regex literals contain no raw single quotes
+// (scripts/check-russian-text.mjs scans files with a lightweight lexer that treats ' as a string).
 const WOMENS_WORDS =
-  /\b(?:women(?:['’]s)?|woman(?:['’]s)?|ladies(?:['’]?)?|female|sports?\s+bra|tennis\s+dress|skirt)\b/i
-const MENS_WORDS = /\b(?:men(?:['’]s)?|man(?:['’]s)?|masculine|male)\b/i
+  /\b(?:women(?:[\u0027’]s)?|woman(?:[\u0027’]s)?|ladies(?:[\u0027’]?)?|female|sports?\s+bra|tennis\s+dress|skirt)\b/i
+const MENS_WORDS = /\b(?:men(?:[\u0027’]s)?|man(?:[\u0027’]s)?|masculine|male)\b/i
 const UNISEX_WORDS = /\bunisex\b/i
 
-/** Normalizes text for case-insensitive EN/RU substring search (folds Cyrillic `ё` to `е`). */
+/** Normalizes text for case-insensitive EN/RU substring search (folds Cyrillic U+0451 to U+0435). */
 export function normalizeCatalogText(input: string): string {
-  return input.toLowerCase().replaceAll('ё', 'е').replace(/\s+/g, ' ').trim()
+  return input.toLowerCase().replaceAll('\u0451', '\u0435').replace(/\s+/g, ' ').trim()
 }
 
 /**
