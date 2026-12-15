@@ -466,13 +466,36 @@ describe('when the door must step aside', () => {
     expect(await response.text()).toBe('from the site Worker')
   })
 
-  it('a form post is handed on with its body', async () => {
+  it('a form post is handed on with its body, with zero KV or build-file reads', async () => {
     const w = world()
     const post = new Request('https://wear-run.com/contact/submit', { method: 'POST', body: 'a=1' })
     const response = await door.fetch(post, w.env, w.ctx)
     expect(await response.text()).toBe('from the site Worker')
+    const sent = w.origin.fetch.mock.calls.at(-1)?.[0] as Request
+    expect(await sent.text()).toBe('a=1')
     expect(w.pages.fetch).not.toHaveBeenCalled()
+    expect(w.files.fetch).not.toHaveBeenCalled()
+    expect(w.env.SITE_CACHE.get).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['OPTIONS', 'https://wear-run.com/contact/submit'],
+    ['OPTIONS', 'https://cms.wear-run.help/api/public/viewer/rxps/wine'],
+    ['PUT', 'https://wear-run.com/contact/submit'],
+    ['PATCH', 'https://wear-run.com/contact/submit'],
+    ['DELETE', 'https://wear-run.com/contact/submit'],
+  ] as const)(
+    '%s %s is handed on directly with zero KV or build-file reads',
+    async (method, url) => {
+      const w = world()
+      const response = await door.fetch(new Request(url, { method }), w.env, w.ctx)
+      expect(await response.text()).toBe('from the site Worker')
+      expect(w.origin.fetch).toHaveBeenCalledTimes(1)
+      expect(w.pages.fetch).not.toHaveBeenCalled()
+      expect(w.files.fetch).not.toHaveBeenCalled()
+      expect(w.env.SITE_CACHE.get).not.toHaveBeenCalled()
+    },
+  )
 })
 
 /**
