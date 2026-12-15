@@ -172,8 +172,18 @@ const SHARED_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'No. Every order is made to order. The 3D garments on this page are references that show what we can make.',
   },
-  { question: 'Where do you ship?', answer: 'Worldwide.' },
+  {
+    question: 'Where do you ship?',
+    answer:
+      'Worldwide. We ship from Sialkot, Pakistan by courier, air freight or sea freight, or your own forwarder can collect. Quoted terms: EXW, FCA on request, FOB, CFR, CIF, DAP and DDP. Every shipment includes a commercial invoice, packing list, certificate of origin, and air waybill or bill of lading.',
+  },
 ]
+
+const EXPORT_DUTY_QUESTION: FamilyPageQuestion = {
+  question: 'Who pays import duty on orders from Pakistan?',
+  answer:
+    'Under EXW, FCA, FOB, CFR, CIF and DAP, you pay import duty when the goods arrive in your country. Under DDP, we pay it and include it in the price. See our guide Pakistan vs China vs Turkey for Sportswear (/guides/pakistan-vs-china-vs-turkey) for official duty rates in six markets.',
+}
 
 /** The same two questions for the accessory pages: a ball is no garment (owner, 2026-11-01). */
 const ACCESSORY_SHARED_QUESTIONS: readonly FamilyPageQuestion[] = SHARED_QUESTIONS.map((entry) => ({
@@ -403,6 +413,15 @@ const ACCESSORIES_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'Four soccer balls, the Kaizen, MaxFly, KURA and ORBX, each in five colors. For bags, caps, socks and gloves, tell us what you need and we will talk you through it.',
   },
+  {
+    question: 'How do minimums work for bags, caps, socks and gloves?',
+    answer: `Sports accessories start at ${MINIMUM} pieces per style, whether you order bags, caps, socks, gloves or soccer balls. Tell us the styles and quantities you need and we will quote each item.`,
+  },
+  {
+    question: 'Can bags, caps, socks and gloves carry our brand and packaging?',
+    answer:
+      'Yes. Every accessory is made to order under your own label, with your logo, colors and custom packaging such as hang tags, bags and cartons. There is no set minimum for custom packaging.',
+  },
 ]
 
 /*
@@ -459,11 +478,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
   {
     path: '/custom-teamwear-manufacturer',
     familySlug: 'teamwear-uniforms',
-    title: 'Custom Teamwear & Team Uniform Manufacturer',
+    title: 'Private Label Teamwear Manufacturer Pakistan',
     description: `Custom team kit and uniforms for soccer, American football, tennis and cycling, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
     eyebrow: `[ Teamwear & Uniforms · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
-    heading: 'Custom teamwear and team uniforms,',
-    headingAccent: 'made to your spec.',
+    heading: 'Private label teamwear and uniforms,',
+    headingAccent: 'made in Pakistan.',
     lede: `RUN APPAREL is a private label teamwear manufacturer in Sialkot, Pakistan, making team kit and uniforms under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order, and\u00a0you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
     makesHeading: 'What we make for teams',
     makes: [
@@ -483,7 +502,13 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Water sports', garments: 'Neoprene wetsuits.' },
     ],
     stepsHeading: 'How a team order works',
-    questions: [...TEAMWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...TEAMWEAR_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Have a team that needs kit?',
   },
   /*
@@ -531,6 +556,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       ...ACTIVEWEAR_QUESTIONS,
       ...CLOTHING_QUESTIONS,
       FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Have a range that needs making?',
@@ -538,11 +564,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
   {
     path: '/custom-outerwear-manufacturer',
     familySlug: 'outerwear',
-    title: 'Custom Outerwear & Jacket Manufacturer',
+    title: 'Private Label Outerwear Manufacturer Pakistan',
     description: `Windbreakers, softshell, fleece and leather jackets for training and outdoor use, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
     eyebrow: `[ Outerwear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
-    heading: 'Custom jackets and outerwear,',
-    headingAccent: 'made to your spec.',
+    heading: 'Private label jackets and outerwear,',
+    headingAccent: 'made in Pakistan.',
     lede: `RUN APPAREL is a private label outerwear manufacturer in Sialkot, Pakistan. We make jackets to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days. When a color has to match a Pantone, you approve a lab dip or a strike-off before bulk.`,
     makesHeading: 'What we make in outerwear',
     makes: [
@@ -555,20 +581,26 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Leather', garments: 'Utility jackets.', garment: 'r-atj' },
     ],
     stepsHeading: 'How an order works',
-    questions: [...OUTERWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...OUTERWEAR_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Have a jacket that needs making?',
   },
   {
     path: '/private-label-casual-wear-manufacturer',
     familySlug: 'casual-wear',
-    title: 'Private Label Casual Wear Manufacturer',
+    title: 'Private Label Streetwear Manufacturer Pakistan',
     // "streetwear" joined on 2026-12-06 (owner, answer 7): Search Console sent "private label
     // streetwear manufacturer pakistan" here, and the snippet now says the word. "to order" went to
     // keep the 160 characters; "Made to order" is the site's own line elsewhere.
     description: `Private label hoodies, tracksuits, polos, tees, fleece and streetwear, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
     eyebrow: `[ Casual Wear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
-    heading: 'Private label casual wear,',
-    headingAccent: 'made to your spec.',
+    heading: 'Private label streetwear and casual wear,',
+    headingAccent: 'made in Pakistan.',
     lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
     makesHeading: 'What we make in casual wear',
     makes: [
@@ -587,17 +619,23 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'How an order works',
-    questions: [...CASUAL_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...CASUAL_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Have a range that needs making?',
   },
   {
     path: '/custom-sports-accessories-manufacturer',
     familySlug: 'sports-accessories',
-    title: 'Custom Sports Accessories Manufacturer',
+    title: 'Custom Sports Bag & Cap Manufacturer Pakistan',
     description: `Custom soccer balls, bags, caps, socks and gloves under your own label, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. See the four soccer balls in 3D.`,
     eyebrow: `[ Sports Accessories · From ${MINIMUM} pieces per style ]`,
-    heading: 'Custom sports accessories,',
-    headingAccent: 'made under your label.',
+    heading: 'Custom sports bags, caps and accessories,',
+    headingAccent: 'made in Pakistan.',
     headingWideWord: true,
     lede: `RUN APPAREL makes custom sports accessories in Sialkot, Pakistan, from ${MINIMUM} pieces per style: the supporting pieces that finish a program, under your own label.`,
     makesHeading: 'What we make',
@@ -613,7 +651,12 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Socks and gloves', garments: '', plain: true },
     ],
     stepsHeading: 'How an accessories order works',
-    questions: [...ACCESSORIES_QUESTIONS, FILES_QUESTION, ...ACCESSORY_SHARED_QUESTIONS],
+    questions: [
+      ...ACCESSORIES_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...ACCESSORY_SHARED_QUESTIONS,
+    ],
     closingHeading: 'Have a program to finish?',
     garmentsLede:
       'Each product below has its own 3D page. Turn it, zoom in and check the print and the specification. Share the link with your team before anyone pays for a sample.',
@@ -621,11 +664,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
   {
     path: '/custom-soccer-ball-manufacturer',
     familySlug: 'sports-accessories',
-    title: 'Custom Soccer Ball Manufacturer, Private Label',
+    title: 'Custom Soccer Ball Manufacturer Pakistan',
     description: `Custom soccer balls with your logo, made in Sialkot, Pakistan, from ${MINIMUM} pieces. Four size 5 balls of 12 to 32 panels, each built in four stages. See each in 3D.`,
     eyebrow: `[ Soccer Balls · From ${MINIMUM} pieces per style ]`,
     heading: 'Custom soccer balls,',
-    headingAccent: 'made to your spec.',
+    headingAccent: 'made in Pakistan.',
     // The family's first sentence opens the paragraph (owner's decision 3, 2026-12-04): it says why
     // a ball comes from this family, and the paragraph then says what to do here.
     lede: `${BALL_LINEAGE} RUN APPAREL makes match and training soccer balls under your label in Sialkot, Pakistan, with orders from ${MINIMUM} pieces. Turn any of our four balls in 3D, check every panel, then tell us what to change: the logo, the colors, the full artwork, the materials or the size.`,
@@ -647,7 +690,12 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'How a ball order works',
-    questions: [...BALL_QUESTIONS, FILES_QUESTION, ...ACCESSORY_SHARED_QUESTIONS],
+    questions: [
+      ...BALL_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...ACCESSORY_SHARED_QUESTIONS,
+    ],
     closingHeading: 'Have a ball to make?',
     productLine: { words: /\bball\b/i },
     garmentsLede:
@@ -671,11 +719,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
   {
     path: '/custom-football-kit-manufacturer',
     familySlug: 'teamwear-uniforms',
-    title: 'Custom Football Kit Manufacturer for Clubs',
+    title: 'Custom Football Kit Manufacturer Pakistan',
     description: `Custom football kits for clubs: match shirts, shorts and goalkeeper kit, made under your label in Sialkot, Pakistan, from ${FOOTBALL_KIT_MINIMUM} kits. See the jerseys in 3D.`,
     eyebrow: `[ Football Kit · From ${FOOTBALL_KIT_MINIMUM} kits ]`,
     heading: 'Custom football kits,',
-    headingAccent: 'made to your spec.',
+    headingAccent: 'made in Pakistan.',
     lede: `RUN APPAREL is a football kit manufacturer in Sialkot, Pakistan, making soccer kits for clubs under your own label. Orders start at ${FOOTBALL_KIT_MINIMUM} kits, and you can typically split that minimum across sizes. A sample usually takes ${SAMPLE_DAYS} working days.`,
     makesHeading: 'What we make for clubs',
     makes: [
@@ -698,7 +746,13 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'How a kit order works',
-    questions: [...FOOTBALL_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...FOOTBALL_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Have a club that needs kit?',
     productLine: { words: /\b(?:soccer|scrimmage)\b/i },
     garmentsLede:

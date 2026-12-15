@@ -84,10 +84,13 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 
 /**
- * The minimum-order guide's new title and description, "Minimum Order for Private Label Clothing"
- * (owner, 11 Dec 2026, `STANDARD_MINIMUM` in `companyFacts.ts`), on the journal.
+ * Non-activewear buyer pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
+ * (2026-12-15): updated EN/RU titles, headings, shared shipping/import-duty FAQs, and accessories
+ * FAQs across buyer pages (and `/journal` which references buyer pages). Measured `Asia/Karachi`
+ * time from `date`. Replaced `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00) and
+ * `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00).
  */
-const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
+const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
 
 /**
  * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
@@ -98,12 +101,6 @@ const MINIMUM_GUIDE_TITLE = '2026-12-11T09:54:48+05:00'
  * `MOBILE_CONTACT_ROUTING` (2026-12-13T01:20:00+05:00).
  */
 const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
-
-/**
- * Buyer-page internal linking merged with `#732` hero WhatsApp CTA and `#inquiry-family-*` links
- * on `FamilyLanding.tsx` (2026-12-14). Measured `Asia/Karachi` time from `date`.
- */
-const BUYER_PAGE_LINKING_MERGED = '2026-12-14T18:05:44+05:00'
 
 /**
  * Top three guides snippet and targeted body copy upgrade (2026-12-14): /guides cards list the
@@ -154,55 +151,57 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // from `date`. Before: 2026-12-13T01:47:54+05:00, and 21 Nov 2026 (ProductsFilm.tsx play() guard,
   // 2026-11-21T17:25:21+05:00).
   '/products': page('2026-12-14T15:45:43+05:00', '3ceaae3f141d', RU_LAUNCH, '7bf406ffedc5'),
-  // 14 Dec 2026: merged product-line chips in "Other ranges" and Buyer Library guides on the 5
-  // family buyer pages (`BUYER_PAGE_LINKING`, 2026-12-14T08:41:41+05:00) with hero WhatsApp CTA
-  // and allowlisted `#inquiry-family-*` inquiry links (#732, `INQUIRY_CTAS_MERGED`,
-  // 2026-12-13T01:12:17+05:00). Before: `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` /
-  // `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
+  // 15 Dec 2026: updated EN/RU titles, headings, shared shipping/import-duty FAQs, and accessories
+  // FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`, 2026-12-15T08:40:27+05:00). Before:
+  // `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00), `BUYER_PAGE_LINKING`
+  // (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING` (2026-12-14T16:19:50+00:00),
+  // `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00), `MOBILE_CONTACT_ROUTING` /
+  // `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    BUYER_PAGE_LINKING_MERGED,
-    'd2d80e408d78',
-    RU_BUYER_PAGE_LINKING,
-    '4371190eed16',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    'd441371c21d1',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    'ccaabadb2e29',
   ),
-  // 14 Dec 2026: merged buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`) with #759
-  // EN/RU activewear Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T18:06:02+05:00;
-  // RU updated in #759 commit c915a173, then #779 commit 98f093a9).
+  // 15 Dec 2026: shared shipping and import-duty FAQs updated (`NON_ACTIVEWEAR_SEO_FAQS`). Before:
+  // merged buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`) with #759 EN/RU activewear
+  // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
+  // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    '2026-12-14T19:35:16+05:00',
-    'e917c615d96f',
-    RU_BUYER_PAGE_LINKING,
-    '211d6490cee6',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    'c56bf0b457a7',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '690c583de620',
   ),
   '/custom-outerwear-manufacturer': page(
-    BUYER_PAGE_LINKING_MERGED,
-    'c675c1e715cf',
-    RU_BUYER_PAGE_LINKING,
-    '9733a06209d7',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '96419d454e14',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '24450e39217e',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    BUYER_PAGE_LINKING_MERGED,
-    '58e26ca73712',
-    RU_BUYER_PAGE_LINKING,
-    '63a4cb34f8ad',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '6761185c75c1',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '57544659f50e',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    BUYER_PAGE_LINKING_MERGED,
-    'a95b776fc21d',
-    RU_BUYER_PAGE_LINKING,
-    '8fd634643e3c',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '5c32a23a683d',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '6a03a01f7663',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    BUYER_PAGE_LINKING_MERGED,
-    'c6de0e6789ed',
-    RU_BUYER_PAGE_LINKING,
-    '3a2986d2f32d',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    'f8384d4ad9fe',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '43184fe70279',
   ),
   '/custom-football-kit-manufacturer': page(
-    BUYER_PAGE_LINKING_MERGED,
-    '10e778cea3e8',
-    RU_BUYER_PAGE_LINKING,
-    '047cd91c40f5',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '516ea87e7249',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '9c59894d60af',
   ),
   // 2026-12-14: fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
   // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS); before: GUIDE_HEADLINES_AND_JSONLD
@@ -245,7 +244,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '3261d6a2bd21',
   ),
   '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
-  '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea', RU_LAUNCH, 'fda027631a9d'),
+  '/journal': page(NON_ACTIVEWEAR_SEO_FAQS, 'e02936f8ed1f', RU_LAUNCH, 'fda027631a9d'),
   '/case-studies': page(LANG_TAGGING, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
   // 14 Dec 2026: merged `pageDescriptions.ts` (included in `/contact`'s fingerprint) aligned with
   // STANDARD_MINIMUM (2026-12-14T08:40:50+05:00; prior merge 2026-12-14T18:05:31+05:00) with shared

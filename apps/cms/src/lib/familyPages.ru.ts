@@ -24,8 +24,18 @@ const SHARED_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'Нет. Каждый заказ шьётся под заказчика. 3D-модели одежды на этой странице — образцы того, что мы можем сделать.',
   },
-  { question: 'Куда вы доставляете?', answer: 'По всему миру.' },
+  {
+    question: 'Куда вы доставляете?',
+    answer:
+      'По всему миру из Сиалкота, Пакистан: курьером, авиа- или морским фрахтом, либо заказ забирает ваш экспедитор. Даём цены на условиях EXW, FCA по запросу, FOB, CFR, CIF, DAP и DDP; к отгрузке прилагаются коммерческий инвойс, упаковочный лист, сертификат происхождения и авианакладная или коносамент.',
+  },
 ]
+
+const EXPORT_DUTY_QUESTION: FamilyPageQuestion = {
+  question: 'Кто платит ввозную пошлину при заказе из Пакистана?',
+  answer:
+    'При EXW, FCA, FOB, CFR, CIF и DAP пошлину платите вы, когда товар прибывает в вашу страну. При DDP — мы, и она входит в цену. Официальные ставки пошлин на шести рынках приведены в нашем руководстве «Пакистан, Китай или Турция: где шить спортивную одежду» (/ru/guides/pakistan-vs-china-vs-turkey).',
+}
 
 /** The same two questions for the accessory pages: a ball is no garment (owner, 2026-11-01). */
 const ACCESSORY_SHARED_QUESTIONS: readonly FamilyPageQuestion[] = SHARED_QUESTIONS.map((entry) => ({
@@ -225,6 +235,15 @@ const ACCESSORIES_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'Четыре футбольных мяча — Kaizen, MaxFly, KURA и ORBX, каждый в пяти цветах. Про сумки, кепки, носки и перчатки расскажите, что вам нужно, — и мы всё подробно обсудим.',
   },
+  {
+    question: 'Какая минимальная партия для сумок, кепок, носков и перчаток?',
+    answer: `Спортивные аксессуары изготавливаются от ${MINIMUM} изделий на модель — для сумок, кепок, носков, перчаток и футбольных мячей. Напишите, какие позиции и тиражи вам нужны, и мы рассчитаем каждую.`,
+  },
+  {
+    question: 'Можно ли выпустить сумки, кепки, носки и перчатки под нашим брендом?',
+    answer:
+      'Да. Каждый аксессуар изготавливается под заказ под вашей маркой — с вашим логотипом, цветами и индивидуальной упаковкой: навесными бирками, пакетами и коробками. Минимального объёма для индивидуальной упаковки нет.',
+  },
 ]
 
 /** The football kit page's questions (`FOOTBALL_QUESTIONS` in `familyPages.ts`), in Russian. */
@@ -269,11 +288,11 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
   {
     path: '/custom-teamwear-manufacturer',
     familySlug: 'teamwear-uniforms',
-    title: 'Контрактный пошив спортивной формы оптом',
+    title: 'Контрактный пошив командной формы в Пакистане',
     description: `Контрактный пошив командной формы оптом под СТМ в Пакистане: футбол, теннис, велоспорт. От ${STANDARD_MINIMUM} шт. на модель, первый заказ — ${MINIMUM} шт.`,
     eyebrow: `[ Командная форма · От ${STANDARD_MINIMUM} изделий на модель · пробная партия ${MINIMUM} ]`,
     heading: 'Спортивная форма для команд на заказ,',
-    headingAccent: 'по вашему ТЗ.',
+    headingAccent: 'пошив в Пакистане.',
     lede: `RUN APPAREL — контрактное производство спортивной формы оптом в Сиалкоте, Пакистан: шьём экипировку под СТМ. Партия — от ${STANDARD_MINIMUM} изделий на модель или пробный заказ в ${MINIMUM} изделий, минимальную партию обычно можно разделить по размерам. Образец обычно готов за ${SAMPLE_DAYS} рабочих дней.`,
     makesHeading: 'Что мы шьём для команд',
     makes: [
@@ -296,7 +315,13 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       { group: 'Водные виды спорта', garments: 'Неопреновые гидрокостюмы.' },
     ],
     stepsHeading: 'Как проходит заказ для команды',
-    questions: [...TEAMWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...TEAMWEAR_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Команде нужна форма?',
   },
   {
@@ -331,6 +356,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       ...ACTIVEWEAR_QUESTIONS,
       ...CLOTHING_QUESTIONS,
       FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
       ...SHARED_QUESTIONS,
     ],
     closingHeading: 'Нужно отшить коллекцию?',
@@ -338,11 +364,11 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
   {
     path: '/custom-outerwear-manufacturer',
     familySlug: 'outerwear',
-    title: 'Контрактный пошив курток и верхней одежды',
+    title: 'Контрактный пошив верхней одежды в Пакистане',
     description: `Контрактный пошив ветровок, софтшелла, флиса и кожаных курток оптом под СТМ в Пакистане. От ${STANDARD_MINIMUM} шт. на модель, первый заказ — ${MINIMUM} шт.`,
     eyebrow: `[ Верхняя одежда · От ${STANDARD_MINIMUM} изделий на модель · пробная партия ${MINIMUM} ]`,
     heading: 'Куртки и верхняя одежда на заказ,',
-    headingAccent: 'по вашему ТЗ.',
+    headingAccent: 'пошив в Пакистане.',
     lede: `RUN APPAREL — контрактное производство верхней одежды под СТМ в Сиалкоте, Пакистан. Выполняем контрактный пошив курток оптом по вашей спецификации от ${STANDARD_MINIMUM} изделий на модель; первый заказ можно начать с пробной партии в ${MINIMUM} изделий. Образец обычно готов за ${SAMPLE_DAYS} рабочих дней. Для точного попадания в Pantone вы заранее утверждаете выкраску.`,
     makesHeading: 'Что мы шьём из верхней одежды',
     makes: [
@@ -355,17 +381,23 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       { group: 'Кожа', garments: 'Куртки в стиле утилити.', garment: 'r-atj' },
     ],
     stepsHeading: 'Как проходит заказ',
-    questions: [...OUTERWEAR_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...OUTERWEAR_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Нужно сшить куртку?',
   },
   {
     path: '/private-label-casual-wear-manufacturer',
     familySlug: 'casual-wear',
-    title: 'Контрактный пошив повседневной одежды СТМ',
+    title: 'Пошив повседневной одежды СТМ в Пакистане',
     description: `Контрактное производство СТМ оптом в Пакистане: худи, костюмы, поло, футболки и стритвир. От ${STANDARD_MINIMUM} шт., пробный заказ — ${MINIMUM} шт.`,
     eyebrow: `[ Повседневная одежда · От ${STANDARD_MINIMUM} изделий на модель · пробная партия ${MINIMUM} ]`,
-    heading: 'Повседневная одежда под вашим брендом,',
-    headingAccent: 'по вашему ТЗ.',
+    heading: 'Повседневная одежда и стритвир,',
+    headingAccent: 'пошив в Пакистане.',
     lede: `RUN APPAREL — контрактное производство повседневной одежды под СТМ в Сиалкоте, Пакистан. Шьём худи, поло и стритвир оптом по вашему ТЗ от ${STANDARD_MINIMUM} изделий на модель; первый заказ можно начать с пробной партии в ${MINIMUM} изделий. Образец обычно готов за ${SAMPLE_DAYS} рабочих дней, а его стоимость засчитывается в серийный заказ.`,
     makesHeading: 'Что мы шьём из повседневной одежды',
     makes: [
@@ -381,17 +413,23 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'Как проходит заказ',
-    questions: [...CASUAL_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...CASUAL_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Нужно отшить коллекцию?',
   },
   {
     path: '/custom-sports-accessories-manufacturer',
     familySlug: 'sports-accessories',
-    title: 'Спортивные аксессуары оптом под СТМ',
+    title: 'Спортивные сумки и кепки СТМ из Пакистана',
     description: `Контрактное производство спортивных аксессуаров СТМ оптом в Пакистане: мячи, сумки, кепки, носки и перчатки от ${MINIMUM} шт. Четыре мяча — в 3D.`,
     eyebrow: `[ Спортивные аксессуары · От ${MINIMUM} изделий на модель ]`,
-    heading: 'Спортивные аксессуары на заказ,',
-    headingAccent: 'под вашим брендом.',
+    heading: 'Спортивные сумки, кепки и аксессуары,',
+    headingAccent: 'под СТМ в Пакистане.',
     headingWideWord: true,
     lede: `RUN APPAREL — контрактное производство спортивных аксессуаров оптом под СТМ в Сиалкоте, Пакистан, от ${MINIMUM} изделий на модель: детали, которые завершают комплект под вашим брендом.`,
     makesHeading: 'Что мы делаем',
@@ -407,7 +445,12 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       { group: 'Носки и перчатки', garments: '', plain: true },
     ],
     stepsHeading: 'Как проходит заказ аксессуаров',
-    questions: [...ACCESSORIES_QUESTIONS, FILES_QUESTION, ...ACCESSORY_SHARED_QUESTIONS],
+    questions: [
+      ...ACCESSORIES_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...ACCESSORY_SHARED_QUESTIONS,
+    ],
     closingHeading: 'Нужно завершить комплект?',
     garmentsLede:
       'У каждого изделия ниже есть своя 3D-страница. Поворачивайте, приближайте, проверяйте принт и спецификацию. Поделитесь ссылкой с командой, прежде чем кто-то заплатит за образец.',
@@ -419,7 +462,7 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
     description: `Контрактное производство футбольных мячей СТМ оптом в Пакистане от ${MINIMUM} шт. Четыре мяча размера 5, 12–32 панели, сборка в четыре этапа. Всё в 3D.`,
     eyebrow: `[ Футбольные мячи · От ${MINIMUM} изделий на модель ]`,
     heading: 'Футбольные мячи на заказ,',
-    headingAccent: 'по вашему ТЗ.',
+    headingAccent: 'из Пакистана.',
     lede: `${BALL_LINEAGE_RU} RUN APPAREL — контрактное производство матчевых и тренировочных футбольных мячей оптом под СТМ в Сиалкоте, Пакистан; заказ — от ${MINIMUM} штук. Поверните любой из наших четырёх мячей в 3D, проверьте каждую панель и скажите, что изменить: логотип, цвета, дизайн, материалы или размер.`,
     makesHeading: 'Что можно изменить',
     makes: [
@@ -442,7 +485,12 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'Как проходит заказ мячей',
-    questions: [...BALL_QUESTIONS, FILES_QUESTION, ...ACCESSORY_SHARED_QUESTIONS],
+    questions: [
+      ...BALL_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...ACCESSORY_SHARED_QUESTIONS,
+    ],
     closingHeading: 'Нужно сделать мяч?',
     productLine: { words: /\bball\b/i },
     garmentsLede:
@@ -451,11 +499,11 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
   {
     path: '/custom-football-kit-manufacturer',
     familySlug: 'teamwear-uniforms',
-    title: 'Контрактный пошив футбольной формы оптом',
+    title: 'Пошив футбольной формы оптом в Пакистане',
     description: `Контрактный пошив футбольной формы оптом под СТМ в Пакистане: джерси, шорты и вратарские комплекты от ${FOOTBALL_KIT_MINIMUM} комплектов. Джерси — в 3D.`,
     eyebrow: `[ Футбольная форма · От ${FOOTBALL_KIT_MINIMUM} комплектов ]`,
     heading: 'Футбольная форма на заказ,',
-    headingAccent: 'по вашему ТЗ.',
+    headingAccent: 'пошив в Пакистане.',
     lede: `RUN APPAREL — контрактное производство футбольной формы оптом под СТМ в Сиалкоте, Пакистан: шьём экипировку для клубов под вашим брендом. Заказ — от ${FOOTBALL_KIT_MINIMUM} комплектов, минимальную партию обычно можно разделить по размерам. Образец обычно готов за ${SAMPLE_DAYS} рабочих дней.`,
     makesHeading: 'Что мы шьём для клубов',
     makes: [
@@ -478,7 +526,13 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
       },
     ],
     stepsHeading: 'Как проходит заказ формы',
-    questions: [...FOOTBALL_QUESTIONS, ...CLOTHING_QUESTIONS, FILES_QUESTION, ...SHARED_QUESTIONS],
+    questions: [
+      ...FOOTBALL_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
     closingHeading: 'Клубу нужна форма?',
     productLine: { words: /\b(?:soccer|scrimmage)\b/i },
     garmentsLede:
