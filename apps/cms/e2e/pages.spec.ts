@@ -43,7 +43,7 @@ const PAGES = [
   {
     path: '/custom-teamwear-manufacturer',
     name: 'teamwear buyer page',
-    heading: /Custom teamwear and team uniforms/i,
+    heading: /Private label teamwear and uniforms/i,
   },
   {
     path: '/custom-activewear-manufacturer',
@@ -53,12 +53,12 @@ const PAGES = [
   {
     path: '/custom-outerwear-manufacturer',
     name: 'outerwear buyer page',
-    heading: /Custom jackets and outerwear/i,
+    heading: /Private label jackets and outerwear/i,
   },
   {
     path: '/private-label-casual-wear-manufacturer',
     name: 'casual wear buyer page',
-    heading: /Private label casual wear/i,
+    heading: /Private label streetwear and casual wear/i,
   },
   { path: '/guides', name: 'guides index', heading: /Buyer guides/i },
   {
@@ -75,7 +75,7 @@ const PAGES = [
   {
     path: '/custom-sports-accessories-manufacturer',
     name: 'accessories buyer page',
-    heading: /Custom sports accessories/i,
+    heading: /Custom sports bags, caps and accessories/i,
   },
   {
     path: '/custom-football-kit-manufacturer',
@@ -877,7 +877,7 @@ test.describe('the teamwear buyer page, as a search engine receives it', () => {
   }) => {
     const html = await (await request.get(PATH)).text()
     expect(html).toMatch(
-      /<title>Custom Teamwear &amp; Team Uniform Manufacturer | RUN APPAREL<\/title>/,
+      /<title>Private Label Teamwear Manufacturer Pakistan \| RUN APPAREL<\/title>/,
     )
     expect(html.match(/<h1\b/g) ?? []).toHaveLength(1)
     expect(html).toMatch(/<link rel="canonical" href="[^"]*\/custom-teamwear-manufacturer"/)
