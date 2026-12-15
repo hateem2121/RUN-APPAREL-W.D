@@ -14,9 +14,18 @@ import {
   seeAllInCategoryLabel,
   type ViewerApiSuccess,
 } from '@run-apparel/shared'
+import { translateColourNameRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { PREVIEW_RU } from './preview.ru'
 import { richTextParagraphs } from './richText'
+import {
+  translateCustomisationIntroRu,
+  translateCustomisationStepRu,
+  translateFabricCompositionRu,
+  translateFitRu,
+  translateGsmRu,
+  translatePerformanceFeatureRu,
+} from './specs.ru'
 
 /**
  * What a shared link should say, for one garment in one colourway.
@@ -180,14 +189,20 @@ function buildTitle(pageTitle: string): string {
  */
 function buildDescription(payload: ViewerApiSuccess, lang: Locale = 'en'): string {
   const p = payload.product
-  const colour = payload.selectedColourway.displayName.trim()
-  const fabric = [p.fabricComposition.trim(), p.gsm.trim()].filter(Boolean).join(', ')
+  const ru = lang === 'ru'
+  const rawColour = payload.selectedColourway.displayName.trim()
+  const colour = ru ? translateColourNameRu(rawColour).text : rawColour
+  const fit = ru ? translateFitRu(p.garmentFit).text : p.garmentFit.trim()
+  const composition = ru
+    ? translateFabricCompositionRu(p.fabricComposition).text
+    : p.fabricComposition.trim()
+  const gsm = ru ? translateGsmRu(p.gsm).text : p.gsm.trim()
+  const fabric = [composition, gsm].filter(Boolean).join(', ')
   // No category since 2026-09-16 (owner decision, FI-01). It cost 22 characters on the
   // longest pages, and the page's structured data still carries it.
-  const specs = [p.garmentFit.trim(), fabric].filter(Boolean).join(' · ')
+  const specs = [fit, fabric].filter(Boolean).join(' · ')
   const count = payload.colourways.length
   // "3D coming soon" (2026-10-08): a page with no model must not promise one in a link preview.
-  const ru = lang === 'ru'
   const tail = p.modelComingSoon
     ? count > 1
       ? ru
@@ -258,7 +273,8 @@ function pickImage(
   // "<name> in <colour>", or the CMS's own description, in English on every page; the CMS types
   // its picture descriptions in English, so they serve the English page only.
   const colour = selected.displayName.trim()
-  const russianAlt = colour ? PREVIEW_RU.imageAlt(name, colour) : name
+  const ruColour = translateColourNameRu(colour).text
+  const russianAlt = ruColour ? PREVIEW_RU.imageAlt(name, ruColour) : name
   const englishAlt = selected.altText.trim() || `${name} in ${selected.displayName}`.trim() || name
   const ru = lang === 'ru'
   const alt = ru ? russianAlt : englishAlt
@@ -396,7 +412,15 @@ function buildCrawlerBody(
   parts.push(`<h1>${esc(p.productName.trim())}</h1>`)
   const colour = selected.displayName.trim()
   if (colour) {
-    parts.push(`<p>${ru ? PREVIEW_RU.shownIn(esc(colour)) : `Shown in ${esc(colour)}.`}</p>`)
+    if (ru) {
+      const ruColour = translateColourNameRu(colour)
+      const colourHtml = ruColour.translated
+        ? esc(ruColour.text)
+        : `<span lang="en">${esc(ruColour.text)}</span>`
+      parts.push(`<p>${PREVIEW_RU.shownIn(colourHtml)}</p>`)
+    } else {
+      parts.push(`<p>Shown in ${esc(colour)}.</p>`)
+    }
   }
 
   if (image) {
@@ -410,25 +434,58 @@ function buildCrawlerBody(
   const description = ((ru && p.shortDescriptionRu) || p.shortDescription).trim()
   if (description) parts.push(`<p>${esc(description)}</p>`)
 
-  const specs: Array<[string, string]> = [
-    [ru ? PREVIEW_RU.fabricComposition : 'Fabric composition', p.fabricComposition.trim()],
-    [ru ? PREVIEW_RU.weight : 'Weight', p.gsm.trim()],
-    [ru ? PREVIEW_RU.fit : 'Fit', p.garmentFit.trim()],
-    [ru ? PREVIEW_RU.performance : 'Performance features', p.performanceFeatures.join(', ').trim()],
-  ]
-  const rows = specs
-    .filter(([, value]) => value)
-    .map(([name, value]) => `<dt>${name}</dt><dd>${esc(value)}</dd>`)
+  const rows: string[] = []
+  const addSpecRow = (name: string, value: string, translated = true) => {
+    if (!value) return
+    const attr = ru && !translated ? ' lang="en"' : ''
+    rows.push(`<dt>${name}</dt><dd${attr}>${esc(value)}</dd>`)
+  }
+  if (ru) {
+    const comp = translateFabricCompositionRu(p.fabricComposition)
+    addSpecRow(PREVIEW_RU.fabricComposition, comp.text, comp.translated)
+    const weight = translateGsmRu(p.gsm)
+    addSpecRow(PREVIEW_RU.weight, weight.text, weight.translated)
+    const fit = translateFitRu(p.garmentFit)
+    addSpecRow(PREVIEW_RU.fit, fit.text, fit.translated)
+    const features = p.performanceFeatures
+      .map((feature) => feature.trim())
+      .filter(Boolean)
+      .map((feature) => translatePerformanceFeatureRu(feature))
+    if (features.length > 0) {
+      if (features.every((feature) => !feature.translated)) {
+        rows.push(
+          `<dt>${PREVIEW_RU.performance}</dt><dd lang="en">${esc(features.map((feature) => feature.text).join(', '))}</dd>`,
+        )
+      } else {
+        const rendered = features
+          .map((feature) =>
+            feature.translated ? esc(feature.text) : `<span lang="en">${esc(feature.text)}</span>`,
+          )
+          .join(', ')
+        rows.push(`<dt>${PREVIEW_RU.performance}</dt><dd>${rendered}</dd>`)
+      }
+    }
+  } else {
+    addSpecRow('Fabric composition', p.fabricComposition.trim())
+    addSpecRow('Weight', p.gsm.trim())
+    addSpecRow('Fit', p.garmentFit.trim())
+    addSpecRow('Performance features', p.performanceFeatures.join(', ').trim())
+  }
   if (rows.length > 0) parts.push(`<dl>${rows.join('')}</dl>`)
 
   // Each colour is its own page with its own canonical address; these links are how a
   // robot that arrived on one colour finds the rest.
   const colours = payload.colourways
     .filter((c) => c.slug && c.displayName.trim())
-    .map(
-      (c) =>
-        `<li><a href="${esc(`${origin}${buildViewerPath(p.slug, c.slug, prefix)}`)}">${esc(c.displayName.trim())}</a></li>`,
-    )
+    .map((c) => {
+      const href = esc(`${origin}${buildViewerPath(p.slug, c.slug, prefix)}`)
+      if (ru) {
+        const ruColour = translateColourNameRu(c.displayName)
+        const attr = ruColour.translated ? '' : ' lang="en"'
+        return `<li><a href="${href}"${attr}>${esc(ruColour.text)}</a></li>`
+      }
+      return `<li><a href="${href}">${esc(c.displayName.trim())}</a></li>`
+    })
   if (colours.length > 1) {
     parts.push(`<h2>${ru ? PREVIEW_RU.colourways : 'Colorways'}</h2><ul>${colours.join('')}</ul>`)
   }
@@ -448,10 +505,26 @@ function buildCrawlerBody(
     .filter((step) => step.title || step.body)
   if (intro.length > 0 || steps.length > 0) {
     parts.push(`<h2>${ru ? PREVIEW_RU.fromIdea : 'From idea to production.'}</h2>`)
-    for (const paragraph of intro) parts.push(`<p>${esc(paragraph)}</p>`)
+    for (const paragraph of intro) {
+      if (ru) {
+        const mapped = translateCustomisationIntroRu(paragraph)
+        const attr = mapped.translated ? '' : ' lang="en"'
+        parts.push(`<p${attr}>${esc(mapped.text)}</p>`)
+      } else {
+        parts.push(`<p>${esc(paragraph)}</p>`)
+      }
+    }
     if (steps.length > 0) {
       const items = steps.map((step) => {
         const value = Number.isInteger(step.number) ? ` value="${step.number}"` : ''
+        if (ru) {
+          const mapped = translateCustomisationStepRu(step)
+          const titleAttr = mapped.title.translated ? '' : ' lang="en"'
+          const bodyAttr = mapped.body.translated ? '' : ' lang="en"'
+          const title = mapped.title.text ? `<h3${titleAttr}>${esc(mapped.title.text)}</h3>` : ''
+          const body = mapped.body.text ? `<p${bodyAttr}>${esc(mapped.body.text)}</p>` : ''
+          return `<li${value}>${title}${body}</li>`
+        }
         const title = step.title ? `<h3>${esc(step.title)}</h3>` : ''
         const body = step.body ? `<p>${esc(step.body)}</p>` : ''
         return `<li${value}>${title}${body}</li>`

@@ -1,12 +1,20 @@
-import type { ViewerApiSuccess, ViewerColourway, ViewerMediaAsset } from '@run-apparel/shared'
+import {
+  COLOUR_FAMILIES,
+  COLOUR_NAME_STYLES,
+  type ViewerApiSuccess,
+  type ViewerColourway,
+  type ViewerMediaAsset,
+} from '@run-apparel/shared'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { WORDS_RU } from '../src/lib/words.ru'
+import { COLOUR_NAMES_RU, translateColourNameRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { MAX_DESCRIPTION, REWRITTEN_META, buildPreview } from './preview'
 import { PREVIEW_RU } from './preview.ru'
+import { hasEnglishWords } from './specs.ru'
 
 /**
  * The link-preview decisions, tested on plain objects.
@@ -1070,13 +1078,44 @@ describe('buildPreview — the Russian garment page', () => {
     expect(buildPreview(payload({}), { origin: ORIGIN, cards: CARDS }).alternates).toBeNull()
   })
 
-  it('describes the page in Russian and keeps the CMS words and the colour', () => {
+  it('describes the page in Russian with translated specs, GSM as г/м², and Russian colourway within 160 chars', () => {
     const preview = ru(payload({}))
     expect(preview.description).toMatch(CYRILLIC)
-    expect(preview.description).toContain('Расцветка: Wine.')
-    expect(preview.description).toContain('Race fit')
+    expect(preview.description).toContain('Расцветка: Винный.')
+    expect(preview.description).toContain('Гоночная посадка')
+    expect(preview.description).toContain('80% переработанный полиэстер / 20% эластан')
+    expect(preview.description).toContain('160\u00a0г/м²')
+    expect(preview.description).not.toMatch(/Race fit|recycled polyester|elastane|GSM|Wine/)
     expect(preview.description.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
     expect(en(payload({})).description).not.toMatch(CYRILLIC)
+  })
+
+  it('keeps the Russian colourway named when long specs force truncation within 160 chars', () => {
+    const claret = colourway({ slug: 'wine', displayName: 'Claret Red' })
+    const puck = colourway({
+      slug: 'black',
+      displayName: 'Puck Black',
+      sequence: 2,
+      isDefault: false,
+    })
+    const product = {
+      garmentType: 'Cycling Skinsuit',
+      productCode: 'R-XPS',
+      garmentFit: 'Athletic fit with ergonomic panel design',
+      fabricComposition: 'Shell: 100% Textured Woven Polyester / Lining: 100% Polyester Taffeta',
+      gsm: '220-260 GSM',
+    }
+    const a = ru(
+      payload({ product, colourways: [claret, puck], selectedColourway: claret }),
+    ).description
+    const b = ru(
+      payload({ product, colourways: [claret, puck], selectedColourway: puck }),
+    ).description
+    expect(a.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+    expect(b.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+    expect(a).toContain('Расцветка: Бордовый кларет.')
+    expect(b).toContain('Расцветка: Шайба чёрный.')
+    expect(a).not.toBe(b)
   })
 
   it('titles the page with the Russian garment type when it has one', () => {
@@ -1133,15 +1172,15 @@ describe('buildPreview — the Russian garment page', () => {
 
   // 29 Nov 2026 (AI-mistake audit): a shared link's card and the robot copy described the picture
   // in English on the Russian page, "<name> in <colour>" or the CMS's English description.
-  it('describes the picture in Russian on the Russian page, and as typed on the English one', () => {
+  it('describes the picture in Russian with translated colourway on the Russian page, and as typed on the English one', () => {
     const card = ru(payload({}))
-    expect(card.image!.alt).toBe('Velocity Performance Skinsuit, расцветка Wine')
-    expect(card.bodyHtml).toContain('alt="Velocity Performance Skinsuit, расцветка Wine"')
+    expect(card.image!.alt).toBe('Velocity Performance Skinsuit, расцветка Винный')
+    expect(card.bodyHtml).toContain('alt="Velocity Performance Skinsuit, расцветка Винный"')
     // With no card drawn yet the poster is used, and its English description is skipped too.
     const butter = colourway({ displayName: 'Butter', slug: 'butter' })
     const poster = ru(payload({ colourways: [butter], selectedColourway: butter }))
     expect(poster.image!.url).toBe(BASE_POSTER.url)
-    expect(poster.image!.alt).toBe('Velocity Performance Skinsuit, расцветка Butter')
+    expect(poster.image!.alt).toBe('Velocity Performance Skinsuit, расцветка Сливочный')
     // A colour with no name yet: the garment's name alone, never a dangling «, расцветка».
     const unnamed = colourway({ displayName: '', slug: 'unnamed' })
     expect(ru(payload({ colourways: [unnamed], selectedColourway: unnamed })).image!.alt).toBe(
@@ -1150,6 +1189,157 @@ describe('buildPreview — the Russian garment page', () => {
     // NEGATIVE CONTROL: the English page keeps the CMS's own words.
     expect(en(payload({})).image!.alt).toBe('Velocity Performance Skinsuit in Wine')
     expect(en(payload({})).image!.alt).not.toMatch(CYRILLIC)
+  })
+
+  it('covers every base colour family and all four category palettes in COLOUR_NAMES_RU', () => {
+    for (const family of COLOUR_FAMILIES) {
+      const result = translateColourNameRu(family)
+      expect(result.translated, `missing Russian for base colour "${family}"`).toBe(true)
+      expect(result.text).toMatch(CYRILLIC)
+    }
+    for (const [category, palette] of Object.entries(COLOUR_NAME_STYLES)) {
+      for (const displayName of Object.values(palette)) {
+        const result = translateColourNameRu(displayName)
+        expect(
+          result.translated,
+          `missing Russian for ${category} colourway "${displayName}"`,
+        ).toBe(true)
+        expect(result.text).toMatch(CYRILLIC)
+        expect(COLOUR_NAMES_RU[displayName.toLowerCase()]).toBeTruthy()
+      }
+    }
+    // Compound colourway names separated by '/' translate each half.
+    expect(translateColourNameRu('Bottle Green / Mint')).toEqual({
+      text: 'Бутылочный зеленый / Мятный',
+      translated: true,
+    })
+  })
+
+  it('emits Russian specs, colourway link labels, and standard customisation copy in buildCrawlerBody', () => {
+    const p = payload({
+      product: {
+        shortDescription: 'A cycling skinsuit.',
+        shortDescriptionRu: 'Велокомбинезон.',
+        garmentFit: 'Race fit',
+        fabricComposition: '80% recycled polyester / 20% elastane',
+        gsm: '160 GSM',
+        performanceFeatures: ['Moisture management', 'Four-way stretch'],
+        customisationIntroHtml:
+          '<p>Send us a finished design, a tech pack, artwork, a reference image — or simply an idea. Our team develops it with you into a production-ready garment.</p>',
+        customisationSteps: [
+          {
+            number: 1,
+            title: 'SHARE YOUR STARTING POINT',
+            body: 'A finished design, a tech pack, artwork, a reference image, or simply an idea — every project starts from wherever you are.',
+          },
+          {
+            number: 2,
+            title: 'DEFINE THE PRODUCT',
+            body: 'Together we lock the fabric, color, fit, trims and performance details around your brief.',
+          },
+        ],
+      },
+      colourways: [
+        colourway({ slug: 'wine', displayName: 'Claret Red' }),
+        colourway({ slug: 'black', displayName: 'Puck Black', sequence: 2, isDefault: false }),
+      ],
+    })
+    const html = ru(p).bodyHtml
+    expect(html).toContain('<p>Расцветка: Бордовый кларет.</p>')
+    expect(html).toContain(
+      '<dt>Состав ткани</dt><dd>80% переработанный полиэстер / 20% эластан</dd>',
+    )
+    expect(html).toContain('<dt>Плотность</dt><dd>160\u00a0г/м²</dd>')
+    expect(html).toContain('<dt>Посадка</dt><dd>Гоночная посадка</dd>')
+    expect(html).toContain(
+      '<dt>Функциональные свойства</dt><dd>Отвод влаги, Эластичность в четырёх направлениях</dd>',
+    )
+    expect(html).toContain(`<a href="${SITE}/ru/products/n001/wine">Бордовый кларет</a>`)
+    expect(html).toContain(`<a href="${SITE}/ru/products/n001/black">Шайба чёрный</a>`)
+    expect(html).toContain('<h2>От идеи до производства.</h2>')
+    expect(html).toContain('<h3>ПОДЕЛИТЕСЬ ИСХОДНЫМИ МАТЕРИАЛАМИ</h3>')
+    expect(html).toContain('<h3>ОПРЕДЕЛИТЕ ХАРАКТЕРИСТИКИ ИЗДЕЛИЯ</h3>')
+    expect(html).not.toContain('lang="en"')
+  })
+
+  it('wraps unmapped bespoke English specs, colourways, and customisation paragraphs in lang="en" (with negative control)', () => {
+    const p = payload({
+      product: {
+        shortDescription: 'Bespoke English description.',
+        shortDescriptionRu: 'Описание на русском.',
+        garmentFit: 'Bespoke sculpted silhouette',
+        fabricComposition: '92% Proprietary Tri-Blend / 8% Silver Thread',
+        gsm: '210 heavy weave',
+        performanceFeatures: ['Moisture management', 'Custom laser-perforated gusset'],
+        customisationIntroHtml:
+          '<p>We work as a bespoke motorsport suit manufacturer for factory teams.</p>',
+        customisationSteps: [
+          {
+            number: 1,
+            title: 'BESPOKE TELEMETRY BRIEF',
+            body: 'Send FIA homologation drawings for approval.',
+          },
+        ],
+      },
+      colourways: [
+        colourway({ slug: 'custom-one', displayName: 'Solar Flare Metallic' }),
+        colourway({ slug: 'wine', displayName: 'Wine', sequence: 2, isDefault: false }),
+      ],
+    })
+    const html = ru(p).bodyHtml
+    expect(html).toContain('<p>Расцветка: <span lang="en">Solar Flare Metallic</span>.</p>')
+    expect(html).toContain(
+      '<dt>Состав ткани</dt><dd lang="en">92% Proprietary Tri-Blend / 8% Silver Thread</dd>',
+    )
+    expect(html).toContain('<dt>Плотность</dt><dd lang="en">210 heavy weave</dd>')
+    expect(html).toContain('<dt>Посадка</dt><dd lang="en">Bespoke sculpted silhouette</dd>')
+    expect(html).toContain(
+      '<dt>Функциональные свойства</dt><dd>Отвод влаги, <span lang="en">Custom laser-perforated gusset</span></dd>',
+    )
+    expect(html).toContain(
+      `<a href="${SITE}/ru/products/n001/custom-one" lang="en">Solar Flare Metallic</a>`,
+    )
+    expect(html).toContain(`<a href="${SITE}/ru/products/n001/wine">Винный</a>`)
+    expect(html).toContain(
+      '<p lang="en">We work as a bespoke motorsport suit manufacturer for factory teams.</p>',
+    )
+    expect(html).toContain('<h3 lang="en">BESPOKE TELEMETRY BRIEF</h3>')
+    expect(html).toContain('<p lang="en">Send FIA homologation drawings for approval.</p>')
+
+    // Helper: extracts text inside spec values, colourway links, and customisation blocks
+    // that is NOT inside an element carrying lang="en".
+    const untaggedEnglishLeakage = (bodyHtml: string): string[] => {
+      const doc = new DOMParser().parseFromString(bodyHtml, 'text/html')
+      const leaks: string[] = []
+      const targets = doc.querySelectorAll('dl dd, ul a, ol h3, ol p, article > p')
+      for (const el of Array.from(targets)) {
+        if (el.closest('[lang="en"]')) continue
+        // Skip brand/product code/contact link paragraphs
+        const text = Array.from(el.childNodes)
+          .filter(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE ||
+              (node.nodeType === Node.ELEMENT_NODE &&
+                (node as Element).getAttribute('lang') !== 'en'),
+          )
+          .map((node) => node.textContent ?? '')
+          .join(' ')
+          .replace(/RUN APPAREL|N001/g, '')
+          .trim()
+        if (hasEnglishWords(text)) leaks.push(text)
+      }
+      return leaks
+    }
+
+    // Properly tagged Russian body has zero untagged English leakage.
+    expect(untaggedEnglishLeakage(html)).toEqual([])
+
+    // NEGATIVE CONTROL: stripping lang="en" from an unmapped English value causes the check to fail.
+    const leakedHtml = html.replace(
+      '<dd lang="en">Bespoke sculpted silhouette</dd>',
+      '<dd>Bespoke sculpted silhouette</dd>',
+    )
+    expect(untaggedEnglishLeakage(leakedHtml)).toContain('Bespoke sculpted silhouette')
   })
 
   it('says the picture the way the garment page itself says it', () => {
@@ -1205,7 +1395,7 @@ describe('buildPreview — what robots and link cards read, word for word', () =
 
   it('gives the Russian robot copy its colour line, fact labels and "see all" link in Russian', () => {
     const body = ru(payload({ related })).bodyHtml
-    expect(body).toContain(`<p>${PREVIEW_RU.shownIn('Wine')}</p>`)
+    expect(body).toContain(`<p>${PREVIEW_RU.shownIn('Винный')}</p>`)
     expect(body).not.toContain('Shown in')
     expect(body).toContain(`<dt>${PREVIEW_RU.fit}</dt>`)
     expect(body).not.toContain('<dt>Fit</dt>')

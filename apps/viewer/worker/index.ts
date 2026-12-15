@@ -564,13 +564,17 @@ export default {
       ) {
         return response
       }
+      const shell =
+        request.method === 'HEAD'
+          ? response
+          : withPageLanguage(response, pageLanguage(url.pathname))
       return withCompression(
         request,
         withDocumentIsolation(
-          new Response(request.method === 'HEAD' ? null : response.body, {
+          new Response(request.method === 'HEAD' ? null : shell.body, {
             status: 404,
             statusText: 'Not Found',
-            headers: applyCrawlerCacheHeaders(new Headers(response.headers)),
+            headers: applyCrawlerCacheHeaders(new Headers(shell.headers)),
           }),
         ),
       )
