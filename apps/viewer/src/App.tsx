@@ -36,7 +36,11 @@ import { startActionBarHeight } from './lib/actionBarHeight'
 import { track } from './lib/analytics'
 import { type ViewerFetchFailure, ViewerFetchError, fetchViewerData } from './lib/api'
 import { diagnostic } from './lib/diagnostic'
-import { takeEmbeddedPayload } from './lib/embeddedPayload'
+import {
+  clearEmbeddedPayload,
+  readEmbeddedPayload,
+  takeEmbeddedPayload,
+} from './lib/embeddedPayload'
 import { type PictureRequest, pictureWaitLeft, waitForFirstPicture } from './lib/firstPicture'
 import { isFocusUnclaimed } from './lib/focusHandoff'
 import { PRELOADER_PICTURE_WAIT_MS } from './lib/motion'
@@ -119,8 +123,73 @@ const loadFooter = () => {
 }
 const LazyFooter = lazy(() => loadFooter().then((m) => ({ default: m.Footer })))
 
+interface InitialHydration {
+  state: AppState
+  crawlerCopy: boolean
+  hydratedRoute: { productSlug: string; colourSlug: string | null } | null
+  hydratedError: { product: string; variant: string; reason: string } | null
+}
+
+/**
+ * Pure initial-state hydration from `#viewer-payload` so `Stage` mounts on the very first
+ * render pass without an empty `{ kind: 'loading' }` commit. Does not remove the element or
+ * run side effects (URL rewrite, analytics, diagnostics), so React StrictMode double-invocation
+ * sees the exact same payload. Post-commit `useEffect` clears `#viewer-payload` and runs those
+ * side effects once.
+ */
+function hydrateInitialState(): InitialHydration {
+  const route = currentRoute()
+  if (!route) {
+    return {
+      state: { kind: 'loading' },
+      crawlerCopy: false,
+      hydratedRoute: null,
+      hydratedError: null,
+    }
+  }
+  const embedded = readEmbeddedPayload(viewerApiPath(route.productSlug, route.colourSlug))
+  if (!embedded) {
+    return {
+      state: { kind: 'loading' },
+      crawlerCopy: false,
+      hydratedRoute: null,
+      hydratedError: null,
+    }
+  }
+  if (isViewerApiError(embedded.payload)) {
+    return {
+      state: { kind: 'unavailable' },
+      crawlerCopy: embedded.forRobot,
+      hydratedRoute: route,
+      hydratedError: {
+        product: route.productSlug,
+        variant: route.colourSlug ?? '',
+        reason: embedded.payload.error ?? 'unknown',
+      },
+    }
+  }
+  const response = embedded.payload
+  const retired = response.requestedColourwayUnavailable
+  return {
+    state: {
+      kind: 'ready',
+      data: response,
+      selected: response.selectedColourway,
+      // `||`, not `??`, and deliberately — an empty string is the exact case
+      // being fixed here. See RETIRED_FALLBACK above.
+      retiredNotice: retired
+        ? response.fallbackMessage || response.product.retiredMessage || retiredFallback()
+        : null,
+    },
+    crawlerCopy: embedded.forRobot,
+    hydratedRoute: route,
+    hydratedError: null,
+  }
+}
+
 export default function App() {
-  const [state, setState] = useState<AppState>({ kind: 'loading' })
+  const [initial] = useState<InitialHydration>(hydrateInitialState)
+  const [state, setState] = useState<AppState>(() => initial.state)
   const stateRef = useRef(state)
   stateRef.current = state
   const loadControllerRef = useRef<AbortController | null>(null)
@@ -178,7 +247,7 @@ export default function App() {
    * stage shows the garment's picture and fetches no 3D file (`PosterReason` 'crawler' says why).
    * Set once and never cleared: a colourway change keeps the visitor a robot.
    */
-  const [crawlerCopy, setCrawlerCopy] = useState(false)
+  const [crawlerCopy, setCrawlerCopy] = useState<boolean>(() => initial.crawlerCopy)
 
   // Start fetching the footer chunk (JS + footer.css + footer-prompt.css) as soon as the app
   // mounts so Vite preloads it in parallel with the garment payload, before visitors scroll down.
@@ -272,10 +341,35 @@ export default function App() {
     }
   }, [cancelPendingLoad])
 
+  const initialHydrationCommittedRef = useRef(false)
   useEffect(() => {
+    if (initial.hydratedRoute) {
+      if (initialHydrationCommittedRef.current) return
+      initialHydrationCommittedRef.current = true
+      clearEmbeddedPayload()
+      if (initial.hydratedError) {
+        diagnostic('viewer-api-error', initial.hydratedError)
+        return
+      }
+      if (initial.state.kind === 'ready') {
+        const response = initial.state.data
+        const retired = response.requestedColourwayUnavailable
+        if (retired || initial.hydratedRoute.colourSlug === null) {
+          setColourwayUrl(response.product.slug, response.selectedColourway.slug, true)
+        }
+        if (retired) {
+          track('retired_colourway_fallback', { product: response.product.productCode })
+        }
+        if (loadedFor.current !== response.product.slug) {
+          loadedFor.current = response.product.slug
+          track('viewer_page_loaded', { product: response.product.productCode })
+        }
+      }
+      return
+    }
     void load()
     return () => cancelPendingLoad()
-  }, [load, cancelPendingLoad])
+  }, [initial, load, cancelPendingLoad])
 
   /**
    * The retry the unreachable screen offers — audit FA-P-05 ("there is no retry

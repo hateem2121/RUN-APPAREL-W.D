@@ -28,10 +28,54 @@
  */
 export const PICTURE_HEAD_START_MAX_MS = 2000
 
+/** Verified fast-link floor: `4g` with at least 5 Mbps downlink and at most 100 ms RTT. */
+export const FAST_CONNECTION_MIN_DOWNLINK_MBPS = 5
+export const FAST_CONNECTION_MAX_RTT_MS = 100
+
+export interface NetworkConnectionLike {
+  effectiveType?: string
+  downlink?: number
+  rtt?: number
+}
+
+function currentConnection(): NetworkConnectionLike | undefined {
+  if (typeof navigator === 'undefined') return undefined
+  return (navigator as { connection?: NetworkConnectionLike }).connection
+}
+
+/**
+ * True only when the Network Information API verifies a fast link (`4g`, downlink >= 5 Mbps,
+ * RTT <= 100 ms). Missing API (Safari, Firefox, privacy modes) or constrained links return
+ * false so the 2,000 ms poster head-start stays in place.
+ */
+export function isFastConnection(connection: NetworkConnectionLike | undefined): boolean {
+  if (!connection) return false
+  return (
+    connection.effectiveType === '4g' &&
+    typeof connection.downlink === 'number' &&
+    Number.isFinite(connection.downlink) &&
+    connection.downlink >= FAST_CONNECTION_MIN_DOWNLINK_MBPS &&
+    typeof connection.rtt === 'number' &&
+    Number.isFinite(connection.rtt) &&
+    connection.rtt <= FAST_CONNECTION_MAX_RTT_MS
+  )
+}
+
+/**
+ * Adaptive poster head-start ceiling: 0 ms on verified fast connections so the GLB transfer
+ * starts immediately alongside the poster, and `PICTURE_HEAD_START_MAX_MS` (2,000 ms) when
+ * `navigator.connection` is absent or reports a constrained link.
+ */
+export function pictureHeadStartMaxMs(
+  connection: NetworkConnectionLike | undefined = currentConnection(),
+): number {
+  return isFastConnection(connection) ? 0 : PICTURE_HEAD_START_MAX_MS
+}
+
 /**
  * Resolves once `picture` has arrived or failed, once `signal` aborts, or after `maxMs` —
- * whichever comes first; at once when there is no picture or it is already complete. Never
- * rejects: the model must start whatever happens to the picture.
+ * whichever comes first; at once when there is no picture, it is already complete, or `maxMs <= 0`.
+ * Never rejects: the model must start whatever happens to the picture.
  *
  * Checking `complete` and adding the listeners happen in one task, and `load` / `error` are
  * dispatched as tasks of their own, so a picture cannot finish in between and be missed.
@@ -39,9 +83,9 @@ export const PICTURE_HEAD_START_MAX_MS = 2000
 export function pictureHeadStart(
   picture: HTMLImageElement | null,
   signal: AbortSignal,
-  maxMs: number = PICTURE_HEAD_START_MAX_MS,
+  maxMs: number = pictureHeadStartMaxMs(),
 ): Promise<void> {
-  if (!picture || picture.complete || signal.aborted) return Promise.resolve()
+  if (!picture || picture.complete || signal.aborted || maxMs <= 0) return Promise.resolve()
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer)

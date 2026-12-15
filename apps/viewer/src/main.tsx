@@ -28,7 +28,7 @@ import { keepLeavingInstant } from './lib/pageTransition'
 import { initErrorTracking } from './lib/sentry'
 import { initTelemetry } from './lib/telemetry'
 import { initWebVitals } from './lib/webVitals'
-import { preload3DAssets } from './lib/preload3d'
+import { preload3DAssets, warmUp3DRuntime } from './lib/preload3d'
 import { loadRussian } from './lib/loadRussian'
 import { pageLocale } from './lib/locale'
 
@@ -120,3 +120,4 @@ void ready.then(() =>
 
 // After mount, not in index.html: see src/lib/preload3d.ts (RO-08).
 preload3DAssets()
+warmUp3DRuntime()

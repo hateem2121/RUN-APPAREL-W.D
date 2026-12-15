@@ -60,7 +60,7 @@ import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
 import { pictureHeadStart } from '../lib/pictureFirst'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
-import { chooseEnvironment } from '../lib/environmentImage'
+import { load3DRuntime } from '../lib/preload3d'
 import { watchContextRestore } from '../lib/contextRestore'
 import {
   PLACEHOLDER_BLUR_MAX_PX,
@@ -576,49 +576,13 @@ export function Stage({
       return
     }
     let cancelled = false
-    /**
-     * Draco and KTX2 must be configured on the GLOBAL, BEFORE the module loads.
-     *
-     * ⚠️ Setting them on `ModelViewerElement` after the import — which is what the
-     * three lines below the import used to do, and which WORKS for meshopt — does
-     * NOT work for these two, and the asymmetry is in model-viewer itself.
-     * `lib/features/loading.js` bakes them at MODULE-EVALUATION time:
-     *
-     *     const ModelViewerElement = self.ModelViewerElement || {}
-     *     const dracoDecoderLocation =
-     *       ModelViewerElement.dracoDecoderLocation || DEFAULT_DRACO_DECODER_LOCATION
-     *     CachingGLTFLoader.setDRACODecoderLocation(dracoDecoderLocation)
-     *
-     * There is NO such line for meshopt (it has no default at all), which is
-     * exactly why meshopt has always worked here and draco never did.
-     *
-     * Measured in production 2026-08-21: on a cold load of viewer.wear-run.help,
-     * `ModelViewerElement.dracoDecoderLocation` read
-     * `https://www.gstatic.com/draco/versioned/decoders/1.5.6/` while
-     * `meshoptDecoderLocation` correctly read `/meshopt_decoder.js`. A draco-encoded
-     * garment therefore rendered NOTHING — model-viewer fetched the decoder from
-     * gstatic and the CSP (correctly) refused it. The product fell back to its
-     * poster with "The 3D view is not available".
-     *
-     * ⚠️ VERIFY THIS ON A LIVE COLD LOAD BEFORE SHIPPING A DRACO MODEL. The
-     * production shrink flags are deliberately still `--meshopt`
-     * (packages/shared/src/shrink.ts) and must not be switched back to `--draco`
-     * until `customElements.get('model-viewer').dracoDecoderLocation` reads
-     * `/draco/` on the deployed site. Checking that the code is committed proves
-     * nothing — the previous version was committed, deployed, threw no error, and
-     * was inert.
-     */
-    const globalConfig = self as unknown as {
-      ModelViewerElement?: { dracoDecoderLocation?: string; ktx2TranscoderLocation?: string }
-    }
-    globalConfig.ModelViewerElement = globalConfig.ModelViewerElement ?? {}
-    globalConfig.ModelViewerElement.dracoDecoderLocation = DRACO_DECODER_URL
-    globalConfig.ModelViewerElement.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
-
-    // The lighting file is checked alongside the module download, not after it, and the check
-    // never rejects, so the `catch` below still means "the module failed" (audit VWR-01).
-    Promise.all([import('@google/model-viewer'), chooseEnvironment(ENVIRONMENT_IMAGE)])
-      .then(([{ ModelViewerElement }, lighting]) => {
+    // Reuse the shared 3D runtime bootstrap started during `main.tsx` warm-up (or start it now
+    // if `main.tsx` did not run it). `load3DRuntime()` seeds `self.ModelViewerElement` Draco/KTX2
+    // decoder URLs before `@google/model-viewer` evaluates (`.claude/rules/viewer-model-viewer.md`)
+    // and validates `/env/studio-soft.hdr` in parallel (`chooseEnvironment` never rejects, so the
+    // `catch` below still means "the module failed", audit VWR-01).
+    load3DRuntime()
+      .then(({ ModelViewerElement, lighting }) => {
         // Tell model-viewer where the Meshopt decoder lives, BEFORE any model
         // loads. Without this every production GLB fails outright with
         //   "THREE.GLTFLoader: setMeshoptDecoder must be called before loading

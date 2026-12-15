@@ -226,16 +226,17 @@ test.describe('the colourway photo while the model downloads', () => {
   })
 
   /*
-   * ...and a picture that never comes holds the model for the head start and no longer. The
-   * picture's request is left unanswered for ever here, so it has no resource timing: the two
-   * requests are timed as they leave, the way the LIVE-10 test above times them. 100 ms below
-   * the head start allows for the two events' delivery; without the change it measured 454 ms.
-   * The upper bound is coarse on purpose (the stage's own start-up runs inside it, and runs
-   * slower on CI); the unit tests hold the exact limit, with a fake clock.
+   * ...and on a constrained connection, a picture that never comes holds the model for the head
+   * start and no longer. The picture's request is left unanswered for ever here, so it has no
+   * resource timing: the two requests are timed as they leave, the way the LIVE-10 test above
+   * times them. 100 ms below the head start allows for the two events' delivery; without the
+   * change it measured 454 ms. The upper bound is coarse on purpose (the stage's own start-up
+   * runs inside it, and runs slower on CI); the unit tests hold the exact limit, with a fake clock.
    */
-  test('a picture that never arrives holds the model no longer than the head start (F13)', async ({
+  test('a picture that never arrives holds the model no longer than the head start under throttling (F13)', async ({
     page,
   }) => {
+    await throttle(page)
     await page.route(
       (url) => url.pathname.endsWith('/n001-wine-poster.webp'),
       () => {
@@ -272,6 +273,38 @@ test.describe('the colourway photo while the model downloads', () => {
     expect(waited, 'the model waited past the head start').toBeLessThan(
       PICTURE_HEAD_START_MAX_MS + 3_000,
     )
+  })
+
+  test('an unthrottled fast connection starts the GLB without waiting 2,000 ms for a hung poster', async ({
+    page,
+  }) => {
+    await page.route(
+      (url) => url.pathname.endsWith('/n001-wine-poster.webp'),
+      () => {
+        // Never answered: a slow or hung poster on a fast connection must not stall the GLB.
+      },
+    )
+    const asked: { picture?: number; model?: number } = {}
+    page.on('request', (request) => {
+      const url = request.url()
+      if (new URL(url).pathname.endsWith('/n001-wine-poster.webp')) asked.picture ??= Date.now()
+      if (url.endsWith('.glb')) asked.model ??= Date.now()
+    })
+
+    await page.goto('/n001/wine', { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(
+      () =>
+        Boolean((document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded),
+      undefined,
+      { timeout: 60_000 },
+    )
+    expect(asked.picture, 'the picture was never asked for').toBeDefined()
+    expect(asked.model, 'the model was never asked for').toBeDefined()
+    const waited = asked.model! - asked.picture!
+    expect(
+      waited,
+      'the model still waited for the 2,000 ms poster timer on a verified fast connection',
+    ).toBeLessThan(PICTURE_HEAD_START_MAX_MS - 500)
   })
 
   test('carries the payload dimensions so the browser can plan the decode', async ({ page }) => {

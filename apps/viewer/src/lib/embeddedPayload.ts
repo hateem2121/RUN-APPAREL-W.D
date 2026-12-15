@@ -28,10 +28,7 @@ export interface EmbeddedPayload {
   forRobot: boolean
 }
 
-export function takeEmbeddedPayload(apiPath: string): EmbeddedPayload | null {
-  const el = document.getElementById(EMBEDDED_PAYLOAD_ID)
-  if (!el) return null
-  el.remove()
+function parseEmbeddedPayload(el: Element, apiPath: string): EmbeddedPayload | null {
   if (el.getAttribute('data-path') !== apiPath) return null
   try {
     const payload = JSON.parse(el.textContent ?? '') as ViewerApiResponse
@@ -40,4 +37,39 @@ export function takeEmbeddedPayload(apiPath: string): EmbeddedPayload | null {
   } catch {
     return null
   }
+}
+
+/**
+ * True when the document carries a robot's embedded payload (no `data-for="person"` mark).
+ * Used at startup so crawlers never warm up `<model-viewer>`, `/meshopt_decoder.js`, or the HDR.
+ */
+export function isCrawlerDocument(doc: Document = document): boolean {
+  const el = doc.getElementById(EMBEDDED_PAYLOAD_ID)
+  return Boolean(el && el.getAttribute('data-for') !== 'person')
+}
+
+/**
+ * Pure read of the embedded payload without mutating the DOM, so React initial state setup
+ * stays pure and StrictMode double-invocation reads the same payload. Pair with
+ * `clearEmbeddedPayload()` in a post-commit effect so retries and navigation fetch fresh.
+ */
+export function readEmbeddedPayload(
+  apiPath: string,
+  doc: Document = document,
+): EmbeddedPayload | null {
+  const el = doc.getElementById(EMBEDDED_PAYLOAD_ID)
+  if (!el) return null
+  return parseEmbeddedPayload(el, apiPath)
+}
+
+/** Remove the embedded payload element once its initial hydration has committed. */
+export function clearEmbeddedPayload(doc: Document = document): void {
+  doc.getElementById(EMBEDDED_PAYLOAD_ID)?.remove()
+}
+
+export function takeEmbeddedPayload(apiPath: string): EmbeddedPayload | null {
+  const el = document.getElementById(EMBEDDED_PAYLOAD_ID)
+  if (!el) return null
+  el.remove()
+  return parseEmbeddedPayload(el, apiPath)
 }

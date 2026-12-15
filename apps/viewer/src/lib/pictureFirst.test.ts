@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PICTURE_HEAD_START_MAX_MS, pictureHeadStart } from './pictureFirst'
+import {
+  FAST_CONNECTION_MAX_RTT_MS,
+  FAST_CONNECTION_MIN_DOWNLINK_MBPS,
+  isFastConnection,
+  PICTURE_HEAD_START_MAX_MS,
+  pictureHeadStart,
+  pictureHeadStartMaxMs,
+} from './pictureFirst'
 
 /** Records when the wait ends without awaiting it, so "still waiting" can be asserted too. */
 function watch(wait: Promise<void>) {
@@ -17,18 +24,67 @@ function pictureOnItsWay(): HTMLImageElement {
   return img
 }
 
+function setConnection(value: unknown) {
+  Object.defineProperty(navigator, 'connection', { configurable: true, value })
+}
+
 describe('pictureHeadStart (polish F13)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    setConnection(undefined)
   })
   afterEach(() => {
+    setConnection(undefined)
     vi.useRealTimers()
   })
 
-  it('holds the model while the picture is on its way', async () => {
+  it('holds the model while the picture is on its way when navigator.connection is absent', async () => {
+    expect(pictureHeadStartMaxMs()).toBe(PICTURE_HEAD_START_MAX_MS)
     const state = watch(pictureHeadStart(pictureOnItsWay(), new AbortController().signal))
     await vi.advanceTimersByTimeAsync(PICTURE_HEAD_START_MAX_MS - 1)
     expect(state.over).toBe(false)
+  })
+
+  it.each([
+    {
+      label: 'exact fast floor',
+      effectiveType: '4g',
+      downlink: FAST_CONNECTION_MIN_DOWNLINK_MBPS,
+      rtt: FAST_CONNECTION_MAX_RTT_MS,
+    },
+    { label: 'desktop / fast Wi-Fi', effectiveType: '4g', downlink: 10, rtt: 0 },
+  ])(
+    'releases immediately on verified fast connections ($label)',
+    async ({ effectiveType, downlink, rtt }) => {
+      setConnection({ effectiveType, downlink, rtt })
+      expect(isFastConnection({ effectiveType, downlink, rtt })).toBe(true)
+      expect(pictureHeadStartMaxMs()).toBe(0)
+      const state = watch(pictureHeadStart(pictureOnItsWay(), new AbortController().signal))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(state.over).toBe(true)
+      expect(vi.getTimerCount()).toBe(0)
+    },
+  )
+
+  it.each([
+    { label: '3g effectiveType', connection: { effectiveType: '3g', downlink: 10, rtt: 50 } },
+    {
+      label: 'slow-2g effectiveType',
+      connection: { effectiveType: 'slow-2g', downlink: 0.05, rtt: 2000 },
+    },
+    { label: 'downlink below 5 Mbps', connection: { effectiveType: '4g', downlink: 4.9, rtt: 50 } },
+    { label: 'rtt above 100 ms', connection: { effectiveType: '4g', downlink: 10, rtt: 101 } },
+    { label: 'Slow 4G profile', connection: { effectiveType: '4g', downlink: 1.65, rtt: 150 } },
+    { label: 'missing metrics', connection: { effectiveType: '4g' } },
+  ])('keeps the 2,000 ms guard on constrained connections ($label)', async ({ connection }) => {
+    setConnection(connection)
+    expect(isFastConnection(connection)).toBe(false)
+    expect(pictureHeadStartMaxMs()).toBe(PICTURE_HEAD_START_MAX_MS)
+    const state = watch(pictureHeadStart(pictureOnItsWay(), new AbortController().signal))
+    await vi.advanceTimersByTimeAsync(PICTURE_HEAD_START_MAX_MS - 1)
+    expect(state.over).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(state.over).toBe(true)
   })
 
   it.each(['load', 'error'])(

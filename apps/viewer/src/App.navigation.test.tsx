@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const diagnosticMock = vi.fn()
 const fetchViewerDataMock = vi.fn()
+const trackMock = vi.fn()
 
 vi.mock('./lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./lib/api')>()
@@ -19,11 +20,7 @@ vi.mock('./lib/diagnostic', () => ({
 }))
 
 vi.mock('./lib/analytics', () => ({
-  track: vi.fn(),
-}))
-
-vi.mock('./lib/embeddedPayload', () => ({
-  takeEmbeddedPayload: () => null,
+  track: (...args: unknown[]) => trackMock(...args),
 }))
 
 vi.mock('./lib/actionBarHeight', () => ({
@@ -131,6 +128,8 @@ let root: Root
 beforeEach(() => {
   diagnosticMock.mockReset()
   fetchViewerDataMock.mockReset()
+  trackMock.mockReset()
+  document.getElementById('viewer-payload')?.remove()
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     writable: true,
@@ -149,6 +148,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
+  document.getElementById('viewer-payload')?.remove()
   vi.restoreAllMocks()
 })
 
@@ -273,5 +273,32 @@ describe('App navigation concurrency and StrictMode safety', () => {
     expect(fetchViewerDataMock).toHaveBeenCalledTimes(1)
     expect(fetchViewerDataMock).toHaveBeenCalledWith('prod-b', 'navy', expect.any(AbortSignal))
     expect(host.querySelector('[data-testid="mock-stage"]')?.textContent).toBe('prod-b:navy')
+  })
+
+  it('hydrates embedded person payload synchronously on initial render and survives StrictMode', async () => {
+    const payload = makePayload('prod-a', ['wine', 'blush'])
+    const script = document.createElement('script')
+    script.id = 'viewer-payload'
+    script.type = 'application/json'
+    script.setAttribute('data-path', '/api/public/viewer/prod-a/wine')
+    script.setAttribute('data-for', 'person')
+    script.textContent = JSON.stringify(payload)
+    document.head.append(script)
+
+    window.history.replaceState({}, '', '/prod-a/wine')
+    await act(async () => {
+      root.render(
+        <StrictMode>
+          <App />
+        </StrictMode>,
+      )
+    })
+
+    // Stage mounted immediately without an API fetch, and #viewer-payload was cleared post-commit.
+    expect(host.querySelector('[data-testid="mock-stage"]')?.textContent).toBe('prod-a:wine')
+    expect(fetchViewerDataMock).not.toHaveBeenCalled()
+    expect(document.getElementById('viewer-payload')).toBeNull()
+    expect(trackMock).toHaveBeenCalledWith('viewer_page_loaded', { product: 'PROD-A' })
+    expect(trackMock.mock.calls.filter(([event]) => event === 'viewer_page_loaded')).toHaveLength(1)
   })
 })
