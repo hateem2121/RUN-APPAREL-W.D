@@ -411,6 +411,35 @@ describe('playDye', () => {
     await run.finished
     expect(done).toBe(true)
   })
+
+  it('uses options.box without calling layer.getBoundingClientRect()', async () => {
+    const h = harness()
+    const getBoundingClientRect = vi.fn(() => {
+      throw new Error('layer.getBoundingClientRect() should not be called when options.box is set')
+    })
+    h.layer.getBoundingClientRect = getBoundingClientRect
+    const run = playDye(
+      {
+        layer: h.layer,
+        old: OLD,
+        point: { x: 0, y: 120 },
+        box: { width: 96, height: 120 },
+        swatch: '#905260',
+        kind: 'full',
+        timing: TIMING,
+      },
+      h.env,
+    )
+    expect(getBoundingClientRect).not.toHaveBeenCalled()
+    expect([h.layer.width, h.layer.height]).toEqual([96, 120])
+    h.step(16)
+    expect(h.marks).toEqual(['dye-first-frame'])
+    // 96 / 8 = 12 cols, 120 / 8 = 15 rows -> 180 cells * 4 bytes = 720 bytes.
+    expect(h.puts.at(-1)?.length).toBe(12 * 15 * 4)
+    for (let i = 0; i < 40; i++) h.step(16)
+    await run.finished
+    expect(getBoundingClientRect).not.toHaveBeenCalled()
+  })
 })
 
 describe('parseDuration', () => {

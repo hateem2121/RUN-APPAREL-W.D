@@ -235,4 +235,238 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
     await expect(page.locator('#yarn-error')).toBeVisible()
     await expect(yarnLive).toHaveText('The yarn count must be more than 0.', { timeout: 3000 })
   })
+
+  for (const { locale, path, emailError, phoneError, sendName } of [
+    {
+      locale: 'en',
+      path: '/contact',
+      emailError: 'Enter an email address like name@company.com.',
+      phoneError: 'Enter a phone number with 7 to 15 digits, like +44 7700 900123.',
+      sendName: 'Send inquiry',
+    },
+    {
+      locale: 'ru',
+      path: '/ru/contact',
+      emailError: 'Укажите адрес в виде name@company.com.',
+      phoneError: 'Укажите номер телефона из 7–15 цифр, например +44 7700 900123.',
+      sendName: 'Отправить запрос',
+    },
+  ] as const) {
+    test(`Contact form (${locale}) announces blur and phone-code errors without flooding on submit`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      await expect(page.locator('#inquiry-form')).toHaveAttribute('data-enhanced', '')
+
+      const errorIds = [
+        'inquiry-name-error',
+        'inquiry-email-error',
+        'inquiry-phone-error',
+        'inquiry-message-error',
+      ] as const
+
+      // Initial mount: all four visual paragraphs are hidden with no live-region attrs;
+      // paired assertive alert spans are mounted, non-hidden, and empty.
+      for (const id of errorIds) {
+        const visual = page.locator(`#${id}`)
+        const live = page.locator(
+          `#inquiry-form .visually-hidden[role="alert"][data-field-error-live="${id}"]`,
+        )
+        await expect(visual).toBeHidden()
+        await expect(visual).not.toHaveAttribute('role', /.+/)
+        await expect(visual).not.toHaveAttribute('aria-live', /.+/)
+        await expect(live).toHaveCount(1)
+        await expect(live).not.toHaveAttribute('hidden', '')
+        await expect(live).toHaveText('')
+      }
+
+      // Blur validation on invalid email populates live region without pulling focus back.
+      const email = page.locator('#inquiry-email')
+      const emailVisual = page.locator('#inquiry-email-error')
+      const emailLive = page.locator(
+        '#inquiry-form .visually-hidden[role="alert"][data-field-error-live="inquiry-email-error"]',
+      )
+
+      await email.fill('not-an-email')
+      await page.locator('#inquiry-phone-code').focus()
+
+      await expect(page.locator('#inquiry-phone-code')).toBeFocused()
+      await expect(emailVisual).toBeVisible()
+      await expect(emailVisual).toHaveText(emailError)
+      await expect(email).toHaveAttribute('aria-invalid', 'true')
+      await expect(email).toHaveAttribute('aria-describedby', 'inquiry-email-error')
+      await expect(emailLive).toHaveText(emailError)
+
+      // Re-blurring the same invalid field clears and re-sets live text on the next animation frame.
+      await page.evaluate(() => {
+        const w = window as unknown as { __liveHistory?: string[] }
+        w.__liveHistory = []
+        const node = document.querySelector(
+          '#inquiry-form [data-field-error-live="inquiry-email-error"]',
+        )
+        if (!node) return
+        const observer = new MutationObserver(() => {
+          w.__liveHistory?.push(node.textContent ?? '')
+        })
+        observer.observe(node, { childList: true, characterData: true, subtree: true })
+      })
+      await email.focus()
+      await page.locator('#inquiry-phone-code').focus()
+      await expect(emailLive).toHaveText(emailError)
+      const history = await page.evaluate(
+        () => (window as unknown as { __liveHistory?: string[] }).__liveHistory ?? [],
+      )
+      expect(history).toEqual(['', emailError])
+
+      // Fixing the email clears both visual error and live region immediately on input.
+      await email.fill('buyer@example.com')
+      await expect(emailVisual).toBeHidden()
+      await expect(emailLive).toHaveText('')
+      await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+
+      // Phone-code revalidation announces when a code change makes a touched phone invalid and clears when valid.
+      const phone = page.locator('#inquiry-phone')
+      const phoneCode = page.locator('#inquiry-phone-code')
+      const phoneVisual = page.locator('#inquiry-phone-error')
+      const phoneLive = page.locator(
+        '#inquiry-form .visually-hidden[role="alert"][data-field-error-live="inquiry-phone-error"]',
+      )
+      await phoneCode.fill('+44')
+      await phone.fill('12345')
+      await email.focus()
+      await expect(phoneVisual).toBeHidden()
+      await expect(phoneLive).toHaveText('')
+
+      // Shortening the country code drops total digits from 7 to 6, triggering phone-code revalidation.
+      await phoneCode.fill('+1')
+      await expect(phoneVisual).toBeVisible()
+      await expect(phoneVisual).toHaveText(phoneError)
+      await expect(phoneLive).toHaveText(phoneError)
+
+      // Restoring a 2-digit country code brings total digits back to 7 and clears both visual and live error.
+      await phoneCode.fill('+44')
+      await expect(phoneVisual).toBeHidden()
+      await expect(phoneLive).toHaveText('')
+
+      // Fresh page: submitting empty form shows visual errors and focuses summary without
+      // populating per-field blur live regions.
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      await expect(page.locator('#inquiry-form')).toHaveAttribute('data-enhanced', '')
+
+      const submit = page.locator('#inquiry-form').getByRole('button', { name: sendName })
+      await submit.scrollIntoViewIfNeeded()
+      await submit.click()
+
+      const summary = page.locator('#inquiry-form .inquiry-summary[role="alert"]')
+      await expect(summary).toBeVisible()
+      await expect(summary).toBeFocused()
+      for (const id of errorIds) {
+        await expect(page.locator(`#${id}`)).toBeVisible()
+        await expect(
+          page.locator(
+            `#inquiry-form .visually-hidden[role="alert"][data-field-error-live="${id}"]`,
+          ),
+        ).toHaveText('')
+      }
+    })
+  }
+
+  for (const { locale, path, emailError, sendName } of [
+    {
+      locale: 'en',
+      path: '/careers',
+      emailError: 'Enter an email address like name@company.com.',
+      sendName: 'Send application',
+    },
+    {
+      locale: 'ru',
+      path: '/ru/careers',
+      emailError: 'Введите адрес электронной почты, например name@company.com.',
+      sendName: 'Отправить заявку',
+    },
+  ] as const) {
+    test(`Careers form (${locale}) announces blur errors without flooding on submit`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      await expect(page.locator('#application-form')).toHaveAttribute('data-enhanced', '')
+
+      const errorIds = [
+        'application-name-error',
+        'application-phone-error',
+        'application-email-error',
+        'application-role-own-error',
+        'application-role-error',
+      ] as const
+
+      // Initial mount: all five visual paragraphs are hidden with no live-region attrs;
+      // paired assertive alert spans are mounted, non-hidden, and empty.
+      for (const id of errorIds) {
+        const visual = page.locator(`#${id}`)
+        const live = page.locator(
+          `#application-form .visually-hidden[role="alert"][data-field-error-live="${id}"]`,
+        )
+        await expect(visual).toBeHidden()
+        await expect(visual).not.toHaveAttribute('role', /.+/)
+        await expect(visual).not.toHaveAttribute('aria-live', /.+/)
+        await expect(live).toHaveCount(1)
+        await expect(live).not.toHaveAttribute('hidden', '')
+        await expect(live).toHaveText('')
+      }
+
+      // Blur validation on invalid email populates live region without pulling focus back.
+      const email = page.locator('#application-email')
+      const emailVisual = page.locator('#application-email-error')
+      const emailLive = page.locator(
+        '#application-form .visually-hidden[role="alert"][data-field-error-live="application-email-error"]',
+      )
+
+      await email.fill('not-an-email')
+      await page.locator('#application-name').focus()
+
+      await expect(page.locator('#application-name')).toBeFocused()
+      await expect(emailVisual).toBeVisible()
+      await expect(emailVisual).toHaveText(emailError)
+      await expect(email).toHaveAttribute('aria-invalid', 'true')
+      await expect(email).toHaveAttribute('aria-describedby', 'application-email-error')
+      await expect(emailLive).toHaveText(emailError)
+
+      // Fixing the email clears both visual error and live region immediately on input.
+      await email.fill('applicant@example.com')
+      await expect(emailVisual).toBeHidden()
+      await expect(emailLive).toHaveText('')
+      await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+
+      // Fresh page: submitting empty form shows visual errors and focuses summary without
+      // populating per-field blur live regions.
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      await expect(page.locator('#application-form')).toHaveAttribute('data-enhanced', '')
+
+      const submit = page.locator('#application-form').getByRole('button', { name: sendName })
+      await submit.scrollIntoViewIfNeeded()
+      await submit.click()
+
+      const summary = page.locator('#application-form .inquiry-summary[role="alert"]')
+      await expect(summary).toBeVisible()
+      await expect(summary).toBeFocused()
+      for (const id of [
+        'application-name-error',
+        'application-phone-error',
+        'application-role-error',
+      ]) {
+        await expect(page.locator(`#${id}`)).toBeVisible()
+      }
+      for (const id of errorIds) {
+        await expect(
+          page.locator(
+            `#application-form .visually-hidden[role="alert"][data-field-error-live="${id}"]`,
+          ),
+        ).toHaveText('')
+      }
+    })
+  }
 })

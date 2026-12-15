@@ -5,6 +5,7 @@ import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts
 import { metaTitleOf } from './seo'
 import { CERTIFICATION_LINES, CERTIFICATION_PROMISE, FACTS, LEAD_TIME } from './companyFacts'
 import {
+  FAQ_BUYER_PAGES,
   FAQ_GUIDES,
   FAQ_INDEX,
   FAQ_PATHS,
@@ -16,6 +17,7 @@ import {
   OWNER_FIGURES,
 } from './faqs'
 import { FAQ_INDEX_RU, FAQ_TOPICS_RU } from './faqs.ru'
+import { FAMILY_PAGES } from './familyPages'
 import { GUIDES } from './guides'
 
 /**
@@ -126,5 +128,21 @@ describe('the guides and the FAQ point at each other (Task 3.4)', () => {
       for (const path of paths) expect(guides.has(path), `${topic} → ${path}`).toBe(true)
     }
     for (const guide of GUIDES) expect(faqTopicForGuide(guide.path), guide.path).toBeDefined()
+  })
+
+  it('every FAQ topic maps to valid commercial buyer pages and all 7 buyer pages are covered', () => {
+    const buyerPaths = new Set(FAMILY_PAGES.map((page) => page.path))
+    const covered = new Set<string>()
+    for (const topic of FAQ_TOPICS) {
+      const links = FAQ_BUYER_PAGES[topic.path]
+      expect(links, topic.path).toBeDefined()
+      expect(links?.length ?? 0, topic.path).toBeGreaterThan(0)
+      expect(new Set(links).size, topic.path).toBe(links?.length)
+      for (const path of links ?? []) {
+        expect(buyerPaths.has(path), `${topic.path} → ${path}`).toBe(true)
+        covered.add(path)
+      }
+    }
+    expect([...covered].sort()).toEqual([...buyerPaths].sort())
   })
 })

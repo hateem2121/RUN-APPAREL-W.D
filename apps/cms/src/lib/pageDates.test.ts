@@ -4,24 +4,45 @@ import { join } from 'node:path'
 import { parseSync, Visitor } from 'vite'
 import { describe, expect, it } from 'vitest'
 import * as aboutCopy from './aboutCopy'
+import * as aboutCopyRu from './aboutCopy.ru'
 import { BYLINES } from './bylines'
 import { CASE_STUDIES_HUB, CASE_STUDY_FACTS, CASE_STUDY_STORY } from './caseStudies'
+import {
+  CASE_STUDIES_HUB_RU,
+  CASE_STUDY_FACT_LABELS_RU,
+  CASE_STUDY_STORY_LABELS_RU,
+} from './caseStudies.ru'
 import { COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
+import { COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
 import * as companyFacts from './companyFacts'
-import { FAQ_GUIDES, FAQ_INDEX, FAQ_TOPIC_LEDE, FAQ_TOPICS } from './faqs'
+import * as companyFactsRu from './companyFacts.ru'
+import { FAQ_BUYER_PAGES, FAQ_GUIDES, FAQ_INDEX, FAQ_TOPIC_LEDE, FAQ_TOPICS } from './faqs'
+import { FAQ_INDEX_RU, FAQ_TOPIC_LEDE_RU, FAQ_TOPICS_RU } from './faqs.ru'
 import { FAMILIES } from './families'
-import { FAMILY_PAGES, FAMILY_SOON } from './familyPages'
+import { FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from './families.ru'
+import { FAMILY_PAGES, FAMILY_SOON, rangeGuidePaths } from './familyPages'
+import { FAMILY_PAGES_RU, FAMILY_SOON_RU } from './familyPages.ru'
 import { FILM_WATCH_LINKS, FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { GLOSSARY_CATEGORIES, GLOSSARY_INDEX, GLOSSARY_TERMS } from './glossary'
+import { GLOSSARY_CATEGORIES_RU, GLOSSARY_INDEX_RU, GLOSSARY_TERMS_RU } from './glossary.ru'
+import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
+import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
 import * as inquiryForm from './inquiryForm'
+import * as inquiryFormRu from './inquiryForm.ru'
 import { JOURNAL_CLUSTERS, JOURNAL_HUB, JOURNAL_RELATED_PAGES } from './journal'
+import { IN_ENGLISH_RU, JOURNAL_CLUSTER_NAMES_RU, JOURNAL_HUB_RU } from './journal.ru'
 import { ORDER_PHASES } from './orderProcess'
+import { ORDER_PHASES_RU } from './orderProcess.ru'
 import { CONTACT_STEPS } from './contactSteps'
-import { PAGE_DATES } from './pageDates'
+import { CONTACT_STEPS_HEADING_RU, CONTACT_STEPS_RU } from './contactSteps.ru'
+import { PAGE_DATES, pageDateFor } from './pageDates'
 import * as pageDescriptions from './pageDescriptions'
+import * as pageDescriptionsRu from './pageDescriptions.ru'
 import { POLICIES, POLICIES_INDEX } from './policies'
+import { POLICIES_INDEX_RU, POLICIES_RU } from './policies.ru'
 import * as press from './press'
+import * as pressRu from './press.ru'
 import { sitemapFor } from './searchVisibility'
 
 /**
@@ -36,6 +57,7 @@ const sha = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12)
 
 const APP = join(__dirname, '..', 'app', '(frontend)')
+const RU_APP = join(__dirname, '..', 'app', '(ru)', 'ru')
 const SITE = join(__dirname, '..', 'components', 'site')
 
 /**
@@ -118,6 +140,55 @@ const code = (file: string) => stripped(readFileSync(file, 'utf8'))
 const pageCode = (folder: string) => code(join(APP, folder, 'page.tsx'))
 const components = (...names: string[]) => names.map((name) => code(join(SITE, `${name}.tsx`)))
 
+/**
+ * Cyrillic string literals, template literals, and JSX text nodes in a shared component
+ * (`components/site/*.tsx`), extracted with oxc (`vite`'s `parseSync`) so an English-only edit in
+ * a shared component never moves a Russian page's fingerprint, while any Russian edit does.
+ */
+const russianStrings = (source: string): string[] => {
+  const parsed = parseSync('source.tsx', source, { lang: 'tsx' })
+  if (parsed.errors.length) throw new Error(`unparsable source: ${parsed.errors[0]?.message}`)
+  const nodes: { from: number; to: number; text: string }[] = []
+  new Visitor({
+    Literal(node) {
+      if (typeof node.value === 'string' && CYRILLIC.test(node.value))
+        nodes.push({ from: node.start, to: node.end, text: node.value })
+    },
+    TemplateLiteral(node) {
+      if (node.quasis.some((text) => CYRILLIC.test(text.value.raw)))
+        nodes.push({
+          from: node.start,
+          to: node.end,
+          text: source.slice(node.start, node.end).replace(/\s+/g, ' '),
+        })
+    },
+    JSXText(node) {
+      if (CYRILLIC.test(node.value))
+        nodes.push({
+          from: node.start,
+          to: node.end,
+          text: node.value.replace(/\s+/g, ' ').trim(),
+        })
+    },
+  }).visit(parsed.program)
+  return nodes
+    .sort((a, b) => a.from - b.from || b.to - a.to)
+    .filter((cut, i, all) => !all.slice(0, i).some((before) => cut.from < before.to))
+    .map((node) => node.text)
+}
+
+/** Russian route files under `app/(ru)/ru/` hold only Russian prose; strip imports/comments/spaces. */
+const strippedRuRoute = (source: string) =>
+  withoutImports(source)
+    .replace(FONT_PRELOAD, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1')
+    .replace(/\s+/g, '')
+const ruPageCode = (folder: string) =>
+  strippedRuRoute(readFileSync(join(RU_APP, folder, 'page.tsx'), 'utf8'))
+const ruComponents = (...names: string[]) =>
+  names.map((name) => russianStrings(readFileSync(join(SITE, `${name}.tsx`), 'utf8')))
+
 const familyName = (slug: string) => FAMILIES.find((family) => family.slug === slug)?.name
 
 const WORDS: Readonly<Record<string, string>> = {
@@ -150,15 +221,19 @@ const WORDS: Readonly<Record<string, string>> = {
     copy: [pageDescriptions.PRODUCTS_DESCRIPTION, FAMILIES, FAMILY_SOON],
   }),
   ...Object.fromEntries(
-    FAMILY_PAGES.map(({ path, ...words }) => [
-      path,
-      sha({
-        words,
-        family: familyName(words.familySlug),
-        parts: components('FamilyLanding', 'ClientQuotes'),
-        quotesLabel: CASE_STUDIES_HUB.title,
-      }),
-    ]),
+    FAMILY_PAGES.map((page) => {
+      const { path, ...words } = page
+      return [
+        path,
+        sha({
+          words,
+          family: familyName(words.familySlug),
+          guides: rangeGuidePaths(page),
+          parts: components('FamilyLanding', 'ClientQuotes'),
+          quotesLabel: CASE_STUDIES_HUB.title,
+        }),
+      ]
+    }),
   ),
   '/guides': sha({
     index: GUIDES_INDEX,
@@ -191,6 +266,7 @@ const WORDS: Readonly<Record<string, string>> = {
         topic,
         lede: FAQ_TOPIC_LEDE,
         guides: FAQ_GUIDES[topic.path],
+        buyerPages: FAQ_BUYER_PAGES[topic.path],
         parts: components('FaqPages'),
       }),
     ]),
@@ -240,6 +316,151 @@ const WORDS: Readonly<Record<string, string>> = {
   '/terms': sha({ page: pageCode('terms') }),
 }
 
+const ALL_GUIDES_RU = [...GUIDES_RU, ...LIBRARY_GUIDES_RU]
+
+const WORDS_RU: Readonly<Record<string, string>> = {
+  '/': sha({
+    page: ruPageCode(''),
+    parts: ruComponents(
+      'HomePage',
+      'HomeHero',
+      'AboutSection',
+      'FactsBento',
+      'FamilyCard',
+      'OrderTimeline',
+      'ViewerCue',
+      'ClientQuotes',
+    ),
+    copy: [
+      aboutCopyRu,
+      companyFactsRu,
+      pageDescriptionsRu,
+      ORDER_PHASES_RU,
+      FAMILY_NAMES_RU,
+      FAMILY_TEXT_RU,
+      FAMILY_PHOTO_ALT_RU,
+    ],
+    quotesLabel: CASE_STUDIES_HUB_RU.title,
+  }),
+  '/products': sha({
+    page: ruPageCode('products'),
+    parts: ruComponents(
+      'ProductsPage',
+      'FamilyGroup',
+      'FamilyChips',
+      'ProductsFilm',
+      'ProductCardItem',
+    ),
+    copy: [
+      pageDescriptionsRu.PRODUCTS_DESCRIPTION_RU,
+      FAMILY_NAMES_RU,
+      FAMILY_TEXT_RU,
+      FAMILY_PHOTO_ALT_RU,
+      FAMILY_SOON_RU,
+    ],
+  }),
+  ...Object.fromEntries(
+    FAMILY_PAGES_RU.map((page) => {
+      const { path, ...words } = page
+      return [
+        path,
+        sha({
+          words,
+          family: FAMILY_NAMES_RU[words.familySlug],
+          guides: rangeGuidePaths(page),
+          parts: ruComponents('FamilyLanding', 'ClientQuotes'),
+          quotesLabel: CASE_STUDIES_HUB_RU.title,
+        }),
+      ]
+    }),
+  ),
+  '/guides': sha({
+    index: GUIDES_INDEX_RU,
+    cards: ALL_GUIDES_RU.map(({ path, title, description }) => ({ path, title, description })),
+    page: ruPageCode('guides'),
+    parts: ruComponents('GuideCard'),
+  }),
+  '/policies': sha({
+    index: POLICIES_INDEX_RU,
+    list: POLICIES_RU.map(({ path, title, description, group }) => ({
+      path,
+      title,
+      description,
+      group,
+    })),
+    page: ruPageCode('policies'),
+    parts: ruComponents('PolicyIndex'),
+  }),
+  '/community': sha({ words: COMMUNITY_PAGE_RU, parts: ruComponents('CommunityPage') }),
+  '/press': sha({ words: PRESS_PAGE_RU, press: pressRu, parts: ruComponents('PressPage') }),
+  '/faq': sha({
+    index: FAQ_INDEX_RU,
+    topics: FAQ_TOPICS_RU.map(({ path, title, description }) => ({ path, title, description })),
+    parts: ruComponents('FaqPages'),
+  }),
+  ...Object.fromEntries(
+    FAQ_TOPICS_RU.map((topic) => [
+      topic.path,
+      sha({
+        topic,
+        lede: FAQ_TOPIC_LEDE_RU,
+        guides: FAQ_GUIDES[topic.path],
+        buyerPages: FAQ_BUYER_PAGES[topic.path],
+        parts: ruComponents('FaqPages'),
+      }),
+    ]),
+  ),
+  '/glossary': sha({
+    index: GLOSSARY_INDEX_RU,
+    categories: GLOSSARY_CATEGORIES_RU,
+    terms: GLOSSARY_TERMS_RU,
+    parts: ruComponents('GlossaryPage'),
+  }),
+  '/journal': sha({
+    hub: JOURNAL_HUB_RU,
+    clusters: JOURNAL_CLUSTER_NAMES_RU,
+    inEnglish: IN_ENGLISH_RU,
+    page: ruPageCode('journal'),
+    parts: ruComponents('JournalIndex'),
+  }),
+  '/case-studies': sha({
+    hub: CASE_STUDIES_HUB_RU,
+    facts: CASE_STUDY_FACT_LABELS_RU,
+    story: CASE_STUDY_STORY_LABELS_RU,
+    page: ruPageCode('case-studies'),
+    parts: ruComponents('CaseStudyPage'),
+  }),
+  '/contact': sha({
+    page: ruPageCode('contact'),
+    parts: ruComponents('ContactPage'),
+    form: inquiryFormRu,
+    copy: pageDescriptionsRu,
+    steps: [CONTACT_STEPS_HEADING_RU, CONTACT_STEPS_RU],
+  }),
+  ...Object.fromEntries(
+    FILM_WATCH_PAGES.map((page) => [
+      page.path,
+      sha({
+        page: ruPageCode(page.path.slice(1)),
+        film: {
+          slug: page.slug,
+          ball: page.ball,
+          colour: page.colour,
+          kindRu: page.kindRu,
+          path: page.path,
+          garmentPath: page.garmentPath,
+          film: page.film,
+        },
+        words: filmWatchWords(page, 'ru'),
+        links: FILM_WATCH_LINKS,
+        parts: ruComponents('FilmWatchPage', 'FilmWatchPlayer'),
+      }),
+    ]),
+  ),
+  '/privacy': sha({ page: ruPageCode('privacy') }),
+  '/terms': sha({ page: ruPageCode('terms') }),
+}
+
 /** The paths the sitemap lists for the site's own pages (no garments, no posts). */
 // The English pages. A Russian twin (2026-11-15) shows its English twin's date, by its English
 // path; `searchVisibility.test.ts` proves the sitemap's /ru list mirrors this one exactly.
@@ -248,7 +469,7 @@ const LISTED = sitemapFor('visible', 'https://example.test')
   .filter((path) => !/^\/ru(\/|$)/.test(path))
 
 describe('page dates', () => {
-  if (process.env.PRINT_PAGE_WORDS) console.log(JSON.stringify(WORDS))
+  if (process.env.PRINT_PAGE_WORDS) console.log(JSON.stringify({ en: WORDS, ru: WORDS_RU }))
 
   it('every page the sitemap lists has a byline or a page date, never both', () => {
     for (const path of LISTED) {
@@ -256,14 +477,25 @@ describe('page dates', () => {
       expect(dated, `${path}: ${dated === 0 ? 'no date' : 'two dates'}`).toBe(1)
     }
     expect(Object.keys(PAGE_DATES).sort()).toEqual(Object.keys(WORDS).sort())
+    expect(Object.keys(PAGE_DATES).sort()).toEqual(Object.keys(WORDS_RU).sort())
   })
 
   it.each(Object.entries(WORDS))('%s: its words have not changed since its date', (path, words) => {
     expect(
       PAGE_DATES[path]?.words,
-      `${path}'s words changed. In pageDates.ts set it to page(<now, ISO with zone>, '${words}')`,
+      `${path}'s words changed. In pageDates.ts set it to page(<now, ISO with zone>, '${words}', ...)`,
     ).toBe(words)
   })
+
+  it.each(Object.entries(WORDS_RU))(
+    '%s (ru): its Russian words have not changed since its date',
+    (path, words) => {
+      expect(
+        PAGE_DATES[path]?.ru.words,
+        `${path}'s Russian words changed. In pageDates.ts set its Russian entry to (<now, ISO with zone>, '${words}')`,
+      ).toBe(words)
+    },
+  )
 
   // Review of 27 Oct: the faster-taps work changed one line in 13 page files, the `Link` import,
   // and 17 sitemap dates moved though no word changed. Where a page takes its link from is not
@@ -311,13 +543,26 @@ describe('page dates', () => {
     expect(stripped(before.replace('`${w} models`', '`${w + 1} models`'))).not.toBe(
       stripped(before),
     )
+
+    // The Russian extractor is the mirror image: Russian edits move it, English edits do not.
+    expect(russianStrings(english), 'an English-only edit must not move Russian').toEqual(
+      russianStrings(before),
+    )
+    expect(russianStrings(russian), 'a Russian edit must show').not.toEqual(russianStrings(before))
+    const jsxRu = 'export const Note = () => <p>Срок пошива — 3 недели</p>\n'
+    expect(russianStrings(jsxRu)).toEqual(['Срок пошива — 3 недели'])
+    expect(russianStrings(jsxRu.replace('3 недели', '4 недели'))).not.toEqual(russianStrings(jsxRu))
   })
 
-  it('dates every page in ISO 8601 with its zone, never in the future', () => {
+  it('dates every page in ISO 8601 with its zone, never in the future (en and ru)', () => {
     const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/
     for (const [path, date] of Object.entries(PAGE_DATES)) {
       expect(date.on, path).toMatch(iso)
       expect(Date.parse(date.on), path).not.toBeGreaterThan(Date.now())
+      expect(date.ru.on, `${path} (ru)`).toMatch(iso)
+      expect(Date.parse(date.ru.on), `${path} (ru)`).not.toBeGreaterThan(Date.now())
+      expect(pageDateFor(path, 'en')?.on).toBe(date.on)
+      expect(pageDateFor(path, 'ru')?.on).toBe(date.ru.on)
     }
   })
 })

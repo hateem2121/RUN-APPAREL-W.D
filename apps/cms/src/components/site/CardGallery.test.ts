@@ -2,8 +2,15 @@ import { type ComponentProps, createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CARD_SIZES } from '../../lib/cardImage'
+import { REST_FRAMES } from '../../lib/cardGallery'
 import type { CardColour } from '../../lib/projectPublic'
-import { CardGallery } from './CardGallery'
+import {
+  CardGallery,
+  dyePointFromRects,
+  followStrip,
+  runCardDye,
+  watchStripRest,
+} from './CardGallery'
 
 // The page's language comes from its address (`useLocale`); a test sets it here.
 const page = vi.hoisted(() => ({ path: '/products' }))
@@ -324,5 +331,237 @@ describe('CardGallery: what a visitor and a screen reader get from a card (29 No
 
   it('draws the silent dye canvas, hidden from a screen reader, when there is a colour to change to', () => {
     expect(render([wine, olive])).toContain('<canvas class="dye-layer" aria-hidden="true">')
+  })
+})
+
+describe('CardGallery: batched DOM reads before writes (no forced synchronous reflows)', () => {
+  it('computes the dye origin centered under both unscaled and .product-card:active scaled cards', () => {
+    // Unscaled strip (width 300, stripRect.width 300): drawn box inset by (30, 10).
+    const unscaled = dyePointFromRects(
+      { left: 150, top: 410, width: 20, height: 20 },
+      { left: 10, top: 20, width: 300 },
+      { x: 30, y: 10 },
+      300,
+    )
+    expect(unscaled).toEqual({ x: 120, y: 390 })
+
+    // Scaled by 0.97 during `.product-card:active`: a dot at the horizontal centre of the strip
+    // still maps to the exact horizontal centre of `drawn` (width 240, x 30 -> centre 120).
+    const scale = 0.97
+    const stripLeft = 14.5
+    const stripWidth = 300 * scale
+    const scaled = dyePointFromRects(
+      {
+        left: stripLeft + stripWidth / 2 - 10 * scale,
+        top: 20 + 400 * scale,
+        width: 20 * scale,
+        height: 20 * scale,
+      },
+      { left: stripLeft, top: 20, width: stripWidth },
+      { x: 30, y: 10 },
+      300,
+    )
+    expect(scaled.x).toBeCloseTo(120, 6)
+    expect(scaled.y).toBeCloseTo(400, 6)
+  })
+
+  it('runCardDye performs zero layout reads after mutating layer.style and passes pre-measured box to playDye', () => {
+    const ops: string[] = []
+    let wroteStyle = false
+    const recordRead = (name: string) => {
+      ops.push(`read:${name}`)
+      if (wroteStyle) throw new Error(`post-write layout read: ${name}`)
+    }
+
+    const oldImg = {
+      complete: true,
+      naturalWidth: 1200,
+      naturalHeight: 1500,
+      get offsetWidth() {
+        recordRead('old.offsetWidth')
+        return 300
+      },
+      get offsetHeight() {
+        recordRead('old.offsetHeight')
+        return 375
+      },
+    }
+    const slides = [
+      { dataset: { kind: 'render' }, querySelector: () => oldImg },
+      { dataset: { kind: 'render' }, querySelector: () => null },
+    ]
+    const el = {
+      get offsetLeft() {
+        recordRead('el.offsetLeft')
+        return 0
+      },
+      get offsetTop() {
+        recordRead('el.offsetTop')
+        return 0
+      },
+      getBoundingClientRect: () => {
+        recordRead('el.getBoundingClientRect')
+        return { left: 20, top: 40, width: 300, height: 375 }
+      },
+      querySelectorAll: () => slides,
+    }
+    const styleState = { left: '', top: '', width: '', height: '' }
+    const layerStyleProxy = new Proxy(styleState, {
+      set(target, prop, value) {
+        wroteStyle = true
+        ops.push(`write:layer.style.${String(prop)}`)
+        target[prop as keyof typeof styleState] = value
+        return true
+      },
+    })
+    const layer = {
+      width: 0,
+      height: 0,
+      style: layerStyleProxy,
+      hasAttribute: () => false,
+      getBoundingClientRect: () => {
+        recordRead('layer.getBoundingClientRect')
+        return { left: 20, top: 40, width: 300, height: 375 }
+      },
+      getContext: () => null,
+      setAttribute: () => {},
+      removeAttribute: () => {},
+    }
+    const from = {
+      getBoundingClientRect: () => {
+        recordRead('from.getBoundingClientRect')
+        return { left: 160, top: 430, width: 20, height: 20 }
+      },
+    }
+    const play = vi.fn((options) => ({
+      finished: Promise.resolve(),
+      firstFrame: Promise.resolve(),
+      cancel: () => {},
+      _options: options,
+    }))
+    const colours: CardColour[] = [
+      colour('https://media.example/wine.webp'),
+      {
+        ...colour('https://media.example/olive.webp'),
+        slug: 'olive',
+        name: 'Olive',
+        swatch: '#5b6144',
+      },
+    ]
+
+    const run = runCardDye({
+      el,
+      layer,
+      from,
+      target: 1,
+      width: 300,
+      scrollLeft: 0,
+      colours,
+      readStyle: (node) => {
+        recordRead(node === layer ? 'getComputedStyle(layer)' : 'getComputedStyle(old)')
+        return {
+          paddingTop: '0px',
+          paddingRight: '0px',
+          paddingBottom: '0px',
+          paddingLeft: '0px',
+          getPropertyValue: (token: string) =>
+            ({ '--dye-min': '320ms', '--dye-max': '640ms', '--dye-short': '240ms' })[token] ?? '',
+        }
+      },
+      after: () => Promise.resolve(),
+      play,
+    })
+
+    expect(run).not.toBeNull()
+    expect(play).toHaveBeenCalledTimes(1)
+    const passed = play.mock.calls[0]?.[0]
+    expect(passed?.box).toEqual({ width: 300, height: 375 })
+    expect(passed?.point).toEqual({ x: 150, y: 400 })
+    const firstWrite = ops.findIndex((op) => op.startsWith('write:'))
+    const lastRead = ops.reduce((last, op, i) => (op.startsWith('read:') ? i : last), -1)
+    expect(firstWrite).toBeGreaterThan(0)
+    expect(lastRead).toBeLessThan(firstWrite)
+  })
+
+  it('followStrip reads scrollLeft and slideWidth once before holdSnap(false)', () => {
+    const ops: string[] = []
+    let snapRestored = false
+    const scrollTo = vi.fn(() => ops.push('write:scrollTo'))
+    const watchRest = vi.fn(() => ops.push('watchRest'))
+    const el = {
+      get scrollLeft() {
+        ops.push('read:scrollLeft')
+        if (snapRestored) throw new Error('post-write scrollLeft read after holdSnap(false)')
+        return 308
+      },
+      scrollTo,
+    }
+    const readWidth = vi.fn(() => {
+      ops.push('read:slideWidth')
+      if (snapRestored) throw new Error('post-write slideWidth read after holdSnap(false)')
+      return 300
+    })
+    const holdSnap = vi.fn((hold: boolean) => {
+      ops.push(`write:holdSnap(${hold})`)
+      if (!hold) snapRestored = true
+    })
+
+    const next = followStrip({
+      el,
+      coloursCount: 5,
+      rested: true,
+      restsReported: true,
+      heading: 1,
+      settling: false,
+      readWidth,
+      holdSnap,
+      glide: () => 'smooth',
+      watchRest,
+    })
+
+    expect(readWidth).toHaveBeenCalledTimes(1)
+    expect(holdSnap).toHaveBeenCalledWith(false)
+    expect(scrollTo).toHaveBeenCalledWith({ left: 300, behavior: 'smooth' })
+    expect(watchRest).toHaveBeenCalledWith(1, 300, 308)
+    expect(next).toEqual({ heading: 1, settling: true, show: 1 })
+    expect(ops.indexOf('read:scrollLeft')).toBeLessThan(ops.indexOf('write:holdSnap(false)'))
+    expect(ops.indexOf('read:slideWidth')).toBeLessThan(ops.indexOf('write:holdSnap(false)'))
+  })
+
+  it('watchStripRest settles using cached width without calling getComputedStyle on any frame', () => {
+    const getComputedStyleSpy = vi.fn(() => {
+      throw new Error('watchStripRest must not call getComputedStyle')
+    })
+    vi.stubGlobal('getComputedStyle', getComputedStyleSpy)
+    try {
+      const callbacks: (() => void)[] = []
+      const onRest = vi.fn()
+      const scrollLeft = 300
+      const cancel = watchStripRest({
+        strip: () => ({ scrollLeft }),
+        target: 1,
+        width: 300,
+        from: 0,
+        stillHeading: () => true,
+        onRest,
+        frame: (cb) => {
+          callbacks.push(cb)
+          return callbacks.length
+        },
+        cancelFrame: () => {},
+      })
+
+      // Frame 1 observes the move from 0 -> 300; REST_FRAMES subsequent still frames confirm rest.
+      for (let i = 0; i < REST_FRAMES; i++) {
+        callbacks.shift()?.()
+      }
+      expect(onRest).not.toHaveBeenCalled()
+      callbacks.shift()?.()
+      expect(onRest).toHaveBeenCalledTimes(1)
+      expect(getComputedStyleSpy).not.toHaveBeenCalled()
+      cancel()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

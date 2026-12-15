@@ -344,18 +344,33 @@ describe('the live website build’s name', () => {
     expect(w.origin.fetch).not.toHaveBeenCalled()
   })
 
-  it('negative control: without the binding the same request is handed on, and says why', async () => {
+  it('garment data is served from SITE_PAGES with 0 build-file reads even when SITE_FILES is absent and ORIGIN returns 530', async () => {
+    const w = world({ files: false })
+    w.pages.fetch.mockImplementation(
+      async () =>
+        new Response('{"product":{"slug":"rxps"}}', { headers: kept('application/json') }),
+    )
+    const response = await door.fetch(
+      get('https://cms.wear-run.help/api/public/viewer/rxps/wine', {
+        origin: 'https://wear-run.com',
+      }),
+      w.env,
+      w.ctx,
+    )
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('{"product":{"slug":"rxps"}}')
+    expect(w.pages.fetch).toHaveBeenCalledTimes(1)
+    expect(w.files.fetch).not.toHaveBeenCalled()
+    expect(w.origin.fetch).not.toHaveBeenCalled()
+    expect(w.drawn()).toHaveLength(0)
+  })
+
+  it('negative control: without the binding a website page is handed on, and says why', async () => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       const w = world({ files: false })
-      const response = await door.fetch(
-        get('https://cms.wear-run.help/api/public/viewer/rxps/wine', {
-          origin: 'https://wear-run.com',
-        }),
-        w.env,
-        w.ctx,
-      )
-      // Production on 21 Nov 2026: the site's Worker answered, and nothing was logged.
+      const response = await door.fetch(get('https://wear-run.com/guides'), w.env, w.ctx)
+      // Website pages still require SITE_BUILD: without SITE_FILES the public read is refused.
       expect(await response.text()).toBe('from the site Worker')
       expect(w.pages.fetch).not.toHaveBeenCalled()
       expect(w.drawn()).toHaveLength(1)
@@ -669,6 +684,36 @@ describe('a handed-on page, in the visitor’s encoding', () => {
     const w = siteAnswering('gzip')
     const response = await door.fetch(fromVisitor(undefined), w.env, w.ctx)
     expect(response.headers.get('content-encoding')).toBeNull()
+  })
+
+  it('re-encodes a br response from env.VIEWER to gzip when the visitor accepts only gzip, and leaves br untouched when br is accepted', async () => {
+    const viewerRequest = (clientAcceptEncoding: string) => {
+      const request = get('https://wear-run.com/products/rxps/wine')
+      Object.defineProperty(request, 'cf', { value: { clientAcceptEncoding } })
+      return request
+    }
+    const viewerResponse = () =>
+      new Response('<!doctype html><p>garment</p>', {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'content-encoding': 'br',
+          'content-length': '29',
+        },
+      })
+
+    const wGzip = world()
+    wGzip.viewer.fetch.mockResolvedValueOnce(viewerResponse())
+    const gzipped = await door.fetch(viewerRequest('gzip'), wGzip.env, wGzip.ctx)
+    expect(gzipped.headers.get('content-encoding')).toBe('gzip')
+    expect(gzipped.headers.get('content-length')).toBeNull()
+    expect(await gzipped.text()).toBe('<!doctype html><p>garment</p>')
+
+    const wBr = world()
+    const brAnswered = viewerResponse()
+    wBr.viewer.fetch.mockResolvedValueOnce(brAnswered)
+    const brotli = await door.fetch(viewerRequest('gzip, deflate, br'), wBr.env, wBr.ctx)
+    expect(brotli).toBe(brAnswered)
+    expect(brotli.headers.get('content-encoding')).toBe('br')
   })
 
   it('chooses exactly as the viewer does (compression.ts), on every list measured or likely', () => {

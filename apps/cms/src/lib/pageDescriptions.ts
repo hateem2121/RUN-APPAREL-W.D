@@ -1,4 +1,7 @@
-import { WHAT_WE_ARE } from './companyFacts'
+import { FACTS, STANDARD_MINIMUM, WHAT_WE_ARE } from './companyFacts'
+
+const FIRST_ORDER_MINIMUM =
+  FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
 
 /**
  * The search descriptions of the marketing site's own pages.
@@ -34,7 +37,8 @@ export const MAX_PAGE_DESCRIPTION = 160
 export const HOME_TITLE = 'RUN APPAREL | Private Label Sportswear Manufacturer'
 
 export const HOME_DESCRIPTION =
-  'RUN APPAREL is a private label sportswear manufacturer in Pakistan: teamwear, uniforms, casual wear, outerwear and sports accessories, from 50 pieces per style.'
+  'RUN APPAREL is a private label sportswear manufacturer in Pakistan: teamwear, uniforms, casual wear, outerwear, sports accessories. ' +
+  `${STANDARD_MINIMUM} MOQ, ${FIRST_ORDER_MINIMUM}-piece test run.`
 
 /**
  * The contact page's description, moved here from its page on 2026-10-11 so the length and copy

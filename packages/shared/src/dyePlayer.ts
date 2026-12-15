@@ -88,6 +88,11 @@ export type DyeOptions = {
    */
   after?: Promise<unknown>
   /**
+   * The layer's CSS pixel size, when the caller already measured it before mutating styles.
+   * Passing this avoids a forced synchronous layout read inside `playDye`.
+   */
+  box?: { width: number; height: number }
+  /**
    * Let the front open only to `at` (a share of the trip: the wet spot at the dot, the visitor's
    * first change) until `until` settles, at most `GATE_MS`. For a 3D garment, whose new colour is
    * applied a frame behind the dye and drawn when model-viewer says `variant-applied`: the front must
@@ -139,7 +144,7 @@ export function playDye(options: DyeOptions, env: DyeEnv = browserDyeEnv()): Dye
   const under = previous?.capture() ?? null
   previous?.release()
   const context = env.reducedMotion() ? null : layer.getContext('2d')
-  const box = layer.getBoundingClientRect()
+  const box = options.box ?? layer.getBoundingClientRect()
   const cols = Math.ceil(box.width / CELL)
   const rows = Math.ceil(box.height / CELL)
   const mask = context && cols > 0 && rows > 0 ? env.makeCanvas(cols, rows) : null
