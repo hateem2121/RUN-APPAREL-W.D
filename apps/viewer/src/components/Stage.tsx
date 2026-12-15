@@ -83,7 +83,7 @@ function StageWorkingBlock({
   store: DownloadProgressStore
   modelReady: boolean
   reduceMotion: boolean
-  exitReasonRef?: { current: WorkingBlockExitReason }
+  exitReasonRef?: { readonly current: WorkingBlockExitReason }
 }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const load = describeLoad({
