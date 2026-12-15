@@ -167,34 +167,46 @@ export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
                     <p>{stage.body}</p>
                     <p className="factory-stage__badge">{stage.badge}</p>
                   </div>
-                  <div className="factory-stage__photos">
-                    {stage.photos.length > 0 ? (
-                      stage.photos.map((slug) => {
-                        const photo = localPhoto(slug)
-                        // The embroidery film plays in stage 4 in place of its photo (2026-12-09).
-                        if (slug === STAGE_FILM_SLOT)
+                  <div className="factory-stage__media">
+                    {stage.photos.length > 1 ? (
+                      <p className="factory-stage__swipe-cue" aria-hidden="true">
+                        {ru
+                          ? `${stage.photos.length} фото · листайте →`
+                          : `${stage.photos.length} photos · swipe →`}
+                      </p>
+                    ) : null}
+                    <div
+                      className="factory-stage__photos"
+                      data-multi={stage.photos.length > 1 ? '' : undefined}
+                    >
+                      {stage.photos.length > 0 ? (
+                        stage.photos.map((slug) => {
+                          const photo = localPhoto(slug)
+                          // The embroidery film plays in stage 4 in place of its photo (2026-12-09).
+                          if (slug === STAGE_FILM_SLOT)
+                            return (
+                              <StageFilm
+                                key={slug}
+                                name={STAGE_FILM}
+                                photo={photo}
+                                sizes={HALF_COLUMN_SIZES}
+                              />
+                            )
                           return (
-                            <StageFilm
+                            <FactoryFigure
                               key={slug}
-                              name={STAGE_FILM}
                               photo={photo}
+                              {...factoryPhotoImage(photo)}
                               sizes={HALF_COLUMN_SIZES}
                             />
                           )
-                        return (
-                          <FactoryFigure
-                            key={slug}
-                            photo={photo}
-                            {...factoryPhotoImage(photo)}
-                            sizes={HALF_COLUMN_SIZES}
-                          />
-                        )
-                      })
-                    ) : (
-                      // A stage with no photo: a drawn panel, the blueprint grid with corner marks
-                      // (stage 3's from 2026-10-09 until the owner's cutting photo, 2026-12-09).
-                      <span className="factory-panel" aria-hidden="true" />
-                    )}
+                        })
+                      ) : (
+                        // A stage with no photo: a drawn panel, the blueprint grid with corner marks
+                        // (stage 3's from 2026-10-09 until the owner's cutting photo, 2026-12-09).
+                        <span className="factory-panel" aria-hidden="true" />
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}

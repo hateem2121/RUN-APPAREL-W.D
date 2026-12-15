@@ -74,6 +74,20 @@ export function panBy(view: View, dx: number, dy: number, box: Box): View {
   return clampView({ scale: view.scale, x: view.x + dx, y: view.y + dy }, box)
 }
 
+/** Minimum horizontal travel (px) for a 1× swipe to step to the next or previous colourway. */
+export const SWIPE_STEP_PX = 48
+
+/**
+ * Decides whether a single-pointer horizontal drag at 1× scale should step colourways.
+ * Returns `1` (next) for a leftward swipe, `-1` (previous) for a rightward swipe, or `0`.
+ */
+export function swipeStepDirection(dx: number, dy: number, scale: number): -1 | 0 | 1 {
+  if (scale !== 1) return 0
+  if (Math.abs(dx) < SWIPE_STEP_PX) return 0
+  if (Math.abs(dx) <= Math.abs(dy) * 1.2) return 0
+  return dx < 0 ? 1 : -1
+}
+
 /** Double-tap: zoom in at the tapped point, or back out to the fitted picture. */
 export function toggleZoomAt(view: View, point: { x: number; y: number }, box: Box): View {
   if (view.scale > 1) return IDENTITY

@@ -33,27 +33,30 @@ interface PreloaderProps {
  */
 export function Preloader({ done, onExited }: PreloaderProps) {
   const reduce = typeof window !== 'undefined' && (prefersReducedMotion() || navigator.webdriver)
+  const coarsePointer =
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+  const instantExit = reduce || coarsePointer
   const [exiting, setExiting] = useState(false)
   const startRef = useRef(typeof performance !== 'undefined' ? performance.now() : 0)
 
   useEffect(() => {
     if (!done) return
-    if (reduce) {
+    if (instantExit) {
       loaderTiming(
         window as unknown as TrackerWindow,
         'garment_opening',
         performance.now() - startRef.current,
         'ready',
       )
-      // No wipe to wait for. Hand back immediately so the page is never held
-      // behind an animation that is not going to play.
+      // No dwell or wipe to wait for under reduced motion, automation, or coarse-pointer mobile.
+      // Hand back immediately once the first colourway poster decodes so mobile LCP is not held.
       onExited()
       return
     }
     const wait = Math.max(0, PRELOADER_MIN_DWELL_MS - (performance.now() - startRef.current))
     const toExit = window.setTimeout(() => setExiting(true), wait)
     return () => clearTimeout(toExit)
-  }, [done, reduce, onExited])
+  }, [done, instantExit, onExited])
 
   /*
    * The hand-off waits for the wipe FROM THE MOMENT THE WIPE BEGINS (MO-10).

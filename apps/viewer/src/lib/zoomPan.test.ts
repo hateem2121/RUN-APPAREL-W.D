@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { clampView, IDENTITY, MAX_SCALE, panBy, toggleZoomAt, zoomAt } from './zoomPan'
+import {
+  clampView,
+  IDENTITY,
+  MAX_SCALE,
+  panBy,
+  swipeStepDirection,
+  toggleZoomAt,
+  zoomAt,
+} from './zoomPan'
 
 const BOX = { width: 400, height: 500 }
 
@@ -66,5 +74,18 @@ describe('toggleZoomAt', () => {
     const inView = toggleZoomAt(IDENTITY, { x: 120, y: 80 }, BOX)
     expect(inView.scale).toBeGreaterThan(1)
     expect(toggleZoomAt(inView, { x: 120, y: 80 }, BOX)).toEqual(IDENTITY)
+  })
+})
+
+describe('swipeStepDirection', () => {
+  it('steps next on a left swipe and previous on a right swipe at 1x zoom', () => {
+    expect(swipeStepDirection(-60, 8, 1)).toBe(1)
+    expect(swipeStepDirection(60, -10, 1)).toBe(-1)
+  })
+
+  it('ignores short drags, vertical drags, and any drag while zoomed in', () => {
+    expect(swipeStepDirection(-20, 0, 1)).toBe(0)
+    expect(swipeStepDirection(70, 65, 1)).toBe(0)
+    expect(swipeStepDirection(-80, 0, 2)).toBe(0)
   })
 })
