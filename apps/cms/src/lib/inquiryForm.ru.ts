@@ -152,6 +152,22 @@ function joinListRu(items: readonly string[]): string {
   return `${items.slice(0, -1).join(', ')} и ${items[items.length - 1]}`
 }
 
+export const GARMENT_PICKER_COPY_RU = {
+  heading: (count: number, max: number) => `Изделия в запросе (${count} из ${max})`,
+  noscriptSummary: 'Выбрать изделия для расчёта',
+  searchLabel: 'Поиск изделий в каталоге',
+  searchPlaceholder: 'Найти и добавить изделие (до 10)…',
+  searchPlaceholderMore: 'Найти и добавить ещё изделие (до 10)…',
+  addButton: '+ Добавить',
+  emptyList: 'Изделия пока не выбраны. Найдите их выше или опишите задачу в сообщении.',
+  noMatches: 'Подходящих изделий в каталоге не найдено.',
+  limitReached: 'В одном запросе можно указать до 10 изделий.',
+  colourLabel: (code: string) => `Расцветка для ${code}`,
+  quantityLabel: (code: string) => `Количество для ${code}`,
+  quantityPlaceholder: 'Кол-во',
+  removeLabel: (code: string) => `Удалить ${code}`,
+} as const
+
 /** `inquiryNotice` in Russian: the same query, the same cases. */
 export function inquiryNoticeRu(query: {
   sent?: string

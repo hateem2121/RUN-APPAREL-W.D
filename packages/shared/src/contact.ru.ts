@@ -1,4 +1,8 @@
-import { type EnquiryContext, normalizeWhatsAppNumber } from './contact.ts'
+import {
+  type EnquiryContext,
+  normalizeWhatsAppNumber,
+  type QuoteGarmentContext,
+} from './contact.ts'
 
 /**
  * RUSSIAN CONTACT-LINK BUILDERS (split from `contact.ts`).
@@ -47,6 +51,35 @@ export function buildEnquiryBodyRu(ctx: EnquiryContext): string {
  */
 export function askAboutGarmentMessageRu(ctx: EnquiryContext): string {
   return `${garmentMentionRu(ctx)}\n\n`
+}
+
+function garmentNounRu(count: number): string {
+  const mod100 = count % 100
+  const mod10 = count % 10
+  if (mod100 >= 11 && mod100 <= 14) return 'изделий'
+  if (mod10 === 1) return 'изделие'
+  if (mod10 >= 2 && mod10 <= 4) return 'изделия'
+  return 'изделий'
+}
+
+/**
+ * The message the Russian contact form opens with for one or more garments in a quote kit.
+ * A single garment without quantity matches `askAboutGarmentMessageRu` verbatim.
+ */
+export function askAboutGarmentsMessageRu(items: readonly QuoteGarmentContext[]): string {
+  if (items.length === 0) return ''
+  if (items.length === 1) {
+    const item = items[0]!
+    if (!item.quantity) return askAboutGarmentMessageRu(item)
+    return `Меня интересует изделие ${item.productName} (${item.productCode}), расцветка ${item.colourName} (${item.quantity} шт.).\n\n`
+  }
+  const lines = items.map(
+    (item) =>
+      `- ${item.productName} (${item.productCode}) — ${item.colourName}${
+        item.quantity ? ` (${item.quantity} шт.)` : ''
+      }`,
+  )
+  return `Меня интересуют ${items.length} ${garmentNounRu(items.length)}:\n${lines.join('\n')}\n\n`
 }
 
 export function buildMailtoUrlRu(email: string, ctx: EnquiryContext): string {

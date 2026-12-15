@@ -26,6 +26,7 @@ export default async function ContactPage({
     fields?: string | string[]
     garment?: string | string[]
     colour?: string | string[]
+    garments?: string | string[]
   }>
 }) {
   return <ContactPageView searchParams={searchParams} />

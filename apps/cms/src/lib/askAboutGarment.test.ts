@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { resolveAskedGarment } from './askAboutGarment'
+import {
+  formatSubmittedKitBlock,
+  parseGarmentQuantity,
+  parseSubmittedGarments,
+  resolveAskedGarment,
+  resolveAskedGarments,
+  resolveGarmentPairs,
+} from './askAboutGarment'
 import type { ProductCard } from './projectPublic'
 
 /**
@@ -79,5 +86,81 @@ describe('resolveAskedGarment', () => {
       message: 'Меня интересует изделие Race X Pro Skinsuit (RXPS), расцветка Wine.\n\n',
       subject: 'Race X Pro Skinsuit (RXPS) / Wine',
     })
+  })
+})
+
+describe('multi-garment quote resolution and POST parsing', () => {
+  it('resolves valid ?garments= pairs and silently drops unknown, draft, or malformed entries', () => {
+    const kit = resolveAskedGarments(
+      { garments: 'rxps:wine,draft-only:black,r-cch:navy,rxps:nope,rxps:wine' },
+      CARDS,
+      'en',
+    )
+    expect(kit).not.toBeNull()
+    expect(kit?.items).toEqual([
+      {
+        productSlug: 'rxps',
+        colourSlug: 'wine',
+        productName: 'Race X Pro Skinsuit',
+        productCode: 'RXPS',
+        colourName: 'Wine',
+        href: '/products/rxps/wine',
+      },
+      {
+        productSlug: 'r-cch',
+        colourSlug: 'navy',
+        productName: 'Coach Jacket',
+        productCode: 'R-CCH',
+        colourName: 'Navy',
+        href: '/products/r-cch/navy',
+      },
+    ])
+    expect(kit?.subject).toBe('Quote for 2 garments: RXPS, R-CCH')
+    expect(kit?.message).toContain('I am interested in 2 garments:')
+    expect(kit?.message).toContain('- Race X Pro Skinsuit (RXPS) — Wine')
+    expect(kit?.message).toContain('- Coach Jacket (R-CCH) — Navy')
+  })
+
+  it('localizes multi-garment links and message in Russian while keeping subject canonical', () => {
+    const kit = resolveAskedGarments({ garments: 'rxps:black,r-cch:navy' }, CARDS, 'ru')
+    expect(kit?.items[0]?.href).toBe('/ru/products/rxps/black')
+    expect(kit?.message).toContain('Меня интересуют 2 изделия:')
+    expect(kit?.subject).toBe('Quote for 2 garments: RXPS, R-CCH')
+  })
+
+  it('returns null when no submitted pairs resolve to published garments', () => {
+    expect(resolveAskedGarments({ garments: 'draft:wine,rxps:unknown' }, CARDS)).toBeNull()
+  })
+
+  it('validates quantities as positive integers only', () => {
+    expect(parseGarmentQuantity('250')).toBe(250)
+    expect(parseGarmentQuantity(' 12 ')).toBe(12)
+    expect(parseGarmentQuantity(50)).toBe(50)
+    expect(parseGarmentQuantity('0')).toBeUndefined()
+    expect(parseGarmentQuantity('-5')).toBeUndefined()
+    expect(parseGarmentQuantity('12.5')).toBeUndefined()
+    expect(parseGarmentQuantity('abc')).toBeUndefined()
+    expect(parseGarmentQuantity('99999999')).toBeUndefined()
+  })
+
+  it('parses posted FormData garments and quantities and formats canonical kit block', () => {
+    const form = new FormData()
+    form.append('garments', 'rxps:wine')
+    form.append('garments', 'r-cch:navy')
+    form.append('garments', 'bad-token')
+    form.append('garmentQty:rxps:wine', '250')
+    form.append('garmentQty:r-cch:navy', 'not-a-number')
+
+    const submitted = parseSubmittedGarments(form)
+    expect(submitted).toEqual([
+      { productSlug: 'rxps', colourSlug: 'wine', quantity: 250 },
+      { productSlug: 'r-cch', colourSlug: 'navy' },
+    ])
+
+    const resolved = resolveGarmentPairs(submitted, CARDS, 'en')
+    expect(formatSubmittedKitBlock(resolved)).toBe(
+      'Selected garments:\n- Race X Pro Skinsuit (RXPS) — Wine (qty: 250)\n- Coach Jacket (R-CCH) — Navy',
+    )
+    expect(formatSubmittedKitBlock([])).toBe('')
   })
 })
