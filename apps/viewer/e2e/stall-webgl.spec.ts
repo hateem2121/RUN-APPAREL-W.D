@@ -120,3 +120,99 @@ test('a missing model is requested once and failed pictures show deliberate reco
   expect(models).toBe(1)
   await expect(page.getByRole('link', { name: /email/i }).first()).toBeVisible()
 })
+
+test('a hung preparing decode times out after 15,000 ms visible time and recovers on TRY 3D AGAIN', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const diagnostics: string[] = []
+  page.on('console', (msg) => {
+    if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+  })
+
+  let blockDecoder = true
+  let releaseDecoder!: () => void
+  const decoderHold = new Promise<void>((resolve) => {
+    releaseDecoder = resolve
+  })
+  await page.route('**/meshopt_decoder.js', async (route) => {
+    if (blockDecoder) {
+      await decoderHold
+      await route.continue().catch(() => {})
+      return
+    }
+    await route.continue()
+  })
+
+  await page.clock.install()
+  try {
+    const glbDone = page.waitForEvent('requestfinished', (req) => req.url().endsWith('.glb'))
+    await page.goto('/n001/wine')
+    await glbDone
+
+    // Wait until `<model-viewer>` is attached and has received the blob URL (`preparing`).
+    await page.waitForFunction(() => {
+      const mv = document.querySelector('model-viewer') as { src?: string | null } | null
+      return Boolean(mv?.src?.startsWith('blob:'))
+    })
+    await expect(page.locator('.stage__loading')).toBeVisible()
+
+    // Fast-forward past the 15,000 ms decode watchdog.
+    await page.clock.fastForward(15_500)
+
+    const retry = page.getByRole('button', { name: 'TRY 3D AGAIN' })
+    await expect(retry).toBeVisible()
+    await expect(page.locator('.stage__picture')).toBeVisible()
+    await expect(page.locator('.stage__loading')).toHaveCount(0)
+    expect(diagnostics.join('\n')).toContain('[viewer:model-decode-timeout]')
+
+    // Unblock the decoder, resume real time, and verify TRY 3D AGAIN recovers the 3D model.
+    blockDecoder = false
+    releaseDecoder()
+    await page.clock.resume()
+    await retry.click()
+    await expect(retry).toHaveCount(0)
+    await page.waitForFunction(
+      () =>
+        (document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded === true,
+      null,
+      { timeout: 60_000 },
+    )
+  } finally {
+    blockDecoder = false
+    releaseDecoder()
+  }
+})
+
+test('a captive-portal 200 text/html GLB response requests once, offers TRY 3D AGAIN, and recovers on click', async ({
+  page,
+}) => {
+  let requests = 0
+  await page.route('**/fixtures/*.glb', async (route) => {
+    requests++
+    if (requests === 1) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><html><body><h1>Sign in to Wi-Fi</h1></body></html>',
+      })
+      return
+    }
+    await route.continue()
+  })
+
+  await page.goto('/n001/wine')
+  const retry = page.getByRole('button', { name: 'TRY 3D AGAIN' })
+  await expect(retry).toBeVisible()
+  await expect(page.locator('.stage__picture')).toBeVisible()
+  expect(requests).toBe(1)
+
+  await retry.click()
+  await page.waitForFunction(
+    () => (document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded === true,
+    null,
+    { timeout: 60_000 },
+  )
+  expect(requests).toBe(2)
+  await expect(retry).toHaveCount(0)
+})

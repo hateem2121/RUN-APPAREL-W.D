@@ -275,4 +275,20 @@ describe('startActionBarStepsAside and the footer', () => {
     expect(live(), 'a watcher is still running').toHaveLength(0)
     expect(bar.hasAttribute(TUCKED_ATTRIBUTE), 'the bar was left tucked').toBe(false)
   })
+
+  it('attaches the footer watcher when the lazy footer mounts after the bar', async () => {
+    const bar = barOfHeight(72)
+    inPagePair()
+    const stop = startActionBarStepsAside(bar)
+    expect(live()).toHaveLength(1)
+
+    const footer = pageFooter()
+    // MutationObserver callbacks run on a microtask.
+    await Promise.resolve()
+    expect(live()).toHaveLength(2)
+    expect(live()[1]?.observed).toEqual([footer])
+    live()[1]?.report(0.1)
+    expect(bar.hasAttribute(TUCKED_ATTRIBUTE)).toBe(true)
+    stop()
+  })
 })

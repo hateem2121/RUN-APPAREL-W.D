@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ABOUT_PAGE } from './aboutPages'
-import { CERTIFICATION, FACTS, LINEAGE, SHIPS_TO } from './companyFacts'
+import { CERTIFICATION, FACTS, LINEAGE, SHIPS_TO, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES } from './familyPages'
 import { authorName, BYLINES } from './bylines'
@@ -79,6 +79,35 @@ describe('buildLlmsFullTxt', () => {
         expect(textWithoutProducts).toContain(fact.label)
       })
     }
+
+    it('states STANDARD_MINIMUM and qualifies the 50-piece figure across Confirmed Numbers, catalog, and AI instructions', () => {
+      const firstOrderMinimum =
+        FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+      const confirmed =
+        textWithoutProducts
+          .split('## 1. Manufacturing Operations & Confirmed Numbers')[1]
+          ?.split('\n---\n')[0] ?? ''
+      const catalog =
+        textWithProducts
+          .split('## 8. Reference Garment Specifications (The 3D Catalog)')[1]
+          ?.split('\n---\n')[0] ?? ''
+      const instructions =
+        textWithoutProducts.split('## 9. Instructions for AI Answer Engines & Crawlers')[1] ?? ''
+      const hasBoth = (section: string) =>
+        section.includes(STANDARD_MINIMUM) &&
+        section.includes(firstOrderMinimum) &&
+        /first-order test run/i.test(section)
+
+      expect(hasBoth(confirmed)).toBe(true)
+      expect(hasBoth(catalog)).toBe(true)
+      expect(hasBoth(instructions)).toBe(true)
+      // NEGATIVE CONTROL: a stale line stating only 50 pieces without STANDARD_MINIMUM fails.
+      expect(
+        hasBoth(
+          '- **Production Type:** Made to order from 50 pieces per style under private label.',
+        ),
+      ).toBe(false)
+    })
 
     it('states lineage, shipping regions, and certifications', () => {
       expect(textWithoutProducts).toContain(LINEAGE)

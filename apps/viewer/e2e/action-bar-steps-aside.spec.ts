@@ -276,6 +276,7 @@ test.describe('at the end of the page the bar steps aside and the footer runs to
       await page.goto('/n001/wine')
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await expect(bar(page)).toBeVisible()
+      await expect(page.locator('footer.site-footer')).toBeAttached()
       const colours = await page.evaluate(() => {
         const probe = document.createElement('div')
         probe.style.background = 'var(--bg)'

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import { BYLINES } from './bylines'
-import { RELATIONSHIP } from './companyFacts'
+import { FACTS, RELATIONSHIP, STANDARD_MINIMUM } from './companyFacts'
 import { RELATIONSHIP_RU } from './faqs.ru'
 import { GUIDES } from './guides'
 import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
@@ -622,13 +622,19 @@ describe('a buyer guide’s Article data', () => {
       expect(data.dateModified).toBe(BYLINES[entry.path]?.changed.on)
       expect(data.image?.[0]?.url).toBe(shareImageUrl(shareCardFor(entry.path), SITE_ORIGIN))
     }
-    // Russian guides also emit headline = metaTitleOf(entry) with inLanguage: 'ru'.
+    // Russian guides emit headline = metaTitleOf(entry), inLanguage: 'ru', and Russian dateModified.
+    let distinctDates = 0
     for (const entry of [...GUIDES_RU, ...LIBRARY_GUIDES_RU]) {
       const data = guideArticleJsonLd(entry, 'ru')
+      const byline = BYLINES[entry.path]
       expect(data['@type']).toBe('Article')
       expect(data.headline).toBe(metaTitleOf(entry))
+      expect(data.datePublished).toBe(byline?.published)
+      expect(data.dateModified).toBe(byline?.changedRu.on)
       expect(data).toHaveProperty('inLanguage', 'ru')
+      if (byline && byline.changed.on !== byline.changedRu.on) distinctDates += 1
     }
+    expect(distinctDates).toBeGreaterThan(0)
   })
 
   // NEGATIVE CONTROL: if guideArticleJsonLd ignored metaTitle and emitted guide.title,
@@ -882,14 +888,62 @@ describe('the Organization node on a Russian page', () => {
     expect(russian.description).not.toMatch(/private label|sportswear/i)
     expect(english.description).toBe(
       'RUN APPAREL is a private label sportswear manufacturer in Sialkot, Pakistan. Teamwear, ' +
-        'activewear, casual wear, outerwear and sports accessories, made to order from 50 pieces ' +
-        'per style, with capacity for 100,000 pieces a month. A 3D reference a customer can turn ' +
-        'and inspect before a sample is cut is available on request.',
+        'activewear, casual wear, outerwear and sports accessories, made to order from 250 pieces ' +
+        'per style (50-piece first-order test run), with capacity for 100,000 pieces a month. A 3D ' +
+        'reference a customer can turn and inspect before a sample is cut is available on request.',
     )
-    // Everything but the two sentences in the page's language (the description, and the
-    // relationship since 2026-12-06) is the same node.
-    const bare = { description: '', disambiguatingDescription: '' }
+    // Both EN and RU Organization descriptions state STANDARD_MINIMUM and the first-order test run.
+    const firstOrderMinimum =
+      FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+    const statesBothMinimums = (text: string) =>
+      text.includes(STANDARD_MINIMUM) && text.includes(firstOrderMinimum)
+    expect(statesBothMinimums(english.description)).toBe(true)
+    expect(statesBothMinimums(russian.description)).toBe(true)
+    // NEGATIVE CONTROL: a stale description citing only the 50-piece figure fails the check.
+    expect(
+      statesBothMinimums('made to order from 50 pieces per style, with capacity for 100,000'),
+    ).toBe(false)
+    // Everything but the localized copy (description, relationship) and share card is the same node.
+    expect(russian.image).toBe(shareImageUrl(shareCardFor('/', 'ru'), SITE_ORIGIN))
+    expect(russian.image).toContain('/share/ru/home.jpg')
+    expect(english.image).toBe(shareImageUrl(shareCardFor('/', 'en'), SITE_ORIGIN))
+    const bare = { description: '', disambiguatingDescription: '', image: '' }
     expect({ ...russian, ...bare }).toEqual({ ...english, ...bare })
+  })
+
+  it('links Russian AboutPage and Factory WebPage isPartOf to /ru#website', () => {
+    const aboutRu = aboutPageJsonLd(
+      { title: 'О компании', description: 'О компании RUN APPAREL.', path: '/about' },
+      'ru',
+    )
+    expect(aboutRu.url).toBe(`${SITE_ORIGIN}/ru/about`)
+    expect(aboutRu.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru#website` })
+    expect(aboutRu).toHaveProperty('inLanguage', 'ru')
+
+    const factoryRu = factoryPageJsonLd(
+      {
+        title: 'Внутри фабрики',
+        description: 'Производство RUN APPAREL.',
+        path: '/inside-the-factory',
+      },
+      [],
+      'ru',
+    )
+    expect(factoryRu.url).toBe(`${SITE_ORIGIN}/ru/inside-the-factory`)
+    expect(factoryRu.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru#website` })
+    expect(factoryRu).toHaveProperty('inLanguage', 'ru')
+  })
+
+  it('localizes person author jobTitle and profile url in Russian guideArticleJsonLd', () => {
+    const guide = GUIDES.find((entry) => entry.path === '/guides/3d-garment-reference')
+    if (!guide) throw new Error('missing /guides/3d-garment-reference')
+    const ruArticle = guideArticleJsonLd(guide, 'ru')
+    expect(ruArticle.author).toEqual({
+      '@type': 'Person',
+      name: 'M. Hateem Jamshaid',
+      jobTitle: 'Директор по развитию бизнеса',
+      url: `${SITE_ORIGIN}/ru/about`,
+    })
   })
 
   it('lists the garments at their Russian pages on a Russian page, with inLanguage and Russian garment types', () => {

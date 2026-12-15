@@ -1,4 +1,5 @@
 import { IntentLink as Link } from './IntentLink'
+import { FAMILY_PAGES } from '../../lib/familyPages'
 import { FAQ_TOPICS } from '../../lib/faqs'
 import {
   GLOSSARY_CATEGORIES,
@@ -9,7 +10,7 @@ import {
 } from '../../lib/glossary'
 import { GLOSSARY_CATEGORIES_RU, GLOSSARY_INDEX_RU, GLOSSARY_TERMS_RU } from '../../lib/glossary.ru'
 import { GUIDES } from '../../lib/guides'
-import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
+import { buyerPageRu, faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { breadcrumbTrailJsonLd, definedTermSetJsonLd } from '../../lib/structuredData'
@@ -39,6 +40,15 @@ function linkName(path: string, locale: Locale): string {
   if (topic) {
     const entry = anchor ? topic.entries.find((candidate) => candidate.id === anchor) : undefined
     return entry ? entry.question : topic.title
+  }
+  const buyerPage = FAMILY_PAGES.find((entry) => entry.path === page)
+  if (buyerPage) {
+    if (ru) {
+      const ruPage = buyerPageRu(buyerPage.path)
+      if (!ruPage) throw new Error(`GlossaryPage.tsx: no Russian name for ${path}`)
+      return ruPage.name
+    }
+    return buyerPage.heading.replace(/,\s*$/, '')
   }
   // The one name every link to the 3D garments has (polish X20, `e2e/copy.spec.ts`).
   if (page === '/products') return t(locale, 'See products in 3D')

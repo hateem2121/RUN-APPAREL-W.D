@@ -7,23 +7,29 @@ import {
   trackerEvent,
   viewerApiPath,
 } from '@run-apparel/shared'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { COLOURWAY_PANEL_ID, ColourwayTabs, colourwayTabId } from './components/ColourwayTabs'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { ConsentBanner } from './components/ConsentBanner'
 import { ContactClicks } from './components/ContactClicks'
-import { ContactSection, MobileActionBar, StageContact } from './components/Contact'
+import { ContactSection, MobileActionBar } from './components/Contact'
 import { CustomisationSection } from './components/CustomisationSection'
 import { ProductFilm } from './components/ProductFilm'
-import { Footer } from './components/Footer'
 import { GarmentTrail } from './components/GarmentTrail'
 import { Header } from './components/Header'
 import { LanguageNote } from './components/LanguageNote'
+import { LazyPieceBoundary } from './components/LazyPieceBoundary'
 import { Preloader } from './components/Preloader'
-import { ProductIdentity } from './components/ProductIdentity'
-import { ProductNameLine } from './components/ProductNameLine'
 import { ProductPanel } from './components/ProductPanel'
 import { RelatedGarments } from './components/RelatedGarments'
-import { Stage } from './components/Stage'
+import { StageBand } from './components/StageBand'
 import { RetiredNotice, UnavailableState, UnreachableState } from './components/States'
 import { startActionBarHeight } from './lib/actionBarHeight'
 import { track } from './lib/analytics'
@@ -87,15 +93,37 @@ const PAGE_TOP_ID = 'viewer-top'
 /** The page's own retired-colour notice, when the CMS has none (the words are in lib/words.ts). */
 const retiredFallback = () => words().retiredNotice
 
+/*
+ * ⚠️ THE FOOTER AND ITS STYLESHEETS LOAD LAZILY AS ONE CACHED CHUNK.
+ * Keeping `footer.css` and `footer-prompt.css` out of `main.tsx` drops ~9,000 B raw (~2.3 KB gzip)
+ * from every garment page's uncached HTML document and caches the footer under `/assets/*`.
+ *
+ * A missing Footer chunk reloads the page once (`reloadOnChunkFailure`) and never blanks the
+ * garment page: `<LazyPieceBoundary piece="footer">` below catches any refused reload (guard hit,
+ * offline, no storage) so the garment, specs and contact buttons stay usable. ONE shared promise
+ * ensures preload + render share one request and at most one reload.
+ */
+let footerModule: Promise<typeof import('./components/Footer')> | undefined
+const loadFooter = () => {
+  footerModule ??= reloadOnChunkFailure('footer', import('./components/Footer'))
+  return footerModule
+}
+const LazyFooter = lazy(() => loadFooter().then((m) => ({ default: m.Footer })))
+
 export default function App() {
   const [state, setState] = useState<AppState>({ kind: 'loading' })
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const loadControllerRef = useRef<AbortController | null>(null)
+  const loadSeqRef = useRef(0)
+  const cancelPendingLoad = useCallback(() => {
+    loadSeqRef.current += 1
+    loadControllerRef.current?.abort()
+    loadControllerRef.current = null
+  }, [])
   const [preloaderGone, setPreloaderGone] = useState(false)
   // The opening screen leaves once the stage has its picture too (B2, lib/firstPicture.ts).
   const [pictureSettled, setPictureSettled] = useState(false)
-  // Hovering a colourway tab shows that colour ON the loaded model. Kept here
-  // because <Stage> and <ColourwayTabs> are siblings, and deliberately separate
-  // from `selected`: a preview must never move the URL or the enquiry payload.
-  const [previewedColourway, setPreviewedColourway] = useState<ViewerColourway | null>(null)
   /**
    * Action glow on contact buttons (Item C, PostHog 3D lead-capture engagement cue).
    * Lights up after 20 seconds dwell on a 3D garment or when changing colorway.
@@ -143,9 +171,22 @@ export default function App() {
    */
   const [crawlerCopy, setCrawlerCopy] = useState(false)
 
+  // Start fetching the footer chunk (JS + footer.css + footer-prompt.css) as soon as the app
+  // mounts so Vite preloads it in parallel with the garment payload, before visitors scroll down.
+  useEffect(() => {
+    void loadFooter().catch(() => {})
+  }, [])
+
   const load = useCallback(async () => {
+    cancelPendingLoad()
+    const seq = loadSeqRef.current
+    const controller = new AbortController()
+    loadControllerRef.current = controller
+
     const route = currentRoute()
     if (!route) {
+      if (loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       setState({ kind: 'unavailable' })
       diagnostic('route-unparsed', { reason: window.location.pathname })
       return
@@ -158,7 +199,10 @@ export default function App() {
       const embedded = takeEmbeddedPayload(viewerApiPath(route.productSlug, route.colourSlug))
       if (embedded?.forRobot) setCrawlerCopy(true)
       const response =
-        embedded?.payload ?? (await fetchViewerData(route.productSlug, route.colourSlug))
+        embedded?.payload ??
+        (await fetchViewerData(route.productSlug, route.colourSlug, controller.signal))
+      if (controller.signal.aborted || loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       if (isViewerApiError(response)) {
         setState({ kind: 'unavailable' })
         // A real product that will not load and a URL nobody ever published look
@@ -198,6 +242,8 @@ export default function App() {
         track('viewer_page_loaded', { product: response.product.productCode })
       }
     } catch (error) {
+      if (controller.signal.aborted || loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       // The KIND decides which screen, and it is deliberately conservative:
       // anything that is not a recognised transport/server failure — malformed
       // JSON, a thrown parse error, a bug in here — is treated as `network`,
@@ -215,11 +261,12 @@ export default function App() {
         reason: error instanceof Error ? error.message : String(error),
       })
     }
-  }, [])
+  }, [cancelPendingLoad])
 
   useEffect(() => {
     void load()
-  }, [load])
+    return () => cancelPendingLoad()
+  }, [load, cancelPendingLoad])
 
   /**
    * The retry the unreachable screen offers — audit FA-P-05 ("there is no retry
@@ -286,17 +333,23 @@ export default function App() {
     () =>
       onRouteChange(() => {
         const route = currentRoute()
-        setState((previous) => {
-          if (!route) return previous
-          if (previous.kind === 'ready' && previous.data.product.slug === route.productSlug) {
-            const match = previous.data.colourways.find((c) => c.slug === route.colourSlug)
-            if (match) return { ...previous, selected: match }
+        if (!route) return
+        const previous = stateRef.current
+        if (previous.kind === 'ready' && previous.data.product.slug === route.productSlug) {
+          const match = previous.data.colourways.find((c) => c.slug === route.colourSlug)
+          if (match) {
+            cancelPendingLoad()
+            setState((current) =>
+              current.kind === 'ready' && current.data.product.slug === route.productSlug
+                ? { ...current, selected: match }
+                : current,
+            )
+            return
           }
-          void load()
-          return previous
-        })
+        }
+        void load()
       }),
-    [load],
+    [load, cancelPendingLoad],
   )
 
   useEffect(() => {
@@ -472,6 +525,70 @@ export default function App() {
   // both of its timeouts every time, on the component whose whole job is timing.
   const onPreloaderExited = useCallback(() => setPreloaderGone(true), [])
 
+  const readyData = state.kind === 'ready' ? state.data : null
+  const readySelected = state.kind === 'ready' ? state.selected : null
+  const actionGlowRef = useRef(actionGlow)
+  actionGlowRef.current = actionGlow
+
+  const enquiry = useMemo(
+    () =>
+      readyData && readySelected
+        ? {
+            productName: readyData.product.productName,
+            productCode: readyData.product.productCode,
+            colourName: readySelected.displayName,
+          }
+        : null,
+    [readyData, readySelected],
+  )
+
+  const garment = useMemo(
+    () =>
+      readyData && readySelected
+        ? {
+            productSlug: readyData.product.slug,
+            colourSlug: readySelected.slug,
+            noun: (readyData.product.category === 'Sports Accessories' ? 'product' : 'garment') as
+              | 'product'
+              | 'garment',
+          }
+        : null,
+    [readyData, readySelected],
+  )
+
+  const onSelectColourway = useCallback(
+    (colourway: ViewerColourway) => {
+      if (!readyData || !readySelected) return
+      if (colourway.slug === readySelected.slug) return
+      cancelPendingLoad()
+      if (!actionGlowRef.current) {
+        setActionGlow(true)
+        const selectedSlug = colourway.slug
+        track('garment_3d_engaged', {
+          product: readyData.product.productCode,
+          variant: selectedSlug,
+          trigger: 'colourway_selected',
+        })
+        trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
+          garment_code: readyData.product.productCode,
+          colour: colourway.displayName,
+          trigger: 'colourway_selected',
+        })
+      }
+      setColourwayUrl(readyData.product.slug, colourway.slug)
+      setState({ kind: 'ready', data: readyData, selected: colourway, retiredNotice: null })
+      // The SLUG, not `variantId`. Measured live 2026-08-30: the beacon was reporting
+      // `variant: "Colorway 5"` — CLO's internal export label — so the analytics could
+      // not say which colour anyone looked at, and the labels do not even map to
+      // position (a five-colourway garment emits "Colorway 6"). The slug is the better
+      // identifier on both counts: it is what the customer scanned off the QR tag, and
+      // `Products.ts` forbids ever renaming it, whereas `variantId` is re-minted by
+      // whatever CLO writes on the next export.
+      track('colourway_selected', { variant: colourway.slug })
+    },
+    [readyData, readySelected, cancelPendingLoad],
+  )
+
   if (state.kind === 'unavailable') {
     return (
       <div className="page">
@@ -508,47 +625,7 @@ export default function App() {
 
   const { data, selected, retiredNotice } = state
   const selectedIndex = data.colourways.findIndex((c) => c.slug === selected.slug)
-  const enquiry = {
-    productName: data.product.productName,
-    productCode: data.product.productCode,
-    colourName: selected.displayName,
-  }
-  const garment = {
-    productSlug: data.product.slug,
-    colourSlug: selected.slug,
-    noun: (data.product.category === 'Sports Accessories' ? 'product' : 'garment') as
-      | 'product'
-      | 'garment',
-  }
-
-  const onSelectColourway = (colourway: ViewerColourway) => {
-    setPreviewedColourway(null)
-    if (colourway.slug === selected.slug) return
-    if (!actionGlow) {
-      setActionGlow(true)
-      const selectedSlug = colourway.slug
-      track('garment_3d_engaged', {
-        product: data.product.productCode,
-        variant: selectedSlug,
-        trigger: 'colourway_selected',
-      })
-      trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
-        garment_code: data.product.productCode,
-        colour: colourway.displayName,
-        trigger: 'colourway_selected',
-      })
-    }
-    setColourwayUrl(data.product.slug, colourway.slug)
-    setState({ kind: 'ready', data, selected: colourway, retiredNotice: null })
-    // The SLUG, not `variantId`. Measured live 2026-08-30: the beacon was reporting
-    // `variant: "Colorway 5"` — CLO's internal export label — so the analytics could
-    // not say which colour anyone looked at, and the labels do not even map to
-    // position (a five-colourway garment emits "Colorway 6"). The slug is the better
-    // identifier on both counts: it is what the customer scanned off the QR tag, and
-    // `Products.ts` forbids ever renaming it, whereas `variantId` is re-minted by
-    // whatever CLO writes on the next export.
-    track('colourway_selected', { variant: colourway.slug })
-  }
+  if (!enquiry || !garment) return null
 
   return (
     <>
@@ -603,117 +680,20 @@ export default function App() {
             They are siblings here so the DOM order finally matches the ARIA, and
             `.stage-block` is what draws the band's bottom edge — see page.css.
           */}
-          <div className="stage-block">
-            {/*
-              ⚠️ ONE NAME LINE OVER THE GARMENT, ON A PHONE ONLY (owner, 2026-10-26, site check).
-              Polish M5, F11 and X1 (owner-approved 2026-10-04) had taken the earlier
-              `.stage-block__name` away: it cost the garment 20px and was cut to "GEOVENT TENN…"
-              on laptops (X1). The owner has since looked at a phone's first screen without the
-              garment's name and asked for it back, "NAME · CODE". `page.css` shows it only at
-              699px wide and under and 501px tall and over, so an upright tablet (garment
-              shortened so the heading is on the first screen, F11) and every computer (name
-              beside the garment, useIdentityInAside.ts, D8) stay as they were. It renders only
-              where the heading is not beside the garment. `aria-hidden`: the <h1> is the name.
-            */}
-            {!identityInAside && <ProductNameLine product={data.product} />}
-            {/* The panel half of <ColourwayTabs>'s tablist. Labelled by whichever
-                tab is selected, so a screen reader reaching the stage is told
-                which colourway it is showing. */}
-            <div
-              id={COLOURWAY_PANEL_ID}
-              role="tabpanel"
-              aria-labelledby={colourwayTabId(selected.slug)}
-              tabIndex={-1}
-            >
-              <Stage
-                data={data}
-                selected={selected}
-                preview={previewedColourway}
-                onSelectColourway={onSelectColourway}
-                cornerSpecs={specsInCorners}
-                onFallbackChange={setStageFallback}
-                onPicture={setStagePicture}
-                forCrawler={crawlerCopy}
-              />
-            </div>
-            {/*
-              The aside is a WRAPPER, not a relocation. `.stage__aside` is a
-              plain block in one column and the second column when the screen is
-              wide or short-and-wide — see the two-column rules in page.css.
-
-              ⚠️ The tablist still directly follows its own tabpanel in reading
-              order, which is the property the 2026-08-13 fix was for: they are
-              declared to belong together via `aria-controls` → COLOURWAY_PANEL_ID
-              and the layout used to disagree. Wrapping them keeps them adjacent;
-              do not move <ColourwayTabs> away from this position.
-            */}
-            <div className="stage__aside">
-              {/*
-                The product's own name and description, in the column that used
-                to be 81-93% empty — measured 526px of 650 at 1280x720, 910 of
-                1010 at 1920x1080 and 1270 of 1370 at 2560x1440, because the
-                column stretches with the band and its two controls do not.
-
-                ⚠️ THE SAME FIELDS RENDER IN `.content` WHEN THIS IS FALSE, never
-                as well as. `<ProductPanel showIdentity={!identityInAside}>` below is
-                the other half of that switch and the two must stay opposite:
-                both true is two <h1> elements sharing one id, both false loses
-                the product's name from the page entirely.
-              */}
-              {identityInAside && (
-                <ProductIdentity
-                  product={data.product}
-                  selected={selected}
-                  selectedIndex={Math.max(selectedIndex, 0)}
-                  clampDescription
-                />
-              )}
-              <ColourwayTabs
-                colourways={data.colourways}
-                selected={selected}
-                onSelect={onSelectColourway}
-                onPreview={setPreviewedColourway}
-              />
-              <StageContact
-                settings={data.siteSettings}
-                enquiry={enquiry}
-                garment={garment}
-                actionGlow={actionGlow}
-              />
-            </div>
-            {/*
-              The only thing on the first screen that says the page continues.
-
-              ⚠️ IT IS ORNAMENT, AND ORNAMENT WAS THE LAST RESORT — chosen because
-              measurement removed the other two. Letting the next section peek is
-              the honest cue (it shows WHAT is below, not merely that something
-              is), and it costs 110px of garment: the fixed action bar hides the
-              bottom 72px of every phone screen and `.content` adds 24px of
-              padding before its first ink, so nothing appears until more has
-              been spent than Parts A, C1 and C5 gained between them. A fade at
-              the band's edge fails for the same reason — the region it would
-              fade is empty reserved space, so it would fade nothing.
-
-              This sits INSIDE the ~88px the band already reserves for the bar
-              and nobody can see, so it costs the garment zero pixels.
-
-              `aria-hidden`: a screen-reader user is not looking for a visual
-              affordance and already has the document outline. It is not
-              animated — see the CSS.
-            */}
-            <div className="stage__more" aria-hidden="true">
-              <svg viewBox="0 0 16 10" width="16" height="10" focusable="false">
-                <title>{words().moreBelow}</title>
-                <path
-                  d="M1 1l7 7 7-7"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="square"
-                />
-              </svg>
-            </div>
-          </div>
+          <StageBand
+            data={data}
+            selected={selected}
+            selectedIndex={Math.max(selectedIndex, 0)}
+            identityInAside={identityInAside}
+            specsInCorners={specsInCorners}
+            enquiry={enquiry}
+            garment={garment}
+            actionGlow={actionGlow}
+            onSelectColourway={onSelectColourway}
+            onFallbackChange={setStageFallback}
+            onPicture={setStagePicture}
+            forCrawler={crawlerCopy}
+          />
           {retiredNotice && <RetiredNotice message={retiredNotice} />}
           <div className="content">
             {/* Where the garment sits on the website (polish S5). Here, under the garment band,
@@ -746,7 +726,11 @@ export default function App() {
           garment={garment}
           actionGlow={actionGlow}
         />
-        <Footer settings={data.siteSettings} garment={garment} />
+        <LazyPieceBoundary piece="footer">
+          <Suspense fallback={null}>
+            <LazyFooter settings={data.siteSettings} garment={garment} />
+          </Suspense>
+        </LazyPieceBoundary>
       </div>
     </>
   )

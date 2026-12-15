@@ -25,37 +25,12 @@
    * has gone there, with the text at its largest too (`e2e/motion-and-layout.spec.ts`). The
    * reserve's history (a WebKit build that never re-resolved it, the rem floor) is in git:
    * `git log -S"4.5rem" -- apps/viewer/src/styles/page.css`.
+   *
+   * ⚠️ THIS PAGE'S COLUMN IS TWO TOKENS, AND THE FOOTER READS THE SAME TWO (polish D1, 2026-10-04;
+   * 1200px of words with gutters outside it, owner 2026-10-26). The shared footer centres its words
+   * in `--site-max` less two `--site-gutter`s; setting both here keeps `.content` and the footer
+   * aligned at x=120 from 1296px wide (`e2e/siteFooter.spec.ts`).
    */
-}
-
-/*
- * ⚠️ THIS PAGE'S COLUMN IS TWO TOKENS, AND THE FOOTER READS THE SAME TWO (polish D1, 2026-10-04).
- * The shared footer (packages/ui/src/footer.css) centres its words in `--site-max` less two
- * `--site-gutter`s, which are the website's column unless a page says otherwise, and from D1 the
- * website is 1440px from a 1280px screen and 1600px from 1920px. A garment page keeps its own
- * 1200px column, which its stage was measured against, so it sets both here and `.content` (below)
- * is drawn from them too: the column and the footer cannot drift apart. Until D1 they were two
- * numbers and missed by 26px at 1440 (1180px against 1200px, 64px gutters against 48px); with the
- * website's new widths they would have missed by 104px from 1440, 14px at 1280 and 4px on a phone
- * (measured 2026-10-04, `e2e/siteFooter.spec.ts`). Now the footer's first word sits under the
- * trail's, at every width.
- */
-/*
- * ⚠️ 1200px OF WORDS, WITH THE GUTTERS OUTSIDE IT (owner, 2026-10-26, site check). `--site-max`
- * was 1200px, so the box held the gutters and its words were 1,104px wide, 48px in from each
- * edge of the 3D stage above them: at 1440px wide the stage began at x=120 and the trail, every
- * section and the footer's words at x=168. The stage band centres 1200px of ITS OWN
- * (`.stage-block`, below), so the page's column is now 1200px plus the two gutters and both
- * start at x=120. The widths are the same two numbers DESIGN.md §4 fixes, 1200px for a garment
- * page; what changed is what the 1200px counts. The footer reads these same two tokens, so its
- * words moved with the content (`e2e/siteFooter.spec.ts` holds them to each other).
- *
- * Exact from 1296px wide (1200px + two 48px gutters). Between 900px and 1296px the stage's
- * padding is its `--stage-gutter` (3vw, up to 40px) against this gutter (4vw, up to 48px), so
- * the two still differ by up to 10px there, as they did before. Left as it was on purpose: the
- * stage's width is what its height floors were measured against (`useIdentityInAside.ts`).
- */
-.page {
   --site-max: calc(1200px + 2 * var(--site-gutter));
   --site-gutter: clamp(16px, 4vw, 48px);
 }
@@ -179,6 +154,7 @@
   );
   display: flex;
   flex-direction: column;
+  container: stageblock / inline-size;
   /* The containing block for `.stage__more`, which is taken out of flow so it
      can sit in this band's own reserved bottom padding without costing the
      garment any height. Safe to add: every other absolutely positioned thing in
@@ -613,12 +589,8 @@
  * (`.hd-image-btn__more`), so it asks "is the text large for this width?": no phone is narrower than
  * 18rem (288px) at the default size, so the line there is exactly what the owner approved, and from
  * about 1.15x text on a 320px phone the name takes the lines it needs. The code wraps under it.
- * `.stage-block` is the container: inline-size only, it is a full-width block.
+ * `.stage-block` is the container: inline-size only, it is a full-width block (declared above).
  */
-.stage-block {
-  container: stageblock / inline-size;
-}
-
 @container stageblock (max-width: 18rem) {
   .stage-block__title {
     flex-wrap: wrap;
@@ -1262,8 +1234,12 @@ model-viewer.stage__model {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
   min-height: var(--target-min);
   margin-top: 12px;
+  /* Containment lives on the plinth so both `.stage__controls` and its sibling
+     `#stage-move-tray` switch zoom controls at the exact same `34rem` boundary. */
+  container-type: inline-size;
 }
 
 /* 16px between the garment and its controls on an upright phone, the stack's one rhythm
@@ -1339,11 +1315,9 @@ model-viewer.stage__model {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  /* The plinth is a centring flex box, so without a width this item shrinks to its
-     content — and inline-size containment makes that content 0 wide (measured: 0px,
-     both pills wrapped, at every viewport). It takes the plinth's width instead. */
+  /* The plinth is a centring flex box, so keep `width: 100%` so this row always
+     spans the plinth instead of shrinking to its content. */
   width: 100%;
-  container-type: inline-size;
 }
 
 @media (max-width: 420px) {
@@ -1467,8 +1441,9 @@ model-viewer.stage__model {
   display: none;
 }
 
-/* On narrow phones (320px–375px), keep the plinth on ONE 46px row by showing only the
-   44px Move toggle in the inspection pill and moving Zoom/Reset into the expanded tray. */
+/* When the plinth is <= 34rem (narrow phones, two-column landscape phones, or enlarged
+   root text size), keep the plinth on ONE 46px row by hiding the quick toolbar buttons and
+   exposing Zoom/Reset inside the expanded Move tray from the same container query. */
 @container (max-width: 34rem) {
   .stage__inspect-quick,
   .stage__move-label {
@@ -1482,9 +1457,7 @@ model-viewer.stage__model {
   .stage__move-toggle {
     padding: 0;
   }
-}
 
-@media (max-width: 560px) {
   .stage__move-tray .viewer-ctrl-tray__zoom {
     display: flex;
   }
@@ -1859,7 +1832,7 @@ model-viewer.stage__model {
   width: 100%;
   height: 100%;
   transform-origin: left center;
-  background: var(--dimension);
+  background: var(--bg);
   /* `--fast` (200ms) and nothing slower. `--settle`/`--slow` are for entrances
      and wipes; a fill retargeted several times a second over 500ms visibly
      trails the number beside it, which is complaint A restated as a bug.
@@ -1874,10 +1847,6 @@ model-viewer.stage__model {
  * all. An indeterminate sweep rather than a percentage: inventing one here is
  * exactly the habit this change removes.
  */
-
-.stage__loading-bar span {
-  background: var(--bg);
-}
 .stage__loading-bar--indeterminate span {
   width: 100%;
   --from: 0% 50%;
@@ -3287,8 +3256,9 @@ summary.spec-item__row:focus-visible {
 
 /* ── Footer ────────────────────────────────────────────────────────── */
 /* The website's footer since 2026-10-02 (visual audit VA-31): its rules are
-   packages/ui/src/footer.css, shared with the website, imported in main.tsx. The pale
-   three-line footer these rules drew is gone. */
+   packages/ui/src/footer.css and packages/ui/src/footer-prompt.css, shared with the
+   website and imported lazily with Footer.tsx. The pale three-line footer these rules
+   drew is gone. */
 
 /* ── Unavailable state ─────────────────────────────────────────────── */
 .unavailable {
@@ -3310,6 +3280,7 @@ summary.spec-item__row:focus-visible {
 
 /* ══ Preloader ════════════════════════════════════════════════════════ */
 .preloader {
+  view-transition-name: garment-opening;
   position: fixed;
   inset: 0;
   z-index: var(--z-preloader);
@@ -3358,10 +3329,7 @@ summary.spec-item__row:focus-visible {
    the opt-in itself cost nothing. Comments in this file are removed when it is minified.
    The `expect` link beside it holds the browser until the loading screen is in the page, or the
    picture has nothing to grow into (web.dev, "consistent cross-document transitions", read
-   2026-10-05). */
-.preloader {
-  view-transition-name: garment-opening;
-}
+   2026-10-05). `view-transition-name: garment-opening` is declared on `.preloader` above. */
 ::view-transition-group(garment-opening),
 ::view-transition-old(garment-opening),
 ::view-transition-new(garment-opening) {
@@ -3701,18 +3669,19 @@ summary.spec-item__row:focus-visible {
 
   /* The footer under the facts, at the sheet's left edge like everything above it. On paper a
      width query measures the whole page box, margins included (MDN "width", modified 2026-04-20),
-     so A4 counts as 794px and the footer took the wide screen's right-hand column. */
-  .site-footer__slab {
+     so A4 counts as 794px and the footer took the wide screen's right-hand column. Scoped under
+     `.page` so these print overrides still win when `footer.css` loads lazily after `page.css`. */
+  .page .site-footer__slab {
     padding-inline: 0;
   }
 
-  .site-footer__inner {
+  .page .site-footer__inner {
     max-width: none;
   }
 
   /* Contact is the one block left on paper, so it takes the sheet's width (polish X23 made the
      facts a grid of columns). */
-  .footer-facts {
+  .page .footer-facts {
     grid-template-columns: minmax(0, 1fr);
     border-top: 0;
   }

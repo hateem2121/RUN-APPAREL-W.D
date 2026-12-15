@@ -1,5 +1,6 @@
 import { IntentLink as Link } from './IntentLink'
 import {
+  FAQ_BUYER_PAGES,
   FAQ_GUIDES,
   FAQ_INDEX,
   FAQ_TOPIC_LEDE,
@@ -10,8 +11,9 @@ import {
   faqVisibleAnswer,
 } from '../../lib/faqs'
 import { FAQ_INDEX_RU, FAQ_TOPIC_LEDE_RU, FAQ_TOPICS_RU } from '../../lib/faqs.ru'
+import { FAMILY_PAGES } from '../../lib/familyPages'
 import { GUIDES, GUIDES_INDEX } from '../../lib/guides'
-import { guideAtRu } from '../../lib/i18n/ruNames'
+import { buyerPageRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { breadcrumbTrailJsonLd, faqJsonLd } from '../../lib/structuredData'
@@ -56,6 +58,22 @@ export function relatedGuidesFor(path: string, locale: Locale = 'en') {
     if (!guide) throw new Error(`FaqPages.tsx names a guide that does not exist: ${href}`)
     return { href, name: locale === 'ru' ? guideAtRu(href).title : guide.title }
   })
+}
+
+function buyerPageLink(href: string, locale: Locale) {
+  const page = FAMILY_PAGES.find((entry) => entry.path === href)
+  if (!page) throw new Error(`FaqPages.tsx names a buyer page that does not exist: ${href}`)
+  if (locale === 'ru') {
+    const ruPage = buyerPageRu(href)
+    if (!ruPage) throw new Error(`FaqPages.tsx has no Russian buyer page for: ${href}`)
+    return { href: ruPage.href, name: ruPage.name }
+  }
+  return { href: page.path, name: page.heading.replace(/,\s*$/, '') }
+}
+
+/** The commercial buyer pages a topic sends a reader on to (`FAQ_BUYER_PAGES`), as links. */
+export function relatedBuyerPagesFor(path: string, locale: Locale = 'en') {
+  return (FAQ_BUYER_PAGES[path] ?? []).map((href) => buyerPageLink(href, locale))
 }
 
 function FaqHero({
@@ -213,6 +231,11 @@ export function FaqTopicPage({ topic, locale = 'en' }: { topic: FaqTopic; locale
             links: relatedGuidesFor(topic.path, locale),
           },
           {
+            id: 'faq-garments',
+            title: t(locale, 'What we make'),
+            links: relatedBuyerPagesFor(topic.path, locale),
+          },
+          {
             id: 'more-questions',
             title: index.title,
             links: [
@@ -319,7 +342,10 @@ export function FaqHubPage({ locale = 'en' }: { locale?: Locale } = {}) {
           {
             id: 'faq-garments',
             title: t(locale, 'What we make'),
-            links: [{ href: '/products', name: t(locale, 'See products in 3D') }],
+            links: [
+              ...FAMILY_PAGES.map((page) => buyerPageLink(page.path, locale)),
+              { href: '/products', name: t(locale, 'See products in 3D') },
+            ],
           },
         ]}
       />

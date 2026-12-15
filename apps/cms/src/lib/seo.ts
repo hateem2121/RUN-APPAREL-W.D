@@ -134,13 +134,23 @@ export function buildMetadata({
    * The dates are the byline's own (bylines.ts), the same ones the page prints and its JSON-LD
    * carries. Decided here, from the path, so no guide page can forget it.
    */
-  const byline = path.startsWith(`${GUIDES_INDEX.path}/`) ? bylineFor(path) : undefined
+  const byline = path.startsWith(`${GUIDES_INDEX.path}/`) ? bylineFor(path, locale) : undefined
   const kind = byline
     ? {
         type: 'article' as const,
         publishedTime: byline.published,
         modifiedTime: byline.changed.on,
-        ...(byline.author.kind === 'person' ? { authors: [at(byline.author.path)] } : {}),
+        ...(byline.author.kind === 'person'
+          ? {
+              authors: [
+                at(
+                  locale === 'ru' && hasRussianTwin(byline.author.path)
+                    ? ruPath(byline.author.path)
+                    : byline.author.path,
+                ),
+              ],
+            }
+          : {}),
       }
     : { type: 'website' as const }
   /*

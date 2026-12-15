@@ -1,4 +1,9 @@
-import { normalizeWhatsAppNumber } from '@run-apparel/shared'
+import '../../app/(frontend)/products.css'
+import {
+  normalizeWhatsAppNumber,
+  PRODUCT_LINE_LABELS_RU,
+  PRODUCT_LINE_PAGES,
+} from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import type { ClientQuote, ProductCard, PublicSiteSettings } from '../../lib/content'
 import { FACTORY_PAGE } from '../../lib/aboutPages'
@@ -17,7 +22,7 @@ import {
   rangeGuidePaths,
 } from '../../lib/familyPages'
 import { guideAt } from '../../lib/guides'
-import { subjectHref } from '../../lib/inquiryForm'
+import { familyInquiryHref, subjectHref } from '../../lib/inquiryForm'
 import { localHref } from '../../lib/i18n/localHref'
 import { guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
@@ -150,8 +155,10 @@ export function FamilyLanding({
       : null
   const others = FAMILIES.filter(
     (entry) =>
-      entry.slug !== family.slug && products.some((product) => product.category === entry.name),
+      familyHref(entry) !== page.path &&
+      products.some((product) => product.category === entry.name),
   )
+  const otherLines = PRODUCT_LINE_PAGES.filter((entry) => entry.path !== page.path)
 
   // The order block's parts, drawn on paper or over a whole photo (2026-11-05).
   const orderHeading = <h2 className="display display--section">{page.stepsHeading}</h2>
@@ -197,14 +204,20 @@ export function FamilyLanding({
     </ul>
   )
 
-  // The lede and the two buttons: one definition for the hero with a picture and the hero without.
+  const inquiryHref = familyInquiryHref(family.slug)
+  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+
+  // The lede and the hero actions: one definition for the hero with a picture and the hero without.
   const words = (
     <>
       <p className="site-lede">{page.lede}</p>
       <div className="site-actions">
-        <Link className="btn btn--primary" href="/contact">
+        <Link className="btn btn--primary" href={inquiryHref}>
           {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
         </Link>
+        <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+          WhatsApp
+        </a>
         {garments.length > 0 ? (
           <a className="btn btn--ghost" href="#garments">
             {t(locale, 'See products in 3D')}
@@ -389,7 +402,7 @@ export function FamilyLanding({
                 )}
               </p>
               <div className="site-actions">
-                <Link className="btn btn--primary" href="/contact">
+                <Link className="btn btn--primary" href={inquiryHref}>
                   {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
                 </Link>
                 {/* The form with "Samples" already chosen (owner, 10 Dec 2026; `subjectHref`). */}
@@ -405,7 +418,7 @@ export function FamilyLanding({
                 </a>
                 <a
                   className="btn btn--ghost"
-                  href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-contact-place="closing"
@@ -426,6 +439,11 @@ export function FamilyLanding({
               {others.map((entry) => (
                 <Link key={entry.slug} className="filter-chip" href={familyHref(entry)}>
                   {familyName(entry.name)}
+                </Link>
+              ))}
+              {otherLines.map((entry) => (
+                <Link key={entry.path} className="filter-chip" href={entry.path}>
+                  {ru ? (PRODUCT_LINE_LABELS_RU[entry.path] ?? entry.label) : entry.label}
                 </Link>
               ))}
               <Link className="filter-chip" href="/products">

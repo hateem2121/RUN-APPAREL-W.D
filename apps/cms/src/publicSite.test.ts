@@ -65,9 +65,14 @@ const code = (...parts: string[]) => stripComments(read(...parts))
  * paragraph explaining why interpolate-size is NOT used. Third time that shape of
  * false positive appeared here — the fix is always to read the code, not the prose.
  */
-// With the about and factory pages' own sheet (2026-10-09, D36): the site's rules hold there too.
+// With the about-factory and section sheets (D35/D36): the site's rules hold across every one.
 const css = () =>
-  stripComments(read(FRONTEND, 'site.css')) + stripComments(read(FRONTEND, 'about-factory.css'))
+  stripComments(read(FRONTEND, 'site.css')) +
+  stripComments(read(FRONTEND, 'about-factory.css')) +
+  stripComments(read(FRONTEND, 'products.css')) +
+  stripComments(read(FRONTEND, 'contact.css')) +
+  stripComments(read(FRONTEND, 'editorial.css')) +
+  stripComments(read(FRONTEND, 'company.css'))
 
 /** The bar's stylesheet — shared with the 3D viewer since 2026-09-24 — comments blanked. */
 const barCss = () =>
@@ -867,7 +872,7 @@ describe('the notch', () => {
     const flat = barCss().replace(/\s+/g, ' ')
     expect(flat).toContain('@media (width < 720px), (width < calc(234px + 16rem))')
     expect(flat).toContain('@media (width >= 720px) and (width >= calc(234px + 16rem))')
-    expect(flat).toContain('@media (width < calc(114px + 7.25rem))')
+    expect(flat).toContain('@media (width < calc(114px + 12.5rem))')
     // the old rule, fitted to two inline links, is gone
     expect(flat).not.toContain('calc(80px + 14.9rem)')
     // nor the English-only fit, which cut the Russian name past a 36px root (2026-11-15)

@@ -143,11 +143,11 @@
  * rule; there are now always two (Contact and "What we make"), and the live footer has five.
  */
 .footer-facts {
-  padding: 24px 0 clamp(24px, 4vw, 64px);
+  padding-block: 16px clamp(16px, 2vw, 32px);
   border-top: 1px solid var(--footer-line);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 16px 24px;
 }
 
 .footer-block--contact,
@@ -168,28 +168,6 @@
 
   .footer-block--standards {
     grid-column: span 2;
-  }
-}
-
-@media (min-width: 1280px) {
-  .footer-facts {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .footer-block--standards {
-    grid-column: auto;
-  }
-
-  /*
-   * The Company group in two short columns (owner's choice, 2026-10-09). About and Inside the
-   * factory made it seven 44px rows, the tallest group by three: the slab measured 930px at
-   * 1440x900, past the one-screen slab (LA-13), and the quiet band shrank to 24px (DS-09's floor
-   * is 48). Two columns give it four rows, as the other groups have. Learn wears the Company
-   * class for print, so it is left out. The links stay in reading order in the markup.
-   */
-  .footer-block--company:not(.footer-block--learn) ul {
-    grid-template-columns: repeat(2, max-content);
-    column-gap: 24px;
   }
 }
 
@@ -232,12 +210,12 @@
 
 @supports (width: round(1px, 2px)) {
   .footer-facts {
-    padding-block-end: round(clamp(24px, 4vw, 64px), 2px);
+    padding-block-end: round(clamp(16px, 2vw, 32px), 2px);
   }
 }
 
 .footer-block h3 {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-family: var(--font-mono);
   font-size: var(--text-mono-lg);
   font-weight: 400;
@@ -320,15 +298,6 @@
   gap: 12px 20px;
 }
 
-/* Three a row on a phone: six marks overran one row of a 390px screen by about 40px and left the
-   last alone on a second (polish X23, 2026-10-04). */
-@media (width < 720px) {
-  .footer-marks {
-    display: grid;
-    grid-template-columns: repeat(3, max-content);
-  }
-}
-
 .footer-logo {
   display: block;
 }
@@ -347,7 +316,14 @@
   transition: outline-color var(--ui) var(--ease);
 }
 
+/* Three a row on a phone: six marks overran one row of a 390px screen by about 40px and left the
+   last alone on a second (polish X23, 2026-10-04). */
 @media (width < 720px) {
+  .footer-marks {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+  }
+
   .footer-commitment {
     grid-column: 1 / -1;
   }
@@ -383,8 +359,8 @@
   flex-wrap: wrap;
   /* center, not baseline: the links are 44px touch targets, the text is not */
   align-items: center;
-  gap: 12px 24px;
-  padding: 16px 0 22px;
+  gap: 0 24px;
+  padding: 8px 0 12px;
   border-top: 1px solid var(--footer-line);
   font-family: var(--font-mono);
   font-size: var(--text-mono-lg);
@@ -495,12 +471,6 @@
   opacity: 1;
 }
 
-@media (hover: none), (prefers-reduced-motion: reduce) {
-  .footer-mark__layer--lit {
-    display: none;
-  }
-}
-
 /* ── the glow (footer only) — driven by FooterGlow from the cursor ring ─── */
 .footer-glow {
   position: absolute;
@@ -556,6 +526,7 @@
 }
 
 @media (hover: none), (prefers-reduced-motion: reduce) {
+  .footer-mark__layer--lit,
   .footer-glow {
     display: none;
   }
@@ -670,19 +641,6 @@
 }
 
 /*
- * ⚠️ THE FOOTER TAKES FOUR COLUMNS FROM A TABLET (2026-10-07). With the Learn group a seventh block,
- * three columns put Learn alone on a new row, and the slab that must stay one screen tall from 768px
- * (LA-13) ran 3px over at 1024px while its quiet band fell to 28px at 768 (D7; apps/cms/e2e/
- * footer.spec.ts). Four columns set the link groups in one row and the claims in the next. Website
- * only until 2026-10-17; every page since (the owner, Q11: the footer identical on every page).
- */
-@media (min-width: 720px) and (max-width: 1279px) {
-  .footer-facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/*
  * ⚠️ ONE SCREEN WITH THE REAL FACTS, NOT WITH AN EMPTY DATABASE (home page audit, 2026-10-17; the
  * owner: "fit every size"). The rules above were measured on CI's empty footer, and the live one,
  * with its Capacity, Standards, Elsewhere and six marks, measured 1,052–1,146px on a 900px screen
@@ -710,32 +668,18 @@
   margin-block-start: 4px;
 }
 
-.footer-block h3 {
-  margin-block-end: 8px;
-}
-
 /* A link with a mark after its words ("LinkedIn ↗"): the row is a flex box, which drops spaces. */
 .footer-block a {
   column-gap: 6px;
 }
 
-.footer-facts {
-  row-gap: 16px;
-  padding-block: 16px clamp(16px, 2vw, 32px);
-}
-
-.footer-legal {
-  row-gap: 0;
-  padding-block: 8px 12px;
-}
-
-@supports (width: round(1px, 2px)) {
-  .footer-facts {
-    padding-block-end: round(clamp(16px, 2vw, 32px), 2px);
-  }
-}
-
 /*
+ * ⚠️ THE FOOTER TAKES FOUR COLUMNS FROM A TABLET (2026-10-07). With the Learn group a seventh block,
+ * three columns put Learn alone on a new row, and the slab that must stay one screen tall from 768px
+ * (LA-13) ran 3px over at 1024px while its quiet band fell to 28px at 768 (D7; apps/cms/e2e/
+ * footer.spec.ts). Four columns set the link groups in one row and the claims in the next. Website
+ * only until 2026-10-17; every page since (the owner, Q11: the footer identical on every page).
+ *
  * ⚠️ THE MARKS SIT BESIDE STANDARDS ON A TABLET TOO, NOT IN A ROW OF THEIR OWN (2026-12-08). The live
  * footer had grown since the rules above were measured (a fourth Standards line, the climate badge,
  * Sports Accessories as a fifth "What we make" link), and wear-run.com's slab measured 928px at
@@ -765,6 +709,7 @@
   }
 
   .footer-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     row-gap: 8px;
     padding-block-start: 12px;
   }
@@ -790,8 +735,21 @@
  * made it the one 44px taller than every other group, and the quiet band fell to 39px at 1440x900
  * and 31px at 1920x900 (DS-09's floor is 48). Its last link now sits beside the second row, as
  * Company's do on a tablet, so Standards moves one column right and the marks take the last one.
+ *
+ * The Company group sits in two short columns (owner's choice, 2026-10-09): seven 44px rows made
+ * the slab 930px at 1440x900 and shrank the quiet band to 24px (DS-09's floor is 48). Two columns
+ * give it four rows; Learn wears the Company class for print, so it is left out.
  */
 @media (min-width: 1280px) {
+  .footer-facts {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .footer-block--company:not(.footer-block--learn) ul {
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 24px;
+  }
+
   .footer-block--made {
     grid-row: span 2;
   }

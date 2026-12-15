@@ -167,6 +167,8 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       await page.keyboard.press('Tab')
       rings.push(await ring()) // the wordmark
       await page.keyboard.press('Tab')
+      rings.push(await ring()) // the inline Contact link
+      await page.keyboard.press('Tab')
       rings.push(await ring()) // the menu button
       await page.keyboard.press('Enter')
       await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
@@ -174,6 +176,7 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       rings.push(await ring()) // the first link, in the open menu
       expect(rings.map((entry) => entry.name)).toEqual([
         'notch__wordmark',
+        'nav-link notch__contact',
         'notch__menu-btn',
         'nav-link',
       ])
@@ -562,5 +565,54 @@ test.describe('global reduced-motion toggle — the viewer', () => {
     ).toBeNull()
     expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
     await expect(page.getByRole('button', { name: 'Pause motion', exact: true })).toBeVisible()
+  })
+
+  test('under OS reduced motion, clicking Resume motion sets data-motion="full", updates label and title, persists across reload, and toggles back', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    // Plain visit writes nothing to storage and starts with Resume motion visible.
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
+    expect(
+      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
+    ).toBeNull()
+
+    const motionBtn = page.locator('.motion-toggle')
+    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
+    await expect(resumeBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
+
+    // Click Resume motion -> sets data-motion="full", flips button to Pause motion.
+    await resumeBtn.click()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'full',
+    )
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('full')
+    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
+    await expect(pauseBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
+    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toHaveCount(0)
+
+    // Reload: pre-paint boot script restores data-motion="full".
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'full',
+    )
+    await expect(pauseBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
+
+    // Click Pause motion -> sets data-motion="reduced" and flips back to Resume motion.
+    await pauseBtn.click()
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
+      'reduced',
+    )
+    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
+    await expect(resumeBtn).toBeVisible()
+    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
   })
 })

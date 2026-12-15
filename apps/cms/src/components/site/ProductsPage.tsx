@@ -5,6 +5,7 @@
 import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
+import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
 import { ProductCardItem } from './ProductCardItem'
 import { FamilyChips } from './FamilyChips'
@@ -151,6 +152,14 @@ export async function ProductsPageView({
             'These are development references, not a shop. Open one to turn the garment, inspect the construction and see exactly how the artwork sits before a sample is ever cut.',
           )}
         </p>
+        <div className="site-actions">
+          <Link className="btn btn--primary" href="/contact#inquiry">
+            {t(locale, 'Start a conversation')}
+          </Link>
+          <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+            WhatsApp
+          </a>
+        </div>
       </ProductsFilmHero>
 
       <section className="site-section" data-site-reveal>
@@ -204,7 +213,7 @@ export async function ProductsPageView({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} whatsappHref={whatsappHref} />
+          <SiteClosing requestSample locale={locale} whatsappHref={whatsappHref} />
         </div>
       </section>
     </>

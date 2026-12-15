@@ -1,5 +1,5 @@
 import type { GlobalConfig } from 'payload'
-import { isAdminOrEditor, isAuthenticated } from '../access/roles'
+import { isAdminPerson, isAuthenticated } from '../access/roles'
 
 /**
  * "How we build your product" — ONE text, on every garment page.
@@ -67,8 +67,9 @@ export const BuildProcess: GlobalConfig = {
   access: {
     // Anonymous visitors never read this document directly. It reaches them only
     // through the public viewer endpoint, which projects it into the payload.
+    // Retired global: only a signed-in human admin may update it (never an API key).
     read: isAuthenticated,
-    update: isAdminOrEditor,
+    update: isAdminPerson,
   },
   fields: [
     {

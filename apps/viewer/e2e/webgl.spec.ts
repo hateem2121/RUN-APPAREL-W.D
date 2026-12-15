@@ -612,11 +612,17 @@ test('a lost WebGL context is reported as such, not as a failed colour swap', as
  */
 test.describe('a lost WebGL context', () => {
   let blobSrcBeforeLoss: string | null = null
+  let glbRequests = 0
 
   test.beforeEach(async ({ page }) => {
+    glbRequests = 0
+    page.on('request', (req) => {
+      if (/\.glb(\?|$)/.test(req.url())) glbRequests++
+    })
     await captureWebglContexts(page)
     await page.goto('/n001/wine')
     await waitForModel(page)
+    expect(glbRequests).toBe(1)
     blobSrcBeforeLoss = await page.evaluate(
       () => (document.querySelector('model-viewer') as { src?: string } | null)?.src ?? null,
     )
@@ -629,7 +635,9 @@ test.describe('a lost WebGL context', () => {
     await expect(page.locator('model-viewer')).toHaveCount(0)
   })
 
-  test('comes back as a turnable model when the GPU restores it', async ({ page }) => {
+  test('comes back as a turnable model when the GPU restores it without re-downloading the GLB', async ({
+    page,
+  }) => {
     const diagnostics: string[] = []
     page.on('console', (msg) => {
       if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
@@ -645,6 +653,7 @@ test.describe('a lost WebGL context', () => {
       })
       observer.observe(canvas, { childList: true, subtree: true })
     })
+    const requestsBeforeRestore = glbRequests
     await restoreWebglContexts(page)
     await waitForModel(page)
     await expect(page.locator(NOTICE)).toHaveCount(0)
@@ -664,20 +673,22 @@ test.describe('a lost WebGL context', () => {
     )
     expect(mountedSrcs).not.toContain(blobSrcBeforeLoss)
     expect(mountedSrcs.length).toBeGreaterThan(0)
+    expect(
+      glbRequests,
+      'restore must reuse the cached GLB blob instead of re-downloading over the network',
+    ).toBe(requestsBeforeRestore)
   })
 
   test('falls back to the picture instead of VARIANT_NOTICE when recovery load fails', async ({
     page,
   }) => {
-    // Serve malformed GLB bytes on the fresh download after restore so downloadWithRetries
-    // succeeds and <model-viewer> dispatches its own `error` event (Stage.tsx onError).
-    await page.route(/\.glb(\?|$)/, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'model/gltf-binary',
-        body: 'not a valid glb',
-      }),
-    )
+    // Inject invalid GLB bytes when Stage mints a fresh blob URL on recovery so <model-viewer>
+    // dispatches its own real `error` event (Stage.tsx onError) without a network re-fetch.
+    await page.evaluate(() => {
+      const originalCreate = URL.createObjectURL.bind(URL)
+      URL.createObjectURL = () =>
+        originalCreate(new Blob(['not a valid glb'], { type: 'model/gltf-binary' }))
+    })
     await restoreWebglContexts(page)
     const notice = page.locator(NOTICE)
     await expect(notice).toBeVisible()
@@ -695,10 +706,39 @@ test.describe('a lost WebGL context', () => {
     await page.waitForTimeout(5_000)
     await expect(page.locator('model-viewer')).toHaveCount(0)
     await expect(page.locator(NOTICE)).toBeVisible()
+    await expect(page.getByRole('button', { name: /try 3d again/i })).toBeVisible()
     const announced = (await page.locator('.stage [role="status"]').allInnerTexts()).join(' ')
     expect(announced).not.toMatch(/Showing/)
     await expect(page.getByText(/press the arrow keys to rotate/i)).toHaveCount(0)
   })
+})
+
+test('manual TRY 3D AGAIN recovers from context-lost without webglcontextrestored or GLB re-download', async ({
+  page,
+}) => {
+  let glbRequests = 0
+  page.on('request', (req) => {
+    if (/\.glb(\?|$)/.test(req.url())) glbRequests++
+  })
+  await page.goto('/n001/wine')
+  await waitForModel(page)
+  expect(glbRequests).toBe(1)
+
+  // Simulate iOS Safari losing WebGL without ever firing webglcontextrestored.
+  await page.evaluate(() => {
+    const mv = document.querySelector('model-viewer')
+    mv?.dispatchEvent(new CustomEvent('error', { detail: { type: 'webglcontextlost' } }))
+  })
+  await expect(page.locator(NOTICE)).toBeVisible()
+  await expect(page.locator('model-viewer')).toHaveCount(0)
+
+  const retryButton = page.getByRole('button', { name: /try 3d again/i })
+  await expect(retryButton).toBeVisible()
+  await retryButton.click()
+
+  await waitForModel(page)
+  await expect(page.locator(NOTICE)).toHaveCount(0)
+  expect(glbRequests, 'manual TRY 3D AGAIN must reuse the cached GLB blob').toBe(1)
 })
 
 test('a restored WebGL context after an earlier download retry shows no stale retry readout', async ({
@@ -822,6 +862,79 @@ test.describe('the lighting file', () => {
     ).toMatch(/^blob:.*#studio-soft\.hdr$/)
     expect(lightingRequests).toHaveLength(1)
     expect(diagnostics.join('\n')).not.toContain('environment-fallback')
+  })
+
+  test('when it is truncated after the #? magic, the model stays in neutral light with no uncaught error', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = []
+    const diagnostics: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(String(error)))
+    page.on('console', (msg) => {
+      if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+    })
+    await page.route('**/env/studio-soft.hdr', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/octet-stream',
+        body: '#?RADIANCE\n',
+      }),
+    )
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+    await expect(page.locator(NOTICE)).toHaveCount(0)
+    expect(
+      await page.evaluate(
+        () =>
+          (document.querySelector('model-viewer') as { environmentImage?: string } | null)
+            ?.environmentImage,
+      ),
+    ).toBe('neutral')
+    expect(pageErrors).toEqual([])
+    expect(diagnostics.join('\n')).toContain('[viewer:environment-fallback]')
+    expect(diagnostics.join('\n')).toContain('not-hdr')
+  })
+
+  test('when it stalls past 4,000 ms, the model opens in neutral light with no uncaught error', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = []
+    const diagnostics: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(String(error)))
+    page.on('console', (msg) => {
+      if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
+    })
+    let releaseHdr!: () => void
+    const hdrHold = new Promise<void>((resolve) => {
+      releaseHdr = resolve
+    })
+    await page.route('**/env/studio-soft.hdr', async (route) => {
+      await hdrHold
+      await route.abort('timedout').catch(() => {})
+    })
+
+    await page.clock.install()
+    try {
+      const hdrRequested = page.waitForRequest('**/env/studio-soft.hdr')
+      await page.goto('/n001/wine')
+      await hdrRequested
+      await page.clock.fastForward(4_500)
+      await page.clock.resume()
+      await waitForModel(page)
+      await expect(page.locator(NOTICE)).toHaveCount(0)
+      expect(
+        await page.evaluate(
+          () =>
+            (document.querySelector('model-viewer') as { environmentImage?: string } | null)
+              ?.environmentImage,
+        ),
+      ).toBe('neutral')
+      expect(pageErrors).toEqual([])
+      expect(diagnostics.join('\n')).toContain('[viewer:environment-fallback]')
+      expect(diagnostics.join('\n')).toContain('timeout')
+    } finally {
+      releaseHdr()
+    }
   })
 })
 
@@ -1208,6 +1321,19 @@ test.describe('AR — iOS Quick Look only', () => {
  * garments are NOT precached, for four measured reasons.
  */
 test('the offline shell caches the shell and never the garment', async ({ page }) => {
+  let glbFinished = false
+  let swRequestedDuringGlb = false
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/sw.js' && !glbFinished) {
+      swRequestedDuringGlb = true
+    }
+  })
+  page.on('requestfinished', (request) => {
+    if (new URL(request.url()).pathname.endsWith('.glb')) {
+      glbFinished = true
+    }
+  })
+
   await page.goto('/n001/wine')
 
   const hasWebGL = await page.evaluate(() => {
@@ -1219,14 +1345,9 @@ test('the offline shell caches the shell and never the garment', async ({ page }
   })
   test.skip(!hasWebGL, 'no WebGL context on this runner')
 
-  // Wait for the worker to take control. Registration happens on `load`, so it is
-  // deliberately not instant; polling beats a fixed timeout, which is a race this
-  // suite has already lost twice.
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, {
-    timeout: 30_000,
-  })
-
-  // And wait for a real model, so the .glb assertion below is not vacuous.
+  // Wait for a real model first — registration is deferred until `model_loaded`, so
+  // the GLB transfer finishes before `/sw.js` is requested and the .glb assertion below
+  // is not vacuous.
   await page.waitForFunction(
     () => {
       const mv = document.querySelector('model-viewer') as { loaded?: boolean } | null
@@ -1234,6 +1355,16 @@ test('the offline shell caches the shell and never the garment', async ({ page }
     },
     null,
     { timeout: 60_000 },
+  )
+
+  // Wait for the worker to take control. Registration happens after `load` + `model_loaded`,
+  // so polling beats a fixed timeout, which is a race this suite has already lost twice.
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, {
+    timeout: 30_000,
+  })
+
+  expect(swRequestedDuringGlb, '/sw.js was requested before the 3D GLB finished transferring').toBe(
+    false,
   )
 
   const state = await page.evaluate(async () => {
@@ -1250,9 +1381,14 @@ test('the offline shell caches the shell and never the garment', async ({ page }
 
   // POSITIVE CONTROL, and it is not optional: without it a worker that failed to
   // install at all would satisfy every assertion below by having an empty cache.
+  // The entry stylesheet is inlined into index.html and deliberately omitted from SHELL,
+  // so check the cached shell scripts and `/meshopt_decoder.js` instead.
+  expect(state.cached, 'the shell decoder must be cached, or the cache is simply empty').toContain(
+    '/meshopt_decoder.js',
+  )
   expect(
-    state.cached.filter((path) => path.endsWith('.css')),
-    'the shell stylesheet must be cached, or the cache is simply empty',
+    state.cached.filter((path) => path.endsWith('.js')),
+    'the shell scripts must be cached, or the cache is simply empty',
   ).not.toEqual([])
 
   // The model really was downloaded — this is what makes the next assertion mean
@@ -1301,6 +1437,10 @@ test('the offline shell caches the shell and never the garment', async ({ page }
   expect(shell?.length ?? 0, 'an empty shell would satisfy every assertion below').toBeGreaterThan(
     3,
   )
+  expect(
+    (shell ?? []).filter((path) => path.endsWith('.css')),
+    'inlined entry CSS must not be precached in SHELL',
+  ).toEqual([])
   expect(
     (shell ?? []).filter((path) => path.includes('model-viewer')),
     'model-viewer is in the PRECACHE SHELL, defeating its own dynamic import',

@@ -507,15 +507,19 @@ function GuideTable({
 }) {
   const stack = isWideTable(block)
   const table = (
-    <table className={stack ? 'guide-table guide-table--stack' : 'guide-table'}>
+    <table
+      className={stack ? 'guide-table guide-table--stack' : 'guide-table'}
+      role={stack ? 'table' : undefined}
+    >
       <caption className="product-card__name">{block.caption}</caption>
-      <thead>
-        <tr>
+      <thead role={stack ? 'rowgroup' : undefined}>
+        <tr role={stack ? 'row' : undefined}>
           {block.columns.map((column) => (
             // A short heading too: with its column as narrow as "600", «Класс» broke to «Клас / с».
             <th
               key={column}
               scope="col"
+              role={stack ? 'columnheader' : undefined}
               className={isShortToken(column) ? 'guide-table__token' : undefined}
             >
               {column}
@@ -523,17 +527,23 @@ function GuideTable({
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody role={stack ? 'rowgroup' : undefined}>
         {block.rows.map(([head, ...cells]) => (
-          <tr key={head}>
-            <th scope="row" className={isShortToken(head) ? 'guide-table__token' : undefined}>
+          <tr key={head} role={stack ? 'row' : undefined}>
+            <th
+              scope="row"
+              role={stack ? 'rowheader' : undefined}
+              className={isShortToken(head) ? 'guide-table__token' : undefined}
+            >
               {head}
             </th>
             {cells.map((cell, index) => (
-              // In the stacked layout each cell names its column (the header row is hidden there).
+              // In the stacked layout each cell names its column visually via `::before` while
+              // explicit ARIA roles preserve programmatic header association.
               // Keyed by its column, which is unique in a row: two cells can hold the same words.
               <td
                 key={block.columns[index + 1]}
+                role={stack ? 'cell' : undefined}
                 data-label={stack ? block.columns[index + 1] : undefined}
               >
                 <LinkedWords text={cell} links={block.links} cards={cards} locale={locale} />

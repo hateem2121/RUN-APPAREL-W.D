@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { hasRussianTwin, ruPath } from './locale'
 import { GARMENT_PAGES, SITE_ORIGIN, buildArticleMetadata, buildMetadata } from './seo'
 import { shareCardFor } from './shareImages'
 
@@ -266,14 +267,15 @@ describe('buildArticleMetadata', () => {
 })
 
 describe('a buyer guide is shared as an article (guides audit, 2026-11-24)', () => {
-  it('marks every guide, in both languages, with its byline’s own dates', async () => {
+  it('marks every guide, in both languages, with its byline’s locale-specific dates', async () => {
     const { GUIDES } = await import('./guides')
     const { bylineFor } = await import('./bylines')
     expect(GUIDES.length).toBeGreaterThanOrEqual(30)
+    let distinctCount = 0
     for (const guide of GUIDES) {
-      const byline = bylineFor(guide.path)
-      if (!byline) throw new Error(`${guide.path} has no byline`)
       for (const locale of ['en', 'ru'] as const) {
+        const byline = bylineFor(guide.path, locale)
+        if (!byline) throw new Error(`${guide.path} has no byline`)
         const meta = buildMetadata({ title: 't', description: 'd', path: guide.path, locale })
         expect(meta.openGraph).toMatchObject({
           type: 'article',
@@ -282,12 +284,28 @@ describe('a buyer guide is shared as an article (guides audit, 2026-11-24)', () 
         })
         const authors = (meta.openGraph as { authors?: string[] }).authors
         if (byline.author.kind === 'person') {
-          expect(authors).toEqual([`${SITE_ORIGIN}${byline.author.path}`])
+          const expectedAuthorPath =
+            locale === 'ru' && hasRussianTwin(byline.author.path)
+              ? ruPath(byline.author.path)
+              : byline.author.path
+          expect(authors).toEqual([`${SITE_ORIGIN}${expectedAuthorPath}`])
         } else {
           expect(authors).toBeUndefined()
         }
       }
+      const enMeta = buildMetadata({ title: 't', description: 'd', path: guide.path, locale: 'en' })
+      const ruMeta = buildMetadata({ title: 't', description: 'd', path: guide.path, locale: 'ru' })
+      if (
+        enMeta.openGraph &&
+        'modifiedTime' in enMeta.openGraph &&
+        ruMeta.openGraph &&
+        'modifiedTime' in ruMeta.openGraph &&
+        enMeta.openGraph.modifiedTime !== ruMeta.openGraph.modifiedTime
+      ) {
+        distinctCount += 1
+      }
     }
+    expect(distinctCount).toBeGreaterThan(0)
   })
 
   it('NEGATIVE CONTROL: the guides list and every other page stay a website, with no dates', () => {
