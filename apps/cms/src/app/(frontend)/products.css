@@ -1406,6 +1406,270 @@
   outline-offset: 2px;
 }
 
+/* ------------------------------------------------ inline catalog filter bar (CatalogFilterBar.tsx) */
+
+/*
+ * `.product-card` sets `display: flex`, which overrides the UA `[hidden] { display: none }` rule.
+ * Restating it here lets `CatalogFilterBar` hide non-matching cards and empty family groups in place
+ * without removing nodes from the single server-rendered document (D1).
+ */
+.product-card[hidden],
+.gallery-group[hidden] {
+  display: none;
+}
+
+.catalog-filter {
+  margin-block-end: 16px;
+}
+
+/* Holds its room before hydration completes, unseen (matches GlossaryFilter in editorial.css). */
+.catalog-filter:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* With scripting off it could never work: gone, room and all; FamilyChips jump links remain. */
+@media (scripting: none) {
+  .catalog-filter {
+    display: none;
+  }
+}
+
+.catalog-filter__bar {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+}
+
+.catalog-filter__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.catalog-filter__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-inline-size: 380px;
+  min-block-size: var(--target-min);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color var(--ui) var(--ease);
+}
+
+.catalog-filter__search:focus-within {
+  border-color: var(--focus-ring);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.catalog-filter__search-icon {
+  flex-shrink: 0;
+  margin-inline-start: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.catalog-filter__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+  padding-block: 0;
+  padding-inline: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.catalog-filter__input::placeholder {
+  color: var(--muted);
+}
+
+.catalog-filter__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.catalog-filter__clear-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-inline-size: var(--target-min);
+  min-block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    color var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+.catalog-filter__clear-search:active {
+  scale: 0.97;
+}
+
+.catalog-filter__facets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.catalog-filter__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-filter__chip {
+  flex-shrink: 0;
+  border-color: var(--line-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.catalog-filter__chip[data-pressed] {
+  background: var(--volt);
+  border-style: solid;
+  border-color: var(--dimension);
+  color: var(--ink);
+}
+
+.catalog-filter__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.catalog-filter__count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-filter__clear {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-block-size: var(--target-min);
+  padding-inline: 4px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition:
+    color var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+.catalog-filter__clear:active {
+  scale: 0.97;
+}
+
+.catalog-filter__chip:focus-visible,
+.catalog-filter__clear:focus-visible,
+.catalog-filter__clear-search:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catalog-filter__clear-search:hover {
+    color: var(--text);
+  }
+
+  .catalog-filter__chip[data-pressed]:hover {
+    color: var(--ink);
+    border-color: var(--dimension);
+  }
+
+  .catalog-filter__clear:hover {
+    color: var(--dimension);
+  }
+}
+
+@media (forced-colors: active) {
+  .catalog-filter__chip[data-pressed] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.catalog-filter__empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-block-start: 24px;
+  padding: 24px 16px;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius-panel);
+  text-align: center;
+}
+
+.catalog-filter__empty-title {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--text);
+}
+
+.catalog-filter__empty-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.catalog-filter__reset {
+  min-block-size: var(--target-min);
+}
+
+@media (max-width: 559px) {
+  .catalog-filter__search {
+    max-inline-size: none;
+  }
+
+  .catalog-filter__facets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 16px;
+    margin-inline: calc(var(--site-gutter) * -1);
+    padding-block: 4px;
+    padding-inline: var(--site-gutter);
+    scroll-padding-inline: var(--site-gutter);
+  }
+
+  .catalog-filter__facets::-webkit-scrollbar {
+    display: none;
+  }
+
+  .catalog-filter__group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+}
+
 @media (width < 420px) {
   .display.display--hero.hero-family--wide-word {
     font-size: 8.6vw;
@@ -1413,6 +1677,10 @@
 }
 
 @media print {
+  .catalog-filter {
+    display: none;
+  }
+
   .product-card,
   .site-empty {
     break-inside: avoid;

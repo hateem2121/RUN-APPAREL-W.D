@@ -213,6 +213,7 @@ const WORDS: Readonly<Record<string, string>> = {
     page: pageCode('products'),
     parts: components(
       'ProductsPage',
+      'CatalogFilterBar',
       'FamilyGroup',
       'FamilyChips',
       'ProductsFilm',
@@ -346,6 +347,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
     page: ruPageCode('products'),
     parts: ruComponents(
       'ProductsPage',
+      'CatalogFilterBar',
       'FamilyGroup',
       'FamilyChips',
       'ProductsFilm',

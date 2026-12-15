@@ -154,16 +154,18 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '2026-12-14T23:05:18+05:00',
     '5664ea350ffc',
   ),
-  // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
-  // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
-  // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
-  // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
-  // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
+  // 15 Dec 2026: inline keyword search and quick sport/audience facet filter bar (`CatalogFilterBar`)
+  // above FamilyChips on /products and /ru/products. Before: merged hub JSON-LD BreadcrumbList
+  // (`HUB_JSONLD_AND_VIDEO_STILLS`, #756, 2026-12-14T16:52:48+05:00) with shared ExternalContactLink
+  // hero WhatsApp CTA (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00,
+  // merged 2026-12-15T10:35:35+05:00), after in-page inquiry CTAs (`INQUIRY_CTAS` /
+  // `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language tagging (`LANG_TAGGING`, #773).
+  // Measured Asia/Karachi time from `date`.
   '/products': page(
-    '2026-12-15T10:35:35+05:00',
-    '71db4c8393d3',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '67eafedaff58',
+    '2026-12-15T18:42:49+05:00',
+    '38f82623f23b',
+    '2026-12-15T18:42:50+05:00',
+    '5f98c3a9a654',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
