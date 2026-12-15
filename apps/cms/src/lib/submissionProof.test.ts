@@ -7,7 +7,7 @@ import {
   verifySubmissionProof,
 } from './submissionProof'
 
-const SECRET = 'test-signing-secret-0123456789abcdef'
+const SECRET = 'test-signing-secret-for-unit-tests'
 const NOW = 1_765_800_000_000
 
 afterEach(() => {
