@@ -139,7 +139,12 @@ describe('the total when the host compresses the model (polish F12)', () => {
       contentLength: null,
       contentEncoding: 'gzip',
     })
-    expect(await totals(100)).toEqual([100, 0])
+    const events: Array<{ loaded: number; total: number }> = []
+    await fetchWithProgress(URL_, (p) => events.push(p), undefined, { expectedBytes: 100 })
+    expect(events).toEqual([
+      { loaded: 60, total: 100 },
+      { loaded: 120, total: 0 },
+    ])
   })
 
   it('refuses a size that is not a positive number', async () => {
