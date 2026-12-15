@@ -121,6 +121,15 @@ const LazyFooter = lazy(() => loadFooter().then((m) => ({ default: m.Footer })))
 
 export default function App() {
   const [state, setState] = useState<AppState>({ kind: 'loading' })
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const loadControllerRef = useRef<AbortController | null>(null)
+  const loadSeqRef = useRef(0)
+  const cancelPendingLoad = useCallback(() => {
+    loadSeqRef.current += 1
+    loadControllerRef.current?.abort()
+    loadControllerRef.current = null
+  }, [])
   const [preloaderGone, setPreloaderGone] = useState(false)
   // The opening screen leaves once the stage has its picture too (B2, lib/firstPicture.ts).
   const [pictureSettled, setPictureSettled] = useState(false)
@@ -178,8 +187,15 @@ export default function App() {
   }, [])
 
   const load = useCallback(async () => {
+    cancelPendingLoad()
+    const seq = loadSeqRef.current
+    const controller = new AbortController()
+    loadControllerRef.current = controller
+
     const route = currentRoute()
     if (!route) {
+      if (loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       setState({ kind: 'unavailable' })
       diagnostic('route-unparsed', { reason: window.location.pathname })
       return
@@ -192,7 +208,10 @@ export default function App() {
       const embedded = takeEmbeddedPayload(viewerApiPath(route.productSlug, route.colourSlug))
       if (embedded?.forRobot) setCrawlerCopy(true)
       const response =
-        embedded?.payload ?? (await fetchViewerData(route.productSlug, route.colourSlug))
+        embedded?.payload ??
+        (await fetchViewerData(route.productSlug, route.colourSlug, controller.signal))
+      if (controller.signal.aborted || loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       if (isViewerApiError(response)) {
         setState({ kind: 'unavailable' })
         // A real product that will not load and a URL nobody ever published look
@@ -232,6 +251,8 @@ export default function App() {
         track('viewer_page_loaded', { product: response.product.productCode })
       }
     } catch (error) {
+      if (controller.signal.aborted || loadSeqRef.current !== seq) return
+      if (loadControllerRef.current === controller) loadControllerRef.current = null
       // The KIND decides which screen, and it is deliberately conservative:
       // anything that is not a recognised transport/server failure — malformed
       // JSON, a thrown parse error, a bug in here — is treated as `network`,
@@ -249,11 +270,12 @@ export default function App() {
         reason: error instanceof Error ? error.message : String(error),
       })
     }
-  }, [])
+  }, [cancelPendingLoad])
 
   useEffect(() => {
     void load()
-  }, [load])
+    return () => cancelPendingLoad()
+  }, [load, cancelPendingLoad])
 
   /**
    * The retry the unreachable screen offers — audit FA-P-05 ("there is no retry
@@ -320,17 +342,23 @@ export default function App() {
     () =>
       onRouteChange(() => {
         const route = currentRoute()
-        setState((previous) => {
-          if (!route) return previous
-          if (previous.kind === 'ready' && previous.data.product.slug === route.productSlug) {
-            const match = previous.data.colourways.find((c) => c.slug === route.colourSlug)
-            if (match) return { ...previous, selected: match }
+        if (!route) return
+        const previous = stateRef.current
+        if (previous.kind === 'ready' && previous.data.product.slug === route.productSlug) {
+          const match = previous.data.colourways.find((c) => c.slug === route.colourSlug)
+          if (match) {
+            cancelPendingLoad()
+            setState((current) =>
+              current.kind === 'ready' && current.data.product.slug === route.productSlug
+                ? { ...current, selected: match }
+                : current,
+            )
+            return
           }
-          void load()
-          return previous
-        })
+        }
+        void load()
       }),
-    [load],
+    [load, cancelPendingLoad],
   )
 
   useEffect(() => {
@@ -541,6 +569,7 @@ export default function App() {
     (colourway: ViewerColourway) => {
       if (!readyData || !readySelected) return
       if (colourway.slug === readySelected.slug) return
+      cancelPendingLoad()
       if (!actionGlowRef.current) {
         setActionGlow(true)
         const selectedSlug = colourway.slug
@@ -566,7 +595,7 @@ export default function App() {
       // whatever CLO writes on the next export.
       track('colourway_selected', { variant: colourway.slug })
     },
-    [readyData, readySelected],
+    [readyData, readySelected, cancelPendingLoad],
   )
 
   if (state.kind === 'unavailable') {

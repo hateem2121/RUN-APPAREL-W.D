@@ -7,6 +7,7 @@ import {
   LINEAGE,
   RELATIONSHIP,
   SHIPS_TO,
+  STANDARD_MINIMUM,
   WHAT_WE_ARE,
   WHAT_WE_MAKE,
 } from './companyFacts'
@@ -81,6 +82,8 @@ export const PROFILES: readonly { label: string; url: string }[] = [
 export function buildLlmsTxt(siteOrigin: string): string {
   const profiles = PROFILES.map((p) => `- [${p.label}](${p.url})`).join('\n')
   const facts = FACTS.map((fact) => `- ${fact.label}: ${fact.value}`).join('\n')
+  const firstOrderMinimum =
+    FACTS.find((fact) => fact.label.startsWith('Minimum order'))?.value ?? ''
   // Each family's one list: its own page, or its group on the products page (polish S1). The
   // filter addresses this named until 2026-10-05 forward there now.
   const families = FAMILIES.map(
@@ -161,6 +164,7 @@ These are stated on ${siteOrigin} and were confirmed by the company on 2026-09-0
 are capacity figures, not offers, and any of them can be put in writing on request.
 
 ${facts}
+- Standard minimum per style (confirmed 2026-12-11): ${STANDARD_MINIMUM} pieces per style for clothing; the ${firstOrderMinimum}-piece figure above is a first-order test run (soccer balls and accessories start at ${firstOrderMinimum}).
 - Football kit minimum (confirmed 2026-12-06): ${FOOTBALL_KIT_MINIMUM_SENTENCE}
 
 Where we ship: ${SHIPS_TO}

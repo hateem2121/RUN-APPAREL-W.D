@@ -1930,6 +1930,113 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(captured2).toEqual([['inquiry_sent', {}]])
     expect(captureFirst.beacons).toHaveLength(0)
   })
+
+  it('preserves win.posthog as `this` across onload flushes, loaderTiming, trackerEvent, and beacon deduplication', () => {
+    type StrictCapture = Array<[string, Record<string, unknown>]>
+    function strictPostHog(seen: StrictCapture) {
+      return {
+        qu: seen,
+        capture(this: { qu: StrictCapture }, name: string, props: Record<string, unknown>) {
+          this.qu.push([name, props])
+        },
+      }
+    }
+
+    // 1. Pre-boot array stub keeps queueing, then onload flush binds `this` to win.posthog.
+    const seen1: StrictCapture = []
+    const ctx1 = beaconWindow({ hostname: 'wear-run.com' })
+    startTrackers(ctx1.win)
+    loaderTiming(ctx1.win, 'curtain', 1420.4, 'ready')
+    trackerEvent(ctx1.win, 'garment_3d_engaged', {
+      garment_code: 'R-SNP',
+      colour: 'Wine',
+      trigger: 'dwell',
+    })
+    while (ctx1.timers.length > 0) ctx1.timers.shift()?.()
+    expect(seen1).toEqual([])
+    expect(ctx1.win.runPostHogQueue).toHaveLength(2)
+
+    ctx1.win.posthog = strictPostHog(seen1)
+    expect(ctx1.scripts[2]?.onload).toBeTypeOf('function')
+    ctx1.scripts[2]?.onload?.()
+    expect(seen1).toEqual([
+      ['loader_timing', { loader: 'curtain', shown_ms: 1420, reason: 'ready' }],
+      ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' }],
+    ])
+    expect(ctx1.win.runPostHogQueue).toEqual([])
+
+    // 2. Immediate loaderTiming and trackerEvent calls after array.js boots preserve `this`.
+    loaderTiming(ctx1.win, 'model_3d', 890, 'loaded')
+    trackerEvent(ctx1.win, 'ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' })
+    expect(seen1).toEqual([
+      ['loader_timing', { loader: 'curtain', shown_ms: 1420, reason: 'ready' }],
+      ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' }],
+      ['loader_timing', { loader: 'model_3d', shown_ms: 890, reason: 'loaded' }],
+      ['ask_about_garment', { garment_code: 'R-SNP', colour: 'Wine' }],
+    ])
+
+    // 3. pagehide/visibilitychange after array.js loads delegates to flushPostHogQueue without double-sending.
+    const seen2: StrictCapture = []
+    const ctx2 = beaconWindow({ hostname: 'wear-run.com' })
+    startTrackers(ctx2.win)
+    trackerEvent(ctx2.win, 'inquiry_sent')
+    while (ctx2.timers.length > 0) ctx2.timers.shift()?.()
+    ctx2.win.posthog = strictPostHog(seen2)
+    ctx2.firePagehide()
+    ctx2.fireHidden()
+    expect(ctx2.scripts[2]?.onload).toBeTypeOf('function')
+    ctx2.scripts[2]?.onload?.()
+    expect(seen2).toEqual([['inquiry_sent', {}]])
+    expect(ctx2.beacons).toHaveLength(0)
+    expect(ctx2.win.runPostHogQueue).toEqual([])
+  })
+
+  it('isolates capture errors so remaining queued events still send, the queue clears, and callers never crash', () => {
+    const seen: Array<[string, Record<string, unknown>]> = []
+    const ctx = beaconWindow({ hostname: 'wear-run.com' })
+    startTrackers(ctx.win)
+    loaderTiming(ctx.win, 'curtain', 1000, 'ready')
+    trackerEvent(ctx.win, 'inquiry_sent')
+    trackerEvent(ctx.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
+    while (ctx.timers.length > 0) ctx.timers.shift()?.()
+
+    let calls = 0
+    ctx.win.posthog = {
+      qu: seen,
+      capture(
+        this: { qu: Array<[string, Record<string, unknown>]> },
+        name: string,
+        props: Record<string, unknown>,
+      ) {
+        calls += 1
+        if (calls === 1) throw new Error('posthog internal error')
+        this.qu.push([name, props])
+      },
+    }
+
+    expect(ctx.scripts[2]?.onload).toBeTypeOf('function')
+    expect(() => ctx.scripts[2]?.onload?.()).not.toThrow()
+    expect(seen).toEqual([
+      ['inquiry_sent', {}],
+      ['contact_click', { method: 'whatsapp', location: 'contact_hero' }],
+    ])
+    expect(ctx.win.runPostHogQueue).toEqual([])
+
+    // Immediate posthogCapture errors are also swallowed so callers like the viewer dwell timer never crash.
+    ctx.win.posthog = {
+      capture() {
+        throw new Error('posthog immediate error')
+      },
+    }
+    expect(() =>
+      trackerEvent(ctx.win, 'garment_3d_engaged', {
+        garment_code: 'R-SNP',
+        colour: 'Wine',
+        trigger: 'dwell',
+      }),
+    ).not.toThrow()
+    expect(() => loaderTiming(ctx.win, 'model_3d', 500, 'ready')).not.toThrow()
+  })
 })
 
 /**

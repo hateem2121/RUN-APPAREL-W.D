@@ -334,6 +334,58 @@ function useArrivingStill(
 const DOT = 44
 const GAP = 8
 
+type PillRowLike = { getBoundingClientRect(): { width: number } }
+type PillButtonLike = {
+  dataset: { measuring?: string }
+  style: { width: string; transition: string }
+  getBoundingClientRect(): { width: number }
+}
+
+/**
+ * Measures the colour pill row and every pill's natural width in batched phases:
+ * 1) read row geometry and tokens before touching any button,
+ * 2) apply measuring styles to all buttons in one write pass,
+ * 3) read every button's `getBoundingClientRect().width` in one read pass,
+ * 4) restore inline styles and `dataset.measuring` in one final write pass.
+ */
+export function measureColourPills<R extends PillRowLike>(
+  element: R,
+  buttons: readonly (PillButtonLike | null)[],
+  readStyle: (el: R) => { getPropertyValue(name: string): string } = (el) =>
+    getComputedStyle(el as unknown as Element),
+): { widths: number[]; room: number; dot: number; gap: number } {
+  const room = element.getBoundingClientRect().width
+  const style = readStyle(element)
+  const dot = Number.parseFloat(style.getPropertyValue('--pill-dot')) || DOT
+  const gap = Number.parseFloat(style.getPropertyValue('--pill-gap')) || GAP
+
+  // Write pass 1: expand all pills to full width without transitions.
+  const saved = buttons.map((button) => {
+    if (!button) return null
+    const previous = { width: button.style.width, transition: button.style.transition }
+    button.dataset.measuring = ''
+    button.style.transition = 'none'
+    button.style.width = 'max-content'
+    return previous
+  })
+
+  // Read pass: measure every button in one layout pass.
+  const widths = buttons.map((button) =>
+    button ? Math.ceil(button.getBoundingClientRect().width) : DOT,
+  )
+
+  // Write pass 2: restore inline styles and remove the measuring attribute.
+  buttons.forEach((button, index) => {
+    const previous = saved[index]
+    if (!button || !previous) return
+    button.style.width = previous.width
+    button.style.transition = previous.transition
+    delete button.dataset.measuring
+  })
+
+  return { widths, room, dot, gap }
+}
+
 /**
  * The colours as a row of round buttons; the chosen one grows into a pill with its name (D43, the
  * owner's "growing pill", 2026-10-15). A radio group (WAI-ARIA APG, "Radio Group", read 2026-10-16):
@@ -394,24 +446,17 @@ function ColourPills({
     const measure = () => {
       if (!alive) return
       // Each at its full width, its name drawn whole and nothing waiting on a transition (site.css).
-      const widths = buttons.current.map((button) => {
-        if (!button) return DOT
-        const { width: before, transition } = button.style
-        button.dataset.measuring = ''
-        button.style.transition = 'none'
-        button.style.width = 'max-content'
-        const width = Math.ceil(button.getBoundingClientRect().width)
-        button.style.width = before
-        button.style.transition = transition
-        delete button.dataset.measuring
-        return width
-      })
+      const {
+        widths,
+        room: nextRoom,
+        dot: nextDot,
+        gap: nextGap,
+      } = measureColourPills(element, buttons.current)
       // Unchanged widths are not set again, so a name that wraps cannot measure itself in a loop.
       setNatural((current) => (current && current.join() === widths.join() ? current : widths))
-      setRoom(element.getBoundingClientRect().width)
-      const style = getComputedStyle(element)
-      setDot(Number.parseFloat(style.getPropertyValue('--pill-dot')) || DOT)
-      setGap(Number.parseFloat(style.getPropertyValue('--pill-gap')) || GAP)
+      setRoom(nextRoom)
+      setDot(nextDot)
+      setGap(nextGap)
     }
     measure()
     // The mono face arriving late widens every name; measure again once it is in.

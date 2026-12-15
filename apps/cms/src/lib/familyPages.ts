@@ -285,6 +285,18 @@ const ACTIVEWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
     answer:
       'Yes. One case study, from January 2026, covers 250 to 1,000 screen-printed hoodies and T-shirts for an independent sportswear and activewear brand in the USA. We graded the patterns for fit across the sizes and caught a color and print mismatch at sampling, before bulk was approved. The run was delivered on time with no defects, and the brand has since re-ordered.',
   },
+  {
+    // Grounded in /guides/pakistan-vs-china-vs-turkey (official EU, UK and US tariff sources).
+    question: 'What import duties apply to activewear made in Pakistan?',
+    answer:
+      'Activewear made in Sialkot, Pakistan enters the EU at 0% duty under GSP+ with a statement of origin, and the UK at 0% under the DCTS scheme with an origin declaration or Form A. US orders pay the general apparel rate of 7% to 32% plus a 10% Section 301 duty. See our guide Pakistan vs China vs Turkey for Sportswear (/guides/pakistan-vs-china-vs-turkey) for official rates in six markets.',
+  },
+  {
+    // Grounded in /faq/shipping-and-importing (shipping modes, Incoterms and export documents).
+    question: 'How do you ship private label activewear from Pakistan?',
+    answer:
+      'We ship from Sialkot, Pakistan by courier, air freight or sea freight. Your own forwarder can also collect. Quoted terms: EXW, FCA on request, FOB, CFR, CIF, DAP and DDP. Every shipment includes a commercial invoice, packing list, certificate of origin, and air waybill or bill of lading.',
+  },
 ]
 
 const OUTERWEAR_QUESTIONS: readonly FamilyPageQuestion[] = [
@@ -496,9 +508,9 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     description: `Private label sports bras, tights, training tops and running shirts, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
     eyebrow: `[ Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Private label activewear,',
-    headingAccent: 'made to your spec.',
+    headingAccent: 'made in Pakistan.',
     lede: `RUN APPAREL is a private label activewear manufacturer in Sialkot, Pakistan. We make sportswear to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and nothing goes into bulk until you sign it off.`,
-    makesHeading: 'What we make for active brands',
+    makesHeading: 'Activewear we make in Sialkot, Pakistan',
     makes: [
       {
         group: 'Training',
@@ -724,7 +736,32 @@ const BALL_GUIDE_PATHS = [
 ] as const
 
 const FAMILY_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
-  sportswear: ['/guides/cost-to-start-an-activewear-brand'],
+  'teamwear-uniforms': [
+    '/guides/how-to-order-team-kits',
+    '/guides/dyeing-and-color-matching',
+    '/guides/fabric-and-garment-testing',
+  ],
+  sportswear: [
+    '/guides/cost-to-start-an-activewear-brand',
+    '/guides/sportswear-fibers',
+    '/guides/yarn-count-and-denier',
+    '/guides/fabric-and-garment-testing',
+  ],
+  outerwear: [
+    '/guides/outerwear-and-waterproof-fabrics',
+    '/guides/stitch-and-seam-types',
+    '/guides/fabric-and-garment-testing',
+  ],
+  'casual-wear': [
+    '/guides/yarn-count-and-denier',
+    '/guides/clothing-labels',
+    '/guides/fabric-and-garment-testing',
+  ],
+  'sports-accessories': [
+    '/guides/apparel-trims',
+    '/guides/aql-inspection',
+    '/guides/sportswear-compliance-by-market',
+  ],
 }
 
 /**

@@ -5,6 +5,7 @@ import { DESCRIPTION_MAX, TITLE_MAX } from '../../../../scripts/seo-page-rules.m
 import { ABOUT_PAGE_RU, FACTORY_PAGE_RU } from './aboutPages.ru'
 import { CASE_STUDIES_HUB } from './caseStudies'
 import { CASE_STUDIES_HUB_RU } from './caseStudies.ru'
+import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import { COMMUNITY_PAGE, CAREERS_PAGE, PRESS_PAGE } from './companyPages'
 import { CAREERS_PAGE_RU, COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
 import { FAMILY_PAGES_RU } from './familyPages.ru'
@@ -256,6 +257,17 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
     for (const term of ['контрактн', 'стм', 'оптом', 'пакистан']) {
       expect(homeCorpus, `/ru home missing "${term}"`).toContain(term)
     }
+    const firstOrderMinimum =
+      FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+    const statesBothMinimums = (text: string) =>
+      text.includes(STANDARD_MINIMUM) && text.includes(firstOrderMinimum)
+    expect(statesBothMinimums(HOME_DESCRIPTION_RU)).toBe(true)
+    // NEGATIVE CONTROL: a stale Russian home description citing only 50 fails.
+    expect(
+      statesBothMinimums(
+        'RUN APPAREL — контрактное производство спортивной одежды оптом в Пакистане. От 50 шт./модель.',
+      ),
+    ).toBe(false)
     expect(FAMILY_PAGES_RU).toHaveLength(7)
     for (const page of FAMILY_PAGES_RU) {
       expect(

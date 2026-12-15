@@ -787,8 +787,12 @@ function parsePostHogState(raw: string): { distinctId?: string; sessionId?: stri
 }
 
 function posthogCaptureFn(win: TrackerWindow): PostHogCaptureFn | null {
-  const capture = (win.posthog as { capture?: unknown } | undefined)?.capture
-  return typeof capture === 'function' ? (capture as PostHogCaptureFn) : null
+  // Bind `capture` to `win.posthog`: extracting the method unbound drops `this` in strict mode,
+  // which made PostHog's `array.js` throw `TypeError: undefined is not an object (evaluating 'this.qu')`
+  // (Sentry VIEWER-T / VIEWER-V).
+  const posthog = win.posthog as { capture?: unknown } | undefined
+  const capture = posthog?.capture
+  return typeof capture === 'function' ? (capture as PostHogCaptureFn).bind(posthog) : null
 }
 
 /** Flush queued PostHog events once `array.js` has initialized `posthog.capture`. */
@@ -799,7 +803,11 @@ function flushPostHogQueue(win: TrackerWindow): void {
   for (const entry of queue) {
     if (entry.sent) continue
     entry.sent = true
-    capture(entry.name, entry.props)
+    try {
+      capture(entry.name, entry.props)
+    } catch {
+      /* never let a third-party tracker failure drop remaining events or skip clearing the queue */
+    }
   }
   queue.length = 0
 }
@@ -942,7 +950,11 @@ function posthogCapture(
   const capture = posthogCaptureFn(win)
   if (capture) {
     flushPostHogQueue(win)
-    capture(name, props)
+    try {
+      capture(name, props)
+    } catch {
+      /* never let a third-party tracker failure crash callers */
+    }
     return
   }
   if (!win.runTrackersStarted && !win.runTrackersPending) return
