@@ -1,6 +1,7 @@
 'use client'
 
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { RU_PROOF_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 import type { LiveModel } from '../../lib/projectPublic'
 
@@ -63,7 +64,21 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
   return (
     <div className="hero-garment" data-hero-garment={awake ? 'awake' : 'waiting'}>
       {awake ? (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            coarseMobile ? (
+              <div
+                className="live-garment__status"
+                role="status"
+                aria-live="polite"
+                aria-busy="true"
+              >
+                <span className="live-garment__spinner" aria-hidden="true" />
+                <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
+              </div>
+            ) : null
+          }
+        >
           <LiveGarment model={model} label={label} autoStartOnMount={coarseMobile} />
         </Suspense>
       ) : coarseMobile ? (
@@ -72,7 +87,7 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
           className="btn btn--ghost live-garment__offer"
           onClick={() => setAwake(true)}
         >
-          {ru ? 'Покрутить в 3D' : 'Turn it in 3D'}
+          {ru ? RU_PROOF_WORDS.turnIn3d : 'Turn it in 3D'}
         </button>
       ) : null}
     </div>

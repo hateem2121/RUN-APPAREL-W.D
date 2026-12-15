@@ -1,10 +1,13 @@
 import {
+  cameraTargetBounds,
   containedBox,
   copyModelFrame,
   DEFAULT_ORBIT_STEP_DEG,
   deferTrackers,
   type DyeRun,
   fieldOfViewBounds,
+  orbitPolarBounds,
+  parseCameraOrbit,
   parseCameraTarget,
   parseFieldOfViewDeg,
   playDye,
@@ -946,6 +949,9 @@ export function Stage({
         refreshAdaptiveNearPlane(cachedCamera)
         const fov = mvRef.current?.getFieldOfView?.()
         if (typeof fov === 'number') {
+          if (fov > maxFovDegRef.current) {
+            maxFovDegRef.current = fov
+          }
           const nextBounds = fieldOfViewBounds(fov, {
             minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
             maxDeg: maxFovDegRef.current,
@@ -955,6 +961,29 @@ export function Stage({
               ? prev
               : nextBounds,
           )
+        }
+        const orbit = mvRef.current?.getCameraOrbit?.()
+        if (orbit) {
+          const nextRotate = orbitPolarBounds(orbit.phi)
+          setRotateBounds((prev) =>
+            prev.canRotateUp === nextRotate.canRotateUp &&
+            prev.canRotateDown === nextRotate.canRotateDown
+              ? prev
+              : nextRotate,
+          )
+          const target = mvRef.current?.getCameraTarget?.()
+          if (target) {
+            const baseTarget = parseCameraTarget(cameraTargetRef.current) ?? target
+            const nextPan = cameraTargetBounds(target, { thetaRad: orbit.theta, baseTarget })
+            setPanBounds((prev) =>
+              prev.canPanLeft === nextPan.canPanLeft &&
+              prev.canPanRight === nextPan.canPanRight &&
+              prev.canPanUp === nextPan.canPanUp &&
+              prev.canPanDown === nextPan.canPanDown
+                ? prev
+                : nextPan,
+            )
+          }
         }
       }
       // The model loaded fine and THEN the GPU took the context away. Distinct
@@ -1443,9 +1472,22 @@ export function Stage({
 
   const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
   const maxFovDegRef = useRef(maxFovDeg)
-  maxFovDegRef.current = maxFovDeg
+  const lastDefaultFovRef = useRef(maxFovDeg)
+  if (lastDefaultFovRef.current !== maxFovDeg) {
+    lastDefaultFovRef.current = maxFovDeg
+    maxFovDegRef.current = maxFovDeg
+  }
+  const cameraTargetRef = useRef(product.camera.cameraTarget)
+  cameraTargetRef.current = product.camera.cameraTarget
   const [moveOpen, setMoveOpen] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
+  const [rotateBounds, setRotateBounds] = useState({ canRotateUp: true, canRotateDown: true })
+  const [panBounds, setPanBounds] = useState({
+    canPanLeft: true,
+    canPanRight: true,
+    canPanUp: true,
+    canPanDown: true,
+  })
 
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
@@ -1462,6 +1504,8 @@ export function Stage({
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(view)
     setZoomBounds({ canZoomIn: true, canZoomOut: false })
+    setRotateBounds(orbitPolarBounds((parseCameraOrbit(orbit).phiDeg * Math.PI) / 180))
+    setPanBounds({ canPanLeft: true, canPanRight: true, canPanUp: true, canPanDown: true })
     // A FRONT/BACK/SIDE press is interaction too, and it does NOT come through
     // `camera-change` as `user-interaction` — that source is model-viewer's word
     // for a drag or a wheel. Without this the cue would still appear over a
@@ -1474,8 +1518,11 @@ export function Stage({
     const mv = mvRef.current
     if (!mv) return
     const minDeg = parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1)
-    const current = mv.getFieldOfView?.() ?? maxFovDeg
-    const next = stepFieldOfView(current, direction, { minDeg, maxDeg: maxFovDeg })
+    const current = mv.getFieldOfView?.() ?? maxFovDegRef.current
+    if (current > maxFovDegRef.current) {
+      maxFovDegRef.current = current
+    }
+    const next = stepFieldOfView(current, direction, { minDeg, maxDeg: maxFovDegRef.current })
     mv.fieldOfView = next.fieldOfView
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
@@ -1504,6 +1551,17 @@ export function Stage({
     mv.cameraOrbit = next.orbit
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
+    const nextBounds = orbitPolarBounds(next.phi)
+    setRotateBounds(nextBounds)
+    if (
+      next.clampedPhi ||
+      (direction === 'up' && !nextBounds.canRotateUp) ||
+      (direction === 'down' && !nextBounds.canRotateDown)
+    ) {
+      announceAction(
+        direction === 'up' ? words().announceRotateTopLimit : words().announceRotateBottomLimit,
+      )
+    }
     dismissCue()
   }
 
@@ -1523,6 +1581,16 @@ export function Stage({
     mv.cameraTarget = next.cameraTarget
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
+    const nextBounds = cameraTargetBounds(next.target, { thetaRad: orbit.theta, baseTarget })
+    setPanBounds(nextBounds)
+    const directionBlocked =
+      (direction === 'left' && !nextBounds.canPanLeft) ||
+      (direction === 'right' && !nextBounds.canPanRight) ||
+      (direction === 'up' && !nextBounds.canPanUp) ||
+      (direction === 'down' && !nextBounds.canPanDown)
+    if (next.clamped || directionBlocked) {
+      announceAction(words().announcePanLimit)
+    }
     dismissCue()
   }
 
@@ -2372,6 +2440,12 @@ export function Stage({
               onPan: stepPan,
               canZoomIn: zoomBounds.canZoomIn,
               canZoomOut: zoomBounds.canZoomOut,
+              canRotateUp: rotateBounds.canRotateUp,
+              canRotateDown: rotateBounds.canRotateDown,
+              canPanLeft: panBounds.canPanLeft,
+              canPanRight: panBounds.canPanRight,
+              canPanUp: panBounds.canPanUp,
+              canPanDown: panBounds.canPanDown,
               moveOpen,
               onToggleMove: () => setMoveOpen((open) => !open),
             }}
