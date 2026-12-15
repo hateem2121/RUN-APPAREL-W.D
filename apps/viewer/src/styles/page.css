@@ -988,13 +988,24 @@
 
 .stage__more {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: calc(var(--action-bar-h) + 2px);
   display: flex;
+  align-items: center;
   justify-content: center;
-  pointer-events: none;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   color: var(--muted);
+}
+
+.stage__more:focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 2px;
 }
 
 /*

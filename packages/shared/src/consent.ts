@@ -180,6 +180,12 @@ export const CONSENT_OPEN_EVENT = 'run:consent-open'
 export const CONSENT_ANSWERED_EVENT = 'run:consent-answered'
 
 /**
+ * Dispatched on `document` by `ConsentBanner` whenever its open state changes (`detail: { open }`),
+ * so `MobileContactBar` can step aside without running a document-wide `MutationObserver`.
+ */
+export const CONSENT_VISIBILITY_EVENT = 'run:consent-visibility'
+
+/**
  * The words on the choice, in one place so the website and the garment pages cannot say
  * different things. The privacy page (`apps/cms`, `/privacy`) explains the detail; this is
  * the short form a visitor reads before deciding.
