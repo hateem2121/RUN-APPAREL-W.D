@@ -136,18 +136,59 @@ describe('StageControls', () => {
     click(buttonByLabel('Rotate right'))
     click(buttonByLabel('Rotate up'))
     click(buttonByLabel('Rotate down'))
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(1, 'left')
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(2, 'right')
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(3, 'up')
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(4, 'down')
+    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(1, 'left', false)
+    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(2, 'right', false)
+    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(3, 'up', false)
+    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(4, 'down', false)
 
     click(buttonByLabel('Pan left'))
     click(buttonByLabel('Pan right'))
     click(buttonByLabel('Pan up'))
     click(buttonByLabel('Pan down'))
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(1, 'left')
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(2, 'right')
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(3, 'up')
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(4, 'down')
+    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(1, 'left', false)
+    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(2, 'right', false)
+    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(3, 'up', false)
+    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(4, 'down', false)
+  })
+
+  it('repeats on press-and-hold every 120ms, sets data-pressing, and renders live status readouts', () => {
+    vi.useFakeTimers()
+    try {
+      const props = makeProps(
+        {},
+        { moveOpen: true, statusReadout: 'rotate-right-30', rotateReadout: '30°' },
+      )
+      renderControls(props)
+
+      expect(host.querySelector('.stage__inspect')?.getAttribute('data-camera-status')).toBe(
+        'rotate-right-30',
+      )
+      expect(host.querySelector('.viewer-ctrl-pad__sub')?.textContent).toBe('30°')
+
+      const rotateRight = buttonByLabel('Rotate right')
+      act(() => {
+        rotateRight.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }))
+      })
+      expect(rotateRight.getAttribute('data-pressing')).toBe('true')
+      expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(1, 'right', false)
+
+      act(() => {
+        vi.advanceTimersByTime(240)
+      })
+      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(3)
+      expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(2, 'right', true)
+      expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(3, 'right', true)
+
+      act(() => {
+        rotateRight.dispatchEvent(new Event('pointerup', { bubbles: true }))
+      })
+      expect(rotateRight.getAttribute('data-pressing')).toBeNull()
+
+      // Trailing click after pointerup must not double-fire.
+      click(rotateRight)
+      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

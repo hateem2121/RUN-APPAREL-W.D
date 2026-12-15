@@ -1,5 +1,9 @@
-import type { StepDirection } from '@run-apparel/shared'
-import type { ReactNode } from 'react'
+import {
+  createPressHoldController,
+  type PressHoldController,
+  type StepDirection,
+} from '@run-apparel/shared'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { words } from '../lib/words'
 
 export type CameraView = 'front' | 'back' | 'side'
@@ -7,15 +11,80 @@ export type CameraView = 'front' | 'back' | 'side'
 export const CAMERA_VIEWS = ['front', 'back', 'side'] as const
 
 export interface StageInspectionControls {
-  onZoomIn: () => void
-  onZoomOut: () => void
+  onZoomIn: (repeat?: boolean) => void
+  onZoomOut: (repeat?: boolean) => void
   onReset: () => void
-  onRotate: (direction: StepDirection) => void
-  onPan: (direction: StepDirection) => void
+  onRotate: (direction: StepDirection, repeat?: boolean) => void
+  onPan: (direction: StepDirection, repeat?: boolean) => void
   canZoomIn: boolean
   canZoomOut: boolean
   moveOpen: boolean
   onToggleMove: () => void
+  /** Light-DOM camera status readout updated on every step so WebGL updates never look like dead clicks. */
+  statusReadout?: string
+  /** Optional live angle indicator (e.g. "30°") shown in the Rotate pad header. */
+  rotateReadout?: string
+}
+
+interface HoldControlButtonProps {
+  className: string
+  ariaLabel: string
+  disabled: boolean
+  ariaDisabled?: boolean
+  onStep: (repeat: boolean) => void
+  children: ReactNode
+}
+
+function HoldControlButton({
+  className,
+  ariaLabel,
+  disabled,
+  ariaDisabled = false,
+  onStep,
+  children,
+}: HoldControlButtonProps) {
+  const [pressing, setPressing] = useState(false)
+  const onStepRef = useRef(onStep)
+  onStepRef.current = onStep
+  const inactiveRef = useRef(disabled || ariaDisabled)
+  inactiveRef.current = disabled || ariaDisabled
+  const controllerRef = useRef<PressHoldController | null>(null)
+
+  if (controllerRef.current === null) {
+    controllerRef.current = createPressHoldController({
+      onStep: ({ repeat }) => onStepRef.current(repeat),
+      onPressingChange: setPressing,
+      isDisabled: () => inactiveRef.current,
+    })
+  }
+
+  useEffect(() => {
+    if (disabled || ariaDisabled) {
+      controllerRef.current?.stop()
+    }
+  }, [disabled, ariaDisabled])
+
+  useEffect(() => () => controllerRef.current?.dispose(), [])
+
+  const ctrl = controllerRef.current
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      aria-disabled={ariaDisabled || undefined}
+      data-pressing={pressing ? 'true' : undefined}
+      onPointerDown={(event) => ctrl.onPointerDown(event)}
+      onPointerUp={() => ctrl.onPointerUp()}
+      onPointerCancel={() => ctrl.onPointerCancel()}
+      onPointerLeave={() => ctrl.onPointerLeave()}
+      onBlur={() => ctrl.onBlur()}
+      onClick={(event) => ctrl.onClick(event)}
+    >
+      {children}
+    </button>
+  )
 }
 
 interface StageControlsProps {
@@ -143,35 +212,34 @@ export function StageControls({
             className="viewer-ctrl-pill stage__inspect"
             role="group"
             aria-label={w.inspectionControls}
+            data-camera-status={inspection.statusReadout || undefined}
           >
-            <button
-              type="button"
+            <HoldControlButton
               className="viewer-ctrl-btn stage__inspect-quick"
-              aria-label={w.zoomOut}
+              ariaLabel={w.zoomOut}
               disabled={disabled}
-              aria-disabled={!inspection.canZoomOut || undefined}
-              onClick={() => {
-                if (inspection.canZoomOut) inspection.onZoomOut()
+              ariaDisabled={!inspection.canZoomOut}
+              onStep={(repeat) => {
+                if (inspection.canZoomOut) inspection.onZoomOut(repeat)
               }}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
               </svg>
-            </button>
-            <button
-              type="button"
+            </HoldControlButton>
+            <HoldControlButton
               className="viewer-ctrl-btn stage__inspect-quick"
-              aria-label={w.zoomIn}
+              ariaLabel={w.zoomIn}
               disabled={disabled}
-              aria-disabled={!inspection.canZoomIn || undefined}
-              onClick={() => {
-                if (inspection.canZoomIn) inspection.onZoomIn()
+              ariaDisabled={!inspection.canZoomIn}
+              onStep={(repeat) => {
+                if (inspection.canZoomIn) inspection.onZoomIn(repeat)
               }}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
               </svg>
-            </button>
+            </HoldControlButton>
             <button
               type="button"
               className="viewer-ctrl-btn stage__inspect-quick"
@@ -204,37 +272,36 @@ export function StageControls({
           className="viewer-ctrl-tray stage__move-tray"
           role="group"
           aria-label={w.moveControls}
+          data-camera-status={inspection.statusReadout || undefined}
         >
           {/* Compact phone zoom/reset row: shown only when the narrow plinth hides the quick buttons. */}
           <div className="viewer-ctrl-tray__zoom" role="group" aria-label={w.inspectionControls}>
-            <button
-              type="button"
+            <HoldControlButton
               className="viewer-ctrl-btn"
-              aria-label={w.zoomOut}
+              ariaLabel={w.zoomOut}
               disabled={disabled}
-              aria-disabled={!inspection.canZoomOut || undefined}
-              onClick={() => {
-                if (inspection.canZoomOut) inspection.onZoomOut()
+              ariaDisabled={!inspection.canZoomOut}
+              onStep={(repeat) => {
+                if (inspection.canZoomOut) inspection.onZoomOut(repeat)
               }}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
               </svg>
-            </button>
-            <button
-              type="button"
+            </HoldControlButton>
+            <HoldControlButton
               className="viewer-ctrl-btn"
-              aria-label={w.zoomIn}
+              ariaLabel={w.zoomIn}
               disabled={disabled}
-              aria-disabled={!inspection.canZoomIn || undefined}
-              onClick={() => {
-                if (inspection.canZoomIn) inspection.onZoomIn()
+              ariaDisabled={!inspection.canZoomIn}
+              onStep={(repeat) => {
+                if (inspection.canZoomIn) inspection.onZoomIn(repeat)
               }}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
               </svg>
-            </button>
+            </HoldControlButton>
             <button
               type="button"
               className="viewer-ctrl-btn"
@@ -249,45 +316,43 @@ export function StageControls({
           <div className="viewer-ctrl-pad" role="group" aria-label={w.rotateControls}>
             <div className="viewer-ctrl-pad__head">
               <span className="viewer-ctrl-pad__title">{w.rotateControls}</span>
-              <span className="viewer-ctrl-pad__sub">{w.rotateSubtitle}</span>
+              <span className="viewer-ctrl-pad__sub" aria-live="polite">
+                {inspection.rotateReadout ?? w.rotateSubtitle}
+              </span>
             </div>
             <div className="viewer-ctrl-dpad">
-              <button
-                type="button"
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__up"
-                aria-label={w.rotateUp}
+                ariaLabel={w.rotateUp}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('up')}
+                onStep={(repeat) => inspection.onRotate('up', repeat)}
               >
                 <ArrowIcon direction="up" />
-              </button>
-              <button
-                type="button"
+              </HoldControlButton>
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__left"
-                aria-label={w.rotateLeft}
+                ariaLabel={w.rotateLeft}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('left')}
+                onStep={(repeat) => inspection.onRotate('left', repeat)}
               >
                 <ArrowIcon direction="left" />
-              </button>
-              <button
-                type="button"
+              </HoldControlButton>
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__down"
-                aria-label={w.rotateDown}
+                ariaLabel={w.rotateDown}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('down')}
+                onStep={(repeat) => inspection.onRotate('down', repeat)}
               >
                 <ArrowIcon direction="down" />
-              </button>
-              <button
-                type="button"
+              </HoldControlButton>
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__right"
-                aria-label={w.rotateRight}
+                ariaLabel={w.rotateRight}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('right')}
+                onStep={(repeat) => inspection.onRotate('right', repeat)}
               >
                 <ArrowIcon direction="right" />
-              </button>
+              </HoldControlButton>
             </div>
           </div>
 
@@ -297,42 +362,38 @@ export function StageControls({
               <span className="viewer-ctrl-pad__sub">{w.panSubtitle}</span>
             </div>
             <div className="viewer-ctrl-dpad">
-              <button
-                type="button"
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__up"
-                aria-label={w.panUp}
+                ariaLabel={w.panUp}
                 disabled={disabled}
-                onClick={() => inspection.onPan('up')}
+                onStep={(repeat) => inspection.onPan('up', repeat)}
               >
                 <ArrowIcon direction="up" />
-              </button>
-              <button
-                type="button"
+              </HoldControlButton>
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__left"
-                aria-label={w.panLeft}
+                ariaLabel={w.panLeft}
                 disabled={disabled}
-                onClick={() => inspection.onPan('left')}
+                onStep={(repeat) => inspection.onPan('left', repeat)}
               >
                 <ArrowIcon direction="left" />
-              </button>
-              <button
-                type="button"
+              </HoldControlButton>
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__down"
-                aria-label={w.panDown}
+                ariaLabel={w.panDown}
                 disabled={disabled}
-                onClick={() => inspection.onPan('down')}
+                onStep={(repeat) => inspection.onPan('down', repeat)}
               >
                 <ArrowIcon direction="down" />
-              </button>
-              <button
-                type="button"
+              </HoldControlButton>
+              <HoldControlButton
                 className="viewer-ctrl-btn viewer-ctrl-dpad__right"
-                aria-label={w.panRight}
+                ariaLabel={w.panRight}
                 disabled={disabled}
-                onClick={() => inspection.onPan('right')}
+                onStep={(repeat) => inspection.onPan('right', repeat)}
               >
                 <ArrowIcon direction="right" />
-              </button>
+              </HoldControlButton>
             </div>
           </div>
         </div>

@@ -67,8 +67,12 @@
 }
 
 .viewer-ctrl-btn:not(:disabled):not([aria-disabled="true"]):active,
+.viewer-ctrl-btn:not(:disabled):not([aria-disabled="true"])[data-pressing="true"],
 .viewer-ctrl-toggle:not(:disabled):active {
   scale: 0.97;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: var(--btn-primary-bg);
 }
 
 @media (hover: hover) and (pointer: fine) {

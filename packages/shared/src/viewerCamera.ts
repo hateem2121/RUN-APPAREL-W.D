@@ -9,7 +9,8 @@ export const MIN_ORBIT_PHI_DEG = 20
 export const MAX_ORBIT_PHI_DEG = 160
 export const MIN_FOV_DEG = 1
 export const DEFAULT_MAX_FOV_DEG = 45
-export const DEFAULT_ORBIT_STEP_DEG = 20
+export const DEFAULT_ORBIT_STEP_DEG = 30
+export const HOLD_ORBIT_STEP_DEG = 12
 export const DEFAULT_FOV_STEP_RATIO = 0.8
 export const DEFAULT_PAN_FRACTION = 0.12
 export const DEFAULT_MAX_PAN_OFFSET_M = 0.75
@@ -131,6 +132,21 @@ export function formatCameraOrbit(orbit: SphericalOrbit): string {
 /** Format a 3D point in metres for `<model-viewer>.cameraTarget`. */
 export function formatCameraTarget(target: Vector3D): string {
   return `${round(target.x)}m ${round(target.y)}m ${round(target.z)}m`
+}
+
+/** Normalize an orbit azimuth in radians to a displayable integer degree in `[0, 359]`. */
+export function formatAzimuthDeg(thetaRad: number): number {
+  if (!Number.isFinite(thetaRad)) return 0
+  const deg = Math.round(thetaRad * RAD_TO_DEG)
+  return ((deg % 360) + 360) % 360
+}
+
+/** Compute an integer zoom percentage relative to the garment's default (max) field of view. */
+export function formatZoomPercent(fovDeg: number, maxFovDeg = DEFAULT_MAX_FOV_DEG): number {
+  if (!Number.isFinite(fovDeg) || fovDeg <= 0 || !Number.isFinite(maxFovDeg) || maxFovDeg <= 0) {
+    return 100
+  }
+  return Math.max(100, Math.round((maxFovDeg / fovDeg) * 100))
 }
 
 /**

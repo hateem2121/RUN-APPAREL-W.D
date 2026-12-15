@@ -3051,16 +3051,19 @@ summary.spec-item__row:focus-visible {
   overflow-wrap: break-word;
 }
 
-/* ⚠️ THE BAR STEPS ASIDE WHILE THE COOKIE QUESTION IS OPEN (2026-10-01). Both are fixed to
-   the foot of the screen and the card is the higher layer (--z-consent over --z-action-bar),
-   so the bar was already hidden to the eye; its EMAIL and WHATSAPP were still in the Tab
-   order, ENTIRELY under the card, and no scroll can move a fixed element out from under
-   another (WCAG 2.2 SC 2.4.11; e2e/consent.spec.ts found exactly these two). `visibility`
-   takes them out of the Tab order and the accessibility tree to match what is on screen,
-   and the bar returns the moment the question is answered. The same two buttons are in the
-   page under the colourways the whole time. */
-:root:has(.consent) .action-bar {
-  visibility: hidden;
+/* Keep the mobile action bar visible on first visits while .consent is open (2026-12-15):
+   stack .consent directly above --action-bar-h whenever .action-bar is visible and not tucked,
+   and expand --consent-reserve by --action-bar-h so keyboard focus never lands behind either
+   fixed bar (WCAG 2.2 SC 2.4.11). Scoped to min-height: 500.02px so base.css's max-height: 500px
+   compact/flow rules stay intact, and reset at the two-column breakpoint where .action-bar hides. */
+@media (min-height: 500.02px) {
+  :root:has(.consent):has(.action-bar:not([data-tucked]), .action-bar:focus-within) {
+    --consent-reserve: calc(11rem + var(--action-bar-h));
+  }
+  :root:has(.action-bar:not([data-tucked]), .action-bar:focus-within) .consent {
+    bottom: var(--action-bar-h);
+    padding-bottom: 8px;
+  }
 }
 
 /* ⚠️ THE BAR STEPS ASIDE WHILE THE PAGE'S OWN EMAIL AND WHATSAPP ARE ON SCREEN (visual audit VA-54,
@@ -3110,6 +3113,12 @@ summary.spec-item__row:focus-visible {
   (min-width: 700px) and (min-aspect-ratio: 3 / 2) {
   .action-bar {
     display: none;
+  }
+  :root:has(.consent):has(.action-bar:not([data-tucked]), .action-bar:focus-within) {
+    --consent-reserve: 11rem;
+  }
+  :root:has(.action-bar:not([data-tucked]), .action-bar:focus-within) .consent {
+    bottom: 0;
   }
 }
 

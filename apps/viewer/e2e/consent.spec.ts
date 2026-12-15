@@ -264,12 +264,11 @@ test.describe('the cookie choice on a garment page', () => {
   })
 
   /*
-   * A buyer scanning a QR tag came to see the garment. On a phone the card may sit over the
-   * action bar at the foot of the screen until they answer, but it must not touch the
-   * garment or the bar at the top. Measured in document space at the phone size the layout
-   * suite uses.
+   * A buyer scanning a QR tag came to see the garment and inquire. On a phone the card stacks
+   * directly above the fixed action bar so both "Ask about this garment" and "WhatsApp Us"
+   * remain visible and tappable without covering the garment or the bar at the top.
    */
-  test('on a phone the card leaves the garment and the top bar uncovered', async ({
+  test('on a phone the card leaves the garment, top bar, and action bar uncovered', async ({
     page,
     context,
   }) => {
@@ -277,6 +276,13 @@ test.describe('the cookie choice on a garment page', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await openGarment(page)
     await expect(banner(page)).toBeVisible()
+    const actionBar = page.locator('.action-bar')
+    await expect(actionBar).toBeVisible()
+    const askLink = actionBar.getByRole('link', { name: 'Ask about this garment' })
+    const whatsAppLink = actionBar.getByRole('link', { name: /WhatsApp Us/i })
+    await expect(askLink).toBeVisible()
+    await expect(whatsAppLink).toBeVisible()
+
     const boxes = await page.evaluate(() => {
       const rect = (selector: string) => {
         const box = document.querySelector(selector)?.getBoundingClientRect()
@@ -286,15 +292,18 @@ test.describe('the cookie choice on a garment page', () => {
         card: rect('.consent__card'),
         canvas: rect('.stage__canvas'),
         bar: rect('.notch-shell'),
+        actionBar: rect('.action-bar'),
       }
     })
     expect(boxes.card, 'no card on the page').not.toBeNull()
     expect(boxes.canvas, 'no .stage__canvas on the page').not.toBeNull()
+    expect(boxes.actionBar, 'no .action-bar on the page').not.toBeNull()
     expect(boxes.card?.top ?? 0).toBeGreaterThanOrEqual(boxes.canvas?.bottom ?? Infinity)
     expect(boxes.card?.top ?? 0).toBeGreaterThanOrEqual(boxes.bar?.bottom ?? Infinity)
+    expect(boxes.card?.bottom ?? Infinity).toBeLessThanOrEqual(boxes.actionBar?.top ?? 0)
     expect(boxes.card?.left ?? -1).toBeGreaterThanOrEqual(0)
     expect(boxes.card?.right ?? Infinity).toBeLessThanOrEqual(390)
-    expect(boxes.card?.bottom ?? Infinity).toBeLessThanOrEqual(844)
+    expect(boxes.actionBar?.bottom ?? Infinity).toBeLessThanOrEqual(844)
     // Small, not hidden (owner, 2026-09-30): at most a fifth of the phone's height.
     expect(
       (boxes.card?.bottom ?? Infinity) - (boxes.card?.top ?? 0),
@@ -305,15 +314,25 @@ test.describe('the cookie choice on a garment page', () => {
       const box = await banner(page).getByRole('button', { name }).boundingBox()
       expect(box?.height ?? 0, `${name} is under the 44px touch floor`).toBeGreaterThanOrEqual(44)
     }
+
+    // Confirm both action-bar CTAs are genuinely hit-testable (not covered by .consent).
+    for (const cta of [askLink, whatsAppLink]) {
+      const box = await cta.boundingBox()
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+      const hit = await cta.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const topEl = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return topEl === el || el.contains(topEl)
+      })
+      expect(hit, 'action-bar CTA is obscured by another element').toBe(true)
+    }
   })
 
   /*
    * ⚠️ NOTHING A KEYBOARD USER IS ON MAY SIT UNDER THE CARD (WCAG 2.2 SC 2.4.11, AA). The
    * live audit of 2026-10-01 found 8 or 9 of about 20 Tab stops on each garment page entirely
-   * under it. On a phone that includes the action bar's EMAIL and WHATSAPP, which are fixed
-   * under the card and cannot be scrolled out from under it, so the bar steps aside while the
-   * question is open (base.css). The same two buttons sit in the page under the colourways.
-   * The website's suite has the account of the WebKit fallback this also exercises.
+   * under it. On a phone the card now stacks above the fixed action bar, and `--consent-reserve`
+   * accounts for both bars so scrolling/focusing never lands behind either fixed strip.
    */
   /*
    * ⚠️ THE KEEP-CLEAR SCROLL ONCE THREW EVERY FIRST VISIT TO THE FOOTER. Found 2026-10-01 in
@@ -337,17 +356,11 @@ test.describe('the cookie choice on a garment page', () => {
     expect(await page.evaluate(() => Math.round(window.scrollY)), 'opened scrolled down').toBe(0)
 
     // ⚠️ A RAW MOUSE CLICK ON TEXT ALREADY ON SCREEN. `locator.click()` scrolls its target
-    // into view first, and the product's <h1> is below the fold here: the first draft
-    // measured Playwright's own 621px scroll and blamed the page. Since polish M5 (2026-10-04)
-    // nothing names the garment over it, so the text is the colour's name above the dots: in
-    // <main>, outside the tabpanel (which takes focus itself), and the only text in <main> that
-    // reaches above the card. ⚠️ MEASURE THE CARD, NOT THE REGION: the region is the card's
-    // click-through shell, 8px bigger all round (base.css `.consent`), so its top reads 8px above
-    // anything that covers the page. Since the sentence named PostHog (2026-10-05) the region's top
-    // is at 684.4px, which first read as the name (670.4-689px) going under the card; the card's
-    // own top is at 692.4px, 3.4px clear, in all four engines.
-    const name = await page.locator('.colourways__name').boundingBox()
-    if (!name) throw new Error('the colour name above the dots is not on the page')
+    // into view first, and the product's <h1> is below the fold here. `.stage-block__title`
+    // ("VELOCITY PERFORMANCE TEE · N001") sits inside <main>, outside the tabpanel (which
+    // takes focus itself), and above both the stage canvas and the stacked cookie card.
+    const name = await page.locator('.stage-block__title').boundingBox()
+    if (!name) throw new Error('the garment name line above the stage is not on the page')
     const cardTop = (await banner(page).locator('.consent__card').boundingBox())?.y ?? 844
     expect(name.y + name.height, 'the text to click is under the cookie card').toBeLessThanOrEqual(
       cardTop,

@@ -2,18 +2,23 @@
 
 import {
   copyModelFrame,
+  createPressHoldController,
   DEFAULT_MAX_FOV_DEG,
   DEFAULT_ORBIT_STEP_DEG,
   fieldOfViewBounds,
+  formatAzimuthDeg,
+  formatZoomPercent,
+  HOLD_ORBIT_STEP_DEG,
   isMotionReduced,
   parseFieldOfViewDeg,
   playDye,
+  type PressHoldController,
   readDyeTiming,
   stepCameraOrbit,
   stepFieldOfView,
   subscribeMotion,
 } from '@run-apparel/shared'
-import { createElement, useCallback, useEffect, useRef, useState } from 'react'
+import { createElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { autoLoadAllowed, type ConnectionHint, garmentTouchAction } from '../../lib/liveGarment'
 import type { LiveModel } from '../../lib/projectPublic'
 import {
@@ -32,6 +37,63 @@ import { webglAvailable } from '../../lib/webglAvailable'
 import { KEEP_WHEEL_ATTRIBUTE } from './SmoothScroll'
 import { RU_PROOF_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
+
+interface LiveHoldButtonProps {
+  ariaLabel: string
+  ariaDisabled?: boolean
+  onStep: (repeat: boolean) => void
+  children: ReactNode
+}
+
+function LiveHoldButton({
+  ariaLabel,
+  ariaDisabled = false,
+  onStep,
+  children,
+}: LiveHoldButtonProps) {
+  const [pressing, setPressing] = useState(false)
+  const onStepRef = useRef(onStep)
+  onStepRef.current = onStep
+  const disabledRef = useRef(ariaDisabled)
+  disabledRef.current = ariaDisabled
+  const controllerRef = useRef<PressHoldController | null>(null)
+
+  if (controllerRef.current === null) {
+    controllerRef.current = createPressHoldController({
+      onStep: ({ repeat }) => onStepRef.current(repeat),
+      onPressingChange: setPressing,
+      isDisabled: () => disabledRef.current,
+      stopPropagation: true,
+    })
+  }
+
+  useEffect(() => {
+    if (ariaDisabled) {
+      controllerRef.current?.stop()
+    }
+  }, [ariaDisabled])
+
+  useEffect(() => () => controllerRef.current?.dispose(), [])
+
+  const ctrl = controllerRef.current
+  return (
+    <button
+      type="button"
+      className="viewer-ctrl-btn"
+      aria-label={ariaLabel}
+      aria-disabled={ariaDisabled || undefined}
+      data-pressing={pressing ? 'true' : undefined}
+      onPointerDown={(event) => ctrl.onPointerDown(event)}
+      onPointerUp={() => ctrl.onPointerUp()}
+      onPointerCancel={() => ctrl.onPointerCancel()}
+      onPointerLeave={() => ctrl.onPointerLeave()}
+      onBlur={() => ctrl.onBlur()}
+      onClick={(event) => ctrl.onClick(event)}
+    >
+      {children}
+    </button>
+  )
+}
 
 /**
  * №03's garment, turning in real 3D (owner, 2026-09-29: "Live 3D on scroll"; decision D24,
@@ -433,14 +495,22 @@ export function LiveGarment({
     setZoomBounds(fieldOfViewBounds(current, { maxDeg: maxFovRef.current }))
   }, [])
 
-  const stepTurn = useCallback((direction: -1 | 1) => {
+  const [cameraStatus, setCameraStatus] = useState('')
+  const [actionReadout, setActionReadout] = useState('')
+
+  const stepTurn = useCallback((direction: -1 | 1, repeat = false) => {
     const mv = viewer.current
     if (!mv) return
     setTouched(true)
     const orbit = mv.getCameraOrbit?.()
     if (!orbit) return
-    mv.cameraOrbit = stepCameraOrbit(orbit, direction * DEFAULT_ORBIT_STEP_DEG, 0).orbit
+    const stepDeg = repeat ? HOLD_ORBIT_STEP_DEG : DEFAULT_ORBIT_STEP_DEG
+    const next = stepCameraOrbit(orbit, direction * stepDeg, 0)
+    mv.cameraOrbit = next.orbit
     if (reduced.current) mv.jumpCameraToGoal?.()
+    const azimuthDeg = formatAzimuthDeg(next.theta)
+    setCameraStatus(`turn-${azimuthDeg}`)
+    setActionReadout(`${azimuthDeg}°`)
   }, [])
 
   const stepZoom = useCallback((direction: 'in' | 'out') => {
@@ -453,6 +523,9 @@ export function LiveGarment({
     mv.fieldOfView = next.fieldOfView
     setZoomBounds(fieldOfViewBounds(next.fovDeg, { maxDeg: maxFovRef.current }))
     if (reduced.current) mv.jumpCameraToGoal?.()
+    const pct = formatZoomPercent(next.fovDeg, maxFovRef.current)
+    setCameraStatus(`zoom-${pct}`)
+    setActionReadout(`${pct}%`)
   }, [])
 
   const resetView = useCallback(() => {
@@ -464,6 +537,8 @@ export function LiveGarment({
     mv.fieldOfView = model.camera.fieldOfView
     setZoomBounds(fieldOfViewBounds(maxFovRef.current, { maxDeg: maxFovRef.current }))
     if (reduced.current) mv.jumpCameraToGoal?.()
+    setCameraStatus('reset')
+    setActionReadout('0°')
   }, [model.camera.fieldOfView, model.camera.orbit, model.camera.target])
 
   const attach = useCallback(
@@ -674,16 +749,12 @@ export function LiveGarment({
           className="viewer-ctrl-pill viewer-ctrl-pill--embedded live-garment__controls"
           role="group"
           aria-label={ru ? RU_PROOF_WORDS.controls : '3D garment controls'}
+          data-camera-status={cameraStatus || undefined}
           onPointerDown={(event) => event.stopPropagation()}
         >
-          <button
-            type="button"
-            className="viewer-ctrl-btn"
-            aria-label={ru ? RU_PROOF_WORDS.turnLeft : 'Turn garment left'}
-            onClick={(event) => {
-              event.stopPropagation()
-              stepTurn(-1)
-            }}
+          <LiveHoldButton
+            ariaLabel={ru ? RU_PROOF_WORDS.turnLeft : 'Turn garment left'}
+            onStep={(repeat) => stepTurn(-1, repeat)}
           >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               <path
@@ -695,15 +766,10 @@ export function LiveGarment({
                 strokeLinejoin="round"
               />
             </svg>
-          </button>
-          <button
-            type="button"
-            className="viewer-ctrl-btn"
-            aria-label={ru ? RU_PROOF_WORDS.turnRight : 'Turn garment right'}
-            onClick={(event) => {
-              event.stopPropagation()
-              stepTurn(1)
-            }}
+          </LiveHoldButton>
+          <LiveHoldButton
+            ariaLabel={ru ? RU_PROOF_WORDS.turnRight : 'Turn garment right'}
+            onStep={(repeat) => stepTurn(1, repeat)}
           >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               <path
@@ -715,7 +781,7 @@ export function LiveGarment({
                 strokeLinejoin="round"
               />
             </svg>
-          </button>
+          </LiveHoldButton>
           <button
             ref={resetButton}
             type="button"
@@ -737,13 +803,10 @@ export function LiveGarment({
               />
             </svg>
           </button>
-          <button
-            type="button"
-            className="viewer-ctrl-btn"
-            aria-label={ru ? RU_PROOF_WORDS.zoomOut : 'Zoom out'}
-            aria-disabled={!zoomBounds.canZoomOut || undefined}
-            onClick={(event) => {
-              event.stopPropagation()
+          <LiveHoldButton
+            ariaLabel={ru ? RU_PROOF_WORDS.zoomOut : 'Zoom out'}
+            ariaDisabled={!zoomBounds.canZoomOut}
+            onStep={() => {
               if (zoomBounds.canZoomOut) stepZoom('out')
             }}
           >
@@ -756,14 +819,11 @@ export function LiveGarment({
                 strokeLinecap="round"
               />
             </svg>
-          </button>
-          <button
-            type="button"
-            className="viewer-ctrl-btn"
-            aria-label={ru ? RU_PROOF_WORDS.zoomIn : 'Zoom in'}
-            aria-disabled={!zoomBounds.canZoomIn || undefined}
-            onClick={(event) => {
-              event.stopPropagation()
+          </LiveHoldButton>
+          <LiveHoldButton
+            ariaLabel={ru ? RU_PROOF_WORDS.zoomIn : 'Zoom in'}
+            ariaDisabled={!zoomBounds.canZoomIn}
+            onStep={() => {
               if (zoomBounds.canZoomIn) stepZoom('in')
             }}
           >
@@ -776,11 +836,11 @@ export function LiveGarment({
                 strokeLinecap="round"
               />
             </svg>
-          </button>
+          </LiveHoldButton>
         </div>
       ) : null}
       <span className="visually-hidden" role="status" aria-live="polite">
-        {zoomAnnouncement}
+        {actionReadout || zoomAnnouncement}
       </span>
       {phase === 'offer' ? (
         <button type="button" className="btn btn--ghost live-garment__offer" onClick={start}>

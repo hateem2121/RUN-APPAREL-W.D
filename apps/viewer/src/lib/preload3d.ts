@@ -24,13 +24,16 @@ export function preload3DAssets(doc: Document = document): string[] {
   const connection = (doc.defaultView?.navigator as { connection?: { saveData?: boolean } })
     ?.connection
   if (connection?.saveData) return []
+  const added: string[] = []
   for (const file of PRELOADS_3D) {
+    if (doc.head.querySelector(`link[rel="preload"][href="${file.href}"]`)) continue
     const link = doc.createElement('link')
     link.rel = 'preload'
     link.href = file.href
     link.as = file.as
     if ('crossOrigin' in file) link.crossOrigin = file.crossOrigin
     doc.head.append(link)
+    added.push(file.href)
   }
-  return PRELOADS_3D.map((file) => file.href)
+  return added
 }

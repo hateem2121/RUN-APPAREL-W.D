@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_MAX_FOV_DEG,
+  DEFAULT_ORBIT_STEP_DEG,
   fieldOfViewBounds,
+  formatAzimuthDeg,
   formatCameraOrbit,
   formatCameraTarget,
+  formatZoomPercent,
+  HOLD_ORBIT_STEP_DEG,
   MAX_ORBIT_PHI_DEG,
   MIN_FOV_DEG,
   MIN_ORBIT_PHI_DEG,
@@ -56,6 +60,13 @@ describe('viewerCamera parsing and formatting', () => {
       '0rad 1.5708rad 1.5m',
     )
     expect(formatCameraTarget({ x: -0, y: 0.123456, z: -0.5 })).toBe('0m 0.1235m -0.5m')
+    expect(DEFAULT_ORBIT_STEP_DEG).toBe(30)
+    expect(HOLD_ORBIT_STEP_DEG).toBe(12)
+    expect(formatAzimuthDeg(0)).toBe(0)
+    expect(formatAzimuthDeg((-30 * Math.PI) / 180)).toBe(330)
+    expect(formatAzimuthDeg((390 * Math.PI) / 180)).toBe(30)
+    expect(formatZoomPercent(45, 45)).toBe(100)
+    expect(formatZoomPercent(22.5, 45)).toBe(200)
   })
 })
 

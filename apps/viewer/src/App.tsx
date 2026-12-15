@@ -393,27 +393,42 @@ export default function App() {
     }
   }, [state.kind])
 
-  // 3D garment engagement cue: pulse CTA after 20s dwell on the 3D model.
+  // 3D garment engagement cue: pulse CTA after 20s dwell on the 3D model, colourway selection,
+  // or the first deliberate 3D camera interaction (drag, view preset, rotate, pan, or zoom).
+  const engage3d = useCallback(
+    (
+      trigger: 'dwell' | 'colourway_selected' | 'camera_interaction',
+      productCode: string,
+      variantSlug: string,
+      colourName: string,
+    ) => {
+      if (actionGlowRef.current) return
+      actionGlowRef.current = true
+      setActionGlow(true)
+      track('garment_3d_engaged', {
+        product: productCode,
+        variant: variantSlug,
+        trigger,
+      })
+      trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
+        garment_code: productCode,
+        colour: colourName,
+        trigger,
+      })
+    },
+    [],
+  )
+
   useEffect(() => {
     if (state.kind !== 'ready' || actionGlow) return
     const productCode = state.data.product.productCode
     const variantSlug = state.selected.slug
     const colourName = state.selected.displayName
     const timer = window.setTimeout(() => {
-      setActionGlow(true)
-      track('garment_3d_engaged', {
-        product: productCode,
-        variant: variantSlug,
-        trigger: 'dwell',
-      })
-      trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
-        garment_code: productCode,
-        colour: colourName,
-        trigger: 'dwell',
-      })
+      engage3d('dwell', productCode, variantSlug, colourName)
     }, 20_000)
     return () => window.clearTimeout(timer)
-  }, [state, actionGlow])
+  }, [state, actionGlow, engage3d])
 
   /**
    * Hand focus to the TOP OF THE PAGE when the preloader leaves.
@@ -570,20 +585,12 @@ export default function App() {
       if (!readyData || !readySelected) return
       if (colourway.slug === readySelected.slug) return
       cancelPendingLoad()
-      if (!actionGlowRef.current) {
-        setActionGlow(true)
-        const selectedSlug = colourway.slug
-        track('garment_3d_engaged', {
-          product: readyData.product.productCode,
-          variant: selectedSlug,
-          trigger: 'colourway_selected',
-        })
-        trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
-          garment_code: readyData.product.productCode,
-          colour: colourway.displayName,
-          trigger: 'colourway_selected',
-        })
-      }
+      engage3d(
+        'colourway_selected',
+        readyData.product.productCode,
+        colourway.slug,
+        colourway.displayName,
+      )
       setColourwayUrl(readyData.product.slug, colourway.slug)
       setState({ kind: 'ready', data: readyData, selected: colourway, retiredNotice: null })
       // The SLUG, not `variantId`. Measured live 2026-08-30: the beacon was reporting
@@ -595,8 +602,18 @@ export default function App() {
       // whatever CLO writes on the next export.
       track('colourway_selected', { variant: colourway.slug })
     },
-    [readyData, readySelected, cancelPendingLoad],
+    [readyData, readySelected, cancelPendingLoad, engage3d],
   )
+
+  const onStageInteract = useCallback(() => {
+    if (!readyData || !readySelected) return
+    engage3d(
+      'camera_interaction',
+      readyData.product.productCode,
+      readySelected.slug,
+      readySelected.displayName,
+    )
+  }, [readyData, readySelected, engage3d])
 
   if (state.kind === 'unavailable') {
     return (
@@ -699,6 +716,7 @@ export default function App() {
             garment={garment}
             actionGlow={actionGlow}
             onSelectColourway={onSelectColourway}
+            onInteract={onStageInteract}
             onFallbackChange={setStageFallback}
             onPicture={setStagePicture}
             forCrawler={crawlerCopy}

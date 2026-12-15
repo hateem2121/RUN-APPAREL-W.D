@@ -423,4 +423,76 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       })
     }
   }
+
+  test('press-and-hold on Rotate right turns continuously, sets data-pressing, and updates light DOM', async ({
+    page,
+  }) => {
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+
+    await page.locator('button[aria-controls="stage-move-tray"]').click()
+    const tray = page.locator('#stage-move-tray')
+    const rotateRight = tray.locator('button[aria-label="Rotate right"]')
+    await expect(rotateRight).toBeVisible()
+
+    const before = await readCamera(page)
+    const box = await rotateRight.boundingBox()
+    if (!box) throw new Error('Rotate right button has no bounding box')
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+
+    await expect(rotateRight).toHaveAttribute('data-pressing', 'true')
+    await page.waitForTimeout(420)
+    await page.mouse.up()
+
+    await expect(rotateRight).not.toHaveAttribute('data-pressing', 'true')
+    // Single tap is 30 deg (~0.52 rad); holding for ~420 ms fires initial 30 deg + >=2 hold ticks of 12 deg (> 0.7 rad).
+    await expect
+      .poll(async () => Math.abs((await readCamera(page)).theta - before.theta), { timeout: 5000 })
+      .toBeGreaterThan(0.65)
+    // Light-DOM status reflects the rotation so analytics never see an unchanged DOM.
+    await expect(page.locator('.stage__inspect')).toHaveAttribute(
+      'data-camera-status',
+      /^rotate-right-/,
+    )
+    await expect(tray.locator('.viewer-ctrl-pad__sub').first()).toHaveText(/^\d+°$/)
+  })
+
+  test('first deliberate 3D camera interaction enables actionGlow on Ask about this garment', async ({
+    page,
+  }) => {
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+
+    const askLink = page.locator('.contact__ask').first()
+    await expect(askLink).not.toHaveClass(/btn--action-glow/)
+
+    await page.locator('.stage__inspect button[aria-label="Zoom in"]').click()
+    await expect(askLink).toHaveClass(/btn--action-glow/)
+  })
+
+  test('HD Image button stays interactive while the 3D model is still downloading', async ({
+    page,
+  }) => {
+    let releaseGlb: () => void = () => {}
+    const glbGate = new Promise<void>((resolve) => {
+      releaseGlb = resolve
+    })
+    await page.route('**/*.glb*', async (route) => {
+      await glbGate
+      await route.continue()
+    })
+
+    await page.goto('/n001/wine')
+    const hdBtn = page.getByRole('button', { name: 'HD Image' })
+    await expect(hdBtn).toBeVisible()
+    await expect(hdBtn).toBeEnabled()
+
+    // While the GLB is still held in flight (modelLoaded === false), clicking HD Image switches to studio view.
+    await hdBtn.click()
+    await expect(page.getByRole('button', { name: 'View in 3D' })).toBeVisible()
+
+    releaseGlb()
+  })
 })

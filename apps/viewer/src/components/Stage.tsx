@@ -5,6 +5,9 @@ import {
   deferTrackers,
   type DyeRun,
   fieldOfViewBounds,
+  formatAzimuthDeg,
+  formatZoomPercent,
+  HOLD_ORBIT_STEP_DEG,
   parseCameraTarget,
   parseFieldOfViewDeg,
   playDye,
@@ -59,6 +62,7 @@ import { CAMERA_DECAY_MS } from '../lib/motion'
 import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
 import { pictureHeadStart } from '../lib/pictureFirst'
+import { preload3DAssets } from '../lib/preload3d'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
 import { chooseEnvironment } from '../lib/environmentImage'
 import { watchContextRestore } from '../lib/contextRestore'
@@ -285,6 +289,11 @@ interface StageProps {
    */
   onPicture?: (picture: PictureRequest | null) => void
   /**
+   * Fires on the first deliberate 3D camera interaction (drag, view preset, rotate, pan, or zoom)
+   * so App.tsx can emit `garment_3d_engaged` and illuminate the primary enquiry action.
+   */
+  onInteract?: () => void
+  /**
    * The page is the Worker's copy for a search robot: show the picture, fetch no model
    * (`PosterReason` 'crawler' has the Search Console numbers). A person never gets it.
    */
@@ -297,6 +306,7 @@ export function Stage({
   preview = null,
   onModelReadyChange,
   onSelectColourway,
+  onInteract,
   cornerSpecs = false,
   onFallbackChange,
   onPicture,
@@ -615,6 +625,11 @@ export function Stage({
     globalConfig.ModelViewerElement.dracoDecoderLocation = DRACO_DECODER_URL
     globalConfig.ModelViewerElement.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
 
+    // Ensure the Meshopt decoder and studio lighting map warm up immediately in parallel with
+    // the dynamic `@google/model-viewer` import and `pictureHeadStart` (idempotent if main.tsx
+    // already injected the preload links).
+    preload3DAssets()
+
     // The lighting file is checked alongside the module download, not after it, and the check
     // never rejects, so the `catch` below still means "the module failed" (audit VWR-01).
     Promise.all([import('@google/model-viewer'), chooseEnvironment(ENVIRONMENT_IMAGE)])
@@ -925,6 +940,7 @@ export function Stage({
           // so drags over the blurred placeholder (`pointer-events: none`) while
           // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
           dismissCue()
+          onInteractRef.current?.()
         }
         // Retune the pan for the new zoom level — see src/lib/adaptive-pan.ts.
         //
@@ -1444,8 +1460,12 @@ export function Stage({
   const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
   const maxFovDegRef = useRef(maxFovDeg)
   maxFovDegRef.current = maxFovDeg
+  const onInteractRef = useRef(onInteract)
+  onInteractRef.current = onInteract
   const [moveOpen, setMoveOpen] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
+  const [cameraStatus, setCameraStatus] = useState('')
+  const [rotateReadout, setRotateReadout] = useState<string | undefined>(undefined)
 
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
@@ -1462,11 +1482,14 @@ export function Stage({
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(view)
     setZoomBounds({ canZoomIn: true, canZoomOut: false })
+    setRotateReadout(undefined)
+    setCameraStatus(view)
     // A FRONT/BACK/SIDE press is interaction too, and it does NOT come through
     // `camera-change` as `user-interaction` — that source is model-viewer's word
     // for a drag or a wheel. Without this the cue would still appear over a
     // visitor who has just used the controls.
     dismissCue()
+    onInteractRef.current?.()
     track(`camera_${view}_selected`)
   }
 
@@ -1480,31 +1503,30 @@ export function Stage({
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
     setZoomBounds({ canZoomIn: !next.atMin, canZoomOut: !next.atMax })
+    const pct = formatZoomPercent(next.fovDeg, maxFovDeg)
+    setCameraStatus(`zoom-${pct}`)
     announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
     dismissCue()
+    onInteractRef.current?.()
   }
 
-  const stepRotate = (direction: StepDirection) => {
+  const stepRotate = (direction: StepDirection, repeat = false) => {
     const mv = mvRef.current
     const current = mv?.getCameraOrbit?.()
     if (!mv || !current) return
-    const deltaTheta =
-      direction === 'left'
-        ? -DEFAULT_ORBIT_STEP_DEG
-        : direction === 'right'
-          ? DEFAULT_ORBIT_STEP_DEG
-          : 0
-    const deltaPhi =
-      direction === 'up'
-        ? -DEFAULT_ORBIT_STEP_DEG
-        : direction === 'down'
-          ? DEFAULT_ORBIT_STEP_DEG
-          : 0
+    const stepDeg = repeat ? HOLD_ORBIT_STEP_DEG : DEFAULT_ORBIT_STEP_DEG
+    const deltaTheta = direction === 'left' ? -stepDeg : direction === 'right' ? stepDeg : 0
+    const deltaPhi = direction === 'up' ? -stepDeg : direction === 'down' ? stepDeg : 0
     const next = stepCameraOrbit(current, deltaTheta, deltaPhi)
     mv.cameraOrbit = next.orbit
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
+    const azimuthDeg = formatAzimuthDeg(next.theta)
+    setRotateReadout(`${azimuthDeg}°`)
+    setCameraStatus(`rotate-${direction}-${azimuthDeg}`)
+    announceAction(`${azimuthDeg}°`)
     setActiveView(null)
     dismissCue()
+    onInteractRef.current?.()
   }
 
   const stepPan = (direction: StepDirection) => {
@@ -1522,8 +1544,19 @@ export function Stage({
     })
     mv.cameraTarget = next.cameraTarget
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
+    setCameraStatus(`pan-${direction}-${next.cameraTarget}`)
+    announceAction(
+      direction === 'up'
+        ? words().panUp
+        : direction === 'down'
+          ? words().panDown
+          : direction === 'left'
+            ? words().panLeft
+            : words().panRight,
+    )
     setActiveView(null)
     dismissCue()
+    onInteractRef.current?.()
   }
 
   const resetView = () => {
@@ -2374,6 +2407,8 @@ export function Stage({
               canZoomOut: zoomBounds.canZoomOut,
               moveOpen,
               onToggleMove: () => setMoveOpen((open) => !open),
+              statusReadout: cameraStatus,
+              rotateReadout,
             }}
             extra={
               selected.render ? (
