@@ -22,9 +22,10 @@
  * See docs/AI-TOOLING.md.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const BIN = 'codebase-memory-mcp'
 
@@ -62,15 +63,18 @@ const cold = process.argv.includes('--cold')
  * `structuredContent` only with `format: 'json'`. Under the 0.9 parser below every call
  * would have thrown "returned no JSON result".
  *
- * ⚠️ 0.12 DEPRECATED THE RAW-JSON ARGUMENT used here (measured 2026-11-20 on 0.12.1):
- * every call prints "passing raw JSON to 'cli <tool>' is deprecated and will be removed
- * in a future release" to stderr, which is discarded on success. It still works; the
- * next bump must switch to flags or `--args-file` before raising PINNED_VERSION.
+ * ⚠️ 0.12 DEPRECATED THE RAW-JSON ARGUMENT (measured 2026-11-20 on 0.12.1): passing raw
+ * JSON positionally prints "passing raw JSON to 'cli <tool>' is deprecated and will be
+ * removed in a future release" to stderr. `cli()` now writes the payload to a temporary
+ * JSON file and passes it through `--args-file`, removing the temp directory in `finally`.
  */
 function cli(tool, args) {
+  const dir = mkdtempSync(join(tmpdir(), 'index-ai-'))
+  const argsFile = join(dir, 'args.json')
   let out
   try {
-    out = execFileSync(BIN, ['cli', '--json', tool, JSON.stringify(args)], {
+    writeFileSync(argsFile, JSON.stringify(args), 'utf8')
+    out = execFileSync(BIN, ['cli', '--json', tool, '--args-file', argsFile], {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -84,6 +88,8 @@ function cli(tool, args) {
       )
     }
     throw new Error(`${tool} failed: ${err.stderr?.toString().trim() || err.message}`)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
   // Last `{` line, in case a log line ever reaches stdout ahead of the envelope.
   const line = out
