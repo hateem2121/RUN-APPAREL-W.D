@@ -120,7 +120,7 @@ describe('the browser\x27s own progress bar, for assistive technology (C2)', () 
 })
 
 describe('3D download timing for PostHog (12 Nov 2026, F3)', () => {
-  it('reports how long the block showed once the download is over, after Accept only', () => {
+  it('reports unmount by default when no exitReasonRef is provided, never ended', () => {
     const seen: Array<[string, Record<string, unknown>]> = []
     const w = window as unknown as { posthog?: unknown; runTrackersStarted?: boolean }
     w.posthog = {
@@ -130,8 +130,30 @@ describe('3D download timing for PostHog (12 Nov 2026, F3)', () => {
     draw()
     act(() => root.render(null))
     expect(seen).toHaveLength(1)
-    expect(seen[0]?.[1]).toMatchObject({ loader: 'model_3d' })
+    expect(seen[0]?.[0]).toBe('loader_timing')
+    expect(seen[0]?.[1]).toMatchObject({ loader: 'model_3d', reason: 'unmount' })
+    expect(seen[0]?.[1]?.reason).not.toBe('ended')
     delete w.posthog
     delete w.runTrackersStarted
   })
+
+  for (const reason of ['ready', 'fallback', 'hd_toggle', 'unmount'] as const) {
+    it(`reports ${reason} from exitReasonRef when unmounting`, () => {
+      const seen: Array<[string, Record<string, unknown>]> = []
+      const w = window as unknown as { posthog?: unknown; runTrackersStarted?: boolean }
+      w.posthog = {
+        capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
+      }
+      w.runTrackersStarted = true
+      const exitReasonRef = { current: 'unmount' as 'ready' | 'fallback' | 'hd_toggle' | 'unmount' }
+      draw({ exitReasonRef })
+      exitReasonRef.current = reason
+      act(() => root.render(null))
+      expect(seen).toHaveLength(1)
+      expect(seen[0]?.[1]).toMatchObject({ loader: 'model_3d', reason })
+      expect(seen[0]?.[1]?.reason).not.toBe('ended')
+      delete w.posthog
+      delete w.runTrackersStarted
+    })
+  }
 })

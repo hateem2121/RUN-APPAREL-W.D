@@ -335,12 +335,22 @@ interface TrackerScript {
  * never before its consent default. The queue is also the wait's identity (`startTrackers`),
  * and carries `boot` so a lead event firing during `TRACKERS_DELAY_MS` starts the trackers at once.
  */
-type PendingTrackers = [string, Record<string, string>][] & { boot?: () => void }
+type PendingTrackers = [string, Record<string, string>][] & {
+  boot?: () => void
+  release?: () => void
+}
 
 /** The longest each tracker waits for an idle moment before starting anyway. */
 export const TRACKERS_IDLE_TIMEOUT_MS = 2000
 /** How long after Accept the first tracker may start: past a visitor's first taps (`startTrackers`). */
 export const TRACKERS_DELAY_MS = 3000
+/**
+ * Spacing between tracker boot steps when `requestIdleCallback` is absent (iOS Safari).
+ * A 0 ms fallback queued GA4, Apollo, PostHog, Ahrefs, and Meta back-to-back during 3D decode.
+ */
+export const TRACKERS_STEP_FALLBACK_MS = 600
+/** Bounded ceiling for deferring tracker startup while initial 3D load finishes. */
+export const TRACKERS_DEFER_MAX_MS = 8000
 
 /** Queued PostHog event waiting for `array.js` to finish loading or for page exit. */
 interface QueuedPostHogEvent {
@@ -363,6 +373,8 @@ export interface TrackerWindow {
   runTrackersStarted?: boolean
   /** Set while the trackers wait for an idle moment; `cancelTrackers` clears it. */
   runTrackersPending?: PendingTrackers
+  /** Set while initial 3D load is active so `startTrackers` waits up to `TRACKERS_DEFER_MAX_MS`. */
+  runTrackersDeferred?: boolean
   /** Pre-boot PostHog queue, flushed on `array.js` load or via `/rw/capture/` beacon on exit. */
   runPostHogQueue?: QueuedPostHogEvent[]
   /** Guards against binding `pagehide` / `visibilitychange` beacon flush listeners twice. */
@@ -529,19 +541,47 @@ export function startTrackers(win: TrackerWindow): void {
       else delete win.runTrackersPending
     }
     if (win.requestIdleCallback) win.requestIdleCallback(run, { timeout: TRACKERS_IDLE_TIMEOUT_MS })
-    else if (win.setTimeout) win.setTimeout(run, 0)
+    else if (win.setTimeout) win.setTimeout(run, TRACKERS_STEP_FALLBACK_MS)
     // Nothing to wait with (a test window): start now.
     else run()
   }
   let booted = false
+  let delayElapsed = false
   const boot = () => {
     if (booted || win.runTrackersPending !== pending) return
     booted = true
     next(0)
   }
   pending.boot = boot
-  if (win.setTimeout) win.setTimeout(boot, TRACKERS_DELAY_MS)
-  else boot()
+  pending.release = () => {
+    if (delayElapsed) boot()
+  }
+  if (win.setTimeout) {
+    win.setTimeout(() => {
+      delayElapsed = true
+      if (!win.runTrackersDeferred) boot()
+      else win.setTimeout?.(boot, TRACKERS_DEFER_MAX_MS - TRACKERS_DELAY_MS)
+    }, TRACKERS_DELAY_MS)
+  } else {
+    boot()
+  }
+}
+
+/**
+ * Mark initial 3D load as in progress so `startTrackers` waits for `releaseTrackers`
+ * (bounded by `TRACKERS_DEFER_MAX_MS`) instead of booting third-party scripts mid-decode.
+ */
+export function deferTrackers(win: TrackerWindow): void {
+  win.runTrackersDeferred = true
+}
+
+/**
+ * Signal that initial 3D load finished (or fell back). If `TRACKERS_DELAY_MS` already
+ * elapsed while deferred, waiting trackers begin immediately.
+ */
+export function releaseTrackers(win: TrackerWindow): void {
+  win.runTrackersDeferred = false
+  win.runTrackersPending?.release?.()
 }
 
 /**

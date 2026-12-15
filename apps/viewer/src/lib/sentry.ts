@@ -289,28 +289,30 @@ export function sentryOptions(dsn: string): BrowserOptions {
 export function initErrorTracking(): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN
   if (!dsn) return
-  void import('@sentry/browser').then((Sentry) => {
-    Sentry.init(sentryOptions(dsn))
+  void import('@sentry/browser')
+    .then((Sentry) => {
+      Sentry.init(sentryOptions(dsn))
 
-    watchPageUnloading()
+      watchPageUnloading()
 
-    // Non-personal context, set once. Product and colourway are read at SEND time
-    // rather than here (see below) because a visitor switches colourway without a
-    // page load, so anything captured at init would be stale by the time it
-    // mattered.
-    Sentry.setTag('webglAvailable', String(canRender3D()))
-    Sentry.setTag('coarsePointer', String(window.matchMedia('(pointer: coarse)').matches))
+      // Non-personal context, set once. Product and colourway are read at SEND time
+      // rather than here (see below) because a visitor switches colourway without a
+      // page load, so anything captured at init would be stale by the time it
+      // mattered.
+      Sentry.setTag('webglAvailable', String(canRender3D()))
+      Sentry.setTag('coarsePointer', String(window.matchMedia('(pointer: coarse)').matches))
 
-    Sentry.addEventProcessor((event) => {
-      const route = currentRoute()
-      event.tags = {
-        ...event.tags,
-        // Slugs, not names: `n001` / `wine` are printed on QR tags and are public
-        // catalogue identifiers.
-        product: route?.productSlug ?? '(unrouted)',
-        colourway: route?.colourSlug ?? '(default)',
-      }
-      return event
+      Sentry.addEventProcessor((event) => {
+        const route = currentRoute()
+        event.tags = {
+          ...event.tags,
+          // Slugs, not names: `n001` / `wine` are printed on QR tags and are public
+          // catalogue identifiers.
+          product: route?.productSlug ?? '(unrouted)',
+          colourway: route?.colourSlug ?? '(default)',
+        }
+        return event
+      })
     })
-  })
+    .catch(() => {})
 }

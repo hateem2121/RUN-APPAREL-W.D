@@ -10,9 +10,9 @@
  * every failure to load a product — a network error, a 500 from the CMS, a
  * malformed payload — collapsed into one "unavailable" screen with nothing
  * recorded anywhere, so the most common way for the page to break was the one
- * nobody could see. `telemetry.ts` reads `kind`, `product`, `variant`, `reason`,
- * `module` and `available` from the detail; anything else is carried for the
- * console only.
+ * nobody could see. `telemetry.ts` maps `kind`, `product`, and `variant` to top-level
+ * fields and serializes `reason ?? module ?? available` plus all remaining non-empty
+ * detail keys into `message` (capped at 500 characters).
  */
 export function diagnostic(kind: string, detail: Record<string, string> = {}): void {
   // `kind` goes LAST, so no detail field can replace the report's name. Until 2026-09-11
