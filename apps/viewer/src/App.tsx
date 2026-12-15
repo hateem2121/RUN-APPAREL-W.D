@@ -9,6 +9,7 @@ import {
 } from '@run-apparel/shared'
 import {
   lazy,
+  memo,
   Suspense,
   useCallback,
   useEffect,
@@ -92,6 +93,14 @@ const PAGE_TOP_ID = 'viewer-top'
 
 /** The page's own retired-colour notice, when the CMS has none (the words are in lib/words.ts). */
 const retiredFallback = () => words().retiredNotice
+
+const MemoConsentBanner = memo(ConsentBanner)
+const MemoContactClicks = memo(ContactClicks)
+const MemoLanguageNote = memo(LanguageNote)
+const MemoGarmentTrail = memo(GarmentTrail)
+const MemoProductFilm = memo(ProductFilm)
+const MemoCustomisationSection = memo(CustomisationSection)
+const MemoRelatedGarments = memo(RelatedGarments)
 
 /*
  * ⚠️ THE FOOTER AND ITS STYLESHEETS LOAD LAZILY AS ONE CACHED CHUNK.
@@ -646,16 +655,16 @@ export default function App() {
             audit, WCAG 2.2 SC 2.4.11). It is `position: fixed`, and `.page` sets no transform
             or containment, so it is still an overlay and no part of the layout the stage band
             is measured against. */}
-        <ConsentBanner />
+        <MemoConsentBanner />
         {/* Counts a tap on the WhatsApp, phone or inquiry-email link for Google Analytics, only
             for a visitor who accepted (ContactClicks.tsx). Draws nothing. */}
-        <ContactClicks email={data.siteSettings.email} />
+        <MemoContactClicks email={data.siteSettings.email} />
         <Header wordmark={data.siteSettings.temporaryWordmark} garment={garment} />
         {/* "This page is also in your language" (owner, 2026-11-16): straight after the bar in the
             reading order, `position: fixed` like the cookie card, so no part of the layout the
             stage band is measured against. Nothing until a person touches the page and the
             opening screen has gone (LanguageNote.tsx). */}
-        <LanguageNote ready={preloaderGone} product={data.product.productCode} />
+        <MemoLanguageNote ready={preloaderGone} product={data.product.productCode} />
         {/* `tabIndex={-1}` is what makes the skip link actually skip. <main> is not
             focusable by default, so following the fragment moves the SCROLL
             position but leaves focus in the header — the next Tab then walks back
@@ -695,10 +704,10 @@ export default function App() {
             forCrawler={crawlerCopy}
           />
           {retiredNotice && <RetiredNotice message={retiredNotice} />}
-          <div className="content">
+          <div className="content" id="garment-specs">
             {/* Where the garment sits on the website (polish S5). Here, under the garment band,
                 not above it: the owner gave the garment the row a label once took (D8, M5). */}
-            <GarmentTrail product={data.product} />
+            <MemoGarmentTrail product={data.product} />
             <ProductPanel
               data={data}
               selected={selected}
@@ -708,10 +717,10 @@ export default function App() {
             />
             {/* The product's 360° film, part of №01 and unnumbered so the sections after keep theirs
                 (owner, 2026-11-20). Renders nothing for a product without a film. */}
-            <ProductFilm data={data} />
-            <CustomisationSection data={data} />
+            <MemoProductFilm data={data} />
+            <MemoCustomisationSection data={data} />
             {/* Before the contact section, so the page still ends on its one prompt (S6, Q42). */}
-            <RelatedGarments data={data} />
+            <MemoRelatedGarments data={data} />
             <ContactSection
               settings={data.siteSettings}
               enquiry={enquiry}

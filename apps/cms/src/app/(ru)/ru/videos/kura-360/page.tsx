@@ -3,19 +3,13 @@
 import type { Metadata } from 'next'
 import { FilmWatchPage } from '../../../../../components/site/FilmWatchPage'
 import { getProductCards } from '../../../../../lib/content'
-import { filmWatchAt, filmWatchWords } from '../../../../../lib/filmWatch'
-import { buildMetadata } from '../../../../../lib/seo'
+import { filmWatchAt, filmWatchMetadata } from '../../../../../lib/filmWatch'
 
 export const dynamic = 'force-dynamic'
 
 const PATH = '/videos/kura-360'
 
-export const metadata: Metadata = buildMetadata({
-  title: filmWatchWords(filmWatchAt(PATH), 'ru').title,
-  description: filmWatchWords(filmWatchAt(PATH), 'ru').description,
-  path: PATH,
-  locale: 'ru',
-})
+export const metadata: Metadata = filmWatchMetadata(filmWatchAt(PATH), 'ru')
 
 export default async function RussianKuraFilmPage() {
   return <FilmWatchPage page={filmWatchAt(PATH)} cards={await getProductCards()} locale="ru" />

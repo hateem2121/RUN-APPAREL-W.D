@@ -156,6 +156,70 @@ describe('initTelemetry', () => {
       },
     ])
   })
+
+  it('preserves structured fields from render-scale-degraded, decal-bias-unreachable, and viewer-load-failed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    stop = initTelemetry()
+    diagnostic('render-scale-degraded', {
+      product: 'R-XPS',
+      renderedDpr: '1.5',
+      reportedDpr: '3',
+      minimumDpr: '0.25',
+      reason: 'frame-time',
+    })
+    diagnostic('decal-bias-unreachable', {
+      product: 'R-XPS',
+      unreachable: '3',
+      biased: '12',
+    })
+    diagnostic('viewer-load-failed', {
+      product: 'rxps',
+      variant: 'wine',
+      failure: 'server',
+      reason: 'Viewer API responded 500',
+    })
+    window.dispatchEvent(new Event('pagehide'))
+    const arr = await batchOf(beacon.mock.calls[0]!)
+    expect(arr).toEqual([
+      {
+        type: 'diagnostic',
+        event: 'render-scale-degraded',
+        product: 'R-XPS',
+        message: 'frame-time; minimumDpr=0.25; renderedDpr=1.5; reportedDpr=3',
+      },
+      {
+        type: 'diagnostic',
+        event: 'decal-bias-unreachable',
+        product: 'R-XPS',
+        message: 'biased=12; unreachable=3',
+      },
+      {
+        type: 'diagnostic',
+        event: 'viewer-load-failed',
+        product: 'rxps',
+        variant: 'wine',
+        message: 'Viewer API responded 500; failure=server',
+      },
+    ])
+  })
+
+  it('skips empty diagnostic fields and caps serialized messages at 500 characters', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    stop = initTelemetry()
+    diagnostic('render-scale-degraded', {
+      product: 'R-XPS',
+      renderedDpr: '',
+      reportedDpr: '   ',
+      minimumDpr: '0.25',
+      reason: 'x'.repeat(600),
+    })
+    window.dispatchEvent(new Event('pagehide'))
+    const arr = await batchOf(beacon.mock.calls[0]!)
+    expect(arr).toHaveLength(1)
+    expect(arr[0].message).toHaveLength(500)
+    expect(arr[0].message).not.toContain('renderedDpr=')
+    expect(arr[0].message).not.toContain('reportedDpr=')
+  })
 })
 
 /**
