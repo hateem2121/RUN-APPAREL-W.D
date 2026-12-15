@@ -1,5 +1,6 @@
 import {
   askAboutGarmentMessage,
+  askAboutGarmentMessageRu,
   askAboutGarmentSubject,
   askedGarment,
   buildViewerPath,
@@ -50,7 +51,9 @@ export function resolveAskedGarment(
       colour.slug,
       locale === 'ru' ? RU_GARMENT_PATH_PREFIX : GARMENT_PATH_PREFIX,
     ),
-    message: askAboutGarmentMessage(context),
+    message:
+      locale === 'ru' ? askAboutGarmentMessageRu(context) : askAboutGarmentMessage(context),
+    // Keep the hidden subject in canonical format for the Sialkot sales inbox.
     subject: askAboutGarmentSubject(context),
   }
 }

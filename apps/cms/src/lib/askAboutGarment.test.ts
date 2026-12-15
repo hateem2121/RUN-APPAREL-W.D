@@ -69,4 +69,15 @@ describe('resolveAskedGarment', () => {
       'Wine',
     )
   })
+
+  it('localizes the prefilled message in Russian while keeping the hidden subject canonical', () => {
+    expect(resolveAskedGarment({ garment: 'rxps', colour: 'wine' }, CARDS, 'ru')).toEqual({
+      productName: 'Race X Pro Skinsuit',
+      productCode: 'RXPS',
+      colourName: 'Wine',
+      href: '/ru/products/rxps/wine',
+      message: 'Меня интересует изделие Race X Pro Skinsuit (RXPS), расцветка Wine.\n\n',
+      subject: 'Race X Pro Skinsuit (RXPS) / Wine',
+    })
+  })
 })

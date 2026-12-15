@@ -265,13 +265,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // the parser-based fingerprint (PARSER_FINGERPRINT). Before: "What happens next" beside the form
   // (owner, 2026-11-11T09:35:13+00:00), the phone became required (2026-11-10T22:50:33+05:00), the
   // wide AVIF hero (2026-11-04T19:52:09+05:00), and the one phone number (2026-10-26T20:13:15+05:00).
-  // Russian /contact updated on 14 Dec 2026 (#741, commit 8c96fe9a, pageDescriptions.ru.ts);
-  // before: #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00) and RU_SEO_TITLES (2026-12-12T17:55:30+00:00).
+  // Russian /contact updated on 14 Dec 2026 (localized garment banner colour framing and FilePicker
+  // "Файлы" label); before: #741 (commit 8c96fe9a, pageDescriptions.ru.ts), #732 (commit b0e683ab,
+  // 2026-12-14T13:04:23+00:00), and RU_SEO_TITLES (2026-12-12T17:55:30+00:00).
   '/contact': page(
-    '2026-12-14T19:53:31+05:00',
-    'f7d36e9b3d75',
-    RU_MINIMUM_METADATA,
-    'ef0ae6da5899',
+    '2026-12-14T21:15:00-08:00',
+    'ccb261eff2ae',
+    '2026-12-14T21:15:00-08:00',
+    '47599f8533ef',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

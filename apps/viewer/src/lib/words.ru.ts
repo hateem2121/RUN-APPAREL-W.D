@@ -11,6 +11,7 @@ export const WORDS_RU: ViewerWords = {
     'текущая основная расцветка этого изделия.',
   moreBelow: 'Ниже ещё',
   contactNumber: '\u211604 · Начнём разговор',
+  contactBarLabel: 'Контакты',
   emailUs: 'Написать на почту',
   whatsappUs: 'Написать в\u00a0WhatsApp',
   developWith: ['Разработаем это ', 'вместе'],
