@@ -86,6 +86,25 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'Free factory checklist. A spreadsheet to compare up to three factories: the papers to ask for and where to check each one, the questions to ask, and your decision. Each request is read by our team, and if it is approved, the template comes by email.',
           },
+          {
+            kind: 'table',
+            caption: 'Inside the Excel workbook (RUN-APPAREL-factory-checklist.xlsx)',
+            columns: ['Sheet', 'Key columns included', 'Rows'],
+            rows: [
+              [
+                '1. Cover',
+                'Your company, Factory A, Factory B, Factory C, Date, Checked by',
+                '6 fields',
+              ],
+              [
+                '2. Papers to check',
+                'Ask for, What it shows, Where to check it, Factory A, Factory B, Factory C',
+                '10 checks',
+              ],
+              ['3. Questions to ask', 'Question, Factory A, Factory B, Factory C', '12 questions'],
+              ['4. Decision', 'Factory, Strengths, Concerns, Next step, Decision', '3 factories'],
+            ],
+          },
           { kind: 'download', template: 'factory-checklist' },
         ],
       },
@@ -2387,6 +2406,30 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Free size chart and grading template. A spreadsheet with a page for your body-size chart, the step between sizes, and each fit check. Fill it in and send it with your inquiry. Each request is read by our team, and if it is approved, the template comes by email.',
+          },
+          {
+            kind: 'table',
+            caption: 'Inside the Excel workbook (RUN-APPAREL-size-chart-template.xlsx)',
+            columns: ['Sheet', 'Key columns included', 'Rows'],
+            rows: [
+              [
+                '1. Cover',
+                'Brand, Style name and number, Garment type, Fit, Base size, Size range, Unit',
+                '10 fields',
+              ],
+              ['2. Body sizes', 'Body measurement, How to measure, XS to 3XL', '14 rows'],
+              [
+                '3. Grading',
+                'Code, Point of measure, Base size, XS to S through 2XL to 3XL',
+                '14 rows',
+              ],
+              [
+                '4. Fit check',
+                'Sample round, Date, Size, Code, Point of measure, Spec, Measured, Difference, Comment',
+                '14 rows',
+              ],
+              ['5. Revision log', 'Revision, Date, Change, Made by', '20 rows'],
+            ],
           },
           { kind: 'download', template: 'size-chart' },
         ],
@@ -6051,11 +6094,11 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
   // Wave 5, C1: signed by the merchandiser (owner, 2026-11-06).
   {
     path: '/guides/tech-pack-template',
-    title: 'Free Sportswear Tech Pack Template and Guide',
+    title: 'Free Excel Sportswear Tech Pack Template',
     description:
-      'What goes in a sportswear tech pack, how to write measurements a factory can follow, which tests to name, and a free template on request.',
+      'What goes in a sportswear tech pack, how to write factory-ready measurements, which tests to name, and a free 12-sheet Excel template on request.',
     heading: 'Your tech pack, page by page,',
-    headingAccent: 'with a free template.',
+    headingAccent: 'with a free Excel template.',
     lede: 'A tech pack tells a factory how to make your garment, but you can start without one: we complete it for you, free with your order, from your sketch or reference garment. Here is what goes into one, with a free template to fill in.',
     sections: [
       {
@@ -6122,6 +6165,38 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Tests: each test by name, and the result you need.',
               'Sample comments: a page each for the first sample, the size set, the pre-production sample and the top-of-production sample, with fit notes and photos.',
               'Revision log: each change, with its date and who made it.',
+            ],
+          },
+          {
+            kind: 'table',
+            caption: 'Inside the Excel workbook (RUN-APPAREL-tech-pack-template.xlsx)',
+            columns: ['Sheet', 'Key columns included', 'Rows'],
+            rows: [
+              [
+                '1. Cover',
+                'Brand, Style name and number, Garment type, Season, Quantities, Size range',
+                '13 fields',
+              ],
+              [
+                '3. Bill of materials',
+                'Item, Description, Composition, Weight (GSM), Color, Supplied by',
+                '14 rows',
+              ],
+              [
+                '6. Measurements',
+                'Code, Point of measure, How to measure, Tolerance (Agreed for your order), XS to 3XL',
+                'cm and inches',
+              ],
+              [
+                '7. Construction',
+                'Seam, Seam type, Stitch type, ISO number, Thread, Stitches per inch, Finish',
+                '18 rows',
+              ],
+              [
+                '11. Sample comments',
+                'First sample, Size set, Pre-production sample, Top-of-production sample',
+                '4 pages',
+              ],
             ],
           },
           // The form the section's words point to ("fill in the short form below").

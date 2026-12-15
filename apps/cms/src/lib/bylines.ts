@@ -169,11 +169,12 @@ const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
  */
 const GUIDE_BUYER_LINKS = '2026-12-12T16:03:08+05:00'
 /**
- * Pre-form manual review copy added to the three template guides that omitted it (factory
- * checklist, size chart and grading template, costing sheet), matching the tech pack guide's
- * manual-review note. The time from `date`.
+ * Static HTML workbook preview tables added directly above all four template request forms in EN
+ * and RU, plus Excel metadata/H1 alignment on /guides/tech-pack-template (2026-12-15). Measured
+ * `Asia/Karachi` time from `date`. Replaced TEMPLATE_MANUAL_REVIEW (2026-12-12T18:47:00+00:00)
+ * and RU_TEMPLATE_MANUAL_REVIEW (2026-12-12T21:07:10+00:00), kept here in history.
  */
-const TEMPLATE_MANUAL_REVIEW = '2026-12-12T18:47:00+00:00'
+const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
 /**
  * Guide H1 alignment and apparel-trims search title/description update (2026-12-12): updated H1s
  * on clothing-labels, apparel-trims, yarn-count-and-denier, apparel-design-software, and
@@ -220,8 +221,6 @@ const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 /** Russian guide H1 alignment and apparel-trims description (#720, commit c2b4a8ed). */
 const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
-/** Pre-form manual review copy added to Russian template guides (#724, commit 26169cf5). */
-const RU_TEMPLATE_MANUAL_REVIEW = '2026-12-12T21:07:10+00:00'
 
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
@@ -283,10 +282,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    TEMPLATE_MANUAL_REVIEW,
-    'd1c3aca3bdc2',
-    RU_TEMPLATE_MANUAL_REVIEW,
-    'ebe6591d8f40',
+    TEMPLATE_PREVIEWS,
+    'c0e24f516095',
+    TEMPLATE_PREVIEWS,
+    '04c2b5a4181f',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
@@ -318,10 +317,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    TEMPLATE_MANUAL_REVIEW,
-    'b878e2665cce',
-    RU_TEMPLATE_MANUAL_REVIEW,
-    'a8c812b75dc6',
+    TEMPLATE_PREVIEWS,
+    'a295a2f5d843',
+    TEMPLATE_PREVIEWS,
+    'db639a376506',
   ),
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
@@ -358,10 +357,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    TEMPLATE_MANUAL_REVIEW,
-    '9581dd3b0cc0',
-    RU_TEMPLATE_MANUAL_REVIEW,
-    '184d99e0aa5a',
+    TEMPLATE_PREVIEWS,
+    '06a42addb4a3',
+    TEMPLATE_PREVIEWS,
+    'e6a8edc0c9a0',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
@@ -439,10 +438,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    GUIDE_BUYER_LINKS,
-    'f09a2e1e19fa',
-    RU_GUIDE_BUYER_LINKS,
-    '8eb483c193c9',
+    TEMPLATE_PREVIEWS,
+    'a55391543450',
+    TEMPLATE_PREVIEWS,
+    '7e514ed5e65e',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.
