@@ -699,4 +699,102 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
     expect(jsonRes.status).toBe(200)
     expect(runs).toHaveLength(0)
   })
+
+  it('embeds posterPreload and data-for="person" inline when loadPayload settles in 750 ms', async () => {
+    vi.useFakeTimers()
+    try {
+      const runs = installRecordingRewriter()
+      const env = {
+        ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+        CMS: {
+          fetch: vi.fn(
+            () =>
+              new Promise<Response>((resolve) =>
+                setTimeout(
+                  () =>
+                    resolve(
+                      new Response(JSON.stringify(samplePayload()), {
+                        status: 200,
+                        headers: { 'content-type': 'application/json' },
+                      }),
+                    ),
+                  750,
+                ),
+              ),
+          ),
+        },
+      }
+      const req = new Request('https://wear-run.com/products/rxps/wine', {
+        headers: { 'user-agent': BROWSER_UA },
+      })
+
+      const resPromise = worker.fetch(req, env as never, stubCtx())
+      await vi.advanceTimersByTimeAsync(750)
+      const res = await resPromise
+
+      expect(res.status).toBe(200)
+      expect(runs).toHaveLength(1)
+      const appended = runs[0]?.headAppends.join('') ?? ''
+      expect(appended).toContain('rel="preload" as="image"')
+      expect(appended).toContain('id="viewer-payload"')
+      expect(appended).toContain('data-for="person"')
+      expect(res.headers.get('link')).toBeNull()
+      expect(res.headers.get('etag')).toBeNull()
+      expect(res.headers.get('last-modified')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('falls back to withApiPreload when loadPayload takes 1,100 ms while keeping ctx.waitUntil active', async () => {
+    vi.useFakeTimers()
+    try {
+      const runs = installRecordingRewriter()
+      let cmsResolved = false
+      const waitUntilPromises: Promise<unknown>[] = []
+      const ctx = {
+        waitUntil: vi.fn((promise: Promise<unknown>) => {
+          waitUntilPromises.push(promise)
+        }),
+      }
+      const env = {
+        ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+        CMS: {
+          fetch: vi.fn(
+            () =>
+              new Promise<Response>((resolve) =>
+                setTimeout(() => {
+                  cmsResolved = true
+                  resolve(
+                    new Response(JSON.stringify(samplePayload()), {
+                      status: 200,
+                      headers: { 'content-type': 'application/json' },
+                    }),
+                  )
+                }, 1_100),
+              ),
+          ),
+        },
+      }
+      const req = new Request('https://wear-run.com/products/rxps/wine', {
+        headers: { 'user-agent': BROWSER_UA },
+      })
+
+      const resPromise = worker.fetch(req, env as never, ctx as never)
+      await vi.advanceTimersByTimeAsync(900)
+      const res = await resPromise
+
+      expect(res.status).toBe(200)
+      expect(runs).toHaveLength(0)
+      expect(res.headers.get('link')).toContain('/api/public/viewer/rxps/wine')
+      expect(ctx.waitUntil).toHaveBeenCalled()
+      expect(cmsResolved).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(200)
+      await Promise.all(waitUntilPromises)
+      expect(cmsResolved).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

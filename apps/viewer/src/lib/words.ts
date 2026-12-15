@@ -159,6 +159,8 @@ export type ViewerWords = {
   readonly products: string
   readonly pictureFailed: string
   readonly tryPictureAgain: string
+  readonly tryingPicture: string
+  readonly loadingTapCue: string
 }
 
 const EN: ViewerWords = {
@@ -300,6 +302,8 @@ const EN: ViewerWords = {
   products: 'Products',
   pictureFailed: 'The picture could not load.',
   tryPictureAgain: 'TRY PICTURE AGAIN',
+  tryingPicture: 'TRYING PICTURE…',
+  loadingTapCue: 'LOADING 3D — READY IN A MOMENT',
 }
 
 /** The English words, the page's own until a Russian page registers its list (lib/locale.ts). */

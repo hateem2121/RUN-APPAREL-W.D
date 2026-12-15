@@ -160,4 +160,6 @@ export const WORDS_RU: ViewerWords = {
   products: 'Продукция',
   pictureFailed: 'Изображение не\u00a0загрузилось.',
   tryPictureAgain: 'ПОВТОРИТЬ ЗАГРУЗКУ',
+  tryingPicture: 'ПРОБУЕМ ЗАГРУЗИТЬ…',
+  loadingTapCue: 'ЗАГРУЖАЕМ 3D — ПОЧТИ ГОТОВО',
 }

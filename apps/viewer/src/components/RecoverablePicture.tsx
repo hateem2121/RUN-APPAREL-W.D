@@ -15,47 +15,68 @@ export function RecoverablePicture({
 }) {
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
   const [attempt, setAttempt] = useState(0)
+  const [retrying, setRetrying] = useState(false)
   const candidates = pictures
     .filter((picture): picture is ViewerMediaAsset => Boolean(picture))
     .filter((picture, index, all) => all.findIndex((other) => other.url === picture.url) === index)
     .slice(0, 2)
   const picture = candidates.find((candidate) => !failed.has(candidate.url))
-  if (!picture)
-    return candidates.length ? (
-      <div className="stage__picture-recovery">
-        <p role="status">{words().pictureFailed}</p>
-        <button
-          type="button"
-          className="stage__retry"
-          onClick={(event) => {
-            const stage = event.currentTarget.closest<HTMLElement>('.stage__canvas')
-            if (stage) {
-              stage.tabIndex = -1
-              stage.focus({ preventScroll: true })
-              stage.addEventListener('blur', () => stage.removeAttribute('tabindex'), {
-                once: true,
-              })
-            }
-            setFailed(new Set())
-            setAttempt((previous) => previous + 1)
-          }}
-        >
-          {words().tryPictureAgain}
-        </button>
-      </div>
-    ) : null
+  const showRecovery = !picture || retrying
+  if (!candidates.length) return null
   return (
-    <img
-      key={`${picture.url}:${attempt}`}
-      className={className}
-      src={picture.url}
-      // The CMS types the alt in English; a Russian page reads `description`, from the word table.
-      alt={(!russian() && picture.alt) || description}
-      decoding="async"
-      fetchPriority="high"
-      draggable={false}
-      onError={() => setFailed((previous) => new Set(previous).add(picture.url))}
-      {...(picture.width && picture.height ? { width: picture.width, height: picture.height } : {})}
-    />
+    <>
+      {picture && (
+        <img
+          key={`${picture.url}:${attempt}`}
+          className={className}
+          src={picture.url}
+          hidden={retrying}
+          style={retrying ? { display: 'none' } : undefined}
+          // The CMS types the alt in English; a Russian page reads `description`, from the word table.
+          alt={(!russian() && picture.alt) || description}
+          decoding="async"
+          fetchPriority="high"
+          draggable={false}
+          onLoad={() => setRetrying(false)}
+          onError={() => {
+            const next = new Set(failed)
+            next.add(picture.url)
+            setFailed(next)
+            if (candidates.every((candidate) => next.has(candidate.url))) {
+              setRetrying(false)
+            }
+          }}
+          {...(picture.width && picture.height
+            ? { width: picture.width, height: picture.height }
+            : {})}
+        />
+      )}
+      {showRecovery && (
+        <div className="stage__picture-recovery">
+          <p role="status">{words().pictureFailed}</p>
+          <button
+            type="button"
+            className="stage__retry"
+            disabled={retrying}
+            onClick={(event) => {
+              if (retrying) return
+              const stage = event.currentTarget.closest<HTMLElement>('.stage__canvas')
+              if (stage) {
+                stage.tabIndex = -1
+                stage.focus({ preventScroll: true })
+                stage.addEventListener('blur', () => stage.removeAttribute('tabindex'), {
+                  once: true,
+                })
+              }
+              setRetrying(true)
+              setFailed(new Set())
+              setAttempt((previous) => previous + 1)
+            }}
+          >
+            {retrying ? words().tryingPicture : words().tryPictureAgain}
+          </button>
+        </div>
+      )}
+    </>
   )
 }
