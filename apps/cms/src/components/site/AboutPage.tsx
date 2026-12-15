@@ -70,7 +70,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
     <>
       {/* First on the page: its script decides before anything below can paint. */}
       <JsonLd data={aboutPageJsonLd(page, locale)} />
-      <JsonLd data={breadcrumbTrailJsonLd(trail)} />
+      <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
       {/*
        * The scroll-expanding hero. Still, this is the photo hero below; inside the
