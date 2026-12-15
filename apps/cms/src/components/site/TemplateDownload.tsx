@@ -7,7 +7,16 @@ import {
   type TrackerWindow,
   trackerEvent,
 } from '@run-apparel/shared'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import {
+  type FocusEvent,
+  type FormEvent,
+  type MouseEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import { russianCountryName } from '../../lib/dialCode'
+import { COUNTRIES } from '../../lib/dialCodes'
 import {
   EMAIL_INPUT_PATTERN,
   HONEYPOT_FIELD,
@@ -164,10 +173,16 @@ export function TemplateDownload({
   const form = useRef<HTMLFormElement>(null)
   const problem = useRef<HTMLDivElement>(null)
   const confirmation = useRef<HTMLDivElement>(null)
-  const focusErrorId = useRef<string | null>(null)
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const submitButton = useRef<HTMLButtonElement>(null)
+  const touched = useRef<Set<string>>(new Set())
+  const focusNameAfterReset = useRef(false)
   const inlineNoticeSeq = useRef(0)
   const redirectTracked = useRef(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [announcedErrors, setAnnouncedErrors] = useState<Record<string, string>>({})
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const [summaryFocusSeq, setSummaryFocusSeq] = useState(0)
   const [serverInvalid, setServerInvalid] = useState<ReadonlySet<string>>(() => new Set())
   const [inlineNotice, setInlineNotice] = useState<{ notice: TemplateNotice; seq: number } | null>(
     null,
@@ -179,6 +194,16 @@ export function TemplateDownload({
   const activeNotice = submitted
     ? null
     : (inlineNotice?.notice ?? (dismissedNotice ? null : notice))
+  const confirmationActive = Boolean(submitted) || activeNotice?.kind === 'ok'
+  const summaryItems = summaryOpen
+    ? FIELDS.flatMap((field) =>
+        errors[field.name] ? [{ id: field.id, text: errors[field.name] }] : [],
+      )
+    : []
+  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(whatsappNumber)}`
+  const resetHref = `${
+    locale === 'ru' ? ruPath(TEMPLATE_CATALOG[template].page) : TEMPLATE_CATALOG[template].page
+  }#${TEMPLATE_FORM_ID}`
 
   // The script checks the boxes itself, in the contact form's words, so the browser's own bubbles
   // stay away; without the script they are the check.
@@ -191,13 +216,17 @@ export function TemplateDownload({
   // scripts still receive it), and take the code out of the address after `load`.
   useEffect(() => {
     if (!notice) return
-    problem.current?.focus()
-    if (notice.kind === 'ok' && !redirectTracked.current) {
-      redirectTracked.current = true
-      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
-        template,
-        stage: 'requested',
-      })
+    if (notice.kind === 'ok') {
+      confirmation.current?.focus()
+      if (!redirectTracked.current) {
+        redirectTracked.current = true
+        trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
+          template,
+          stage: 'requested',
+        })
+      }
+    } else {
+      problem.current?.focus()
     }
     const tidy = () =>
       window.history.replaceState(null, '', `${window.location.pathname}#${TEMPLATE_FORM_ID}`)
@@ -221,13 +250,68 @@ export function TemplateDownload({
     confirmation.current?.focus({ preventScroll: true })
   }, [submitted])
 
+  // Focus the top error summary after React commits `aria-invalid="true"` and inline errors so
+  // assistive technology announces the summary once without flooding per-field alerts.
   useEffect(() => {
-    const targetId = focusErrorId.current
-    if (targetId && Object.keys(errors).length > 0) {
-      document.getElementById(targetId)?.focus()
+    if (summaryFocusSeq === 0 || !summaryOpen || summaryItems.length === 0) return
+    summaryRef.current?.scrollIntoView({ block: 'center' })
+    summaryRef.current?.focus({ preventScroll: true })
+  }, [summaryFocusSeq, summaryOpen, summaryItems.length])
+
+  // After resetting from confirmation, move focus to the first input once the form is unhidden.
+  useEffect(() => {
+    if (confirmationActive || !focusNameAfterReset.current) return
+    focusNameAfterReset.current = false
+    document.getElementById('template-name')?.focus()
+  }, [confirmationActive])
+
+  function validateField(field: (typeof FIELDS)[number], input: HTMLInputElement): string | null {
+    if (field.name === 'email') {
+      const trimmed = input.value.trim()
+      if (!input.value) input.setCustomValidity('')
+      else if (!trimmed) input.setCustomValidity('blank')
+      else input.setCustomValidity(LOOKS_LIKE_EMAIL.test(trimmed) ? '' : 'invalid')
+    } else if (field.needed) {
+      if (!input.value) input.setCustomValidity('')
+      else input.setCustomValidity(input.value.trim() ? '' : 'blank')
     }
-    focusErrorId.current = null
-  }, [errors])
+    return templateFieldError(field.name, input.validity, locale)
+  }
+
+  function onFieldBlur(field: (typeof FIELDS)[number], event: FocusEvent<HTMLInputElement>) {
+    if (!field.needed || !touched.current.has(field.name)) return
+    // Clicking the submit button blurs the focused field on mousedown; showing an inline error here
+    // would shift the button down before mouseup, swallowing the click (`InquiryFormEnhancer.tsx`).
+    if (event.relatedTarget === submitButton.current) return
+    const message = validateField(field, event.currentTarget)
+    setErrors((prev) => {
+      if (message) return prev[field.name] === message ? prev : { ...prev, [field.name]: message }
+      if (!(field.name in prev)) return prev
+      const { [field.name]: _gone, ...rest } = prev
+      return rest
+    })
+    setAnnouncedErrors((prev) => {
+      if (message) return { ...prev, [field.name]: message }
+      if (!(field.name in prev)) return prev
+      const { [field.name]: _gone, ...rest } = prev
+      return rest
+    })
+  }
+
+  function onResetRequest(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault()
+    focusNameAfterReset.current = true
+    touched.current.clear()
+    setSubmitted(null)
+    setDismissedNotice(true)
+    setInlineNotice(null)
+    setErrors({})
+    setAnnouncedErrors({})
+    setSummaryOpen(false)
+    setServerInvalid(new Set())
+    setFailed(false)
+    form.current?.reset()
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -236,27 +320,21 @@ export function TemplateDownload({
     for (const field of FIELDS) {
       const input = element.elements.namedItem(field.name)
       if (!(input instanceof HTMLInputElement)) continue
-      if (field.name === 'email') {
-        const trimmed = input.value.trim()
-        if (!input.value) input.setCustomValidity('')
-        else if (!trimmed) input.setCustomValidity('blank')
-        else input.setCustomValidity(LOOKS_LIKE_EMAIL.test(trimmed) ? '' : 'invalid')
-      } else if (field.needed) {
-        if (!input.value) input.setCustomValidity('')
-        else input.setCustomValidity(input.value.trim() ? '' : 'blank')
-      }
-      const message = templateFieldError(field.name, input.validity, locale)
+      if (field.needed) touched.current.add(field.name)
+      const message = validateField(field, input)
       if (message) found[field.name] = message
     }
     setErrors(found)
+    setAnnouncedErrors({})
     setServerInvalid(new Set())
-    const first = FIELDS.find((field) => found[field.name])
-    if (first) {
-      // Focus after `errors` commits so `aria-invalid="true"` and `#template-*-error` are already
-      // in the DOM when assistive technology announces the focused input (ARIA21 / G83).
-      focusErrorId.current = first.id
+    if (Object.keys(found).length > 0) {
+      setInlineNotice(null)
+      setFailed(false)
+      setSummaryOpen(true)
+      setSummaryFocusSeq((seq) => seq + 1)
       return
     }
+    setSummaryOpen(false)
     const formData = new FormData(element)
     const submittedEmail = String(formData.get('email') ?? '').trim()
     setBusy(true)
@@ -290,6 +368,7 @@ export function TemplateDownload({
       setInlineNotice(null)
       setServerInvalid(new Set())
       setSubmitted({ email: submittedEmail })
+      touched.current.clear()
       element.reset()
       // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted, with
       // this form's template, so the four templates are counted apart. Since 11 Dec 2026 the event
@@ -319,6 +398,7 @@ export function TemplateDownload({
         pattern={field.pattern}
         maxLength={field.max}
         autoComplete={field.auto}
+        list={field.name === 'country' ? 'inquiry-countries' : undefined}
         {...(field.name === 'email'
           ? { spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' }
           : {})}
@@ -328,9 +408,19 @@ export function TemplateDownload({
               'aria-invalid': isInvalid ? true : undefined,
             }
           : {})}
+        onFocus={() => {
+          if (field.needed) touched.current.add(field.name)
+        }}
+        onBlur={(event) => onFieldBlur(field, event)}
         onInput={(event) => {
+          if (field.needed) touched.current.add(field.name)
           event.currentTarget.setCustomValidity('')
-          if (errors[field.name]) setErrors(({ [field.name]: _gone, ...rest }) => rest)
+          if (errors[field.name]) {
+            setErrors(({ [field.name]: _gone, ...rest }) => rest)
+          }
+          if (announcedErrors[field.name]) {
+            setAnnouncedErrors(({ [field.name]: _gone, ...rest }) => rest)
+          }
           if (serverInvalid.has(field.name)) {
             setServerInvalid((prev) => {
               const next = new Set(prev)
@@ -360,7 +450,12 @@ export function TemplateDownload({
               {input}
               <Tick />
             </div>
-            <FieldError id={errorId} message={errors[field.name]} politeness="assertive" />
+            <FieldError
+              id={errorId}
+              message={errors[field.name]}
+              announced={announcedErrors[field.name] ?? ''}
+              politeness="assertive"
+            />
           </>
         ) : (
           input
@@ -371,12 +466,14 @@ export function TemplateDownload({
 
   return (
     <div className="template-download">
-      {activeNotice ? (
+      {!confirmationActive ? <p className="template-download__sla">{WORDS.sla}</p> : null}
+
+      {activeNotice?.kind === 'bad' ? (
         <div
           ref={problem}
           id={TEMPLATE_PROBLEM_ID}
-          className={`form-notice form-notice--${activeNotice.kind}`}
-          role={activeNotice.kind === 'bad' ? 'alert' : 'status'}
+          className="form-notice form-notice--bad"
+          role="alert"
           tabIndex={-1}
         >
           {activeNotice.text}
@@ -389,8 +486,45 @@ export function TemplateDownload({
         id={TEMPLATE_FORM_ID}
         method="post"
         action={templateDownloadAction(template)}
+        hidden={confirmationActive}
         onSubmit={onSubmit}
       >
+        {summaryItems.length > 0 ? (
+          <div
+            ref={summaryRef}
+            className="form-notice form-notice--bad inquiry-summary"
+            role="alert"
+            tabIndex={-1}
+            aria-labelledby="template-summary-title"
+          >
+            <p className="inquiry-summary__title" id="template-summary-title">
+              {WORDS.summaryHeading}
+            </p>
+            <ul className="inquiry-summary__list">
+              {summaryItems.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      const field = document.getElementById(item.id)
+                      if (!field) return
+                      const scrollTarget =
+                        field.closest('.inquiry-form__field') ??
+                        (field as HTMLInputElement).labels?.[0] ??
+                        field
+                      scrollTarget.scrollIntoView({ block: 'center' })
+                      field.focus({ preventScroll: true })
+                    }}
+                  >
+                    {item.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         <p className="inquiry-form__key">
           {WORDS.key[0]} <span className="inquiry-form__req">{WORDS.key[1]}</span> {WORDS.key[2]}
         </p>
@@ -400,6 +534,15 @@ export function TemplateDownload({
             {pair.map(renderField)}
           </div>
         ))}
+
+        <datalist id="inquiry-countries">
+          {COUNTRIES.map((country) => (
+            <option
+              key={country.code}
+              value={locale === 'ru' ? russianCountryName(country) : country.name}
+            />
+          ))}
+        </datalist>
 
         <details className="template-form__more">
           <summary className="template-form__more-summary">
@@ -425,12 +568,18 @@ export function TemplateDownload({
 
         <div className="site-actions">
           {/* One of the site's agreed primary labels (CT-08, `e2e/copy.spec.ts`). */}
-          <button className="btn btn--primary" type="submit" disabled={busy} aria-busy={busy}>
-            {WORDS.button}
+          <button
+            ref={submitButton}
+            className="btn btn--primary"
+            type="submit"
+            disabled={busy}
+            aria-busy={busy}
+          >
+            {busy ? WORDS.sending : WORDS.button}
           </button>
           <ExternalContactLink
             className="btn btn--ghost"
-            href={`https://wa.me/${normalizeWhatsAppNumber(whatsappNumber)}`}
+            href={whatsappHref}
             place="template"
             locale={locale}
           >
@@ -461,9 +610,10 @@ export function TemplateDownload({
 
       {/* A live region from the start, so the change is spoken (it is empty until there is news). */}
       <div className="template-download__status" role="status">
-        {submitted ? (
+        {confirmationActive ? (
           <div
             ref={confirmation}
+            id={TEMPLATE_PROBLEM_ID}
             className="form-notice form-notice--ok template-download__confirmation"
             tabIndex={-1}
           >
@@ -474,10 +624,29 @@ export function TemplateDownload({
                 <dd>{templateName}</dd>
               </div>
               <div className="template-download__confirmation-row">
-                <dt>{WORDS.sentEmail}</dt>
-                <dd>{submitted.email}</dd>
+                <dt>{WORDS.sentReply}</dt>
+                <dd>{WORDS.sentReplyValue}</dd>
               </div>
+              {submitted?.email ? (
+                <div className="template-download__confirmation-row">
+                  <dt>{WORDS.sentEmail}</dt>
+                  <dd>{submitted.email}</dd>
+                </div>
+              ) : null}
             </dl>
+            <div className="site-actions">
+              <a className="btn btn--ghost" href={resetHref} onClick={onResetRequest}>
+                {WORDS.requestAnother}
+              </a>
+              <ExternalContactLink
+                className="btn btn--ghost"
+                href={whatsappHref}
+                place="template"
+                locale={locale}
+              >
+                {WORDS.whatsapp}
+              </ExternalContactLink>
+            </div>
           </div>
         ) : failed ? (
           <p className="form-notice form-notice--bad">{WORDS.failed}</p>

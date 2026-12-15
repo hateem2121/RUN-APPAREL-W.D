@@ -116,17 +116,23 @@ describe('the tech pack template form in Russian', () => {
     )
   })
 
-  // A request the owner decides (11 Dec 2026): `?sent=1` thanks them, in their language, and only
-  // that exact value does; a refusal's code still wins over it.
-  it('thanks a received request, in English or Russian, and only for sent=1', () => {
+  // A request the owner decides (11 Dec 2026): `?sent=1` thanks them with the 1-working-day review
+  // timeframe, in their language, and only that exact value does; a refusal's code still wins over it.
+  it('thanks a received request with the 1-working-day timeframe, in English or Russian, and only for sent=1', () => {
     expect(templateNotice({ sent: '1' })).toEqual({
       kind: 'ok',
-      text: 'Thank you. We review each request and email the template if we can share it.',
+      text: 'Thank you. We review each request and email the template within 1 working day if we can share it.',
     })
     expect(templateNotice({ sent: '1' }, 'ru')).toEqual({
       kind: 'ok',
       text: TEMPLATE_FORM_WORDS_RU.sent,
     })
+    expect(TEMPLATE_FORM_WORDS.sla).toContain('1 working day')
+    expect(TEMPLATE_FORM_WORDS_RU.sla).toContain('1 рабочего дня')
+    expect(TEMPLATE_FORM_WORDS.sending).toBe('Sending…')
+    expect(TEMPLATE_FORM_WORDS_RU.sending).toBe('Отправляем…')
+    expect(TEMPLATE_FORM_WORDS.summaryHeading).toBe('Check these before sending:')
+    expect(TEMPLATE_FORM_WORDS_RU.summaryHeading).toBe('Проверьте перед отправкой:')
     expect(templateNotice({ sent: 'yes' })).toBeNull()
     expect(templateNotice({ sent: '1', error: 'storage' })?.kind).toBe('bad')
   })

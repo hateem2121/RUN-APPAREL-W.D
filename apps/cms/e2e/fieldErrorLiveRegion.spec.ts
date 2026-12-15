@@ -44,7 +44,7 @@ const PROGRAM = Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00])
 const PDF = Buffer.from('%PDF-1.7\nxref\n%%EOF\n')
 
 test.describe('shared FieldError live-region announcer and post-commit focus', () => {
-  test('TemplateDownload commits aria-invalid and error text before moving focus', async ({
+  test('TemplateDownload announces blur errors and focuses summary on submit without flooding per-field alerts', async ({
     page,
   }) => {
     await page.goto('/guides/tech-pack-template')
@@ -68,59 +68,47 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
       await expect(live).toHaveText('')
     }
 
-    // Record the DOM state at the EXACT moment `#template-name` receives focus.
-    await page.evaluate(() => {
-      const w = window as unknown as {
-        __focusSnapshot?: { invalid: string | null; errorText: string | null; errorHidden: boolean }
-      }
-      const input = document.getElementById('template-name')
-      input?.addEventListener(
-        'focus',
-        () => {
-          const err = document.getElementById('template-name-error')
-          w.__focusSnapshot = {
-            invalid: input.getAttribute('aria-invalid'),
-            errorText: err?.textContent ?? null,
-            errorHidden: err?.hidden ?? true,
-          }
-        },
-        { once: true },
-      )
-    })
+    // Blurring a touched invalid field populates its assertive live region without pulling focus.
+    const name = page.locator('#template-name')
+    const nameLive = page.locator(
+      '.visually-hidden[role="alert"][data-field-error-live="template-name-error"]',
+    )
+    await name.focus()
+    await page.locator('#template-email').focus()
+    await expect(page.locator('#template-email')).toBeFocused()
+    await expect(page.locator('#template-name-error')).toBeVisible()
+    await expect(page.locator('#template-name-error')).toHaveText('Enter your name.')
+    await expect(name).toHaveAttribute('aria-invalid', 'true')
+    await expect(nameLive).toHaveText('Enter your name.')
 
+    // Typing clears both visual error and live region.
+    await name.fill('Ada')
+    await expect(page.locator('#template-name-error')).toBeHidden()
+    await expect(nameLive).toHaveText('')
+
+    // Fresh submit of empty form commits aria-invalid and error text, focuses the top error
+    // summary, and does not flood per-field assertive live regions.
+    await name.fill('')
     const button = page.getByRole('button', { name: 'Request the template' })
     await pressAtRest(button)
 
-    await expect(page.locator('#template-name')).toBeFocused()
-    const snapshot = await page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            __focusSnapshot?: {
-              invalid: string | null
-              errorText: string | null
-              errorHidden: boolean
-            }
-          }
-        ).__focusSnapshot,
-    )
-    expect(snapshot, 'focus moved before React committed aria-invalid and error text').toEqual({
-      invalid: 'true',
-      errorText: 'Enter your name.',
-      errorHidden: false,
-    })
-
-    // Assertive live region is populated with the error text.
-    await expect(
-      page.locator('.visually-hidden[role="alert"][data-field-error-live="template-name-error"]'),
-    ).toHaveText('Enter your name.')
-
-    // Typing clears both visual error and live region.
-    await page.locator('#template-name').fill('Ada')
-    await expect(page.locator('#template-name-error')).toBeHidden()
-    await expect(
-      page.locator('.visually-hidden[role="alert"][data-field-error-live="template-name-error"]'),
-    ).toHaveText('')
+    const summary = page.locator('#template-download .inquiry-summary[role="alert"]')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+    for (const id of [
+      'template-name-error',
+      'template-email-error',
+      'template-company-error',
+      'template-country-error',
+    ]) {
+      await expect(page.locator(`#${id}`)).toBeVisible()
+      await expect(
+        page.locator(`.visually-hidden[role="alert"][data-field-error-live="${id}"]`),
+      ).toHaveText('')
+    }
+    await expect(name).toHaveAttribute('aria-invalid', 'true')
+    await summary.locator('a[href="#template-name"]').click()
+    await expect(name).toBeFocused()
   })
 
   test('FilePicker links aria-invalid + aria-describedby and announces errors via persistent alert', async ({
