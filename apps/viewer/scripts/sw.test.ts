@@ -1,6 +1,5 @@
 import { Script } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-// @ts-expect-error — plain .mjs beside the tested code, as csp.mjs is.
 import {
   CACHE_PREFIX,
   serviceWorkerSource,
@@ -321,7 +320,7 @@ describe('the generated worker, run', () => {
     new Script(source()).runInNewContext(context)
     let answeredPromise: Promise<Response> = Promise.resolve(response as unknown as Response)
     const waitUntilPromises: Promise<unknown>[] = []
-    listeners.fetch({
+    listeners.fetch?.({
       request: {
         url: options?.url ?? 'https://wear-run.com/assets/model-viewer-OLDHASH.js',
         method: 'GET',
@@ -583,7 +582,7 @@ describe('the generated worker, installing', () => {
     }
     new Script(source()).runInNewContext(context)
     let done: Promise<unknown> = Promise.resolve()
-    listeners.install({
+    listeners.install?.({
       waitUntil: (p: Promise<unknown>) => {
         done = p
       },
@@ -597,7 +596,7 @@ describe('the generated worker, installing', () => {
 
     async function activate() {
       let activateDone: Promise<unknown> = Promise.resolve()
-      listeners.activate({
+      listeners.activate?.({
         waitUntil: (p: Promise<unknown>) => {
           activateDone = p
         },
@@ -612,7 +611,7 @@ describe('the generated worker, installing', () => {
       fetchOverride = fetchImpl
       let answered: Promise<Response> = Promise.resolve(Response.error())
       const waitUntilPromises: Promise<unknown>[] = []
-      listeners.fetch({
+      listeners.fetch?.({
         request: { url, method: 'GET', mode: 'navigate' },
         respondWith: (p: Promise<Response>) => {
           answered = p

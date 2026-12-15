@@ -218,9 +218,12 @@ test.describe('every page renders real content', () => {
         ),
       )
       for (let i = 1; i < levels.length; i++) {
+        const current = levels[i]
+        const previous = levels[i - 1]
+        if (current === undefined || previous === undefined) continue
         expect(
-          levels[i] - levels[i - 1],
-          `${page.path}: heading level jumps from h${levels[i - 1]} to h${levels[i]} (sequence: ${levels})`,
+          current - previous,
+          `${page.path}: heading level jumps from h${previous} to h${current} (sequence: ${levels})`,
         ).toBeLessThanOrEqual(1)
       }
 

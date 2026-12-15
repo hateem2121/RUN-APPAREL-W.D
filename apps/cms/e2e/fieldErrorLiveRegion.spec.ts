@@ -81,7 +81,7 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
           w.__focusSnapshot = {
             invalid: input.getAttribute('aria-invalid'),
             errorText: err?.textContent ?? null,
-            errorHidden: err?.hidden ?? true,
+            errorHidden: Boolean(err?.hidden ?? true),
           }
         },
         { once: true },

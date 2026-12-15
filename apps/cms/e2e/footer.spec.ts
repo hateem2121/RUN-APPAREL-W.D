@@ -45,7 +45,7 @@ async function withLiveFacts(page: Page) {
 }
 
 /** Playwright sets navigator.webdriver; the cursor honours it, as the viewer's does. */
-const liftAutomationGate = (context: { addInitScript: (fn: () => void) => Promise<void> }) =>
+const liftAutomationGate = (context: { addInitScript: (fn: () => void) => Promise<unknown> }) =>
   context.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false })
   })
@@ -820,7 +820,7 @@ test.describe("Elsewhere's two columns stay inside their own column", () => {
         const tops = [...new Set(links.map((r) => Math.round(r.top)))]
         const spacing = tops.flatMap((top) => {
           const row = links.filter((r) => Math.round(r.top) === top).sort((p, q) => p.left - q.left)
-          return row.slice(1).map((r, i) => r.left - row[i].right)
+          return row.slice(1).map((r, i) => r.left - (row[i]?.right ?? 0))
         })
         return {
           rows: tops.length,

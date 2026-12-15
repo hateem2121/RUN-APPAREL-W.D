@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
 import { coverage } from '../../vitest.coverage.mjs'
 import { defineConfig } from 'vitest/config'
 

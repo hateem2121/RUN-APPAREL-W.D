@@ -183,7 +183,7 @@ async function lightestBehind(page: Page, selector: string) {
     .poll(() => page.locator(selector).evaluate((element) => getComputedStyle(element).visibility))
     .toBe('hidden')
   const png = (await page.screenshot({ clip: box })).toString('base64')
-  await hide.evaluate((style) => style.remove())
+  await hide.evaluate((style) => (style as Element).remove())
   return page.evaluate(async (data) => {
     const image = new Image()
     image.src = `data:image/png;base64,${data}`

@@ -25,7 +25,9 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true
   },
   // Pull in the pipeline's ambient module declarations (e.g. draco3dgltf) that
   // its own build relies on, so this isolated check resolves the same way.
