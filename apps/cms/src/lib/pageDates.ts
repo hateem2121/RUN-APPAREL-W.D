@@ -143,26 +143,29 @@ const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 /** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
 const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 15 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
-  // SR hint, #769) with mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
-  // certification popovers (#780, 2026-12-14T22:14:39+05:00 / RU 2026-12-14T23:05:18+05:00), home
-  // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
+  // 15 Dec 2026: added dedicated product-line chip strip below the five family cards in section
+  // №02 (EN and RU). Before: merged FactsBento booking CTA ExternalContactLink migration (#769)
+  // with mobile touch-accurate 3D zoom copy and interactive Works slab map pin & certification
+  // popovers (#780, 2026-12-15T11:35:48+05:00 / RU 2026-12-14T23:05:18+05:00), home meta
+  // description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   '/': page(
-    '2026-12-15T11:35:48+05:00',
-    '6134f8b2f77f',
-    '2026-12-14T23:05:18+05:00',
+    '2026-12-15T18:58:45+05:00',
+    'dbcc06f58373',
+    '2026-12-15T18:58:46+05:00',
     '5664ea350ffc',
   ),
-  // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
-  // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
-  // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
-  // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
-  // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
+  // 15 Dec 2026: added contextual product-line buyer-page links beside Teamwear & Uniforms and
+  // Sports Accessories group headings (EN and RU). Before: merged hub JSON-LD BreadcrumbList
+  // (`HUB_JSONLD_AND_VIDEO_STILLS`, #756, 2026-12-14T16:52:48+05:00) with shared
+  // ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769,
+  // 2026-12-15T10:35:35+05:00), after in-page inquiry CTAs (`INQUIRY_CTAS` /
+  // `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language tagging (`LANG_TAGGING`, #773).
+  // Measured Asia/Karachi time from `date`.
   '/products': page(
-    '2026-12-15T10:35:35+05:00',
-    '71db4c8393d3',
-    HUB_JSONLD_AND_VIDEO_STILLS,
+    '2026-12-15T18:58:45+05:00',
+    '0a77a7aef931',
+    '2026-12-15T18:58:46+05:00',
     '67eafedaff58',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,

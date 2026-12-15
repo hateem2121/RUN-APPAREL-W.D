@@ -166,6 +166,10 @@
     grid-column: auto;
   }
 
+  .footer-block--made {
+    grid-row: span 2;
+  }
+
   .footer-block--standards {
     grid-column: span 2;
   }
@@ -708,6 +712,40 @@
     grid-row: span 2;
   }
 
+  .footer-marks {
+    grid-column: span 2;
+    align-self: end;
+  }
+
+  .footer-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 4px;
+    padding-block: 8px;
+  }
+
+  .footer-block h3 {
+    margin-block-end: 4px;
+  }
+
+  .footer-legal {
+    padding-block: 4px 8px;
+    column-gap: 10px;
+    letter-spacing: var(--tracking-caps-snug);
+  }
+}
+
+@media (min-width: 1080px) {
+  .footer-block--company:not(.footer-block--learn) {
+    grid-row: auto;
+  }
+
+  .footer-block--company:not(.footer-block--learn) ul {
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 24px;
+  }
+}
+
+@media (min-width: 1080px) and (max-width: 1279px) {
   .footer-block--standards {
     grid-column: auto;
     grid-row: span 2;
@@ -715,57 +753,21 @@
 
   .footer-marks {
     grid-column: 1 / span 3;
-    align-self: end;
-  }
-
-  .footer-facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 8px;
-    padding-block-start: 12px;
-  }
-
-  .footer-legal {
-    column-gap: 10px;
-    letter-spacing: var(--tracking-caps-snug);
-  }
-}
-
-@media (min-width: 1080px) and (max-width: 1279px) {
-  .footer-block--elsewhere {
-    grid-row: span 2;
-  }
-
-  .footer-marks {
-    grid-column: 2 / span 2;
   }
 }
 
 /*
- * From 1280px "What we make" runs down two rows (2026-12-08): its fifth link, Sports Accessories,
- * made it the one 44px taller than every other group, and the quiet band fell to 39px at 1440x900
- * and 31px at 1920x900 (DS-09's floor is 48). Its last link now sits beside the second row, as
- * Company's do on a tablet, so Standards moves one column right and the marks take the last one.
+ * From 1280px "What we make" runs down two rows (2026-12-08; extended from 720px up on 2026-12-15
+ * once the two product-line buyer pages brought it to seven 44px links): its last links sit beside
+ * the second row, so Standards moves one column right and the marks take the last one.
  *
- * The Company group sits in two short columns (owner's choice, 2026-10-09): seven 44px rows made
- * the slab 930px at 1440x900 and shrank the quiet band to 24px (DS-09's floor is 48). Two columns
- * give it four rows; Learn wears the Company class for print, so it is left out.
+ * The Company group sits in two short columns from 1080px up (owner's choice, 2026-10-09; widened
+ * from 1280px on 2026-12-15 so 1080-1279px keeps a single 44px marks row): seven 44px rows become
+ * four rows; Learn wears the Company class for print, so it is left out.
  */
 @media (min-width: 1280px) {
   .footer-facts {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .footer-block--company:not(.footer-block--learn) ul {
-    grid-template-columns: repeat(2, max-content);
-    column-gap: 24px;
-  }
-
-  .footer-block--made {
-    grid-row: span 2;
-  }
-
-  .footer-block--standards {
-    grid-column: span 2;
   }
 
   .footer-marks {

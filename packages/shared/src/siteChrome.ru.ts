@@ -1,4 +1,4 @@
-import { CATEGORY_PAGE_PATHS } from './categoryPages.ts'
+import { CATEGORY_PAGE_PATHS, PRODUCT_LINE_PAGES } from './categoryPages.ts'
 import { READ_IN_ENGLISH } from './languageNote.ts'
 import { SITE_MENU_LINKS, SITE_NAV_LINKS } from './siteBar.ts'
 import { CHROME_EN, type ChromeWords, type Locale, ruHref, ruPath } from './siteChrome.ts'
@@ -55,6 +55,15 @@ export const FAMILY_RU: Readonly<Record<string, string>> = {
   Outerwear: 'Верхняя одежда',
   'Casual Wear': 'Повседневная одежда',
   'Sports Accessories': 'Спортивные аксессуары',
+}
+
+/**
+ * A product line page's link label in Russian, keyed by its path (`PRODUCT_LINE_PAGES`,
+ * categoryPages.ts): the Russian twin's own heading (`apps/cms/src/lib/familyPages.ru.ts`).
+ */
+export const PRODUCT_LINE_LABELS_RU: Readonly<Record<string, string>> = {
+  '/custom-soccer-ball-manufacturer': 'Футбольные мячи на заказ',
+  '/custom-football-kit-manufacturer': 'Футбольная форма на заказ',
 }
 
 const DAY_RU: Readonly<Record<string, string>> = {
@@ -121,12 +130,19 @@ export const CHROME_RU: ChromeWords = {
     newTab: '(откроется в новой вкладке)',
   },
   footerLinks: SITE_FOOTER_LINKS.map((link) => ({ ...ruLink(link), consent: link.consent })),
-  made: Object.entries(CATEGORY_PAGE_PATHS).flatMap(([category, href]) => {
-    if (!href) return []
-    const label = FAMILY_RU[category]
-    if (!label) throw new Error(`chrome.ts has no Russian name for ${category}`)
-    return [{ href: ruHref(href), label }]
-  }),
+  made: [
+    ...Object.entries(CATEGORY_PAGE_PATHS).flatMap(([category, href]) => {
+      if (!href) return []
+      const label = FAMILY_RU[category]
+      if (!label) throw new Error(`chrome.ts has no Russian name for ${category}`)
+      return [{ href: ruHref(href), label }]
+    }),
+    ...PRODUCT_LINE_PAGES.map(({ path }) => {
+      const label = PRODUCT_LINE_LABELS_RU[path]
+      if (!label) throw new Error(`chrome.ts has no Russian name for ${path}`)
+      return { href: ruHref(path), label }
+    }),
+  ],
   company: SITE_FOOTER_COMPANY.map(ruLink),
   learn: SITE_FOOTER_LEARN.map(ruLink),
   consent: {
@@ -145,15 +161,6 @@ export const CHROME_RU: ChromeWords = {
 }
 
 export const CHROME: Readonly<Record<Locale, ChromeWords>> = { en: CHROME_EN, ru: CHROME_RU }
-
-/**
- * A product line page's link label in Russian, keyed by its path (`PRODUCT_LINE_PAGES`,
- * categoryPages.ts): the Russian twin's own heading (`apps/cms/src/lib/familyPages.ru.ts`).
- */
-export const PRODUCT_LINE_LABELS_RU: Readonly<Record<string, string>> = {
-  '/custom-soccer-ball-manufacturer': 'Футбольные мячи на заказ',
-  '/custom-football-kit-manufacturer': 'Футбольная форма на заказ',
-}
 
 /**
  * THE FOOTER'S CMS-HELD WORDS, IN RUSSIAN (Russian section, 2026-11-15).

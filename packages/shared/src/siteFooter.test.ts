@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORY_PAGE_PATHS } from './categoryPages'
+import { CATEGORY_PAGE_PATHS, PRODUCT_LINE_PAGES } from './categoryPages'
 import { CONSENT_COPY } from './consent'
 import { isOpenAt } from './footerHours'
 import { CLIMATE_COMMITMENT } from './standardsLogos'
@@ -67,16 +67,20 @@ describe('the shared footer (VA-31)', () => {
     expect(opensAt('09:00')).toBe('Opens 09:00 PKT')
   })
 
-  // Polish F9 (the owner's Q22): the four category pages, under the categories' own names.
-  it('links every category page, in the order the website lists the families', () => {
+  // Polish F9 (the owner's Q22): the five category pages plus the two dedicated product-line pages.
+  it('links every category page and product-line page in order', () => {
     expect(SITE_FOOTER_MADE).toEqual([
       { label: 'Teamwear & Uniforms', href: '/custom-teamwear-manufacturer' },
       { label: 'Sportswear', href: '/custom-activewear-manufacturer' },
       { label: 'Outerwear', href: '/custom-outerwear-manufacturer' },
       { label: 'Casual Wear', href: '/private-label-casual-wear-manufacturer' },
       { label: 'Sports Accessories', href: '/custom-sports-accessories-manufacturer' },
+      { label: 'Custom soccer balls', href: '/custom-soccer-ball-manufacturer' },
+      { label: 'Custom football kits', href: '/custom-football-kit-manufacturer' },
     ])
-    expect(SITE_FOOTER_MADE).toHaveLength(Object.keys(CATEGORY_PAGE_PATHS).length)
+    expect(SITE_FOOTER_MADE).toHaveLength(
+      Object.keys(CATEGORY_PAGE_PATHS).length + PRODUCT_LINE_PAGES.length,
+    )
   })
 })
 

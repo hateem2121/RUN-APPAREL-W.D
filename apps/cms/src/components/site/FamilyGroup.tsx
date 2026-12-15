@@ -1,3 +1,4 @@
+import { PRODUCT_LINE_LABELS_RU, type ProductLinePage } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import type { Family } from '../../lib/families'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
@@ -10,6 +11,7 @@ import { ProductCardItem } from './ProductCardItem'
 type FamilyGroupProps = {
   entry: Family
   page: FamilyPage | null
+  productLines?: readonly ProductLinePage[]
   products: ProductCard[]
   soon: boolean
   /** The first card's place on the whole page, for `startsFar` and (above the fold) loading priority. */
@@ -32,6 +34,7 @@ type FamilyGroupProps = {
 export function FamilyGroup({
   entry,
   page,
+  productLines = [],
   products,
   soon,
   start,
@@ -59,6 +62,16 @@ export function FamilyGroup({
             name
           )}
         </h2>
+        {productLines.length > 0 ? (
+          <div className="gallery-group__soon">
+            {productLines.map((line) => (
+              <Link key={line.path} className="gallery-group__ask" href={line.path}>
+                {locale === 'ru' ? (PRODUCT_LINE_LABELS_RU[line.path] ?? line.label) : line.label}
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
         {soon ? (
           // No page and no garments yet: the owner's words for this family (Q21).
           <p className="gallery-group__soon">
