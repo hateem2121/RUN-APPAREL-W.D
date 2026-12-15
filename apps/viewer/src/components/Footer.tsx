@@ -6,6 +6,7 @@ import {
   CONSENT_OPEN_EVENT,
   capacityLines,
   EMPTY_FOOTER,
+  externalContactLinkProps,
   formatAddress,
   formatPhoneForDisplay,
   markBox,
@@ -103,10 +104,11 @@ export function Footer({
                 <li>
                   <a
                     href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
-                    rel="noopener"
+                    {...externalContactLinkProps('footer')}
                     onClick={() => track('whatsapp_clicked')}
                   >
                     WhatsApp {formatPhoneForDisplay(settings.whatsappNumber)}
+                    <span className="visually-hidden"> {words.newTab}</span>
                   </a>
                 </li>
                 <li className="footer-block__address">{formatAddress()}</li>

@@ -74,8 +74,10 @@ describe('Footer', () => {
     // The displayed value keeps its spaces and its `+`; the href must not. The words around
     // it are the website footer's since VA-31.
     expect(wa?.getAttribute('href')).toBe('https://wa.me/441234567890')
-    expect(wa?.textContent).toBe('WhatsApp +44 1234 567890')
-    expect(wa?.getAttribute('rel')).toContain('noopener')
+    expect(wa?.textContent).toBe('WhatsApp +44 1234 567890 (opens in a new tab)')
+    expect(wa?.getAttribute('target')).toBe('_blank')
+    expect(wa?.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(wa?.getAttribute('data-contact-place')).toBe('footer')
   })
 
   it('carries no enquiry template — that belongs to the conversion controls', () => {

@@ -20,9 +20,16 @@ export const CONTACT_CLICK_EVENT = 'contact_click'
 /** HTML attribute naming which button or section a contact link sits in (`hero`, `footer`, …). */
 export const CONTACT_PLACE_ATTR = 'data-contact-place'
 
-export type ContactMethod = 'whatsapp' | 'phone' | 'email'
+export type ContactMethod = 'whatsapp' | 'phone' | 'email' | 'booking'
 
-const ALLOWED_PLACES: ReadonlySet<string> = new Set([
+/**
+ * The owner's booking page, linked through the site's `/meeting` forward so the calendar can move
+ * without a code change (`HANDED_BACK_TO_HELP` in `siteHostRules.mjs` hands `/meeting` to
+ * wear-run.help).
+ */
+export const BOOKING_URL = 'https://wear-run.com/meeting'
+
+export const CONTACT_PLACES = [
   'hero',
   'form',
   'details',
@@ -34,18 +41,41 @@ const ALLOWED_PLACES: ReadonlySet<string> = new Set([
   'garment-bar',
   'garment-section',
   'garment-error',
-])
+  'mobile-bar',
+  'template',
+  'works-ask',
+  'floor-call',
+] as const
+
+export type ContactPlace = (typeof CONTACT_PLACES)[number]
+
+export const ALLOWED_PLACES: ReadonlySet<string> = new Set(CONTACT_PLACES)
+
+/**
+ * Attributes for every external contact or booking link so it opens in a new tab without exposing
+ * `window.opener` and carries a typed, allow-listed `data-contact-place` slug.
+ */
+export function externalContactLinkProps(place: ContactPlace): {
+  target: '_blank'
+  rel: 'noopener noreferrer'
+  [CONTACT_PLACE_ATTR]: ContactPlace
+} {
+  return {
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    [CONTACT_PLACE_ATTR]: place,
+  }
+}
 
 /**
  * Normalise a `data-contact-place` value against the fixed allow-list of known contact surfaces
- * (`hero`, `form`, `details`, `inquiry-done`, `closing`, `footer-tab`, `footer`, `garment-top`,
- * `garment-bar`, `garment-section`, `garment-error`), returning null for anything else so no
- * phone number, email address, URL, or unlisted word can ever be sent as `place`.
+ * (`CONTACT_PLACES`), returning null for anything else so no phone number, email address, URL, or
+ * unlisted word can ever be sent as `place`.
  */
-export function contactPlace(raw: string | null | undefined): string | null {
+export function contactPlace(raw: string | null | undefined): ContactPlace | null {
   if (!raw) return null
   const value = raw.trim().toLowerCase()
-  return ALLOWED_PLACES.has(value) ? value : null
+  return ALLOWED_PLACES.has(value) ? (value as ContactPlace) : null
 }
 
 /**
@@ -55,8 +85,9 @@ export function contactPlace(raw: string | null | undefined): string | null {
  * tap on those is not a buyer reaching out. The address is passed in (the site settings hold it,
  * and the owner can change it in the CMS) rather than written here.
  *
- * ⚠️ WHATSAPP IS MATCHED BY THE EXACT HOST, NOT BY "CONTAINS wa.me": `wa.me.example.com` and
- * `notwa.me` must not count.
+ * ⚠️ WHATSAPP AND BOOKING ARE MATCHED BY EXACT HOST (AND PATH FOR `/meeting`), NOT BY SUBSTRING:
+ * `wa.me.example.com`, `notwa.me`, `wear-run.com.example/meeting` and `wear-run.com/meetings` must
+ * not count.
  */
 export function contactMethod(href: string, inquiryEmail: string): ContactMethod | null {
   const value = href.trim()
@@ -70,12 +101,15 @@ export function contactMethod(href: string, inquiryEmail: string): ContactMethod
       return null
     }
   }
-  // The host must END at `wa.me`: the next character is a path, query or fragment, or nothing.
-  // (This package has no `URL` type, and a pattern this small needs none.)
-  return WHATSAPP_LINK.test(value) ? 'whatsapp' : null
+  // Exact host match (and exact `/meeting` path for booking): this package has no `URL` type, and
+  // patterns this small need none.
+  if (WHATSAPP_LINK.test(value)) return 'whatsapp'
+  if (BOOKING_LINK.test(value)) return 'booking'
+  return null
 }
 
 const WHATSAPP_LINK = /^https?:\/\/wa\.me(?=[/?#]|$)/i
+const BOOKING_LINK = /^https?:\/\/wear-run\.com\/meeting\/?(?=[?#]|$)/i
 
 /** The part of `window` a click listener needs, on top of what the trackers touch. */
 export interface ClickWindow extends TrackerWindow {
