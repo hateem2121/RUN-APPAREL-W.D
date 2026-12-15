@@ -1,15 +1,13 @@
 import {
-  hasLanguageChoice,
   LANGUAGE_NOTE_EVENTS,
-  LANGUAGE_NOTE_STORAGE_KEY,
   LANGUAGE_NOTE_WORDS,
-  liftClearOfNote,
   offeredLanguage,
   rememberLanguageChoice,
   safeStorage,
   startLanguageNote,
   type TrackerWindow,
   trackerEvent,
+  watchLanguageNoteFocus,
 } from '@run-apparel/shared'
 import { useEffect, useRef, useState } from 'react'
 import { track } from '../lib/analytics'
@@ -62,22 +60,6 @@ export function LanguageNote({ ready, product }: LanguageNoteProps) {
     [],
   )
 
-  // Answered in another tab, or on another page before Back brought this one back as it was.
-  useEffect(() => {
-    const elsewhere = (event: StorageEvent) => {
-      if (event.key === LANGUAGE_NOTE_STORAGE_KEY && hasLanguageChoice(storage())) setClosed(true)
-    }
-    const restored = (event: PageTransitionEvent) => {
-      if (event.persisted && hasLanguageChoice(storage())) setClosed(true)
-    }
-    window.addEventListener('storage', elsewhere)
-    window.addEventListener('pageshow', restored)
-    return () => {
-      window.removeEventListener('storage', elsewhere)
-      window.removeEventListener('pageshow', restored)
-    }
-  }, [])
-
   const offer = person ? offeredLanguage(page, navigator.languages, navigator.language) : null
   const shown = offer !== null && ready && !closed
 
@@ -91,22 +73,14 @@ export function LanguageNote({ ready, product }: LanguageNoteProps) {
     })
   }, [shown, offer, page, product])
 
-  // A focus that lands under the note is lifted clear of it (`liftClearOfNote` says why).
+  // A focus that lands under the note is lifted clear of it (`watchLanguageNoteFocus` says why).
   useEffect(() => {
     if (!shown) return
-    const keepClear = (event: FocusEvent) => {
-      const note = card.current
-      if (!note || !(event.target instanceof Element) || note.contains(event.target)) return
-      if (event.target.closest('.notch-shell')) return
-      const lift = liftClearOfNote(
-        note.getBoundingClientRect(),
-        event.target.getBoundingClientRect(),
-        window.innerHeight,
-      )
-      if (lift !== 0) window.scrollBy({ top: lift, behavior: 'instant' })
-    }
-    document.addEventListener('focusin', keepClear)
-    return () => document.removeEventListener('focusin', keepClear)
+    return watchLanguageNoteFocus({
+      doc: document,
+      win: window,
+      getNote: () => card.current,
+    })
   }, [shown])
 
   if (!shown || !offer) return null

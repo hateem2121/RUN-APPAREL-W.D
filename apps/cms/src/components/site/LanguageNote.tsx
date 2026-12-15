@@ -1,18 +1,15 @@
 'use client'
 
 import {
-  hasLanguageChoice,
   LANGUAGE_NOTE_EVENTS,
-  LANGUAGE_NOTE_STORAGE_KEY,
   LANGUAGE_NOTE_WORDS,
-  liftClearOfNote,
   offeredLanguage,
   rememberLanguageChoice,
   safeStorage,
   startLanguageNote,
-  stepNoteBelow,
   type TrackerWindow,
   trackerEvent,
+  watchLanguageNoteFocus,
 } from '@run-apparel/shared'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -92,22 +89,6 @@ export function LanguageNote() {
     return () => observer.disconnect()
   }, [])
 
-  // Answered in another tab, or on another page before Back brought this one back as it was.
-  useEffect(() => {
-    const elsewhere = (event: StorageEvent) => {
-      if (event.key === LANGUAGE_NOTE_STORAGE_KEY && hasLanguageChoice(storage())) setClosed(true)
-    }
-    const restored = (event: PageTransitionEvent) => {
-      if (event.persisted && hasLanguageChoice(storage())) setClosed(true)
-    }
-    window.addEventListener('storage', elsewhere)
-    window.addEventListener('pageshow', restored)
-    return () => {
-      window.removeEventListener('storage', elsewhere)
-      window.removeEventListener('pageshow', restored)
-    }
-  }, [])
-
   // `navigator` is read only once a person is here, which is never during the server's render.
   const offer = person ? offeredLanguage(page, navigator.languages, navigator.language) : null
   const hasTwin = page === 'ru' || hasRussianTwin(pathname)
@@ -122,34 +103,14 @@ export function LanguageNote() {
     })
   }, [shown, offer, page])
 
-  // A focus that lands under the note is lifted clear of it (`liftClearOfNote` says why).
+  // A focus that lands under the note is lifted clear of it (`watchLanguageNoteFocus` says why).
   useEffect(() => {
     if (!shown) return
-    const keepClear = (event: FocusEvent) => {
-      const note = card.current
-      if (!note || !(event.target instanceof Element) || note.contains(event.target)) return
-      if (event.target.closest('.notch-shell')) return
-      // Back to its own place first, so both rules below measure the note where it rests.
-      // ⚠️ WITH NO TRANSITION ON THE MOVE. Under reduced motion base.css gives every element
-      // `transition-duration: 0.01ms !important`, so a changed margin is a transition that has not
-      // started when the next line measures: on 24 Nov 2026 the inline style read 61px, the
-      // computed margin 0px, and the focused link was still under the note for that frame.
-      note.style.transitionProperty = 'none'
-      note.style.marginBlockStart = ''
-      const noteBox = note.getBoundingClientRect()
-      const targetBox = event.target.getBoundingClientRect()
-      // At the top of a page there is nothing above to scroll to, so the note steps down under
-      // the element instead (`stepNoteBelow` has the measurement), until focus moves on.
-      const step = stepNoteBelow(noteBox, targetBox, window.scrollY, window.innerHeight)
-      if (step !== 0) {
-        note.style.marginBlockStart = `${Math.ceil(step)}px`
-        return
-      }
-      const lift = liftClearOfNote(noteBox, targetBox, window.innerHeight)
-      if (lift !== 0) window.scrollBy({ top: lift, behavior: 'instant' })
-    }
-    document.addEventListener('focusin', keepClear)
-    return () => document.removeEventListener('focusin', keepClear)
+    return watchLanguageNoteFocus({
+      doc: document,
+      win: window,
+      getNote: () => card.current,
+    })
   }, [shown])
 
   if (!shown || !offer) return null

@@ -134,8 +134,10 @@ export const PERSON_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 
 
 /** The part of a DOM event this file reads. This package has no DOM types (Worker code uses it too). */
 interface PageEvent {
-  readonly isTrusted: boolean
+  readonly isTrusted?: boolean
   readonly target?: unknown
+  readonly key?: string | null
+  readonly persisted?: boolean
 }
 
 interface PersonTarget {
@@ -251,8 +253,9 @@ export interface LanguageNoteStart {
  *   - Under automation, or once a choice is stored: nothing at all, not even a listener. The
  *     other browser suites therefore see the pages exactly as before, and nothing is stored for
  *     a robot.
- *   - Otherwise it waits for a person, and meanwhile counts a click on the site's own language
- *     link as the answer, whether the note has been drawn yet or not.
+ *   - Otherwise it waits for a person, counts a click on the site's own language link as the
+ *     answer whether the note has been drawn yet or not, and closes if another tab or a bfcache
+ *     restore already recorded a choice (`storage` and `pageshow`).
  */
 export function startLanguageNote(start: LanguageNoteStart): () => void {
   if (start.webdriver || hasLanguageChoice(start.storage())) return () => {}
@@ -263,10 +266,98 @@ export function startLanguageNote(start: LanguageNoteStart): () => void {
     rememberLanguageChoice(start.storage())
     start.onChoice()
   }
+  const elsewhere = (event: PageEvent) => {
+    if (event.key === LANGUAGE_NOTE_STORAGE_KEY && hasLanguageChoice(start.storage())) {
+      start.onChoice()
+    }
+  }
+  const restored = (event: PageEvent) => {
+    if (event.persisted && hasLanguageChoice(start.storage())) start.onChoice()
+  }
   const options = { capture: true }
   start.doc.addEventListener('click', clicked, options)
+  start.win.addEventListener('storage', elsewhere)
+  start.win.addEventListener('pageshow', restored)
   return () => {
     stopWatching()
     start.doc.removeEventListener('click', clicked, options)
+    start.win.removeEventListener('storage', elsewhere)
+    start.win.removeEventListener('pageshow', restored)
   }
+}
+
+export interface LanguageNoteElement {
+  style: {
+    transitionProperty: string
+    marginBlockStart: string
+  }
+  contains(node: unknown): boolean
+  getBoundingClientRect(): Box
+}
+
+export interface LanguageNoteFocusDocument {
+  addEventListener(type: 'focusin', listener: (event: { readonly target: unknown }) => void): void
+  removeEventListener(
+    type: 'focusin',
+    listener: (event: { readonly target: unknown }) => void,
+  ): void
+}
+
+export interface LanguageNoteFocusWindow {
+  readonly scrollY: number
+  readonly innerHeight: number
+  scrollBy(options: { top: number; behavior: 'instant' }): void
+}
+
+export interface LanguageNoteFocusOptions {
+  readonly doc: LanguageNoteFocusDocument
+  readonly win: LanguageNoteFocusWindow
+  readonly getNote: () => LanguageNoteElement | null
+}
+
+/**
+ * Keep a newly focused element clear of the open language note (WCAG 2.2 SC 2.4.11).
+ * Resets any previous inline margin with `transitionProperty = 'none'` so reduced-motion
+ * `transition-duration: 0.01ms !important` cannot delay measurement, steps the note below the
+ * target when the page cannot scroll up (`stepNoteBelow`), and otherwise scrolls clear
+ * (`liftClearOfNote`).
+ */
+export function watchLanguageNoteFocus(options: LanguageNoteFocusOptions): () => void {
+  const keepClear = (event: { readonly target: unknown }) => {
+    const note = options.getNote()
+    const target = event.target as {
+      closest?: (selector: string) => unknown
+      getBoundingClientRect?: () => Box
+    } | null
+    if (
+      !note ||
+      !target ||
+      typeof target.getBoundingClientRect !== 'function' ||
+      typeof target.closest !== 'function' ||
+      note.contains(target)
+    ) {
+      return
+    }
+    if (target.closest('.notch-shell')) return
+    // Back to its own place first, so both rules below measure the note where it rests.
+    // ⚠️ WITH NO TRANSITION ON THE MOVE. Under reduced motion base.css gives every element
+    // `transition-duration: 0.01ms !important`, so a changed margin is a transition that has not
+    // started when the next line measures: on 24 Nov 2026 the inline style read 61px, the
+    // computed margin 0px, and the focused link was still under the note for that frame.
+    note.style.transitionProperty = 'none'
+    note.style.marginBlockStart = ''
+    const noteBox = note.getBoundingClientRect()
+    const targetBox = target.getBoundingClientRect()
+    // At the top of a page there is nothing above to scroll to, so the note steps down under
+    // the element instead (`stepNoteBelow` has the measurement), until focus moves on.
+    const step = stepNoteBelow(noteBox, targetBox, options.win.scrollY, options.win.innerHeight)
+    if (step !== 0) {
+      note.style.marginBlockStart = `${Math.ceil(step)}px`
+      return
+    }
+    const lift = liftClearOfNote(noteBox, targetBox, options.win.innerHeight)
+    if (lift !== 0) options.win.scrollBy({ top: lift, behavior: 'instant' })
+  }
+  options.doc.addEventListener('focusin', keepClear)
+  return () => options.doc.removeEventListener('focusin', keepClear)
 }

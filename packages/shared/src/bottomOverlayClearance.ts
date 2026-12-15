@@ -57,3 +57,73 @@ export function liftClearOfBottomOverlay(
   const lift = Math.min(needed, maxLift)
   return lift > 0 ? lift : 0
 }
+
+/** Narrow structural contract for an element whose viewport box can be measured. */
+export interface MeasurableRectElement {
+  getBoundingClientRect(): FocusRect
+}
+
+/** Narrow structural contract for a fixed bottom overlay container. */
+export interface BottomOverlayElement extends MeasurableRectElement {
+  contains(node: unknown): boolean
+}
+
+export interface BottomOverlayFocusDocument {
+  addEventListener(type: 'focusin', listener: (event: { readonly target: unknown }) => void): void
+  removeEventListener(
+    type: 'focusin',
+    listener: (event: { readonly target: unknown }) => void,
+  ): void
+  querySelector(selector: string): MeasurableRectElement | null
+}
+
+export interface BottomOverlayFocusWindow {
+  readonly innerHeight: number
+  scrollBy(options: { top: number; behavior: 'instant' }): void
+}
+
+export interface BottomOverlayFocusOptions {
+  readonly doc: BottomOverlayFocusDocument
+  readonly win: BottomOverlayFocusWindow
+  readonly getOverlay: () => BottomOverlayElement | null
+  /** Selector for the fixed top header whose bottom edge caps upward clearance. Default: `.notch-shell`. */
+  readonly headerSelector?: string
+  /** Extra clearance (px) passed through to `liftClearOfBottomOverlay`. */
+  readonly gap?: number
+}
+
+function isMeasurableRectElement(value: unknown): value is MeasurableRectElement {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    typeof (value as MeasurableRectElement).getBoundingClientRect === 'function'
+  )
+}
+
+/**
+ * Listen for `focusin` while a fixed bottom overlay is open, measure `.notch-shell` for `topInset`,
+ * and lift any obscured focused element clear using `liftClearOfBottomOverlay`.
+ */
+export function watchBottomOverlayFocus(options: BottomOverlayFocusOptions): () => void {
+  const headerSelector = options.headerSelector ?? '.notch-shell'
+  const keepClear = (event: { readonly target: unknown }) => {
+    const overlay = options.getOverlay()
+    const target = event.target
+    if (!overlay || !isMeasurableRectElement(target) || overlay.contains(target)) return
+    const box = overlay.getBoundingClientRect()
+    const targetBox = target.getBoundingClientRect()
+    const headerRect = options.doc.querySelector(headerSelector)?.getBoundingClientRect()
+    const topInset =
+      headerRect && headerRect.bottom > headerRect.top && headerRect.bottom > 0
+        ? headerRect.bottom
+        : 0
+    const clearanceOptions: BottomOverlayClearanceOptions =
+      options.gap !== undefined ? { topInset, gap: options.gap } : { topInset }
+    const lift = liftClearOfBottomOverlay(box, targetBox, options.win.innerHeight, clearanceOptions)
+    if (lift > 0) {
+      options.win.scrollBy({ top: lift, behavior: 'instant' })
+    }
+  }
+  options.doc.addEventListener('focusin', keepClear)
+  return () => options.doc.removeEventListener('focusin', keepClear)
+}

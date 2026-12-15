@@ -14,12 +14,18 @@ import {
   rememberLanguageChoice,
   startLanguageNote,
   watchForPerson,
+  watchLanguageNoteFocus,
 } from './languageNote.ts'
 import { SITE_OTHER_LANGUAGE_EN } from './siteBar.ts'
 import { CHROME_RU } from './siteChrome.ru.ts'
 
 /** What a listener in languageNote.ts is handed. */
-type Listened = { readonly isTrusted: boolean; readonly target?: unknown }
+type Listened = {
+  readonly isTrusted?: boolean
+  readonly target?: unknown
+  readonly key?: string | null
+  readonly persisted?: boolean
+}
 
 /** A storage that keeps what it is given, like the browser's. */
 function memoryStorage(): ConsentStorage & { readonly kept: Map<string, string> } {
@@ -301,9 +307,13 @@ describe('startLanguageNote: the wiring both apps share', () => {
         listeners.get(type)?.delete(listener)
       },
     }
-    const fire = (type: string, target: unknown = null) => {
+    const fire = (
+      type: string,
+      target: unknown = null,
+      extra: { key?: string | null; persisted?: boolean } = {},
+    ) => {
       for (const listener of [...(listeners.get(type) ?? [])]) {
-        listener({ isTrusted: true, target })
+        listener({ isTrusted: true, target, ...extra })
       }
     }
     const count = () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0)
@@ -376,5 +386,117 @@ describe('startLanguageNote: the wiring both apps share', () => {
     expect(run.count()).toBeGreaterThan(0)
     run.stop()
     expect(run.count()).toBe(0)
+  })
+
+  it('closes on cross-tab storage event only when the language note key has a stored choice', () => {
+    const run = begin()
+    run.fire('storage', null, { key: 'other-key' })
+    run.fire('storage', null, { key: LANGUAGE_NOTE_STORAGE_KEY })
+    expect(run.onChoice).not.toHaveBeenCalled()
+
+    rememberLanguageChoice(run.storage)
+    run.fire('storage', null, { key: LANGUAGE_NOTE_STORAGE_KEY })
+    expect(run.onChoice).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes on persisted pageshow only when a choice was stored elsewhere', () => {
+    const run = begin()
+    rememberLanguageChoice(run.storage)
+    run.fire('pageshow', null, { persisted: false })
+    expect(run.onChoice).not.toHaveBeenCalled()
+
+    run.fire('pageshow', null, { persisted: true })
+    expect(run.onChoice).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('watchLanguageNoteFocus: reduced-motion reset, stepNoteBelow and liftClearOfNote', () => {
+  const noteRect = { top: 68, bottom: 182, left: 8, right: 367 }
+  const labelRect = { top: 74, bottom: 119, left: 28, right: 136 }
+
+  function setup(options: { scrollY?: number; innerHeight?: number; nullNote?: boolean } = {}) {
+    const listeners = new Set<(event: { readonly target: unknown }) => void>()
+    const scrollBy = vi.fn()
+    const style = { transitionProperty: '', marginBlockStart: '40px' }
+    const observedStyleAtMeasure: { transitionProperty: string; marginBlockStart: string }[] = []
+    const insideNode = {
+      closest: () => null,
+      getBoundingClientRect: () => labelRect,
+    }
+    const note = {
+      style,
+      contains: (node: unknown) => node === insideNode,
+      getBoundingClientRect: () => {
+        observedStyleAtMeasure.push({ ...style })
+        return noteRect
+      },
+    }
+    const stop = watchLanguageNoteFocus({
+      doc: {
+        addEventListener: (_type, listener) => listeners.add(listener),
+        removeEventListener: (_type, listener) => listeners.delete(listener),
+      },
+      win: {
+        scrollY: options.scrollY ?? 0,
+        innerHeight: options.innerHeight ?? 700,
+        scrollBy,
+      },
+      getNote: () => (options.nullNote ? null : note),
+    })
+    const fire = (target: unknown) => {
+      for (const listener of [...listeners]) listener({ target })
+    }
+    return { fire, stop, style, scrollBy, insideNode, observedStyleAtMeasure, listeners }
+  }
+
+  it('disables transitionProperty, clears marginBlockStart before measuring, and steps below at top of page', () => {
+    const run = setup({ scrollY: 0, innerHeight: 700 })
+    run.fire({
+      closest: () => null,
+      getBoundingClientRect: () => labelRect,
+    })
+
+    expect(run.observedStyleAtMeasure).toEqual([
+      { transitionProperty: 'none', marginBlockStart: '' },
+    ])
+    expect(run.style.transitionProperty).toBe('none')
+    expect(run.style.marginBlockStart).toBe(`${Math.ceil(119 - 68 + 8)}px`)
+    expect(run.scrollBy).not.toHaveBeenCalled()
+  })
+
+  it('falls back to liftClearOfNote and scrolls up when the page has room to scroll', () => {
+    const run = setup({ scrollY: 300, innerHeight: 700 })
+    run.fire({
+      closest: () => null,
+      getBoundingClientRect: () => labelRect,
+    })
+
+    expect(run.style.transitionProperty).toBe('none')
+    expect(run.style.marginBlockStart).toBe('')
+    expect(run.scrollBy).toHaveBeenCalledWith({ top: -(182 - 74 + 8), behavior: 'instant' })
+  })
+
+  it('ignores focus inside the note, inside .notch-shell, null note, and non-elements', () => {
+    const run = setup({ scrollY: 0 })
+    run.fire(run.insideNode)
+    run.fire({
+      closest: (sel: string) => (sel === '.notch-shell' ? {} : null),
+      getBoundingClientRect: () => labelRect,
+    })
+    run.fire(null)
+    run.fire({})
+    expect(run.style.marginBlockStart).toBe('40px')
+    expect(run.scrollBy).not.toHaveBeenCalled()
+
+    const empty = setup({ nullNote: true })
+    empty.fire({ closest: () => null, getBoundingClientRect: () => labelRect })
+    expect(empty.scrollBy).not.toHaveBeenCalled()
+  })
+
+  it('removes its focusin listener on cleanup', () => {
+    const run = setup()
+    expect(run.listeners.size).toBe(1)
+    run.stop()
+    expect(run.listeners.size).toBe(0)
   })
 })

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { liftClearOfBottomOverlay } from './bottomOverlayClearance.ts'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  type BottomOverlayElement,
+  liftClearOfBottomOverlay,
+  watchBottomOverlayFocus,
+} from './bottomOverlayClearance.ts'
 
 const VIEWPORT_H = 844
 const BAR = { top: 772, bottom: 844 } // 72px fixed bottom bar at 390x844
@@ -65,5 +69,91 @@ describe('liftClearOfBottomOverlay', () => {
       liftClearOfBottomOverlay({ top: 0, bottom: 0 }, { top: 780, bottom: 824 }, VIEWPORT_H),
     ).toBe(0)
     expect(liftClearOfBottomOverlay(BAR, { top: 780, bottom: 780 }, VIEWPORT_H)).toBe(0)
+  })
+})
+
+describe('watchBottomOverlayFocus', () => {
+  function setup(
+    options: {
+      overlayRect?: { top: number; bottom: number } | null
+      headerRect?: { top: number; bottom: number } | null
+      innerHeight?: number
+      gap?: number
+    } = {},
+  ) {
+    const listeners = new Set<(event: { readonly target: unknown }) => void>()
+    const scrollBy = vi.fn()
+    const insideNode = { getBoundingClientRect: () => ({ top: 780, bottom: 824 }) }
+    const overlay: BottomOverlayElement | null =
+      options.overlayRect === null
+        ? null
+        : {
+            contains: (node) => node === insideNode,
+            getBoundingClientRect: () => options.overlayRect ?? { top: 448, bottom: 520 },
+          }
+    const headerRect =
+      options.headerRect === undefined ? { top: 0, bottom: 60 } : options.headerRect
+    const stop = watchBottomOverlayFocus({
+      doc: {
+        addEventListener: (_type, listener) => listeners.add(listener),
+        removeEventListener: (_type, listener) => listeners.delete(listener),
+        querySelector: (selector) =>
+          selector === '.notch-shell' && headerRect
+            ? { getBoundingClientRect: () => headerRect }
+            : null,
+      },
+      win: {
+        innerHeight: options.innerHeight ?? 520,
+        scrollBy,
+      },
+      getOverlay: () => overlay,
+      ...(options.gap !== undefined ? { gap: options.gap } : {}),
+    })
+    const fire = (target: unknown) => {
+      for (const listener of [...listeners]) listener({ target })
+    }
+    return { fire, stop, scrollBy, insideNode, listeners }
+  }
+
+  it('measures .notch-shell for topInset and caps upward scroll clearance', () => {
+    // Available space between .notch-shell (bottom: 60) and overlay (top: 448) is 388px.
+    // Target height 384px overlaps overlay by 4px (needed 20px), capped at target.top - 60 = 8px.
+    const run = setup({
+      headerRect: { top: 0, bottom: 60 },
+      overlayRect: { top: 448, bottom: 520 },
+    })
+    run.fire({ getBoundingClientRect: () => ({ top: 68, bottom: 452 }) })
+    expect(run.scrollBy).toHaveBeenCalledWith({ top: 8, behavior: 'instant' })
+  })
+
+  it('uses topInset 0 when .notch-shell is absent or zero-height and supports custom gap', () => {
+    const run = setup({
+      headerRect: { top: 0, bottom: 0 },
+      overlayRect: BAR,
+      innerHeight: VIEWPORT_H,
+      gap: 8,
+    })
+    run.fire({ getBoundingClientRect: () => ({ top: 750, bottom: 794 }) })
+    expect(run.scrollBy).toHaveBeenCalledWith({ top: 30, behavior: 'instant' })
+  })
+
+  it('ignores focus inside the overlay, non-element targets, null overlay, and tall landmarks', () => {
+    const run = setup()
+    run.fire(run.insideNode)
+    run.fire(null)
+    run.fire({})
+    run.fire({ getBoundingClientRect: () => ({ top: 60, bottom: 2000 }) })
+    expect(run.scrollBy).not.toHaveBeenCalled()
+
+    const empty = setup({ overlayRect: null })
+    empty.fire({ getBoundingClientRect: () => ({ top: 450, bottom: 490 }) })
+    expect(empty.scrollBy).not.toHaveBeenCalled()
+  })
+
+  it('removes its focusin listener on cleanup', () => {
+    const run = setup()
+    expect(run.listeners.size).toBe(1)
+    run.stop()
+    expect(run.listeners.size).toBe(0)
   })
 })
