@@ -64,17 +64,31 @@ export const AUTHORS = {
   contentTeam: { kind: 'role', role: 'Content Team, RUN APPAREL' },
 } as const satisfies Record<string, Author>
 
+export type BylineChange = {
+  readonly on: string
+  readonly words: string
+}
+
 export type Byline = {
   readonly author: Author
   /** ISO 8601 with the zone, as Google's Article guide asks. */
   readonly published: string
-  readonly changed: { readonly on: string; readonly words: string }
+  readonly changed: BylineChange
+  readonly changedRu: BylineChange
 }
 
-const byline = (author: Author, published: string, on: string, words: string): Byline => ({
+const byline = (
+  author: Author,
+  published: string,
+  on: string,
+  words: string,
+  ruOn: string,
+  ruWords: string,
+): Byline => ({
   author,
   published,
   changed: { on, words },
+  changedRu: { on: ruOn, words: ruWords },
 })
 
 /** The first three guides shipped together (#104), the next three in #105, shipping in #107. */
@@ -186,60 +200,101 @@ const ABOUT_FACTORY_FINGERPRINTS = {
   '/inside-the-factory': 'bffa7d396844',
 } as const
 
+/*
+ * Russian byline commit timestamps (backfilled from git history so every Russian guide, policy,
+ * careers, about and factory page carries the exact commit time its Russian copy last changed).
+ */
+/** Russian section launch (#398, commit 1ca9639e). */
+const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
+/** Russian wording refinements on quality policy and careers (#402, commit cf445ea5). */
+const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
+/** Russian relationship sentence on About (#585, commit 62b0ca9b). */
+const RU_RELATIONSHIP = '2026-12-06T13:59:59+05:00'
+/** Russian factory page new photos and embroidery film (#626, commit 772bfa8b). */
+const RU_FACTORY_MEDIA = '2026-12-09T20:53:21+05:00'
+/** Site-wide 250-piece minimum / 50-piece first-order test run in Russian copy (#673, commit 022894b4). */
+const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
+/** Inline buyer-page links added across Russian guides (#725, commit af90b0fb). */
+const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
+/** Russian B2B search titles across guides and environmental policy (#727, commit 73be17b2). */
+const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
+/** Russian guide H1 alignment and apparel-trims description (#720, commit c2b4a8ed). */
+const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
+/** Pre-form manual review copy added to Russian template guides (#724, commit 26169cf5). */
+const RU_TEMPLATE_MANUAL_REVIEW = '2026-12-12T21:07:10+00:00'
+
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
     GUIDE_BUYER_LINKS,
     '8d5635602479',
+    RU_GUIDE_BUYER_LINKS,
+    '7d6bc738018a',
   ),
   '/guides/3d-garment-reference': byline(
     AUTHORS.hateem,
     GUIDES_1,
     GUIDE_BUYER_LINKS,
     '997aec779b10',
+    RU_GUIDE_BUYER_LINKS,
+    'db78cfcd8e83',
   ),
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
     GUIDE_BUYER_LINKS,
     '0b4b5050c000',
+    RU_SEO_TITLES,
+    '46ee9f180dee',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
     GUIDES_2,
     GUIDE_BUYER_LINKS,
     'eecd70bc6067',
+    RU_GUIDE_BUYER_LINKS,
+    '39249c231cc6',
   ),
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
     GUIDE_BUYER_LINKS,
     '85230a8aeddf',
+    RU_SEO_TITLES,
+    'd980b01f330c',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
     GUIDES_2,
     GUIDE_BUYER_LINKS,
     '075d4e100e96',
+    RU_GUIDE_BUYER_LINKS,
+    'a9d88e5d5f14',
   ),
   '/guides/shipping-and-import-duties': byline(
     AUTHORS.merchandiser,
     GUIDES_3,
     GUIDE_BUYER_LINKS,
     '87d5b52c3f3c',
+    RU_SEO_TITLES,
+    '1e0977caceee',
   ),
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
     TEMPLATE_MANUAL_REVIEW,
     'd1c3aca3bdc2',
+    RU_TEMPLATE_MANUAL_REVIEW,
+    'ebe6591d8f40',
   ),
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
     GUIDE_BUYER_LINKS,
     '1f8b9082f085',
+    RU_SEO_TITLES,
+    'bdaffa60db5d',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
@@ -248,12 +303,16 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     WAVE_ONE,
     TOP_GUIDES_SNIPPETS,
     'eb4c753bf1fd',
+    TOP_GUIDES_SNIPPETS,
+    '33de9afb9838',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
     WAVE_ONE,
     GUIDE_BUYER_LINKS,
     '76d21609862d',
+    RU_GUIDE_BUYER_LINKS,
+    '53931a9c214f',
   ),
   // The buyer library's new guides, each signed as the owner chose (2026-11-06; drafts' section 1).
   '/guides/how-to-vet-a-clothing-manufacturer': byline(
@@ -261,85 +320,120 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     LIBRARY,
     TEMPLATE_MANUAL_REVIEW,
     'b878e2665cce',
+    RU_TEMPLATE_MANUAL_REVIEW,
+    'a8c812b75dc6',
   ),
   '/guides/clothing-labels': byline(
     AUTHORS.merchandiser,
     LIBRARY,
     GUIDE_HEADLINES_AND_JSONLD,
     '9aece0d489eb',
+    RU_GUIDE_HEADLINES,
+    '5db4d4070681',
   ),
   '/guides/apparel-trims': byline(
     AUTHORS.production,
     LIBRARY,
     GUIDE_HEADLINES_AND_JSONLD,
     '54404fa3569e',
+    RU_GUIDE_HEADLINES,
+    'ae0d758fef08',
   ),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
     LIBRARY,
     GUIDE_BUYER_LINKS,
     '8e8b36265f0b',
+    RU_SEO_TITLES,
+    'aa9dbd133e90',
   ),
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
     TOP_GUIDES_SNIPPETS,
     '083345435e26',
+    TOP_GUIDES_SNIPPETS,
+    '975d61e6df08',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
     TEMPLATE_MANUAL_REVIEW,
     '9581dd3b0cc0',
+    RU_TEMPLATE_MANUAL_REVIEW,
+    '184d99e0aa5a',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
     LIBRARY,
     GUIDE_BUYER_LINKS,
     'bcef14a899f9',
+    RU_GUIDE_BUYER_LINKS,
+    '020993b28516',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
     LIBRARY,
     GUIDE_BUYER_LINKS,
     '15c875ff1006',
+    RU_SEO_TITLES,
+    'cae1cf62161d',
   ),
   '/guides/dyeing-and-color-matching': byline(
     AUTHORS.production,
     LIBRARY,
     GUIDE_BUYER_LINKS,
     '6dd958f0144c',
+    RU_GUIDE_BUYER_LINKS,
+    '721a665aca22',
   ),
-  '/guides/garment-cutting': byline(AUTHORS.production, LIBRARY, GUIDE_BUYER_LINKS, '52c78f66954e'),
+  '/guides/garment-cutting': byline(
+    AUTHORS.production,
+    LIBRARY,
+    GUIDE_BUYER_LINKS,
+    '52c78f66954e',
+    RU_GUIDE_BUYER_LINKS,
+    'd9977d7f7202',
+  ),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
     LIBRARY,
     GUIDE_BUYER_LINKS,
     '1b4814889513',
+    RU_GUIDE_BUYER_LINKS,
+    'c6cba0e4a27e',
   ),
   '/guides/apparel-manufacturing-machinery': byline(
     AUTHORS.production,
     LIBRARY,
     GUIDE_BUYER_LINKS,
     'f5b614ff0c94',
+    RU_GUIDE_BUYER_LINKS,
+    '13c99c96a6b7',
   ),
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
     GUIDE_HEADLINES_AND_JSONLD,
     '2d3289b0ca2f',
+    RU_GUIDE_HEADLINES,
+    '68e128689277',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
     LIBRARY,
     MINIMUM_SITEWIDE,
     'd456f90c07e9',
+    RU_MINIMUM_SITEWIDE,
+    '30ed29f9a4a8',
   ),
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
     LIBRARY,
     GUIDE_BUYER_LINKS,
     'd4a6378a95f2',
+    RU_GUIDE_BUYER_LINKS,
+    '4c539a7b5ba8',
   ),
   // C1, signed by the merchandiser (owner, 2026-11-06).
   '/guides/tech-pack-template': byline(
@@ -347,6 +441,8 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     TECH_PACK_AND_TOOLS,
     GUIDE_BUYER_LINKS,
     'f09a2e1e19fa',
+    RU_GUIDE_BUYER_LINKS,
+    '8eb483c193c9',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.
@@ -355,32 +451,89 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     HELD_GUIDES_LIVE,
     GUIDE_BUYER_LINKS,
     '7fd600832444',
+    RU_GUIDE_BUYER_LINKS,
+    '263284fdac62',
   ),
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
     TOP_GUIDES_SNIPPETS,
     'a9c30957ad0a',
+    TOP_GUIDES_SNIPPETS,
+    '3a95aab5b5b6',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
     HELD_GUIDES_LIVE,
     GUIDE_BUYER_LINKS,
     '9059a98fc7e6',
+    RU_GUIDE_BUYER_LINKS,
+    'a5937bd6b795',
   ),
-  '/policies/workplace-conduct': byline(AUTHORS.hr, POLICIES_LIVE, SIX_BUILDINGS, 'c46e5065c8c4'),
-  '/policies/health-and-safety': byline(AUTHORS.hr, POLICIES_LIVE, SIX_BUILDINGS, 'f28729f2a376'),
+  '/policies/workplace-conduct': byline(
+    AUTHORS.hr,
+    POLICIES_LIVE,
+    SIX_BUILDINGS,
+    'c46e5065c8c4',
+    RU_LAUNCH,
+    'cb8d55574f19',
+  ),
+  '/policies/health-and-safety': byline(
+    AUTHORS.hr,
+    POLICIES_LIVE,
+    SIX_BUILDINGS,
+    'f28729f2a376',
+    RU_LAUNCH,
+    'e8ccf616de35',
+  ),
   '/policies/health-and-vaccination': byline(
     AUTHORS.hr,
     POLICIES_LIVE,
     POLICIES_LIVE,
     '0f373df3c882',
+    RU_LAUNCH,
+    '8943cbfe4ca3',
   ),
-  '/policies/equal-opportunity': byline(AUTHORS.hr, POLICIES_LIVE, POLICIES_LIVE, 'f7b578a1207f'),
-  '/policies/labor-rights': byline(AUTHORS.hr, POLICIES_LIVE, POLICIES_LIVE, 'e7040ea909d2'),
-  '/policies/quality': byline(AUTHORS.hr, POLICIES_LIVE, POLICIES_LIVE, 'e442ac2701ef'),
-  '/policies/environmental': byline(AUTHORS.hr, POLICIES_LIVE, SOLAR_83, '57795f17ef14'),
-  '/careers': byline(AUTHORS.hr, POLICIES_LIVE, SITE_CHECK, '998d9a7f5371'),
+  '/policies/equal-opportunity': byline(
+    AUTHORS.hr,
+    POLICIES_LIVE,
+    POLICIES_LIVE,
+    'f7b578a1207f',
+    RU_LAUNCH,
+    '65c4dd356a39',
+  ),
+  '/policies/labor-rights': byline(
+    AUTHORS.hr,
+    POLICIES_LIVE,
+    POLICIES_LIVE,
+    'e7040ea909d2',
+    RU_LAUNCH,
+    'a8d1abd32d2c',
+  ),
+  '/policies/quality': byline(
+    AUTHORS.hr,
+    POLICIES_LIVE,
+    POLICIES_LIVE,
+    'e442ac2701ef',
+    RU_WORDING_FIX,
+    '689a1783408f',
+  ),
+  '/policies/environmental': byline(
+    AUTHORS.hr,
+    POLICIES_LIVE,
+    SOLAR_83,
+    '57795f17ef14',
+    RU_SEO_TITLES,
+    '9d59e5a2da66',
+  ),
+  '/careers': byline(
+    AUTHORS.hr,
+    POLICIES_LIVE,
+    SITE_CHECK,
+    '998d9a7f5371',
+    RU_WORDING_FIX,
+    '507b84555aa6',
+  ),
   // The about and factory pages: first shipped in 092a086; their words last changed in the site
   // check. The fingerprint is `bylines.test.ts`'s of the words at that moment.
   '/about': byline(
@@ -388,18 +541,27 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     ABOUT_FACTORY_WORDS,
     RELATIONSHIP_SENTENCE,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
+    RU_RELATIONSHIP,
+    '2e5752c1c5a8',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
     NEW_FACTORY_MEDIA,
     ABOUT_FACTORY_FINGERPRINTS['/inside-the-factory'],
+    RU_FACTORY_MEDIA,
+    '674829c6cb0b',
   ),
 }
 
-/** The byline of a page that has one; `bylines.test.ts` checks every guide, policy and careers has. */
-export function bylineFor(path: string): Byline | undefined {
-  return BYLINES[path]
+/**
+ * The byline of a page that has one; `bylines.test.ts` checks every guide, policy and careers has.
+ * When `locale` is `'ru'`, `changed` carries the Russian copy's modification date and fingerprint.
+ */
+export function bylineFor(path: string, locale: Locale = 'en'): Byline | undefined {
+  const entry = BYLINES[path]
+  if (!entry) return undefined
+  return locale === 'ru' ? { ...entry, changed: entry.changedRu } : entry
 }
 
 /**

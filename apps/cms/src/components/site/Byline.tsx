@@ -26,7 +26,10 @@ export function Byline({
   /** The page's language (Russian section, 2026-11-15); `path` stays the English path. */
   locale?: Locale
 }) {
-  const byline = bylineFor(path)
+  // Policy pages display the owner-approved English `lastReviewed` date (`policies.ru.ts:fromEnglish`)
+  // even when Russian prose or search titles advance `/sitemap.xml` `<lastmod>`.
+  const dateLocale: Locale = path.startsWith('/policies/') ? 'en' : locale
+  const byline = bylineFor(path, dateLocale)
   // `bylines.test.ts` gives every guide, policy and careers one; drawing nothing is the safe miss.
   if (!byline) return null
   // The day as written, not converted to another zone: the page and its data name the same day.
