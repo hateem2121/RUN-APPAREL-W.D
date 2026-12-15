@@ -3713,7 +3713,7 @@ export const READ_NEXT: Readonly<Record<string, readonly string[]>> = {
     '/guides/how-a-private-label-order-works',
   ],
   '/guides/sportswear-pattern-making': [
-    '/guides/minimum-order-and-samples',
+    '/guides/apparel-design-software',
     '/guides/sportswear-fabrics-and-weights',
     '/guides/3d-garment-reference',
   ],
@@ -3734,8 +3734,8 @@ export const READ_NEXT: Readonly<Record<string, readonly string[]>> = {
   ],
   '/guides/garment-cutting': [
     '/guides/sportswear-pattern-making',
+    '/guides/apparel-design-software',
     '/guides/minimum-order-and-samples',
-    '/guides/garment-printing-methods',
   ],
   '/guides/sportswear-compliance-by-market': [
     '/guides/clothing-labels',
@@ -3765,9 +3765,9 @@ export const READ_NEXT: Readonly<Record<string, readonly string[]>> = {
   ],
   // C1's read next, as its draft proposed and the owner approved (2026-11-06).
   '/guides/tech-pack-template': [
+    '/guides/apparel-design-software',
     '/guides/garment-printing-methods',
     '/guides/minimum-order-and-samples',
-    '/guides/how-a-private-label-order-works',
   ],
   // C2 and C3: the drafts' "Read next" lines, in their order (owner approved, 2026-11-06).
   '/guides/aql-inspection': [

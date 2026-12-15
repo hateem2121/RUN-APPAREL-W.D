@@ -191,6 +191,13 @@ const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T22:20:05+05:00'
  * `Asia/Karachi` time from `date`.
  */
 const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
+/**
+ * Expanded 2D CAD platform and cutter format coverage (Gerber AccuMark, Lectra Modaris, Optitex,
+ * TUKAcad; DXF-AAMA, DXF-ASTM, PLT, HPGL, ISO cut files), activewear/teamwear buyer links, and
+ * incoming contextual links to /guides/apparel-design-software (EN & RU, 2026-12-15). Measured
+ * `Asia/Karachi` time from `date`.
+ */
+const CAD_COVERAGE_AND_LINKS = '2026-12-15T18:43:38+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -357,10 +364,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    TEMPLATE_PREVIEWS,
-    '06a42addb4a3',
-    TEMPLATE_PREVIEWS,
-    'e6a8edc0c9a0',
+    CAD_COVERAGE_AND_LINKS,
+    '24e5d329d23f',
+    CAD_COVERAGE_AND_LINKS,
+    '4b5d9f5d4dc4',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
@@ -389,10 +396,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-cutting': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '52c78f66954e',
-    RU_GUIDE_BUYER_LINKS,
-    'd9977d7f7202',
+    CAD_COVERAGE_AND_LINKS,
+    '62f8dca5ecec',
+    CAD_COVERAGE_AND_LINKS,
+    '73a42e8c9b17',
   ),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
@@ -413,10 +420,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_HEADLINES_AND_JSONLD,
-    '2d3289b0ca2f',
-    RU_GUIDE_HEADLINES,
-    '68e128689277',
+    CAD_COVERAGE_AND_LINKS,
+    '74e1e038853b',
+    CAD_COVERAGE_AND_LINKS,
+    '57b56faa4b01',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -438,10 +445,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    TEMPLATE_PREVIEWS,
-    'a55391543450',
-    TEMPLATE_PREVIEWS,
-    '7e514ed5e65e',
+    CAD_COVERAGE_AND_LINKS,
+    'b15153e88ed0',
+    CAD_COVERAGE_AND_LINKS,
+    '868899cc8807',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.

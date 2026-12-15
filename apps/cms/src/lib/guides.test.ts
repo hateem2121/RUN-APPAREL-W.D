@@ -1608,4 +1608,95 @@ describe('links inside a guide’s words (buyer library, 2026-11-06)', () => {
     expect(guidesWithoutBuyerLinks([target])).toEqual([])
     expect(guidesWithoutBuyerLinks([stripped])).toEqual([target.path])
   })
+
+  it('covers 2D CAD platforms, cutter formats, buyer links, and incoming links for /guides/apparel-design-software (EN & RU)', () => {
+    const requiredTerms = [
+      'Gerber AccuMark',
+      'Lectra Modaris',
+      'Optitex',
+      'TUKAcad',
+      'DXF-AAMA',
+      'DXF-ASTM',
+      'PLT',
+      'HPGL',
+      'ISO',
+    ] as const
+    const requiredBuyers = [
+      '/custom-activewear-manufacturer',
+      '/custom-teamwear-manufacturer',
+      '/custom-soccer-ball-manufacturer',
+    ] as const
+    const incomingGuides = [
+      '/guides/sportswear-pattern-making',
+      '/guides/garment-cutting',
+      '/guides/tech-pack-template',
+    ] as const
+
+    const guideText = (guide: (typeof GUIDES)[number]) =>
+      [
+        guide.description,
+        guide.lede,
+        ...guide.sections.flatMap((section) =>
+          section.blocks.flatMap((block) =>
+            block.kind === 'text'
+              ? [block.text]
+              : block.kind === 'list'
+                ? [...block.items]
+                : block.kind === 'table'
+                  ? block.rows.flat()
+                  : [],
+          ),
+        ),
+      ].join('\n')
+
+    const missingCadTerms = (guide: (typeof GUIDES)[number]) => {
+      const text = guideText(guide)
+      return requiredTerms.filter((term) => !text.includes(term))
+    }
+
+    const softwareEn = guideAt('/guides/apparel-design-software')
+    const softwareRu = guideAtRu('/guides/apparel-design-software')
+    expect(missingCadTerms(softwareEn)).toEqual([])
+    expect(missingCadTerms(softwareRu)).toEqual([])
+
+    for (const guide of [softwareEn, softwareRu]) {
+      const hrefs = new Set(linkedIn([guide]).map((link) => link.href))
+      for (const buyer of requiredBuyers) {
+        expect(hrefs.has(buyer), `${guide.path} missing inline link to ${buyer}`).toBe(true)
+      }
+    }
+
+    for (const sourcePath of incomingGuides) {
+      expect(READ_NEXT[sourcePath], `${sourcePath} READ_NEXT`).toContain(
+        '/guides/apparel-design-software',
+      )
+      for (const guide of [guideAt(sourcePath), guideAtRu(sourcePath)]) {
+        const hrefs = new Set(linkedIn([guide]).map((link) => link.href))
+        expect(
+          hrefs.has('/guides/apparel-design-software'),
+          `${sourcePath} missing contextual inline link to /guides/apparel-design-software`,
+        ).toBe(true)
+      }
+    }
+
+    // NEGATIVE CONTROL: removing a 2D CAD platform name is caught.
+    const withoutOptitex = {
+      ...softwareEn,
+      description: softwareEn.description.replaceAll('Optitex', ''),
+      sections: softwareEn.sections.map((section) => ({
+        ...section,
+        blocks: section.blocks.map((block) =>
+          block.kind === 'text'
+            ? { ...block, text: block.text.replaceAll('Optitex', '') }
+            : block.kind === 'table'
+              ? {
+                  ...block,
+                  rows: block.rows.map((row) => row.map((cell) => cell.replaceAll('Optitex', ''))),
+                }
+              : block,
+        ),
+      })),
+    }
+    expect(missingCadTerms(withoutOptitex)).toEqual(['Optitex'])
+  })
 })

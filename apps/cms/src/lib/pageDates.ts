@@ -103,11 +103,12 @@ const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
 
 /**
- * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
- * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
- * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
+ * Expanded 2D CAD coverage on /guides/apparel-design-software (reflected on /guides cards) and
+ * added /guides/apparel-design-software to teamwear and activewear buyer pages (EN & RU,
+ * 2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use of
+ * `TEMPLATE_PREVIEWS` (2026-12-15T11:29:43+05:00), kept here in history.
  */
-const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
+const CAD_COVERAGE_AND_LINKS = '2026-12-15T18:43:38+05:00'
 
 /**
  * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
@@ -173,21 +174,19 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '7e02efc19c83',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    'ccaabadb2e29',
+    CAD_COVERAGE_AND_LINKS,
+    '76603a813491',
+    CAD_COVERAGE_AND_LINKS,
+    '1e901e976c68',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
-  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
-  // buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`, #779) with #759 EN/RU activewear
-  // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
-  // #759 commit c915a173, then #779 commit 98f093a9).
+  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`), then added
+  // `/guides/apparel-design-software` to `FAMILY_GUIDE_PATHS` (`CAD_COVERAGE_AND_LINKS`).
   '/custom-activewear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'd744d9d62cdb',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '690c583de620',
+    CAD_COVERAGE_AND_LINKS,
+    '9958bd88e86b',
+    CAD_COVERAGE_AND_LINKS,
+    '1ee540d5fb4f',
   ),
   '/custom-outerwear-manufacturer': page(
     NON_ACTIVEWEAR_SEO_FAQS_MERGED,
@@ -219,12 +218,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     NON_ACTIVEWEAR_SEO_FAQS,
     '9c59894d60af',
   ),
-  // 2026-12-15: updated /guides/tech-pack-template title and description to name Excel on /guides
-  // cards (EN & RU, TEMPLATE_PREVIEWS). Before: HUB_JSONLD_AND_VIDEO_STILLS
-  // (2026-12-14T16:52:48+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00),
-  // GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES
-  // (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(TEMPLATE_PREVIEWS, 'e7d881583d46', TEMPLATE_PREVIEWS, 'ebb7e36adba1'),
+  // 2026-12-15: updated /guides/apparel-design-software description for 2D CAD and cutter formats
+  // on /guides cards (EN & RU, CAD_COVERAGE_AND_LINKS). Before: TEMPLATE_PREVIEWS
+  // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),
+  // TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00).
+  '/guides': page(CAD_COVERAGE_AND_LINKS, '98be35ef6579', CAD_COVERAGE_AND_LINKS, 'a244852485ea'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.

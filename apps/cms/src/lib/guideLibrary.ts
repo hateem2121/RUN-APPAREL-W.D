@@ -2463,6 +2463,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'Our patterns are made in-house, with 3D garment software for the 3D fit and a 2D pattern system for the production pattern. The garment below is a close-fitting style, built the same way, whose page lists its fit as Race fit. Open it to turn it in 3D and see how close that pattern sits.',
+            links: [{ phrase: '3D garment software', href: '/guides/apparel-design-software' }],
           },
         ],
       },
@@ -3782,6 +3783,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               { phrase: 'our cost guide', href: '/guides/cost-to-start-an-activewear-brand' },
               { phrase: 'Our pattern making guide', href: '/guides/sportswear-pattern-making' },
               { phrase: 'Our guide to minimum orders', href: '/guides/minimum-order-and-samples' },
+              { phrase: 'marker software', href: '/guides/apparel-design-software' },
             ],
           },
         ],
@@ -5037,7 +5039,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
     // words people search, Search Console 11 Sep-10 Dec 2026); the card keeps `title`.
     metaTitle: 'Apparel CAD, 3D and PLM Software Explained',
     description:
-      'What 2D pattern CAD, 3D garment software and PLM each do, which pattern and 3D files to send a factory, and how 3D garment pages are made.',
+      'How 2D pattern CAD (AccuMark, Modaris, Optitex, TUKAcad), 3D software and PLM work, plus DXF-AAMA, DXF-ASTM, PLT, HPGL and ISO cut files.',
     heading: 'Apparel CAD, 3D and PLM software,',
     headingAccent: 'file by file.',
     lede: 'Several kinds of software carry a garment from a sketch to the factory floor. This guide explains what each one does and which files move between them, then covers who can open each file and which files to send us.',
@@ -5058,8 +5060,8 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             rows: [
               [
                 '2D pattern CAD',
-                'Draws, corrects and grades flat patterns',
-                'DXF-AAMA or DXF-ASTM, with grade rules',
+                'Drafts, grades and nests flat patterns (Gerber AccuMark, Lectra Modaris, Optitex, TUKAcad)',
+                'DXF-AAMA, DXF-ASTM with grade rules; PLT, HPGL and ISO cut files',
               ],
               [
                 '3D garment software',
@@ -5101,7 +5103,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Pattern CAD is where flat pattern pieces are drawn and corrected; NC State and FIT teach systems such as Gerber AccuMark and Lectra. 3D garment programs such as Browzwear import DXF patterns in the AAMA or ASTM form, and Browzwear notes that a standard DXF holds less information.',
+            text: 'Pattern CAD is where flat pattern pieces are drawn, corrected and graded. Factories and schools use 2D systems such as Gerber AccuMark, Lectra Modaris, Optitex and TUKAcad; NC State and FIT teach Gerber AccuMark and Lectra. 3D garment programs such as Browzwear import DXF-AAMA and DXF-ASTM patterns, and Browzwear notes that a standard DXF holds less information.',
           },
           {
             kind: 'list',
@@ -5109,6 +5111,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Grade rules. They can sit inside the DXF file or travel beside it as a separate rule file. Grading itself is explained in our pattern-making guide.',
               'The standard behind it. ASTM D6673 set out how CAD systems exchange pattern pieces: DXF for the pieces, and a formatted text file for the grade rule tables. ASTM withdrew it in 2019 with no replacement.',
               'What a pattern file leaves out. The standard did not carry cutter or plotter instructions, or a complete plan for laying out a marker.',
+              'Cutter and plotter files. After marker making, 2D CAD exports plot files (PLT or HPGL) for paper patterns and ISO cut files for automated CNC cutters.',
               'Style3D. Its help center says it reads DXF files made by its home market’s CAD software, except in special cases.',
             ],
             links: [
@@ -5241,7 +5244,11 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Send the files your team already works in. We take 3D garment projects, DXF patterns with their grade rules, and flat drawings as PDF or Illustrator files. 3D projects come to us through a WeTransfer or Drive share link.',
+            text: 'Send the files your team already works in for activewear or teamwear orders. We take 3D garment projects, DXF patterns with their grade rules, and flat drawings as PDF or Illustrator files. 3D projects come to us through a WeTransfer or Drive share link.',
+            links: [
+              { phrase: 'activewear', href: '/custom-activewear-manufacturer' },
+              { phrase: 'teamwear', href: '/custom-teamwear-manufacturer' },
+            ],
           },
           {
             kind: 'list',
@@ -6309,6 +6316,7 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'You do not need a tech pack to get a quote. Send a sketch or a reference garment, and we complete the tech pack for you, free of charge, with your order. If you work in 3D garment software, send its file with your tech pack by a share link, such as WeTransfer or Drive.',
+            links: [{ phrase: '3D garment software', href: '/guides/apparel-design-software' }],
           },
           {
             kind: 'list',
