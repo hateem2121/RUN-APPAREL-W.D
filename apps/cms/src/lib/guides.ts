@@ -1204,9 +1204,9 @@ export const GUIDES: readonly Guide[] = [
   {
     path: '/guides/sportswear-fabrics-and-weights',
     title: 'Sportswear Fabrics & Weights (GSM) Guide',
+    metaTitle: 'Sportswear Fabrics & GSM to Ounces Converter',
     description:
-      // The buyer library's description (owner approved 2026-11-06): the guide now converts, measures and matches.
-      'Ten knit fabrics for sportswear in GSM and ounces, how fabric weight is measured, stretch and wicking explained, and which fabric suits which garment.',
+      'Free GSM to ounces converter and ten sportswear knit fabrics compared by weight, blend, stretch and wicking, plus how fabric GSM is measured.',
     heading: 'Sportswear fabrics and weights,',
     headingAccent: 'side by side.',
     lede: 'GSM means grams per square meter: how heavy a fabric is. Below are ten knit fabrics used in sportswear, with their usual weights, blends and uses. We are not limited to these. We make fabric to your own structure, weight and properties.',
@@ -1824,9 +1824,9 @@ export const GUIDES: readonly Guide[] = [
   {
     path: '/guides/shipping-and-import-duties',
     title: 'Shipping & Import Duties for Apparel Orders',
+    metaTitle: 'Apparel Shipping, Duties & CBM Calculator',
     description:
-      // The buyer library's description (owner approved 2026-11-06).
-      'How an order ships from Pakistan, the price terms we quote, HS codes, where to look up duty, small parcels, cartons and CBM, and duty on soccer balls.',
+      'Free carton volume (CBM) calculator and guide to shipping apparel from Pakistan: Incoterms, HS codes, import duty lookup, air vs sea freight and cartons.',
     heading: 'Shipping and import duties,',
     headingAccent: 'made clear.',
     lede: 'We ship worldwide from Sialkot, Pakistan. You choose how your order travels and which price terms suit you. The shipping method, terms and cost are stated in your quote.',
@@ -3655,6 +3655,7 @@ export const READ_NEXT: Readonly<Record<string, readonly string[]>> = {
   '/guides/sportswear-fabrics-and-weights': [
     '/guides/garment-printing-methods',
     '/guides/minimum-order-and-samples',
+    '/guides/yarn-count-and-denier',
   ],
   '/guides/private-label-packaging': [
     '/guides/shipping-and-import-duties',

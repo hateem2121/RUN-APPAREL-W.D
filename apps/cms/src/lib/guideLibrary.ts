@@ -1938,6 +1938,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'Because tex and denier differ only in the length weighed, denier is always tex times nine, and decitex is tex times ten. Cotton count is indirect, so divide instead: tex is about 590.5 divided by Ne, and denier about 5,315 divided by Ne. ASTM D2260 and ISO 2947 give full tables.',
           },
+          // The converter (owner approved adding it, 2026-12-04; promoted above the tables so
+          // search visitors reach it immediately after the conversion intro).
+          { kind: 'tool', tool: 'yarn-count-converter' },
           {
             kind: 'table',
             caption: 'Cotton count (Ne) in tex, decitex and denier',
@@ -1973,14 +1976,36 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           },
           {
             kind: 'text',
-            text: 'Conversion formulas used by the calculator below (ISO 1144 and ASTM D2260): dtex = tex × 10, denier = tex × 9, tex = 590.54 ÷ Ne, and tex = 1,000 ÷ Nm. In reverse: tex = dtex ÷ 10, tex = denier ÷ 9, Ne = 590.54 ÷ tex, and Nm = 1,000 ÷ tex.',
+            text: 'Conversion formulas used by the calculator above (ISO 1144 and ASTM D2260): dtex = tex × 10, denier = tex × 9, tex = 590.54 ÷ Ne, and tex = 1,000 ÷ Nm. In reverse: tex = dtex ÷ 10, tex = denier ÷ 9, Ne = 590.54 ÷ tex, and Nm = 1,000 ÷ tex.',
           },
           {
             kind: 'text',
             text: 'Why 1 denier has no single mm diameter: denier, tex and dtex measure mass per length, not physical width. Calculating a filament diameter in mm requires the fiber’s material density and cross-section, and a spun or multifilament yarn’s apparent diameter also depends on twist and air space.',
           },
-          // The converter (owner approved adding it, 2026-12-04): after the tables and their notes.
-          { kind: 'tool', tool: 'yarn-count-converter' },
+        ],
+      },
+      {
+        heading: 'Cotton count vs denier',
+        blocks: [
+          {
+            kind: 'text',
+            text: 'Cotton count (Ne) and denier move in opposite directions because one is indirect and the other is direct. Mills quote spun cotton jersey in Ne (higher means finer, such as 30/1 or 40/1 Ne) and continuous polyester or polyamide filaments in denier or dtex (higher means heavier, such as 75D or 150D).',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Dtex vs denier. Decitex weighs 10,000 meters of yarn while denier weighs 9,000 meters, so 1 denier equals 1.111 dtex (dtex = denier × 10 ÷ 9). Both are direct systems used for synthetic filaments.',
+              'Not thread count or craft yarn weight. Apparel yarn count measures a single yarn’s linear density. It is separate from bedding thread count (warp and weft threads per square inch in a woven sheet) and craft yarn weight classes (such as fingering, DK or worsted for hand knitting).',
+              'Common sportswear yarn counts. In custom activewear manufacturing, 75D filament polyester is common in lightweight running jersey and moisture management knits, while 150D suits midweight interlock, pique and training tops. How yarn count pairs with fabric weight is detailed in the fabrics guide.',
+            ],
+            links: [
+              {
+                phrase: 'custom activewear manufacturing',
+                href: '/custom-activewear-manufacturer',
+              },
+              { phrase: 'the fabrics guide', href: '/guides/sportswear-fabrics-and-weights' },
+            ],
+          },
         ],
       },
       {

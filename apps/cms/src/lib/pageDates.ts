@@ -103,11 +103,12 @@ const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
 
 /**
- * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
- * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
- * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
+ * Hero calculator jump links, yarn guide converter promotion + comparison section, and GSM/CBM
+ * calculator descriptions reflected on /guides (EN & RU) (2026-12-15). Measured `Asia/Karachi`
+ * time from `date`. Replaced the last use of `TEMPLATE_PREVIEWS` (2026-12-15T11:29:43+05:00) and
+ * `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
  */
-const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
+const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
 
 /**
  * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
@@ -219,12 +220,17 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     NON_ACTIVEWEAR_SEO_FAQS,
     '9c59894d60af',
   ),
-  // 2026-12-15: updated /guides/tech-pack-template title and description to name Excel on /guides
-  // cards (EN & RU, TEMPLATE_PREVIEWS). Before: HUB_JSONLD_AND_VIDEO_STILLS
-  // (2026-12-14T16:52:48+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00),
-  // GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES
-  // (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(TEMPLATE_PREVIEWS, 'e7d881583d46', TEMPLATE_PREVIEWS, 'ebb7e36adba1'),
+  // 2026-12-15: updated GSM and CBM guide descriptions on /guides cards (EN & RU,
+  // HERO_CALCULATOR_AND_YARN_GUIDE). Before: TEMPLATE_PREVIEWS (2026-12-15T11:29:43+05:00),
+  // HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00), TOP_GUIDES_SNIPPETS
+  // (2026-12-14T08:40:37+05:00), GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00),
+  // RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
+  '/guides': page(
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '54811af9fa49',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '7a8f205a4c0b',
+  ),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
