@@ -1,10 +1,13 @@
+import { DEFAULT_SITE_SETTINGS, EMPTY_FOOTER } from '@run-apparel/shared'
 import type { PayloadRequest } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { keptRenders } from '../../pageCache.mjs'
 import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
+import * as reportCaughtModule from '../lib/reportCaught'
 import { publicViewerDefaultColourEndpoint, publicViewerEndpoint } from './publicViewer'
 import { __clearRelatedCache } from './relatedGarments'
 import { __clearViewerCache } from './viewerCache'
+import { __clearViewerSiteSettingsCache } from './viewerSiteSettings'
 
 /**
  * The HANDLER half of the only public door in this system.
@@ -119,6 +122,8 @@ const defaultColour = publicViewerDefaultColourEndpoint.handler as (
 afterEach(() => {
   __clearViewerCache()
   __clearRelatedCache()
+  __clearViewerSiteSettingsCache()
+  vi.restoreAllMocks()
   delete process.env.CMS_PUBLIC_URL
 })
 
@@ -671,6 +676,7 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     const answer = async (before: boolean) => {
       __clearViewerCache()
       __clearRelatedCache()
+      __clearViewerSiteSettingsCache()
       const list = LIST.map((doc) => (before ? withJoin(doc) : withExtraFields(doc)))
       const find = vi.fn(async (args: FindArgs) => {
         if (Array.isArray(args?.where?.and)) {
@@ -781,5 +787,173 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     expect(listReads(unversioned.find), 'missing version header falls back to fresh D1 read').toBe(
       1,
     )
+  })
+})
+
+describe('site-settings cache and D1 fallback (Sentry CMS-A / CMS-E)', () => {
+  const makeSettingsReq = (
+    routeParams: Record<string, string>,
+    {
+      product = PRODUCT,
+      findGlobal = vi.fn().mockResolvedValue({ companyName: 'RUN Apparel Live' }),
+      copyKey,
+    }: {
+      product?: Record<string, unknown> | null
+      findGlobal?: ReturnType<typeof vi.fn>
+      copyKey?: string
+    } = {},
+  ) => {
+    const find = vi.fn(async (args: { where?: { and?: unknown } }) =>
+      Array.isArray(args?.where?.and) ? { docs: product ? [product] : [] } : { docs: [PRODUCT] },
+    )
+    const req = {
+      routeParams,
+      url: 'https://cms.example/api/x',
+      ...(copyKey ? { headers: new Headers({ [COPY_KEY_HEADER]: copyKey }) } : {}),
+      payload: { find, findGlobal },
+    } as unknown as PayloadRequest
+    return { req, find, findGlobal }
+  }
+
+  it('returns 200 with DEFAULT_SITE_SETTINGS and EMPTY_FOOTER on findGlobal rejection, reports to Sentry, spoils kept renders, and skips caching', async () => {
+    const reportSpy = vi.spyOn(reportCaughtModule, 'reportCaught').mockResolvedValue(undefined)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const d1Error = new Error('D1_ERROR', {
+      cause: new Error('Currently processing a long-running export'),
+    })
+    const failing = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'wine' },
+      { findGlobal: vi.fn().mockRejectedValue(d1Error) },
+    )
+
+    const render = { spoiled: false }
+    const res = await keptRenders().run(render, () => withColour(failing.req))
+
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as {
+      siteSettings: Record<string, unknown>
+    }
+    expect(body.siteSettings).toEqual({
+      ...DEFAULT_SITE_SETTINGS,
+      footer: EMPTY_FOOTER,
+    })
+    expect(reportSpy).toHaveBeenCalledTimes(1)
+    expect(reportSpy).toHaveBeenCalledWith('viewer.site-settings', d1Error)
+    expect(render.spoiled, 'a degraded answer must never be kept in edge cache or R2').toBe(true)
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[public viewer] site-settings unavailable, using defaults:',
+      d1Error,
+      d1Error.cause,
+    )
+
+    // Neither the in-process viewer cache nor the isolate settings cache may hold the failure.
+    const healthy = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'wine' },
+      { findGlobal: vi.fn().mockResolvedValue({ companyName: 'Recovered Co' }) },
+    )
+    const nextRes = await withColour(healthy.req)
+    expect(nextRes.status).toBe(200)
+    expect(
+      productQueries(healthy.find),
+      'degraded response must skip writeViewerCache',
+    ).toHaveLength(1)
+    expect(healthy.findGlobal, 'failed settings read must not be cached').toHaveBeenCalledTimes(1)
+    const nextBody = (await nextRes.json()) as { siteSettings: { companyName: string } }
+    expect(nextBody.siteSettings.companyName).toBe('Recovered Co')
+  })
+
+  it('calls findGlobal once across viewer cache misses and 404s on a warm isolate', async () => {
+    const first = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'wine' },
+      { findGlobal: vi.fn().mockResolvedValue({ companyName: 'Warm Isolate Co' }) },
+    )
+    const second = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'navy' },
+      { findGlobal: vi.fn().mockResolvedValue({ companyName: 'Should Not Be Read' }) },
+    )
+    const missing = makeSettingsReq(
+      { productSlug: 'unknown-slug', colourSlug: 'navy' },
+      {
+        product: null,
+        findGlobal: vi.fn().mockResolvedValue({ companyName: 'Should Not Be Read' }),
+      },
+    )
+
+    const r1 = await withColour(first.req)
+    const r2 = await withColour(second.req)
+    const r3 = await withColour(missing.req)
+
+    expect(r1.status).toBe(200)
+    expect(r2.status).toBe(200)
+    expect(r3.status).toBe(404)
+    expect(r3.headers.get('X-Robots-Tag')).toBe('noindex')
+
+    expect(first.findGlobal).toHaveBeenCalledTimes(1)
+    expect(
+      second.findGlobal,
+      'warm isolate serves site-settings from memory on a viewer cache miss',
+    ).not.toHaveBeenCalled()
+    expect(
+      missing.findGlobal,
+      'warm isolate makes zero site-settings D1 queries on a 404',
+    ).not.toHaveBeenCalled()
+
+    const b2 = (await r2.json()) as { siteSettings: { companyName: string } }
+    expect(b2.siteSettings.companyName).toBe('Warm Isolate Co')
+  })
+
+  it('reuses cached site-settings across kept draws for the same content version and refreshes on a new or missing version', async () => {
+    const v42a = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'wine' },
+      {
+        copyKey: 'pages/cms.wear-run.help/shape-abc/42/api/public/viewer/n001/wine',
+        findGlobal: vi.fn().mockResolvedValue({ companyName: 'Version 42 Co' }),
+      },
+    )
+    const v42b = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'navy' },
+      {
+        copyKey: 'pages/cms.wear-run.help/shape-abc/42/api/public/viewer/n001/navy',
+        findGlobal: vi.fn().mockResolvedValue({ companyName: 'Should Not Be Read' }),
+      },
+    )
+    const v43 = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'wine' },
+      {
+        copyKey: 'pages/cms.wear-run.help/shape-abc/43/api/public/viewer/n001/wine',
+        findGlobal: vi.fn().mockResolvedValue({ companyName: 'Version 43 Co' }),
+      },
+    )
+    const unversioned = makeSettingsReq(
+      { productSlug: 'n001', colourSlug: 'navy' },
+      { findGlobal: vi.fn().mockResolvedValue({ companyName: 'Fresh Unversioned Co' }) },
+    )
+
+    await keptRenders().run({ spoiled: false }, () => withColour(v42a.req))
+    expect(v42a.findGlobal).toHaveBeenCalledTimes(1)
+
+    const r42b = await keptRenders().run({ spoiled: false }, () => withColour(v42b.req))
+    expect(v42b.findGlobal, 'same content version reuses the 60s cache').not.toHaveBeenCalled()
+    expect(
+      ((await r42b.json()) as { siteSettings: { companyName: string } }).siteSettings.companyName,
+    ).toBe('Version 42 Co')
+
+    const r43 = await keptRenders().run({ spoiled: false }, () => withColour(v43.req))
+    expect(v43.findGlobal, 'new content version refreshes from D1').toHaveBeenCalledTimes(1)
+    expect(
+      ((await r43.json()) as { siteSettings: { companyName: string } }).siteSettings.companyName,
+    ).toBe('Version 43 Co')
+
+    const rUnversioned = await keptRenders().run({ spoiled: false }, () =>
+      withColour(unversioned.req),
+    )
+    expect(
+      unversioned.findGlobal,
+      'missing version header falls back to fresh D1 read',
+    ).toHaveBeenCalledTimes(1)
+    expect(
+      ((await rUnversioned.json()) as { siteSettings: { companyName: string } }).siteSettings
+        .companyName,
+    ).toBe('Fresh Unversioned Co')
   })
 })

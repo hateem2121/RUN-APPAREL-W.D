@@ -8,6 +8,7 @@ import { errorStatus, reportServerErrors } from '../lib/reportServerError'
 import { buildViewerResponse } from './projectViewer'
 import { pickRelated, publishedCards } from './relatedGarments'
 import { readViewerCache, viewerCacheKey, writeViewerCache } from './viewerCache'
+import { readViewerSiteSettings } from './viewerSiteSettings'
 
 /**
  * GET /api/public/viewer/:productSlug/:colourSlug
@@ -176,11 +177,11 @@ const buildHandler =
      * - `joins: false`: the `rawUploads` join (the 3D file tab's "Your CLO files") is a
      *   subquery plus a fetch of those uploads, and neither projectViewer.ts nor
      *   projectPublic.ts reads it;
-     * - the settings and the list start WITH the garment instead of after it. On an unknown
-     *   slug that spends a settings read on a 404 (the list is kept a minute per isolate), a
-     *   fair price for every real scan.
+     * - the settings and the list start WITH the garment instead of after it. Both are kept a
+     *   minute per isolate (keyed by content version during kept draws), so a warm isolate spends
+     *   zero D1 queries on them for misses and 404s.
      */
-    const [products, settings, cards] = await Promise.all([
+    const [products, settingsResult, cards] = await Promise.all([
       req.payload.find({
         collection: 'products',
         where: {
@@ -192,11 +193,9 @@ const buildHandler =
         joins: false,
         req,
       }),
-      // ⚠️ ONE global now, not two. `build-process` was read here on every public
-      // request until 2026-09-05 and is retired — see the docblock on
-      // buildViewerResponse for why a shared copy that silently overrode eleven
-      // garments' bespoke text had to go.
-      req.payload.findGlobal({ slug: 'site-settings', depth: 0, req }),
+      // ⚠️ ONE global now, not two (`build-process` is retired — see buildViewerResponse).
+      // Cached per isolate for 60 s and degraded to defaults on D1 errors (viewerSiteSettings.ts).
+      readViewerSiteSettings(req.payload, { fresh: keeping, req }),
       // The other garments for "More from <category>" (polish S6): relatedGarments.ts says
       // why they travel in this answer, and keeps them a minute per isolate.
       publishedCards(req.payload, { fresh: keeping, req }),
@@ -217,7 +216,7 @@ const buildHandler =
     const body = buildViewerResponse(
       product as unknown as Record<string, unknown>,
       colourwayDocs as unknown as Record<string, unknown>[],
-      settings as unknown as Record<string, unknown>,
+      settingsResult.settings,
       origin,
       colourSlug,
       { richTextToHtml },
@@ -227,9 +226,12 @@ const buildHandler =
     }
     body.related = pickRelated(cards, body.product.slug, body.product.category)
 
-    // Only a successful projection is stored. A 404 or a D1 wobble stays a bad request
-    // rather than becoming a bad minute — the same rule src/lib/content.ts follows.
-    writeViewerCache(cacheKey, body)
+    // Only a healthy, successful projection is stored. A 404 or a degraded site-settings read
+    // stays a bad request rather than becoming a bad minute — the same rule src/lib/content.ts
+    // follows.
+    if (!settingsResult.degraded) {
+      writeViewerCache(cacheKey, body)
+    }
 
     return Response.json(body, { headers: successHeaders() })
   }
