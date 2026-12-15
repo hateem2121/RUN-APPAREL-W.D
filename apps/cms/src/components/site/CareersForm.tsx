@@ -102,16 +102,32 @@ export function CareersForm({
           </div>
 
           <div className="inquiry-form__field">
-            <label className="inquiry-form__label" htmlFor="application-phone">
-              {L ? L.phone : 'Phone'}{' '}
-              <span className="inquiry-form__req" aria-hidden="true">
-                *
-              </span>
-            </label>
-            <div className="inquiry-form__phone">
-              <label className="visually-hidden" htmlFor="application-phone-code">
-                {L ? L.countryCode : 'Country code'}
+            {/*
+             * "Code" over the code, "Phone" over the number (ContactPage.tsx pattern, site check
+             * I-09): a visible label for `#application-phone-code` (WCAG 2.2 SC 3.3.2), while
+             * keeping "Country Code" / "Код страны" as its accessible name (WCAG 2.5.3).
+             */}
+            <div className="inquiry-form__phone-labels">
+              <label className="inquiry-form__label" htmlFor="application-phone-code">
+                {L ? (
+                  <>
+                    {L.countryCode}
+                    <span className="visually-hidden"> {L.countryCodeOf}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="visually-hidden">Country </span>Code
+                  </>
+                )}
               </label>
+              <label className="inquiry-form__label" htmlFor="application-phone">
+                {L ? L.phone : 'Phone'}{' '}
+                <span className="inquiry-form__req" aria-hidden="true">
+                  *
+                </span>
+              </label>
+            </div>
+            <div className="inquiry-form__phone">
               <input
                 className="inquiry-form__code"
                 id="application-phone-code"
@@ -201,7 +217,10 @@ export function CareersForm({
           </div>
           <div className="inquiry-form__own">
             <label className="inquiry-form__label" htmlFor="application-role-own">
-              {L ? L.whatDoYouDo : 'What do you do?'}
+              {L ? L.whatDoYouDo : 'What do you do?'}{' '}
+              <span className="inquiry-form__req" aria-hidden="true">
+                *
+              </span>
             </label>
             <input
               className="inquiry-form__input"

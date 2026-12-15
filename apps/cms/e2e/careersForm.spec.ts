@@ -84,6 +84,96 @@ test.describe('the careers form', () => {
     await expect(own).toBeVisible()
   })
 
+  for (const locale of [
+    {
+      path: '/careers',
+      visibleCode: 'Code',
+      accessibleCode: 'Country Code',
+      phoneLabel: 'Phone',
+      otherRole: 'Something else',
+      ownLabel: 'What do you do?',
+    },
+    {
+      path: '/ru/careers',
+      visibleCode: 'Код',
+      accessibleCode: 'Код страны',
+      phoneLabel: 'Телефон',
+      otherRole: 'Другое',
+      ownLabel: 'Чем именно вы занимаетесь?',
+    },
+  ]) {
+    test(`${locale.path} shows a visible code label, marks the conditional role box required, and fits 320px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 700 })
+      await page.goto(locale.path)
+      await scriptReady(page)
+
+      const form = page.locator('#application-form')
+      const codeLabel = form.locator('label[for="application-phone-code"]')
+      const phoneLabel = form.locator('label[for="application-phone"]')
+      const phoneLabelsRow = form.locator('.inquiry-form__phone-labels')
+
+      await expect(codeLabel).toBeVisible()
+      await expect(codeLabel).not.toHaveClass(/visually-hidden/)
+      await expect(codeLabel).toContainText(locale.visibleCode)
+      await expect(form.getByLabel(locale.accessibleCode)).toHaveAttribute(
+        'id',
+        'application-phone-code',
+      )
+      await expect(phoneLabel).toContainText(locale.phoneLabel)
+
+      const codeBox = await codeLabel.boundingBox()
+      const phoneBox = await phoneLabel.boundingBox()
+      expect(codeBox && codeBox.width > 10 && codeBox.height > 10, 'code label is 1px hidden').toBe(
+        true,
+      )
+      expect(
+        codeBox && phoneBox && codeBox.x < phoneBox.x,
+        'code label sits beside the phone label',
+      ).toBe(true)
+
+      // Selecting "Something else" reveals the conditional box with both `required` and `*`.
+      await form.getByRole('radio', { name: locale.otherRole }).check()
+      const ownInput = form.locator('#application-role-own')
+      const ownLabel = form.locator('label[for="application-role-own"]')
+      const ownReq = ownLabel.locator('.inquiry-form__req')
+      await expect(ownInput).toBeVisible()
+      await expect(ownInput).toHaveAttribute('required', '')
+      await expect(ownLabel).toContainText(locale.ownLabel)
+      await expect(ownReq).toBeVisible()
+      await expect(ownReq).toHaveText('*')
+      await expect(ownReq).toHaveAttribute('aria-hidden', 'true')
+
+      // Fits 320px at normal size and at 200% text zoom without horizontal overflow.
+      for (const fontSize of ['', '200%']) {
+        if (fontSize) {
+          await page.evaluate((size) => {
+            document.documentElement.style.fontSize = size
+          }, fontSize)
+        }
+        const metrics = await page.evaluate(() => {
+          const row = document.querySelector('.inquiry-form__phone-labels')
+          const rect = row?.getBoundingClientRect()
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+            rowRight: rect ? Math.round(rect.right) : 0,
+          }
+        })
+        expect(
+          metrics.scrollWidth,
+          `${locale.path} overflows at 320px (${fontSize || '100%'})`,
+        ).toBeLessThanOrEqual(metrics.innerWidth)
+        expect(
+          metrics.rowRight,
+          `phone labels overflow viewport at 320px (${fontSize || '100%'})`,
+        ).toBeLessThanOrEqual(metrics.innerWidth)
+      }
+      await expect(phoneLabelsRow).toBeVisible()
+    })
+  }
+
   /*
    * ⚠️ FOUND IN THE OWNER'S PICTURE, 2026-10-07: "Something else" with its box left empty went to
    * the server, which refused it — and the reload cost the applicant everything they had typed.

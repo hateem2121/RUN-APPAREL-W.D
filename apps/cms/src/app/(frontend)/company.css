@@ -337,7 +337,7 @@ a.contact-block__value:focus-visible {
  * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
  * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
  * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
- * ring still says which. Each input keeps its own label (the code's is for a screen reader).
+ * ring still says which. Each input keeps its own visible label above the box.
  */
 .inquiry-form__phone {
   display: flex;
@@ -371,6 +371,16 @@ a.contact-block__value:focus-visible {
 
 /* The two names over the one phone box: "Code" as wide as the code's part of it (5.5em of the
    17px field text, below), "Phone" over the number (site check I-09, 2026-10-26). */
+.inquiry-form__phone-labels {
+  display: flex;
+}
+
+/* `0 1`, not `0 0`: "Code" gives way when the row cannot hold both names. With text at twice the
+   size on a 320px phone the Russian "Телефон *" (114px) ran 1px past the screen (29 Nov 2026);
+   letting the code label shrink keeps both names inside the column without horizontal overflow. */
+.inquiry-form__phone-labels > .inquiry-form__label:first-child {
+  flex: 0 1 calc(5.5 * var(--text-body));
+}
 
 .inquiry-form__code {
   flex: 0 0 5.5em;
