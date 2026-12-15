@@ -222,7 +222,11 @@ export const Media: CollectionConfig = {
     },
     {
       name: 'artworkVerdict',
-      access: { read: isAuthenticatedFieldLevel },
+      access: {
+        read: isAuthenticatedFieldLevel,
+        create: isAdminFieldLevel,
+        update: isAdminFieldLevel,
+      },
       type: 'select',
       label: 'Printed artwork',
       options: [
