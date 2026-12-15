@@ -438,9 +438,44 @@ describe('the Russian section in the sitemap (2026-11-15)', () => {
     expect(at(`${origin}/ru/journal`)).toBeDefined()
   })
 
-  it('gives a Russian page its English twin’s date', () => {
-    expect(at(`${origin}/ru/products`)?.lastModified).toEqual(
-      at(`${origin}/products`)?.lastModified,
+  it('gives every Russian static page its own Russian date, never inheriting English', () => {
+    const bare = sitemapFor('visible', origin)
+    const bareAt = (url: string) => bare.find((entry) => entry.url === url)
+    for (const [path, date] of Object.entries(PAGE_DATES)) {
+      const ruUrl = path === '/' ? `${origin}/ru` : `${origin}/ru${path}`
+      expect(bareAt(ruUrl)?.lastModified, ruUrl).toEqual(new Date(date.ru.on))
+    }
+    for (const [path, byline] of Object.entries(BYLINES)) {
+      const ruUrl = `${origin}/ru${path}`
+      expect(bareAt(ruUrl)?.lastModified, ruUrl).toEqual(new Date(byline.changedRu.on))
+    }
+    // Negative control: /products has a newer English date than Russian, and Russian must NOT copy it.
+    expect(bareAt(`${origin}/products`)?.lastModified).toEqual(
+      new Date(PAGE_DATES['/products']?.on ?? ''),
+    )
+    expect(bareAt(`${origin}/ru/products`)?.lastModified).toEqual(
+      new Date(PAGE_DATES['/products']?.ru.on ?? ''),
+    )
+    expect(bareAt(`${origin}/ru/products`)?.lastModified).not.toEqual(
+      bareAt(`${origin}/products`)?.lastModified,
+    )
+    // Dynamic items (garment, post, quote) still advance /ru/* when newer than the Russian words date.
+    const later = '2099-01-01T00:00:00.000Z'
+    const withItems = sitemapFor(
+      'visible',
+      origin,
+      [{ slug: 'kit', category: 'Outerwear', updatedAt: later, colours: [{ slug: 'black' }] }],
+      { posts: [{ path: '/journal/a', updatedAt: later }] },
+    )
+    const itemAt = (url: string) => withItems.find((entry) => entry.url === url)
+    expect(itemAt(`${origin}/ru/products`)?.lastModified).toEqual(new Date(later))
+    expect(itemAt(`${origin}/ru/custom-outerwear-manufacturer`)?.lastModified).toEqual(
+      new Date(later),
+    )
+    expect(itemAt(`${origin}/ru/journal`)?.lastModified).toEqual(new Date(later))
+    // An unrelated buyer page keeps its Russian static date.
+    expect(itemAt(`${origin}/ru/custom-teamwear-manufacturer`)?.lastModified).toEqual(
+      new Date(PAGE_DATES['/custom-teamwear-manufacturer']?.ru.on ?? ''),
     )
   })
 
