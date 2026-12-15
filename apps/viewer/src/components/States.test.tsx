@@ -353,3 +353,44 @@ describe('error states mark contact links with data-contact-place="garment-error
     )
   })
 })
+
+describe('error states localize mailto and WhatsApp fallback enquiries on Russian routes', () => {
+  it.each([
+    [
+      'UnreachableState',
+      () => <UnreachableState reason="server" onRetry={() => {}} />,
+      '3D-модель временно недоступна',
+    ],
+    ['CrashedState', () => <CrashedState />, 'Ошибка страницы: модель не загрузилась'],
+    ['UnavailableState', () => <UnavailableState />, 'QR-ссылка недоступна'],
+  ])(
+    '%s prefills Russian fallback briefs on /ru/products/* and stays English on /products/*',
+    (_name, ui, expectedCode) => {
+      registerRussian(RU_PACK)
+      try {
+        window.history.replaceState({}, '', '/ru/products/n001/wine')
+        render(ui())
+        const mailtoRu = decodeURIComponent(
+          host.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')?.getAttribute('href') ?? '',
+        )
+        const waRu = decodeURIComponent(
+          host.querySelector<HTMLAnchorElement>('a[href*="wa.me"]')?.getAttribute('href') ?? '',
+        )
+        expect(mailtoRu).toContain('Запрос по изделию:')
+        expect(mailtoRu).toContain(expectedCode)
+        expect(waRu).toContain('Здравствуйте, команда RUN APPAREL!')
+        expect(waRu).toContain(expectedCode)
+
+        window.history.replaceState({}, '', '/products/n001/wine')
+        render(ui())
+        const mailtoEn = decodeURIComponent(
+          host.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')?.getAttribute('href') ?? '',
+        )
+        expect(mailtoEn).toContain('Product Inquiry:')
+        expect(mailtoEn).not.toMatch(/[Ѐ-ӿ]/)
+      } finally {
+        window.history.replaceState({}, '', '/')
+      }
+    },
+  )
+})

@@ -11,6 +11,11 @@ import type { BallCountry, CartonUnit, GsmUnit, Measure, YarnUnit } from './guid
  * space between thousands, as `Intl.NumberFormat('ru')` writes them (`formatScaled`).
  */
 
+/** Russian twin of `TOOL_CTA_WORDS` (`guideTools.ts`), matching `SUBJECT_LABELS_RU['Request a quote']`. */
+export const TOOL_CTA_WORDS_RU = {
+  quote: 'Запросить расчёт стоимости',
+} as const
+
 export const GSM_WORDS_RU = {
   heading: 'Конвертер плотности ткани: г/м² и унции',
   lead: 'Введите плотность ткани в одних единицах, чтобы получить её в других.',

@@ -5,6 +5,7 @@
 import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
+import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
 import { ProductCardItem } from './ProductCardItem'
@@ -16,7 +17,7 @@ import { getProductCards, getSiteSettings, type ProductCard } from '../../lib/co
 import { FAMILIES } from '../../lib/families'
 import { familyFilterForward, familyIsSoon, familyPageFor } from '../../lib/familyPages'
 import { preconnectHost } from '../../lib/posterHost'
-import { productListJsonLd } from '../../lib/structuredData'
+import { breadcrumbJsonLd, productListJsonLd } from '../../lib/structuredData'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 
@@ -125,6 +126,9 @@ export async function ProductsPageView({
           non-CORS connection. A preconnect in CORS mode would open a SECOND connection
           the images never use, making it slower rather than faster. */}
       {posterHost ? <link rel="preconnect" href={posterHost} /> : null}
+      <JsonLd
+        data={breadcrumbJsonLd({ title: ru ? 'Продукция' : 'Products', path: '/products' }, locale)}
+      />
       {all.length > 0 ? (
         <JsonLd
           data={
@@ -156,9 +160,14 @@ export async function ProductsPageView({
           <Link className="btn btn--primary" href="/contact#inquiry">
             {t(locale, 'Start a conversation')}
           </Link>
-          <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+          <ExternalContactLink
+            className="btn btn--ghost"
+            href={whatsappHref}
+            place="hero"
+            locale={locale}
+          >
             WhatsApp
-          </a>
+          </ExternalContactLink>
         </div>
       </ProductsFilmHero>
 

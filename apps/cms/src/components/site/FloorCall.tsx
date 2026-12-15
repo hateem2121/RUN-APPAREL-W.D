@@ -1,5 +1,6 @@
+import { BOOKING_URL } from '@run-apparel/shared'
 import type { Locale } from '../../lib/locale'
-import { BOOKING_URL } from './FactsBento'
+import { ExternalContactLink } from './ExternalContactLink'
 
 /**
  * "See it live": the owner's booking page offered as a short video call from the factory floor
@@ -28,7 +29,11 @@ export function FloorCall({ locale }: { locale: Locale }) {
   const words = FLOOR_CALL[locale]
   return (
     <p className="floor-call">
-      {words.lead} <a href={BOOKING_URL}>{words.link}</a>.
+      {words.lead}{' '}
+      <ExternalContactLink href={BOOKING_URL} place="floor-call" locale={locale}>
+        {words.link}
+      </ExternalContactLink>
+      .
     </p>
   )
 }

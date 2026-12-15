@@ -234,7 +234,7 @@ export function siteFooterAriaSnapshot(content: SiteFooterContent): string {
   add(2, 'listitem:')
   add(3, `link ${q(content.email)}`)
   add(2, 'listitem:')
-  add(3, `link ${q(`WhatsApp ${formatPhoneForDisplay(content.whatsappNumber)}`)}`)
+  add(3, `link ${q(`WhatsApp ${formatPhoneForDisplay(content.whatsappNumber)} ${words.newTab}`)}`)
   add(2, `listitem: ${q(formatAddress())}`)
   if (footer.worksCoordinates) add(2, `listitem: ${q(footer.worksCoordinates)}`)
 

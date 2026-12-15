@@ -160,6 +160,7 @@ export function internalCamera(element: object | null | undefined): NearPlaneCam
 interface AdaptiveNearPlaneState {
   readOrbitRadius: () => number
   radius: number
+  lastOrbitRadius: number
 }
 
 const STATE = '__adaptiveNearPlane'
@@ -190,11 +191,16 @@ export function installAdaptiveNearPlane(
   if (marked[STATE]) {
     marked[STATE].readOrbitRadius = readOrbitRadius
     marked[STATE].radius = radius
+    marked[STATE].lastOrbitRadius = readOrbitRadius()
     camera.updateProjectionMatrix()
     return true
   }
 
-  const state: AdaptiveNearPlaneState = { readOrbitRadius, radius }
+  const state: AdaptiveNearPlaneState = {
+    readOrbitRadius,
+    radius,
+    lastOrbitRadius: Number.NaN,
+  }
   try {
     Object.defineProperty(camera, 'near', {
       configurable: true,
@@ -208,23 +214,30 @@ export function installAdaptiveNearPlane(
     return false
   }
 
+  state.lastOrbitRadius = readOrbitRadius()
   marked[STATE] = state
   camera.updateProjectionMatrix()
   return true
 }
 
 /**
- * Rebuild the camera's projection matrix so three.js re-reads the adaptive `near` getter.
+ * Rebuild the camera's projection matrix when the orbit radius has changed, so three.js
+ * re-reads the adaptive `near` getter without doing redundant projection work on pure
+ * orbit rotations.
  *
  * `model-viewer` only rebuilds the projection matrix on field-of-view changes, never on
- * radius-only moves (such as `resetRadius()` after a two-finger release). Calling this
- * on every `camera-change` keeps the projected near plane matched to the current orbit
- * radius instead of a stale one that can clip the garment or erode depth precision.
+ * radius-only moves (such as `resetRadius()` after a two-finger release). Comparing with
+ * `Object.is` skips unchanged radii (including repeated `NaN`) while rebuilding whenever
+ * the orbit radius actually moves.
  */
 export function refreshAdaptiveNearPlane(camera: NearPlaneCamera | null | undefined): boolean {
   if (!camera || typeof camera.updateProjectionMatrix !== 'function') return false
   const marked = camera as AdaptiveNearPlaneCamera
-  if (!marked[STATE]) return false
+  const state = marked[STATE]
+  if (!state) return false
+  const orbitRadius = state.readOrbitRadius()
+  if (Object.is(orbitRadius, state.lastOrbitRadius)) return false
+  state.lastOrbitRadius = orbitRadius
   camera.updateProjectionMatrix()
   return true
 }

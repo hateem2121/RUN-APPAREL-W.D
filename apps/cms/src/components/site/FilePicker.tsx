@@ -96,7 +96,7 @@ export function FilePicker() {
   return (
     <div className="inquiry-form__field">
       <span className="inquiry-form__label" aria-hidden="true">
-        Files
+        {ru ? 'Файлы' : 'Files'}
       </span>
       <input
         ref={input}

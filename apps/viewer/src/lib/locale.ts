@@ -1,6 +1,7 @@
 import {
   CHROME_EN,
   type ChromeWords,
+  type EnquiryContext,
   type Locale,
   localeOf,
   type SpecGroup,
@@ -39,6 +40,16 @@ export type RussianPack = {
   readonly productLineLabel: (path: string, english: string) => string
   /** The four spec groups with Russian headings and notes (`specNotes.ru.ts`). */
   readonly specGroups: (product: ViewerProduct) => SpecGroup[]
+  /** Russian mailto link builder (`contact.ru.ts`). */
+  readonly buildMailtoUrl: (email: string, ctx: EnquiryContext) => string
+  /** Russian WhatsApp link builder (`contact.ru.ts`). */
+  readonly buildWhatsAppUrl: (number: string, ctx: EnquiryContext) => string
+  /** Russian fallback context when the viewer cannot reach the CMS or is offline. */
+  readonly unreachableEnquiry: EnquiryContext
+  /** Russian fallback context when the viewer crashes. */
+  readonly crashedEnquiry: EnquiryContext
+  /** Russian fallback context when a QR tag points to an unavailable garment. */
+  readonly unavailableEnquiry: EnquiryContext
 }
 
 let pack: RussianPack | null = null

@@ -30,6 +30,7 @@ import { type Locale, ruPath } from '../../lib/locale'
 import { garmentPagesFor } from '../../lib/seo'
 import { breadcrumbJsonLd, faqJsonLd, productListJsonLd } from '../../lib/structuredData'
 import { ClientQuotes } from './ClientQuotes'
+import { ExternalContactLink } from './ExternalContactLink'
 import { FamilyHeroPicture } from './FamilyHeroPicture'
 import { GarmentGrid } from './GarmentGrid'
 import { JsonLd } from './JsonLd'
@@ -215,9 +216,14 @@ export function FamilyLanding({
         <Link className="btn btn--primary" href={inquiryHref}>
           {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
         </Link>
-        <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+        <ExternalContactLink
+          className="btn btn--ghost"
+          href={whatsappHref}
+          place="hero"
+          locale={locale}
+        >
           WhatsApp
-        </a>
+        </ExternalContactLink>
         {garments.length > 0 ? (
           <a className="btn btn--ghost" href="#garments">
             {t(locale, 'See products in 3D')}

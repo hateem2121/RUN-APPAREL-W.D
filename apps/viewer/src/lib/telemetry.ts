@@ -23,6 +23,10 @@ const ENDPOINT = `${API_BASE}/api/public/events`
 const MAX_ERRORS = 5
 const FLUSH_AT = 10
 const FLUSH_MS = 10_000
+/** Matches LIMITS.message in apps/cms/src/endpoints/events.ts. */
+const MAX_DIAGNOSTIC_MESSAGE = 500
+const DIAGNOSTIC_LEAD_KEYS = ['reason', 'module', 'available'] as const
+const DIAGNOSTIC_OMITTED_KEYS = new Set(['kind', 'product', 'variant'])
 
 interface QueuedEvent {
   type: 'analytics' | 'diagnostic' | 'error'
@@ -77,6 +81,34 @@ function modelTimingOf(detail: Record<string, string>): Pick<QueuedEvent, 'durat
   // `bytes` is omitted when the response had no content-length header; `metric()` leaves missing,
   // blank, or non-finite strings undefined so JSON.stringify omits them rather than sending 0.
   return { durationMs: metric(detail.durationMs), bytes: metric(detail.bytes) }
+}
+
+/**
+ * Serialize a `run:diagnostic` detail into a single CMS `message` string within 500 characters.
+ * Keeps `reason ?? module ?? available` as the lead text when non-empty and appends every other
+ * non-empty key beyond `kind`, `product`, and `variant` in deterministic sorted `key=value` order.
+ */
+function formatDiagnosticMessage(detail: Record<string, string>): string | undefined {
+  let leadKey: string | null = null
+  let leadValue: string | undefined
+  for (const key of DIAGNOSTIC_LEAD_KEYS) {
+    const value = detail[key]
+    if (value !== undefined && value.trim() !== '') {
+      leadKey = key
+      leadValue = value
+      break
+    }
+  }
+  const extras: string[] = []
+  for (const key of Object.keys(detail).sort()) {
+    if (DIAGNOSTIC_OMITTED_KEYS.has(key) || key === leadKey) continue
+    const value = detail[key]
+    if (value === undefined || value.trim() === '') continue
+    extras.push(`${key}=${value}`)
+  }
+  if (leadValue === undefined && extras.length === 0) return undefined
+  const combined = leadValue !== undefined ? [leadValue, ...extras].join('; ') : extras.join('; ')
+  return combined.slice(0, MAX_DIAGNOSTIC_MESSAGE)
 }
 
 function flush(): void {
@@ -179,14 +211,14 @@ export function initTelemetry(): () => void {
   }
   const onDiagnostic = (event: Event) => {
     const detail = (event as CustomEvent<Record<string, string>>).detail ?? {}
-    const { kind, product, variant, reason, module, available } = detail
+    const { kind, product, variant } = detail
     // Operational, not tracking — sent regardless of Do-Not-Track.
     enqueue({
       type: 'diagnostic',
       event: kind ?? 'diagnostic',
       product,
       variant,
-      message: reason ?? module ?? available,
+      message: formatDiagnosticMessage(detail),
     })
   }
   const onError = (event: ErrorEvent) =>

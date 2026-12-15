@@ -9,9 +9,11 @@ import {
   GSM_WORDS,
   measureError,
   readDecimal,
+  TOOL_CTA_WORDS,
   toolWords,
   YARN_WORDS,
 } from './guideTools'
+import { TOOL_CTA_WORDS_RU } from './guideTools.ru'
 
 /**
  * The draft's "Known answers" tables (C6 v2, owner approved 6 Nov 2026), every row. Each was
@@ -368,5 +370,10 @@ describe('in Russian', () => {
     expect(convertWeight('1000', 'oz')?.result).toBe(
       '1,000 ounces per square yard is 33,905.8 GSM.',
     )
+  })
+
+  it('keeps the calculator quote CTA copy localized in EN and RU', () => {
+    expect(TOOL_CTA_WORDS.quote).toBe('Request a quote')
+    expect(TOOL_CTA_WORDS_RU.quote).toMatch(/[А-яЁё]/)
   })
 })

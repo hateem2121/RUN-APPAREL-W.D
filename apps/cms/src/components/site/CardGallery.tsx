@@ -531,6 +531,16 @@ export function CardGallery({
     if (next.show === null) return
     setActive(next.show)
     want(next.show)
+    // Keep keyboard focus on the showing slide (as the dots' arrow keys do below): pressing
+    // ArrowRight scrolls the strip natively, which would otherwise clip the focused slide off
+    // screen, hide its `:focus-visible` ring, and make Enter open the previous colourway.
+    // `preventScroll: true` avoids interrupting native scroll-snap glides or vertical page scroll.
+    if (el.contains(document.activeElement)) {
+      const targetSlide = el.querySelectorAll('.card-gallery__slide')[next.show]
+      if (targetSlide instanceof HTMLElement && targetSlide !== document.activeElement) {
+        targetSlide.focus({ preventScroll: true })
+      }
+    }
   }
 
   /** The dye a press plays over the picture (see the header), and the canvas it is drawn on. */

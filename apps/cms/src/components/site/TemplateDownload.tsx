@@ -36,6 +36,7 @@ import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import { localHref } from '../../lib/i18n/localHref'
 import { useLocale } from '../../lib/i18n/uiClient'
 import { ruPath } from '../../lib/locale'
+import { ExternalContactLink } from './ExternalContactLink'
 import { FieldError } from './FieldError'
 
 /**
@@ -148,10 +149,13 @@ function Tick() {
 export function TemplateDownload({
   notice,
   template,
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   notice: TemplateNotice | null
   /** Which template this form gives (the guide's `download` block). */
   template: TemplateId
+  /** Live WhatsApp number from CMS site settings (falls back to default only if omitted). */
+  whatsappNumber?: string
 }) {
   const locale = useLocale()
   const WORDS = locale === 'ru' ? TEMPLATE_FORM_WORDS_RU : TEMPLATE_FORM_WORDS
@@ -162,6 +166,7 @@ export function TemplateDownload({
   const confirmation = useRef<HTMLDivElement>(null)
   const focusErrorId = useRef<string | null>(null)
   const inlineNoticeSeq = useRef(0)
+  const redirectTracked = useRef(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverInvalid, setServerInvalid] = useState<ReadonlySet<string>>(() => new Set())
   const [inlineNotice, setInlineNotice] = useState<{ notice: TemplateNotice; seq: number } | null>(
@@ -181,17 +186,25 @@ export function TemplateDownload({
     if (form.current) form.current.noValidate = true
   }, [])
 
-  // A refused or received post lands on its notice: focus it, and take the code out of the address
-  // after `load` (the contact form's arrival, `InquiryOutcome.tsx`, for the same reasons).
+  // A refused or received post lands on its notice: focus it, queue the key event once when
+  // received (before stripping `?sent=1`, matching `InquiryOutcome.tsx` so late-loading analytics
+  // scripts still receive it), and take the code out of the address after `load`.
   useEffect(() => {
     if (!notice) return
     problem.current?.focus()
+    if (notice.kind === 'ok' && !redirectTracked.current) {
+      redirectTracked.current = true
+      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
+        template,
+        stage: 'requested',
+      })
+    }
     const tidy = () =>
       window.history.replaceState(null, '', `${window.location.pathname}#${TEMPLATE_FORM_ID}`)
     if (document.readyState === 'complete') tidy()
     else window.addEventListener('load', tidy, { once: true })
     return () => window.removeEventListener('load', tidy)
-  }, [notice])
+  }, [notice, template])
 
   // Focus `#template-problem` after an inline server refusal without touching browser history.
   useEffect(() => {
@@ -415,13 +428,14 @@ export function TemplateDownload({
           <button className="btn btn--primary" type="submit" disabled={busy} aria-busy={busy}>
             {WORDS.button}
           </button>
-          <a
+          <ExternalContactLink
             className="btn btn--ghost"
-            href={`https://wa.me/${normalizeWhatsAppNumber(DEFAULT_SITE_SETTINGS.whatsappNumber)}`}
-            rel="noopener"
+            href={`https://wa.me/${normalizeWhatsAppNumber(whatsappNumber)}`}
+            place="template"
+            locale={locale}
           >
             {WORDS.whatsapp}
-          </a>
+          </ExternalContactLink>
         </div>
 
         <p className="template-form__notice">

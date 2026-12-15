@@ -1,3 +1,4 @@
+import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
 import { FAMILY_PAGE_ACTION } from '../../lib/familyPages'
@@ -45,9 +46,14 @@ export function SiteClosing({
     </Link>
   ) : null
   const whatsapp = whatsappHref ? (
-    <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+    <ExternalContactLink
+      className="btn btn--ghost"
+      href={whatsappHref}
+      place="closing"
+      locale={locale}
+    >
       {t(locale, 'WhatsApp us')}
-    </a>
+    </ExternalContactLink>
   ) : null
   if (locale === 'ru') {
     return (
