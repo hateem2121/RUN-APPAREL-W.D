@@ -3057,9 +3057,6 @@ summary.spec-item__row:focus-visible {
    `min-height: 500.02px` so short landscape (640x360) and 400% zoom (320x256) rules in base.css
    remain untouched. */
 @media (min-height: 500.02px) {
-  .consent {
-    transition: bottom var(--fast) var(--ease);
-  }
   :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent {
     bottom: var(--action-bar-h);
     padding-bottom: 8px;
