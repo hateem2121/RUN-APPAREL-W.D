@@ -54,6 +54,29 @@ export const RU_GLOSSARY_FILTER = {
     `${shown} из ${total} ${new Intl.PluralRules('ru').select(total) === 'one' ? 'термина' : 'терминов'}`,
 }
 
+/** The products catalogue's search and quick-type filter bar (CatalogFilter, a client island). */
+export const RU_CATALOG_FILTER = {
+  label: 'Фильтр изделий',
+  placeholder: 'Название, код, ткань или цвет',
+  clear: 'Очистить поиск',
+  reset: 'Сбросить фильтры',
+  empty: 'По этому запросу изделий не найдено.',
+  chipsLabel: 'Фильтр по типу изделия',
+  all: 'Все',
+  count: (shown: number, total: number) =>
+    `${shown} из ${total} ${new Intl.PluralRules('ru').select(total) === 'one' ? 'изделия' : 'изделий'}`,
+  chips: {
+    jackets: 'Куртки',
+    fleece: 'Флис',
+    jerseys: 'Джерси',
+    tops: 'Топы и футболки',
+    hoodies: 'Худи',
+    tights: 'Легинсы и бра',
+    tracksuits: 'Костюмы',
+    balls: 'Мячи',
+  } as Readonly<Record<string, string>>,
+}
+
 /**
  * The product card's colour buttons (CardGallery, a client island). Each label carries the
  * garment's or colour's own name, which stays as the CMS has it.

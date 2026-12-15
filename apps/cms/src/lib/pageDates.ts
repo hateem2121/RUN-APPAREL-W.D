@@ -120,12 +120,11 @@ const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
 const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
 
 /**
- * Buyer-page internal linking (#779) and ExternalContactLink hero WhatsApp CTA (#769,
- * `EXTERNAL_CONTACT_BUYER_MERGED`, 2026-12-14T22:16:41+05:00) merged with non-activewear buyer
- * pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
- * (`NON_ACTIVEWEAR_SEO_FAQS`, 2026-12-15T08:40:27+05:00). Measured `Asia/Karachi` time from `date`.
+ * Progressive /products filter bar, compact mobile/touch cards, family radio filters, and clear
+ * `.makes-link` rows (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced
+ * `NON_ACTIVEWEAR_SEO_FAQS_MERGED` (2026-12-15T13:05:54+05:00).
  */
-const NON_ACTIVEWEAR_SEO_FAQS_MERGED = '2026-12-15T13:05:54+05:00'
+const CATALOG_FILTER_AND_FAMILY_LINKS = '2026-12-15T18:48:12+05:00'
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
  * carries the exact commit time its Russian copy last changed).
@@ -160,62 +159,57 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
   '/products': page(
-    '2026-12-15T10:35:35+05:00',
-    '71db4c8393d3',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    '12ff88a9e885',
     HUB_JSONLD_AND_VIDEO_STILLS,
     '67eafedaff58',
   ),
-  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
-  // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
-  // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
-  // 2026-12-15T08:40:27+05:00). Before: `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00,
-  // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
-  // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
-  // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
+  // 15 Dec 2026: progressive /products filter bar, compact mobile/touch cards, family radio
+  // filters, and clear `.makes-link` rows (`CATALOG_FILTER_AND_FAMILY_LINKS`). Before:
+  // `NON_ACTIVEWEAR_SEO_FAQS_MERGED` (2026-12-15T13:05:54+05:00), `EXTERNAL_CONTACT_BUYER_MERGED`
+  // (2026-12-14T22:16:41+05:00, #769), `NON_ACTIVEWEAR_SEO_FAQS` (2026-12-15T08:40:27+05:00),
+  // `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00, #779), `BUYER_PAGE_LINKING`
+  // (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING` (2026-12-14T16:19:50+00:00).
   '/custom-teamwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '7e02efc19c83',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    'ad5d7885c474',
     NON_ACTIVEWEAR_SEO_FAQS,
     'ccaabadb2e29',
   ),
-  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
-  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
-  // buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`, #779) with #759 EN/RU activewear
-  // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
-  // #759 commit c915a173, then #779 commit 98f093a9).
+  // 15 Dec 2026: updated with `CATALOG_FILTER_AND_FAMILY_LINKS` after `NON_ACTIVEWEAR_SEO_FAQS_MERGED`.
   '/custom-activewear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'd744d9d62cdb',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    '8051eeb3530a',
     NON_ACTIVEWEAR_SEO_FAQS,
     '690c583de620',
   ),
   '/custom-outerwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '744bfbe70eb0',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    'd14552392d76',
     NON_ACTIVEWEAR_SEO_FAQS,
     '24450e39217e',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'c4d3f5fc8c14',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    '1d0bb692f225',
     NON_ACTIVEWEAR_SEO_FAQS,
     '57544659f50e',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '09c90b182418',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    'a5af6bc5ee31',
     NON_ACTIVEWEAR_SEO_FAQS,
     '6a03a01f7663',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '488a5352bc9e',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    'e1299ca17555',
     NON_ACTIVEWEAR_SEO_FAQS,
     '43184fe70279',
   ),
   '/custom-football-kit-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'f59f9f7f1d67',
+    CATALOG_FILTER_AND_FAMILY_LINKS,
+    '2a5476ed6510',
     NON_ACTIVEWEAR_SEO_FAQS,
     '9c59894d60af',
   ),

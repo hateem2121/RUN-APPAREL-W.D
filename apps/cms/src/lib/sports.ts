@@ -40,9 +40,38 @@ export const TEAMWEAR_SPORTS: readonly Sport[] = [
   },
 ]
 
-/** The families divided by sport: Teamwear alone (Q44). */
-const SPORTS_BY_FAMILY: Readonly<Record<string, readonly Sport[]>> = {
+export const SPORTSWEAR_GROUPS: readonly Sport[] = [
+  { key: 'sets-bras', label: 'Bras & sets', words: /\b(?:bra|set)\b/i },
+  { key: 'tights', label: 'Tights', words: /\btights\b/i },
+  { key: 'layers', label: 'Vests & tracksuits', words: /\b(?:vest|tracksuit)\b/i },
+  {
+    key: 'tops',
+    label: 'Tops & shirts',
+    words: /\b(?:top|shirt|jersey|pullover|tee|sweatshirt)\b/i,
+  },
+]
+
+export const CASUAL_WEAR_GROUPS: readonly Sport[] = [
+  { key: 'hoodies-fleece', label: 'Hoodies & fleece', words: /\b(?:hoodie|fleece|sweatshirt)\b/i },
+  { key: 'tees', label: 'T-shirts', words: /\b(?:t-shirt|tee)\b/i },
+  { key: 'polos', label: 'Polos', words: /\bpolo\b/i },
+  { key: 'tracksuits', label: 'Tracksuits', words: /\btracksuit\b/i },
+]
+
+export const OUTERWEAR_GROUPS: readonly Sport[] = [
+  { key: 'softshell', label: 'Softshell', words: /\b(?:softshell|commuter)\b/i },
+  { key: 'windbreakers', label: 'Windbreakers', words: /\bwindbreaker\b/i },
+  { key: 'fleece', label: 'Fleece', words: /\b(?:fleece|sherpa)\b/i },
+  { key: 'puffer', label: 'Puffer', words: /\bpuffer\b/i },
+  { key: 'leather', label: 'Leather', words: /\bleather\b/i },
+]
+
+/** The families divided by CSS-only radio filter groups (`GarmentGrid.tsx`). */
+export const SPORTS_BY_FAMILY: Readonly<Record<string, readonly Sport[]>> = {
   'teamwear-uniforms': TEAMWEAR_SPORTS,
+  sportswear: SPORTSWEAR_GROUPS,
+  'casual-wear': CASUAL_WEAR_GROUPS,
+  outerwear: OUTERWEAR_GROUPS,
 }
 
 /** The sports a family's garments are listed under; none for a family the owner has not divided. */

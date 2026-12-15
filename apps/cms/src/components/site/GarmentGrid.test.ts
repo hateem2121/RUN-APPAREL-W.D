@@ -106,11 +106,30 @@ describe('the Teamwear page draws a button per sport (polish S7)', () => {
   })
 })
 
-describe('no buttons where they would divide nothing', () => {
-  it('a family the owner did not divide: the list alone', () => {
+describe('garment type radio filters on Sportswear, Casual Wear, and Outerwear', () => {
+  it('draws a "Garment type" radio group for Sportswear when two or more groups have garments', () => {
     const html = draw('sportswear', [
-      card('n001', "Men's Training Tee"),
-      card('n002', 'Soccer Jersey'),
+      card('sw-1', "Women's Yoga Set"),
+      card('sw-2', 'Compression Tights'),
+      card('sw-3', 'Running Vest'),
+    ])
+    expect(html).toMatch(
+      /<fieldset class="sport-filter"><legend class="visually-hidden">Garment type<\/legend>/,
+    )
+    expect(radios(html).map((input) => input.match(/value="([^"]*)"/)?.[1])).toEqual([
+      'all',
+      'sets-bras',
+      'tights',
+      'layers',
+    ])
+  })
+})
+
+describe('no buttons where they would divide nothing', () => {
+  it('an undivided family (Sports Accessories): the list alone', () => {
+    const html = draw('sports-accessories', [
+      card('n001', 'Match Soccer Ball'),
+      card('n002', 'Training Gym Bag'),
     ])
     expect(html).toMatch(/^<ul class="product-grid">/)
     expect(radios(html)).toEqual([])

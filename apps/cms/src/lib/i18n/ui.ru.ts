@@ -48,6 +48,7 @@ export const UI_RU: Readonly<Record<string, string>> = {
   Email: 'Написать на',
   'Other ranges': 'Другие направления',
   Sport: 'Вид спорта',
+  'Garment type': 'Тип изделия',
   All: 'Все',
   '[ FAQ ]': '[ Вопросы и ответы ]',
   'More detail': 'Подробнее',

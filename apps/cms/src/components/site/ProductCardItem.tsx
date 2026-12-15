@@ -1,4 +1,5 @@
 import { nameSegments } from '../../lib/cardName'
+import { catalogFilterTags, catalogSearchText } from '../../lib/catalogFilter'
 import type { ProductCard } from '../../lib/content'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
 import { resolveLocalizedText } from '../../lib/i18n/langAttr'
@@ -46,6 +47,7 @@ export function ProductCardItem({
   belowHero,
   heading: Heading = 'h2',
   place,
+  searchable,
   locale = 'en',
 }: {
   product: ProductCard
@@ -54,6 +56,8 @@ export function ProductCardItem({
   belowHero?: boolean
   heading?: 'h2' | 'h3'
   place?: SportPlace
+  /** Emit `data-search` / `data-filter-tags` for the progressive `/products` filter bar. */
+  searchable?: boolean
   /** Russian section (2026-11-15): the family name and the cue in Russian; the CMS words stay. */
   locale?: Locale
 }) {
@@ -68,12 +72,15 @@ export function ProductCardItem({
     product.shortDescription ?? '',
     russianDescription(product.slug, product.shortDescription),
   )
+  const filterTags = searchable ? catalogFilterTags(product) : []
   return (
     <li
       className="product-card"
       data-sport={place?.sport ?? undefined}
       data-cut={place?.cut.length ? place.cut.join(' ') : undefined}
       data-lie={place?.lie ? '' : undefined}
+      data-search={searchable ? catalogSearchText(product) : undefined}
+      data-filter-tags={searchable && filterTags.length ? filterTags.join(' ') : undefined}
     >
       <CardGallery
         productSlug={product.slug}

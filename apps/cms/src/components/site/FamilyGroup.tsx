@@ -16,6 +16,8 @@ type FamilyGroupProps = {
   start: number
   /** Cards sit below a full-bleed hero, so every card poster loads lazily behind the hero still. */
   belowHero?: boolean
+  /** Emit `data-search` / `data-filter-tags` on each card for `CatalogFilter` on `/products`. */
+  searchable?: boolean
   /** Russian section (2026-11-15): the family's name and the group's words in Russian. */
   locale?: Locale
 }
@@ -36,6 +38,7 @@ export function FamilyGroup({
   soon,
   start,
   belowHero,
+  searchable,
   locale = 'en',
 }: FamilyGroupProps) {
   const name = locale === 'ru' ? (FAMILY_NAMES_RU[entry.name] ?? entry.name) : entry.name
@@ -81,6 +84,7 @@ export function FamilyGroup({
               index={start + index}
               belowHero={belowHero}
               heading="h3"
+              searchable={searchable}
               locale={locale}
             />
           ))}

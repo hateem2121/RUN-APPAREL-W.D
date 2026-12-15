@@ -180,9 +180,8 @@ test.describe('a phone: one sideways ticket a row (M1)', () => {
         expect(dots.bottom, 'the dots run past the ticket').toBeLessThanOrEqual(box.bottom + 0.5)
       }
       const first = cards(page).first()
-      // Out of sight, not out of reach: a screen reader still has every word (the visually-hidden
-      // technique, not opacity, which scripts/contrast-rules.mjs would read as 1:1). The caption is
-      // the opening part's: each picture link carries its own, hidden on every screen.
+      // Compact mobile cards visibly show product code, ViewerCue, and active colour name while
+      // keeping the long description visually hidden for screen readers.
       for (const selector of [
         '.product-card__meta',
         '.product-card__more .viewer-cue',
@@ -197,9 +196,23 @@ test.describe('a phone: one sideways ticket a row (M1)', () => {
             opacity: getComputedStyle(el).opacity,
           }
         })
-        expect(seen.width * seen.height, `${selector} is on show`).toBeLessThanOrEqual(1)
+        expect(seen.width * seen.height, `${selector} should be visible on mobile`).toBeGreaterThan(
+          1,
+        )
         expect(seen.text, `${selector} lost its words`).not.toBe('')
         expect(seen.opacity, `${selector} is hidden by opacity`).toBe('1')
+      }
+      const desc = first.locator('.product-card__desc')
+      if ((await desc.count()) > 0) {
+        const seen = await desc.evaluate((el) => {
+          const { width, height } = el.getBoundingClientRect()
+          return { width, height, opacity: getComputedStyle(el).opacity }
+        })
+        expect(
+          seen.width * seen.height,
+          '.product-card__desc should stay hidden on mobile',
+        ).toBeLessThanOrEqual(1)
+        expect(seen.opacity).toBe('1')
       }
       await expect(first.locator('.product-card__link')).toHaveAccessibleName(/Opens the 3D viewer/)
       expect(
@@ -653,11 +666,26 @@ test('a touch screen as wide as a computer never opens a ticket', async ({
     await first.hover()
     await page.waitForTimeout(400)
     expect(await rise(first)).toBe(0)
-    expect(
-      await first
-        .locator('.product-card__more')
-        .evaluate((el) => el.getBoundingClientRect().height),
-    ).toBeLessThanOrEqual(0.5)
+    for (const selector of [
+      '.product-card__meta',
+      '.product-card__more .viewer-cue',
+      '.card-gallery__colour',
+    ]) {
+      const area = await first
+        .locator(selector)
+        .evaluate((el) => el.getBoundingClientRect().width * el.getBoundingClientRect().height)
+      expect(area, `${selector} should be visible on touch-only viewports`).toBeGreaterThan(1)
+    }
+    const desc = first.locator('.product-card__desc')
+    if ((await desc.count()) > 0) {
+      const area = await desc.evaluate(
+        (el) => el.getBoundingClientRect().width * el.getBoundingClientRect().height,
+      )
+      expect(
+        area,
+        '.product-card__desc should stay hidden on touch-only viewports',
+      ).toBeLessThanOrEqual(1)
+    }
   } finally {
     await context.close()
   }

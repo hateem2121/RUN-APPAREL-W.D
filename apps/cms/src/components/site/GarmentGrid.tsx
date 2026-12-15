@@ -60,22 +60,31 @@ export function GarmentGrid({
     )
   return (
     <div className="sport-scope">
-      <SportFilter counts={counts} total={garments.length} locale={locale} />
+      <SportFilter
+        counts={counts}
+        total={garments.length}
+        locale={locale}
+        legend={
+          family.slug === 'teamwear-uniforms' ? t(locale, 'Sport') : t(locale, 'Garment type')
+        }
+      />
       {grid}
       <TicketDismiss />
     </div>
   )
 }
 
-/** The sport buttons: one radio group, "All" first, then the owner's order (`TEAMWEAR_SPORTS`). */
+/** The sport / garment-type buttons: one radio group, "All" first, then the configured order. */
 function SportFilter({
   counts,
   total,
   locale,
+  legend,
 }: {
   counts: ReadonlyArray<{ sport: Sport; count: number }>
   total: number
   locale: Locale
+  legend: string
 }) {
   const chip = (value: string, label: string, count: number) => (
     <label key={value} className="filter-chip sport-filter__chip">
@@ -92,7 +101,7 @@ function SportFilter({
   )
   return (
     <fieldset className="sport-filter">
-      <legend className="visually-hidden">{t(locale, 'Sport')}</legend>
+      <legend className="visually-hidden">{legend}</legend>
       <div className="filter-bar filter-bar--scroll">
         {chip('all', t(locale, 'All'), total)}
         {counts.map(({ sport, count }) =>

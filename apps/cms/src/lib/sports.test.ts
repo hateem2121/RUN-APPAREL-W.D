@@ -3,7 +3,17 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { LIVE_TEAMWEAR } from '../../e2e/fixtures/teamwear'
 import { FAMILIES } from './families'
-import { sportCounts, sportOf, sportPlaces, sportsFor, TEAMWEAR_SPORTS } from './sports'
+import {
+  CASUAL_WEAR_GROUPS,
+  OUTERWEAR_GROUPS,
+  SPORTS_BY_FAMILY,
+  SPORTSWEAR_GROUPS,
+  sportCounts,
+  sportOf,
+  sportPlaces,
+  sportsFor,
+  TEAMWEAR_SPORTS,
+} from './sports'
 
 /**
  * Polish S7, the owner's answer Q44 (2026-10-04): Teamwear's 19 garments under six sports, with a
@@ -54,11 +64,12 @@ describe('Teamwear’s garments under the owner’s six sports (Q44)', () => {
     expect(sportOf('Soccer Training Top', TEAMWEAR_SPORTS)?.key).toBe('soccer')
   })
 
-  it('only Teamwear is divided by sport', () => {
+  it('divides Teamwear, Sportswear, Casual Wear, and Outerwear, leaving Sports Accessories undivided', () => {
     expect(sportsFor(family('teamwear-uniforms'))).toBe(TEAMWEAR_SPORTS)
-    for (const entry of FAMILIES.filter(({ slug }) => slug !== 'teamwear-uniforms')) {
-      expect(sportsFor(entry), entry.slug).toEqual([])
-    }
+    expect(sportsFor(family('sportswear'))).toBe(SPORTSWEAR_GROUPS)
+    expect(sportsFor(family('casual-wear'))).toBe(CASUAL_WEAR_GROUPS)
+    expect(sportsFor(family('outerwear'))).toBe(OUTERWEAR_GROUPS)
+    expect(sportsFor(family('sports-accessories'))).toEqual([])
   })
 })
 
@@ -109,8 +120,10 @@ describe('site.css shows each sport’s cards alone', () => {
       `.sport-scope:has(.sport-filter__input[value="${key}"]:checked) .product-grid > .product-card:not([data-sport="${key}"])`,
     )
 
-  it('one rule hides the other sports’ cards, for every sport', () => {
-    for (const sport of TEAMWEAR_SPORTS) expect(hides(sport.key), sport.key).toBe(true)
+  it('one rule hides the other sports’ cards, for every group across all divided families', () => {
+    for (const groups of Object.values(SPORTS_BY_FAMILY)) {
+      for (const sport of groups) expect(hides(sport.key), sport.key).toBe(true)
+    }
   })
 
   // NEGATIVE CONTROL: the check does not pass for a sport the stylesheet does not name.

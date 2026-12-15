@@ -293,10 +293,15 @@ export function FamilyLanding({
               )
               return href ? (
                 <a key={entry.group} className="makes-link" href={href}>
-                  {words}
+                  <div className="makes-link__body">{words}</div>
+                  <span className="makes-link__arrow" aria-hidden="true">
+                    {href.startsWith('http') ? '\u{2197}\u{FE0E}' : '→'}
+                  </span>
                 </a>
               ) : (
-                <div key={entry.group}>{words}</div>
+                <div key={entry.group} className="makes-plain">
+                  {words}
+                </div>
               )
             })}
           </div>

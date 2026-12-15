@@ -5,6 +5,7 @@
 import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
+import { CatalogFilter } from './CatalogFilter'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
@@ -13,6 +14,7 @@ import { FamilyChips } from './FamilyChips'
 import { FamilyGroup } from './FamilyGroup'
 import { ProductsFilmHero } from './ProductsFilm'
 import { TicketDismiss } from './TicketDismiss'
+import { availableCatalogChips } from '../../lib/catalogFilter'
 import { getProductCards, getSiteSettings, type ProductCard } from '../../lib/content'
 import { FAMILIES } from '../../lib/families'
 import { familyFilterForward, familyIsSoon, familyPageFor } from '../../lib/familyPages'
@@ -185,6 +187,7 @@ export async function ProductsPageView({
             <>
               {/* Plain links to the groups below, one sideways-scrolling row on a phone (VA-42). */}
               <FamilyChips groups={groups} locale={locale} />
+              <CatalogFilter total={all.length} chips={availableCatalogChips(all)} />
 
               {groups.map(({ family: entry, page, products, soon, start }) => (
                 <FamilyGroup
@@ -195,6 +198,7 @@ export async function ProductsPageView({
                   soon={soon}
                   start={start}
                   belowHero
+                  searchable
                   locale={locale}
                 />
               ))}
@@ -208,6 +212,7 @@ export async function ProductsPageView({
                       index={first + index}
                       belowHero
                       heading="h3"
+                      searchable
                       locale={locale}
                     />
                   ))}

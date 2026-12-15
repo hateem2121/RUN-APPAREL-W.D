@@ -9,8 +9,199 @@
  * §6 lists, motion inside the site's guards. The style tests read this file beside site.css.
  */
 
-.gallery-group + .gallery-group {
+.gallery-group:not([hidden]) ~ .gallery-group:not([hidden]) {
   margin-block-start: 64px;
+}
+
+/* ------------------------------------------------------- progressive /products filter bar */
+
+.catalog-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-end: 24px;
+}
+
+.catalog-filter:not([data-ready]) {
+  visibility: hidden;
+}
+
+@media (scripting: none) {
+  .catalog-filter {
+    display: none;
+  }
+}
+
+.catalog-filter__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.catalog-filter__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.catalog-filter__count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-snug);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.catalog-filter__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-inline-size: 32rem;
+}
+
+.catalog-filter__input {
+  width: 100%;
+  min-height: var(--target-min);
+  padding: 8px var(--target-min) 8px 16px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+}
+
+.catalog-filter__clear {
+  position: absolute;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-card-title);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catalog-filter__clear:hover {
+    color: var(--text);
+  }
+}
+
+.catalog-filter__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catalog-filter__chip {
+  cursor: pointer;
+}
+
+.catalog-filter__chip[aria-pressed="true"] {
+  background: var(--volt);
+  border-color: var(--volt);
+  color: var(--ink);
+}
+
+@media (max-width: 559px) {
+  .site-section:has(.catalog-filter) {
+    padding-block-start: 8px;
+  }
+
+  .site-section:has(.catalog-filter) .filter-bar--scroll {
+    margin-block-end: 4px;
+  }
+
+  .site-section:has(.catalog-filter) .product-grid {
+    margin-block-start: 4px;
+  }
+
+  .catalog-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
+    margin-block-end: 4px;
+  }
+
+  .catalog-filter__top {
+    display: contents;
+  }
+
+  .catalog-filter__label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .catalog-filter__search {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .catalog-filter__count {
+    grid-column: 2;
+    grid-row: 1;
+    white-space: nowrap;
+  }
+
+  .catalog-filter__chips {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: calc(var(--site-gutter) * -1);
+    padding-block: 4px;
+    padding-inline: var(--site-gutter);
+    scroll-padding-inline: var(--site-gutter);
+  }
+
+  .catalog-filter__chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .catalog-filter__chips .catalog-filter__chip {
+    flex: 0 0 auto;
+  }
+
+  .catalog-filter__empty {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+.catalog-filter__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 35.508em;
+  margin-block: 24px;
+  margin-inline: auto;
+  padding: 24px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-panel);
+  text-align: center;
+  color: var(--muted);
+}
+
+.catalog-filter__empty p {
+  margin: 0;
 }
 
 .gallery-group__head {
@@ -907,19 +1098,29 @@
     grid-area: 2 / 2;
   }
 
-  /* Out of the name band's flow, so the band ends at the name. */
+  /* Compact mobile metadata: show productCode, ViewerCue, and active colour name; keep description & redundant family name visually hidden. */
   .product-card__more {
-    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
-  .product-card__more > *,
-  .card-gallery__colour {
+  .product-card__more > * {
+    margin: 0;
+  }
+
+  .product-card__desc,
+  .product-card__meta > span + span {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  .card-gallery__colour {
+    padding-inline: 8px;
   }
 }
 
@@ -1024,6 +1225,45 @@
   .product-card:has(:focus-visible):not([data-dismissed]) {
     --ticket-open: 1;
     --ticket-wait: 0s;
+  }
+}
+
+/*
+ * Touch-only viewports at tablet width and above cannot hover to open the ticket, so reveal the
+ * compact metadata line (product code, active colour name, and ViewerCue) inline without rising.
+ */
+@media (min-width: 560px) and (hover: none) {
+  .product-card {
+    --ticket-rise-to: 0px;
+  }
+
+  .product-card__more {
+    position: static;
+    block-size: auto;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .product-card__more > * {
+    opacity: 1;
+    translate: none;
+  }
+
+  .product-card__desc,
+  .product-card__meta > span + span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .card-gallery__colour {
+    position: static;
+    flex: 1 0 100%;
+    padding-inline: 14px;
+    opacity: 1;
   }
 }
 
@@ -1253,7 +1493,46 @@
   > .product-card:not([data-sport="training"]),
 .sport-scope:has(.sport-filter__input[value="water-sports"]:checked)
   .product-grid
-  > .product-card:not([data-sport="water-sports"]) {
+  > .product-card:not([data-sport="water-sports"]),
+.sport-scope:has(.sport-filter__input[value="sets-bras"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="sets-bras"]),
+.sport-scope:has(.sport-filter__input[value="tights"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="tights"]),
+.sport-scope:has(.sport-filter__input[value="layers"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="layers"]),
+.sport-scope:has(.sport-filter__input[value="tops"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="tops"]),
+.sport-scope:has(.sport-filter__input[value="hoodies-fleece"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="hoodies-fleece"]),
+.sport-scope:has(.sport-filter__input[value="tees"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="tees"]),
+.sport-scope:has(.sport-filter__input[value="polos"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="polos"]),
+.sport-scope:has(.sport-filter__input[value="tracksuits"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="tracksuits"]),
+.sport-scope:has(.sport-filter__input[value="softshell"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="softshell"]),
+.sport-scope:has(.sport-filter__input[value="windbreakers"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="windbreakers"]),
+.sport-scope:has(.sport-filter__input[value="fleece"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="fleece"]),
+.sport-scope:has(.sport-filter__input[value="puffer"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="puffer"]),
+.sport-scope:has(.sport-filter__input[value="leather"]:checked)
+  .product-grid
+  > .product-card:not([data-sport="leather"]) {
   display: none;
 }
 
@@ -1322,21 +1601,42 @@
 }
 
 .makes-link {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   min-height: var(--target-min);
   color: inherit;
   text-decoration: none;
 }
 
+.makes-link__body {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.makes-link__arrow {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition:
+    translate var(--instant) var(--ease),
+    color var(--ui) var(--ease);
+}
+
 .makes-link p {
   text-decoration: underline;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--line-control);
   text-underline-offset: 3px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .makes-link:hover p {
     text-decoration-color: currentColor;
+  }
+
+  .makes-link:hover .makes-link__arrow {
+    color: var(--headline);
+    translate: 4px 0;
   }
 }
 
@@ -1352,7 +1652,8 @@
     border: 1px solid CanvasText;
   }
 
-  .sport-filter__chip:has(.sport-filter__input:checked) {
+  .sport-filter__chip:has(.sport-filter__input:checked),
+  .catalog-filter__chip[aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
@@ -1413,6 +1714,10 @@
 }
 
 @media print {
+  .catalog-filter {
+    display: none;
+  }
+
   .product-card,
   .site-empty {
     break-inside: avoid;

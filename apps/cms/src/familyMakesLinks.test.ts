@@ -72,27 +72,34 @@ describe('a line naming one garment opens that garment', () => {
     const outerwear = familyName('outerwear')
     const html = makesSection([card('r-alj', outerwear), card('r-pps', outerwear, 'maroon')])
     expect(html).toMatch(
-      /<a class="makes-link" href="https:\/\/wear-run\.com\/products\/r-pps\/maroon"><h3[^>]*>Fleece<\/h3><p>Sherpa fleece jackets\.<\/p><\/a>/,
+      /<a class="makes-link" href="https:\/\/wear-run\.com\/products\/r-pps\/maroon"><div class="makes-link__body"><h3[^>]*>Fleece<\/h3><p>Sherpa fleece jackets\.<\/p><\/div><span class="makes-link__arrow" aria-hidden="true">↗︎<\/span><\/a>/,
     )
   })
 
   it('falls back to the cards below when the page does not list that garment', () => {
     const html = makesSection([card('r-alj', familyName('outerwear'))])
     expect(html).not.toContain('/products/r-pps/')
-    expect(html).toMatch(/<a class="makes-link" href="#garments"><h3[^>]*>Fleece<\/h3>/)
+    expect(html).toMatch(
+      /<a class="makes-link" href="#garments"><div class="makes-link__body"><h3[^>]*>Fleece<\/h3>/,
+    )
+    expect(html).toContain('<span class="makes-link__arrow" aria-hidden="true">→</span>')
   })
 })
 
 describe('a line naming several garments jumps to the cards below', () => {
   it('"Softshell" jumps to #garments', () => {
     const html = makesSection([card('r-alj', familyName('outerwear'))])
-    expect(html).toMatch(/<a class="makes-link" href="#garments"><h3[^>]*>Softshell<\/h3>/)
+    expect(html).toMatch(
+      /<a class="makes-link" href="#garments"><div class="makes-link__body"><h3[^>]*>Softshell<\/h3>/,
+    )
   })
 
   it('draws no link at all when the page draws no garments', () => {
     const html = makesSection([])
     expect(html).toContain('Sherpa fleece jackets.')
+    expect(html).toContain('class="makes-plain"')
     expect(html).not.toContain('makes-link')
+    expect(html).not.toContain('makes-link__arrow')
     expect(html).not.toContain('#garments')
   })
 })
