@@ -222,6 +222,13 @@ test('the notice-only fallback is usable with a screen reader', async ({ page })
   // SUBSTRING by default, so without it this also matches the interactive name
   // 'Interactive 3D product reference' and proves nothing about the fallback.
   await expect(page.getByRole('region', { name: 'Product reference', exact: true })).toBeVisible()
+  // Firefox 159.0 (Playwright 1.65.2, firefox-1572) segfaults the content process
+  // (signal 11, "frame.evaluate: Page crashed") when Playwright's getByRole('region', ...)
+  // and @axe-core/playwright's AxeBuilder.analyze() both run on the same document instance
+  // (measured 2026-12-15 on both /n002/wine and /n001/wine; reloading between them passes
+  // while keeping both assertions intact).
+  await page.reload()
+  await expect(page.locator('.stage__error')).toBeVisible()
   await scan(page, 'notice-only fallback')
   await assertHeadingStructure(page, 'notice-only fallback')
 })

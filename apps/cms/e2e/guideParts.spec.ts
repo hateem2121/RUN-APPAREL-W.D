@@ -394,7 +394,14 @@ test.describe('the Russian list of guides: a headline that does not jump', () =>
   test('its headline uses the fonts that never swap', async ({ page }) => {
     await open(page, '/ru/guides', 1440)
     const family = await headlineFont(page)
-    expect(family.startsWith('"Archivo Optional"'), family).toBe(true)
+    // Firefox 159.0 (Playwright 1.65.2) omits quotes around multi-word font-family idents in
+    // getComputedStyle().fontFamily ("Archivo Optional, ..."), while Chromium/WebKit still quote
+    // them ('"Archivo Optional", ...'). Check the first family name either way.
+    const firstFamily = family
+      .split(',')[0]
+      ?.trim()
+      .replace(/^["']|["']$/g, '')
+    expect(firstFamily, family).toBe('Archivo Optional')
     // ⚠️ Not the swapping family anywhere in the stack: a face that missed the first paint would
     // fall through to it and jump after all (site.css, "Archivo Optional").
     expect(family).not.toContain('Archivo Variable')
