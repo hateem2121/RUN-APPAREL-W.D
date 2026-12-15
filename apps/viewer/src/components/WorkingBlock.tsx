@@ -7,6 +7,8 @@ import { createTimeLeft } from '../lib/timeLeft'
 import { LoomMark } from './LoomMark'
 import { words } from '../lib/words'
 
+export type WorkingBlockExitReason = 'ready' | 'fallback' | 'hd_toggle' | 'unmount'
+
 interface WorkingBlockProps {
   phase: LoadPhase
   percent: number | null
@@ -15,6 +17,8 @@ interface WorkingBlockProps {
   reduceMotion: boolean
   /** "Download stopped, trying again", when it did. */
   retryNote: string | null
+  /** Why the loader is leaving, updated by Stage right before unmounting WorkingBlock. */
+  exitReasonRef?: { readonly current: WorkingBlockExitReason }
 }
 
 /**
@@ -35,9 +39,12 @@ export function WorkingBlock({
   bytesTotal,
   reduceMotion,
   retryNote,
+  exitReasonRef,
 }: WorkingBlockProps) {
   const ref = useRef<HTMLDivElement>(null)
   const clock = useRef(createTimeLeft(words().timeLeft))
+  const latestExitReasonRef = useRef(exitReasonRef)
+  latestExitReasonRef.current = exitReasonRef
   const [waking, setWaking] = useState(false)
   const [resting, setResting] = useState(false)
 
@@ -49,7 +56,7 @@ export function WorkingBlock({
         window as unknown as TrackerWindow,
         'model_3d',
         performance.now() - shownFrom,
-        'ended',
+        latestExitReasonRef.current?.current ?? 'unmount',
       )
   }, [])
 
