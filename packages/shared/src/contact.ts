@@ -137,3 +137,48 @@ export function buildWhatsAppUrl(number: string, ctx: EnquiryContext): string {
   const text = encodeURIComponent(buildEnquiryBody(ctx))
   return `https://wa.me/${digits}?text=${text}`
 }
+
+/**
+ * Typed context for localized WhatsApp prefill links across the website and viewer footers.
+ *
+ * ⚠️ Keep English and Russian message builders split (`contact.ts` vs `contact.ru.ts`) so the
+ * English 3D viewer bundle never downloads Cyrillic strings (`contact.test.ts` and
+ * `apps/viewer/e2e/russian.spec.ts` enforce this).
+ */
+export type WhatsAppContext =
+  | { kind: 'garment'; garment: EnquiryContext }
+  | { kind: 'family'; name: string }
+  | { kind: 'guide'; title: string }
+  | { kind: 'template'; name: string }
+  | { kind: 'page'; path: string }
+  | { kind: 'general' }
+
+export function buildContextualWhatsAppMessageEn(context: WhatsAppContext): string {
+  switch (context.kind) {
+    case 'garment': {
+      const { productName, productCode, colourName } = context.garment
+      return `Hi RUN APPAREL, I am interested in ${productName} (${productCode}) in ${colourName} and would like to discuss a custom order.`
+    }
+    case 'family':
+      return `Hi RUN APPAREL, I am interested in custom ${context.name} manufacturing and would like to discuss an order.`
+    case 'guide':
+      return `Hi RUN APPAREL, I am reading "${context.title}" on wear-run.com and have a question about an order.`
+    case 'template':
+      return `Hi RUN APPAREL, I am looking at the ${context.name} on wear-run.com and would like to discuss a custom order.`
+    case 'page': {
+      const path = context.path.trim()
+      if (!path || path === '/') {
+        return 'Hi RUN APPAREL, I am visiting wear-run.com and would like to discuss a custom order.'
+      }
+      return `Hi RUN APPAREL, I am looking at ${path} on wear-run.com and would like to discuss a custom order.`
+    }
+    case 'general':
+      return 'Hi RUN APPAREL, I am visiting wear-run.com and would like to discuss a custom order.'
+  }
+}
+
+export function buildContextualWhatsAppUrlEn(number: string, context: WhatsAppContext): string {
+  const digits = normalizeWhatsAppNumber(number)
+  const text = encodeURIComponent(buildContextualWhatsAppMessageEn(context))
+  return `https://wa.me/${digits}?text=${text}`
+}

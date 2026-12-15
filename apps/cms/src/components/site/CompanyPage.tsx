@@ -1,3 +1,4 @@
+import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import type { CompanyPage as CompanyContentType } from '../../lib/companyPages'
 import { SiteClosing } from './ArticleParts'
@@ -16,16 +17,26 @@ import { SiteClosing } from './ArticleParts'
 export function CompanyClosing({
   links,
   locale = 'en',
+  pagePath,
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   links: CompanyContentType['links']
   /** Russian section (2026-11-15). */
   locale?: 'en' | 'ru'
+  /** Canonical path of the company page (e.g. `/careers`), for the contextual WhatsApp prefill. */
+  pagePath?: string
+  whatsappNumber?: string
 }) {
   const ru = locale === 'ru'
+  const whatsappHref = buildContextualWhatsAppUrl(
+    whatsappNumber,
+    locale,
+    pagePath ? { kind: 'page', path: ru ? `/ru${pagePath}` : pagePath } : { kind: 'general' },
+  )
   return (
     <section className="site-section" data-site-reveal>
       <div className="site-container">
-        <SiteClosing locale={locale}>
+        <SiteClosing locale={locale} whatsappHref={whatsappHref}>
           <nav
             className="see-also company-closing__more"
             aria-label={ru ? 'Ещё о компании' : 'More about us'}

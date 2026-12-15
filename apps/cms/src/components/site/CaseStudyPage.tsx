@@ -1,3 +1,4 @@
+import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from '../../lib/caseStudies'
 import { CASE_STUDIES_HUB_RU } from '../../lib/caseStudies.ru'
@@ -31,13 +32,19 @@ import { ProductPoster } from './ProductPoster'
 export function CaseStudyIndex({
   studies,
   locale = 'en',
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   studies: readonly CaseStudyView[]
   /** Russian section (2026-11-15): a Russian hub; the case studies are English, labelled so. */
   locale?: Locale
+  whatsappNumber?: string
 }) {
   const ru = locale === 'ru'
   const hub = ru ? CASE_STUDIES_HUB_RU : CASE_STUDIES_HUB
+  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, {
+    kind: 'page',
+    path: ru ? `/ru${CASE_STUDIES_PATH}` : CASE_STUDIES_PATH,
+  })
   const trail = [{ name: hub.title, path: CASE_STUDIES_PATH }]
   return (
     <>
@@ -108,7 +115,7 @@ export function CaseStudyIndex({
           </section>
           <section className="site-section" data-site-reveal>
             <div className="site-container">
-              <SiteClosing locale={locale} />
+              <SiteClosing locale={locale} whatsappHref={whatsappHref} />
             </div>
           </section>
         </>
@@ -273,11 +280,17 @@ export function caseStudyRenders(
 export function CaseStudyPage({
   study,
   cards = [],
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   study: CaseStudyView
   cards?: readonly ProductCard[]
+  whatsappNumber?: string
 }) {
   const renders = caseStudyRenders(study.garments, cards)
+  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, 'en', {
+    kind: 'page',
+    path: study.path,
+  })
   const trail = [
     { name: CASE_STUDIES_HUB.title, path: CASE_STUDIES_PATH },
     { name: study.title, path: study.path },
@@ -422,7 +435,7 @@ export function CaseStudyPage({
             </figure>
           ) : null}
           <LinkList id="case-garments" title="Garments" links={study.garments} plain />
-          <SiteClosing />
+          <SiteClosing whatsappHref={whatsappHref} />
         </div>
       </section>
     </>

@@ -1,4 +1,4 @@
-import { DEFAULT_SITE_SETTINGS, normalizeWhatsAppNumber } from '@run-apparel/shared'
+import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -7,7 +7,7 @@ import {
   NON_BLANK_INPUT_PATTERN,
   PHONE_INPUT_PATTERN,
 } from '../../lib/inquiry'
-import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
+import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from '../../lib/projectPublic'
 import { SITE_ORIGIN } from '../../lib/seo'
 import { ContactPageView } from './ContactPage'
 
@@ -24,12 +24,38 @@ const settings: PublicSiteSettings = {
   familyLists: {},
 }
 
+const mockCards: ProductCard[] = [
+  {
+    slug: 'r-xmp',
+    productName: 'Velocity Performance Tee',
+    productCode: 'N001',
+    category: 'teamwear',
+    garmentType: 'T-shirt',
+    shortDescription: '',
+    posterUrl: null,
+    posterAlt: '',
+    defaultColourSlug: 'wine',
+    colourNames: ['Wine'],
+    updatedAt: null,
+    model: null,
+    colours: [
+      {
+        slug: 'wine',
+        name: 'Wine',
+        swatch: '#5a1e2a',
+        image: null,
+      },
+    ],
+  },
+]
+
 vi.mock('../../lib/content', () => ({
   getSiteSettings: async () => settings,
-  getProductCards: async () => [],
+  getProductCards: async () => mockCards,
 }))
 
-const EXPECTED_WHATSAPP_HREF = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+const expectedWhatsAppHref = (locale: 'en' | 'ru') =>
+  buildContextualWhatsAppUrl(settings.whatsappNumber, locale, { kind: 'general' })
 
 const renderContact = async (locale: 'en' | 'ru') =>
   renderToStaticMarkup(
@@ -64,8 +90,9 @@ describe('ContactPageView form actions', () => {
       expect(actions).not.toBe('')
 
       const waLink = formWhatsAppLink(html)
+      const expectedHref = expectedWhatsAppHref(locale)
       expect(waLink, 'WhatsApp link missing from .inquiry-form .site-actions').not.toBeNull()
-      expect(waLink?.[0]).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(waLink?.[0]).toContain(`href="${expectedHref}"`)
       expect(waLink?.[0]).toContain('class="btn btn--ghost"')
       expect(waLink?.[0]).toContain('target="_blank"')
       expect(waLink?.[0]).toContain('rel="noopener noreferrer"')
@@ -76,7 +103,7 @@ describe('ContactPageView form actions', () => {
       // Order: Send inquiry -> Or email us instead -> WhatsApp us
       const sendIdx = actions.indexOf('type="submit"')
       const emailIdx = actions.indexOf(`href="mailto:${settings.email}"`)
-      const waIdx = actions.indexOf(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      const waIdx = actions.indexOf(`href="${expectedHref}"`)
       expect(sendIdx).toBeGreaterThan(-1)
       expect(emailIdx).toBeGreaterThan(sendIdx)
       expect(waIdx).toBeGreaterThan(emailIdx)
@@ -132,7 +159,7 @@ describe('ContactPageView mobile inquiry intro quick bar and split steps', () =>
         '.inquiry-layout__quick missing from .inquiry-layout__intro',
       ).not.toBeNull()
       const quickHtml = quickMatch?.[1] ?? ''
-      expect(quickHtml).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(quickHtml).toContain(`href="${expectedWhatsAppHref(locale)}"`)
       expect(quickHtml).toContain('target="_blank"')
       expect(quickHtml).toContain('rel="noopener noreferrer"')
       expect(quickHtml).toContain(`href="mailto:${settings.email}"`)
@@ -244,4 +271,66 @@ describe('ContactPageView BreadcrumbList JSON-LD', () => {
       false,
     )
   })
+})
+
+describe('ContactPageView contextual WhatsApp links', () => {
+  const waHrefs = (html: string) =>
+    [...html.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((m) => m[1] ?? '')
+
+  for (const locale of ['en', 'ru'] as const) {
+    it(`${locale}: prefills all WhatsApp links with resolved garment details when ?garment and ?colour match a published product`, async () => {
+      const expected = buildContextualWhatsAppUrl(settings.whatsappNumber, locale, {
+        kind: 'garment',
+        garment: {
+          productName: 'Velocity Performance Tee',
+          productCode: 'N001',
+          colourName: 'Wine',
+        },
+      })
+      const formHtml = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({ garment: 'r-xmp', colour: 'wine' }),
+          locale,
+        })) as ReactElement,
+      )
+      const formHrefs = waHrefs(formHtml)
+      expect(formHrefs.length).toBe(4)
+      for (const href of formHrefs) {
+        expect(href).toBe(expected)
+      }
+
+      // 5th WhatsApp link: inside InquiryReceived when ?sent=1
+      const sentHtml = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({ garment: 'r-xmp', colour: 'wine', sent: '1' }),
+          locale,
+        })) as ReactElement,
+      )
+      const sentHrefs = waHrefs(sentHtml)
+      expect(sentHrefs.length).toBe(5)
+      for (const href of sentHrefs) {
+        expect(href).toBe(expected)
+      }
+      expect(sentHtml).toContain('data-contact-place="inquiry-done"')
+    })
+
+    it(`${locale}: falls back to general greeting and never echoes raw query params for invalid slugs`, async () => {
+      const expected = expectedWhatsAppHref(locale)
+      const html = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({
+            garment: 'unknown-slug-inject-me',
+            colour: 'fake-colour-inject-me',
+          }),
+          locale,
+        })) as ReactElement,
+      )
+      const hrefs = waHrefs(html)
+      expect(hrefs.length).toBe(4)
+      for (const href of hrefs) {
+        expect(href).toBe(expected)
+        expect(decodeURIComponent(href)).not.toContain('inject-me')
+      }
+    })
+  }
 })

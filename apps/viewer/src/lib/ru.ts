@@ -4,6 +4,7 @@
 // 3 CMS-only headline .woff2 files.
 import '@run-apparel/ui/cyrillic-viewer.css'
 import {
+  buildContextualWhatsAppUrlRu,
   buildMailtoUrlRu,
   buildWhatsAppUrlRu,
   CHROME_RU,
@@ -35,6 +36,7 @@ export const RU_PACK: RussianPack = {
   specGroups: specGroupsRu,
   buildMailtoUrl: buildMailtoUrlRu,
   buildWhatsAppUrl: buildWhatsAppUrlRu,
+  buildContextualWhatsAppUrl: buildContextualWhatsAppUrlRu,
   unreachableEnquiry: UNREACHABLE_ENQUIRY_RU,
   crashedEnquiry: CRASHED_ENQUIRY_RU,
   unavailableEnquiry: UNAVAILABLE_ENQUIRY_RU,

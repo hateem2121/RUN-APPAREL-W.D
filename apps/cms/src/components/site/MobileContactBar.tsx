@@ -1,10 +1,10 @@
 'use client'
 
 import {
+  buildContextualWhatsAppUrl,
   CONSENT_VISIBILITY_EVENT,
   type FocusRect,
   liftClearOfBottomOverlay,
-  normalizeWhatsAppNumber,
 } from '@run-apparel/shared'
 import { usePathname } from 'next/navigation'
 import { type FocusEvent as ReactFocusEvent, useEffect, useRef, useState } from 'react'
@@ -42,17 +42,8 @@ export function buildMobileWhatsAppHref(
   pathname: string | null,
   locale: Locale = 'en',
 ): string {
-  const digits = normalizeWhatsAppNumber(whatsappNumber)
   const path = pathname && pathname.length > 0 ? pathname : locale === 'ru' ? '/ru' : '/'
-  const message =
-    locale === 'ru'
-      ? path === '/ru'
-        ? 'Здравствуйте, RUN APPAREL! Смотрю сайт wear-run.com и хочу обсудить заказ.'
-        : `Здравствуйте, RUN APPAREL! Смотрю страницу ${path} на wear-run.com и хочу обсудить заказ.`
-      : path === '/'
-        ? 'Hi RUN APPAREL, I am visiting wear-run.com and would like to discuss a custom order.'
-        : `Hi RUN APPAREL, I am looking at ${path} on wear-run.com and would like to discuss a custom order.`
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+  return buildContextualWhatsAppUrl(whatsappNumber, locale, { kind: 'page', path })
 }
 
 /**

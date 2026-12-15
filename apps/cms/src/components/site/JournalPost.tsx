@@ -1,3 +1,4 @@
+import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { differentDay, formatPostDate, JOURNAL_HUB, JOURNAL_PATH } from '../../lib/journal'
 import type { JournalPostView } from '../../lib/journalPublic'
 import { blogPostingJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
@@ -19,7 +20,19 @@ import { HeadlineFonts } from './HeadlineFonts'
  * Its data is a BlogPosting built from the same values the page prints (G15), and a post with
  * no named author is the company's.
  */
-export function JournalPost({ post, companyName }: { post: JournalPostView; companyName: string }) {
+export function JournalPost({
+  post,
+  companyName,
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
+}: {
+  post: JournalPostView
+  companyName: string
+  whatsappNumber?: string
+}) {
+  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, 'en', {
+    kind: 'page',
+    path: post.path,
+  })
   const trail = [
     { name: JOURNAL_HUB.title, path: JOURNAL_PATH },
     { name: post.title, path: post.path },
@@ -139,7 +152,7 @@ export function JournalPost({ post, companyName }: { post: JournalPostView; comp
       <section className="site-section" data-site-reveal>
         <div className="site-container">
           <LinkList id="read-more" title="Read more" links={post.related} />
-          <SiteClosing />
+          <SiteClosing whatsappHref={whatsappHref} />
         </div>
       </section>
     </>

@@ -1,3 +1,4 @@
+import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import {
   formatPostDate,
@@ -31,13 +32,19 @@ import { HeadlineFonts } from './HeadlineFonts'
 export function JournalIndex({
   posts,
   locale = 'en',
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   posts: readonly JournalPostView[]
   /** Russian section (2026-11-15): a Russian hub listing the English posts, each labelled so. */
   locale?: Locale
+  whatsappNumber?: string
 }) {
   const ru = locale === 'ru'
   const hub = ru ? JOURNAL_HUB_RU : JOURNAL_HUB
+  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, {
+    kind: 'page',
+    path: ru ? `/ru${JOURNAL_PATH}` : JOURNAL_PATH,
+  })
   const trail = [{ name: hub.title, path: JOURNAL_PATH }]
   return (
     <>
@@ -83,7 +90,7 @@ export function JournalIndex({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} />
+          <SiteClosing locale={locale} whatsappHref={whatsappHref} />
         </div>
       </section>
     </>

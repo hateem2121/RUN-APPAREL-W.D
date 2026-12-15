@@ -2,7 +2,11 @@
  * The contact page itself (moved here from app/(frontend)/contact/page.tsx on 2026-11-15, word for
  * word, so the Russian page at /ru/contact draws the same form; every comment below is the page's own).
  */
-import { askedGarment, formatPhoneForDisplay, normalizeWhatsAppNumber } from '@run-apparel/shared'
+import {
+  askedGarment,
+  buildContextualWhatsAppUrl,
+  formatPhoneForDisplay,
+} from '@run-apparel/shared'
 import { resolveAskedGarment } from '../../lib/askAboutGarment'
 import { telHref } from '../../lib/companyFacts'
 import { getProductCards, getSiteSettings } from '../../lib/content'
@@ -25,6 +29,7 @@ import {
 } from '../../lib/inquiryForm'
 import { breadcrumbJsonLd, contactPageJsonLd, formatAddress } from '../../lib/structuredData'
 import { ContactGlobe } from './ContactGlobe'
+import { ExternalContactLink } from './ExternalContactLink'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
@@ -115,7 +120,6 @@ export async function ContactPageView({
 }) {
   const params = await searchParams
   const settings = await getSiteSettings()
-  const whatsapp = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   const ru = locale === 'ru'
   const notice = ru ? inquiryNoticeRu(params) : inquiryNotice(params)
   const steps = ru ? CONTACT_STEPS_RU : CONTACT_STEPS
@@ -128,6 +132,20 @@ export async function ContactPageView({
   const asking = askedGarment(params)
     ? resolveAskedGarment(params, await getProductCards(), locale)
     : null
+  const whatsapp = buildContextualWhatsAppUrl(
+    settings.whatsappNumber,
+    locale,
+    asking
+      ? {
+          kind: 'garment',
+          garment: {
+            productName: asking.productName,
+            productCode: asking.productCode,
+            colourName: asking.colourName,
+          },
+        }
+      : { kind: 'general' },
+  )
   const [tall640, tall1080] = CONTACT_HERO_PHOTO.widths.heroTall
   const [wide1280, wide1920] = CONTACT_HERO_PHOTO.widths.heroWide
 
@@ -219,17 +237,15 @@ export async function ContactPageView({
             >
               {t(locale, 'Email us')}
             </a>
-            <a
+            <ExternalContactLink
               className="btn btn--ghost"
               href={whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-contact-place="hero"
+              place="hero"
+              locale={locale}
             >
               {t(locale, 'WhatsApp us')}
               <span aria-hidden="true"> ↗</span>
-              <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
-            </a>
+            </ExternalContactLink>
           </div>
         </div>
       </section>
@@ -277,17 +293,15 @@ export async function ContactPageView({
              * the form; ghost buttons so "Send inquiry" stays the page's sole primary action (CT-08).
              */}
             <div className="inquiry-layout__quick">
-              <a
+              <ExternalContactLink
                 className="btn btn--ghost"
                 href={whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-contact-place="form"
+                place="form"
+                locale={locale}
               >
                 {t(locale, 'WhatsApp us')}
                 <span aria-hidden="true"> ↗</span>
-                <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
-              </a>
+              </ExternalContactLink>
               <a
                 className="btn btn--ghost"
                 href={`mailto:${settings.email}`}
@@ -639,17 +653,15 @@ export async function ContactPageView({
                 >
                   {t(locale, 'Or email us instead')}
                 </a>
-                <a
+                <ExternalContactLink
                   className="btn btn--ghost"
                   href={whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-contact-place="form"
+                  place="form"
+                  locale={locale}
                 >
                   {t(locale, 'WhatsApp us')}
                   <span aria-hidden="true"> ↗</span>
-                  <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
-                </a>
+                </ExternalContactLink>
               </div>
 
               {/*
@@ -719,16 +731,15 @@ export async function ContactPageView({
                 singlePhoneNumber.test.ts fails if any other real number comes back. */}
             <div className="contact-block contact-block--stack">
               <p className="field-label">{t(locale, '[ Call or WhatsApp ]')}</p>
-              <a
+              <ExternalContactLink
                 className="contact-block__value"
                 href={whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
+                place="details"
+                locale={locale}
               >
                 {formatPhoneForDisplay(settings.whatsappNumber)}
                 <span aria-hidden="true"> ↗</span>
-                <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
-              </a>
+              </ExternalContactLink>
               <a className="contact-block__value" href={telHref(settings.whatsappNumber)}>
                 {t(locale, 'Call this number')}
               </a>

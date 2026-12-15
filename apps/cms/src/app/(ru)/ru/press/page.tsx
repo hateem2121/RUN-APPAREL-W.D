@@ -22,5 +22,12 @@ const NEWS_LIMIT = 3
 export default async function RussianPressPage() {
   const [settings, posts] = await Promise.all([getSiteSettings(), getJournalPosts()])
   const news = posts.filter((post) => post.cluster?.value === 'company-news').slice(0, NEWS_LIMIT)
-  return <PressLayout companyName={settings.companyName} news={news} locale="ru" />
+  return (
+    <PressLayout
+      companyName={settings.companyName}
+      news={news}
+      locale="ru"
+      whatsappNumber={settings.whatsappNumber}
+    />
+  )
 }

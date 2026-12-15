@@ -1,8 +1,8 @@
 'use client'
 
 import {
+  buildContextualWhatsAppUrl,
   DEFAULT_SITE_SETTINGS,
-  normalizeWhatsAppNumber,
   TEMPLATE_DOWNLOADED_EVENT,
   type TrackerWindow,
   trackerEvent,
@@ -430,7 +430,10 @@ export function TemplateDownload({
           </button>
           <ExternalContactLink
             className="btn btn--ghost"
-            href={`https://wa.me/${normalizeWhatsAppNumber(whatsappNumber)}`}
+            href={buildContextualWhatsAppUrl(whatsappNumber, locale, {
+              kind: 'template',
+              name: templateName,
+            })}
             place="template"
             locale={locale}
           >
