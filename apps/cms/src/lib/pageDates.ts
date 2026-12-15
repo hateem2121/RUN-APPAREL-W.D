@@ -140,18 +140,16 @@ const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
  */
 const RU_CONSOLIDATION_732_780 = '2026-12-14T16:09:18+05:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 14 Dec 2026: merged home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece
-  // test run) in `pageDescriptions.ts` (2026-12-14T08:40:50+05:00) with WCAG 2.2 SC 3.1.2
-  // language tagging (#773, `LANG_TAGGING`, 2026-12-13T19:48:00-08:00); measured Asia/Karachi time
-  // after merge (2026-12-14T15:45:55+05:00). Before: HomePage `locale` for
+  // 14 Dec 2026: merged mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
+  // certification popovers (#780, 2026-12-14T22:14:39+05:00) with home meta description aligned
+  // with STANDARD_MINIMUM (250 MOQ, 50-piece test run) in `pageDescriptions.ts` (#741,
+  // 2026-12-14T15:45:55+05:00), WCAG 2.2 SC 3.1.2 language tagging (#773, `LANG_TAGGING`,
+  // 2026-12-13T19:48:00-08:00), and `<ExternalContactLink>` (#769). Russian home copy updated for
+  // touch-accurate 3D zoom and Works slab popovers (2026-12-14T23:05:18+05:00; before:
+  // `RU_MINIMUM_METADATA`, 2026-12-14T16:18:02+00:00). Before: HomePage `locale` for
   // `websiteJsonLd(settings, locale)` (2026-12-12T15:56:55+05:00) and mobile sticky contact bar /
-  // `/contact` CTA routing (#733, MOBILE_CONTACT_ROUTING, 2026-12-13T01:20:00+05:00; merged
-  // 2026-12-12T22:56:35+05:00); MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients'
-  // words between №04 and №05 on 10 Dec (15:28:49), the parser-based fingerprint
-  // (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES); Meta's domain
-  // tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping
-  // map draws its routes with country names, and №03's first frame waits until it is on screen).
-  '/': page(CONSOLIDATION_732_780, '6134f8b2f77f', RU_CONSOLIDATION_732_780, '5664ea350ffc'),
+  // `/contact` CTA routing (#733).
+  '/': page(CONSOLIDATION_732_780, '6134f8b2f77f', '2026-12-14T23:05:18+05:00', '5664ea350ffc'),
   // 14 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`,
   // 2026-12-14T16:52:48+05:00) with in-page inquiry CTAs (`#732`, 2026-12-14T15:45:43+05:00;
   // `INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with #703 lazy below-hero product card

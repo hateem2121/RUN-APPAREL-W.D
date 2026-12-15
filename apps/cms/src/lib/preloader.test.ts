@@ -34,8 +34,8 @@ type Visit = {
 function run(visit: Visit): {
   shown: boolean
   stored: number
-  listeners: string[]
   clickListeners: number
+  listeners: string[]
 } {
   const attributes = new Map<string, string>()
   const listeners: string[] = []
@@ -76,7 +76,7 @@ function run(visit: Visit): {
     localStorage: storage,
   }
   new Function(...Object.keys(scope), PRELOADER_BOOT_SCRIPT)(...Object.values(scope))
-  return { shown: attributes.get('data-preload') === 'on', stored, listeners, clickListeners }
+  return { shown: attributes.get('data-preload') === 'on', stored, clickListeners, listeners }
 }
 
 describe('the /about preloader decides before the first paint', () => {
@@ -97,8 +97,8 @@ describe('the /about preloader decides before the first paint', () => {
     expect(run({ webdriver: true }).shown).toBe(false)
     const mobile = run({ coarsePointer: true, referrer: 'https://www.google.com/' })
     expect(mobile.shown).toBe(false)
-    expect(mobile.listeners).toEqual([])
     expect(mobile.clickListeners).toBe(0)
+    expect(mobile.listeners).toEqual([])
   })
 
   it('stores nothing on the device, whatever it decides (the privacy page promises it)', () => {
