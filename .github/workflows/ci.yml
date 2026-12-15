@@ -1399,17 +1399,13 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # THE INSTRUMENTS, READ BACK FROM A REAL BROWSER — audit HR-7, 2026-09-02.
-      # Every earlier test of the two local <model-viewer> pages checked TEXT: that the
-      # page source contained "Object.defineProperty(camera, 'near'". A model-viewer
-      # release that renamed one internal symbol would leave all of that green while
-      # the pages quietly stopped installing the near plane and the decal bias — the
-      # two things that made the harness misrepresent the product in the first place.
-      # This loads a fixture into Chromium and reads the internals back. It runs HERE,
-      # not in `verify`, because this is the job with a browser; in the plain runner
-      # the file skips itself loudly, and a skipped browser test is not a passed one.
-      - name: Instruments read back from a real browser
-        run: pnpm --filter @run-apparel/asset-pipeline exec vitest run src/instruments.browser.test.ts
+      # ASSET-PIPELINE BROWSER TESTS, RUN UNDER REQUIRE_CHROMIUM=1.
+      # Runs all three Chromium-gated suites in tools/asset-pipeline (instruments readback,
+      # UV remap visual equivalence + negative control, and renderPosters pixel-alpha guard).
+      # They skip in `verify-tests` (plain runner with no browser) and fail closed here if
+      # Playwright Chromium is missing, guarded by `apps/cms/src/chromiumTestsWiring.test.ts`.
+      - name: Asset pipeline browser tests
+        run: pnpm --filter @run-apparel/asset-pipeline test:browser
 
   deploy:
     # `artwork` joined this list on 2026-08-06 — see the evidence above its job.
