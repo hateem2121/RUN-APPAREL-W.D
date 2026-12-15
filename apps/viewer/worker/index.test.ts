@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { ViewerApiSuccess } from '@run-apparel/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker from './index'
-import { SHELL_SELECTORS } from './pageLanguage'
+import { RU_SHELL, SHELL_SELECTORS } from './pageLanguage'
 import { RUSSIAN_ASSETS } from './russianAssets'
 import { workerResponseHeaders } from './securityHeaders'
 
@@ -447,6 +447,211 @@ describe('crawler garment fetch handler', () => {
     expect(html).toContain('<html lang="en">')
     expect(html).toContain('<meta property="og:locale" content="en_US">')
     expect(html).toContain('<meta property="og:locale:alternate" content="ru_RU">')
+  })
+
+  it('rewrites the Russian shell and social fallback tags on Russian crawler MISSING 404 GET', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const env = {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(REAL_INDEX_HTML, {
+              status: 200,
+              headers: {
+                'content-type': 'text/html; charset=utf-8',
+                etag: '"static-shell-etag"',
+                'last-modified': 'Sat, 14 Nov 2026 22:37:56 GMT',
+                'cache-control': 'public, max-age=0, must-revalidate',
+                'content-security-policy': "default-src 'self'",
+              },
+            }),
+        ),
+      },
+      CMS: {
+        fetch: vi.fn(async () => new Response('Not found', { status: 404 })),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/rxps/missing', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+    const html = await res.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+
+    expect(res.status).toBe(404)
+    expect(res.headers.get('etag')).toBeNull()
+    expect(res.headers.get('last-modified')).toBeNull()
+    expect(res.headers.get('vary')).toContain('User-Agent')
+    expect(res.headers.get('cache-control')).toContain('no-transform')
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
+    expect(doc.documentElement.getAttribute('lang')).toBe('ru')
+    expect(doc.querySelector('title')?.textContent).toBe(RU_SHELL.title)
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('ru_RU')
+    expect(doc.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
+      RU_SHELL.title,
+    )
+    expect(doc.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute('content')).toBe(
+      RU_SHELL.ogImageAlt,
+    )
+    expect(doc.querySelector('meta[name="twitter:title"]')?.getAttribute('content')).toBe(
+      RU_SHELL.title,
+    )
+    expect(doc.querySelector('meta[name="twitter:description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('.preloader__inner')?.textContent).toContain(RU_SHELL.preloaderStatus)
+    expect(doc.querySelector('noscript')?.textContent).toContain(RU_SHELL.noscriptContactUrl)
+    expect(html).toContain(RUSSIAN_ASSETS.js)
+    expect(html).toContain(RUSSIAN_ASSETS.css)
+  })
+
+  it('keeps Russian crawler MISSING 404 HEAD bodyless without constructing HTMLRewriter', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const constructed = vi.fn()
+    vi.stubGlobal(
+      'HTMLRewriter',
+      class {
+        constructor() {
+          constructed()
+        }
+        on() {
+          return this
+        }
+        transform(r: Response) {
+          return r
+        }
+      },
+    )
+
+    const env = {
+      ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+      CMS: { fetch: vi.fn(async () => new Response('Not found', { status: 404 })) },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/rxps/missing', {
+      method: 'HEAD',
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+
+    expect(res.status).toBe(404)
+    expect(res.body).toBeNull()
+    expect(res.headers.get('vary')).toContain('User-Agent')
+    expect(res.headers.get('cache-control')).toContain('no-transform')
+    expect(res.headers.get('etag')).toBeNull()
+    expect(constructed).not.toHaveBeenCalled()
+  })
+
+  it('runs a single HTMLRewriter pass on Russian crawler 200 GET and injects Russian preloads + body copy', async () => {
+    const runs: Array<{ selectors: string[]; headAppends: string[] }> = []
+    class RecordingHTMLRewriter {
+      private run: { selectors: string[]; headAppends: string[] }
+      constructor() {
+        this.run = { selectors: [], headAppends: [] }
+        runs.push(this.run)
+      }
+      on(selector: string, handler: { element?: (el: unknown) => void }) {
+        this.run.selectors.push(selector)
+        if (selector === 'head' && handler.element) {
+          handler.element({
+            append: (content: string) => {
+              this.run.headAppends.push(content)
+            },
+          })
+        }
+        return this
+      }
+      transform(response: Response): Response {
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        })
+      }
+    }
+    vi.stubGlobal('HTMLRewriter', RecordingHTMLRewriter)
+
+    const env = {
+      ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+      CMS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(JSON.stringify(samplePayload()), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/rxps/wine', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+
+    expect(res.status).toBe(200)
+    expect(runs).toHaveLength(1)
+    expect(runs[0]?.selectors).toContain('.preloader__inner > .visually-hidden')
+    expect(runs[0]?.selectors).toContain('.preloader__inner > .label')
+    expect(runs[0]?.selectors).toContain('.preloader__status')
+    expect(runs[0]?.selectors).toContain('noscript')
+    const appended = runs[0]?.headAppends.join('') ?? ''
+    expect(appended).toContain(RUSSIAN_ASSETS.js)
+    expect(appended).toContain(RUSSIAN_ASSETS.css)
+    expect(appended).toContain('rel="canonical"')
+    expect(appended).toContain('id="viewer-payload"')
+  })
+
+  it('removes og:image tags on Russian crawler 200 when preview has no image', async () => {
+    const payload = samplePayload()
+    payload.product.slug = 'no-card-garment'
+    payload.selectedColourway.poster = null
+    payload.colourways[0]!.poster = null
+
+    const env = {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(REAL_INDEX_HTML, {
+              status: 200,
+              headers: { 'content-type': 'text/html; charset=utf-8' },
+            }),
+        ),
+      },
+      CMS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(JSON.stringify(payload), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/no-card-garment/wine', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+    const html = await res.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+
+    expect(res.status).toBe(200)
+    expect(doc.documentElement.getAttribute('lang')).toBe('ru')
+    expect(doc.querySelector('meta[property^="og:image"]')).toBeNull()
+    expect(doc.querySelector('meta[name="twitter:image"]')).toBeNull()
+    expect(doc.querySelector('.preloader__inner')?.textContent).toContain(RU_SHELL.preloaderStatus)
   })
 })
 

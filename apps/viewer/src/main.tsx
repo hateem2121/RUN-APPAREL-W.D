@@ -29,6 +29,7 @@ import { initErrorTracking } from './lib/sentry'
 import { initTelemetry } from './lib/telemetry'
 import { initWebVitals } from './lib/webVitals'
 import { preload3DAssets } from './lib/preload3d'
+import { diagnostic } from './lib/diagnostic'
 import { loadRussian } from './lib/loadRussian'
 import { pageLocale } from './lib/locale'
 
@@ -80,7 +81,12 @@ document.documentElement.lang = pageLocale()
  * colours and both enquiry buttons still work, and the address still says /ru.
  */
 const ready: Promise<unknown> =
-  pageLocale() === 'ru' ? loadRussian().catch(() => undefined) : Promise.resolve()
+  pageLocale() === 'ru'
+    ? loadRussian().catch(() => {
+        diagnostic('module-load-failed', { reason: 'ru' })
+        return undefined
+      })
+    : Promise.resolve()
 
 const root = createRoot(document.getElementById('root')!)
 

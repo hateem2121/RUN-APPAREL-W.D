@@ -5,7 +5,13 @@ import {
   viewerApiPath,
 } from '@run-apparel/shared'
 import { CMS_API_ORIGIN, withApiPreload } from './apiPreload'
-import { OG_LOCALE, pageLanguage, withPageLanguage } from './pageLanguage'
+import {
+  applyRussianShellBody,
+  OG_LOCALE,
+  pageLanguage,
+  russianAssetPreloads,
+  withPageLanguage,
+} from './pageLanguage'
 import { withCompression } from './compression'
 import { CRAWLER } from './crawlerAgents'
 import { applyCrawlerCacheHeaders } from './crawlerCacheHeaders'
@@ -310,11 +316,16 @@ function applyPreview(response: Response, preview: Preview, payloadScript: strin
               : '') +
             // The payload itself, so Google's renderer draws the garment without a second
             // request that its fetcher sometimes drops (embeddedPayload.ts, 2026-10-21).
-            payloadScript,
+            payloadScript +
+            (preview.lang === 'ru' ? russianAssetPreloads() : ''),
           { html: true },
         )
       },
     })
+
+  if (preview.lang === 'ru') {
+    applyRussianShellBody(rewriter)
+  }
 
   const image = preview.image
   if (image) {
@@ -564,13 +575,17 @@ export default {
       ) {
         return response
       }
+      const shell =
+        request.method === 'HEAD'
+          ? response
+          : withPageLanguage(response, pageLanguage(url.pathname))
       return withCompression(
         request,
         withDocumentIsolation(
-          new Response(request.method === 'HEAD' ? null : response.body, {
+          new Response(request.method === 'HEAD' ? null : shell.body, {
             status: 404,
             statusText: 'Not Found',
-            headers: applyCrawlerCacheHeaders(new Headers(response.headers)),
+            headers: applyCrawlerCacheHeaders(new Headers(shell.headers)),
           }),
         ),
       )
@@ -607,7 +622,7 @@ export default {
     }
 
     const transformed = applyPreview(
-      withPageLanguage(response, pageLanguage(url.pathname)),
+      response,
       buildPreview(payload, {
         origin: url.origin,
         cards: OG_CARDS,

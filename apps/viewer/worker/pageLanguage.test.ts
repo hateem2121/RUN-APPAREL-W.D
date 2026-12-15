@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WORDS_EN } from '../src/lib/words'
 import { WORDS_RU } from '../src/lib/words.ru'
 import {
+  applyRussianShellBody,
   OG_LOCALE,
   pageLanguage,
   RU_SHELL,
@@ -31,6 +32,11 @@ describe('the Russian garment page shell (2026-11-16)', () => {
     expect(INDEX).toMatch(/<title>/)
     expect(INDEX).toMatch(/<meta\s+name="description"/)
     expect(INDEX).toMatch(/<meta property="og:locale" content="en_US" \/>/)
+    expect(INDEX).toMatch(/<meta property="og:title"/)
+    expect(INDEX).toMatch(/<meta[\s\S]*?property="og:description"/)
+    expect(INDEX).toMatch(/<meta[\s\S]*?property="og:image:alt"/)
+    expect(INDEX).toMatch(/<meta name="twitter:title"/)
+    expect(INDEX).toMatch(/<meta[\s\S]*?name="twitter:description"/)
     // The preloader's lines, inside `.preloader__inner`, including `.preloader__status`.
     expect(INDEX).toContain(
       `<div class="preloader__inner"><span class="visually-hidden">${WORDS_EN.preloader.sentence}</span><span class="label" aria-hidden="true">${WORDS_EN.preloader.label}</span>`,
@@ -46,7 +52,7 @@ describe('the Russian garment page shell (2026-11-16)', () => {
         `selector "${selector}" must match index.html`,
       ).not.toBeNull()
     }
-    expect(SHELL_SELECTORS).toHaveLength(8)
+    expect(SHELL_SELECTORS).toHaveLength(13)
   })
 
   // 29 Nov 2026 (AI-mistake audit): the shell's preloader stayed English on all 240 Russian
@@ -66,6 +72,7 @@ describe('the Russian garment page shell (2026-11-16)', () => {
   it('the Russian floor words are Russian and noscript links to the Russian contact page', () => {
     expect(RU_SHELL.title).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.description).toMatch(/[Ѐ-ӿ]/)
+    expect(RU_SHELL.ogImageAlt).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.preloaderSentence).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.preloaderLabel).toMatch(/[Ѐ-ӿ]/)
     expect(RU_SHELL.preloaderStatus).toMatch(/[Ѐ-ӿ]/)
@@ -120,7 +127,7 @@ describe('withPageLanguage single-pass HTMLRewriter', () => {
     return instances
   }
 
-  it('rewrites all 8 shell selectors and appends Russian preloads + extra head markup in one pass', () => {
+  it('rewrites all 13 shell selectors and appends Russian preloads + extra head markup in one pass', () => {
     const instances = installRecorder()
     const html = new Response('<html><head></head></html>', {
       status: 200,
@@ -138,6 +145,21 @@ describe('withPageLanguage single-pass HTMLRewriter', () => {
     expect(appended).toContain(RUSSIAN_ASSETS.js)
     expect(appended).toContain(RUSSIAN_ASSETS.css)
     expect(appended).toContain('id="viewer-payload"')
+  })
+
+  it('applyRussianShellBody registers only the four body-level selectors on an existing rewriter', () => {
+    const instances = installRecorder()
+    const rewriter = new HTMLRewriter()
+
+    applyRussianShellBody(rewriter)
+
+    expect(instances).toHaveLength(1)
+    expect(instances[0]?.selectors).toEqual([
+      '.preloader__inner > .visually-hidden',
+      '.preloader__inner > .label',
+      '.preloader__status',
+      'noscript',
+    ])
   })
 
   it('leaves English HTML without extra markup and non-HTML responses untouched without constructing HTMLRewriter', () => {
