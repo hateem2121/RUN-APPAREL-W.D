@@ -72,6 +72,7 @@ import {
 import { useCoarsePointer } from '../lib/useCoarsePointer'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import { usePrinting } from '../lib/usePrinting'
+import { useStatusAnnouncement } from '../lib/useStatusAnnouncement'
 import { GarmentSeam } from './GarmentSeam'
 import { WorkingBlock, type WorkingBlockExitReason } from './WorkingBlock'
 import { isLive, isPoster, isSwapping, type StagePhase, stagePhase } from './stagePhase'
@@ -79,6 +80,7 @@ import { colourwayTabId } from './ColourwayTabs'
 import { HdImageButton } from './HdImageButton'
 import { RecoverablePicture } from './RecoverablePicture'
 import { SpecGroups } from './SpecGroups'
+import { StatusLiveRegion } from './StatusLiveRegion'
 
 function StageWorkingBlock({
   store,
@@ -453,26 +455,11 @@ export function Stage({
    * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
-  const [actionStatus, setActionStatus] = useState('')
-  const actionStatusRafRef = useRef<number | null>(null)
-  const clearActionStatus = useCallback(() => {
-    if (actionStatusRafRef.current !== null) {
-      cancelAnimationFrame(actionStatusRafRef.current)
-      actionStatusRafRef.current = null
-    }
-    setActionStatus('')
-  }, [])
-  const announceAction = useCallback((message: string) => {
-    if (actionStatusRafRef.current !== null) {
-      cancelAnimationFrame(actionStatusRafRef.current)
-      actionStatusRafRef.current = null
-    }
-    setActionStatus('')
-    actionStatusRafRef.current = requestAnimationFrame(() => {
-      actionStatusRafRef.current = null
-      setActionStatus(message)
-    })
-  }, [])
+  const {
+    message: actionStatus,
+    announce: announceAction,
+    clear: clearActionStatus,
+  } = useStatusAnnouncement()
   /**
    * Downloaded GLB blob retained for the active `glbUrl` so WebGL context recovery
    * (`webglcontextrestored` or manual TRY 3D AGAIN) reuses the already-fetched bytes via a fresh
@@ -1504,6 +1491,14 @@ export function Stage({
     mv.cameraOrbit = next.orbit
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
+    const w = words()
+    const rotateAnnouncements: Record<StepDirection, string> = {
+      up: w.announceRotatedUp,
+      down: w.announceRotatedDown,
+      left: w.announceRotatedLeft,
+      right: w.announceRotatedRight,
+    }
+    announceAction(rotateAnnouncements[direction])
     dismissCue()
   }
 
@@ -1523,6 +1518,14 @@ export function Stage({
     mv.cameraTarget = next.cameraTarget
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
+    const w = words()
+    const panAnnouncements: Record<StepDirection, string> = {
+      up: w.announcePannedUp,
+      down: w.announcePannedDown,
+      left: w.announcePannedLeft,
+      right: w.announcePannedRight,
+    }
+    announceAction(panAnnouncements[direction])
     dismissCue()
   }
 
@@ -1547,16 +1550,6 @@ export function Stage({
   useEffect(() => {
     if (fallback || showHd) clearActionStatus()
   }, [fallback, showHd, clearActionStatus])
-
-  useEffect(
-    () => () => {
-      if (actionStatusRafRef.current !== null) {
-        cancelAnimationFrame(actionStatusRafRef.current)
-        actionStatusRafRef.current = null
-      }
-    },
-    [],
-  )
 
   /**
    * Show the cue only if nobody has touched the garment for a few seconds, then
@@ -2413,12 +2406,10 @@ export function Stage({
         <p className="visually-hidden" role="status" data-stage-error-live="">
           {notice ?? (fallback ? failureNotice : '')}
         </p>
-        {/* Always mounted and never `hidden`, so repeated camera actions (zoom, reset) announce
-            independently without blocking colourway updates in the primary status region or
-            suffering F103 `hidden`-toggle loss on iOS VoiceOver. */}
-        <p className="visually-hidden" role="status" data-stage-action-live="">
-          {actionStatus}
-        </p>
+        {/* Always mounted and never `hidden`, so repeated camera actions (rotate, pan, zoom, reset)
+            announce independently without blocking colourway updates in the primary status region
+            or suffering F103 `hidden`-toggle loss on iOS VoiceOver. */}
+        <StatusLiveRegion message={actionStatus} data-stage-action-live="" />
         {/* ONE instruction, and it names the keyboard.
             Three overlapping strings described this object — this one, the
             sentence that used to be appended to the live region above, and the

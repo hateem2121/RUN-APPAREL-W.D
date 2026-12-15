@@ -13,7 +13,9 @@ import {
   zoomAt,
 } from '../lib/zoomPan'
 import { russian } from '../lib/locale'
+import { useStatusAnnouncement } from '../lib/useStatusAnnouncement'
 import { words } from '../lib/words'
+import { StatusLiveRegion } from './StatusLiveRegion'
 // Loaded with this lazy chunk only — see the header of hd-image.css.
 import '../styles/hd-image.css'
 
@@ -85,6 +87,11 @@ export default function HdImageDialog({
   // True only for a discrete jump (double-tap, a key), so a finger drag is never eased.
   const [animate, setAnimate] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const {
+    message: actionStatus,
+    announce: announceAction,
+    clear: clearActionStatus,
+  } = useStatusAnnouncement()
 
   const box = fitInside(render?.width ?? 0, render?.height ?? 0, frame)
 
@@ -200,12 +207,14 @@ export default function HdImageDialog({
   const step = useCallback(
     (delta: number) => {
       if (!canStep || !onSelectColourway) return
-      const next = withRenders[(index + delta + withRenders.length) % withRenders.length]
+      const nextIndex = (index + delta + withRenders.length) % withRenders.length
+      const next = withRenders[nextIndex]
       if (!next) return
       stepRef.current = delta
       onSelectColourway(next)
+      announceAction(words().announceHdColour(next.displayName, nextIndex + 1, withRenders.length))
     },
-    [canStep, onSelectColourway, withRenders, index],
+    [canStep, onSelectColourway, withRenders, index, announceAction],
   )
 
   // ── Gestures ────────────────────────────────────────────────────────────
@@ -333,25 +342,26 @@ export default function HdImageDialog({
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const zoomed = view.scale > 1
-    const act = (next: View) => {
+    const act = (next: View, announcement: string) => {
       event.preventDefault()
       setAnimate(true)
       setView(next)
+      announceAction(announcement)
     }
     switch (event.key) {
       case 'ArrowLeft':
-        if (zoomed) return act(panBy(view, KEY_PAN_PX, 0, box))
+        if (zoomed) return act(panBy(view, KEY_PAN_PX, 0, box), words().announcePannedLeft)
         event.preventDefault()
         return step(-1)
       case 'ArrowRight':
-        if (zoomed) return act(panBy(view, -KEY_PAN_PX, 0, box))
+        if (zoomed) return act(panBy(view, -KEY_PAN_PX, 0, box), words().announcePannedRight)
         event.preventDefault()
         return step(1)
       case 'ArrowUp':
-        if (zoomed) return act(panBy(view, 0, KEY_PAN_PX, box))
+        if (zoomed) return act(panBy(view, 0, KEY_PAN_PX, box), words().announcePannedUp)
         return
       case 'ArrowDown':
-        if (zoomed) return act(panBy(view, 0, -KEY_PAN_PX, box))
+        if (zoomed) return act(panBy(view, 0, -KEY_PAN_PX, box), words().announcePannedDown)
         return
     }
   }
@@ -370,11 +380,14 @@ export default function HdImageDialog({
   // Only while the view is drawn: with no render this component draws nothing (below).
   const drawn = open && render != null
   useEffect(() => {
-    if (!drawn) return
+    if (!drawn) {
+      clearActionStatus()
+      return
+    }
     const onKey = (event: KeyboardEvent) => keyHandler.current(event)
     document.addEventListener('keydown', onKey, true)
     return () => document.removeEventListener('keydown', onKey, true)
-  }, [drawn])
+  }, [drawn, clearActionStatus])
 
   if (!render) return null
   const poster = selected.poster
@@ -404,21 +417,25 @@ export default function HdImageDialog({
     if (atMaxZoom) return
     setAnimate(true)
     setView((v) => zoomAt(v, KEY_ZOOM, centre, box))
+    announceAction(words().announceZoomedIn)
   }
   const zoomOut = () => {
     if (!zoomed) return
     setAnimate(true)
     setView((v) => zoomAt(v, 1 / KEY_ZOOM, centre, box))
+    announceAction(words().announceZoomedOut)
   }
   const resetZoom = () => {
     if (!zoomed) return
     setAnimate(true)
     setView(IDENTITY)
+    announceAction(words().announceZoomReset)
   }
-  const pan = (dx: number, dy: number, allowed: boolean) => {
+  const pan = (dx: number, dy: number, allowed: boolean, announcement: string) => {
     if (!allowed) return
     setAnimate(true)
     setView((v) => panBy(v, dx, dy, box))
+    announceAction(announcement)
   }
 
   return (
@@ -584,7 +601,7 @@ export default function HdImageDialog({
                   className="hd-image__control"
                   aria-label={words().panLeft}
                   aria-disabled={!canPanLeft ? 'true' : undefined}
-                  onClick={() => pan(KEY_PAN_PX, 0, canPanLeft)}
+                  onClick={() => pan(KEY_PAN_PX, 0, canPanLeft, words().announcePannedLeft)}
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -606,7 +623,7 @@ export default function HdImageDialog({
                   className="hd-image__control"
                   aria-label={words().panUp}
                   aria-disabled={!canPanUp ? 'true' : undefined}
-                  onClick={() => pan(0, KEY_PAN_PX, canPanUp)}
+                  onClick={() => pan(0, KEY_PAN_PX, canPanUp, words().announcePannedUp)}
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -628,7 +645,7 @@ export default function HdImageDialog({
                   className="hd-image__control"
                   aria-label={words().panDown}
                   aria-disabled={!canPanDown ? 'true' : undefined}
-                  onClick={() => pan(0, -KEY_PAN_PX, canPanDown)}
+                  onClick={() => pan(0, -KEY_PAN_PX, canPanDown, words().announcePannedDown)}
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -650,7 +667,7 @@ export default function HdImageDialog({
                   className="hd-image__control"
                   aria-label={words().panRight}
                   aria-disabled={!canPanRight ? 'true' : undefined}
-                  onClick={() => pan(-KEY_PAN_PX, 0, canPanRight)}
+                  onClick={() => pan(-KEY_PAN_PX, 0, canPanRight, words().announcePannedRight)}
                 >
                   <svg
                     viewBox="0 0 16 16"
@@ -712,6 +729,10 @@ export default function HdImageDialog({
               </div>
             )}
           </div>
+          {/* Always mounted inside Dialog.Popup so assistive technology inside the modal focus
+              scope hears zoom, pan, reset, and colourway announcements without writing into the
+              visible `.hd-image__status` loading indicator. */}
+          <StatusLiveRegion message={actionStatus} data-hd-action-live="" />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

@@ -138,6 +138,8 @@ type FakeModelViewer = HTMLElement & {
   availableVariants?: string[]
   variantName?: string | null
   getFieldOfView?: () => number
+  getCameraOrbit?: () => { theta: number; phi: number; radius: number }
+  getCameraTarget?: () => { x: number; y: number; z: number }
   jumpCameraToGoal?: () => void
 }
 
@@ -194,6 +196,8 @@ async function mountAndLoadStage(initial: ViewerColourway = WINE) {
   mv.loaded = true
   mv.availableVariants = [WINE.variantId, SLATE.variantId]
   mv.getFieldOfView = () => currentFovDeg
+  mv.getCameraOrbit = () => ({ theta: 0, phi: Math.PI / 2, radius: 2 })
+  mv.getCameraTarget = () => ({ x: 0, y: 0.8, z: 0 })
   Object.defineProperty(mv, 'fieldOfView', {
     configurable: true,
     get: () => `${currentFovDeg}deg`,
@@ -461,5 +465,62 @@ describe('Stage camera action and primary status live regions', () => {
     expect(cancelRafSpy).toHaveBeenCalled()
     // Re-create root so afterEach unmount is a clean no-op.
     root = createRoot(host)
+  })
+
+  it('announces all four rotate and pan directions in data-stage-action-live while preserving button focus', async () => {
+    const w = words()
+    await mountAndLoadStage(WINE)
+    const actionLive = getActionStatusLive(host)
+
+    // Open the Move tray to expose rotate and pan buttons.
+    await act(async () => {
+      getButton(host, w.move).click()
+    })
+
+    const cases: Array<[string, string]> = [
+      [w.rotateUp, w.announceRotatedUp],
+      [w.rotateDown, w.announceRotatedDown],
+      [w.rotateLeft, w.announceRotatedLeft],
+      [w.rotateRight, w.announceRotatedRight],
+      [w.panUp, w.announcePannedUp],
+      [w.panDown, w.announcePannedDown],
+      [w.panLeft, w.announcePannedLeft],
+      [w.panRight, w.announcePannedRight],
+    ]
+
+    for (const [label, expected] of cases) {
+      const btn = getButton(host, label)
+      await act(async () => {
+        btn.focus()
+        btn.click()
+      })
+      expect(actionLive.textContent, `synchronous clear before rAF for ${label}`).toBe('')
+      expect(document.activeElement, `focus stays on ${label}`).toBe(btn)
+
+      await act(async () => {
+        flushRafFrames()
+      })
+      expect(actionLive.textContent, `announcement for ${label}`).toBe(expected)
+      expect(document.activeElement, `focus stays on ${label} after rAF`).toBe(btn)
+    }
+
+    // Repeated identical rotate click clears synchronously and repopulates on the next frame.
+    const rotateLeft = getButton(host, w.rotateLeft)
+    await act(async () => {
+      rotateLeft.focus()
+      rotateLeft.click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceRotatedLeft)
+
+    await act(async () => {
+      rotateLeft.click()
+    })
+    expect(actionLive.textContent).toBe('')
+    await act(async () => {
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceRotatedLeft)
+    expect(document.activeElement).toBe(rotateLeft)
   })
 })
