@@ -14,8 +14,15 @@ vi.mock('@google/model-viewer', () => ({
   ModelViewerElement: {},
 }))
 
+const chooseEnvironmentMock = vi.fn(() =>
+  Promise.resolve({
+    src: 'blob:https://viewer.test/env-1#studio-soft.hdr',
+    failure: null,
+  }),
+)
+
 vi.mock('../lib/environmentImage', () => ({
-  chooseEnvironment: () => Promise.resolve({ image: null, failure: null }),
+  chooseEnvironment: () => chooseEnvironmentMock(),
 }))
 
 vi.mock('../lib/pictureFirst', () => ({
@@ -83,7 +90,7 @@ const LIME = makeColourway('lime', 'N001-LIME')
 
 function makeData(
   selected: ViewerColourway,
-  options?: { separateMode?: boolean; glbUrl?: string },
+  options?: { separateMode?: boolean; glbUrl?: string; modelComingSoon?: boolean },
 ): ViewerApiSuccess {
   const separateMode = options?.separateMode ?? false
   return {
@@ -100,6 +107,7 @@ function makeData(
       variantMode: separateMode ? 'separate-glb-per-colour' : 'single-glb-variants',
       glbUrl: separateMode ? null : (options?.glbUrl ?? 'https://media.example/n001.glb'),
       glbBytes: 1024,
+      modelComingSoon: options?.modelComingSoon,
       colourways: [WINE, BLUSH, LIME],
       camera: {
         frontCameraOrbit: '0deg 75deg 105%',
@@ -225,6 +233,7 @@ function trackVariantAppliedListeners(mv: HTMLElement) {
 
 beforeEach(() => {
   playDyeCalls.length = 0
+  chooseEnvironmentMock.mockClear()
   reducedMotionMatches = false
   installBrowserStubs()
   host = document.createElement('div')
@@ -462,5 +471,139 @@ describe('Stage GLB blob caching and context-lost recovery', () => {
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://media.example/blush.glb')
+  })
+})
+
+describe('Stage source-changed recovery and single HDR bootstrap', () => {
+  it.each([
+    { label: 'no-model', modelComingSoon: false },
+    { label: 'coming-soon', modelComingSoon: true },
+  ])(
+    'recovers from a $label poster when switching to a colourway with a valid GLB',
+    async ({ modelComingSoon }) => {
+      const fetchMock = stubGlbFetch()
+      const missing = makeColourway('wine', 'N001-WINE', null)
+      const valid = makeColourway('blush', 'N001-BLUSH', 'https://media.example/blush.glb')
+
+      const data = makeData(missing, { separateMode: true, modelComingSoon })
+      await act(async () => {
+        root.render(<Stage data={data} selected={missing} />)
+        await flushMicrotasks()
+      })
+
+      // Missing model stays in poster and skips both GLB and HDR fetches.
+      expect(host.querySelector('model-viewer')).toBeNull()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(chooseEnvironmentMock).not.toHaveBeenCalled()
+
+      // Switch to a valid colourway: exits poster, downloads blush.glb, and mounts <model-viewer>.
+      await act(async () => {
+        root.render(<Stage data={data} selected={valid} />)
+        await flushMicrotasks()
+      })
+
+      expect(chooseEnvironmentMock).toHaveBeenCalledTimes(1)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://media.example/blush.glb')
+      const mv = host.querySelector('model-viewer') as HTMLElement | null
+      expect(mv).not.toBeNull()
+      expect(mv?.getAttribute('environment-image')).toBe(
+        'blob:https://viewer.test/env-1#studio-soft.hdr',
+      )
+    },
+  )
+
+  it('recovers from a load-failed poster when switching to a valid GLB colourway', async () => {
+    const broken = makeColourway('wine', 'N001-WINE', 'https://media.example/broken.glb')
+    const valid = makeColourway('blush', 'N001-BLUSH', 'https://media.example/blush.glb')
+
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).includes('broken.glb')) {
+        return {
+          ok: false,
+          status: 404,
+          headers: { get: () => null },
+          body: null,
+        }
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => {
+            const key = name.toLowerCase()
+            if (key === 'content-length') return '16'
+            if (key === 'content-type') return 'model/gltf-binary'
+            return null
+          },
+        },
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new Uint8Array(16))
+            controller.close()
+          },
+        }),
+      }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const data = makeData(broken, { separateMode: true })
+    await act(async () => {
+      root.render(<Stage data={data} selected={broken} />)
+      await flushMicrotasks()
+    })
+
+    // 404 enters load-failed poster and unmounts <model-viewer>.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('model-viewer')).toBeNull()
+    expect(chooseEnvironmentMock).toHaveBeenCalledTimes(1)
+
+    // Switch to valid colourway: exits poster, downloads blush.glb, and reuses the single HDR setup.
+    await act(async () => {
+      root.render(<Stage data={data} selected={valid} />)
+      await flushMicrotasks()
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://media.example/blush.glb')
+    expect(chooseEnvironmentMock).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('model-viewer')).not.toBeNull()
+  })
+
+  it('keeps <model-viewer> mounted and does not re-run chooseEnvironment across separate-GLB swaps', async () => {
+    const fetchMock = stubGlbFetch()
+    const wineSep = makeColourway('wine', 'N001-WINE', 'https://media.example/wine.glb')
+    const blushSep = makeColourway('blush', 'N001-BLUSH', 'https://media.example/blush.glb')
+
+    const data = makeData(wineSep, { separateMode: true })
+    await act(async () => {
+      root.render(<Stage data={data} selected={wineSep} />)
+      await flushMicrotasks()
+    })
+
+    const mv = host.querySelector('model-viewer') as HTMLElement
+    expect(mv).not.toBeNull()
+    expect(chooseEnvironmentMock).toHaveBeenCalledTimes(1)
+    expect(mv.getAttribute('environment-image')).toBe(
+      'blob:https://viewer.test/env-1#studio-soft.hdr',
+    )
+
+    await act(async () => {
+      mv.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+
+    await act(async () => {
+      root.render(<Stage data={data} selected={blushSep} />)
+      await flushMicrotasks()
+    })
+
+    expect(host.querySelector('model-viewer')).toBe(mv)
+    expect(chooseEnvironmentMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://media.example/blush.glb')
+    expect(mv.getAttribute('environment-image')).toBe(
+      'blob:https://viewer.test/env-1#studio-soft.hdr',
+    )
   })
 })

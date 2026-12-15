@@ -113,11 +113,24 @@ export const ENVIRONMENT_TIMEOUT_MS = 4_000
 type ToAddress = (bytes: ArrayBuffer) => string
 const blobAddress: ToAddress = (bytes) => URL.createObjectURL(new Blob([bytes]))
 
-export async function chooseEnvironment(
+/**
+ * Module-scoped cache of in-flight and resolved HDR environment choices keyed by URL.
+ * Deduplicates concurrent requests and keeps the single validated `blob:` URL alive for
+ * the page session (never revoked, because model-viewer re-reads it on `onWebGLContextRestored`).
+ * Failed results (`failure !== null`) are evicted so transient network/HTTP errors can recover.
+ */
+const environmentCache = new Map<string, Promise<EnvironmentChoice>>()
+
+/** Test-only helper to clear the module-level HDR cache between Vitest cases. */
+export function resetEnvironmentCacheForTests(): void {
+  environmentCache.clear()
+}
+
+async function loadEnvironment(
   url: string,
-  fetchFn: typeof fetch = fetch,
-  timeoutMs = ENVIRONMENT_TIMEOUT_MS,
-  toAddress: ToAddress = blobAddress,
+  fetchFn: typeof fetch,
+  timeoutMs: number,
+  toAddress: ToAddress,
 ): Promise<EnvironmentChoice> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -145,4 +158,28 @@ export async function chooseEnvironment(
   } finally {
     clearTimeout(timer)
   }
+}
+
+export function chooseEnvironment(
+  url: string,
+  fetchFn: typeof fetch = fetch,
+  timeoutMs = ENVIRONMENT_TIMEOUT_MS,
+  toAddress: ToAddress = blobAddress,
+): Promise<EnvironmentChoice> {
+  const useCache = fetchFn === fetch && toAddress === blobAddress
+  if (useCache) {
+    const cached = environmentCache.get(url)
+    if (cached) return cached
+  }
+
+  const pending = loadEnvironment(url, fetchFn, timeoutMs, toAddress).then((choice) => {
+    if (useCache && choice.failure !== null && environmentCache.get(url) === pending) {
+      environmentCache.delete(url)
+    }
+    return choice
+  })
+  if (useCache) {
+    environmentCache.set(url, pending)
+  }
+  return pending
 }

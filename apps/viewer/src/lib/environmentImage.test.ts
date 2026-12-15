@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
-import { chooseEnvironment, ENVIRONMENT_TIMEOUT_MS, NEUTRAL_ENVIRONMENT } from './environmentImage'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  chooseEnvironment,
+  ENVIRONMENT_TIMEOUT_MS,
+  NEUTRAL_ENVIRONMENT,
+  resetEnvironmentCacheForTests,
+} from './environmentImage'
 
 const URL_ = '/env/studio-soft.hdr'
 const VALID_HDR_RGBE = '#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 12 +X 24\n\x02\x02\x00\x18'
@@ -109,5 +114,106 @@ describe('chooseEnvironment', () => {
       src: NEUTRAL_ENVIRONMENT,
       failure: 'timeout',
     })
+  })
+})
+
+describe('chooseEnvironment module cache', () => {
+  beforeEach(() => {
+    resetEnvironmentCacheForTests()
+  })
+
+  afterEach(() => {
+    resetEnvironmentCacheForTests()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('fetches and allocates a blob URL once across repeated and concurrent default calls', async () => {
+    let resolveResponse!: (response: Response) => void
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveResponse = resolve
+        }),
+    ) as unknown as typeof fetch
+    vi.stubGlobal('fetch', fetchMock)
+
+    let blobCount = 0
+    const createObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation(() => `blob:http://localhost/env-${++blobCount}`)
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+
+    // Two concurrent calls share the single in-flight fetch.
+    const firstPromise = chooseEnvironment(URL_)
+    const secondPromise = chooseEnvironment(URL_)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    resolveResponse(new Response(VALID_HDR_RGBE, { status: 200 }))
+    const [first, second] = await Promise.all([firstPromise, secondPromise])
+
+    // A third sequential call reuses the cached blob URL without another fetch or createObjectURL.
+    const third = await chooseEnvironment(URL_)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1)
+    expect(revokeObjectUrlSpy).not.toHaveBeenCalled()
+    expect(first).toEqual({ src: 'blob:http://localhost/env-1#studio-soft.hdr', failure: null })
+    expect(second).toEqual(first)
+    expect(third).toEqual(first)
+  })
+
+  it('evicts failed entries (http, not-hdr, network, timeout) so subsequent calls recover', async () => {
+    let blobCount = 0
+    const createObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation(() => `blob:http://localhost/env-${++blobCount}`)
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
+      .mockResolvedValueOnce(new Response('<html>captive portal</html>', { status: 200 }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockImplementationOnce(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError')),
+            )
+          }),
+      )
+      .mockResolvedValueOnce(
+        new Response(VALID_HDR_RGBE, { status: 200 }),
+      ) as unknown as typeof fetch
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await chooseEnvironment(URL_)).toEqual({
+      src: NEUTRAL_ENVIRONMENT,
+      failure: 'http-503',
+    })
+    expect(await chooseEnvironment(URL_)).toEqual({
+      src: NEUTRAL_ENVIRONMENT,
+      failure: 'not-hdr',
+    })
+    expect(await chooseEnvironment(URL_)).toEqual({
+      src: NEUTRAL_ENVIRONMENT,
+      failure: 'network',
+    })
+    expect(await chooseEnvironment(URL_, undefined, 20)).toEqual({
+      src: NEUTRAL_ENVIRONMENT,
+      failure: 'timeout',
+    })
+
+    // Transient failures were evicted, so the next call retries and caches the valid HDR.
+    const recovered = await chooseEnvironment(URL_)
+    const cached = await chooseEnvironment(URL_)
+
+    expect(recovered).toEqual({
+      src: 'blob:http://localhost/env-1#studio-soft.hdr',
+      failure: null,
+    })
+    expect(cached).toEqual(recovered)
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1)
   })
 })
