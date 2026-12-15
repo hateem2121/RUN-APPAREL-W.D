@@ -7,10 +7,11 @@ import {
   trackerEvent,
   type ViewerSiteSettings,
 } from '@run-apparel/shared'
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { startActionBarStepsAside } from '../lib/actionBarStepsAside'
 import { track } from '../lib/analytics'
 import { chrome, russian, sitePath } from '../lib/locale'
+import { shareGarmentLink } from '../lib/shareGarment'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { words } from '../lib/words'
 
@@ -112,6 +113,109 @@ function WhatsAppButton({
   )
 }
 
+const SHARE_FEEDBACK_MS = 2_500
+
+type ShareStatus = 'idle' | 'copied' | 'failed'
+
+/**
+ * Share link and print spec sheet ghost buttons, reusing `.btn` and `.btn--ghost` from
+ * `packages/ui/src/base.css` with zero additional CSS. Keeps a live status region mounted so
+ * screen readers hear the clipboard result when the button label updates.
+ */
+export function GarmentSharePrintButtons({
+  enquiry,
+  garment,
+}: {
+  enquiry: EnquiryContext
+  garment: AskedGarment
+}) {
+  const [status, setStatus] = useState<ShareStatus>('idle')
+  const timerRef = useRef<number | null>(null)
+  const garmentKey = `${garment.productSlug}/${garment.colourSlug}`
+  const prevGarmentKey = useRef(garmentKey)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (prevGarmentKey.current === garmentKey) return
+    prevGarmentKey.current = garmentKey
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    setStatus('idle')
+  }, [garmentKey])
+
+  const w = words()
+  const showTemporaryStatus = (next: Exclude<ShareStatus, 'idle'>) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+    }
+    setStatus(next)
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      setStatus('idle')
+    }, SHARE_FEEDBACK_MS)
+  }
+
+  const onShare = async () => {
+    const shareText = words().shareText(enquiry.productName, enquiry.colourName)
+    const result = await shareGarmentLink({
+      title: shareText,
+      text: shareText,
+      url: window.location.href,
+    })
+    if (result === 'shared') {
+      track('garment_link_shared', {
+        product: enquiry.productCode,
+        variant: garment.colourSlug,
+        method: 'share',
+      })
+    } else if (result === 'copied') {
+      track('garment_link_shared', {
+        product: enquiry.productCode,
+        variant: garment.colourSlug,
+        method: 'clipboard',
+      })
+      showTemporaryStatus('copied')
+    } else if (result === 'failed') {
+      showTemporaryStatus('failed')
+    }
+  }
+
+  const onPrint = () => {
+    track('spec_sheet_printed', {
+      product: enquiry.productCode,
+      variant: garment.colourSlug,
+    })
+    window.print()
+  }
+
+  const shareLabel =
+    status === 'copied' ? w.linkCopied : status === 'failed' ? w.shareFailed : w.shareLink
+  const announcement = status === 'copied' ? w.linkCopied : status === 'failed' ? w.shareFailed : ''
+
+  return (
+    <>
+      <button type="button" className="btn btn--ghost" onClick={() => void onShare()}>
+        {shareLabel}
+      </button>
+      <button type="button" className="btn btn--ghost" onClick={onPrint}>
+        {w.printSpecSheet}
+      </button>
+      <span className="visually-hidden" role="status" aria-live="polite">
+        {announcement}
+      </span>
+    </>
+  )
+}
+
 /**
  * The end of a garment page, and its closing contact section (polish S10 + Q42, owner 2026-10-04):
  * "Ask about this garment" opens the website's contact form with the garment and its colour already
@@ -141,6 +245,7 @@ export function ContactSection({
         <AskGarmentButton garment={garment} enquiry={enquiry} actionGlow={actionGlow} />
         <EmailButton settings={settings} enquiry={enquiry} place="garment-section" />
         <WhatsAppButton settings={settings} enquiry={enquiry} place="garment-section" />
+        <GarmentSharePrintButtons enquiry={enquiry} garment={garment} />
       </div>
     </section>
   )

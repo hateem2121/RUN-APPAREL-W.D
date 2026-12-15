@@ -240,6 +240,9 @@ export const VIEWER_ANALYTICS_EVENTS = [
   'note_shown',
   'note_used',
   'note_closed',
+  // Share link and print spec sheet actions on garment pages.
+  'garment_link_shared',
+  'spec_sheet_printed',
   /*
    * Core Web Vitals, one report per visit, sent when the page is hidden.
    *

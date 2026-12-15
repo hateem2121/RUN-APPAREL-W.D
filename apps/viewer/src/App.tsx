@@ -20,7 +20,7 @@ import {
 } from 'react'
 import { ConsentBanner } from './components/ConsentBanner'
 import { ContactClicks } from './components/ContactClicks'
-import { ContactSection, MobileActionBar } from './components/Contact'
+import { ContactSection, GarmentSharePrintButtons, MobileActionBar } from './components/Contact'
 import { CustomisationSection } from './components/CustomisationSection'
 import { ProductFilm } from './components/ProductFilm'
 import { GarmentTrail } from './components/GarmentTrail'
@@ -715,6 +715,11 @@ export default function App() {
               showIdentity={!identityInAside}
               showSpecs={!specsInCorners}
             />
+            {!printing && (
+              <div className="related__links" data-garment-actions="">
+                <GarmentSharePrintButtons enquiry={enquiry} garment={garment} />
+              </div>
+            )}
             {/* The product's 360° film, part of №01 and unnumbered so the sections after keep theirs
                 (owner, 2026-11-20). Renders nothing for a product without a film. */}
             <MemoProductFilm data={data} />
