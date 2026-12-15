@@ -2812,6 +2812,19 @@ a.contact-block__value:active {
 }
 
 /*
+ * ⚠️ THE FOCUS RING IS DRAWN INSIDE THE PILL. The `clip-path` that shapes it also clips anything
+ * outside its edge, base.css's ring at a 2px offset included, so the ring sits 2px inside: ink with a
+ * paper edge, which reads on any colour the pill can be. Focus is always on the chosen colour (the
+ * arrows move and choose), the one pill the clip leaves whole.
+ */
+.proof__pill:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -4px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 2px var(--paper);
+}
+
+/*
  * ⚠️ AN UNCHOSEN PILL IS ITS DOT, 44px (36px ON A PHONE), AND ITS NAME HAS NO WIDTH. Kept at its full width under the
  * clip, the last pills' boxes and names lay past a 320px phone's edge, and the page scrolled 37px
  * sideways (measured 2026-10-16). The name stays in the page, so it still names the button. The clip
@@ -2842,6 +2855,29 @@ a.contact-block__value:active {
     translate var(--ui) var(--ease),
     background-color var(--ui) var(--ease),
     inline-size var(--instant) step-start;
+}
+
+.proof__pill span {
+  padding-inline-end: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-caps-snug);
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--ui) var(--ease);
+}
+
+.proof__pill[aria-checked="true"] span {
+  opacity: 1;
+  transition-delay: var(--instant);
+}
+
+/* Held to the room the other dots leave it (a long name on a small phone): up to three lines. */
+.proof__pill[data-wrap] span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .proof__pill:not([aria-checked="true"]):not([data-measuring]) span {
@@ -2889,29 +2925,6 @@ a.contact-block__value:active {
   }
 }
 
-.proof__pill span {
-  padding-inline-end: 12px;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  line-height: 1.2;
-  letter-spacing: var(--tracking-caps-snug);
-  text-transform: uppercase;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity var(--ui) var(--ease);
-}
-
-.proof__pill[aria-checked="true"] span {
-  opacity: 1;
-  transition-delay: var(--instant);
-}
-
-/* Held to the room the other dots leave it (a long name on a small phone): up to three lines. */
-.proof__pill[data-wrap] span {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 /*
  * The narrow phone's room round the name (see `--pill-gap` above): here, after the rules they change.
  * 4px between the dot and the name, 8px after the name and none after that (the name's own 8px
@@ -2928,19 +2941,6 @@ a.contact-block__value:active {
   .proof__pill span {
     padding-inline-end: 8px;
   }
-}
-
-/*
- * ⚠️ THE FOCUS RING IS DRAWN INSIDE THE PILL. The `clip-path` that shapes it also clips anything
- * outside its edge, base.css's ring at a 2px offset included, so the ring sits 2px inside: ink with a
- * paper edge, which reads on any colour the pill can be. Focus is always on the chosen colour (the
- * arrows move and choose), the one pill the clip leaves whole.
- */
-.proof__pill:focus-visible {
-  outline-color: var(--ink);
-  outline-offset: -4px;
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 2px var(--paper);
 }
 
 /*
@@ -3487,7 +3487,7 @@ a.contact-block__value:active {
   justify-items: start;
 }
 
-.photo-stage__copy .display {
+:root:root .photo-stage__copy .display {
   margin: 0;
 }
 
@@ -3841,10 +3841,6 @@ a.contact-block__value:active {
   outline-offset: 2px;
 }
 
-.family-card__dot:active:not(:disabled)::before {
-  scale: 0.85;
-}
-
 .family-card__dot:disabled {
   cursor: not-allowed;
 }
@@ -3852,6 +3848,10 @@ a.contact-block__value:active {
 .family-card__dot:disabled::before {
   border-style: dashed;
   background: transparent;
+}
+
+.family-card__dot:active:not(:disabled)::before {
+  scale: 0.85;
 }
 
 .family-card__dot:focus-visible {
@@ -4156,6 +4156,20 @@ a.contact-block__value:active {
     --after: clamp(0, var(--card, 0) - var(--open), 1);
     transform: translateX(calc(var(--card-w) * (var(--after) * 1.5 - var(--card, 0) * 0.3)))
       scale(0.7);
+    transition:
+      transform var(--settle) var(--ease),
+      scale var(--instant) var(--ease);
+  }
+
+  .family-grid:has(
+      .family-card:hover:not([data-dismissed]),
+      .family-card:not([data-dismissed]) .family-card__link:focus-visible
+    )
+    > .family-card
+    .family-card__media {
+    transition:
+      opacity var(--settle) var(--ease),
+      filter var(--settle) var(--ease);
   }
 
   .family-grid:has(
@@ -4242,27 +4256,6 @@ a.contact-block__value:active {
   .family-card:is(:hover, :has(.family-card__link:focus-visible)):not([data-dismissed])
     :is(.family-card__img, .family-card__under > *) {
     transition: opacity var(--settle) var(--ease);
-  }
-
-  .family-grid:has(
-      .family-card:hover:not([data-dismissed]),
-      .family-card:not([data-dismissed]) .family-card__link:focus-visible
-    )
-    > .family-card {
-    transition:
-      transform var(--settle) var(--ease),
-      scale var(--instant) var(--ease);
-  }
-
-  .family-grid:has(
-      .family-card:hover:not([data-dismissed]),
-      .family-card:not([data-dismissed]) .family-card__link:focus-visible
-    )
-    > .family-card
-    .family-card__media {
-    transition:
-      opacity var(--settle) var(--ease),
-      filter var(--settle) var(--ease);
   }
 }
 
@@ -5129,6 +5122,9 @@ a.contact-block__value:active {
 .faq-most__row {
   display: grid;
   gap: 12px;
+  /* ⚠️ THESE LIST ITEMS ARE LAYOUT, NOT A LINE OF TEXT. Every `li` is capped at 60ch for reading
+     (base.css). `.faq-most` is shared with buyer pages (`FamilyLanding.tsx`). */
+  max-width: none;
   padding-block: 24px;
   border-top: 1px solid var(--line);
 }
@@ -5182,14 +5178,6 @@ a.contact-block__value:active {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 64px;
   }
-}
-
-/*
- * ⚠️ THESE LIST ITEMS ARE LAYOUT, NOT A LINE OF TEXT. Every `li` is capped at 60ch for reading
- * (base.css). `.faq-most` is shared with buyer pages (`FamilyLanding.tsx`).
- */
-.faq-most__row {
-  max-width: none;
 }
 
 @supports (width: round(1px, 2px)) {

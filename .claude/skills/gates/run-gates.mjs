@@ -54,7 +54,11 @@ const GATES = [
     why: 'the lockfile moves often here; run after every merge',
     argv: [...PNPM, 'install', '--frozen-lockfile'],
   },
-  { name: 'lint', why: 'biome check . — the cheapest gate to fail on', argv: [...PNPM, 'lint'] },
+  {
+    name: 'lint',
+    why: 'biome check . --error-on-warnings --max-diagnostics=none — the cheapest gate to fail on',
+    argv: [...PNPM, 'lint'],
+  },
   {
     // BLOCKING in CI as well since 2026-10-25 (owner decision, knip.jsonc): an unused file,
     // export or package fails it. Added here 2026-10-25 so the runner's list is CI's list.

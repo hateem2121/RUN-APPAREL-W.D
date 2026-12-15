@@ -711,7 +711,7 @@
 }
 
 .product-card__figure:focus-within .card-gallery__arrow,
-.card-gallery__arrow:focus-visible {
+:root .card-gallery__arrow:focus-visible {
   opacity: 1;
 }
 
@@ -728,7 +728,7 @@
 }
 
 /* MO6: the gallery's arrows and dots press with the site's one press (base.css `.btn:active`). */
-.card-gallery__arrow:active,
+:root .card-gallery__arrow:active,
 .card-gallery__dot:active {
   scale: 0.97;
 }
@@ -1036,7 +1036,7 @@
  * the link's own would be a second ring. The dots' row keeps 6px under them for theirs, and the
  * arrows sit 8px in from the picture's edge.
  */
-.card-gallery__slide:focus-visible {
+:root:root .card-gallery__slide:focus-visible {
   outline-offset: -4px;
 }
 

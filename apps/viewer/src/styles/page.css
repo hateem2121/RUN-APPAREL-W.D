@@ -1150,15 +1150,15 @@ model-viewer.stage__model {
  * second one around it: a click on a bullet outlined the whole window (seen
  * 2026-10-04 in the D10 screenshots; a summary takes focus on a mouse press).
  */
-.stage__canvas:focus-within:not(:has(.stage__retry:focus, .spec-groups summary:focus)) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 /* The canvas itself takes focus only when TRY 3D AGAIN hands it over. After a mouse
    press that is not a keyboard visit, so no ring (the keyboard case keeps it). */
 .stage__canvas:focus:not(:focus-visible) {
   outline: none;
+}
+
+.stage__canvas:focus-within:not(:has(.stage__retry:focus, .spec-groups summary:focus)) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /*
@@ -1344,24 +1344,6 @@ model-viewer.stage__model {
   border-radius: var(--radius-pill);
 }
 
-/*
- * A disabled camera button is the honest state for the seconds a model takes to
- * arrive (~23s when this was written at ~27 MB; live GLBs are 1.8-7.8 MB since
- * 2026-09-04, so proportionally less),
- * and it used to be missing: the buttons were live from first paint with 'front'
- * already showing as pressed, over a stage with no model in it. `applyView`
- * returned silently when the element did not exist, so a visitor who tapped BACK
- * during the download got no camera move and no explanation.
- *
- * They are rendered-and-disabled rather than unmounted so the row cannot appear
- * 23 seconds late and shove the colourway rail down mid-read. See
- * StageControls.tsx.
- */
-.camera-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .camera-btn {
   min-width: 64px;
   /* The token, not 40px — the same floor the bar's own controls use (notch.css). Measured cost: the plinth
@@ -1389,6 +1371,24 @@ model-viewer.stage__model {
     scale var(--instant) var(--ease),
     background-color var(--ui) var(--ease),
     color var(--ui) var(--ease);
+}
+
+/*
+ * A disabled camera button is the honest state for the seconds a model takes to
+ * arrive (~23s when this was written at ~27 MB; live GLBs are 1.8-7.8 MB since
+ * 2026-09-04, so proportionally less),
+ * and it used to be missing: the buttons were live from first paint with 'front'
+ * already showing as pressed, over a stage with no model in it. `applyView`
+ * returned silently when the element did not exist, so a visitor who tapped BACK
+ * during the download got no camera move and no explanation.
+ *
+ * They are rendered-and-disabled rather than unmounted so the row cannot appear
+ * 23 seconds late and shove the colourway rail down mid-read. See
+ * StageControls.tsx.
+ */
+.camera-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* SPLIT DELIBERATELY, and this is the one that mattered most. Hover and the
@@ -2349,16 +2349,6 @@ model-viewer.stage__model {
   overflow-wrap: break-word;
 }
 
-/* While one note is open the other bullets step back, so the eye lands on it (the mockup's).
-   Text shifts to `--muted` instead of dimming `li` to `opacity: 0.45`, which dropped sibling
-   rows to 2.74:1 light / 3.76–3.89:1 dark against the 4.5:1 WCAG 1.4.3 floor. */
-.spec-groups:has(.spec-item[open])
-  .spec-group__items
-  > li:not(:has(.spec-item[open]))
-  .spec-item__row {
-  color: var(--muted);
-}
-
 summary.spec-item__row {
   cursor: pointer;
   list-style: none;
@@ -2531,6 +2521,16 @@ summary.spec-item__row:focus-visible {
 .spec-groups--corners .spec-group--weight .spec-item__row,
 .spec-groups--corners .spec-group--performance .spec-item__row {
   flex-direction: row-reverse;
+}
+
+/* While one note is open the other bullets step back, so the eye lands on it (the mockup's).
+   Text shifts to `--muted` instead of dimming `li` to `opacity: 0.45`, which dropped sibling
+   rows to 2.74:1 light / 3.76–3.89:1 dark against the 4.5:1 WCAG 1.4.3 floor. */
+.spec-groups:has(.spec-item[open])
+  .spec-group__items
+  > li:not(:has(.spec-item[open]))
+  .spec-item__row {
+  color: var(--muted);
 }
 
 .spec-groups--corners .spec-group--weight .spec-item__note,

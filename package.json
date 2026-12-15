@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "lint": "biome check .",
+    "lint": "biome check . --error-on-warnings --max-diagnostics=none",
     "lint:fix": "biome check . --write",
     "format": "biome format . --write",
     "test": "pnpm -r test",

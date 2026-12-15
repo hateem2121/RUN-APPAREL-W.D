@@ -163,6 +163,23 @@ a.contact-block__value:focus-visible {
 }
 
 /*
+ * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
+ * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
+ * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
+ * ring still says which. Each input keeps its own label (the code's is for a screen reader).
+ */
+.inquiry-form__phone {
+  display: flex;
+  block-size: var(--field-block);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+  transition:
+    border-color var(--ui) var(--ease),
+    box-shadow var(--ui) var(--ease);
+}
+
+/*
  * MO5, "THE FORM FEELS ALIVE" (owner, 3 Oct): the box being typed in glows softly in the accent,
  * around the focus ring rather than instead of it, and a box under a mouse darkens its edge
  * (second check: the boxes did not react to a pointer at all). A colour-mix of a token, so the
@@ -332,23 +349,6 @@ a.contact-block__value:focus-visible {
  * to its field (GOV.UK error summary). It is a `.form-notice--bad` too: one look for every result
  * message, and the one coloured edge VC-07 allows (scripts/vibecoded-rules.mjs).
  */
-
-/*
- * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
- * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
- * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
- * ring still says which. Each input keeps its own label (the code's is for a screen reader).
- */
-.inquiry-form__phone {
-  display: flex;
-  block-size: var(--field-block);
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-button);
-  transition:
-    border-color var(--ui) var(--ease),
-    box-shadow var(--ui) var(--ease);
-}
 
 .inquiry-form__phone:focus-within {
   outline: 2px solid var(--focus-ring);
@@ -959,8 +959,8 @@ a.contact-block__value:focus-visible {
 }
 
 /* A sentence after a sentence in the careers columns: the site's paragraphs carry no margin. */
-.careers-training__words p + p,
-.careers-apply__intro p + p {
+:root .careers-training__words p + p,
+:root .careers-apply__intro p + p {
   margin-block-start: 16px;
 }
 
@@ -1467,7 +1467,7 @@ a.contact-block__value:focus-visible {
 }
 
 .inquiry-done__text,
-.inquiry-done .btn {
+:root .inquiry-done .btn {
   justify-self: start;
 }
 

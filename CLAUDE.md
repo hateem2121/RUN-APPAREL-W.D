@@ -62,7 +62,7 @@ The gates, in CI's order. Run them before pushing:
 
 ```bash
 pnpm install --frozen-lockfile     # after every merge; the lockfile moves often
-pnpm lint && pnpm typecheck        # biome check .; 5 workspaces (packages/ui is CSS only)
+pnpm lint && pnpm typecheck        # biome check . --error-on-warnings --max-diagnostics=none; 5 workspaces (packages/ui is CSS only)
 (cd apps/shrink/container && npm ci --no-audit --no-fund && npx tsc --noEmit)  # not a pnpm member
 pnpm test:coverage                 # every suite + the measured coverage floors
 bash scripts/test-alert-shell.sh && node scripts/check-docs-index.mjs  # alert branch; docs reachable

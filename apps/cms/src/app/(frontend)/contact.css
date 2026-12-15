@@ -162,6 +162,23 @@ a.contact-block__value:focus-visible {
 }
 
 /*
+ * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
+ * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
+ * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
+ * ring still says which. Each input keeps its own label (the code's is for a screen reader).
+ */
+.inquiry-form__phone {
+  display: flex;
+  block-size: var(--field-block);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+  transition:
+    border-color var(--ui) var(--ease),
+    box-shadow var(--ui) var(--ease);
+}
+
+/*
  * MO5, "THE FORM FEELS ALIVE" (owner, 3 Oct): the box being typed in glows softly in the accent,
  * around the focus ring rather than instead of it, and a box under a mouse darkens its edge
  * (second check: the boxes did not react to a pointer at all). A colour-mix of a token, so the
@@ -331,23 +348,6 @@ a.contact-block__value:focus-visible {
  * to its field (GOV.UK error summary). It is a `.form-notice--bad` too: one look for every result
  * message, and the one coloured edge VC-07 allows (scripts/vibecoded-rules.mjs).
  */
-
-/*
- * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
- * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
- * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
- * ring still says which. Each input keeps its own label (the code's is for a screen reader).
- */
-.inquiry-form__phone {
-  display: flex;
-  block-size: var(--field-block);
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-button);
-  transition:
-    border-color var(--ui) var(--ease),
-    box-shadow var(--ui) var(--ease);
-}
 
 .inquiry-form__phone:focus-within {
   outline: 2px solid var(--focus-ring);
@@ -935,7 +935,7 @@ a.contact-block__value:focus-visible {
   scale: 0.97;
 }
 
-.inquiry-form__drop:active {
+:root .inquiry-form__drop:active {
   scale: 0.98;
 }
 
@@ -984,7 +984,7 @@ address.contact-block__value {
   border-bottom: 1px solid var(--line);
 }
 
-.inquiry-layout__quick .btn {
+:root .inquiry-layout__quick .btn {
   padding-inline: 12px;
   text-align: center;
 }
@@ -1032,7 +1032,7 @@ address.contact-block__value {
 }
 
 .inquiry-done__text,
-.inquiry-done .btn {
+:root .inquiry-done .btn {
   justify-self: start;
 }
 

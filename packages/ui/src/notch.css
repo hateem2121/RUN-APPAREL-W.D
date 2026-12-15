@@ -525,6 +525,11 @@
  * profile preference in Firefox) and asserts the layout this table predicts.
  */
 
+/* Hidden by default: without popover support the links stay in the bar. */
+.notch__menu-btn {
+  display: none;
+}
+
 .nav-link:active,
 .notch__wordmark:active,
 .notch__menu-btn:active {
@@ -574,11 +579,6 @@
  */
 .notch :focus-visible {
   outline-color: var(--volt);
-}
-
-/* Hidden by default: without popover support the links stay in the bar. */
-.notch__menu-btn {
-  display: none;
 }
 
 /*

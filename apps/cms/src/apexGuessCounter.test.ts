@@ -95,9 +95,18 @@ describe('the strict guess count', () => {
     const state = fakeState()
     const calls: string[] = []
     const traced = {
-      get: async (k: string) => (calls.push('get'), state.storage.get(k)),
-      put: async (k: string, v: unknown) => (calls.push('put'), state.storage.put(k, v)),
-      setAlarm: async (at: number) => (calls.push('setAlarm'), state.storage.setAlarm(at)),
+      get: async (k: string) => {
+        calls.push('get')
+        return state.storage.get(k)
+      },
+      put: async (k: string, v: unknown) => {
+        calls.push('put')
+        return state.storage.put(k, v)
+      },
+      setAlarm: async (at: number) => {
+        calls.push('setAlarm')
+        return state.storage.setAlarm(at)
+      },
       deleteAll: state.storage.deleteAll,
     }
     const counter = new GuessCounter({ storage: traced } as never)
