@@ -394,7 +394,14 @@ test.describe('the Russian list of guides: a headline that does not jump', () =>
   test('its headline uses the fonts that never swap', async ({ page }) => {
     await open(page, '/ru/guides', 1440)
     const family = await headlineFont(page)
-    expect(family.startsWith('"Archivo Optional"'), family).toBe(true)
+    // Firefox 159.0 (Playwright 1.65.2) omits quotes around multi-word font-family idents in
+    // getComputedStyle().fontFamily ("Archivo Optional, ..."), while Chromium/WebKit still quote
+    // them ('"Archivo Optional", ...'). Check the first family name either way.
+    const firstFamily = family
+      .split(',')[0]
+      ?.trim()
+      .replace(/^["']|["']$/g, '')
+    expect(firstFamily, family).toBe('Archivo Optional')
     // ⚠️ Not the swapping family anywhere in the stack: a face that missed the first paint would
     // fall through to it and jump after all (site.css, "Archivo Optional").
     expect(family).not.toContain('Archivo Variable')
@@ -520,5 +527,108 @@ test.describe('the link card’s code is fetched only where a card can open', ()
     expect(computer.canHover).toBe(true)
     expect(phone.files).toBeGreaterThan(0)
     expect(phone.files).toBeLessThan(computer.files)
+  })
+})
+
+test.describe('template guide hero jump link and calculator quote CTA', () => {
+  const TEMPLATE_GUIDES = [
+    '/guides/tech-pack-template',
+    '/guides/sportswear-pattern-making',
+    '/guides/cost-to-start-an-activewear-brand',
+    '/guides/how-to-vet-a-clothing-manufacturer',
+  ]
+
+  const CALCULATOR_GUIDES = [
+    '/guides/sportswear-fabrics-and-weights',
+    '/guides/shipping-and-import-duties',
+    '/guides/how-soccer-balls-are-made',
+    '/guides/yarn-count-and-denier',
+  ]
+
+  test('template guides show the hero jump link below the byline with zero overflow and aligned hero (EN and RU)', async ({
+    page,
+  }) => {
+    for (const base of TEMPLATE_GUIDES) {
+      for (const path of [base, `/ru${base}`]) {
+        for (const width of [390, 1440]) {
+          await open(page, path, width, width === 390 ? 844 : 900)
+          const metrics = await page.evaluate(() => {
+            const link = document.querySelector<HTMLElement>('.guide-intro__action a.btn--ghost')
+            const lede = document.querySelector('.site-hero .site-lede')?.getBoundingClientRect()
+            const byline = document
+              .querySelector('.site-hero .page-byline')
+              ?.getBoundingClientRect()
+            const nav = document.querySelector('.guide-toc')?.getBoundingClientRect()
+            const box = link?.getBoundingClientRect()
+            return {
+              href: link?.getAttribute('href') ?? null,
+              height: box?.height ?? 0,
+              top: box?.top ?? Number.NaN,
+              bylineTop: byline?.top ?? Number.NaN,
+              bylineBottom: byline?.bottom ?? Number.NaN,
+              ledeTop: lede?.top ?? Number.NaN,
+              ledeBottom: lede?.bottom ?? Number.NaN,
+              navTop: nav?.top ?? Number.NaN,
+              sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            }
+          })
+          expect(metrics.href, `${path} at ${width}px`).toBe('#template-download')
+          expect(metrics.height, `${path} at ${width}px tap height`).toBeGreaterThanOrEqual(43.95)
+          expect(metrics.top, `${path} at ${width}px below byline`).toBeGreaterThanOrEqual(
+            metrics.bylineBottom,
+          )
+          expect(metrics.sideways, `${path} at ${width}px overflow`).toBeLessThanOrEqual(0)
+          if (width === 1440) {
+            expect(
+              metrics.bylineTop - metrics.ledeBottom,
+              `${path} gap between lede and byline`,
+            ).toBeLessThanOrEqual(24.5)
+            expect(
+              Math.abs(metrics.navTop - metrics.ledeTop),
+              `${path} TOC aligned with lede`,
+            ).toBeLessThanOrEqual(1)
+          }
+        }
+      }
+    }
+  })
+
+  test('clicking the hero jump link lands #template-download below the fixed bar', async ({
+    page,
+  }) => {
+    await open(page, '/guides/cost-to-start-an-activewear-brand', 390, 844)
+    await page.locator('.guide-intro__action a').click()
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#template-download')
+    const landing = await page.evaluate(() => {
+      const form = document.getElementById('template-download')?.getBoundingClientRect()
+      const bar = document.querySelector('.notch')?.getBoundingClientRect()
+      return {
+        formTop: form?.top ?? Number.NaN,
+        barBottom: bar?.bottom ?? Number.NaN,
+        screen: window.innerHeight,
+      }
+    })
+    expect(landing.formTop, '#template-download landed under the fixed bar').toBeGreaterThanOrEqual(
+      landing.barBottom,
+    )
+    expect(landing.formTop, '#template-download is off screen').toBeLessThan(landing.screen)
+  })
+
+  test('all four calculator guides show a localized quote CTA with at least a 44px tap target (EN and RU)', async ({
+    page,
+  }) => {
+    for (const base of CALCULATOR_GUIDES) {
+      for (const [path, expectedHref] of [
+        [base, '/contact#inquiry-subject-quote'],
+        [`/ru${base}`, '/ru/contact#inquiry-subject-quote'],
+      ] as const) {
+        await open(page, path, 1440, 900)
+        const cta = page.locator('.guide-tool .guide-tool__action a.btn--ghost')
+        await expect(cta, `${path} missing calculator quote CTA`).toHaveCount(1)
+        await expect(cta, `${path} href`).toHaveAttribute('href', expectedHref)
+        const box = await cta.boundingBox()
+        expect(box?.height ?? 0, `${path} tap target height`).toBeGreaterThanOrEqual(43.95)
+      }
+    }
   })
 })

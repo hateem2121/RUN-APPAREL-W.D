@@ -17,13 +17,14 @@ import { russian } from './locale'
  * are CMS text in Latin capitals and are never declined, so every Russian sentence that carries
  * one is built around it («${name}, расцветка ${colour}»), not inflected through it. «Изделие» is
  * a garment and a sports accessory alike, so the English «garment/product» noun has one Russian
- * word. The pre-filled email and WhatsApp messages stay English: they are addressed to the team
- * in Sialkot, who work in English.
+ * word. Pre-filled Russian email and WhatsApp templates live in `packages/shared/src/contact.ru.ts`
+ * and load lazily through `lib/ru.ts`.
  */
 export type ViewerWords = {
   readonly retiredNotice: string
   readonly moreBelow: string
   readonly contactNumber: string
+  readonly contactBarLabel: string
   readonly emailUs: string
   readonly whatsappUs: string
   /** "Develop this with" + accent "us" + ".": the contact heading. */
@@ -166,6 +167,7 @@ const EN: ViewerWords = {
     'current default colorway for this garment.',
   moreBelow: 'More below',
   contactNumber: '\u211604 · Start the conversation',
+  contactBarLabel: 'Contact',
   emailUs: 'Email Us',
   whatsappUs: 'WhatsApp Us',
   developWith: ['Develop this with ', 'us'],
@@ -276,7 +278,7 @@ const EN: ViewerWords = {
   panLeft: 'Pan left',
   panRight: 'Pan right',
   dialogName: (name, colour) => `Studio render: ${name} in ${colour}`,
-  useArrows: ' Use the arrows to see the other colours.',
+  useArrows: ' Swipe or use the arrows to see the other colours.',
   loadingHd: 'LOADING HD IMAGE',
   previousColour: (colour) => `Previous colour: ${colour}`,
   nextColour: (colour) => `Next colour: ${colour}`,

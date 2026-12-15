@@ -23,7 +23,7 @@ import {
   SUBJECT_OTHER_LABEL,
   SUBJECTS,
 } from '../../lib/inquiryForm'
-import { contactPageJsonLd, formatAddress } from '../../lib/structuredData'
+import { breadcrumbJsonLd, contactPageJsonLd, formatAddress } from '../../lib/structuredData'
 import { ContactGlobe } from './ContactGlobe'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
@@ -133,6 +133,9 @@ export async function ContactPageView({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd({ title: ru ? 'Контакты' : 'Contact', path: '/contact' }, locale)}
+      />
       <JsonLd data={contactPageJsonLd(settings, locale)} />
       {/*
        * ⚠️ THE SHOWROOM BEHIND THE HERO, AS THE HOME PAGE HAS THE STITCHING FLOOR (owner,
@@ -347,7 +350,14 @@ export async function ContactPageView({
                     <span translate="no">
                       {asking.productName} ({asking.productCode})
                     </span>
-                    , {asking.colourName}
+                    ,{' '}
+                    {ru ? (
+                      <>
+                        расцветка <span translate="no">{asking.colourName}</span>
+                      </>
+                    ) : (
+                      <span translate="no">{asking.colourName}</span>
+                    )}
                   </a>
                   <input type="hidden" name="subject" value={asking.subject} />
                 </p>

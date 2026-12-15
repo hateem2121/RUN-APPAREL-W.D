@@ -362,6 +362,7 @@ export function instrumentsScript(): string {
     let pending = 0
     let unreachable = 0
     let targets = 0
+    let changed = 0
     let firstBiased = null
     let firstOverlay = null
     for (const material of materials) {
@@ -385,10 +386,19 @@ export function instrumentsScript(): string {
       for (const backing of backings) {
         const overlay = readOverlayBias(backing)
         if (!overlay && !(backing.alphaTest > 0)) continue
-        backing.polygonOffset = biasOn
-        backing.polygonOffsetFactor = biasOn ? (overlay ? overlay.factor : OFFSET_FACTOR) : 0
-        backing.polygonOffsetUnits = biasOn ? (overlay ? overlay.units : OFFSET_UNITS) : 0
-        backing.needsUpdate = true
+        const nextFactor = biasOn ? (overlay ? overlay.factor : OFFSET_FACTOR) : 0
+        const nextUnits = biasOn ? (overlay ? overlay.units : OFFSET_UNITS) : 0
+        if (
+          backing.polygonOffset !== biasOn ||
+          backing.polygonOffsetFactor !== nextFactor ||
+          backing.polygonOffsetUnits !== nextUnits
+        ) {
+          backing.polygonOffset = biasOn
+          backing.polygonOffsetFactor = nextFactor
+          backing.polygonOffsetUnits = nextUnits
+          backing.needsUpdate = true
+          changed++
+        }
         targets++
         wrapperBiased = true
         if (overlay) wrapperOverlay = true
@@ -406,12 +416,14 @@ export function instrumentsScript(): string {
     // would CHANGE an OPAQUE material, so a garment whose only biased surfaces are
     // opaque overlays gets the baseColorFactor written back to itself instead - the
     // one write measured to repaint at all.
-    if (firstBiased) firstBiased.setAlphaCutoff(firstBiased.getAlphaCutoff())
-    else if (firstOverlay) {
-      const pbr = firstOverlay.pbrMetallicRoughness
-      pbr.setBaseColorFactor(pbr.baseColorFactor)
+    if (changed > 0) {
+      if (firstBiased) firstBiased.setAlphaCutoff(firstBiased.getAlphaCutoff())
+      else if (firstOverlay) {
+        const pbr = firstOverlay.pbrMetallicRoughness
+        pbr.setBaseColorFactor(pbr.baseColorFactor)
+      }
     }
-    biasSummary = { biased, overlays, targets, pending, unreachable, on: biasOn }
+    biasSummary = { biased, overlays, targets, changed, pending, unreachable, on: biasOn }
     reportInstruments()
   }
 

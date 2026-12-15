@@ -319,6 +319,9 @@ test.describe('the cookie choice', () => {
     page,
     context,
   }) => {
+    // Four pages (each loaded twice so the opening curtain is already cleared and storage is
+    // empty) can sit right on the 30 s default in WebKit under 3 parallel workers.
+    test.setTimeout(60_000)
     await liftAutomationGate(context)
     await watch(page)
     /*
@@ -1067,22 +1070,34 @@ test.describe('as the live site: the Meta Pixel', () => {
    * Accept, then Decline before the 3 s start: nothing has started, so no reload, and the waiting
    * start must be cancelled (consent.ts cancelTrackers). If it were not, Meta would start on this
    * very page after the visitor said no. A first-time Decline cannot show this: it starts nothing.
+   *
+   * Uses `/privacy` with reduced motion (same as the GPC before-start test below): on `/` under
+   * 3 WebKit workers, clicking the footer `Cookies` link and then `Decline` spent 3.2 s waiting
+   * for WebKit's stability check (~4.1 s total), exceeding the 3 s start window in 3 of 5 runs
+   * (PR #756, 2026-12-14). On `/privacy` with reduced motion, 10 of 10 WebKit runs complete
+   * inside the 3 s window while still running on `wear-run.com`.
    */
   test('Accept then Decline inside the 3 s start: Meta never starts on this page', async ({
     page,
   }) => {
+    // Pause the page clock around the three clicks (as navProgress.spec.ts does): under
+    // --workers=3 on WebKit, Playwright's stability checks on Cookies + Decline can exceed 3 s
+    // of wall-clock time and trigger the 3 s tracker start before Decline is clicked.
+    await page.clock.install()
     const outside = await watch(page, { live: true })
-    await openAsLiveSite(page, '/')
-    await afterCurtain(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openAsLiveSite(page, '/privacy')
+    await scriptsHaveRun(page)
     // A marker on THIS document: a reload (Meta started, so Decline reloads) would wipe it and
     // pass with the fault in place on a slow machine, so the marker must survive.
     await page.evaluate(() => {
       ;(window as unknown as { samePage: boolean }).samePage = true
     })
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000)
     await banner(page).getByRole('button', { name: 'Accept' }).click()
     await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
     await banner(page).getByRole('button', { name: 'Decline' }).click()
-    await page.waitForTimeout(5_000)
+    await page.clock.runFor(5_000)
     expect(
       await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage),
       'the page reloaded: the three clicks took longer than the 3 s start, so this run proves nothing',

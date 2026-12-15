@@ -160,11 +160,35 @@ describe('installAdaptiveNearPlane', () => {
 describe('refreshAdaptiveNearPlane', () => {
   const makeCamera = () => ({ near: MODEL_VIEWER_NEAR, updateProjectionMatrix: vi.fn() })
 
-  it('rebuilds the projection matrix when the adaptive near plane is installed', () => {
+  it('skips rebuilding when orbit radius is unchanged and rebuilds when radius changes', () => {
     const camera = makeCamera()
-    installAdaptiveNearPlane(camera, () => 2.18, boundingRadius(MODEL))
+    let orbit = 2.18
+    installAdaptiveNearPlane(camera, () => orbit, boundingRadius(MODEL))
     camera.updateProjectionMatrix.mockClear()
 
+    // Pure orbit rotation (same radius) must not rebuild the projection matrix.
+    expect(refreshAdaptiveNearPlane(camera)).toBe(false)
+    expect(camera.updateProjectionMatrix).not.toHaveBeenCalled()
+
+    // Radius change must rebuild once, then skip again while it stays at the new radius.
+    orbit = 1.4
+    expect(refreshAdaptiveNearPlane(camera)).toBe(true)
+    expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(1)
+
+    expect(refreshAdaptiveNearPlane(camera)).toBe(false)
+    expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not repeatedly rebuild when readOrbitRadius returns NaN', () => {
+    const camera = makeCamera()
+    let orbit = Number.NaN
+    installAdaptiveNearPlane(camera, () => orbit, boundingRadius(MODEL))
+    camera.updateProjectionMatrix.mockClear()
+
+    expect(refreshAdaptiveNearPlane(camera)).toBe(false)
+    expect(camera.updateProjectionMatrix).not.toHaveBeenCalled()
+
+    orbit = 2.18
     expect(refreshAdaptiveNearPlane(camera)).toBe(true)
     expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(1)
   })

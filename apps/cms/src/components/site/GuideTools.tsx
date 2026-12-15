@@ -15,6 +15,7 @@ import {
   type GsmUnit,
   MEASURES,
   type Measure,
+  TOOL_CTA_WORDS,
   convertYarn,
   YARN_UNITS,
   YARN_WORDS,
@@ -25,10 +26,13 @@ import {
   ballOptionRu,
   CBM_WORDS_RU,
   GSM_WORDS_RU,
+  TOOL_CTA_WORDS_RU,
   YARN_WORDS_RU,
 } from '../../lib/guideTools.ru'
+import { subjectHref } from '../../lib/inquiryForm'
 import { useLocale } from '../../lib/i18n/uiClient'
 import { FieldError } from './FieldError'
+import { IntentLink as Link } from './IntentLink'
 
 /**
  * The guides' small tools (C6, owner approved every word on 6 Nov 2026; the yarn converter added
@@ -106,6 +110,8 @@ function ToolFrame({
   children: ReactNode
   notes: readonly string[]
 }) {
+  const locale = useLocale()
+  const cta = locale === 'ru' ? TOOL_CTA_WORDS_RU : TOOL_CTA_WORDS
   return (
     <section
       id={id}
@@ -122,6 +128,11 @@ function ToolFrame({
           {note}
         </p>
       ))}
+      <div className="guide-tool__action">
+        <Link className="btn btn--ghost" href={subjectHref('Request a quote')}>
+          {cta.quote}
+        </Link>
+      </div>
     </section>
   )
 }

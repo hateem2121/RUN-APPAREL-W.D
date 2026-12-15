@@ -118,6 +118,7 @@ test.describe('the glossary', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto(path)
         await scriptsHaveRun(page)
+        await page.evaluate(() => document.fonts.ready)
 
         // Check sticky vs normal-flow positioning and verify .notch-shell never covers .glossary-letters a.
         const initialCheck = await page.evaluate(() => {
@@ -173,7 +174,13 @@ test.describe('the glossary', () => {
         await firstLetter.focus()
 
         const checkActiveElement = () =>
-          page.evaluate(() => {
+          page.evaluate(async () => {
+            // WebKit can resolve keyboard.press one frame before committing the focus-triggered
+            // scroll (measured on /ru/glossary at 1280x800: activeElement read at scrollY=1064
+            // with top=-24, bottom=20 before WebKit committed scrollY=844 -> top=196, bottom=240).
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+            )
             const el = document.activeElement
             const notch = document.querySelector('.notch-shell')
             const letters = document.querySelector('.glossary-letters')

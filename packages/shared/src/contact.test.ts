@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as contactEn from './contact'
 import {
   askAboutGarmentMessage,
   askAboutGarmentPath,
@@ -11,6 +12,16 @@ import {
   formatPhoneForDisplay,
   normalizeWhatsAppNumber,
 } from './contact'
+import {
+  askAboutGarmentMessageRu,
+  buildEnquiryBodyRu,
+  buildEnquirySubjectRu,
+  buildMailtoUrlRu,
+  buildWhatsAppUrlRu,
+  CRASHED_ENQUIRY_RU,
+  UNAVAILABLE_ENQUIRY_RU,
+  UNREACHABLE_ENQUIRY_RU,
+} from './contact.ru'
 import { findBritishSpellings } from '../../../scripts/copy-rules.mjs'
 
 const ctx = {
@@ -132,5 +143,80 @@ describe('"Ask about this garment" (polish S10)', () => {
     )
     expect(buildEnquiryBody(ctx)).toContain(askAboutGarmentMessage(ctx).trim())
     expect(findBritishSpellings(askAboutGarmentMessage(ctx))).toEqual([])
+  })
+})
+
+describe('Russian contact module (contact.ru.ts)', () => {
+  const CYRILLIC = /[Ѐ-ӿ]/
+
+  it('keeps contact.ts English-only with zero Cyrillic characters', () => {
+    for (const [name, value] of Object.entries(contactEn)) {
+      const source = typeof value === 'function' ? value.toString() : String(value)
+      expect(source, `contact.ts export ${name} contains Cyrillic`).not.toMatch(CYRILLIC)
+    }
+    expect(buildEnquirySubject(ctx)).not.toMatch(CYRILLIC)
+    expect(buildEnquiryBody(ctx)).not.toMatch(CYRILLIC)
+    expect(askAboutGarmentMessage(ctx)).not.toMatch(CYRILLIC)
+    expect(askAboutGarmentSubject(ctx)).not.toMatch(CYRILLIC)
+    expect(decodeURIComponent(buildMailtoUrl('inquiry@wear-run.com', ctx))).not.toMatch(CYRILLIC)
+    expect(decodeURIComponent(buildWhatsAppUrl('+923361777313', ctx))).not.toMatch(CYRILLIC)
+  })
+
+  it('builds Russian subject and structured B2B body around untranslated CMS identifiers', () => {
+    expect(buildEnquirySubjectRu(ctx)).toBe('Запрос по изделию: Velocity Performance Tee / Navy')
+
+    const body = buildEnquiryBodyRu(ctx)
+    expect(body.startsWith('Здравствуйте, команда RUN APPAREL!')).toBe(true)
+    expect(body).toContain(
+      'Меня интересует изделие Velocity Performance Tee (N001), расцветка Navy.',
+    )
+    for (const line of [
+      'Компания:',
+      'Бренд / сайт:',
+      'Должность:',
+      'Страна / целевой рынок:',
+      'Ориентировочное количество:',
+      'Желаемый срок поставки:',
+      'Требования и доработки:',
+      'Есть техпакет, макет или референс? Да / Нет',
+      'Пожалуйста, свяжитесь со мной, чтобы обсудить это изделие.',
+    ]) {
+      expect(body).toContain(line)
+    }
+    expect(body.endsWith('С уважением,\n[Имя]')).toBe(true)
+  })
+
+  it('builds the Russian garment form prefill matching the Russian body opening sentence', () => {
+    expect(askAboutGarmentMessageRu(ctx)).toBe(
+      'Меня интересует изделие Velocity Performance Tee (N001), расцветка Navy.\n\n',
+    )
+    expect(buildEnquiryBodyRu(ctx)).toContain(askAboutGarmentMessageRu(ctx).trim())
+  })
+
+  it('builds encoded Russian mailto and wa.me URLs', () => {
+    const mailto = buildMailtoUrlRu('inquiry@wear-run.com', ctx)
+    expect(mailto.startsWith('mailto:inquiry@wear-run.com?subject=')).toBe(true)
+    expect(mailto).toContain(
+      encodeURIComponent('Запрос по изделию: Velocity Performance Tee / Navy'),
+    )
+    expect(mailto).toContain('&body=')
+    expect(mailto).not.toContain('\n')
+    expect(decodeURIComponent(mailto)).toContain('Здравствуйте, команда RUN APPAREL!')
+
+    const wa = buildWhatsAppUrlRu('+923361777313', ctx)
+    expect(wa.startsWith('https://wa.me/923361777313?text=')).toBe(true)
+    expect(decodeURIComponent(wa)).toContain(
+      'Меня интересует изделие Velocity Performance Tee (N001), расцветка Navy.',
+    )
+  })
+
+  it('provides distinct Russian fallback enquiry contexts for error states', () => {
+    for (const fallback of [UNREACHABLE_ENQUIRY_RU, CRASHED_ENQUIRY_RU, UNAVAILABLE_ENQUIRY_RU]) {
+      expect(fallback.productName).toMatch(CYRILLIC)
+      expect(fallback.productCode).toMatch(CYRILLIC)
+      expect(fallback.colourName).toMatch(CYRILLIC)
+    }
+    expect(CRASHED_ENQUIRY_RU.productCode).not.toBe(UNAVAILABLE_ENQUIRY_RU.productCode)
+    expect(UNREACHABLE_ENQUIRY_RU.productCode).not.toBe(UNAVAILABLE_ENQUIRY_RU.productCode)
   })
 })
