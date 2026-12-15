@@ -24,10 +24,35 @@ const released = (tag: string, daysAgo: number) => ({
   publishedAt: new Date(NOW - daysAgo * DAY).toISOString(),
 })
 
+const SHA256_HEX = /^[0-9a-f]{64}$/
+
+function readChecksumPins(source: string): Record<string, string | null> {
+  const out: Record<string, string | null> = {}
+  for (const { pin } of TOOLS) {
+    const prefix = pin.replace(/_VERSION$/, '')
+    for (const arch of ['X64', 'ARM64']) {
+      const key = `${prefix}_SHA256_${arch}`
+      const found = [...source.matchAll(new RegExp(`^\\s+${key}:\\s*(\\S+)\\s*$`, 'gm'))]
+      const value = found.length === 1 ? (found[0]?.[1] ?? '').replace(/^['"]|['"]$/g, '') : ''
+      out[key] = SHA256_HEX.test(value) ? value : null
+    }
+  }
+  return out
+}
+
 describe('the pins are read from ci.yml itself', () => {
   it('finds every tool exactly once, as a plain version', () => {
     const pins = readPins(ciYml)
     for (const { pin } of TOOLS) expect(pins[pin], pin).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+
+  it('finds 64-hex X64 and ARM64 SHA-256 checksum pins for every tool in TOOLS', () => {
+    const checksums = readChecksumPins(ciYml)
+    for (const { pin } of TOOLS) {
+      const prefix = pin.replace(/_VERSION$/, '')
+      expect(checksums[`${prefix}_SHA256_X64`], `${prefix}_SHA256_X64`).toMatch(SHA256_HEX)
+      expect(checksums[`${prefix}_SHA256_ARM64`], `${prefix}_SHA256_ARM64`).toMatch(SHA256_HEX)
+    }
   })
 
   it('NEGATIVE CONTROL: a pin removed, doubled or not a version is unreadable, never skipped', () => {
@@ -42,6 +67,18 @@ describe('the pins are read from ci.yml itself', () => {
     expect(readPins(wrong).ACTIONLINT_VERSION).toBeNull()
     const rows = judge(readPins(removed), { 'zizmorcore/zizmor': released('v9.9.9', 30) }, NOW)
     expect(rows.find((r) => r.pin === 'ZIZMOR_VERSION')?.state).toBe('unreadable')
+  })
+
+  it('NEGATIVE CONTROL: a removed or truncated SHA-256 checksum pin is caught', () => {
+    const removed = ciYml.replace(/^\s+ACTIONLINT_SHA256_X64:.*$/m, '')
+    const truncated = ciYml.replace(
+      /^(\s+ACTIONLINT_SHA256_X64:\s*)[0-9a-f]{64}$/m,
+      '$18aca8db96f1b9477',
+    )
+    expect(removed).not.toBe(ciYml)
+    expect(truncated).not.toBe(ciYml)
+    expect(readChecksumPins(removed).ACTIONLINT_SHA256_X64).toBeNull()
+    expect(readChecksumPins(truncated).ACTIONLINT_SHA256_X64).toBeNull()
   })
 })
 
