@@ -173,32 +173,56 @@ test.describe('the glossary', () => {
         await firstLetter.focus()
 
         const checkActiveElement = () =>
-          page.evaluate(() => {
-            const el = document.activeElement
-            const notch = document.querySelector('.notch-shell')
-            const letters = document.querySelector('.glossary-letters')
-            if (!el || el === document.body || !notch || !letters) return null
-            if (notch.contains(el)) return { skipped: true }
-            const rect = el.getBoundingClientRect()
-            const notchRect = notch.getBoundingClientRect()
-            const lettersRect = letters.getBoundingClientRect()
-            const lettersSticky = getComputedStyle(letters).position === 'sticky'
-            const inLetters = letters.contains(el)
-            const inTerm = !!el.closest('.glossary-term')
-            const hiddenByNotch = rect.bottom <= notchRect.bottom + 1
-            const hiddenByLetters =
-              lettersSticky && !inLetters && rect.bottom <= lettersRect.bottom + 1
-            const coveredByNotchInLetters = inLetters && rect.top < notchRect.bottom - 1
-            return {
-              skipped: false,
-              inLetters,
-              inTerm,
-              hiddenByNotch,
-              hiddenByLetters,
-              coveredByNotchInLetters,
-              label: `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 30)} (top=${Math.round(rect.top)}, bottom=${Math.round(rect.bottom)}, notchBottom=${Math.round(notchRect.bottom)}, lettersBottom=${Math.round(lettersRect.bottom)})`,
-            }
-          })
+          page.evaluate(
+            () =>
+              // WebKit moves `document.activeElement` before committing its focus-reveal scroll
+              // on the next paint frame; under load (`--workers=3` in CI), measuring on the same
+              // tick read `top=-137/-252` while 1 rAF later the same link sat at `top=396/398`.
+              new Promise<{
+                skipped: boolean
+                inLetters?: boolean
+                inTerm?: boolean
+                hiddenByNotch?: boolean
+                hiddenByLetters?: boolean
+                coveredByNotchInLetters?: boolean
+                label?: string
+              } | null>((resolve) =>
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => {
+                    const el = document.activeElement
+                    const notch = document.querySelector('.notch-shell')
+                    const letters = document.querySelector('.glossary-letters')
+                    if (!el || el === document.body || !notch || !letters) {
+                      resolve(null)
+                      return
+                    }
+                    if (notch.contains(el)) {
+                      resolve({ skipped: true })
+                      return
+                    }
+                    const rect = el.getBoundingClientRect()
+                    const notchRect = notch.getBoundingClientRect()
+                    const lettersRect = letters.getBoundingClientRect()
+                    const lettersSticky = getComputedStyle(letters).position === 'sticky'
+                    const inLetters = letters.contains(el)
+                    const inTerm = !!el.closest('.glossary-term')
+                    const hiddenByNotch = rect.bottom <= notchRect.bottom + 1
+                    const hiddenByLetters =
+                      lettersSticky && !inLetters && rect.bottom <= lettersRect.bottom + 1
+                    const coveredByNotchInLetters = inLetters && rect.top < notchRect.bottom - 1
+                    resolve({
+                      skipped: false,
+                      inLetters,
+                      inTerm,
+                      hiddenByNotch,
+                      hiddenByLetters,
+                      coveredByNotchInLetters,
+                      label: `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 30)} (top=${Math.round(rect.top)}, bottom=${Math.round(rect.bottom)}, notchBottom=${Math.round(notchRect.bottom)}, lettersBottom=${Math.round(lettersRect.bottom)})`,
+                    })
+                  }),
+                ),
+              ),
+          )
 
         const forwardObscured: string[] = []
         let forwardTermStops = 0
