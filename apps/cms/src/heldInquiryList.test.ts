@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import {
+  composeHeldAlert,
   composeHeldList,
   HELD_LIST_URL,
   heldLogLine,
@@ -180,6 +181,31 @@ describe('the words', () => {
     expect(composeHeldList([{ id: 1, created_at: ago(1), files: 0 }], 3).text).toContain(
       '2 more are not listed here.',
     )
+  })
+
+  it('composes an immediate metadata-only alert for a Turnstile-only hold with no PII', () => {
+    const mail = composeHeldAlert({
+      id: 52,
+      createdAt: NOW,
+      reasons: ['turnstile-missing', '<script>alert(1)</script>'],
+      files: 1,
+    })
+    expect(mail.subject).toBe('RA-00052 was held by robot check (turnstile-missing) — please check')
+    expect(mail.text).toContain('RA-00052')
+    expect(mail.text).toContain('(Pakistan)')
+    expect(mail.text).toContain('held for: turnstile-missing · 1 file')
+    expect(mail.text).toContain('https://cms.wear-run.help/admin/collections/inquiries/52')
+    expect(mail.text).toContain(HELD_LIST_URL)
+    expect(mail.text).not.toContain('<script>')
+
+    const zero = composeHeldAlert({
+      id: 7,
+      createdAt: NOW.toISOString(),
+      reasons: ['turnstile-failed'],
+      files: 0,
+    })
+    expect(zero.text).toContain('RA-00007')
+    expect(zero.text).toContain('held for: turnstile-failed · 0 files')
   })
 
   it('logs counts only', () => {

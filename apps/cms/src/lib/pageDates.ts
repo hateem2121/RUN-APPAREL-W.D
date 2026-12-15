@@ -281,11 +281,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // colour framing and FilePicker "Файлы" label); before: #741 (commit 8c96fe9a,
   // pageDescriptions.ru.ts), #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00), and RU_SEO_TITLES
   // (2026-12-12T17:55:30+00:00).
+  // 15 Dec 2026: merged quiet Turnstile verification status copy (`VERIFYING_STATUS` /
+  // `VERIFYING_STATUS_RU`) in `inquiryForm.ts` and `inquiryForm.ru.ts` with main's ContactPage and
+  // FilePicker updates; measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-15T10:35:51+05:00',
-    'e00b92d40069',
-    '2026-12-15T10:35:51+05:00',
-    '7f4048b63c14',
+    '2026-12-15T15:15:29+05:00',
+    'af2f5fdff9b3',
+    '2026-12-15T15:15:29+05:00',
+    'a7a15f1fae6b',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

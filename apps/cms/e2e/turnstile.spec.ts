@@ -18,6 +18,7 @@ type ResetMode = 'sync' | 'async' | 'hang'
 type TurnstileStubControl = {
   expire: () => void
   error: () => void
+  timeout: () => void
   setResetMode: (mode: ResetMode, delayMs?: number) => void
   state: () => {
     widgetId: string | null
@@ -104,6 +105,12 @@ function buildTurnstileStubScript(initialMode: ResetMode, initialDelayMs: number
         setToken('');
         if (options && typeof options['error-callback'] === 'function') {
           options['error-callback']();
+        }
+      },
+      timeout() {
+        setToken('');
+        if (options && typeof options['timeout-callback'] === 'function') {
+          options['timeout-callback']();
         }
       },
       setResetMode(nextMode, nextDelayMs = 250) {
@@ -353,5 +360,175 @@ test.describe('Turnstile on the contact form', () => {
     await expect
       .poll(() => submissions)
       .toEqual([{ token: 'initial-token' }, { token: 'refreshed-token-1' }])
+  })
+
+  test('starts loading Turnstile on first pointerdown inside #inquiry-form', async ({ page }) => {
+    await liftAutomationGate(page)
+    const asked = await watchTurnstile(page)
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    expect(asked).toEqual([])
+    await page.locator('#inquiry-form').dispatchEvent('pointerdown', { bubbles: true })
+    await expect.poll(() => asked).toEqual(['/turnstile/v0/api.js'])
+  })
+
+  test('shows Sending… with aria-disabled="true" and verifying status immediately while Turnstile holds submit', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'hang')
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({ widgetId: 'widget-1', currentInputValue: 'initial-token' })
+
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.expire(),
+    )
+
+    const button = page.locator('#inquiry-form button[type="submit"]')
+    await button.click()
+
+    await expect(button).toHaveText('Sending…')
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(page.locator('#inquiry-form .form-progress')).toBeVisible()
+    await expect(page.locator('#inquiry-form .form-progress [role="status"]')).toHaveText(
+      'Completing quick check before sending…',
+    )
+    expect(submissions).toHaveLength(0)
+  })
+
+  test('shows Отправляем… with aria-disabled="true" immediately on /ru/contact while Turnstile holds submit', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'hang')
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/ru/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({ widgetId: 'widget-1', currentInputValue: 'initial-token' })
+
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.expire(),
+    )
+
+    const button = page.locator('#inquiry-form button[type="submit"]')
+    await button.click()
+
+    await expect(button).toHaveText('Отправляем…')
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(page.locator('#inquiry-form .form-progress [role="status"]')).toHaveText(
+      'Завершаем быструю проверку перед отправкой…',
+    )
+    expect(submissions).toHaveLength(0)
+  })
+
+  test('releases a waiting submit in under 200 ms when error-callback fires', async ({ page }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'hang')
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({ widgetId: 'widget-1', currentInputValue: 'initial-token' })
+
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.expire(),
+    )
+
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect(page.locator('#inquiry-form button[type="submit"]')).toHaveText('Sending…')
+
+    const releaseStart = Date.now()
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.error(),
+    )
+    await expect.poll(() => submissions, { timeout: 1_000 }).toEqual([{ token: '' }])
+    expect(Date.now() - releaseStart).toBeLessThan(200)
+    await page.waitForTimeout(200)
+    expect(submissions).toHaveLength(1)
+  })
+
+  test('releases a waiting submit in under 200 ms when timeout-callback fires', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'hang')
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({ widgetId: 'widget-1', currentInputValue: 'initial-token' })
+
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.expire(),
+    )
+
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect(page.locator('#inquiry-form button[type="submit"]')).toHaveText('Sending…')
+
+    const releaseStart = Date.now()
+    await page.evaluate(() =>
+      (window as unknown as { __turnstileStub: TurnstileStubControl }).__turnstileStub.timeout(),
+    )
+    await expect.poll(() => submissions, { timeout: 1_000 }).toEqual([{ token: '' }])
+    expect(Date.now() - releaseStart).toBeLessThan(200)
+    await page.waitForTimeout(200)
+    expect(submissions).toHaveLength(1)
+  })
+
+  test('resets Turnstile wait and release state when clicking Send another inquiry', async ({
+    page,
+  }) => {
+    await liftAutomationGate(page)
+    await stubTurnstile(page, 'sync')
+    const submissions = await interceptContactSubmit(page)
+
+    await page.goto('/contact?sent=1#inquiry-done')
+    await scriptsHaveRun(page)
+    await afterCurtain(page)
+
+    await page.getByRole('link', { name: 'Send another inquiry' }).click()
+    await expect(page.locator('#inquiry-form')).toBeVisible()
+    await fillRequiredFields(page)
+
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({ widgetId: 'widget-1', currentInputValue: 'initial-token' })
+
+    // Simulate a prior release, then trigger Send another inquiry's inquiry-reset event so a
+    // second inquiry on the same page gets a fresh token instead of reusing a spent one.
+    await page.evaluate(() => {
+      document.getElementById('inquiry-form')?.dispatchEvent(new CustomEvent('inquiry-reset'))
+    })
+    await expect
+      .poll(() => stubState(page))
+      .toMatchObject({ resetCalls: ['widget-1'], currentInputValue: 'refreshed-token-1' })
+
+    await page.locator('#inquiry-form button[type="submit"]').click()
+    await expect.poll(() => submissions).toEqual([{ token: 'refreshed-token-1' }])
   })
 })

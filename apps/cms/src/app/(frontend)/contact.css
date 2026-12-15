@@ -706,11 +706,32 @@ a.contact-block__value:focus-visible {
   }
 }
 
+.inquiry-form .btn--primary[aria-disabled="true"] {
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .inquiry-form .btn--primary[aria-disabled="true"]:hover {
+    transform: none;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+  }
+}
+
 .form-progress {
   display: grid;
   gap: 8px;
   margin-block-start: 16px;
   font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.form-progress > p {
+  margin: 0;
+}
+
+.form-progress.form-notice--bad {
   color: var(--text);
 }
 

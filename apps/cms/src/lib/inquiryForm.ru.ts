@@ -57,6 +57,7 @@ export function familyStarterFromHashRu(hash: string, currentMessage: string): s
 
 export const SUMMARY_HEADING_RU = 'Проверьте перед отправкой:'
 export const SENDING_LABEL_RU = 'Отправляем…'
+export const VERIFYING_STATUS_RU = 'Завершаем быструю проверку перед отправкой…'
 
 /** «Отправлено 1,2 МБ из 8,0 МБ (15%)». */
 export function uploadProgressLabelRu(loaded: number, total: number): string {

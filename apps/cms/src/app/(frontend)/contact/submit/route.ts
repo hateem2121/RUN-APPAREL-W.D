@@ -1,12 +1,14 @@
 import config from '@payload-config'
 import type { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
+import { composeHeldAlert } from '../../../../../heldInquiryList.mjs'
 import { formResult } from '../../../../lib/formResult'
 import { countRefusal } from '../../../../lib/formRefusals'
 import {
   annotate,
   clientAddress,
   completeSubmission,
+  runInBackground,
   type SubmissionStorage,
   saveFiles,
   sendNotification,
@@ -142,6 +144,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const receivedAt = new Date()
 
+  // The address the site shows, read AFTER the inquiry is stored so a settings outage can never
+  // cost the inquiry; when it cannot be read, `inquiryRecipient` answers with the default.
+  // Memoized per request so team notification, held alerts, and buyer receipt share one read.
+  let recipientPromise: Promise<string> | undefined
+  const recipient = () => {
+    recipientPromise ??= getPayload({ config })
+      .then((p) => p.findGlobal({ slug: 'site-settings', depth: 0 }))
+      .catch(() => null)
+      .then((settings) => inquiryRecipient(settings as Record<string, unknown> | null))
+    return recipientPromise
+  }
+
   /*
    * ⚠️ SPAM IS KEPT, NOT EMAILED, AND THANKED LIKE ANYONE ELSE (owner, 2026-11-10). 69 of the 75
    * inquiries in production were spam and every one reached the team's inbox. A caught one is
@@ -154,6 +168,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
    * to the same private collection against the held row, and the Worker's daily job emails the team
    * a list of the day's held messages with links into the admin (`heldInquiryList.mjs`). That list
    * carries no message text, so spam still never reaches the inbox.
+   *
+   * ⚠️ TURNSTILE-ONLY HOLDS ALSO SEND ONE IMMEDIATE METADATA-ONLY ALERT. When `spamReasons` is
+   * empty and the hold came solely from Turnstile (`turnstile-missing`, `turnstile-failed`, or
+   * `turnstile-mismatch`), the team gets an immediate plain-text review email in the same
+   * no-content format (reference, timestamp, reason code, file count, admin URL; zero message text
+   * or buyer PII) so a real buyer whose browser blocked or timed out Turnstile is seen in minutes
+   * rather than waiting up to 24 hours for the daily digest. Content-spam matches still send no
+   * instant email.
    */
   /*
    * ⚠️ TURNSTILE JOINS THE SPAM CHECKS, NEVER THE REFUSALS (owner, 11 Nov 2026; `lib/turnstile.ts`).
@@ -165,7 +187,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     secret: process.env.TURNSTILE_SECRET,
     remoteip: clientAddress(request),
   })
-  const spam: string[] = [...spamReasons(result.value), ...turnstileSpamReasons(human)]
+  const contentSpam = spamReasons(result.value)
+  const turnstileSpam = turnstileSpamReasons(human)
+  const spam: string[] = [...contentSpam, ...turnstileSpam]
   if (spam.length > 0) {
     try {
       const payload = await getPayload({ config })
@@ -180,7 +204,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         overrideAccess: true,
       })
       // The same saving as a sent inquiry's (`lib/formSubmission.ts`): never throws, and a file
-      // that will not save is written onto the row. No email and no count follow.
+      // that will not save is written onto the row. No buyer receipt and no analytics count follow.
+      let savedFileCount = 0
       if (files.files.length > 0) {
         const stored = await saveFiles(
           INQUIRY_STORAGE,
@@ -189,8 +214,32 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           'inquiry',
           'a file',
         )
+        savedFileCount = stored.saved.length
         if (stored.filesError)
           await annotate('inquiries', held.id, { filesError: stored.filesError })
+      }
+      if (contentSpam.length === 0 && turnstileSpam.length > 0) {
+        const alert = composeHeldAlert({
+          id: held.id,
+          createdAt: receivedAt,
+          reasons: turnstileSpam,
+          files: savedFileCount,
+        })
+        await runInBackground(async () => {
+          try {
+            const to = await recipient()
+            const outcome = await sendNotification({
+              fromName: 'RUN APPAREL website',
+              to,
+              subject: alert.subject,
+              text: alert.text,
+            })
+            if (!outcome.notified)
+              console.error('[inquiry] held alert not sent:', outcome.notifyError)
+          } catch (err) {
+            console.error('[inquiry] held alert not sent:', err)
+          }
+        })
       }
     } catch (err) {
       console.error('[inquiry] could not store a spam catch:', err)
@@ -222,17 +271,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const id = created.id
   const withLanguage = <T extends object>(extras: T): T & { language?: 'ru' } =>
     lang() === 'ru' ? { ...extras, language: 'ru' } : extras
-  // The address the site shows, read AFTER the inquiry is stored so a settings outage can never
-  // cost the inquiry; when it cannot be read, `inquiryRecipient` answers with the default.
-  // Memoized per request so team notification and buyer receipt share one `site-settings` read.
-  let recipientPromise: Promise<string> | undefined
-  const recipient = () => {
-    recipientPromise ??= getPayload({ config })
-      .then((p) => p.findGlobal({ slug: 'site-settings', depth: 0 }))
-      .catch(() => null)
-      .then((settings) => inquiryRecipient(settings as Record<string, unknown> | null))
-    return recipientPromise
-  }
 
   // The files, the email, what happened to it, the count, and the buyer receipt:
   // `lib/formSubmission.ts`, shared with the careers form. Files are awaited first; the

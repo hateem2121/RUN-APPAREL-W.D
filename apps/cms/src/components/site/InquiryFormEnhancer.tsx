@@ -22,6 +22,7 @@ import {
   UPLOAD_UNCONFIRMED,
   uploadPercent,
   uploadProgressLabel,
+  VERIFYING_STATUS,
 } from '../../lib/inquiryForm'
 import {
   familyStarterFromHashRu,
@@ -33,6 +34,7 @@ import {
   UPLOAD_FINISHING_RU,
   UPLOAD_UNCONFIRMED_RU,
   uploadProgressLabelRu,
+  VERIFYING_STATUS_RU,
 } from '../../lib/inquiryForm.ru'
 import { useLocale } from '../../lib/i18n/uiClient'
 
@@ -59,6 +61,7 @@ const careersFieldErrorRu: typeof careersFieldError = (...args) => {
 
 const WORDS_EN = {
   sending: SENDING_LABEL,
+  verifying: VERIFYING_STATUS,
   summary: SUMMARY_HEADING,
   dropped: UPLOAD_DROPPED,
   finishing: UPLOAD_FINISHING,
@@ -67,6 +70,7 @@ const WORDS_EN = {
 }
 const WORDS_RU: typeof WORDS_EN = {
   sending: SENDING_LABEL_RU,
+  verifying: VERIFYING_STATUS_RU,
   summary: SUMMARY_HEADING_RU,
   dropped: UPLOAD_DROPPED_RU,
   finishing: UPLOAD_FINISHING_RU,
@@ -567,6 +571,26 @@ export function InquiryFormEnhancer({
       xhr.send(new FormData(form))
     }
 
+    const onTurnstileWait = () => {
+      if (sending) return
+      setRefusal(null)
+      setProblems([])
+      if (button) {
+        button.textContent = words.sending
+        button.setAttribute('aria-disabled', 'true')
+      }
+      progress.classList.remove('form-notice', 'form-notice--bad')
+      progress.hidden = false
+      bar.hidden = true
+      line.textContent = words.verifying
+      said.textContent = words.verifying
+    }
+    const onReset = () => {
+      ready()
+      progress.hidden = true
+      line.textContent = ''
+      said.textContent = ''
+    }
     const onSubmit = (event: SubmitEvent) => {
       if (sending) {
         event.preventDefault()
@@ -597,6 +621,8 @@ export function InquiryFormEnhancer({
     form.addEventListener('focusout', onLeave)
     form.addEventListener('change', onChange)
     form.addEventListener('inquiry-checked', onChecked)
+    form.addEventListener('inquiry-turnstile-wait', onTurnstileWait)
+    form.addEventListener('inquiry-reset', onReset)
     form.addEventListener('submit', onSubmit)
     form.addEventListener('input', onCountry)
     form.addEventListener('change', onCountry)
@@ -616,6 +642,8 @@ export function InquiryFormEnhancer({
       form.removeEventListener('focusout', onLeave)
       form.removeEventListener('change', onChange)
       form.removeEventListener('inquiry-checked', onChecked)
+      form.removeEventListener('inquiry-turnstile-wait', onTurnstileWait)
+      form.removeEventListener('inquiry-reset', onReset)
       form.removeEventListener('submit', onSubmit)
       window.removeEventListener('pageshow', onShow)
     }
