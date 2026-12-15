@@ -1340,7 +1340,7 @@ model-viewer.stage__model {
 .stage__views,
 .hd-image-btn {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
 }
 
@@ -3225,6 +3225,11 @@ summary.spec-item__row:focus-visible {
  * (`audit-guards.spec.ts` -> CO-09 records the WebKit gap), so it skips there.
  */
 @media (forced-colors: active) {
+  .stage__views,
+  .hd-image-btn {
+    border-color: ButtonText;
+  }
+
   .camera-btn {
     border: 1px solid ButtonText;
   }
