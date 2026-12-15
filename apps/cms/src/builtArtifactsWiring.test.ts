@@ -61,6 +61,28 @@ function flagReaders(files: SourceFile[]): string[] {
     .sort()
 }
 
+const SKIP_IF = /\bskipIf\s*\(/
+const ARTIFACT_PATH = /['"`](?:[^'"`\n]*[/\\])?(?:dist|\.next)(?:[/\\][^'"`\n]*)?['"`]/
+
+/**
+ * Test files that use `skipIf` alongside a `dist` or `.next` path reference without reading
+ * `REQUIRE_BUILD_ARTIFACTS`. Without this check, a built-artifact test that skips unconditionally
+ * when `dist/` or `.next/` is absent evades `flagReaders` and skips on every CI run.
+ */
+function unflaggedArtifactSkipIfs(files: SourceFile[]): string[] {
+  return files
+    .filter(
+      (f) =>
+        /\.test\.tsx?$/.test(f.path) &&
+        f.path !== SELF &&
+        !f.text.includes(FLAG) &&
+        SKIP_IF.test(f.text) &&
+        ARTIFACT_PATH.test(f.text),
+    )
+    .map((f) => f.path)
+    .sort()
+}
+
 /**
  * Package scripts whose command sets the flag, with the test files they name, as
  * repo-relative paths. A script that sets the flag but names no test file is returned
@@ -135,7 +157,12 @@ function uncovered(readers: string[], scripts: FlaggedScript[], ciSource: string
   return problems
 }
 
-function loadRepo(): { readers: string[]; scripts: FlaggedScript[]; ci: string } {
+function loadRepo(): {
+  sources: SourceFile[]
+  readers: string[]
+  scripts: FlaggedScript[]
+  ci: string
+} {
   const files = repoFiles()
   const sources = files
     .filter((p) => /\.test\.tsx?$/.test(p))
@@ -150,7 +177,7 @@ function loadRepo(): { readers: string[]; scripts: FlaggedScript[]; ci: string }
       return { dir: dirname(p), name: json.name ?? '', scripts: json.scripts ?? {} }
     })
   const ci = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'ci.yml'), 'utf8')
-  return { readers: flagReaders(sources), scripts: flaggedScripts(pkgs), ci }
+  return { sources, readers: flagReaders(sources), scripts: flaggedScripts(pkgs), ci }
 }
 
 describe('REQUIRE_BUILD_ARTIFACTS tests are run by CI after the build', () => {
@@ -160,15 +187,22 @@ describe('REQUIRE_BUILD_ARTIFACTS tests are run by CI after the build', () => {
     expect(uncovered(repo.readers, repo.scripts, repo.ci)).toEqual([])
   })
 
+  it('every test that uses skipIf on dist/ or .next/ reads REQUIRE_BUILD_ARTIFACTS', () => {
+    expect(unflaggedArtifactSkipIfs(repo.sources)).toEqual([])
+  })
+
   /**
    * An empty discovery would make the check above pass vacuously — "a control that did
-   * not apply". The floor is the count measured 2026-09-25 (7 readers, 3 scripts); a
+   * not apply". The floor is the count measured 2026-12-15 (12 readers, 3 scripts); a
    * deliberate deletion lowers it by hand, a broken search trips it.
    */
   it('actually found the flag readers and the scripts (the check above is not vacuous)', () => {
     expect(repo.readers).toContain('apps/cms/src/servedCssMotionProbe.test.ts')
     expect(repo.readers).toContain('apps/viewer/scripts/preload.test.ts')
-    expect(repo.readers.length).toBeGreaterThanOrEqual(7)
+    expect(repo.readers).toContain('apps/cms/src/modelViewerShaders.test.ts')
+    expect(repo.readers).toContain('apps/viewer/scripts/htmlComments.test.ts')
+    expect(repo.readers).toContain('apps/viewer/scripts/inlineStylesheet.test.ts')
+    expect(repo.readers.length).toBeGreaterThanOrEqual(12)
     expect(repo.scripts.map((s) => s.script).sort()).toEqual(
       expect.arrayContaining(['test:built-config', 'test:preload', 'test:routes']),
     )
@@ -238,5 +272,38 @@ describe('negative control: the wiring check fails on each broken link', () => {
   it('refuses a script that sets the flag but names no test file', () => {
     const bare: Pkg = { ...cms, scripts: { 'test:all-built': `${FLAG}=1 vitest run` } }
     expect(uncovered([], flaggedScripts([bare]), good)[0]).toContain('names no *.test.ts file')
+  })
+
+  it('catches an unflagged skipIf test against dist/ or .next/ and ignores non-artifact skipIf tests', () => {
+    const fixture: SourceFile[] = [
+      {
+        path: 'apps/viewer/scripts/unflaggedDist.test.ts',
+        text: "const BUILT = join(dir, '..', 'dist', 'index.html')\ndescribe.skipIf(!existsSync(BUILT))('built', () => {})",
+      },
+      {
+        path: 'apps/cms/src/unflaggedNext.test.ts',
+        text: "const MANIFEST = join(CMS_ROOT, '.next', 'BUILD_ID')\nit.skipIf(!existsSync(MANIFEST))('built', () => {})",
+      },
+      {
+        path: 'apps/viewer/scripts/flaggedDist.test.ts',
+        text: `const REQUIRE = process.env.${FLAG} === '1'\nconst BUILT = join(dir, 'dist', 'index.html')\nit.skipIf(!existsSync(BUILT) && !REQUIRE)('built', () => {})`,
+      },
+      {
+        path: 'apps/cms/src/familyHeroPicture.test.ts',
+        text: "it.skipIf(family.slug === 'sports-accessories')('no picture', () => {})",
+      },
+      {
+        path: 'tools/asset-pipeline/src/posters.test.ts',
+        text: "describe.skipIf(!chromiumAvailable)('renderPosters', () => {})",
+      },
+      {
+        path: SELF,
+        text: "describe.skipIf(!existsSync(join(dir, 'dist')))('self', () => {})",
+      },
+    ]
+    expect(unflaggedArtifactSkipIfs(fixture)).toEqual([
+      'apps/cms/src/unflaggedNext.test.ts',
+      'apps/viewer/scripts/unflaggedDist.test.ts',
+    ])
   })
 })

@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:preload": "REQUIRE_BUILD_ARTIFACTS=1 vitest run scripts/preload.test.ts",
+    "test:preload": "REQUIRE_BUILD_ARTIFACTS=1 vitest run scripts/preload.test.ts scripts/htmlComments.test.ts scripts/inlineStylesheet.test.ts",
     "test:e2e": "playwright test",
     "meshopt": "node scripts/copy-decoders.mjs"
   },

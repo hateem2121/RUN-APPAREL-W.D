@@ -26,12 +26,23 @@ describe('stripHtmlComments', () => {
 })
 
 const BUILT = join(import.meta.dirname, '..', 'dist', 'index.html')
+const REQUIRE_BUILD = process.env.REQUIRE_BUILD_ARTIFACTS === '1'
+const HAS_BUILD = existsSync(BUILT)
 
-describe.skipIf(!existsSync(BUILT))('the built index.html', () => {
-  it('carries no developer note, and still carries both inline scripts', () => {
-    const html = readFileSync(BUILT, 'utf8')
-    expect(html).not.toContain('<!--')
-    expect(html).toContain('theme-color')
-    expect(html).toContain('static.cloudflareinsights.com/beacon.min.js?token=')
+describe('the built index.html', () => {
+  it('has a build to inspect whenever one is REQUIRED (the CI post-build step)', () => {
+    expect(REQUIRE_BUILD && !HAS_BUILD, 'REQUIRE_BUILD_ARTIFACTS=1 but no dist/index.html').toBe(
+      false,
+    )
   })
+
+  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
+    'carries no developer note, and still carries both inline scripts',
+    () => {
+      const html = readFileSync(BUILT, 'utf8')
+      expect(html).not.toContain('<!--')
+      expect(html).toContain('theme-color')
+      expect(html).toContain('static.cloudflareinsights.com/beacon.min.js?token=')
+    },
+  )
 })
