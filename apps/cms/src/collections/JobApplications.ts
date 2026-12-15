@@ -2,8 +2,23 @@ import type {
   CollectionAfterDeleteHook,
   CollectionBeforeDeleteHook,
   CollectionConfig,
+  Field,
 } from 'payload'
 import { isAdminPerson, isSignedInPerson } from '../access/roles'
+
+/**
+ * ⚠️ A RECORD, NOT A FORM: NO SAVE MAY CHANGE IT (matching `TemplateDownloads.ts`).
+ * `admin.readOnly` only hides the control on the admin screen; a signed-in person's REST PATCH
+ * could still rewrite applicant details, `deleteAfter`, or the notification audit flags.
+ * Field-level `update: () => false` makes Payload drop such a change on every path (including
+ * `deleteAfter` for defense-in-depth alongside `setDeleteAfter`). `formSubmission.ts` (`annotate`)
+ * still writes `filesError`, `notified` and `notifyError` because its local API calls run with
+ * `overrideAccess: true`.
+ */
+const recorded = <F extends Field>(field: F): F => ({ ...field, access: { update: () => false } })
+
+/** The one field a person on the team may change. Every other stored field is a record (`recorded`). */
+const EDITABLE = new Set(['status'])
 
 /*
  * ⚠️ AN APPLICATION'S CV GOES WITH IT, IN TWO HALVES — copied from `Inquiries.ts`, which says
@@ -99,79 +114,87 @@ export const JobApplications: CollectionConfig = {
     beforeDelete: [rememberApplicationFilesToDelete],
     afterDelete: [deleteRememberedApplicationFiles],
   },
-  fields: [
-    { name: 'name', type: 'text', required: true, admin: { readOnly: true } },
-    {
-      name: 'phone',
-      type: 'text',
-      required: true,
-      admin: { readOnly: true, description: 'Stored as typed, with the country code first.' },
-    },
-    { name: 'email', type: 'email', admin: { readOnly: true } },
-    {
-      name: 'role',
-      type: 'text',
-      required: true,
-      admin: {
-        readOnly: true,
-        description: 'What they do: one of the form’s roles, or their own words.',
+  // Every stored field is a record (`recorded`, above) except `status`, which a signed-in person
+  // changes to mark applications reviewed or contacted. The virtual `files` join field is skipped.
+  fields: (
+    [
+      { name: 'name', type: 'text', required: true, admin: { readOnly: true } },
+      {
+        name: 'phone',
+        type: 'text',
+        required: true,
+        admin: { readOnly: true, description: 'Stored as typed, with the country code first.' },
       },
-    },
-    { name: 'years', type: 'number', min: 0, max: 60, admin: { readOnly: true } },
-    { name: 'note', type: 'textarea', admin: { readOnly: true } },
-    {
-      name: 'files',
-      type: 'join',
-      collection: 'application-files',
-      on: 'application',
-      admin: { description: 'The CV, if one was sent. It downloads when opened.' },
-    },
-    {
-      name: 'filesError',
-      type: 'text',
-      admin: {
-        readOnly: true,
-        description:
-          'Why a CV could not be saved, if one could not. The application itself was saved.',
+      { name: 'email', type: 'email', admin: { readOnly: true } },
+      {
+        name: 'role',
+        type: 'text',
+        required: true,
+        admin: {
+          readOnly: true,
+          description: 'What they do: one of the form’s roles, or their own words.',
+        },
       },
-    },
-    {
-      name: 'status',
-      type: 'select',
-      required: true,
-      defaultValue: 'new',
-      options: [
-        { label: 'New', value: 'new' },
-        { label: 'Reviewed', value: 'reviewed' },
-        { label: 'Contacted', value: 'contacted' },
-      ],
-      admin: { description: 'The one field on this screen you are meant to change.' },
-    },
-    {
-      name: 'deleteAfter',
-      type: 'date',
-      admin: {
-        readOnly: true,
-        description: '12 months after it arrived. Delete the application on or after this date.',
+      { name: 'years', type: 'number', min: 0, max: 60, admin: { readOnly: true } },
+      { name: 'note', type: 'textarea', admin: { readOnly: true } },
+      {
+        name: 'files',
+        type: 'join',
+        collection: 'application-files',
+        on: 'application',
+        admin: { description: 'The CV, if one was sent. It downloads when opened.' },
       },
-    },
-    {
-      name: 'notified',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        readOnly: true,
-        description: 'Whether the notification email was accepted for delivery.',
+      {
+        name: 'filesError',
+        type: 'text',
+        admin: {
+          readOnly: true,
+          description:
+            'Why a CV could not be saved, if one could not. The application itself was saved.',
+        },
       },
-    },
-    {
-      name: 'notifyError',
-      type: 'text',
-      admin: {
-        readOnly: true,
-        description:
-          'Why the notification could not be sent, if it could not. The application is unaffected.',
+      {
+        name: 'status',
+        type: 'select',
+        required: true,
+        defaultValue: 'new',
+        options: [
+          { label: 'New', value: 'new' },
+          { label: 'Reviewed', value: 'reviewed' },
+          { label: 'Contacted', value: 'contacted' },
+        ],
+        admin: { description: 'The one field on this screen you are meant to change.' },
       },
-    },
-  ],
+      {
+        name: 'deleteAfter',
+        type: 'date',
+        admin: {
+          readOnly: true,
+          description: '12 months after it arrived. Delete the application on or after this date.',
+        },
+      },
+      {
+        name: 'notified',
+        type: 'checkbox',
+        defaultValue: false,
+        admin: {
+          readOnly: true,
+          description: 'Whether the notification email was accepted for delivery.',
+        },
+      },
+      {
+        name: 'notifyError',
+        type: 'text',
+        admin: {
+          readOnly: true,
+          description:
+            'Why the notification could not be sent, if it could not. The application is unaffected.',
+        },
+      },
+    ] as Field[]
+  ).map((field) =>
+    field.type === 'join' || ('name' in field && EDITABLE.has(field.name))
+      ? field
+      : recorded(field),
+  ),
 }
