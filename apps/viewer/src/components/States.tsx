@@ -74,7 +74,7 @@ export function UnreachableState({
   const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
   return (
-    <main className="unavailable blueprint">
+    <main id="main-content" tabIndex={-1} className="unavailable blueprint">
       <span className="label">
         {offline ? words().labelNoConnection : words().labelUnavailableNow}
       </span>
@@ -121,6 +121,9 @@ export function UnreachableState({
         >
           {words().whatsappUs}
         </a>
+        <a className="btn btn--ghost" href={`${SITE_ORIGIN}${sitePath('/products')}`}>
+          {words().seeProductsIn3d}
+        </a>
       </div>
     </main>
   )
@@ -148,9 +151,8 @@ export function UnreachableState({
  * not keep this page as the garment's content.
  *
  * ONE PRIMARY: Reload Page, the only thing that mends a crash (`ReloadPageButton` explains
- * why it is a real reload). Email and WhatsApp stay, so a visitor whose crash repeats on
- * every load still has a way to reach us. No "See products in 3D": nothing here was removed, so
- * sending the visitor to other garments answers a question they did not ask.
+ * why it is a real reload). Email, WhatsApp, and the secondary "See products in 3D" link stay
+ * available so a visitor whose crash repeats still has a way to reach us or browse other garments.
  */
 export function CrashedState({
   settings,
@@ -183,7 +185,7 @@ export function CrashedState({
   const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
   return (
-    <main className="unavailable blueprint">
+    <main id="main-content" tabIndex={-1} className="unavailable blueprint">
       <span className="label">{words().labelPageError}</span>
       <h1 className="display display--hero">{headingWithAccent(words().headingPageError)}</h1>
       <p style={{ color: 'var(--muted)' }}>{words().bodyPageError}</p>
@@ -200,6 +202,9 @@ export function CrashedState({
           onClick={() => track('whatsapp_clicked')}
         >
           {words().whatsappUs}
+        </a>
+        <a className="btn btn--ghost" href={`${SITE_ORIGIN}${sitePath('/products')}`}>
+          {words().seeProductsIn3d}
         </a>
       </div>
       <OfflineReloadNote online={online} className="reload-page__offline" />
@@ -230,7 +235,7 @@ export function UnavailableState({ settings }: { settings?: ViewerSiteSettings }
   const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
   return (
-    <main className="unavailable blueprint">
+    <main id="main-content" tabIndex={-1} className="unavailable blueprint">
       <span className="label">{words().labelReferenceUnavailable}</span>
       <h1 className="display display--hero">{headingWithAccent(words().headingNoLongerLive)}</h1>
       {/*
