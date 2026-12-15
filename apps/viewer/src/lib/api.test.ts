@@ -376,3 +376,299 @@ describe('fetchViewerData — caller AbortSignal', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('fetchViewerData — body-read protection and 408/429 retries', () => {
+  const realTimeout = AbortSignal.timeout
+  const realAny = AbortSignal.any
+  const onLine = (value: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(value)
+
+  afterEach(() => {
+    AbortSignal.timeout = realTimeout
+    AbortSignal.any = realAny
+    vi.useRealTimers()
+  })
+
+  it('retries once when res.json() fails mid-body and succeeds on the second attempt', async () => {
+    const cancel = vi.fn().mockResolvedValue(undefined)
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        body: { cancel },
+        json: async () => {
+          throw new TypeError('body stream interrupted')
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true }),
+      })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchViewerData('rxps', 'wine')).resolves.toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('classifies exhausted mid-body failures as ViewerFetchError network when online', async () => {
+    onLine(true)
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new TypeError('network connection lost while reading body')
+      },
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchViewerData('rxps', 'wine')).rejects.toMatchObject({
+      name: 'ViewerFetchError',
+      kind: 'network',
+      message: expect.stringContaining('network connection lost while reading body'),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('classifies exhausted mid-body failures as ViewerFetchError offline when offline', async () => {
+    onLine(false)
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new TypeError('body read aborted offline')
+      },
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchViewerData('rxps', 'wine')).rejects.toMatchObject({
+      name: 'ViewerFetchError',
+      kind: 'offline',
+      message: expect.stringContaining('body read aborted offline'),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the fallback combined signal active during res.json() for timeouts when AbortSignal.any is unavailable', async () => {
+    vi.useFakeTimers()
+    onLine(true)
+    // Force combineSignals onto its manual addEventListener/removeEventListener fallback.
+    ;(AbortSignal as { any?: typeof AbortSignal.any }).any = undefined
+    AbortSignal.timeout = (ms: number) => {
+      const controller = new AbortController()
+      setTimeout(() => controller.abort(new DOMException('signal timed out', 'TimeoutError')), ms)
+      return controller.signal
+    }
+
+    const caller = new AbortController()
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            const sig = init?.signal
+            if (!sig) {
+              reject(new Error('missing request signal'))
+              return
+            }
+            if (sig.aborted) {
+              reject(sig.reason)
+              return
+            }
+            sig.addEventListener('abort', () => reject(sig.reason), { once: true })
+          }),
+      } as unknown as Response),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    let outcome: 'pending' | 'resolved' | 'rejected' = 'pending'
+    let caught: unknown
+    void fetchViewerData('rxps', 'wine', caller.signal).then(
+      () => {
+        outcome = 'resolved'
+      },
+      (error: unknown) => {
+        outcome = 'rejected'
+        caught = error
+      },
+    )
+
+    // Headers resolved immediately, body stalls until the 8 s per-attempt timeout fires.
+    await vi.advanceTimersByTimeAsync(7_999)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(outcome).toBe('pending')
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(outcome).toBe('pending')
+
+    await vi.advanceTimersByTimeAsync(8_000)
+    expect(outcome).toBe('rejected')
+    expect(caught).toMatchObject({
+      name: 'ViewerFetchError',
+      kind: 'network',
+      message: expect.stringMatching(/timed out/i),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the fallback combined signal active during res.json() for caller aborts without retrying', async () => {
+    ;(AbortSignal as { any?: typeof AbortSignal.any }).any = undefined
+    const caller = new AbortController()
+    const cancel = vi.fn().mockResolvedValue(undefined)
+    let resolveHeaders!: () => void
+    const headersResolved = new Promise<void>((resolve) => {
+      resolveHeaders = resolve
+    })
+
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      resolveHeaders()
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        body: { cancel },
+        json: () =>
+          new Promise((_resolve, reject) => {
+            const sig = init?.signal
+            if (!sig) {
+              reject(new Error('missing request signal'))
+              return
+            }
+            if (sig.aborted) {
+              reject(sig.reason)
+              return
+            }
+            sig.addEventListener('abort', () => reject(sig.reason), { once: true })
+          }),
+      } as unknown as Response)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const pending = fetchViewerData('rxps', 'wine', caller.signal)
+    await headersResolved
+    // Yield a microtask so fetchViewerData enters `await res.json()`.
+    await Promise.resolve()
+
+    caller.abort()
+    await expect(pending).rejects.toThrow(/abort/i)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([408, 429])(
+    'retries a %i once after a pause and succeeds when the retry returns 200',
+    async (status) => {
+      vi.useFakeTimers()
+      const cancel = vi.fn().mockResolvedValue(undefined)
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status,
+          body: { cancel },
+          json: async () => ({}),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true }),
+        })
+      vi.stubGlobal('fetch', fetchMock)
+
+      const pending = fetchViewerData('rxps', 'wine')
+      await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAY_MS - 1)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(cancel).toHaveBeenCalledTimes(1)
+
+      await expect(settled(pending)).resolves.toEqual({ ok: true })
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    },
+  )
+
+  it.each([408, 429])(
+    'gives up as a server ViewerFetchError after retrying %i once',
+    async (status) => {
+      vi.useFakeTimers()
+      const cancel = vi.fn().mockResolvedValue(undefined)
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status,
+        body: { cancel },
+        json: async () => ({}),
+      })
+      vi.stubGlobal('fetch', fetchMock)
+
+      await expect(settled(fetchViewerData('rxps', 'wine'))).rejects.toMatchObject({
+        name: 'ViewerFetchError',
+        kind: 'server',
+        message: expect.stringContaining(String(status)),
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(cancel).toHaveBeenCalledTimes(2)
+    },
+  )
+
+  it('cancels the unread body and does NOT retry a 400 or 404', async () => {
+    const cancel400 = vi.fn().mockResolvedValue(undefined)
+    const fetch400 = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      body: { cancel: cancel400 },
+      json: async () => ({}),
+    })
+    vi.stubGlobal('fetch', fetch400)
+
+    await expect(fetchViewerData('rxps', 'wine')).rejects.toMatchObject({
+      name: 'ViewerFetchError',
+      kind: 'server',
+      message: expect.stringContaining('400'),
+    })
+    expect(fetch400).toHaveBeenCalledTimes(1)
+    expect(cancel400).toHaveBeenCalledTimes(1)
+
+    const fetch404 = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      json: async () => ({ error: 'not_found' }),
+    })
+    vi.stubGlobal('fetch', fetch404)
+
+    await expect(fetchViewerData('nope', 'wine')).resolves.toEqual({ error: 'not_found' })
+    expect(fetch404).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs cleanup before sleeping on a retryable status so the first timeout listener is removed', async () => {
+    vi.useFakeTimers()
+    ;(AbortSignal as { any?: typeof AbortSignal.any }).any = undefined
+    const removeSpy = vi.fn()
+    let timeoutController!: AbortController
+    AbortSignal.timeout = () => {
+      timeoutController = new AbortController()
+      const sig = timeoutController.signal
+      const origRemove = sig.removeEventListener.bind(sig)
+      sig.removeEventListener = ((...args: Parameters<AbortSignal['removeEventListener']>) => {
+        removeSpy(...args)
+        return origRemove(...args)
+      }) as AbortSignal['removeEventListener']
+      return sig
+    }
+
+    const caller = new AbortController()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ok: true }) })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const pending = fetchViewerData('rxps', 'wine', caller.signal)
+    // Wait until the first attempt enters the retry pause.
+    await vi.advanceTimersByTimeAsync(100)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(removeSpy).toHaveBeenCalledWith('abort', expect.any(Function))
+
+    await expect(settled(pending)).resolves.toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
