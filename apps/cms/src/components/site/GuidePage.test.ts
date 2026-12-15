@@ -20,6 +20,8 @@ import {
 import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
 import { GUIDES_RU } from '../../lib/guides.ru'
 import { faqTopicTitleRu, GLOSSARY_TITLE_RU, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
+import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../lib/templateCatalog'
+import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import type { ProductCard } from '../../lib/projectPublic'
 import { HALF_COLUMN_SIZES } from './FactoryFigure'
 import {
@@ -29,6 +31,7 @@ import {
   fitLetters,
   garmentPreview,
   GuidePage,
+  guideTemplateId,
   isShortToken,
   isWideTable,
   LinkedWords,
@@ -1047,5 +1050,57 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
     expect(html).not.toContain('guide-mid-cta')
     // Bottom SiteClosing still renders once with Request a sample.
     expect(html.split('href="/contact#inquiry-subject-samples"').length - 1).toBe(1)
+  })
+})
+
+describe('above-the-fold template jump link and calculator quote CTA', () => {
+  const renderIn = (guide: Guide, locale: 'en' | 'ru') =>
+    renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
+
+  it('renders a hero ghost jump link to #template-download on all four template guides (en and ru)', () => {
+    for (const id of TEMPLATE_IDS) {
+      const entry = TEMPLATE_CATALOG[id]
+      const enGuide = guideAt(entry.page)
+      const ruGuide = guideAtRu(entry.page)
+      expect(guideTemplateId(enGuide)).toBe(id)
+      expect(guideTemplateId(ruGuide)).toBe(id)
+
+      const enHtml = renderIn(enGuide, 'en')
+      expect(enHtml).toContain(
+        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#template-download">Jump to the free ${entry.name}<span aria-hidden="true"> ↓</span></a></div>`,
+      )
+
+      const ruHtml = renderIn(ruGuide, 'ru')
+      expect(ruHtml).toContain(
+        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#template-download">Перейти к форме: ${TEMPLATE_NAMES_RU[id]}<span aria-hidden="true"> ↓</span></a></div>`,
+      )
+    }
+  })
+
+  it('omits the template jump link on guides without a download block', () => {
+    const templatePages = new Set(TEMPLATE_IDS.map((id) => TEMPLATE_CATALOG[id].page))
+    for (const guide of GUIDES) {
+      if (templatePages.has(guide.path)) continue
+      expect(guideTemplateId(guide)).toBeNull()
+      const html = renderIn(guide, 'en')
+      expect(html, `${guide.path} should not render template jump link`).not.toContain(
+        'guide-intro__action',
+      )
+    }
+  }, 20_000)
+
+  it('renders a quote ghost CTA inside all four calculator panels', () => {
+    const calculatorGuides = [
+      '/guides/sportswear-fabrics-and-weights',
+      '/guides/shipping-and-import-duties',
+      '/guides/how-soccer-balls-are-made',
+      '/guides/yarn-count-and-denier',
+    ]
+    for (const path of calculatorGuides) {
+      const html = renderIn(guideAt(path), 'en')
+      expect(html, `${path} missing calculator quote CTA`).toContain(
+        '<div class="guide-tool__action"><a class="btn btn--ghost" href="/contact#inquiry-subject-quote">Request a quote</a></div>',
+      )
+    }
   })
 })
