@@ -37,9 +37,20 @@ export const journalPostsQuery = (): FindArgs => ({
   draft: false,
   sort: '-publishedAt',
   limit: 100,
-  // Populates the pictures and the author; the body's pictures and links come with it.
+  // Populates `heroImage` while `select` skips `body`, `author`, `checkedBy`, `aiAssisted`,
+  // `shareImage`, `relatedPages`, and `firstPublishedAt`.
   depth: 1,
   pagination: false,
+  select: {
+    _status: true,
+    slug: true,
+    title: true,
+    description: true,
+    cluster: true,
+    publishedAt: true,
+    updatedAt: true,
+    heroImage: true,
+  },
 })
 
 export const journalPostQuery = (slug: string): FindArgs => ({

@@ -74,16 +74,50 @@ function honestFind(rows: ReadonlyArray<Record<string, unknown>>) {
 }
 
 describe('the case-study queries and readers', () => {
-  it('ask for published rows only, never a draft version', () => {
-    expect(caseStudiesQuery()).toMatchObject({
+  it('ask for published rows only, never a draft version, with a 17-key select on the list query', () => {
+    const listQuery = caseStudiesQuery()
+    expect(listQuery).toEqual({
       collection: 'case-studies',
       where: { _status: { equals: 'published' } },
       draft: false,
+      sort: '-firstPublishedAt',
+      limit: 100,
+      depth: 1,
+      pagination: false,
+      select: {
+        _status: true,
+        slug: true,
+        title: true,
+        description: true,
+        firstPublishedAt: true,
+        updatedAt: true,
+        whatWasMade: true,
+        clientDescription: true,
+        quantity: true,
+        timeline: true,
+        clientPermission: true,
+        clientNamed: true,
+        clientName: true,
+        clientQuote: true,
+        quoteAttribution: true,
+        images: true,
+        shareImage: true,
+      },
     })
-    expect(caseStudyQuery('x')).toMatchObject({
+    expect(Object.keys(listQuery.select ?? {})).toHaveLength(17)
+    for (const excluded of ['relatedProducts', 'challenge', 'whatWeDid', 'result']) {
+      expect(listQuery.select).not.toHaveProperty(excluded)
+    }
+
+    const detailQuery = caseStudyQuery('x')
+    expect(detailQuery).toMatchObject({
       where: { and: [{ slug: { equals: 'x' } }, { _status: { equals: 'published' } }] },
       draft: false,
+      limit: 1,
+      depth: 1,
+      pagination: false,
     })
+    expect(detailQuery.select).toBeUndefined()
   })
 
   it('list the published case study and not the planted draft, whatever the database does', async () => {
@@ -96,6 +130,93 @@ describe('the case-study queries and readers', () => {
     ])
     expect(await readPublishedCaseStudy(careless, 'planted-draft')).toBeNull()
     expect(await readPublishedCaseStudy(honestFind([published]), '../x')).toBeNull()
+  })
+
+  it('honours select projection: returns every hub, sitemap, and quote field while excluding story and garments', async () => {
+    const anonymous = { ...published, id: 1, clientPermission: true, clientNamed: false }
+    const named = {
+      ...published,
+      id: 3,
+      slug: 'named-club',
+      clientPermission: true,
+      clientNamed: true,
+    }
+    const unpermitted = { ...published, id: 4, slug: 'no-permission', clientPermission: false }
+    const rows = [anonymous, named, unpermitted, plantedDraft]
+
+    // Honours `select` just like Payload does, so omitting a required field fails this test.
+    const selectingFind = vi.fn(async (args: FindArgs) => {
+      const { docs } = await honestFind(rows)(args)
+      if (!args.select) return { docs }
+      const keys = Object.keys(args.select)
+      return {
+        docs: docs.map((doc) => {
+          const row = doc as Record<string, unknown>
+          return Object.fromEntries(keys.filter((k) => k in row).map((k) => [k, row[k]]))
+        }),
+      }
+    })
+
+    const studies = await readPublishedCaseStudies(selectingFind)
+    expect(selectingFind.mock.calls[0]![0].select).toBeDefined()
+    expect(studies.map((s) => s.slug)).toEqual(['cycling-club-kit', 'named-club', 'no-permission'])
+
+    expect(studies[0]).toEqual({
+      slug: 'cycling-club-kit',
+      path: '/case-studies/cycling-club-kit',
+      title: published.title,
+      description: published.description,
+      publishedAt: '2026-10-08T09:00:00.000Z',
+      updatedAt: '2026-10-09T10:00:00.000Z',
+      facts: [
+        { label: 'What was made', value: 'Jerseys' },
+        { label: 'For whom', value: 'a cycling club in the UK' },
+        { label: 'How many', value: '120 pieces' },
+        { label: 'When', value: 'March 2026' },
+      ],
+      clientName: null,
+      quote: { text: 'Great kit.', attribution: 'Club secretary' },
+      images: [
+        {
+          url: 'https://media.wear-run.com/case-1.jpg',
+          alt: 'Picture 1',
+          width: 1600,
+          height: 1000,
+        },
+        {
+          url: 'https://media.wear-run.com/case-2.jpg',
+          alt: 'Picture 2',
+          width: 1600,
+          height: 1000,
+        },
+      ],
+      share: {
+        url: 'https://media.wear-run.com/case-3.jpg',
+        alt: 'Picture 3',
+        width: 1200,
+        height: 630,
+      },
+      // Excluded by `select` so list callers never fetch story prose or hydrate related garments.
+      story: [],
+      garments: [],
+    })
+
+    // Named and unpermitted permission rules stay intact under projection.
+    expect(studies[1]?.clientName).toBe('A Club')
+    expect(studies[2]?.clientName).toBeNull()
+    expect(studies[2]?.quote).toBeNull()
+
+    // Sitemap's `clientQuotes(caseStudies)` matches `readPublishedClientQuotes` and excludes named clients.
+    expect(clientQuotes(studies)).toEqual(await readPublishedClientQuotes(selectingFind))
+    expect(clientQuotes(studies)).toEqual([
+      {
+        text: 'Great kit.',
+        attribution: 'Club secretary',
+        path: '/case-studies/cycling-club-kit',
+        title: published.title,
+        updatedAt: '2026-10-09T10:00:00.000Z',
+      },
+    ])
   })
 })
 
