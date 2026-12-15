@@ -78,4 +78,128 @@ test('a chunk that stays missing reloads once, then shows the notice — never a
   expect(planted, 'one refused chunk per document: before and after the reload').toBe(2)
   expect(navigations.count, 'one reload, not a loop').toBe(2)
   await expect(page.locator('.stage__error:not([hidden])')).toHaveText(LOAD_NOTICE)
+
+  // Manual retry against a still-missing chunk retries once without triggering a reload loop.
+  const retryButton = page.getByRole('button', { name: 'TRY 3D AGAIN' })
+  await expect(retryButton).toBeVisible()
+  await retryButton.click()
+  await expect.poll(() => planted, { timeout: 30_000 }).toBe(3)
+  await expect(page.locator('.stage__error:not([hidden])')).toHaveText(LOAD_NOTICE, {
+    timeout: 30_000,
+  })
+  expect(navigations.count, 'manual retry must not trigger a reload loop').toBe(2)
+})
+
+test('an offline chunk failure recovers automatically when back online without reloading', async ({
+  page,
+  context,
+}) => {
+  let planted = 0
+  await context.route(CHUNK, async (route) => {
+    if (planted === 0) {
+      planted++
+      await context.setOffline(true)
+      return route.abort('internetdisconnected')
+    }
+    return route.continue()
+  })
+  const navigations = countNavigations(page)
+
+  await page.goto('/n001/wine')
+  const retryButton = page.getByRole('button', { name: 'TRY 3D AGAIN' })
+  await expect(retryButton).toBeVisible({ timeout: 30_000 })
+  expect(planted, 'the offline chunk failure must land').toBe(1)
+  expect(navigations.count, 'offline failure must not reload the page').toBe(1)
+
+  await context.setOffline(false)
+  await page.waitForFunction(
+    () => (document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded === true,
+    null,
+    { timeout: 90_000 },
+  )
+
+  expect(navigations.count, 'online recovery must not reload the page').toBe(1)
+  await expect(page.locator('.stage__error')).toBeHidden()
+  await expect(retryButton).toBeHidden()
+})
+
+test('a chunk failure when sessionStorage throws recovers via TRY 3D AGAIN without reloading', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Storage disabled', 'SecurityError')
+      },
+    })
+  })
+  let planted = 0
+  await context.route(CHUNK, async (route) => {
+    if (planted === 0) {
+      planted++
+      const index = await route.fetch({ url: new URL('/', route.request().url()).href })
+      return route.fulfill({ response: index })
+    }
+    return route.continue()
+  })
+  const navigations = countNavigations(page)
+
+  await page.goto('/n001/wine')
+  await expect(page.locator('.stage__error:not([hidden])')).toHaveText(LOAD_NOTICE, {
+    timeout: 30_000,
+  })
+  const retryButton = page.getByRole('button', { name: 'TRY 3D AGAIN' })
+  await expect(retryButton).toBeVisible()
+  expect(planted, 'the plant must land').toBe(1)
+  expect(navigations.count, 'no-storage outcome must not reload').toBe(1)
+
+  await retryButton.click()
+  await page.waitForFunction(
+    () => (document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded === true,
+    null,
+    { timeout: 90_000 },
+  )
+
+  expect(navigations.count, 'retry recovery must not reload').toBe(1)
+  await expect(page.locator('.stage__error')).toBeHidden()
+})
+
+test('a chunk failure inside the reload guard recovers via TRY 3D AGAIN without reloading', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem('run:stale-chunk-reload', String(Date.now()))
+  })
+  let planted = 0
+  await context.route(CHUNK, async (route) => {
+    if (planted === 0) {
+      planted++
+      const index = await route.fetch({ url: new URL('/', route.request().url()).href })
+      return route.fulfill({ response: index })
+    }
+    return route.continue()
+  })
+  const navigations = countNavigations(page)
+
+  await page.goto('/n001/wine')
+  await expect(page.locator('.stage__error:not([hidden])')).toHaveText(LOAD_NOTICE, {
+    timeout: 30_000,
+  })
+  const retryButton = page.getByRole('button', { name: 'TRY 3D AGAIN' })
+  await expect(retryButton).toBeVisible()
+  expect(planted, 'the plant must land').toBe(1)
+  expect(navigations.count, 'active reload guard must not reload').toBe(1)
+
+  await retryButton.click()
+  await page.waitForFunction(
+    () => (document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded === true,
+    null,
+    { timeout: 90_000 },
+  )
+
+  expect(navigations.count, 'retry recovery must not reload').toBe(1)
+  await expect(page.locator('.stage__error')).toBeHidden()
 })

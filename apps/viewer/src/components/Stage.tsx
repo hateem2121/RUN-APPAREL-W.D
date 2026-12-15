@@ -340,6 +340,7 @@ export function Stage({
   /** Last `panSensitivity` written. See PAN_SENS_STEP — one gesture fires ~165 events. */
   const panSensRef = useRef<number | null>(null)
   const [libReady, setLibReady] = useState(false)
+  const [moduleRetryAttempt, setModuleRetryAttempt] = useState(0)
   /**
    * The lighting model-viewer is given: the studio file once it has been checked, or model-viewer's
    * built-in neutral light when the file is bad (audit VWR-01, lib/environmentImage.ts). Set in the
@@ -370,6 +371,7 @@ export function Stage({
   const stalled = phase.kind === 'poster' && phase.reason === 'stalled'
   const connectionFailed = phase.kind === 'poster' && phase.reason === 'connection-failed'
   const contextLost = phase.kind === 'poster' && phase.reason === 'context-lost'
+  const moduleFailed = phase.kind === 'poster' && phase.reason === 'module-failed'
   const comingSoon = phase.kind === 'poster' && phase.reason === 'coming-soon'
   // App.tsx keeps the garment's facts out of the corners while there is no garment (polish D10).
   useEffect(() => {
@@ -510,6 +512,25 @@ export function Stage({
     clearActionStatus()
   }, [progressStore, clearActionStatus])
 
+  const retryThreeD = useCallback(() => {
+    stopRestoreWatchRef.current?.()
+    stopRestoreWatchRef.current = null
+    resetModelLoadState()
+    if (!libReady) setModuleRetryAttempt((attempt) => attempt + 1)
+    dispatchPhase({ type: 'retry' })
+  }, [libReady, resetModelLoadState])
+
+  // Recover automatically when the browser regains connectivity after a chunk load failure
+  // (or an offline race where the GLB download failed with `connection-failed` before the
+  // `@google/model-viewer` import settled). `useLayoutEffect` matches App.tsx so an `online`
+  // event firing immediately after the fallback paints is never missed, and focus is left alone.
+  useLayoutEffect(() => {
+    if (!(moduleFailed || (connectionFailed && !libReady))) return
+    const onOnline = () => retryThreeD()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [moduleFailed, connectionFailed, libReady, retryThreeD])
+
   // Keep third-party trackers deferred while the initial 3D load completes (bounded by
   // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.
   const initialLoadReleasedRef = useRef(false)
@@ -539,6 +560,7 @@ export function Stage({
   useEffect(() => {
     // From here the stage knows whether it opens in 3D: every branch below either goes on to the
     // model or moves `phase` to the picture, in this same pass, so the next render is decided.
+    void moduleRetryAttempt
     setThreeDDecided(true)
     // Two very different failures, previously collapsed into one branch whose
     // diagnostic was guarded by `if (glbUrl)` — so the WORSE of the two reported
@@ -707,7 +729,7 @@ export function Stage({
     return () => {
       cancelled = true
     }
-  }, [glbUrl, forCrawler])
+  }, [glbUrl, forCrawler, moduleRetryAttempt])
 
   // Wire model events once the element exists.
   const attachRef = useCallback(
@@ -2305,15 +2327,12 @@ export function Stage({
             scroll call (apps/viewer/CLAUDE.md). The stage is made focusable only for
             that moment (tabindex -1, removed on blur), so it never joins the tab order.
           */}
-            {(stalled || connectionFailed || contextLost) && (
+            {(stalled || connectionFailed || contextLost || moduleFailed) && (
               <button
                 type="button"
                 className="stage__retry"
                 onClick={() => {
-                  stopRestoreWatchRef.current?.()
-                  stopRestoreWatchRef.current = null
-                  resetModelLoadState()
-                  dispatchPhase({ type: 'retry' })
+                  retryThreeD()
                   const canvas = canvasRef.current
                   if (!canvas) return
                   canvas.tabIndex = -1
