@@ -1071,6 +1071,10 @@ test.describe('as the live site: the Meta Pixel', () => {
   test('Accept then Decline inside the 3 s start: Meta never starts on this page', async ({
     page,
   }) => {
+    // Pause the page clock around the three clicks (as navProgress.spec.ts does): under
+    // --workers=3 on WebKit, Playwright's stability checks on Cookies + Decline can exceed 3 s
+    // of wall-clock time and trigger the 3 s tracker start before Decline is clicked.
+    await page.clock.install()
     const outside = await watch(page, { live: true })
     await openAsLiveSite(page, '/')
     await afterCurtain(page)
@@ -1079,10 +1083,11 @@ test.describe('as the live site: the Meta Pixel', () => {
     await page.evaluate(() => {
       ;(window as unknown as { samePage: boolean }).samePage = true
     })
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5_000)
     await banner(page).getByRole('button', { name: 'Accept' }).click()
     await page.locator('.footer-legal').getByRole('link', { name: 'Cookies' }).click()
     await banner(page).getByRole('button', { name: 'Decline' }).click()
-    await page.waitForTimeout(5_000)
+    await page.clock.runFor(5_000)
     expect(
       await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage),
       'the page reloaded: the three clicks took longer than the 3 s start, so this run proves nothing',
