@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
   PRODUCT_FILM_ORIGIN,
+  PRODUCT_FILM_SIZE,
   PRODUCT_FILM_TYPES,
   PRODUCT_FILMS,
   productFilmFor,
@@ -19,6 +20,7 @@ import {
   FILM_WATCH_PATHS,
   type FilmWatch,
   filmWatchAt,
+  filmWatchMetadata,
   filmWatchWords,
 } from './filmWatch'
 import { buildLlmsTxt } from './llmsTxt'
@@ -412,5 +414,59 @@ describe('the sitemap and llms.txt', () => {
       const words = filmWatchWords(page)
       expect(text).toContain(`- [${words.title}](${ORIGIN}${page.path}) — ${words.description}`)
     }
+  })
+})
+
+describe('video watch page social metadata uses each ball’s dedicated studio still', () => {
+  it('sets OpenGraph and Twitter images to the 1080×1080 still for all 4 balls in both languages', () => {
+    for (const page of FILM_WATCH_PAGES) {
+      for (const locale of ['en', 'ru'] as const) {
+        const words = filmWatchWords(page, locale)
+        const meta = filmWatchMetadata(page, locale)
+        expect(meta.openGraph?.images, `${page.path} ${locale}`).toEqual([
+          {
+            url: page.film.still,
+            width: PRODUCT_FILM_SIZE,
+            height: PRODUCT_FILM_SIZE,
+            alt: words.title,
+          },
+        ])
+        expect(meta.twitter?.images, `${page.path} ${locale}`).toEqual([
+          { url: page.film.still, alt: words.title },
+        ])
+        expect(JSON.stringify(meta.openGraph?.images)).not.toContain('/share/')
+      }
+    }
+  })
+
+  it('wires all eight English and Russian route files to filmWatchMetadata', () => {
+    for (const path of FILM_WATCH_PATHS) {
+      const enRoute = readFileSync(
+        join(CMS_SRC, 'app', '(frontend)', path.slice(1), 'page.tsx'),
+        'utf8',
+      )
+      const ruRoute = readFileSync(
+        join(CMS_SRC, 'app', '(ru)', 'ru', path.slice(1), 'page.tsx'),
+        'utf8',
+      )
+      expect(enRoute, path).toContain('filmWatchMetadata(filmWatchAt(PATH))')
+      expect(enRoute, path).not.toContain('buildMetadata(')
+      expect(ruRoute, `/ru${path}`).toContain("filmWatchMetadata(filmWatchAt(PATH), 'ru')")
+      expect(ruRoute, `/ru${path}`).not.toContain('buildMetadata(')
+    }
+  })
+
+  // NEGATIVE CONTROL: without the still override, buildMetadata falls back to the Home share card.
+  it('negative control: plain buildMetadata on a video path still falls back to /share/home.jpg', async () => {
+    const { buildMetadata } = await import('./seo')
+    const plain = buildMetadata({
+      title: filmWatchWords(KAIZEN).title,
+      description: filmWatchWords(KAIZEN).description,
+      path: KAIZEN.path,
+    })
+    expect(JSON.stringify(plain.openGraph?.images)).toContain('/share/home.jpg')
+    expect(JSON.stringify(filmWatchMetadata(KAIZEN).openGraph?.images)).toContain(
+      'kaizen-360-still.webp',
+    )
   })
 })
