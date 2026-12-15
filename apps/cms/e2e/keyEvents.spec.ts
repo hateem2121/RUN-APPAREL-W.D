@@ -87,6 +87,15 @@ test.describe('the forms tell Google Analytics a buyer or an applicant got throu
     })
   }
 
+  test('/contact: sent=held does NOT queue "inquiry_sent" even when consented', async ({
+    page,
+  }) => {
+    await markTrackersStarted(page)
+    await page.goto('/contact?sent=held&ref=RA-00082#inquiry-done')
+    await expect(page.locator('#inquiry-done')).toBeVisible()
+    expect(await queuedEvents(page, '/contact')).toEqual([])
+  })
+
   test('a refused form counts nothing', async ({ page }) => {
     await markTrackersStarted(page)
     await page.goto('/careers?error=too-many#application-problem')

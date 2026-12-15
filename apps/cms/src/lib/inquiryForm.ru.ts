@@ -5,6 +5,7 @@ import {
   type FieldValidity,
   familyFromHash,
   type Notice,
+  parseInquiryRef,
   type SUBJECTS,
 } from './inquiryForm'
 
@@ -28,6 +29,8 @@ export const LIMIT_RU = `${MAX_TOTAL_BYTES / (1024 * 1024)} МБ`
 
 export const REQUIRED_KEY_RU =
   'Поля, отмеченные *, обязательны. Остальные помогут нам ответить быстрее.'
+export const OPTIONAL_TAG_RU = '(необязательно)'
+export const OPTIONAL_GROUP_HEADING_RU = 'Необязательные поля'
 
 /** Each subject's label by its English value, which is what the form sends. */
 export const SUBJECT_LABELS_RU: Readonly<Record<(typeof SUBJECTS)[number], string>> = {
@@ -70,6 +73,11 @@ export const UPLOAD_DROPPED_RU =
 export const UPLOAD_UNCONFIRMED_RU =
   'Файлы до нас дошли, но соединение прервалось до подтверждения. Прежде чем отправлять ещё раз, напишите нам на почту, чтобы проверить.'
 export const RECEIVED_HEADING_RU = 'Получили.'
+export const HELD_HEADING_RU = 'Запрос сохранён для ручной проверки.'
+export const HELD_TEXT_RU =
+  'Быстрая проверка браузера не завершилась, поэтому мы сохранили сообщение для ручной проверки нашей командой. Автоматическое письмо с подтверждением не отправлено.'
+export const REFERENCE_LABEL_RU = 'Номер запроса'
+export const HELD_DIRECT_CONTACT_RU = 'Связаться напрямую:'
 export const SEND_ANOTHER_RU = 'Отправить ещё один запрос'
 export const NEED_US_SOONER_RU = 'Нужен ответ быстрее?'
 
@@ -155,12 +163,26 @@ function joinListRu(items: readonly string[]): string {
 /** `inquiryNotice` in Russian: the same query, the same cases. */
 export function inquiryNoticeRu(query: {
   sent?: string
+  ref?: string | readonly string[]
   error?: string
   reason?: string
   fields?: string | readonly string[]
 }): Notice | null {
+  if (query.sent === 'held') {
+    const ref = parseInquiryRef(query.ref)
+    return {
+      kind: 'held',
+      text: HELD_TEXT_RU,
+      ...(ref ? { ref } : {}),
+    }
+  }
   if (query.sent) {
-    return { kind: 'ok', text: 'Спасибо. Мы получили ваш запрос и ответим в течение 24 часов.' }
+    const ref = parseInquiryRef(query.ref)
+    return {
+      kind: 'ok',
+      text: 'Спасибо. Мы получили ваш запрос и ответим в течение 24 часов.',
+      ...(ref ? { ref } : {}),
+    }
   }
   if (!query.error) return null
   if (query.error === 'files') {

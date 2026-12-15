@@ -39,9 +39,8 @@ test.describe("the contact form in the owner's layout (D7)", () => {
           return { left, top, right }
         }
         return [
-          ['name', 'jobTitle'],
-          ['company', 'country'],
-          ['email', 'phone'],
+          ['name', 'email'],
+          ['company', 'jobTitle'],
         ].map(([a, b]) => ({ pair: `${a}+${b}`, a: box(a ?? ''), b: box(b ?? '') }))
       })
       for (const { pair, a, b } of rows) {

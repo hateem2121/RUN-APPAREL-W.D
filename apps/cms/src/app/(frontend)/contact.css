@@ -485,6 +485,24 @@ a.contact-block__value:focus-visible {
 
 .inquiry-form__subject > legend {
   padding: 0;
+  margin-block-end: 8px;
+  cursor: default;
+  user-select: none;
+}
+
+.inquiry-form__optional {
+  margin-block-start: 24px;
+  padding-block-start: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.inquiry-form__group-heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps-snug);
+  color: var(--muted);
 }
 
 .inquiry-form__answers {
@@ -856,6 +874,8 @@ a.contact-block__value:focus-visible {
 
 .inquiry-form__drop {
   display: grid;
+  width: 100%;
+  min-block-size: var(--target-min);
   gap: 4px;
   justify-items: center;
   padding: 24px 16px;
@@ -866,6 +886,7 @@ a.contact-block__value:focus-visible {
   border: 1px dashed var(--line-control);
   border-radius: var(--radius-card);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     border-color var(--ui) var(--ease),
     background-color var(--ui) var(--ease),
@@ -1034,6 +1055,28 @@ address.contact-block__value {
 .inquiry-done__text,
 .inquiry-done .btn {
   justify-self: start;
+}
+
+.inquiry-done__text {
+  margin: 0;
+  max-width: var(--site-measure);
+}
+
+.inquiry-done__ref {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-snug);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.inquiry-done__ref strong {
+  color: var(--text);
+}
+
+.inquiry-done--held {
+  border-color: var(--line-control);
 }
 
 @keyframes inquiry-done-in {

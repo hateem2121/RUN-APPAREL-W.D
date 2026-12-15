@@ -3,8 +3,22 @@
 import { type TrackerWindow, trackerEvent } from '@run-apparel/shared'
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useLocale } from '../../lib/i18n/uiClient'
-import { NEED_US_SOONER, RECEIVED_HEADING, SEND_ANOTHER } from '../../lib/inquiryForm'
-import { NEED_US_SOONER_RU, RECEIVED_HEADING_RU, SEND_ANOTHER_RU } from '../../lib/inquiryForm.ru'
+import {
+  HELD_DIRECT_CONTACT,
+  HELD_HEADING,
+  NEED_US_SOONER,
+  RECEIVED_HEADING,
+  REFERENCE_LABEL,
+  SEND_ANOTHER,
+} from '../../lib/inquiryForm'
+import {
+  HELD_DIRECT_CONTACT_RU,
+  HELD_HEADING_RU,
+  NEED_US_SOONER_RU,
+  RECEIVED_HEADING_RU,
+  REFERENCE_LABEL_RU,
+  SEND_ANOTHER_RU,
+} from '../../lib/inquiryForm.ru'
 
 /**
  * Where a visitor lands after Send: focus on the result, and the result's code out of the address.
@@ -55,18 +69,23 @@ export function InquiryReceived({
   email,
   whatsappHref,
   whatsappLabel,
+  held = false,
+  reference,
 }: {
   thanks: string
   email: string
   whatsappHref: string
   whatsappLabel: string
+  held?: boolean
+  reference?: string
 }) {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
   const panel = useRef<HTMLDivElement>(null)
   const again = useRef<HTMLAnchorElement>(null)
   const [shown, setShown] = useState(true)
-  useArrival(panel, 'inquiry_sent')
+  // Fire `inquiry_sent` only on verified submissions (`sent=1`), never on Turnstile holds (`sent=held`).
+  useArrival(panel, held ? undefined : 'inquiry_sent')
 
   /*
    * ⚠️ "SEND ANOTHER INQUIRY" IS A REAL LINK, AND THE SCRIPT ONLY SHORTENS ITS TRIP. Without
@@ -93,11 +112,30 @@ export function InquiryReceived({
   }, [])
 
   if (!shown) return null
+  const heading = held
+    ? ru
+      ? HELD_HEADING_RU
+      : HELD_HEADING
+    : ru
+      ? RECEIVED_HEADING_RU
+      : RECEIVED_HEADING
+  const contactPrompt = held
+    ? ru
+      ? HELD_DIRECT_CONTACT_RU
+      : HELD_DIRECT_CONTACT
+    : ru
+      ? NEED_US_SOONER_RU
+      : NEED_US_SOONER
+
   return (
     <div
       ref={panel}
       id="inquiry-done"
-      className="form-notice form-notice--ok inquiry-done"
+      className={
+        held
+          ? 'form-notice form-notice--ok inquiry-done inquiry-done--held'
+          : 'form-notice form-notice--ok inquiry-done'
+      }
       tabIndex={-1}
       aria-labelledby="inquiry-done-title"
       role="region"
@@ -106,17 +144,31 @@ export function InquiryReceived({
        * The tick that draws itself (polish MO5, as the owner tried it in the report's D7 v2):
        * `pathLength="1"` lets one dash the length of the stroke run from hidden to drawn
        * (site.css), whatever the path's real length. Decoration: the heading says it in words.
+       * Omitted on Turnstile-held submissions so manual-review holds do not mimic verified checks.
        */}
-      <svg className="inquiry-done__tick" viewBox="0 0 54 54" aria-hidden="true" focusable="false">
-        <circle cx="27" cy="27" r="25" />
-        <path d="M15 28l8 8 16-17" pathLength={1} />
-      </svg>
+      {held ? null : (
+        <svg
+          className="inquiry-done__tick"
+          viewBox="0 0 54 54"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle cx="27" cy="27" r="25" />
+          <path d="M15 28l8 8 16-17" pathLength={1} />
+        </svg>
+      )}
       <h3 className="inquiry-done__title" id="inquiry-done-title">
-        {ru ? RECEIVED_HEADING_RU : RECEIVED_HEADING}
+        {heading}
       </h3>
+      {reference ? (
+        <p className="inquiry-done__ref">
+          <span>{ru ? REFERENCE_LABEL_RU : REFERENCE_LABEL}:</span>{' '}
+          <strong translate="no">{reference}</strong>
+        </p>
+      ) : null}
       <p className="inquiry-done__text">{thanks}</p>
       <p className="inquiry-done__line" data-contact-place="inquiry-done">
-        {ru ? NEED_US_SOONER_RU : NEED_US_SOONER} <a href={`mailto:${email}`}>{email}</a> ·{' '}
+        {contactPrompt} <a href={`mailto:${email}`}>{email}</a> ·{' '}
         <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
           WhatsApp {whatsappLabel}
           <span aria-hidden="true"> ↗</span>

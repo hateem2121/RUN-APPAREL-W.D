@@ -2573,5 +2573,10 @@
     "tool": "speller",
     "word": "СТМ",
     "reason": "Standard Russian B2B procurement acronym for «собственная торговая марка» (private label); read in its sentence 2026-12-12 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "необязательно",
+    "reason": "Standard Russian form tag «(необязательно)» on optional contact-form labels in inquiryForm.ru.ts (2026-12-15); Yandex Speller flags it in isolation even though its own suggestion includes «(необязательно»."
   }
 ]

@@ -93,7 +93,7 @@ describe('a good inquiry', () => {
   it('is stored, emailed and counted, and the buyer is sent to the thank-you panel', async () => {
     const res = await post({ ...GOOD, company: 'Club Co', subject: 'Teamwear' })
     expect(res.status).toBe(303)
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
 
     expect(rowsOf('inquiries')).toHaveLength(1)
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
@@ -167,7 +167,7 @@ describe('a good inquiry', () => {
   it('gets the address as data, not a redirect, when the page uploads it itself', async () => {
     const res = await post(GOOD, { headers: { 'x-form-progress': '1' } })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ to: '/contact?sent=1#inquiry-done' })
+    expect(await res.json()).toEqual({ to: '/contact?sent=1&ref=RA-00007#inquiry-done' })
     expect(res.headers.get('cache-control')).toBe('no-store')
   })
 
@@ -504,7 +504,7 @@ describe('the buyer receipt is bounded per mailbox', () => {
   it('is not sent when the day\u2019s inquiries cannot be read, and the buyer is still thanked', async () => {
     payload.find.mockRejectedValue(new Error('D1 down'))
     const res = await post(GOOD)
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
@@ -528,17 +528,17 @@ describe('Turnstile on the contact form', () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(true)
     const res = await post({ ...GOOD, 'cf-turnstile-response': 'good-token' })
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({ data: { status: 'new' } })
     expect(toCloudflare()).toHaveLength(1)
     expect(toResend().length).toBeGreaterThan(0)
   })
 
-  it('a token Cloudflare rejects: thanked, kept as spam with the reason, and sends one metadata-only team alert', async () => {
+  it('a token Cloudflare rejects: held for manual review with reference, kept as spam with the reason, and sends one metadata-only team alert', async () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(false)
     const res = await post({ ...GOOD, 'cf-turnstile-response': 'forged' })
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=held&ref=RA-00007#inquiry-done')
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
       data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-failed).' },
     })
@@ -558,11 +558,11 @@ describe('Turnstile on the contact form', () => {
     expect(rowsOf('events')).toHaveLength(0)
   })
 
-  it('no token at all (a robot posting directly, or scripting off): kept as spam, never refused, sends metadata-only alert', async () => {
+  it('no token at all (a robot posting directly, or scripting off): held for manual review with reference, kept as spam, never refused, sends metadata-only alert', async () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(true)
     const res = await post(GOOD)
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=held&ref=RA-00007#inquiry-done')
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
       data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-missing).' },
     })
@@ -611,7 +611,7 @@ describe('Turnstile on the contact form', () => {
         : new Response('{}', { status: 200 }),
     )
     const res = await post({ ...GOOD, 'cf-turnstile-response': 'borrowed' })
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=held&ref=RA-00007#inquiry-done')
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
       data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-mismatch).' },
     })
@@ -645,7 +645,7 @@ describe('Turnstile on the contact form', () => {
     getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
 
     const res = await post(GOOD)
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=held&ref=RA-00007#inquiry-done')
     expect(waitUntil).toHaveBeenCalledTimes(1)
     await pending
     expect(toResend()).toHaveLength(1)
@@ -655,7 +655,7 @@ describe('Turnstile on the contact form', () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(false, 503)
     const res = await post({ ...GOOD, 'cf-turnstile-response': 'tok' })
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({ data: { status: 'new' } })
     expect(toResend().length).toBeGreaterThan(0)
   })
@@ -663,7 +663,7 @@ describe('Turnstile on the contact form', () => {
   it('no secret set yet: nothing is checked and a token-less inquiry is emailed as before', async () => {
     const res = await post(GOOD)
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({ data: { status: 'new' } })
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
     expect(toCloudflare()).toHaveLength(0)
   })
 })
@@ -680,11 +680,20 @@ describe('a form sent from the Russian page (Russian section, 2026-11-15)', () =
 
   it('thanks a Russian buyer on /ru/contact, and tells the team the form was Russian', async () => {
     const res = await post({ ...GOOD, lang: 'ru' })
-    expect(where(res)).toBe('https://wear-run.com/ru/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/ru/contact?sent=1&ref=RA-00007#inquiry-done')
     expect(emailBody().text).toContain('Language: Russian (/ru/contact)')
     expect(emailBody().html).toContain('Russian (/ru/contact)')
     // The stored row is the English page's: no new column, nothing the admin does not know.
     expect(rowsOf('inquiries')[0]?.[0].data).not.toHaveProperty('lang')
+  })
+
+  it('sends a Russian buyer held only by Turnstile to /ru/contact?sent=held&ref=RA-00007#inquiry-done', async () => {
+    vi.stubEnv('TURNSTILE_SECRET', 'secret')
+    const res = await post({ ...GOOD, lang: 'ru' })
+    expect(where(res)).toBe('https://wear-run.com/ru/contact?sent=held&ref=RA-00007#inquiry-done')
+    expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
+      data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-missing).' },
+    })
   })
 
   it('sends a Russian buyer the Russian receipt, and an English buyer the English one', async () => {
@@ -702,7 +711,7 @@ describe('a form sent from the Russian page (Russian section, 2026-11-15)', () =
 
   it('leaves an English form exactly as it was: no language line, the English page', async () => {
     const res = await post(GOOD)
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
     expect(emailBody().text).not.toContain('Language:')
   })
 })
@@ -736,7 +745,7 @@ describe('post-save offloading via waitUntil and memoized settings', () => {
 
     const res = await post(GOOD, { files: [new File([PDF], 'tech.pdf')] })
     expect(res.status).toBe(303)
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
     // Inquiry and attachment are already persisted before returning confirmation.
     expect(rowsOf('inquiries')).toHaveLength(1)
     expect(rowsOf('inquiry-files')).toHaveLength(1)
@@ -768,7 +777,7 @@ describe('post-save offloading via waitUntil and memoized settings', () => {
 
     const res = await post(GOOD, { headers: { 'x-form-progress': '1' } })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ to: '/contact?sent=1#inquiry-done' })
+    expect(await res.json()).toEqual({ to: '/contact?sent=1&ref=RA-00007#inquiry-done' })
     expect(waitUntil).toHaveBeenCalledTimes(1)
 
     await pending
@@ -786,7 +795,7 @@ describe('post-save offloading via waitUntil and memoized settings', () => {
 
     const res = await post(GOOD)
     expect(res.status).toBe(303)
-    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1&ref=RA-00007#inquiry-done')
     expect(waitUntil).toHaveBeenCalledTimes(1)
 
     await pending

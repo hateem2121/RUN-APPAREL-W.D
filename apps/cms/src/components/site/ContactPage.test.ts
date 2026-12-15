@@ -11,6 +11,14 @@ import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { SITE_ORIGIN } from '../../lib/seo'
 import { ContactPageView } from './ContactPage'
 
+const { mockPathname } = vi.hoisted(() => ({
+  mockPathname: vi.fn(() => '/contact'),
+}))
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname(),
+}))
+
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: unknown }) =>
     createElement('a', { ...rest, href }, children as never),
@@ -31,10 +39,12 @@ vi.mock('../../lib/content', () => ({
 
 const EXPECTED_WHATSAPP_HREF = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
 
-const renderContact = async (locale: 'en' | 'ru') =>
-  renderToStaticMarkup(
+const renderContact = async (locale: 'en' | 'ru') => {
+  mockPathname.mockReturnValue(locale === 'ru' ? '/ru/contact' : '/contact')
+  return renderToStaticMarkup(
     (await ContactPageView({ searchParams: Promise.resolve({}), locale })) as ReactElement,
   )
+}
 
 /** Extract the `.site-actions` block inside `<form class="inquiry-form" ...>`. */
 const formActionsHtml = (html: string): string => {
@@ -243,5 +253,80 @@ describe('ContactPageView BreadcrumbList JSON-LD', () => {
     expect(jsonLdBlocksIn(stripped).some((block) => block['@type'] === 'BreadcrumbList')).toBe(
       false,
     )
+  })
+})
+
+describe('ContactPageView required-first order, explicit optional labels, and Turnstile hold fallback', () => {
+  for (const [locale, optionalTag, groupHeading] of [
+    ['en', '(optional)', 'Optional details'],
+    ['ru', '(необязательно)', 'Необязательные поля'],
+  ] as const) {
+    it(`${locale}: orders required fields first and separates optional fields with explicit optional labels`, async () => {
+      const html = await renderContact(locale)
+      const names = [...html.matchAll(/name="([a-zA-Z]+)"/g)]
+        .map((match) => match[1] ?? '')
+        .filter((name) => !['website', 'subjectOther', 'lang'].includes(name))
+      const uniqueOrder = [...new Set(names)]
+      expect(uniqueOrder).toEqual([
+        'name',
+        'email',
+        'phoneCode',
+        'phone',
+        'message',
+        'company',
+        'jobTitle',
+        'country',
+        'subject',
+        'files',
+      ])
+
+      expect(html).toContain(`<p class="inquiry-form__group-heading">${groupHeading}</p>`)
+      expect(html.indexOf('id="inquiry-message"')).toBeLessThan(
+        html.indexOf('class="inquiry-form__optional"'),
+      )
+      expect(html.indexOf('class="inquiry-form__optional"')).toBeLessThan(
+        html.indexOf('id="inquiry-company"'),
+      )
+      // All five optional fields carry explicit optional markers.
+      expect(html.split(optionalTag).length - 1).toBe(5)
+    })
+  }
+
+  it('renders validated RA-xxxxx reference on verified and held confirmations, and ignores invalid ref', async () => {
+    mockPathname.mockReturnValue('/contact')
+    const okHtml = renderToStaticMarkup(
+      (await ContactPageView({
+        searchParams: Promise.resolve({ sent: '1', ref: 'RA-00082' }),
+        locale: 'en',
+      })) as ReactElement,
+    )
+    expect(okHtml).toContain('RA-00082')
+    expect(okHtml).toContain('Got it.')
+    expect(okHtml).toContain('inquiry-done__tick')
+    expect(okHtml).not.toContain('inquiry-done--held')
+
+    const heldHtml = renderToStaticMarkup(
+      (await ContactPageView({
+        searchParams: Promise.resolve({ sent: 'held', ref: 'RA-00082' }),
+        locale: 'en',
+      })) as ReactElement,
+    )
+    expect(heldHtml).toContain('inquiry-done--held')
+    expect(heldHtml).toContain('Saved for manual review.')
+    expect(heldHtml).toContain('RA-00082')
+    expect(heldHtml).toContain('automatic receipt email')
+    expect(heldHtml).toContain(`href="mailto:${settings.email}"`)
+    expect(heldHtml).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+    expect(heldHtml).not.toContain('inquiry-done__tick')
+
+    const hostileHtml = renderToStaticMarkup(
+      (await ContactPageView({
+        searchParams: Promise.resolve({ sent: 'held', ref: '<script>alert(1)</script>' }),
+        locale: 'en',
+      })) as ReactElement,
+    )
+    expect(hostileHtml).toContain('inquiry-done--held')
+    expect(hostileHtml).not.toContain('alert(1)')
+    expect(hostileHtml).not.toContain('inquiry-done__ref')
   })
 })

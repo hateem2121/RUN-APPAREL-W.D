@@ -11,6 +11,9 @@ import {
   inquiryNotice,
   linkedSubjectId,
   NEED_US_SOONER,
+  OPTIONAL_GROUP_HEADING,
+  OPTIONAL_TAG,
+  parseInquiryRef,
   pickedFileProblem,
   pickProblem,
   RECEIVED_HEADING,
@@ -37,6 +40,8 @@ import {
   familyStarterFromHashRu,
   fieldErrorRu,
   inquiryNoticeRu,
+  OPTIONAL_GROUP_HEADING_RU,
+  OPTIONAL_TAG_RU,
 } from './inquiryForm.ru'
 
 const MB = 1024 * 1024
@@ -270,6 +275,59 @@ describe('inquiryNotice — what the page says after a submission', () => {
     expect(inquiryNoticeRu({ error: 'invalid', fields: `email,${hostile}` })?.text).toBe(
       'Сообщение не отправлено. Проверьте адрес электронной почты, затем отправьте форму ещё раз.',
     )
+  })
+
+  it('returns an honest manual-review notice on sent=held with a validated reference ID only', () => {
+    expect(inquiryNotice({ sent: '1', ref: 'RA-00082' })).toEqual({
+      kind: 'ok',
+      text: 'Thank you. Your inquiry is with us. We reply within 24 hours.',
+      ref: 'RA-00082',
+    })
+    expect(inquiryNotice({ sent: 'held', ref: 'RA-00082' })).toEqual({
+      kind: 'held',
+      text: expect.stringContaining('automatic receipt email'),
+      ref: 'RA-00082',
+    })
+    expect(inquiryNoticeRu({ sent: 'held', ref: 'RA-00082' })).toEqual({
+      kind: 'held',
+      text: expect.stringContaining('Автоматическое письмо с подтверждением'),
+      ref: 'RA-00082',
+    })
+    expect(inquiryNotice({ sent: '1', ref: '<script>alert(1)</script>' })).toEqual({
+      kind: 'ok',
+      text: 'Thank you. Your inquiry is with us. We reply within 24 hours.',
+    })
+    expect(inquiryNotice({ sent: 'held', ref: 'RA-1234' })).toEqual({
+      kind: 'held',
+      text: expect.any(String),
+    })
+  })
+})
+
+describe('parseInquiryRef and explicit optional tags', () => {
+  it('accepts strictly RA- followed by 5+ digits and rejects everything else', () => {
+    expect(parseInquiryRef('RA-00007')).toBe('RA-00007')
+    expect(parseInquiryRef('RA-123456')).toBe('RA-123456')
+    expect(parseInquiryRef(['RA-00082', 'RA-00099'])).toBe('RA-00082')
+    for (const bad of [
+      undefined,
+      '',
+      'RA-1234',
+      'ra-00007',
+      'RA-00007 ',
+      'RA-00007x',
+      '<script>RA-00007</script>',
+      '__proto__',
+    ]) {
+      expect(parseInquiryRef(bad), `ref=${JSON.stringify(bad)}`).toBeNull()
+    }
+  })
+
+  it('defines explicit optional tags and group headings in EN and RU', () => {
+    expect(OPTIONAL_TAG).toBe('(optional)')
+    expect(OPTIONAL_GROUP_HEADING).toBe('Optional details')
+    expect(OPTIONAL_TAG_RU).toBe('(необязательно)')
+    expect(OPTIONAL_GROUP_HEADING_RU).toBe('Необязательные поля')
   })
 })
 

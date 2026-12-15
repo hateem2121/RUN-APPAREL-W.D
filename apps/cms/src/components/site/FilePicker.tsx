@@ -5,10 +5,11 @@ import { bringIntoView } from '../../lib/bringIntoView'
 import { formatBytes, MAX_FILES, MAX_TOTAL_BYTES } from '../../lib/inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from '../../lib/inquiryFileTypes'
 import { useLocale } from '../../lib/i18n/uiClient'
-import { FILE_BOX_NOTE, pickedFileProblem, pickProblem } from '../../lib/inquiryForm'
+import { FILE_BOX_NOTE, OPTIONAL_TAG, pickedFileProblem, pickProblem } from '../../lib/inquiryForm'
 import {
   FILE_BOX_NOTE_RU,
   formatBytesRu,
+  OPTIONAL_TAG_RU,
   pickedFileProblemRu,
   pickProblemRu,
 } from '../../lib/inquiryForm.ru'
@@ -96,7 +97,7 @@ export function FilePicker() {
   return (
     <div className="inquiry-form__field">
       <span className="inquiry-form__label" aria-hidden="true">
-        {ru ? 'Файлы' : 'Files'}
+        {ru ? `Файлы ${OPTIONAL_TAG_RU}` : `Files ${OPTIONAL_TAG}`}
       </span>
       <input
         ref={input}
@@ -156,8 +157,7 @@ export function FilePicker() {
               {canDrop ? 'Перетащите сюда эскизы, ТЗ или фото' : 'Добавьте эскизы, ТЗ или фото'}
             </b>
             <span className="inquiry-form__drop-line">
-              {canDrop ? 'или ' : ''}
-              <u>выберите файлы</u> · до {MAX_FILES} файлов, всего до{' '}
+              {canDrop ? 'или выберите файлы' : 'Выбрать файлы'} · до {MAX_FILES} файлов, всего до{' '}
               {MAX_TOTAL_BYTES / (1024 * 1024)} МБ
             </span>
           </>
@@ -169,8 +169,7 @@ export function FilePicker() {
                 : 'Add sketches, tech packs or photos'}
             </b>
             <span className="inquiry-form__drop-line">
-              {canDrop ? 'or ' : ''}
-              <u>{canDrop ? 'choose files' : 'Choose files'}</u> · up to {MAX_FILES} files,{' '}
+              {canDrop ? 'or choose files' : 'Choose files'} · up to {MAX_FILES} files,{' '}
               {MAX_TOTAL_BYTES / (1024 * 1024)} MB in total
             </span>
           </>

@@ -20,7 +20,12 @@ import {
   validateInquiry,
 } from '../../../../lib/inquiry'
 import { checkFiles } from '../../../../lib/inquiryFiles'
-import { buyerReceipt, teamEmailHtml, teamSubject } from '../../../../lib/inquiryEmailHtml'
+import {
+  buyerReceipt,
+  inquiryReference,
+  teamEmailHtml,
+  teamSubject,
+} from '../../../../lib/inquiryEmailHtml'
 import { inquiryAdminUrl } from '../../../../lib/inquiryForm'
 import { checkInquiryRate } from '../../../../lib/inquiryRate'
 import { RECEIPT_WINDOW_MS, RECEIPTS_PER_DAY, receiptAllowed } from '../../../../lib/inquiryReceipt'
@@ -97,7 +102,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let raw: Record<string, unknown> = {}
   let attached: unknown[] = []
   const lang = (): 'en' | 'ru' => (raw.lang === 'ru' ? 'ru' : 'en')
-  const sent = (request: NextRequest) => back(request, '?sent=1', 'inquiry-done', lang())
+  const sent = (request: NextRequest, ref?: string) =>
+    back(request, ref ? `?sent=1&ref=${ref}` : '?sent=1', 'inquiry-done', lang())
+  const heldRedirect = (request: NextRequest, ref: string) =>
+    back(request, `?sent=held&ref=${ref}`, 'inquiry-done', lang())
   // Every refusal is counted by its reason code alone (WEB-02, `countRefusal`).
   const refused = async (request: NextRequest, params: string) => {
     await countRefusal('site-contact-form', params)
@@ -191,6 +199,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const turnstileSpam = turnstileSpamReasons(human)
   const spam: string[] = [...contentSpam, ...turnstileSpam]
   if (spam.length > 0) {
+    let turnstileHoldRef: string | null = null
     try {
       const payload = await getPayload({ config })
       const held = await payload.create({
@@ -219,6 +228,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           await annotate('inquiries', held.id, { filesError: stored.filesError })
       }
       if (contentSpam.length === 0 && turnstileSpam.length > 0) {
+        turnstileHoldRef = inquiryReference(held.id)
         const alert = composeHeldAlert({
           id: held.id,
           createdAt: receivedAt,
@@ -244,7 +254,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     } catch (err) {
       console.error('[inquiry] could not store a spam catch:', err)
     }
-    return sent(request)
+    return turnstileHoldRef ? heldRedirect(request, turnstileHoldRef) : sent(request)
   }
 
   let created: { id: string | number } | null = null
@@ -354,5 +364,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   })
 
   // The visitor's experience does not depend on the email. Their message is safe either way.
-  return sent(request)
+  return sent(request, inquiryReference(id))
 }

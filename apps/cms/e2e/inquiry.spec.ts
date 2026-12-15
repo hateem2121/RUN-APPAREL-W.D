@@ -91,9 +91,8 @@ test.describe('the inquiry form', () => {
         `${name} has no * in its label`,
       ).toBe(true)
     }
-    // Everything else is simply not required: no label says so, and there is no "optional" group.
-    expect(await form.textContent(), 'the form still says "optional"').not.toMatch(/optional/i)
-    await expect(form.locator('legend', { hasText: /optional/i })).toHaveCount(0)
+    // Optional fields sit in a separated optional group and carry explicit "(optional)" markers.
+    await expect(form.locator('.inquiry-form__group-heading')).toHaveText('Optional details')
     for (const name of OPTIONAL) {
       const field = form.locator(`[name="${name}"]`)
       await expect(field, `${name} is missing`).toHaveCount(1)
@@ -111,7 +110,7 @@ test.describe('the inquiry form', () => {
         `${name} carries a *`,
       ).toBe(false)
     }
-    // The owner's order (D7), each name once; the honeypot and the "own subject" box aside.
+    // Required fields come first, followed by the separated optional group.
     const order = await form.evaluate((element) => [
       ...new Set(
         [...element.querySelectorAll<HTMLInputElement>('[name]')]
@@ -121,14 +120,14 @@ test.describe('the inquiry form', () => {
     ])
     expect(order).toEqual([
       'name',
-      'jobTitle',
-      'company',
-      'country',
       'email',
       'phoneCode',
       'phone',
-      'subject',
       'message',
+      'company',
+      'jobTitle',
+      'country',
+      'subject',
       'files',
     ])
     // The subject is six answers to tap, one at a time (Q15, Q43), none chosen to begin with.
@@ -1089,10 +1088,30 @@ test.describe('the inquiry form', () => {
       ]) {
         expect(body, `the POST did not carry ${value}`).toContain(value)
       }
-      // The confirmation replaces the form here too; only the address keeps its code.
-      await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
+      // The confirmation replaces the form here too; only the address keeps its code and ref.
+      await expect(page).toHaveURL(/\/contact\?sent=1&ref=RA-\d{5,}#inquiry-done$/)
       await expect(page.locator('.inquiry-done')).toBeVisible()
+      await expect(page.locator('.inquiry-done__ref')).toContainText(/RA-\d{5,}/)
       await expect(page.locator('.inquiry-form')).toBeHidden()
+    })
+
+    test('sent=held renders honest manual-review copy, validated reference, and direct contact links', async ({
+      page,
+    }) => {
+      await page.goto('/contact?sent=held&ref=RA-00082#inquiry-done')
+      const done = page.locator('.inquiry-done--held')
+      await expect(done).toBeVisible()
+      await expect(done).toContainText('Saved for manual review.')
+      await expect(done).toContainText('RA-00082')
+      await expect(done).toContainText('automatic receipt email')
+      await expect(done.locator('a[href^="mailto:"]')).toBeVisible()
+      await expect(done.locator('a[href^="https://wa.me/"]')).toBeVisible()
+      await expect(page.locator('.inquiry-form')).toBeHidden()
+
+      await page.goto('/contact?sent=held&ref=%3Cscript%3Ealert(1)%3C%2Fscript%3E#inquiry-done')
+      await expect(page.locator('.inquiry-done--held')).toBeVisible()
+      await expect(page.locator('.inquiry-done__ref')).toHaveCount(0)
+      expect(await page.locator('.inquiry-done--held').textContent()).not.toContain('alert(1)')
     })
 
     test('fallback notices name allowlisted rejected fields and ignore hostile query values', async ({

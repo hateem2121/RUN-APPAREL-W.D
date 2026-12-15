@@ -25,6 +25,10 @@ export const LIMIT = `${MAX_TOTAL_BYTES / (1024 * 1024)} MB`
  * details", 2026-10-01): the owner chose it, seeing three boxes to mark against six.
  */
 export const REQUIRED_KEY = 'Fields marked * are needed. Everything else helps us reply faster.'
+/** Explicit suffix on every optional field label in the contact form. */
+export const OPTIONAL_TAG = '(optional)'
+/** Heading above the separated optional fields group on /contact. */
+export const OPTIONAL_GROUP_HEADING = 'Optional details'
 /**
  * The subjects a buyer taps (D7: the owner's answers Q15 and Q43), one at a time, then the one
  * that opens a box for their own words. The chosen answer's words are what the route stores.
@@ -180,6 +184,15 @@ export const UPLOAD_UNCONFIRMED =
  * itself, as the owner tried it in the report's D7 v2 (3 Oct; it was "Inquiry received.").
  */
 export const RECEIVED_HEADING = 'Got it.'
+/** Heading when a clean inquiry is saved under a Turnstile hold for manual review. */
+export const HELD_HEADING = 'Saved for manual review.'
+/** Explanation when Turnstile timed out or failed so the buyer knows no receipt email was sent. */
+export const HELD_TEXT =
+  'The quick browser check did not finish, so we saved your message for our team to review manually. No automatic receipt email was sent.'
+/** Label preceding the canonical RA-xxxxx reference ID on the confirmation panel. */
+export const REFERENCE_LABEL = 'Reference'
+/** Direct contact prompt shown under the reference ID on a Turnstile-held confirmation. */
+export const HELD_DIRECT_CONTACT = 'Reach us directly:'
 /** W9, the link under the confirmation that shows an empty form again. */
 export const SEND_ANOTHER = 'Send another inquiry'
 /** W10's opening words; the email address and WhatsApp number follow it. */
@@ -279,7 +292,23 @@ export async function pickedFileProblem(files: readonly File[]): Promise<string 
   return pickProblem(files)
 }
 
-export type Notice = { kind: 'ok' | 'bad'; text: string }
+export type Notice =
+  | { kind: 'ok'; text: string; ref?: string }
+  | { kind: 'held'; text: string; ref?: string }
+  | { kind: 'bad'; text: string }
+
+/** Matches `inquiryReference()` in `lib/inquiryEmailHtml.ts` (e.g. `RA-00082`). */
+const INQUIRY_REF_PATTERN = /^RA-\d{5,}$/
+
+/**
+ * Validate the `ref` query parameter against the canonical `RA-xxxxx` format only.
+ * Invalid values return null so raw query text is never rendered on the page.
+ */
+export function parseInquiryRef(raw: string | readonly string[] | undefined): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string') return null
+  return INQUIRY_REF_PATTERN.test(value) ? value : null
+}
 
 const NOT_SENT = 'Your message has not been sent.'
 
@@ -345,12 +374,26 @@ function joinList(items: readonly string[], conjunction: string): string {
 
 export function inquiryNotice(query: {
   sent?: string
+  ref?: string | readonly string[]
   error?: string
   reason?: string
   fields?: string | readonly string[]
 }): Notice | null {
+  if (query.sent === 'held') {
+    const ref = parseInquiryRef(query.ref)
+    return {
+      kind: 'held',
+      text: HELD_TEXT,
+      ...(ref ? { ref } : {}),
+    }
+  }
   if (query.sent) {
-    return { kind: 'ok', text: 'Thank you. Your inquiry is with us. We reply within 24 hours.' }
+    const ref = parseInquiryRef(query.ref)
+    return {
+      kind: 'ok',
+      text: 'Thank you. Your inquiry is with us. We reply within 24 hours.',
+      ...(ref ? { ref } : {}),
+    }
   }
   if (!query.error) return null
   if (query.error === 'files') {
