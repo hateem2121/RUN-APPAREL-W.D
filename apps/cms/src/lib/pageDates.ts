@@ -250,22 +250,25 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/journal': page(MINIMUM_GUIDE_TITLE, '1c7546d216ea', RU_LAUNCH, 'fda027631a9d'),
   '/case-studies': page(LANG_TAGGING, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
-  // with `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741, 2026-12-14T08:40:50+05:00;
-  // prior merges 2026-12-14T18:05:31+05:00, 2026-12-14T19:53:31+05:00), shared FieldError
-  // live-region slots in ContactPage (#770, WCAG 2.2 SC 4.1.3 / ARIA19, 2026-12-14T18:06:04+05:00;
-  // prior 2026-12-14T08:42:50+05:00), and allowlisted `#inquiry-family-*` category context on
-  // /contact (#732, `INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00); measured Asia/Karachi time
-  // from `date`. Before: new-tab WhatsApp links (#729), `data-contact-place` (#683), mobile
-  // inquiry top bar (#721), derived input attributes (#684), WhatsApp link beside Send,
-  // MINIMUM_SITEWIDE, SUBJECT_LINKS, PARSER_FINGERPRINT, "What happens next", required phone,
-  // wide AVIF hero, and one phone number.
-  // Russian /contact updated on 14 Dec 2026 (#741, commit 8c96fe9a, pageDescriptions.ru.ts);
-  // before: #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00) and RU_SEO_TITLES (2026-12-12T17:55:30+00:00).
+  // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
+  // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,
+  // 2026-12-14T08:40:50+05:00; prior merges 2026-12-14T18:05:31+05:00, 2026-12-14T19:53:31+05:00),
+  // shared FieldError live-region slots in ContactPage (#770, WCAG 2.2 SC 4.1.3 / ARIA19,
+  // 2026-12-14T18:06:04+05:00; prior 2026-12-14T08:42:50+05:00), and allowlisted `#inquiry-family-*`
+  // category context on /contact (#732, `INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00);
+  // measured Asia/Karachi time from `date`. Before: new-tab WhatsApp links (#729),
+  // `data-contact-place` (#683), mobile inquiry top bar (#721), derived input attributes (#684),
+  // WhatsApp link beside Send, MINIMUM_SITEWIDE, SUBJECT_LINKS, PARSER_FINGERPRINT,
+  // "What happens next", required phone, wide AVIF hero, and one phone number.
+  // Russian /contact updated on 14 Dec 2026 (merged BreadcrumbList with localized garment banner
+  // colour framing and FilePicker "Файлы" label); before: #741 (commit 8c96fe9a,
+  // pageDescriptions.ru.ts), #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00), and RU_SEO_TITLES
+  // (2026-12-12T17:55:30+00:00).
   '/contact': page(
-    '2026-12-14T22:27:52+05:00',
-    'c5c12f62c122',
-    '2026-12-14T22:27:52+05:00',
-    'f3e7972202b9',
+    '2026-12-15T10:35:51+05:00',
+    'e00b92d40069',
+    '2026-12-15T10:35:51+05:00',
+    '7f4048b63c14',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

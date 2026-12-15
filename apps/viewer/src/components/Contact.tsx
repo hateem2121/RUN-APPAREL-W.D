@@ -10,7 +10,7 @@ import {
 import { memo, useEffect, useRef } from 'react'
 import { startActionBarStepsAside } from '../lib/actionBarStepsAside'
 import { track } from '../lib/analytics'
-import { chrome, sitePath } from '../lib/locale'
+import { chrome, russian, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { words } from '../lib/words'
 
@@ -75,10 +75,11 @@ function EmailButton({
   enquiry,
   place,
 }: Pick<ContactProps, 'settings' | 'enquiry'> & { place: string }) {
+  const href = (russian()?.buildMailtoUrl ?? buildMailtoUrl)(settings.email, enquiry)
   return (
     <a
       className="btn btn--ghost"
-      href={buildMailtoUrl(settings.email, enquiry)}
+      href={href}
       data-contact-place={place}
       onClick={() => track('email_clicked')}
     >
@@ -92,10 +93,11 @@ function WhatsAppButton({
   enquiry,
   place,
 }: Pick<ContactProps, 'settings' | 'enquiry'> & { place: string }) {
+  const href = (russian()?.buildWhatsAppUrl ?? buildWhatsAppUrl)(settings.whatsappNumber, enquiry)
   return (
     <a
       className="btn btn--ghost"
-      href={buildWhatsAppUrl(settings.whatsappNumber, enquiry)}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       data-contact-place={place}
@@ -219,7 +221,7 @@ export function MobileActionBar({
    * automated finding of the 2026-10-01 visual audit across 40 scans.
    */
   return (
-    <aside ref={bar} className="action-bar" aria-label={chrome().footer.contact}>
+    <aside ref={bar} className="action-bar" aria-label={words().contactBarLabel}>
       <AskGarmentButton garment={garment} enquiry={enquiry} actionGlow={actionGlow} />
       <WhatsAppButton settings={settings} enquiry={enquiry} place="garment-bar" />
     </aside>

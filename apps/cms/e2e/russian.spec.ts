@@ -257,6 +257,33 @@ test.describe('the Russian contact form', () => {
     const response = await page.goto('/ru/products?family=teamwear-uniforms')
     expect(response?.url()).toMatch(/\/ru\/custom-teamwear-manufacturer$/)
   })
+
+  test('localizes the garment handoff banner, prefilled message, and Files label on /ru/contact', async ({
+    page,
+  }) => {
+    await page.goto('/ru/contact?garment=n001&colour=black#inquiry')
+    const about = page.locator('.inquiry-form__about')
+    await expect(about).toBeVisible()
+    await expect(about).toContainText('Вопрос об изделии')
+    await expect(about).toContainText('расцветка')
+    await expect(about.locator('a')).toHaveAttribute('href', '/ru/products/n001/black')
+    await expect(page.locator('#inquiry-message')).toHaveValue(
+      /Меня интересует изделие .*расцветка/,
+    )
+    await expect(page.locator('#inquiry-form')).toContainText('Файлы')
+    // Hidden subject stays in canonical English format for the Sialkot sales inbox.
+    await expect(page.locator('.inquiry-form__about input[name="subject"]')).toHaveValue(
+      /\(N001\) \/ Black/,
+    )
+
+    // Negative control: English contact page stays English.
+    await page.goto('/contact?garment=n001&colour=black#inquiry')
+    await expect(page.locator('.inquiry-form__about')).toContainText('Asking about')
+    await expect(page.locator('.inquiry-form__about')).not.toContainText('расцветка')
+    await expect(page.locator('#inquiry-message')).toHaveValue(/^I am interested in /)
+    await expect(page.locator('#inquiry-form')).toContainText('Files')
+    await expect(page.locator('#inquiry-form')).not.toContainText('Файлы')
+  })
 })
 
 test.describe('an unknown Russian address', () => {
