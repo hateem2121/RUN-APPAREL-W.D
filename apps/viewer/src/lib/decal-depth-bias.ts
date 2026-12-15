@@ -280,7 +280,7 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
       const nextFactor = overlay ? overlay.factor : OFFSET_FACTOR
       const nextUnits = overlay ? overlay.units : OFFSET_UNITS
       if (
-        !backing.polygonOffset ||
+        backing.polygonOffset !== true ||
         backing.polygonOffsetFactor !== nextFactor ||
         backing.polygonOffsetUnits !== nextUnits
       ) {
@@ -306,6 +306,19 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
   return result
 }
 
+let cachedCorrelatedObjectsSymbol: symbol | null = null
+let cachedBackingThreeMaterialSymbol: symbol | null = null
+
+function readCorrelatedTargets(value: unknown): DepthBiasTarget[] | null {
+  if (value == null) return []
+  if (typeof (value as Iterable<unknown>)[Symbol.iterator] === 'function') {
+    return [...(value as Iterable<unknown>)].filter(
+      (entry): entry is DepthBiasTarget => !!entry && typeof entry === 'object',
+    )
+  }
+  return null
+}
+
 /**
  * EVERY three.js material behind a model-viewer Material wrapper.
  *
@@ -318,16 +331,20 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
  * fails loudly, which is the point of counting the scene.
  */
 export function correlatedThreeMaterials(material: object): DepthBiasTarget[] {
+  if (cachedCorrelatedObjectsSymbol !== null && cachedCorrelatedObjectsSymbol in material) {
+    const resolved = readCorrelatedTargets(
+      (material as Record<symbol, unknown>)[cachedCorrelatedObjectsSymbol],
+    )
+    if (resolved !== null) return resolved
+  }
   for (const source of [material, Object.getPrototypeOf(material) as object | null]) {
     if (!source) continue
     for (const symbol of Object.getOwnPropertySymbols(source)) {
       if (symbol.description !== 'correlatedObjects') continue
-      const value = (material as Record<symbol, unknown>)[symbol]
-      if (value == null) return []
-      if (typeof (value as Iterable<unknown>)[Symbol.iterator] === 'function') {
-        return [...(value as Iterable<unknown>)].filter(
-          (entry): entry is DepthBiasTarget => !!entry && typeof entry === 'object',
-        )
+      const resolved = readCorrelatedTargets((material as Record<symbol, unknown>)[symbol])
+      if (resolved !== null) {
+        cachedCorrelatedObjectsSymbol = symbol
+        return resolved
       }
     }
   }
@@ -349,10 +366,17 @@ export function correlatedThreeMaterials(material: object): DepthBiasTarget[] {
 export function backingThreeMaterial<T extends object = DepthBiasTarget>(
   material: object,
 ): T | null {
+  if (cachedBackingThreeMaterialSymbol !== null && cachedBackingThreeMaterialSymbol in material) {
+    const value = (material as Record<symbol, unknown>)[cachedBackingThreeMaterialSymbol]
+    if (value && typeof value === 'object') return value as T
+  }
   for (const symbol of Object.getOwnPropertySymbols(material)) {
     if (symbol.description !== 'backingThreeMaterial') continue
     const value = (material as Record<symbol, unknown>)[symbol]
-    if (value && typeof value === 'object') return value as T
+    if (value && typeof value === 'object') {
+      cachedBackingThreeMaterialSymbol = symbol
+      return value as T
+    }
   }
   // Not an own symbol — model-viewer defines it as a prototype getter, so walk up.
   const prototype = Object.getPrototypeOf(material) as object | null
@@ -360,7 +384,10 @@ export function backingThreeMaterial<T extends object = DepthBiasTarget>(
     for (const symbol of Object.getOwnPropertySymbols(prototype)) {
       if (symbol.description !== 'backingThreeMaterial') continue
       const value = (material as Record<symbol, unknown>)[symbol]
-      if (value && typeof value === 'object') return value as T
+      if (value && typeof value === 'object') {
+        cachedBackingThreeMaterialSymbol = symbol
+        return value as T
+      }
     }
   }
   return null
