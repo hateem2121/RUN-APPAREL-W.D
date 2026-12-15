@@ -2,12 +2,19 @@ import type { ViewerApiError } from '@run-apparel/shared'
 import { normalizeSlug } from '@run-apparel/shared'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import type { Endpoint, PayloadRequest } from 'payload'
-import { drawingToKeep } from '../../pageCache.mjs'
+import { drawingToKeep, spoilKeptRender } from '../../pageCache.mjs'
+import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
 import { withViewerCors } from '../../publicCors.mjs'
+import { reportCaught } from '../lib/reportCaught'
 import { errorStatus, reportServerErrors } from '../lib/reportServerError'
 import { buildViewerResponse } from './projectViewer'
-import { pickRelated, publishedCards } from './relatedGarments'
-import { readViewerCache, viewerCacheKey, writeViewerCache } from './viewerCache'
+import { contentVersionFromCopyKey, pickRelated, publishedCards } from './relatedGarments'
+import {
+  readStaleViewerCache,
+  readViewerCache,
+  viewerCacheKey,
+  writeViewerCache,
+} from './viewerCache'
 
 /**
  * GET /api/public/viewer/:productSlug/:colourSlug
@@ -113,6 +120,59 @@ const successHeaders = (): Record<string, string> => ({
 })
 
 /**
+ * Headers for a degraded 200 (fallback site-settings or stale viewerCache payload during a D1
+ * lock): `no-store` so Workers Cache and R2 `PAGE_COPIES` never persist a degraded answer for a
+ * day, alongside `spoilKeptRender()`.
+ */
+const degradedHeaders = (): Record<string, string> => ({
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex',
+  Vary: ORIGIN_VARY,
+})
+
+const SITE_SETTINGS_TTL_MS = 60_000
+let cachedSiteSettings: {
+  settings: Record<string, unknown>
+  expires: number
+  version: string | null
+} | null = null
+
+/**
+ * Site settings kept for 60 seconds per isolate, matching `publishedCards` in `relatedGarments.ts`.
+ * When `drawingToKeep()` is true (`fresh = true`), the cache is keyed by `contentVersionFromCopyKey`
+ * so a CMS save never serves pre-save settings. On any D1 error, marks the kept render spoiled,
+ * reports the caught failure, and returns `{}` so `buildViewerResponse` applies
+ * `DEFAULT_SITE_SETTINGS` instead of returning HTTP 500 (Sentry CMS-A, CMS-H).
+ */
+async function readSiteSettings(
+  req: PayloadRequest,
+  fresh: boolean,
+): Promise<{ settings: Record<string, unknown>; degraded: boolean }> {
+  const version = contentVersionFromCopyKey(req.headers?.get?.(COPY_KEY_HEADER)) ?? null
+  if (cachedSiteSettings && cachedSiteSettings.expires > Date.now()) {
+    if (!fresh || (version !== null && cachedSiteSettings.version === version)) {
+      return { settings: cachedSiteSettings.settings, degraded: false }
+    }
+  }
+  try {
+    const doc = await req.payload.findGlobal({ slug: 'site-settings', depth: 0, req })
+    const settings = (doc && typeof doc === 'object' ? doc : {}) as Record<string, unknown>
+    cachedSiteSettings = { settings, expires: Date.now() + SITE_SETTINGS_TTL_MS, version }
+    return { settings, degraded: false }
+  } catch (err) {
+    console.error('[public viewer] site-settings unavailable, using defaults:', err)
+    spoilKeptRender()
+    void reportCaught('publicViewer.site-settings', err)
+    return { settings: {}, degraded: true }
+  }
+}
+
+/** Tests only: forget the kept site settings. */
+export function __clearViewerSiteSettingsCache(): void {
+  cachedSiteSettings = null
+}
+
+/**
  * One handler, two routes. `expectColour` is what separates "the visitor named a
  * colour and it was mangled" (a broken link → 404) from "the visitor named no
  * colour at all" (→ the default). Deriving that from `params.colourSlug` being
@@ -180,28 +240,47 @@ const buildHandler =
      *   slug that spends a settings read on a 404 (the list is kept a minute per isolate), a
      *   fair price for every real scan.
      */
-    const [products, settings, cards] = await Promise.all([
-      req.payload.find({
-        collection: 'products',
-        where: {
-          and: [{ slug: { equals: productSlug } }, { status: { equals: 'published' } }],
-        },
-        limit: 1,
-        depth: 1,
-        pagination: false,
-        joins: false,
-        req,
-      }),
+    const [productResult, settingsResult, cards] = await Promise.all([
+      req.payload
+        .find({
+          collection: 'products',
+          where: {
+            and: [{ slug: { equals: productSlug } }, { status: { equals: 'published' } }],
+          },
+          limit: 1,
+          depth: 1,
+          pagination: false,
+          joins: false,
+          req,
+        })
+        .then(
+          (res) => ({ ok: true as const, res }),
+          (error: unknown) => ({ ok: false as const, error }),
+        ),
       // ⚠️ ONE global now, not two. `build-process` was read here on every public
       // request until 2026-09-05 and is retired — see the docblock on
       // buildViewerResponse for why a shared copy that silently overrode eleven
-      // garments' bespoke text had to go.
-      req.payload.findGlobal({ slug: 'site-settings', depth: 0, req }),
+      // garments' bespoke text had to go. Cached 60 s per isolate with fallback to
+      // DEFAULT_SITE_SETTINGS on D1 errors (Sentry CMS-A, CMS-H).
+      readSiteSettings(req, keeping),
       // The other garments for "More from <category>" (polish S6): relatedGarments.ts says
       // why they travel in this answer, and keeps them a minute per isolate.
       publishedCards(req.payload, { fresh: keeping, req }),
     ])
-    const product = products.docs[0]
+    if (!productResult.ok) {
+      const stale = readStaleViewerCache(cacheKey)
+      if (stale) {
+        console.error(
+          '[public viewer] products unavailable, serving stale cache:',
+          productResult.error,
+        )
+        spoilKeptRender()
+        void reportCaught('publicViewer.products', productResult.error)
+        return Response.json(stale, { headers: degradedHeaders() })
+      }
+      throw productResult.error
+    }
+    const product = productResult.res.docs[0]
     if (!product) {
       return notFound('This product reference is not currently available.')
     }
@@ -217,7 +296,7 @@ const buildHandler =
     const body = buildViewerResponse(
       product as unknown as Record<string, unknown>,
       colourwayDocs as unknown as Record<string, unknown>[],
-      settings as unknown as Record<string, unknown>,
+      settingsResult.settings,
       origin,
       colourSlug,
       { richTextToHtml },
@@ -226,6 +305,11 @@ const buildHandler =
       return notFound('This product reference is not currently available.')
     }
     body.related = pickRelated(cards, body.product.slug, body.product.category)
+
+    if (settingsResult.degraded) {
+      // Never cache a degraded fallback payload in memory or at the edge.
+      return Response.json(body, { headers: degradedHeaders() })
+    }
 
     // Only a successful projection is stored. A 404 or a D1 wobble stays a bad request
     // rather than becoming a bad minute — the same rule src/lib/content.ts follows.

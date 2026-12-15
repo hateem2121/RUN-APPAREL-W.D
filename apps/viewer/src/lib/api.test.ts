@@ -1,15 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchViewerData, SERVER_RETRY_DELAY_MS, SERVER_RETRY_JITTER_MS } from './api'
+import { fetchViewerData, SERVER_RETRY_DELAYS_MS, SERVER_RETRY_JITTER_MS } from './api'
 
 afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
-/** Runs a fetch to the end under fake timers, through the pause before a 5xx retry. */
+const MAX_SERVER_RETRY_WINDOW_MS = SERVER_RETRY_DELAYS_MS.reduce(
+  (sum, delay) => sum + delay + SERVER_RETRY_JITTER_MS,
+  0,
+)
+
+/** Runs a fetch to the end under fake timers, through all stepped 5xx retry pauses. */
 async function settled<T>(promise: Promise<T>): Promise<T> {
   promise.catch(() => {})
-  await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAY_MS + SERVER_RETRY_JITTER_MS)
+  await vi.advanceTimersByTimeAsync(MAX_SERVER_RETRY_WINDOW_MS)
   return promise
 }
 
@@ -124,26 +129,63 @@ describe('fetchViewerData — timeout and retry', () => {
  * ("re-asking cannot change it"), so a buyer scanning during those seconds got the
  * unavailable screen for a garment that was fine.
  */
-describe('fetchViewerData — one retry after a server error', () => {
+describe('fetchViewerData — stepped retries after a server error', () => {
   const failing = (status: number) => ({ ok: false, status, json: async () => ({}) })
   const ok = { ok: true, status: 200, json: async () => ({ ok: true }) }
 
-  it('asks once more after a pause, and the garment arrives', async () => {
+  it('asks once more after the first stepped pause, and the garment arrives', async () => {
     vi.useFakeTimers()
     const fetchMock = vi.fn().mockResolvedValueOnce(failing(500)).mockResolvedValueOnce(ok)
     vi.stubGlobal('fetch', fetchMock)
     const pending = fetchViewerData('r-xmp', 'wine')
 
     // Not at once: the 14 Oct failure lasted seconds, and an immediate retry lands inside it.
-    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAY_MS - 1)
+    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAYS_MS[0] - 1)
     expect(fetchMock, 'retried before the pause was over').toHaveBeenCalledTimes(1)
 
     await expect(settled(pending)).resolves.toEqual({ ok: true })
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('retries HTTP 500 three times across at least 13 seconds of stepped backoff and recovers on the 4th attempt', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(failing(500))
+      .mockResolvedValueOnce(failing(500))
+      .mockResolvedValueOnce(failing(500))
+      .mockResolvedValueOnce(ok)
+    vi.stubGlobal('fetch', fetchMock)
+    const pending = fetchViewerData('rxps', 'wine')
+
+    // Step 1: 2000 ms
+    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAYS_MS[0] - 1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    // Step 2: 4000 ms (6000 ms cumulative)
+    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAYS_MS[1] - 1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+
+    // Step 3: 7000 ms (13000 ms cumulative — spans an 11 s D1 export lock)
+    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAYS_MS[2] - 1)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+
+    expect(
+      SERVER_RETRY_DELAYS_MS.reduce((sum, ms) => sum + ms, 0),
+      'stepped backoff must span at least 13 s',
+    ).toBeGreaterThanOrEqual(13_000)
+    await expect(pending).resolves.toEqual({ ok: true })
+  })
+
   it.each([500, 502, 503, 504])(
-    'retries a %i once, then gives up as a server failure',
+    'retries a %i three times, then gives up as a server failure',
     async (status) => {
       vi.useFakeTimers()
       const fetchMock = vi.fn().mockResolvedValue(failing(status))
@@ -153,21 +195,23 @@ describe('fetchViewerData — one retry after a server error', () => {
         kind: 'server',
         message: expect.stringContaining(String(status)),
       })
-      // Bounded: two attempts in all, shared with the transport retry, never a loop.
-      expect(fetchMock).toHaveBeenCalledTimes(2)
+      // Bounded: initial request + 3 stepped retries = 4 attempts total.
+      expect(fetchMock).toHaveBeenCalledTimes(4)
     },
   )
 
-  it('shares ONE retry with transport failures: a 500 then a timeout stops there', async () => {
+  it('keeps transport retry budget separate from 5xx retries (1 transport retry still bounds timeouts)', async () => {
     vi.useFakeTimers()
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(failing(500))
       .mockRejectedValueOnce(new DOMException('The operation timed out.', 'TimeoutError'))
+      .mockRejectedValueOnce(new DOMException('The operation timed out.', 'TimeoutError'))
       .mockResolvedValue(ok)
     vi.stubGlobal('fetch', fetchMock)
     await expect(settled(fetchViewerData('rxps', 'wine'))).rejects.toThrow(/timed out/i)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    // 1 initial 500 + 1 retry that timed out + 1 transport retry that timed out = 3 calls.
+    expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
   it('pauses within the stated window, never longer', async () => {
@@ -176,7 +220,7 @@ describe('fetchViewerData — one retry after a server error', () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(failing(500)).mockResolvedValueOnce(ok)
     vi.stubGlobal('fetch', fetchMock)
     const pending = fetchViewerData('rxps', 'wine')
-    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAY_MS + SERVER_RETRY_JITTER_MS)
+    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAYS_MS[0] + SERVER_RETRY_JITTER_MS)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     await expect(pending).resolves.toEqual({ ok: true })
   })
@@ -362,7 +406,7 @@ describe('fetchViewerData — caller AbortSignal', () => {
     await expect(pending).rejects.toThrow(/abort/i)
 
     // Advancing past the full retry window must not trigger a second fetch.
-    await vi.advanceTimersByTimeAsync(SERVER_RETRY_DELAY_MS + SERVER_RETRY_JITTER_MS)
+    await vi.advanceTimersByTimeAsync(MAX_SERVER_RETRY_WINDOW_MS)
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 

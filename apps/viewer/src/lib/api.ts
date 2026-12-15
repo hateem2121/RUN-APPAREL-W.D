@@ -28,37 +28,27 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? 'https://cms.wear-run.hel
 const REQUEST_TIMEOUT_MS = 8000
 
 /**
- * A failed request gets exactly one more go: a transport failure, or a 5xx answer.
- *
- * One retry, not three: the common mobile case is a single dropped connection, and
- * every extra attempt is another `REQUEST_TIMEOUT_MS` the visitor spends watching
- * the preloader. A server that never answers still ends at 16s (RO-04, api.test.ts).
- *
- * ⚠️ A 5xx IS RETRIED SINCE 2026-10-15, AND THIS NOTE USED TO SAY IT COULD NOT HELP.
- * It said a 5xx "is an answer, and re-asking cannot change it". Issue #189 measured the
- * opposite: on 2026-10-14 the CMS answered 500 for r-xmp/wine at 17:20:55 and for
- * r-afp/petrol at 17:20:57 UTC because D1 failed on Cloudflare's side
- * (`D1_ERROR: internal error; reference = …`, the CMS Worker's own log), and a request
- * 0.8s after the second error succeeded. Cloudflare's own advice for such errors is to
- * retry (developers.cloudflare.com/d1/observability/debug-d1/, read 2026-10-15). The
- * load worry stays true for a long outage, which is why it is ONE retry, after a pause.
+ * Transport failures (timeout, offline, DNS, CORS) get exactly one retry: the common mobile
+ * case is a single dropped connection, and every extra attempt is another `REQUEST_TIMEOUT_MS`
+ * the visitor spends watching the preloader. A server that never answers still ends at 16 s
+ * (RO-04, api.test.ts).
  *
  * A 404 is still never retried: it is a legitimate, meaningful answer here (unknown
  * product), and retrying it would delay the "reference unavailable" screen for no
  * reason. Nor is any other 4xx: the request itself is wrong, and asking again cannot fix it.
  */
-const RETRY_ATTEMPTS = 1
+const TRANSPORT_RETRY_ATTEMPTS = 1
 
 /**
- * How long to wait before asking again after a 5xx: 2.0–2.5s.
+ * Stepped delays for HTTP 5xx retries: 3 retries across 13.0–14.5 s (2 s, 4 s, 7 s plus up to
+ * 0.5 s jitter each).
  *
- * Not at once: the 14 Oct database errors spanned 3.4s (17:20:53.7 to 17:20:57.1), so an
- * immediate retry lands inside the same failure. Up to 0.5s of random spread, the
- * "backoff with jitter" Cloudflare recommends (d1/best-practices/retry-queries/), keeps
- * every page that failed in the same second from asking again in the same second. A buyer
- * waits this long only when the alternative was the unavailable screen.
+ * ⚠️ SPLIT FROM TRANSPORT RETRIES (2026-12-15, Sentry CMS-E). D1 database exports lock reads
+ * for ~11 s (`docs/BACKUP-RESTORE.md`), returning fast HTTP 500s. One 2 s retry landed inside
+ * the same export lock, so cold-isolate QR scans hit the error screen. Three stepped retries
+ * span the 11 s window without extending the 16 s hung-connection ceiling above.
  */
-export const SERVER_RETRY_DELAY_MS = 2000
+export const SERVER_RETRY_DELAYS_MS = [2000, 4000, 7000] as const
 export const SERVER_RETRY_JITTER_MS = 500
 
 function abortReason(signal: AbortSignal, fallback?: unknown): unknown {
@@ -183,7 +173,9 @@ export async function fetchViewerData(
   const url = `${API_BASE}${viewerApiPath(productSlug, colourSlug)}`
 
   let lastError: unknown
-  for (let attempt = 0; attempt <= RETRY_ATTEMPTS; attempt++) {
+  let transportRetries = 0
+  let serverRetries = 0
+  while (true) {
     if (signal?.aborted) throw abortReason(signal)
     // AbortSignal.timeout is supported by every browser that can run WebGL 2
     // here; guarded anyway because jsdom in the unit suite has shipped without
@@ -202,7 +194,11 @@ export async function fetchViewerData(
       if (signal?.aborted) throw abortReason(signal, error)
       // Timeout, offline, DNS, CORS preflight failure — no response exists.
       lastError = error
-      continue
+      if (transportRetries < TRANSPORT_RETRY_ATTEMPTS) {
+        transportRetries += 1
+        continue
+      }
+      break
     } finally {
       cleanup()
     }
@@ -210,10 +206,12 @@ export async function fetchViewerData(
       void res.body?.cancel().catch(() => {})
       throw abortReason(signal)
     }
-    if (res.status >= 500 && attempt < RETRY_ATTEMPTS) {
+    if (res.status >= 500 && serverRetries < SERVER_RETRY_DELAYS_MS.length) {
       // The failed answer's body is never read; release it rather than hold the connection.
       void res.body?.cancel().catch(() => {})
-      await pause(SERVER_RETRY_DELAY_MS + Math.random() * SERVER_RETRY_JITTER_MS, signal)
+      const delay = SERVER_RETRY_DELAYS_MS[serverRetries]!
+      serverRetries += 1
+      await pause(delay + Math.random() * SERVER_RETRY_JITTER_MS, signal)
       continue
     }
     if (!res.ok && res.status !== 404) {

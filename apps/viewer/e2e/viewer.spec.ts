@@ -224,6 +224,7 @@ test.describe('RUN APPAREL 3D viewer', () => {
   test('unknown product shows branded unavailable state', async ({ page }) => {
     await page.goto('/zzz9/none')
     await expect(page.getByText('[ REFERENCE UNAVAILABLE ]')).toBeVisible()
+    await expect(page.locator('.notch')).toBeVisible()
     // The one screen that may say this, because the API said 404. A crash has its own
     // screen since 2026-10-14 (CrashedState), and must not have taken this one's words.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/no longer live/i)
@@ -396,10 +397,14 @@ test.describe('the payload failed, the garment did not', () => {
       })
 
       await page.goto('/n001/wine')
-      // 10 s, not the default 5: the page asks once more 2.0–2.5 s after a 500 (src/lib/api.ts,
-      // issue #189) before it shows this screen.
-      await expect(page.getByText('[ TEMPORARILY UNAVAILABLE ]')).toBeVisible({ timeout: 10_000 })
+      // 20 s: the page retries a 500 three times across 13.0–14.5 s (2 s, 4 s, 7 s + jitter,
+      // src/lib/api.ts) before it shows this screen.
+      await expect(page.getByText('[ TEMPORARILY UNAVAILABLE ]')).toBeVisible({ timeout: 20_000 })
       await expect(page.getByText(RETIRED)).toHaveCount(0)
+      await expect(page.locator('.notch')).toBeVisible()
+      await expect(page.getByRole('link', { name: /see products in 3d/i })).toBeVisible()
+      await expect(page.getByRole('link', { name: /email us/i })).toBeVisible()
+      await expect(page.getByRole('link', { name: /whatsapp us/i })).toBeVisible()
 
       // Recovery, end to end: the same page, no reload, the garment arrives.
       failing = false

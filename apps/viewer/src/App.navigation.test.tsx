@@ -1,4 +1,9 @@
-import type { ViewerApiSuccess, ViewerColourway, ViewerProduct } from '@run-apparel/shared'
+import {
+  DEFAULT_SITE_SETTINGS,
+  type ViewerApiSuccess,
+  type ViewerColourway,
+  type ViewerProduct,
+} from '@run-apparel/shared'
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -45,13 +50,18 @@ vi.mock('./components/Stage', () => ({
 
 vi.mock('./components/ConsentBanner', () => ({ ConsentBanner: () => null }))
 vi.mock('./components/ContactClicks', () => ({ ContactClicks: () => null }))
-vi.mock('./components/Header', () => ({ Header: () => null }))
+vi.mock('./components/Header', () => ({
+  Header: ({ wordmark }: { wordmark: string }) => (
+    <header data-testid="mock-header">{wordmark}</header>
+  ),
+}))
 vi.mock('./components/LanguageNote', () => ({ LanguageNote: () => null }))
 vi.mock('./components/Footer', () => ({ Footer: () => null }))
 vi.mock('./components/ProductFilm', () => ({ ProductFilm: () => null }))
 vi.mock('./components/RelatedGarments', () => ({ RelatedGarments: () => null }))
 
 import App from './App'
+import { ViewerFetchError } from './lib/api'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -273,5 +283,37 @@ describe('App navigation concurrency and StrictMode safety', () => {
     expect(fetchViewerDataMock).toHaveBeenCalledTimes(1)
     expect(fetchViewerDataMock).toHaveBeenCalledWith('prod-b', 'navy', expect.any(AbortSignal))
     expect(host.querySelector('[data-testid="mock-stage"]')?.textContent).toBe('prod-b:navy')
+  })
+
+  it('renders Header with default wordmark on unavailable (404) state', async () => {
+    fetchViewerDataMock.mockResolvedValueOnce({ error: 'not_found', message: 'nope' })
+    window.history.replaceState({}, '', '/missing/wine')
+    await act(async () => {
+      root.render(<App />)
+      await flushMicrotasks()
+    })
+    expect(host.querySelector('[data-testid="mock-header"]')?.textContent).toBe(
+      DEFAULT_SITE_SETTINGS.temporaryWordmark,
+    )
+    expect(host.textContent).toContain('[ REFERENCE UNAVAILABLE ]')
+  })
+
+  it('renders Header with default wordmark and /products link on unreachable (500) state', async () => {
+    fetchViewerDataMock.mockRejectedValueOnce(
+      new ViewerFetchError('server', 'Viewer API responded 500'),
+    )
+    window.history.replaceState({}, '', '/prod-a/wine')
+    await act(async () => {
+      root.render(<App />)
+      await flushMicrotasks()
+    })
+    expect(host.querySelector('[data-testid="mock-header"]')?.textContent).toBe(
+      DEFAULT_SITE_SETTINGS.temporaryWordmark,
+    )
+    expect(host.textContent).toContain('[ TEMPORARILY UNAVAILABLE ]')
+    const productsLink = [...host.querySelectorAll<HTMLAnchorElement>('a')].find((a) =>
+      (a.getAttribute('href') ?? '').endsWith('/products'),
+    )
+    expect(productsLink?.textContent?.trim()).toBe('See products in 3D')
   })
 })

@@ -57,6 +57,14 @@
 const TTL_MS = 60_000
 
 /**
+ * Bounded stale-if-error window (15 minutes): when D1 is locked during a ~11 s database export,
+ * a warm isolate can still serve the last good projection instead of answering 500. Normal reads
+ * (`readViewerCache`) still treat entries as expired after `TTL_MS`, so fresh traffic refreshes
+ * every minute; only a failed D1 `products` query falls back to `readStaleViewerCache`.
+ */
+const STALE_TTL_MS = 15 * 60_000
+
+/**
  * 67 products x 5 colourways is 335 real keys, so this ceiling is not reachable by ordinary
  * traffic. It exists because the key contains the origin, and an unbounded map in a
  * long-lived isolate is a slow leak rather than an error. Unknown slugs 404 and are never
@@ -64,7 +72,7 @@ const TTL_MS = 60_000
  */
 const MAX_ENTRIES = 400
 
-type Entry = { value: unknown; expires: number }
+type Entry = { value: unknown; expires: number; staleUntil: number }
 
 const store = new Map<string, Entry>()
 
@@ -86,7 +94,24 @@ export function viewerCacheKey(
 export function readViewerCache<T>(key: string, now: number = Date.now()): T | null {
   const hit = store.get(key)
   if (!hit) return null
+  if (hit.staleUntil <= now) {
+    store.delete(key)
+    return null
+  }
   if (hit.expires <= now) {
+    return null
+  }
+  return hit.value as T
+}
+
+/**
+ * Fallback read for a failed D1 query: returns a recently expired entry while it is still
+ * within the bounded stale window (`STALE_TTL_MS`). Drops entries past `staleUntil`.
+ */
+export function readStaleViewerCache<T>(key: string, now: number = Date.now()): T | null {
+  const hit = store.get(key)
+  if (!hit) return null
+  if (hit.staleUntil <= now) {
     store.delete(key)
     return null
   }
@@ -95,14 +120,19 @@ export function readViewerCache<T>(key: string, now: number = Date.now()): T | n
 
 export function writeViewerCache(key: string, value: unknown, now: number = Date.now()): void {
   if (store.size >= MAX_ENTRIES && !store.has(key)) evict(now)
-  store.set(key, { value, expires: now + TTL_MS })
+  store.set(key, { value, expires: now + TTL_MS, staleUntil: now + STALE_TTL_MS })
 }
 
 /**
- * Expired entries first — they are free to lose. Only if that frees nothing does this drop
- * the oldest live entry, which `Map` gives in insertion order.
+ * Past-stale entries first, then TTL-expired entries — both are free to lose before any live
+ * entry. Only if that frees nothing does this drop the oldest live entry, which `Map` gives in
+ * insertion order.
  */
 function evict(now: number): void {
+  for (const [key, entry] of store) {
+    if (entry.staleUntil <= now) store.delete(key)
+  }
+  if (store.size < MAX_ENTRIES) return
   for (const [key, entry] of store) {
     if (entry.expires <= now) store.delete(key)
   }

@@ -1,10 +1,21 @@
+import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import type { PayloadRequest } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { keptRenders } from '../../pageCache.mjs'
 import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
-import { publicViewerDefaultColourEndpoint, publicViewerEndpoint } from './publicViewer'
+import * as reportCaughtModule from '../lib/reportCaught'
+import {
+  __clearViewerSiteSettingsCache,
+  publicViewerDefaultColourEndpoint,
+  publicViewerEndpoint,
+} from './publicViewer'
 import { __clearRelatedCache } from './relatedGarments'
-import { __clearViewerCache } from './viewerCache'
+import {
+  __clearViewerCache,
+  __viewerCacheSize,
+  viewerCacheKey,
+  writeViewerCache,
+} from './viewerCache'
 
 /**
  * The HANDLER half of the only public door in this system.
@@ -119,6 +130,8 @@ const defaultColour = publicViewerDefaultColourEndpoint.handler as (
 afterEach(() => {
   __clearViewerCache()
   __clearRelatedCache()
+  __clearViewerSiteSettingsCache()
+  vi.restoreAllMocks()
   delete process.env.CMS_PUBLIC_URL
 })
 
@@ -671,6 +684,7 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     const answer = async (before: boolean) => {
       __clearViewerCache()
       __clearRelatedCache()
+      __clearViewerSiteSettingsCache()
       const list = LIST.map((doc) => (before ? withJoin(doc) : withExtraFields(doc)))
       const find = vi.fn(async (args: FindArgs) => {
         if (Array.isArray(args?.where?.and)) {
@@ -781,5 +795,164 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     expect(listReads(unversioned.find), 'missing version header falls back to fresh D1 read').toBe(
       1,
     )
+  })
+})
+
+describe('D1 export resilience: site-settings cache/fallback and stale products fallback', () => {
+  it('caches site-settings for 60 s per isolate and keys kept draws by content version', async () => {
+    const makeVersionedReq = (colourSlug: string, copyKey?: string) => {
+      const find = vi.fn().mockResolvedValue({ docs: [PRODUCT] })
+      const findGlobal = vi.fn().mockResolvedValue({ companyName: 'Cached Co' })
+      const req = {
+        routeParams: { productSlug: 'n001', colourSlug },
+        url: 'https://cms.example/api/x',
+        headers: copyKey ? new Headers({ [COPY_KEY_HEADER]: copyKey }) : new Headers(),
+        payload: { find, findGlobal },
+      } as unknown as PayloadRequest
+      return { req, findGlobal }
+    }
+
+    // Normal traffic: second uncached colourway reuses the 60 s site-settings cache.
+    const first = makeVersionedReq('wine')
+    const second = makeVersionedReq('navy')
+    expect((await withColour(first.req)).status).toBe(200)
+    expect((await withColour(second.req)).status).toBe(200)
+    expect(first.findGlobal).toHaveBeenCalledTimes(1)
+    expect(second.findGlobal).toHaveBeenCalledTimes(0)
+
+    __clearViewerCache()
+    __clearViewerSiteSettingsCache()
+
+    // Kept draws: same content version reuses cache; new version or missing version reads fresh.
+    const v1a = makeVersionedReq(
+      'wine',
+      'pages/cms.wear-run.help/shape-abc/10/api/public/viewer/n001/wine',
+    )
+    const v1b = makeVersionedReq(
+      'navy',
+      'pages/cms.wear-run.help/shape-abc/10/api/public/viewer/n001/navy',
+    )
+    const v2 = makeVersionedReq(
+      'wine',
+      'pages/cms.wear-run.help/shape-abc/11/api/public/viewer/n001/wine',
+    )
+    const unversioned = makeVersionedReq('navy')
+
+    await keptRenders().run({ spoiled: false }, () => withColour(v1a.req))
+    expect(v1a.findGlobal).toHaveBeenCalledTimes(1)
+
+    await keptRenders().run({ spoiled: false }, () => withColour(v1b.req))
+    expect(
+      v1b.findGlobal,
+      'same content version reuses cached site-settings',
+    ).toHaveBeenCalledTimes(0)
+
+    await keptRenders().run({ spoiled: false }, () => withColour(v2.req))
+    expect(
+      v2.findGlobal,
+      'new content version refreshes site-settings from D1',
+    ).toHaveBeenCalledTimes(1)
+
+    await keptRenders().run({ spoiled: false }, () => withColour(unversioned.req))
+    expect(
+      unversioned.findGlobal,
+      'unversioned kept draw reads fresh site-settings',
+    ).toHaveBeenCalledTimes(1)
+  })
+
+  it('degrades to DEFAULT_SITE_SETTINGS on findGlobal failure, spoils kept render, reports caught error, sends no-store, and skips viewerCache', async () => {
+    const reportSpy = vi.spyOn(reportCaughtModule, 'reportCaught').mockResolvedValue(undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const d1Error = new Error('D1_ERROR: database is locked')
+    const find = vi.fn().mockResolvedValue({ docs: [PRODUCT] })
+    const findGlobal = vi.fn().mockRejectedValue(d1Error)
+    const req = {
+      routeParams: { productSlug: 'n001', colourSlug: 'wine' },
+      url: 'https://cms.example/api/x',
+      headers: new Headers({ origin: 'https://wear-run.com' }),
+      payload: {
+        find,
+        findGlobal,
+        config: { custom: { viewerOrigins: ['https://wear-run.com'] } },
+      },
+    } as unknown as PayloadRequest
+
+    const render = { spoiled: false }
+    const res = await keptRenders().run(render, () => withColour(req))
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://wear-run.com')
+    expect(render.spoiled, 'degraded response must spoil the kept render').toBe(true)
+    expect(reportSpy).toHaveBeenCalledWith('publicViewer.site-settings', d1Error)
+    expect(__viewerCacheSize(), 'degraded response must not be written to viewerCache').toBe(0)
+
+    const body = (await res.json()) as {
+      siteSettings: { companyName: string; email: string; temporaryWordmark: string }
+    }
+    expect(body.siteSettings.companyName).toBe(DEFAULT_SITE_SETTINGS.companyName)
+    expect(body.siteSettings.email).toBe(DEFAULT_SITE_SETTINGS.email)
+    expect(body.siteSettings.temporaryWordmark).toBe(DEFAULT_SITE_SETTINGS.temporaryWordmark)
+  })
+
+  it('serves a stale viewerCache entry on products D1 failure, spoils kept render, reports caught error, and sends no-store', async () => {
+    const reportSpy = vi.spyOn(reportCaughtModule, 'reportCaught').mockResolvedValue(undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    // Seed an entry 2 minutes ago: past the 60 s fresh TTL, inside the 15 min stale window.
+    const stalePayload = { product: { slug: 'n001', productName: 'Stale Velocity Tee' } }
+    const key = viewerCacheKey('https://cms.example', 'n001', 'wine')
+    writeViewerCache(key, stalePayload, Date.now() - 120_000)
+
+    const d1Error = new Error('D1_ERROR: export lock')
+    const find = vi.fn(async (args: { where?: { and?: unknown } }) => {
+      if (Array.isArray(args?.where?.and)) throw d1Error
+      return { docs: [PRODUCT] }
+    })
+    const findGlobal = vi.fn().mockResolvedValue({})
+    const req = {
+      routeParams: { productSlug: 'n001', colourSlug: 'wine' },
+      url: 'https://cms.example/api/x',
+      headers: new Headers({ origin: 'https://wear-run.com' }),
+      payload: {
+        find,
+        findGlobal,
+        config: { custom: { viewerOrigins: ['https://wear-run.com'] } },
+      },
+    } as unknown as PayloadRequest
+
+    const render = { spoiled: false }
+    const res = await keptRenders().run(render, () => withColour(req))
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://wear-run.com')
+    expect(render.spoiled, 'stale fallback must spoil the kept render').toBe(true)
+    expect(reportSpy).toHaveBeenCalledWith('publicViewer.products', d1Error)
+    await expect(res.json()).resolves.toEqual(stalePayload)
+  })
+
+  it('returns HTTP 500 with CORS headers when products D1 fails and no stale cache entry exists', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const d1Error = new Error('D1_ERROR: export lock on cold isolate')
+    const find = vi.fn().mockRejectedValue(d1Error)
+    const findGlobal = vi.fn().mockResolvedValue({})
+    const req = {
+      routeParams: { productSlug: 'n001', colourSlug: 'wine' },
+      url: 'https://cms.example/api/x',
+      headers: new Headers({ origin: 'https://wear-run.com' }),
+      payload: {
+        find,
+        findGlobal,
+        config: { custom: { viewerOrigins: ['https://wear-run.com'] } },
+      },
+    } as unknown as PayloadRequest
+
+    const res = await withColour(req)
+
+    expect(res.status).toBe(500)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://wear-run.com')
+    await expect(res.json()).resolves.toEqual({ errors: [{ message: 'Something went wrong.' }] })
   })
 })

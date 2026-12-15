@@ -259,6 +259,16 @@ describe('UnreachableState', () => {
     expect(hrefs.some((h) => h.includes('wa.me'))).toBe(true)
   })
 
+  it('offers the /products catalog link alongside Try Again, Email Us, and WhatsApp Us', () => {
+    render(<UnreachableState reason="server" onRetry={() => {}} />)
+    const browse = [...host.querySelectorAll<HTMLAnchorElement>('a')].find((a) =>
+      (a.getAttribute('href') ?? '').includes('/products'),
+    )
+    expect(browse?.getAttribute('href')).toBe('https://wear-run.com/products')
+    expect(browse?.textContent?.trim()).toBe('See products in 3D')
+    expect(browse?.getAttribute('href')).not.toContain('catalogue')
+  })
+
   it('adds and removes the robots noindex tag, exactly as the retired screen does', () => {
     // A crawler that catches a 5xx minute must not bank this page as the garment's
     // content — and must not keep the tag once a live product renders.

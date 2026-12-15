@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   __clearViewerCache,
   __viewerCacheSize,
+  readStaleViewerCache,
   readViewerCache,
   viewerCacheKey,
   writeViewerCache,
@@ -53,11 +54,33 @@ describe('read and write', () => {
   /**
    * ⚠️ ASSERTED AGAINST AN INJECTED CLOCK, NOT A `setTimeout`. A test that waits for real
    * time either takes a minute or proves nothing; this proves the boundary exactly.
+   *
+   * After TTL_MS (60 s), `readViewerCache` misses so fresh traffic refreshes from D1, while
+   * the entry is retained for `readStaleViewerCache` during the bounded 15-minute stale
+   * window. Past the stale window, both reads miss and drop the entry.
    */
-  it('expires at the TTL and drops the entry', () => {
+  it('misses readViewerCache at the TTL while retaining the entry for stale fallback until 15 min', () => {
     writeViewerCache('k', 1, T0)
     expect(readViewerCache('k', T0 + 60_000)).toBeNull()
-    expect(__viewerCacheSize(), 'an expired read must not leave the entry behind').toBe(0)
+    expect(
+      __viewerCacheSize(),
+      'an expired entry stays available for readStaleViewerCache inside the stale window',
+    ).toBe(1)
+    expect(readStaleViewerCache('k', T0 + 60_000)).toBe(1)
+    expect(readStaleViewerCache('k', T0 + 15 * 60_000 - 1)).toBe(1)
+
+    expect(readStaleViewerCache('k', T0 + 15 * 60_000)).toBeNull()
+    expect(__viewerCacheSize(), 'past the stale window, the entry is dropped').toBe(0)
+  })
+
+  it('readViewerCache also drops an entry that is past the stale window', () => {
+    writeViewerCache('k', 1, T0)
+    expect(readViewerCache('k', T0 + 15 * 60_000)).toBeNull()
+    expect(__viewerCacheSize()).toBe(0)
+  })
+
+  it('readStaleViewerCache misses on an unknown key', () => {
+    expect(readStaleViewerCache('nothing', T0)).toBeNull()
   })
 
   it('the negative control: one millisecond earlier is still a hit', () => {

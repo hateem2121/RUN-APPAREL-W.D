@@ -1,5 +1,6 @@
 import type { ViewerApiSuccess, ViewerColourway } from '@run-apparel/shared'
 import {
+  DEFAULT_SITE_SETTINGS,
   garmentPageTitle,
   isViewerApiError,
   PAGE_TITLE_BRAND,
@@ -601,6 +602,7 @@ export default function App() {
   if (state.kind === 'unavailable') {
     return (
       <div className="page">
+        <Header wordmark={DEFAULT_SITE_SETTINGS.temporaryWordmark} />
         <UnavailableState />
       </div>
     )
@@ -609,6 +611,7 @@ export default function App() {
   if (state.kind === 'unreachable') {
     return (
       <div className="page">
+        <Header wordmark={DEFAULT_SITE_SETTINGS.temporaryWordmark} />
         <UnreachableState reason={state.reason} onRetry={retry} retrying={retrying} />
       </div>
     )
