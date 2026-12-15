@@ -84,6 +84,7 @@ export function InquiryReceived({
       event.preventDefault()
       form.reset()
       form.hidden = false
+      form.dispatchEvent(new CustomEvent('inquiry-reset'))
       setShown(false)
       form.querySelector<HTMLElement>('input:not([type="hidden"]):not([tabindex="-1"])')?.focus()
     }

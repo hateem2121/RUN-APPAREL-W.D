@@ -234,6 +234,16 @@ async function waitUntilOf(): Promise<((promise: Promise<unknown>) => void) | nu
   }
 }
 
+/**
+ * Offload non-blocking post-save work to Cloudflare `ctx.waitUntil` when available so D1/Resend
+ * latency does not stall the confirmation response, or await it directly in Vitest / `next start`.
+ */
+export async function runInBackground(task: () => Promise<void>): Promise<void> {
+  const waitUntil = await waitUntilOf()
+  if (waitUntil) waitUntil(task())
+  else await task()
+}
+
 export type CompletedSubmission = {
   storage: SubmissionStorage
   /** The id Payload returned for the stored row. */

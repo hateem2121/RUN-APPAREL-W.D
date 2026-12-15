@@ -119,11 +119,13 @@ export function TurnstileOnInteract() {
               if (cancelled) return
               token = ''
               refreshing = false
+              waiting?.()
             },
             'error-callback': () => {
               if (cancelled) return
               token = ''
               refreshing = false
+              waiting?.()
             },
           })
         })
@@ -140,6 +142,9 @@ export function TurnstileOnInteract() {
       event.preventDefault()
       event.stopImmediatePropagation()
       if (waiting) return
+      // Tell `InquiryFormEnhancer` immediately so the button switches to "Sending…" with
+      // `aria-disabled="true"` and announces the check instead of looking frozen during the wait.
+      form.dispatchEvent(new CustomEvent('inquiry-turnstile-wait'))
       const send = () => {
         waiting = null
         released = true
@@ -154,9 +159,15 @@ export function TurnstileOnInteract() {
       resetWidget()
     }
 
-    // Clear the spent token and refresh the widget after a bfcache restore or an inline server
-    // refusal so a retry never submits a spent token (`InquiryFormEnhancer.tsx`).
+    // Clear the spent token and refresh the widget after a bfcache restore, an inline server
+    // refusal (`InquiryFormEnhancer.tsx`), or "Send another inquiry" (`InquiryOutcome.tsx`) so a
+    // retry or second inquiry never submits a spent token or skips the wait.
     const resetForRetry = () => {
+      if (waitTimer !== null) {
+        window.clearTimeout(waitTimer)
+        waitTimer = null
+      }
+      waiting = null
       released = false
       token = ''
       refreshing = false
@@ -167,9 +178,11 @@ export function TurnstileOnInteract() {
       resetForRetry()
     }
 
+    form.addEventListener('pointerdown', start)
     form.addEventListener('focusin', start)
     form.addEventListener('submit', onSubmit, true)
     form.addEventListener('inquiry-refused', resetForRetry)
+    form.addEventListener('inquiry-reset', resetForRetry)
     window.addEventListener('pageshow', onShow)
     return () => {
       cancelled = true
@@ -178,9 +191,11 @@ export function TurnstileOnInteract() {
         waitTimer = null
       }
       waiting = null
+      form.removeEventListener('pointerdown', start)
       form.removeEventListener('focusin', start)
       form.removeEventListener('submit', onSubmit, true)
       form.removeEventListener('inquiry-refused', resetForRetry)
+      form.removeEventListener('inquiry-reset', resetForRetry)
       window.removeEventListener('pageshow', onShow)
       if (turnstileApi && widgetId) {
         try {

@@ -534,7 +534,7 @@ describe('Turnstile on the contact form', () => {
     expect(toResend().length).toBeGreaterThan(0)
   })
 
-  it('a token Cloudflare rejects: thanked, kept as spam with the reason, and NOT emailed', async () => {
+  it('a token Cloudflare rejects: thanked, kept as spam with the reason, and sends one metadata-only team alert', async () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(false)
     const res = await post({ ...GOOD, 'cf-turnstile-response': 'forged' })
@@ -542,10 +542,23 @@ describe('Turnstile on the contact form', () => {
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
       data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-failed).' },
     })
-    expect(toResend()).toHaveLength(0)
+    expect(toResend()).toHaveLength(1)
+    const alert = JSON.parse(toResend()[0]?.[1].body as string)
+    expect(alert.to).toEqual(['sales@example.com'])
+    expect(alert.subject).toContain('RA-00007')
+    expect(alert.subject).toContain('turnstile-failed')
+    expect(alert.text).toContain('RA-00007')
+    expect(alert.text).toContain('held for: turnstile-failed · 0 files')
+    expect(alert.text).toContain('https://cms.wear-run.help/admin/collections/inquiries/7')
+    expect(alert.html).toBeUndefined()
+    // Zero buyer PII or message text in the metadata-only alert.
+    const serialized = JSON.stringify(alert)
+    for (const pii of [GOOD.name, GOOD.email, GOOD.phone, GOOD.message])
+      expect(serialized).not.toContain(pii)
+    expect(rowsOf('events')).toHaveLength(0)
   })
 
-  it('no token at all (a robot posting directly, or scripting off): kept as spam, never refused', async () => {
+  it('no token at all (a robot posting directly, or scripting off): kept as spam, never refused, sends metadata-only alert', async () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(true)
     const res = await post(GOOD)
@@ -554,14 +567,20 @@ describe('Turnstile on the contact form', () => {
       data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-missing).' },
     })
     expect(toCloudflare()).toHaveLength(0)
+    expect(toResend()).toHaveLength(1)
+    const alert = JSON.parse(toResend()[0]?.[1].body as string)
+    expect(alert.text).toContain('RA-00007')
+    expect(alert.text).toContain('held for: turnstile-missing · 0 files')
+    expect(alert.text).toContain('https://cms.wear-run.help/admin/collections/inquiries/7')
   })
 
   /*
    * WEB-14's case from production: in November 1 of 25 held messages was held ONLY for
    * `turnstile-missing`, a buyer-shaped message with no other spam sign. Its tech pack is kept,
-   * and it is a held row the daily list reads (`heldInquiryList.test.ts` runs that list's SQL).
+   * and an immediate metadata-only alert goes to the team with the file count and admin link
+   * (no buyer PII or message text).
    */
-  it('a buyer-shaped message held only for a missing token keeps its tech pack', async () => {
+  it('a buyer-shaped message held only for a missing token keeps its tech pack and sends one metadata-only alert', async () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     cloudflareSays(true)
     payload.create.mockImplementation(async (args: { collection: string }) =>
@@ -573,10 +592,18 @@ describe('Turnstile on the contact form', () => {
       data: { inquiry: 52 },
       file: { name: 'Tech pack.pdf' },
     })
-    expect(toResend()).toHaveLength(0)
+    expect(toResend()).toHaveLength(1)
+    const alert = JSON.parse(toResend()[0]?.[1].body as string)
+    expect(alert.to).toEqual(['sales@example.com'])
+    expect(alert.text).toContain('RA-00052')
+    expect(alert.text).toContain('held for: turnstile-missing · 1 file')
+    expect(alert.text).toContain('https://cms.wear-run.help/admin/collections/inquiries/52')
+    const serialized = JSON.stringify(alert)
+    for (const pii of [GOOD.name, GOOD.email, GOOD.phone, GOOD.message, 'Tech pack'])
+      expect(serialized).not.toContain(pii)
   })
 
-  it('a real token minted on another site (WEB-16): thanked, HELD with its own reason, never refused', async () => {
+  it('a real token minted on another site (WEB-16): thanked, HELD with its own reason, sends one metadata-only alert', async () => {
     vi.stubEnv('TURNSTILE_SECRET', 'secret')
     fetchMock.mockImplementation(async (url: string) =>
       String(url) === SITEVERIFY
@@ -588,7 +615,40 @@ describe('Turnstile on the contact form', () => {
     expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
       data: { status: 'spam', notifyError: 'Not emailed: held as spam (turnstile-mismatch).' },
     })
+    expect(toResend()).toHaveLength(1)
+    const alert = JSON.parse(toResend()[0]?.[1].body as string)
+    expect(alert.text).toContain('held for: turnstile-mismatch · 0 files')
+  })
+
+  it('content spam with a missing or failed Turnstile token still sends NO instant email', async () => {
+    vi.stubEnv('TURNSTILE_SECRET', 'secret')
+    cloudflareSays(false)
+    const res = await post({ ...ROBOT, 'cf-turnstile-response': 'forged' })
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(rowsOf('inquiries')[0]?.[0]).toMatchObject({
+      data: {
+        status: 'spam',
+        notifyError:
+          'Not emailed: held as spam (robot-company, job-is-subject, unknown-dial-code, turnstile-failed).',
+      },
+    })
     expect(toResend()).toHaveLength(0)
+  })
+
+  it('offloads the immediate Turnstile-only hold alert via ctx.waitUntil when available', async () => {
+    vi.stubEnv('TURNSTILE_SECRET', 'secret')
+    cloudflareSays(true)
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    const res = await post(GOOD)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await pending
+    expect(toResend()).toHaveLength(1)
   })
 
   it('Cloudflare down: the inquiry goes on as before Turnstile', async () => {

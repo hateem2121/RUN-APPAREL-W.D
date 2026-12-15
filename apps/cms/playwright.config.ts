@@ -151,10 +151,12 @@ export default defineConfig({
     // clearance fallback (WCAG 2.2 SC 2.4.11), `:not(:focus-within)` tuck guard, and short-viewport hide.
     // `fieldErrorLiveRegion` joined 2026-12-14: verifies WCAG 2.2 SC 4.1.3 persistent live-region
     // announcements across contact, careers, file pickers, and guide tools on Safari/WebKit.
+    // `turnstile` joined 2026-12-15: verifies immediate Sending feedback, pointerdown warm-up,
+    // early error/timeout release, and zero plain-visit Cloudflare requests on Safari/WebKit.
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

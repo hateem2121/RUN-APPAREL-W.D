@@ -76,6 +76,36 @@ const pakistanTime = (iso) => {
 }
 
 /**
+ * Immediate metadata-only alert for a single inquiry held solely for a Turnstile verdict
+ * (`contact/submit/route.ts`). Plain text only, using the exact same no-content format as
+ * `composeHeldList`: reference, timestamp, allowlisted reason codes, file count, and admin URL,
+ * with zero message text or buyer PII.
+ *
+ * @param {{ id: string | number, createdAt: string | Date, reasons: readonly string[], files: number }} input
+ */
+export function composeHeldAlert({ id, createdAt, reasons, files }) {
+  const ref = reference(id)
+  const safeReasons = reasons
+    .map((code) => String(code ?? '').trim())
+    .filter((code) => /^[a-z0-9-]{1,40}$/.test(code))
+  const reasonText = safeReasons.join(', ') || 'unknown'
+  const count = Math.max(0, Number(files) || 0)
+  const iso = createdAt instanceof Date ? createdAt.toISOString() : String(createdAt ?? '')
+  const subject = `${ref} was held by robot check (${reasonText}) — please check`
+  const lines = [
+    'A message sent through the website’s contact form was held only because the robot check did not pass, with no other spam signal. Its text is not emailed here.',
+    '',
+    'Open it in the admin. If it is a real buyer, change its Status from "Spam (not emailed)" to "New" and reply from your inbox. Its files are kept with it.',
+    '',
+    `${ref} · ${pakistanTime(iso)} · held for: ${reasonText} · ${count} ${count === 1 ? 'file' : 'files'}`,
+    `  ${ADMIN}/${encodeURIComponent(String(id))}`,
+    '',
+    `Every held message: ${HELD_LIST_URL}`,
+  ]
+  return { subject, text: lines.join('\n') }
+}
+
+/**
  * The email, from rows and the full count. Plain text only: every value in it is a number, a
  * date, a fixed code or our own address.
  */

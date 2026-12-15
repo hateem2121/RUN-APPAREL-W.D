@@ -274,11 +274,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // wide AVIF hero, and one phone number.
   // Russian /contact updated on 14 Dec 2026 (#741, commit 8c96fe9a, pageDescriptions.ru.ts);
   // before: #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00) and RU_SEO_TITLES (2026-12-12T17:55:30+00:00).
+  // 15 Dec 2026: added quiet Turnstile verification status copy (`VERIFYING_STATUS` /
+  // `VERIFYING_STATUS_RU`) in `inquiryForm.ts` and `inquiryForm.ru.ts`; measured Asia/Karachi
+  // time from `date`.
   '/contact': page(
-    '2026-12-14T22:27:52+05:00',
-    'c5c12f62c122',
-    '2026-12-14T22:27:52+05:00',
-    'f3e7972202b9',
+    '2026-12-15T11:42:32+05:00',
+    'ddbbc719f74b',
+    '2026-12-15T11:42:32+05:00',
+    '441f7967d160',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

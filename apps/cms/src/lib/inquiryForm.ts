@@ -131,6 +131,8 @@ export function linkedSubjectId(hash: string, alreadyChosen: boolean): string | 
 export const SUMMARY_HEADING = 'Check these before sending:'
 /** W7, the Send button while the inquiry is on its way. */
 export const SENDING_LABEL = 'Sending…'
+/** Quiet status line under Send while Turnstile finishes its quick check before submitting. */
+export const VERIFYING_STATUS = 'Completing quick check before sending…'
 
 /*
  * THE UPLOAD'S WORDS (U1–U4, approved by the owner 2026-10-14 from screenshots). A buyer on a phone sent
