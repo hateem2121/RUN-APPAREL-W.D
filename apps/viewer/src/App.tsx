@@ -36,11 +36,11 @@ import { startActionBarHeight } from './lib/actionBarHeight'
 import { track } from './lib/analytics'
 import { type ViewerFetchFailure, ViewerFetchError, fetchViewerData } from './lib/api'
 import { diagnostic } from './lib/diagnostic'
-import { takeEmbeddedPayload } from './lib/embeddedPayload'
+import { type EmbeddedPayload, takeEmbeddedPayload } from './lib/embeddedPayload'
 import { type PictureRequest, pictureWaitLeft, waitForFirstPicture } from './lib/firstPicture'
 import { isFocusUnclaimed } from './lib/focusHandoff'
 import { PRELOADER_PICTURE_WAIT_MS } from './lib/motion'
-import { currentRoute, onRouteChange, setColourwayUrl } from './lib/router'
+import { currentRoute, onRouteChange, type Route, setColourwayUrl } from './lib/router'
 import { reloadOnChunkFailure } from './lib/staleChunkReload'
 import { useIdentityInAside } from './lib/useIdentityInAside'
 import { chrome, garmentTypeName } from './lib/locale'
@@ -94,6 +94,86 @@ const PAGE_TOP_ID = 'viewer-top'
 /** The page's own retired-colour notice, when the CMS has none (the words are in lib/words.ts). */
 const retiredFallback = () => words().retiredNotice
 
+/**
+ * In `<StrictMode>` React invokes lazy `useState` initializers twice synchronously. Because
+ * `takeEmbeddedPayload()` removes `#viewer-payload` on the first read, we briefly retain the
+ * consumed payload for the current microtask so the second StrictMode pass sees the same data,
+ * then clear it immediately so retries, back/forward navigation, and subsequent tests fetch fresh.
+ */
+let strictModeEmbeddedCache: { apiPath: string; value: EmbeddedPayload } | null = null
+
+interface InitialHydration {
+  state: AppState
+  crawlerCopy: boolean
+  hydrated: boolean
+  route: Route | null
+  apiError: string | null
+  retired: boolean
+}
+
+function readInitialHydration(): InitialHydration {
+  const route = currentRoute()
+  if (!route) {
+    return {
+      state: { kind: 'loading' },
+      crawlerCopy: false,
+      hydrated: false,
+      route: null,
+      apiError: null,
+      retired: false,
+    }
+  }
+  const apiPath = viewerApiPath(route.productSlug, route.colourSlug)
+  let embedded = takeEmbeddedPayload(apiPath)
+  if (embedded) {
+    strictModeEmbeddedCache = { apiPath, value: embedded }
+    const retained = embedded
+    queueMicrotask(() => {
+      if (strictModeEmbeddedCache?.value === retained) strictModeEmbeddedCache = null
+    })
+  } else if (strictModeEmbeddedCache?.apiPath === apiPath) {
+    embedded = strictModeEmbeddedCache.value
+  }
+  if (!embedded) {
+    return {
+      state: { kind: 'loading' },
+      crawlerCopy: false,
+      hydrated: false,
+      route,
+      apiError: null,
+      retired: false,
+    }
+  }
+  const response = embedded.payload
+  if (isViewerApiError(response)) {
+    return {
+      state: { kind: 'unavailable' },
+      crawlerCopy: embedded.forRobot,
+      hydrated: true,
+      route,
+      apiError: response.error ?? 'unknown',
+      retired: false,
+    }
+  }
+  const retired = Boolean(response.requestedColourwayUnavailable)
+  return {
+    state: {
+      kind: 'ready',
+      data: response,
+      selected: response.selectedColourway,
+      // `||`, not `??`, and deliberately — an empty string is the exact case being fixed here.
+      retiredNotice: retired
+        ? response.fallbackMessage || response.product.retiredMessage || retiredFallback()
+        : null,
+    },
+    crawlerCopy: embedded.forRobot,
+    hydrated: true,
+    route,
+    apiError: null,
+    retired,
+  }
+}
+
 const MemoConsentBanner = memo(ConsentBanner)
 const MemoContactClicks = memo(ContactClicks)
 const MemoLanguageNote = memo(LanguageNote)
@@ -120,9 +200,12 @@ const loadFooter = () => {
 const LazyFooter = lazy(() => loadFooter().then((m) => ({ default: m.Footer })))
 
 export default function App() {
-  const [state, setState] = useState<AppState>({ kind: 'loading' })
+  const [initial] = useState<InitialHydration>(readInitialHydration)
+  const [state, setState] = useState<AppState>(initial.state)
   const stateRef = useRef(state)
   stateRef.current = state
+  const retiredTrackedRef = useRef(false)
+  const apiErrorReportedRef = useRef(false)
   const loadControllerRef = useRef<AbortController | null>(null)
   const loadSeqRef = useRef(0)
   const cancelPendingLoad = useCallback(() => {
@@ -178,7 +261,7 @@ export default function App() {
    * stage shows the garment's picture and fetches no 3D file (`PosterReason` 'crawler' says why).
    * Set once and never cleared: a colourway change keeps the visitor a robot.
    */
-  const [crawlerCopy, setCrawlerCopy] = useState(false)
+  const [crawlerCopy, setCrawlerCopy] = useState(initial.crawlerCopy)
 
   // Start fetching the footer chunk (JS + footer.css + footer-prompt.css) as soon as the app
   // mounts so Vite preloads it in parallel with the garment payload, before visitors scroll down.
@@ -273,9 +356,37 @@ export default function App() {
   }, [cancelPendingLoad])
 
   useEffect(() => {
+    if (initial.hydrated) {
+      if (initial.state.kind === 'unavailable' && initial.route) {
+        if (!apiErrorReportedRef.current) {
+          apiErrorReportedRef.current = true
+          diagnostic('viewer-api-error', {
+            product: initial.route.productSlug,
+            variant: initial.route.colourSlug ?? '',
+            reason: initial.apiError ?? 'unknown',
+          })
+        }
+        return () => cancelPendingLoad()
+      }
+      if (initial.state.kind === 'ready' && initial.route) {
+        const response = initial.state.data
+        if (initial.retired || initial.route.colourSlug === null) {
+          setColourwayUrl(response.product.slug, response.selectedColourway.slug, true)
+        }
+        if (initial.retired && !retiredTrackedRef.current) {
+          retiredTrackedRef.current = true
+          track('retired_colourway_fallback', { product: response.product.productCode })
+        }
+        if (loadedFor.current !== response.product.slug) {
+          loadedFor.current = response.product.slug
+          track('viewer_page_loaded', { product: response.product.productCode })
+        }
+        return () => cancelPendingLoad()
+      }
+    }
     void load()
     return () => cancelPendingLoad()
-  }, [load, cancelPendingLoad])
+  }, [initial, load, cancelPendingLoad])
 
   /**
    * The retry the unreachable screen offers — audit FA-P-05 ("there is no retry

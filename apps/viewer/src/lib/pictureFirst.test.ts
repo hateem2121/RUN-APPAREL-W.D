@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PICTURE_HEAD_START_MAX_MS, pictureHeadStart } from './pictureFirst'
+import {
+  PICTURE_HEAD_START_MAX_MS,
+  PICTURE_HEAD_START_PRELOADED_MS,
+  hasHeadPosterPreload,
+  pictureHeadStart,
+} from './pictureFirst'
 
 /** Records when the wait ends without awaiting it, so "still waiting" can be asserted too. */
 function watch(wait: Promise<void>) {
@@ -23,6 +28,8 @@ describe('pictureHeadStart (polish F13)', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
+    for (const link of document.head.querySelectorAll('link[rel="preload"]')) link.remove()
+    vi.restoreAllMocks()
   })
 
   it('holds the model while the picture is on its way', async () => {
@@ -83,5 +90,55 @@ describe('pictureHeadStart (polish F13)', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(state.over).toBe(true)
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('caps the wait at 250 ms when document.head has a matching image preload', async () => {
+    const img = pictureOnItsWay()
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'image'
+    link.href = img.src
+    document.head.appendChild(link)
+
+    expect(hasHeadPosterPreload(img)).toBe(true)
+    const state = watch(pictureHeadStart(img, new AbortController().signal))
+    await vi.advanceTimersByTimeAsync(PICTURE_HEAD_START_PRELOADED_MS - 1)
+    expect(state.over).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(state.over).toBe(true)
+  })
+
+  it('resolves immediately (0 ms) when a head-preloaded poster already finished in Resource Timing', async () => {
+    const img = pictureOnItsWay()
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'image'
+    link.href = img.src
+    document.head.appendChild(link)
+
+    vi.spyOn(performance, 'getEntriesByName').mockReturnValue([
+      { name: img.src, responseEnd: 42 } as PerformanceResourceTiming,
+    ])
+
+    const state = watch(pictureHeadStart(img, new AbortController().signal))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(state.over).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('keeps the 2,000 ms cap when document.head preload is for a different URL', async () => {
+    const img = pictureOnItsWay()
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'image'
+    link.href = 'https://media.example/other-poster.webp'
+    document.head.appendChild(link)
+
+    expect(hasHeadPosterPreload(img)).toBe(false)
+    const state = watch(pictureHeadStart(img, new AbortController().signal))
+    await vi.advanceTimersByTimeAsync(PICTURE_HEAD_START_PRELOADED_MS)
+    expect(state.over).toBe(false)
+    await vi.advanceTimersByTimeAsync(PICTURE_HEAD_START_MAX_MS - PICTURE_HEAD_START_PRELOADED_MS)
+    expect(state.over).toBe(true)
   })
 })
