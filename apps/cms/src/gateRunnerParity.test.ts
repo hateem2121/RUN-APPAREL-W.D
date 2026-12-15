@@ -25,7 +25,8 @@ import { describe, expect, it } from 'vitest'
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..')
 const RUNNER = join(REPO_ROOT, '.claude', 'skills', 'gates', 'run-gates.mjs')
 // `verify` is two side-by-side jobs behind a verdict job since 2026-11-28; the gates are in the halves.
-const GATE_JOBS = ['verify-tests', 'verify-build', 'e2e-shard']
+// `artwork` carries `check-doc-visuals.mjs`, `eval:artwork`, and `instruments.browser.test.ts`.
+const GATE_JOBS = ['verify-tests', 'verify-build', 'e2e-shard', 'artwork']
 const PNPM = 'npx --yes pnpm@12.15.0'
 
 type Step = { job: string; name: string; commands: string[] }
@@ -106,6 +107,11 @@ const CI_ALIASES: Record<string, { gate?: string; notRun?: string; hooks?: true 
   [`${PNPM} --filter @run-apparel/viewer exec playwright test "\${args[@]}"`]: { gate: 'e2e' },
   // CI keeps the contact sheets as a build artifact; the runner does not.
   [`${PNPM} eval:artwork -- --keep "$RUNNER_TEMP/artwork-eval"`]: { gate: 'eval-artwork' },
+  // `verify-tests` has no Chromium so `artwork` runs this explicitly; locally `test` runs it.
+  [`${PNPM} --filter @run-apparel/asset-pipeline exec vitest run src/instruments.browser.test.ts`]:
+    {
+      gate: 'test',
+    },
   // CI keeps the copy report for the job summary; the runner prints it (report only, 29 Nov 2026).
   [`${PNPM} copycheck | tee "$RUNNER_TEMP/copycheck.txt"`]: { gate: 'copycheck' },
   // The website's browser suite and its throwaway database.
@@ -130,8 +136,6 @@ const NAMED_STEPS: Record<string, { gate?: string; notRun?: string; diagnostic?:
   'zizmor (workflow security)': { gate: 'zizmor' },
   'Runner image has the tools the workflows rely on': { notRun: 'runner-tools' },
   'Container facts (user, HOME, browsers)': { diagnostic: true },
-  // Prints one notice when `changes` found no file a browser test can read (2026-11-28).
-  'Browser tests not run (no changed file can reach them)': { diagnostic: true },
 }
 
 /** Everything in the CI gate jobs that the runner neither runs nor explains. Empty when in step. */

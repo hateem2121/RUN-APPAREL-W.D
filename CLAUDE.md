@@ -71,7 +71,7 @@ pnpm seed:assets && pnpm build     # the gate that catches dependency breaks
 node scripts/check-bundle-budget.mjs         # reads apps/viewer/dist: build first
 pnpm --filter @run-apparel/cms exec opennextjs-cloudflare build && node scripts/check-cms-worker-size.mjs
 pnpm eval:artwork                            # its own CI job; gates the deploy
-node apps/cms/scripts/check-doc-visuals.mjs  # needs Chromium (CI e2e-shard)
+node apps/cms/scripts/check-doc-visuals.mjs  # needs Chromium (CI artwork)
 pnpm --filter @run-apparel/viewer test:e2e   # its own CI job; gates the deploy (~6 min here, 2026-10-24; 2,470 tests listed 2026-11-30)
 ```
 
