@@ -22,7 +22,10 @@ export function retryableDownload(error: unknown): boolean {
   return (
     error instanceof DownloadStalledError ||
     error instanceof TypeError ||
-    (error instanceof ModelFetchError && [408, 429, 500, 502, 503, 504].includes(error.status ?? 0))
+    (error instanceof ModelFetchError &&
+      ([408, 429, 500, 502, 503, 504].includes(error.status ?? 0) ||
+        error.reason === 'empty body' ||
+        error.reason === 'truncated body'))
   )
 }
 
