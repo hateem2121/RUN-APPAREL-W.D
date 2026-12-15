@@ -303,26 +303,38 @@ export function lastKvValue(key) {
 }
 
 /**
- * keptStoreKey, plus what it read on the way: the content version and the name it keyed by. The
- * shared page copy (pageCopy.mjs, 10 Nov 2026) names its object from these, so it costs no extra
- * KV read: KV was at its free limit of 100,000 reads a day that week.
+ * keptStoreKey, plus what it read on the way: the content version, whether that KV read succeeded
+ * (`contentVersionKnown`), and the name it keyed by. The shared page copy (pageCopy.mjs, 10 Nov
+ * 2026) names its object from these, so it costs no extra KV read: KV was at its free limit of
+ * 100,000 reads a day that week.
+ *
+ * In default `live` mode (`mode !== VERSIONED_MODE`), `sharedCacheKey` ignores the content version,
+ * so a failed `CONTENT_VERSION_KEY` read (KV outage or 100,000 reads/day quota exhaustion on a cold
+ * isolate) fails open for Workers Cache and marks `contentVersionKnown: false` so callers skip R2
+ * copy reads/writes instead of keying on `'none'`. In `versioned` mode, the error is rethrown so
+ * the caller fails closed and never serves stale or `'none'`-keyed copies.
  *
  * @param {string} url
  * @param {string} build
  * @param {{ get: (key: string, options: { cacheTtl: number }) => Promise<string | null> }} kv
  * @param {string} [deployId]
- * @returns {Promise<{ cacheKey: string, contentVersion: string | null, named: string }>}
+ * @returns {Promise<{ cacheKey: string, contentVersion: string | null, named: string, contentVersionKnown: boolean }>}
  */
 export async function keptStoreKeys(url, build, kv, deployId) {
-  const [mode, content, keying] = await Promise.all([
+  const [mode, contentResult, keying] = await Promise.all([
     memoKvGet(kv, STORE_MODE_KEY).catch(() => null),
-    memoKvGet(kv, CONTENT_VERSION_KEY),
+    memoKvGet(kv, CONTENT_VERSION_KEY).then(
+      (value) => ({ ok: true, value }),
+      (error) => ({ ok: false, error }),
+    ),
     deployId ? memoKvGet(kv, STORE_BUILD_KEY).catch(() => null) : null,
   ])
   const versioned = mode === VERSIONED_MODE
+  if (versioned && !contentResult.ok) throw contentResult.error
+  const contentVersion = contentResult.ok ? (contentResult.value ?? null) : null
   const named = keying === PER_DEPLOY && deployId ? deployId : build
-  const cacheKey = sharedCacheKey(url, named, versioned ? (content ?? 'none') : 'live')
-  return { cacheKey, contentVersion: content ?? null, named }
+  const cacheKey = sharedCacheKey(url, named, versioned ? (contentVersion ?? 'none') : 'live')
+  return { cacheKey, contentVersion, named, contentVersionKnown: contentResult.ok }
 }
 
 /**

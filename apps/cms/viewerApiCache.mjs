@@ -338,7 +338,9 @@ export async function serveViewerApi(request, env, ctx, store = ctx?.exports?.Si
     const copies = copyOn(env)
     const render = apiRenderRequest(
       request,
-      copies ? apiCopyName(request.url, keys.contentVersion) : undefined,
+      copies && keys.contentVersionKnown !== false
+        ? apiCopyName(request.url, keys.contentVersion)
+        : undefined,
     )
     // Never follow a redirect from the store (worker.mjs's call says why: #247, 2026-10-25).
     const askStore = () => store.fetch(render, { cf, redirect: 'manual' })

@@ -412,7 +412,7 @@ describe('the door’s settings reads, started together', () => {
     await Promise.all([file, sent])
   })
 
-  it('a KV that fails every read never fails the page: it is handed on', async () => {
+  it('a KV that fails every read never fails the page: in live mode it still answers from the store', async () => {
     const w = world()
     w.env.SITE_CACHE.get.mockImplementation(async () => {
       throw new Error('KV is down')
@@ -421,7 +421,8 @@ describe('the door’s settings reads, started together', () => {
     try {
       const response = await door.fetch(get('https://wear-run.com/faq'), w.env, w.ctx)
       expect(response.status).toBe(200)
-      expect(await response.text()).toContain('/faq')
+      expect(await response.text()).toBe('site-only store')
+      expect(w.siteOnlyPages.fetch).toHaveBeenCalledTimes(1)
     } finally {
       error.mockRestore()
     }

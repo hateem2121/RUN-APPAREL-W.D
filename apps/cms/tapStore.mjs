@@ -135,17 +135,22 @@ export async function tapDrawRequest(request, cf) {
 
 /** The shared store's key for a drawing: like pageCache.mjs keptStoreKey, with the code. */
 export async function keptTapStoreKey(drawUrl, build, kv, deployId) {
-  const [mode, content, keying] = await Promise.all([
+  const [mode, contentResult, keying] = await Promise.all([
     // Through the per-isolate memo (pageCache.mjs memoKvGet, 10 Nov 2026: KV at its free limit).
     memoKvGet(kv, STORE_MODE_KEY).catch(() => null),
-    memoKvGet(kv, CONTENT_VERSION_KEY),
+    memoKvGet(kv, CONTENT_VERSION_KEY).then(
+      (value) => ({ ok: true, value }),
+      (error) => ({ ok: false, error }),
+    ),
     deployId ? memoKvGet(kv, STORE_BUILD_KEY).catch(() => null) : null,
   ])
+  const versioned = mode === VERSIONED_MODE
+  if (versioned && !contentResult.ok) throw contentResult.error
   const { hostname, pathname, searchParams } = new URL(drawUrl)
   // The same build as the pages (pageCache.mjs keptBuild): a tap answer names the build ID, so a
   // kept tap from another build would make Next load the whole page instead.
   const deploy = encodeURIComponent(keying === PER_DEPLOY && deployId ? deployId : build)
-  const version = encodeURIComponent(mode === VERSIONED_MODE ? (content ?? 'none') : 'live')
+  const version = encodeURIComponent(versioned ? (contentResult.value ?? 'none') : 'live')
   return `/__kept-rsc/${hostname}/${deploy}/${version}${pathname}?_rsc=${searchParams.get('_rsc') ?? ''}`
 }
 

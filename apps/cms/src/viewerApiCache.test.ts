@@ -5,6 +5,7 @@ import { isValidSlug } from '@run-apparel/shared'
 import type { PayloadRequest } from 'payload'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  CONTENT_VERSION_KEY,
   drawingToKeep,
   forgetKvMemo,
   KEPT_CACHE_CONTROL,
@@ -12,6 +13,7 @@ import {
   STORE_MODE_KEY,
   sharedCacheKey,
 } from '../pageCache.mjs'
+import { COPY_KEY_HEADER } from '../pageCopy.mjs'
 
 // KV reads go through a per-isolate memo since 10 Nov 2026; each test starts with it empty.
 beforeEach(() => {
@@ -212,12 +214,54 @@ describe('which requests the garment-data cache may answer', () => {
     expect(await serveViewerApi(request(), { ...env, SITE_CACHE: undefined }, {}, store)).toBeNull()
     // `next start` and a local preview without ctx.exports have no store at all.
     expect(await serveViewerApi(request(), env, {})).toBeNull()
-    const broken = { ...env, SITE_CACHE: { get: vi.fn().mockRejectedValue(new Error('KV down')) } }
-    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
-    expect(await serveViewerApi(request(), broken, {}, store)).toBeNull()
     const unreachable = { fetch: vi.fn().mockRejectedValue(new Error('loopback failed')) }
     vi.spyOn(console, 'error').mockImplementationOnce(() => {})
     expect(await serveViewerApi(request(), env, {}, unreachable)).toBeNull()
+    expect(draw).not.toHaveBeenCalled()
+  })
+
+  it('in live mode, still hits SITE_PAGES under "live" and omits COPY_KEY_HEADER when SITE_CACHE.get rejects', async () => {
+    const { env, ask, draw, store } = setup()
+    // Warm the store under "live" first, then simulate a cold isolate hitting KV quota failure.
+    await ask()
+    expect(draw).toHaveBeenCalledTimes(1)
+    forgetKvMemo()
+    const bucket = { get: vi.fn(async () => null), put: vi.fn(async () => {}) }
+    const broken = {
+      ...env,
+      PAGE_COPIES: bucket,
+      PAGE_COPY: 'on',
+      SITE_CACHE: { get: vi.fn().mockRejectedValue(new Error('KV down')) },
+    }
+    const answer = await serveViewerApi(new Request(`${API}/rxps/wine`), broken, {}, store)
+    expect(answer).not.toBeNull()
+    expect(answer?.status).toBe(200)
+    expect(answer?.headers.get('server-timing')).toContain('api-cache;desc="hit"')
+    expect(draw).toHaveBeenCalledTimes(1)
+    const [render, init] = store.fetch.mock.calls.at(-1) as [Request, { cf: { cacheKey: string } }]
+    expect(init.cf.cacheKey).toBe(sharedCacheKey(`${API}/rxps/wine`, VIEWER_DATA_SHAPE, 'live'))
+    expect(render.headers.has(COPY_KEY_HEADER)).toBe(false)
+    expect(bucket.get).not.toHaveBeenCalled()
+    expect(bucket.put).not.toHaveBeenCalled()
+  })
+
+  it('in "versioned" mode, returns null (fail-closed) when content-version rejects', async () => {
+    const { env, draw, store } = setup()
+    const brokenVersioned = {
+      ...env,
+      SITE_CACHE: {
+        get: vi.fn(async (key: string) => {
+          if (key === STORE_MODE_KEY) return 'versioned'
+          if (key === CONTENT_VERSION_KEY) throw new Error('KV down')
+          return null
+        }),
+      },
+    }
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    expect(
+      await serveViewerApi(new Request(`${API}/rxps/wine`), brokenVersioned, {}, store),
+    ).toBeNull()
+    expect(store.fetch).not.toHaveBeenCalled()
     expect(draw).not.toHaveBeenCalled()
   })
 })

@@ -86,7 +86,7 @@ export async function fromSharedStore(edge, request, env, ctx) {
   const store = edge.store(env, ctx)
   if (!deploy || !env.SITE_CACHE || !store) return null
   try {
-    const { cacheKey, contentVersion, named } = await keptStoreKeys(
+    const { cacheKey, contentVersion, contentVersionKnown, named } = await keptStoreKeys(
       request.url,
       deploy,
       env.SITE_CACHE,
@@ -97,7 +97,9 @@ export async function fromSharedStore(edge, request, env, ctx) {
     // The shared page copy's name (pageCopy.mjs, 10 Nov 2026): SitePages asks R2 for it before
     // drawing, so a region that does not hold the page yet is answered in one read.
     const clean = keptRenderRequest(request, cf)
-    clean.headers.set(COPY_KEY_HEADER, copyKey(clean.url, named, contentVersion))
+    if (contentVersionKnown !== false) {
+      clean.headers.set(COPY_KEY_HEADER, copyKey(clean.url, named, contentVersion))
+    }
     // ⚠️ `redirect: 'manual'`, or a 308 from the store is FOLLOWED: this call has Fetch semantics
     // and follows a redirect out over the internet by default (Cloudflare, Workers RPC "Reserved
     // methods"). Live on 2026-10-25 (#247), /factory answered 200 with the factory page instead of
