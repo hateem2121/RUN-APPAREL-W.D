@@ -20,6 +20,136 @@ const CONTENT =
 const LINGER_MS = 300
 
 /**
+ * Attaches the slab light controller to a footer slab element. Exported so Node-environment unit
+ * tests can exercise viewport gating, read-before-write batching, and the 300ms leave linger
+ * directly without jsdom.
+ */
+export function attachFooterGlow(slab: HTMLElement): () => void {
+  const mark = slab.querySelector<HTMLElement>('.footer-mark')
+  const lit = slab.querySelector<HTMLElement>('.footer-mark__layer--lit')
+  const inside = (r: DOMRect, x: number, y: number) =>
+    x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+  let glowOn = false
+  let wasOver = false
+  let leftAt = Number.NEGATIVE_INFINITY
+  let lastPoint: CursorPoint | null = null
+  let settle = 0
+  let unsubscribe: (() => void) | null = null
+
+  const light = (point: CursorPoint) => {
+    lastPoint = point
+    window.clearTimeout(settle)
+    settle = 0
+
+    // Read phase: measure geometry and hit-test before any style or dataset writes
+    // so the browser does not run forced synchronous layouts mid-frame.
+    const r = slab.getBoundingClientRect()
+    const on = point.placed && inside(r, point.x, point.y)
+    // The cursor spans and the glow layers are pointer-events:none, so the element
+    // under the point is real content or the slab itself.
+    const under = on ? document.elementFromPoint(point.x, point.y) : null
+    const markRect = on && mark && lit ? mark.getBoundingClientRect() : null
+
+    // Write phase: apply all attribute and CSS custom property mutations together.
+    if (on !== glowOn) {
+      glowOn = on
+      slab.dataset.glow = String(on)
+    }
+    if (!on) {
+      // Off the slab is not "just left content": coming back onto empty ground must not linger.
+      wasOver = false
+      leftAt = Number.NEGATIVE_INFINITY
+      if (mark?.dataset.lit === 'true') mark.dataset.lit = 'false'
+      return
+    }
+    slab.style.setProperty('--gx', `${point.x - r.left}px`)
+    slab.style.setProperty('--gy', `${point.y - r.top}px`)
+
+    const overNow = Boolean(under && slab.contains(under) && under.closest(CONTENT))
+    /*
+     * ⚠️ THE LINGER STARTS AT THE FIRST FRAME SEEN OFF CONTENT, NOT THE LAST ONE SEEN ON IT.
+     * Counted from the last "on" frame until 2026-10-05, it was spent before the light had left
+     * whenever frames came far apart: in CI's Firefox (one frame every ~130ms) the ring was last
+     * seen on the contact block at 19ms, first seen off it at 152ms, and the light let go at
+     * 194ms, 42ms after leaving. The same happened after the ring had parked on a block: its last
+     * "on" frame was from before the move. MO-08 failed its first try on every CI run in Firefox
+     * (83-141ms against at least 150) and both tries on main after PR #128.
+     */
+    if (overNow) wasOver = true
+    else if (wasOver) {
+      wasOver = false
+      leftAt = point.now
+    }
+    const lingering = !overNow && point.now - leftAt < LINGER_MS
+    slab.dataset.over = String(overNow || lingering)
+    /*
+     * ⚠️ THE LINGER NEEDS ITS OWN TICK. The bus publishes only while the ring moves;
+     * once it lands, nothing calls this again — so a hand-off that was still inside
+     * the linger window at the last frame stayed `data-over="true"` over empty ground
+     * for good. Caught by the browser suite on the first run (one engine, one hover).
+     * Re-evaluate once, at the same point, the moment the window closes.
+     */
+    if (lingering) {
+      settle = window.setTimeout(
+        () => {
+          if (lastPoint) light({ ...lastPoint, now: performance.now() })
+        },
+        LINGER_MS - (point.now - leftAt) + 1,
+      )
+    }
+
+    if (mark && lit && markRect) {
+      if (inside(markRect, point.x, point.y)) {
+        lit.style.setProperty('--mx', `${point.x - markRect.left}px`)
+        lit.style.setProperty('--my', `${point.y - markRect.top}px`)
+        mark.dataset.lit = 'true'
+      } else if (mark.dataset.lit === 'true') {
+        mark.dataset.lit = 'false'
+      }
+    }
+  }
+
+  const start = () => {
+    if (!unsubscribe) unsubscribe = subscribeToCursor(light)
+  }
+
+  const stop = () => {
+    if (unsubscribe) {
+      unsubscribe()
+      unsubscribe = null
+    }
+    window.clearTimeout(settle)
+    settle = 0
+    glowOn = false
+    wasOver = false
+    leftAt = Number.NEGATIVE_INFINITY
+    if (slab.dataset.glow === 'true') slab.dataset.glow = 'false'
+    if (slab.dataset.over === 'true') slab.dataset.over = 'false'
+    if (mark?.dataset.lit === 'true') mark.dataset.lit = 'false'
+  }
+
+  let observer: IntersectionObserver | null = null
+  if (typeof IntersectionObserver === 'undefined') {
+    start()
+  } else {
+    observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) start()
+        else stop()
+      }
+    })
+    observer.observe(slab)
+  }
+
+  return () => {
+    observer?.disconnect()
+    window.clearTimeout(settle)
+    unsubscribe?.()
+    unsubscribe = null
+  }
+}
+
+/**
  * ONE light for the whole slab, positioned from the cursor ring's TRAILED point via
  * the cursor bus — never from the raw pointer. Three layers ride with it: a soft volt
  * halo on the ground (`screen`), a transfer disc in full volt through `multiply` — so
@@ -43,87 +173,7 @@ export function FooterGlow() {
   useEffect(() => {
     const slab = first.current?.parentElement
     if (!slab) return
-    const mark = slab.querySelector<HTMLElement>('.footer-mark')
-    const lit = slab.querySelector<HTMLElement>('.footer-mark__layer--lit')
-    const inside = (r: DOMRect, x: number, y: number) =>
-      x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
-    let glowOn = false
-    let wasOver = false
-    let leftAt = Number.NEGATIVE_INFINITY
-    let lastPoint: CursorPoint | null = null
-    let settle = 0
-
-    const light = (point: CursorPoint) => {
-      lastPoint = point
-      window.clearTimeout(settle)
-      const r = slab.getBoundingClientRect()
-      const on = point.placed && inside(r, point.x, point.y)
-      if (on !== glowOn) {
-        glowOn = on
-        slab.dataset.glow = String(on)
-      }
-      if (!on) {
-        // Off the slab is not "just left content": coming back onto empty ground must not linger.
-        wasOver = false
-        leftAt = Number.NEGATIVE_INFINITY
-        if (mark?.dataset.lit === 'true') mark.dataset.lit = 'false'
-        return
-      }
-      slab.style.setProperty('--gx', `${point.x - r.left}px`)
-      slab.style.setProperty('--gy', `${point.y - r.top}px`)
-
-      // The cursor spans and the glow layers are pointer-events:none, so the element
-      // under the point is real content or the slab itself.
-      const under = document.elementFromPoint(point.x, point.y)
-      const overNow = Boolean(under && slab.contains(under) && under.closest(CONTENT))
-      /*
-       * ⚠️ THE LINGER STARTS AT THE FIRST FRAME SEEN OFF CONTENT, NOT THE LAST ONE SEEN ON IT.
-       * Counted from the last "on" frame until 2026-10-05, it was spent before the light had left
-       * whenever frames came far apart: in CI's Firefox (one frame every ~130ms) the ring was last
-       * seen on the contact block at 19ms, first seen off it at 152ms, and the light let go at
-       * 194ms, 42ms after leaving. The same happened after the ring had parked on a block: its last
-       * "on" frame was from before the move. MO-08 failed its first try on every CI run in Firefox
-       * (83-141ms against at least 150) and both tries on main after PR #128.
-       */
-      if (overNow) wasOver = true
-      else if (wasOver) {
-        wasOver = false
-        leftAt = point.now
-      }
-      const lingering = !overNow && point.now - leftAt < LINGER_MS
-      slab.dataset.over = String(overNow || lingering)
-      /*
-       * ⚠️ THE LINGER NEEDS ITS OWN TICK. The bus publishes only while the ring moves;
-       * once it lands, nothing calls this again — so a hand-off that was still inside
-       * the linger window at the last frame stayed `data-over="true"` over empty ground
-       * for good. Caught by the browser suite on the first run (one engine, one hover).
-       * Re-evaluate once, at the same point, the moment the window closes.
-       */
-      if (lingering) {
-        settle = window.setTimeout(
-          () => {
-            if (lastPoint) light({ ...lastPoint, now: performance.now() })
-          },
-          LINGER_MS - (point.now - leftAt) + 1,
-        )
-      }
-
-      if (mark && lit) {
-        const m = mark.getBoundingClientRect()
-        if (inside(m, point.x, point.y)) {
-          lit.style.setProperty('--mx', `${point.x - m.left}px`)
-          lit.style.setProperty('--my', `${point.y - m.top}px`)
-          mark.dataset.lit = 'true'
-        } else if (mark.dataset.lit === 'true') {
-          mark.dataset.lit = 'false'
-        }
-      }
-    }
-    const unsubscribe = subscribeToCursor(light)
-    return () => {
-      window.clearTimeout(settle)
-      unsubscribe()
-    }
+    return attachFooterGlow(slab)
   }, [])
 
   return (
