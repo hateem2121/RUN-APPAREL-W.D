@@ -84,6 +84,7 @@ export const FAQ_INDEX_RU: {
 const ORDERS: FaqTopic = {
   path: '/faq/orders-and-samples',
   title: 'Вопросы: заказы и образцы',
+  metaTitle: 'Минимальный тираж, образцы и сроки пошива',
   description: `Минимальная партия RUN APPAREL — ${STANDARD_MINIMUM} изделий на модель (пробная партия — ${MINIMUM}); образец обычно готов за ${SAMPLE_DAYS} рабочих дней, расчёт стоимости бесплатный.`,
   heading: 'Заказы',
   headingAccent: 'и образцы.',
@@ -162,6 +163,7 @@ const [SISTER_LINE, SUPPLIERS_LINE, SECP_LINE] = CERTIFICATION_LINES_RU
 const QUALITY: FaqTopic = {
   path: '/faq/quality-and-certifications',
   title: 'Вопросы: качество и сертификаты',
+  metaTitle: 'Качество, Sedex, SMETA, OEKO-TEX: вопросы',
   description:
     'Какие сертификаты и аудиты охватывают производство RUN APPAREL, на кого оформлен каждый и что означают Sedex, SMETA, ISO 9001, OEKO-TEX, GRS и amfori BSCI.',
   heading: 'Качество',
@@ -242,6 +244,7 @@ const QUALITY: FaqTopic = {
 const SHIPPING: FaqTopic = {
   path: '/faq/shipping-and-importing',
   title: 'Вопросы: доставка и импорт',
+  metaTitle: 'Доставка из Пакистана: DDP, FOB, Инкотермс',
   description:
     'Как RUN APPAREL отгружает заказы из Пакистана, какие условия Инкотермс даёт (EXW, FCA, FOB, CFR, CIF, DAP, DDP), кто платит пошлину и как упакована одежда.',
   heading: 'Доставка',
@@ -309,6 +312,7 @@ const SHIPPING: FaqTopic = {
 const FABRICS: FaqTopic = {
   path: '/faq/fabrics-and-printing',
   title: 'Вопросы: ткани и печать',
+  metaTitle: 'Ткани GSM, сублимация и печать DTF: вопросы',
   description:
     'Ткани, с которыми работает RUN APPAREL, что означает GSM, семь методов печати на нашей площадке и как выбрать ткань для изделия.',
   heading: 'Ткани',
@@ -389,6 +393,7 @@ const FABRICS: FaqTopic = {
 const WORKING: FaqTopic = {
   path: '/faq/working-with-us',
   title: 'Вопросы: работа с нами',
+  metaTitle: 'Контрактный пошив, NDA и этапы заказа',
   description:
     'Работа с RUN APPAREL: наша родственная компания DURUS INDUSTRIES, этапы заказа, кому принадлежат ваши макеты, визит на фабрику, NDA и проблемы с заказом.',
   heading: 'Работа',

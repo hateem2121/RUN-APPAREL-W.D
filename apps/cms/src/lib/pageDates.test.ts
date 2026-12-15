@@ -16,7 +16,14 @@ import { COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
 import { COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
 import * as companyFacts from './companyFacts'
 import * as companyFactsRu from './companyFacts.ru'
-import { FAQ_BUYER_PAGES, FAQ_GUIDES, FAQ_INDEX, FAQ_TOPIC_LEDE, FAQ_TOPICS } from './faqs'
+import {
+  FAQ_BUYER_PAGES,
+  FAQ_GUIDES,
+  FAQ_INDEX,
+  FAQ_TOPIC_LEDE,
+  FAQ_TOPICS,
+  faqTopicsForBuyerPage,
+} from './faqs'
 import { FAQ_INDEX_RU, FAQ_TOPIC_LEDE_RU, FAQ_TOPICS_RU } from './faqs.ru'
 import { FAMILIES } from './families'
 import { FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from './families.ru'
@@ -229,6 +236,7 @@ const WORDS: Readonly<Record<string, string>> = {
           words,
           family: familyName(words.familySlug),
           guides: rangeGuidePaths(page),
+          faqTopics: faqTopicsForBuyerPage(path),
           parts: components('FamilyLanding', 'ClientQuotes'),
           quotesLabel: CASE_STUDIES_HUB.title,
         }),
@@ -368,6 +376,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
           words,
           family: FAMILY_NAMES_RU[words.familySlug],
           guides: rangeGuidePaths(page),
+          faqTopics: faqTopicsForBuyerPage(path),
           parts: ruComponents('FamilyLanding', 'ClientQuotes'),
           quotesLabel: CASE_STUDIES_HUB_RU.title,
         }),

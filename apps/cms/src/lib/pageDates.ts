@@ -94,15 +94,6 @@ const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 
 /**
- * Non-activewear buyer pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
- * (2026-12-15): updated EN/RU titles, headings, shared shipping/import-duty FAQs, and accessories
- * FAQs across buyer pages (and `/journal` which references buyer pages). Measured `Asia/Karachi`
- * time from `date`. Replaced `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00) and
- * `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00).
- */
-const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
-
-/**
  * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
  * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
  * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
@@ -120,12 +111,14 @@ const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
 const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
 
 /**
- * Buyer-page internal linking (#779) and ExternalContactLink hero WhatsApp CTA (#769,
- * `EXTERNAL_CONTACT_BUYER_MERGED`, 2026-12-14T22:16:41+05:00) merged with non-activewear buyer
- * pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
- * (`NON_ACTIVEWEAR_SEO_FAQS`, 2026-12-15T08:40:27+05:00). Measured `Asia/Karachi` time from `date`.
+ * B2B FAQ topic `<title>` metadata (`metaTitleOf`) across all 5 EN/RU `/faq/*` routes and direct
+ * FAQ topic chip links inside the questions section of all 7 EN/RU buyer pages in
+ * `FamilyLanding.tsx` (2026-12-15). Measured `Asia/Karachi` times from `date`. Replaced
+ * `NON_ACTIVEWEAR_SEO_FAQS` (2026-12-15T08:40:27+05:00) and `NON_ACTIVEWEAR_SEO_FAQS_MERGED`
+ * (2026-12-15T13:05:54+05:00), whose last uses were the 7 buyer pages.
  */
-const NON_ACTIVEWEAR_SEO_FAQS_MERGED = '2026-12-15T13:05:54+05:00'
+const FAQ_TITLES_AND_TOPIC_LINKS = '2026-12-15T18:45:57+05:00'
+const RU_FAQ_TITLES_AND_TOPIC_LINKS = '2026-12-15T18:46:38+05:00'
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
  * carries the exact commit time its Russian copy last changed).
@@ -165,59 +158,53 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     HUB_JSONLD_AND_VIDEO_STILLS,
     '67eafedaff58',
   ),
-  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
-  // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
-  // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
-  // 2026-12-15T08:40:27+05:00). Before: `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00,
-  // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
-  // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
-  // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
+  // 15 Dec 2026: added direct FAQ topic chip links below the questions table in
+  // `FamilyLanding.tsx` (`FAQ_TITLES_AND_TOPIC_LINKS` / `RU_FAQ_TITLES_AND_TOPIC_LINKS`). Before:
+  // `NON_ACTIVEWEAR_SEO_FAQS_MERGED` (2026-12-15T13:05:54+05:00), `NON_ACTIVEWEAR_SEO_FAQS`
+  // (2026-12-15T08:40:27+05:00), `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00, #779),
+  // `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
+  // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00).
   '/custom-teamwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '7e02efc19c83',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    'ccaabadb2e29',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '647fb916524b',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '45371d380269',
   ),
-  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
-  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
-  // buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`, #779) with #759 EN/RU activewear
-  // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
-  // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'd744d9d62cdb',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '690c583de620',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    'a72e6033b075',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    'a04c9139f1b2',
   ),
   '/custom-outerwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '744bfbe70eb0',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '24450e39217e',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '7a90aba6ed79',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    'a4dda0b00477',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'c4d3f5fc8c14',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '57544659f50e',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    'a4567077cfff',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '02ee9251a4d1',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '09c90b182418',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '6a03a01f7663',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '1ad65598b7f9',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '54b307c124bb',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '488a5352bc9e',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '43184fe70279',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '94393d85f7c0',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '5d5f1772f771',
   ),
   '/custom-football-kit-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'f59f9f7f1d67',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '9c59894d60af',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '7e2eccb19733',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '87a1b4381dc7',
   ),
   // 2026-12-15: updated /guides/tech-pack-template title and description to name Excel on /guides
   // cards (EN & RU, TEMPLATE_PREVIEWS). Before: HUB_JSONLD_AND_VIDEO_STILLS
@@ -231,34 +218,34 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/press': page(LANG_TAGGING, 'defc8ebd922c', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
   '/faq': page(BUYER_PAGE_LINKING, '3219f77c3d18', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    BUYER_PAGE_LINKING,
-    '83c526f54df2',
-    RU_BUYER_PAGE_LINKING,
-    '6729291a14f2',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '3d2b1cccef04',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '57bc0bd02f65',
   ),
   '/faq/quality-and-certifications': page(
-    BUYER_PAGE_LINKING,
-    '6a40b5e7b78e',
-    RU_BUYER_PAGE_LINKING,
-    '6e0484614bdd',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '5a1f244d0b1b',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    'a45a2798aa64',
   ),
   '/faq/shipping-and-importing': page(
-    BUYER_PAGE_LINKING,
-    '36f02e7c44c4',
-    RU_BUYER_PAGE_LINKING,
-    'fa86bf3c7e42',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '51212e40508f',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '42a16dc5570e',
   ),
   '/faq/fabrics-and-printing': page(
-    BUYER_PAGE_LINKING,
-    '180e2b53bdce',
-    RU_BUYER_PAGE_LINKING,
-    'bd9a15044ee9',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    '824a00c92300',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    'bed963ebcd69',
   ),
   '/faq/working-with-us': page(
-    BUYER_PAGE_LINKING,
-    '0cd5e1cfdf9e',
-    RU_BUYER_PAGE_LINKING,
-    '3261d6a2bd21',
+    FAQ_TITLES_AND_TOPIC_LINKS,
+    'cc003250137c',
+    RU_FAQ_TITLES_AND_TOPIC_LINKS,
+    '4e901a3da13a',
   ),
   '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,

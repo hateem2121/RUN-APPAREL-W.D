@@ -3,7 +3,7 @@
 import type { Metadata } from 'next'
 import { FaqTopicPage } from '../../../../../components/site/FaqPages'
 import { faqTopicAtRu as faqTopicAt } from '../../../../../lib/i18n/ruNames'
-import { buildMetadata } from '../../../../../lib/seo'
+import { buildMetadata, metaTitleOf } from '../../../../../lib/seo'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 const PATH = '/faq/shipping-and-importing'
 
 export const metadata: Metadata = buildMetadata({
-  title: faqTopicAt(PATH).title,
+  title: metaTitleOf(faqTopicAt(PATH)),
   description: faqTopicAt(PATH).description,
   path: PATH,
   locale: 'ru',

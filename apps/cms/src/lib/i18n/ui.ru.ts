@@ -43,6 +43,7 @@ export const UI_RU: Readonly<Record<string, string>> = {
     'У каждого изделия ниже есть своя 3D-страница. Поверните его, приблизьте и проверьте принт, состав ткани, плотность и посадку. Отправьте ссылку команде до того, как кто-то оплатит образец.',
   'Questions buyers ask': 'Вопросы заказчиков',
   'More answers in the FAQ': 'Другие ответы — в разделе «Вопросы и ответы»',
+  'More questions by topic': 'Вопросы по темам',
   'Send the styles, quantities and specs you have. A sketch is enough to start. We reply within 24 hours, and the quote is free and commits you to nothing.':
     'Пришлите то, что уже есть: модели, объёмы, ТЗ. Для начала достаточно эскиза. Ответим в течение 24 часов; расчёт бесплатный и ни к чему вас не обязывает.',
   Email: 'Написать на',
