@@ -127,6 +127,14 @@ export type FamilyPage = {
    * claim. Case studies are English only, so the Russian page links the same English address.
    */
   readonly caseStudy?: { readonly path: string; readonly title: string; readonly why: string }
+  /**
+   * 360° film watch pages linked from a product-line buyer page (soccer balls: all four
+   * `/videos/<ball>-360` pages). `IntentLink` takes them to `/ru/videos/*` on the Russian twin.
+   */
+  readonly films?: {
+    readonly heading: string
+    readonly items: readonly { readonly label: string; readonly path: string }[]
+  }
 }
 
 const fact = (prefix: string): string =>
@@ -700,6 +708,15 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     productLine: { words: /\bball\b/i },
     garmentsLede:
       'Turn each ball, zoom in and check the print on every panel. Each page lists the full specification. Share the link with your team before anyone pays for a sample.',
+    films: {
+      heading: '360° ball films',
+      items: [
+        { label: 'KAIZEN 360°', path: '/videos/kaizen-360' },
+        { label: 'MAXFLY 360°', path: '/videos/maxfly-360' },
+        { label: 'KURA 360°', path: '/videos/kura-360' },
+        { label: 'ORBX 360°', path: '/videos/orbx-360' },
+      ],
+    },
   },
   /*
    * ⚠️ THE FOOTBALL KIT PAGE (owner's plan, approved 2026-12-06): a product line page inside Teamwear,

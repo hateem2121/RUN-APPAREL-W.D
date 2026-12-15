@@ -359,6 +359,20 @@ export function FamilyLanding({
               <p>{ru ? orderGuide.description : ORDER_GUIDE.description}</p>
               <div className="site-actions">{orderButton}</div>
               {orderList}
+              {page.films ? (
+                <nav className="see-also" aria-labelledby="family-films">
+                  <p className="subhead" id="family-films">
+                    {page.films.heading}
+                  </p>
+                  <div className="filter-bar">
+                    {page.films.items.map((item) => (
+                      <Link key={item.path} className="filter-chip" href={item.path}>
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </nav>
+              ) : null}
             </div>
           </div>
         </section>

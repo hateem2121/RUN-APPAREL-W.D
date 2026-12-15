@@ -689,6 +689,39 @@ describe('buildPreview — the readable page body for robots', () => {
     expect(onSite(payload({ related }))).not.toContain('custom-soccer-ball-manufacturer')
   })
 
+  it('links a ball’s 360° film watch page on the website when its film colourway is offered', () => {
+    const kaizen = payload({
+      product: {
+        slug: 'kaizen',
+        productName: 'KAIZEN',
+        category: 'Sports Accessories',
+        garmentType: 'Pro Match Soccer Ball',
+      },
+      colourways: [colourway({ slug: 'orange', displayName: 'Blaze Orange' })],
+    })
+    const enHtml = onSite(kaizen)
+    expect(enHtml).toContain(
+      '<p><a href="https://wear-run.com/videos/kaizen-360">Watch it on its own page</a></p>',
+    )
+    const ruHtml = buildPreview(kaizen, {
+      origin: SITE,
+      cards: CARDS,
+      prefix: '/ru/products',
+    }).bodyHtml
+    expect(ruHtml).toContain(
+      '<p><a href="https://wear-run.com/ru/videos/kaizen-360">Смотреть на отдельной странице</a></p>',
+    )
+    // Negative controls: no watch link on the legacy viewer host, for a non-film product,
+    // or when the film's colourway is absent from payload.colourways.
+    expect(build(kaizen).bodyHtml).not.toContain('/videos/kaizen-360')
+    expect(onSite(payload({}))).not.toContain('/videos/')
+    const wrongColour = payload({
+      product: { slug: 'kaizen', productName: 'KAIZEN', category: 'Sports Accessories' },
+      colourways: [colourway({ slug: 'blue', displayName: 'Blue' })],
+    })
+    expect(onSite(wrongColour)).not.toContain('/videos/kaizen-360')
+  })
+
   it('says nothing of other garments when the answer carries none', () => {
     for (const none of [undefined, []]) {
       const html = onSite(payload({ related: none }))

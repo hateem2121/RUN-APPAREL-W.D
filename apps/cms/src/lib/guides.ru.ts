@@ -2922,6 +2922,16 @@ export const GUIDES_RU: readonly Guide[] = [
             kind: 'text',
             text: `Заказы — от ${MINIMUM} шт. Срок изготовления образца вашего мяча указывается в коммерческом предложении. Можно менять логотип, цвета, весь дизайн, покрышки, камеры и размеры.`,
           },
+          {
+            kind: 'text',
+            text: 'Видео 360° для наших мячей можно посмотреть на отдельных страницах: KAIZEN 360°, MAXFLY 360°, KURA 360° и ORBX 360°.',
+            links: [
+              { phrase: 'KAIZEN 360°', href: '/videos/kaizen-360' },
+              { phrase: 'MAXFLY 360°', href: '/videos/maxfly-360' },
+              { phrase: 'KURA 360°', href: '/videos/kura-360' },
+              { phrase: 'ORBX 360°', href: '/videos/orbx-360' },
+            ],
+          },
         ],
       },
     ],

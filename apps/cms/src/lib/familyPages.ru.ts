@@ -495,6 +495,15 @@ export const FAMILY_PAGES_RU: readonly FamilyPage[] = [
     productLine: { words: /\bball\b/i },
     garmentsLede:
       'Поверните каждый мяч, приблизьте и проверьте принт на каждой панели. На странице каждого — полная спецификация. Поделитесь ссылкой с командой, прежде чем кто-то заплатит за образец.',
+    films: {
+      heading: 'Видео мячей 360°',
+      items: [
+        { label: 'KAIZEN 360°', path: '/videos/kaizen-360' },
+        { label: 'MAXFLY 360°', path: '/videos/maxfly-360' },
+        { label: 'KURA 360°', path: '/videos/kura-360' },
+        { label: 'ORBX 360°', path: '/videos/orbx-360' },
+      ],
+    },
   },
   {
     path: '/custom-football-kit-manufacturer',

@@ -23,6 +23,7 @@ export const PREVIEW_RU = {
   moreIn: (family: string) => `Ещё: ${family} в\u00a03D.`,
   allProducts: 'Вся продукция',
   contact: (company: string) => `Связаться с ${company}`,
+  filmWatchLink: 'Смотреть на отдельной странице',
   home: 'Главная',
   products: 'Продукция',
 } as const

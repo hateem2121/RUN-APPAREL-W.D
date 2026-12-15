@@ -297,13 +297,14 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
+  // 2026-12-15: added links to all four ball 360° film watch pages (EN & RU).
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    TOP_GUIDES_SNIPPETS,
-    'eb4c753bf1fd',
-    TOP_GUIDES_SNIPPETS,
-    '33de9afb9838',
+    '2026-12-15T19:01:47+05:00',
+    '62babc76063b',
+    '2026-12-15T19:01:47+05:00',
+    '00341f38fdcf',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
