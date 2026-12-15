@@ -370,6 +370,330 @@ describe('Stage variant-applied listener lifecycle', () => {
   })
 })
 
+function stubManualRaf() {
+  let nextId = 1
+  const pending = new Map<number, FrameRequestCallback>()
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+    const id = nextId++
+    pending.set(id, cb)
+    return id
+  })
+  const cancelRaf = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+    pending.delete(id)
+  })
+  const flush = (time = 16) => {
+    const entries = [...pending.entries()]
+    pending.clear()
+    for (const [, cb] of entries) cb(time)
+  }
+  return { raf, cancelRaf, pending, flush }
+}
+
+function trackVariantWrites(mv: HTMLElement & { variantName?: string }) {
+  let value = mv.variantName
+  const writes: Array<string | undefined> = []
+  Object.defineProperty(mv, 'variantName', {
+    configurable: true,
+    get: () => value,
+    set: (next: string | undefined) => {
+      value = next
+      writes.push(next)
+    },
+  })
+  return writes
+}
+
+describe('Stage variant apply decoupled from dye run cleanup', () => {
+  it('applies target variant when playDye resolves finished and firstFrame synchronously before rAF', async () => {
+    stubGlbFetch()
+
+    const data = makeData(WINE)
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} />)
+      await flushMicrotasks()
+    })
+
+    const mv = host.querySelector('model-viewer') as HTMLElement & { variantName?: string }
+    makeModelViewerLive(mv)
+
+    await act(async () => {
+      mv.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+    expect(mv.variantName).toBe('N001-WINE')
+
+    const writes = trackVariantWrites(mv)
+    const raf = stubManualRaf()
+
+    await act(async () => {
+      root.render(<Stage data={data} selected={BLUSH} />)
+      await flushMicrotasks()
+    })
+    expect(playDyeCalls).toHaveLength(1)
+
+    // Synchronous bailout: finished and firstFrame resolve together before any rAF runs.
+    await act(async () => {
+      playDyeCalls[0]?.resolveFinished()
+      playDyeCalls[0]?.resolveFirstFrame()
+      await flushMicrotasks()
+    })
+
+    expect(mv.variantName).toBe('N001-BLUSH')
+    expect(writes).toEqual(['N001-BLUSH'])
+
+    await act(async () => {
+      raf.flush()
+      await flushMicrotasks()
+    })
+    expect(writes).toEqual(['N001-BLUSH'])
+  })
+
+  it('applies target variant when finished resolves after firstFrame but before queued rAF runs', async () => {
+    stubGlbFetch()
+
+    const data = makeData(WINE)
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} />)
+      await flushMicrotasks()
+    })
+
+    const mv = host.querySelector('model-viewer') as HTMLElement & { variantName?: string }
+    makeModelViewerLive(mv)
+
+    await act(async () => {
+      mv.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+    expect(mv.variantName).toBe('N001-WINE')
+
+    const writes = trackVariantWrites(mv)
+    const raf = stubManualRaf()
+
+    await act(async () => {
+      root.render(<Stage data={data} selected={BLUSH} />)
+      await flushMicrotasks()
+    })
+    expect(playDyeCalls).toHaveLength(1)
+
+    const pendingBefore = raf.pending.size
+    // Normal firstFrame queues rAF, deferring the variant write by one frame.
+    await act(async () => {
+      playDyeCalls[0]?.resolveFirstFrame()
+      await flushMicrotasks()
+    })
+    expect(raf.pending.size).toBe(pendingBefore + 1)
+    expect(mv.variantName).toBe('N001-WINE')
+
+    // Tab hides or tick finishes early before the queued rAF fires.
+    raf.cancelRaf.mockClear()
+    await act(async () => {
+      playDyeCalls[0]?.resolveFinished()
+      await flushMicrotasks()
+    })
+    expect(raf.cancelRaf).toHaveBeenCalledTimes(1)
+    expect(raf.pending.size).toBe(pendingBefore)
+    expect(mv.variantName).toBe('N001-BLUSH')
+    expect(writes).toEqual(['N001-BLUSH'])
+
+    await act(async () => {
+      raf.flush()
+      await flushMicrotasks()
+    })
+    expect(writes).toEqual(['N001-BLUSH'])
+  })
+
+  it('keeps one-frame deferral after firstFrame during a normal visible transition', async () => {
+    stubGlbFetch()
+
+    const data = makeData(WINE)
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} />)
+      await flushMicrotasks()
+    })
+
+    const mv = host.querySelector('model-viewer') as HTMLElement & { variantName?: string }
+    makeModelViewerLive(mv)
+
+    await act(async () => {
+      mv.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+
+    const writes = trackVariantWrites(mv)
+    const raf = stubManualRaf()
+
+    await act(async () => {
+      root.render(<Stage data={data} selected={BLUSH} />)
+      await flushMicrotasks()
+    })
+
+    await act(async () => {
+      playDyeCalls[0]?.resolveFirstFrame()
+      await flushMicrotasks()
+    })
+    expect(mv.variantName).toBe('N001-WINE')
+
+    await act(async () => {
+      raf.flush()
+      await flushMicrotasks()
+    })
+    expect(mv.variantName).toBe('N001-BLUSH')
+
+    await act(async () => {
+      playDyeCalls[0]?.resolveFinished()
+      await flushMicrotasks()
+    })
+    expect(writes).toEqual(['N001-BLUSH'])
+  })
+
+  it('never writes a stale variant on superseded switches (A -> B -> C)', async () => {
+    stubGlbFetch()
+
+    const data = makeData(WINE)
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} />)
+      await flushMicrotasks()
+    })
+
+    const mv = host.querySelector('model-viewer') as HTMLElement & { variantName?: string }
+    makeModelViewerLive(mv)
+
+    await act(async () => {
+      mv.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+
+    const writes = trackVariantWrites(mv)
+    const raf = stubManualRaf()
+
+    // Start A -> B, then supersede with B -> C before B applies.
+    await act(async () => {
+      root.render(<Stage data={data} selected={BLUSH} />)
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      root.render(<Stage data={data} selected={LIME} />)
+      await flushMicrotasks()
+    })
+    expect(playDyeCalls).toHaveLength(2)
+
+    // B resolves both firstFrame and finished: must NOT write N001-BLUSH.
+    await act(async () => {
+      playDyeCalls[0]?.resolveFirstFrame()
+      playDyeCalls[0]?.resolveFinished()
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      raf.flush()
+      await flushMicrotasks()
+    })
+    expect(mv.variantName).toBe('N001-WINE')
+    expect(writes).toEqual([])
+
+    // C resolves firstFrame + rAF: writes N001-LIME once.
+    await act(async () => {
+      playDyeCalls[1]?.resolveFirstFrame()
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      raf.flush()
+      playDyeCalls[1]?.resolveFinished()
+      await flushMicrotasks()
+    })
+    expect(mv.variantName).toBe('N001-LIME')
+    expect(writes).toEqual(['N001-LIME'])
+  })
+
+  it('never writes a stale variant after unmount', async () => {
+    stubGlbFetch()
+
+    const data = makeData(WINE)
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} />)
+      await flushMicrotasks()
+    })
+
+    const mv = host.querySelector('model-viewer') as HTMLElement & { variantName?: string }
+    makeModelViewerLive(mv)
+
+    await act(async () => {
+      mv.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+
+    const writes = trackVariantWrites(mv)
+    const raf = stubManualRaf()
+
+    await act(async () => {
+      root.render(<Stage data={data} selected={BLUSH} />)
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      playDyeCalls[0]?.resolveFirstFrame()
+      await flushMicrotasks()
+    })
+
+    // Commit unmount first, then flush any remaining queued rAF callbacks.
+    await act(async () => {
+      root.render(null)
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      raf.flush()
+      await flushMicrotasks()
+    })
+
+    expect(mv.variantName).toBe('N001-WINE')
+    expect(writes).toEqual([])
+  })
+
+  it('never writes a stale variant after resetModelLoadState (webglcontextlost)', async () => {
+    stubGlbFetch()
+
+    const data = makeData(WINE)
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} />)
+      await flushMicrotasks()
+    })
+
+    const mv = host.querySelector('model-viewer') as HTMLElement & { variantName?: string }
+    makeModelViewerLive(mv)
+
+    await act(async () => {
+      mv.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+
+    const writes = trackVariantWrites(mv)
+    const raf = stubManualRaf()
+
+    // Hover BLUSH while WINE is selected so a dye run for BLUSH is in flight.
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} preview={BLUSH} />)
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      playDyeCalls[0]?.resolveFirstFrame()
+      await flushMicrotasks()
+    })
+
+    // Trigger resetModelLoadState via WebGL context loss and clear hover preview.
+    await act(async () => {
+      mv.dispatchEvent(new CustomEvent('error', { detail: { type: 'webglcontextlost' } }))
+      root.render(<Stage data={data} selected={WINE} preview={null} />)
+      await flushMicrotasks()
+    })
+    await act(async () => {
+      playDyeCalls[0]?.resolveFinished()
+      raf.flush()
+      await flushMicrotasks()
+    })
+
+    expect(mv.variantName).toBe('N001-WINE')
+    expect(writes).not.toContain('N001-BLUSH')
+  })
+})
+
 describe('Stage GLB blob caching and context-lost recovery', () => {
   it('reuses cached GLB blob on manual TRY 3D AGAIN and stops restore watcher', async () => {
     const fetchMock = stubGlbFetch()
