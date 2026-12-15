@@ -639,21 +639,25 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     )
     expect(stacked).toEqual([
       '/guides/sportswear-fabrics-and-weights: The ten fabrics in GSM and ounces per square yard',
+      '/guides/cost-to-start-an-activewear-brand: Inside the Excel workbook (RUN-APPAREL-costing-sheet.xlsx)',
       '/guides/how-soccer-balls-are-made: Match ball and futsal ball limits',
       '/guides/how-soccer-balls-are-made: Ball size by age',
       '/guides/how-to-vet-a-clothing-manufacturer: What to ask for, and where to check it',
+      '/guides/how-to-vet-a-clothing-manufacturer: Inside the Excel workbook (RUN-APPAREL-factory-checklist.xlsx)',
       '/guides/how-to-vet-a-clothing-manufacturer: The schemes side by side',
       '/guides/clothing-labels: What the label must carry, in five markets',
       '/guides/sportswear-fibers: What each fiber brings, and its cost next to polyester',
       '/guides/sportswear-fibers: The same fiber under US and EU names',
       '/guides/yarn-count-and-denier: Cotton count (Ne) in tex, decitex and denier',
       '/guides/yarn-count-and-denier: Denier in decitex and tex',
+      '/guides/sportswear-pattern-making: Inside the Excel workbook (RUN-APPAREL-size-chart-template.xlsx)',
       '/guides/stitch-and-seam-types: Overlock and flatlock seams in published studies',
       '/guides/dyeing-and-color-matching: Fiber, dye class and dye bath',
       '/guides/sportswear-compliance-by-market: Where each rule applies (read 6 November 2026)',
       '/guides/apparel-manufacturing-machinery: Machines on our floor, area by area',
       '/guides/apparel-design-software: Kinds of software, and the files they use',
       '/guides/apparel-manufacturing-technology: Eight changes, what each means for your order, and where we stand',
+      '/guides/tech-pack-template: Inside the Excel workbook (RUN-APPAREL-tech-pack-template.xlsx)',
       // C7 (held): four columns, and a guide's name in the last one is a word of 14 letters.
       '/guides/what-sportswear-buyers-ask: Inquiries that asked about each topic',
     ])

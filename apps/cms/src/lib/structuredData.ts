@@ -598,8 +598,11 @@ const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 /**
  * Free spreadsheet template offered on a guide, as a `DigitalDocument` node (2026-12-12, GSC
- * low-CTR guide audit). Returns `null` for guides without a `download` block. Reads metadata
- * from `templateCatalog.ts` so file names and template names stay in sync with the form.
+ * low-CTR guide audit; aligned with manual review on 2026-12-14). Returns `null` for guides
+ * without a `download` block. Reads metadata and descriptions from `templateCatalog.ts` so file
+ * names, template names, and email-after-review wording stay in sync with `templateRequest.ts`.
+ * `isAccessibleForFree` is intentionally omitted because `#template-download` is a manual request
+ * form, not a direct unauthenticated file download.
  */
 export function guideTemplateJsonLd(
   guide: {
@@ -621,10 +624,9 @@ export function guideTemplateJsonLd(
     '@id': `${pageUrl}#${downloadBlock.template}`,
     name: locale === 'ru' ? TEMPLATE_NAMES_RU[downloadBlock.template] : capitalized(entry.name),
     alternateName: entry.fileName,
-    description: guide.description,
+    description: locale === 'ru' ? entry.descriptionRu : entry.description,
     url: `${pageUrl}#${TEMPLATE_FORM_ID}`,
     encodingFormat: XLSX_MIME,
-    isAccessibleForFree: true,
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     isPartOf: { '@id': `${pageUrl}#article` },
     ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),

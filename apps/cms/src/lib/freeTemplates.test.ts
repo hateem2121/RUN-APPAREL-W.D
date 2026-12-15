@@ -520,31 +520,40 @@ const OFFERED: Record<Template, { section: string; sectionRu: string; sentence: 
 }
 
 describe('each guide offers its own template, in English and in Russian', () => {
-  /** The template blocks of a guide, as [section heading, template, the block before it]. */
+  /** The template blocks of a guide, as [section heading, template, preview table, approved text]. */
   const offers = (sections: readonly { heading: string; blocks: readonly GuideBlock[] }[]) =>
     sections.flatMap((section) =>
       section.blocks.flatMap((block, i) =>
         block.kind === 'download'
-          ? [[section.heading, block.template, section.blocks[i - 1]] as const]
+          ? [
+              [
+                section.heading,
+                block.template,
+                section.blocks[i - 1],
+                section.blocks[i - 2],
+              ] as const,
+            ]
           : [],
       ),
     )
 
   it.each(TEMPLATES)(
-    '%s: one form, at the end of its section, under the approved sentence',
+    '%s: one form, at the end of its section, under the preview table and approved sentence',
     (template) => {
       const { page } = TEMPLATE_CATALOG[template]
       const { section, sectionRu, sentence } = OFFERED[template]
       const english = guideAt(page)
       const found = offers(english.sections)
       expect(found.map(([heading, id]) => [heading, id])).toEqual([[section, template]])
-      expect(found[0]?.[2]).toEqual({ kind: 'text', text: sentence })
+      expect(found[0]?.[2]?.kind).toBe('table')
+      expect(found[0]?.[3]).toEqual({ kind: 'text', text: sentence })
       const own = english.sections.find((s) => s.heading === section)
       expect(own?.blocks.at(-1)).toEqual({ kind: 'download', template })
-      // The Russian twin offers the same file in its own twin section, under its own sentence.
+      // The Russian twin offers the same file in its own twin section, under its own preview table and sentence.
       const russian = offers(guideAtRu(page).sections)
       expect(russian.map(([heading, id]) => [heading, id])).toEqual([[sectionRu, template]])
-      expect(russian[0]?.[2]?.kind).toBe('text')
+      expect(russian[0]?.[2]?.kind).toBe('table')
+      expect(russian[0]?.[3]?.kind).toBe('text')
     },
   )
 
