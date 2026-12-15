@@ -580,7 +580,7 @@ describe('the football kit page', () => {
   })
 
   it('opens and leads with "football kit", and says "soccer" in its words (owner, answer 3)', () => {
-    expect(football?.title).toBe('Custom Football Kit Manufacturer for Clubs')
+    expect(football?.title).toBe('Custom Football Kit Manufacturer Pakistan')
     expect(football?.lede).toMatch(/\bsoccer\b/)
   })
 })
@@ -685,5 +685,117 @@ describe('the activewear page Pakistan sourcing, duty and shipping copy', () => 
         (activewearRu?.questions ?? []).filter((entry) => !/доставляете/i.test(entry.question)),
       ),
     ).toBe(false)
+  })
+})
+
+describe('the six non-activewear buyer pages Pakistan titles, headings, export and accessories FAQs', () => {
+  const NON_ACTIVEWEAR_PATHS = [
+    '/custom-teamwear-manufacturer',
+    '/custom-outerwear-manufacturer',
+    '/private-label-casual-wear-manufacturer',
+    '/custom-sports-accessories-manufacturer',
+    '/custom-soccer-ball-manufacturer',
+    '/custom-football-kit-manufacturer',
+  ] as const
+
+  const hasEnExportFaqs = (questions: readonly { question: string; answer: string }[]) => {
+    const duty = questions.find(
+      (entry) =>
+        /import duty/i.test(entry.question) &&
+        /pakistan/i.test(entry.question) &&
+        /EXW/.test(entry.answer) &&
+        /DDP/.test(entry.answer) &&
+        entry.answer.includes('/guides/pakistan-vs-china-vs-turkey'),
+    )
+    const shipping = questions.find(
+      (entry) =>
+        entry.question === 'Where do you ship?' &&
+        /Sialkot, Pakistan/i.test(entry.answer) &&
+        /EXW/.test(entry.answer) &&
+        /DDP/.test(entry.answer) &&
+        /certificate of origin/i.test(entry.answer),
+    )
+    return Boolean(duty && shipping)
+  }
+
+  const hasRuExportFaqs = (questions: readonly { question: string; answer: string }[]) => {
+    const duty = questions.find(
+      (entry) =>
+        /пошлин/i.test(entry.question) &&
+        /пакистан/i.test(entry.question) &&
+        /EXW/.test(entry.answer) &&
+        /DDP/.test(entry.answer) &&
+        entry.answer.includes('/ru/guides/pakistan-vs-china-vs-turkey'),
+    )
+    const shipping = questions.find(
+      (entry) =>
+        entry.question === 'Куда вы доставляете?' &&
+        /Сиалкота, Пакистан/i.test(entry.answer) &&
+        /EXW/.test(entry.answer) &&
+        /DDP/.test(entry.answer) &&
+        /сертификат происхождения/i.test(entry.answer),
+    )
+    return Boolean(duty && shipping)
+  }
+
+  it('includes Pakistan in title and headingAccent plus export/duty FAQs on all 6 EN pages', () => {
+    for (const path of NON_ACTIVEWEAR_PATHS) {
+      const page = FAMILY_PAGES.find((entry) => entry.path === path)
+      expect(page, path).toBeDefined()
+      expect(page?.title, path).toMatch(/Pakistan/)
+      expect(page?.title, path).toMatch(LEADS_WITH_SEARCH_TERM)
+      expect(page?.title, path).toMatch(/Manufacturer/)
+      expect(`${page?.title ?? ''}${BRAND_SUFFIX}`.length, path).toBeLessThanOrEqual(TITLE_MAX)
+      expect(page?.headingAccent, path).toContain('Pakistan')
+      expect(hasEnExportFaqs(page?.questions ?? []), path).toBe(true)
+    }
+    // NEGATIVE CONTROL: dropping the shared export duty FAQ is caught.
+    const teamwear = FAMILY_PAGES.find((entry) => entry.path === '/custom-teamwear-manufacturer')
+    expect(
+      hasEnExportFaqs(
+        (teamwear?.questions ?? []).filter((entry) => !/import duty/i.test(entry.question)),
+      ),
+    ).toBe(false)
+  })
+
+  it('includes Пакистан in title and headingAccent plus export/duty FAQs on all 6 RU pages', () => {
+    for (const path of NON_ACTIVEWEAR_PATHS) {
+      const page = FAMILY_PAGES_RU.find((entry) => entry.path === path)
+      expect(page, path).toBeDefined()
+      expect(page?.title, path).toMatch(/Пакистан/i)
+      expect(`${page?.title ?? ''}${BRAND_SUFFIX}`.length, path).toBeLessThanOrEqual(TITLE_MAX)
+      expect(page?.headingAccent, path).toMatch(/Пакистан/i)
+      expect(hasRuExportFaqs(page?.questions ?? []), path).toBe(true)
+    }
+    // NEGATIVE CONTROL: reverting 'Куда вы доставляете?' to 'По всему миру.' is caught.
+    const teamwearRu = FAMILY_PAGES_RU.find(
+      (entry) => entry.path === '/custom-teamwear-manufacturer',
+    )
+    expect(
+      hasRuExportFaqs(
+        (teamwearRu?.questions ?? []).map((entry) =>
+          entry.question === 'Куда вы доставляете?'
+            ? { ...entry, answer: 'По всему миру.' }
+            : entry,
+        ),
+      ),
+    ).toBe(false)
+  })
+
+  it('includes at least three category-specific accessories FAQs on EN and RU accessories pages', () => {
+    const enAcc = FAMILY_PAGES.find(
+      (entry) => entry.path === '/custom-sports-accessories-manufacturer',
+    )
+    const ruAcc = FAMILY_PAGES_RU.find(
+      (entry) => entry.path === '/custom-sports-accessories-manufacturer',
+    )
+    // Subtract FILES_QUESTION (1) + EXPORT_DUTY_QUESTION (1) + ACCESSORY_SHARED_QUESTIONS (2) = 4
+    expect((enAcc?.questions.length ?? 0) - 4).toBeGreaterThanOrEqual(3)
+    expect((ruAcc?.questions.length ?? 0) - 4).toBeGreaterThanOrEqual(3)
+    const enOwnText = (enAcc?.questions.slice(0, -4) ?? [])
+      .map((entry) => `${entry.question} ${entry.answer}`)
+      .join(' ')
+    expect(enOwnText).toContain('50 pieces per style')
+    expect(enOwnText).toMatch(/bags, caps, socks and gloves/i)
   })
 })

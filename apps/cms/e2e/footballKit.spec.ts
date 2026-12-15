@@ -35,8 +35,8 @@ async function makesLine(page: Page, group: string): Promise<string | null> {
 }
 
 test('the words come from the approved list', () => {
-  expect(PAGE?.title).toBe('Custom Football Kit Manufacturer for Clubs')
-  expect(PAGE_RU?.title).toBe('Контрактный пошив футбольной формы оптом')
+  expect(PAGE?.title).toBe('Custom Football Kit Manufacturer Pakistan')
+  expect(PAGE_RU?.title).toBe('Пошив футбольной формы оптом в Пакистане')
 })
 
 test.describe('the football kit page, as a search engine receives it', () => {
@@ -46,9 +46,7 @@ test.describe('the football kit page, as a search engine receives it', () => {
     const response = await request.get(PATH)
     expect(response.status()).toBe(200)
     const html = await response.text()
-    expect(html).toContain(
-      '<title>Custom Football Kit Manufacturer for Clubs | RUN APPAREL</title>',
-    )
+    expect(html).toContain('<title>Custom Football Kit Manufacturer Pakistan | RUN APPAREL</title>')
     expect(html.match(/<h1\b/g) ?? []).toHaveLength(1)
     expect(html).toMatch(/<link rel="canonical" href="[^"]*\/custom-football-kit-manufacturer"/)
     const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''
@@ -84,7 +82,7 @@ for (const size of SIZES) {
 
     test('opens on the label, the headline and the one way in', async ({ page }) => {
       await expect(page.locator('.site-hero .label')).toHaveText('[ Football Kit · From 20 kits ]')
-      await expect(page.locator('h1')).toHaveText('Custom football kits, made to your spec.')
+      await expect(page.locator('h1')).toHaveText('Custom football kits, made in Pakistan.')
       await expect(page.locator('.site-hero .btn--primary')).toHaveText('Start a conversation')
       await expect(page.locator('.site-hero .btn--primary')).toHaveAttribute(
         'href',
@@ -164,7 +162,7 @@ test.describe('the Russian twin', () => {
     const response = await page.goto(`/ru${PATH}`)
     expect(response?.status()).toBe(200)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
-    await expect(page.locator('h1')).toHaveText('Футбольная форма на заказ, по вашему ТЗ.')
+    await expect(page.locator('h1')).toHaveText('Футбольная форма на заказ, пошив в Пакистане.')
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       new RegExp(`/ru${PATH}$`),

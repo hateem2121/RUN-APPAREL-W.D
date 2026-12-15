@@ -94,6 +94,15 @@ const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 
 /**
+ * Non-activewear buyer pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
+ * (2026-12-15): updated EN/RU titles, headings, shared shipping/import-duty FAQs, and accessories
+ * FAQs across buyer pages (and `/journal` which references buyer pages). Measured `Asia/Karachi`
+ * time from `date`. Replaced `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00) and
+ * `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00).
+ */
+const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
+
+/**
  * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
  * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
  * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
@@ -111,12 +120,12 @@ const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
 const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
 
 /**
- * Buyer-page internal linking (#779, `BUYER_PAGE_LINKING_MERGED`, 2026-12-14T18:05:44+05:00)
- * merged with shared ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_HERO`,
- * 2026-12-14T18:07:04+05:00, #769) on `FamilyLanding.tsx`. Measured Asia/Karachi time from `date`.
+ * Buyer-page internal linking (#779) and ExternalContactLink hero WhatsApp CTA (#769,
+ * `EXTERNAL_CONTACT_BUYER_MERGED`, 2026-12-14T22:16:41+05:00) merged with non-activewear buyer
+ * pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
+ * (`NON_ACTIVEWEAR_SEO_FAQS`, 2026-12-15T08:40:27+05:00). Measured `Asia/Karachi` time from `date`.
  */
-const EXTERNAL_CONTACT_BUYER_MERGED = '2026-12-14T22:16:41+05:00'
-
+const NON_ACTIVEWEAR_SEO_FAQS_MERGED = '2026-12-15T13:05:54+05:00'
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
  * carries the exact commit time its Russian copy last changed).
@@ -156,50 +165,59 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     HUB_JSONLD_AND_VIDEO_STILLS,
     '67eafedaff58',
   ),
-  // 14 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_HERO`, #769) with
-  // buyer-page internal linking ("Other ranges" product-line chips and Buyer Library guides, #779,
-  // `BUYER_PAGE_LINKING_MERGED`) and EN/RU activewear Pakistan sourcing headings/FAQs (#759).
+  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
+  // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
+  // import-duty FAQs, and accessories FAQs across buyer pages (`NON_ACTIVEWEAR_SEO_FAQS`,
+  // 2026-12-15T08:40:27+05:00). Before: `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00,
+  // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
+  // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
+  // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    EXTERNAL_CONTACT_BUYER_MERGED,
-    'fa28ffc825e1',
-    RU_BUYER_PAGE_LINKING,
-    '4371190eed16',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '7e02efc19c83',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    'ccaabadb2e29',
   ),
+  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
+  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
+  // buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`, #779) with #759 EN/RU activewear
+  // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
+  // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    EXTERNAL_CONTACT_BUYER_MERGED,
-    '8f2789489ed7',
-    RU_BUYER_PAGE_LINKING,
-    '211d6490cee6',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    'd744d9d62cdb',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '690c583de620',
   ),
   '/custom-outerwear-manufacturer': page(
-    EXTERNAL_CONTACT_BUYER_MERGED,
-    '40a11ca74a2b',
-    RU_BUYER_PAGE_LINKING,
-    '9733a06209d7',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '744bfbe70eb0',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '24450e39217e',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    EXTERNAL_CONTACT_BUYER_MERGED,
-    '3c52cd83ddde',
-    RU_BUYER_PAGE_LINKING,
-    '63a4cb34f8ad',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    'c4d3f5fc8c14',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '57544659f50e',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    EXTERNAL_CONTACT_BUYER_MERGED,
-    'df4ebbc4fbc1',
-    RU_BUYER_PAGE_LINKING,
-    '8fd634643e3c',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '09c90b182418',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '6a03a01f7663',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    EXTERNAL_CONTACT_BUYER_MERGED,
-    '6136232883f6',
-    RU_BUYER_PAGE_LINKING,
-    '3a2986d2f32d',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    '488a5352bc9e',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '43184fe70279',
   ),
   '/custom-football-kit-manufacturer': page(
-    EXTERNAL_CONTACT_BUYER_MERGED,
-    '77000bff869d',
-    RU_BUYER_PAGE_LINKING,
-    '047cd91c40f5',
+    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
+    'f59f9f7f1d67',
+    NON_ACTIVEWEAR_SEO_FAQS,
+    '9c59894d60af',
   ),
   // 2026-12-15: updated /guides/tech-pack-template title and description to name Excel on /guides
   // cards (EN & RU, TEMPLATE_PREVIEWS). Before: HUB_JSONLD_AND_VIDEO_STILLS
@@ -243,7 +261,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '3261d6a2bd21',
   ),
   '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
-  '/journal': page(TEMPLATE_PREVIEWS, 'b6331e3254c3', RU_LAUNCH, 'fda027631a9d'),
+  // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
+  // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
+  // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
+  '/journal': page('2026-12-15T15:36:09+05:00', '111637677136', RU_LAUNCH, 'fda027631a9d'),
   '/case-studies': page(LANG_TAGGING, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
