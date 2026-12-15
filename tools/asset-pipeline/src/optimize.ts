@@ -219,6 +219,11 @@ export interface OptimizeOptions {
    * Defaults to `Math.min(availableParallelism(), 4)`. Pass `1` for serial execution.
    */
   textureConcurrency?: number | undefined
+  /**
+   * Optional per-job texture probe cache shared across optimize, ink scan, and validation.
+   * When omitted, `buildOptimizeTransforms` creates a local `TextureProbeCache`.
+   */
+  probeCache?: TextureProbeCache | undefined
 }
 
 /**
@@ -553,19 +558,20 @@ export async function buildOptimizeTransforms(
   telemetry: OptimizeTelemetry = {},
 ): Promise<Transform[]> {
   const textureConcurrency = resolveTextureConcurrency(options.textureConcurrency)
-  const probeCache = new TextureProbeCache()
+  const probeCache = options.probeCache ?? new TextureProbeCache()
   const transforms: Transform[] = [
     // FIRST, before dedup merges the duplicate pictures it is there to count: what CLO
     // wrote — duplicate and oversized pictures, thread by both names, flat cloth, print
     // finishes (fix plan Rank 13). Measures, reports, changes nothing.
     censusRawDocument({
       concurrency: textureConcurrency,
+      probeCache,
       onResult: (census) => {
         telemetry.raw = census
       },
     }),
     dedup(),
-    splitSharedSolidTextures({ concurrency: textureConcurrency }),
+    splitSharedSolidTextures({ concurrency: textureConcurrency, probeCache }),
     prune(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
     // Immediately after prune, because prune is what renumbers UV sets — and it
@@ -731,7 +737,7 @@ export async function buildOptimizeTransforms(
   // 640x640 twin (the bib a 2048x1863 normal map) that only a second pass sees.
   transforms.push(
     dedup(),
-    splitSharedSolidTextures({ concurrency: textureConcurrency }),
+    splitSharedSolidTextures({ concurrency: textureConcurrency, probeCache }),
     prune(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
   )
