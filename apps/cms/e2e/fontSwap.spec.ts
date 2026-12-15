@@ -402,12 +402,60 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
   } as const
   const homeAt = async (page: Page, width: number, order: keyof typeof ORDERS) => {
     await installObserver(page)
+    // ⚠️ GATE ON DOMCONTENTLOADED AND THE FIRST FONT'S DELIVERY (2026-12-15).
+    // `instrument-serif` is preloaded in `<head>`, whereas the negative control injects
+    // `"Archivo Variable"` (`archivo-latin-wdth-100-125.woff2`, not preloaded) on
+    // `DOMContentLoaded`. Under CI/multi-worker load (`--workers=6`, 5/6 failed), CSS +
+    // `DOMContentLoaded` took ~700ms, so `instrument-serif`'s 600ms wall-clock timer elapsed
+    // ~518ms before `archivo-latin-wdth` finished — inverting `archivoFirst` into `serifFirst`
+    // (0.000 CLS on Linux). Waiting for `domcontentloaded` and the first family's actual
+    // fulfillment keeps the intended arrival order regardless of server or CPU load.
+    let resolveDomReady!: () => void
+    const domReady = new Promise<void>((resolve) => {
+      resolveDomReady = resolve
+    })
+    page.once('domcontentloaded', () => resolveDomReady())
+    const archivoDone: Promise<void>[] = []
+    const serifDone: Promise<void>[] = []
+    const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
     await page.route(FONT_FILES, async (route) => {
-      const serif = /instrument-serif/.test(route.request().url())
-      await new Promise((resolve) =>
-        setTimeout(resolve, serif ? ORDERS[order].serif : ORDERS[order].archivo),
-      )
-      await route.continue()
+      const url = route.request().url()
+      const serif = /instrument-serif/.test(url)
+      const archivo = /archivo/.test(url)
+      const fetched = route.fetch()
+
+      const fulfill = async () => {
+        await domReady
+        if (order === 'archivoFirst' && serif) {
+          await delay(ORDERS.archivoFirst.archivo)
+          const gap = ORDERS.archivoFirst.serif - ORDERS.archivoFirst.archivo
+          let seen = 0
+          do {
+            seen = archivoDone.length
+            await Promise.all(archivoDone)
+            await delay(gap)
+          } while (seen < archivoDone.length)
+        } else if (order === 'serifFirst' && archivo) {
+          await delay(ORDERS.serifFirst.serif)
+          const gap = ORDERS.serifFirst.archivo - ORDERS.serifFirst.serif
+          let seen = 0
+          do {
+            seen = serifDone.length
+            await Promise.all(serifDone)
+            await delay(gap)
+          } while (seen < serifDone.length)
+        } else {
+          await delay(serif ? ORDERS[order].serif : ORDERS[order].archivo)
+        }
+        const response = await fetched
+        await route.fulfill({ response })
+      }
+
+      const work = fulfill()
+      if (archivo) archivoDone.push(work)
+      if (serif) serifDone.push(work)
+      await work
     })
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')

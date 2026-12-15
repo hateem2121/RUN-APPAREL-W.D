@@ -67,7 +67,7 @@ type Shape = {
 /** A report in the shape the pinned Lighthouse writes, cut to the fields the robot reads. */
 const lhr = ({
   status = 200,
-  version = '13.6.0',
+  version = '13.7.0',
   formFactor = 'mobile',
   scores = {},
   below = [],
@@ -156,7 +156,7 @@ describe('readRun', () => {
     const run = readRun(lhr({ scores: HOME_SCORES, below: HOME_BELOW }))
     expect(run).toMatchObject({
       missing: false,
-      version: '13.6.0',
+      version: '13.7.0',
       status: 200,
       formFactor: 'mobile',
     })
@@ -201,7 +201,7 @@ describe('classifyRun', () => {
 
   it('refuses a report from another Lighthouse', () => {
     expect(classifyRun(readRun(lhr({ version: '12.6.1' }))).kind).toBe('wrong-version')
-    expect(LIGHTHOUSE_VERSION).toBe('13.6.0')
+    expect(LIGHTHOUSE_VERSION).toBe('13.7.0')
   })
 })
 
@@ -891,8 +891,8 @@ describe('a failing median is printed exactly', () => {
 /**
  * GoogleChrome/lighthouse#17148: under phone emulation headless Chrome sometimes withholds the
  * first frame for ~1–2 s, and community A/B tests tie it to two Chrome features, RenderDocument
- * (chrome-launcher already disables it) and TreesInViz. The robot can switch extra features off
- * for an A/B test; nothing is switched off unless asked.
+ * (chrome-launcher disabled it until 1.2.3, shipped with Lighthouse 13.7.0) and TreesInViz. The
+ * robot can switch extra features off for an A/B test; nothing is switched off unless asked.
  */
 describe('a Chrome feature can be switched off for a test, and only then', () => {
   const chromeFlag = (args: string[]) => args.find((arg) => arg.startsWith('--chrome-flags=')) ?? ''
@@ -907,10 +907,10 @@ describe('a Chrome feature can be switched off for a test, and only then', () =>
     }
   })
 
-  it('reads the launcher’s own list, which already holds RenderDocument', () => {
+  it('reads the launcher’s own list of disabled features', () => {
     const list = launcherDisabledFeatures()
-    expect(list).toContain('RenderDocument')
     expect(list).toContain('Translate')
+    expect(list).toContain('OptimizationHints')
   })
 
   /*
