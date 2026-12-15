@@ -644,7 +644,7 @@ const WORDS_CARDS_RU: readonly (readonly [
     '/guides/tech-pack-template',
     '[ Руководство для заказчика ]',
     'Ваш техпакет страница за страницей —',
-    'с бесплатным шаблоном.',
+    'с бесплатным шаблоном в Excel.',
   ],
   [
     '/guides/aql-inspection',

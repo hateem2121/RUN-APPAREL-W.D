@@ -73,8 +73,11 @@ test.describe('More from this category (polish S6)', () => {
     page,
   }) => {
     await open(page, 1280)
-    const section = page.getByRole('region', { name: /More sportswear in 3D/i })
-    await expect(section).toBeVisible()
+    // Check the landmark name via getByRole, then scope card/link queries by class so Firefox 159
+    // (Playwright 1.65.2, firefox-1572) does not re-evaluate the region role engine during
+    // evaluateAll() (which segfaulted the content process on 2026-12-15).
+    await expect(page.getByRole('region', { name: /More sportswear in 3D/i })).toBeVisible()
+    const section = page.locator('section.related')
     const cards = section.locator('.related__card')
     expect(
       await cards.evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href)),

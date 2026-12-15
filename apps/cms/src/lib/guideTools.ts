@@ -75,6 +75,11 @@ const GRAMS_PER_OUNCE_YARD: Fraction = { n: 3390575n, d: 100000n }
 
 export type GsmUnit = 'gsm' | 'oz'
 
+/** Shared secondary CTA copy shown at the bottom of every calculator panel (`GuideTools.tsx`). */
+export const TOOL_CTA_WORDS = {
+  quote: 'Request a quote',
+} as const
+
 export const GSM_WORDS = {
   heading: 'GSM to ounces converter',
   lead: 'Type a fabric weight in either unit to see it in the other.',

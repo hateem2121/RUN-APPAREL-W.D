@@ -166,6 +166,7 @@ export function TemplateDownload({
   const confirmation = useRef<HTMLDivElement>(null)
   const focusErrorId = useRef<string | null>(null)
   const inlineNoticeSeq = useRef(0)
+  const redirectTracked = useRef(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverInvalid, setServerInvalid] = useState<ReadonlySet<string>>(() => new Set())
   const [inlineNotice, setInlineNotice] = useState<{ notice: TemplateNotice; seq: number } | null>(
@@ -185,17 +186,25 @@ export function TemplateDownload({
     if (form.current) form.current.noValidate = true
   }, [])
 
-  // A refused or received post lands on its notice: focus it, and take the code out of the address
-  // after `load` (the contact form's arrival, `InquiryOutcome.tsx`, for the same reasons).
+  // A refused or received post lands on its notice: focus it, queue the key event once when
+  // received (before stripping `?sent=1`, matching `InquiryOutcome.tsx` so late-loading analytics
+  // scripts still receive it), and take the code out of the address after `load`.
   useEffect(() => {
     if (!notice) return
     problem.current?.focus()
+    if (notice.kind === 'ok' && !redirectTracked.current) {
+      redirectTracked.current = true
+      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
+        template,
+        stage: 'requested',
+      })
+    }
     const tidy = () =>
       window.history.replaceState(null, '', `${window.location.pathname}#${TEMPLATE_FORM_ID}`)
     if (document.readyState === 'complete') tidy()
     else window.addEventListener('load', tidy, { once: true })
     return () => window.removeEventListener('load', tidy)
-  }, [notice])
+  }, [notice, template])
 
   // Focus `#template-problem` after an inline server refusal without touching browser history.
   useEffect(() => {

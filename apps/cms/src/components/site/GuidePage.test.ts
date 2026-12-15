@@ -20,6 +20,8 @@ import {
 import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
 import { GUIDES_RU } from '../../lib/guides.ru'
 import { faqTopicTitleRu, GLOSSARY_TITLE_RU, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
+import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../lib/templateCatalog'
+import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import type { ProductCard } from '../../lib/projectPublic'
 import { HALF_COLUMN_SIZES } from './FactoryFigure'
 import {
@@ -29,6 +31,7 @@ import {
   fitLetters,
   garmentPreview,
   GuidePage,
+  guideTemplateId,
   isShortToken,
   isWideTable,
   LinkedWords,
@@ -636,21 +639,25 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
     )
     expect(stacked).toEqual([
       '/guides/sportswear-fabrics-and-weights: The ten fabrics in GSM and ounces per square yard',
+      '/guides/cost-to-start-an-activewear-brand: Inside the Excel workbook (RUN-APPAREL-costing-sheet.xlsx)',
       '/guides/how-soccer-balls-are-made: Match ball and futsal ball limits',
       '/guides/how-soccer-balls-are-made: Ball size by age',
       '/guides/how-to-vet-a-clothing-manufacturer: What to ask for, and where to check it',
+      '/guides/how-to-vet-a-clothing-manufacturer: Inside the Excel workbook (RUN-APPAREL-factory-checklist.xlsx)',
       '/guides/how-to-vet-a-clothing-manufacturer: The schemes side by side',
       '/guides/clothing-labels: What the label must carry, in five markets',
       '/guides/sportswear-fibers: What each fiber brings, and its cost next to polyester',
       '/guides/sportswear-fibers: The same fiber under US and EU names',
       '/guides/yarn-count-and-denier: Cotton count (Ne) in tex, decitex and denier',
       '/guides/yarn-count-and-denier: Denier in decitex and tex',
+      '/guides/sportswear-pattern-making: Inside the Excel workbook (RUN-APPAREL-size-chart-template.xlsx)',
       '/guides/stitch-and-seam-types: Overlock and flatlock seams in published studies',
       '/guides/dyeing-and-color-matching: Fiber, dye class and dye bath',
       '/guides/sportswear-compliance-by-market: Where each rule applies (read 6 November 2026)',
       '/guides/apparel-manufacturing-machinery: Machines on our floor, area by area',
       '/guides/apparel-design-software: Kinds of software, and the files they use',
       '/guides/apparel-manufacturing-technology: Eight changes, what each means for your order, and where we stand',
+      '/guides/tech-pack-template: Inside the Excel workbook (RUN-APPAREL-tech-pack-template.xlsx)',
       // C7 (held): four columns, and a guide's name in the last one is a word of 14 letters.
       '/guides/what-sportswear-buyers-ask: Inquiries that asked about each topic',
     ])
@@ -1047,5 +1054,57 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
     expect(html).not.toContain('guide-mid-cta')
     // Bottom SiteClosing still renders once with Request a sample.
     expect(html.split('href="/contact#inquiry-subject-samples"').length - 1).toBe(1)
+  })
+})
+
+describe('above-the-fold template jump link and calculator quote CTA', () => {
+  const renderIn = (guide: Guide, locale: 'en' | 'ru') =>
+    renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
+
+  it('renders a hero ghost jump link to #template-download on all four template guides (en and ru)', () => {
+    for (const id of TEMPLATE_IDS) {
+      const entry = TEMPLATE_CATALOG[id]
+      const enGuide = guideAt(entry.page)
+      const ruGuide = guideAtRu(entry.page)
+      expect(guideTemplateId(enGuide)).toBe(id)
+      expect(guideTemplateId(ruGuide)).toBe(id)
+
+      const enHtml = renderIn(enGuide, 'en')
+      expect(enHtml).toContain(
+        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#template-download">Jump to the free ${entry.name}<span aria-hidden="true"> ↓</span></a></div>`,
+      )
+
+      const ruHtml = renderIn(ruGuide, 'ru')
+      expect(ruHtml).toContain(
+        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#template-download">Перейти к форме: ${TEMPLATE_NAMES_RU[id]}<span aria-hidden="true"> ↓</span></a></div>`,
+      )
+    }
+  })
+
+  it('omits the template jump link on guides without a download block', () => {
+    const templatePages = new Set(TEMPLATE_IDS.map((id) => TEMPLATE_CATALOG[id].page))
+    for (const guide of GUIDES) {
+      if (templatePages.has(guide.path)) continue
+      expect(guideTemplateId(guide)).toBeNull()
+      const html = renderIn(guide, 'en')
+      expect(html, `${guide.path} should not render template jump link`).not.toContain(
+        'guide-intro__action',
+      )
+    }
+  }, 20_000)
+
+  it('renders a quote ghost CTA inside all four calculator panels', () => {
+    const calculatorGuides = [
+      '/guides/sportswear-fabrics-and-weights',
+      '/guides/shipping-and-import-duties',
+      '/guides/how-soccer-balls-are-made',
+      '/guides/yarn-count-and-denier',
+    ]
+    for (const path of calculatorGuides) {
+      const html = renderIn(guideAt(path), 'en')
+      expect(html, `${path} missing calculator quote CTA`).toContain(
+        '<div class="guide-tool__action"><a class="btn btn--ghost" href="/contact#inquiry-subject-quote">Request a quote</a></div>',
+      )
+    }
   })
 })

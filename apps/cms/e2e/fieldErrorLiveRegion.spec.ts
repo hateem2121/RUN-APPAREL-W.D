@@ -1,5 +1,29 @@
-import { expect, test } from './offlineMedia'
+import { expect, type Page, test } from './offlineMedia'
 import { scriptsHaveRun } from './pageReady'
+
+/** How far the element moves between now and two frames later (0 once it is at rest). */
+const movesInAFrame = (element: Element) =>
+  new Promise<number>((done) => {
+    const top = element.getBoundingClientRect().top
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => done(element.getBoundingClientRect().top - top)),
+    )
+  })
+
+/**
+ * Scroll to a button inside a scroll-driven `site-reveal` section and wait until it stops rising
+ * (24px `translateY(var(--reveal-y))`) before clicking. Without this wait — especially with
+ * `{ force: true }`, which bypasses Playwright's stability check — Chromium can aim at the
+ * pre-reveal midpoint and miss the resting button's bottom edge (CI run 49490478116, same race
+ * documented in `templateDownload.spec.ts` `pressAtRest`).
+ */
+async function pressAtRest(button: ReturnType<Page['locator']>) {
+  await button.scrollIntoViewIfNeeded()
+  await expect
+    .poll(() => button.evaluate(movesInAFrame), { message: 'the button never came to rest' })
+    .toBe(0)
+  await button.click()
+}
 
 /**
  * Accessibility live-region error announcer and post-commit focus verification across the four
@@ -65,8 +89,7 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
     })
 
     const button = page.getByRole('button', { name: 'Request the template' })
-    await button.scrollIntoViewIfNeeded()
-    await button.click({ force: true })
+    await pressAtRest(button)
 
     await expect(page.locator('#template-name')).toBeFocused()
     const snapshot = await page.evaluate(

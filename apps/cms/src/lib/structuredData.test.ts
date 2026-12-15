@@ -720,18 +720,23 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
         expect(data, entry.path).not.toBeNull()
         if (!data) continue
         emittedEn.push(entry.path)
+        const catalogEntry = Object.values(TEMPLATE_CATALOG).find(
+          (item) => item.page === entry.path,
+        )
+        expect(catalogEntry).toBeDefined()
         expect(data['@context']).toBe('https://schema.org')
         expect(data['@type']).toBe('DigitalDocument')
         expect(data.url).toBe(`${SITE_ORIGIN}${entry.path}#${TEMPLATE_FORM_ID}`)
         expect(data.encodingFormat).toBe(
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         )
-        expect(data.isAccessibleForFree).toBe(true)
+        expect('isAccessibleForFree' in data).toBe(false)
+        expect(data.description).toBe(catalogEntry?.description)
+        expect(data.description).not.toBe(entry.description)
+        expect(data.description).toMatch(/email after manual review/i)
         expect(data.publisher).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
         expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}${entry.path}#article` })
-        expect(
-          Object.values(TEMPLATE_CATALOG).some((item) => item.fileName === data.alternateName),
-        ).toBe(true)
+        expect(data.alternateName).toBe(catalogEntry?.fileName)
         expect('inLanguage' in data).toBe(false)
       } else {
         expect(data, entry.path).toBeNull()
@@ -744,38 +749,70 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
       if (TEMPLATE_PATHS.includes(entry.path as (typeof TEMPLATE_PATHS)[number])) {
         expect(data, `ru ${entry.path}`).not.toBeNull()
         if (!data) continue
+        const catalogEntry = Object.values(TEMPLATE_CATALOG).find(
+          (item) => item.page === entry.path,
+        )
+        expect(catalogEntry).toBeDefined()
         expect(data['@type']).toBe('DigitalDocument')
         expect(data.inLanguage).toBe('ru')
         expect(data.url).toBe(`${SITE_ORIGIN}/ru${entry.path}#${TEMPLATE_FORM_ID}`)
         expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru${entry.path}#article` })
         expect(data.name).toMatch(/[А-Яа-яЁё]/)
+        expect('isAccessibleForFree' in data).toBe(false)
+        expect(data.description).toBe(catalogEntry?.descriptionRu)
+        expect(data.description).not.toBe(entry.description)
+        expect(data.description).toMatch(/после ручной проверки/i)
       } else {
         expect(data, `ru ${entry.path}`).toBeNull()
       }
     }
   })
 
-  // NEGATIVE CONTROL: a helper that checks every qualifying guide catches a missing node.
-  it('flags a qualifying guide if its WebApplication or DigitalDocument node is omitted (negative control)', () => {
-    const missingSchemas = (omitToolPath?: string, omitTemplatePath?: string): string[] => {
-      const missing: string[] = []
+  // NEGATIVE CONTROL: a helper that checks every qualifying guide catches a missing node,
+  // a contradictory isAccessibleForFree claim, or a fallback to guide.description.
+  it('flags a qualifying guide if its WebApplication or DigitalDocument node is omitted or misaligned (negative control)', () => {
+    const schemaProblems = (opts?: {
+      omitToolPath?: string
+      omitTemplatePath?: string
+      plantFreeClaimPath?: string
+      plantGuideDescPath?: string
+    }): string[] => {
+      const problems: string[] = []
       for (const entry of GUIDES) {
         const hasTool = entry.sections.some((s) => s.blocks.some((b) => b.kind === 'tool'))
         const hasDownload = entry.sections.some((s) => s.blocks.some((b) => b.kind === 'download'))
-        const toolNode = entry.path === omitToolPath ? null : guideToolJsonLd(entry)
-        const templateNode = entry.path === omitTemplatePath ? null : guideTemplateJsonLd(entry)
-        if (hasTool && toolNode?.['@type'] !== 'WebApplication') missing.push(`tool:${entry.path}`)
-        if (hasDownload && templateNode?.['@type'] !== 'DigitalDocument')
-          missing.push(`template:${entry.path}`)
+        const toolNode = entry.path === opts?.omitToolPath ? null : guideToolJsonLd(entry)
+        let templateNode = entry.path === opts?.omitTemplatePath ? null : guideTemplateJsonLd(entry)
+        if (templateNode && entry.path === opts?.plantFreeClaimPath) {
+          templateNode = { ...templateNode, isAccessibleForFree: true } as typeof templateNode
+        }
+        if (templateNode && entry.path === opts?.plantGuideDescPath) {
+          templateNode = { ...templateNode, description: entry.description }
+        }
+        if (hasTool && toolNode?.['@type'] !== 'WebApplication') problems.push(`tool:${entry.path}`)
+        if (hasDownload) {
+          if (templateNode?.['@type'] !== 'DigitalDocument') {
+            problems.push(`template:${entry.path}`)
+          } else {
+            if ('isAccessibleForFree' in templateNode) problems.push(`free:${entry.path}`)
+            if (templateNode.description === entry.description) problems.push(`desc:${entry.path}`)
+          }
+        }
       }
-      return missing
+      return problems
     }
-    expect(missingSchemas()).toEqual([])
-    expect(missingSchemas('/guides/yarn-count-and-denier')).toEqual([
+    expect(schemaProblems()).toEqual([])
+    expect(schemaProblems({ omitToolPath: '/guides/yarn-count-and-denier' })).toEqual([
       'tool:/guides/yarn-count-and-denier',
     ])
-    expect(missingSchemas(undefined, '/guides/tech-pack-template')).toEqual([
+    expect(schemaProblems({ omitTemplatePath: '/guides/tech-pack-template' })).toEqual([
       'template:/guides/tech-pack-template',
+    ])
+    expect(schemaProblems({ plantFreeClaimPath: '/guides/tech-pack-template' })).toEqual([
+      'free:/guides/tech-pack-template',
+    ])
+    expect(schemaProblems({ plantGuideDescPath: '/guides/tech-pack-template' })).toEqual([
+      'desc:/guides/tech-pack-template',
     ])
   })
 })

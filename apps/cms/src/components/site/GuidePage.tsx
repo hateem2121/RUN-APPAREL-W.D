@@ -41,7 +41,9 @@ import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
-import type { TemplateNotice } from '../../lib/templateDownload'
+import { TEMPLATE_CATALOG, type TemplateId } from '../../lib/templateCatalog'
+import { TEMPLATE_FORM_ID, type TemplateNotice } from '../../lib/templateDownload'
+import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import {
   guideArticleJsonLd,
   guideBreadcrumbJsonLd,
@@ -895,6 +897,14 @@ function GuideMidCta({ locale }: { locale: Locale }) {
   )
 }
 
+/** The free template offered by a guide, if any (mirrors `guideTemplateJsonLd`). */
+export function guideTemplateId(guide: Guide): TemplateId | null {
+  const download = guide.sections
+    .flatMap((section) => section.blocks)
+    .find((block): block is { kind: 'download'; template: TemplateId } => block.kind === 'download')
+  return download ? download.template : null
+}
+
 /**
  * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
  * 3D, printing and fabrics guides' routes read it); without it those are simply not drawn.
@@ -925,6 +935,7 @@ export function GuidePage({
   const legalDate = guideLegalDate(guide)
   const toolJsonLd = guideToolJsonLd(guide, locale)
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
+  const templateId = guideTemplateId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
   // "On this page": every section, then the sources where the guide has them.
   const parts: PageSection[] = [
@@ -973,6 +984,16 @@ export function GuidePage({
           <div className="guide-intro">
             <p className="site-lede site-lede--guide">{guide.lede}</p>
             <Byline path={guide.path} reviewed={guide.reviewed} locale={locale} />
+            {templateId ? (
+              <div className="guide-intro__action">
+                <a className="btn btn--ghost" href={`#${TEMPLATE_FORM_ID}`}>
+                  {locale === 'ru'
+                    ? `Перейти к форме: ${TEMPLATE_NAMES_RU[templateId]}`
+                    : `Jump to the free ${TEMPLATE_CATALOG[templateId].name}`}
+                  <span aria-hidden="true"> ↓</span>
+                </a>
+              </div>
+            ) : null}
             <OnThisPage sections={parts} locale={locale} className="guide-toc" />
           </div>
         </div>

@@ -103,6 +103,13 @@ const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
 
 /**
+ * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
+ * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
+ * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
+ */
+const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
+
+/**
  * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
  * /faq/* topics, /glossary, and FamilyLanding.tsx's "Other ranges" bar, plus Buyer Library guides
  * on the 5 family buyer pages. Measured `Asia/Karachi` time from `date`. Replaced the last uses of
@@ -212,17 +219,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     NON_ACTIVEWEAR_SEO_FAQS,
     '9c59894d60af',
   ),
-  // 2026-12-14: merged hub JSON-LD on /guides (HUB_JSONLD_AND_VIDEO_STILLS) with
-  // fabric-and-garment-testing, yarn-count-and-denier, and how-soccer-balls-are-made
-  // descriptions updated on /guides cards (TOP_GUIDES_SNIPPETS, 2026-12-14T08:40:37+05:00);
-  // before: GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES
+  // 2026-12-15: updated /guides/tech-pack-template title and description to name Excel on /guides
+  // cards (EN & RU, TEMPLATE_PREVIEWS). Before: HUB_JSONLD_AND_VIDEO_STILLS
+  // (2026-12-14T16:52:48+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00),
+  // GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES
   // (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '77919d086e16',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '02f77fafa33b',
-  ),
+  '/guides': page(TEMPLATE_PREVIEWS, 'e7d881583d46', TEMPLATE_PREVIEWS, 'ebb7e36adba1'),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
@@ -259,25 +261,31 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '3261d6a2bd21',
   ),
   '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
-  '/journal': page(NON_ACTIVEWEAR_SEO_FAQS, 'e02936f8ed1f', RU_LAUNCH, 'fda027631a9d'),
+  // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
+  // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
+  // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
+  '/journal': page('2026-12-15T15:36:09+05:00', '111637677136', RU_LAUNCH, 'fda027631a9d'),
   '/case-studies': page(LANG_TAGGING, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
-  // with `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741, 2026-12-14T08:40:50+05:00;
-  // prior merges 2026-12-14T18:05:31+05:00, 2026-12-14T19:53:31+05:00), shared FieldError
-  // live-region slots in ContactPage (#770, WCAG 2.2 SC 4.1.3 / ARIA19, 2026-12-14T18:06:04+05:00;
-  // prior 2026-12-14T08:42:50+05:00), and allowlisted `#inquiry-family-*` category context on
-  // /contact (#732, `INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00); measured Asia/Karachi time
-  // from `date`. Before: new-tab WhatsApp links (#729), `data-contact-place` (#683), mobile
-  // inquiry top bar (#721), derived input attributes (#684), WhatsApp link beside Send,
-  // MINIMUM_SITEWIDE, SUBJECT_LINKS, PARSER_FINGERPRINT, "What happens next", required phone,
-  // wide AVIF hero, and one phone number.
-  // Russian /contact updated on 14 Dec 2026 (#741, commit 8c96fe9a, pageDescriptions.ru.ts);
-  // before: #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00) and RU_SEO_TITLES (2026-12-12T17:55:30+00:00).
+  // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
+  // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,
+  // 2026-12-14T08:40:50+05:00; prior merges 2026-12-14T18:05:31+05:00, 2026-12-14T19:53:31+05:00),
+  // shared FieldError live-region slots in ContactPage (#770, WCAG 2.2 SC 4.1.3 / ARIA19,
+  // 2026-12-14T18:06:04+05:00; prior 2026-12-14T08:42:50+05:00), and allowlisted `#inquiry-family-*`
+  // category context on /contact (#732, `INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00);
+  // measured Asia/Karachi time from `date`. Before: new-tab WhatsApp links (#729),
+  // `data-contact-place` (#683), mobile inquiry top bar (#721), derived input attributes (#684),
+  // WhatsApp link beside Send, MINIMUM_SITEWIDE, SUBJECT_LINKS, PARSER_FINGERPRINT,
+  // "What happens next", required phone, wide AVIF hero, and one phone number.
+  // Russian /contact updated on 14 Dec 2026 (merged BreadcrumbList with localized garment banner
+  // colour framing and FilePicker "Файлы" label); before: #741 (commit 8c96fe9a,
+  // pageDescriptions.ru.ts), #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00), and RU_SEO_TITLES
+  // (2026-12-12T17:55:30+00:00).
   '/contact': page(
-    '2026-12-14T22:27:52+05:00',
-    'c5c12f62c122',
-    '2026-12-14T22:27:52+05:00',
-    'f3e7972202b9',
+    '2026-12-15T10:35:51+05:00',
+    'e00b92d40069',
+    '2026-12-15T10:35:51+05:00',
+    '7f4048b63c14',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

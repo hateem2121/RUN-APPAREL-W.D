@@ -2605,6 +2605,30 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'Free costing sheet. A spreadsheet to set out what moves the price of one piece, your landed cost, and quotes at several quantities. It holds no prices: each comes from your written quote. Each request is read by our team, and if it is approved, the template comes by email.',
           },
+          {
+            kind: 'table',
+            caption: 'Inside the Excel workbook (RUN-APPAREL-costing-sheet.xlsx)',
+            columns: ['Sheet', 'Key columns included', 'Rows'],
+            rows: [
+              [
+                '1. Cover',
+                'Brand, Style name and number, Quantity, Price term, Currency, Destination country',
+                '7 fields',
+              ],
+              ['2. One piece', 'What, Your choice, From the quote, Notes', '5 cost drivers'],
+              [
+                '3. Landed cost',
+                'Part, In our price?, For the order, Per piece, Where the figure comes from',
+                '5 parts + SUM',
+              ],
+              [
+                '4. Quantities compared',
+                'Quantity, Price per piece, Sample time, Delivery date, Price term, Notes',
+                '4 rows',
+              ],
+              ['5. Revision log', 'Revision, Date, Change, Made by', '20 rows'],
+            ],
+          },
           { kind: 'download', template: 'costing-sheet' },
         ],
       },
