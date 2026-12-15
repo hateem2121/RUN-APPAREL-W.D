@@ -1033,6 +1033,126 @@
   }
 }
 
+/*
+ * Cross-guide free template callout (`GuideTemplateCallout` in GuidePage.tsx): compact Paper & Ink
+ * panel shown below the hero on the 26 non-template guides, linking to the topic's recommended
+ * workbook via `.btn--ghost` (preserving CT-08 primary CTA budget).
+ */
+.guide-template-callout {
+  padding-block: 0;
+}
+
+.guide-template-callout__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.guide-template-callout__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.guide-template-callout__title {
+  margin: 0;
+}
+
+.guide-template-callout__summary {
+  margin: 0;
+  max-width: 29em;
+}
+
+.guide-template-callout__action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .guide-template-callout__panel {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .guide-template-callout__action {
+    flex-shrink: 0;
+  }
+}
+
+/* ------------------------------------------------ the free templates shelf (/guides) */
+
+.template-shelf__head {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 24px;
+}
+
+.template-shelf__intro {
+  margin: 0;
+  max-width: 29em;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .template-shelf__head {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 24px;
+    align-items: end;
+  }
+}
+
+.template-shelf__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .template-shelf__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .template-shelf__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.template-shelf__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: none;
+  padding: 20px;
+}
+
+.template-shelf__card .product-card__desc {
+  max-width: 29em;
+}
+
+.template-shelf__action {
+  margin-block-start: auto;
+  width: 100%;
+}
+
+/* Quiet mono indicator on the four guides that include a free template form (`GuideCard.tsx`). */
+.guide-card__tag {
+  align-self: flex-start;
+  margin: 0;
+}
+
 /* ------------------------------------------------ the guides index (VA-47) */
 
 /*

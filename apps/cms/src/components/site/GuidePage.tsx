@@ -42,6 +42,7 @@ import type { Locale } from '../../lib/locale'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
 import { TEMPLATE_CATALOG, type TemplateId } from '../../lib/templateCatalog'
+import { recommendedTemplateFor } from '../../lib/guideTopics'
 import { TEMPLATE_FORM_ID, type TemplateNotice } from '../../lib/templateDownload'
 import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import {
@@ -906,6 +907,39 @@ export function guideTemplateId(guide: Guide): TemplateId | null {
 }
 
 /**
+ * Compact Paper & Ink cross-guide template callout rendered on the 26 buyer guides that do not
+ * embed a template form directly (`guideTemplateId(guide) === null`). Links to the most relevant
+ * workbook's `#template-download` form via `.btn--ghost` so each viewport keeps at most one
+ * primary button (`e2e/copy.spec.ts`, CT-08).
+ */
+function GuideTemplateCallout({ templateId, locale }: { templateId: TemplateId; locale: Locale }) {
+  const entry = TEMPLATE_CATALOG[templateId]
+  const ru = locale === 'ru'
+  const title = ru ? entry.titleRu : entry.title
+  const summary = ru ? entry.summaryRu : entry.summary
+  return (
+    <section className="site-section guide-template-callout" data-site-reveal>
+      <div className="site-container">
+        <div className="guide-template-callout__panel">
+          <div className="guide-template-callout__copy">
+            <p className="label">{t(locale, '[ Free template ]')}</p>
+            <p className="product-card__name guide-template-callout__title">{title}</p>
+            <p className="product-card__desc guide-template-callout__summary">{summary}</p>
+          </div>
+          <div className="guide-template-callout__action">
+            <Link className="btn btn--ghost" href={`${entry.page}#${TEMPLATE_FORM_ID}`}>
+              {t(locale, 'Request the free template')}
+              <span className="visually-hidden">: {title}</span>
+              <span aria-hidden="true"> →</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
  * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
  * 3D, printing and fabrics guides' routes read it); without it those are simply not drawn.
  */
@@ -936,6 +970,7 @@ export function GuidePage({
   const toolJsonLd = guideToolJsonLd(guide, locale)
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
   const templateId = guideTemplateId(guide)
+  const recommendedTemplateId = templateId ? null : recommendedTemplateFor(guide.path)
   const midAfter = midGuideAfterIndex(guide.sections.length)
   // "On this page": every section, then the sources where the guide has them.
   const parts: PageSection[] = [
@@ -998,6 +1033,10 @@ export function GuidePage({
           </div>
         </div>
       </section>
+
+      {recommendedTemplateId ? (
+        <GuideTemplateCallout templateId={recommendedTemplateId} locale={locale} />
+      ) : null}
 
       {/* Each section's heading on the left and its words on the right from 900px (`.spread`,
           polish D1): the words keep their 50ch measure, and the heading fills the half beside them.

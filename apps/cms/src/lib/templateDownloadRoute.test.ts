@@ -15,13 +15,17 @@ import { __resetTemplateDownloadRate } from './templateDownloadRate'
  * refusal or the thanks to another guide, or an email that does not say which template was asked for.
  */
 
-const payload = vi.hoisted(() => ({
-  create: vi.fn(),
-  update: vi.fn(),
-  findGlobal: vi.fn(),
+const { payload, getCloudflareContext } = vi.hoisted(() => ({
+  payload: {
+    create: vi.fn(),
+    update: vi.fn(),
+    findGlobal: vi.fn(),
+  },
+  getCloudflareContext: vi.fn(),
 }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => payload) }))
+vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
 
 const fetchMock = vi.fn()
 
@@ -89,6 +93,7 @@ const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
 
 beforeEach(() => {
   __resetTemplateDownloadRate()
+  getCloudflareContext.mockReset().mockRejectedValue(new Error('no cloudflare context'))
   payload.create.mockReset().mockResolvedValue({ id: 31 })
   payload.update.mockReset().mockResolvedValue({})
   payload.findGlobal.mockReset().mockResolvedValue({ email: 'inquiry@example.com' })
@@ -203,4 +208,47 @@ it('one rate limit covers every template, so a bot gets no fresh allowance on an
   for (const c of CASES) {
     expect((await send(c, GOOD, from)).headers.get('location')).toContain('?error=too-many')
   }
+})
+
+it('returns confirmation immediately via ctx.waitUntil while Resend delivery is still pending', async () => {
+  const pending: Promise<unknown>[] = []
+  getCloudflareContext.mockResolvedValue({
+    ctx: { waitUntil: (promise: Promise<unknown>) => pending.push(promise) },
+  })
+  let resolveFetch!: (res: Response) => void
+  fetchMock.mockImplementationOnce(
+    () =>
+      new Promise<Response>((resolve) => {
+        resolveFetch = resolve
+      }),
+  )
+
+  const c = CASES[0] as Case
+  const res = await send(c, GOOD, { 'x-form-progress': '1' })
+  expect(res.status).toBe(200)
+  expect(await res.json()).toEqual({
+    to: `${TEMPLATE_CATALOG[c.template].page}?sent=1#template-problem`,
+  })
+
+  // Row was saved synchronously, response returned before Resend finished, and background work was scheduled.
+  expect(rowsOf('template-downloads')).toHaveLength(1)
+  expect(pending).toHaveLength(1)
+  expect(payload.update).not.toHaveBeenCalled()
+
+  resolveFetch(new Response('{}', { status: 200 }))
+  await Promise.all(pending)
+
+  expect(payload.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      collection: 'template-downloads',
+      id: 31,
+      data: { notified: true },
+    }),
+  )
+  expect(rowsOf('events')).toHaveLength(1)
+  expect(rowsOf('events')[0]?.[0].data).toEqual({
+    type: 'analytics',
+    event: 'template_download',
+    placement: TEMPLATE_CATALOG[c.template].placement,
+  })
 })

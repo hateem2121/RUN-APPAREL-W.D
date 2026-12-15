@@ -1,4 +1,5 @@
 import { type Guide, GUIDES } from './guides'
+import { recommendedTemplateForGuide, type TemplateId } from './templateCatalog'
 
 /**
  * The guides index in five groups (owner, 28 Nov 2026: "Group, those 5 names").
@@ -87,4 +88,9 @@ export function topicId(name: string): string {
     .toLowerCase()
     .replace(/[^a-z]+/g, '-')
     .replace(/^-|-$/g, '')}`
+}
+
+/** Deterministic free template recommendation for any buyer guide path, from its `GUIDE_TOPICS` group. */
+export function recommendedTemplateFor(path: string): TemplateId {
+  return recommendedTemplateForGuide(path, GUIDE_TOPICS)
 }

@@ -2,7 +2,7 @@ import config from '@payload-config'
 import type { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import { formResult } from './formResult'
-import { annotate, clientAddress, sendNotification } from './formSubmission'
+import { annotate, clientAddress, runInBackground, sendNotification } from './formSubmission'
 import { inquiryRecipient, isHoneypotTripped, LOOKS_LIKE_EMAIL } from './inquiry'
 import { ruPath } from './locale'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
@@ -137,44 +137,61 @@ export function templateDownloadPost(
       return refused(request, '?error=storage', russian)
     }
 
-    // The notice: inquiry@ (the address the site shows) and the owner. Never fails the download.
-    const settings = await getPayload({ config })
-      .then((p) => p.findGlobal({ slug: 'site-settings', depth: 0 }))
-      .catch(() => null)
-    const adminUrl = templateDownloadAdminUrl(id)
-    const outcome = await sendNotification({
-      fromName: 'RUN APPAREL website',
-      to: [inquiryRecipient(settings as Record<string, unknown> | null), ...ownerCopy()],
-      // Reply answers the person who downloaded it, as the contact form's notice does.
-      replyTo: value.email,
-      subject: templateDownloadSubject(value),
-      text: formatTemplateDownloadEmail(
-        value,
-        receivedAt,
-        adminUrl,
-        russian ? 'ru' : 'en',
-        template,
-      ),
-    })
-    if (!outcome.notified)
-      console.error('[template-download] stored but not notified:', outcome.notifyError)
-    await annotate(
-      'template-downloads',
-      id,
-      outcome.notified ? { notified: true } : { notified: false, notifyError: outcome.notifyError },
-    )
+    // Post-save work (team email + row annotation + anonymous analytics event) runs concurrently
+    // inside `ctx.waitUntil` on Cloudflare Workers so Resend latency never stalls the buyer's
+    // confirmation response, and is awaited inline in Vitest / `next start` (`formSubmission.ts`).
+    await runInBackground(async () => {
+      const notifyTeam = async (): Promise<void> => {
+        try {
+          // The notice: inquiry@ (the address the site shows) and the owner. Never fails the download.
+          const settings = await getPayload({ config })
+            .then((p) => p.findGlobal({ slug: 'site-settings', depth: 0 }))
+            .catch(() => null)
+          const adminUrl = templateDownloadAdminUrl(id)
+          const outcome = await sendNotification({
+            fromName: 'RUN APPAREL website',
+            to: [inquiryRecipient(settings as Record<string, unknown> | null), ...ownerCopy()],
+            // Reply answers the person who downloaded it, as the contact form's notice does.
+            replyTo: value.email,
+            subject: templateDownloadSubject(value),
+            text: formatTemplateDownloadEmail(
+              value,
+              receivedAt,
+              adminUrl,
+              russian ? 'ru' : 'en',
+              template,
+            ),
+          })
+          if (!outcome.notified)
+            console.error('[template-download] stored but not notified:', outcome.notifyError)
+          await annotate(
+            'template-downloads',
+            id,
+            outcome.notified
+              ? { notified: true }
+              : { notified: false, notifyError: outcome.notifyError },
+          )
+        } catch (err) {
+          console.error('[template-download] stored but not notified:', err)
+        }
+      }
 
-    // Counted where every form is counted, with no personal data (audit FA-I-16).
-    try {
-      const payload = await getPayload({ config })
-      await payload.create({
-        collection: 'events',
-        data: { type: 'analytics', event: 'template_download', placement: entry.placement },
-        overrideAccess: true,
-      })
-    } catch (err) {
-      console.error('[template-download] stored but not counted:', err)
-    }
+      const recordCount = async (): Promise<void> => {
+        // Counted where every form is counted, with no personal data (audit FA-I-16).
+        try {
+          const payload = await getPayload({ config })
+          await payload.create({
+            collection: 'events',
+            data: { type: 'analytics', event: 'template_download', placement: entry.placement },
+            overrideAccess: true,
+          })
+        } catch (err) {
+          console.error('[template-download] stored but not counted:', err)
+        }
+      }
+
+      await Promise.allSettled([notifyTeam(), recordCount()])
+    })
 
     return received(request, russian)
   }
