@@ -81,7 +81,7 @@ describe('applyDecalDepthBias', () => {
       rejected: 0,
       pending: 0,
       targets: 0,
-      updated: 0,
+      changed: 0,
       unreachable: 0,
     })
   })
@@ -360,30 +360,58 @@ describe('overlay bias — a printed OPAQUE layer flagged by the pipeline', () =
     }
   })
 
-  it('IS IDEMPOTENT — re-running on every colourway swap must not deepen the bias or re-dirty needsUpdate', () => {
+  it('IS IDEMPOTENT — re-running on every colourway swap must not deepen the bias or invalidate unchanged materials', () => {
     // This runs on `load` AND on every `variant-applied`. Anything that ADDED to the
     // current value would grow without bound as the visitor browses colourways, until a
-    // far-side decal bled through the front of the garment. Re-running on an already-biased
-    // material must also leave `needsUpdate` false and report `updated: 0` so three.js does
-    // not re-dirty materials on every colourway switch.
+    // far-side decal bled through the front of the garment. Setting `needsUpdate = true`
+    // unconditionally on already-biased materials also forces redundant shader validation.
     const graphic = target(0, flag())
-    const first = applyDecalDepthBias([{ name: 'Material_Graphic' }], () => graphic)
-    expect(first.updated).toBe(1)
-    expect(first.targets).toBe(1)
+    const cutout = target(0.5)
+    const first = applyDecalDepthBias([{ name: 'Material_Graphic' }, { name: 'RUN LOGO' }], (m) =>
+      m.name === 'Material_Graphic' ? graphic : cutout,
+    )
+    expect(first.changed).toBe(2)
+    expect(first.targets).toBe(2)
+    expect(first.biased).toEqual(['Material_Graphic', 'RUN LOGO'])
     expect(graphic.needsUpdate).toBe(true)
+    expect(cutout.needsUpdate).toBe(true)
 
-    // Simulate three.js clearing needsUpdate after rendering the frame.
+    // Simulate three.js consuming the update flag before the next colourway tap.
     graphic.needsUpdate = false
-    for (let i = 0; i < 4; i++) {
-      const repeat = applyDecalDepthBias([{ name: 'Material_Graphic' }], () => graphic)
-      expect(repeat.updated).toBe(0)
-      expect(repeat.targets).toBe(1)
-      expect(repeat.biased).toEqual(['Material_Graphic'])
-      expect(repeat.overlays).toEqual(['Material_Graphic'])
-      expect(graphic.needsUpdate).toBe(false)
-    }
+    cutout.needsUpdate = false
+
+    const second = applyDecalDepthBias([{ name: 'Material_Graphic' }, { name: 'RUN LOGO' }], (m) =>
+      m.name === 'Material_Graphic' ? graphic : cutout,
+    )
+    expect(second.changed).toBe(0)
+    expect(second.targets).toBe(2)
+    expect(second.biased).toEqual(['Material_Graphic', 'RUN LOGO'])
+    expect(second.overlays).toEqual(['Material_Graphic'])
+    expect(graphic.needsUpdate).toBe(false)
+    expect(cutout.needsUpdate).toBe(false)
     expect(graphic.polygonOffsetFactor).toBe(-8)
     expect(graphic.polygonOffsetUnits).toBe(-8)
+  })
+
+  it('reports changed only for newly loaded materials on a subsequent variant-applied pass', () => {
+    const firstDecal = target(0.5)
+    const secondDecal = target(0.5)
+    const first = applyDecalDepthBias([{ name: 'First', isLoaded: true }], () => firstDecal)
+    expect(first.changed).toBe(1)
+    firstDecal.needsUpdate = false
+
+    const second = applyDecalDepthBias(
+      [
+        { name: 'First', isLoaded: true },
+        { name: 'Second', isLoaded: true },
+      ],
+      (m) => (m.name === 'First' ? firstDecal : secondDecal),
+    )
+    expect(second.changed).toBe(1)
+    expect(second.targets).toBe(2)
+    expect(second.biased).toEqual(['First', 'Second'])
+    expect(firstDecal.needsUpdate).toBe(false)
+    expect(secondDecal.needsUpdate).toBe(true)
   })
 
   it('keeps the cut-out repair working alongside it, as a separate mechanism', () => {
@@ -420,7 +448,7 @@ describe('overlay bias — a printed OPAQUE layer flagged by the pipeline', () =
     expect(second.overlays).toEqual(['Material_Graphic_330411', 'Material_Graphic_331044'])
     expect(second.pending).toBe(0)
     expect(second.targets).toBe(2)
-    expect(second.updated).toBe(1)
+    expect(second.changed).toBe(1)
   })
 })
 

@@ -106,11 +106,11 @@ export interface DepthBiasResult {
    */
   targets: number
   /**
-   * three.js materials whose polygon offset properties actually changed on this pass.
-   * Subsequent `variant-applied` passes skip already-biased materials so `needsUpdate`
-   * and `askForFrame` only fire when a newly loaded colourway introduces un-biased decals.
+   * three.js materials whose polygonOffset properties actually changed on this pass.
+   * Zero on repeat `variant-applied` passes for already-biased materials so callers
+   * skip redundant shader invalidation and frame requests.
    */
-  updated: number
+  changed: number
   /**
    * Materials that ARE loaded and still have no backing material. A real fault.
    *
@@ -221,7 +221,7 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
     rejected: 0,
     pending: 0,
     targets: 0,
-    updated: 0,
+    changed: 0,
     unreachable: 0,
   }
 
@@ -275,20 +275,20 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
       // Assignment, never accumulation — this runs again on every `variant-applied`, so
       // anything that ADDED to the current value would deepen the bias each colourway
       // switch until a far-side decal bled through the front of the garment.
-      // Skip writing and dirtying `needsUpdate` when the target values already match so
-      // repeat colourway switches do not trigger redundant shader/state updates.
-      const factor = overlay ? overlay.factor : OFFSET_FACTOR
-      const units = overlay ? overlay.units : OFFSET_UNITS
+      // Guard `needsUpdate`: setting it unconditionally forces three.js to revalidate
+      // shaders on every colourway tap even when every material is already biased.
+      const nextFactor = overlay ? overlay.factor : OFFSET_FACTOR
+      const nextUnits = overlay ? overlay.units : OFFSET_UNITS
       if (
         backing.polygonOffset !== true ||
-        backing.polygonOffsetFactor !== factor ||
-        backing.polygonOffsetUnits !== units
+        backing.polygonOffsetFactor !== nextFactor ||
+        backing.polygonOffsetUnits !== nextUnits
       ) {
         backing.polygonOffset = true
-        backing.polygonOffsetFactor = factor
-        backing.polygonOffsetUnits = units
+        backing.polygonOffsetFactor = nextFactor
+        backing.polygonOffsetUnits = nextUnits
         backing.needsUpdate = true
-        result.updated++
+        result.changed++
       }
       result.targets++
       wrapperBiased = true

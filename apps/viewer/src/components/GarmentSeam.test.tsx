@@ -164,12 +164,18 @@ describe('GarmentSeam frame batching and memoization', () => {
     })
   }
 
-  it('coalesces rapid fraction updates into one animation frame draw', () => {
-    renderSeam({ fraction: 0.1 })
-    act(() => {
+  const flushOnload = async () => {
+    await act(async () => {
       images[0]?.onload?.()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    // Initial layout draws synchronously once when the poster image finishes loading.
+  }
+
+  it('coalesces rapid fraction updates into one animation frame draw', async () => {
+    renderSeam({ fraction: 0.1 })
+    await flushOnload()
+    // Initial layout draws once after the yielded poster image setup completes.
     expect(mainCtx.clearRect).toHaveBeenCalledTimes(1)
     mainCtx.clearRect.mockClear()
 
@@ -185,11 +191,48 @@ describe('GarmentSeam frame batching and memoization', () => {
     expect(mainCtx.clearRect).toHaveBeenCalledTimes(1)
   })
 
-  it('cancels a queued draw frame when done becomes true', () => {
-    renderSeam({ fraction: 0.2, reduceMotion: true })
+  it('yields via scheduler.yield before getImageData and between traceContour and layOut', async () => {
+    const yieldSpy = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('scheduler', { yield: yieldSpy })
+
+    renderSeam({ fraction: 0.1 })
+    await act(async () => {
+      images[0]?.onload?.()
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(yieldSpy).toHaveBeenCalledTimes(2)
+    expect(mainCtx.clearRect).toHaveBeenCalledTimes(1)
+  })
+
+  it('aborts contour layout if unmounted while yielded', async () => {
+    let resumeYield: (() => void) | null = null
+    vi.stubGlobal('scheduler', {
+      yield: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resumeYield = resolve
+          }),
+      ),
+    })
+
+    renderSeam({ fraction: 0.1 })
     act(() => {
       images[0]?.onload?.()
     })
+    act(() => root.unmount())
+    await act(async () => {
+      resumeYield?.()
+      await Promise.resolve()
+    })
+    expect(mainCtx.clearRect).not.toHaveBeenCalled()
+  })
+
+  it('cancels a queued draw frame when done becomes true', async () => {
+    renderSeam({ fraction: 0.2, reduceMotion: true })
+    await flushOnload()
     mainCtx.clearRect.mockClear()
     mainCtx.fill.mockClear()
 
@@ -205,11 +248,9 @@ describe('GarmentSeam frame batching and memoization', () => {
     expect(mainCtx.fill).not.toHaveBeenCalled()
   })
 
-  it('cancels a queued draw frame on unmount', () => {
+  it('cancels a queued draw frame on unmount', async () => {
     renderSeam({ fraction: 0.2 })
-    act(() => {
-      images[0]?.onload?.()
-    })
+    await flushOnload()
     renderSeam({ fraction: 0.5 })
     const queuedId = [...rafCallbacks.keys()][0]
     expect(queuedId).toBeDefined()
