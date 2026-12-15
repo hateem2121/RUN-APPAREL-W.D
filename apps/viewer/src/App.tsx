@@ -94,6 +94,14 @@ const PAGE_TOP_ID = 'viewer-top'
 /** The page's own retired-colour notice, when the CMS has none (the words are in lib/words.ts). */
 const retiredFallback = () => words().retiredNotice
 
+const MemoConsentBanner = memo(ConsentBanner)
+const MemoContactClicks = memo(ContactClicks)
+const MemoLanguageNote = memo(LanguageNote)
+const MemoGarmentTrail = memo(GarmentTrail)
+const MemoProductFilm = memo(ProductFilm)
+const MemoCustomisationSection = memo(CustomisationSection)
+const MemoRelatedGarments = memo(RelatedGarments)
+
 /*
  * ⚠️ THE FOOTER AND ITS STYLESHEETS LOAD LAZILY AS ONE CACHED CHUNK.
  * Keeping `footer.css` and `footer-prompt.css` out of `main.tsx` drops ~9,000 B raw (~2.3 KB gzip)
@@ -110,14 +118,6 @@ const loadFooter = () => {
   return footerModule
 }
 const LazyFooter = lazy(() => loadFooter().then((m) => ({ default: m.Footer })))
-
-const MemoConsentBanner = memo(ConsentBanner)
-const MemoContactClicks = memo(ContactClicks)
-const MemoLanguageNote = memo(LanguageNote)
-const MemoGarmentTrail = memo(GarmentTrail)
-const MemoProductFilm = memo(ProductFilm)
-const MemoCustomisationSection = memo(CustomisationSection)
-const MemoRelatedGarments = memo(RelatedGarments)
 
 export default function App() {
   const [state, setState] = useState<AppState>({ kind: 'loading' })

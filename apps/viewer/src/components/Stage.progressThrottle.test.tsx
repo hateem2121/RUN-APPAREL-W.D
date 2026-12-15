@@ -305,6 +305,10 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     expect(drawsBeforeChunks).toBeGreaterThanOrEqual(1)
     seamDrawFrames = []
 
+    // <model-viewer> stays non-interactive while !modelLoaded so early mobile taps do not queue on it.
+    const mvBeforeLoad = host.querySelector('model-viewer') as HTMLElement | null
+    expect(mvBeforeLoad?.style.pointerEvents).toBe('none')
+
     const placeholderImg = host.querySelector('.stage__placeholder') as HTMLImageElement | null
     expect(placeholderImg).not.toBeNull()
     expect(placeholderImg?.style.filter).toBe('blur(12px)')
@@ -349,6 +353,13 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     // WorkingBlock still updates at ~10 Hz (first byte + 10 Hz ticks + completion/resolvedSrc).
     expect(workingProgressRenders).toBeGreaterThanOrEqual(10)
     expect(workingProgressRenders).toBeLessThanOrEqual(16)
+
+    // Once `load` fires, <model-viewer> becomes interactive again.
+    await act(async () => {
+      mv?.dispatchEvent(new Event('load'))
+      await flushMicrotasks()
+    })
+    expect(mv?.style.pointerEvents).toBe('')
 
     // Coalesced: GarmentSeam draws at most once per animation frame (and bounded by throttled commits).
     expect(progressDraws).toBeGreaterThanOrEqual(10)
