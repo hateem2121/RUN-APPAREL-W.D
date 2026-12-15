@@ -73,24 +73,52 @@ const carelessFind = (rows: ReadonlyArray<Record<string, unknown>>) =>
   vi.fn(async (_args: FindArgs) => ({ docs: [...rows] }))
 
 describe('the queries ask for published posts themselves', () => {
-  it('list: published only, never a draft version, newest first', () => {
+  it('list: published only, never a draft version, newest first, with an 8-key select projection', () => {
     const query = journalPostsQuery()
-    expect(query).toMatchObject({
+    expect(query).toEqual({
       collection: 'journal-posts',
       where: { _status: { equals: 'published' } },
       draft: false,
       sort: '-publishedAt',
+      limit: 100,
       depth: 1,
+      pagination: false,
+      select: {
+        _status: true,
+        slug: true,
+        title: true,
+        description: true,
+        cluster: true,
+        publishedAt: true,
+        updatedAt: true,
+        heroImage: true,
+      },
     })
+    expect(Object.keys(query.select ?? {})).toHaveLength(8)
+    for (const excluded of [
+      'body',
+      'author',
+      'checkedBy',
+      'aiAssisted',
+      'shareImage',
+      'relatedPages',
+      'firstPublishedAt',
+    ]) {
+      expect(query.select).not.toHaveProperty(excluded)
+    }
   })
 
-  it('one post: its slug AND published, never a draft version', () => {
-    expect(journalPostQuery('made-properly')).toMatchObject({
+  it('one post: its slug AND published, never a draft version, and unprojected for detail pages', () => {
+    const query = journalPostQuery('made-properly')
+    expect(query).toMatchObject({
       collection: 'journal-posts',
       where: { and: [{ slug: { equals: 'made-properly' } }, { _status: { equals: 'published' } }] },
       draft: false,
       limit: 1,
+      depth: 1,
+      pagination: false,
     })
+    expect(query.select).toBeUndefined()
   })
 })
 
@@ -100,6 +128,62 @@ describe('the readers', () => {
     const posts = await readPublishedPosts(find)
     expect(posts.map((post) => post.slug)).toEqual(['made-properly'])
     expect(find.mock.calls[0]![0].draft).toBe(false)
+  })
+
+  it('honours select projection: returns every list/RSS/press/sitemap field and omits heavy detail fields', async () => {
+    const fullPost = {
+      ...published,
+      firstPublishedAt: '2026-10-08T09:00:00.000Z',
+      aiAssisted: true,
+      checkedBy: { id: 3, name: 'A. Checker', consentRecorded: true },
+      author: {
+        id: 4,
+        name: 'A. Writer',
+        role: 'Merchandiser',
+        bio: 'Writes about samples.',
+        linkedinUrl: 'https://www.linkedin.com/in/a-writer',
+        photo: picture(13, 400, 400),
+      },
+    }
+    const rows = [fullPost, plantedDraft]
+
+    // Honours `select` just like Payload does, so omitting a required field fails this test.
+    const selectingFind = vi.fn(async (args: FindArgs) => {
+      const { docs } = await honestFind(rows)(args)
+      if (!args.select) return { docs }
+      const keys = Object.keys(args.select)
+      return {
+        docs: docs.map((doc) => {
+          const row = doc as Record<string, unknown>
+          return Object.fromEntries(keys.filter((k) => k in row).map((k) => [k, row[k]]))
+        }),
+      }
+    })
+
+    const posts = await readPublishedPosts(selectingFind)
+    expect(selectingFind.mock.calls[0]![0].select).toBeDefined()
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toEqual({
+      slug: 'made-properly',
+      path: '/journal/made-properly',
+      title: published.title,
+      description: published.description,
+      cluster: { value: 'craft-and-making', label: 'Craft and making' },
+      publishedAt: '2026-10-08T09:00:00.000Z',
+      updatedAt: '2026-10-09T10:00:00.000Z',
+      hero: {
+        url: 'https://media.wear-run.com/journal-11.jpg',
+        alt: 'Picture 11',
+        width: 1600,
+        height: 900,
+      },
+      // Excluded by `select` so list callers never hydrate detail-only fields.
+      author: null,
+      share: null,
+      body: null,
+      related: [],
+      checkedBy: null,
+    })
   })
 
   it('refuse the draft even when the database hands it over', async () => {

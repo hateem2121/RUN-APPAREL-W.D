@@ -24,8 +24,29 @@ export const caseStudiesQuery = (): FindArgs => ({
   draft: false,
   sort: '-firstPublishedAt',
   limit: 100,
+  // Populates `images` and `shareImage` while `select` skips `relatedProducts`, `challenge`,
+  // `whatWeDid`, and `result`.
   depth: 1,
   pagination: false,
+  select: {
+    _status: true,
+    slug: true,
+    title: true,
+    description: true,
+    firstPublishedAt: true,
+    updatedAt: true,
+    whatWasMade: true,
+    clientDescription: true,
+    quantity: true,
+    timeline: true,
+    clientPermission: true,
+    clientNamed: true,
+    clientName: true,
+    clientQuote: true,
+    quoteAttribution: true,
+    images: true,
+    shareImage: true,
+  },
 })
 
 export const caseStudyQuery = (slug: string): FindArgs => ({
