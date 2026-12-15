@@ -2,21 +2,25 @@ import {
   containedBox,
   copyModelFrame,
   DEFAULT_ORBIT_STEP_DEG,
+  deferTrackers,
   type DyeRun,
   fieldOfViewBounds,
   parseCameraTarget,
   parseFieldOfViewDeg,
   playDye,
   readDyeTiming,
+  releaseTrackers,
   stepCameraOrbit,
   stepCameraTarget,
   stepFieldOfView,
   type StepDirection,
+  type TrackerWindow,
   type ViewerApiSuccess,
   type ViewerColourway,
   type ZoomDirection,
 } from '@run-apparel/shared'
 import {
+  type CSSProperties,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -49,7 +53,7 @@ import {
 } from '../lib/downloadProgressStore'
 import { downloadWithRetries, MAX_ATTEMPTS } from '../lib/downloadWithRetries'
 import { DownloadStalledError, fetchFailureReason } from '../lib/fetchWithProgress'
-import { describeLoad, smoothRate } from '../lib/loadProgress'
+import { describeLoad, type LoadPhase, smoothRate } from '../lib/loadProgress'
 import { CAMERA_DECAY_MS } from '../lib/motion'
 import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
@@ -57,7 +61,13 @@ import { pictureHeadStart } from '../lib/pictureFirst'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
 import { chooseEnvironment } from '../lib/environmentImage'
 import { watchContextRestore } from '../lib/contextRestore'
-import { placeholderAsset, placeholderBlurPx, placeholderLeaveMs } from '../lib/placeholder'
+import {
+  PLACEHOLDER_BLUR_MAX_PX,
+  PLACEHOLDER_BLUR_MIN_PX,
+  placeholderAsset,
+  placeholderBlurPx,
+  placeholderLeaveMs,
+} from '../lib/placeholder'
 import { useCoarsePointer } from '../lib/useCoarsePointer'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import { usePrinting } from '../lib/usePrinting'
@@ -186,6 +196,19 @@ function StageStatusLiveRegion({
 
 /** How far the dye opens, as a share of its trip, before model-viewer has drawn the new colour. */
 const DYE_GATE = 0.2
+
+/** Quantize placeholder blur updates to coarse integer steps to avoid frequent style invalidation. */
+const PLACEHOLDER_BLUR_STEP_PX = 4
+/** Keep `<model-viewer>` non-interactive until `load` fires so early mobile taps do not queue behind decode. */
+const INACTIVE_MODEL_STYLE: CSSProperties = { pointerEvents: 'none' }
+
+function quantizedPlaceholderBlurPx(phase: LoadPhase, percent: number | null): number {
+  const raw = placeholderBlurPx(phase, percent)
+  if (raw <= PLACEHOLDER_BLUR_MIN_PX) return PLACEHOLDER_BLUR_MIN_PX
+  if (raw >= PLACEHOLDER_BLUR_MAX_PX) return PLACEHOLDER_BLUR_MAX_PX
+  const stepped = Math.round(raw / PLACEHOLDER_BLUR_STEP_PX) * PLACEHOLDER_BLUR_STEP_PX
+  return Math.min(PLACEHOLDER_BLUR_MAX_PX, Math.max(PLACEHOLDER_BLUR_MIN_PX, stepped))
+}
 
 /**
  * Visible time allowed for `<model-viewer>` to decode and paint a downloaded GLB (`preparing`
@@ -486,6 +509,24 @@ export function Stage({
     clearActionStatus()
   }, [progressStore, clearActionStatus])
 
+  // Keep third-party trackers deferred while the initial 3D load completes (bounded by
+  // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.
+  const initialLoadReleasedRef = useRef(false)
+  const initialLoadDone = modelLoaded || fallback
+  useEffect(() => {
+    if (initialLoadReleasedRef.current) return
+    const win = window as unknown as TrackerWindow
+    if (initialLoadDone) {
+      initialLoadReleasedRef.current = true
+      releaseTrackers(win)
+      return
+    }
+    deferTrackers(win)
+    return () => {
+      releaseTrackers(win)
+    }
+  }, [initialLoadDone])
+
   // Attempt 3D only when the device/browser/network can carry it.
   //
   // `product.productCode`, `selected.variantId` and `separateMode` appear in this
@@ -703,7 +744,7 @@ export function Stage({
         // EVERY three.js material behind each wrapper, not the first (audit DV-01): a
         // colourway switch draws another entry of the same set, and the bib drew 0 of 5.
         const result = applyDecalDepthBias(materials, (m) => correlatedThreeMaterials(m))
-        if (result.biased.length > 0) askForFrame(materials)
+        if (result.changed > 0) askForFrame(materials)
         // `pending` is the normal case — those materials belong to colourways the
         // visitor has not opened, and the next `variant-applied` catches them. Only
         // a LOADED material with no backing means the internal symbol has gone, and
@@ -1345,7 +1386,6 @@ export function Stage({
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [glbUrl, glbBytes, fallback, forCrawler, product.productCode, progressStore])
-
   // Bound the `preparing` decode phase so a hung decoder or stalled `/meshopt_decoder.js`
   // cannot freeze the stage indefinitely. Paused while the tab is hidden, matching
   // `fetchWithProgress.ts`, so backgrounding the tab never cuts off a healthy decode.
@@ -1855,6 +1895,7 @@ export function Stage({
   // populated on initial mount for `pictureHeadStart(placeholderRef.current, ...)`.
   useLayoutEffect(() => {
     if (!showPlaceholder || !placeholder || showHd) return
+    let lastBlur: number | null = null
     const applyBlur = () => {
       const el = placeholderRef.current
       if (!el) return
@@ -1865,12 +1906,14 @@ export function Stage({
         modelLoaded: modelLoaded && !swapping,
         bytesPerSecond: snapshot.rate,
       })
-      el.style.filter = `blur(${placeholderBlurPx(load.phase, load.percent)}px)`
+      const nextBlur = quantizedPlaceholderBlurPx(load.phase, load.percent)
+      if (lastBlur === nextBlur) return
+      lastBlur = nextBlur
+      el.style.filter = `blur(${nextBlur}px)`
     }
     applyBlur()
     return progressStore.subscribe(applyBlur)
   }, [showPlaceholder, placeholder, showHd, modelLoaded, swapping, progressStore])
-
   return (
     // The name claimed "Interactive" in every fallback state — no GLB, no WebGL,
     // Save-Data, module load failure, lost context — where nothing in the section
@@ -1919,6 +1962,7 @@ export function Stage({
             <model-viewer
               ref={attachRef}
               className="stage__model"
+              style={!modelLoaded ? INACTIVE_MODEL_STYLE : undefined}
               src={resolvedSrc ?? undefined}
               alt={
                 (!russian() && selected.altText) ||
@@ -2099,7 +2143,6 @@ export function Stage({
               reduceMotion={reduceMotion}
             />
           )}
-
           {/* F14: paper only (page.css). `loading` before `src`, so it is lazy from the start. */}
           {printPicture && !printWaits && (
             <img
@@ -2210,10 +2253,8 @@ export function Stage({
           )}
 
           {/*
-            The honest readout, centred where the garment will appear rather than
-            tucked at the top edge. `aria-hidden` because it changes several times
-            a second; the coarse live region at the end of the section is what
-            assistive technology hears.
+            The honest readout and pattern-piece seam, isolated into their own progress subscriber
+            so 10 Hz byte ticks never re-render the main Stage tree.
           */}
           {loading && !showHd && (
             <StageWorkingBlock
