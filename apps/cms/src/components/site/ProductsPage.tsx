@@ -17,7 +17,7 @@ import { getProductCards, getSiteSettings, type ProductCard } from '../../lib/co
 import { FAMILIES } from '../../lib/families'
 import { familyFilterForward, familyIsSoon, familyPageFor } from '../../lib/familyPages'
 import { preconnectHost } from '../../lib/posterHost'
-import { productListJsonLd } from '../../lib/structuredData'
+import { breadcrumbJsonLd, productListJsonLd } from '../../lib/structuredData'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 
@@ -126,6 +126,9 @@ export async function ProductsPageView({
           non-CORS connection. A preconnect in CORS mode would open a SECOND connection
           the images never use, making it slower rather than faster. */}
       {posterHost ? <link rel="preconnect" href={posterHost} /> : null}
+      <JsonLd
+        data={breadcrumbJsonLd({ title: ru ? 'Продукция' : 'Products', path: '/products' }, locale)}
+      />
       {all.length > 0 ? (
         <JsonLd
           data={

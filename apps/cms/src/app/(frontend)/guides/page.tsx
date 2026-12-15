@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import { GuideCard } from '../../../components/site/GuideCard'
 import { GuideLinks } from '../../../components/site/GuidePage'
+import { JsonLd } from '../../../components/site/JsonLd'
 import { GUIDES_INDEX } from '../../../lib/guides'
 import { guidesByTopic, topicId } from '../../../lib/guideTopics'
 import { buildMetadata, metaTitleOf } from '../../../lib/seo'
+import { breadcrumbJsonLd, guidesCollectionJsonLd } from '../../../lib/structuredData'
 
 /**
  * The guides' index: the page the footer's "Guides" link opens (owner, 2026-09-30).
@@ -28,8 +30,12 @@ export const metadata: Metadata = buildMetadata({
 })
 
 export default function GuidesPage() {
+  const topics = guidesByTopic()
+  const guides = topics.flatMap((topic) => topic.guides)
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd({ title: 'Guides', path: GUIDES_INDEX.path })} />
+      <JsonLd data={guidesCollectionJsonLd(GUIDES_INDEX, guides)} />
       <section className="site-hero">
         <div className="blueprint site-hero__grid" aria-hidden="true" />
         <div className="site-container">
@@ -46,7 +52,7 @@ export default function GuidesPage() {
           30 identical boxes in one block made a buyer read every title to find one. */}
       <section className="site-section" data-site-reveal>
         <div className="site-container guide-topics">
-          {guidesByTopic().map((topic) => (
+          {topics.map((topic) => (
             <section key={topic.name} className="guide-topic" aria-labelledby={topicId(topic.name)}>
               <h2 className="subhead guide-topic__name" id={topicId(topic.name)}>
                 {topic.name}
