@@ -112,3 +112,45 @@ test('the arrow keys, Home and End move between the colours and choose each one'
   await page.keyboard.press(`Shift+${tabKey(browserName)}`)
   await expect(dots.nth(count - 1)).toBeFocused()
 })
+
+test('arrow keys on a focused slide move focus to the visible colourway', async ({
+  page,
+  browserName,
+}) => {
+  await openProducts(page)
+  const card = multiColourCard(page)
+  const strip = card.locator('.card-gallery')
+  const slides = card.locator('.card-gallery__slide')
+  expect(await slides.count()).toBeGreaterThan(1)
+
+  // Arrive by keyboard so focus matches a real visitor tabbing onto the showing slide.
+  await card.locator('.card-gallery__slide[tabindex="0"]').focus()
+  await page.keyboard.press(`Shift+${tabKey(browserName)}`)
+  await page.keyboard.press(tabKey(browserName))
+  await expect(slides.nth(0)).toBeFocused()
+
+  const expectVisibleSlideFocused = async (index: number) => {
+    const target = slides.nth(index)
+    await expect(target).toBeFocused()
+    await expect(target).toHaveAttribute('tabindex', '0')
+    await expect(card.locator('.card-gallery__slide[tabindex="0"]')).toHaveCount(1)
+    const href = await target.getAttribute('href')
+    expect(href).toBeTruthy()
+    await expect(card.locator('.product-card__link')).toHaveAttribute('href', href ?? '')
+    await expect
+      .poll(async () => {
+        const [stripBox, slideBox] = await Promise.all([strip.boundingBox(), target.boundingBox()])
+        if (!stripBox || !slideBox) return false
+        return (
+          slideBox.x >= stripBox.x - 1 &&
+          slideBox.x + slideBox.width <= stripBox.x + stripBox.width + 1
+        )
+      })
+      .toBe(true)
+  }
+
+  await page.keyboard.press('ArrowRight')
+  await expectVisibleSlideFocused(1)
+  await page.keyboard.press('ArrowLeft')
+  await expectVisibleSlideFocused(0)
+})
