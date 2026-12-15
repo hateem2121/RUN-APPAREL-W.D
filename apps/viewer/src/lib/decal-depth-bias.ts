@@ -106,6 +106,12 @@ export interface DepthBiasResult {
    */
   targets: number
   /**
+   * three.js materials whose polygonOffset properties actually changed on this pass.
+   * Zero on repeat `variant-applied` passes for already-biased materials so callers
+   * skip redundant shader invalidation and frame requests.
+   */
+  changed: number
+  /**
    * Materials that ARE loaded and still have no backing material. A real fault.
    *
    * ⚠️ THIS COUNT USED TO INCLUDE `pending`, AND THAT IS WHY THE BUG SURVIVED.
@@ -215,6 +221,7 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
     rejected: 0,
     pending: 0,
     targets: 0,
+    changed: 0,
     unreachable: 0,
   }
 
@@ -268,10 +275,21 @@ export function applyDecalDepthBias<M extends { name?: string; isLoaded?: boolea
       // Assignment, never accumulation — this runs again on every `variant-applied`, so
       // anything that ADDED to the current value would deepen the bias each colourway
       // switch until a far-side decal bled through the front of the garment.
-      backing.polygonOffset = true
-      backing.polygonOffsetFactor = overlay ? overlay.factor : OFFSET_FACTOR
-      backing.polygonOffsetUnits = overlay ? overlay.units : OFFSET_UNITS
-      backing.needsUpdate = true
+      // Guard `needsUpdate`: setting it unconditionally forces three.js to revalidate
+      // shaders on every colourway tap even when every material is already biased.
+      const nextFactor = overlay ? overlay.factor : OFFSET_FACTOR
+      const nextUnits = overlay ? overlay.units : OFFSET_UNITS
+      if (
+        !backing.polygonOffset ||
+        backing.polygonOffsetFactor !== nextFactor ||
+        backing.polygonOffsetUnits !== nextUnits
+      ) {
+        backing.polygonOffset = true
+        backing.polygonOffsetFactor = nextFactor
+        backing.polygonOffsetUnits = nextUnits
+        backing.needsUpdate = true
+        result.changed++
+      }
       result.targets++
       wrapperBiased = true
       if (overlay) wrapperOverlay = true

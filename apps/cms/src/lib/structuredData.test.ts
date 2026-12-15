@@ -6,9 +6,11 @@ import { describe, expect, it } from 'vitest'
 import { BYLINES } from './bylines'
 import { FACTS, RELATIONSHIP, STANDARD_MINIMUM } from './companyFacts'
 import { RELATIONSHIP_RU } from './faqs.ru'
-import { GUIDES } from './guides'
+import { GUIDES, GUIDES_INDEX } from './guides'
 import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
-import { GUIDES_RU } from './guides.ru'
+import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
+import { guidesByTopic } from './guideTopics'
+import { guideAtRu } from './i18n/ruNames'
 import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from './projectPublic'
 import { GARMENT_PAGES, SITE_NAME, SITE_ORIGIN, metaTitleOf } from './seo'
 import { shareCardFor, shareImageUrl } from './shareImages'
@@ -27,6 +29,7 @@ import {
   faqJsonLd,
   formatAddress,
   guideArticleJsonLd,
+  guidesCollectionJsonLd,
   guideTemplateJsonLd,
   guideToolJsonLd,
   organizationJsonLd,
@@ -994,5 +997,73 @@ describe('the Organization node on a Russian page', () => {
       shareImageUrl(shareCardFor(guide.path, 'ru'), SITE_ORIGIN),
     )
     expect(ruArticle.image?.[0]?.url).toContain('/share/ru/')
+  })
+})
+
+describe('the guides hub CollectionPage and ItemList data', () => {
+  const enGuides = guidesByTopic().flatMap((topic) => topic.guides)
+  const ruGuides = enGuides.map((guide) => guideAtRu(guide.path))
+
+  it('emits a CollectionPage with an ItemList of all 30 English guides and #organization publisher', () => {
+    expect(enGuides).toHaveLength(30)
+    const data = guidesCollectionJsonLd(GUIDES_INDEX, enGuides)
+    expect(data).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      '@id': `${SITE_ORIGIN}/guides#page`,
+      url: `${SITE_ORIGIN}/guides`,
+      name: metaTitleOf(GUIDES_INDEX),
+      description: GUIDES_INDEX.description,
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    })
+    expect(data).not.toHaveProperty('inLanguage')
+    expect(data.mainEntity['@type']).toBe('ItemList')
+    expect(data.mainEntity.numberOfItems).toBe(30)
+    expect(data.mainEntity.itemListElement).toHaveLength(30)
+    expect(data.mainEntity.itemListElement[0]).toEqual({
+      '@type': 'ListItem',
+      position: 1,
+      name: enGuides[0]?.title,
+      url: `${SITE_ORIGIN}${enGuides[0]?.path}`,
+    })
+    expect(data.mainEntity.itemListElement[29]).toEqual({
+      '@type': 'ListItem',
+      position: 30,
+      name: enGuides[29]?.title,
+      url: `${SITE_ORIGIN}${enGuides[29]?.path}`,
+    })
+    const serialized = JSON.stringify(data)
+    expect(serialized).not.toMatch(/\bCLO\b|foundingDate|"(?:price|offers|availability)"/i)
+  })
+
+  it('emits inLanguage: "ru" and /ru URLs for all 30 Russian guides', () => {
+    const data = guidesCollectionJsonLd(GUIDES_INDEX_RU, ruGuides, 'ru')
+    expect(data).toMatchObject({
+      '@type': 'CollectionPage',
+      '@id': `${SITE_ORIGIN}/ru/guides#page`,
+      url: `${SITE_ORIGIN}/ru/guides`,
+      name: metaTitleOf(GUIDES_INDEX_RU),
+      description: GUIDES_INDEX_RU.description,
+      inLanguage: 'ru',
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    })
+    expect(data.mainEntity.numberOfItems).toBe(30)
+    for (const [index, item] of data.mainEntity.itemListElement.entries()) {
+      expect(item.position).toBe(index + 1)
+      expect(item.url.startsWith(`${SITE_ORIGIN}/ru/guides/`)).toBe(true)
+      expect(item.name).toBe(ruGuides[index]?.title)
+    }
+    expect(JSON.stringify(data)).not.toMatch(/\bCLO\b/i)
+  })
+
+  // NEGATIVE CONTROL: dropping a guide or emitting English URLs on a Russian hub is caught.
+  it('negative control: catches a dropped guide or unprefixed Russian item URL', () => {
+    const missingOne = guidesCollectionJsonLd(GUIDES_INDEX, enGuides.slice(0, 29))
+    expect(missingOne.mainEntity.numberOfItems).not.toBe(GUIDES.length)
+    const wrongLocale = guidesCollectionJsonLd(GUIDES_INDEX_RU, ruGuides, 'en')
+    expect(wrongLocale).not.toHaveProperty('inLanguage')
+    expect(wrongLocale.mainEntity.itemListElement[0]?.url.startsWith(`${SITE_ORIGIN}/ru/`)).toBe(
+      false,
+    )
   })
 })
