@@ -5,9 +5,17 @@ import { bringIntoView } from '../../lib/bringIntoView'
 import { formatBytes, MAX_FILES, MAX_TOTAL_BYTES } from '../../lib/inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from '../../lib/inquiryFileTypes'
 import { useLocale } from '../../lib/i18n/uiClient'
-import { FILE_BOX_NOTE, pickedFileProblem, pickProblem } from '../../lib/inquiryForm'
+import {
+  FILE_BOX_NOTE,
+  FILE_FIELD_LABEL,
+  fileRemovedStatus,
+  pickedFileProblem,
+  pickProblem,
+} from '../../lib/inquiryForm'
 import {
   FILE_BOX_NOTE_RU,
+  FILE_FIELD_LABEL_RU,
+  fileRemovedStatusRu,
   formatBytesRu,
   pickedFileProblemRu,
   pickProblemRu,
@@ -45,8 +53,11 @@ export function FilePicker() {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
   const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const pendingFocus = useRef<number | null>(null)
   const [chosen, setChosen] = useState<{ name: string; size: number }[]>([])
   const [problem, setProblem] = useState<string | null>(null)
+  const [status, setStatus] = useState('')
   const [over, setOver] = useState(false)
   const latest = useRef(0)
   const alert = useRef<HTMLParagraphElement>(null)
@@ -55,6 +66,23 @@ export function FilePicker() {
   useEffect(() => {
     if (problem) bringIntoView(alert.current)
   }, [problem])
+
+  // Post-commit focus handoff after removing an attached file (WCAG 2.2 SC 2.4.3 / Technique G59):
+  // removing a list item unmounts its focused button, so focus moves to the next remaining remove
+  // button (or the last one when the tail item was removed), or back to `#inquiry-files` once empty.
+  useEffect(() => {
+    const targetIndex = pendingFocus.current
+    if (targetIndex === null) return
+    pendingFocus.current = null
+    if (chosen.length === 0) {
+      input.current?.focus()
+      return
+    }
+    const buttons = list.current?.querySelectorAll<HTMLButtonElement>('.inquiry-files__remove')
+    const next = buttons?.[Math.min(targetIndex, chosen.length - 1)]
+    if (next) next.focus()
+    else input.current?.focus()
+  }, [chosen])
 
   /** Put these files in the input, as a pick would, and let every check see the change. */
   const place = (files: readonly File[]) => {
@@ -96,7 +124,7 @@ export function FilePicker() {
   return (
     <div className="inquiry-form__field">
       <span className="inquiry-form__label" aria-hidden="true">
-        {ru ? 'Файлы' : 'Files'}
+        {ru ? FILE_FIELD_LABEL_RU : FILE_FIELD_LABEL}
       </span>
       <input
         ref={input}
@@ -115,6 +143,9 @@ export function FilePicker() {
           const picked = [...(field.files ?? [])]
           const files = picked.map(({ name, size }) => ({ name, size }))
           const pick = ++latest.current
+          // Clear prior removal status on non-removal picks or drops so re-attaching and removing
+          // an identically named file triggers a fresh live-region mutation.
+          if (pendingFocus.current === null) setStatus('')
           const found = (ru ? pickProblemRu : pickProblem)(files)
           field.setCustomValidity(found ?? '')
           setChosen(files)
@@ -180,7 +211,7 @@ export function FilePicker() {
         {ru ? FILE_BOX_NOTE_RU : FILE_BOX_NOTE}
       </p>
       {chosen.length > 0 ? (
-        <ul className="inquiry-files">
+        <ul ref={list} className="inquiry-files">
           {chosen.map((file, index) => (
             // Two files may share a name; the position is what tells them apart.
             // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced whole on each pick
@@ -194,8 +225,17 @@ export function FilePicker() {
                 className="inquiry-files__remove"
                 aria-label={ru ? `Удалить ${file.name}` : `Remove ${file.name}`}
                 onClick={() => {
-                  const files = [...(input.current?.files ?? [])]
+                  const field = input.current
+                  if (!field) return
+                  const files = [...(field.files ?? [])]
+                  const removed = files[index]
                   files.splice(index, 1)
+                  pendingFocus.current = index
+                  setStatus(
+                    removed
+                      ? (ru ? fileRemovedStatusRu : fileRemovedStatus)(removed.name, files.length)
+                      : '',
+                  )
                   place(files)
                 }}
               >
@@ -205,6 +245,9 @@ export function FilePicker() {
           ))}
         </ul>
       ) : null}
+      <span className="visually-hidden" role="status" aria-atomic="true" data-file-picker-status="">
+        {status}
+      </span>
       <FieldError
         id="inquiry-files-error"
         message={problem}

@@ -170,6 +170,90 @@ test.describe('shared FieldError live-region announcer and post-commit focus', (
     await expect(input).toHaveAttribute('aria-describedby', 'inquiry-files-note')
   })
 
+  for (const {
+    locale,
+    path,
+    fieldLabel,
+    removeLabel,
+    statusTwoLeft,
+    statusOneLeft,
+    statusEmpty,
+  } of [
+    {
+      locale: 'en',
+      path: '/contact',
+      fieldLabel: 'Files',
+      removeLabel: (name: string) => `Remove ${name}`,
+      statusTwoLeft: 'Removed beta.pdf. 2 files remaining.',
+      statusOneLeft: 'Removed gamma.pdf. 1 file remaining.',
+      statusEmpty: 'Removed alpha.pdf. No files attached.',
+    },
+    {
+      locale: 'ru',
+      path: '/ru/contact',
+      fieldLabel: 'Файлы',
+      removeLabel: (name: string) => `Удалить ${name}`,
+      statusTwoLeft: 'Файл beta.pdf удалён. Осталось 2 файла.',
+      statusOneLeft: 'Файл gamma.pdf удалён. Остался 1 файл.',
+      statusEmpty: 'Файл alpha.pdf удалён. Прикреплённых файлов нет.',
+    },
+  ] as const) {
+    test(`FilePicker (${locale}) preserves focus order, announces removals politely, and shows localized label`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      await scriptsHaveRun(page)
+      await expect(page.locator('#inquiry-form')).toHaveAttribute('data-enhanced', '')
+
+      const field = page.locator('.inquiry-form__field:has(#inquiry-files)')
+      await expect(field.locator('.inquiry-form__label')).toHaveText(fieldLabel)
+
+      // Polite status region is mounted, non-hidden, atomic, and empty before any removal.
+      const status = field.locator(
+        '.visually-hidden[role="status"][aria-atomic="true"][data-file-picker-status]',
+      )
+      await expect(status).toHaveCount(1)
+      await expect(status).not.toHaveAttribute('hidden', '')
+      await expect(status).toHaveText('')
+
+      const input = page.locator('#inquiry-files')
+      await input.setInputFiles([
+        { name: 'alpha.pdf', mimeType: 'application/pdf', buffer: PDF },
+        { name: 'beta.pdf', mimeType: 'application/pdf', buffer: PDF },
+        { name: 'gamma.pdf', mimeType: 'application/pdf', buffer: PDF },
+      ])
+
+      await expect(field.locator('.inquiry-files__remove')).toHaveCount(3)
+
+      // Removing the middle item hands focus to the next remaining remove button (gamma.pdf).
+      const removeBeta = field.getByRole('button', { name: removeLabel('beta.pdf') })
+      await removeBeta.focus()
+      await page.keyboard.press('Enter')
+      await expect(field.getByRole('button', { name: removeLabel('gamma.pdf') })).toBeFocused()
+      await expect(status).toHaveText(statusTwoLeft)
+
+      // Removing the tail item hands focus to the previous remaining remove button (alpha.pdf).
+      await page.keyboard.press('Enter')
+      await expect(field.getByRole('button', { name: removeLabel('alpha.pdf') })).toBeFocused()
+      await expect(status).toHaveText(statusOneLeft)
+
+      // Removing the final item hands focus back to `#inquiry-files`.
+      await page.keyboard.press('Enter')
+      await expect(field.locator('.inquiry-files')).toHaveCount(0)
+      await expect(input).toBeFocused()
+      await expect(status).toHaveText(statusEmpty)
+
+      // Re-attaching the same filename clears status so a subsequent removal announces cleanly.
+      await input.setInputFiles({ name: 'alpha.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(status).toHaveText('')
+      const removeAlphaAgain = field.getByRole('button', { name: removeLabel('alpha.pdf') })
+      await removeAlphaAgain.focus()
+      await page.keyboard.press('Enter')
+      await expect(input).toBeFocused()
+      await expect(status).toHaveText(statusEmpty)
+    })
+  }
+
   test('CvPicker announces async refusal via persistent alert while keeping visual box hidden when empty', async ({
     page,
   }) => {

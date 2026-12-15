@@ -254,9 +254,23 @@ export function pickProblem(files: readonly { size: number }[]): string | null {
 export const ACCEPTED_KINDS =
   'photos (JPG, PNG, WebP, HEIC), PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, Illustrator and Photoshop files'
 
+/** The visual label above the contact form's file box. */
+export const FILE_FIELD_LABEL = 'Files'
+
 /** The line under the file box, from the same words. */
 export const FILE_BOX_NOTE =
   'Photos, PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, Illustrator or Photoshop. Larger? Paste a WeTransfer or Drive link in your message.'
+
+/**
+ * Polite `role="status"` announcement spoken when a visitor removes an attached file from the
+ * contact form (WCAG 2.2 SC 4.1.3, Technique ARIA22).
+ */
+export function fileRemovedStatus(name: string, remaining: number): string {
+  const count = Math.max(0, Math.floor(remaining))
+  if (count === 0) return `Removed ${name}. No files attached.`
+  if (count === 1) return `Removed ${name}. 1 file remaining.`
+  return `Removed ${name}. ${count} files remaining.`
+}
 
 /**
  * The picker's full check: the count and size above, then every file's first bytes through the
