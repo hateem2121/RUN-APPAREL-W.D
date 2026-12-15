@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Access, PayloadRequest } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { Inquiries } from './Inquiries'
+
+type Principal = { role?: string; _strategy?: string } | null
+const ask = (rule: unknown, user: Principal) =>
+  (rule as Access)({ req: { user } as unknown as PayloadRequest })
+
+const adminPerson = { role: 'admin', _strategy: 'local-jwt' }
+const editorPerson = { role: 'editor', _strategy: 'local-jwt' }
+const adminRobot = { role: 'admin', _strategy: 'api-key' }
 
 /**
  * An inquiry's stage (owner, 2026-11-15): "Qualified", "Sample sent" and "Ordered" join "New",
@@ -45,5 +54,35 @@ describe('an inquiry’s stage (2026-11-15)', () => {
     const types = readFileSync(join(import.meta.dirname, '..', 'payload-types.ts'), 'utf8')
     const line = types.match(/status: 'new' \|[^;]*;/)?.[0] ?? ''
     for (const value of options) expect(line, value).toContain(`'${value}'`)
+  })
+})
+
+describe('an inquiry is a record: only its status may be changed', () => {
+  it('no save can overwrite recorded fields; only status stays writable by a signed-in person', () => {
+    const updateRule = (name: string) => {
+      const field = Inquiries.fields.find((f) => 'name' in f && f.name === name) as
+        | { access?: { update?: (args: unknown) => unknown } }
+        | undefined
+      return field?.access?.update
+    }
+    // The `files` join field is virtual (read back from inquiry-files), not a stored column.
+    const stored = Inquiries.fields.flatMap((f) =>
+      'name' in f && f.type !== 'join' ? [f.name] : [],
+    )
+    expect(stored.length).toBeGreaterThan(10)
+    for (const name of stored) {
+      if (name === 'status') continue
+      for (const user of [adminPerson, editorPerson]) {
+        expect(updateRule(name)?.({ req: { user } }), `${name} (${user.role})`).toBe(false)
+      }
+    }
+    // NEGATIVE CONTROL: status has no field-level update lock so staff can triage inquiries,
+    // and the virtual files join field is not wrapped with access.update.
+    expect(updateRule('status')).toBeUndefined()
+    expect(updateRule('files')).toBeUndefined()
+    expect(ask(Inquiries.access?.update, adminPerson)).toBe(true)
+    expect(ask(Inquiries.access?.update, editorPerson)).toBe(true)
+    expect(ask(Inquiries.access?.update, adminRobot)).toBe(false)
+    expect(ask(Inquiries.access?.update, null)).toBe(false)
   })
 })

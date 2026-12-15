@@ -2,8 +2,22 @@ import type {
   CollectionAfterDeleteHook,
   CollectionBeforeDeleteHook,
   CollectionConfig,
+  Field,
 } from 'payload'
 import { isAdminPerson, isSignedInPerson } from '../access/roles'
+
+/**
+ * ⚠️ A RECORD, NOT A FORM: NO SAVE MAY CHANGE IT (matching `TemplateDownloads.ts`).
+ * `admin.readOnly` only hides the control on the admin screen; a signed-in person's REST PATCH
+ * could still rewrite what the buyer sent or overwrite the notification audit flags. Field-level
+ * `update: () => false` makes Payload drop such a change on every path. `formSubmission.ts`
+ * (`annotate`) still writes `filesError`, `notified` and `notifyError` because its local API calls
+ * run with `overrideAccess: true`.
+ */
+const recorded = <F extends Field>(field: F): F => ({ ...field, access: { update: () => false } })
+
+/** The one field a person on the team may change. Every other stored field is a record (`recorded`). */
+const EDITABLE = new Set(['status'])
 
 /*
  * ⚠️ AN INQUIRY'S FILES GO WITH IT (owner, 2026-09-29: "keep until deleted"), IN TWO HALVES.
@@ -89,90 +103,98 @@ export const Inquiries: CollectionConfig = {
     beforeDelete: [rememberFilesToDelete],
     afterDelete: [deleteRememberedFiles],
   },
-  fields: [
-    { name: 'name', type: 'text', required: true, admin: { readOnly: true } },
-    { name: 'company', type: 'text', admin: { readOnly: true } },
-    { name: 'email', type: 'email', required: true, admin: { readOnly: true } },
-    { name: 'message', type: 'textarea', required: true, admin: { readOnly: true } },
-    // The optional details added to the form on 2026-09-29 (owner). Read-only like the rest:
-    // what the buyer sent is a record, not a draft.
-    { name: 'jobTitle', type: 'text', admin: { readOnly: true } },
-    { name: 'country', type: 'text', admin: { readOnly: true } },
-    {
-      name: 'phone',
-      type: 'text',
-      admin: { readOnly: true, description: 'Stored as typed, with the country code first.' },
-    },
-    { name: 'subject', type: 'text', admin: { readOnly: true } },
-    /*
-     * A JOIN, NOT A STORED LIST: each file row names its inquiry (`InquiryFiles.inquiry`), and
-     * this reads them back. So attaching a file is ONE write — no second update of this row that
-     * could fail after the file is already stored and leave it unlisted.
-     */
-    {
-      name: 'files',
-      type: 'join',
-      collection: 'inquiry-files',
-      on: 'inquiry',
-      admin: { description: 'Files attached to this inquiry. They download when opened.' },
-    },
-    {
-      name: 'filesError',
-      type: 'text',
-      admin: {
-        readOnly: true,
-        description:
-          'Why an attached file could not be saved, if one could not. The message itself was saved.',
+  // Every stored field is a record (`recorded`, above) except `status`, which a signed-in person
+  // changes to triage inquiries. The virtual `files` join field is skipped.
+  fields: (
+    [
+      { name: 'name', type: 'text', required: true, admin: { readOnly: true } },
+      { name: 'company', type: 'text', admin: { readOnly: true } },
+      { name: 'email', type: 'email', required: true, admin: { readOnly: true } },
+      { name: 'message', type: 'textarea', required: true, admin: { readOnly: true } },
+      // The optional details added to the form on 2026-09-29 (owner). Read-only like the rest:
+      // what the buyer sent is a record, not a draft.
+      { name: 'jobTitle', type: 'text', admin: { readOnly: true } },
+      { name: 'country', type: 'text', admin: { readOnly: true } },
+      {
+        name: 'phone',
+        type: 'text',
+        admin: { readOnly: true, description: 'Stored as typed, with the country code first.' },
       },
-    },
-    {
-      name: 'status',
-      type: 'select',
-      required: true,
-      defaultValue: 'new',
-      options: [
-        { label: 'New', value: 'new' },
-        { label: 'Replied', value: 'replied' },
-        /*
-         * An order's stages after the reply (owner, 2026-11-15), so the team can count which
-         * inquiries became orders. Plain text in D1 like the others, so no migration.
-         */
-        { label: 'Qualified', value: 'qualified' },
-        { label: 'Sample sent', value: 'sample-sent' },
-        { label: 'Ordered', value: 'ordered' },
-        { label: 'Archived', value: 'archived' },
-        /*
-         * Set by the contact route alone, never typed (owner, 2026-11-10): an inquiry the spam
-         * rules caught (`lib/inquirySpam.ts`) is kept here with no email sent, so a buyer caught by
-         * mistake can still be found and answered. Plain text in D1, so no migration.
-         */
-        { label: 'Spam (not emailed)', value: 'spam' },
-      ],
-      admin: { description: 'The one field on this screen you are meant to change.' },
-    },
-    /*
-     * ⚠️ THE NOTIFICATION'S OUTCOME IS RECORDED ON THE ROW, and this is the field that
-     * makes "stored first" worth anything. Without it a failed email is invisible: the
-     * inquiry is safely in the database and nobody knows to look. `notified: false` with a
-     * reason beside it is what turns a silent loss into a visible one.
-     */
-    {
-      name: 'notified',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        readOnly: true,
-        description: 'Whether the notification email was accepted for delivery.',
+      { name: 'subject', type: 'text', admin: { readOnly: true } },
+      /*
+       * A JOIN, NOT A STORED LIST: each file row names its inquiry (`InquiryFiles.inquiry`), and
+       * this reads them back. So attaching a file is ONE write — no second update of this row that
+       * could fail after the file is already stored and leave it unlisted.
+       */
+      {
+        name: 'files',
+        type: 'join',
+        collection: 'inquiry-files',
+        on: 'inquiry',
+        admin: { description: 'Files attached to this inquiry. They download when opened.' },
       },
-    },
-    {
-      name: 'notifyError',
-      type: 'text',
-      admin: {
-        readOnly: true,
-        description:
-          'Why the notification could not be sent, if it could not. The inquiry itself is unaffected — it is the message above.',
+      {
+        name: 'filesError',
+        type: 'text',
+        admin: {
+          readOnly: true,
+          description:
+            'Why an attached file could not be saved, if one could not. The message itself was saved.',
+        },
       },
-    },
-  ],
+      {
+        name: 'status',
+        type: 'select',
+        required: true,
+        defaultValue: 'new',
+        options: [
+          { label: 'New', value: 'new' },
+          { label: 'Replied', value: 'replied' },
+          /*
+           * An order's stages after the reply (owner, 2026-11-15), so the team can count which
+           * inquiries became orders. Plain text in D1 like the others, so no migration.
+           */
+          { label: 'Qualified', value: 'qualified' },
+          { label: 'Sample sent', value: 'sample-sent' },
+          { label: 'Ordered', value: 'ordered' },
+          { label: 'Archived', value: 'archived' },
+          /*
+           * Set by the contact route alone, never typed (owner, 2026-11-10): an inquiry the spam
+           * rules caught (`lib/inquirySpam.ts`) is kept here with no email sent, so a buyer caught by
+           * mistake can still be found and answered. Plain text in D1, so no migration.
+           */
+          { label: 'Spam (not emailed)', value: 'spam' },
+        ],
+        admin: { description: 'The one field on this screen you are meant to change.' },
+      },
+      /*
+       * ⚠️ THE NOTIFICATION'S OUTCOME IS RECORDED ON THE ROW, and this is the field that
+       * makes "stored first" worth anything. Without it a failed email is invisible: the
+       * inquiry is safely in the database and nobody knows to look. `notified: false` with a
+       * reason beside it is what turns a silent loss into a visible one.
+       */
+      {
+        name: 'notified',
+        type: 'checkbox',
+        defaultValue: false,
+        admin: {
+          readOnly: true,
+          description: 'Whether the notification email was accepted for delivery.',
+        },
+      },
+      {
+        name: 'notifyError',
+        type: 'text',
+        admin: {
+          readOnly: true,
+          description:
+            'Why the notification could not be sent, if it could not. The inquiry itself is unaffected — it is the message above.',
+        },
+      },
+    ] as Field[]
+  ).map((field) =>
+    field.type === 'join' || ('name' in field && EDITABLE.has(field.name))
+      ? field
+      : recorded(field),
+  ),
 }
