@@ -4,12 +4,17 @@
 // 3 CMS-only headline .woff2 files.
 import '@run-apparel/ui/cyrillic-viewer.css'
 import {
+  buildMailtoUrlRu,
+  buildWhatsAppUrlRu,
   CHROME_RU,
+  CRASHED_ENQUIRY_RU,
   FAMILY_RU,
   garmentTypeRuTitle,
   PRODUCT_LINE_LABELS_RU,
   ruFooter,
   specGroupsRu,
+  UNAVAILABLE_ENQUIRY_RU,
+  UNREACHABLE_ENQUIRY_RU,
 } from '@run-apparel/shared'
 import type { RussianPack } from './locale'
 import { WORDS_RU } from './words.ru'
@@ -28,4 +33,9 @@ export const RU_PACK: RussianPack = {
   garmentType: (english) => garmentTypeRuTitle(english) ?? english,
   productLineLabel: (path, english) => PRODUCT_LINE_LABELS_RU[path] ?? english,
   specGroups: specGroupsRu,
+  buildMailtoUrl: buildMailtoUrlRu,
+  buildWhatsAppUrl: buildWhatsAppUrlRu,
+  unreachableEnquiry: UNREACHABLE_ENQUIRY_RU,
+  crashedEnquiry: CRASHED_ENQUIRY_RU,
+  unavailableEnquiry: UNAVAILABLE_ENQUIRY_RU,
 }

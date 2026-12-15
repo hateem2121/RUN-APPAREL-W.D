@@ -3,7 +3,7 @@ import { DEFAULT_SITE_SETTINGS, buildMailtoUrl, buildWhatsAppUrl } from '@run-ap
 import { useEffect } from 'react'
 import { track } from '../lib/analytics'
 import type { ViewerFetchFailure } from '../lib/api'
-import { sitePath } from '../lib/locale'
+import { russian, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import { OfflineReloadNote, ReloadPageButton, useOnline } from './ReloadPageButton'
 import { headingWithAccent } from './SerifAccent'
@@ -64,11 +64,14 @@ export function UnreachableState({
     return () => meta.remove()
   }, [])
 
-  const enquiry = {
+  const ru = russian()
+  const enquiry = ru?.unreachableEnquiry ?? {
     productName: 'a product reference from your catalog',
     productCode: 'QR reference unavailable',
     colourName: 'N/A',
   }
+  const mailto = (ru?.buildMailtoUrl ?? buildMailtoUrl)(site.email, enquiry)
+  const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
   return (
     <main className="unavailable blueprint">
@@ -106,16 +109,12 @@ export function UnreachableState({
         >
           {retrying ? words().trying : words().tryAgain}
         </button>
-        <a
-          className="btn btn--ghost"
-          href={buildMailtoUrl(site.email, enquiry)}
-          onClick={() => track('email_clicked')}
-        >
+        <a className="btn btn--ghost" href={mailto} onClick={() => track('email_clicked')}>
           {words().emailUs}
         </a>
         <a
           className="btn btn--ghost"
-          href={buildWhatsAppUrl(site.whatsappNumber, enquiry)}
+          href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track('whatsapp_clicked')}
@@ -174,11 +173,14 @@ export function CrashedState({
 
   // The pre-filled enquiry names a crash, so the team does not read it as a dead QR tag
   // (owner's choice, 2026-10-14).
-  const enquiry = {
+  const ru = russian()
+  const enquiry = ru?.crashedEnquiry ?? {
     productName: 'a product reference from your catalog',
     productCode: 'Page error: reference not shown',
     colourName: 'N/A',
   }
+  const mailto = (ru?.buildMailtoUrl ?? buildMailtoUrl)(site.email, enquiry)
+  const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
   return (
     <main className="unavailable blueprint">
@@ -187,16 +189,12 @@ export function CrashedState({
       <p style={{ color: 'var(--muted)' }}>{words().bodyPageError}</p>
       <div className="unavailable__actions" data-contact-place="garment-error">
         <ReloadPageButton online={online} reload={reload} />
-        <a
-          className="btn btn--ghost"
-          href={buildMailtoUrl(site.email, enquiry)}
-          onClick={() => track('email_clicked')}
-        >
+        <a className="btn btn--ghost" href={mailto} onClick={() => track('email_clicked')}>
           {words().emailUs}
         </a>
         <a
           className="btn btn--ghost"
-          href={buildWhatsAppUrl(site.whatsappNumber, enquiry)}
+          href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track('whatsapp_clicked')}
@@ -222,11 +220,14 @@ export function UnavailableState({ settings }: { settings?: ViewerSiteSettings }
     return () => meta.remove()
   }, [])
 
-  const enquiry = {
+  const ru = russian()
+  const enquiry = ru?.unavailableEnquiry ?? {
     productName: 'a product reference from your catalog',
     productCode: 'QR reference unavailable',
     colourName: 'N/A',
   }
+  const mailto = (ru?.buildMailtoUrl ?? buildMailtoUrl)(site.email, enquiry)
+  const whatsapp = (ru?.buildWhatsAppUrl ?? buildWhatsAppUrl)(site.whatsappNumber, enquiry)
 
   return (
     <main className="unavailable blueprint">
@@ -270,16 +271,12 @@ export function UnavailableState({ settings }: { settings?: ViewerSiteSettings }
         that — the warning recorded then was against THREE ghosts and no primary.
       */}
       <div className="unavailable__actions" data-contact-place="garment-error">
-        <a
-          className="btn btn--primary"
-          href={buildMailtoUrl(site.email, enquiry)}
-          onClick={() => track('email_clicked')}
-        >
+        <a className="btn btn--primary" href={mailto} onClick={() => track('email_clicked')}>
           {words().emailUs}
         </a>
         <a
           className="btn btn--ghost"
-          href={buildWhatsAppUrl(site.whatsappNumber, enquiry)}
+          href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track('whatsapp_clicked')}

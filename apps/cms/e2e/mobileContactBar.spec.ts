@@ -204,7 +204,9 @@ test.describe('Contact CTA routing and in-page WhatsApp actions', () => {
     await expect(closing.locator('a.btn--primary[href="/contact"]')).toHaveText(
       'Start a conversation',
     )
-    await expect(closing.locator('a.btn--ghost[href^="https://wa.me/"]')).toHaveText('WhatsApp us')
+    await expect(closing.locator('a.btn--ghost[href^="https://wa.me/"]')).toHaveText(
+      'WhatsApp us (opens in a new tab)',
+    )
   })
 
   test('/contact #inquiry intro and /guides/tech-pack-template form include ghost WhatsApp us links', async ({
@@ -221,7 +223,7 @@ test.describe('Contact CTA routing and in-page WhatsApp actions', () => {
     await scriptsHaveRun(page)
     await expect(
       page.locator('.template-form .site-actions a.btn--ghost[href^="https://wa.me/"]'),
-    ).toHaveText('WhatsApp us')
+    ).toHaveText('WhatsApp us (opens in a new tab)')
   })
 })
 
@@ -252,13 +254,13 @@ test.describe('WhatsApp contact_click consent gating', () => {
     await bar(page).locator('a', { hasText: 'WhatsApp us' }).click()
     expect(await readContactClickEvents(page)).toEqual([])
 
-    // After consent: contact_click with method: "whatsapp" fires.
+    // After consent: contact_click with method: "whatsapp" and place: "mobile-bar" fires.
     await page.evaluate(() => {
       ;(window as unknown as { runTrackersStarted: boolean }).runTrackersStarted = true
     })
     await bar(page).locator('a', { hasText: 'WhatsApp us' }).click()
     expect(await readContactClickEvents(page)).toEqual([
-      { name: 'contact_click', params: { method: 'whatsapp' } },
+      { name: 'contact_click', params: { method: 'whatsapp', place: 'mobile-bar' } },
     ])
   })
 })

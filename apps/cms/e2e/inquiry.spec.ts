@@ -1263,7 +1263,7 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
     )
     await expect(
       page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
-    ).toHaveText('WhatsApp')
+    ).toHaveText('WhatsApp (opens in a new tab)')
     await expect(page.locator('a.btn--ghost[href="/contact#inquiry-subject-samples"]')).toHaveText(
       'Request a sample',
     )
@@ -1287,7 +1287,7 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
     await expect(heroCta).toHaveText('Start a conversation')
     await expect(
       page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
-    ).toHaveText('WhatsApp')
+    ).toHaveText('WhatsApp (opens in a new tab)')
     await heroCta.click()
     await expect(page).toHaveURL(/\/contact#inquiry-family-teamwear-uniforms$/)
     await expect(page.locator('#inquiry-subject-quote')).toBeChecked()

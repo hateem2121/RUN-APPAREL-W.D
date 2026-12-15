@@ -41,7 +41,9 @@ import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
-import type { TemplateNotice } from '../../lib/templateDownload'
+import { TEMPLATE_CATALOG, type TemplateId } from '../../lib/templateCatalog'
+import { TEMPLATE_FORM_ID, type TemplateNotice } from '../../lib/templateDownload'
+import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import {
   guideArticleJsonLd,
   guideBreadcrumbJsonLd,
@@ -434,6 +436,7 @@ export function Block({
   cards = [],
   notice = null,
   locale = 'en',
+  whatsappNumber,
 }: {
   block: GuideBlock
   /** The live catalogue, so a link to a garment finds its default colour (`GuideAnchor`). */
@@ -442,11 +445,15 @@ export function Block({
   notice?: TemplateNotice | null
   /** The page's language (Russian section, 2026-11-15). */
   locale?: Locale
+  /** Live WhatsApp number from CMS site settings, threaded into the template form. */
+  whatsappNumber?: string
 }) {
   // The home page's eight cards, not a copy (polish D4, the owner's answer Q41).
   if (block.kind === 'orderSteps') return <OrderSteps locale={locale} />
   if (block.kind === 'download')
-    return <TemplateDownload notice={notice} template={block.template} />
+    return (
+      <TemplateDownload notice={notice} template={block.template} whatsappNumber={whatsappNumber} />
+    )
   if (block.kind === 'tool') return <GuideToolBlock tool={block.tool} />
   if (block.kind === 'chart') return <BuyerQuestionsChart />
   // The stitch, seam and print diagrams (owner, 10 Dec 2026), in the page's language.
@@ -890,6 +897,14 @@ function GuideMidCta({ locale }: { locale: Locale }) {
   )
 }
 
+/** The free template offered by a guide, if any (mirrors `guideTemplateJsonLd`). */
+export function guideTemplateId(guide: Guide): TemplateId | null {
+  const download = guide.sections
+    .flatMap((section) => section.blocks)
+    .find((block): block is { kind: 'download'; template: TemplateId } => block.kind === 'download')
+  return download ? download.template : null
+}
+
 /**
  * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
  * 3D, printing and fabrics guides' routes read it); without it those are simply not drawn.
@@ -899,6 +914,7 @@ export function GuidePage({
   cards = [],
   notice = null,
   locale = 'en',
+  whatsappNumber,
 }: {
   guide: Guide
   cards?: readonly ProductCard[]
@@ -909,6 +925,8 @@ export function GuidePage({
    * (same `path`, the English one) and `ru`; the component's own words follow.
    */
   locale?: Locale
+  /** Live WhatsApp number from CMS site settings, threaded into the template form. */
+  whatsappNumber?: string
 }) {
   // A headline with a very long word shrinks to fit it (`FitWords`); read before the markup so the
   // className stays one template literal (`headlineLeading.test.ts` reads it).
@@ -917,6 +935,7 @@ export function GuidePage({
   const legalDate = guideLegalDate(guide)
   const toolJsonLd = guideToolJsonLd(guide, locale)
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
+  const templateId = guideTemplateId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
   // "On this page": every section, then the sources where the guide has them.
   const parts: PageSection[] = [
@@ -965,6 +984,16 @@ export function GuidePage({
           <div className="guide-intro">
             <p className="site-lede site-lede--guide">{guide.lede}</p>
             <Byline path={guide.path} reviewed={guide.reviewed} locale={locale} />
+            {templateId ? (
+              <div className="guide-intro__action">
+                <a className="btn btn--ghost" href={`#${TEMPLATE_FORM_ID}`}>
+                  {locale === 'ru'
+                    ? `Перейти к форме: ${TEMPLATE_NAMES_RU[templateId]}`
+                    : `Jump to the free ${TEMPLATE_CATALOG[templateId].name}`}
+                  <span aria-hidden="true"> ↓</span>
+                </a>
+              </div>
+            ) : null}
             <OnThisPage sections={parts} locale={locale} className="guide-toc" />
           </div>
         </div>
@@ -997,6 +1026,7 @@ export function GuidePage({
             cards={cards}
             notice={notice}
             locale={locale}
+            whatsappNumber={whatsappNumber}
           />
         ))
         // Under every "On our floor", the floor offered live (owner, 2026-12-10; `FloorCall.tsx`).

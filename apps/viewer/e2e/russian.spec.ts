@@ -363,3 +363,30 @@ test('Russian garment page localizes ConsentBanner landmark and model-viewer alt
     expect(alt).toMatch(/расцветка/)
   }
 })
+
+test('Russian garment page localizes mailto, WhatsApp, and error-state fallback links', async ({
+  page,
+}) => {
+  await page.goto(RU)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+  const mailtoHref = await page.locator('a[href^="mailto:"]').first().getAttribute('href')
+  expect(decodeURIComponent(mailtoHref ?? '')).toContain('Запрос по изделию:')
+  expect(decodeURIComponent(mailtoHref ?? '')).toContain('Здравствуйте, команда RUN APPAREL!')
+  expect(decodeURIComponent(mailtoHref ?? '')).toContain('расцветка')
+
+  const waHref = await page.locator('a[href*="wa.me"]').first().getAttribute('href')
+  expect(decodeURIComponent(waHref ?? '')).toContain('Здравствуйте, команда RUN APPAREL!')
+  expect(decodeURIComponent(waHref ?? '')).toContain('расцветка')
+
+  // Error state on a retired/unknown Russian garment route.
+  await page.goto('/ru/products/no-such-garment/wine')
+  await expect(page.locator('main.unavailable')).toBeVisible()
+  const errMailto = await page
+    .locator('main.unavailable a[href^="mailto:"]')
+    .first()
+    .getAttribute('href')
+  const errWa = await page.locator('main.unavailable a[href*="wa.me"]').first().getAttribute('href')
+  expect(decodeURIComponent(errMailto ?? '')).toContain('QR-ссылка недоступна')
+  expect(decodeURIComponent(errWa ?? '')).toContain('QR-ссылка недоступна')
+})

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { GuidePage } from '../../../../components/site/GuidePage'
+import { getSiteSettings } from '../../../../lib/content'
 import { guideAt } from '../../../../lib/guides'
 import { buildMetadata, metaTitleOf } from '../../../../lib/seo'
 import { templateNotice } from '../../../../lib/templateDownload'
@@ -30,5 +31,12 @@ export default async function TechPackTemplatePage({
 }: {
   searchParams: Promise<{ error?: string; sent?: string; fields?: string | string[] }>
 }) {
-  return <GuidePage guide={guideAt(PATH)} notice={templateNotice(await searchParams)} />
+  const [params, settings] = await Promise.all([searchParams, getSiteSettings()])
+  return (
+    <GuidePage
+      guide={guideAt(PATH)}
+      notice={templateNotice(params)}
+      whatsappNumber={settings.whatsappNumber}
+    />
+  )
 }

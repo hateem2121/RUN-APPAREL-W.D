@@ -365,6 +365,66 @@ describe('ContactSection', () => {
       window.history.replaceState({}, '', '/')
     }
   })
+
+  it.each([
+    [
+      'ContactSection',
+      () => <ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+      true,
+    ],
+    [
+      'StageContact',
+      () => <StageContact settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+      true,
+    ],
+    [
+      'MobileActionBar',
+      () => <MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />,
+      false,
+    ],
+  ])(
+    '%s uses Russian mailto and WhatsApp templates on /ru/products/* and English on /products/*',
+    (_label, makeNode, hasMailto) => {
+      registerRussian(RU_PACK)
+      try {
+        window.history.replaceState({}, '', '/ru/products/n001/wine')
+        render(makeNode())
+
+        const waRu = decodeURIComponent(
+          anchors()
+            .find((a) => a.getAttribute('href')?.includes('wa.me'))
+            ?.getAttribute('href') ?? '',
+        )
+        expect(waRu).toContain('Здравствуйте, команда RUN APPAREL!')
+        expect(waRu).toContain('Меня интересует изделие Velocity Tee (N001), расцветка Wine.')
+
+        if (hasMailto) {
+          const mailtoRu = decodeURIComponent(
+            anchors()
+              .find((a) => a.getAttribute('href')?.startsWith('mailto:'))
+              ?.getAttribute('href') ?? '',
+          )
+          expect(mailtoRu).toContain('Запрос по изделию: Velocity Tee / Wine')
+          expect(mailtoRu).toContain('Здравствуйте, команда RUN APPAREL!')
+        }
+
+        // Negative control: English route stays English even with RU_PACK registered.
+        act(() => root.unmount())
+        root = createRoot(host)
+        window.history.replaceState({}, '', '/products/n001/wine')
+        render(makeNode())
+        const waEn = decodeURIComponent(
+          anchors()
+            .find((a) => a.getAttribute('href')?.includes('wa.me'))
+            ?.getAttribute('href') ?? '',
+        )
+        expect(waEn).toContain('Hello RUN Team,')
+        expect(waEn).not.toMatch(/[Ѐ-ӿ]/)
+      } finally {
+        window.history.replaceState({}, '', '/')
+      }
+    },
+  )
 })
 
 /**

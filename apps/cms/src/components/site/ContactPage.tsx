@@ -350,7 +350,14 @@ export async function ContactPageView({
                     <span translate="no">
                       {asking.productName} ({asking.productCode})
                     </span>
-                    , {asking.colourName}
+                    ,{' '}
+                    {ru ? (
+                      <>
+                        расцветка <span translate="no">{asking.colourName}</span>
+                      </>
+                    ) : (
+                      <span translate="no">{asking.colourName}</span>
+                    )}
                   </a>
                   <input type="hidden" name="subject" value={asking.subject} />
                 </p>
