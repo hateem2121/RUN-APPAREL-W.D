@@ -546,6 +546,108 @@ test.describe('the cookie choice', () => {
     await expect(link).toBeFocused()
   })
 
+  test('first-visit keyboard dismissal moves focus to main without scrolling on EN and RU', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const { path, choices } of [
+      { path: '/', choices: ['Decline', 'Accept'] },
+      { path: '/ru', choices: ['Отклонить', 'Принять'] },
+    ]) {
+      for (const name of choices) {
+        await page.goto(path)
+        await page.evaluate(() => localStorage.clear())
+        await page.reload()
+        await scriptsHaveRun(page)
+        const region = page.locator('.consent')
+        await expect(region, `no question on ${path} (${name})`).toBeVisible()
+        await region.getByRole('button', { name }).focus()
+        await page.keyboard.press('Enter')
+        await expect(region, `question stayed open on ${path} (${name})`).toHaveCount(0)
+        await expect(
+          page.locator('#main'),
+          `focus did not move to #main on ${path} (${name})`,
+        ).toBeFocused()
+        expect(
+          await page.evaluate(() => Math.round(window.scrollY)),
+          `dismissing the question scrolled ${path} (${name})`,
+        ).toBe(0)
+      }
+    }
+  })
+
+  test('storage and pageshow dismissal moves focus to main when inside the card, and leaves external focus alone', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+
+    for (const kind of ['storage', 'pageshow'] as const) {
+      // Focus inside .consent__card → moves to #main without scrolling.
+      await page.goto('/')
+      await page.evaluate(() => localStorage.clear())
+      await page.reload()
+      await scriptsHaveRun(page)
+      const region = page.locator('.consent')
+      await expect(region).toBeVisible()
+      await region.getByRole('button', { name: 'Decline' }).focus()
+      await page.evaluate((eventKind) => {
+        localStorage.setItem('run-consent', 'declined')
+        if (eventKind === 'storage') {
+          window.dispatchEvent(
+            new StorageEvent('storage', {
+              key: 'run-consent',
+              newValue: 'declined',
+              storageArea: window.localStorage,
+            }),
+          )
+        } else {
+          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+        }
+      }, kind)
+      await expect(region, `${kind} dismissal left banner open`).toHaveCount(0)
+      await expect(
+        page.locator('#main'),
+        `${kind} dismissal did not move focus to #main`,
+      ).toBeFocused()
+      expect(
+        await page.evaluate(() => Math.round(window.scrollY)),
+        `${kind} dismissal scrolled the page`,
+      ).toBe(0)
+
+      // Focus outside .consent__card → stays untouched.
+      await page.goto('/')
+      await page.evaluate(() => localStorage.clear())
+      await page.reload()
+      await scriptsHaveRun(page)
+      await expect(region).toBeVisible()
+      const skipLink = page.locator('.skip-link')
+      await skipLink.focus()
+      await expect(skipLink).toBeFocused()
+      await page.evaluate((eventKind) => {
+        localStorage.setItem('run-consent', 'declined')
+        if (eventKind === 'storage') {
+          window.dispatchEvent(
+            new StorageEvent('storage', {
+              key: 'run-consent',
+              newValue: 'declined',
+              storageArea: window.localStorage,
+            }),
+          )
+        } else {
+          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+        }
+      }, kind)
+      await expect(region, `${kind} external-focus dismissal left banner open`).toHaveCount(0)
+      await expect(skipLink, `${kind} dismissal stole external focus`).toBeFocused()
+    }
+  })
+
   /*
    * ⚠️ DECLINE MUST STAY DECLINED IN THE COOKIE JAR TOO. Measured on the live site 2026-10-01:
    * after Accept, then Decline, `_ga_YBY5G3HQLD` was still stored on the next page, with a
