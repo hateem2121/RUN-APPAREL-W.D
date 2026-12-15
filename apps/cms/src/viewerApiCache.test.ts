@@ -9,9 +9,12 @@ import {
   forgetKvMemo,
   KEPT_CACHE_CONTROL,
   keptRenders,
+  STALE_SECONDS,
   STORE_MODE_KEY,
   sharedCacheKey,
+  VERSION_CACHE_SECONDS,
 } from '../pageCache.mjs'
+import { COPY_SERVED_CACHE_CONTROL } from '../pageCopy.mjs'
 
 // KV reads go through a per-isolate memo since 10 Nov 2026; each test starts with it empty.
 beforeEach(() => {
@@ -809,6 +812,7 @@ describe('the garment data’s shared copy', () => {
     const w = world()
     const first = await keepApiAnswer(asked('v7'), drawOf(garment('wine')), w)
     expect(first.headers.get('x-run-kept')).toBe('yes')
+    expect(first.headers.get('cache-control')).toBe(KEPT_CACHE_CONTROL)
     await w.settle()
     expect(w.apac.held.size).toBe(1)
     expect(w.enam.held.size).toBe(1)
@@ -817,9 +821,42 @@ describe('the garment data’s shared copy', () => {
     const slowDraw = drawOf(garment('STALE-IF-SERVED'), 150)
     const second = await keepApiAnswer(asked('v7'), slowDraw, w)
     expect(await second.text()).toBe(garment('wine'))
-    // Marked kept, so that region's store holds it from now on.
+    // Marked kept, so that region's store holds it from now on, capped to three minutes.
     expect(second.headers.get('x-run-kept')).toBe('yes')
+    expect(second.headers.get('cache-control')).toBe(COPY_SERVED_CACHE_CONTROL)
     await w.settle()
+  })
+
+  /*
+   * A save writes KV `content-version` and then marks kept copies stale, but a region can read the
+   * old version for up to ~120 s (KV spreads in about 60 s, plus KV's 30 s cache, plus the 30 s
+   * memo). An R2 copy served in that window must not be kept for a day; three minutes covers it.
+   */
+  it('answers from the copy, kept for three minutes only, tagged so a save still reaches it', async () => {
+    const w = world()
+    const name = apiCopyName(`${API}/rxps/wine`, 'v7')
+    w.apac.held.set(
+      name,
+      JSON.stringify({
+        v: 1,
+        headers: [
+          ['content-type', 'application/json'],
+          ['cache-control', 'public, s-maxage=60, stale-while-revalidate=300'],
+        ],
+        text: garment('wine'),
+      }),
+    )
+    const answer = await answerFromApiCopy(asked('v7'), w.env)
+    expect(answer?.status).toBe(200)
+    expect(await answer?.text()).toBe(garment('wine'))
+    expect(answer?.headers.get('cache-control')).toBe(COPY_SERVED_CACHE_CONTROL)
+    expect(COPY_SERVED_CACHE_CONTROL).toBe(
+      `public, max-age=180, stale-while-revalidate=${STALE_SECONDS}`,
+    )
+    // Longer than the worst case for a save to reach every region (60 + 30 + 30 s).
+    expect(180).toBeGreaterThan(60 + VERSION_CACHE_SECONDS + VERSION_CACHE_SECONDS)
+    expect(answer?.headers.get('cache-tag')).toBe('garment-data')
+    expect(answer?.headers.get('x-run-kept')).toBe('yes')
   })
 
   it('negative control: without the buckets the same request waits for the drawing', async () => {
