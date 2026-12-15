@@ -1,13 +1,16 @@
 import {
   buildViewerPath,
   GARMENT_PATH_PREFIX,
+  PRODUCT_FILM_SIZE,
   type ProductFilm,
   productFilmFor,
   productFilmWatchPath,
 } from '@run-apparel/shared'
+import type { Metadata } from 'next'
+import { filmWatchWordsRu } from './filmWatch.ru'
 import { subjectHref } from './inquiryForm'
 import type { Locale } from './locale'
-import { filmWatchWordsRu } from './filmWatch.ru'
+import { buildMetadata } from './seo'
 
 /**
  * The watch pages of the four soccer balls' 360° films, `/videos/<ball>-360` and their Russian twins
@@ -157,4 +160,25 @@ function filmWatchWordsEn(page: FilmWatch): FilmWatchWords {
 
 export function filmWatchWords(page: FilmWatch, locale: Locale = 'en'): FilmWatchWords {
   return locale === 'ru' ? filmWatchWordsRu(page) : filmWatchWordsEn(page)
+}
+
+/**
+ * Page metadata for a 360° film watch page, using the ball's dedicated 1080×1080 studio still
+ * (`page.film.still` on media.wear-run.com) instead of falling back to the Home share card.
+ * Reuses the existing WebP still without adding binary assets or growing the site-only Worker.
+ */
+export function filmWatchMetadata(page: FilmWatch, locale: Locale = 'en'): Metadata {
+  const words = filmWatchWords(page, locale)
+  return buildMetadata({
+    title: words.title,
+    description: words.description,
+    path: page.path,
+    locale,
+    image: {
+      url: page.film.still,
+      width: PRODUCT_FILM_SIZE,
+      height: PRODUCT_FILM_SIZE,
+      alt: words.title,
+    },
+  })
 }

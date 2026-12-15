@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   IGNORED_ERRORS,
   isHttpError,
@@ -7,6 +7,7 @@ import {
   scrub,
   watchPageUnloading,
 } from './sentry'
+import { initTelemetry } from './telemetry'
 
 /**
  * These assert a PRIVACY guarantee, not a formatting preference.
@@ -218,5 +219,69 @@ describe('watchPageUnloading', () => {
     show(true)
     window.dispatchEvent(new Event('pagehide'))
     expect(isPageUnloading()).toBe(true)
+  })
+})
+
+describe('initErrorTracking — dynamic @sentry/browser import rejection', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.doUnmock('@sentry/browser')
+    vi.resetModules()
+    vi.restoreAllMocks()
+  })
+
+  it('catches a rejected @sentry/browser chunk load with no unhandledrejection or client_error beacon', async () => {
+    const beacon = vi.fn().mockReturnValue(true)
+    Object.defineProperty(navigator, 'sendBeacon', {
+      value: beacon,
+      configurable: true,
+      writable: true,
+    })
+    Object.defineProperty(navigator, 'webdriver', {
+      value: false,
+      configurable: true,
+      writable: true,
+    })
+    Object.defineProperty(navigator, 'doNotTrack', {
+      value: null,
+      configurable: true,
+      writable: true,
+    })
+    const stopTelemetry = initTelemetry()
+
+    const unhandledWindow: Event[] = []
+    const onWindowUnhandled = (event: Event) => {
+      unhandledWindow.push(event)
+    }
+    window.addEventListener('unhandledrejection', onWindowUnhandled)
+
+    const unhandledProcess: unknown[] = []
+    const onProcessUnhandled = (reason: unknown) => {
+      unhandledProcess.push(reason)
+    }
+    process.on('unhandledRejection', onProcessUnhandled)
+
+    try {
+      vi.resetModules()
+      vi.stubEnv('VITE_SENTRY_DSN', 'https://public@sentry.example.com/1')
+      vi.doMock('@sentry/browser', () => {
+        throw new Error('Failed to fetch dynamically imported module: /assets/sentry.js')
+      })
+
+      const { initErrorTracking } = await import('./sentry')
+      initErrorTracking()
+
+      // Allow the rejected dynamic import promise chain to settle.
+      await new Promise((resolve) => setTimeout(resolve, 25))
+      window.dispatchEvent(new Event('pagehide'))
+
+      expect(unhandledProcess).toEqual([])
+      expect(unhandledWindow).toEqual([])
+      expect(beacon).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', onProcessUnhandled)
+      window.removeEventListener('unhandledrejection', onWindowUnhandled)
+      stopTelemetry()
+    }
   })
 })
