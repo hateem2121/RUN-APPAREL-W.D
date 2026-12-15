@@ -5,6 +5,7 @@ import { formResult } from './formResult'
 import { annotate, clientAddress, sendNotification } from './formSubmission'
 import { inquiryRecipient, isHoneypotTripped, LOOKS_LIKE_EMAIL } from './inquiry'
 import { ruPath } from './locale'
+import { signSubmissionProof, templateProofScope } from './submissionProof'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
 import {
   formatTemplateDownloadEmail,
@@ -70,11 +71,11 @@ export function templateDownloadPost(
    * lands on), so with scripting off it is in view, not above the form under the bar (second review
    * pass, 11 Dec 2026).
    */
-  const received = (request: NextRequest, russian = false) =>
+  const received = (request: NextRequest, russian = false, proof?: string | null) =>
     formResult(
       request,
       new URL(
-        `${russian ? ruPath(entry.page) : entry.page}?sent=1#${TEMPLATE_PROBLEM_ID}`,
+        `${russian ? ruPath(entry.page) : entry.page}${proof ? `?sent=1&proof=${encodeURIComponent(proof)}` : '?sent=1'}#${TEMPLATE_PROBLEM_ID}`,
         request.url,
       ),
     )
@@ -176,6 +177,7 @@ export function templateDownloadPost(
       console.error('[template-download] stored but not counted:', err)
     }
 
-    return received(request, russian)
+    const proof = await signSubmissionProof(templateProofScope(template))
+    return received(request, russian, proof)
   }
 }

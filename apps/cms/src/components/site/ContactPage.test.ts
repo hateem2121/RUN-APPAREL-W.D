@@ -9,6 +9,11 @@ import {
 } from '../../lib/inquiry'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { SITE_ORIGIN } from '../../lib/seo'
+import {
+  INQUIRY_PROOF_SCOPE,
+  signSubmissionProof,
+  templateProofScope,
+} from '../../lib/submissionProof'
 import { ContactPageView } from './ContactPage'
 
 vi.mock('next/link', () => ({
@@ -243,5 +248,64 @@ describe('ContactPageView BreadcrumbList JSON-LD', () => {
     expect(jsonLdBlocksIn(stripped).some((block) => block['@type'] === 'BreadcrumbList')).toBe(
       false,
     )
+  })
+})
+
+function findElement(
+  node: unknown,
+  predicate: (el: ReactElement<Record<string, unknown>>) => boolean,
+): ReactElement<Record<string, unknown>> | null {
+  if (!node || typeof node !== 'object') return null
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findElement(child, predicate)
+      if (found) return found
+    }
+    return null
+  }
+  const el = node as ReactElement<Record<string, unknown>>
+  if ('type' in el && 'props' in el) {
+    if (predicate(el)) return el
+    return findElement(el.props?.children, predicate)
+  }
+  return null
+}
+
+describe('ContactPageView HMAC submission proof verification', () => {
+  const SECRET = 'contact-page-test-secret-0123456'
+
+  it('passes verifiedSubmission=true only for a valid inquiry proof and false for missing, expired, tampered, or wrong-scope proofs', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', SECRET)
+    try {
+      const validProof = (await signSubmissionProof(INQUIRY_PROOF_SCOPE)) as string
+      const expiredProof = (await signSubmissionProof(INQUIRY_PROOF_SCOPE, {
+        now: Date.now() - 10 * 60 * 1000,
+      })) as string
+      const wrongScopeProof = (await signSubmissionProof(templateProofScope('tech-pack'))) as string
+      const tamperedProof = `${validProof.slice(0, -1)}${validProof.endsWith('A') ? 'B' : 'A'}`
+
+      const cases: Array<[string, string | undefined, boolean]> = [
+        ['valid proof', validProof, true],
+        ['missing proof', undefined, false],
+        ['expired proof', expiredProof, false],
+        ['tampered proof', tamperedProof, false],
+        ['wrong scope proof', wrongScopeProof, false],
+      ]
+
+      for (const [label, proof, expected] of cases) {
+        const tree = await ContactPageView({
+          searchParams: Promise.resolve({ sent: '1', ...(proof ? { proof } : {}) }),
+          locale: 'en',
+        })
+        const received = findElement(
+          tree,
+          (el) => typeof el.type === 'function' && el.type.name === 'InquiryReceived',
+        )
+        expect(received, `${label}: InquiryReceived should still render for stealth`).not.toBeNull()
+        expect(received?.props.verifiedSubmission, label).toBe(expected)
+      }
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })

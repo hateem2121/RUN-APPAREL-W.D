@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { templateProofScope, verifySubmissionProof } from '../../../../../lib/submissionProof'
 import { __resetTemplateDownloadRate, MAX_PER_IP } from '../../../../../lib/templateDownloadRate'
 
 /**
@@ -252,5 +253,66 @@ describe('from the Russian guide', () => {
     expect(where(res)).toBe(
       'https://wear-run.com/guides/tech-pack-template?error=invalid&fields=name#template-problem',
     )
+  })
+})
+
+describe('HMAC submission proof', () => {
+  const SECRET = 'test-template-proof-secret-123456'
+
+  it('appends a valid tech-pack-scoped proof only after a genuine D1 insert (EN, RU, and JS progress)', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', SECRET)
+
+    const enRes = await post(GOOD)
+    const enUrl = new URL(where(enRes) ?? '')
+    expect(enUrl.pathname).toBe('/guides/tech-pack-template')
+    expect(enUrl.searchParams.get('sent')).toBe('1')
+    expect(enUrl.hash).toBe('#template-problem')
+    const enProof = enUrl.searchParams.get('proof') ?? undefined
+    expect(await verifySubmissionProof(enProof, templateProofScope('tech-pack'))).toBe(true)
+    expect(await verifySubmissionProof(enProof, templateProofScope('size-chart'))).toBe(false)
+
+    const ruRes = await post({ ...GOOD, lang: 'ru' })
+    const ruUrl = new URL(where(ruRes) ?? '')
+    expect(ruUrl.pathname).toBe('/ru/guides/tech-pack-template')
+    expect(
+      await verifySubmissionProof(
+        ruUrl.searchParams.get('proof') ?? undefined,
+        templateProofScope('tech-pack'),
+      ),
+    ).toBe(true)
+
+    const jsRes = await post(GOOD, { headers: { 'x-form-progress': '1' } })
+    const { to } = (await jsRes.json()) as { to: string }
+    const jsUrl = new URL(to, 'https://wear-run.com')
+    expect(jsUrl.searchParams.get('sent')).toBe('1')
+    expect(
+      await verifySubmissionProof(
+        jsUrl.searchParams.get('proof') ?? undefined,
+        templateProofScope('tech-pack'),
+      ),
+    ).toBe(true)
+  })
+
+  it('omits proof on honeypot and refused submissions even when PAYLOAD_SECRET is set', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', SECRET)
+
+    const honeypot = await post({ ...GOOD, website: 'http://spam.example' })
+    expect(where(honeypot)).toBe(THANKS)
+    expect(new URL(where(honeypot) ?? '').searchParams.has('proof')).toBe(false)
+
+    const honeypotJs = await post(
+      { ...GOOD, website: 'http://spam.example' },
+      { headers: { 'x-form-progress': '1' } },
+    )
+    expect(await honeypotJs.json()).toEqual({
+      to: '/guides/tech-pack-template?sent=1#template-problem',
+    })
+
+    payload.create.mockRejectedValueOnce(new Error('D1 down'))
+    const storageFail = await post(GOOD)
+    expect(new URL(where(storageFail) ?? '').searchParams.has('proof')).toBe(false)
+
+    const invalid = await post({ ...GOOD, email: 'bad' })
+    expect(new URL(where(invalid) ?? '').searchParams.has('proof')).toBe(false)
   })
 })
