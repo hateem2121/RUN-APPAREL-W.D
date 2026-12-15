@@ -132,23 +132,23 @@ const RU_PRIVACY_STITCH = '2026-12-12T13:29:49+05:00'
 const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Russian metadata and facts aligned with the 250-piece standard minimum (#741, commit 8c96fe9a). */
-const RU_MINIMUM_METADATA = '2026-12-14T16:18:02+00:00'
 /** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
 const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 14 Dec 2026: merged home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece
-  // test run) in `pageDescriptions.ts` (2026-12-14T08:40:50+05:00) with WCAG 2.2 SC 3.1.2
-  // language tagging (#773, `LANG_TAGGING`, 2026-12-13T19:48:00-08:00); measured Asia/Karachi time
-  // after merge (2026-12-14T15:45:55+05:00). Before: HomePage `locale` for
-  // `websiteJsonLd(settings, locale)` (2026-12-12T15:56:55+05:00) and mobile sticky contact bar /
-  // `/contact` CTA routing (#733, MOBILE_CONTACT_ROUTING, 2026-12-13T01:20:00+05:00; merged
-  // 2026-12-12T22:56:35+05:00); MINIMUM_GUIDE_TITLE (2026-12-11T09:54:48+05:00), the clients'
-  // words between №04 and №05 on 10 Dec (15:28:49), the parser-based fingerprint
-  // (PARSER_FINGERPRINT, 15:30:20) and the video-call button (HOME_CALL_AND_QUOTES); Meta's domain
-  // tag (8 Dec), and the audit fixes of 28 Nov (№02's colour dots change the garment, the shipping
-  // map draws its routes with country names, and №03's first frame waits until it is on screen).
-  '/': page('2026-12-14T15:45:55+05:00', '531819039014', RU_MINIMUM_METADATA, 'c25542d7872f'),
+  // 14 Dec 2026: merged mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
+  // certification popovers (2026-12-14T15:49:00+05:00) with home meta description aligned with
+  // STANDARD_MINIMUM (250 MOQ, 50-piece test run) in `pageDescriptions.ts` (#741,
+  // 2026-12-14T15:45:55+05:00) and WCAG 2.2 SC 3.1.2 language tagging (#773, `LANG_TAGGING`,
+  // 2026-12-13T19:48:00-08:00); Russian home copy updated for touch-accurate 3D zoom and Works
+  // slab popovers (measured Asia/Karachi time from `date`; before: `RU_MINIMUM_METADATA`,
+  // 2026-12-14T16:18:02+00:00). Before: HomePage `locale` for `websiteJsonLd(settings, locale)`
+  // (2026-12-12T15:56:55+05:00) and mobile sticky contact bar / `/contact` CTA routing (#733).
+  '/': page(
+    '2026-12-14T22:14:39+05:00',
+    'b2859ea3fc47',
+    '2026-12-14T23:05:18+05:00',
+    '5664ea350ffc',
+  ),
   // 14 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`,
   // 2026-12-14T16:52:48+05:00) with in-page inquiry CTAs (`#732`, 2026-12-14T15:45:43+05:00;
   // `INQUIRY_CTAS`, 2026-12-12T16:28:47+05:00; merged with #703 lazy below-hero product card

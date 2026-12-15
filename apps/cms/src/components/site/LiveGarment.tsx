@@ -162,19 +162,6 @@ export function pointIn(
 
 let libraryLoading: Promise<void> | null = null
 
-/** Yield to the main thread before heavy 3D module evaluation so active taps paint first. */
-function yieldToMain(): Promise<void> {
-  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
-  if (typeof scheduler?.yield === 'function') return scheduler.yield()
-  return new Promise((resolve) => {
-    if (typeof requestIdleCallback === 'function') {
-      requestIdleCallback(() => resolve(), { timeout: 200 })
-    } else {
-      setTimeout(resolve, 0)
-    }
-  })
-}
-
 /** Seed the decoder globals, THEN import, once per page. */
 function loadLibrary(): Promise<void> {
   if (!libraryLoading) {
@@ -197,6 +184,7 @@ export function LiveGarment({
   label,
   variant = null,
   from,
+  autoStartOnMount = false,
 }: {
   model: LiveModel
   label: string
@@ -207,6 +195,8 @@ export function LiveGarment({
   variant?: string | null
   /** Where the chosen dot is, read as the new colour lands, so the wipe opens from it. */
   from?: () => PickedFrom | null
+  /** Start immediately on mount when the visitor already tapped an explicit 3D trigger. */
+  autoStartOnMount?: boolean
 }) {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
@@ -404,36 +394,30 @@ export function LiveGarment({
 
   useEffect(() => {
     if (navigator.webdriver) return
+    if (autoStartOnMount) {
+      start()
+      return
+    }
     const connection = (navigator as Navigator & { connection?: ConnectionHint }).connection
-    if (!autoLoadAllowed(connection)) {
+    const coarse =
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    if (!autoLoadAllowed(connection) || coarse) {
       setPhase('offer')
       return
     }
     const element = layer.current
     if (!element) return
-    let cancelled = false
-    const coarse =
-      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
         observer.disconnect()
-        if (coarse) {
-          void yieldToMain().then(() => {
-            if (!cancelled) start()
-          })
-        } else {
-          start()
-        }
+        start()
       },
-      { rootMargin: coarse ? '0px' : '100% 0px' },
+      { rootMargin: '100% 0px' },
     )
     observer.observe(element)
-    return () => {
-      cancelled = true
-      observer.disconnect()
-    }
-  }, [start])
+    return () => observer.disconnect()
+  }, [autoStartOnMount, start])
 
   const parsedFov = parseFieldOfViewDeg(model.camera.fieldOfView)
   const maxFovRef = useRef(parsedFov ?? DEFAULT_MAX_FOV_DEG)

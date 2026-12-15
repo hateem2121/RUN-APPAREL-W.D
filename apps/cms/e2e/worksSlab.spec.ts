@@ -120,6 +120,30 @@ test.describe('X7 — №05 ends in one slab: where we ship | certification', ()
     })
   }
 
+  test('mobile 390px: tapping certification marks opens the Paper & Ink detail popover on / and /ru', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'one engine')
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (const [path, faqPath] of [
+      ['/', '/faq/quality-and-certifications'],
+      ['/ru', '/ru/faq/quality-and-certifications'],
+    ] as const) {
+      await page.goto(path)
+      const trigger = page.locator('.cert__trigger').first()
+      await trigger.scrollIntoViewIfNeeded()
+      const box = await trigger.boundingBox()
+      expect(box && box.width >= 44 && box.height >= 44, `${path} cert trigger < 44px`).toBe(true)
+      await trigger.click()
+      const popover = page.locator('.cert__popover')
+      await expect(popover).toBeVisible()
+      await expect(popover.locator(`a[href="${faqPath}"]`)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(popover).toBeHidden()
+    }
+  })
+
   test('the pin stands where the projection puts the works, inside the map', async ({ page }) => {
     await settle(page, 1280)
     // The pin is drawn only from the CMS's `worksCoordinates`, never a default, and neither this
