@@ -130,16 +130,20 @@ const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
 const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Russian metadata and facts aligned with the 250-piece standard minimum (#741, commit 8c96fe9a). */
-const RU_MINIMUM_METADATA = '2026-12-14T16:18:02+00:00'
 /** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
 const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 14 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
-  // SR hint, #769) with home meta description aligned with STANDARD_MINIMUM (250 MOQ, 50-piece test
-  // run) in `pageDescriptions.ts` (#741), WCAG 2.2 SC 3.1.2 language tagging (#773, LANG_TAGGING,
-  // 2026-12-13T19:48:00-08:00), and HomeHero mobile 3D deferral (#778). Measured Asia/Karachi time.
-  '/': page('2026-12-14T22:16:41+05:00', '04b5729fd010', RU_MINIMUM_METADATA, 'c25542d7872f'),
+  // 15 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
+  // SR hint, #769) with mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
+  // certification popovers (#780, 2026-12-14T22:14:39+05:00 / RU 2026-12-14T23:05:18+05:00), home
+  // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
+  // (#773). Measured Asia/Karachi time from `date`.
+  '/': page(
+    '2026-12-15T11:35:48+05:00',
+    '6134f8b2f77f',
+    '2026-12-14T23:05:18+05:00',
+    '5664ea350ffc',
+  ),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page

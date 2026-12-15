@@ -89,6 +89,14 @@ describe('MobileContactBar SSR markup', () => {
     expect(ruHtml).toContain('data-tucked=""')
     expect(ruHtml.match(/tabindex="-1"/g)).toHaveLength(2)
   })
+
+  it('uses CONSENT_VISIBILITY_EVENT instead of a document-wide MutationObserver', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const source = readFileSync(join(import.meta.dirname, 'MobileContactBar.tsx'), 'utf8')
+    expect(source).toContain('CONSENT_VISIBILITY_EVENT')
+    expect(source).not.toContain('MutationObserver')
+  })
 })
 
 describe('MobileContactBar focus retention and clearance', () => {

@@ -62,6 +62,11 @@ async function expectTranslateWipe(page: Page) {
   expect(found.clip).toBe('none')
 }
 
+test.skip(
+  ({ isMobile }) => isMobile,
+  'coarse-pointer mobile skips the 800ms preloader wipe for instant poster handoff',
+)
+
 test('the opening wipe is drawn with translate, never with clip-path', async ({ page }) => {
   await watchTheWipe(page)
   await expectTranslateWipe(page)

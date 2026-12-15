@@ -4084,7 +4084,14 @@ test.describe('the entrance and the idle cue keep their timing (MO-10, MO-12)', 
    * Preloader.tsx). Recorded by a MutationObserver installed before the app runs, so no
    * moment is missed between polls.
    */
-  test('the preloader stays 400ms, wipes over 800ms, and says one sentence', async ({ page }) => {
+  test('the preloader stays 400ms, wipes over 800ms, and says one sentence', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(
+      isMobile,
+      'coarse-pointer mobile skips the 400ms dwell and 800ms wipe for instant poster handoff',
+    )
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     // As a HUMAN: Preloader.tsx treats `navigator.webdriver` like reduced motion and skips
     // the wipe, so without this the exit is never recorded (measured 2026-09-25: exit -1,

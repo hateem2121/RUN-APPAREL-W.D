@@ -164,9 +164,18 @@ export function StageBand({
         affordance and already has the document outline. It is not
         animated — see the CSS.
       */}
-      <div className="stage__more" aria-hidden="true">
-        <svg viewBox="0 0 16 10" width="16" height="10" focusable="false">
-          <title>{words().moreBelow}</title>
+      <button
+        type="button"
+        className="stage__more"
+        aria-label={words().moreBelow}
+        onClick={() => {
+          const target = document.getElementById('garment-specs')
+          if (!target) return
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+        }}
+      >
+        <svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true" focusable="false">
           <path
             d="M1 1l7 7 7-7"
             fill="none"
@@ -175,7 +184,7 @@ export function StageBand({
             strokeLinecap="square"
           />
         </svg>
-      </div>
+      </button>
     </div>
   )
 }
