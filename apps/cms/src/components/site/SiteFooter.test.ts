@@ -26,22 +26,41 @@ const html = (settings: PublicSiteSettings) =>
   renderToStaticMarkup(createElement(SiteFooter, { settings }))
 
 describe('SiteFooter', () => {
-  it('renders the tab as a real link to Contact, label and arrow in separate spans', () => {
+  it('renders the tab as a real link to Contact #inquiry, label and arrow in separate spans', () => {
     route.path = '/products'
     const out = html(base)
-    expect(out).toContain('class="site-footer__tab" href="/contact"')
+    expect(out).toContain('class="site-footer__tab" href="/contact#inquiry"')
     expect(out).toContain('site-footer__tab-label">Start a conversation<')
     expect(out).toContain('aria-hidden="true">→<')
   })
 
-  it('on the Contact page the tab links to the email instead — the visitor is already there', () => {
-    route.path = '/contact'
-    // Not the default address: a tab that ignored the CMS and drew the default would pass with it.
-    const out = html({ ...base, email: 'sales@example.com' })
-    expect(out).toContain('class="site-footer__tab" href="mailto:sales@example.com"')
-    expect(out).toContain('data-contact-place="footer-tab"')
-    expect(out).toContain('class="footer-block footer-block--contact" data-contact-place="footer"')
-    expect(out).not.toContain('site-footer__tab" href="/contact"')
+  it('renders the tab as /ru/contact#inquiry on non-contact Russian pages', () => {
+    route.path = '/ru/products'
+    const out = renderToStaticMarkup(
+      createElement(SiteFooter, { settings: base, chrome: CHROME.ru }),
+    )
+    expect(out).toContain('class="site-footer__tab" href="/ru/contact#inquiry"')
+    route.path = '/products'
+  })
+
+  it('on /contact and /ru/contact the tab links to the email instead — the visitor is already there', () => {
+    for (const [path, chrome] of [
+      ['/contact', CHROME.en],
+      ['/ru/contact', CHROME.ru],
+    ] as const) {
+      route.path = path
+      // Not the default address: a tab that ignored the CMS and drew the default would pass with it.
+      const out = renderToStaticMarkup(
+        createElement(SiteFooter, { settings: { ...base, email: 'sales@example.com' }, chrome }),
+      )
+      expect(out, path).toContain('class="site-footer__tab" href="mailto:sales@example.com"')
+      expect(out, path).toContain('data-contact-place="footer-tab"')
+      expect(out, path).toContain(
+        'class="footer-block footer-block--contact" data-contact-place="footer"',
+      )
+      expect(out, path).not.toContain('site-footer__tab" href="/contact')
+      expect(out, path).not.toContain('site-footer__tab" href="/ru/contact')
+    }
     route.path = '/products'
   })
 

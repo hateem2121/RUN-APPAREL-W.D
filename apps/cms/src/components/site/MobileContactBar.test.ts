@@ -1,6 +1,8 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { FAMILY_PAGES } from '../../lib/familyPages'
+import { familyInquiryHref } from '../../lib/inquiryForm'
 
 let currentPath = '/products'
 
@@ -58,11 +60,11 @@ describe('MobileContactBar SSR markup', () => {
     expect(html).not.toContain('data-tucked')
     expect(html).toContain('href="https://wa.me/923361777313?text=')
     expect(html).toContain('WhatsApp us')
-    expect(html).toContain('href="/contact"')
+    expect(html).toContain('href="/contact#inquiry"')
     expect(html).toContain('Start a conversation')
   })
 
-  it('renders Russian chrome strings and /ru/contact on Russian pages', () => {
+  it('renders Russian chrome strings and /ru/contact#inquiry on Russian pages', () => {
     currentPath = '/ru/products'
     const html = renderToStaticMarkup(
       createElement(MobileContactBar, { whatsappNumber: '+92-336-1777313', locale: 'ru' }),
@@ -70,8 +72,25 @@ describe('MobileContactBar SSR markup', () => {
     expect(html).toContain('<aside class="site-action-bar" aria-label="Контакты"')
     expect(html).not.toContain('data-tucked')
     expect(html).toContain('Написать в WhatsApp')
-    expect(html).toContain('href="/ru/contact"')
+    expect(html).toContain('href="/ru/contact#inquiry"')
     expect(html).toContain('Обсудить проект')
+  })
+
+  it('preserves #inquiry-family-<slug> on all seven buyer landing pages (English and Russian)', () => {
+    for (const page of FAMILY_PAGES) {
+      const expectedEn = familyInquiryHref(page.familySlug)
+      currentPath = page.path
+      const enHtml = renderToStaticMarkup(
+        createElement(MobileContactBar, { whatsappNumber: '+92-336-1777313', locale: 'en' }),
+      )
+      expect(enHtml, `EN ${page.path}`).toContain(`href="${expectedEn}"`)
+
+      currentPath = `/ru${page.path}`
+      const ruHtml = renderToStaticMarkup(
+        createElement(MobileContactBar, { whatsappNumber: '+92-336-1777313', locale: 'ru' }),
+      )
+      expect(ruHtml, `RU ${page.path}`).toContain(`href="/ru${expectedEn}"`)
+    }
   })
 
   it('sets data-tucked and removes links from tab order on /contact and /ru/contact', () => {

@@ -67,7 +67,7 @@ export function SiteClosing({
             )}
           </p>
           <div className="site-actions">
-            <Link className="btn btn--primary" href="/contact">
+            <Link className="btn btn--primary" href="/contact#inquiry">
               {t(locale, 'Start a conversation')}
             </Link>
             {sample}
@@ -87,7 +87,7 @@ export function SiteClosing({
           within 24 hours.
         </p>
         <div className="site-actions">
-          <Link className="btn btn--primary" href="/contact">
+          <Link className="btn btn--primary" href="/contact#inquiry">
             {FAMILY_PAGE_ACTION}
           </Link>
           {sample}

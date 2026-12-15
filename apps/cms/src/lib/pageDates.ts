@@ -149,8 +149,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   '/': page(
-    '2026-12-15T11:35:48+05:00',
-    '6134f8b2f77f',
+    '2026-12-15T18:57:00+05:00',
+    '7437fd1fe002',
     '2026-12-14T23:05:18+05:00',
     '5664ea350ffc',
   ),
@@ -285,8 +285,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // `VERIFYING_STATUS_RU`) in `inquiryForm.ts` and `inquiryForm.ru.ts` with main's ContactPage and
   // FilePicker updates; measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-15T15:15:29+05:00',
-    'af2f5fdff9b3',
+    '2026-12-15T18:57:00+05:00',
+    '5710ef30f400',
     '2026-12-15T15:15:29+05:00',
     'a7a15f1fae6b',
   ),

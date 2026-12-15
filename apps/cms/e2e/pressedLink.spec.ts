@@ -39,7 +39,7 @@ test.describe('the pressed link', () => {
     await page.goto('/products')
     await expect(page.locator('h1')).toBeVisible()
     const products = barLink(page, '/products')
-    const contact = barLink(page, '/contact')
+    const contact = barLink(page, '/contact#inquiry')
     await expect(products).toHaveAttribute('aria-current', 'page')
     expect((await decoration(contact)).line, 'Contact is marked before any tap').toBe('none')
 
@@ -48,7 +48,7 @@ test.describe('the pressed link', () => {
     await page.evaluate(() => {
       const w = window as unknown as { __mark: { tapped: number; marked: number } }
       w.__mark = { tapped: -1, marked: -1 }
-      const link = document.querySelector('.notch .nav-link[href="/contact"]')
+      const link = document.querySelector('.notch .nav-link[href="/contact#inquiry"]')
       document.addEventListener(
         'click',
         (event) => {
@@ -107,7 +107,7 @@ test.describe('the pressed link', () => {
     expect(current.line).toBe('underline')
 
     await holdPageData(page)
-    const contact = barLink(page, '/contact')
+    const contact = barLink(page, '/contact#inquiry')
     await contact.click()
     await expect
       .poll(async () => (await decoration(contact)).line, { timeout: 1_000 })

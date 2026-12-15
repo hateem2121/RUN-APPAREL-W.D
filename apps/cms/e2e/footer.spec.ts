@@ -648,7 +648,14 @@ test.describe('without JavaScript', () => {
   test('every route out still renders, the clock is honest, no cursor', async ({ page }) => {
     // /products: the home page's footer had no tab from 2026-10-16 to 2026-10-17 (D40, D46).
     await page.goto('/products')
-    await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', '/contact')
+    await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', '/contact#inquiry')
+    // on /ru/contact the tab points at the email — in the HTML, not a self-link
+    await page.goto('/ru/contact')
+    await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', /^mailto:/)
+    await expect(page.locator('.site-footer__tab')).toHaveAttribute(
+      'data-contact-place',
+      'footer-tab',
+    )
     // on Contact the tab points at the email — in the HTML, not added by a script
     await page.goto('/contact')
     await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', /^mailto:/)

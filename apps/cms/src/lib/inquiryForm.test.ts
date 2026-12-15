@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   announcedQuarter,
+  BUYER_PAGE_FAMILY_SLUGS,
+  CONTACT_INQUIRY_HREF,
+  contactInquiryHref,
   FAMILY_INQUIRY_STARTERS,
   FILE_BOX_NOTE,
   familyFromHash,
@@ -9,6 +12,7 @@ import {
   fieldError,
   inquiryAdminUrl,
   inquiryNotice,
+  isContactPath,
   linkedSubjectId,
   NEED_US_SOONER,
   pickedFileProblem,
@@ -30,6 +34,7 @@ import {
   uploadProgressLabel,
 } from './inquiryForm'
 import { EMAIL_INPUT_PATTERN, LOOKS_LIKE_EMAIL } from './inquiry'
+import { FAMILY_PAGES } from './familyPages'
 import { MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from './inquiryFileTypes'
 import {
@@ -492,5 +497,52 @@ describe('a buyer-page link can pre-fill category context from an allowlisted ha
     expect(familyStarterFromHash(hash, '')).toBeNull()
     expect(familyStarterFromHashRu(hash, '')).toBeNull()
     expect(linkedSubjectId(hash, false)).toBeNull()
+  })
+})
+
+describe('isContactPath and contactInquiryHref — shared contact CTA resolver', () => {
+  it('recognizes /contact and /ru/contact (including trailing slashes) and rejects other paths', () => {
+    expect(isContactPath('/contact')).toBe(true)
+    expect(isContactPath('/contact/')).toBe(true)
+    expect(isContactPath('/ru/contact')).toBe(true)
+    expect(isContactPath('/ru/contact/')).toBe(true)
+    expect(isContactPath('/')).toBe(false)
+    expect(isContactPath('/ru')).toBe(false)
+    expect(isContactPath('/products')).toBe(false)
+    expect(isContactPath('/ru/products')).toBe(false)
+    expect(isContactPath('/contact-us')).toBe(false)
+    expect(isContactPath(null)).toBe(false)
+    expect(isContactPath(undefined)).toBe(false)
+  })
+
+  it('maps every buyer landing page in FAMILY_PAGES (EN and RU) to its allowlisted family hash', () => {
+    expect(Object.keys(BUYER_PAGE_FAMILY_SLUGS).sort()).toEqual(
+      FAMILY_PAGES.map((page) => page.path).sort(),
+    )
+    for (const page of FAMILY_PAGES) {
+      const expected = familyInquiryHref(page.familySlug)
+      expect(expected).toMatch(/^\/contact#inquiry-family-/)
+      expect(contactInquiryHref(page.path)).toBe(expected)
+      expect(contactInquiryHref(`${page.path}/`)).toBe(expected)
+      expect(contactInquiryHref(`/ru${page.path}`)).toBe(expected)
+      expect(contactInquiryHref(`/ru${page.path}/`)).toBe(expected)
+    }
+  })
+
+  it('falls back to /contact#inquiry for non-buyer pages and empty paths', () => {
+    for (const path of [
+      '/',
+      '/ru',
+      '/products',
+      '/ru/products',
+      '/about',
+      '/ru/about',
+      '/guides/tech-pack-template',
+      '/ru/guides/tech-pack-template',
+      null,
+      undefined,
+    ]) {
+      expect(contactInquiryHref(path)).toBe(CONTACT_INQUIRY_HREF)
+    }
   })
 })
