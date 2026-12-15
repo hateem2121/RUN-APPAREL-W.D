@@ -284,11 +284,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: merged quiet Turnstile verification status copy (`VERIFYING_STATUS` /
   // `VERIFYING_STATUS_RU`) in `inquiryForm.ts` and `inquiryForm.ru.ts` with main's ContactPage and
   // FilePicker updates; measured Asia/Karachi time from `date`.
+  // 15 Dec 2026: moved required fields (Name, Email, Code + Phone, Message) first and collapsed
+  // Company, Country, Job title and Subject into a native `<details className="inquiry-form__more">`
+  // disclosure with localized EN/RU summary labels in `inquiryForm.ts` and `inquiryForm.ru.ts`.
   '/contact': page(
-    '2026-12-15T15:15:29+05:00',
-    'af2f5fdff9b3',
-    '2026-12-15T15:15:29+05:00',
-    'a7a15f1fae6b',
+    '2026-12-15T05:49:00-08:00',
+    '25109a424fe7',
+    '2026-12-15T05:49:00-08:00',
+    '5dddfde3dc0d',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

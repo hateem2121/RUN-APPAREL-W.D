@@ -29,6 +29,9 @@ export const LIMIT_RU = `${MAX_TOTAL_BYTES / (1024 * 1024)} МБ`
 export const REQUIRED_KEY_RU =
   'Поля, отмеченные *, обязательны. Остальные помогут нам ответить быстрее.'
 
+export const MORE_DETAILS_SUMMARY_RU = 'Указать компанию, страну или тему'
+export const MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT_RU = 'Указать компанию, страну или должность'
+
 /** Each subject's label by its English value, which is what the form sends. */
 export const SUBJECT_LABELS_RU: Readonly<Record<(typeof SUBJECTS)[number], string>> = {
   'Request a quote': 'Запросить расчёт стоимости',

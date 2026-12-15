@@ -24,9 +24,18 @@ const settings: PublicSiteSettings = {
   familyLists: {},
 }
 
+const mockCards = [
+  {
+    slug: 'n001',
+    productName: 'Velocity Performance Tee',
+    productCode: 'N001',
+    colours: [{ slug: 'black', name: 'Black' }],
+  },
+]
+
 vi.mock('../../lib/content', () => ({
   getSiteSettings: async () => settings,
-  getProductCards: async () => [],
+  getProductCards: async () => mockCards,
 }))
 
 const EXPECTED_WHATSAPP_HREF = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
@@ -243,5 +252,114 @@ describe('ContactPageView BreadcrumbList JSON-LD', () => {
     expect(jsonLdBlocksIn(stripped).some((block) => block['@type'] === 'BreadcrumbList')).toBe(
       false,
     )
+  })
+})
+
+describe('ContactPageView required-first order and extra-details disclosure', () => {
+  const formHtmlOf = (html: string): string =>
+    /<form[^>]*class="inquiry-form"[^>]*>[\s\S]*?<\/form>/.exec(html)?.[0] ?? ''
+
+  const fieldOrderOf = (formHtml: string): string[] => [
+    ...new Set(
+      [...formHtml.matchAll(/name="([^"]+)"/g)]
+        .map((match) => match[1] ?? '')
+        .filter((name) => !['website', 'subjectOther', 'lang'].includes(name)),
+    ),
+  ]
+
+  for (const [locale, expectedSummary, expectedWithoutSubject] of [
+    ['en', 'Add company, country or subject', 'Add company, country or job title'],
+    ['ru', 'Указать компанию, страну или тему', 'Указать компанию, страну или должность'],
+  ] as const) {
+    it(`${locale}: renders required fields first and collapses Company, Country, Job title and Subject in <details>`, async () => {
+      const html = await renderContact(locale)
+      const form = formHtmlOf(html)
+      expect(form).not.toBe('')
+
+      // Required fields come first in contiguous DOM order before optional details.
+      expect(fieldOrderOf(form)).toEqual([
+        'name',
+        'email',
+        'phoneCode',
+        'phone',
+        'message',
+        'company',
+        'country',
+        'jobTitle',
+        'subject',
+        'files',
+      ])
+
+      // First .inquiry-form__pair holds Name and Email only, before the Phone box.
+      const pairStart = form.indexOf('<div class="inquiry-form__pair">')
+      const phoneStart = form.indexOf('<div class="inquiry-form__phone-labels">')
+      expect(pairStart).toBeGreaterThan(-1)
+      expect(phoneStart).toBeGreaterThan(pairStart)
+      const firstPair = form.slice(pairStart, phoneStart)
+      expect(firstPair).toContain('id="inquiry-name"')
+      expect(firstPair).toContain('id="inquiry-email"')
+      expect(firstPair).not.toContain('id="inquiry-job"')
+      expect(firstPair).not.toContain('id="inquiry-company"')
+
+      // Native <details class="inquiry-form__more"> starts collapsed, sits below Message and above FilePicker & actions.
+      const detailsMatch = /<details class="inquiry-form__more"([^>]*)>([\s\S]*?)<\/details>/.exec(
+        form,
+      )
+      expect(detailsMatch, '<details class="inquiry-form__more"> missing').not.toBeNull()
+      expect(detailsMatch?.[1] ?? '').not.toContain('open')
+
+      const detailsHtml = detailsMatch?.[2] ?? ''
+      expect(detailsHtml).toContain(
+        `<summary class="inquiry-form__more-summary"><span>${expectedSummary}</span>`,
+      )
+      expect(detailsHtml).toContain('id="inquiry-company"')
+      expect(detailsHtml).toContain('id="inquiry-country"')
+      expect(detailsHtml).toContain('id="inquiry-job"')
+      expect(detailsHtml).toContain('<fieldset class="inquiry-form__subject">')
+      expect(detailsHtml).not.toMatch(/\boptional\b/i)
+
+      const messageIdx = form.indexOf('id="inquiry-message"')
+      const detailsIdx = form.indexOf('<details class="inquiry-form__more"')
+      const filesIdx = form.indexOf('id="inquiry-files"')
+      const actionsIdx = form.indexOf('<div class="site-actions">')
+      expect(detailsIdx).toBeGreaterThan(messageIdx)
+      expect(filesIdx).toBeGreaterThan(detailsIdx)
+      expect(actionsIdx).toBeGreaterThan(filesIdx)
+    })
+
+    it(`${locale}: omits Subject fieldset and adjusts summary copy when asking about a garment`, async () => {
+      const html = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({ garment: 'n001', colour: 'black' }),
+          locale,
+        })) as ReactElement,
+      )
+      const form = formHtmlOf(html)
+      const detailsMatch = /<details class="inquiry-form__more"([^>]*)>([\s\S]*?)<\/details>/.exec(
+        form,
+      )
+      expect(detailsMatch).not.toBeNull()
+      expect(detailsMatch?.[1] ?? '').not.toContain('open')
+      const detailsHtml = detailsMatch?.[2] ?? ''
+      expect(detailsHtml).toContain(
+        `<summary class="inquiry-form__more-summary"><span>${expectedWithoutSubject}</span>`,
+      )
+      expect(detailsHtml).not.toContain('inquiry-form__subject')
+      expect(detailsHtml).toContain('id="inquiry-company"')
+      expect(detailsHtml).toContain('id="inquiry-country"')
+      expect(detailsHtml).toContain('id="inquiry-job"')
+    })
+  }
+
+  // NEGATIVE CONTROL: opening the disclosure by default is caught.
+  it('negative control: detects when <details class="inquiry-form__more"> is rendered open', async () => {
+    const form = formHtmlOf(await renderContact('en'))
+    const planted = form.replace(
+      '<details class="inquiry-form__more">',
+      '<details class="inquiry-form__more" open="">',
+    )
+    expect(planted).not.toBe(form)
+    const attrs = /<details class="inquiry-form__more"([^>]*)>/.exec(planted)?.[1] ?? ''
+    expect(attrs).toContain('open')
   })
 })
