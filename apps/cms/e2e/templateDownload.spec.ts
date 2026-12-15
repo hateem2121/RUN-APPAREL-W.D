@@ -330,6 +330,66 @@ test.describe('the tech pack template request', () => {
     await context.close()
   })
 
+  test('a failed keyboard submit keeps focus on the button and blocks duplicate Enter submits while pending', async ({
+    page,
+  }) => {
+    await page.goto(GUIDE)
+    await formScriptHasRun(page)
+    await fillForm(page)
+
+    let postCount = 0
+    let markRequestStarted!: () => void
+    const requestStarted = new Promise<void>((resolve) => {
+      markRequestStarted = resolve
+    })
+    let releaseRequest!: () => void
+    const requestReleased = new Promise<void>((resolve) => {
+      releaseRequest = resolve
+    })
+
+    await page.route(`**${GUIDE}/download`, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      postCount += 1
+      markRequestStarted()
+      await requestReleased
+      await route.abort('failed')
+    })
+
+    const button = page.getByRole('button', { name: 'Request the template' })
+    await button.scrollIntoViewIfNeeded()
+    await button.focus()
+    await expect(button).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await requestStarted
+
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(button).toHaveAttribute('aria-busy', 'true')
+    await expect(button).toHaveJSProperty('disabled', false)
+    await expect(button).toBeFocused()
+
+    // A second Enter while the request is in flight must not start a duplicate POST.
+    await page.keyboard.press('Enter')
+    expect(postCount).toBe(1)
+
+    releaseRequest()
+
+    const failure = page.locator('.template-download__status .form-notice--bad')
+    await expect(failure).toBeVisible()
+    await expect(failure).toHaveText(
+      'Your request did not go through. Please check your connection and try again.',
+    )
+    await expect(button).toBeFocused()
+    await expect(button).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(button).not.toHaveAttribute('aria-busy', 'true')
+    expect(postCount).toBe(1)
+
+    await page.unroute(`**${GUIDE}/download`)
+  })
+
   test('the line beside the button links to the privacy page’s own section', async ({ page }) => {
     await page.goto(GUIDE)
     const link = page.getByRole('link', { name: 'Privacy notice.' })
