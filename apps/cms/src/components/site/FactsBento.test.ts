@@ -107,7 +107,10 @@ describe('FactsBento — where we ship | certification, then the ask', () => {
     )
     expect(ask).toContain(`>${WORKS_ASK.heading}<`)
     expect(ask).toMatch(/class="btn btn--primary" href="\/contact">Start a conversation</)
-    expect(ask).toContain(`class="btn btn--ghost" href="${BOOKING_URL}">${WORKS_ASK.call}`)
+    expect(ask).toContain(
+      `class="btn btn--ghost" href="${BOOKING_URL}" target="_blank" rel="noopener noreferrer" data-contact-place="works-ask">${WORKS_ASK.call}`,
+    )
+    expect(ask).toContain('<span class="visually-hidden"> (opens in a new tab)</span>')
     expect(ask).toContain(`<b>${WORKS_ASK.clock}</b>`)
     // The clock is honest before it hydrates: a placeholder, and no open or closed light.
     expect(ask).toContain('--:-- PKT')

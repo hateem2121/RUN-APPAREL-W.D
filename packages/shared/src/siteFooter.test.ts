@@ -124,7 +124,9 @@ describe('siteFooterAriaSnapshot', () => {
       '  - link "Start a conversation"',
     ])
     expect(snapshot).toContain(`  - heading "${SITE_FOOTER_WORDS.contact}" [level=3]`)
-    expect(snapshot).toContain('      - link "WhatsApp +92 336 1777313"')
+    expect(snapshot).toContain(
+      `      - link "WhatsApp +92 336 1777313 ${SITE_FOOTER_WORDS.newTab}"`,
+    )
     expect(snapshot).not.toContain(SITE_FOOTER_WORDS.capacity)
     expect(snapshot).not.toContain(SITE_FOOTER_WORDS.elsewhere)
     // Standards and the marks stay with a blank database, holding only the company's own climate

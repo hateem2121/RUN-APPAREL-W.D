@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
 import { type Guide, GUIDES } from '../../lib/guides'
 import { GUIDES_RU } from '../../lib/guides.ru'
+import { EXTERNAL_LINK_NEW_TAB_HINT } from './ExternalContactLink'
 import { BOOKING_URL, WORKS_ASK, WORKS_ASK_RU } from './FactsBento'
 import { FLOOR_CALL, FLOOR_HEADINGS } from './FloorCall'
 import { GuidePage } from './GuidePage'
@@ -17,7 +18,7 @@ const render = (guide: Guide, locale: 'en' | 'ru') =>
   renderToStaticMarkup(createElement(GuidePage, { guide, cards: [], locale }))
 
 const LINE = (locale: 'en' | 'ru') =>
-  `${FLOOR_CALL[locale].lead} <a href="${BOOKING_URL}">${FLOOR_CALL[locale].link}</a>`
+  `${FLOOR_CALL[locale].lead} <a href="${BOOKING_URL}" target="_blank" rel="noopener noreferrer" data-contact-place="floor-call">${FLOOR_CALL[locale].link}<span class="visually-hidden"> ${EXTERNAL_LINK_NEW_TAB_HINT[locale]}</span></a>`
 
 describe('the floor, offered live under "On our floor" (owner, 2026-12-10)', () => {
   const english = GUIDES.filter((guide) =>
