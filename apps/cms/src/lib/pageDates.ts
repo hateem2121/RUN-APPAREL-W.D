@@ -84,6 +84,14 @@ const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
 const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 
 /**
+ * Contextual garment inquiry links on cards, active family headers, and 360° film watch pages
+ * (2026-12-15): added active family inquiry links in `FamilyGroup.tsx`, primary contextual
+ * sample CTA + `SiteClosing` band on all four `/videos/<ball>-360` routes (EN & RU). Measured
+ * `Asia/Karachi` time from `date`.
+ */
+const CONTEXTUAL_INQUIRY_LINKS = '2026-12-15T18:46:02+05:00'
+
+/**
  * Hub JSON-LD and video still metadata override (2026-12-14), merged with `LANG_TAGGING` and
  * `TOP_GUIDES_SNIPPETS` (2026-12-14T08:40:37+05:00): BreadcrumbList on /products, /contact and
  * /guides, CollectionPage + ItemList on /guides, and dedicated studio still metadata on all four
@@ -154,14 +162,15 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '2026-12-14T23:05:18+05:00',
     '5664ea350ffc',
   ),
-  // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
-  // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
-  // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
-  // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
-  // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
+  // 15 Dec 2026: added active family inquiry links in `FamilyGroup.tsx` (`CONTEXTUAL_INQUIRY_LINKS`,
+  // 2026-12-15T18:46:02+05:00), after hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`,
+  // #756, 2026-12-14T16:52:48+05:00), shared ExternalContactLink hero WhatsApp CTA
+  // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), in-page inquiry
+  // CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language tagging
+  // (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
   '/products': page(
-    '2026-12-15T10:35:35+05:00',
-    '71db4c8393d3',
+    CONTEXTUAL_INQUIRY_LINKS,
+    'ea6dc4e7c37f',
     HUB_JSONLD_AND_VIDEO_STILLS,
     '67eafedaff58',
   ),
@@ -304,28 +313,28 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
   '/videos/kaizen-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '9bd859e7941c',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '371f6918ff19',
+    CONTEXTUAL_INQUIRY_LINKS,
+    '12a56d68cc0d',
+    CONTEXTUAL_INQUIRY_LINKS,
+    'b460d8bfe2af',
   ),
   '/videos/maxfly-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '48e533b58ad8',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '276b24b45d35',
+    CONTEXTUAL_INQUIRY_LINKS,
+    'ffbfe97b628f',
+    CONTEXTUAL_INQUIRY_LINKS,
+    '83b83ae68726',
   ),
   '/videos/kura-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '0466801d7a31',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '99d725a27a54',
+    CONTEXTUAL_INQUIRY_LINKS,
+    'dbe142a17684',
+    CONTEXTUAL_INQUIRY_LINKS,
+    '8506958a3233',
   ),
   '/videos/orbx-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    'd25155a49dcf',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '58331c3cd2d2',
+    CONTEXTUAL_INQUIRY_LINKS,
+    '9ec39c310a90',
+    CONTEXTUAL_INQUIRY_LINKS,
+    '33f3c5d683d2',
   ),
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces

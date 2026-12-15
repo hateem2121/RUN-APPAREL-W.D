@@ -3,6 +3,8 @@ import type { Family } from '../../lib/families'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
 import { FAMILY_SOON, type FamilyPage } from '../../lib/familyPages'
 import { FAMILY_SOON_RU } from '../../lib/familyPages.ru'
+import { t } from '../../lib/i18n/ui'
+import { familyInquiryHref } from '../../lib/inquiryForm'
 import type { Locale } from '../../lib/locale'
 import type { ProductCard } from '../../lib/projectPublic'
 import { ProductCardItem } from './ProductCardItem'
@@ -68,7 +70,14 @@ export function FamilyGroup({
               <span aria-hidden="true">&rarr;</span>
             </Link>
           </p>
-        ) : null}
+        ) : (
+          <Link className="gallery-group__ask" href={familyInquiryHref(entry.slug)}>
+            {locale === 'ru'
+              ? `${t(locale, 'Ask about')} «${name}»`
+              : `${t(locale, 'Ask about')} ${name}`}
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
+        )}
         {/* No count here: the family's chip above the groups says it (owner, 2026-10-26, site
             check: "SPORTSWEAR 10" and "10 REFERENCES" on one screen; D17/D27 keep the chips'). */}
       </div>

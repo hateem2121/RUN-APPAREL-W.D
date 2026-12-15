@@ -49,9 +49,14 @@ vi.mock('next/link', () => ({
 const CMS_SRC = join(import.meta.dirname, '..')
 const KAIZEN = filmWatchAt('/videos/kaizen-360')
 
-const draw = (page: FilmWatch, locale: 'en' | 'ru' = 'en', cards: readonly ProductCard[] = []) => {
+const draw = (
+  page: FilmWatch,
+  locale: 'en' | 'ru' = 'en',
+  cards: readonly ProductCard[] = [],
+  whatsappHref?: string,
+) => {
   route.path = locale === 'ru' ? `/ru${page.path}` : page.path
-  return renderToStaticMarkup(createElement(FilmWatchPage, { page, cards, locale }))
+  return renderToStaticMarkup(createElement(FilmWatchPage, { page, cards, locale, whatsappHref }))
 }
 
 const card = (slug: string, shortDescription: string) =>
@@ -312,23 +317,35 @@ describe('with no ball in the catalogue (CI’s seeded database has none)', () =
 describe('the links', () => {
   it('to the 3D page, the soccer-ball guide and the sample request, in the page’s language', () => {
     const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
-    const en = hrefs(draw(KAIZEN))
+    const enHtml = draw(KAIZEN, 'en', [], 'https://wa.me/923361777313')
+    const en = hrefs(enHtml)
     expect(en).toEqual(
       expect.arrayContaining([
         '/products',
         '/products/kaizen/orange',
         '/guides/how-soccer-balls-are-made',
-        '/contact#inquiry-subject-samples',
+        '/contact?garment=kaizen&amp;colour=orange#inquiry',
+        '/contact',
+        'https://wa.me/923361777313',
       ]),
     )
-    const ru = hrefs(draw(KAIZEN, 'ru'))
+    expect(enHtml).toContain(
+      'class="btn btn--primary" href="/contact?garment=kaizen&amp;colour=orange#inquiry"',
+    )
+    const ruHtml = draw(KAIZEN, 'ru', [], 'https://wa.me/923361777313')
+    const ru = hrefs(ruHtml)
     expect(ru).toEqual(
       expect.arrayContaining([
         '/ru/products',
         '/ru/products/kaizen/orange',
         '/ru/guides/how-soccer-balls-are-made',
-        '/ru/contact#inquiry-subject-samples',
+        '/ru/contact?garment=kaizen&amp;colour=orange#inquiry',
+        '/ru/contact',
+        'https://wa.me/923361777313',
       ]),
+    )
+    expect(ruHtml).toContain(
+      'class="btn btn--primary" href="/ru/contact?garment=kaizen&amp;colour=orange#inquiry"',
     )
   })
 
