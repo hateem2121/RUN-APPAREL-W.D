@@ -1,5 +1,6 @@
 import type { ViewerApiSuccess, ViewerColourway } from '@run-apparel/shared'
 import {
+  DEFAULT_SITE_SETTINGS,
   garmentPageTitle,
   isViewerApiError,
   PAGE_TITLE_BRAND,
@@ -601,6 +602,7 @@ export default function App() {
   if (state.kind === 'unavailable') {
     return (
       <div className="page">
+        <MemoContactClicks email={DEFAULT_SITE_SETTINGS.email} bootIfAccepted />
         <UnavailableState />
       </div>
     )
@@ -609,6 +611,7 @@ export default function App() {
   if (state.kind === 'unreachable') {
     return (
       <div className="page">
+        <MemoContactClicks email={DEFAULT_SITE_SETTINGS.email} bootIfAccepted />
         <UnreachableState reason={state.reason} onRetry={retry} retrying={retrying} />
       </div>
     )

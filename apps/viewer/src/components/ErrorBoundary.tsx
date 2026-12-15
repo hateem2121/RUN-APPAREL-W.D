@@ -1,5 +1,8 @@
+import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { diagnostic } from '../lib/diagnostic'
+import { ContactClicks } from './ContactClicks'
+import { LazyPieceBoundary } from './LazyPieceBoundary'
 import { CrashedState } from './States'
 
 /**
@@ -80,6 +83,9 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.failed) {
       return (
         <div className="page">
+          <LazyPieceBoundary piece="contact-clicks">
+            <ContactClicks email={DEFAULT_SITE_SETTINGS.email} bootIfAccepted />
+          </LazyPieceBoundary>
           <CrashedState />
         </div>
       )

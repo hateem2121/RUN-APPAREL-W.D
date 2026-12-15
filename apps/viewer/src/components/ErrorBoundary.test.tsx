@@ -1,3 +1,4 @@
+import { CONSENT_STORAGE_KEY, TRACKERS_STEP_FALLBACK_MS } from '@run-apparel/shared'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,8 +26,35 @@ let diagnostics: CustomEvent[]
 // current array — the third test then saw 3 events for 1 dispatch. Same teardown
 // discipline as lib/telemetry.test.ts's `stop()`.
 let onDiagnostic: (event: Event) => void
+let webdriverDescriptor: PropertyDescriptor | undefined
+let gpcDescriptor: PropertyDescriptor | undefined
+
+function setWebdriver(value: boolean) {
+  Object.defineProperty(Navigator.prototype, 'webdriver', {
+    get: () => value,
+    configurable: true,
+  })
+}
+
+function setGpc(value: boolean) {
+  Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', {
+    get: () => value,
+    configurable: true,
+  })
+}
+
+function contactEvents() {
+  const dataLayer = (window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []
+  return dataLayer
+    .map((entry) => Array.from(entry))
+    .filter((args) => args[0] === 'event' && args[1] === 'contact_click')
+    .map((args) => args[2])
+}
 
 beforeEach(() => {
+  localStorage.clear()
+  webdriverDescriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, 'webdriver')
+  gpcDescriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, 'globalPrivacyControl')
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -45,6 +73,31 @@ afterEach(() => {
   document.removeEventListener('run:diagnostic', onDiagnostic)
   host.remove()
   for (const meta of document.head.querySelectorAll('meta[name="robots"]')) meta.remove()
+  for (const script of [...document.head.querySelectorAll('script')]) script.remove()
+  const win = window as unknown as Record<string, unknown>
+  delete win.dataLayer
+  delete win.gtag
+  delete win.posthog
+  delete win.fbq
+  delete win._fbq
+  delete win.trackingFunctions
+  delete win.runTrackersStarted
+  delete win.runTrackersPending
+  delete win.runPostHogQueue
+  delete win.runPostHogFlushBound
+  localStorage.clear()
+  if (webdriverDescriptor) {
+    Object.defineProperty(Navigator.prototype, 'webdriver', webdriverDescriptor)
+  } else {
+    delete (Navigator.prototype as unknown as { webdriver?: boolean }).webdriver
+  }
+  if (gpcDescriptor) {
+    Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', gpcDescriptor)
+  } else {
+    delete (Navigator.prototype as unknown as { globalPrivacyControl?: boolean })
+      .globalPrivacyControl
+  }
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -152,5 +205,108 @@ describe('ErrorBoundary', () => {
     // `message`. Renaming it would leave the event firing and the message empty.
     expect(detail.reason).toBe('kaboom in render')
     expect(detail.componentStack).toContain('Boom')
+  })
+
+  it('boots trackers on contact click and records garment-error when consent was accepted', () => {
+    vi.useFakeTimers()
+    setWebdriver(false)
+    localStorage.setItem(CONSENT_STORAGE_KEY, 'accepted')
+
+    act(() => {
+      root.render(
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>,
+      )
+    })
+
+    // Mounting the crash screen alone must never start trackers.
+    const win = window as unknown as {
+      runTrackersStarted?: boolean
+      runTrackersPending?: unknown
+    }
+    expect(win.runTrackersStarted).toBeUndefined()
+    expect(win.runTrackersPending).toBeUndefined()
+
+    const emailLink = host.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')
+    const whatsappLink = host.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')
+    expect(emailLink).not.toBeNull()
+    expect(whatsappLink).not.toBeNull()
+
+    const preventNav = (e: Event) => e.preventDefault()
+    host.addEventListener('click', preventNav)
+    emailLink?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    whatsappLink?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    host.removeEventListener('click', preventNav)
+    vi.advanceTimersByTime(TRACKERS_STEP_FALLBACK_MS)
+
+    expect(contactEvents()).toEqual([
+      { method: 'email', place: 'garment-error' },
+      { method: 'whatsapp', place: 'garment-error' },
+    ])
+  })
+
+  it.each([
+    ['unanswered', null, false],
+    ['declined', 'declined', false],
+    ['GPC without stored acceptance', null, true],
+  ] as const)('stays silent on contact click when %s', (_label, storedChoice, gpc) => {
+    vi.useFakeTimers()
+    setWebdriver(false)
+    if (storedChoice) localStorage.setItem(CONSENT_STORAGE_KEY, storedChoice)
+    if (gpc) setGpc(true)
+
+    act(() => {
+      root.render(
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>,
+      )
+    })
+
+    const emailLink = host.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')
+    const whatsappLink = host.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]')
+    const preventNav = (e: Event) => e.preventDefault()
+    host.addEventListener('click', preventNav)
+    emailLink?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    whatsappLink?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    host.removeEventListener('click', preventNav)
+    vi.advanceTimersByTime(5_000)
+
+    const win = window as unknown as {
+      runTrackersStarted?: boolean
+      runTrackersPending?: unknown
+    }
+    expect(win.runTrackersStarted).toBeUndefined()
+    expect(win.runTrackersPending).toBeUndefined()
+    expect(contactEvents()).toEqual([])
+  })
+
+  it('keeps CrashedState rendered and usable if ContactClicks throws', () => {
+    const realAdd = document.addEventListener.bind(document)
+    vi.spyOn(document, 'addEventListener').mockImplementation((type, listener, options) => {
+      if (type === 'click' && options === true) {
+        throw new Error('click listener boom')
+      }
+      return realAdd(type, listener, options)
+    })
+
+    act(() => {
+      root.render(
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>,
+      )
+    })
+
+    expect(host.querySelector('h1')?.textContent).toMatch(/this page ran into a/i)
+    expect(host.querySelector('button.btn--primary')?.textContent).toBe('Reload Page')
+    expect([...host.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
+      'Email Us',
+      'WhatsApp Us',
+    ])
+    const kinds = diagnostics.map((d) => (d.detail as Record<string, string>).kind)
+    expect(kinds).toContain('react-render-error')
+    expect(kinds).toContain('lazy-piece-failed')
   })
 })
