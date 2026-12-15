@@ -47,6 +47,7 @@ import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import {
   guideArticleJsonLd,
   guideBreadcrumbJsonLd,
+  guideHowToJsonLd,
   guideTemplateJsonLd,
   guideToolJsonLd,
 } from '../../lib/structuredData'
@@ -933,6 +934,7 @@ export function GuidePage({
   const heroFit = fitSuffix(`${guide.heading} ${guide.headingAccent}`)
   const ids = sectionIds(guide)
   const legalDate = guideLegalDate(guide)
+  const howToJsonLd = guideHowToJsonLd(guide, locale)
   const toolJsonLd = guideToolJsonLd(guide, locale)
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
   const templateId = guideTemplateId(guide)
@@ -948,6 +950,7 @@ export function GuidePage({
       {/* Who wrote it and when its words last changed, as Article data (findability audit,
           2026-10-08); the same facts as the byline under the lede, from `bylines.ts`. */}
       <JsonLd data={guideArticleJsonLd(guide, locale)} />
+      {howToJsonLd ? <JsonLd data={howToJsonLd} /> : null}
       {toolJsonLd ? <JsonLd data={toolJsonLd} /> : null}
       {templateJsonLd ? <JsonLd data={templateJsonLd} /> : null}
 

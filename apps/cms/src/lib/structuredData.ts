@@ -534,6 +534,53 @@ export function guideArticleJsonLd(
   return locale === 'ru' ? { ...article, inLanguage: 'ru' } : article
 }
 
+/**
+ * Step-by-step ordered list inside a guide, as a `HowTo` node (2026-12-15, top-guides upgrade).
+ * Returns `null` for guides without an ordered `howTo` list block. Reads the section heading and
+ * ordered step items directly from the guide data so structured data cannot drift from the page.
+ */
+export function guideHowToJsonLd(
+  guide: {
+    readonly path: string
+    readonly description: string
+    readonly sections: readonly {
+      readonly heading: string
+      readonly blocks: readonly GuideBlock[]
+    }[]
+  },
+  locale: Locale = 'en',
+) {
+  let match: { heading: string; items: readonly string[] } | null = null
+  for (const section of guide.sections) {
+    const listBlock = section.blocks.find(
+      (block): block is Extract<GuideBlock, { kind: 'list' }> =>
+        block.kind === 'list' && block.ordered === true && block.howTo === true,
+    )
+    if (listBlock && listBlock.items.length > 0) {
+      match = { heading: section.heading, items: listBlock.items }
+      break
+    }
+  }
+  if (!match) return null
+  const pageUrl = `${SITE_ORIGIN}${locale === 'ru' ? ruPath(guide.path) : guide.path}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    '@id': `${pageUrl}#howto`,
+    name: match.heading,
+    description: guide.description,
+    url: pageUrl,
+    step: match.items.map((text, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      text,
+    })),
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    isPartOf: { '@id': `${pageUrl}#article` },
+    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+  }
+}
+
 const TOOL_COPY: Readonly<
   Record<
     GuideTool,

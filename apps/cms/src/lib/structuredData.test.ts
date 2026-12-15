@@ -29,6 +29,7 @@ import {
   faqJsonLd,
   formatAddress,
   guideArticleJsonLd,
+  guideHowToJsonLd,
   guidesCollectionJsonLd,
   guideTemplateJsonLd,
   guideToolJsonLd,
@@ -766,6 +767,58 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
         expect(data, `ru ${entry.path}`).toBeNull()
       }
     }
+  })
+
+  it('emits valid HowTo JSON-LD with 8 ordered steps for how-soccer-balls-are-made in EN and RU, and null elsewhere', () => {
+    const enBall = GUIDES.find((entry) => entry.path === '/guides/how-soccer-balls-are-made')
+    if (!enBall) throw new Error('missing /guides/how-soccer-balls-are-made')
+    const enHowTo = guideHowToJsonLd(enBall)
+    expect(enHowTo).not.toBeNull()
+    expect(enHowTo).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      '@id': `${SITE_ORIGIN}/guides/how-soccer-balls-are-made#howto`,
+      url: `${SITE_ORIGIN}/guides/how-soccer-balls-are-made`,
+      name: 'How a stitched ball is made, step by step',
+      description: enBall.description,
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      isPartOf: { '@id': `${SITE_ORIGIN}/guides/how-soccer-balls-are-made#article` },
+    })
+    expect(enHowTo && 'inLanguage' in enHowTo).toBe(false)
+    expect(enHowTo?.step).toHaveLength(8)
+    expect(enHowTo?.step[0]).toMatchObject({ '@type': 'HowToStep', position: 1 })
+    expect(enHowTo?.step[7]).toMatchObject({ '@type': 'HowToStep', position: 8 })
+
+    const ruBall = ALL_RU_GUIDES.find((entry) => entry.path === '/guides/how-soccer-balls-are-made')
+    if (!ruBall) throw new Error('missing ru /guides/how-soccer-balls-are-made')
+    const ruHowTo = guideHowToJsonLd(ruBall, 'ru')
+    expect(ruHowTo).not.toBeNull()
+    expect(ruHowTo).toMatchObject({
+      '@type': 'HowTo',
+      '@id': `${SITE_ORIGIN}/ru/guides/how-soccer-balls-are-made#howto`,
+      url: `${SITE_ORIGIN}/ru/guides/how-soccer-balls-are-made`,
+      inLanguage: 'ru',
+      isPartOf: { '@id': `${SITE_ORIGIN}/ru/guides/how-soccer-balls-are-made#article` },
+    })
+    expect(ruHowTo?.step).toHaveLength(8)
+    expect(ruHowTo?.name).toMatch(/[А-Яа-яЁё]/)
+
+    for (const entry of GUIDES) {
+      if (entry.path === '/guides/how-soccer-balls-are-made') continue
+      expect(guideHowToJsonLd(entry), entry.path).toBeNull()
+    }
+
+    // NEGATIVE CONTROL: stripping `howTo` from the ordered list yields null.
+    const withoutHowTo = {
+      ...enBall,
+      sections: enBall.sections.map((section) => ({
+        ...section,
+        blocks: section.blocks.map((block) =>
+          block.kind === 'list' ? { ...block, howTo: undefined } : block,
+        ),
+      })),
+    }
+    expect(guideHowToJsonLd(withoutHowTo)).toBeNull()
   })
 
   // NEGATIVE CONTROL: a helper that checks every qualifying guide catches a missing node,

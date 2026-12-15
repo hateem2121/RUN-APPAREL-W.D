@@ -123,7 +123,14 @@ export type GuideBlock =
   | { kind: 'label'; text: string }
   /** A titled point: a step, or a term and what it means. */
   | { kind: 'point'; title: string; text: string }
-  | { kind: 'list'; ordered?: boolean; items: readonly string[]; links?: readonly GuideLink[] }
+  | {
+      kind: 'list'
+      ordered?: boolean
+      /** Marks a step-by-step ordered list for Schema.org `HowTo` JSON-LD (`guideHowToJsonLd`). */
+      howTo?: boolean
+      items: readonly string[]
+      links?: readonly GuideLink[]
+    }
   /** The owner's legal line (`legalLine`), with the day the section's law was checked. */
   | { kind: 'legal'; checked: string }
   /**
@@ -3253,6 +3260,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'list',
             ordered: true,
+            howTo: true,
             items: [
               'The cover material is glued to its backing layers in flat sheets.',
               'Panels are cut from the sheets with a die.',
@@ -3262,6 +3270,9 @@ export const GUIDES: readonly Guide[] = [
               'The last seam is closed by hand.',
               'Each ball is inflated and checked for shape, weight and air loss.',
               'The balls are cleaned and packed for shipping.',
+            ],
+            links: [
+              { phrase: 'printed on the flat panels', href: '/guides/garment-printing-methods' },
             ],
           },
           {
@@ -3364,6 +3375,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'To earn FIFA Quality or FIFA Quality Pro, a ball passes seven tests: weight, circumference, roundness, bounce, water absorption, loss of pressure, and shape and size retention. FIFA Basic leaves out shape and size retention. A Quality Pro ball passes the same tests with tighter limits.',
+            links: [{ phrase: 'seven tests', href: '/guides/fabric-and-garment-testing' }],
           },
           {
             kind: 'text',
@@ -3407,7 +3419,13 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             // Owner, 2026-11-05: ball sample time varies product to product, so no figure here.
-            text: `Orders start at ${MINIMUM} pieces. Your quote states how long your ball sample takes. Your logo, colors, full artwork, covers, bladders and sizes can change.`,
+            text: `Orders start at ${MINIMUM} pieces. Your quote states how long your ball sample takes. Your logo, colors, full artwork, covers, bladders and sizes can change. Check our market compliance guide for chemical and labeling rules in your country.`,
+            links: [
+              {
+                phrase: 'market compliance guide',
+                href: '/guides/sportswear-compliance-by-market',
+              },
+            ],
           },
         ],
       },

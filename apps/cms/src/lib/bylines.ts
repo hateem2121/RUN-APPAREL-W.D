@@ -191,6 +191,11 @@ const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T22:20:05+05:00'
  * `Asia/Karachi` time from `date`.
  */
 const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
+/**
+ * Top four guides content, comparison tables, buyer/cross-guide links, ASTM/ISO stitch search
+ * title, and HowTo structured data upgrade (2026-12-15). Measured `Asia/Karachi` time from `date`.
+ */
+const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -221,6 +226,8 @@ const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 /** Russian guide H1 alignment and apparel-trims description (#720, commit c2b4a8ed). */
 const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
+/** Russian twin upgrade for top four guides: activewear tests, tables, stitch title, links, HowTo (2026-12-15). */
+const RU_TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:08+05:00'
 
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
@@ -300,10 +307,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    TOP_GUIDES_SNIPPETS,
-    'eb4c753bf1fd',
-    TOP_GUIDES_SNIPPETS,
-    '33de9afb9838',
+    TOP_GUIDES_CONTENT_UPGRADE,
+    '84d5ad3f319f',
+    RU_TOP_GUIDES_CONTENT_UPGRADE,
+    '2973ccc27e79',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -333,10 +340,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-trims': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_HEADLINES_AND_JSONLD,
-    '54404fa3569e',
-    RU_GUIDE_HEADLINES,
-    'ae0d758fef08',
+    TOP_GUIDES_CONTENT_UPGRADE,
+    '44b2bf79a7ed',
+    RU_TOP_GUIDES_CONTENT_UPGRADE,
+    '1a9c883a68be',
   ),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
@@ -365,10 +372,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    'bcef14a899f9',
-    RU_GUIDE_BUYER_LINKS,
-    '020993b28516',
+    TOP_GUIDES_CONTENT_UPGRADE,
+    'a7a4d8194acf',
+    RU_TOP_GUIDES_CONTENT_UPGRADE,
+    'd2e511fcae5c',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
@@ -456,10 +463,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    TOP_GUIDES_SNIPPETS,
-    'a9c30957ad0a',
-    TOP_GUIDES_SNIPPETS,
-    '3a95aab5b5b6',
+    TOP_GUIDES_CONTENT_UPGRADE,
+    '7b6d5b35d37a',
+    RU_TOP_GUIDES_CONTENT_UPGRADE,
+    '06fca9d92741',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,
