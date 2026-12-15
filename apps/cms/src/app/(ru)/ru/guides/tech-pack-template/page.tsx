@@ -5,6 +5,7 @@ import { GuidePage } from '../../../../../components/site/GuidePage'
 import { getSiteSettings } from '../../../../../lib/content'
 import { guideAtRu as guideAt } from '../../../../../lib/i18n/ruNames'
 import { buildMetadata, metaTitleOf } from '../../../../../lib/seo'
+import { templateProofScope, verifySubmissionProof } from '../../../../../lib/submissionProof'
 import { templateNotice } from '../../../../../lib/templateDownload'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
@@ -32,14 +33,25 @@ export const metadata: Metadata = buildMetadata({
 export default async function TechPackTemplatePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; sent?: string; fields?: string | string[] }>
+  searchParams: Promise<{
+    error?: string
+    sent?: string
+    proof?: string | string[]
+    fields?: string | string[]
+  }>
 }) {
   const [params, settings] = await Promise.all([searchParams, getSiteSettings()])
+  const notice = templateNotice(params, 'ru')
+  const verifiedSubmission =
+    notice?.kind === 'ok'
+      ? await verifySubmissionProof(params.proof, templateProofScope('tech-pack'))
+      : false
   return (
     <GuidePage
       locale="ru"
       guide={guideAt(PATH)}
-      notice={templateNotice(params, 'ru')}
+      notice={notice}
+      verifiedSubmission={verifiedSubmission}
       whatsappNumber={settings.whatsappNumber}
     />
   )

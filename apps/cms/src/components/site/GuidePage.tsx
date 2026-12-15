@@ -435,6 +435,7 @@ export function Block({
   block,
   cards = [],
   notice = null,
+  verifiedSubmission = false,
   locale = 'en',
   whatsappNumber,
 }: {
@@ -443,6 +444,8 @@ export function Block({
   cards?: readonly ProductCard[]
   /** A refused template download's message, from the page's address (the download block only). */
   notice?: TemplateNotice | null
+  /** True only when the server verified a scoped HMAC submission proof for `?sent=1`. */
+  verifiedSubmission?: boolean
   /** The page's language (Russian section, 2026-11-15). */
   locale?: Locale
   /** Live WhatsApp number from CMS site settings, threaded into the template form. */
@@ -452,7 +455,12 @@ export function Block({
   if (block.kind === 'orderSteps') return <OrderSteps locale={locale} />
   if (block.kind === 'download')
     return (
-      <TemplateDownload notice={notice} template={block.template} whatsappNumber={whatsappNumber} />
+      <TemplateDownload
+        notice={notice}
+        verifiedSubmission={verifiedSubmission}
+        template={block.template}
+        whatsappNumber={whatsappNumber}
+      />
     )
   if (block.kind === 'tool') return <GuideToolBlock tool={block.tool} />
   if (block.kind === 'chart') return <BuyerQuestionsChart />
@@ -913,6 +921,7 @@ export function GuidePage({
   guide,
   cards = [],
   notice = null,
+  verifiedSubmission = false,
   locale = 'en',
   whatsappNumber,
 }: {
@@ -920,6 +929,8 @@ export function GuidePage({
   cards?: readonly ProductCard[]
   /** A refused template download's message (`templateNotice`), for the guide's template form. */
   notice?: TemplateNotice | null
+  /** True only when the server verified a scoped HMAC submission proof for `?sent=1`. */
+  verifiedSubmission?: boolean
   /**
    * The page's language (Russian section, 2026-11-15). A Russian page passes its Russian `guide`
    * (same `path`, the English one) and `ru`; the component's own words follow.
@@ -1025,6 +1036,7 @@ export function GuidePage({
             block={block}
             cards={cards}
             notice={notice}
+            verifiedSubmission={verifiedSubmission}
             locale={locale}
             whatsappNumber={whatsappNumber}
           />

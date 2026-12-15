@@ -25,6 +25,7 @@ import { inquiryAdminUrl } from '../../../../lib/inquiryForm'
 import { checkInquiryRate } from '../../../../lib/inquiryRate'
 import { RECEIPT_WINDOW_MS, RECEIPTS_PER_DAY, receiptAllowed } from '../../../../lib/inquiryReceipt'
 import { spamReasons } from '../../../../lib/inquirySpam'
+import { INQUIRY_PROOF_SCOPE, signSubmissionProof } from '../../../../lib/submissionProof'
 import { checkTurnstile, TURNSTILE_FIELD, turnstileSpamReasons } from '../../../../lib/turnstile'
 
 export const dynamic = 'force-dynamic'
@@ -97,7 +98,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let raw: Record<string, unknown> = {}
   let attached: unknown[] = []
   const lang = (): 'en' | 'ru' => (raw.lang === 'ru' ? 'ru' : 'en')
-  const sent = (request: NextRequest) => back(request, '?sent=1', 'inquiry-done', lang())
+  const sent = (request: NextRequest, proof?: string | null) =>
+    back(
+      request,
+      proof ? `?sent=1&proof=${encodeURIComponent(proof)}` : '?sent=1',
+      'inquiry-done',
+      lang(),
+    )
   // Every refusal is counted by its reason code alone (WEB-02, `countRefusal`).
   const refused = async (request: NextRequest, params: string) => {
     await countRefusal('site-contact-form', params)
@@ -354,5 +361,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   })
 
   // The visitor's experience does not depend on the email. Their message is safe either way.
-  return sent(request)
+  // Only a genuine `status: 'new'` insert receives a short-lived HMAC proof; honeypot and
+  // spam-held paths return `?sent=1` without `proof` so bot stealth stays intact without firing
+  // `inquiry_sent`.
+  const proof = await signSubmissionProof(INQUIRY_PROOF_SCOPE)
+  return sent(request, proof)
 }

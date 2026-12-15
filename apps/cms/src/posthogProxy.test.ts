@@ -2,9 +2,11 @@ import {
   POSTHOG_API_HOST as CONSENT_API_HOST,
   POSTHOG_PROJECT_TOKEN as CONSENT_TOKEN,
 } from '@run-apparel/shared'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  __resetCaptureRate,
   answerPosthog,
+  CAPTURE_RATE_MAX_PER_IP,
   POSTHOG_PROJECT_TOKEN,
   POSTHOG_PROXY_PATH,
   posthogHeaders,
@@ -140,6 +142,41 @@ describe('posthogHeaders: what PostHog is told', () => {
 })
 
 describe('answerPosthog', () => {
+  beforeEach(() => {
+    __resetCaptureRate()
+  })
+
+  const validCaptureBody = (overrides: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      api_key: POSTHOG_PROJECT_TOKEN,
+      event: 'contact_click',
+      distinct_id: 'anon-1',
+      properties: {
+        method: 'whatsapp',
+        location: 'contact_hero',
+        $session_id: '019b1234-session-id',
+        $process_person_profile: false,
+      },
+      ...overrides,
+    })
+
+  const validCaptureHeaders = (overrides: Record<string, string | undefined> = {}) => {
+    const base: Record<string, string | undefined> = {
+      origin: 'https://wear-run.com',
+      'sec-fetch-site': 'same-origin',
+      'user-agent':
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      cookie: 'run-consent=accepted; ph_session=secret',
+      'content-type': 'text/plain',
+      'cf-connecting-ip': '198.51.100.9',
+      ...overrides,
+    }
+    const headers = new Headers()
+    for (const [k, v] of Object.entries(base)) {
+      if (v !== undefined) headers.set(k, v)
+    }
+    return headers
+  }
   it('passes an event on whole, body and all, and sends the answer back', async () => {
     const { sent, send } = recorder(() => new Response('{"status":1}', { status: 200 }))
     const body = 'data=eyJldmVudCI6IiRwYWdldmlldyJ9'
@@ -162,7 +199,7 @@ describe('answerPosthog', () => {
     expect(await answer?.text()).toBe('{"status":1}')
   })
 
-  it('forwards POST /rw/capture/ to us.i.posthog.com/capture/ with Cookie stripped and DATA_POLICY applied', async () => {
+  it('forwards valid POST /rw/capture/ to us.i.posthog.com/capture/ with Cookie stripped and DATA_POLICY applied', async () => {
     const { sent, send } = recorder(
       () =>
         new Response('{"status":1}', {
@@ -170,21 +207,12 @@ describe('answerPosthog', () => {
           headers: { 'content-type': 'application/json' },
         }),
     )
-    const body = JSON.stringify({
-      api_key: POSTHOG_PROJECT_TOKEN,
-      event: 'contact_click',
-      distinct_id: 'anon-1',
-      properties: { method: 'whatsapp', location: 'contact_hero', $process_person_profile: false },
-    })
+    const body = validCaptureBody()
     const answer = await answerPosthog(
       new Request('https://wear-run.com/rw/capture/', {
         method: 'POST',
         body,
-        headers: {
-          cookie: 'run-consent=accepted; ph_session=secret',
-          'content-type': 'text/plain',
-          'cf-connecting-ip': '198.51.100.9',
-        },
+        headers: validCaptureHeaders(),
       }),
       send,
     )
@@ -198,6 +226,135 @@ describe('answerPosthog', () => {
     expect(answer?.status).toBe(200)
     expect(answer?.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox")
     expect(answer?.headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
+  it('allows POST /rw/capture/ when Referer matches https://wear-run.com and Origin is absent', async () => {
+    const { sent, send } = recorder(
+      () =>
+        new Response('{"status":1}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    const answer = await answerPosthog(
+      new Request('https://wear-run.com/rw/capture/', {
+        method: 'POST',
+        body: validCaptureBody(),
+        headers: validCaptureHeaders({
+          origin: undefined,
+          referer: 'https://wear-run.com/contact',
+        }),
+      }),
+      send,
+    )
+    expect(answer?.status).toBe(200)
+    expect(sent).toHaveLength(1)
+  })
+
+  it('blocks POST /rw/capture/ with missing or mismatched Origin/Referer or wrong Sec-Fetch-Site', async () => {
+    const cases: Array<[string, Record<string, string | undefined>]> = [
+      ['missing both origin and referer', { origin: undefined, referer: undefined }],
+      ['cross-origin Origin', { origin: 'https://evil.example' }],
+      ['cross-origin Referer', { origin: undefined, referer: 'https://evil.example/contact' }],
+      ['malformed Referer', { origin: undefined, referer: 'not-a-url' }],
+      ['missing Sec-Fetch-Site', { 'sec-fetch-site': undefined }],
+      ['cross-site Sec-Fetch-Site', { 'sec-fetch-site': 'cross-site' }],
+    ]
+    for (const [label, overrides] of cases) {
+      const { sent, send } = recorder()
+      const answer = await answerPosthog(
+        new Request('https://wear-run.com/rw/capture/', {
+          method: 'POST',
+          body: validCaptureBody(),
+          headers: validCaptureHeaders(overrides),
+        }),
+        send,
+      )
+      expect(answer?.status, label).toBe(403)
+      expect(sent, label).toHaveLength(0)
+    }
+  })
+
+  it('blocks POST /rw/capture/ with wrong api_key, missing $session_id, or invalid JSON', async () => {
+    const bodies: Array<[string, string]> = [
+      ['invalid JSON', '{not-json'],
+      ['non-object JSON', '[]'],
+      ['wrong api_key', validCaptureBody({ api_key: 'phc_wrong_project_key' })],
+      [
+        'missing $session_id',
+        validCaptureBody({ properties: { method: 'whatsapp', $process_person_profile: false } }),
+      ],
+      [
+        'empty $session_id',
+        validCaptureBody({ properties: { $session_id: '   ', $process_person_profile: false } }),
+      ],
+      ['missing properties', validCaptureBody({ properties: null })],
+    ]
+    for (const [label, body] of bodies) {
+      const { sent, send } = recorder()
+      const answer = await answerPosthog(
+        new Request('https://wear-run.com/rw/capture/', {
+          method: 'POST',
+          body,
+          headers: validCaptureHeaders(),
+        }),
+        send,
+      )
+      expect(answer?.status, label).toBe(400)
+      expect(sent, label).toHaveLength(0)
+    }
+  })
+
+  it.each([
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/131.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 11) Chrome-Lighthouse Safari/537.36',
+    'curl/8.7.1',
+    'python-requests/2.32.0',
+    'Playwright/1.50.0',
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+  ])('blocks POST /rw/capture/ with automation User-Agent: %s', async (ua) => {
+    const { sent, send } = recorder()
+    const answer = await answerPosthog(
+      new Request('https://wear-run.com/rw/capture/', {
+        method: 'POST',
+        body: validCaptureBody(),
+        headers: validCaptureHeaders({ 'user-agent': ua }),
+      }),
+      send,
+    )
+    expect(answer?.status).toBe(403)
+    expect(sent).toHaveLength(0)
+  })
+
+  it(`rate-limits POST /rw/capture/ after ${CAPTURE_RATE_MAX_PER_IP} requests from one IP`, async () => {
+    const { sent, send } = recorder(
+      () =>
+        new Response('{"status":1}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    for (let i = 0; i < CAPTURE_RATE_MAX_PER_IP; i += 1) {
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/capture/', {
+          method: 'POST',
+          body: validCaptureBody(),
+          headers: validCaptureHeaders({ 'cf-connecting-ip': '203.0.113.55' }),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(200)
+    }
+    const blocked = await answerPosthog(
+      new Request('https://wear-run.com/rw/capture/', {
+        method: 'POST',
+        body: validCaptureBody(),
+        headers: validCaptureHeaders({ 'cf-connecting-ip': '203.0.113.55' }),
+      }),
+      send,
+    )
+    expect(blocked?.status).toBe(429)
+    expect(sent).toHaveLength(CAPTURE_RATE_MAX_PER_IP)
   })
 
   it('fetches the script with no body', async () => {

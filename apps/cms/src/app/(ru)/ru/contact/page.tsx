@@ -21,6 +21,7 @@ export default async function RussianContactPage({
 }: {
   searchParams: Promise<{
     sent?: string
+    proof?: string | string[]
     error?: string
     reason?: string
     fields?: string | string[]

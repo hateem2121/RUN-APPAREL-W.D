@@ -34,9 +34,13 @@ import { NEED_US_SOONER_RU, RECEIVED_HEADING_RU, SEND_ANOTHER_RU } from '../../l
  * `e2e/keyEvents.spec.ts` holds both forms to it.
  */
 function useArrival(target: RefObject<HTMLDivElement | null>, keyEvent?: string) {
+  const tracked = useRef(false)
   useEffect(() => {
     target.current?.focus()
-    if (keyEvent) trackerEvent(window as unknown as TrackerWindow, keyEvent)
+    if (keyEvent && !tracked.current) {
+      tracked.current = true
+      trackerEvent(window as unknown as TrackerWindow, keyEvent)
+    }
     const tidy = () => {
       window.history.replaceState(null, '', `${window.location.pathname}#inquiry`)
     }
@@ -55,18 +59,21 @@ export function InquiryReceived({
   email,
   whatsappHref,
   whatsappLabel,
+  verifiedSubmission = false,
 }: {
   thanks: string
   email: string
   whatsappHref: string
   whatsappLabel: string
+  /** True only when the server verified a short-lived HMAC proof from a genuine `status: 'new'` save. */
+  verifiedSubmission?: boolean
 }) {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
   const panel = useRef<HTMLDivElement>(null)
   const again = useRef<HTMLAnchorElement>(null)
   const [shown, setShown] = useState(true)
-  useArrival(panel, 'inquiry_sent')
+  useArrival(panel, verifiedSubmission ? 'inquiry_sent' : undefined)
 
   /*
    * ⚠️ "SEND ANOTHER INQUIRY" IS A REAL LINK, AND THE SCRIPT ONLY SHORTENS ITS TRIP. Without
