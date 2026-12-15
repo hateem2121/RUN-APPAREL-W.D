@@ -22,14 +22,25 @@ const html = (worksCoordinates?: string | null, hours: FooterHours | null = HOUR
  * holds, and e2e/worksSlab.spec.ts checks where its styles put it.
  */
 describe('FactsBento — where we ship | certification, then the ask', () => {
-  it('pins the works where the CMS says they are', () => {
+  it('pins the works where the CMS says they are as a tappable link to /inside-the-factory', () => {
     const out = html('32.41° N · 74.46° E')
     // 74.46°E is 70.68% of the way across the strip; 32.41°N is 32.93% of the way down its crop
     // (75.9375°N to 56.25°S, src/lib/worldMap.ts).
     expect(out).toContain('style="--pin-x:70.68%;--pin-y:32.93%"')
-    expect(out).toMatch(/class="ship-map__name">Sialkot</)
-    // Decoration: the line under the map says it, so a screen reader skips the pin.
-    expect(out).toMatch(/class="ship-map__pin"[^>]*aria-hidden="true"/)
+    expect(out).toMatch(/class="ship-map__name">Sialkot/)
+    // Interactive link to /inside-the-factory (44x44px hit target), with accessible name.
+    expect(out).toMatch(
+      /<a class="ship-map__pin"[^>]*aria-label="Sialkot — inside the factory"[^>]*href="\/inside-the-factory"/,
+    )
+    expect(out).not.toMatch(/class="ship-map__pin"[^>]*aria-hidden="true"/)
+    const ru = renderToStaticMarkup(
+      createElement(FactsBento, {
+        worksCoordinates: '32.41° N · 74.46° E',
+        hours: HOURS,
+        locale: 'ru',
+      }),
+    )
+    expect(ru).toMatch(/<a class="ship-map__pin"[^>]*href="\/ru\/inside-the-factory"/)
   })
 
   it('draws the map with no pin when the coordinates are blank or unreadable, never a default', () => {

@@ -132,7 +132,7 @@ export const WORDS_RU: ViewerWords = {
   panLeft: 'Сдвинуть влево',
   panRight: 'Сдвинуть вправо',
   dialogName: (name, colour) => `Студийный рендер: ${name}, расцветка ${colour}`,
-  useArrows: ' Стрелками можно листать другие расцветки.',
+  useArrows: ' Смахните или используйте стрелки, чтобы листать другие расцветки.',
   loadingHd: 'ЗАГРУЖАЕМ HD-РЕНДЕР',
   previousColour: (colour) => `Предыдущая расцветка: ${colour}`,
   nextColour: (colour) => `Следующая расцветка: ${colour}`,

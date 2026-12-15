@@ -38,9 +38,16 @@ async function watch(page: Page) {
      * DOM Standard) and the picture's own load event see every step whether or not the browser
      * paints. Same recorder as motion-and-layout.spec.ts's MO-10.
      */
+    let seen = false
     const check = () => {
-      // "gone" is when the wipe STARTS: the moment the page under it begins to show.
-      if (document.querySelector('.preloader--exit') && w.__gone === undefined) {
+      const preloader = document.querySelector('.preloader')
+      if (preloader) seen = true
+      // "gone" is when the wipe STARTS (desktop) or when the preloader unmounts immediately
+      // on coarse-pointer mobile (instant handoff once the picture is decoded).
+      if (
+        w.__gone === undefined &&
+        (document.querySelector('.preloader--exit') || (seen && !preloader))
+      ) {
         w.__gone = performance.now()
       }
       // Whichever picture the stage draws first: the blurred one while the 3D downloads, or the
