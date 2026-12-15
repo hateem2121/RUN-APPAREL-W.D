@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ALLOWED_PLACES,
+  BOOKING_URL,
   CONTACT_PLACE_ATTR,
   type ClickWindow,
   contactMethod,
   contactPlace,
+  externalContactLinkProps,
   watchContactClicks,
 } from './contactClicks.ts'
 
@@ -18,6 +21,11 @@ describe('which links are a buyer reaching out', () => {
     ['mailto:inquiry@wear-run.com', 'email'],
     ['mailto:inquiry@wear-run.com?subject=A%20garment', 'email'],
     ['mailto:Inquiry@Wear-Run.com', 'email'],
+    [BOOKING_URL, 'booking'],
+    ['https://wear-run.com/meeting/', 'booking'],
+    ['https://wear-run.com/meeting?utm_source=site', 'booking'],
+    ['https://wear-run.com/meeting#floor', 'booking'],
+    ['https://WEAR-RUN.COM/meeting', 'booking'],
   ])('%s is %s', (href, method) => {
     expect(contactMethod(href, INQUIRY)).toBe(method)
   })
@@ -26,9 +34,15 @@ describe('which links are a buyer reaching out', () => {
     // The other two mailboxes on the site are not buyers' inquiries.
     'mailto:hr@wear-run.com',
     'mailto:press@wear-run.com',
-    // A look-alike host must not pass for WhatsApp.
+    // A look-alike host must not pass for WhatsApp or booking.
     'https://wa.me.evil.example/923361777313',
     'https://notwa.me/923361777313',
+    'https://wear-run.com.evil.example/meeting',
+    'https://notwear-run.com/meeting',
+    'https://wear-run.com/meetings',
+    'https://wear-run.com/meeting-room',
+    'https://wear-run.com/meeting/extra',
+    '/meeting',
     'https://example.com/contact',
     '/contact',
     '#inquiry',
@@ -36,6 +50,26 @@ describe('which links are a buyer reaching out', () => {
     '',
   ])('%s is not counted', (href) => {
     expect(contactMethod(href, INQUIRY)).toBeNull()
+  })
+
+  it('builds consistent new-tab and tracking attributes with externalContactLinkProps', () => {
+    expect(externalContactLinkProps('mobile-bar')).toEqual({
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      'data-contact-place': 'mobile-bar',
+    })
+    expect(externalContactLinkProps('works-ask')).toEqual({
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      'data-contact-place': 'works-ask',
+    })
+  })
+
+  it('includes mobile-bar, template, works-ask, and floor-call in ALLOWED_PLACES', () => {
+    for (const place of ['mobile-bar', 'template', 'works-ask', 'floor-call'] as const) {
+      expect(ALLOWED_PLACES.has(place)).toBe(true)
+      expect(contactPlace(place)).toBe(place)
+    }
   })
 
   it('counts the mailbox the site settings name, not a fixed one', () => {
@@ -155,11 +189,16 @@ describe('telling Google Analytics about a tap', () => {
     page.click(page.anchor('https://wa.me/923361777313', { place: 'hero' }))
     page.click(page.anchor('mailto:inquiry@wear-run.com', { place: 'garment-top' }))
     page.click(page.anchor('tel:+923361777313', { ancestorPlace: 'footer' }))
+    page.click(page.anchor(BOOKING_URL, { place: 'works-ask' }))
+    page.click(page.anchor(BOOKING_URL, { place: 'floor-call' }))
     expect(page.events()).toEqual([
       ['event', 'contact_click', { method: 'whatsapp', place: 'hero' }],
       ['event', 'contact_click', { method: 'email', place: 'garment-top' }],
       ['event', 'contact_click', { method: 'phone', place: 'footer' }],
+      ['event', 'contact_click', { method: 'booking', place: 'works-ask' }],
+      ['event', 'contact_click', { method: 'booking', place: 'floor-call' }],
     ])
+    expect(JSON.stringify(page.events())).not.toContain('wear-run.com')
   })
 
   it('rejects PII or unsafe values in `data-contact-place` so nothing private is sent', () => {

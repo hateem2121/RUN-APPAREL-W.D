@@ -5,6 +5,7 @@
 import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
+import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
 import { ProductCardItem } from './ProductCardItem'
@@ -159,9 +160,14 @@ export async function ProductsPageView({
           <Link className="btn btn--primary" href="/contact#inquiry">
             {t(locale, 'Start a conversation')}
           </Link>
-          <a className="btn btn--ghost" href={whatsappHref} rel="noopener">
+          <ExternalContactLink
+            className="btn btn--ghost"
+            href={whatsappHref}
+            place="hero"
+            locale={locale}
+          >
             WhatsApp
-          </a>
+          </ExternalContactLink>
         </div>
       </ProductsFilmHero>
 
