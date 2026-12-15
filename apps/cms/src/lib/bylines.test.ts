@@ -1,12 +1,19 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { AUTHORS, BYLINES, authorName } from './bylines'
+import { AUTHORS, BYLINES, authorName, bylineFor } from './bylines'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
+import { ABOUT_PAGE_RU, FACTORY_PAGE_RU } from './aboutPages.ru'
 import { CAREERS_PAGE } from './companyPages'
+import { CAREERS_PAGE_RU } from './companyPages.ru'
 import { DIAGRAM_WORDS } from './guideDiagrams'
+import { DIAGRAM_WORDS_RU } from './guideDiagrams.ru'
+import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES, type Guide } from './guides'
+import { GUIDES_RU } from './guides.ru'
 import { ORDER_PHASES } from './orderProcess'
+import { ORDER_PHASES_RU } from './orderProcess.ru'
 import { POLICIES } from './policies'
+import { POLICIES_RU } from './policies.ru'
 
 /**
  * The bylines stay true (`bylines.ts`): every page that should have one has one, the writers are
@@ -72,9 +79,53 @@ const PAGES: ReadonlyArray<{ path: string; words: string }> = [
   { path: FACTORY_PAGE.path, words: pageWords(FACTORY_PAGE) },
 ]
 
+const diagramsOfRu = (guide: Guide) => {
+  const drawn = guide.sections.flatMap((section) =>
+    section.blocks.flatMap((block) =>
+      block.kind === 'diagram' ? [DIAGRAM_WORDS_RU[block.diagram]] : [],
+    ),
+  )
+  return drawn.length ? drawn : undefined
+}
+
+const guideWordsRu = (guide: Guide) =>
+  sha({
+    title: guide.title,
+    metaTitle: guide.metaTitle,
+    description: guide.description,
+    heading: guide.heading,
+    headingAccent: guide.headingAccent,
+    lede: guide.lede,
+    sections: guide.sections,
+    orderSteps: JSON.stringify(guide.sections).includes('"orderSteps"')
+      ? ORDER_PHASES_RU
+      : undefined,
+    garments: guide.garments,
+    sources: guide.sources,
+    diagrams: diagramsOfRu(guide),
+  })
+
+/** Russian byline pages include `metaTitle` so Russian SEO title edits advance Russian dates. */
+const pageWordsRu = ({ path: _path, ...visible }: { path: string }) => sha(visible)
+
+const PAGES_RU: ReadonlyArray<{ path: string; words: string }> = [
+  ...[...GUIDES_RU, ...LIBRARY_GUIDES_RU].map((guide) => ({
+    path: guide.path,
+    words: guideWordsRu(guide),
+  })),
+  ...POLICIES_RU.map((policy) => ({ path: policy.path, words: pageWordsRu(policy) })),
+  { path: CAREERS_PAGE_RU.path, words: pageWordsRu(CAREERS_PAGE_RU) },
+  { path: ABOUT_PAGE_RU.path, words: pageWordsRu(ABOUT_PAGE_RU) },
+  { path: FACTORY_PAGE_RU.path, words: pageWordsRu(FACTORY_PAGE_RU) },
+]
+
 describe('bylines', () => {
+  if (process.env.PRINT_BYLINE_WORDS)
+    console.log(JSON.stringify(Object.fromEntries(PAGES_RU.map((p) => [p.path, p.words]))))
+
   it('every guide, every policy and the careers page has one, and nothing else does', () => {
     expect(Object.keys(BYLINES).sort()).toEqual(PAGES.map((page) => page.path).sort())
+    expect(Object.keys(BYLINES).sort()).toEqual(PAGES_RU.map((page) => page.path).sort())
   })
 
   it.each(PAGES)('$path: its words have not changed since its date', ({ path, words }) => {
@@ -87,6 +138,17 @@ describe('bylines', () => {
           : ''),
     ).toBe(words)
   })
+
+  it.each(PAGES_RU)(
+    '$path (ru): its Russian words have not changed since its date',
+    ({ path, words }) => {
+      const byline = BYLINES[path]
+      expect(
+        byline?.changedRu.words,
+        `${path}'s Russian words changed. In bylines.ts set its Russian changed to (<now, ISO with zone>, '${words}')`,
+      ).toBe(words)
+    },
+  )
 
   it('names the writers the owner chose (2026-10-08)', () => {
     const by = (path: string) => (BYLINES[path] ? authorName(BYLINES[path].author) : '')
@@ -110,13 +172,20 @@ describe('bylines', () => {
     expect(by('/inside-the-factory')).toBe('Content Team, RUN APPAREL')
   })
 
-  it('dates every page in ISO 8601 with its zone, published first, never in the future', () => {
+  it('dates every page in ISO 8601 with its zone, published first, never in the future (en and ru)', () => {
     const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/
     for (const [path, byline] of Object.entries(BYLINES)) {
       expect(byline.published, path).toMatch(iso)
       expect(byline.changed.on, path).toMatch(iso)
       expect(Date.parse(byline.published), path).not.toBeGreaterThan(Date.parse(byline.changed.on))
       expect(Date.parse(byline.changed.on), path).not.toBeGreaterThan(Date.now())
+      expect(byline.changedRu.on, `${path} (ru)`).toMatch(iso)
+      expect(Date.parse(byline.published), `${path} (ru)`).not.toBeGreaterThan(
+        Date.parse(byline.changedRu.on),
+      )
+      expect(Date.parse(byline.changedRu.on), `${path} (ru)`).not.toBeGreaterThan(Date.now())
+      expect(bylineFor(path, 'en')?.changed).toEqual(byline.changed)
+      expect(bylineFor(path, 'ru')?.changed).toEqual(byline.changedRu)
     }
   })
 
