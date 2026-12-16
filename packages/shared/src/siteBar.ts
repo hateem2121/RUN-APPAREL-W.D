@@ -23,7 +23,7 @@ import { type HoldablePage, holdPage } from './pageHold.ts'
 /** The bar's links, as paths on the site. The viewer prefixes the site's origin. */
 export const SITE_NAV_LINKS = [
   { href: '/products', label: 'Products' },
-  { href: '/contact', label: 'Contact' },
+  { href: '/contact#inquiry', label: 'Contact' },
 ] as const
 
 /**

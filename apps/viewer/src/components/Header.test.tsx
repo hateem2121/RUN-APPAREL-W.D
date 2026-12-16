@@ -54,7 +54,7 @@ describe("Header — the website's bar", () => {
     const mobileContact = host.querySelector('a.notch__contact--mobile')
     const menuBtn = host.querySelector('button.notch__menu-btn')
     expect(mobileContact?.textContent).toBe('Contact')
-    expect(mobileContact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
+    expect(mobileContact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact#inquiry`)
     // Mobile Contact sits inline in the bar before the menu button; desktop Contact sits inside
     // #site-menu immediately after Products and before Guides so desktop DOM/Tab order matches visuals.
     expect(mobileContact?.nextElementSibling).toBe(menuBtn)
@@ -164,8 +164,11 @@ describe("Header — the website's bar", () => {
         host.querySelector<HTMLAnchorElement>(`#${SITE_MENU_ID} a.notch__contact--desktop`),
       ].map((link) => link?.getAttribute('href'))
 
-    // Without garment prop, both Contact placements keep the plain /contact destination.
-    expect(contactLinks()).toEqual([`${SITE_ORIGIN}/contact`, `${SITE_ORIGIN}/contact`])
+    // Without garment prop, both Contact placements fall back to /contact#inquiry (#891).
+    expect(contactLinks()).toEqual([
+      `${SITE_ORIGIN}/contact#inquiry`,
+      `${SITE_ORIGIN}/contact#inquiry`,
+    ])
 
     act(() =>
       root.render(
