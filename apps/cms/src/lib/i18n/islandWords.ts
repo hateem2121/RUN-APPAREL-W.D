@@ -54,27 +54,6 @@ export const RU_GLOSSARY_FILTER = {
     `${shown} из ${total} ${new Intl.PluralRules('ru').select(total) === 'one' ? 'термина' : 'терминов'}`,
 }
 
-/** The products catalogue's inline search and facet filter bar (CatalogFilterBar, a client island). */
-export const RU_CATALOG_FILTER = {
-  barLabel: 'Фильтр каталога',
-  label: 'Поиск по каталогу',
-  placeholder: 'Поиск по названию, коду, ткани…',
-  clearSearch: 'Очистить поиск',
-  clearAll: 'Сбросить фильтры',
-  sportGroup: 'Фильтр по виду спорта',
-  audienceGroup: 'Фильтр по аудитории',
-  audiences: {
-    mens: 'Мужское',
-    womens: 'Женское',
-    unisex: 'Унисекс',
-  } as const,
-  count: (shown: number, total: number) =>
-    `${shown} из ${total} ${new Intl.PluralRules('ru').select(total) === 'one' ? 'изделия' : 'изделий'}`,
-  emptyTitle: 'По этим параметрам изделия не найдены.',
-  emptyHint: 'Попробуйте убрать часть фильтров или изменить запрос.',
-  resetEmpty: 'Показать все изделия',
-}
-
 /**
  * The product card's colour buttons (CardGallery, a client island). Each label carries the
  * garment's or colour's own name, which stays as the CMS has it.

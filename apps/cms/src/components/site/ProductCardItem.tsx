@@ -1,5 +1,4 @@
 import { nameSegments } from '../../lib/cardName'
-import type { CatalogCardMeta } from '../../lib/catalogFilter'
 import type { ProductCard } from '../../lib/content'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
 import { resolveLocalizedText } from '../../lib/i18n/langAttr'
@@ -47,7 +46,6 @@ export function ProductCardItem({
   belowHero,
   heading: Heading = 'h2',
   place,
-  catalogMeta,
   locale = 'en',
 }: {
   product: ProductCard
@@ -56,8 +54,6 @@ export function ProductCardItem({
   belowHero?: boolean
   heading?: 'h2' | 'h3'
   place?: SportPlace
-  /** Normalized search + facet metadata emitted on `/products` for `CatalogFilterBar`. */
-  catalogMeta?: CatalogCardMeta
   /** Russian section (2026-11-15): the family name and the cue in Russian; the CMS words stay. */
   locale?: Locale
 }) {
@@ -78,10 +74,6 @@ export function ProductCardItem({
       data-sport={place?.sport ?? undefined}
       data-cut={place?.cut.length ? place.cut.join(' ') : undefined}
       data-lie={place?.lie ? '' : undefined}
-      data-catalog-card={catalogMeta ? '' : undefined}
-      data-catalog-search={catalogMeta?.searchText}
-      data-catalog-sport={catalogMeta ? (catalogMeta.sport ?? '') : undefined}
-      data-catalog-audience={catalogMeta?.audience}
     >
       <CardGallery
         productSlug={product.slug}

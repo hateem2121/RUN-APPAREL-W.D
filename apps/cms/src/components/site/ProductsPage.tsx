@@ -5,7 +5,6 @@
 import { normalizeWhatsAppNumber, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
-import { CatalogFilterBar } from './CatalogFilterBar'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
@@ -14,7 +13,6 @@ import { FamilyChips } from './FamilyChips'
 import { FamilyGroup } from './FamilyGroup'
 import { ProductsFilmHero } from './ProductsFilm'
 import { TicketDismiss } from './TicketDismiss'
-import { buildCatalogCardMeta, initialCatalogFacetCounts } from '../../lib/catalogFilter'
 import { getProductCards, getSiteSettings, type ProductCard } from '../../lib/content'
 import { FAMILIES } from '../../lib/families'
 import { familyFilterForward, familyIsSoon, familyPageFor } from '../../lib/familyPages'
@@ -121,8 +119,6 @@ export async function ProductsPageView({
   // A garment whose category names no family still stands on the page (D1): after the groups.
   const named = new Set(FAMILIES.map((entry) => entry.name))
   const unnamed = all.filter((product) => !named.has(product.category))
-  const catalogMeta = all.map((product) => buildCatalogCardMeta(product))
-  const { sportCounts, audienceCounts } = initialCatalogFacetCounts(catalogMeta)
   const posterHost = crossOriginPosterHost(all)
 
   return (
@@ -188,13 +184,6 @@ export async function ProductsPageView({
             </p>
           ) : (
             <>
-              {/* Progressive inline search + sport/audience facet bar (zero-CLS; hidden when scripting is off). */}
-              <CatalogFilterBar
-                total={all.length}
-                initialSportCounts={sportCounts}
-                initialAudienceCounts={audienceCounts}
-              />
-
               {/* Plain links to the groups below, one sideways-scrolling row on a phone (VA-42). */}
               <FamilyChips groups={groups} locale={locale} />
 
@@ -208,13 +197,12 @@ export async function ProductsPageView({
                   soon={soon}
                   start={start}
                   belowHero
-                  filterable
                   locale={locale}
                 />
               ))}
 
               {unnamed.length > 0 ? (
-                <ul className="product-grid" data-catalog-unnamed="">
+                <ul className="product-grid">
                   {unnamed.map((product, index) => (
                     <ProductCardItem
                       key={product.slug}
@@ -222,7 +210,6 @@ export async function ProductsPageView({
                       index={first + index}
                       belowHero
                       heading="h3"
-                      catalogMeta={buildCatalogCardMeta(product)}
                       locale={locale}
                     />
                   ))}
