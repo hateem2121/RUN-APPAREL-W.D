@@ -675,15 +675,18 @@
  *
  * The stand-in is the card's measured height, so a card that is drawn late (a jump to the footer,
  * then up) barely moves anything; `auto` keeps its real height once it has been drawn. Phone, a
- * ticket row: the square picture is 44% of the card (142 / 155 / 171px at 360 / 390 / 430 wide,
- * within 4px). Wider, the 4:5 picture over the words: the words measured 106-130px at 700-1600px.
+ * ticket row with compact metadata (code, active colour name, ViewerCue): measured up to 227.5px
+ * at 360 / 390 / 412 / 430 wide (168px before compact mobile metadata, which spilled colour dots
+ * onto the next card and failed axe `target-size` in `e2e/productsGroups.spec.ts`). Wider, the 4:5
+ * picture over the words: the words measured 106-130px at 700-1600px (and ~64px taller on
+ * touch-only viewports where compact metadata sits inline).
  * Without `:has()` (before Safari 15.4) the card is simply drawn, as before. While marked, a card
  * also clips its own painting to its box (the rule's paint containment); scripted, the mark is gone
  * four screens before anyone sees the card, so only a visitor without scripts meets that clip.
  */
 .product-card:has(> .product-card__figure[data-far]) {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto max(168px, calc(var(--card-w) * 0.44));
+  contain-intrinsic-block-size: auto max(228px, calc(var(--card-w) * 0.44));
 }
 
 @media (min-width: 560px) {
@@ -1235,6 +1238,10 @@
 @media (min-width: 560px) and (hover: none) {
   .product-card {
     --ticket-rise-to: 0px;
+  }
+
+  .product-card:has(> .product-card__figure[data-far]) {
+    contain-intrinsic-block-size: auto calc(var(--card-w) * 1.25 + 184px);
   }
 
   .product-card__more {
