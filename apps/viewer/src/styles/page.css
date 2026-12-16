@@ -78,6 +78,12 @@
  * with `flex-shrink: 0` (a declared width on a shrinkable flex child is a MAXIMUM — the
  * theme toggle once rendered 2.0px wide at 320px), and notch.css carries both.
  */
+/* Baseline top scroll-padding for sticky .notch-shell (WCAG 2.2 SC 2.4.11, C43).
+   Lower specificity than :root:has(.language-note) in notch.css so the taller note wins. */
+html {
+  scroll-padding-block-start: calc(var(--header-h) + 16px);
+}
+
 .page > .notch-shell {
   position: sticky;
   inset-block-start: 0;
@@ -3099,6 +3105,12 @@ summary.spec-item__row:focus-visible {
     visibility var(--fast) linear;
 }
 
+/* Reserve bottom scroll-padding while .action-bar is visible and untucked (WCAG 2.2 SC 2.4.11, C43).
+   --action-bar-h already includes safe-area-inset-bottom (actionBarHeight.ts). */
+:root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
+  scroll-padding-block-end: calc(var(--action-bar-h) + 16px);
+}
+
 /* Below 360px `.action-bar .btn` keeps its 10px inline padding (removing the old 18px override
    that stole 16px from "Ask about this garment" and wrapped it to 3 lines / 63.7px on iPhone
    WebKit at 320px). */
@@ -3109,6 +3121,10 @@ summary.spec-item__row:focus-visible {
      WhatsApp button under the colours shows the arrow. */
   .action-bar .btn [aria-hidden="true"] {
     display: none;
+  }
+
+  :root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
+    scroll-padding-block-end: auto;
   }
 }
 
@@ -3147,6 +3163,10 @@ summary.spec-item__row:focus-visible {
 @media (max-height: 500px) {
   .action-bar {
     display: none;
+  }
+
+  :root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
+    scroll-padding-block-end: auto;
   }
 }
 

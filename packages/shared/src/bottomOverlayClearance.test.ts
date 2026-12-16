@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liftClearOfBottomOverlay } from './bottomOverlayClearance.ts'
+import { liftClearOfBottomOverlay, liftClearOfTopOverlay } from './bottomOverlayClearance.ts'
 
 const VIEWPORT_H = 844
 const BAR = { top: 772, bottom: 844 } // 72px fixed bottom bar at 390x844
@@ -65,5 +65,69 @@ describe('liftClearOfBottomOverlay', () => {
       liftClearOfBottomOverlay({ top: 0, bottom: 0 }, { top: 780, bottom: 824 }, VIEWPORT_H),
     ).toBe(0)
     expect(liftClearOfBottomOverlay(BAR, { top: 780, bottom: 780 }, VIEWPORT_H)).toBe(0)
+  })
+})
+
+const HEADER = { top: 0, bottom: 60 } // 60px sticky header (.notch-shell)
+
+describe('liftClearOfTopOverlay', () => {
+  it('scrolls up to clear a fully obscured element behind the sticky header with default 16px gap', () => {
+    const target = { top: 10, bottom: 54 }
+    expect(liftClearOfTopOverlay(HEADER, target, VIEWPORT_H)).toBe(-66)
+  })
+
+  it('scrolls up to clear a partially obscured element behind the sticky header', () => {
+    const target = { top: 40, bottom: 84 }
+    expect(liftClearOfTopOverlay(HEADER, target, VIEWPORT_H)).toBe(-36)
+  })
+
+  it('returns 0 when the element does not overlap the top header', () => {
+    // Completely below the header
+    expect(liftClearOfTopOverlay(HEADER, { top: 100, bottom: 144 }, VIEWPORT_H)).toBe(0)
+    // Touching the header's bottom edge without overlapping
+    expect(liftClearOfTopOverlay(HEADER, { top: 60, bottom: 104 }, VIEWPORT_H)).toBe(0)
+    // Completely above the header / viewport
+    expect(liftClearOfTopOverlay(HEADER, { top: -60, bottom: -16 }, VIEWPORT_H)).toBe(0)
+    expect(liftClearOfTopOverlay(HEADER, { top: -44, bottom: 0 }, VIEWPORT_H)).toBe(0)
+  })
+
+  it('ignores elements taller than the clear band below the header (e.g. <main> or #viewer-top)', () => {
+    // Full-page <main>
+    expect(liftClearOfTopOverlay(HEADER, { top: 0, bottom: 2500 }, VIEWPORT_H)).toBe(0)
+    // 1px taller than availableBelow (844 - 60 = 784px)
+    expect(liftClearOfTopOverlay(HEADER, { top: 20, bottom: 805 }, VIEWPORT_H)).toBe(0)
+    // Taller than clear band when bottomLimit = 772 (availableBelow = 712px)
+    expect(
+      liftClearOfTopOverlay(HEADER, { top: 20, bottom: 733 }, VIEWPORT_H, { bottomLimit: 772 }),
+    ).toBe(0)
+  })
+
+  it('caps the upward scroll so the element never jumps past viewport bottom or under bottomLimit', () => {
+    // Short viewport 520px with 60px top header and 72px bottom bar (bottomLimit = 448, available = 388)
+    // Target height 384 <= 388, overlaps header by 4px -> needed 20px, maxScrollUp = 448 - 440 = 8px
+    expect(liftClearOfTopOverlay(HEADER, { top: 56, bottom: 440 }, 520, { bottomLimit: 448 })).toBe(
+      -8,
+    )
+    // Already touching bottomLimit -> must return 0 (never -0)
+    expect(
+      Object.is(
+        liftClearOfTopOverlay(HEADER, { top: 56, bottom: 448 }, 520, { bottomLimit: 448 }),
+        0,
+      ),
+    ).toBe(true)
+  })
+
+  it('supports a custom gap and ignores zero-height or off-screen overlays and targets', () => {
+    expect(liftClearOfTopOverlay(HEADER, { top: 40, bottom: 84 }, VIEWPORT_H, { gap: 8 })).toBe(-28)
+    expect(liftClearOfTopOverlay({ top: 0, bottom: 0 }, { top: 10, bottom: 54 }, VIEWPORT_H)).toBe(
+      0,
+    )
+    expect(
+      liftClearOfTopOverlay({ top: -60, bottom: 0 }, { top: 10, bottom: 54 }, VIEWPORT_H),
+    ).toBe(0)
+    expect(liftClearOfTopOverlay(HEADER, { top: 20, bottom: 20 }, VIEWPORT_H)).toBe(0)
+    expect(
+      liftClearOfTopOverlay(HEADER, { top: 20, bottom: 50 }, VIEWPORT_H, { bottomLimit: 50 }),
+    ).toBe(0)
   })
 })
