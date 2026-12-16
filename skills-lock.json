@@ -5,49 +5,49 @@
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/animate/SKILL.md",
-      "computedHash": "e0199f58d8defdebaf36a507165e4da0b6a45ee7f54c7c77376c87cd2c3df78a"
+      "computedHash": "eb836e20cbbb52fb110198b2d815e991d3974749d544a3955ad2051266cba36b"
     },
     "animation-vocabulary": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/animation-vocabulary/SKILL.md",
-      "computedHash": "26f1367f61573455767f2b2cc1663923f636ad79a0e9e3e5234b80d00861ffbf"
+      "computedHash": "6c2de7f4126c87c69e270a9a1dfa48764ee6a60e092b156a0925ec35104ea74f"
     },
     "apple-design": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/apple-design/SKILL.md",
-      "computedHash": "cb864bd97f86d9ca5578274fb77dfc70d9ab278a22e3788b23e0b2d951f4e5b5"
+      "computedHash": "e44c120897bbdfb75f1625b93a59a439472c3b71afbd06a57dac1233a6e30b4d"
     },
     "find-animation-opportunities": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/find-animation-opportunities/SKILL.md",
-      "computedHash": "06efa7916c6c6996b5a8162d1ce1be7b3006f1de0c0a372aa065a57b19a0de7d"
+      "computedHash": "8162dda54b3dfef95244c130ceef9bf2ddb0aab0aeeca620d4e6b18cb0f87a97"
     },
     "improve-animations": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/improve-animations/SKILL.md",
-      "computedHash": "0ceb25784b6660c280a59dea039d9b5d56eb7dc54804dc1b6a908e47a9923f16"
+      "computedHash": "c9b60bdb4c666f41586682bc36c043c07af4368f0a0c66b7d2e67722d9788898"
     },
     "pick-ui-library": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/pick-ui-library/SKILL.md",
-      "computedHash": "5eecaed89d37e883748f95ae675f4728652810d9d743be10ab39f97e42bb6bb8"
+      "computedHash": "0ceb444bb5b30ffb8eb4d080134bbfc898c9c155e0fba0e4198a36bbf468d346"
     },
     "prototype": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
       "skillPath": "skills/prototype/SKILL.md",
-      "computedHash": "0a59ba7e30d4c1d778d1fbc6da8bbaef3c106aa4e7f81203088ebfedfb616495"
+      "computedHash": "0fe419ccbefb86aeafb7425cdb874662c197f1b65d17e1dae2a05c0c93475c5f"
     },
     "vercel-composition-patterns": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/composition-patterns/SKILL.md",
-      "computedHash": "575757e3e25761c8c562d6e395d29f0b76c98b1273c0bd72d88e6ab1bc9c7d42"
+      "computedHash": "0cb99a5d380ce763a488afb27ffeba8ec95f252d25cd6afa8834f4a676ff5859"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -59,7 +59,7 @@
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/react-view-transitions/SKILL.md",
-      "computedHash": "6c9169eb561dcdea32408e2525a2eb5375d709dd8dbb3412b895e6c58a8dc22e"
+      "computedHash": "6010f10175d182e88f8e3560e13fff75b40be4a7b7f959139d717c74e6fa9947"
     }
   }
 }
