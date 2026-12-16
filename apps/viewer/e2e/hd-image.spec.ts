@@ -386,7 +386,24 @@ test('a wheel over the open picture leaves the page behind it where it was', asy
       { message: 'base-ui never held the page, so there is nothing for Lenis to honour' },
     )
     .toBe(true)
-  // Measured with the picture open: the click first scrolled the button into view.
+  // Measured with the picture open, once the page is still: the click first scrolled the button
+  // into view, and since #876's top scroll padding (the 52px header + 16px) WebKit finished that
+  // scroll after a first reading: 223 then 155, 68px, with no wheel involved (PR #907's CI,
+  // 16 Dec 2026). A wheel slide moves the page AFTER this, so the check below still bites.
+  let settled = Number.NaN
+  await expect
+    .poll(
+      async () => {
+        const before = await scrollY()
+        await page.waitForTimeout(400)
+        const after = await scrollY()
+        const still = after === before && after === settled
+        settled = after
+        return still
+      },
+      { message: 'the page never came to rest after the picture opened', timeout: 10_000 },
+    )
+    .toBe(true)
   const start = await scrollY()
   await page.mouse.move(640, 450)
   await page.mouse.wheel(0, 1200)

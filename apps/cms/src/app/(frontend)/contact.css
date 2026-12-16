@@ -991,6 +991,13 @@ a.contact-block__value:focus-visible {
   scale: 0.97;
 }
 
+/* The subject answers again, keyed on the radio itself: since #849 they sit inside the "More
+   details" fold, and there Firefox pressed the radio but never the chip (`.filter-chip:active`
+   read "none" in motion.spec.ts MO6, PR #907's CI, 16 Dec 2026). */
+.inquiry-form__answer:has(> input:active) {
+  scale: 0.97;
+}
+
 :root .inquiry-form__drop:active {
   scale: 0.98;
 }

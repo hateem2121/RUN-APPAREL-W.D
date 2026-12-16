@@ -222,4 +222,31 @@ describe('MobileContactBar focus retention and clearance', () => {
     detach()
     expect(listeners.size).toBe(0)
   })
+
+  it('lifts what already has focus when the bar comes back (focus moved while it stepped aside)', () => {
+    const scrollCalls: Array<{ top: number; behavior: 'instant' }> = []
+    const focusedAtFoot = {
+      getBoundingClientRect: () => ({ top: 800, bottom: 844 }),
+    } as unknown as EventTarget
+    const barEl: FocusClearanceElement = {
+      contains: () => false,
+      getBoundingClientRect: () => ({ top: 772, bottom: 844, height: 72 }),
+    }
+    const doc: FocusClearanceDocument = {
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      querySelector: () => null,
+      activeElement: focusedAtFoot,
+    }
+    const win: FocusClearanceWindow = {
+      innerHeight: 844,
+      getComputedStyle: () => ({ display: 'flex', visibility: 'visible' }),
+      scrollBy: (opts) => {
+        scrollCalls.push(opts)
+      },
+    }
+    attachMobileBarFocusClearance(barEl, doc, win)
+    // 844 - 772 = 72px under the bar, plus the 16px clearance.
+    expect(scrollCalls).toEqual([{ top: 88, behavior: 'instant' }])
+  })
 })
