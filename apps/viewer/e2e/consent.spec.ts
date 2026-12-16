@@ -18,6 +18,7 @@ import { expect, type Page, test } from '@playwright/test'
  */
 
 import { META_HOSTS, META_SCRIPT, metaCalls, openAsLiveSite, serveAsLiveSite } from './asLiveSite'
+import { stageFallsBack } from './stage'
 
 const TRACKER_HOSTS = [
   'www.googletagmanager.com',
@@ -333,6 +334,8 @@ test.describe('the cookie choice on a garment page', () => {
     await openGarment(page)
     await expect(banner(page)).toBeVisible()
     await expect(page.locator('.action-bar')).toBeHidden()
+    // The stage's no-3D notice changes the page's height (e2e/stage.ts): let it decide first.
+    await stageFallsBack(page)
     const read = () =>
       page.evaluate(() => ({
         gapBelowCard: Math.round(
