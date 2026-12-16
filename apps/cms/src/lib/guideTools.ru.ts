@@ -198,3 +198,18 @@ export const YARN_WORDS_RU = {
   units: Record<YarnUnit, { choice: string; label: string; hint: string }>
   [key: string]: unknown
 }
+
+type GuideToolId = 'gsm-converter' | 'cbm-calculator' | 'ball-size-lookup' | 'yarn-count-converter'
+
+/** Russian heading for an embedded guide calculator, matching WebApplication JSON-LD. */
+export function toolHeadingRu(tool: GuideToolId): string {
+  if (tool === 'gsm-converter') return GSM_WORDS_RU.heading
+  if (tool === 'cbm-calculator') return CBM_WORDS_RU.heading
+  if (tool === 'ball-size-lookup') return BALL_WORDS_RU.heading
+  return YARN_WORDS_RU.heading
+}
+
+/** Russian hero jump-link copy for an embedded guide calculator. */
+export function toolJumpLabelRu(tool: GuideToolId): string {
+  return `Перейти к инструменту «${toolHeadingRu(tool)}»`
+}

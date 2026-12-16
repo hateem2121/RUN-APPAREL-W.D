@@ -19,6 +19,8 @@ import {
   gsmResultRu,
   LESS_THAN_RU,
   measureErrorRu,
+  toolHeadingRu,
+  toolJumpLabelRu,
   YARN_SHORT_RU,
   YARN_WORDS_RU,
 } from './guideTools.ru'
@@ -444,6 +446,30 @@ export const BALL_WORDS = {
   credit:
     'Lookup: RUN APPAREL Content Team. Sources: The FA’s FutureFit table; US Youth Soccer’s Rule 303.',
 } as const
+
+/**
+ * Localized heading for an embedded guide tool, matching `WebApplication` JSON-LD in
+ * `structuredData.ts` so hero links, TOC entries and structured data cannot drift.
+ */
+export function toolHeading(
+  tool: 'gsm-converter' | 'cbm-calculator' | 'ball-size-lookup' | 'yarn-count-converter',
+  locale: Locale = 'en',
+): string {
+  if (locale === 'ru') return toolHeadingRu(tool)
+  if (tool === 'gsm-converter') return GSM_WORDS.heading
+  if (tool === 'cbm-calculator') return CBM_WORDS.heading
+  if (tool === 'ball-size-lookup') return BALL_WORDS.heading
+  return YARN_WORDS.heading
+}
+
+/** Localized hero jump-link copy for an embedded guide tool. */
+export function toolJumpLabel(
+  tool: 'gsm-converter' | 'cbm-calculator' | 'ball-size-lookup' | 'yarn-count-converter',
+  locale: Locale = 'en',
+): string {
+  if (locale === 'ru') return toolJumpLabelRu(tool)
+  return `Jump to the ${toolHeading(tool, 'en')}`
+}
 
 /**
  * Every fixed word a tool shows (not its results), for the guides' word checks: `guides.test.ts`

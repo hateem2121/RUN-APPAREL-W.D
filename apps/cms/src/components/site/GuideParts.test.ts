@@ -3,7 +3,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
-import { type Guide, GUIDES, GUIDES_INDEX, guideAt } from '../../lib/guides'
+import { type Guide, type GuideTool, GUIDES, GUIDES_INDEX, guideAt } from '../../lib/guides'
+import { toolHeading } from '../../lib/guideTools'
 import { guideAtRu } from '../../lib/i18n/ruNames'
 import type { Locale } from '../../lib/locale'
 import type { ProductCard } from '../../lib/projectPublic'
@@ -76,10 +77,15 @@ describe('every part of a guide has an address, and the guide lists them (2026-1
       const ids = sectionIds(guide)
       expect(ids).toHaveLength(guide.sections.length)
       const expected = [
-        ...guide.sections.map((section, index) => ({
-          href: `#${ids[index]}`,
-          words: section.heading,
-        })),
+        ...guide.sections.flatMap((section, index) => {
+          const entry = { href: `#${ids[index]}`, words: section.heading }
+          const toolBlock = section.blocks.find(
+            (block): block is { kind: 'tool'; tool: GuideTool } => block.kind === 'tool',
+          )
+          return toolBlock
+            ? [entry, { href: `#${toolBlock.tool}`, words: toolHeading(toolBlock.tool, 'en') }]
+            : [entry]
+        }),
         ...(guide.sources ? [{ href: `#${SOURCES_ID}`, words: 'Sources' }] : []),
       ]
       expect(contentsOf(html)).toEqual(expected)
@@ -94,14 +100,46 @@ describe('every part of a guide has an address, and the guide lists them (2026-1
       const russian = guideAtRu(guide.path)
       const html = render(russian, 'ru')
       expect(sectionIds(russian)).toEqual(sectionIds(guide))
-      const contents = contentsOf(html)
-      expect(contents.slice(0, russian.sections.length).map((link) => link.words)).toEqual(
-        russian.sections.map((section) => section.heading),
-      )
+      const ids = sectionIds(russian)
+      const expectedRu = [
+        ...russian.sections.flatMap((section, index) => {
+          const entry = { href: `#${ids[index]}`, words: section.heading }
+          const toolBlock = section.blocks.find(
+            (block): block is { kind: 'tool'; tool: GuideTool } => block.kind === 'tool',
+          )
+          return toolBlock
+            ? [entry, { href: `#${toolBlock.tool}`, words: toolHeading(toolBlock.tool, 'ru') }]
+            : [entry]
+        }),
+        ...(russian.sources ? [{ href: `#${SOURCES_ID}`, words: 'Источники' }] : []),
+      ]
+      expect(contentsOf(html)).toEqual(expectedRu)
       const onPage = idsIn(html)
+      for (const { href } of expectedRu) expect(onPage).toContain(href.slice(1))
       expect(onPage.filter((id, at) => onPage.indexOf(id) !== at)).toEqual([])
     })
   }
+
+  it('includes the #<tool> anchor in OnThisPage on all four calculator guides (en and ru)', () => {
+    const calculatorGuides = [
+      ['/guides/sportswear-fabrics-and-weights', 'gsm-converter'],
+      ['/guides/shipping-and-import-duties', 'cbm-calculator'],
+      ['/guides/how-soccer-balls-are-made', 'ball-size-lookup'],
+      ['/guides/yarn-count-and-denier', 'yarn-count-converter'],
+    ] as const
+    for (const [path, toolId] of calculatorGuides) {
+      const enContents = contentsOf(render(guideAt(path), 'en'))
+      expect(enContents).toContainEqual({
+        href: `#${toolId}`,
+        words: toolHeading(toolId, 'en'),
+      })
+      const ruContents = contentsOf(render(guideAtRu(path), 'ru'))
+      expect(ruContents).toContainEqual({
+        href: `#${toolId}`,
+        words: toolHeading(toolId, 'ru'),
+      })
+    }
+  })
 
   it('makes an address from a heading’s own words', () => {
     expect(headingId('What FIFA’s quality marks mean')).toBe('what-fifa-s-quality-marks-mean')

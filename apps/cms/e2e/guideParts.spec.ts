@@ -50,7 +50,13 @@ test.describe('"On this page" on a guide', () => {
     })
 
   for (const path of [BALLS, SHIPPING]) {
-    const parts = guideAt(path).sections.length + (guideAt(path).sources ? 1 : 0)
+    const guide = guideAt(path)
+    const toolCount = guide.sections.some((section) =>
+      section.blocks.some((block) => block.kind === 'tool'),
+    )
+      ? 1
+      : 0
+    const parts = guide.sections.length + toolCount + (guide.sources ? 1 : 0)
 
     test(`${path} at 390px: every part listed under the byline, each row 44px`, async ({
       page,
@@ -612,6 +618,64 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
       landing.barBottom,
     )
     expect(landing.formTop, '#template-download is off screen').toBeLessThan(landing.screen)
+  })
+
+  test('all four calculator guides show a localized hero jump link that lands #<tool> below the fixed bar (EN and RU)', async ({
+    page,
+  }) => {
+    const calculatorAnchors = [
+      ['/guides/sportswear-fabrics-and-weights', '#gsm-converter'],
+      ['/guides/shipping-and-import-duties', '#cbm-calculator'],
+      ['/guides/how-soccer-balls-are-made', '#ball-size-lookup'],
+      ['/guides/yarn-count-and-denier', '#yarn-count-converter'],
+    ] as const
+
+    for (const [base, hash] of calculatorAnchors) {
+      for (const path of [base, `/ru${base}`]) {
+        for (const width of [390, 1440]) {
+          await open(page, path, width, width === 390 ? 844 : 900)
+          const metrics = await page.evaluate(() => {
+            const link = document.querySelector<HTMLElement>('.guide-intro__action a.btn--ghost')
+            const byline = document
+              .querySelector('.site-hero .page-byline')
+              ?.getBoundingClientRect()
+            const box = link?.getBoundingClientRect()
+            return {
+              href: link?.getAttribute('href') ?? null,
+              height: box?.height ?? 0,
+              top: box?.top ?? Number.NaN,
+              bylineBottom: byline?.bottom ?? Number.NaN,
+              sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            }
+          })
+          expect(metrics.href, `${path} at ${width}px`).toBe(hash)
+          expect(metrics.height, `${path} at ${width}px tap height`).toBeGreaterThanOrEqual(43.95)
+          expect(metrics.top, `${path} at ${width}px below byline`).toBeGreaterThanOrEqual(
+            metrics.bylineBottom,
+          )
+          expect(metrics.sideways, `${path} at ${width}px overflow`).toBeLessThanOrEqual(0)
+
+          await page.locator('.guide-intro__action a.btn--ghost').click()
+          await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(hash)
+          const landing = await page.evaluate((id) => {
+            const target = document.getElementById(id)?.getBoundingClientRect()
+            const bar = document.querySelector('.notch')?.getBoundingClientRect()
+            return {
+              targetTop: target?.top ?? Number.NaN,
+              barBottom: bar?.bottom ?? Number.NaN,
+              screen: window.innerHeight,
+            }
+          }, hash.slice(1))
+          expect(
+            landing.targetTop,
+            `${path} at ${width}px: ${hash} landed under the fixed bar`,
+          ).toBeGreaterThanOrEqual(landing.barBottom)
+          expect(landing.targetTop, `${path} at ${width}px: ${hash} is off screen`).toBeLessThan(
+            landing.screen,
+          )
+        }
+      }
+    }
   })
 
   test('all four calculator guides show a localized quote CTA with at least a 44px tap target (EN and RU)', async ({

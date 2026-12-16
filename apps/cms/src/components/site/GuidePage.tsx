@@ -19,6 +19,7 @@ import {
   type GuideGarments,
   type GuideLink,
   type GuideSource,
+  type GuideTool,
   guideAt,
   guideLegalDate,
   legalBlocksShown,
@@ -41,6 +42,7 @@ import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
+import { toolHeading, toolJumpLabel } from '../../lib/guideTools'
 import { TEMPLATE_CATALOG, type TemplateId } from '../../lib/templateCatalog'
 import { recommendedTemplateFor } from '../../lib/guideTopics'
 import { TEMPLATE_FORM_ID, type TemplateNotice } from '../../lib/templateDownload'
@@ -947,6 +949,14 @@ function GuideTemplateCallout({ templateId, locale }: { templateId: TemplateId; 
   )
 }
 
+/** The interactive calculator or lookup tool offered by a guide, if any (mirrors `guideToolJsonLd`). */
+export function guideToolId(guide: Guide): GuideTool | null {
+  const toolBlock = guide.sections
+    .flatMap((section) => section.blocks)
+    .find((block): block is { kind: 'tool'; tool: GuideTool } => block.kind === 'tool')
+  return toolBlock ? toolBlock.tool : null
+}
+
 /**
  * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
  * 3D, printing and fabrics guides' routes read it); without it those are simply not drawn.
@@ -982,10 +992,20 @@ export function GuidePage({
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
   const templateId = guideTemplateId(guide)
   const recommendedTemplateId = templateId ? null : recommendedTemplateFor(guide.path)
+  const toolId = guideToolId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
-  // "On this page": every section, then the sources where the guide has them.
+  // "On this page": every section (plus its embedded calculator anchor, where present), then the
+  // sources where the guide has them.
   const parts: PageSection[] = [
-    ...guide.sections.map((section, index) => ({ id: ids[index] ?? '', title: section.heading })),
+    ...guide.sections.flatMap((section, index) => {
+      const entry: PageSection = { id: ids[index] ?? '', title: section.heading }
+      const toolBlock = section.blocks.find(
+        (block): block is { kind: 'tool'; tool: GuideTool } => block.kind === 'tool',
+      )
+      return toolBlock
+        ? [entry, { id: toolBlock.tool, title: toolHeading(toolBlock.tool, locale) }]
+        : [entry]
+    }),
     ...(guide.sources ? [{ id: SOURCES_ID, title: t(locale, 'Sources') }] : []),
   ]
   return (
@@ -1036,6 +1056,13 @@ export function GuidePage({
                   {locale === 'ru'
                     ? `Перейти к форме: ${TEMPLATE_NAMES_RU[templateId]}`
                     : `Jump to the free ${TEMPLATE_CATALOG[templateId].name}`}
+                  <span aria-hidden="true"> ↓</span>
+                </a>
+              </div>
+            ) : toolId ? (
+              <div className="guide-intro__action">
+                <a className="btn btn--ghost" href={`#${toolId}`}>
+                  {toolJumpLabel(toolId, locale)}
                   <span aria-hidden="true"> ↓</span>
                 </a>
               </div>

@@ -191,6 +191,12 @@ const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T22:20:05+05:00'
  * `Asia/Karachi` time from `date`.
  */
 const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
+/**
+ * Hero calculator jump links, TOC tool anchors, yarn guide converter promotion + comparison
+ * section (EN & RU), and GSM/CBM calculator metadata updates (2026-12-15). Measured `Asia/Karachi`
+ * time from `date`.
+ */
+const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -258,10 +264,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_BUYER_LINKS,
-    '85230a8aeddf',
-    RU_SEO_TITLES,
-    'd980b01f330c',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '84cc51966881',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '05e9f7c61f5d',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
@@ -274,10 +280,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/shipping-and-import-duties': byline(
     AUTHORS.merchandiser,
     GUIDES_3,
-    GUIDE_BUYER_LINKS,
-    '87d5b52c3f3c',
-    RU_SEO_TITLES,
-    '1e0977caceee',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '6bcc3a53db7a',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '07e9ac18620c',
   ),
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
@@ -350,10 +356,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    TOP_GUIDES_SNIPPETS,
-    '083345435e26',
-    TOP_GUIDES_SNIPPETS,
-    '975d61e6df08',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    'aeb941ed9b6d',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '5ce2660eb32e',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
