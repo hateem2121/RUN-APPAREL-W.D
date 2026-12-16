@@ -928,7 +928,7 @@ describe('optimizeGlb — Meshopt geometry', () => {
       .listExtensionsUsed()
       .map((e) => e.extensionName)
     expect(used).toContain('EXT_meshopt_compression')
-  })
+  }, 60_000) // same encoder test pattern as lines 779/911/994: ~0.9 s alone, > 5 s under parallel `pnpm -r test:coverage`
 
   /**
    * THE UVs ACTUALLY REACH THE QUANTIZER (fix plan Rank 11, audit CT-08). The fixture
