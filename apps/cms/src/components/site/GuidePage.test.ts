@@ -391,6 +391,8 @@ describe('read-next reasons and reference garments (2026-10-08)', () => {
    */
   it('puts the soccer-ball page first under the soccer guide’s Read next, in its own words', () => {
     const html = render(guideAt('/guides/how-soccer-balls-are-made'))
+    expect(html).toContain('"@type":"HowTo"')
+    expect(html).toContain('"@type":"HowToStep"')
     const group = /<h3\b[^>]*id="read-next"[^>]*>[\s\S]*?<\/h3>([\s\S]*?)<\/ul>/.exec(html)?.[1]
     const first = /<li\b[^>]*>([\s\S]*?)<\/li>/.exec(group ?? '')?.[1] ?? ''
     expect(first).toContain('href="/custom-soccer-ball-manufacturer"')
@@ -649,11 +651,14 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
       '/guides/how-to-vet-a-clothing-manufacturer: Inside the Excel workbook (RUN-APPAREL-factory-checklist.xlsx)',
       '/guides/how-to-vet-a-clothing-manufacturer: The schemes side by side',
       '/guides/clothing-labels: What the label must carry, in five markets',
+      '/guides/apparel-trims: Coil, molded plastic and metal zippers compared',
+      '/guides/apparel-trims: Key trim test standards at a glance',
       '/guides/sportswear-fibers: What each fiber brings, and its cost next to polyester',
       '/guides/sportswear-fibers: The same fiber under US and EU names',
       '/guides/yarn-count-and-denier: Cotton count (Ne) in tex, decitex and denier',
       '/guides/yarn-count-and-denier: Denier in decitex and tex',
       '/guides/sportswear-pattern-making: Inside the Excel workbook (RUN-APPAREL-size-chart-template.xlsx)',
+      '/guides/stitch-and-seam-types: Common stitch codes in sportswear tech packs',
       '/guides/stitch-and-seam-types: Overlock and flatlock seams in published studies',
       '/guides/dyeing-and-color-matching: Fiber, dye class and dye bath',
       '/guides/sportswear-compliance-by-market: Where each rule applies (read 6 November 2026)',
