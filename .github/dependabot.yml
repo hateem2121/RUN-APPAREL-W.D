@@ -1,4 +1,8 @@
 version: 2
+# PAUSED 2026-12-16 (owner: "Pause all the new loops in GitHub", "Pause it too"): every
+# open-pull-requests-limit below is 0, so Dependabot opens no version-update PRs while the
+# Stitch batch merges and deploys. Security-update PRs are a separate repository setting.
+# Undo: put back each value its "was N" comment names (4, 1, 2, 1, 1), in one PR.
 # WEEKLY UPDATE PULL REQUESTS since 2026-10-03 (owner decision: "everything set to
 # auto-update to the latest version"). Until then npm ran in QUIET MODE
 # (open-pull-requests-limit: 0) and only security advisories opened a PR; those still open
@@ -18,7 +22,7 @@ updates:
       interval: weekly
       day: monday
     # The two groups + up to two separate major updates at a time.
-    open-pull-requests-limit: 4
+    open-pull-requests-limit: 0 # PAUSED 2026-12-16, was 4
     # Version updates wait 7 days after a release (zizmor's dependabot-cooldown,
     # 2026-09-29; the same wait the actions below get). GitHub's options reference says
     # cooldown "does not apply to security updates". pnpm's own minimumReleaseAge
@@ -115,7 +119,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0 # PAUSED 2026-12-16, was 1
     cooldown:
       default-days: 7
     groups:
@@ -152,7 +156,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0 # PAUSED 2026-12-16, was 2
     cooldown:
       default-days: 7
     groups:
@@ -183,7 +187,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0 # PAUSED 2026-12-16, was 1
     cooldown:
       default-days: 7
     ignore:
@@ -212,6 +216,6 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0 # PAUSED 2026-12-16, was 1
     cooldown:
       default-days: 7
