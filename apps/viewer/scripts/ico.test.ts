@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-// @ts-expect-error — plain .mjs beside this test, same shape as csp.mjs
 import { ICO_HEADER_BYTES, icoFromPng } from './ico.mjs'
 
 /**

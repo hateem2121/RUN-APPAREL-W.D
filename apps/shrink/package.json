@@ -5,7 +5,7 @@
   "type": "module",
   "description": "GLB shrink service: a queue-consumer Worker that drives a Cloudflare Container (Node + the asset pipeline) to shrink raw CLO uploads, then creates a guardrailed Media doc in the CMS via an internal service binding.",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "build": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

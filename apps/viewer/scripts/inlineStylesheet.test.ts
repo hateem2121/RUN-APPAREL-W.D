@@ -54,7 +54,7 @@ describe.skipIf(!existsSync(BUILT))('the built index.html', () => {
     const style = /<meta charset[^>]*>\s*<style>([\s\S]*?)<\/style>/.exec(html)
     expect(style, 'no <style> straight after the charset tag').not.toBeNull()
     // Real content, not an empty element: a rule from each of the files main.tsx imports.
-    expect(style?.[1].length).toBeGreaterThan(30_000)
+    expect(style?.[1]?.length).toBeGreaterThan(30_000)
     expect(style?.[1]).toContain('.preloader')
     expect(style?.[1]).toContain('.notch')
     // Footer styles load lazily with Footer.tsx under /assets/*, never inlined in index.html

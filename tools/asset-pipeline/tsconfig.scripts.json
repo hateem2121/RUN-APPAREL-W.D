@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true
+  },
+  "include": ["src/**/*.d.ts", "scripts/**/*.mts", "scripts/**/*.ts", "vitest.config.ts"]
+}

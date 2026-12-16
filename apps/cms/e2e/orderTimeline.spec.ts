@@ -745,7 +745,7 @@ test.describe('D42 — every step holds its words, and they read over the photos
       .poll(() => element.evaluate((node) => getComputedStyle(node).color))
       .toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
     const png = (await page.screenshot({ clip: box })).toString('base64')
-    await hide.evaluate((style) => style.remove())
+    await hide.evaluate((style) => (style as Element).remove())
     // ⚠️ AND WAIT FOR THE WORDS TO COME BACK. After a screenshot, Chromium still reported
     // `rgba(0, 0, 0, 0)` right after the style was removed, and its colour 200ms later (2026-10-16),
     // so the next line's own colour was read as black: 0.35:1 to 0.69:1 for every line but the first.

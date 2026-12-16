@@ -27,6 +27,7 @@
 // Safe to delete once the repo pins a Node major below 25, or once Node's own
 // Web Storage is usable without --localstorage-file. See docs/AI-TOOLING.md.
 
+// @ts-expect-error — jsdom ships no TypeScript declarations and @types/jsdom is not installed
 import { JSDOM } from 'jsdom'
 
 // A non-opaque origin is required for jsdom to expose Storage at all.

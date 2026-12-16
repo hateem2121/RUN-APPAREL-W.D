@@ -8,7 +8,7 @@
     "dev": "node scripts/copy-decoders.mjs && vite",
     "build": "node scripts/copy-decoders.mjs && NODE_ENV=production vite build && node scripts/gen-headers.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json && tsc --noEmit -p worker/tsconfig.test.json && tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:preload": "REQUIRE_BUILD_ARTIFACTS=1 vitest run scripts/preload.test.ts",

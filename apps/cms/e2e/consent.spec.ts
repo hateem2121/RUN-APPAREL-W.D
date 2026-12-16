@@ -592,7 +592,7 @@ test.describe('the cookie choice', () => {
       [640, 360],
       [667, 375],
       [844, 390],
-    ]) {
+    ] as const) {
       await page.setViewportSize({ width, height })
       await page.goto('/')
       await expect(banner(page)).toBeVisible()

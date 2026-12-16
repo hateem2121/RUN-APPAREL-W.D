@@ -7,6 +7,14 @@ import { SHELL_SELECTORS } from './pageLanguage'
 import { RUSSIAN_ASSETS } from './russianAssets'
 import { workerResponseHeaders } from './securityHeaders'
 
+// worker/tsconfig.test.json loads DOM lib for DOMParser/jsdom tests alongside
+// @cloudflare/workers-types; DOM's CacheStorage lacks Cloudflare's `.default`.
+declare global {
+  interface CacheStorage {
+    readonly default: Cache
+  }
+}
+
 const CRAWLER_UA = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
 const REAL_INDEX_HTML = readFileSync(join(import.meta.dirname, '..', 'index.html'), 'utf8')
 const SHELL_HTML =
@@ -39,7 +47,7 @@ function samplePayload(): ViewerApiSuccess {
       productName: 'X-MILO PRO SKIN-SUIT',
       shortDescription: '',
       garmentType: "Women's Cycling Skinsuit",
-      category: 'Cycling',
+      category: 'Sportswear',
       variantMode: 'single-glb-variants',
       glbUrl: 'https://media.wear-run.com/rxps.glb',
       glbBytes: 3_839_756,
