@@ -68,7 +68,7 @@
   min-width: var(--target-min);
   min-height: var(--target-min);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
@@ -173,7 +173,6 @@
 }
 
 .hd-image__control {
-  border-color: var(--line-control);
   touch-action: manipulation;
   transition:
     scale var(--instant) var(--ease),
@@ -223,16 +222,14 @@
     display: contents;
   }
 
-  .hd-image__control-group:last-child {
-    order: 1;
-  }
-
   .hd-image__steps {
     gap: 8px;
   }
 }
 
 @media (forced-colors: active) {
+  .hd-image__close,
+  .hd-image__step,
   .hd-image__control {
     border-color: ButtonText;
   }

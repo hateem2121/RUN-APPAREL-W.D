@@ -61,6 +61,7 @@ export function liftClearOfBottomOverlay(
 /** Narrow structural contract for an element whose viewport box can be measured. */
 export interface MeasurableRectElement {
   getBoundingClientRect(): FocusRect
+  closest?(selector: string): unknown
 }
 
 /** Narrow structural contract for a fixed bottom overlay container. */
@@ -88,6 +89,11 @@ export interface BottomOverlayFocusOptions {
   readonly getOverlay: () => BottomOverlayElement | null
   /** Selector for the fixed top header whose bottom edge caps upward clearance. Default: `.notch-shell`. */
   readonly headerSelector?: string
+  /**
+   * Optional selector for fixed sibling controls (such as the viewer's `.action-bar`) that
+   * should never trigger bottom-overlay focus-clearance scrolling when focused.
+   */
+  readonly ignoreSelector?: string
   /** Extra clearance (px) passed through to `liftClearOfBottomOverlay`. */
   readonly gap?: number
 }
@@ -110,6 +116,13 @@ export function watchBottomOverlayFocus(options: BottomOverlayFocusOptions): () 
     const overlay = options.getOverlay()
     const target = event.target
     if (!overlay || !isMeasurableRectElement(target) || overlay.contains(target)) return
+    if (
+      options.ignoreSelector &&
+      typeof target.closest === 'function' &&
+      target.closest(options.ignoreSelector)
+    ) {
+      return
+    }
     const box = overlay.getBoundingClientRect()
     const targetBox = target.getBoundingClientRect()
     const headerRect = options.doc.querySelector(headerSelector)?.getBoundingClientRect()

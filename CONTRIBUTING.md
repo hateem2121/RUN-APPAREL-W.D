@@ -74,7 +74,10 @@ to `pnpm build`, so the whole e2e suite dies as `Timed out waiting 120000ms from
 config.webServer` with the real `status: 127` buried in a child process. A
 PreToolUse hook (`.claude/hooks/guard-bare-pnpm.mjs`) rewrites a bare `pnpm` in
 an AI session's command to the `npx` form, and refuses one hidden in quotes or a
-heredoc; humans have to remember.
+heredoc; humans still have to remember `npx --yes pnpm@12.15.0`. Core commit and
+push guardrails (main-branch protection, Biome formatting, coverage floors, and
+Markdown doc citations) run for everyone through the tracked `.githooks/` scripts,
+activated automatically by `pnpm install` (`git config core.hooksPath .githooks`).
 
 ## The gates, in CI's order
 
@@ -145,8 +148,10 @@ beats "slightly off".
 
 ## Branches, commits and merges
 
-- Branch off `main`; never commit directly to it. A hook
-  (`.claude/hooks/guard-main-branch.mjs`) refuses a commit made on `main` and a push to it.
+- Branch off `main`; never commit directly to it. The tracked Git hooks
+  (`.githooks/pre-commit` and `.githooks/pre-push`, configured on `pnpm install`) and
+  the Claude Code hook (`.claude/hooks/guard-main-branch.mjs`) refuse a commit made on
+  `main` and a push to it. Verify local hook wiring with `git config --get core.hooksPath`.
 - Commit messages are plain English: **"Area: what changed"**, for example
   *Viewer — retry a model download that stops sending*. The owner reads the history and
   is not a developer, so a subject should make sense without knowing the code. (Until

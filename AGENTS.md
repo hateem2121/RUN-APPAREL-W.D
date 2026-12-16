@@ -11,7 +11,13 @@ about 13.5 KB, inside Antigravity's 24,000-byte limit for a rule file (the root 
 
 @[The root CLAUDE.md](CLAUDE.md)
 
-Where those rules name a Claude Code feature (hooks, skills, path rules in
+Local Git hooks in `.githooks/` (activated automatically on `pnpm install` via
+`git config core.hooksPath .githooks` from `scripts/git-hooks/install.mjs`) enforce
+main-branch protection, Biome formatting, coverage floors, and Markdown doc citations
+for every contributor and coding tool. Verify activation with
+`git config --get core.hooksPath`.
+
+Where those rules name a Claude Code feature (Claude-only hooks, skills, path rules in
 `.claude/rules/`, `/compact`, the Read tool), the rule still applies to you. Only the
 mechanism is Claude's: read the named file yourself when you work in its area.
 

@@ -79,6 +79,7 @@ describe('watchBottomOverlayFocus', () => {
       headerRect?: { top: number; bottom: number } | null
       innerHeight?: number
       gap?: number
+      ignoreSelector?: string
     } = {},
   ) {
     const listeners = new Set<(event: { readonly target: unknown }) => void>()
@@ -108,6 +109,7 @@ describe('watchBottomOverlayFocus', () => {
       },
       getOverlay: () => overlay,
       ...(options.gap !== undefined ? { gap: options.gap } : {}),
+      ...(options.ignoreSelector !== undefined ? { ignoreSelector: options.ignoreSelector } : {}),
     })
     const fire = (target: unknown) => {
       for (const listener of [...listeners]) listener({ target })
@@ -148,6 +150,25 @@ describe('watchBottomOverlayFocus', () => {
     const empty = setup({ overlayRect: null })
     empty.fire({ getBoundingClientRect: () => ({ top: 450, bottom: 490 }) })
     expect(empty.scrollBy).not.toHaveBeenCalled()
+  })
+
+  it('ignores focus inside controls matching ignoreSelector', () => {
+    const run = setup({
+      overlayRect: { top: 627, bottom: 771 },
+      innerHeight: 844,
+      ignoreSelector: '.action-bar',
+    })
+    run.fire({
+      getBoundingClientRect: () => ({ top: 680, bottom: 724 }),
+      closest: (selector: string) => (selector === '.action-bar' ? {} : null),
+    })
+    expect(run.scrollBy).not.toHaveBeenCalled()
+
+    run.fire({
+      getBoundingClientRect: () => ({ top: 680, bottom: 724 }),
+      closest: () => null,
+    })
+    expect(run.scrollBy).toHaveBeenCalledWith({ top: 113, behavior: 'instant' })
   })
 
   it('removes its focusin listener on cleanup', () => {

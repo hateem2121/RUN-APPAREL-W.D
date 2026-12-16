@@ -272,6 +272,39 @@ describe('answerFromCopy and keepCopy, as SitePages uses them', () => {
     expect(keepCopy(unnamed, env, ctx, new Headers(), 'x')).toBe(false)
     expect(keepCopy(asked('/guides'), off, ctx, new Headers(), 'x')).toBe(false)
   })
+
+  it.each([
+    '/llms-full.txt',
+    '/journal/rss.xml',
+    '/guides/what-sportswear-buyers-ask/buyer-questions.csv',
+  ])('skips R2 reads and writes with zero bucket calls for newly kept file %s', async (path) => {
+    const bucket = withCopy()
+    const getSpy = vi.spyOn(bucket, 'get')
+    const putSpy = vi.spyOn(bucket, 'put')
+    const ctx = { waitUntil: vi.fn() }
+    const env = { PAGE_COPIES: bucket }
+
+    expect(await answerFromCopy(asked(path), env)).toBeNull()
+    expect(keepCopy(asked(path), env, ctx, new Headers(), 'body')).toBe(false)
+    expect(getSpy).not.toHaveBeenCalled()
+    expect(putSpy).not.toHaveBeenCalled()
+    expect(ctx.waitUntil).not.toHaveBeenCalled()
+  })
+
+  it('negative control: a regular page does call R2 bucket.get and bucket.put in the same setup', async () => {
+    const bucket = withCopy()
+    const getSpy = vi.spyOn(bucket, 'get')
+    const putSpy = vi.spyOn(bucket, 'put')
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => waits.push(p) }
+    const env = { PAGE_COPIES: bucket }
+
+    expect(await answerFromCopy(asked('/guides'), env)).not.toBeNull()
+    expect(keepCopy(asked('/guides'), env, ctx, new Headers(), '<html>g</html>')).toBe(true)
+    await Promise.all(waits)
+    expect(getSpy).toHaveBeenCalledTimes(1)
+    expect(putSpy).toHaveBeenCalledTimes(1)
+  })
 })
 
 /** A promise that settles after `ms`, with `value` (or the error, when `fail`). */

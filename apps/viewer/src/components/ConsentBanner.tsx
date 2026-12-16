@@ -8,8 +8,9 @@ import { SITE_ORIGIN } from '../lib/siteLinks'
  * focus restoration and focus clearance as the website's
  * (`apps/cms/src/components/site/ConsentBanner.tsx`), backed by `packages/shared/src/consentController.ts`.
  *
- * ⚠️ MOUNTED INSIDE THE READY PAGE ONLY. The "did not load" and "no longer live" states
- * never ask and never track: a visit that showed no garment is not a visit to count.
+ * Mounted on both the ready garment page and the viewer's error screens (`App.tsx` and
+ * `ErrorBoundary.tsx`) so consent choices and `garment-error` contact click tracking stay
+ * consistent across every viewer state.
  *
  * It is a plain link to the site's privacy page, not a router link: that page is drawn by
  * the other program, and its button is how a visitor changes their mind later.
@@ -26,6 +27,7 @@ export function ConsentBanner() {
       doc: document,
       getCard: () => card.current,
       fallbackIds: ['main-content', 'viewer-top'],
+      ignoreFocusSelector: '.action-bar',
       onOpenChange: setOpen,
     })
     controller.current = next

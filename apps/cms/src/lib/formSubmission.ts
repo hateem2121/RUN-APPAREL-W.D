@@ -222,7 +222,7 @@ type EmailExtras = {
   adminUrl: string
 }
 
-async function waitUntilOf(): Promise<((promise: Promise<unknown>) => void) | null> {
+export async function waitUntilOf(): Promise<((promise: Promise<unknown>) => void) | null> {
   try {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare')
     const context = await getCloudflareContext({ async: true })

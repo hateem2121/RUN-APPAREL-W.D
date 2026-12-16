@@ -1399,17 +1399,13 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # THE INSTRUMENTS, READ BACK FROM A REAL BROWSER — audit HR-7, 2026-09-02.
-      # Every earlier test of the two local <model-viewer> pages checked TEXT: that the
-      # page source contained "Object.defineProperty(camera, 'near'". A model-viewer
-      # release that renamed one internal symbol would leave all of that green while
-      # the pages quietly stopped installing the near plane and the decal bias — the
-      # two things that made the harness misrepresent the product in the first place.
-      # This loads a fixture into Chromium and reads the internals back. It runs HERE,
-      # not in `verify`, because this is the job with a browser; in the plain runner
-      # the file skips itself loudly, and a skipped browser test is not a passed one.
-      - name: Instruments read back from a real browser
-        run: pnpm --filter @run-apparel/asset-pipeline exec vitest run src/instruments.browser.test.ts
+      # ASSET-PIPELINE BROWSER TESTS, RUN UNDER REQUIRE_CHROMIUM=1.
+      # Runs all three Chromium-gated suites in tools/asset-pipeline (instruments readback,
+      # UV remap visual equivalence + negative control, and renderPosters pixel-alpha guard).
+      # They skip in `verify-tests` (plain runner with no browser) and fail closed here if
+      # Playwright Chromium is missing, guarded by `apps/cms/src/chromiumTestsWiring.test.ts`.
+      - name: Asset pipeline browser tests
+        run: pnpm --filter @run-apparel/asset-pipeline test:browser
 
   deploy:
     # `artwork` joined this list on 2026-08-06 — see the evidence above its job.
@@ -2581,10 +2577,40 @@ jobs:
       # Never cancel a deploy half-way, for the reason at the top of this file.
       cancel-in-progress: false
     steps:
-      - name: Network guard (Harden-Runner, watch mode)
+      # BLOCK MODE, promoted from watch mode (every job with `environment: production` blocks
+      # unlisted hosts — enforced by apps/cms/src/workflowHardening.test.ts). Hosts cover
+      # checkout, setup-node and failure alerting (GitHub), pnpm and Dockerfile `npm ci` (npm),
+      # Docker Hub base-image pulls for apps/shrink/Dockerfile (auth.docker.io, registry-1.docker.io,
+      # production.cloudflare.docker.com, production.cloudfront.docker.com, docker-images-prod R2),
+      # and wrangler's Worker + Container deploy and drift checks (api.cloudflare.com,
+      # sparrow.cloudflare.com, workers.cloudflare.com, registry.cloudflare.com).
+      # production.cloudfront.docker.com added 2026-12-16: the first two shrink deploys under block
+      # mode (runs 49725474099, 49739098436) failed pulling node:26-trixie-slim's layer from it,
+      # "dial tcp 54.185.253.63:443: connect: connection refused". Docker's allow-list
+      # (docs.docker.com/desktop/setup/allow-list, read 2026-12-16) names it for Docker Pull/Push.
+      # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it — e.g. if Docker serves
+      # a layer from another CDN/S3 host, as seen on 2026-11-25 and 2026-12-16): find out why the
+      # host appeared (the vendor's own allow-list first), then add it here. Audit mode is not an
+      # option for this job: workflowHardening.test.ts requires block on every production job.
+      # `>-`, not `>`: see `deploy` above.
+      - name: Network guard (Harden-Runner, BLOCK mode)
         uses: step-security/harden-runner@v2.23.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            release-assets.githubusercontent.com:443
+            registry.npmjs.org:443
+            auth.docker.io:443
+            registry-1.docker.io:443
+            production.cloudflare.docker.com:443
+            production.cloudfront.docker.com:443
+            docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443
+            api.cloudflare.com:443
+            sparrow.cloudflare.com:443
+            workers.cloudflare.com:443
+            registry.cloudflare.com:443
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false

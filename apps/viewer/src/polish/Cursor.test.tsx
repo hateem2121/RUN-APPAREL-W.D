@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountCursor } from './Cursor'
 
@@ -30,7 +29,6 @@ vi.mock('../lib/capabilities', () => ({
   isCoarsePointer: () => false,
   prefersReducedMotion: () => false,
 }))
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let teardown: (() => void) | null = null
 
@@ -39,23 +37,18 @@ const dot = () => document.querySelector<HTMLElement>('.cursor-dot')
 const hasCursorClass = () => document.documentElement.classList.contains('has-custom-cursor')
 
 /** The pointer moves to (x, y); `over` is what sits under it. */
-const move = (x: number, y: number, over: EventTarget = document.body) =>
-  act(() => {
-    over.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y, bubbles: true }))
-  })
+const move = (x: number, y: number, over: EventTarget = document.body) => {
+  over.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y, bubbles: true }))
+}
 
 beforeEach(() => {
   // jsdom leaves this undefined; the component's automation gate reads it.
   Object.defineProperty(navigator, 'webdriver', { value: false, configurable: true })
-  act(() => {
-    teardown = mountCursor()
-  })
+  teardown = mountCursor()
 })
 
 afterEach(() => {
-  act(() => {
-    teardown?.()
-  })
+  teardown?.()
   teardown = null
   document.documentElement.classList.remove('has-custom-cursor')
   for (const el of [...document.body.children]) el.remove()
@@ -87,9 +80,7 @@ describe('the custom cursor hides the real one only once it has drawn a replacem
 
   it('gives the real cursor back when the pointer leaves the window', () => {
     move(800, 400)
-    act(() => {
-      document.dispatchEvent(new MouseEvent('mouseleave'))
-    })
+    document.dispatchEvent(new MouseEvent('mouseleave'))
     expect(hasCursorClass(), 'the page kept cursor: none with nothing drawn').toBe(false)
     expect(ring()?.dataset.hidden).toBe('true')
   })
@@ -97,11 +88,18 @@ describe('the custom cursor hides the real one only once it has drawn a replacem
   it('removes the class on teardown', () => {
     move(800, 400)
     expect(hasCursorClass()).toBe(true)
-    act(() => {
-      teardown?.()
-    })
+    teardown?.()
     teardown = null
     expect(hasCursorClass()).toBe(false)
+  })
+
+  it('returns a no-op cleanup and mounts nothing under automation', () => {
+    teardown?.()
+    teardown = null
+    Object.defineProperty(navigator, 'webdriver', { value: true, configurable: true })
+    const stop = mountCursor()
+    expect(document.querySelector('#polish-cursor-root')).toBeNull()
+    expect(() => stop()).not.toThrow()
   })
 })
 
@@ -149,18 +147,14 @@ describe('the ring reports whether it is over an interactive control', () => {
     const { button } = withButton()
     move(10, 10, document.body)
     expect(ring()?.dataset.pointer).toBe('false')
-    act(() => {
-      button.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
-    })
+    button.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
     expect(ring()?.dataset.pointer, 'pointerover did not refresh the state').toBe('true')
   })
 
   it('ignores pointerover until the pointer has been located', () => {
     // Fresh mount, no mousemove yet — nothing is drawn, so nothing should inflate.
     const { button } = withButton()
-    act(() => {
-      button.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
-    })
+    button.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
     expect(ring()?.dataset.pointer).toBe('false')
     expect(hasCursorClass()).toBe(false)
   })
@@ -185,9 +179,7 @@ describe('the ring reports whether it is over an interactive control', () => {
     expect(ring()?.dataset.pointer).toBe('true')
 
     // Leaving the window clears the cached target so re-entry re-evaluates it.
-    act(() => {
-      document.dispatchEvent(new MouseEvent('mouseleave'))
-    })
+    document.dispatchEvent(new MouseEvent('mouseleave'))
     move(26, 26, inner)
     expect(innerClosest).toHaveBeenCalledTimes(2)
     expect(ring()?.dataset.pointer).toBe('true')
@@ -246,22 +238,20 @@ describe('the inflation belongs to the transform, never to a standalone property
    * string Motion wrote. `e2e/motion-and-layout.spec.ts` carries the real-engine
    * half, where the matrix is actually computed with base.css loaded.
    */
-  it('Motion writes the inflation into the transform, after the translation', async () => {
+  it('writes the inflation into the transform, after translate3d', async () => {
     const button = document.createElement('button')
     button.type = 'button'
     document.body.append(button)
     move(800, 400, button)
     expect(ring()?.dataset.pointer).toBe('true')
 
-    // Motion animates scale over --fast (200ms) on rAF; poll rather than guess.
+    // The cursor updates ring.style.transform on rAF; poll until the first frame lands.
     const deadline = Date.now() + 2000
     let transform = ''
     while (Date.now() < deadline) {
       transform = ring()?.style.transform ?? ''
       if (/scale\(/.test(transform)) break
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 16))
-      })
+      await new Promise((r) => setTimeout(r, 16))
     }
 
     expect(
@@ -270,11 +260,15 @@ describe('the inflation belongs to the transform, never to a standalone property
         'back into base.css it will corrupt the position, see the rule above',
     ).toMatch(/scale\(/)
     expect(
+      transform.indexOf('translate3d('),
+      `expected translate3d() in \`${transform}\``,
+    ).toBeGreaterThanOrEqual(0)
+    expect(
       transform.indexOf('scale('),
-      `scale must come AFTER the translation in \`${transform}\` — ahead of it, the ` +
+      `scale must come AFTER translate3d in \`${transform}\` — ahead of it, the ` +
         'element is moved and then scaled about the origin, which multiplies the ' +
         'position exactly as the CSS property did',
-    ).toBeGreaterThan(transform.indexOf('translateY('))
+    ).toBeGreaterThan(transform.indexOf('translate3d('))
   })
 
   it('the resting ring rule does not carry one either', () => {

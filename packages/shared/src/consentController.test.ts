@@ -516,4 +516,40 @@ describe('startConsentController', () => {
     expect(env.scrollBy).not.toHaveBeenCalled()
     ctrl.stop()
   })
+
+  it('skips focus-clearance scrolling for controls matching ignoreFocusSelector', () => {
+    const env = createEnv({
+      cardRect: { top: 627, bottom: 771 },
+      innerHeight: 844,
+    })
+
+    let isOpen = false
+    const ctrl = startConsentController({
+      win: env.win,
+      doc: env.doc,
+      getCard: () => (isOpen ? env.card : null),
+      fallbackIds: ['main-content', 'viewer-top'],
+      ignoreFocusSelector: '.action-bar',
+      onOpenChange: (open) => {
+        isOpen = open
+      },
+    })
+
+    env.fireDoc('focusin', {
+      target: {
+        getBoundingClientRect: () => ({ top: 680, bottom: 724 }),
+        closest: (selector: string) => (selector === '.action-bar' ? {} : null),
+      },
+    })
+    expect(env.scrollBy).not.toHaveBeenCalled()
+
+    env.fireDoc('focusin', {
+      target: {
+        getBoundingClientRect: () => ({ top: 680, bottom: 724 }),
+        closest: () => null,
+      },
+    })
+    expect(env.scrollBy).toHaveBeenCalledWith({ top: 113, behavior: 'instant' })
+    ctrl.stop()
+  })
 })

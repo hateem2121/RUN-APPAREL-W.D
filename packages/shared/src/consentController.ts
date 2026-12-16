@@ -99,6 +99,11 @@ export interface ConsentControllerOptions {
   readonly onAnswered?: () => void
   /** Optional hook called from `onOpenRendered` whenever rendered visibility changes (CMS dispatches CONSENT_VISIBILITY_EVENT). */
   readonly onVisibilityChange?: (open: boolean) => void
+  /**
+   * Optional selector for fixed sibling controls (such as the viewer's `.action-bar`) that
+   * should never trigger bottom-overlay focus-clearance scrolling when focused.
+   */
+  readonly ignoreFocusSelector?: string
 }
 
 export interface ConsentController {
@@ -124,7 +129,16 @@ function asFocusable(value: unknown): ConsentFocusableElement | null {
  * Start the shared consent banner controller and return its action and cleanup handles.
  */
 export function startConsentController(options: ConsentControllerOptions): ConsentController {
-  const { win, doc, getCard, fallbackIds, onOpenChange, onAnswered, onVisibilityChange } = options
+  const {
+    win,
+    doc,
+    getCard,
+    fallbackIds,
+    onOpenChange,
+    onAnswered,
+    onVisibilityChange,
+    ignoreFocusSelector,
+  } = options
 
   const storage = () => safeStorage(() => win.localStorage)
   const trackerWindow = () => win as unknown as TrackerWindow
@@ -160,6 +174,7 @@ export function startConsentController(options: ConsentControllerOptions): Conse
           doc,
           win,
           getOverlay: getCard,
+          ...(ignoreFocusSelector !== undefined ? { ignoreSelector: ignoreFocusSelector } : {}),
         })
       }
     } else {

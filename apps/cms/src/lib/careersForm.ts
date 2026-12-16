@@ -22,7 +22,7 @@ export const PRIVACY_LINE =
 /** The parts of `ValidityState` the messages depend on. */
 export type CareersValidity = Pick<
   ValidityState,
-  'valid' | 'valueMissing' | 'typeMismatch' | 'patternMismatch'
+  'valid' | 'valueMissing' | 'typeMismatch' | 'patternMismatch' | 'customError'
 >
 
 const MISSING: Record<string, string> = {
@@ -42,9 +42,11 @@ export function careersFieldError(
   // The CV picker explains a refused pick in its own words (`pickedCvProblem`).
   if (name === 'cv') return customMessage || null
   if (validity.valueMissing) return MISSING[name] ?? null
-  if (name === 'phone' && validity.patternMismatch)
+  if ((name === 'name' || name === 'roleOther') && validity.customError)
+    return MISSING[name] ?? null
+  if (name === 'phone' && (validity.patternMismatch || validity.customError))
     return 'Enter a phone number with its country code, like +92 300 1234567.'
-  if (name === 'email' && validity.typeMismatch)
+  if (name === 'email' && (validity.typeMismatch || validity.customError))
     return 'Enter an email address like name@company.com.'
   return null
 }
