@@ -2581,12 +2581,17 @@ jobs:
       # unlisted hosts — enforced by apps/cms/src/workflowHardening.test.ts). Hosts cover
       # checkout, setup-node and failure alerting (GitHub), pnpm and Dockerfile `npm ci` (npm),
       # Docker Hub base-image pulls for apps/shrink/Dockerfile (auth.docker.io, registry-1.docker.io,
-      # production.cloudflare.docker.com, docker-images-prod R2), and wrangler's Worker + Container
-      # deploy and drift checks (api.cloudflare.com, sparrow.cloudflare.com, workers.cloudflare.com,
-      # registry.cloudflare.com).
+      # production.cloudflare.docker.com, production.cloudfront.docker.com, docker-images-prod R2),
+      # and wrangler's Worker + Container deploy and drift checks (api.cloudflare.com,
+      # sparrow.cloudflare.com, workers.cloudflare.com, registry.cloudflare.com).
+      # production.cloudfront.docker.com added 2026-12-16: the first two shrink deploys under block
+      # mode (runs 49725474099, 49739098436) failed pulling node:26-trixie-slim's layer from it,
+      # "dial tcp 54.185.253.63:443: connect: connection refused". Docker's allow-list
+      # (docs.docker.com/desktop/setup/allow-list, read 2026-12-16) names it for Docker Pull/Push.
       # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it — e.g. if Docker serves
-      # a layer from another CDN/S3 host, as seen on 2026-11-25): set `egress-policy: audit` again,
-      # put the list back as a comment, and find out why the host appeared before adding it.
+      # a layer from another CDN/S3 host, as seen on 2026-11-25 and 2026-12-16): find out why the
+      # host appeared (the vendor's own allow-list first), then add it here. Audit mode is not an
+      # option for this job: workflowHardening.test.ts requires block on every production job.
       # `>-`, not `>`: see `deploy` above.
       - name: Network guard (Harden-Runner, BLOCK mode)
         uses: step-security/harden-runner@v2.23.0
@@ -2600,6 +2605,7 @@ jobs:
             auth.docker.io:443
             registry-1.docker.io:443
             production.cloudflare.docker.com:443
+            production.cloudfront.docker.com:443
             docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443
             api.cloudflare.com:443
             sparrow.cloudflare.com:443
