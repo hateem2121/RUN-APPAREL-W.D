@@ -3114,6 +3114,10 @@ summary.spec-item__row:focus-visible {
   .action-bar {
     display: none;
   }
+
+  :root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
+    scroll-padding-block-end: auto;
+  }
   :root:has(.action-bar) .consent {
     bottom: 0;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
