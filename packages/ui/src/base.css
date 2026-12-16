@@ -574,6 +574,11 @@ li {
   animation: action-glow-pulse var(--showpiece) var(--ease) 3;
 }
 
+.btn--action-glow:focus-visible {
+  animation: none;
+  box-shadow: none;
+}
+
 @keyframes action-glow-pulse {
   0%,
   100% {
@@ -602,11 +607,6 @@ li {
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
     0 0 8px var(--glow);
-}
-
-.btn--action-glow:focus-visible {
-  animation: none;
-  box-shadow: none;
 }
 
 /*
@@ -793,11 +793,11 @@ html.lenis body {
    which is on the page only while the dot and ring are drawn. The 3D window is the one
    exception: `<model-viewer>` draws its own grab hand inside (packages/shared/src/cursorRules.ts),
    so its element falls back to the browser's pointer and the dot and ring step aside over it. */
-.has-custom-cursor,
-.has-custom-cursor * {
+:root.has-custom-cursor,
+:root.has-custom-cursor * {
   cursor: none !important;
 }
-.has-custom-cursor model-viewer {
+:root.has-custom-cursor model-viewer {
   cursor: auto !important;
 }
 /* `width`/`height` were transitioned here, which is layout + paint + composite on

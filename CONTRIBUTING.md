@@ -89,7 +89,7 @@ stops at the first failure.
 
 ```bash
 npx --yes pnpm@12.15.0 install --frozen-lockfile   # the lockfile moves often
-npx --yes pnpm@12.15.0 lint                        # biome check .
+npx --yes pnpm@12.15.0 lint                        # biome check . --error-on-warnings --max-diagnostics=none
 npx --yes pnpm@12.15.0 typecheck                   # 5 workspaces
 npx --yes pnpm@12.15.0 test:coverage                # NOT `test` — see below
 bash scripts/test-alert-shell.sh                   # the alert branch nothing else exercises

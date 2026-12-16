@@ -526,6 +526,12 @@
  * profile preference in Firefox) and asserts the layout this table predicts.
  */
 
+/* Hidden by default: without popover support the desktop Contact link inside .notch__menu stays in the bar. */
+.notch__menu-btn,
+.notch__contact--mobile {
+  display: none;
+}
+
 .nav-link:active,
 .notch__wordmark:active,
 .notch__menu-btn:active {
@@ -576,12 +582,6 @@
  */
 .notch :focus-visible {
   outline-color: var(--volt);
-}
-
-/* Hidden by default: without popover support the desktop Contact link inside .notch__menu stays in the bar. */
-.notch__menu-btn,
-.notch__contact--mobile {
-  display: none;
 }
 
 /*

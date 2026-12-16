@@ -642,7 +642,7 @@
   color: var(--heading);
 }
 
-.factory-stage__words p {
+:root .factory-stage__words p {
   margin: 0;
   max-width: var(--site-measure);
 }
@@ -835,7 +835,7 @@
   align-content: start;
 }
 
-.factory-run__words p,
+:root .factory-run__words p,
 .factory-run__words h2,
 .factory-run__words .label {
   margin: 0;

@@ -101,6 +101,23 @@
 }
 
 /*
+ * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
+ * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
+ * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
+ * ring still says which. Each input keeps its own label (the code's is for a screen reader).
+ */
+.inquiry-form__phone {
+  display: flex;
+  block-size: var(--field-block);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+  transition:
+    border-color var(--ui) var(--ease),
+    box-shadow var(--ui) var(--ease);
+}
+
+/*
  * MO5, "THE FORM FEELS ALIVE" (owner, 3 Oct): the box being typed in glows softly in the accent,
  * around the focus ring rather than instead of it, and a box under a mouse darkens its edge
  * (second check: the boxes did not react to a pointer at all). A colour-mix of a token, so the
@@ -209,23 +226,6 @@
  * to its field (GOV.UK error summary). It is a `.form-notice--bad` too: one look for every result
  * message, and the one coloured edge VC-07 allows (scripts/vibecoded-rules.mjs).
  */
-
-/*
- * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
- * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
- * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
- * ring still says which. Each input keeps its own label (the code's is for a screen reader).
- */
-.inquiry-form__phone {
-  display: flex;
-  block-size: var(--field-block);
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-button);
-  transition:
-    border-color var(--ui) var(--ease),
-    box-shadow var(--ui) var(--ease);
-}
 
 .inquiry-form__phone:focus-within {
   outline: 2px solid var(--focus-ring);
@@ -1758,7 +1758,7 @@
 }
 
 /* List items that are layout, not a line of text (base.css caps `li` at 60ch). */
-.faq-topics__list > li {
+:root:root .faq-topics__list > li {
   max-width: none;
 }
 

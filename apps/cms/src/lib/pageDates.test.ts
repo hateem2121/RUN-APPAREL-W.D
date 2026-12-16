@@ -529,11 +529,14 @@ describe('page dates', () => {
       /'[^'\n]*[\u0400-\u04FF][^'\n]*'|"[^"\n]*[\u0400-\u04FF][^"\n]*"|`[^`]*[\u0400-\u04FF][^`]*`/g
     const oldStripped = (source: string) =>
       source.replace(OLD_CYRILLIC_LITERAL, "''").replace(/\s+/g, '')
+    // Assembled from fragments because literal `$` + `{` in a TS string trips Biome's
+    // noTemplateCurlyInString (same idiom as workflowHardening.test.ts).
+    const expr = (inner: string) => `$${'{'}${inner}}`
     const before = [
       'export const Ask = ({ ru, w }: { ru: boolean; w: number }) => (',
-      '  <p style={{ width: `${w}px` }}>',
+      `  <p style={{ width: \`${expr('w')}px\` }}>`,
       "    {ru ? 'Сначала образцы' : 'Samples first'}",
-      '    <span className={`ask-${w}`}>{ru ? `${w} моделей` : `${w} models`}</span>',
+      `    <span className={\`ask-${expr('w')}\`}>{ru ? \`${expr('w')} моделей\` : \`${expr('w')} models\`}</span>`,
       '  </p>',
       ')',
     ].join('\n')
@@ -545,13 +548,16 @@ describe('page dates', () => {
     // The Russian still goes: its words, quoted, in a template, or nested in one, move nothing.
     const russian = before
       .replace('Сначала образцы', 'Образцы сначала')
-      .replace('`${w} моделей`', "`${w} шт., ${w > 4 ? 'моделей' : 'модели'}`")
+      .replace(
+        `\`${expr('w')} моделей\``,
+        `\`${expr('w')} шт., ${expr("w > 4 ? 'моделей' : 'модели'")}\``,
+      )
     expect(stripped(russian)).toBe(stripped(before))
     expect(stripped(before)).not.toMatch(CYRILLIC)
     // An English template beside it stays, `${…}` and all.
-    expect(stripped(before.replace('`${w} models`', '`${w + 1} models`'))).not.toBe(
-      stripped(before),
-    )
+    expect(
+      stripped(before.replace(`\`${expr('w')} models\``, `\`${expr('w + 1')} models\``)),
+    ).not.toBe(stripped(before))
 
     // The Russian extractor is the mirror image: Russian edits move it, English edits do not.
     expect(russianStrings(english), 'an English-only edit must not move Russian').toEqual(

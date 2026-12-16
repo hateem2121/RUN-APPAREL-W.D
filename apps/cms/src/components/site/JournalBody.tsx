@@ -36,7 +36,7 @@ const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
   autolink: ({ node, nodesToJSX }) => {
     const children = nodesToJSX({ nodes: node.children })
     const href = richTextHref(node.fields)
-    return href ? <a href={href}>{children}</a> : <>{children}</>
+    return href ? <a href={href}>{children}</a> : children
   },
   upload: ({ node }) => {
     const image = publicImage((node as { value?: unknown }).value)

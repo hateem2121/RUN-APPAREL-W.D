@@ -160,6 +160,7 @@ export function ArticleImage({
   eager?: boolean
 }) {
   const img = (
+    // biome-ignore lint/performance/noImgElement: no `sharp` on Workers, so next/image cannot resize — public editorial photos are served directly from media.wear-run.com.
     <img
       className={className}
       src={image.url}

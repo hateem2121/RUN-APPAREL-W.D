@@ -33,7 +33,9 @@ const QUIET = [
   'node --test scripts/*.test.mjs; echo "exit $?"',
   // The test's exit code is kept.
   'set -o pipefail; npx --yes pnpm@12.15.0 test:coverage | tail -20',
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: shell variable in test fixture, quoted verbatim
   'node --test scripts/*.test.mjs | tail -3; echo "${PIPESTATUS[0]}"',
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: shell variable in test fixture, quoted verbatim
   'node --test scripts/*.test.mjs | tail -3; echo "${pipestatus[1]}"',
   // A reader that only mentions a test runs none.
   'grep -rn vitest apps/cms/package.json | head -5',
