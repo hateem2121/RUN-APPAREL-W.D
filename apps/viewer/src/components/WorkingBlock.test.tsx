@@ -157,3 +157,26 @@ describe('3D download timing for PostHog (12 Nov 2026, F3)', () => {
     })
   }
 })
+
+describe('tap feedback during loading', () => {
+  it('highlights the block and shows the localized cue when tapCue is active', () => {
+    draw({ tapCue: false })
+    expect(block().classList.contains('working--ack')).toBe(false)
+    expect(host.querySelector('.stage__loading-detail')).toBeNull()
+
+    draw({ tapCue: true })
+    expect(block().classList.contains('working--ack')).toBe(true)
+    expect(block().getAttribute('data-tap-cue')).toBe('true')
+    expect(host.querySelector('.stage__loading-detail')?.textContent).toBe(
+      'LOADING 3D — READY IN A MOMENT',
+    )
+  })
+
+  it('keeps retryNote visible when both retryNote and tapCue are present', () => {
+    draw({ tapCue: true, retryNote: 'DOWNLOAD STOPPED · TRYING AGAIN (2 OF 3)' })
+    expect(block().classList.contains('working--ack')).toBe(true)
+    expect(host.querySelector('.stage__loading-detail')?.textContent).toBe(
+      'DOWNLOAD STOPPED · TRYING AGAIN (2 OF 3)',
+    )
+  })
+})

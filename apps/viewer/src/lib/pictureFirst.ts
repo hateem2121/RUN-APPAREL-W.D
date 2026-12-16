@@ -21,12 +21,11 @@
  */
 
 /**
- * The longest the model's download waits for the picture, in ms. The largest garment picture
- * (187 KB) needs about 1.5 s on the 1.6 Mbit/s line with a new connection to the media host
- * (~0.6 s at Lighthouse's 150 ms round trip) — so every picture in the catalogue lands inside
- * it on that line, and the model, about 20 s there, starts at most 2 s later.
+ * The longest the model's download waits for the picture, in ms. Lowered from 2,000 ms to 900 ms
+ * so a slow or unpreloaded poster never stalls the ~4 MB GLB for two full seconds while still
+ * giving the 46 KB median poster priority on constrained mobile links.
  */
-export const PICTURE_HEAD_START_MAX_MS = 2000
+export const PICTURE_HEAD_START_MAX_MS = 900
 
 /**
  * Resolves once `picture` has arrived or failed, once `signal` aborts, or after `maxMs` —

@@ -979,6 +979,10 @@
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
+.stage__retry:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
 
 @media (prefers-reduced-transparency: no-preference) {
   .stage__ar {
@@ -1667,6 +1671,9 @@ model-viewer.stage__model {
   background: var(--text);
   border-radius: var(--radius-panel);
   z-index: var(--z-stage-control);
+}
+.working--ack {
+  box-shadow: 0 0 0 2px var(--volt);
 }
 
 /*

@@ -84,11 +84,13 @@ function StageWorkingBlock({
   store,
   modelReady,
   reduceMotion,
+  tapCue,
   exitReasonRef,
 }: {
   store: DownloadProgressStore
   modelReady: boolean
   reduceMotion: boolean
+  tapCue: boolean
   exitReasonRef?: { readonly current: WorkingBlockExitReason }
 }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
@@ -113,6 +115,7 @@ function StageWorkingBlock({
           ? words().downloadRetrying(snapshot.downloadAttempt, MAX_ATTEMPTS)
           : null
       }
+      tapCue={tapCue}
       exitReasonRef={exitReasonRef}
     />
   )
@@ -204,6 +207,8 @@ const DYE_GATE = 0.2
 const PLACEHOLDER_BLUR_STEP_PX = 4
 /** Keep `<model-viewer>` non-interactive until `load` fires so early mobile taps do not queue behind decode. */
 const INACTIVE_MODEL_STYLE: CSSProperties = { pointerEvents: 'none' }
+/** Duration to highlight `WorkingBlock` after a tap on `.stage__canvas` during 3D loading. */
+const LOADING_TAP_CUE_MS = 1_400
 
 function quantizedPlaceholderBlurPx(phase: LoadPhase, percent: number | null): number {
   const raw = placeholderBlurPx(phase, percent)
@@ -466,6 +471,16 @@ export function Stage({
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
   const [actionStatus, setActionStatus] = useState('')
   const actionStatusRafRef = useRef<number | null>(null)
+  const [loadingTapCue, setLoadingTapCue] = useState(false)
+  const loadingTapTimerRef = useRef<number | null>(null)
+  const lastLoadingTapAtRef = useRef(0)
+  const clearLoadingTapCue = useCallback(() => {
+    if (loadingTapTimerRef.current !== null) {
+      window.clearTimeout(loadingTapTimerRef.current)
+      loadingTapTimerRef.current = null
+    }
+    setLoadingTapCue(false)
+  }, [])
   const clearActionStatus = useCallback(() => {
     if (actionStatusRafRef.current !== null) {
       cancelAnimationFrame(actionStatusRafRef.current)
@@ -484,6 +499,33 @@ export function Stage({
       setActionStatus(message)
     })
   }, [])
+  const triggerLoadingTapCue = useCallback(() => {
+    const now = Date.now()
+    if (now - lastLoadingTapAtRef.current < 80) return
+    lastLoadingTapAtRef.current = now
+    if (loadingTapTimerRef.current !== null) {
+      window.clearTimeout(loadingTapTimerRef.current)
+    }
+    setLoadingTapCue(true)
+    loadingTapTimerRef.current = window.setTimeout(() => {
+      loadingTapTimerRef.current = null
+      setLoadingTapCue(false)
+    }, LOADING_TAP_CUE_MS)
+    const snapshot = progressStore.getSnapshot()
+    const load = describeLoad({
+      bytesLoaded: snapshot.bytesLoaded,
+      bytesTotal: snapshot.bytesTotal,
+      modelLoaded: false,
+      bytesPerSecond: snapshot.rate,
+    })
+    if (load.phase === 'preparing') {
+      announceAction(words().announceDownloadDone)
+    } else if (load.percent !== null) {
+      announceAction(words().announceLoadingPercent(load.percent))
+    } else {
+      announceAction(words().announceLoading)
+    }
+  }, [announceAction, progressStore])
   /**
    * Downloaded GLB blob retained for the active `glbUrl` so WebGL context recovery
    * (`webglcontextrestored` or manual TRY 3D AGAIN) reuses the already-fetched bytes via a fresh
@@ -519,7 +561,8 @@ export function Stage({
     progressStore.reset()
     setNotice(null)
     clearActionStatus()
-  }, [progressStore, clearActionStatus])
+    clearLoadingTapCue()
+  }, [progressStore, clearActionStatus, clearLoadingTapCue])
 
   // Keep third-party trackers deferred while the initial 3D load completes (bounded by
   // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.
@@ -1568,6 +1611,10 @@ export function Stage({
         cancelAnimationFrame(actionStatusRafRef.current)
         actionStatusRafRef.current = null
       }
+      if (loadingTapTimerRef.current !== null) {
+        window.clearTimeout(loadingTapTimerRef.current)
+        loadingTapTimerRef.current = null
+      }
     },
     [],
   )
@@ -1674,6 +1721,26 @@ export function Stage({
   // `modelLoaded && !swapping` holds, so `loading` needs no progress state.
   const modelReady = modelLoaded && !swapping
   const loading = !fallback && !modelReady
+
+  useEffect(() => {
+    if (!loading || showHd || modelLoaded || fallback) {
+      clearLoadingTapCue()
+      return
+    }
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const onTap = (event: Event) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('button, a, summary, input, select, textarea')) return
+      triggerLoadingTapCue()
+    }
+    canvas.addEventListener('pointerdown', onTap)
+    canvas.addEventListener('click', onTap)
+    return () => {
+      canvas.removeEventListener('pointerdown', onTap)
+      canvas.removeEventListener('click', onTap)
+    }
+  }, [loading, showHd, modelLoaded, fallback, clearLoadingTapCue, triggerLoadingTapCue])
   // Written during render so WorkingBlock's unmount cleanup sees why it left on the exact commit
   // that hides it; if Stage itself unmounts while still loading, this stays 'unmount'.
   const workingExitReasonRef = useRef<WorkingBlockExitReason>('unmount')
@@ -2312,6 +2379,7 @@ export function Stage({
               store={progressStore}
               modelReady={modelLoaded && !swapping}
               reduceMotion={reduceMotion}
+              tapCue={loadingTapCue}
               exitReasonRef={workingExitReasonRef}
             />
           )}

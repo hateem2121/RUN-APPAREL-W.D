@@ -470,4 +470,34 @@ describe('Stage camera action and primary status live regions', () => {
     // Re-create root so afterEach unmount is a clean no-op.
     root = createRoot(host)
   })
+
+  it('acknowledges taps on .stage__canvas while !modelLoaded without making model-viewer interactive', async () => {
+    const w = words()
+    await act(async () => {
+      root.render(<Stage data={makeData(WINE)} selected={WINE} />)
+      await flushMicrotasks()
+    })
+
+    const canvas = host.querySelector('.stage__canvas') as HTMLElement | null
+    const mv = host.querySelector('model-viewer') as FakeModelViewer | null
+    const working = host.querySelector('.working') as HTMLElement | null
+    const actionLive = getActionStatusLive(host)
+
+    expect(canvas).not.toBeNull()
+    expect(mv).not.toBeNull()
+    expect(working).not.toBeNull()
+    expect(mv?.style.pointerEvents).toBe('none')
+    expect(working?.classList.contains('working--ack')).toBe(false)
+
+    await act(async () => {
+      canvas?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      flushRafFrames()
+    })
+
+    expect(mv?.style.pointerEvents).toBe('none')
+    expect(working?.classList.contains('working--ack')).toBe(true)
+    expect(working?.getAttribute('data-tap-cue')).toBe('true')
+    expect(host.querySelector('.stage__loading-detail')?.textContent).toBe(w.loadingTapCue)
+    expect(actionLive.textContent).toBeTruthy()
+  })
 })
