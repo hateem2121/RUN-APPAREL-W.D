@@ -66,3 +66,6 @@ export const ORGANIZATION_DESCRIPTION_RU =
   `от ${STANDARD_MINIMUM} изделий на модель, пробный первый заказ\u00a0— от ${factValue('Minimum order')}; ` +
   `мощности\u00a0— до ${factValue('Pieces per month').replaceAll(',', '\u00a0')} изделий в месяц. ` +
   '3D-модель, которую заказчик может вращать и осматривать до раскроя образца, предоставляется по запросу.'
+
+/** `areaServed` in `organizationJsonLd` on Russian pages (2026-12-15). */
+export const AREA_SERVED_RU = 'По всему миру'

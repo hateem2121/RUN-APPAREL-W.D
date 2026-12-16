@@ -7,7 +7,7 @@ import {
   WHAT_WE_ARE,
   WHAT_WE_MAKE,
 } from './companyFacts'
-import { ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
+import { AREA_SERVED_RU, ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { bylineFor } from './bylines'
 import { AUTHOR_JOB_TITLES_RU } from './bylines.ru'
@@ -191,7 +191,7 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
      */
     disambiguatingDescription: locale === 'ru' ? RELATIONSHIP_RU : RELATIONSHIP,
     numberOfEmployees: { '@type': 'QuantitativeValue', value: 200 },
-    areaServed: 'Worldwide',
+    areaServed: locale === 'ru' ? AREA_SERVED_RU : 'Worldwide',
     // ⚠️ NO `parentOrganization` (removed 2026-11-04). It said DURUS INDUSTRIES, which is not RUN
     // APPAREL's holding company (`RELATIONSHIP` in companyFacts.ts), and schema.org defines it as "the
     // larger organization that this organization is a subOrganization of". The comment that added

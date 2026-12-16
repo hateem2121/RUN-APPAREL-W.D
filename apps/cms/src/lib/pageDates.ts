@@ -143,7 +143,8 @@ const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 /** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
 const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 15 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
+  // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
+  // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
   // SR hint, #769) with mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
   // certification popovers (#780, 2026-12-14T22:14:39+05:00 / RU 2026-12-14T23:05:18+05:00), home
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
@@ -151,8 +152,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/': page(
     '2026-12-15T11:35:48+05:00',
     '6134f8b2f77f',
-    '2026-12-14T23:05:18+05:00',
-    '5664ea350ffc',
+    '2026-12-15T18:54:19+05:00',
+    '58eb952e23ba',
   ),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA

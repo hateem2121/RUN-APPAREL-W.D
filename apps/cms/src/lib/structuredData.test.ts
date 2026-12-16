@@ -5,6 +5,7 @@ import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import { BYLINES } from './bylines'
 import { FACTS, RELATIONSHIP, STANDARD_MINIMUM } from './companyFacts'
+import { AREA_SERVED_RU } from './companyFacts.ru'
 import { RELATIONSHIP_RU } from './faqs.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
 import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
@@ -943,11 +944,13 @@ describe('the Organization node on a Russian page', () => {
     expect(
       statesBothMinimums('made to order from 50 pieces per style, with capacity for 100,000'),
     ).toBe(false)
-    // Everything but the localized copy (description, relationship) and share card is the same node.
+    // Everything but the localized copy (description, relationship, areaServed) and share card is the same node.
+    expect(russian.areaServed).toBe(AREA_SERVED_RU)
+    expect(english.areaServed).toBe('Worldwide')
     expect(russian.image).toBe(shareImageUrl(shareCardFor('/', 'ru'), SITE_ORIGIN))
     expect(russian.image).toContain('/share/ru/home.jpg')
     expect(english.image).toBe(shareImageUrl(shareCardFor('/', 'en'), SITE_ORIGIN))
-    const bare = { description: '', disambiguatingDescription: '', image: '' }
+    const bare = { areaServed: '', description: '', disambiguatingDescription: '', image: '' }
     expect({ ...russian, ...bare }).toEqual({ ...english, ...bare })
   })
 

@@ -276,6 +276,68 @@ describe('crawler garment fetch handler', () => {
     expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
   })
 
+  it('returns 404 with localized Russian shell, Vary: User-Agent, and all five security headers for a missing /ru/products/* crawler GET', async () => {
+    const { 'Content-Type': _plainText, ...securityHeaders } = workerResponseHeaders()
+    const env = {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(REAL_INDEX_HTML, {
+              status: 200,
+              headers: {
+                'content-type': 'text/html; charset=utf-8',
+                'cache-control': 'public, max-age=0, must-revalidate',
+                etag: '"static-shell-etag"',
+                'last-modified': 'Sat, 14 Nov 2026 22:37:56 GMT',
+                ...securityHeaders,
+              },
+            }),
+        ),
+      },
+      CMS: {
+        fetch: vi.fn(async () => new Response('Not found', { status: 404 })),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/nonexistent/wine', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+    const html = await res.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+
+    expect(res.status).toBe(404)
+    expect(doc.documentElement.getAttribute('lang')).toBe('ru')
+    expect(doc.querySelector('title')?.textContent).toBe(RU_SHELL.title)
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('ru_RU')
+    expect(res.headers.get('vary')).toContain('User-Agent')
+    expect(res.headers.get('cache-control')).toContain('no-transform')
+    expect(res.headers.get('etag')).toBeNull()
+    expect(res.headers.get('last-modified')).toBeNull()
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      expect(res.headers.get(name), `missing security header ${name}`).toBe(value)
+    }
+
+    // HEAD skips HTMLRewriter and returns 404 with headers intact.
+    const headRes = await worker.fetch(
+      new Request('https://wear-run.com/ru/products/nonexistent/wine', {
+        method: 'HEAD',
+        headers: { 'user-agent': CRAWLER_UA },
+      }),
+      env as never,
+      stubCtx(),
+    )
+    expect(headRes.status).toBe(404)
+    expect(headRes.headers.get('vary')).toContain('User-Agent')
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      expect(headRes.headers.get(name), `missing security header ${name} on HEAD`).toBe(value)
+    }
+  })
+
   it('returns a 304 asset response untouched without throwing when CMS returns a payload', async () => {
     const transformSpy = vi.fn(() => {
       throw new TypeError('HTMLRewriter should not run on 304')
