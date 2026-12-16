@@ -30,8 +30,10 @@ import { ThemeSwitch } from './ThemeSwitch'
  * through `:has(+ …)`.
  *
  * ONE LIST, TWO PRESENTATIONS. Below the phone boundary the list is a dropdown under the bar;
- * above it notch.css forces the same elements inline. There is never a second copy of the
- * links (`publicSite.test.ts` counts them).
+ * above it notch.css forces the same elements inline. Contact is viewport-gated between the
+ * inline phone slot (`.notch__contact--mobile`) and the desktop slot after Products
+ * (`.notch__contact--desktop`), with the inactive copy `display: none` so the accessibility tree
+ * and Tab order expose one Contact link in left-to-right visual order at every viewport.
  *
  * ⚠️ DO NOT REINTRODUCE `'use client'` HERE WITHOUT RE-MEASURING WHAT IT SHIPS. Next
  * serialises every prop of a client component into the HTML: when this took the whole

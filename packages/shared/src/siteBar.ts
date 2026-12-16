@@ -120,7 +120,7 @@ export function siteBarAriaSnapshot(state: SiteBarState, wordmark: string): stri
   const theSwitch = `button /^(${escapeRegExp(THEME_SWITCH_NAMES.toDark)}|${escapeRegExp(THEME_SWITCH_NAMES.toLight)})$/`
   const items =
     state === 'wide'
-      ? [contact, ...menuNavLinks, motionSwitch, theSwitch]
+      ? [...menuNavLinks, contact, motionSwitch, theSwitch]
       : state === 'phone-closed'
         ? [contact, menu]
         : [contact, menu, ...menuNavLinks, ...menuLinks, motionSwitch, theSwitch]
