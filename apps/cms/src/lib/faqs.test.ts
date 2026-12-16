@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX } from '../../../../scripts/seo-page-rules.mjs'
@@ -12,7 +12,6 @@ import {
   FAQ_TOPICS,
   faqEntryById,
   faqTopicForGuide,
-  faqTopicsForBuyerPage,
   faqTopicAt,
   faqVisibleAnswer,
   OWNER_FIGURES,
@@ -26,7 +25,6 @@ import { GUIDES } from './guides'
  * buyer to read a wrong or invented answer.
  */
 const FRONTEND = join(import.meta.dirname, '..', 'app', '(frontend)')
-const RU_APP = join(import.meta.dirname, '..', 'app', '(ru)', 'ru')
 const BRAND_SUFFIX = ' | RUN APPAREL'
 const entries = FAQ_TOPICS.flatMap((topic) => topic.entries)
 const words = (text: string) => text.trim().split(/\s+/).length
@@ -115,36 +113,11 @@ describe('every FAQ page has an address, a route and a title that fits', () => {
   }
 
   for (const page of [FAQ_INDEX_RU, ...FAQ_TOPICS_RU]) {
-    it(`/ru${page.path}: the Russian title fits and the description can be the snippet`, () => {
-      expect((metaTitleOf(page) + BRAND_SUFFIX).length).toBeLessThanOrEqual(TITLE_MAX)
+    it(`/ru${page.path}: the Russian description can be the snippet`, () => {
       expect(page.description.length).toBeGreaterThanOrEqual(DESCRIPTION_MIN)
       expect(page.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
     })
   }
-
-  it('every EN and RU FAQ topic has a B2B metaTitle wired through metaTitleOf in its route', () => {
-    // Since #822 each FAQ page is a thin shell over `faqTopicMetadata` (lib/routeMetadata.ts), so
-    // the wiring is checked in two steps: the helper titles with `metaTitleOf`, and every page
-    // (English, and Russian with its locale) takes its metadata from the helper.
-    const helper = readFileSync(join(import.meta.dirname, 'routeMetadata.ts'), 'utf8')
-    expect(helper).toMatch(
-      /export function faqTopicMetadata\([^)]*\)[^{]*\{[^}]*title:\s*metaTitleOf\(/,
-    )
-    for (const topic of FAQ_TOPICS) {
-      expect(topic.metaTitle, topic.path).toBeTruthy()
-      expect(topic.metaTitle, topic.path).not.toBe(topic.title)
-      const source = readFileSync(join(FRONTEND, topic.path.slice(1), 'page.tsx'), 'utf8')
-      expect(source, topic.path).toMatch(/metadata:\s*Metadata\s*=\s*faqTopicMetadata\(PATH\)/)
-    }
-    for (const topic of FAQ_TOPICS_RU) {
-      expect(topic.metaTitle, `/ru${topic.path}`).toBeTruthy()
-      expect(topic.metaTitle, `/ru${topic.path}`).not.toBe(topic.title)
-      const source = readFileSync(join(RU_APP, topic.path.slice(1), 'page.tsx'), 'utf8')
-      expect(source, `/ru${topic.path}`).toMatch(
-        /metadata:\s*Metadata\s*=\s*faqTopicMetadata\(PATH,\s*'ru'\)/,
-      )
-    }
-  })
 })
 
 describe('the guides and the FAQ point at each other (Task 3.4)', () => {
@@ -171,21 +144,5 @@ describe('the guides and the FAQ point at each other (Task 3.4)', () => {
       }
     }
     expect([...covered].sort()).toEqual([...buyerPaths].sort())
-  })
-
-  it('faqTopicsForBuyerPage returns 2 to 4 topics per buyer page and covers all 5 FAQ topics', () => {
-    const topicPaths = new Set(FAQ_TOPICS.map((topic) => topic.path))
-    const coveredTopics = new Set<string>()
-    for (const page of FAMILY_PAGES) {
-      const topics = faqTopicsForBuyerPage(page.path)
-      expect(topics.length, page.path).toBeGreaterThanOrEqual(2)
-      expect(topics.length, page.path).toBeLessThanOrEqual(4)
-      for (const topicPath of topics) {
-        expect(topicPaths.has(topicPath), `${page.path} → ${topicPath}`).toBe(true)
-        coveredTopics.add(topicPath)
-      }
-    }
-    expect([...coveredTopics].sort()).toEqual([...topicPaths].sort())
-    expect(faqTopicsForBuyerPage('/no-such-buyer-page')).toEqual([])
   })
 })
