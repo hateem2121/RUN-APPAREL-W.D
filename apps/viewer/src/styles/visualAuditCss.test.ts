@@ -120,10 +120,19 @@ describe('VA-54: the phone bar steps aside for the page’s own Email and WhatsA
     )
   })
 
-  it('leaves the cookie card’s own step-aside instant, and the bar hands over where the aside’s buttons appear', () => {
-    // A `visibility` in the base transition would have delayed this one by the fade.
-    expect(declared(rules, ':root:has(.consent) .action-bar', 'visibility')).toBe('hidden')
-    expect(declared(rules, ':root:has(.consent) .action-bar', 'transition')).toBeUndefined()
+  it('keeps .action-bar visible while the cookie card is open, stacking .consent above it on mobile', () => {
+    expect(declared(rules, ':root:has(.consent) .action-bar', 'visibility')).toBeUndefined()
+    expect(
+      declared(
+        rules,
+        ':root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent',
+        'bottom',
+        ['@media (min-height: 500.02px)'],
+      ),
+    ).toBe('var(--action-bar-h)')
+    expect(
+      declared(rules, ':root:has(.action-bar) .consent', 'bottom', [`@media ${TWO_COLUMN_QUERY}`]),
+    ).toBe('0')
     // viewer-layout.md: `.contact-rail` and `.action-bar` breakpoints must stay equal. Since polish
     // F11 (2026-10-04) the hand-over is the two-column query itself, imported rather than copied,
     // so the bar and the aside's `.stage__contact` cannot drift apart: an upright tablet of 900px

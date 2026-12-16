@@ -1,5 +1,10 @@
+import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { diagnostic } from '../lib/diagnostic'
+import { chrome } from '../lib/locale'
+import { ConsentBanner } from './ConsentBanner'
+import { ContactClicks } from './ContactClicks'
+import { Header } from './Header'
 import { CrashedState } from './States'
 
 /**
@@ -50,8 +55,47 @@ function topOfStack(componentStack: string | null | undefined): string {
   return componentStack.trim().split('\n').slice(0, STACK_FRAMES).join(' ← ').replace(/\s+/g, ' ')
 }
 
+/**
+ * Inner boundary around the optional fallback chrome (skip link, ConsentBanner, ContactClicks,
+ * Header). Modeled on `LazyPieceBoundary`: if any chrome piece throws during a crash fallback,
+ * this returns `null` so `CrashedState` stays intact.
+ */
+class FallbackChromeBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false }
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true }
+  }
+
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
+    diagnostic('fallback-chrome-failed', {
+      reason: (error.message || String(error)).slice(0, 200),
+      componentStack: topOfStack(info.componentStack),
+    })
+  }
+
+  override render(): ReactNode {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+function FallbackChrome() {
+  return (
+    <>
+      <a className="skip-link" href="#main-content">
+        {chrome().skipLink}
+      </a>
+      <ConsentBanner />
+      <ContactClicks email={DEFAULT_SITE_SETTINGS.email} />
+      <Header wordmark={DEFAULT_SITE_SETTINGS.temporaryWordmark} />
+    </>
+  )
+}
+
 interface Props {
   children: ReactNode
+  /** For tests that verify a failing chrome child leaves `CrashedState` intact. */
+  fallbackChrome?: ReactNode
 }
 
 interface State {
@@ -80,6 +124,9 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.failed) {
       return (
         <div className="page">
+          <FallbackChromeBoundary>
+            {this.props.fallbackChrome ?? <FallbackChrome />}
+          </FallbackChromeBoundary>
           <CrashedState />
         </div>
       )
