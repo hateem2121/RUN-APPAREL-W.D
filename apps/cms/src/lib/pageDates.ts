@@ -167,12 +167,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // #756, 2026-12-14T16:52:48+05:00), shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), in-page inquiry
   // CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language tagging
-  // (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
+  // (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy `ProductsFilm`
+  // removed from the /products fingerprint without moving either date.
   '/products': page(
     CONTEXTUAL_INQUIRY_LINKS,
-    'ea6dc4e7c37f',
+    'd50da9641226',
     HUB_JSONLD_AND_VIDEO_STILLS,
-    '67eafedaff58',
+    '4bd0d014940a',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
@@ -269,7 +270,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     RU_BUYER_PAGE_LINKING,
     '3261d6a2bd21',
   ),
-  '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
+  // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
+  // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
+  '/glossary': page(
+    '2026-12-15T06:04:00-08:00',
+    'db14aa971487',
+    RU_BUYER_PAGE_LINKING,
+    '94a32e760298',
+  ),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.

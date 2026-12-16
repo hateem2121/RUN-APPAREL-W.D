@@ -1413,11 +1413,66 @@
   }
 }
 
+/* /products-only hero fallback faces (PF-03, plus Linux Liberation and Android Roboto/Noto Serif twins). */
+@font-face {
+  font-family: "Archivo Display Fallback Products";
+  src:
+    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
+  font-weight: 700 900;
+  size-adjust: 130.15%;
+  ascent-override: 67.46%;
+  descent-override: 16.14%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products";
+  src: local("Georgia Italic"), local("Georgia");
+  font-style: italic;
+  size-adjust: 81.94%;
+  ascent-override: 120.82%;
+  descent-override: 37.83%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products Liberation";
+  src: local("Liberation Serif Italic"), local("Liberation Serif");
+  font-style: italic;
+  size-adjust: 92.34%;
+  ascent-override: 107.21%;
+  descent-override: 33.57%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Products Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 141.11%;
+  ascent-override: 62.23%;
+  descent-override: 14.89%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 79.84%;
+  ascent-override: 123.99%;
+  descent-override: 38.82%;
+  line-gap-override: 0%;
+}
+
 .hero-products {
-  --font-display: "Archivo Variable", "Archivo Display Fallback Products", system-ui, sans-serif;
+  --font-display:
+    "Archivo Variable", "Archivo Display Fallback Products",
+    "Archivo Display Fallback Products Android", system-ui, sans-serif;
   --font-serif:
     "Instrument Serif", "Instrument Serif Fallback Products",
-    "Instrument Serif Fallback Products Liberation", Georgia, serif;
+    "Instrument Serif Fallback Products Liberation", "Instrument Serif Fallback Products Android",
+    Georgia, serif;
 }
 
 @media (forced-colors: active) {

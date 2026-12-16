@@ -349,15 +349,24 @@ test.describe('the room kept for the cookie question on the garment pages (VA-25
     await expect(page.locator('.consent')).toBeVisible()
     await expect(footer(page)).toBeAttached()
     await expect
-      .poll(async () => (await readFoot(page)).aboveMark, {
-        message: 'the room is not the 11rem the card needs',
+      .poll(async () => Number.parseFloat((await readFoot(page)).aboveMark), {
+        message: 'the room must cover both the cookie card and .action-bar while both are open',
       })
-      .toBe('176px')
+      .toBeGreaterThanOrEqual(240)
     // One pixel of rounding: `scrollHeight` is an integer and the slab's edge is not.
     expect(
       Math.abs((await readFoot(page)).underFooter),
       'the page runs on under the footer',
     ).toBeLessThanOrEqual(1)
+
+    // Scrolled to the footer, .action-bar tucks and the reserve returns to 11rem (176px).
+    await footer(page).scrollIntoViewIfNeeded()
+    await expect
+      .poll(async () => (await readFoot(page)).aboveMark, {
+        message:
+          'once .action-bar tucks at the footer, the room returns to the 11rem the card needs',
+      })
+      .toBe('176px')
 
     // Answered, the room goes and the footer still ends the page.
     await page.locator('.consent').getByRole('button', { name: 'Decline' }).click()

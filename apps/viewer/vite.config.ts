@@ -293,7 +293,7 @@ export default defineConfig({
      */
     modulePreload: {
       resolveDependencies: (_url: string, deps: string[]) =>
-        deps.filter((dep) => !/\/(model-viewer|motion|lenis)-[^/]*\.js$/.test(dep)),
+        deps.filter((dep) => !/\/(model-viewer|lenis)-[^/]*\.js$/.test(dep)),
     },
     // <model-viewer> bundles three.js — keep it in its own lazy chunk so the
     // page shell (poster-first render) stays small.
@@ -405,11 +405,6 @@ export default defineConfig({
               name: 'model-viewer',
               priority: 90,
               test: /[/\\]node_modules[/\\](@google[/\\]model-viewer|three)[/\\]/,
-            },
-            {
-              name: 'motion',
-              priority: 80,
-              test: /[/\\]node_modules[/\\](motion|framer-motion|motion-dom|motion-utils)[/\\]/,
             },
             { name: 'lenis', priority: 70, test: /[/\\]node_modules[/\\]lenis[/\\]/ },
             /**

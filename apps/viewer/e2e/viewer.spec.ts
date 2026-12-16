@@ -228,6 +228,16 @@ test.describe('RUN APPAREL 3D viewer', () => {
     // screen since 2026-10-14 (CrashedState), and must not have taken this one's words.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/no longer live/i)
     await expect(page.getByText('[ PAGE ERROR ]')).toHaveCount(0)
+    // Shared header navigation stays available on error screens.
+    await expect(page.locator('header.notch-shell')).toBeVisible()
+    await expect(page.locator('header .notch__wordmark')).toHaveText('RUN APPAREL')
+    await expect(page.locator('header a[href="https://wear-run.com/contact"]')).toBeVisible()
+    // Skip link moves focus to main#main-content.
+    const skipLink = page.locator('a.skip-link')
+    await expect(skipLink).toHaveAttribute('href', '#main-content')
+    await skipLink.focus()
+    await skipLink.press('Enter')
+    await expect(page.locator('main#main-content')).toBeFocused()
     // The catalogue button was removed here on 2026-09-04 (owner decision). This
     // asserts the removal rather than merely dropping the old assertion. `catalogueUrl`
     // left the payload and the types on 2026-10-25, but a link written by hand would
@@ -237,8 +247,84 @@ test.describe('RUN APPAREL 3D viewer', () => {
     // there is only ever one "Email Us" on this page.
     await expect(page.getByRole('link', { name: /email us/i })).toBeVisible()
     await expect(page.getByRole('link', { name: /whatsapp us/i })).toBeVisible()
+    const browse = page.locator('main').getByRole('link', { name: /see products in 3d/i })
+    await expect(browse).toBeVisible()
+    await expect(browse).toHaveAttribute('href', 'https://wear-run.com/products')
     const robots = page.locator('meta[name="robots"]')
     await expect(robots).toHaveAttribute('content', /noindex/)
+  })
+
+  test('unreachable API shows shared chrome, /products recovery link, and tracks garment-error contact clicks', async ({
+    page,
+    context,
+  }) => {
+    const trackerHosts = [
+      'www.googletagmanager.com',
+      'assets.apollo.io',
+      'aplo-evnt.com',
+      'www.google-analytics.com',
+      'region1.google-analytics.com',
+    ]
+    await context.addInitScript(`Object.defineProperty(Navigator.prototype, 'webdriver', {
+      get: () => false,
+      configurable: true,
+    })`)
+    await context.addInitScript(`document.addEventListener('click', (event) => {
+      const link = event.target && event.target.closest && event.target.closest('a[href]')
+      const href = link ? link.getAttribute('href') : ''
+      if (/^(https:\\/\\/wa\\.me\\/|tel:|mailto:)/i.test(href)) event.preventDefault()
+    })`)
+    await page.route(
+      (url) => trackerHosts.includes(url.host) || url.pathname.startsWith('/rw/'),
+      (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
+    )
+    await page.route('**/api/public/viewer/**', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' }),
+    )
+
+    await page.goto('/n001/wine')
+    await expect(page.getByText('[ TEMPORARILY UNAVAILABLE ]')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/did not load/i)
+    await expect(page.locator('header.notch-shell')).toBeVisible()
+    await expect(page.locator('header .notch__wordmark')).toHaveText('RUN APPAREL')
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+
+    // Skip link focuses main#main-content.
+    const skipLink = page.locator('a.skip-link')
+    await skipLink.focus()
+    await skipLink.press('Enter')
+    await expect(page.locator('main#main-content')).toBeFocused()
+
+    // Single primary action + secondary /products recovery link.
+    await expect(page.locator('main .btn--primary')).toHaveCount(1)
+    const browse = page.locator('main').getByRole('link', { name: /see products in 3d/i })
+    await expect(browse).toBeVisible()
+    await expect(browse).toHaveAttribute('href', 'https://wear-run.com/products')
+
+    // Accept cookies and verify ContactClicks tracks garment-error taps.
+    const banner = page.getByRole('region', { name: 'Cookie choice' })
+    await expect(banner).toBeVisible()
+    await banner.getByRole('button', { name: 'Accept' }).click()
+    await expect(banner).toHaveCount(0)
+
+    await page.locator('main a[href^="mailto:"]').click()
+    await page.locator('main a[href^="https://wa.me/"]').click()
+
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() =>
+            ((window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
+              .map((entry) => Array.from(entry))
+              .filter((args) => args[0] === 'event' && args[1] === 'contact_click')
+              .map((args) => args[2]),
+          ),
+        { timeout: 10_000 },
+      )
+      .toEqual([
+        { method: 'email', place: 'garment-error' },
+        { method: 'whatsapp', place: 'garment-error' },
+      ])
   })
 
   test('email and WhatsApp links carry the locked enquiry template', async ({ page }) => {
