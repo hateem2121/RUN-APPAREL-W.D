@@ -82,8 +82,6 @@ export interface OptimizeOptions {
   artworkMaxTextureSize?: number
   /** Geometry codec. Default 'none'. */
   geometry?: GeometryCodec
-  /** Legacy alias for `geometry: 'draco'`, kept for the existing merge API/tests. */
-  draco?: boolean
   /**
    * Force fabric to render solid — convert alphaMode BLEND → OPAQUE and set
    * every material double-sided. CLO frequently exports opaque fabric as
@@ -291,12 +289,6 @@ function makeImageDecoder(maxSize: number) {
       .toBuffer({ resolveWithObject: true })
     return { data: new Uint8Array(data), width: info.width, height: info.height }
   }
-}
-
-/** Resolve the geometry codec from the (possibly legacy) options. */
-export function resolveGeometry(options: OptimizeOptions): GeometryCodec {
-  if (options.geometry) return options.geometry
-  return options.draco ? 'draco' : 'none'
 }
 
 export interface SolidifyResult {
@@ -813,7 +805,7 @@ export async function buildOptimizeTransforms(
     )
   }
 
-  const geometry = resolveGeometry(options)
+  const geometry = options.geometry ?? 'none'
   const texcoordBits = uvRemap ? { quantizeTexcoord: UV_QUANTIZE_BITS } : {}
   if (geometry === 'draco') {
     transforms.push(draco(texcoordBits))
@@ -958,7 +950,7 @@ export async function optimizeGlb(
     bytesAfter,
     textureCount: textures.length,
     textureFormats,
-    geometry: resolveGeometry(options),
+    geometry: options.geometry ?? 'none',
     opaque: options.opaque === true,
     ...(telemetry.raw ? { raw: telemetry.raw } : {}),
     ...(telemetry.repair ? { repair: telemetry.repair } : {}),
