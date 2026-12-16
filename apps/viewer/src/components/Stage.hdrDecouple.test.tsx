@@ -80,6 +80,18 @@ async function flushMicrotasks(turns = 8) {
   }
 }
 
+const VALID_GLB_BYTES = (() => {
+  const bytes = new Uint8Array(16)
+  bytes[0] = 0x67 // 'g'
+  bytes[1] = 0x6c // 'l'
+  bytes[2] = 0x54 // 'T'
+  bytes[3] = 0x46 // 'F'
+  const view = new DataView(bytes.buffer)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, bytes.byteLength, true)
+  return bytes
+})()
+
 let host: HTMLDivElement
 let root: Root
 
@@ -127,14 +139,7 @@ beforeEach(() => {
       },
       body: new ReadableStream<Uint8Array>({
         start(controller) {
-          // A minimal valid GLB 2.0 header (magic `glTF`, version 2, total length 16): since
-          // #872, fetchWithProgress refuses bytes that are not a GLB, so 16 zero bytes would
-          // never reach <model-viewer>.
-          const glb = new Uint8Array(16)
-          glb.set([0x67, 0x6c, 0x54, 0x46])
-          new DataView(glb.buffer).setUint32(4, 2, true)
-          new DataView(glb.buffer).setUint32(8, 16, true)
-          controller.enqueue(glb)
+          controller.enqueue(VALID_GLB_BYTES)
           controller.close()
         },
       }),
