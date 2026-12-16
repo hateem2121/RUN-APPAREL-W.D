@@ -507,6 +507,11 @@ li {
   border: 1.4px solid var(--line-control);
 }
 
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* Hover is gated on a real pointer throughout this file and page.css. A touch
    device has no hover, but it still MATCHES :hover on tap and holds that state
    until you tap elsewhere — so an ungated rule reads as "stuck". This product is
@@ -544,6 +549,21 @@ li {
     background: var(--text);
     color: var(--bg);
     border-color: var(--text);
+  }
+
+  .btn[aria-disabled="true"]:hover {
+    transform: none;
+  }
+
+  .btn--primary[aria-disabled="true"]:hover {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+  }
+
+  .btn--ghost[aria-disabled="true"]:hover {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--line-control);
   }
 }
 
@@ -613,6 +633,18 @@ li {
 .theme-toggle:active,
 .motion-toggle:active {
   scale: 0.97;
+}
+
+.btn[aria-disabled="true"]:active {
+  scale: none;
+}
+
+@media (forced-colors: active) {
+  .btn[aria-disabled="true"] {
+    opacity: 1;
+    border-color: GrayText;
+    color: GrayText;
+  }
 }
 
 /* ── Blueprint grid + contour motifs ───────────────────────────────── */

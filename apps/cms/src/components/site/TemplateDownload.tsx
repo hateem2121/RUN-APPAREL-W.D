@@ -167,6 +167,7 @@ export function TemplateDownload({
   const focusErrorId = useRef<string | null>(null)
   const inlineNoticeSeq = useRef(0)
   const redirectTracked = useRef(false)
+  const submittingRef = useRef(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverInvalid, setServerInvalid] = useState<ReadonlySet<string>>(() => new Set())
   const [inlineNotice, setInlineNotice] = useState<{ notice: TemplateNotice; seq: number } | null>(
@@ -231,6 +232,7 @@ export function TemplateDownload({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submittingRef.current) return
     const element = event.currentTarget
     const found: Record<string, string> = {}
     for (const field of FIELDS) {
@@ -259,6 +261,7 @@ export function TemplateDownload({
     }
     const formData = new FormData(element)
     const submittedEmail = String(formData.get('email') ?? '').trim()
+    submittingRef.current = true
     setBusy(true)
     setFailed(false)
     setInlineNotice(null)
@@ -301,6 +304,7 @@ export function TemplateDownload({
     } catch {
       setFailed(true)
     } finally {
+      submittingRef.current = false
       setBusy(false)
     }
   }
@@ -424,8 +428,15 @@ export function TemplateDownload({
         </div>
 
         <div className="site-actions">
-          {/* One of the site's agreed primary labels (CT-08, `e2e/copy.spec.ts`). */}
-          <button className="btn btn--primary" type="submit" disabled={busy} aria-busy={busy}>
+          {/* One of the site's agreed primary labels (CT-08, `e2e/copy.spec.ts`).
+              Uses `aria-disabled` with `submittingRef` rather than HTML `disabled` so keyboard
+              focus stays on the button during and after a failed request (WCAG 2.2 SC 2.4.3). */}
+          <button
+            className="btn btn--primary"
+            type="submit"
+            aria-disabled={busy || undefined}
+            aria-busy={busy || undefined}
+          >
             {WORDS.button}
           </button>
           <ExternalContactLink
