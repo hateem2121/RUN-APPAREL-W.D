@@ -1,20 +1,14 @@
 import type { Metadata } from 'next'
-import { FaqTopicPage } from '../../../../components/site/FaqPages'
-import { faqTopicAt } from '../../../../lib/faqs'
-import { buildMetadata } from '../../../../lib/seo'
+import { FaqTopicRoute } from '../../../../components/site/FaqTopicRoute'
+import { faqTopicMetadata } from '../../../../lib/routeMetadata'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
 
-/** See `faq/page.tsx` for the folder-name rule. */
 const PATH = '/faq/orders-and-samples'
 
-export const metadata: Metadata = buildMetadata({
-  title: faqTopicAt(PATH).title,
-  description: faqTopicAt(PATH).description,
-  path: PATH,
-})
+export const metadata: Metadata = faqTopicMetadata(PATH)
 
 export default function FaqOrdersSamplesPage() {
-  return <FaqTopicPage topic={faqTopicAt(PATH)} />
+  return <FaqTopicRoute path={PATH} />
 }

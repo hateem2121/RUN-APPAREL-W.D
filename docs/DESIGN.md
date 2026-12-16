@@ -103,11 +103,17 @@ decoration, and must stay near-invisible.
 | `--line` | 0.18 | Panel borders and dividers |
 
 **`--line-control` is not a motif ink, and it is deliberately not near-invisible.** At 0.55
-alpha it is the edge that identifies a control — the outline button and the form fields —
-and WCAG 1.4.11 asks 3:1 for exactly that. `--line` measured 1.43:1 light / 1.68:1 dark
-there (audit CO-02, 2026-09-11). 0.55 was the value both `prefers-contrast: more` blocks
-raised `--line` to then, so the system gained a role, not a new number: 3.48–3.77:1 light
-and 4.10–5.13:1 dark across `--bg`, `--surface`, `--wash` and `--raised`.
+alpha it is the edge that identifies a control — the outline button, form fields, 3D stage
+controls, and HD image dialog buttons — and WCAG 1.4.11 asks 3:1 for exactly that. `--line`
+measured 1.43:1 light / 1.68:1 dark there (audit CO-02, 2026-09-11). 0.55 was the value both
+`prefers-contrast: more` blocks raised `--line` to then, so the system gained a role, not a new
+number: 3.48–3.77:1 light and 4.10–5.13:1 dark across `--bg`, `--surface`, `--wash` and
+`--raised`. Inside the always-dark `.notch` bar, `packages/ui/src/notch.css` declares a
+bar-scoped twin, `--notch-line-control`, at the same 0.55 alpha in paper/off-white
+(`light-dark(rgba(241, 239, 234, 0.55), rgba(236, 235, 228, 0.55))`, 5.28:1 light on `--ink` and
+4.10:1 dark on `--raised`), raised to 0.65 alpha under `prefers-contrast: more` (6.83:1 light,
+5.06:1 dark) because `--line-control` resolves to dark ink in light mode and would vanish on
+`--notch-bg`.
 
 **High contrast (`prefers-contrast: more`) is one block at the end of `tokens.css`** since
 2026-10-23, for the website and the garment pages alike, with the Paper & Ink design system's

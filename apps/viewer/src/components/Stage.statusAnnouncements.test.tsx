@@ -372,7 +372,15 @@ beforeEach(() => {
       },
       body: new ReadableStream<Uint8Array>({
         start(controller) {
-          controller.enqueue(new Uint8Array(1024))
+          const bytes = new Uint8Array(1024)
+          bytes[0] = 0x67
+          bytes[1] = 0x6c
+          bytes[2] = 0x54
+          bytes[3] = 0x46
+          const view = new DataView(bytes.buffer)
+          view.setUint32(4, 2, true)
+          view.setUint32(8, 1024, true)
+          controller.enqueue(bytes)
           controller.close()
         },
       }),

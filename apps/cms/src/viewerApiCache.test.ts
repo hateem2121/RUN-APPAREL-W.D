@@ -9,9 +9,12 @@ import {
   forgetKvMemo,
   KEPT_CACHE_CONTROL,
   keptRenders,
+  STALE_SECONDS,
   STORE_MODE_KEY,
   sharedCacheKey,
+  VERSION_CACHE_SECONDS,
 } from '../pageCache.mjs'
+import { COPY_SERVED_CACHE_CONTROL } from '../pageCopy.mjs'
 
 // KV reads go through a per-isolate memo since 10 Nov 2026; each test starts with it empty.
 beforeEach(() => {
@@ -24,6 +27,7 @@ import {
   allowedOrigins,
   answerFromApiCopy,
   apiCopyName,
+  KEPT_NOT_FOUND_CACHE_CONTROL,
   keepableApiAnswer,
   keepableApiRequest,
   keepApiAnswer,
@@ -35,7 +39,7 @@ import {
   warmGarmentTarget,
   withViewerCors,
 } from '../viewerApiCache.mjs'
-import { publicViewerEndpoint } from './endpoints/publicViewer'
+import { __clearSiteSettingsCache, publicViewerEndpoint } from './endpoints/publicViewer'
 import { __clearRelatedCache, publishedCards } from './endpoints/relatedGarments'
 import { __clearViewerCache, viewerCacheKey, writeViewerCache } from './endpoints/viewerCache'
 
@@ -169,6 +173,7 @@ const from = (origin: string): RequestInit => ({ headers: { origin } })
 afterEach(() => {
   __clearViewerCache()
   __clearRelatedCache()
+  __clearSiteSettingsCache()
 })
 
 describe('which requests the garment-data cache may answer', () => {
@@ -447,18 +452,58 @@ describe('CORS is worked out for each request, never kept (the Origin trap)', ()
     ).toEqual(['https://a.example', 'https://b.example'])
   })
 
-  it('a 404 still carries the asker’s grant, so the page can read the status', async () => {
-    const { ask } = setup(payloadLike({ error: 'not_found', message: 'x' }, 404))
-    const res = await ask('/nope/wine', from('https://wear-run.com'))
-    expect(res?.status).toBe(404)
-    expect(res?.headers.get('access-control-allow-origin')).toBe('https://wear-run.com')
+  it('a verified 404 is cached for 30s with garment-data tag and zero CORS stored, and hits apply per-request CORS', async () => {
+    const draw404 = async (request: Request): Promise<Response> => {
+      const res = await payloadLike(
+        { error: 'not_found', message: 'This product reference is not currently available.' },
+        404,
+      )(request)
+      res.headers.set('cache-control', 'public, s-maxage=30')
+      return res
+    }
+    const { ask, draw, store } = setup(draw404)
+
+    const first = await ask('/nope/wine', from('https://wear-run.com'))
+    expect(first?.status).toBe(404)
+    expect(first?.headers.get('server-timing')).toMatch(TIMING('miss'))
+    expect(first?.headers.get('access-control-allow-origin')).toBe('https://wear-run.com')
+    expect(first?.headers.get('cache-control')).toBe('public, s-maxage=30')
+    expect(first?.headers.get('x-robots-tag')).toBe('noindex')
+
+    const kept = store.only()
+    const keptHeaders = new Headers(kept.headers)
+    expect(keptHeaders.get('cache-control')).toBe(KEPT_NOT_FOUND_CACHE_CONTROL)
+    expect(keptHeaders.get('cache-control')).not.toContain('stale-while-revalidate')
+    expect(keptHeaders.get('cache-tag')).toBe('garment-data')
+    expect(keptHeaders.has('access-control-allow-origin')).toBe(false)
+    expect(keptHeaders.has('access-control-allow-credentials')).toBe(false)
+
+    // Second request from a different allowed origin hits Workers Cache and gets its own CORS grant.
+    const second = await ask('/nope/wine', from('https://viewer.wear-run.help'))
+    expect(second?.status).toBe(404)
+    expect(second?.headers.get('server-timing')).toMatch(TIMING('hit'))
+    expect(second?.headers.get('access-control-allow-origin')).toBe('https://viewer.wear-run.help')
+    expect(second?.headers.get('cache-control')).toBe('public, s-maxage=30')
+    expect(second?.headers.get('x-robots-tag')).toBe('noindex')
+
+    // Stranger gets no CORS grant on a cached 404 hit.
+    const stranger = await ask('/nope/wine', from('https://evil.example'))
+    expect(stranger?.status).toBe(404)
+    expect(stranger?.headers.get('server-timing')).toMatch(TIMING('hit'))
+    expect(stranger?.headers.has('access-control-allow-origin')).toBe(false)
+    expect(draw).toHaveBeenCalledTimes(1)
   })
 })
 
-describe('only a whole, real garment is kept', () => {
+describe('only a whole, real garment or verified 404 is kept', () => {
   it.each<[string, () => (request: Request) => Promise<Response>]>([
-    ['a 404', () => payloadLike({ error: 'not_found', message: 'x' }, 404)],
     ['a 500', () => payloadLike({ errors: [{ message: 'D1' }] }, 500)],
+    [
+      'a 404 with a non-not_found error body',
+      () => payloadLike({ error: 'other', message: 'x' }, 404),
+    ],
+    ['a 404 without a message string', () => payloadLike({ error: 'not_found' }, 404)],
+    ['an HTML 404 page', () => payloadLike('<html>Not found</html>', 404, 'text/html')],
     // The status alone must refuse it: the body checks below would let this one through.
     ['a non-200 carrying a garment-shaped body', () => payloadLike(GARMENT, 203)],
     ['an error body with a 200', () => payloadLike({ error: 'not_found', message: 'x' })],
@@ -484,7 +529,7 @@ describe('only a whole, real garment is kept', () => {
   })
 
   it('a refused answer still reaches the browser with its own cache rule', async () => {
-    const { ask } = setup(payloadLike({ error: 'not_found', message: 'x' }, 404))
+    const { ask } = setup(payloadLike({ errors: [{ message: 'D1' }] }, 500))
     const res = await ask()
     expect(res?.headers.get('cache-control')).toBe(
       'public, s-maxage=60, stale-while-revalidate=300',
@@ -809,6 +854,7 @@ describe('the garment data’s shared copy', () => {
     const w = world()
     const first = await keepApiAnswer(asked('v7'), drawOf(garment('wine')), w)
     expect(first.headers.get('x-run-kept')).toBe('yes')
+    expect(first.headers.get('cache-control')).toBe(KEPT_CACHE_CONTROL)
     await w.settle()
     expect(w.apac.held.size).toBe(1)
     expect(w.enam.held.size).toBe(1)
@@ -817,9 +863,42 @@ describe('the garment data’s shared copy', () => {
     const slowDraw = drawOf(garment('STALE-IF-SERVED'), 150)
     const second = await keepApiAnswer(asked('v7'), slowDraw, w)
     expect(await second.text()).toBe(garment('wine'))
-    // Marked kept, so that region's store holds it from now on.
+    // Marked kept, so that region's store holds it from now on, capped to three minutes.
     expect(second.headers.get('x-run-kept')).toBe('yes')
+    expect(second.headers.get('cache-control')).toBe(COPY_SERVED_CACHE_CONTROL)
     await w.settle()
+  })
+
+  /*
+   * A save writes KV `content-version` and then marks kept copies stale, but a region can read the
+   * old version for up to ~120 s (KV spreads in about 60 s, plus KV's 30 s cache, plus the 30 s
+   * memo). An R2 copy served in that window must not be kept for a day; three minutes covers it.
+   */
+  it('answers from the copy, kept for three minutes only, tagged so a save still reaches it', async () => {
+    const w = world()
+    const name = apiCopyName(`${API}/rxps/wine`, 'v7')
+    w.apac.held.set(
+      name,
+      JSON.stringify({
+        v: 1,
+        headers: [
+          ['content-type', 'application/json'],
+          ['cache-control', 'public, s-maxage=60, stale-while-revalidate=300'],
+        ],
+        text: garment('wine'),
+      }),
+    )
+    const answer = await answerFromApiCopy(asked('v7'), w.env)
+    expect(answer?.status).toBe(200)
+    expect(await answer?.text()).toBe(garment('wine'))
+    expect(answer?.headers.get('cache-control')).toBe(COPY_SERVED_CACHE_CONTROL)
+    expect(COPY_SERVED_CACHE_CONTROL).toBe(
+      `public, max-age=180, stale-while-revalidate=${STALE_SECONDS}`,
+    )
+    // Longer than the worst case for a save to reach every region (60 + 30 + 30 s).
+    expect(180).toBeGreaterThan(60 + VERSION_CACHE_SECONDS + VERSION_CACHE_SECONDS)
+    expect(answer?.headers.get('cache-tag')).toBe('garment-data')
+    expect(answer?.headers.get('x-run-kept')).toBe('yes')
   })
 
   it('negative control: without the buckets the same request waits for the drawing', async () => {
@@ -852,6 +931,34 @@ describe('the garment data’s shared copy', () => {
     const drawn = await keepApiAnswer(asked('v7'), drawOf(garment('wine'), 20), w)
     expect(await drawn.text()).toBe(garment('wine'))
     await w.settle()
+  })
+
+  it('a verified 404 is kept in Workers Cache for 30s but is never written to R2 PAGE_COPIES', async () => {
+    const w = world()
+    const notFound = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: 'not_found',
+            message: 'This product reference is not currently available.',
+          }),
+          {
+            status: 404,
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, s-maxage=30',
+            },
+          },
+        ),
+    )
+    const answer = await keepApiAnswer(asked('v7'), notFound, w)
+    await w.settle()
+    expect(answer.status).toBe(404)
+    expect(answer.headers.get('x-run-kept')).toBe('yes')
+    expect(answer.headers.get('cache-control')).toBe(KEPT_NOT_FOUND_CACHE_CONTROL)
+    expect(answer.headers.get('cache-tag')).toBe('garment-data')
+    expect(w.apac.put).not.toHaveBeenCalled()
+    expect(w.enam.put).not.toHaveBeenCalled()
   })
 
   it('an answer the store would not keep is never copied', async () => {

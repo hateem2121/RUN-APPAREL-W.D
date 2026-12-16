@@ -1,7 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MEDIA_GLOBAL_REFERENCES, MEDIA_REFERENCE_PATHS } from '../../../shrink/src/cms'
+import {
+  MEDIA_CONTENT_REFERENCES,
+  MEDIA_CONTENT_RICH_TEXT,
+  MEDIA_GLOBAL_REFERENCES,
+  MEDIA_REFERENCE_PATHS,
+} from '../../../shrink/src/cms'
 import { BuildProcess } from '../globals/BuildProcess'
 import { CatalogueDefaults } from '../globals/CatalogueDefaults'
 import { SiteSettings } from '../globals/SiteSettings'
@@ -146,6 +151,17 @@ describe('the website content collections’ pictures are seen by the orphan fin
         .filter(([, paths]) => (paths as string[]).length > 0),
     )
     expect(await scriptContentReferences('CONTENT_RICH_TEXT')).toEqual(actual)
+  })
+
+  it('the shrink Worker agrees with the orphan finder on content collections and rich-text fields', async () => {
+    const workerContent = Object.fromEntries(
+      Object.entries(MEDIA_CONTENT_REFERENCES).map(([slug, paths]) => [slug, [...paths].sort()]),
+    )
+    const workerRichText = Object.fromEntries(
+      Object.entries(MEDIA_CONTENT_RICH_TEXT).map(([slug, paths]) => [slug, [...paths].sort()]),
+    )
+    expect(workerContent).toEqual(await scriptContentReferences('CONTENT_REFERENCES'))
+    expect(workerRichText).toEqual(await scriptContentReferences('CONTENT_RICH_TEXT'))
   })
 
   it('⚠️ CONTROL: the walkers find the post’s two pictures and its body', () => {
