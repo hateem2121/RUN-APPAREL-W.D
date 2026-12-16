@@ -1,7 +1,5 @@
 import {
-  buildContextualWhatsAppUrl,
   buildViewerPath,
-  DEFAULT_SITE_SETTINGS,
   GARMENT_PATH_PREFIX,
   RU_GARMENT_PATH_PREFIX,
   resizedCardImage,
@@ -899,17 +897,12 @@ export function midGuideAfterIndex(sectionCount: number): number {
  * Reuses `SiteClosing` so English and Russian copy stay in one source of truth (`ArticleParts.tsx`)
  * and both `Start a conversation` and `Request a sample` (`subjectHref('Samples')`) appear mid-read.
  */
-function GuideMidCta({ locale, whatsappHref }: { locale: Locale; whatsappHref: string }) {
+function GuideMidCta({ locale }: { locale: Locale }) {
   return (
     <section className="site-section guide-mid-cta" data-site-reveal>
       <div className="site-container">
         <div className="guide-mid-cta__panel">
-          <SiteClosing
-            locale={locale}
-            requestSample
-            whatsappHref={whatsappHref}
-            whatsappPlace="mid-guide"
-          />
+          <SiteClosing locale={locale} requestSample />
         </div>
       </div>
     </section>
@@ -1003,11 +996,6 @@ export function GuidePage({
   const recommendedTemplateId = templateId ? null : recommendedTemplateFor(guide.path)
   const toolId = guideToolId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
-  const whatsappHref = buildContextualWhatsAppUrl(
-    whatsappNumber ?? DEFAULT_SITE_SETTINGS.whatsappNumber,
-    locale,
-    { kind: 'guide', title: guide.title },
-  )
   // "On this page": every section (plus its embedded calculator anchor, where present), then the
   // sources where the guide has them.
   const parts: PageSection[] = [
@@ -1107,8 +1095,7 @@ export function GuidePage({
           guide.garments?.after === section.heading ? (
             <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
           ) : null
-        const midCta =
-          index === midAfter ? <GuideMidCta locale={locale} whatsappHref={whatsappHref} /> : null
+        const midCta = index === midAfter ? <GuideMidCta locale={locale} /> : null
         // The section's words, built once for whichever layout draws them below (the photo stage or
         // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
         // check found the pair.
@@ -1208,7 +1195,7 @@ export function GuidePage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} requestSample whatsappHref={whatsappHref} />
+          <SiteClosing locale={locale} requestSample />
           <GuideLinks current={guide.path} locale={locale} />
         </div>
       </section>

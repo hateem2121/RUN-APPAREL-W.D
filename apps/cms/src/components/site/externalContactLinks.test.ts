@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { guideAt } from '../../lib/guides'
 import { CHROME } from '../../lib/i18n/chrome'
+import { UI_RU } from '../../lib/i18n/ui.ru'
 import type { Locale } from '../../lib/locale'
 import type { PublicSiteSettings } from '../../lib/projectPublic'
 
@@ -32,7 +33,6 @@ import { EXTERNAL_LINK_NEW_TAB_HINT } from './ExternalContactLink'
 import { FactsBento } from './FactsBento'
 import { FloorCall } from './FloorCall'
 import { GuidePage } from './GuidePage'
-import { HomeHero } from './HomeHero'
 import { MobileContactBar } from './MobileContactBar'
 import { SiteFooter } from './SiteFooter'
 import { TemplateDownload } from './TemplateDownload'
@@ -121,8 +121,9 @@ describe('ExternalContactLink regression guard across CMS components', () => {
     route.path = '/products'
   })
 
-  it('keeps EXTERNAL_LINK_NEW_TAB_HINT in sync with shared footer chrome', () => {
+  it('keeps EXTERNAL_LINK_NEW_TAB_HINT in sync with UI_RU and shared footer chrome', () => {
     expect(EXTERNAL_LINK_NEW_TAB_HINT.en).toBe(SITE_FOOTER_WORDS.newTab)
+    expect(EXTERNAL_LINK_NEW_TAB_HINT.ru).toBe(UI_RU['(opens in a new tab)'])
     expect(EXTERNAL_LINK_NEW_TAB_HINT.ru).toBe(CHROME.ru.footer.newTab)
   })
 
@@ -190,13 +191,6 @@ describe('ExternalContactLink regression guard across CMS components', () => {
       )
 
       assertValidExternalContactLinks(
-        'HomeHero',
-        renderToStaticMarkup(HomeHero({ locale })),
-        locale,
-        'hero',
-      )
-
-      assertValidExternalContactLinks(
         'FloorCall',
         renderToStaticMarkup(createElement(FloorCall, { locale })),
         locale,
@@ -205,7 +199,7 @@ describe('ExternalContactLink regression guard across CMS components', () => {
     })
   }
 
-  it('threads live CMS whatsappNumber into TemplateDownload and GuidePage closing blocks', () => {
+  it('threads live CMS whatsappNumber into TemplateDownload instead of hardcoding DEFAULT_SITE_SETTINGS', () => {
     const customNumber = '+44 7700 900123'
     const directHtml = renderToStaticMarkup(
       createElement(TemplateDownload, {
@@ -214,8 +208,8 @@ describe('ExternalContactLink regression guard across CMS components', () => {
         whatsappNumber: customNumber,
       }),
     )
-    expect(directHtml).toContain('href="https://wa.me/447700900123?text=')
-    expect(directHtml).not.toContain('href="https://wa.me/923361777313')
+    expect(directHtml).toContain('href="https://wa.me/447700900123"')
+    expect(directHtml).not.toContain('href="https://wa.me/923361777313"')
 
     const guideHtml = renderToStaticMarkup(
       createElement(GuidePage, {
@@ -225,13 +219,11 @@ describe('ExternalContactLink regression guard across CMS components', () => {
         whatsappNumber: customNumber,
       }),
     )
-    expect(guideHtml).toContain('href="https://wa.me/447700900123?text=')
+    expect(guideHtml).toContain('href="https://wa.me/447700900123"')
     expect(guideHtml).toContain('data-contact-place="template"')
-    expect(guideHtml).toContain('data-contact-place="mid-guide"')
-    expect(guideHtml).toContain('data-contact-place="closing"')
   })
 
-  it('static guard: every CMS site component rendering a wa.me or /meeting link uses ExternalContactLink', () => {
+  it('static guard: every CMS site component rendering a wa.me or /meeting link uses ExternalContactLink or full new-tab attributes', () => {
     const files = readdirSync(SITE_DIR).filter(
       (file) => file.endsWith('.tsx') && file !== 'ExternalContactLink.tsx',
     )
@@ -240,14 +232,13 @@ describe('ExternalContactLink regression guard across CMS components', () => {
       const source = readFileSync(join(SITE_DIR, file), 'utf8')
       const rawAnchors = [...source.matchAll(/<a\b[\s\S]*?>/g)].map((m) => m[0])
       for (const tag of rawAnchors) {
-        const isWhatsApp =
-          tag.includes('wa.me') || tag.includes('whatsappHref') || tag.includes('href={whatsapp}')
-        if (isWhatsApp) {
-          offenders.push(`${file}: raw WhatsApp anchor must use ExternalContactLink`)
-          continue
-        }
-        const isBooking = tag.includes('BOOKING_URL') || tag.includes(BOOKING_URL)
-        if (!isBooking) continue
+        const isContactHref =
+          tag.includes('wa.me') ||
+          tag.includes('whatsappHref') ||
+          tag.includes('href={whatsapp}') ||
+          tag.includes('BOOKING_URL') ||
+          tag.includes(BOOKING_URL)
+        if (!isContactHref) continue
         if (!tag.includes('target="_blank"') || !tag.includes('noopener')) {
           offenders.push(`${file}: raw contact anchor missing target="_blank" or rel noopener`)
         }

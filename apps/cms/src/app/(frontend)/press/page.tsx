@@ -23,11 +23,5 @@ const NEWS_LIMIT = 3
 export default async function PressPage() {
   const [settings, posts] = await Promise.all([getSiteSettings(), getJournalPosts()])
   const news = posts.filter((post) => post.cluster?.value === 'company-news').slice(0, NEWS_LIMIT)
-  return (
-    <PressLayout
-      companyName={settings.companyName}
-      news={news}
-      whatsappNumber={settings.whatsappNumber}
-    />
-  )
+  return <PressLayout companyName={settings.companyName} news={news} />
 }

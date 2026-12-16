@@ -110,7 +110,7 @@ export function CommunityPage({ locale = 'en' }: { locale?: Locale } = {}) {
         </div>
       </section>
 
-      <CompanyClosing links={page.links} locale={locale} pagePath={page.path} />
+      <CompanyClosing links={page.links} locale={locale} />
     </>
   )
 }

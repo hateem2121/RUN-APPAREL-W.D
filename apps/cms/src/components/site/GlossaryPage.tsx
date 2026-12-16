@@ -1,4 +1,3 @@
-import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import { FAMILY_PAGES } from '../../lib/familyPages'
 import { FAQ_TOPICS } from '../../lib/faqs'
@@ -101,18 +100,8 @@ function glossaryData(locale: Locale) {
   }
 }
 
-export function GlossaryPage({
-  locale = 'en',
-  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
-}: {
-  locale?: Locale
-  whatsappNumber?: string
-} = {}) {
+export function GlossaryPage({ locale = 'en' }: { locale?: Locale } = {}) {
   const { index, terms, letters, letterOf, categoryName, termsIn } = glossaryData(locale)
-  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, {
-    kind: 'page',
-    path: locale === 'ru' ? `/ru${index.path}` : index.path,
-  })
   const trail = [{ name: index.title, path: index.path }]
   // The first term of each letter, in page order, is where that letter jumps to.
   const firstOf = new Map<string, string>()
@@ -200,7 +189,7 @@ export function GlossaryPage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} whatsappHref={whatsappHref} />
+          <SiteClosing locale={locale} />
         </div>
       </section>
     </>

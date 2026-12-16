@@ -6,7 +6,6 @@ import {
   localeOf,
   type SpecGroup,
   type ViewerProduct,
-  type WhatsAppContext,
 } from '@run-apparel/shared'
 import type { ViewerWords } from './words'
 
@@ -45,8 +44,6 @@ export type RussianPack = {
   readonly buildMailtoUrl: (email: string, ctx: EnquiryContext) => string
   /** Russian WhatsApp link builder (`contact.ru.ts`). */
   readonly buildWhatsAppUrl: (number: string, ctx: EnquiryContext) => string
-  /** Russian contextual WhatsApp link builder (`contact.ru.ts`). */
-  readonly buildContextualWhatsAppUrl: (number: string, context: WhatsAppContext) => string
   /** Russian fallback context when the viewer cannot reach the CMS or is offline. */
   readonly unreachableEnquiry: EnquiryContext
   /** Russian fallback context when the viewer crashes. */

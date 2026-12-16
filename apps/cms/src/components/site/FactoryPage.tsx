@@ -1,4 +1,3 @@
-import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import { SiteClosing } from './ArticleParts'
 import { Byline } from './Byline'
@@ -79,21 +78,11 @@ const VIEWER_PHOTOS: ViewerPhoto[] = GALLERY.map(({ photo, largest }) => ({
   alt: photo.alt,
 }))
 
-export function FactoryPage({
-  locale = 'en',
-  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
-}: {
-  locale?: Locale
-  whatsappNumber?: string
-} = {}) {
+export function FactoryPage({ locale = 'en' }: { locale?: Locale } = {}) {
   // Russian section (2026-11-15): the same page, its words from aboutPages.ru.ts, and every photo's
   // Russian alt text (the same files).
   const ru = locale === 'ru'
   const page = ru ? FACTORY_PAGE_RU : FACTORY_PAGE
-  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, {
-    kind: 'page',
-    path: ru ? `/ru${page.path}` : page.path,
-  })
   const trail = [{ name: ru ? 'На производстве' : 'Inside the factory', path: page.path }]
   const gallery = ru ? GALLERY.map((entry) => ({ ...entry, photo: ruPhoto(entry.photo) })) : GALLERY
   const viewerPhotos = ru
@@ -350,7 +339,7 @@ export function FactoryPage({
           <div className="prose">
             <FloorCall locale={locale} />
           </div>
-          <SiteClosing locale={locale} whatsappHref={whatsappHref} />
+          <SiteClosing locale={locale} />
         </div>
       </section>
     </>

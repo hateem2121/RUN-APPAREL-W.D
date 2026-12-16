@@ -2,7 +2,6 @@ import '@run-apparel/ui/footer.css'
 import '@run-apparel/ui/footer-prompt.css'
 import {
   askAboutGarmentPath,
-  buildContextualWhatsAppUrlEn,
   CLIMATE_COMMITMENT,
   CONSENT_OPEN_EVENT,
   capacityLines,
@@ -12,13 +11,14 @@ import {
   formatPhoneForDisplay,
   markBox,
   marksFor,
+  normalizeWhatsAppNumber,
   watchFooterInView,
   standardsLines,
   type ViewerSiteSettings,
 } from '@run-apparel/shared'
 import { useEffect } from 'react'
 import { track } from '../lib/analytics'
-import { chrome, footerLine, russian, sitePath } from '../lib/locale'
+import { chrome, footerLine, sitePath } from '../lib/locale'
 import { SITE_ORIGIN } from '../lib/siteLinks'
 import type { AskedGarment } from './Contact'
 import { FooterGlow, FooterWordmark } from './FooterLive'
@@ -103,10 +103,7 @@ export function Footer({
                 </li>
                 <li>
                   <a
-                    href={(russian()?.buildContextualWhatsAppUrl ?? buildContextualWhatsAppUrlEn)(
-                      settings.whatsappNumber,
-                      { kind: 'general' },
-                    )}
+                    href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
                     {...externalContactLinkProps('footer')}
                     onClick={() => track('whatsapp_clicked')}
                   >

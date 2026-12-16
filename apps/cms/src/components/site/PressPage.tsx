@@ -46,13 +46,11 @@ export function PressPage({
   companyName,
   news,
   locale = 'en',
-  whatsappNumber,
 }: {
   companyName: string
   news: readonly JournalPostView[]
   /** Russian section (2026-11-15): the same page in Russian; the news are English posts. */
   locale?: Locale
-  whatsappNumber?: string
 }) {
   const ru = locale === 'ru'
   const page = ru ? PRESS_PAGE_RU : PRESS_PAGE
@@ -202,12 +200,7 @@ export function PressPage({
         </div>
       </section>
 
-      <CompanyClosing
-        links={page.links}
-        locale={locale}
-        pagePath={page.path}
-        whatsappNumber={whatsappNumber}
-      />
+      <CompanyClosing links={page.links} locale={locale} />
     </>
   )
 }

@@ -1,6 +1,6 @@
 import '../../app/(frontend)/products.css'
 import {
-  buildContextualWhatsAppUrl,
+  normalizeWhatsAppNumber,
   PRODUCT_LINE_LABELS_RU,
   PRODUCT_LINE_PAGES,
 } from '@run-apparel/shared'
@@ -207,10 +207,7 @@ export function FamilyLanding({
   )
 
   const inquiryHref = familyInquiryHref(family.slug)
-  const whatsappHref = buildContextualWhatsAppUrl(settings.whatsappNumber, locale, {
-    kind: 'family',
-    name: familyName(family.name),
-  })
+  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
 
   // The lede and the hero actions: one definition for the hero with a picture and the hero without.
   const words = (
@@ -460,15 +457,17 @@ export function FamilyLanding({
                 >
                   {t(locale, 'Email')} {settings.email}
                 </a>
-                <ExternalContactLink
+                <a
                   className="btn btn--ghost"
                   href={whatsappHref}
-                  place="closing"
-                  locale={locale}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-contact-place="closing"
                 >
                   WhatsApp
                   <span aria-hidden="true"> ↗</span>
-                </ExternalContactLink>
+                  <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
+                </a>
               </div>
             </div>
           </div>

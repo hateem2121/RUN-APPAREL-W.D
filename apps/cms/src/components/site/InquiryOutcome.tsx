@@ -5,7 +5,6 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'rea
 import { useLocale } from '../../lib/i18n/uiClient'
 import { NEED_US_SOONER, RECEIVED_HEADING, SEND_ANOTHER } from '../../lib/inquiryForm'
 import { NEED_US_SOONER_RU, RECEIVED_HEADING_RU, SEND_ANOTHER_RU } from '../../lib/inquiryForm.ru'
-import { ExternalContactLink } from './ExternalContactLink'
 
 /**
  * Where a visitor lands after Send: focus on the result, and the result's code out of the address.
@@ -128,10 +127,14 @@ export function InquiryReceived({
       <p className="inquiry-done__text">{thanks}</p>
       <p className="inquiry-done__line" data-contact-place="inquiry-done">
         {ru ? NEED_US_SOONER_RU : NEED_US_SOONER} <a href={`mailto:${email}`}>{email}</a> ·{' '}
-        <ExternalContactLink href={whatsappHref} place="inquiry-done" locale={ru ? 'ru' : 'en'}>
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
           WhatsApp {whatsappLabel}
           <span aria-hidden="true"> ↗</span>
-        </ExternalContactLink>
+          <span className="visually-hidden">
+            {' '}
+            {ru ? '(откроется в новой вкладке)' : '(opens in a new tab)'}
+          </span>
+        </a>
       </p>
       <a
         ref={again}

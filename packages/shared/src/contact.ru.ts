@@ -2,7 +2,6 @@ import {
   type EnquiryContext,
   normalizeWhatsAppNumber,
   type QuoteGarmentContext,
-  type WhatsAppContext,
 } from './contact.ts'
 
 /**
@@ -92,34 +91,6 @@ export function buildMailtoUrlRu(email: string, ctx: EnquiryContext): string {
 export function buildWhatsAppUrlRu(number: string, ctx: EnquiryContext): string {
   const digits = normalizeWhatsAppNumber(number)
   const text = encodeURIComponent(buildEnquiryBodyRu(ctx))
-  return `https://wa.me/${digits}?text=${text}`
-}
-
-export function buildContextualWhatsAppMessageRu(context: WhatsAppContext): string {
-  switch (context.kind) {
-    case 'garment':
-      return `Здравствуйте, RUN APPAREL! ${garmentMentionRu(context.garment)} Хочу обсудить заказ.`
-    case 'family':
-      return `Здравствуйте, RUN APPAREL! Меня интересует пошив в категории «${context.name}». Хочу обсудить заказ.`
-    case 'guide':
-      return `Здравствуйте, RUN APPAREL! Читаю руководство «${context.title}» на wear-run.com и хочу задать вопрос по заказу.`
-    case 'template':
-      return `Здравствуйте, RUN APPAREL! Смотрю «${context.name}» на wear-run.com и хочу обсудить заказ.`
-    case 'page': {
-      const path = context.path.trim()
-      if (!path || path === '/ru' || path === '/') {
-        return 'Здравствуйте, RUN APPAREL! Смотрю сайт wear-run.com и хочу обсудить заказ.'
-      }
-      return `Здравствуйте, RUN APPAREL! Смотрю страницу ${path} на wear-run.com и хочу обсудить заказ.`
-    }
-    case 'general':
-      return 'Здравствуйте, RUN APPAREL! Смотрю сайт wear-run.com и хочу обсудить заказ.'
-  }
-}
-
-export function buildContextualWhatsAppUrlRu(number: string, context: WhatsAppContext): string {
-  const digits = normalizeWhatsAppNumber(number)
-  const text = encodeURIComponent(buildContextualWhatsAppMessageRu(context))
   return `https://wa.me/${digits}?text=${text}`
 }
 

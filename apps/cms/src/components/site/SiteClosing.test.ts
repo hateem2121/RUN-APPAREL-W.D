@@ -94,20 +94,13 @@ describe('every page that ends on the closing block draws its heading', () => {
   ]
 
   for (const [name, render, expectedCount] of pages) {
-    it(`${name}: the heading, primary button, and contextual WhatsApp button appear ${expectedCount} time(s), in SiteClosing`, () => {
+    it(`${name}: the heading and button appear ${expectedCount} time(s), in SiteClosing`, () => {
       const html = render()
       expect(countOf(html, HEADING)).toBe(expectedCount)
       expect(countOf(html, 'href="/contact"')).toBe(expectedCount)
-      expect(countOf(html, 'href="https://wa.me/923361777313?text=')).toBe(expectedCount)
       expect(html).toContain('<div class="section-head"><h2 class="display display--section">')
     })
   }
-
-  it('marks the mid-guide CTA WhatsApp link as mid-guide and the bottom closing link as closing', () => {
-    const guide = pages[4]?.[1]() ?? ''
-    expect(guide).toContain('data-contact-place="mid-guide"')
-    expect(guide).toContain('data-contact-place="closing"')
-  })
 
   it('keeps the links where each page had them: under the button, or under the whole block', () => {
     const company = pages[0]?.[1]() ?? ''

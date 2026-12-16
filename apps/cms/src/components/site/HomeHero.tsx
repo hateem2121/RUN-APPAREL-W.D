@@ -1,5 +1,3 @@
-import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
-import { ExternalContactLink } from './ExternalContactLink'
 import { HeadlineFonts } from './HeadlineFonts'
 import { IntentLink as Link } from './IntentLink'
 import { FACTS, WHAT_WE_ARE, WHAT_WE_MAKE } from '../../lib/companyFacts'
@@ -34,16 +32,9 @@ import type { Locale } from '../../lib/locale'
  */
 const minimum = FACTS.find((fact) => fact.label.startsWith('Minimum'))?.value ?? ''
 
-export function HomeHero({
-  locale = 'en',
-  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
-}: {
-  locale?: Locale
-  whatsappNumber?: string
-} = {}) {
+export function HomeHero({ locale = 'en' }: { locale?: Locale } = {}) {
   // Russian section (2026-11-15): the same hero, the same figures, in Russian.
   const ru = locale === 'ru'
-  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, { kind: 'general' })
   const [tall640, tall1080] = HERO_PHOTO.widths.heroTall
   const [wide1280, wide1920, wide2560] = HERO_PHOTO.widths.heroWide
   return (
@@ -134,14 +125,6 @@ export function HomeHero({
           <Link className="btn btn--ghost" href="/products">
             {ru ? t('ru', 'See products in 3D') : 'See products in 3D'}
           </Link>
-          <ExternalContactLink
-            className="btn btn--ghost"
-            href={whatsappHref}
-            place="hero"
-            locale={locale}
-          >
-            {t(locale, 'WhatsApp us')}
-          </ExternalContactLink>
         </div>
       </div>
     </section>

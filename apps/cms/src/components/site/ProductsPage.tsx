@@ -2,7 +2,7 @@
  * The products gallery itself (moved here from app/(frontend)/products/page.tsx on 2026-11-15, word
  * for word, so /ru/products draws the same gallery; every comment below is the page's own).
  */
-import { buildContextualWhatsAppUrl, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
+import { normalizeWhatsAppNumber, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
 import { CatalogFilterBar } from './CatalogFilterBar'
@@ -106,10 +106,7 @@ export async function ProductsPageView({
   }
 
   const [all, settings] = await Promise.all([getProductCards(), getSiteSettings()])
-  const whatsappHref = buildContextualWhatsAppUrl(settings.whatsappNumber, locale, {
-    kind: 'page',
-    path: ru ? '/ru/products' : '/products',
-  })
+  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   // Numbered across the groups, so the page's first card is the one picture that loads first
   // (`ProductCardItem`'s `index`).
   let first = 0

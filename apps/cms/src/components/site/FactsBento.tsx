@@ -1,7 +1,5 @@
 import {
   BOOKING_URL,
-  buildContextualWhatsAppUrl,
-  DEFAULT_SITE_SETTINGS,
   type FooterHours,
   logosFor,
   markBox,
@@ -18,7 +16,6 @@ import {
   SHIPS_TO_RU,
 } from '../../lib/companyFacts.ru'
 import { CHROME } from '../../lib/i18n/chrome'
-import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { parseCoordinates } from '../../lib/globe'
 import { SHIP_MAP_LABEL_SETS, shipMapDrawing } from '../../lib/shipMap'
@@ -101,17 +98,14 @@ export function FactsBento({
   worksCoordinates,
   hours,
   locale = 'en',
-  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   worksCoordinates?: string | null
   hours: FooterHours | null
   locale?: Locale
-  whatsappNumber?: string
 }) {
   const ru = locale === 'ru'
   const facts = ru ? FACTS_RU : FACTS
   const ask = ru ? WORKS_ASK_RU : WORKS_ASK
-  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, { kind: 'general' })
   const works = worksCoordinates ? parseCoordinates(worksCoordinates) : null
   const pin = works ? mapPoint(works) : null
   const drawing = works ? shipMapDrawing(works, locale) : null
@@ -275,14 +269,6 @@ export function FactsBento({
           <Link className="btn btn--primary" href="/contact">
             {ask.action}
           </Link>
-          <ExternalContactLink
-            className="btn btn--ghost"
-            href={whatsappHref}
-            place="works-ask"
-            locale={locale}
-          >
-            {t(locale, 'WhatsApp us')}
-          </ExternalContactLink>
           <ExternalContactLink
             className="btn btn--ghost"
             href={BOOKING_URL}
