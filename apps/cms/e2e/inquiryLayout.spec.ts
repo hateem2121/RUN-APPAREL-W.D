@@ -17,8 +17,7 @@ import { expect, test } from './offlineMedia'
 test.describe("the contact form in the owner's layout (D7)", () => {
   /*
    * D7 + Q16: the pairs sit side by side on a tablet and a computer, and stack on a phone, in
-   * reading order: Name before Email (required pair), and Company before Country inside the
-   * expanded extra-details disclosure.
+   * reading order: Name before Job title, Company before Country, Email before Phone.
    */
   for (const [width, height, beside] of [
     [390, 844, false],
@@ -31,7 +30,6 @@ test.describe("the contact form in the owner's layout (D7)", () => {
     }) => {
       await page.setViewportSize({ width, height })
       await page.goto('/contact')
-      await page.locator('.inquiry-form__more-summary').click()
       const rows = await page.locator('.inquiry-form').evaluate((form) => {
         const box = (name: string) => {
           const field = form.querySelector(`[name="${name}"]`) as HTMLElement
@@ -41,8 +39,9 @@ test.describe("the contact form in the owner's layout (D7)", () => {
           return { left, top, right }
         }
         return [
-          ['name', 'email'],
+          ['name', 'jobTitle'],
           ['company', 'country'],
+          ['email', 'phone'],
         ].map(([a, b]) => ({ pair: `${a}+${b}`, a: box(a ?? ''), b: box(b ?? '') }))
       })
       for (const { pair, a, b } of rows) {
@@ -68,10 +67,9 @@ test.describe("the contact form in the owner's layout (D7)", () => {
     test(`at ${width}px every box and button is one height (F10)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/contact')
-      await page.locator('.inquiry-form__more-summary').click()
       const heights = await page.locator('.inquiry-form').evaluate((form) => {
         const parts = [
-          ...['name', 'email', 'company', 'country', 'jobTitle'].map(
+          ...['name', 'jobTitle', 'company', 'country', 'email'].map(
             (name) => form.querySelector(`[name="${name}"]`) as Element,
           ),
           form.querySelector('.inquiry-form__phone') as Element,
@@ -86,13 +84,6 @@ test.describe("the contact form in the owner's layout (D7)", () => {
       expect(heights.length).toBeGreaterThanOrEqual(14)
       const sizes = new Set(heights.map(([, size]) => size))
       expect(sizes.size, `heights ${JSON.stringify(heights)}`).toBe(1)
-      const summaryHeight = await page
-        .locator('.inquiry-form__more-summary')
-        .evaluate((el) => el.getBoundingClientRect().height)
-      expect(
-        summaryHeight,
-        'disclosure summary is under the 44px touch floor',
-      ).toBeGreaterThanOrEqual(43.95)
     })
   }
 
@@ -151,7 +142,6 @@ test.describe("the contact form in the owner's layout (D7)", () => {
   }) => {
     await page.goto('/contact')
     const form = page.locator('.inquiry-form')
-    await form.locator('.inquiry-form__more-summary').click()
     const own = form.locator('[name="subjectOther"]')
     await expect(own).toBeHidden()
     await form.locator('.inquiry-form__subject label', { hasText: 'Samples' }).click()
@@ -224,11 +214,11 @@ test.describe("the contact form in the owner's layout (D7)", () => {
     const tick = form.locator('[name="name"] ~ .inquiry-form__tick')
     await expect(tick).toBeHidden()
     await name.fill('Dana Okafor')
-    await form.locator('[name="phoneCode"]').focus()
+    await form.locator('[name="jobTitle"]').focus()
     await expect(tick).toBeVisible()
     // Negative control: an email left wrong gets no tick.
     await form.locator('[name="email"]').fill('dana@')
-    await form.locator('[name="phoneCode"]').focus()
+    await form.locator('[name="jobTitle"]').focus()
     await expect(form.locator('[name="email"] ~ .inquiry-form__tick')).toBeHidden()
 
     const send = form.locator('button[type="submit"]')
@@ -324,84 +314,5 @@ test.describe("the contact form in the owner's layout (D7)", () => {
     )
     expect(boxes.steps.top).toBeGreaterThanOrEqual(boxes.intro.bottom - 1)
     expect(boxes.details.top).toBeGreaterThanOrEqual(boxes.steps.bottom - 1)
-  })
-
-  for (const [path, summaryLabel] of [
-    ['/contact', 'Add company, country or subject'],
-    ['/ru/contact', 'Указать компанию, страну или тему'],
-  ] as const) {
-    test(`at 390x844 ${path} places required fields first before a collapsed extra-details disclosure`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 390, height: 844 })
-      await page.goto(path)
-
-      const disclosure = page.locator('details.inquiry-form__more')
-      const summary = disclosure.locator('summary.inquiry-form__more-summary')
-      await expect(disclosure).not.toHaveAttribute('open', '')
-      await expect(summary).toHaveText(summaryLabel)
-      await expect(page.locator('#inquiry-company')).toBeHidden()
-      await expect(page.locator('#inquiry-country')).toBeHidden()
-      await expect(page.locator('#inquiry-job')).toBeHidden()
-      await expect(page.locator('#inquiry-subject-samples')).toBeHidden()
-
-      const tops = await page.locator('#inquiry-form').evaluate((form) => {
-        const topOf = (sel: string) =>
-          (form.querySelector(sel) as HTMLElement).getBoundingClientRect().top
-        return {
-          name: topOf('#inquiry-name'),
-          email: topOf('#inquiry-email'),
-          phone: topOf('.inquiry-form__phone'),
-          message: topOf('#inquiry-message'),
-          summary: topOf('.inquiry-form__more-summary'),
-          send: topOf('button[type="submit"]'),
-        }
-      })
-      expect(tops.email).toBeGreaterThan(tops.name)
-      expect(tops.phone).toBeGreaterThan(tops.email)
-      expect(tops.message).toBeGreaterThan(tops.phone)
-      expect(tops.summary).toBeGreaterThan(tops.message)
-      expect(tops.send).toBeGreaterThan(tops.summary)
-
-      // Expand via keyboard Enter and verify optional fields appear and Country auto-fills phoneCode.
-      await summary.focus()
-      await page.keyboard.press('Enter')
-      await expect(disclosure).toHaveAttribute('open', '')
-      await expect(page.locator('#inquiry-company')).toBeVisible()
-      await expect(page.locator('#inquiry-country')).toBeVisible()
-      await expect(page.locator('#inquiry-job')).toBeVisible()
-
-      await page.locator('#inquiry-country').fill(path.startsWith('/ru') ? 'Пакистан' : 'Pakistan')
-      await expect(page.locator('#inquiry-phone-code')).toHaveValue('+92')
-    })
-  }
-
-  test('navigating to /contact#inquiry-subject-samples opens the disclosure and checks Samples', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/contact#inquiry-subject-samples')
-    const disclosure = page.locator('details.inquiry-form__more')
-    await expect(disclosure).toHaveAttribute('open', '')
-    const samples = page.locator('#inquiry-subject-samples')
-    await expect(samples).toBeVisible()
-    await expect(samples).toBeChecked()
-  })
-
-  test.describe('disclosure without JavaScript', () => {
-    test.use({ javaScriptEnabled: false })
-
-    test('native <details> starts collapsed and expands on tap without JavaScript', async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 390, height: 844 })
-      await page.goto('/contact')
-      const disclosure = page.locator('details.inquiry-form__more')
-      await expect(disclosure).not.toHaveAttribute('open', '')
-      await expect(page.locator('#inquiry-company')).toBeHidden()
-      await disclosure.locator('summary').click()
-      await expect(disclosure).toHaveAttribute('open', '')
-      await expect(page.locator('#inquiry-company')).toBeVisible()
-    })
   })
 })

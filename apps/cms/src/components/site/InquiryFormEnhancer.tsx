@@ -16,8 +16,6 @@ import {
   linkedSubjectId,
   PROGRESS_HEADER,
   SENDING_LABEL,
-  SUBJECT_IDS,
-  subjectFromHash,
   SUMMARY_HEADING,
   UPLOAD_DROPPED,
   UPLOAD_FINISHING,
@@ -189,7 +187,6 @@ export function InquiryFormEnhancer({
      * category sentence without ever echoing raw URL text.
      */
     if (which === 'inquiry') {
-      const linkedSubject = subjectFromHash(window.location.hash)
       const linked = linkedSubjectId(
         window.location.hash,
         form.querySelector('input[name="subject"]:checked') !== null,
@@ -199,15 +196,6 @@ export function InquiryFormEnhancer({
             `input[type="radio"][name="subject"][id="${linked}"]`,
           )
         : null
-      if (linkedSubject) {
-        const target =
-          answer ??
-          form.querySelector<HTMLInputElement>(
-            `input[type="radio"][name="subject"][id="${SUBJECT_IDS[linkedSubject]}"]`,
-          )
-        const disclosure = target?.closest('details')
-        if (disclosure) disclosure.open = true
-      }
       if (answer) answer.checked = true
 
       const message = form.querySelector<HTMLTextAreaElement>('textarea[name="message"]')
