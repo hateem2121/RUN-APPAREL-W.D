@@ -692,7 +692,17 @@ call, and our guards still decide every command. Its hooks that send Claude back
   project`, then delete its `enabledPlugins` entry (and, for the security plugin, the `env`
   switch and its test).
 
-## 5. Cloudflare — account-scoped, deliberately not in `.mcp.json`
+## 5. Cloudflare — the API server in `.mcp.json`, read-only by its sign-in
+
+**Since 2026-12-16** `.mcp.json` names `cloudflare` as Cloudflare's own API server,
+`https://mcp.cloudflare.com/mcp`. It replaced the Workers Bindings server
+(`bindings.mcp.cloudflare.com`, in `.mcp.json` since 2026-08-12), which Cloudflare
+lists as deprecated in favour of it (`cloudflare/mcp-server-cloudflare` README, read
+2026-12-16). It has four tools: `search` and `execute` run code against the whole
+Cloudflare API, plus `docs` and `whoami`. What `execute` may do is decided only by
+the permissions ticked at its OAuth sign-in, so the owner ticks **read permissions
+only** (analytics, zones, Workers): no DNS, no writes. The rest of this section is
+the reasoning from 2026-08-07, kept for its points on OAuth and headless runs.
 
 Claude Code sessions on the owner's account carry a **Cloudflare MCP connector**
 (D1 query, R2 list, Workers read, docs search — and `d1_database_delete`,

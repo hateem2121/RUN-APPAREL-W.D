@@ -6,7 +6,7 @@
     },
     "cloudflare": {
       "type": "http",
-      "url": "https://bindings.mcp.cloudflare.com/mcp"
+      "url": "https://mcp.cloudflare.com/mcp"
     },
     "Motion": {
       "type": "http",
