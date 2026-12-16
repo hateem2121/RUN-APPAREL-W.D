@@ -1,5 +1,6 @@
 import { PRODUCT_LINE_LABELS_RU, type ProductLinePage } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
+import { buildCatalogCardMeta } from '../../lib/catalogFilter'
 import type { Family } from '../../lib/families'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
 import { FAMILY_SOON, type FamilyPage } from '../../lib/familyPages'
@@ -18,6 +19,8 @@ type FamilyGroupProps = {
   start: number
   /** Cards sit below a full-bleed hero, so every card poster loads lazily behind the hero still. */
   belowHero?: boolean
+  /** Emit `data-catalog-*` filter attributes for `CatalogFilterBar` on `/products`. */
+  filterable?: boolean
   /** Russian section (2026-11-15): the family's name and the group's words in Russian. */
   locale?: Locale
 }
@@ -39,6 +42,7 @@ export function FamilyGroup({
   soon,
   start,
   belowHero,
+  filterable,
   locale = 'en',
 }: FamilyGroupProps) {
   const name = locale === 'ru' ? (FAMILY_NAMES_RU[entry.name] ?? entry.name) : entry.name
@@ -94,6 +98,7 @@ export function FamilyGroup({
               index={start + index}
               belowHero={belowHero}
               heading="h3"
+              catalogMeta={filterable ? buildCatalogCardMeta(product) : undefined}
               locale={locale}
             />
           ))}

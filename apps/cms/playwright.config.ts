@@ -153,10 +153,12 @@ export default defineConfig({
     // announcements across contact, careers, file pickers, and guide tools on Safari/WebKit.
     // `turnstile` joined 2026-12-15: verifies immediate Sending feedback, pointerdown warm-up,
     // early error/timeout release, and zero plain-visit Cloudflare requests on Safari/WebKit.
+    // `catalogFilter` joined 2026-12-15: verifies inline catalog search, Base UI toggle chips,
+    // 44px touch targets, keyboard navigation, and no-JS hide across Chromium, Firefox, and WebKit.
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],
