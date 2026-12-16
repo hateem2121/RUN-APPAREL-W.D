@@ -21,6 +21,8 @@
  * USAGE
  *   node apps/cms/scripts/calibrate-fallback.mjs
  *   node apps/cms/scripts/calibrate-fallback.mjs --linux   (inside CI's Playwright image — see LINUX)
+ *   node apps/cms/scripts/calibrate-fallback.mjs --android (Roboto, Noto Serif, Roboto Mono)
+ *   node apps/cms/scripts/calibrate-fallback.mjs --cyrillic [--linux | --android] (Cyrillic letters & spaces)
  *
  * Needs Playwright's browsers (`playwright install chromium webkit firefox`); no server, no
  * build. It reads the live files — the real font binaries, the real tokens.css and base.css —
@@ -76,12 +78,32 @@ const SERIF_WOFF2 = join(
   CMS_ROOT,
   'node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
 )
+const MONO_WOFF2 = join(
+  CMS_ROOT,
+  'node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2',
+)
+const ROBOTOFLEX_CYR_WOFF2 = join(
+  REPO_ROOT,
+  'packages',
+  'ui',
+  'fonts',
+  'roboto-flex-cyrillic-wdth-100-125.woff2',
+)
+const CORMORANT_CYR_WOFF2 = join(
+  REPO_ROOT,
+  'packages',
+  'ui',
+  'fonts',
+  'cormorant-italic-500-cyrillic.woff2',
+)
 
-// The 2026-09-07 derivations in site.css, which every re-derived face starts from.
-// `src/fallbackMetrics.test.ts` holds the same baseline.
+// The 2026-09-07 derivations in site.css (plus IBM Plex Mono in tokens.css), which every
+// re-derived face starts from. `src/fallbackMetrics.test.ts` holds the same baseline.
 const CURRENT = {
   archivoDisplay: { sizeAdjust: 128.24, ascentOverride: 68.47, descentOverride: 16.38 },
   instrumentSerif: { sizeAdjust: 79.52, ascentOverride: 124.49, descentOverride: 38.98 },
+  archivoBody: { sizeAdjust: 98.61, ascentOverride: 89.03, descentOverride: 21.29 },
+  ibmPlexMono: { sizeAdjust: 100, ascentOverride: 102.5, descentOverride: 27.5 },
 }
 
 const WIDTHS = [390, 1350, 1440]
@@ -113,25 +135,60 @@ const HEADLINES = [
  * Firefox's reaches 0.01%.
  */
 const LINUX = process.argv.includes('--linux')
+const ANDROID = process.argv.includes('--android')
+const CYRILLIC = process.argv.includes('--cyrillic')
 
 const FACES = {
   archivoDisplay: {
-    label: 'Archivo Display Fallback',
+    label: ANDROID ? 'Archivo Display Fallback Android' : 'Archivo Display Fallback',
     // The same sources, in the same order, as site.css.
-    src: 'local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial")',
+    src: ANDROID
+      ? 'local("Roboto Bold"), local("Roboto")'
+      : 'local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial")',
     weightDescriptor: '700 900',
     current: CURRENT.archivoDisplay,
   },
   instrumentSerif: {
-    label: LINUX ? 'Instrument Serif Fallback Liberation' : 'Instrument Serif Fallback',
+    label: ANDROID
+      ? 'Instrument Serif Fallback Android'
+      : LINUX
+        ? 'Instrument Serif Fallback Liberation'
+        : 'Instrument Serif Fallback',
     // Full name first for Chromium and Firefox, family name second for WebKit — see site.css.
-    src: LINUX
-      ? 'local("Liberation Serif Italic"), local("Liberation Serif")'
-      : 'local("Georgia Italic"), local("Georgia")',
+    src: ANDROID
+      ? 'local("Noto Serif Italic"), local("Noto Serif")'
+      : LINUX
+        ? 'local("Liberation Serif Italic"), local("Liberation Serif")'
+        : 'local("Georgia Italic"), local("Georgia")',
     weightDescriptor: 'normal',
     styleDescriptor: 'italic',
     current: CURRENT.instrumentSerif,
   },
+  archivoBody: {
+    label: ANDROID ? 'Archivo Fallback Android' : 'Archivo Fallback',
+    src: ANDROID
+      ? 'local("Roboto")'
+      : 'local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Liberation Sans")',
+    weightDescriptor: 'normal',
+    current: CURRENT.archivoBody,
+  },
+  ibmPlexMono: {
+    label: ANDROID ? 'IBM Plex Mono Fallback Android' : 'IBM Plex Mono Fallback',
+    src: ANDROID
+      ? 'local("Roboto Mono")'
+      : 'local("CourierNewPSMT"), local("Courier New"), local("Liberation Mono")',
+    weightDescriptor: 'normal',
+    current: CURRENT.ibmPlexMono,
+  },
+}
+
+const CYRILLIC_CORPUS = {
+  lower:
+    'швейноепроизводствоспортивнойодеждыназаказДлябрендовикомандотразработкилекалдоконтролякачестваиотправкиповсемумиру'.toLowerCase(),
+  upper:
+    'ШВЕЙНОЕПРОИЗВОДСТВОСПОРТИВНОЙОДЕЖДЫНАЗАКАЗДЛЯБРЕНДОВИКОМАНДОТРАЗРАБОТКИЛЕКАЛДОКОНТРОЛЯКАЧЕСТВА',
+  serif: 'сделаноправильноповашимлекаламкакположеновсрокназаказ',
+  spaces: ' '.repeat(200),
 }
 
 function buildFixtureHtml() {
@@ -153,6 +210,25 @@ function buildFixtureHtml() {
   src: url("file://${SERIF_WOFF2}") format("woff2");
   font-style: italic;
   font-weight: 400;
+}
+@font-face {
+  font-family: "IBM Plex Mono Real";
+  src: url("file://${MONO_WOFF2}") format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Roboto Flex Cyrillic Real";
+  src: url("file://${ROBOTOFLEX_CYR_WOFF2}") format("woff2-variations");
+  font-weight: 100 900;
+  font-stretch: 100% 125%;
+  size-adjust: 99%;
+}
+@font-face {
+  font-family: "Cormorant Cyrillic Real";
+  src: url("file://${CORMORANT_CYR_WOFF2}") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  size-adjust: 125%;
 }
 html, body { margin: 0; padding: 0; }
 #stage { position: absolute; left: 0; top: 0; visibility: hidden; }
@@ -359,6 +435,111 @@ function reDerived(faceKey, V) {
   return `size-adjust: ${V.toFixed(2)}%; ascent-override: ${ascent.toFixed(2)}%; descent-override: ${descent.toFixed(2)}%;`
 }
 
+/** Measure Cyrillic letter and space advance ratios (or Android mono/body ratios) at 1000px. */
+async function measureCyrillicAndRoles(fixtureUrl) {
+  const browser = await chromium.launch()
+  const page = await browser.newPage()
+  await page.goto(fixtureUrl)
+  await page.evaluate(() => document.fonts.ready)
+  await warmUpVariableFonts(page)
+
+  const measureSpan = async (text, fontFamily, opts = {}) =>
+    page.evaluate(
+      ({ text, fontFamily, weight, stretch, style, size }) => {
+        const stage = document.getElementById('stage')
+        stage.replaceChildren()
+        const el = document.createElement('span')
+        el.style.whiteSpace = 'pre'
+        el.style.fontFamily = fontFamily
+        el.style.fontWeight = String(weight)
+        el.style.fontStretch = stretch
+        el.style.fontStyle = style
+        el.style.fontSize = `${size}px`
+        el.textContent = text
+        stage.appendChild(el)
+        return el.getBoundingClientRect().width
+      },
+      {
+        text,
+        fontFamily,
+        weight: opts.weight ?? 400,
+        stretch: opts.stretch ?? '100%',
+        style: opts.style ?? 'normal',
+        size: opts.size ?? 1000,
+      },
+    )
+
+  const roles = [
+    {
+      name: `${FACES.archivoBody.label} (Cyrillic letters)`,
+      faceKey: 'archivoBody',
+      text: CYRILLIC_CORPUS.lower,
+      realFamily: '"Roboto Flex Cyrillic Real"',
+      realOpts: { weight: 400 },
+      candOpts: { weight: 400 },
+    },
+    {
+      name: `${FACES.archivoBody.label} (spaces)`,
+      faceKey: 'archivoBody',
+      text: CYRILLIC_CORPUS.spaces,
+      realFamily: '"Archivo Variable Real"',
+      realOpts: { weight: 400 },
+      candOpts: { weight: 400 },
+    },
+    {
+      name: `${FACES.archivoDisplay.label} (Cyrillic letters)`,
+      faceKey: 'archivoDisplay',
+      text: CYRILLIC_CORPUS.upper,
+      realFamily: '"Roboto Flex Cyrillic Real"',
+      realOpts: { weight: 860, stretch: '122%' },
+      candOpts: { weight: 700 },
+    },
+    {
+      name: `${FACES.archivoDisplay.label} (spaces)`,
+      faceKey: 'archivoDisplay',
+      text: CYRILLIC_CORPUS.spaces,
+      realFamily: '"Archivo Variable Real"',
+      realOpts: { weight: 860, stretch: '122%' },
+      candOpts: { weight: 700 },
+    },
+    {
+      name: `${FACES.instrumentSerif.label} (Cyrillic letters)`,
+      faceKey: 'instrumentSerif',
+      text: CYRILLIC_CORPUS.serif,
+      realFamily: '"Cormorant Cyrillic Real"',
+      realOpts: { style: 'italic' },
+      candOpts: { style: 'italic' },
+    },
+    {
+      name: `${FACES.instrumentSerif.label} (spaces)`,
+      faceKey: 'instrumentSerif',
+      text: CYRILLIC_CORPUS.spaces,
+      realFamily: '"Instrument Serif Real"',
+      realOpts: { style: 'italic' },
+      candOpts: { style: 'italic' },
+    },
+    {
+      name: `${FACES.ibmPlexMono.label} (monospace)`,
+      faceKey: 'ibmPlexMono',
+      text: '0123456789ABCDEF',
+      realFamily: '"IBM Plex Mono Real"',
+      realOpts: { weight: 400 },
+      candOpts: { weight: 400 },
+    },
+  ]
+
+  console.log('\n=== Cyrillic & role ratios (Chromium, 1000px) ===\n')
+  for (const role of roles) {
+    const candFamily = await injectCandidate(page, FACES[role.faceKey], 100)
+    const realWidth = await measureSpan(role.text, role.realFamily, role.realOpts)
+    const candWidth = await measureSpan(role.text, `"${candFamily}"`, role.candOpts)
+    const sizeAdjust = (realWidth / candWidth) * 100
+    console.log(`${role.name}:`)
+    console.log(`  ${reDerived(role.faceKey, sizeAdjust)}`)
+  }
+  await browser.close()
+}
+
 async function main() {
   const fixtureDir = mkdtempSync(join(tmpdir(), 'calibrate-fallback-'))
   const fixturePath = join(fixtureDir, 'fixture.html')
@@ -412,7 +593,7 @@ async function main() {
   }
 
   console.log('\n=== The shared faces at their shipped values (they stay corpus averages) ===\n')
-  for (const faceKey of Object.keys(FACES)) {
+  for (const faceKey of ['archivoDisplay', 'instrumentSerif']) {
     const shipped = FACES[faceKey].current.sizeAdjust
     console.log(`${FACES[faceKey].label} at ${shipped}% — width error per headline (+ = wider):`)
     for (const headline of HEADLINES) {
@@ -428,6 +609,10 @@ async function main() {
       `  (one value for all three headlines would be ${all.V.toFixed(2)}%, worst ${all.worst.toFixed(3)}%, ` +
         `${all.worst <= TOLERANCE_PCT ? 'within' : 'outside'} ${TOLERANCE_PCT}%)\n`,
     )
+  }
+
+  if (CYRILLIC || ANDROID) {
+    await measureCyrillicAndRoles(fixtureUrl)
   }
 
   console.log(
