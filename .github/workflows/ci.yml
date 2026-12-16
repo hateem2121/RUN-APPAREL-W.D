@@ -2581,10 +2581,34 @@ jobs:
       # Never cancel a deploy half-way, for the reason at the top of this file.
       cancel-in-progress: false
     steps:
-      - name: Network guard (Harden-Runner, watch mode)
+      # BLOCK MODE, promoted from watch mode (every job with `environment: production` blocks
+      # unlisted hosts — enforced by apps/cms/src/workflowHardening.test.ts). Hosts cover
+      # checkout, setup-node and failure alerting (GitHub), pnpm and Dockerfile `npm ci` (npm),
+      # Docker Hub base-image pulls for apps/shrink/Dockerfile (auth.docker.io, registry-1.docker.io,
+      # production.cloudflare.docker.com, docker-images-prod R2), and wrangler's Worker + Container
+      # deploy and drift checks (api.cloudflare.com, sparrow.cloudflare.com, workers.cloudflare.com,
+      # registry.cloudflare.com).
+      # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it — e.g. if Docker serves
+      # a layer from another CDN/S3 host, as seen on 2026-11-25): set `egress-policy: audit` again,
+      # put the list back as a comment, and find out why the host appeared before adding it.
+      # `>-`, not `>`: see `deploy` above.
+      - name: Network guard (Harden-Runner, BLOCK mode)
         uses: step-security/harden-runner@v2.23.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            release-assets.githubusercontent.com:443
+            registry.npmjs.org:443
+            auth.docker.io:443
+            registry-1.docker.io:443
+            production.cloudflare.docker.com:443
+            docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443
+            api.cloudflare.com:443
+            sparrow.cloudflare.com:443
+            workers.cloudflare.com:443
+            registry.cloudflare.com:443
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
