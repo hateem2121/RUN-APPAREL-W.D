@@ -114,8 +114,22 @@ export function pickProblemRu(files: readonly { size: number }[]): string | null
 export const ACCEPTED_KINDS_RU =
   'фотографии (JPG, PNG, WebP, HEIC), PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, файлы Illustrator и Photoshop'
 
+export const FILE_FIELD_LABEL_RU = 'Файлы'
+
 export const FILE_BOX_NOTE_RU =
   'Фото, PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, Illustrator или Photoshop. Файл слишком большой? Вставьте в сообщение ссылку WeTransfer или Google Drive.'
+
+/** `fileRemovedStatus` in Russian, with Russian plural forms for the remaining file count. */
+export function fileRemovedStatusRu(name: string, remaining: number): string {
+  const count = Math.max(0, Math.floor(remaining))
+  if (count === 0) return `Файл ${name} удалён. Прикреплённых файлов нет.`
+  const mod100 = count % 100
+  const mod10 = count % 10
+  if (mod10 === 1 && mod100 !== 11) return `Файл ${name} удалён. Остался ${count} файл.`
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
+    return `Файл ${name} удалён. Осталось ${count} файла.`
+  return `Файл ${name} удалён. Осталось ${count} файлов.`
+}
 
 /** `pickedFileProblem` in Russian. */
 export async function pickedFileProblemRu(files: readonly File[]): Promise<string | null> {
