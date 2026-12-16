@@ -158,6 +158,11 @@ export function HdImageButton({
     if (!url || warmed.current.has(url)) return
     warmed.current.add(url)
     const img = new Image()
+    const evict = () => {
+      warmed.current.delete(url)
+    }
+    img.onerror = evict
+    img.onabort = evict
     img.decoding = 'async'
     if (low) img.fetchPriority = 'low'
     img.src = url

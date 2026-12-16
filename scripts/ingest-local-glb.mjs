@@ -43,7 +43,7 @@ import { createHash } from 'node:crypto'
 import { open, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { AwsClient } from '../apps/shrink/container/node_modules/aws4fetch/dist/aws4fetch.esm.mjs'
+import { AwsClient } from 'aws4fetch'
 import { createCmsClient, defaultCmsBase, resolveCmsKey } from './cms-client.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))

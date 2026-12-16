@@ -26,6 +26,7 @@ let cached: {
   expires: number
   version: string | null
 } | null = null
+const inFlight = new Map<string, Promise<ViewerSiteSettingsResult>>()
 
 export interface ViewerSiteSettingsResult {
   settings: Record<string, unknown>
@@ -37,8 +38,12 @@ export interface ViewerSiteSettingsResult {
  * version from `COPY_KEY_HEADER`.
  *
  * `fresh`: true while `worker.mjs` is drawing a copy to keep (`drawingToKeep()`). When a
- * content version is present, multi-garment warmups reuse one D1 read for that version while a
- * CMS save (new version) or an unversioned draw still reads fresh from D1.
+ * content version is present, multi-garment warmups reuse one D1 read for that version (and
+ * coalesce concurrent in-flight reads) while a CMS save (new version) or an unversioned draw
+ * still reads fresh from D1.
+ *
+ * Omits the shared mutable `req` from `payload.findGlobal` (same concurrency pattern as
+ * `endpoints/events.ts` and `publicViewer.ts`).
  *
  * On any D1 error: reports via `reportCaught('viewer.site-settings', err)` without awaiting,
  * marks the kept render spoiled, logs `err.cause`, never caches the failure, and returns
@@ -59,30 +64,57 @@ export async function readViewerSiteSettings(
       return { settings: cached.settings, degraded: false }
     }
   }
+
+  const fetchSettings = async (): Promise<ViewerSiteSettingsResult> => {
+    try {
+      const doc = await payload.findGlobal({
+        slug: 'site-settings',
+        depth: 0,
+      })
+      const settings =
+        doc && typeof doc === 'object' ? (doc as unknown as Record<string, unknown>) : {}
+      cached = { settings, expires: Date.now() + TTL_MS, version }
+      return { settings, degraded: false }
+    } catch (err) {
+      void reportCaught('viewer.site-settings', err)
+      spoilKeptRender()
+      console.error(
+        '[public viewer] site-settings unavailable, using defaults:',
+        err,
+        // D1's own message travels as `cause` (Drizzle wraps it); the stack alone says nothing.
+        err instanceof Error ? err.cause : undefined,
+      )
+      return { settings: {}, degraded: true }
+    }
+  }
+
+  // Unversioned kept renders bypass both the isolate cache and in-flight coalescing so they
+  // always read fresh from D1.
+  if (fresh && version === null) {
+    return fetchSettings()
+  }
+
+  const flightKey = version ?? ''
+  const existing = inFlight.get(flightKey)
+  if (existing) {
+    const result = await existing
+    if (result.degraded) spoilKeptRender()
+    return result
+  }
+
+  const read = fetchSettings()
+  inFlight.set(flightKey, read)
   try {
-    const doc = await payload.findGlobal({
-      slug: 'site-settings',
-      depth: 0,
-      ...(req ? { req } : {}),
-    })
-    const settings =
-      doc && typeof doc === 'object' ? (doc as unknown as Record<string, unknown>) : {}
-    cached = { settings, expires: Date.now() + TTL_MS, version }
-    return { settings, degraded: false }
-  } catch (err) {
-    void reportCaught('viewer.site-settings', err)
-    spoilKeptRender()
-    console.error(
-      '[public viewer] site-settings unavailable, using defaults:',
-      err,
-      // D1's own message travels as `cause` (Drizzle wraps it); the stack alone says nothing.
-      err instanceof Error ? err.cause : undefined,
-    )
-    return { settings: {}, degraded: true }
+    return await read
+  } finally {
+    if (inFlight.get(flightKey) === read) {
+      inFlight.delete(flightKey)
+    }
   }
 }
 
-/** Tests only: forget the kept site-settings entry. */
+/** Tests only: forget the kept site-settings entry and any in-flight reads. */
 export function __clearViewerSiteSettingsCache(): void {
   cached = null
+  inFlight.clear()
 }

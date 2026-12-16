@@ -1,13 +1,7 @@
 'use client'
-import { isMotionReduced, subscribeMotion } from '@run-apparel/shared'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
-import {
-  FILM_FRAME,
-  FILM_SOURCES,
-  filmMayAutoplay,
-  filmStillSrc,
-  filmStillSrcSet,
-} from '../../lib/productsFilm'
+import type { ReactNode } from 'react'
+import { FILM_FRAME, FILM_SOURCES, filmStillSrc, filmStillSrcSet } from '../../lib/productsFilm'
+import { useAutoplayFilm } from './useAutoplayFilm'
 
 /**
  * The /products hero with the hoodie film behind its words (owner, 2026-10-01; files and rules in
@@ -36,81 +30,8 @@ import {
  *
  * The hero's words are the server's own `children`, so they are complete HTML before any script.
  */
-type Want = 'play' | 'pause'
-
 export function ProductsFilmHero({ children }: { children: ReactNode }) {
-  const heroRef = useRef<HTMLElement>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
-  // null until the script has run: then there is no video, exactly as with scripting off.
-  const [want, setWant] = useState<Want | null>(null)
-  const [mounted, setMounted] = useState(false)
-  const [tick, setTick] = useState(0)
-  const seen = useRef({ loaded: false, onScreen: false })
-
-  useEffect(() => {
-    const connection = (
-      navigator as { connection?: { saveData?: boolean; effectiveType?: string } }
-    ).connection
-    const computeWant = (reducedMotion: boolean): Want =>
-      filmMayAutoplay({
-        reducedMotion,
-        saveData: connection?.saveData === true,
-        effectiveType: connection?.effectiveType,
-        webdriver: navigator.webdriver === true,
-      })
-        ? 'play'
-        : 'pause'
-    setWant(computeWant(isMotionReduced()))
-    return subscribeMotion((reducedMotion) => {
-      setWant(computeWant(reducedMotion))
-    })
-  }, [])
-
-  useEffect(() => {
-    const hero = heroRef.current
-    if (!hero) return
-    const recheck = () => setTick((count) => count + 1)
-    const onLoad = () => {
-      seen.current.loaded = true
-      recheck()
-    }
-    if (document.readyState === 'complete') seen.current.loaded = true
-    else window.addEventListener('load', onLoad, { once: true })
-    const observer = new IntersectionObserver(([entry]) => {
-      seen.current.onScreen = entry?.isIntersecting === true
-      recheck()
-    })
-    observer.observe(hero)
-    document.addEventListener('visibilitychange', recheck)
-    return () => {
-      window.removeEventListener('load', onLoad)
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', recheck)
-    }
-  }, [])
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `tick` is the signal that the page loaded, scrolled or was hidden; the values it stands for live in `seen`.
-  useEffect(() => {
-    const { loaded, onScreen } = seen.current
-    const playing = want === 'play' && loaded && onScreen && document.visibilityState === 'visible'
-    if (playing && !mounted) {
-      setMounted(true)
-      return
-    }
-    const video = videoRef.current
-    if (!video) return
-    if (!playing) {
-      video.pause()
-      return
-    }
-    // Muted is what lets a browser start a film by itself; set as a property, before play().
-    video.muted = true
-    // Promise.resolve: a browser whose play() returns nothing (the class of Sentry VIEWER-N, #432)
-    // would throw on `.catch` here, inside an effect.
-    Promise.resolve(video.play()).catch((error: unknown) => {
-      if ((error as { name?: string } | null)?.name !== 'AbortError') setWant('pause')
-    })
-  }, [want, mounted, tick])
+  const { containerRef: heroRef, videoRef, mounted } = useAutoplayFilm<HTMLElement>()
 
   return (
     <section className="site-hero site-hero--photo site-hero--film" ref={heroRef}>

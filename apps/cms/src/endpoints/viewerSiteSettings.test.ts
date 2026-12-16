@@ -28,7 +28,7 @@ describe('readViewerSiteSettings', () => {
 
     const first: ViewerSiteSettingsResult = await readViewerSiteSettings(payload, { req })
     expect(first).toEqual({ settings: { companyName: 'First' }, degraded: false })
-    expect(findGlobal).toHaveBeenCalledWith({ slug: 'site-settings', depth: 0, req })
+    expect(findGlobal).toHaveBeenCalledWith({ slug: 'site-settings', depth: 0 })
 
     vi.advanceTimersByTime(59_999)
     const warm = await readViewerSiteSettings(payload, { req })
@@ -39,6 +39,38 @@ describe('readViewerSiteSettings', () => {
     const refreshed = await readViewerSiteSettings(payload, { req })
     expect(refreshed).toEqual({ settings: { companyName: 'Second' }, degraded: false })
     expect(findGlobal).toHaveBeenCalledTimes(2)
+  })
+
+  it('spoils every coalesced kept render when a shared in-flight D1 read fails', async () => {
+    const reportSpy = vi.spyOn(reportCaughtModule, 'reportCaught').mockResolvedValue(undefined)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let rejectRead: (err: Error) => void = () => {}
+    const findGlobal = vi.fn(
+      () =>
+        new Promise<Record<string, unknown>>((_resolve, reject) => {
+          rejectRead = reject
+        }),
+    )
+    const payload = { findGlobal } as unknown as Payload
+
+    const renderA = { spoiled: false }
+    const renderB = { spoiled: false }
+    const pA = keptRenders().run(renderA, () =>
+      readViewerSiteSettings(payload, { fresh: true, contentVersion: 'v7' }),
+    )
+    const pB = keptRenders().run(renderB, () =>
+      readViewerSiteSettings(payload, { fresh: true, contentVersion: 'v7' }),
+    )
+    expect(findGlobal).toHaveBeenCalledTimes(1)
+
+    rejectRead(new Error('D1_ERROR'))
+    const [resA, resB] = await Promise.all([pA, pB])
+    expect(resA).toEqual({ settings: {}, degraded: true })
+    expect(resB).toEqual({ settings: {}, degraded: true })
+    expect(renderA.spoiled).toBe(true)
+    expect(renderB.spoiled).toBe(true)
+    expect(reportSpy).toHaveBeenCalledTimes(1)
+    expect(errorSpy).toHaveBeenCalledTimes(1)
   })
 
   it('handles non-object responses safely without throwing', async () => {

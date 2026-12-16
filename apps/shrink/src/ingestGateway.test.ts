@@ -183,9 +183,21 @@ describe('index.ts answers the Container through IngestGateway', () => {
     }
   })
 
-  it('binds R2_INGEST to the ingest bucket', () => {
+  it('binds R2_INGEST to the ingest bucket and omits unused R2_INGEST_BUCKET var', () => {
     expect(wrangler).toMatch(
       /"binding":\s*"R2_INGEST",\s*"bucket_name":\s*"run-apparel-viewer-ingest"/,
     )
+    expect(wrangler).not.toMatch(/\bR2_INGEST_BUCKET\b/)
+  })
+
+  it('omits aws4fetch from apps/shrink/container/package.json', () => {
+    const containerPkg = JSON.parse(
+      readFileSync(join(HERE, '..', 'container', 'package.json'), 'utf8'),
+    ) as {
+      dependencies?: Record<string, string>
+      devDependencies?: Record<string, string>
+    }
+    expect(containerPkg.dependencies?.aws4fetch).toBeUndefined()
+    expect(containerPkg.devDependencies?.aws4fetch).toBeUndefined()
   })
 })

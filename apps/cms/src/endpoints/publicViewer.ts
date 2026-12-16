@@ -3,12 +3,73 @@ import { normalizeSlug } from '@run-apparel/shared'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import type { Endpoint, PayloadRequest } from 'payload'
 import { drawingToKeep } from '../../pageCache.mjs'
+import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
 import { withViewerCors } from '../../publicCors.mjs'
 import { errorStatus, reportServerErrors } from '../lib/reportServerError'
 import { buildViewerResponse } from './projectViewer'
-import { pickRelated, publishedCards } from './relatedGarments'
-import { readViewerCache, viewerCacheKey, writeViewerCache } from './viewerCache'
-import { readViewerSiteSettings } from './viewerSiteSettings'
+import { contentVersionFromCopyKey, pickRelated, publishedCards } from './relatedGarments'
+import {
+  readViewerCache,
+  readViewerNotFoundCache,
+  viewerCacheKey,
+  viewerNotFoundCacheKey,
+  writeViewerCache,
+  writeViewerNotFoundCache,
+} from './viewerCache'
+import { __clearViewerSiteSettingsCache, readViewerSiteSettings } from './viewerSiteSettings'
+
+/** Tests only: forget the kept site-settings entry and any in-flight reads. */
+export const __clearSiteSettingsCache = __clearViewerSiteSettingsCache
+
+/**
+ * Explicit D1 column projection for `/api/public/viewer/*` covering only the fields read by
+ * `buildViewerResponse` in `projectViewer.ts` and `isAddressableColourway` in `colourwayAccess.ts`.
+ * Excludes internal/unused fields (`fileColours`, `fileColourDetails`, `variantsVerified`,
+ * `catalogueUrl`, `rawUploads`, `colourways.note`) while keeping 200 JSON output byte-for-byte
+ * identical.
+ */
+export const VIEWER_PRODUCT_SELECT = {
+  productCode: true,
+  slug: true,
+  productName: true,
+  category: true,
+  variantMode: true,
+  glbAsset: true,
+  modelComingSoon: true,
+  posterFallback: true,
+  fabricComposition: true,
+  gsm: true,
+  performanceFeatures: {
+    feature: true,
+  },
+  garmentFit: true,
+  shortDescription: true,
+  garmentType: true,
+  customisationIntro: true,
+  customisationSteps: {
+    number: true,
+    title: true,
+    body: true,
+  },
+  frontCameraOrbit: true,
+  backCameraOrbit: true,
+  sideCameraOrbit: true,
+  cameraTarget: true,
+  defaultFieldOfView: true,
+  retiredMessage: true,
+  colourways: {
+    variantId: true,
+    displayName: true,
+    slug: true,
+    posterPreview: true,
+    renderImage: true,
+    renderScreen: true,
+    glbAsset: true,
+    altText: true,
+    hexSwatch: true,
+    active: true,
+  },
+} as const
 
 /**
  * GET /api/public/viewer/:productSlug/:colourSlug
@@ -159,9 +220,17 @@ const buildHandler =
      * memory could predate the save that version names, and would then outlive it everywhere.
      */
     const keeping = drawingToKeep()
+    const contentVersion = contentVersionFromCopyKey(req.headers?.get?.(COPY_KEY_HEADER))
     const cached = keeping ? null : readViewerCache(cacheKey)
     if (cached) {
       return Response.json(cached, { headers: successHeaders() })
+    }
+
+    const notFoundKey = viewerNotFoundCacheKey(origin, productSlug, colourSlug, contentVersion)
+    const canUseNotFoundCache = !keeping || contentVersion !== null
+    const cachedNotFound = canUseNotFoundCache ? readViewerNotFoundCache(notFoundKey) : null
+    if (cachedNotFound !== null) {
+      return notFound(cachedNotFound)
     }
 
     /*
@@ -170,16 +239,17 @@ const buildHandler =
      * beside the visitor (`cf-placement: local-ISB`) and the database is in ENAM, ~0.4 s away,
      * and an answer made about ten trips there ONE AFTER ANOTHER: the garment's count, the
      * garment, its pictures, its CLO files, then the settings beside the list's count, the
-     * list, its pictures and its CLO files. Three changes, none of which alters a byte of the
+     * list, its pictures and its CLO files. Four changes, none of which alters a byte of the
      * answer (publicViewer.test.ts proves that and counts the trips):
      * - `pagination: false`: Payload otherwise runs a COUNT before the read (drizzle
      *   `findMany`), and nothing here reads totalDocs or a page number;
      * - `joins: false`: the `rawUploads` join (the 3D file tab's "Your CLO files") is a
      *   subquery plus a fetch of those uploads, and neither projectViewer.ts nor
      *   projectPublic.ts reads it;
-     * - the settings and the list start WITH the garment instead of after it. Both are kept a
-     *   minute per isolate (keyed by content version during kept draws), so a warm isolate spends
-     *   zero D1 queries on them for misses and 404s.
+     * - `select: VIEWER_PRODUCT_SELECT`: projects only the columns read by projectViewer.ts;
+     * - the settings and the list start WITH the garment instead of after it, both kept for
+     *   60 s per isolate keyed by contentVersion, and omitting the shared mutable `req`
+     *   (same concurrency pattern as endpoints/events.ts).
      */
     const [products, settingsResult, cards] = await Promise.all([
       req.payload.find({
@@ -191,18 +261,20 @@ const buildHandler =
         depth: 1,
         pagination: false,
         joins: false,
-        req,
+        select: VIEWER_PRODUCT_SELECT,
       }),
       // ⚠️ ONE global now, not two (`build-process` is retired — see buildViewerResponse).
       // Cached per isolate for 60 s and degraded to defaults on D1 errors (viewerSiteSettings.ts).
-      readViewerSiteSettings(req.payload, { fresh: keeping, req }),
+      readViewerSiteSettings(req.payload, { fresh: keeping, contentVersion }),
       // The other garments for "More from <category>" (polish S6): relatedGarments.ts says
       // why they travel in this answer, and keeps them a minute per isolate.
-      publishedCards(req.payload, { fresh: keeping, req }),
+      publishedCards(req.payload, { fresh: keeping, contentVersion }),
     ])
     const product = products.docs[0]
     if (!product) {
-      return notFound('This product reference is not currently available.')
+      const message = 'This product reference is not currently available.'
+      if (canUseNotFoundCache) writeViewerNotFoundCache(notFoundKey, message)
+      return notFound(message)
     }
 
     // Colours arrive with the product (inline array, populated at depth 1), so
@@ -222,13 +294,15 @@ const buildHandler =
       { richTextToHtml },
     )
     if (!body) {
-      return notFound('This product reference is not currently available.')
+      const message = 'This product reference is not currently available.'
+      if (canUseNotFoundCache) writeViewerNotFoundCache(notFoundKey, message)
+      return notFound(message)
     }
     body.related = pickRelated(cards, body.product.slug, body.product.category)
 
-    // Only a healthy, successful projection is stored. A 404 or a degraded site-settings read
-    // stays a bad request rather than becoming a bad minute — the same rule src/lib/content.ts
-    // follows.
+    // Only a healthy, successful projection enters the 60s positive cache; verified 404s above use
+    // the separate bounded 30s negative tier, and degraded site-settings reads or thrown D1 errors
+    // are never cached (same rule src/lib/content.ts follows).
     if (!settingsResult.degraded) {
       writeViewerCache(cacheKey, body)
     }

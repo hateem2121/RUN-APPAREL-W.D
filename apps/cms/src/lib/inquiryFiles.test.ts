@@ -222,4 +222,40 @@ describe('checkFiles reads only the ends of each file', () => {
       reason: 'type',
     })
   })
+
+  it('sniffs an extensionless .docx whose Central Directory exceeds 1 KB without reading the whole file', async () => {
+    // Simulate a 200 KB .docx where `word/document.xml` appears 4 KB before EOF (outside the
+    // 1,024-byte PDF tail, inside the bounded 64 KB ZIP tail window).
+    const docx = new Uint8Array(200 * 1024)
+    docx.set(ZIP, 0)
+    docx.set(bytes('word/document.xml'), docx.length - 4096)
+    const check = await checkFiles([new WholeReadForbidden([docx], 'My cv')])
+    expect(check).toMatchObject({
+      ok: true,
+      files: [
+        {
+          name: 'My cv.docx',
+          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          size: docx.length,
+        },
+      ],
+    })
+  })
+
+  it('keeps refusing extensionless non-Word ZIPs (.xlsx/.pptx/.key/generic) larger than 1 KB', async () => {
+    for (const [label, marker] of [
+      ['xlsx', 'xl/workbook.xml'],
+      ['pptx', 'ppt/presentation.xml'],
+      ['key', 'Index/Document.iwa'],
+      ['generic zip', 'notes/readme.txt'],
+    ] as const) {
+      const archive = new Uint8Array(8 * 1024)
+      archive.set(ZIP, 0)
+      archive.set(bytes(marker), archive.length - 4096)
+      expect(await checkFiles([new WholeReadForbidden([archive], 'My cv')]), label).toMatchObject({
+        ok: false,
+        reason: 'type',
+      })
+    }
+  })
 })

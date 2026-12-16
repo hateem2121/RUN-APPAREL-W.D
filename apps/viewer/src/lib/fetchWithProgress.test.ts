@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DownloadStalledError, fetchFailureReason, fetchWithProgress } from './fetchWithProgress'
+import {
+  DownloadStalledError,
+  fetchFailureReason,
+  fetchWithProgress,
+  ModelFetchError,
+} from './fetchWithProgress'
 
 /**
  * The only route to the megabyte counts the readout promises.
@@ -10,6 +15,30 @@ import { DownloadStalledError, fetchFailureReason, fetchWithProgress } from './f
  * GLB with the environment HDR. Verified against @google/model-viewer 4.3.1.
  * So the app fetches the file itself and counts what arrives.
  */
+
+const makeGlbBytes = (totalBytes: number): Uint8Array => {
+  const bytes = new Uint8Array(totalBytes)
+  bytes[0] = 0x67 // 'g'
+  bytes[1] = 0x6c // 'l'
+  bytes[2] = 0x54 // 'T'
+  bytes[3] = 0x46 // 'F'
+  const view = new DataView(bytes.buffer)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, totalBytes, true)
+  return bytes
+}
+
+const splitGlbBytes = (sizes: number[]): Uint8Array[] => {
+  const total = sizes.reduce((sum, n) => sum + n, 0)
+  const full = makeGlbBytes(total)
+  const chunks: Uint8Array[] = []
+  let offset = 0
+  for (const size of sizes) {
+    chunks.push(full.slice(offset, offset + size))
+    offset += size
+  }
+  return chunks
+}
 
 const streamOf = (chunks: Uint8Array[]): ReadableStream<Uint8Array> =>
   new ReadableStream({
@@ -50,7 +79,7 @@ afterEach(() => {
 describe('fetchWithProgress', () => {
   it('reports CUMULATIVE bytes as each chunk arrives', async () => {
     stubFetch({
-      chunks: [new Uint8Array(100), new Uint8Array(50), new Uint8Array(25)],
+      chunks: splitGlbBytes([100, 50, 25]),
       contentLength: '175',
     })
     const seen: number[] = []
@@ -61,30 +90,33 @@ describe('fetchWithProgress', () => {
   })
 
   it('reads the total from content-length', async () => {
-    stubFetch({ chunks: [new Uint8Array(10)], contentLength: '28271780' })
+    stubFetch({ chunks: [makeGlbBytes(256)], contentLength: '256' })
     const seen: number[] = []
     await fetchWithProgress('https://media.example/x.glb', (p) => seen.push(p.total))
-    // The real N001 GLB, as media.wear-run.help sent it with no content-encoding, which made
-    // the count truthful. It gzips models since (polish F12; the block below).
-    expect(seen).toEqual([28_271_780])
+    expect(seen).toEqual([256])
   })
 
   it('reports a total of 0 when the server sends no content-length', async () => {
     // Not a crash case — a "we cannot promise a percentage" case. The formatters
     // turn total 0 into a null percent and a null ETA rather than Infinity.
-    stubFetch({ chunks: [new Uint8Array(10)], contentLength: null })
+    stubFetch({ chunks: [makeGlbBytes(16)], contentLength: null })
     const seen: number[] = []
     await fetchWithProgress('https://media.example/x.glb', (p) => seen.push(p.total))
     expect(seen).toEqual([0])
   })
 
   it('resolves to a blob carrying every byte, in order', async () => {
-    const a = new Uint8Array([1, 2, 3])
-    const b = new Uint8Array([4, 5])
-    stubFetch({ chunks: [a, b], contentLength: '5' })
+    const full = makeGlbBytes(16)
+    full[12] = 1
+    full[13] = 2
+    full[14] = 3
+    full[15] = 4
+    const a = full.slice(0, 7)
+    const b = full.slice(7)
+    stubFetch({ chunks: [a, b], contentLength: '16' })
     const blob = await fetchWithProgress('https://media.example/x.glb', () => {})
-    expect(blob.size).toBe(5)
-    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4, 5]))
+    expect(blob.size).toBe(16)
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(full)
   })
 
   it('rejects on a non-OK response so the caller can fall back', async () => {
@@ -111,31 +143,31 @@ describe('the total when the host compresses the model (polish F12)', () => {
   }
 
   it('takes the size in the garment data when no content-length comes (production)', async () => {
-    stubFetch({ chunks: [new Uint8Array(10)], contentLength: null, contentEncoding: 'gzip' })
+    stubFetch({ chunks: [makeGlbBytes(16)], contentLength: null, contentEncoding: 'gzip' })
     expect(await totals(3_839_756)).toEqual([3_839_756])
   })
 
   it('ignores a content-length beside a content-encoding: it counts the compressed bytes', async () => {
-    stubFetch({ chunks: [new Uint8Array(10)], contentLength: '2900000', contentEncoding: 'gzip' })
+    stubFetch({ chunks: [makeGlbBytes(16)], contentLength: '2900000', contentEncoding: 'gzip' })
     expect(await totals(3_839_756)).toEqual([3_839_756])
-    stubFetch({ chunks: [new Uint8Array(10)], contentLength: '2900000', contentEncoding: 'gzip' })
+    stubFetch({ chunks: [makeGlbBytes(16)], contentLength: '2900000', contentEncoding: 'gzip' })
     expect(await totals(null), 'a compressed length became the total').toEqual([0])
   })
 
   it('still trusts the header when nothing is encoded, the exact transfer size', async () => {
-    stubFetch({ chunks: [new Uint8Array(10)], contentLength: '28271780', contentEncoding: null })
-    expect(await totals(5)).toEqual([28_271_780])
+    stubFetch({ chunks: [makeGlbBytes(256)], contentLength: '256', contentEncoding: null })
+    expect(await totals(5)).toEqual([256])
     stubFetch({
-      chunks: [new Uint8Array(10)],
-      contentLength: '28271780',
+      chunks: [makeGlbBytes(256)],
+      contentLength: '256',
       contentEncoding: 'identity',
     })
-    expect(await totals(5)).toEqual([28_271_780])
+    expect(await totals(5)).toEqual([256])
   })
 
   it('drops a size the bytes outgrow, rather than read 100% and "preparing" mid-download', async () => {
     stubFetch({
-      chunks: [new Uint8Array(60), new Uint8Array(60)],
+      chunks: splitGlbBytes([60, 60]),
       contentLength: null,
       contentEncoding: 'gzip',
     })
@@ -149,7 +181,7 @@ describe('the total when the host compresses the model (polish F12)', () => {
 
   it('refuses a size that is not a positive number', async () => {
     for (const bad of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, undefined]) {
-      stubFetch({ chunks: [new Uint8Array(10)], contentLength: null, contentEncoding: 'gzip' })
+      stubFetch({ chunks: [makeGlbBytes(16)], contentLength: null, contentEncoding: 'gzip' })
       expect(await totals(bad), String(bad)).toEqual([0])
     }
   })
@@ -182,17 +214,126 @@ describe('a model URL that answers with an HTML page', () => {
     // The check must be narrow. A GLB served as model/gltf-binary, as
     // application/octet-stream, or with no type at all must all still load — the
     // live environment map already ships with an EMPTY content-type.
+    const validGlb = makeGlbBytes(16)
     for (const type of ['model/gltf-binary', 'application/octet-stream', '']) {
-      const headers: Record<string, string> = { 'content-length': '4' }
+      const headers: Record<string, string> = { 'content-length': String(validGlb.byteLength) }
       if (type) headers['content-type'] = type
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(new Uint8Array([0x67, 0x6c, 0x54, 0x46]), { status: 200, headers }),
+        new Response(validGlb as BlobPart, { status: 200, headers }),
       )
       await expect(
         fetchWithProgress('https://media.example/x.glb', () => {}),
         `a model served as "${type || '(none)'}" was refused`,
       ).resolves.toBeInstanceOf(Blob)
     }
+  })
+})
+
+describe('GLB payload integrity validation', () => {
+  const URL_ = 'https://media.example/x.glb'
+
+  it('rejects a 0-byte streamed response with reason "empty body"', async () => {
+    stubFetch({ chunks: [], contentLength: null })
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('empty body')
+  })
+
+  it('rejects a 0-byte !body fallback response with reason "empty body"', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        body: null,
+        blob: async () => new Blob([]),
+      })),
+    )
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('empty body')
+  })
+
+  it('rejects a Content-Length shortfall on the streamed path with reason "truncated body"', async () => {
+    stubFetch({ chunks: [makeGlbBytes(32)], contentLength: '64' })
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('truncated body')
+  })
+
+  it('rejects a Content-Length shortfall on the !body fallback path with reason "truncated body"', async () => {
+    const partial = makeGlbBytes(32)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => (name.toLowerCase() === 'content-length' ? '64' : null),
+        },
+        body: null,
+        blob: async () => new Blob([partial as BlobPart]),
+      })),
+    )
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('truncated body')
+  })
+
+  it('rejects sub-12-byte payloads with reason "invalid glb"', async () => {
+    stubFetch({ chunks: [new Uint8Array([0x67, 0x6c, 0x54, 0x46])], contentLength: '4' })
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('invalid glb')
+  })
+
+  it('rejects bad GLB magic bytes with reason "invalid glb"', async () => {
+    const bad = makeGlbBytes(32)
+    bad[0] = 0x00
+    stubFetch({ chunks: [bad], contentLength: '32' })
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('invalid glb')
+  })
+
+  it('rejects non-2 GLB version bytes with reason "invalid glb"', async () => {
+    const bad = makeGlbBytes(32)
+    new DataView(bad.buffer).setUint32(4, 1, true)
+    stubFetch({ chunks: [bad], contentLength: '32' })
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('invalid glb')
+  })
+
+  it('rejects a GLB header length mismatch with reason "invalid glb"', async () => {
+    const bad = makeGlbBytes(32)
+    new DataView(bad.buffer).setUint32(8, 64, true)
+    stubFetch({ chunks: [bad], contentLength: '32' })
+    const error = await fetchWithProgress(URL_, () => {}).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ModelFetchError)
+    expect(fetchFailureReason(error)).toBe('invalid glb')
+  })
+
+  it('validates and accepts a valid GLB 2.0 payload on the !body fallback path', async () => {
+    const valid = makeGlbBytes(32)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => (name.toLowerCase() === 'content-length' ? '32' : null),
+        },
+        body: null,
+        blob: async () => new Blob([valid as BlobPart]),
+      })),
+    )
+    const seen: Array<{ loaded: number; total: number }> = []
+    const blob = await fetchWithProgress(URL_, (p) => seen.push(p))
+    expect(blob).toBeInstanceOf(Blob)
+    expect(blob.size).toBe(32)
+    expect(seen).toEqual([{ loaded: 32, total: 32 }])
   })
 })
 
@@ -260,9 +401,10 @@ describe('a download that stops sending (issue #41)', () => {
   })
 
   it('does not stall a slow download that keeps moving', async () => {
-    // One byte every 11 s against a 12 s window: slower than any real phone, and never a stall. A total
+    // Two bytes every 11 s against a 12 s window: slower than any real phone, and never a stall. A total
     // timeout would have killed this; a no-progress window must not.
     vi.useFakeTimers()
+    const chunks = splitGlbBytes([2, 2, 2, 2, 2, 2])
     let sent = 0
     vi.stubGlobal(
       'fetch',
@@ -274,8 +416,9 @@ describe('a download that stops sending (issue #41)', () => {
           pull(controller) {
             return new Promise<void>((resolve) =>
               setTimeout(() => {
-                if (sent++ === 6) controller.close()
-                else controller.enqueue(new Uint8Array(1))
+                const chunk = chunks[sent++]
+                if (!chunk) controller.close()
+                else controller.enqueue(chunk)
                 resolve()
               }, 11_000),
             )
@@ -403,29 +546,33 @@ describe('throttled progress callbacks (progressIntervalMs)', () => {
     vi.unstubAllGlobals()
   })
 
-  const timedStream = (steps: Array<{ delayMs: number; size: number }>) =>
-    new ReadableStream<Uint8Array>({
+  const timedStream = (steps: Array<{ delayMs: number; size: number }>) => {
+    const chunks = splitGlbBytes(steps.map((s) => s.size))
+    return new ReadableStream<Uint8Array>({
       start(controller) {
         let index = 0
         const pushNext = () => {
-          const step = steps[index++]
-          if (!step) {
+          const step = steps[index]
+          const chunk = chunks[index]
+          index += 1
+          if (!step || !chunk) {
             controller.close()
             return
           }
           if (step.delayMs === 0) {
-            controller.enqueue(new Uint8Array(step.size))
+            controller.enqueue(chunk)
             pushNext()
             return
           }
           setTimeout(() => {
-            controller.enqueue(new Uint8Array(step.size))
+            controller.enqueue(chunk)
             pushNext()
           }, step.delayMs)
         }
         pushNext()
       },
     })
+  }
 
   it('emits on the first chunk, throttles intermediate chunks, and flushes the final count', async () => {
     vi.useFakeTimers()
@@ -467,7 +614,7 @@ describe('throttled progress callbacks (progressIntervalMs)', () => {
 
   it('does not duplicate the final progress callback when the last chunk was already emitted', async () => {
     vi.useFakeTimers()
-    stubFetch({ chunks: [new Uint8Array(100)], contentLength: '100' })
+    stubFetch({ chunks: [makeGlbBytes(100)], contentLength: '100' })
     const seen: Array<{ loaded: number; total: number }> = []
     await fetchWithProgress('https://media.example/x.glb', (p) => seen.push(p), undefined, {
       progressIntervalMs: 100,
@@ -510,6 +657,7 @@ describe('throttled progress callbacks (progressIntervalMs)', () => {
 
   it('still resets the stall watchdog on every chunk while onProgress is throttled', async () => {
     vi.useFakeTimers()
+    const chunks = splitGlbBytes([10, 10, 10, 10])
     let sent = 0
     vi.stubGlobal(
       'fetch',
@@ -521,8 +669,9 @@ describe('throttled progress callbacks (progressIntervalMs)', () => {
           pull(controller) {
             return new Promise<void>((resolve) =>
               setTimeout(() => {
-                if (sent++ === 4) controller.close()
-                else controller.enqueue(new Uint8Array(10))
+                const chunk = chunks[sent++]
+                if (!chunk) controller.close()
+                else controller.enqueue(chunk)
                 resolve()
               }, 11_000),
             )
