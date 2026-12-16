@@ -101,6 +101,143 @@ test.describe('the glossary', () => {
     await expect(page.locator('#dope-dyeing')).toBeInViewport()
   })
 
+  test('filtering /glossary retargets active letter links and disables unmatched letters', async ({
+    page,
+    browserName,
+  }) => {
+    const forwardTab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+    await page.goto('/glossary')
+    await scriptsHaveRun(page)
+
+    const box = page.getByLabel('Filter terms')
+    const letterC = page.locator('.glossary-letters__row [data-glossary-letter-link="C"]')
+    const letterA = page.locator('.glossary-letters__row [data-glossary-letter-link="A"]')
+    const allLetterLinks = page.locator('.glossary-letters__row [data-glossary-letter-link]')
+    const activeLetterLinks = page.locator('.glossary-letters__row a[href]')
+
+    const initialCount = await allLetterLinks.count()
+    expect(initialCount).toBeGreaterThan(10)
+    await expect(letterC).toHaveAttribute('href', '#cotton')
+    await expect(letterA).toHaveAttribute('href', /^#.+/)
+
+    // Filter for GSM: C must retarget from hidden #cotton to visible #compression-fit,
+    // and every active letter link must point to a visible matching term.
+    await box.fill('GSM')
+    await expect(letterC).toHaveAttribute('href', '#compression-fit')
+    await expect(letterC).not.toHaveAttribute('aria-hidden', 'true')
+    await expect(letterA).not.toHaveAttribute('href')
+    await expect(letterA).toHaveAttribute('aria-hidden', 'true')
+
+    const gsmTargets = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll<HTMLAnchorElement>('.glossary-letters__row a[href]'),
+      ).map((link) => {
+        const id = (link.getAttribute('href') ?? '').slice(1)
+        const target = id ? document.getElementById(id) : null
+        return {
+          letter: link.dataset.glossaryLetterLink ?? '',
+          id,
+          visible: Boolean(target && !target.hidden),
+        }
+      }),
+    )
+    expect(gsmTargets.length).toBeGreaterThan(0)
+    expect(gsmTargets.length).toBeLessThan(initialCount)
+    for (const entry of gsmTargets) {
+      expect(entry.visible, `letter ${entry.letter} pointed to hidden #${entry.id}`).toBe(true)
+    }
+
+    // Tabbing from the first active letter link must skip disabled letters (like A).
+    await activeLetterLinks.first().focus()
+    const tabbedLetters: string[] = []
+    for (let step = 0; step < gsmTargets.length; step += 1) {
+      const current = await page.evaluate(() => {
+        const el = document.activeElement
+        return el instanceof HTMLElement ? (el.dataset.glossaryLetterLink ?? null) : null
+      })
+      if (current) tabbedLetters.push(current)
+      await page.keyboard.press(forwardTab)
+    }
+    expect(tabbedLetters).not.toContain('A')
+    expect(tabbedLetters).toContain('C')
+
+    // Clicking retargeted C jumps to #compression-fit.
+    await letterC.click()
+    await expect(page).toHaveURL(/#compression-fit$/)
+    await expect(page.locator('#compression-fit')).toBeInViewport()
+
+    // Zero-match query disables every letter link.
+    await box.fill('zzzznonexistent')
+    await expect(activeLetterLinks).toHaveCount(0)
+    const hiddenCount = await page
+      .locator('.glossary-letters__row [data-glossary-letter-link][aria-hidden="true"]')
+      .count()
+    expect(hiddenCount).toBe(initialCount)
+
+    // Clearing the input restores all letter links and their original targets.
+    await box.fill('')
+    await expect(activeLetterLinks).toHaveCount(initialCount)
+    await expect(letterC).toHaveAttribute('href', '#cotton')
+    await expect(letterA).toHaveAttribute('href', /^#.+/)
+    await expect(letterA).not.toHaveAttribute('aria-hidden', 'true')
+  })
+
+  test('filtering /ru/glossary syncs Cyrillic letter links with visible matches', async ({
+    page,
+  }) => {
+    await page.goto('/ru/glossary')
+    await scriptsHaveRun(page)
+
+    const box = page.getByLabel('Найти термин')
+    const letterS = page.locator('.glossary-letters__row [data-glossary-letter-link="С"]')
+    const letterK = page.locator('.glossary-letters__row [data-glossary-letter-link="К"]')
+    const allLetterLinks = page.locator('.glossary-letters__row [data-glossary-letter-link]')
+    const activeLetterLinks = page.locator('.glossary-letters__row a[href]')
+
+    const initialCount = await allLetterLinks.count()
+    expect(initialCount).toBeGreaterThan(10)
+    await expect(letterS).toHaveAttribute('href', '#mesh')
+    await expect(letterK).toHaveAttribute('href', /^#.+/)
+
+    // Filter with a Cyrillic query: С retargets from hidden #mesh to visible #sublimation,
+    // unmatched letters lose href and gain aria-hidden="true".
+    await box.fill('печать')
+    await expect(letterS).toHaveAttribute('href', '#sublimation')
+    await expect(letterS).not.toHaveAttribute('aria-hidden', 'true')
+    await expect(letterK).not.toHaveAttribute('href')
+    await expect(letterK).toHaveAttribute('aria-hidden', 'true')
+
+    const ruTargets = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll<HTMLAnchorElement>('.glossary-letters__row a[href]'),
+      ).map((link) => {
+        const id = (link.getAttribute('href') ?? '').slice(1)
+        const target = id ? document.getElementById(id) : null
+        return {
+          letter: link.dataset.glossaryLetterLink ?? '',
+          id,
+          visible: Boolean(target && !target.hidden),
+        }
+      }),
+    )
+    expect(ruTargets.length).toBeGreaterThan(0)
+    expect(ruTargets.length).toBeLessThan(initialCount)
+    for (const entry of ruTargets) {
+      expect(entry.visible, `letter ${entry.letter} pointed to hidden #${entry.id}`).toBe(true)
+    }
+
+    // Zero-match query disables all letter links.
+    await box.fill('яяянесуществующий')
+    await expect(activeLetterLinks).toHaveCount(0)
+
+    // Clearing the input restores every Cyrillic letter link.
+    await box.fill('')
+    await expect(activeLetterLinks).toHaveCount(initialCount)
+    await expect(letterS).toHaveAttribute('href', '#mesh')
+    await expect(letterK).toHaveAttribute('href', /^#.+/)
+    await expect(letterK).not.toHaveAttribute('aria-hidden', 'true')
+  })
+
   for (const path of ['/glossary', '/ru/glossary'] as const) {
     for (const viewport of [
       { width: 1280, height: 800, sticky: true },

@@ -29,7 +29,7 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 describe('what the warm-up asks for', () => {
   const targets = warmTargets(SITEMAP)
 
-  it('every website page in the sitemap, and the three kept files', () => {
+  it('every website page in the sitemap, and the kept files', () => {
     expect(targets.pages).toEqual([
       'https://wear-run.com/',
       'https://wear-run.com/products',
@@ -37,6 +37,9 @@ describe('what the warm-up asks for', () => {
       'https://wear-run.com/privacy',
       'https://wear-run.com/llms.txt',
       'https://wear-run.com/robots.txt',
+      'https://wear-run.com/llms-full.txt',
+      'https://wear-run.com/journal/rss.xml',
+      'https://wear-run.com/guides/what-sportswear-buyers-ask/buyer-questions.csv',
     ])
   })
 
@@ -98,6 +101,9 @@ describe('what the warm-up asks for', () => {
       'https://wear-run.com/ru/guides/garment-printing-methods',
       'https://wear-run.com/llms.txt',
       'https://wear-run.com/robots.txt',
+      'https://wear-run.com/llms-full.txt',
+      'https://wear-run.com/journal/rss.xml',
+      'https://wear-run.com/guides/what-sportswear-buyers-ask/buyer-questions.csv',
     ])
   })
 
@@ -116,7 +122,15 @@ describe('what the warm-up asks for', () => {
 describe('the tap data the warm-up asks for', () => {
   it('a settled tap and a hover per static page; a dynamic route and a kept file are skipped', async () => {
     const targets = await warmTapTargets(
-      ['/', '/products', '/journal/x', '/llms.txt'],
+      [
+        '/',
+        '/products',
+        '/journal/x',
+        '/llms.txt',
+        '/llms-full.txt',
+        '/journal/rss.xml',
+        '/guides/what-sportswear-buyers-ask/buyer-questions.csv',
+      ],
       'https://wear-run.com',
     )
     expect(targets.map(({ url }) => new URL(url).pathname)).toEqual([
