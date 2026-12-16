@@ -8,7 +8,7 @@ import {
   rawUploadKey,
 } from '@run-apparel/shared'
 import { APIError, type CollectionConfig } from 'payload'
-import { isAdminOrEditor, isAdminPerson } from '../access/roles'
+import { isAdminFieldLevel, isAdminOrEditor, isAdminPerson } from '../access/roles'
 import { checkRawUpload } from './rawRules'
 import { EXPIRED_UPLOAD_REPORT, retryBoxVisible, retryDecision } from './rawUploadRetry'
 
@@ -410,6 +410,12 @@ export const RawUploads: CollectionConfig = {
       name: 'status',
       type: 'select',
       defaultValue: 'queued',
+      // Only admins (including the shrink robot API key) may set or overwrite job state.
+      // Editors keep read access so the product drawer still shows status and reports.
+      access: {
+        create: isAdminFieldLevel,
+        update: isAdminFieldLevel,
+      },
       options: [
         { label: 'Queued', value: 'queued' },
         { label: 'Processing', value: 'processing' },
@@ -451,6 +457,12 @@ export const RawUploads: CollectionConfig = {
       name: 'resultGlb',
       type: 'upload',
       relationTo: 'media',
+      // Guarded server-side: admin.readOnly is UI-only, and allowing editors to PATCH
+      // resultGlb would let them point retireSupersededResult at another Media record.
+      access: {
+        create: isAdminFieldLevel,
+        update: isAdminFieldLevel,
+      },
       admin: {
         readOnly: true,
         description:
@@ -460,6 +472,10 @@ export const RawUploads: CollectionConfig = {
     {
       name: 'report',
       type: 'textarea',
+      access: {
+        create: isAdminFieldLevel,
+        update: isAdminFieldLevel,
+      },
       admin: {
         readOnly: true,
         description:

@@ -14,7 +14,13 @@ import {
   subscribeMotion,
 } from '@run-apparel/shared'
 import { createElement, useCallback, useEffect, useRef, useState } from 'react'
-import { autoLoadAllowed, type ConnectionHint, garmentTouchAction } from '../../lib/liveGarment'
+import {
+  autoLoadAllowed,
+  type ConnectionHint,
+  garmentTouchAction,
+  mergeZoomBounds,
+  type ZoomBounds,
+} from '../../lib/liveGarment'
 import type { LiveModel } from '../../lib/projectPublic'
 import {
   boundingRadius,
@@ -209,7 +215,7 @@ export function LiveGarment({
   const [touchAction, setTouchAction] = useState<'none' | 'pan-y'>('pan-y')
   // Zoom is on only after a click on the garment (owner, 2026-10-17); see the header.
   const [zoom, setZoom] = useState(false)
-  const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
+  const [zoomBounds, setZoomBounds] = useState<ZoomBounds>({ canZoomIn: true, canZoomOut: false })
   const [zoomAnnouncement, setZoomAnnouncement] = useState('')
   const prevZoom = useRef(false)
   const layer = useRef<HTMLDivElement>(null)
@@ -433,7 +439,8 @@ export function LiveGarment({
     const current = mv.getFieldOfView?.()
     if (typeof current !== 'number' || !Number.isFinite(current)) return
     if (current > maxFovRef.current) maxFovRef.current = current
-    setZoomBounds(fieldOfViewBounds(current, { maxDeg: maxFovRef.current }))
+    const nextBounds = fieldOfViewBounds(current, { maxDeg: maxFovRef.current })
+    setZoomBounds((prev) => mergeZoomBounds(prev, nextBounds))
   }, [])
 
   const stepTurn = useCallback((direction: -1 | 1) => {
@@ -454,7 +461,8 @@ export function LiveGarment({
     if (current > maxFovRef.current) maxFovRef.current = current
     const next = stepFieldOfView(current, direction, { maxDeg: maxFovRef.current })
     mv.fieldOfView = next.fieldOfView
-    setZoomBounds(fieldOfViewBounds(next.fovDeg, { maxDeg: maxFovRef.current }))
+    const nextBounds = fieldOfViewBounds(next.fovDeg, { maxDeg: maxFovRef.current })
+    setZoomBounds((prev) => mergeZoomBounds(prev, nextBounds))
     if (reduced.current) mv.jumpCameraToGoal?.()
   }, [])
 
@@ -465,7 +473,8 @@ export function LiveGarment({
     mv.cameraOrbit = model.camera.orbit
     mv.cameraTarget = model.camera.target
     mv.fieldOfView = model.camera.fieldOfView
-    setZoomBounds(fieldOfViewBounds(maxFovRef.current, { maxDeg: maxFovRef.current }))
+    const nextBounds = fieldOfViewBounds(maxFovRef.current, { maxDeg: maxFovRef.current })
+    setZoomBounds((prev) => mergeZoomBounds(prev, nextBounds))
     if (reduced.current) mv.jumpCameraToGoal?.()
   }, [model.camera.fieldOfView, model.camera.orbit, model.camera.target])
 

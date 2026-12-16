@@ -69,8 +69,9 @@ export const filmStillSrcSet = (format: 'avif' | 'webp', name: FilmName = 'tie-d
 /**
  * The factory page's embroidery film (owner, 2026-12-09: "Factory page instead"): it plays in stage
  * 4, "Assembly, Finishing & Customization", in place of the embroidery photo, under the same rules
- * as the /products film (`useFilm` in `ProductsFilm.tsx`). The original is the owner's 4 s,
- * 2160x3840 Embroidery.mp4, scaled to this film's 720x1280 frame and looped by the same script.
+ * as the /products film (`useAutoplayFilm` in `apps/cms/src/components/site/useAutoplayFilm.tsx`).
+ * The original is the owner's 4 s, 2160x3840 Embroidery.mp4, scaled to this film's 720x1280 frame
+ * and looped by the same script.
  */
 export const STAGE_FILM: FilmName = 'embroidery'
 export const STAGE_FILM_SLOT = 'embroidery'

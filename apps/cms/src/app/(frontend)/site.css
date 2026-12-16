@@ -8,6 +8,9 @@
 @import "@run-apparel/ui/fallback-faces.css";
 /* The colour change's layer, shared with the garment pages (2026-10-26), here for the same reason. */
 @import "@run-apparel/ui/dye.css";
+/* IBM Plex Mono @font-face rules, split here so site.css stays under Turbopack's 64 KiB threshold. */
+@import "./site-fonts.css";
+@import "./site-keyframes.css";
 
 /*
  * THE TAPPED LINK TAKES THE UNDERLINE AT ONCE (look B, the owner's yes on 27 Oct after a live
@@ -178,7 +181,17 @@
  *     name and picks the face from those descriptors. So each list names both, full name first.
  *     (WebKit also reaches Liberation Sans through `local("Arial")`, by fontconfig's alias.)
  *
- * Android has neither family and still falls through to its own system font.
+ * Android stand-ins (2026-12-15): PostHog $web_vitals showed 5/69 Android loads failing 0.10 CLS
+ * (p75 0.01246 vs Windows 0.00040 / macOS 0.00031) because Android has neither Arial/Liberation nor
+ * Georgia and fell through to unadjusted Roboto / Noto Serif / Roboto Mono. Measured against the
+ * shipped webfonts in Chromium and Firefox (calibrate-fallback.mjs --android, hmtx advance ratios):
+ *   body     Roboto 400        98.36% (ratio vs Liberation Sans at 98.19%)
+ *   card     Roboto Bold 700   105.11% (ratio vs Liberation Sans Bold at 99.16%)
+ *   display  Roboto Bold 700   139.30% (ratio vs Liberation Sans Bold at 128.24%)
+ *   serif    Noto Serif Italic 77.46% (ratio vs Liberation Serif Italic at 89.40%)
+ *   mono     Roboto Mono 400   99.98% (0.600098em vs IBM Plex Mono 0.600000em)
+ * Every face is `local()` only (0 B over the wire) and sits in site.css, never packages/ui's
+ * fallback-faces.css or tokens.css, keeping apps/viewer under its 18,854 B gzip stylesheet ceiling.
  */
 @font-face {
   font-family: "Instrument Serif Fallback Liberation";
@@ -187,6 +200,54 @@
   size-adjust: 89.4%;
   ascent-override: 110.73%;
   descent-override: 34.67%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Android";
+  src: local("Roboto");
+  size-adjust: 98.36%;
+  ascent-override: 89.26%;
+  descent-override: 21.34%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Card Fallback Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 105.11%;
+  ascent-override: 83.54%;
+  descent-override: 19.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 139.3%;
+  ascent-override: 63.03%;
+  descent-override: 15.08%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 77.46%;
+  ascent-override: 127.8%;
+  descent-override: 40.02%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono Fallback Android";
+  src: local("Roboto Mono");
+  size-adjust: 99.98%;
+  ascent-override: 102.52%;
+  descent-override: 27.51%;
   line-gap-override: 0%;
 }
 
@@ -299,49 +360,7 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/*
- * IBM Plex Mono, the code-style labels' font (polish X5, the owner's Q39; why, and the stand-ins
- * it swaps from: packages/ui/src/tokens.css at `--font-mono`). The website draws it at 400 and 500
- * (measured 2026-10-04: 726 and 36 text runs on nine pages at 390 and 1440px), so only those two
- * are declared, latin only. ⚠️ THE "№" IS IN PLEX MONO'S CYRILLIC FILE, NOT ITS LATIN ONE
- * (fontsource's unicode ranges, 5.3.0), so each weight has a second face for that one character,
- * declared AFTER the latin one: of faces that differ only in `unicode-range`, a browser asks the
- * last one first, and a weight with no "№" face of its own would fall to the next FAMILY, the
- * stand-in, whose font has none (polish F17). `→` and `↗` are in neither file; the stand-in draws
- * them, as it did before.
- */
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-cyrillic-400-normal.woff2")
-    format("woff2");
-  unicode-range: U+2116;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-cyrillic-500-normal.woff2")
-    format("woff2");
-  unicode-range: U+2116;
-}
+/* IBM Plex Mono @font-face rules live in ./site-fonts.css (imported at top of this file). */
 
 /*
  * The three stacks, with each fallback inserted AFTER the real face and BEFORE the
@@ -354,82 +373,25 @@
  * the site defines with @font-face shadows an installed copy; a bare one does not.
  */
 :root {
-  --font-display: "Archivo Variable", "Archivo Display Fallback", system-ui, sans-serif;
-  --font-body: "Archivo Variable", "Archivo Fallback", system-ui, sans-serif;
-  --font-wordmark: "Archivo Variable", "Archivo Card Fallback", system-ui, sans-serif;
+  --font-display:
+    "Archivo Variable", "Archivo Display Fallback", "Archivo Display Fallback Android", system-ui,
+    sans-serif;
+  --font-body:
+    "Archivo Variable", "Archivo Fallback", "Archivo Fallback Android", system-ui, sans-serif;
+  --font-wordmark:
+    "Archivo Variable", "Archivo Card Fallback", "Archivo Card Fallback Android", system-ui,
+    sans-serif;
   --font-serif:
     "Instrument Serif", "Instrument Serif Fallback", "Instrument Serif Fallback Liberation",
-    Georgia, serif;
+    "Instrument Serif Fallback Android", Georgia, serif;
+  --font-mono:
+    "IBM Plex Mono", "IBM Plex Mono Fallback", "IBM Plex Mono Fallback Courier",
+    "IBM Plex Mono Fallback Android", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
 }
 
-/*
- * ⚠️ /products HAS TWO FACES OF ITS OWN — PF-03, 2026-09-11. Not the other pages, and not a change
- * to the shared faces above.
- *
- * The faces above are sized from average advance widths, which suits running text and cannot suit
- * every short headline. For two of the three hero headlines that is harmless: measured in Chromium,
- * WebKit and Firefox at 390, 1350, 1440 and 1680px, "Made to order. Made properly." and
- * "Let’s talk production." break at the same words in these faces as in the real fonts.
- * "Every garment, turnable." does not. In the real fonts it is only 8px wider than its 1052px column
- * (1060px in Chromium and WebKit), and these faces set it 1.7% narrower, so it fits on one line until
- * Archivo arrives and pushes "turnable." onto a second. The live page scored CLS 0.404 at 1350px, and
- * 0.212 at 390px, where the same thing happens one line further down.
- *
- * The values are that headline's own, printed by `apps/cms/scripts/calibrate-fallback.mjs`: the
- * minimax, across engines and widths, of each run's ideal `size-adjust` — 129.77–130.56% for
- * "Every garment, " (its trailing space included, because the page draws that space in this face)
- * and 81.93–81.95% for "turnable.". The overrides are re-derived from the baselines above, as for
- * every face in this file: 68.47 × 128.24 / 130.15 = 67.46 and 16.38 × 128.24 / 130.15 = 16.14;
- * 124.49 × 79.52 / 81.94 = 120.82 and 38.98 × 79.52 / 81.94 = 37.83.
- *
- * The shared faces were NOT moved to fit this headline instead. Section headings, product names and
- * the wordmark use them too, and the 2026-09-08 attempt — one value for all three headlines, 129.24%
- * and 80.32% — still left this one on the wrong number of lines at 1350 and 1440px in Chromium and
- * WebKit when it was measured on 2026-09-11.
- *
- * Scoped through the stacks' custom properties, never a `font-family` declaration, so `.display` and
- * `.serif-accent` resolve it on this element whatever order the stylesheets load in.
- * `src/fallbackMetrics.test.ts` checks the arithmetic, that both faces are reachable, and that the
- * headline is still the string they were sized for; `e2e/fontSwap.spec.ts` checks the result.
- */
-@font-face {
-  font-family: "Archivo Display Fallback Products";
-  src:
-    local("Arial Bold"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Arial");
-  font-weight: 700 900;
-  size-adjust: 130.15%;
-  ascent-override: 67.46%;
-  descent-override: 16.14%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Instrument Serif Fallback Products";
-  src: local("Georgia Italic"), local("Georgia");
-  font-style: italic;
-  size-adjust: 81.94%;
-  ascent-override: 120.82%;
-  descent-override: 37.83%;
-  line-gap-override: 0%;
-}
-
-/*
- * The Linux twin of the face above — see "A MACHINE WITH NO ARIAL AND NO GEORGIA". 92.34% is the
- * minimax of "turnable."'s ideal `size-adjust` in Chromium and Firefox inside CI's Playwright image
- * (`calibrate-fallback.mjs --linux`, 2026-09-11: 92.50–92.93%, worst error 0.66%, most of it
- * Chromium drawing `local()` faces in whole pixels there). The display face needs no twin: its
- * Liberation Sans Bold source is within 0.9% of that headline's Linux ideal at 130.15%.
- * Overrides: 124.49 × 79.52 / 92.34 = 107.21 and 38.98 × 79.52 / 92.34 = 33.57.
- */
-@font-face {
-  font-family: "Instrument Serif Fallback Products Liberation";
-  src: local("Liberation Serif Italic"), local("Liberation Serif");
-  font-style: italic;
-  size-adjust: 92.34%;
-  ascent-override: 107.21%;
-  descent-override: 33.57%;
-  line-gap-override: 0%;
-}
+/* /products-only fallback @font-face rules live beside .hero-products in ./products.css so
+   site.css stays under Turbopack's 64 KiB single-chunk threshold. */
 
 /*
  * ⚠️ THE HOME HEADLINE HAS FACES OF ITS OWN TOO (findability audit, 2026-10-08). It keeps its swap by
@@ -489,6 +451,28 @@
   line-gap-override: 0%;
 }
 
+/* Android twins for / (calibrate-fallback.mjs --android, 2026-12-15): "Made to order. "
+   137.50-137.77% (mid 137.64%), "Made properly." 78.75-79.02% (mid 78.89%). */
+@font-face {
+  font-family: "Archivo Display Fallback Home Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 137.64%;
+  ascent-override: 63.79%;
+  descent-override: 15.26%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Home Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 78.89%;
+  ascent-override: 125.48%;
+  descent-override: 39.29%;
+  line-gap-override: 0%;
+}
+
 /* The guide headlines never swap: "Archivo Optional" and "Instrument Serif Optional" are the
    no-swap copies of the same fonts, with the shared stand-ins after them for a slow first visit.
    Why, and the sweep behind it: the "Archivo Optional" comment above. GuidePage.tsx sets it.
@@ -506,17 +490,22 @@
 .hero-legal,
 .hero-family,
 .hero-notfound {
-  --font-display: "Archivo Optional", "Archivo Display Fallback", system-ui, sans-serif;
+  --font-display:
+    "Archivo Optional", "Archivo Display Fallback", "Archivo Display Fallback Android", system-ui,
+    sans-serif;
   --font-serif:
     "Instrument Serif Optional", "Instrument Serif Fallback",
-    "Instrument Serif Fallback Liberation", Georgia, serif;
+    "Instrument Serif Fallback Liberation", "Instrument Serif Fallback Android", Georgia, serif;
 }
 
 .hero-home {
-  --font-display: "Archivo Optional", "Archivo Display Fallback Home", system-ui, sans-serif;
+  --font-display:
+    "Archivo Optional", "Archivo Display Fallback Home", "Archivo Display Fallback Home Android",
+    system-ui, sans-serif;
   --font-serif:
     "Instrument Serif Optional", "Instrument Serif Fallback Home",
-    "Instrument Serif Fallback Home Liberation", Georgia, serif;
+    "Instrument Serif Fallback Home Liberation", "Instrument Serif Fallback Home Android", Georgia,
+    serif;
 }
 
 /* ------------------------------------------------ widows and measure (FA-C-53) */
@@ -1388,7 +1377,9 @@ a.contact-block__value:active {
 /* Shared card-title type across product tickets, guides, policies, FAQ and closing link lists. */
 .product-card__name {
   /* Its own stand-in: see "Archivo Card Fallback" at the top of this file. */
-  font-family: "Archivo Variable", "Archivo Card Fallback", system-ui, sans-serif;
+  font-family:
+    "Archivo Variable", "Archivo Card Fallback", "Archivo Card Fallback Android", system-ui,
+    sans-serif;
   font-weight: 700;
   font-size: var(--text-card-title);
   /* Its own token, not the wordmark's and not the fluid display one — see
@@ -1694,14 +1685,7 @@ a.contact-block__value:active {
  * them overrides another. While its section is still rising a card rises a little further, which
  * reads as the cards following their heading in.
  */
-@keyframes card-rise {
-  from {
-    translate: 0 var(--reveal-y);
-  }
-  to {
-    translate: none;
-  }
-}
+/* @keyframes card-rise lives in ./site-keyframes.css (imported at top). */
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
@@ -1918,30 +1902,6 @@ a.contact-block__value:active {
     animation: none;
     transform: scaleX(0);
   }
-
-  @keyframes pick-loop {
-    0% {
-      transform: scaleX(0);
-      transform-origin: var(--from);
-    }
-
-    35.71%,
-    50% {
-      transform: scaleX(1);
-      transform-origin: var(--from);
-    }
-
-    50.01% {
-      transform: scaleX(1);
-      transform-origin: var(--to);
-    }
-
-    85.71%,
-    100% {
-      transform: scaleX(0);
-      transform-origin: var(--to);
-    }
-  }
 }
 
 /*
@@ -1951,23 +1911,7 @@ a.contact-block__value:active {
  * PRELOADER_CEILING_MS). Sized by the screen's both sides, so it fits a folded phone, a sideways phone
  * and a 4K screen: the demo's fixed positions failed 50 of 162 plays across 27 screens (31 Oct).
  */
-@keyframes preloader-out-a {
-  to {
-    translate: 100% 0;
-  }
-}
-
-@keyframes preloader-out-b {
-  to {
-    translate: -100% 0;
-  }
-}
-
-@keyframes preloader-leave {
-  to {
-    visibility: hidden;
-  }
-}
+/* @keyframes preloader-out-a, preloader-out-b, preloader-leave live in ./site-keyframes.css. */
 
 .preloader {
   display: none;

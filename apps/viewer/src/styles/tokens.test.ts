@@ -1377,6 +1377,313 @@ describe('gallery arrow buttons (.card-gallery__arrow)', () => {
   })
 })
 
+/**
+ * Resolve an `rgba()` `light-dark()` token (e.g. `--line`, `--line-control`,
+ * `--notch-line-control`) into its light and dark hex + alpha pairs.
+ */
+function resolveRgbaToken(
+  cssSource: string,
+  token: string,
+): { light: { hex: string; alpha: number }; dark: { hex: string; alpha: number } } | null {
+  const value = rawValue(cssSource, token)
+  if (!value) return null
+  const match =
+    /light-dark\(\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)\s*,\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)\s*\)/i.exec(
+      value,
+    )
+  if (!match) return null
+  const toHex = (r: string, g: string, b: string) =>
+    `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`
+  return {
+    light: {
+      hex: toHex(match[1] ?? '0', match[2] ?? '0', match[3] ?? '0'),
+      alpha: Number(match[4] ?? '0'),
+    },
+    dark: {
+      hex: toHex(match[5] ?? '0', match[6] ?? '0', match[7] ?? '0'),
+      alpha: Number(match[8] ?? '0'),
+    },
+  }
+}
+
+/**
+ * Extract all top-level (or media-nested) declaration bodies whose selector list contains
+ * `selector` as an exact comma-separated entry.
+ */
+function ruleBodiesForSelector(source: string, selector: string): string[] {
+  const bodies: string[] = []
+  for (const match of source.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+    const selectors = (match[1] ?? '')
+      .split(',')
+      .map((s) => s.trim().replace(/\s+/g, ' '))
+      .filter(Boolean)
+    if (selectors.includes(selector)) {
+      bodies.push(match[2] ?? '')
+    }
+  }
+  return bodies
+}
+
+/** Extract the body of all `@media (<query>) { ... }` blocks in a stylesheet. */
+function mediaBlocks(source: string, query: string): string[] {
+  const out: string[] = []
+  const re = new RegExp(
+    `@media[^{]*\\(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)[^{]*\\{`,
+    'g',
+  )
+  for (const match of source.matchAll(re)) {
+    let depth = 0
+    let i = (match.index ?? 0) + match[0].length - 1
+    const from = i + 1
+    for (; i < source.length; i++) {
+      if (source[i] === '{') depth++
+      else if (source[i] === '}' && --depth === 0) break
+    }
+    out.push(source.slice(from, i))
+  }
+  return out
+}
+
+/**
+ * Resolve a colour token to its light and dark hex values, handling nested `light-dark()` calls
+ * such as `--notch-bg: light-dark(var(--ink), var(--raised))` where `--raised` is itself a
+ * `light-dark()` pair.
+ */
+function resolveModeHex(
+  cssSource: string,
+  expr: string,
+  mode: 'light' | 'dark',
+  depth = 0,
+): string | null {
+  if (depth > 6) return null
+  const trimmed = expr.trim()
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed
+  const varMatch = /^var\(\s*(--[a-z0-9-]+)\s*\)$/i.exec(trimmed)
+  if (varMatch?.[1]) {
+    const raw = rawValue(cssSource, varMatch[1])
+    return raw ? resolveModeHex(cssSource, raw, mode, depth + 1) : null
+  }
+  if (/^light-dark\(/i.test(trimmed) && trimmed.endsWith(')')) {
+    const inner = trimmed.slice(trimmed.indexOf('(') + 1, -1)
+    let paren = 0
+    let split = -1
+    for (let i = 0; i < inner.length; i++) {
+      if (inner[i] === '(') paren++
+      else if (inner[i] === ')') paren--
+      else if (inner[i] === ',' && paren === 0) {
+        split = i
+        break
+      }
+    }
+    if (split === -1) return null
+    const branch = mode === 'light' ? inner.slice(0, split) : inner.slice(split + 1)
+    return resolveModeHex(cssSource, branch, mode, depth + 1)
+  }
+  return null
+}
+
+/**
+ * Interactive control borders across the shared header (`.notch .theme-toggle`,
+ * `.notch .motion-toggle`), 3D stage (`.stage__views`, `.hd-image-btn`), and HD image dialog
+ * (`.hd-image__close`, `.hd-image__step`): must clear WCAG 2.2 SC 1.4.11 (3:1) in both light and
+ * dark modes, raise `--notch-line-control` under `prefers-contrast: more`, and declare
+ * `border-color: ButtonText` under `forced-colors: active`.
+ */
+function controlBorderFailures(sources: {
+  notchCss: string
+  pageCss: string
+  hdImageCss: string
+  tokensSource: string
+}): string[] {
+  const notch = stripComments(sources.notchCss)
+  const page = stripComments(sources.pageCss)
+  const hdImage = stripComments(sources.hdImageCss)
+  const tokens = stripComments(sources.tokensSource)
+  const combinedTokens = `${tokens}\n${notch}`
+  const failures: string[] = []
+
+  const notchLight = resolveModeHex(combinedTokens, 'var(--notch-bg)', 'light')
+  const notchDark = resolveModeHex(combinedTokens, 'var(--notch-bg)', 'dark')
+  const pageBg = resolveToken(tokens, '--bg')
+  if (!notchLight || !notchDark) return ['notch.css: --notch-bg does not resolve to a hex pair']
+  if (!pageBg) return ['tokens.css: --bg does not resolve to a hex pair']
+  const notchBg = { light: notchLight, dark: notchDark }
+
+  const checkControl = (
+    file: string,
+    css: string,
+    selector: string,
+    surface: { light: string; dark: string },
+    surfaceName: string,
+    expectedToken: string,
+  ) => {
+    const bodies = ruleBodiesForSelector(css, selector)
+    if (bodies.length === 0) {
+      failures.push(`${file}: no rule found for \`${selector}\``)
+      return
+    }
+    const joined = bodies.join('\n')
+    const borderMatch = /(?:^|;)\s*border\s*:[^;]*var\(\s*(--[a-z0-9-]+)\s*\)/i.exec(joined)
+    const tokenName = borderMatch?.[1]
+    if (!tokenName) {
+      failures.push(`${file} ${selector}: border does not cite a custom property token`)
+      return
+    }
+    if (tokenName !== expectedToken) {
+      failures.push(`${file} ${selector}: border uses ${tokenName} instead of ${expectedToken}`)
+    }
+    const resolved = resolveRgbaToken(combinedTokens, tokenName)
+    if (!resolved) {
+      failures.push(
+        `${file} ${selector}: ${tokenName} does not resolve to an rgba light-dark() pair`,
+      )
+      return
+    }
+    for (const mode of ['light', 'dark'] as const) {
+      const rendered = composite(resolved[mode].hex, surface[mode], resolved[mode].alpha)
+      const ratio = contrast(rendered, surface[mode])
+      if (ratio < 3) {
+        failures.push(
+          `${file} ${selector}: ${tokenName} on ${surfaceName} in ${mode} mode is ${ratio.toFixed(2)}:1 (below 3:1)`,
+        )
+      }
+    }
+
+    const forcedColors = mediaBlocks(css, 'forced-colors: active').join('\n')
+    const fcBodies = ruleBodiesForSelector(forcedColors, selector)
+    if (!fcBodies.some((b) => /border(?:-color)?\s*:[^;]*\bButtonText\b/i.test(b))) {
+      failures.push(
+        `${file} ${selector}: missing \`border-color: ButtonText\` inside @media (forced-colors: active)`,
+      )
+    }
+  }
+
+  checkControl(
+    'notch.css',
+    notch,
+    '.notch .theme-toggle',
+    notchBg,
+    '--notch-bg',
+    '--notch-line-control',
+  )
+  checkControl(
+    'notch.css',
+    notch,
+    '.notch .motion-toggle',
+    notchBg,
+    '--notch-bg',
+    '--notch-line-control',
+  )
+  checkControl('page.css', page, '.stage__views', pageBg, '--bg', '--line-control')
+  checkControl('page.css', page, '.hd-image-btn', pageBg, '--bg', '--line-control')
+  checkControl('hd-image.css', hdImage, '.hd-image__close', pageBg, '--bg', '--line-control')
+  checkControl('hd-image.css', hdImage, '.hd-image__step', pageBg, '--bg', '--line-control')
+
+  const baseNotchLine = resolveRgbaToken(notch, '--notch-line-control')
+  const highContrastNotch = mediaBlocks(notch, 'prefers-contrast: more').join('\n')
+  const hcNotchLine = resolveRgbaToken(highContrastNotch, '--notch-line-control')
+  if (!baseNotchLine || !hcNotchLine) {
+    failures.push(
+      'notch.css: --notch-line-control must be defined on .notch and raised in @media (prefers-contrast: more)',
+    )
+  } else if (
+    hcNotchLine.light.alpha <= baseNotchLine.light.alpha ||
+    hcNotchLine.dark.alpha <= baseNotchLine.dark.alpha
+  ) {
+    failures.push(
+      'notch.css: --notch-line-control alpha must increase in @media (prefers-contrast: more)',
+    )
+  }
+
+  return failures
+}
+
+describe('interactive control borders (WCAG 1.4.11)', () => {
+  const tokensSource = readFileSync(cssPath('tokens.css'), 'utf8')
+  const notchCss = readFileSync(cssPath('notch.css'), 'utf8')
+  const pageCss = readFileSync(cssPath('page.css'), 'utf8')
+  const hdImageCss = readFileSync(cssPath('hd-image.css'), 'utf8')
+
+  it('all six header, stage, and HD dialog controls clear 3:1 in light and dark modes with forced-colors coverage', () => {
+    expect(controlBorderFailures({ notchCss, pageCss, hdImageCss, tokensSource })).toEqual([])
+  })
+
+  it('NEGATIVE CONTROL: reverting any of the six controls to var(--line) fails', () => {
+    const brokenNotch = notchCss.replace(
+      'border: 1.4px solid var(--notch-line-control);',
+      'border: 1.4px solid var(--line);',
+    )
+    expect(brokenNotch, 'the notch.css plant must land').not.toBe(notchCss)
+    const notchFailures = controlBorderFailures({
+      notchCss: brokenNotch,
+      pageCss,
+      hdImageCss,
+      tokensSource,
+    })
+    expect(
+      notchFailures.some((f) => f.includes('.notch .theme-toggle') && f.includes('below 3:1')),
+    ).toBe(true)
+    expect(
+      notchFailures.some((f) => f.includes('.notch .motion-toggle') && f.includes('below 3:1')),
+    ).toBe(true)
+
+    const brokenNotchWrongToken = notchCss.replace(
+      'border: 1.4px solid var(--notch-line-control);',
+      'border: 1.4px solid var(--line-control);',
+    )
+    const wrongTokenFailures = controlBorderFailures({
+      notchCss: brokenNotchWrongToken,
+      pageCss,
+      hdImageCss,
+      tokensSource,
+    })
+    expect(
+      wrongTokenFailures.some(
+        (f) =>
+          f.includes('.notch .theme-toggle') &&
+          f.includes('in light mode') &&
+          f.includes('below 3:1'),
+      ),
+    ).toBe(true)
+
+    const brokenPage = pageCss.replace(
+      '.stage__views,\n.hd-image-btn {\n  background: var(--surface);\n  border: 1px solid var(--line-control);',
+      '.stage__views,\n.hd-image-btn {\n  background: var(--surface);\n  border: 1px solid var(--line);',
+    )
+    expect(brokenPage, 'the page.css plant must land').not.toBe(pageCss)
+    const pageFailures = controlBorderFailures({
+      notchCss,
+      pageCss: brokenPage,
+      hdImageCss,
+      tokensSource,
+    })
+    expect(pageFailures.some((f) => f.includes('.stage__views') && f.includes('below 3:1'))).toBe(
+      true,
+    )
+    expect(pageFailures.some((f) => f.includes('.hd-image-btn') && f.includes('below 3:1'))).toBe(
+      true,
+    )
+
+    const brokenHd = hdImageCss.replace(
+      'border: 1px solid var(--line-control);',
+      'border: 1px solid var(--line);',
+    )
+    expect(brokenHd, 'the hd-image.css plant must land').not.toBe(hdImageCss)
+    const hdFailures = controlBorderFailures({
+      notchCss,
+      pageCss,
+      hdImageCss: brokenHd,
+      tokensSource,
+    })
+    expect(hdFailures.some((f) => f.includes('.hd-image__close') && f.includes('below 3:1'))).toBe(
+      true,
+    )
+    expect(hdFailures.some((f) => f.includes('.hd-image__step') && f.includes('below 3:1'))).toBe(
+      true,
+    )
+  })
+})
+
 describe('user preferences the stylesheets answer', () => {
   /**
    * Each of these is a real accessibility need with a real consumer on this page,

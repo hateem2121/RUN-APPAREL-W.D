@@ -263,15 +263,35 @@ describe('the pages read the quotes', () => {
   const APP = join(CMS, 'src', 'app')
   const source = (...parts: string[]) => readFileSync(join(...parts), 'utf8')
 
+  const shellReadsAndPassesQuotes = (shellSource: string) =>
+    /getClientQuotes\(\),?\s*\]\)/.test(shellSource) && shellSource.includes('quotes={quotes}')
+
+  const routeInvokesFamilyShell = (routeSource: string, locale: 'en' | 'ru') => {
+    if (!routeSource.includes('<FamilyPageRoute')) return false
+    return locale === 'ru'
+      ? routeSource.includes('locale="ru"')
+      : !routeSource.includes('locale="ru"')
+  }
+
+  it('the shared family page shell reads quotes and passes them on', () => {
+    const shell = source(CMS, 'src', 'components', 'site', 'FamilyPageRoute.tsx')
+    expect(shellReadsAndPassesQuotes(shell)).toBe(true)
+    // NEGATIVE CONTROLS: dropping getClientQuotes() or quotes={quotes} from the shell fails.
+    expect(shellReadsAndPassesQuotes(shell.replace('getClientQuotes(),', ''))).toBe(false)
+    expect(shellReadsAndPassesQuotes(shell.replace('quotes={quotes}', ''))).toBe(false)
+  })
+
   for (const page of FAMILY_PAGES) {
-    it(`${page.path} and its Russian twin read them and pass them on`, () => {
+    it(`${page.path} and its Russian twin invoke FamilyPageRoute with the right locale`, () => {
       const en = source(APP, '(frontend)', page.path.slice(1), 'page.tsx')
-      expect(en).toMatch(/getClientQuotes\(\),?\s*\]\)/)
-      expect(en).toContain('quotes={quotes}')
+      expect(routeInvokesFamilyShell(en, 'en')).toBe(true)
       const ru = source(APP, '(ru)', 'ru', page.path.slice(1), 'page.tsx')
-      expect(ru).toMatch(/getClientQuotes\(\),?\s*\]\)/)
-      expect(ru).toContain('quotes={quotes}')
-      expect(ru).toContain('locale="ru"')
+      expect(routeInvokesFamilyShell(ru, 'ru')).toBe(true)
+      // NEGATIVE CONTROLS: missing shell or missing locale="ru" fails.
+      expect(routeInvokesFamilyShell(en.replace('<FamilyPageRoute', '<FamilyLanding'), 'en')).toBe(
+        false,
+      )
+      expect(routeInvokesFamilyShell(ru.replace('locale="ru"', ''), 'ru')).toBe(false)
     })
   }
 

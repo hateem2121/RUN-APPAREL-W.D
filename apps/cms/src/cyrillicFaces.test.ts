@@ -137,16 +137,28 @@ describe('the Russian stand-in twins (2026-11-28)', () => {
   const latinStandIns = [
     ...faces(read('packages', 'ui', 'src', 'fallback-faces.css')),
     ...faces(read('apps', 'cms', 'src', 'app', '(frontend)', 'site.css')),
+    ...faces(read('apps', 'cms', 'src', 'app', '(frontend)', 'products.css')),
   ].filter(isStandIn)
   const FAMILIES = [
     'Archivo Card Fallback',
+    'Archivo Card Fallback Android',
     'Archivo Display Fallback',
+    'Archivo Display Fallback Android',
     'Archivo Display Fallback Home',
+    'Archivo Display Fallback Home Android',
     'Archivo Display Fallback Products',
+    'Archivo Display Fallback Products Android',
     'Archivo Fallback',
+    'Archivo Fallback Android',
     'Instrument Serif Fallback',
+    'Instrument Serif Fallback Android',
     'Instrument Serif Fallback Home',
+    'Instrument Serif Fallback Home Android',
+    'Instrument Serif Fallback Home Liberation',
+    'Instrument Serif Fallback Liberation',
     'Instrument Serif Fallback Products',
+    'Instrument Serif Fallback Products Android',
+    'Instrument Serif Fallback Products Liberation',
   ]
 
   it('give each body, display, card and serif stand-in a letters twin and a spaces twin', () => {

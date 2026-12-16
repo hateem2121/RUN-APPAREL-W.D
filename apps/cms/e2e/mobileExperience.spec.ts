@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './offlineMedia'
 
 test.describe('Mobile experience — 3D opt-in, factory strip, CLS locks, and consent bus', () => {
@@ -70,6 +71,83 @@ test.describe('Mobile experience — 3D opt-in, factory strip, CLS locks, and co
     expect(metrics.wipeClip).toBe('none')
     await context.close()
   })
+
+  for (const [path, ru] of [
+    ['/inside-the-factory', false],
+    ['/ru/inside-the-factory', true],
+  ] as const) {
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      test(`${path} at ${viewport.width}x${viewport.height}: multi-photo strips are keyboard-focusable, labelled, and scrollable`, async ({
+        browser,
+        browserName,
+      }) => {
+        test.skip(browserName !== 'chromium', 'coarse-pointer mobile check')
+        const context = await browser.newContext({
+          viewport,
+          hasTouch: true,
+          isMobile: true,
+        })
+        const page = await context.newPage()
+        await page.goto(path, { waitUntil: 'domcontentloaded' })
+
+        const axe = await new AxeBuilder({ page })
+          .withRules(['scrollable-region-focusable'])
+          .analyze()
+        expect(axe.violations, `${path} ${viewport.width}px scrollable-region-focusable`).toEqual(
+          [],
+        )
+
+        const multiStrips = page.locator('.factory-stage__photos[data-multi]')
+        await expect(multiStrips).toHaveCount(3)
+
+        const stages = await page.locator('.factory-stage').evaluateAll((rows) =>
+          rows.map((row) => {
+            const title = row.querySelector('.factory-stage__title')?.textContent?.trim() ?? ''
+            const strip = row.querySelector('.factory-stage__photos')
+            return {
+              title,
+              isMulti: strip?.hasAttribute('data-multi') ?? false,
+              tabIndex: strip?.getAttribute('tabindex'),
+              role: strip?.getAttribute('role'),
+              ariaLabel: strip?.getAttribute('aria-label'),
+            }
+          }),
+        )
+
+        const multi = stages.filter((s) => s.isMulti)
+        const single = stages.filter((s) => !s.isMulti)
+        expect(multi).toHaveLength(3)
+        expect(single).toHaveLength(2)
+
+        for (const s of multi) {
+          expect(s.tabIndex).toBe('0')
+          expect(s.role).toBe('group')
+          expect(s.ariaLabel).toBe(ru ? `Фото: ${s.title}` : `${s.title} photos`)
+        }
+        for (const s of single) {
+          expect(s.tabIndex).toBeNull()
+          expect(s.role).toBeNull()
+          expect(s.ariaLabel).toBeNull()
+        }
+
+        const firstMulti = multiStrips.first()
+        await firstMulti.scrollIntoViewIfNeeded()
+        await page.keyboard.press('Shift')
+        await firstMulti.focus()
+        const initialScrollLeft = await firstMulti.evaluate((el) => el.scrollLeft)
+        expect(initialScrollLeft).toBe(0)
+        await page.keyboard.press('ArrowRight')
+        await expect
+          .poll(() => firstMulti.evaluate((el) => el.scrollLeft))
+          .toBeGreaterThan(initialScrollLeft)
+
+        await context.close()
+      })
+    }
+  }
 
   test('mobile homepage locks proof pills / footer mark and tucks contact bar on consent visibility event', async ({
     browser,

@@ -1500,7 +1500,7 @@
   text-decoration: none;
 }
 
-.glossary-letters__row a {
+.glossary-letters__row a[href] {
   color: var(--text);
   border-radius: var(--radius-chip);
   transition:
@@ -1508,14 +1508,15 @@
     color var(--ui) var(--ease);
 }
 
-.glossary-letters__row span {
+.glossary-letters__row span,
+.glossary-letters__row a:not([href]) {
   color: var(--muted);
   opacity: 0.45;
 }
 
 @media (hover: hover) and (pointer: fine) {
   /* The text colour, not --dimension: olive on the wash measured 4.02:1 in light mode. */
-  .glossary-letters__row a:hover {
+  .glossary-letters__row a[href]:hover {
     background: var(--wash);
     color: var(--text);
   }

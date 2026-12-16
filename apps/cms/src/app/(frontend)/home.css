@@ -1268,7 +1268,9 @@
 .family-card__title {
   margin: 0;
   /* The card title's face and stand-in (`.product-card__name`), in capitals, as the version 2 demo. */
-  font-family: "Archivo Variable", "Archivo Card Fallback", system-ui, sans-serif;
+  font-family:
+    "Archivo Variable", "Archivo Card Fallback", "Archivo Card Fallback Android", system-ui,
+    sans-serif;
   font-weight: 700;
   font-size: var(--text-card-title);
   letter-spacing: var(--tracking-card-title);
@@ -1583,7 +1585,9 @@
   }
 
   .family-card__stub-name {
-    font-family: "Archivo Variable", "Archivo Card Fallback", system-ui, sans-serif;
+    font-family:
+      "Archivo Variable", "Archivo Card Fallback", "Archivo Card Fallback Android", system-ui,
+      sans-serif;
     font-weight: 700;
     font-size: var(--text-sm);
     letter-spacing: var(--tracking-card-title);

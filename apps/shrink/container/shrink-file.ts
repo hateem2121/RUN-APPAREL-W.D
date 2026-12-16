@@ -39,6 +39,7 @@ import {
   formatAttributeBytes,
 } from '../../../tools/asset-pipeline/src/attribute-bytes'
 import { describeSpecIssues } from '../../../tools/asset-pipeline/src/gltf-spec'
+import { TextureProbeCache } from '../../../tools/asset-pipeline/src/texture-probe-cache'
 import { inspectGlb } from '../../../tools/asset-pipeline/src/validate'
 import { buildReportText, suggestedFilename } from './report'
 
@@ -89,10 +90,11 @@ const asUint8Array = (buf: Buffer): Uint8Array =>
 async function scanInk(
   document: GlbDocument,
   readings?: readonly PrimitiveReading[],
+  probeCache?: TextureProbeCache,
 ): Promise<InkScan> {
   try {
     const overlayReadings = readings ?? measureOverlays(document)
-    const report = await measureInkContrast(document, overlayReadings)
+    const report = await measureInkContrast(document, overlayReadings, { probeCache })
     return {
       prints: report.prints,
       colourways: report.colourways.length,
@@ -207,8 +209,9 @@ export async function shrinkFile(
   // Still enforced, and still the real control: assertFlagsOnly throws on any bare
   // token, and everything refineFlagsForFamily adds is a literal in strategy.ts.
   assertFlagsOnly(flags)
+  const probeCache = new TextureProbeCache()
   const { options } = parseOptimizeArgs([rawPath, '--out', outPath, ...flags])
-  const opt = await optimizeGlb(rawPath, outPath, options)
+  const opt = await optimizeGlb(rawPath, outPath, { ...options, probeCache })
 
   const filename = suggestedFilename(key)
   let bytes: Buffer = await readFile(outPath)
@@ -240,11 +243,11 @@ export async function shrinkFile(
       document = await io.readBinary(asUint8Array(bytes))
     }
   }
-  const ink = await scanInk(document, overlayStep.readings)
+  const ink = await scanInk(document, overlayStep.readings, probeCache)
 
   // 3. Validate the result for the report (variants, warnings, translucency).
   const finalBytesView = asUint8Array(bytes)
-  const glb = await inspectGlb(outPath, { document, bytes: finalBytesView })
+  const glb = await inspectGlb(outPath, { document, bytes: finalBytesView, probeCache })
   const textureCheck = glb.textureCheck ?? checkModelTextures(finalBytesView)
   if (!textureCheck.ok) throw new ModelImageRefusal(textureCheck.problems)
 
