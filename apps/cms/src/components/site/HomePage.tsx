@@ -150,7 +150,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
   return (
     <>
       <JsonLd data={websiteJsonLd(settings, locale)} />
-      <HomeHero locale={locale} />
+      <HomeHero locale={locale} whatsappNumber={settings.whatsappNumber} />
 
       {/*
         ⚠️ THE ORDER IS DECISION D23 (owner, 2026-09-29), WHICH AMENDS D6: who we are → what we
@@ -385,6 +385,7 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
             worksCoordinates={settings.footer.worksCoordinates}
             hours={settings.footer.capacity.hours}
             locale={locale}
+            whatsappNumber={settings.whatsappNumber}
           />
         </div>
       </section>

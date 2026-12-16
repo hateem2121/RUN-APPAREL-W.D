@@ -76,3 +76,19 @@ describe('the home hero lede', () => {
     expect(textOf(ledeMarkup(before))).not.toBe(SAYS)
   })
 })
+
+describe('the home hero WhatsApp ghost button', () => {
+  for (const [locale, expectedLabel, expectedHint] of [
+    ['en', 'WhatsApp us', '(opens in a new tab)'],
+    ['ru', 'Написать в WhatsApp', '(откроется в новой вкладке)'],
+  ] as const) {
+    it(`${locale}: renders a ghost WhatsApp button with data-contact-place="hero" and contextual prefill`, () => {
+      const html = renderToStaticMarkup(HomeHero({ locale }))
+      expect(html).toContain('class="btn btn--ghost" href="https://wa.me/923361777313?text=')
+      expect(html).toContain('data-contact-place="hero"')
+      expect(html).toContain(expectedLabel)
+      expect(html).toContain(expectedHint)
+      expect(html.split('btn--primary').length - 1).toBe(1)
+    })
+  }
+})
