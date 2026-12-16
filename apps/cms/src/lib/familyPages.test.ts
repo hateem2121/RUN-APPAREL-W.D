@@ -399,6 +399,22 @@ describe('the guides a buyer page links to', () => {
       expect(rangeGuidePaths(page).length, page.path).toBeGreaterThan(3)
     }
   })
+
+  it('links /guides/apparel-design-software from activewear and teamwear buyer pages', () => {
+    const withSoftware = (pages: readonly (typeof FAMILY_PAGES)[number][]) =>
+      pages
+        .filter((page) => rangeGuidePaths(page).includes('/guides/apparel-design-software'))
+        .map((page) => page.path)
+        .sort()
+    expect(withSoftware(FAMILY_PAGES)).toEqual([
+      '/custom-activewear-manufacturer',
+      '/custom-teamwear-manufacturer',
+    ])
+    // NEGATIVE CONTROL: dropping activewear from the list fails the check.
+    expect(
+      withSoftware(FAMILY_PAGES.filter((page) => page.path !== '/custom-activewear-manufacturer')),
+    ).not.toEqual(['/custom-activewear-manufacturer', '/custom-teamwear-manufacturer'])
+  })
 })
 
 /*

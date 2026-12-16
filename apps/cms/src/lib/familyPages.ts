@@ -811,12 +811,14 @@ const FAMILY_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
     '/guides/how-to-order-team-kits',
     '/guides/dyeing-and-color-matching',
     '/guides/fabric-and-garment-testing',
+    '/guides/apparel-design-software',
   ],
   sportswear: [
     '/guides/cost-to-start-an-activewear-brand',
     '/guides/sportswear-fibers',
     '/guides/yarn-count-and-denier',
     '/guides/fabric-and-garment-testing',
+    '/guides/apparel-design-software',
   ],
   outerwear: [
     '/guides/outerwear-and-waterproof-fabrics',
