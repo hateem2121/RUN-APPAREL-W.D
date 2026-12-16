@@ -1,5 +1,6 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
+import { runInBackground } from './formSubmission'
 
 /**
  * Refused attempts on the contact and careers forms, counted by reason (WEB-02, 30 Nov 2026).
@@ -46,28 +47,32 @@ export const __resetRefusalCounts = () => {
  *
  * ⚠️ BOUNDED, because a refusal comes before the rate limit: a robot posting broken forms must not
  * turn into thousands of rows. Past REFUSAL_COUNTS_PER_MINUTE in one Worker copy the rest go
- * uncounted; the digest's growth line would still show a flood. Never throws, never delays the answer
- * by more than the one write.
+ * uncounted; the digest's growth line would still show a flood. Never throws, and hands the D1
+ * write to Cloudflare `ctx.waitUntil` via `runInBackground` when a Worker execution context is
+ * present (awaiting it inline in Vitest / `next start`) so refusal responses never wait on D1.
  */
 export async function countRefusal(placement: string, params: string, now = Date.now()) {
   if (now - refusalWindow.start >= 60_000) refusalWindow = { start: now, counted: 0 }
   if (refusalWindow.counted >= REFUSAL_COUNTS_PER_MINUTE) return
   refusalWindow.counted += 1
   const { reason, fields } = refusalReason(params)
-  try {
-    const payload = await getPayload({ config })
-    await payload.create({
-      collection: 'events',
-      data: {
-        type: 'analytics',
-        event: 'form_refused',
-        placement,
-        message: reason,
-        ...(fields ? { variant: fields } : {}),
-      },
-      overrideAccess: true,
-    })
-  } catch (err) {
-    console.error(`[${placement}] refusal not counted:`, reason, err)
+  const writeRefusal = async (): Promise<void> => {
+    try {
+      const payload = await getPayload({ config })
+      await payload.create({
+        collection: 'events',
+        data: {
+          type: 'analytics',
+          event: 'form_refused',
+          placement,
+          message: reason,
+          ...(fields ? { variant: fields } : {}),
+        },
+        overrideAccess: true,
+      })
+    } catch (err) {
+      console.error(`[${placement}] refusal not counted:`, reason, err)
+    }
   }
+  await runInBackground(writeRefusal)
 }

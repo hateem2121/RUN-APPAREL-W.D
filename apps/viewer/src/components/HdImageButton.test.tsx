@@ -38,9 +38,17 @@ const colourway = (slug: string, withRender: boolean): ViewerColourway =>
 
 let host: HTMLDivElement
 let root: Root
+interface StubImage {
+  decoding: string
+  fetchPriority: string
+  onerror: (() => void) | null
+  onabort: (() => void) | null
+  src: string
+}
 const created: string[] = []
 // The priority each request was made at ('' = the browser's default).
 const priorities: string[] = []
+const images: StubImage[] = []
 
 beforeEach(() => {
   host = document.createElement('div')
@@ -48,13 +56,24 @@ beforeEach(() => {
   root = createRoot(host)
   created.length = 0
   priorities.length = 0
+  images.length = 0
   // Count every image the component asks the browser for.
   vi.stubGlobal(
     'Image',
     class {
       decoding = ''
       fetchPriority = ''
+      onerror: (() => void) | null = null
+      onabort: (() => void) | null = null
+      #src = ''
+      constructor() {
+        images.push(this)
+      }
+      get src() {
+        return this.#src
+      }
       set src(value: string) {
+        this.#src = value
         created.push(value)
         priorities.push(this.fetchPriority)
       }
@@ -146,6 +165,47 @@ describe('HdImageButton', () => {
     // '/src/styles/hd-image.css' … after the environment was torn down`, because the load
     // outlived this file on a slower runner. Awaiting the same import resolves once that
     // load has finished, so the file cannot end with it in flight.
+    await import('./HdImageDialog')
+  })
+
+  it('evicts a failed preload URL on error so the next intent retries the request', async () => {
+    mount(colourway('wine', true))
+    const button = host.querySelector('button') as HTMLButtonElement
+    act(() => {
+      button.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+    })
+    expect(created).toEqual([RENDER.url])
+    expect(images).toHaveLength(1)
+
+    // Simulate a transient network error during preload.
+    act(() => {
+      images[0]?.onerror?.()
+    })
+
+    // A second intent after recovery issues a fresh image request.
+    act(() => {
+      button.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+    })
+    expect(created).toEqual([RENDER.url, RENDER.url])
+    await import('./HdImageDialog')
+  })
+
+  it('evicts an aborted preload URL on abort so the next intent retries the request', async () => {
+    mount(colourway('wine', true))
+    const button = host.querySelector('button') as HTMLButtonElement
+    act(() => {
+      button.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+    })
+    expect(created).toEqual([RENDER.url])
+
+    act(() => {
+      images[0]?.onabort?.()
+    })
+
+    act(() => {
+      button.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+    })
+    expect(created).toEqual([RENDER.url, RENDER.url])
     await import('./HdImageDialog')
   })
 })
