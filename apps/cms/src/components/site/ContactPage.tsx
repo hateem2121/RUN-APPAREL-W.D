@@ -398,12 +398,6 @@ export async function ContactPageView({
                 <input type="hidden" name="subject" value={initialKit.subject} />
               ) : null}
 
-              <GarmentQuotePicker
-                catalog={pickerCatalog}
-                initialItems={initialKit?.items ?? []}
-                locale={locale}
-              />
-
               <p className="inquiry-form__key">
                 {requiredKey.split('*')[0]}
                 <span className="inquiry-form__req">*</span>
@@ -561,6 +555,16 @@ export async function ContactPageView({
                 </div>
                 <FieldError id="inquiry-message-error" message={null} politeness="assertive" />
               </div>
+
+              {/*
+               * The optional garment kit (#870) comes after the required fields (#849's
+               * required-first order) and stays visible, outside the collapsed details below.
+               */}
+              <GarmentQuotePicker
+                catalog={pickerCatalog}
+                initialItems={initialKit?.items ?? []}
+                locale={locale}
+              />
 
               {/*
                * Progressive disclosure for extra context (reusing TemplateDownload's native

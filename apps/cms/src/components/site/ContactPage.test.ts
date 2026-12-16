@@ -340,13 +340,16 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
       const form = formHtmlOf(html)
       expect(form).not.toBe('')
 
-      // Required fields come first in contiguous DOM order before optional details.
+      // Required fields come first in contiguous DOM order before optional details; the
+      // optional garment kit (#870) follows them, outside the collapsed details.
       expect(fieldOrderOf(form)).toEqual([
         'name',
         'email',
         'phoneCode',
         'phone',
         'message',
+        'garments',
+        'garmentQty:n001:black',
         'company',
         'country',
         'jobTitle',
