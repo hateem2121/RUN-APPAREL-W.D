@@ -1458,31 +1458,8 @@ model-viewer.stage__model {
  * and its 64px minimum width, so no target shrinks. rem, like the label's query above, so a
  * larger text size reaches for the narrower padding sooner.
  */
-.stage__move-icon {
-  display: none;
-}
-
-/* When the plinth is <= 34rem (narrow phones, two-column landscape phones, or enlarged
-   root text size), keep the plinth on ONE 46px row by hiding the quick toolbar buttons and
-   exposing Zoom/Reset inside the expanded Move tray from the same container query. */
-@container (max-width: 34rem) {
-  .stage__inspect-quick,
-  .stage__move-label {
-    display: none;
-  }
-
-  .stage__move-icon {
-    display: block;
-  }
-
-  .stage__move-toggle {
-    padding: 0;
-  }
-
-  .stage__move-tray .viewer-ctrl-tray__zoom {
-    display: flex;
-  }
-}
+/* Quick zoom/reset buttons and the labeled Move control stay visible inline at every width
+   so mobile visitors do not have to expand a hidden tray just to zoom. */
 
 @container (max-width: 24rem) {
   .stage__views {

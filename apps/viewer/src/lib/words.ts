@@ -78,6 +78,11 @@ export type ViewerWords = {
   readonly announcePannedDown: string
   readonly announcePannedLeft: string
   readonly announcePannedRight: string
+  readonly announceRotateTopLimit: string
+  readonly announceRotateBottomLimit: string
+  readonly announcePanLimit: string
+  readonly topLimitReached: string
+  readonly bottomLimitReached: string
   readonly announceHdColour: (colour: string, position: number, total: number) => string
   readonly couldNotConnect: string
   readonly loadNotice: string
@@ -221,13 +226,13 @@ const EN: ViewerWords = {
   move: 'Move',
   moveControls: 'Rotate and pan controls',
   rotateControls: 'Rotate',
-  rotateSubtitle: 'Orbit 3D model',
+  rotateSubtitle: 'Hold to rotate',
   rotateUp: 'Rotate up',
   rotateDown: 'Rotate down',
   rotateLeft: 'Rotate left',
   rotateRight: 'Rotate right',
   panControls: 'Pan',
-  panSubtitle: 'Shift frame axis',
+  panSubtitle: 'Hold to pan',
   announceZoomedIn: 'Zoomed in.',
   announceZoomedOut: 'Zoomed out.',
   announceZoomReset: 'Zoom reset.',
@@ -240,6 +245,11 @@ const EN: ViewerWords = {
   announcePannedDown: 'Panned down.',
   announcePannedLeft: 'Panned left.',
   announcePannedRight: 'Panned right.',
+  announceRotateTopLimit: 'Top rotation limit reached.',
+  announceRotateBottomLimit: 'Bottom rotation limit reached.',
+  announcePanLimit: 'Pan limit reached.',
+  topLimitReached: 'Top limit reached',
+  bottomLimitReached: 'Bottom limit reached',
   announceHdColour: (colour, position, total) => `${colour}, ${position} of ${total}.`,
   couldNotConnect: 'The 3D view could not connect. You can try again or use the picture.',
   loadNotice: LOAD_NOTICE,
