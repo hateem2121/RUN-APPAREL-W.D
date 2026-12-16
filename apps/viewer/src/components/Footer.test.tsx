@@ -188,14 +188,14 @@ describe('Footer', () => {
     expect(host.querySelector('.footer-block--contact')?.textContent).toContain(formatAddress())
   })
 
-  // Polish F9 (the owner's Q22): the four category pages, on the website, from every footer.
-  it('links "What we make" to the website\'s four category pages', () => {
+  // Polish F9 (the owner's Q22): the five category pages plus the two product-line pages, from every footer.
+  it('links "What we make" to the website\'s category and product-line pages', () => {
     render(<Footer settings={settings} />)
     const made = [...host.querySelectorAll<HTMLAnchorElement>('.footer-block--made a')]
     expect(made.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
       SITE_FOOTER_MADE.map((link) => [link.label, `${SITE_ORIGIN}${link.href}`]),
     )
-    expect(made).toHaveLength(5)
+    expect(made).toHaveLength(7)
   })
 
   it('draws no claim block for a blank claim, and each claim block once it is set', () => {

@@ -2,6 +2,7 @@
  * The home page itself (moved here from app/(frontend)/page.tsx on 2026-11-15, word for word, so the
  * Russian home at /ru draws the same page; every comment below is the page's own).
  */
+import { PRODUCT_LINE_LABELS_RU, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
 import { AboutSection } from './AboutSection'
@@ -219,6 +220,18 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
               )
             })}
           </ul>
+          <nav className="see-also" aria-labelledby="home-product-lines">
+            <p className="subhead" id="home-product-lines">
+              {t(locale, 'Dedicated product lines')}
+            </p>
+            <div className="filter-bar">
+              {PRODUCT_LINE_PAGES.map((line) => (
+                <Link key={line.path} className="filter-chip" href={line.path}>
+                  {ru ? (PRODUCT_LINE_LABELS_RU[line.path] ?? line.label) : line.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
           {/* Escape closes an open card; everything else about the cards is CSS (polish D3), but for
               the dye their pictures change colour with (FamilyDye.tsx, 2026-10-26). */}
           <TicketDismiss />

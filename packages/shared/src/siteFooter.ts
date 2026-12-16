@@ -1,4 +1,4 @@
-import { CATEGORY_PAGE_PATHS } from './categoryPages.ts'
+import { CATEGORY_PAGE_PATHS, PRODUCT_LINE_PAGES } from './categoryPages.ts'
 import { formatAddress } from './company.ts'
 import { CONSENT_COPY } from './consent.ts'
 import { formatPhoneForDisplay } from './contact.ts'
@@ -126,9 +126,12 @@ export const SITE_FOOTER_LINKS = [
  * page"). The audit found the four pages reached only from the home page's cards, the guides and
  * each other. The labels are the categories' own names, as each page's label reads.
  */
-export const SITE_FOOTER_MADE: readonly { href: string; label: string }[] = Object.entries(
-  CATEGORY_PAGE_PATHS,
-).flatMap(([label, href]) => (href ? [{ href, label }] : []))
+export const SITE_FOOTER_MADE: readonly { href: string; label: string }[] = [
+  ...Object.entries(CATEGORY_PAGE_PATHS).flatMap(([label, href]) =>
+    href ? [{ href, label }] : [],
+  ),
+  ...PRODUCT_LINE_PAGES.map(({ path: href, label }) => ({ href, label })),
+]
 
 /**
  * The "Company" group's links (2026-10-07, PLAN.md E5): LIVE links only, so an address is

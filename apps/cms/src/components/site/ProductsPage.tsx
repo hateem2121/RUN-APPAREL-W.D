@@ -2,7 +2,7 @@
  * The products gallery itself (moved here from app/(frontend)/products/page.tsx on 2026-11-15, word
  * for word, so /ru/products draws the same gallery; every comment below is the page's own).
  */
-import { buildContextualWhatsAppUrl } from '@run-apparel/shared'
+import { buildContextualWhatsAppUrl, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
 import { CatalogFilterBar } from './CatalogFilterBar'
@@ -118,7 +118,8 @@ export async function ProductsPageView({
     const start = first
     first += products.length
     const soon = familyIsSoon(entry, products.length)
-    return { family: entry, page: familyPageFor(entry), products, soon, start }
+    const productLines = PRODUCT_LINE_PAGES.filter((line) => line.category === entry.name)
+    return { family: entry, page: familyPageFor(entry), productLines, products, soon, start }
   })
   // A garment whose category names no family still stands on the page (D1): after the groups.
   const named = new Set(FAMILIES.map((entry) => entry.name))
@@ -200,11 +201,12 @@ export async function ProductsPageView({
               {/* Plain links to the groups below, one sideways-scrolling row on a phone (VA-42). */}
               <FamilyChips groups={groups} locale={locale} />
 
-              {groups.map(({ family: entry, page, products, soon, start }) => (
+              {groups.map(({ family: entry, page, productLines, products, soon, start }) => (
                 <FamilyGroup
                   key={entry.slug}
                   entry={entry}
                   page={page}
+                  productLines={productLines}
                   products={products}
                   soon={soon}
                   start={start}
