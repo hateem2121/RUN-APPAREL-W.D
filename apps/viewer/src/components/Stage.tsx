@@ -340,8 +340,11 @@ export function Stage({
   const dyeRef = useRef<HTMLCanvasElement | null>(null)
   /** The dye running on the garment and the colour it is taking it to (the colour effect below). */
   const dyeRunRef = useRef<{ run: DyeRun; target: string; stopApplied: () => void } | null>(null)
+  /** Monotonic counter for colourway switches so stale dye callbacks never write an old variant. */
+  const variantSwitchIdRef = useRef(0)
   useEffect(
     () => () => {
+      variantSwitchIdRef.current += 1
       dyeRunRef.current?.stopApplied()
       dyeRunRef.current?.run.cancel()
       dyeRunRef.current = null
@@ -568,6 +571,7 @@ export function Stage({
    * download leaves `downloadAttempt > 1` so `retryWaiting` flashes during `pictureHeadStart`.
    */
   const resetModelLoadState = useCallback(() => {
+    variantSwitchIdRef.current += 1
     dyeRunRef.current?.stopApplied()
     dyeRunRef.current?.run.cancel()
     dyeRunRef.current = null
@@ -1261,6 +1265,7 @@ export function Stage({
         setNotice(null)
         return
       }
+      const switchId = ++variantSwitchIdRef.current
       // Superseding an in-flight colourway switch: detach its pending `variant-applied` listener
       // immediately so an intermediate event cannot resolve or leak.
       current?.stopApplied()
@@ -1306,15 +1311,32 @@ export function Stage({
       dyeRunRef.current = mine
       if (mine) {
         const active = mine
+        let appliedTarget = false
+        let rafId: number | null = null
+        const applyTarget = () => {
+          if (appliedTarget) return
+          if (variantSwitchIdRef.current !== switchId || mvRef.current !== mv) return
+          appliedTarget = true
+          mv.variantName = target
+        }
         // Applied only while this is still the newest colour: a newer one applies its own.
-        active.run.firstFrame.then(() =>
-          requestAnimationFrame(() => {
-            if (dyeRunRef.current === active) mv.variantName = target
-          }),
-        )
+        // Decoupled from `dyeRunRef.current === active` because `finished` can resolve before the
+        // next animation frame (synchronous bailout, tab hidden, or early tick completion).
+        active.run.firstFrame.then(() => {
+          if (appliedTarget || variantSwitchIdRef.current !== switchId) return
+          rafId = requestAnimationFrame(() => {
+            rafId = null
+            applyTarget()
+          })
+        })
         active.run.finished.finally(() => {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId)
+            rafId = null
+          }
           active.stopApplied()
           if (dyeRunRef.current === active) dyeRunRef.current = null
+          applyTarget()
         })
       } else {
         mv.variantName = target
