@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HTML_LIMITED_BOTS } from '../htmlLimitedBots.mjs'
 import {
   forgetKvMemo,
@@ -42,7 +42,9 @@ import {
   wholePage,
   withoutTracking,
 } from '../pageCache.mjs'
+import { COPY_KEY_HEADER } from '../pageCopy.mjs'
 import { PUBLIC_PAGE_CSP } from '../publicViewerHeaders.mjs'
+import { fromSharedStore } from '../siteEdge.mjs'
 import { hostPattern, siteRedirects } from '../siteHostRules.mjs'
 import { Media } from './collections/Media'
 import { Products } from './collections/Products'
@@ -466,12 +468,84 @@ describe('the key a request is kept under, and its off switch', () => {
       cacheKey: await keptStoreKey(url, 'd1', values),
       contentVersion: 'c9',
       named: 'd1',
+      contentVersionKnown: true,
     })
     forgetKvMemo()
-    expect((await keptStoreKeys(url, 'd1', kv({}))).contentVersion).toBeNull()
+    const unset = await keptStoreKeys(url, 'd1', kv({}))
+    expect(unset.contentVersion).toBeNull()
+    expect(unset.contentVersionKnown).toBe(true)
     forgetKvMemo()
     const perDeploy = kv({ [STORE_BUILD_KEY]: PER_DEPLOY })
     expect((await keptStoreKeys(url, 'd1', perDeploy, 'deploy-1')).named).toBe('deploy-1')
+  })
+
+  it('keptStoreKeys fails open under "live" with contentVersionKnown: false when content-version rejects in live mode', async () => {
+    const broken = {
+      get: async (key: string) => {
+        if (key === CONTENT_VERSION_KEY) throw new Error('KV quota exceeded')
+        return null
+      },
+    }
+    expect(await keptStoreKeys(url, 'd1', broken)).toEqual({
+      cacheKey: sharedCacheKey(url, 'd1', 'live'),
+      contentVersion: null,
+      named: 'd1',
+      contentVersionKnown: false,
+    })
+  })
+
+  it('keptStoreKeys fails closed by rethrowing when content-version rejects in "versioned" mode', async () => {
+    const kvError = new Error('KV quota exceeded')
+    const broken = {
+      get: async (key: string) => {
+        if (key === STORE_MODE_KEY) return 'versioned'
+        if (key === CONTENT_VERSION_KEY) throw kvError
+        return null
+      },
+    }
+    await expect(keptStoreKeys(url, 'd1', broken)).rejects.toBe(kvError)
+  })
+
+  it('fromSharedStore hits the store under "live" without COPY_KEY_HEADER when content-version rejects in live mode, and falls back in versioned mode', async () => {
+    const storeFetch = vi.fn(async () => new Response('<html></html>', { status: 200 }))
+    const edge = {
+      draw: vi.fn(),
+      store: () => ({ fetch: storeFetch }),
+    }
+    const liveBroken = {
+      CF_VERSION_METADATA: { id: 'd1' },
+      SITE_CACHE: {
+        get: async (key: string) => {
+          if (key === CONTENT_VERSION_KEY) throw new Error('KV down')
+          return null
+        },
+      },
+    }
+    const result = await fromSharedStore(edge, new Request(url), liveBroken, {})
+    expect(result).not.toBeNull()
+    expect(storeFetch).toHaveBeenCalledTimes(1)
+    const [clean, init] = storeFetch.mock.calls[0] as unknown as [
+      Request,
+      { cf: { cacheKey: string } },
+    ]
+    expect(init.cf.cacheKey).toBe(sharedCacheKey(url, 'd1', 'live'))
+    expect(clean.headers.has(COPY_KEY_HEADER)).toBe(false)
+
+    forgetKvMemo()
+    storeFetch.mockClear()
+    const versionedBroken = {
+      CF_VERSION_METADATA: { id: 'd1' },
+      SITE_CACHE: {
+        get: async (key: string) => {
+          if (key === STORE_MODE_KEY) return 'versioned'
+          if (key === CONTENT_VERSION_KEY) throw new Error('KV down')
+          return null
+        },
+      },
+    }
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    expect(await fromSharedStore(edge, new Request(url), versionedBroken, {})).toBeNull()
+    expect(storeFetch).not.toHaveBeenCalled()
   })
 
   it('a switch that cannot be read leaves the new behaviour on', async () => {
