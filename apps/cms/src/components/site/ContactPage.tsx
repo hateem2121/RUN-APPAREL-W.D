@@ -18,12 +18,15 @@ import {
 } from '../../lib/inquiry'
 import {
   inquiryNotice,
+  MORE_DETAILS_SUMMARY,
+  MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT,
   REQUIRED_KEY,
   SUBJECT_IDS,
   SUBJECT_OTHER_LABEL,
   SUBJECTS,
 } from '../../lib/inquiryForm'
 import { breadcrumbJsonLd, contactPageJsonLd, formatAddress } from '../../lib/structuredData'
+import { INQUIRY_PROOF_SCOPE, verifySubmissionProof } from '../../lib/submissionProof'
 import { ContactGlobe } from './ContactGlobe'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
@@ -38,6 +41,8 @@ import { CONTACT_HERO_PHOTO_ALT_RU } from '../../lib/factoryPhotos.ru'
 import { t } from '../../lib/i18n/ui'
 import {
   inquiryNoticeRu,
+  MORE_DETAILS_SUMMARY_RU,
+  MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT_RU,
   REQUIRED_KEY_RU,
   SUBJECT_LABELS_RU,
   SUBJECT_OTHER_LABEL_RU,
@@ -106,6 +111,7 @@ export async function ContactPageView({
   locale?: Locale
   searchParams: Promise<{
     sent?: string
+    proof?: string | string[]
     error?: string
     reason?: string
     fields?: string | string[]
@@ -118,6 +124,8 @@ export async function ContactPageView({
   const whatsapp = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   const ru = locale === 'ru'
   const notice = ru ? inquiryNoticeRu(params) : inquiryNotice(params)
+  const verifiedSubmission =
+    notice?.kind === 'ok' ? await verifySubmissionProof(params.proof, INQUIRY_PROOF_SCOPE) : false
   const steps = ru ? CONTACT_STEPS_RU : CONTACT_STEPS
   const requiredKey = ru ? REQUIRED_KEY_RU : REQUIRED_KEY
   /*
@@ -128,6 +136,13 @@ export async function ContactPageView({
   const asking = askedGarment(params)
     ? resolveAskedGarment(params, await getProductCards(), locale)
     : null
+  const moreDetailsSummary = asking
+    ? ru
+      ? MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT_RU
+      : MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT
+    : ru
+      ? MORE_DETAILS_SUMMARY_RU
+      : MORE_DETAILS_SUMMARY
   const [tall640, tall1080] = CONTACT_HERO_PHOTO.widths.heroTall
   const [wide1280, wide1920] = CONTACT_HERO_PHOTO.widths.heroWide
 
@@ -310,6 +325,7 @@ export async function ContactPageView({
                 email={settings.email}
                 whatsappHref={whatsapp}
                 whatsappLabel={formatPhoneForDisplay(settings.whatsappNumber)}
+                verifiedSubmission={verifiedSubmission}
               />
             ) : notice ? (
               <InquiryProblem>{notice.text}</InquiryProblem>
@@ -370,16 +386,16 @@ export async function ContactPageView({
               </p>
 
               {/*
-               * ⚠️ THE OWNER'S OWN LAYOUT (polish D7, answers Q15-Q17, 2026-10-03), replacing the
-               * one column of VA-02: Name + Job title, Company + Country, Email + Phone, then
-               * Subject, Message, Files and Send. A pair sits side by side wherever the form is wide
-               * enough for two boxes, a tablet or a computer, and stacks on a phone (Q16, site.css).
-               * Baymard measured more skipped boxes in two-column forms, so each pair reads left to
-               * right in the order a buyer would answer it.
+               * Required fields come first in DOM order: Name + Email in the first pair (side by
+               * side from 28rem container width, stacked on phones), followed by Code + Phone and
+               * Message. Extra context (Company, Country, Job title, Subject) lives below Message
+               * in a collapsed native `<details className="inquiry-form__more">` disclosure so
+               * mobile buyers reach every required box and Send inquiry without scrolling past
+               * optional controls.
                *
-               * ⚠️ ONLY NAME, EMAIL AND MESSAGE MUST BE FILLED, and each carries a red * that the
-               * sentence above explains; "optional" is written nowhere (Q17). The * is hidden from a
-               * screen reader, which hears "required" from the field itself.
+               * ⚠️ ONLY NAME, EMAIL, PHONE AND MESSAGE MUST BE FILLED, and each carries a red *
+               * that the sentence above explains; "optional" is written nowhere (Q17). The * is
+               * hidden from a screen reader, which hears "required" from the field itself.
                */}
               <div className="inquiry-form__pair">
                 <div className="inquiry-form__field">
@@ -405,66 +421,6 @@ export async function ContactPageView({
                   </div>
                   <FieldError id="inquiry-name-error" message={null} politeness="assertive" />
                 </div>
-                <div className="inquiry-form__field">
-                  <label className="inquiry-form__label" htmlFor="inquiry-job">
-                    {t(locale, 'Job title')}
-                  </label>
-                  <input
-                    className="inquiry-form__input"
-                    id="inquiry-job"
-                    type="text"
-                    name="jobTitle"
-                    maxLength={MAX_LENGTHS.jobTitle}
-                    autoComplete="organization-title"
-                  />
-                </div>
-              </div>
-
-              <div className="inquiry-form__pair">
-                <div className="inquiry-form__field">
-                  <label className="inquiry-form__label" htmlFor="inquiry-company">
-                    {t(locale, 'Company')}
-                  </label>
-                  <input
-                    className="inquiry-form__input"
-                    id="inquiry-company"
-                    type="text"
-                    name="company"
-                    maxLength={MAX_LENGTHS.company}
-                    autoComplete="organization"
-                  />
-                </div>
-                {/*
-                 * ⚠️ A BOX THAT SUGGESTS AS THE BUYER TYPES, WHERE A LIST WAS (D7, X6): the browser's
-                 * grey list was one of the two plain grey controls left on the site. Without scripting
-                 * it is a text box with the same suggestions; with it, a whole country name fills the
-                 * phone's code (InquiryFormEnhancer, `countryByName`).
-                 */}
-                <div className="inquiry-form__field">
-                  <label className="inquiry-form__label" htmlFor="inquiry-country">
-                    {t(locale, 'Country')}
-                  </label>
-                  <input
-                    className="inquiry-form__input"
-                    id="inquiry-country"
-                    type="text"
-                    name="country"
-                    list="inquiry-countries"
-                    maxLength={MAX_LENGTHS.country}
-                    autoComplete="country-name"
-                  />
-                  <datalist id="inquiry-countries">
-                    {COUNTRIES.map((country) => (
-                      <option
-                        key={country.code}
-                        value={ru ? russianCountryName(country) : country.name}
-                      />
-                    ))}
-                  </datalist>
-                </div>
-              </div>
-
-              <div className="inquiry-form__pair">
                 <div className="inquiry-form__field">
                   <label className="inquiry-form__label" htmlFor="inquiry-email">
                     {ru ? 'Электронная почта' : 'Email'}{' '}
@@ -492,109 +448,63 @@ export async function ContactPageView({
                   </div>
                   <FieldError id="inquiry-email-error" message={null} politeness="assertive" />
                 </div>
-                {/*
-                 * ONE PHONE BOX (D7): the code and the number side by side inside one frame, the code
-                 * filled from the country and still the buyer's to change (owner, 2026-09-29). Two
-                 * fields to the route, which joins them (`joinPhone`, lib/inquiry.ts).
-                 */}
-                <div className="inquiry-form__field">
-                  {/*
-                   * "Code" over the code, "Phone" over the number (owner, 2026-10-26, site check
-                   * I-09: the code box looked empty and nameless). Its spoken name stays "Country
-                   * code", which holds the word a sighted reader sees (WCAG 2.5.3).
-                   */}
-                  <div className="inquiry-form__phone-labels">
-                    <label className="inquiry-form__label" htmlFor="inquiry-phone-code">
-                      {ru ? (
-                        <>
-                          Код<span className="visually-hidden"> страны</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="visually-hidden">Country </span>Code
-                        </>
-                      )}
-                    </label>
-                    {/* Required since 2026-11-10 (owner): the team calls and WhatsApps buyers. */}
-                    <label className="inquiry-form__label" htmlFor="inquiry-phone">
-                      {t(locale, 'Phone')}{' '}
-                      <span className="inquiry-form__req" aria-hidden="true">
-                        *
-                      </span>
-                    </label>
-                  </div>
-                  <div className="inquiry-form__phone">
-                    <input
-                      className="inquiry-form__code"
-                      id="inquiry-phone-code"
-                      type="tel"
-                      name="phoneCode"
-                      inputMode="tel"
-                      autoComplete="tel-country-code"
-                      maxLength={5}
-                    />
-                    <input
-                      className="inquiry-form__number"
-                      id="inquiry-phone"
-                      type="tel"
-                      name="phone"
-                      required
-                      pattern={PHONE_INPUT_PATTERN}
-                      autoComplete="tel-national"
-                      maxLength={MAX_LENGTHS.phone}
-                      data-check
-                    />
-                  </div>
-                  <FieldError id="inquiry-phone-error" message={null} politeness="assertive" />
-                </div>
               </div>
 
               {/*
-               * SUBJECT: SIX ANSWERS TO TAP (Q15, Q43), one at a time, and the last opens a box for
-               * the buyer's own words (CSS alone, so it works without scripting; GOV.UK Radios, June
-               * 2026: a revealed question kept to one simple box). Radios cannot be un-chosen, which
-               * GOV.UK answers with an escape option; "Something else…" is that, and the subject
-               * is optional. A garment page's "Ask about this garment" already names the subject, so
-               * the answers are not offered then.
-               *
-               * Each answer's id is the `#` a link uses to open the form on it (`SUBJECT_IDS`, owner,
-               * 10 Dec 2026: "Request a sample"): the browser lands on the answer, and the form
-               * helper chooses it.
+               * ONE PHONE BOX (D7): the code and the number side by side inside one frame, the code
+               * filled from the country and still the buyer's to change (owner, 2026-09-29). Two
+               * fields to the route, which joins them (`joinPhone`, lib/inquiry.ts).
                */}
-              {asking ? null : (
-                <fieldset className="inquiry-form__subject">
-                  <legend className="inquiry-form__label">{t(locale, 'Subject')}</legend>
-                  <div className="inquiry-form__answers">
-                    {SUBJECTS.map((subject) => (
-                      <label className="filter-chip inquiry-form__answer" key={subject}>
-                        <input
-                          type="radio"
-                          name="subject"
-                          value={subject}
-                          id={SUBJECT_IDS[subject]}
-                        />
-                        <span>{ru ? SUBJECT_LABELS_RU[subject] : subject}</span>
-                      </label>
-                    ))}
-                    <label className="filter-chip inquiry-form__answer">
-                      <input type="radio" name="subject" value={SUBJECT_OTHER} />
-                      <span>{ru ? SUBJECT_OTHER_LABEL_RU : SUBJECT_OTHER_LABEL}</span>
-                    </label>
-                  </div>
-                  <div className="inquiry-form__own">
-                    <label className="inquiry-form__label" htmlFor="inquiry-subject-own">
-                      {t(locale, 'Your subject')}
-                    </label>
-                    <input
-                      className="inquiry-form__input"
-                      id="inquiry-subject-own"
-                      type="text"
-                      name="subjectOther"
-                      maxLength={MAX_LENGTHS.subject}
-                    />
-                  </div>
-                </fieldset>
-              )}
+              <div className="inquiry-form__field">
+                {/*
+                 * "Code" over the code, "Phone" over the number (owner, 2026-10-26, site check
+                 * I-09: the code box looked empty and nameless). Its spoken name stays "Country
+                 * code", which holds the word a sighted reader sees (WCAG 2.5.3).
+                 */}
+                <div className="inquiry-form__phone-labels">
+                  <label className="inquiry-form__label" htmlFor="inquiry-phone-code">
+                    {ru ? (
+                      <>
+                        Код<span className="visually-hidden"> страны</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="visually-hidden">Country </span>Code
+                      </>
+                    )}
+                  </label>
+                  {/* Required since 2026-11-10 (owner): the team calls and WhatsApps buyers. */}
+                  <label className="inquiry-form__label" htmlFor="inquiry-phone">
+                    {t(locale, 'Phone')}{' '}
+                    <span className="inquiry-form__req" aria-hidden="true">
+                      *
+                    </span>
+                  </label>
+                </div>
+                <div className="inquiry-form__phone">
+                  <input
+                    className="inquiry-form__code"
+                    id="inquiry-phone-code"
+                    type="tel"
+                    name="phoneCode"
+                    inputMode="tel"
+                    autoComplete="tel-country-code"
+                    maxLength={5}
+                  />
+                  <input
+                    className="inquiry-form__number"
+                    id="inquiry-phone"
+                    type="tel"
+                    name="phone"
+                    required
+                    pattern={PHONE_INPUT_PATTERN}
+                    autoComplete="tel-national"
+                    maxLength={MAX_LENGTHS.phone}
+                    data-check
+                  />
+                </div>
+                <FieldError id="inquiry-phone-error" message={null} politeness="assertive" />
+              </div>
 
               <div className="inquiry-form__field">
                 <label className="inquiry-form__label" htmlFor="inquiry-message">
@@ -626,6 +536,141 @@ export async function ContactPageView({
                 </div>
                 <FieldError id="inquiry-message-error" message={null} politeness="assertive" />
               </div>
+
+              {/*
+               * The optional garment kit (#870) comes after the required fields (#849's
+               * required-first order) and stays visible, outside the collapsed details below.
+               */}
+              <GarmentQuotePicker
+                catalog={pickerCatalog}
+                initialItems={initialKit?.items ?? []}
+                locale={locale}
+              />
+
+              {/*
+               * Progressive disclosure for extra context (reusing TemplateDownload's native
+               * `<details>` pattern): starts collapsed without JavaScript, expands on tap or
+               * Enter/Space, and auto-opens on allowlisted `#inquiry-subject-*` links.
+               */}
+              <details className="inquiry-form__more">
+                <summary className="inquiry-form__more-summary">
+                  <span>{moreDetailsSummary}</span>
+                  <svg
+                    className="inquiry-form__more-chevron"
+                    viewBox="0 0 20 20"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M5 7.5l5 5 5-5" />
+                  </svg>
+                </summary>
+                <div className="inquiry-form__more-fields">
+                  <div className="inquiry-form__pair">
+                    <div className="inquiry-form__field">
+                      <label className="inquiry-form__label" htmlFor="inquiry-company">
+                        {t(locale, 'Company')}
+                      </label>
+                      <input
+                        className="inquiry-form__input"
+                        id="inquiry-company"
+                        type="text"
+                        name="company"
+                        maxLength={MAX_LENGTHS.company}
+                        autoComplete="organization"
+                      />
+                    </div>
+                    {/*
+                     * ⚠️ A BOX THAT SUGGESTS AS THE BUYER TYPES, WHERE A LIST WAS (D7, X6): the browser's
+                     * grey list was one of the two plain grey controls left on the site. Without scripting
+                     * it is a text box with the same suggestions; with it, a whole country name fills the
+                     * phone's code (InquiryFormEnhancer, `countryByName`).
+                     */}
+                    <div className="inquiry-form__field">
+                      <label className="inquiry-form__label" htmlFor="inquiry-country">
+                        {t(locale, 'Country')}
+                      </label>
+                      <input
+                        className="inquiry-form__input"
+                        id="inquiry-country"
+                        type="text"
+                        name="country"
+                        list="inquiry-countries"
+                        maxLength={MAX_LENGTHS.country}
+                        autoComplete="country-name"
+                      />
+                      <datalist id="inquiry-countries">
+                        {COUNTRIES.map((country) => (
+                          <option
+                            key={country.code}
+                            value={ru ? russianCountryName(country) : country.name}
+                          />
+                        ))}
+                      </datalist>
+                    </div>
+                  </div>
+
+                  <div className="inquiry-form__field">
+                    <label className="inquiry-form__label" htmlFor="inquiry-job">
+                      {t(locale, 'Job title')}
+                    </label>
+                    <input
+                      className="inquiry-form__input"
+                      id="inquiry-job"
+                      type="text"
+                      name="jobTitle"
+                      maxLength={MAX_LENGTHS.jobTitle}
+                      autoComplete="organization-title"
+                    />
+                  </div>
+
+                  {/*
+                   * SUBJECT: SIX ANSWERS TO TAP (Q15, Q43), one at a time, and the last opens a box for
+                   * the buyer's own words (CSS alone, so it works without scripting; GOV.UK Radios, June
+                   * 2026: a revealed question kept to one simple box). Radios cannot be un-chosen, which
+                   * GOV.UK answers with an escape option; "Something else…" is that, and the subject
+                   * is not required. A garment page's "Ask about this garment" already names the subject,
+                   * so the answers are not offered then.
+                   *
+                   * Each answer's id is the `#` a link uses to open the form on it (`SUBJECT_IDS`, owner,
+                   * 10 Dec 2026: "Request a sample"): the browser lands on the answer, and the form
+                   * helper opens the disclosure and chooses it.
+                   */}
+                  {asking ? null : (
+                    <fieldset className="inquiry-form__subject">
+                      <legend className="inquiry-form__label">{t(locale, 'Subject')}</legend>
+                      <div className="inquiry-form__answers">
+                        {SUBJECTS.map((subject) => (
+                          <label className="filter-chip inquiry-form__answer" key={subject}>
+                            <input
+                              type="radio"
+                              name="subject"
+                              value={subject}
+                              id={SUBJECT_IDS[subject]}
+                            />
+                            <span>{ru ? SUBJECT_LABELS_RU[subject] : subject}</span>
+                          </label>
+                        ))}
+                        <label className="filter-chip inquiry-form__answer">
+                          <input type="radio" name="subject" value={SUBJECT_OTHER} />
+                          <span>{ru ? SUBJECT_OTHER_LABEL_RU : SUBJECT_OTHER_LABEL}</span>
+                        </label>
+                      </div>
+                      <div className="inquiry-form__own">
+                        <label className="inquiry-form__label" htmlFor="inquiry-subject-own">
+                          {t(locale, 'Your subject')}
+                        </label>
+                        <input
+                          className="inquiry-form__input"
+                          id="inquiry-subject-own"
+                          type="text"
+                          name="subjectOther"
+                          maxLength={MAX_LENGTHS.subject}
+                        />
+                      </div>
+                    </fieldset>
+                  )}
+                </div>
+              </details>
 
               <FilePicker />
 

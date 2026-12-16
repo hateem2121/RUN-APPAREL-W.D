@@ -111,7 +111,7 @@ test.describe('the inquiry form', () => {
         `${name} carries a *`,
       ).toBe(false)
     }
-    // The owner's order (D7), each name once; the honeypot and the "own subject" box aside.
+    // Required fields first, then extra context inside the disclosure, then files.
     const order = await form.evaluate((element) => [
       ...new Set(
         [...element.querySelectorAll<HTMLInputElement>('[name]')]
@@ -121,14 +121,14 @@ test.describe('the inquiry form', () => {
     ])
     expect(order).toEqual([
       'name',
-      'jobTitle',
-      'company',
-      'country',
       'email',
       'phoneCode',
       'phone',
-      'subject',
       'message',
+      'company',
+      'country',
+      'jobTitle',
+      'subject',
       'files',
     ])
     // The subject is six answers to tap, one at a time (Q15, Q43), none chosen to begin with.
@@ -188,9 +188,10 @@ test.describe('the inquiry form', () => {
   test('every control clears the 44px touch floor', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/contact')
-    // Every control shows at once, so one pass measures them all; the honeypot is skipped.
+    await page.locator('.inquiry-form__more-summary').click()
+    // Every control shows once the disclosure opens, so one pass measures them all; the honeypot is skipped.
     const controls = await page.locator('.inquiry-form').evaluate((form) =>
-      [...form.querySelectorAll('input, textarea, select, button')]
+      [...form.querySelectorAll('input, textarea, select, button, summary')]
         .filter((el) => !el.closest('[aria-hidden="true"]'))
         // Only what is drawn: the box for the buyer's own subject opens with "Something else…".
         .filter((el) => el.getClientRects().length > 0)
@@ -268,6 +269,7 @@ test.describe('the inquiry form', () => {
       'We need 400 training tops in two colourways for a March delivery.',
     )
     await page.fill('.inquiry-form [name="phone"]', '+44 7700 900123')
+    await page.locator('.inquiry-form__more-summary').click()
     await page.fill('.inquiry-form [name="company"]', 'Northfield Athletic')
     await page.getByRole('button', { name: /^send inquiry$/i }).click()
 
@@ -617,6 +619,7 @@ test.describe('the inquiry form', () => {
     await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
 
+    await form.locator('.inquiry-form__more-summary').click()
     await form.locator('[name="country"]').fill('Pakistan')
     await expect(form.locator('[name="phoneCode"]')).toHaveValue('+92')
     await expect(form.locator('#inquiry-phone-error')).toBeHidden()
@@ -797,6 +800,7 @@ test.describe('the inquiry form', () => {
   }) => {
     await page.goto('/contact')
     const form = page.locator('.inquiry-form')
+    await form.locator('.inquiry-form__more-summary').click()
     const code = form.locator('[name="phoneCode"]')
     const country = form.locator('[name="country"]')
     // A box that suggests as the buyer types (D7, X6), no longer the browser's grey list.
@@ -915,6 +919,7 @@ test.describe('the inquiry form', () => {
     await scriptsHaveRun(page)
     const form = page.locator('.inquiry-form')
     await fillRequired(page)
+    await form.locator('.inquiry-form__more-summary').click()
     await form.locator('[name="company"]').fill('Northline Apparel')
     await form.locator('[name="files"]').setInputFiles({
       name: 'spring-hoodie-techpack.pdf',
@@ -1055,8 +1060,12 @@ test.describe('the inquiry form', () => {
       expect(await page.locator('.inquiry-form').getAttribute('enctype')).toBe(
         'multipart/form-data',
       )
-      // Exactly the same single-step form without scripting, and ONE way to send.
-      for (const name of [...REQUIRED, ...OPTIONAL]) {
+      // Required fields are visible immediately; extra details open via native <details> without JS.
+      for (const name of REQUIRED) {
+        await expect(page.locator(`.inquiry-form [name="${name}"]`), name).toBeVisible()
+      }
+      await page.locator('.inquiry-form__more-summary').click()
+      for (const name of OPTIONAL) {
         await expect(page.locator(`.inquiry-form [name="${name}"]`), name).toBeVisible()
       }
       await expect(page.locator('.inquiry-form button[type="submit"]')).toHaveCount(1)

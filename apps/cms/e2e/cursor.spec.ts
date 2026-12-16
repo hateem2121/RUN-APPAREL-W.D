@@ -88,6 +88,7 @@ test.describe('one pointer (polish F4)', () => {
     await armed(page)
     const decline = page.getByRole('button', { name: /^decline$/i })
     if (await decline.isVisible()) await decline.click()
+    await page.locator('.inquiry-form__more-summary').click()
     const grows = () =>
       page.evaluate(() => document.querySelector('.cursor-ring')?.getAttribute('data-pointer'))
     for (const selector of [
