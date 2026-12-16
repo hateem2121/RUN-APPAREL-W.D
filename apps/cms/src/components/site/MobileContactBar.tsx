@@ -79,8 +79,6 @@ export interface FocusClearanceDocument {
   querySelector(
     selector: string,
   ): { getBoundingClientRect(): FocusRect & { readonly height: number } } | null
-  /** What has focus when the bar comes back; lifted clear at once (see below). */
-  readonly activeElement?: EventTarget | null
 }
 
 export interface FocusClearanceWindow {
@@ -128,13 +126,6 @@ export function attachMobileBarFocusClearance(
     }
   }
   doc.addEventListener('focusin', keepClear)
-  // The bar is attached here only while it is back (untucked). Focus that moved while it stepped
-  // aside was scrolled with no bottom padding, to the screen's foot, and the returning bar then
-  // covered it: on /guides at 390x844 the "What we make" links tabbed past the closing section's
-  // own buttons ended at bottom=844 under the bar at 772 (WebKit, PR #907's CI, 16 Dec 2026).
-  // So whatever has focus now is lifted clear too. The page itself at load is a tall target, which
-  // `liftClearOfBottomOverlay` leaves alone.
-  keepClear({ target: doc.activeElement ?? null })
   return () => doc.removeEventListener('focusin', keepClear)
 }
 
