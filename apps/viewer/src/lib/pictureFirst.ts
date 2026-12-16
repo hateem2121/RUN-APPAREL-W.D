@@ -28,57 +28,9 @@
 export const PICTURE_HEAD_START_MAX_MS = 900
 
 /**
- * Shorter cap when the Worker already emitted `<link rel="preload" as="image">` in `<head>`
- * (`worker/personPayload.ts`): the poster download began with the HTML document, long before
- * React mounted `<Stage>`, so holding the GLB for a full 2,000 ms is unnecessary.
- */
-export const PICTURE_HEAD_START_PRELOADED_MS = 250
-
-export interface PictureHeadStartOptions {
-  maxMs?: number
-  preloaded?: boolean
-  doc?: Document
-}
-
-/**
- * True when `doc.head` carries a `<link rel="preload" as="image">` matching `picture`.
- * Checks both the resolved `.href` and raw attribute value so relative and absolute URLs match.
- */
-export function hasHeadPosterPreload(
-  picture: HTMLImageElement | null,
-  doc: Document = document,
-): boolean {
-  if (!picture || !doc.head) return false
-  const targetUrl = picture.currentSrc || picture.src
-  const rawSrc = picture.getAttribute('src')
-  if (!targetUrl && !rawSrc) return false
-  const links = doc.head.querySelectorAll<HTMLLinkElement>('link[rel="preload"]')
-  for (const link of links) {
-    if ((link.getAttribute('as') ?? link.as) !== 'image') continue
-    if (targetUrl && link.href === targetUrl) return true
-    if (rawSrc && link.getAttribute('href') === rawSrc) return true
-  }
-  return false
-}
-
-/** True when Resource Timing already recorded the poster download completing (`responseEnd > 0`). */
-function isFinishedInResourceTiming(url: string): boolean {
-  if (
-    !url ||
-    typeof performance === 'undefined' ||
-    typeof performance.getEntriesByName !== 'function'
-  ) {
-    return false
-  }
-  const entries = performance.getEntriesByName(url, 'resource') as PerformanceResourceTiming[]
-  return entries.some((entry) => entry.responseEnd > 0)
-}
-
-/**
  * Resolves once `picture` has arrived or failed, once `signal` aborts, or after `maxMs` —
- * whichever comes first; at once when there is no picture, it is already complete, or a
- * head-preloaded poster has already finished in Resource Timing. Never rejects: the model
- * must start whatever happens to the picture.
+ * whichever comes first; at once when there is no picture or it is already complete. Never
+ * rejects: the model must start whatever happens to the picture.
  *
  * Checking `complete` and adding the listeners happen in one task, and `load` / `error` are
  * dispatched as tasks of their own, so a picture cannot finish in between and be missed.
@@ -86,18 +38,9 @@ function isFinishedInResourceTiming(url: string): boolean {
 export function pictureHeadStart(
   picture: HTMLImageElement | null,
   signal: AbortSignal,
-  maxMsOrOptions?: number | PictureHeadStartOptions,
+  maxMs: number = PICTURE_HEAD_START_MAX_MS,
 ): Promise<void> {
   if (!picture || picture.complete || signal.aborted) return Promise.resolve()
-  const options: PictureHeadStartOptions =
-    typeof maxMsOrOptions === 'number' ? { maxMs: maxMsOrOptions } : (maxMsOrOptions ?? {})
-  const doc = options.doc ?? picture.ownerDocument ?? document
-  const preloaded = options.preloaded ?? hasHeadPosterPreload(picture, doc)
-  if (preloaded && isFinishedInResourceTiming(picture.currentSrc || picture.src)) {
-    return Promise.resolve()
-  }
-  const maxMs =
-    options.maxMs ?? (preloaded ? PICTURE_HEAD_START_PRELOADED_MS : PICTURE_HEAD_START_MAX_MS)
   return new Promise((resolve) => {
     const done = () => {
       clearTimeout(timer)

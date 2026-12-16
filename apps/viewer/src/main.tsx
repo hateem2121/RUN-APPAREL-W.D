@@ -28,7 +28,6 @@ import { keepLeavingInstant } from './lib/pageTransition'
 import { initErrorTracking } from './lib/sentry'
 import { initTelemetry } from './lib/telemetry'
 import { initWebVitals } from './lib/webVitals'
-import { start3DBootstrap } from './lib/bootstrap3d'
 import { preload3DAssets } from './lib/preload3d'
 import { diagnostic } from './lib/diagnostic'
 import { loadRussian } from './lib/loadRussian'
@@ -110,12 +109,6 @@ grain.className = 'grain'
 grain.setAttribute('aria-hidden', 'true')
 document.body.appendChild(grain)
 
-// Start 3D asset preloads and pre-React 3D bootstrap (dynamic model-viewer import, HDR check,
-// and Meshopt WASM warm-up) before `loadRussian()` resolves and before React mounts `<App />`.
-// `preload3DAssets()` stays on its own line so `scripts/preload.test.ts` (RO-08) sees it.
-preload3DAssets()
-start3DBootstrap()
-
 // ErrorBoundary sits INSIDE StrictMode but OUTSIDE App, so a throw anywhere in the
 // tree — including the lazily-imported polish layer and <Stage> — lands on the
 // branded crash screen rather than an empty <div id="root">. Placing it
@@ -130,3 +123,6 @@ void ready.then(() =>
     </StrictMode>,
   ),
 )
+
+// After mount, not in index.html: see src/lib/preload3d.ts (RO-08).
+preload3DAssets()

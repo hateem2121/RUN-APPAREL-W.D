@@ -655,11 +655,6 @@ const server = http.createServer((req, res) => {
   const candidate = path.join(DIST, url.pathname === '/' ? 'index.html' : url.pathname)
   if (existsSync(candidate) && path.extname(candidate)) {
     res.setHeader('content-type', MIME[path.extname(candidate)] ?? 'application/octet-stream')
-    // Mirror dist/_headers for /meshopt_decoder.js so model-viewer's script tag reuses the
-    // warmed decoder from memory cache instead of issuing a second HTTP request.
-    if (url.pathname === '/meshopt_decoder.js') {
-      res.setHeader('cache-control', 'public, max-age=31536000, immutable')
-    }
     // `/` resolves to index.html here, so the shell reaches the browser through
     // THIS branch as well as the SPA fallback below — both need the beacon gone.
     if (path.extname(candidate) === '.html') {
