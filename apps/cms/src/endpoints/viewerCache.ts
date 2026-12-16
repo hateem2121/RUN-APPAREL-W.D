@@ -55,18 +55,25 @@
  */
 
 const TTL_MS = 60_000
+const NOT_FOUND_TTL_MS = 30_000
 
 /**
  * 67 products x 5 colourways is 335 real keys, so this ceiling is not reachable by ordinary
  * traffic. It exists because the key contains the origin, and an unbounded map in a
- * long-lived isolate is a slow leak rather than an error. Unknown slugs 404 and are never
- * stored, so the map cannot be grown by a hostile URL.
+ * long-lived isolate is a slow leak rather than an error.
  */
 const MAX_ENTRIES = 400
 
-type Entry = { value: unknown; expires: number }
+/**
+ * Separate bounded tier for verified 404 responses (30s TTL). Kept apart from the 200 store
+ * so a flood of unknown or hostile slugs cannot evict live garment entries or exhaust memory.
+ */
+const MAX_NOT_FOUND_ENTRIES = 200
+
+type Entry<T = unknown> = { value: T; expires: number }
 
 const store = new Map<string, Entry>()
+const notFoundStore = new Map<string, Entry<string>>()
 
 /**
  * ⚠️ THE ORIGIN IS PART OF THE KEY BECAUSE IT IS PART OF THE BODY. `buildViewerResponse`
@@ -83,6 +90,19 @@ export function viewerCacheKey(
   return `${origin} ${productSlug} ${colourSlug ?? ''}`
 }
 
+/**
+ * Key for verified 404 responses: includes contentVersion so publishing a previously missing
+ * garment immediately misses the negative cache once the version bumps.
+ */
+export function viewerNotFoundCacheKey(
+  origin: string,
+  productSlug: string,
+  colourSlug: string | null,
+  contentVersion: string | null = null,
+): string {
+  return `${origin} ${productSlug} ${colourSlug ?? ''} ${encodeURIComponent(contentVersion ?? '')}`
+}
+
 export function readViewerCache<T>(key: string, now: number = Date.now()): T | null {
   const hit = store.get(key)
   if (!hit) return null
@@ -94,29 +114,56 @@ export function readViewerCache<T>(key: string, now: number = Date.now()): T | n
 }
 
 export function writeViewerCache(key: string, value: unknown, now: number = Date.now()): void {
-  if (store.size >= MAX_ENTRIES && !store.has(key)) evict(now)
+  if (store.size >= MAX_ENTRIES && !store.has(key)) evictFrom(store, MAX_ENTRIES, now)
   store.set(key, { value, expires: now + TTL_MS })
+}
+
+export function readViewerNotFoundCache(key: string, now: number = Date.now()): string | null {
+  const hit = notFoundStore.get(key)
+  if (!hit) return null
+  if (hit.expires <= now) {
+    notFoundStore.delete(key)
+    return null
+  }
+  return hit.value
+}
+
+export function writeViewerNotFoundCache(
+  key: string,
+  message: string,
+  now: number = Date.now(),
+): void {
+  if (notFoundStore.size >= MAX_NOT_FOUND_ENTRIES && !notFoundStore.has(key)) {
+    evictFrom(notFoundStore, MAX_NOT_FOUND_ENTRIES, now)
+  }
+  notFoundStore.set(key, { value: message, expires: now + NOT_FOUND_TTL_MS })
 }
 
 /**
  * Expired entries first — they are free to lose. Only if that frees nothing does this drop
  * the oldest live entry, which `Map` gives in insertion order.
  */
-function evict(now: number): void {
-  for (const [key, entry] of store) {
-    if (entry.expires <= now) store.delete(key)
+function evictFrom<T>(target: Map<string, Entry<T>>, maxEntries: number, now: number): void {
+  for (const [key, entry] of target) {
+    if (entry.expires <= now) target.delete(key)
   }
-  if (store.size < MAX_ENTRIES) return
-  const oldest = store.keys().next()
-  if (!oldest.done) store.delete(oldest.value)
+  if (target.size < maxEntries) return
+  const oldest = target.keys().next()
+  if (!oldest.done) target.delete(oldest.value)
 }
 
 /** Exported for the tests, which must not depend on wall-clock timing to prove a miss. */
 export function __clearViewerCache(): void {
   store.clear()
+  notFoundStore.clear()
 }
 
 /** Exported for the tests only. */
 export function __viewerCacheSize(): number {
   return store.size
+}
+
+/** Exported for the tests only. */
+export function __viewerNotFoundCacheSize(): number {
+  return notFoundStore.size
 }
