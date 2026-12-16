@@ -363,15 +363,24 @@ export function GarmentQuotePicker({
                     </span>
                   )}
 
+                  {/* A real <label>, as in the no-script list above (AC-12); it was only an
+                      aria-label here until the combined batch's review, 16 Dec 2026. */}
+                  <label
+                    className="visually-hidden"
+                    htmlFor={`garment-row-qty-${row.productSlug}-${row.colourSlug}`}
+                  >
+                    {copy.quantityLabel(item.productCode)}
+                  </label>
                   <input
+                    id={`garment-row-qty-${row.productSlug}-${row.colourSlug}`}
                     type="number"
                     className="inquiry-form__input garment-picker__qty"
                     min={1}
                     max={1000000}
                     inputMode="numeric"
+                    autoComplete="off"
                     value={row.quantity}
                     placeholder={copy.quantityPlaceholder}
-                    aria-label={copy.quantityLabel(item.productCode)}
                     onChange={(event) => changeQuantity(index, event.currentTarget.value)}
                   />
 
