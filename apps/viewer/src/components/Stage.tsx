@@ -270,6 +270,11 @@ interface StageProps {
    */
   onSelectColourway?: (colourway: ViewerColourway) => void
   /**
+   * Fires on the visitor's first 3D camera interaction (drag, wheel, view preset,
+   * or single-pointer zoom/rotate/pan) so App.tsx can trigger the inquiry CTA cue.
+   */
+  onCameraInteract?: () => void
+  /**
    * Draw the garment's facts in the window's four corners (polish D10). App.tsx decides, from
    * the layout and from `onFallbackChange` below; the stage still draws nothing over a failure
    * state whatever it is told, because there the window holds the picture and the notice (LA-16).
@@ -299,6 +304,7 @@ export function Stage({
   preview = null,
   onModelReadyChange,
   onSelectColourway,
+  onCameraInteract,
   cornerSpecs = false,
   onFallbackChange,
   onPicture,
@@ -396,9 +402,12 @@ export function Stage({
    */
   /** The pending return-to-front, so an unmount cannot leave the camera turned. */
   const returnRef = useRef<number | null>(null)
+  const onCameraInteractRef = useRef(onCameraInteract)
+  onCameraInteractRef.current = onCameraInteract
   const dismissCue = useCallback(() => {
     cueSpentRef.current = true
     setCueVisible(false)
+    onCameraInteractRef.current?.()
   }, [])
   // Re-reads when a keyboard is attached or detached — see lib/useCoarsePointer.ts.
   const coarsePointer = useCoarsePointer()

@@ -155,8 +155,9 @@ export default function App() {
   // The opening screen leaves once the stage has its picture too (B2, lib/firstPicture.ts).
   const [pictureSettled, setPictureSettled] = useState(false)
   /**
-   * Action glow on contact buttons (Item C, PostHog 3D lead-capture engagement cue).
-   * Lights up after 20 seconds dwell on a 3D garment or when changing colorway.
+   * Action glow on contact buttons (PostHog 3D lead-capture engagement cue).
+   * Lights up after 8 seconds dwell on a 3D garment, or on the first 3D camera
+   * interaction or colourway selection, whichever happens first.
    */
   const [actionGlow, setActionGlow] = useState(false)
   // `variantSwapReady` lived here until 2026-08-15. Its only consumer was the hover
@@ -414,13 +415,16 @@ export default function App() {
     }
   }, [state.kind])
 
-  // 3D garment engagement cue: pulse CTA after 20s dwell on the 3D model.
+  // 3D garment engagement cue: pulse CTA after 8s dwell on the 3D model, unless already
+  // triggered by a 3D camera interaction or colourway selection.
   useEffect(() => {
     if (state.kind !== 'ready' || actionGlow) return
     const productCode = state.data.product.productCode
     const variantSlug = state.selected.slug
     const colourName = state.selected.displayName
     const timer = window.setTimeout(() => {
+      if (actionGlowRef.current) return
+      actionGlowRef.current = true
       setActionGlow(true)
       track('garment_3d_engaged', {
         product: productCode,
@@ -432,7 +436,7 @@ export default function App() {
         colour: colourName,
         trigger: 'dwell',
       })
-    }, 20_000)
+    }, 8_000)
     return () => window.clearTimeout(timer)
   }, [state, actionGlow])
 
@@ -586,12 +590,29 @@ export default function App() {
     [readyData, readySelected],
   )
 
+  const onCameraInteract = useCallback(() => {
+    if (actionGlowRef.current || !readyData || !readySelected) return
+    actionGlowRef.current = true
+    setActionGlow(true)
+    track('garment_3d_engaged', {
+      product: readyData.product.productCode,
+      variant: readySelected.slug,
+      trigger: 'camera_interaction',
+    })
+    trackerEvent(window as unknown as TrackerWindow, 'garment_3d_engaged', {
+      garment_code: readyData.product.productCode,
+      colour: readySelected.displayName,
+      trigger: 'camera_interaction',
+    })
+  }, [readyData, readySelected])
+
   const onSelectColourway = useCallback(
     (colourway: ViewerColourway) => {
       if (!readyData || !readySelected) return
       if (colourway.slug === readySelected.slug) return
       cancelPendingLoad()
       if (!actionGlowRef.current) {
+        actionGlowRef.current = true
         setActionGlow(true)
         const selectedSlug = colourway.slug
         track('garment_3d_engaged', {
@@ -719,6 +740,7 @@ export default function App() {
             enquiry={enquiry}
             garment={garment}
             actionGlow={actionGlow}
+            onCameraInteract={onCameraInteract}
             onSelectColourway={onSelectColourway}
             onFallbackChange={setStageFallback}
             onPicture={setStagePicture}

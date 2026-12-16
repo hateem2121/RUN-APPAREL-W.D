@@ -154,7 +154,14 @@ export function ConsentBanner() {
     if (!open) return
     const keepClear = (event: FocusEvent) => {
       const box = card.current?.getBoundingClientRect()
-      if (!box || !(event.target instanceof Element) || card.current?.contains(event.target)) return
+      if (
+        !box ||
+        !(event.target instanceof Element) ||
+        card.current?.contains(event.target) ||
+        event.target.closest('.action-bar')
+      ) {
+        return
+      }
       const target = event.target.getBoundingClientRect()
       if (target.height > box.top) return
       const lift = Math.min(target.bottom - box.top + 16, target.top)
