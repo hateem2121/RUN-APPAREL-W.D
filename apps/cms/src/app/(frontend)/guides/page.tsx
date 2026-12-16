@@ -1,9 +1,7 @@
 import type { Metadata } from 'next'
-import { SiteClosing } from '../../../components/site/ArticleParts'
 import { GuideCard } from '../../../components/site/GuideCard'
-import { GuideLinks, guideTemplateId } from '../../../components/site/GuidePage'
+import { GuideLinks } from '../../../components/site/GuidePage'
 import { JsonLd } from '../../../components/site/JsonLd'
-import { TemplateShelf } from '../../../components/site/TemplateShelf'
 import { GUIDES_INDEX } from '../../../lib/guides'
 import { guidesByTopic, topicId } from '../../../lib/guideTopics'
 import { buildMetadata, metaTitleOf } from '../../../lib/seo'
@@ -50,8 +48,6 @@ export default function GuidesPage() {
         </div>
       </section>
 
-      <TemplateShelf locale="en" />
-
       {/* Five groups under the owner's names (28 Nov 2026, `lib/guideTopics.ts`), in one section:
           30 identical boxes in one block made a buyer read every title to find one. */}
       <section className="site-section" data-site-reveal>
@@ -63,12 +59,7 @@ export default function GuidesPage() {
               </h2>
               <ul className="guide-grid">
                 {topic.guides.map((guide) => (
-                  <GuideCard
-                    key={guide.path}
-                    guide={guide}
-                    level="h3"
-                    hasTemplate={Boolean(guideTemplateId(guide))}
-                  />
+                  <GuideCard key={guide.path} guide={guide} level="h3" />
                 ))}
               </ul>
             </section>
@@ -78,7 +69,6 @@ export default function GuidesPage() {
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale="en" requestSample />
           <GuideLinks current={GUIDES_INDEX.path} guides={false} />
         </div>
       </section>

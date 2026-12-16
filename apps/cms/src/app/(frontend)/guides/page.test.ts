@@ -6,7 +6,6 @@ import { FAMILY_PAGES } from '../../../lib/familyPages'
 import { GUIDES, GUIDES_INDEX } from '../../../lib/guides'
 import { GUIDES_INDEX_RU } from '../../../lib/i18n/ruNames'
 import { SITE_ORIGIN, metaTitleOf } from '../../../lib/seo'
-import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../../lib/templateCatalog'
 import RussianGuidesPage from '../../(ru)/ru/guides/page'
 import GuidesPage from './page'
 
@@ -208,64 +207,5 @@ describe('the guides hub emits BreadcrumbList and CollectionPage JSON-LD in both
       'CollectionPage',
     ])
     expect(jsonLdBlocksIn(stripped)).toEqual([])
-  })
-})
-
-describe('guides index template shelf, card tags, and SiteClosing (EN and RU)', () => {
-  const enHtml = renderToStaticMarkup(createElement(GuidesPage))
-  const ruHtml = renderToStaticMarkup(createElement(RussianGuidesPage))
-
-  it('renders the 4-item Free templates shelf above the topic groups on /guides and /ru/guides', () => {
-    expect(enHtml).toContain('id="free-templates"')
-    expect(enHtml).toContain('Free templates')
-    expect(enHtml.indexOf('template-shelf')).toBeLessThan(enHtml.indexOf('guide-topics'))
-
-    expect(ruHtml).toContain('id="free-templates"')
-    expect(ruHtml).toContain('Бесплатные шаблоны')
-    expect(ruHtml.indexOf('template-shelf')).toBeLessThan(ruHtml.indexOf('guide-topics'))
-
-    for (const id of TEMPLATE_IDS) {
-      const entry = TEMPLATE_CATALOG[id]
-      expect(enHtml).toContain(entry.title)
-      expect(enHtml).toContain(`href="${entry.page}#template-download"`)
-      expect(ruHtml).toContain(entry.titleRu)
-      expect(ruHtml).toContain(`href="${entry.page}#template-download"`)
-    }
-  })
-
-  it('shows quiet aria-hidden [ Free template ] tags on exactly the four template GuideCards', () => {
-    const enTags = [
-      ...enHtml.matchAll(/<span class="label guide-card__tag"([^>]*)>([^<]*)<\/span>/g),
-    ]
-    expect(enTags).toHaveLength(TEMPLATE_IDS.length)
-    for (const tag of enTags) {
-      expect(tag[1]).toContain('aria-hidden="true"')
-      expect(tag[2]).toBe('[ Free template ]')
-    }
-
-    const ruTags = [
-      ...ruHtml.matchAll(/<span class="label guide-card__tag"([^>]*)>([^<]*)<\/span>/g),
-    ]
-    expect(ruTags).toHaveLength(TEMPLATE_IDS.length)
-    for (const tag of ruTags) {
-      expect(tag[1]).toContain('aria-hidden="true"')
-      expect(tag[2]).toBe('[ Бесплатный шаблон ]')
-    }
-  })
-
-  it('renders SiteClosing with Start a conversation and Request a sample before GuideLinks', () => {
-    expect(enHtml).toContain(
-      'class="btn btn--primary" href="/contact#inquiry">Start a conversation</a>',
-    )
-    expect(enHtml).toContain(
-      'class="btn btn--ghost" href="/contact#inquiry-subject-samples">Request a sample</a>',
-    )
-    expect(enHtml.indexOf('Start a conversation')).toBeLessThan(enHtml.indexOf('id="what-we-make"'))
-
-    expect(ruHtml).toContain('class="btn btn--primary" href="/contact#inquiry">Обсудить проект</a>')
-    expect(ruHtml).toContain(
-      'class="btn btn--ghost" href="/contact#inquiry-subject-samples">Запросить образец</a>',
-    )
-    expect(ruHtml.indexOf('Обсудить проект')).toBeLessThan(ruHtml.indexOf('id="what-we-make"'))
   })
 })

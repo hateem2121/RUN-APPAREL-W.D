@@ -15,8 +15,7 @@ import {
   MAX_LENGTHS,
   NON_BLANK_INPUT_PATTERN,
 } from '../../lib/inquiry'
-import { allowlistedFieldKeys, PROGRESS_HEADER, SENDING_LABEL } from '../../lib/inquiryForm'
-import { SENDING_LABEL_RU } from '../../lib/inquiryForm.ru'
+import { allowlistedFieldKeys, PROGRESS_HEADER } from '../../lib/inquiryForm'
 import {
   TEMPLATE_CATALOG,
   type TemplateId,
@@ -36,7 +35,7 @@ import { TEMPLATE_FORM_WORDS_RU } from '../../lib/templateDownload.ru'
 import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import { localHref } from '../../lib/i18n/localHref'
 import { useLocale } from '../../lib/i18n/uiClient'
-import { type Locale, ruPath } from '../../lib/locale'
+import { ruPath } from '../../lib/locale'
 import { ExternalContactLink } from './ExternalContactLink'
 import { FieldError } from './FieldError'
 
@@ -147,12 +146,6 @@ function Tick() {
   )
 }
 
-/** Submit button label for `TemplateDownload` in idle and in-flight (`busy`) states (EN and RU). */
-export function templateSubmitLabel(busy: boolean, locale: Locale): string {
-  if (busy) return locale === 'ru' ? SENDING_LABEL_RU : SENDING_LABEL
-  return locale === 'ru' ? TEMPLATE_FORM_WORDS_RU.button : TEMPLATE_FORM_WORDS.button
-}
-
 export function TemplateDownload({
   notice,
   verifiedSubmission = false,
@@ -169,7 +162,6 @@ export function TemplateDownload({
 }) {
   const locale = useLocale()
   const WORDS = locale === 'ru' ? TEMPLATE_FORM_WORDS_RU : TEMPLATE_FORM_WORDS
-  const sendingLabel = locale === 'ru' ? SENDING_LABEL_RU : SENDING_LABEL
   const templateName =
     locale === 'ru' ? TEMPLATE_NAMES_RU[template] : TEMPLATE_CATALOG[template].name
   const form = useRef<HTMLFormElement>(null)
@@ -451,7 +443,7 @@ export function TemplateDownload({
             aria-disabled={busy || undefined}
             aria-busy={busy || undefined}
           >
-            {templateSubmitLabel(busy, locale)}
+            {WORDS.button}
           </button>
           <ExternalContactLink
             className="btn btn--ghost"
@@ -486,9 +478,7 @@ export function TemplateDownload({
 
       {/* A live region from the start, so the change is spoken (it is empty until there is news). */}
       <div className="template-download__status" role="status">
-        {busy ? (
-          <p className="visually-hidden">{sendingLabel}</p>
-        ) : submitted ? (
+        {submitted ? (
           <div
             ref={confirmation}
             className="form-notice form-notice--ok template-download__confirmation"

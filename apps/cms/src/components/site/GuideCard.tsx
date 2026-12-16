@@ -27,23 +27,15 @@ export function GuideCard({
   guide,
   locale = 'en',
   level = 'h2',
-  hasTemplate = false,
 }: {
   guide: Guide
   locale?: Locale
   /** `h3` under a topic's own `h2` on the grouped index (owner, 28 Nov 2026), so no level is skipped. */
   level?: 'h2' | 'h3'
-  /** Marks the four guides that include a free template request form on the guides index. */
-  hasTemplate?: boolean
 }) {
   const Heading = level
   return (
     <li className="panel guide-card">
-      {hasTemplate ? (
-        <span className="label guide-card__tag" aria-hidden="true">
-          {t(locale, '[ Free template ]')}
-        </span>
-      ) : null}
       <Heading className="product-card__name">
         <Link className="guide-card__link" href={guide.path}>
           {guide.title}
