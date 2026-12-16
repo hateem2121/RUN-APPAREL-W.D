@@ -118,6 +118,8 @@ export const STALL_NOTICE =
 // download stays tiny. Paired with tone-mapping="neutral" (the model-viewer
 // v4 default, tuned for e-commerce colour accuracy) so baseColor stays faithful.
 export const ENVIRONMENT_IMAGE = '/env/studio-soft.hdr'
+/** model-viewer's built-in lighting, used until `ENVIRONMENT_IMAGE` validates or on fallback. */
+export const NEUTRAL_ENVIRONMENT = 'neutral'
 
 /**
  * How far in a buyer may zoom.

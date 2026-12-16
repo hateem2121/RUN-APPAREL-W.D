@@ -62,7 +62,7 @@ import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
 import { pictureHeadStart } from '../lib/pictureFirst'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
-import { chooseEnvironment } from '../lib/environmentImage'
+import { getEnvironmentPromise, getModelViewerPromise } from '../lib/bootstrap3d'
 import { watchContextRestore } from '../lib/contextRestore'
 import {
   PLACEHOLDER_BLUR_MAX_PX,
@@ -246,11 +246,11 @@ import {
   applyAdaptivePan,
   DISABLE_TAP,
   DRACO_DECODER_URL,
-  ENVIRONMENT_IMAGE,
   KTX2_TRANSCODER_URL,
   MESHOPT_DECODER_URL,
   MIN_FIELD_OF_VIEW,
   type ModelViewerEl,
+  NEUTRAL_ENVIRONMENT,
   PAN_SENSITIVITY,
   PAN_TARGET_STYLE,
   TOUCH_ACTION,
@@ -358,11 +358,12 @@ export function Stage({
   const panSensRef = useRef<number | null>(null)
   const [libReady, setLibReady] = useState(false)
   /**
-   * The lighting model-viewer is given: the studio file once it has been checked, or model-viewer's
-   * built-in neutral light when the file is bad (audit VWR-01, lib/environmentImage.ts). Set in the
-   * same pass as `libReady`, so the element never mounts with a file that would fail the model.
+   * The lighting model-viewer is given: starts on model-viewer's built-in neutral light so the
+   * element mounts immediately when the module resolves, then upgrades to the validated studio
+   * HDR `blob:...#studio-soft.hdr` URL once `chooseEnvironment` succeeds (audit VWR-01,
+   * lib/environmentImage.ts). Never passes an unvalidated `/env/studio-soft.hdr` URL.
    */
-  const [environmentSrc, setEnvironmentSrc] = useState(ENVIRONMENT_IMAGE)
+  const [environmentSrc, setEnvironmentSrc] = useState<string>(NEUTRAL_ENVIRONMENT)
   /** Stops listening for the GPU's restore (lib/contextRestore.ts) if the stage unmounts first. */
   const stopRestoreWatchRef = useRef<(() => void) | null>(null)
   useEffect(() => () => stopRestoreWatchRef.current?.(), [])
@@ -672,17 +673,13 @@ export function Stage({
      * nothing — the previous version was committed, deployed, threw no error, and
      * was inert.
      */
-    const globalConfig = self as unknown as {
-      ModelViewerElement?: { dracoDecoderLocation?: string; ktx2TranscoderLocation?: string }
-    }
-    globalConfig.ModelViewerElement = globalConfig.ModelViewerElement ?? {}
-    globalConfig.ModelViewerElement.dracoDecoderLocation = DRACO_DECODER_URL
-    globalConfig.ModelViewerElement.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
-
-    // The lighting file is checked alongside the module download, not after it, and the check
-    // never rejects, so the `catch` below still means "the module failed" (audit VWR-01).
-    Promise.all([import('@google/model-viewer'), chooseEnvironment(ENVIRONMENT_IMAGE)])
-      .then(([{ ModelViewerElement }, lighting]) => {
+    // Reuse the shared pre-React promises from `bootstrap3d.ts` (which already seeded
+    // `self.ModelViewerElement.dracoDecoderLocation` and `ktx2TranscoderLocation` before the
+    // dynamic import). Mount `<model-viewer>` as soon as the module resolves in neutral lighting;
+    // HDR validation upgrades `environmentSrc` independently once ready so a slow or stalled HDR
+    // never blocks `<model-viewer>` mount for 4,000 ms.
+    getModelViewerPromise()
+      .then(({ ModelViewerElement }) => {
         // Tell model-viewer where the Meshopt decoder lives, BEFORE any model
         // loads. Without this every production GLB fails outright with
         //   "THREE.GLTFLoader: setMeshoptDecoder must be called before loading
@@ -739,18 +736,10 @@ export function Stage({
         // so this stops being hypothetical the moment it is switched on.
         // Kept as a belt-and-braces second write. Harmless, and it is what makes
         // the value correct if a future model-viewer drops the module-eval baking.
-        // It is NOT sufficient on its own — see the block above the import.
+        // It is NOT sufficient on its own — see `bootstrap3d.ts` before the import.
         element.dracoDecoderLocation = DRACO_DECODER_URL
         element.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
         if (cancelled) return
-        // Reported, and handled: the garment still turns, in neutral light (owner, 30 Nov 2026).
-        if (lighting.failure) {
-          diagnostic('environment-fallback', {
-            product: product.productCode,
-            reason: lighting.failure,
-          })
-        }
-        setEnvironmentSrc(lighting.src)
         setLibReady(true)
       })
       .catch(() => {
@@ -768,6 +757,19 @@ export function Stage({
           reason: `model-viewer (${outcome})`,
         })
       })
+
+    void getEnvironmentPromise().then((lighting) => {
+      if (cancelled) return
+      // Reported, and handled: the garment stays in neutral light (owner, 30 Nov 2026).
+      if (lighting.failure) {
+        diagnostic('environment-fallback', {
+          product: product.productCode,
+          reason: lighting.failure,
+        })
+      } else if (lighting.src) {
+        setEnvironmentSrc(lighting.src)
+      }
+    })
     return () => {
       cancelled = true
     }
