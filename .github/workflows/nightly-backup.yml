@@ -63,7 +63,7 @@ jobs:
       # heartbeat turns red when no nightly backup has succeeded for 36 hours. `>-`, not `>`: see
       # ci.yml's deploy.
       - name: Network guard (Harden-Runner, BLOCK mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >-

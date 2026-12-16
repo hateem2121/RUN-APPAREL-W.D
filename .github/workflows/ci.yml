@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       # RUNNER IMAGE FACTS, EARLY, SO A MISSING TOOL FAILS BY NAME. Every job here names
@@ -368,7 +368,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -479,7 +479,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - name: Both halves passed (the verdict)
@@ -754,7 +754,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -883,7 +883,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -1027,7 +1027,7 @@ jobs:
       contents: read
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -1180,7 +1180,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -1538,7 +1538,7 @@ jobs:
       # (step-security/agent config.go parseEndpoints), so a final newline would make the last
       # port 0 and block it.
       - name: Network guard (Harden-Runner, BLOCK mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >-
@@ -2497,7 +2497,7 @@ jobs:
       browser_paths: ${{ steps.paths.outputs.browser_paths }}
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -2540,7 +2540,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -2697,7 +2697,7 @@ jobs:
       # option for this job: workflowHardening.test.ts requires block on every production job.
       # `>-`, not `>`: see `deploy` above.
       - name: Network guard (Harden-Runner, BLOCK mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >-
@@ -2967,7 +2967,7 @@ jobs:
       attestations: write
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
