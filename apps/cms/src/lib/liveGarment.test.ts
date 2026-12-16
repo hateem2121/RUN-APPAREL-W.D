@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { autoLoadAllowed, garmentTouchAction } from './liveGarment'
+import {
+  autoLoadAllowed,
+  garmentTouchAction,
+  mergeZoomBounds,
+  type ZoomBounds,
+} from './liveGarment'
 
 /**
  * The home page's 3D garment loads by itself only where that is kind to the visitor (owner,
@@ -55,5 +61,53 @@ describe('garmentTouchAction', () => {
     expect(garmentTouchAction(0, 844)).toBe('pan-y')
     expect(garmentTouchAction(435, 0)).toBe('pan-y')
     expect(garmentTouchAction(Number.NaN, 844)).toBe('pan-y')
+  })
+})
+
+describe('mergeZoomBounds', () => {
+  it.each<[boolean, boolean]>([
+    [true, false],
+    [true, true],
+    [false, true],
+    [false, false],
+  ])(
+    'returns the exact prev reference when canZoomIn (%s) and canZoomOut (%s) are unchanged',
+    (canZoomIn, canZoomOut) => {
+      const prev: ZoomBounds = { canZoomIn, canZoomOut }
+      const next: ZoomBounds = { canZoomIn, canZoomOut }
+      expect(mergeZoomBounds(prev, next)).toBe(prev)
+    },
+  )
+
+  it('returns next when canZoomIn changes', () => {
+    const prev: ZoomBounds = { canZoomIn: true, canZoomOut: true }
+    const next: ZoomBounds = { canZoomIn: false, canZoomOut: true }
+    expect(mergeZoomBounds(prev, next)).toBe(next)
+  })
+
+  it('returns next when canZoomOut changes', () => {
+    const prev: ZoomBounds = { canZoomIn: true, canZoomOut: false }
+    const next: ZoomBounds = { canZoomIn: true, canZoomOut: true }
+    expect(mergeZoomBounds(prev, next)).toBe(next)
+  })
+
+  it('returns next when both booleans change', () => {
+    const prev: ZoomBounds = { canZoomIn: true, canZoomOut: false }
+    const next: ZoomBounds = { canZoomIn: false, canZoomOut: true }
+    expect(mergeZoomBounds(prev, next)).toBe(next)
+  })
+
+  it('gates every setZoomBounds call in LiveGarment.tsx through mergeZoomBounds', () => {
+    const source = readFileSync(
+      new URL('../components/site/LiveGarment.tsx', import.meta.url),
+      'utf8',
+    )
+    const calls = [...source.matchAll(/setZoomBounds\(/g)]
+    expect(calls.length).toBeGreaterThanOrEqual(3)
+    for (const match of calls) {
+      const start = match.index ?? 0
+      const snippet = source.slice(start, start + 120)
+      expect(snippet).toMatch(/setZoomBounds\(\s*\(prev\)\s*=>\s*mergeZoomBounds\(prev,/)
+    }
   })
 })

@@ -30,11 +30,11 @@ import {
   type Primitive,
   type Texture,
 } from '@gltf-transform/core'
-import sharp from 'sharp'
 import { findArtworkTexturesByGeometry, isThreadOrHardwareName } from './artwork-geometry'
 import { linearRgbToHex } from './colour-name'
 import type { PrimitiveReading } from './overlay-depth'
 import { isArtworkMaterialByName } from './texture-artwork'
+import { TextureProbeCache } from './texture-probe-cache'
 import { dominantFabricByVariant, variantBindings } from './variant-colour'
 
 /**
@@ -89,10 +89,6 @@ export interface InkContrastReport {
 
 type Linear = [number, number, number]
 
-const srgbByteToLinear = (v: number): number => {
-  const c = v / 255
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-}
 const luminance = ([r, g, b]: Linear): number => 0.2126 * r + 0.7152 * g + 0.0722 * b
 /** WCAG 2.x contrast ratio of two linear colours. */
 export function contrastRatio(a: Linear, b: Linear): number {
@@ -107,50 +103,24 @@ export function contrastRatio(a: Linear, b: Linear): number {
  */
 async function textureMeanLinear(
   texture: Texture,
-  cache: Map<Texture, Promise<Linear | null>>,
+  probeCache: TextureProbeCache,
 ): Promise<Linear | null> {
-  let pending = cache.get(texture)
-  if (!pending) {
-    pending = (async () => {
-      const image = texture.getImage()
-      if (!image) return null
-      try {
-        const { data } = await sharp(image)
-          .resize({ width: 256, height: 256, fit: 'inside' })
-          .ensureAlpha()
-          .raw()
-          .toBuffer({ resolveWithObject: true })
-        let n = 0
-        let r = 0
-        let g = 0
-        let b = 0
-        for (let i = 0; i < data.length; i += 4) {
-          if ((data[i + 3] ?? 0) < 200) continue
-          r += srgbByteToLinear(data[i] ?? 0)
-          g += srgbByteToLinear(data[i + 1] ?? 0)
-          b += srgbByteToLinear(data[i + 2] ?? 0)
-          n++
-        }
-        return n ? [r / n, g / n, b / n] : null
-      } catch {
-        return null
-      }
-    })()
-    cache.set(texture, pending)
-  }
-  return pending
+  const image = texture.getImage()
+  if (!image) return null
+  const summary = await probeCache.resizedRgba256(image)
+  return summary ? summary.opaqueMeanLinear : null
 }
 
 /** What a material renders as: its texture's ink × its factor, linear; null if unreadable. */
 async function renderedColour(
   material: Material,
-  cache: Map<Texture, Promise<Linear | null>>,
+  probeCache: TextureProbeCache,
 ): Promise<Linear | null> {
   const [fr, fg, fb] = material.getBaseColorFactor()
   const factor: Linear = [fr ?? 1, fg ?? 1, fb ?? 1]
   const texture = material.getBaseColorTexture()
   if (!texture) return factor
-  const mean = await textureMeanLinear(texture, cache)
+  const mean = await textureMeanLinear(texture, probeCache)
   if (!mean) return null
   return [mean[0] * factor[0], mean[1] * factor[1], mean[2] * factor[2]]
 }
@@ -181,11 +151,12 @@ function materialFor(prim: Primitive, variantId: string | null): Material | null
 export async function measureInkContrast(
   document: Document,
   readings: readonly PrimitiveReading[],
+  options: { probeCache?: TextureProbeCache | undefined } = {},
 ): Promise<InkContrastReport> {
+  const probeCache = options.probeCache ?? new TextureProbeCache()
   const root = document.getRoot()
   const meshes = root.listMeshes()
   const artworkByGeometry = findArtworkTexturesByGeometry(document)
-  const cache = new Map<Texture, Promise<Linear | null>>()
 
   const isPrint = (material: Material): boolean => {
     const name = material.getName()
@@ -259,8 +230,8 @@ export async function measureInkContrast(
             clothSource = 'dominant'
           }
         }
-        const ink = await renderedColour(print, cache)
-        const clothColour = cloth ? await renderedColour(cloth, cache) : null
+        const ink = await renderedColour(print, probeCache)
+        const clothColour = cloth ? await renderedColour(cloth, probeCache) : null
         const factor = factorOf(print)
         const ratio = ink && clothColour ? contrastRatio(ink, clothColour) : null
         const inkMatchesCloth =

@@ -102,9 +102,9 @@
   // build, and that is what keeps the session open and billing.
 
   "vars": {
-    // R2 S3 endpoint + bucket for the private ingest bucket. The Worker no longer reads
-    // them (2026-12-01: the Container reads through the R2_INGEST binding, no key); they
-    // stay because scripts/ingest-local-glb.mjs reads the endpoint from this file.
+    // R2 S3 endpoint for the private ingest bucket. The Worker no longer reads
+    // it (2026-12-01: the Container reads through the R2_INGEST binding, no key); it
+    // stays because scripts/ingest-local-glb.mjs reads the endpoint from this file.
     // R2_INGEST_ACCESS_KEY_ID / R2_INGEST_SECRET_ACCESS_KEY are no longer secrets here.
     // The secret this Worker still needs:
     //   wrangler secret put CMS_ROBOT_API_KEY   (the Payload robot user's API key)
@@ -122,7 +122,6 @@
     // src/sentry.ts. A Sentry DSN is not a credential (the browser bundle ships one),
     // so a plain var would work too; `secret put` is used only to keep it out of git.
     "R2_INGEST_S3_ENDPOINT": "https://d357a1779c40da5f8c44931f12390cc8.r2.cloudflarestorage.com",
-    "R2_INGEST_BUCKET": "run-apparel-viewer-ingest",
     // Host used when building the request URL routed through the CMS service
     // binding (the binding, not DNS, decides where it goes).
     // `VIEWER_ORIGIN` sat here until 2026-08-17; it existed only so the removed

@@ -212,6 +212,11 @@ const GATES = [
     argv: [...PNPM, 'eval:artwork'],
   },
   {
+    name: 'pipeline-browser-tests',
+    why: 'asset-pipeline Chromium tests under REQUIRE_CHROMIUM=1 (CI artwork job)',
+    argv: [...PNPM, '--filter', '@run-apparel/asset-pipeline', 'test:browser'],
+  },
+  {
     // CI runs it FIRST in the e2e job, so a red browser test cannot hide it; here too.
     // Needs Chromium (the same one e2e uses). Missing until 2026-09-30, like docs-index.
     name: 'doc-visuals',

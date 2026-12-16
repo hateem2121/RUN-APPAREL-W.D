@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeValidateTraverseFields, type FieldAccess } from 'payload'
+import { describe, expect, it, vi } from 'vitest'
+import { isAdminFieldLevel } from '../access/roles'
 import { DEFAULT_RETIRED_MESSAGE, Products } from './Products'
 import { findBritishSpellings } from '../../../../scripts/copy-rules.mjs'
 
@@ -6,6 +8,11 @@ import { findBritishSpellings } from '../../../../scripts/copy-rules.mjs'
 interface NamedField {
   name: string
   type?: string
+  access?: {
+    read?: FieldAccess
+    create?: FieldAccess
+    update?: FieldAccess
+  }
   hooks?: {
     beforeValidate?: ((args: never) => unknown)[]
     beforeDuplicate?: ((args: never) => unknown)[]
@@ -305,5 +312,175 @@ describe('the default message for a switched-off colorway', () => {
     // A visitor reads this when a QR tag points at a colorway that is no longer active.
     expect(findBritishSpellings(DEFAULT_RETIRED_MESSAGE)).toEqual([])
     expect(DEFAULT_RETIRED_MESSAGE).toContain('colorway')
+  })
+})
+
+describe('Products fileColours and fileColourDetails field-level access', () => {
+  const HUMAN_ADMIN = { role: 'admin', _strategy: 'local-jwt' }
+  const ROBOT_ADMIN_KEY = { role: 'admin', _strategy: 'api-key' }
+  const EDITOR = { role: 'editor', _strategy: 'local-jwt' }
+  const ANONYMOUS = null
+
+  const callFieldAccess = (rule: FieldAccess | undefined, user: unknown) =>
+    rule?.({ req: { user } } as never)
+
+  it.each(['fileColours', 'fileColourDetails'] as const)(
+    '%s restricts create and update to admins (human and admin API key) and blocks editors and anonymous',
+    (fieldName) => {
+      const field = fieldNamed(fieldName)
+      expect(field.access?.create).toBe(isAdminFieldLevel)
+      expect(field.access?.update).toBe(isAdminFieldLevel)
+
+      for (const op of ['create', 'update'] as const) {
+        const rule = field.access?.[op]
+        expect(callFieldAccess(rule, HUMAN_ADMIN), `${fieldName}.${op} for human admin`).toBe(true)
+        expect(
+          callFieldAccess(rule, ROBOT_ADMIN_KEY),
+          `${fieldName}.${op} for shrink robot admin API key`,
+        ).toBe(true)
+        expect(callFieldAccess(rule, EDITOR), `${fieldName}.${op} for editor`).toBe(false)
+        expect(callFieldAccess(rule, ANONYMOUS), `${fieldName}.${op} for anonymous`).toBe(false)
+      }
+    },
+  )
+
+  it.each(['fileColours', 'fileColourDetails'] as const)(
+    '%s leaves field-level read unset so collection-level isAuthenticated still lets editors read it',
+    (fieldName) => {
+      const field = fieldNamed(fieldName)
+      expect(field.access?.read).toBeUndefined()
+      expect(Products.access?.read?.({ req: { user: EDITOR } } as never)).toBe(true)
+      expect(Products.access?.read?.({ req: { user: ANONYMOUS } } as never)).toBe(false)
+    },
+  )
+
+  it('negative control: an editor-editable field like productName has no admin-only write guard', () => {
+    const productName = fieldNamed('productName')
+    expect(productName.access?.create).not.toBe(isAdminFieldLevel)
+    expect(productName.access?.update).not.toBe(isAdminFieldLevel)
+  })
+
+  it('strips forged fileColours on an editor update before beforeChange so variantsVerified stays false and publishing is blocked', async () => {
+    const originalDoc: Record<string, unknown> = {
+      id: 1,
+      status: 'draft',
+      productName: 'X-MILO PRO BIB',
+      productCode: 'R-XMP',
+      slug: 'rxps',
+      variantMode: 'single-glb',
+      glbAsset: 42,
+      fileColours: ['Actual File Colour'],
+      fileColourDetails: null,
+      colourways: [{ displayName: 'Wine', slug: 'wine', active: true, variantId: 'Forged Colour' }],
+    }
+    const forgedUpdate: Record<string, unknown> = {
+      status: 'published',
+      fileColours: ['Forged Colour'],
+      fileColourDetails: [
+        { variantId: 'Forged Colour', hex: '#722f37', name: 'Wine', slug: 'wine' },
+      ],
+    }
+    const req = {
+      user: EDITOR,
+      payload: {
+        config: { localization: false },
+        findByID: vi.fn(async () => null),
+        create: vi.fn(async () => ({})),
+      },
+    }
+
+    const colourFields = [fieldNamed('fileColours'), fieldNamed('fileColourDetails')] as never
+
+    await beforeValidateTraverseFields({
+      collection: Products as never,
+      context: {},
+      data: forgedUpdate,
+      doc: originalDoc,
+      fields: colourFields,
+      global: null,
+      id: 1,
+      operation: 'update',
+      overrideAccess: false,
+      parentIndexPath: '',
+      parentPath: '',
+      parentSchemaPath: '',
+      req: req as never,
+      siblingData: forgedUpdate,
+      siblingDoc: originalDoc,
+    })
+
+    // Payload strips the disallowed write and keeps the stored database values.
+    expect(forgedUpdate.fileColours).toEqual(['Actual File Colour'])
+    expect(forgedUpdate.fileColourDetails).toBeNull()
+
+    const beforeChange = Products.hooks?.beforeChange?.[0]
+    expect(beforeChange).toBeTypeOf('function')
+    await expect(
+      beforeChange?.({
+        data: forgedUpdate,
+        originalDoc,
+        req: req as never,
+      } as never),
+    ).rejects.toThrow()
+    expect(forgedUpdate.variantsVerified).toBe(false)
+  })
+
+  it('allows the shrink robot admin API key to update fileColours and fileColourDetails and verify variants', async () => {
+    const originalDoc: Record<string, unknown> = {
+      id: 1,
+      status: 'draft',
+      productName: 'X-MILO PRO BIB',
+      productCode: 'R-XMP',
+      slug: 'rxps',
+      variantMode: 'single-glb',
+      glbAsset: 42,
+      fileColours: ['Old Colour'],
+      fileColourDetails: null,
+      colourways: [{ displayName: 'Wine', slug: 'wine', active: true, variantId: 'Colorway 2' }],
+    }
+    const details = [{ variantId: 'Colorway 2', hex: '#722f37', name: 'Wine', slug: 'wine' }]
+    const robotUpdate: Record<string, unknown> = {
+      fileColours: ['Colorway 2'],
+      fileColourDetails: details,
+    }
+    const req = {
+      user: ROBOT_ADMIN_KEY,
+      payload: {
+        config: { localization: false },
+        findByID: vi.fn(async () => null),
+        create: vi.fn(async () => ({})),
+      },
+    }
+
+    const colourFields = [fieldNamed('fileColours'), fieldNamed('fileColourDetails')] as never
+
+    await beforeValidateTraverseFields({
+      collection: Products as never,
+      context: {},
+      data: robotUpdate,
+      doc: originalDoc,
+      fields: colourFields,
+      global: null,
+      id: 1,
+      operation: 'update',
+      overrideAccess: false,
+      parentIndexPath: '',
+      parentPath: '',
+      parentSchemaPath: '',
+      req: req as never,
+      siblingData: robotUpdate,
+      siblingDoc: originalDoc,
+    })
+
+    expect(robotUpdate.fileColours).toEqual(['Colorway 2'])
+    expect(robotUpdate.fileColourDetails).toEqual(details)
+
+    const beforeChange = Products.hooks?.beforeChange?.[0]
+    await beforeChange?.({
+      data: robotUpdate,
+      originalDoc,
+      req: req as never,
+    } as never)
+    expect(robotUpdate.variantsVerified).toBe(true)
   })
 })

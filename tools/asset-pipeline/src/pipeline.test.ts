@@ -698,7 +698,7 @@ describe('parseMergeArgs (CLI contract)', () => {
       'raw/black.glb=N001-BLACK',
     ])
     expect(parsed.out).toBe('output/n001.glb')
-    expect(parsed.draco).toBe(true)
+    expect(parsed.options.geometry).toBe('draco')
     expect(parsed.inputs).toEqual([
       { file: 'raw/navy.glb', variantName: 'N001-NAVY' },
       { file: 'raw/black.glb', variantName: 'N001-BLACK' },
@@ -710,7 +710,7 @@ describe('parseMergeArgs (CLI contract)', () => {
   })
   it('defaults draco off and out null', () => {
     const parsed = parseMergeArgs(['a.glb=N001-A', 'b.glb=N001-B'])
-    expect(parsed.draco).toBe(false)
+    expect(parsed.options.geometry).toBe('none')
     expect(parsed.out).toBeNull()
   })
   it('throws on a token missing "=" when --from-cms is absent', () => {
@@ -769,7 +769,7 @@ describe('mergeVariants — Draco', () => {
       variantName: c.variantId,
     }))
     const out = join(dir, 'n001-draco.glb')
-    const result = await mergeVariants(inputs, out, { draco: true })
+    const result = await mergeVariants(inputs, out, { geometry: 'draco' })
     expect(result.variants).toEqual(VARIANT_IDS)
     // A Draco-encoded GLB must still round-trip through the IO with its
     // KHR_materials_variants bindings preserved.
@@ -1153,13 +1153,11 @@ describe('parseMergeArgs — compression flags', () => {
   it('defaults to WebP textures with geometry opt-in', () => {
     const parsed = parseMergeArgs(['a.glb=N001-A', 'b.glb=N001-B'])
     expect(parsed.options).toMatchObject({ texture: 'webp', geometry: 'none' })
-    expect(parsed.draco).toBe(false)
   })
   it('maps --meshopt / --draco / --no-webp onto options', () => {
     expect(parseMergeArgs(['--meshopt', 'a.glb=N001-A']).options.geometry).toBe('meshopt')
     const draco = parseMergeArgs(['--draco', 'a.glb=N001-A'])
     expect(draco.options.geometry).toBe('draco')
-    expect(draco.draco).toBe(true)
     expect(parseMergeArgs(['--no-webp', 'a.glb=N001-A']).options.texture).toBe('none')
   })
   it('defaults opaque on and honours --keep-transparency / --no-opaque', () => {

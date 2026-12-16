@@ -211,13 +211,7 @@ const WORDS: Readonly<Record<string, string>> = {
   }),
   '/products': sha({
     page: pageCode('products'),
-    parts: components(
-      'ProductsPage',
-      'FamilyGroup',
-      'FamilyChips',
-      'ProductsFilm',
-      'ProductCardItem',
-    ),
+    parts: components('ProductsPage', 'FamilyGroup', 'FamilyChips', 'ProductCardItem'),
     copy: [pageDescriptions.PRODUCTS_DESCRIPTION, FAMILIES, FAMILY_SOON],
   }),
   ...Object.fromEntries(
@@ -344,13 +338,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
   }),
   '/products': sha({
     page: ruPageCode('products'),
-    parts: ruComponents(
-      'ProductsPage',
-      'FamilyGroup',
-      'FamilyChips',
-      'ProductsFilm',
-      'ProductCardItem',
-    ),
+    parts: ruComponents('ProductsPage', 'FamilyGroup', 'FamilyChips', 'ProductCardItem'),
     copy: [
       pageDescriptionsRu.PRODUCTS_DESCRIPTION_RU,
       FAMILY_NAMES_RU,
