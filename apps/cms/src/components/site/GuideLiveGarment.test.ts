@@ -191,6 +191,78 @@ describe('the guide page draws the garment, still first, 3D after the first move
     expect(heads(page(path, 'en', []))).toBe(withGarment - 1)
     expect(heads(page(path, 'en', [card(slug, { posterUrl: null })]))).toBe(withGarment - 1)
   })
+
+  it('localizes the poster alt text on Russian guides and keeps card.posterAlt on English guides', () => {
+    const [path, , slug] = LIVE_NAMED_BY[0]
+    const renderCard = card(slug, {
+      productName: 'X-MILO PRO',
+      posterAlt: 'Studio render: X-MILO PRO in Petrol',
+      colours: [
+        {
+          slug: 'petrol',
+          name: 'Petrol',
+          swatch: '#123456',
+          image: {
+            url: `https://media.wear-run.com/${slug}-render.webp`,
+            alt: 'Studio render: X-MILO PRO in Petrol',
+            kind: 'render',
+          },
+        },
+      ],
+    })
+    const ruRenderFigure = figures(page(path, 'ru', [renderCard]))[0] ?? ''
+    expect(ruRenderFigure).toContain('alt="X-MILO PRO, расцветка Petrol: студийный рендер"')
+    expect(ruRenderFigure).not.toContain('Studio render:')
+
+    const posterCard = card(slug, {
+      productName: 'X-MILO PRO',
+      posterAlt: 'X-MILO PRO in Petrol',
+      colours: [
+        {
+          slug: 'petrol',
+          name: 'Petrol',
+          swatch: '#123456',
+          image: {
+            url: `https://media.wear-run.com/${slug}-poster.webp`,
+            alt: 'X-MILO PRO in Petrol',
+            kind: 'poster',
+          },
+        },
+      ],
+    })
+    expect(figures(page(path, 'ru', [posterCard]))[0] ?? '').toContain(
+      'alt="X-MILO PRO, расцветка Petrol"',
+    )
+
+    // Falls back to colourNames[0] when colours is empty.
+    const namesOnlyCard = card(slug, {
+      productName: 'X-MILO PRO',
+      colours: [],
+      colourNames: ['Petrol'],
+    })
+    expect(figures(page(path, 'ru', [namesOnlyCard]))[0] ?? '').toContain(
+      'alt="X-MILO PRO, расцветка Petrol"',
+    )
+
+    // Falls back cleanly to productName when both colours and colourNames are empty.
+    const bareCard = card(slug, {
+      productName: 'X-MILO PRO',
+      colours: [],
+      colourNames: [],
+    })
+    expect(figures(page(path, 'ru', [bareCard]))[0] ?? '').toContain('alt="X-MILO PRO"')
+
+    // NEGATIVE CONTROL: English guide keeps raw card.posterAlt.
+    expect(figures(page(path, 'en', [renderCard]))[0] ?? '').toContain(
+      'alt="Studio render: X-MILO PRO in Petrol"',
+    )
+  })
+
+  it('reuses canonical RU_PROOF_WORDS.turnIn3d in HeroGarment instead of hardcoded Russian CTA', () => {
+    const heroSource = readFileSync(join(SRC, 'components/site/HeroGarment.tsx'), 'utf8')
+    expect(heroSource).toContain('RU_PROOF_WORDS.turnIn3d')
+    expect(heroSource).not.toContain('Покрутить в 3D')
+  })
 })
 
 /*

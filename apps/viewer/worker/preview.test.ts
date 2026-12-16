@@ -1251,9 +1251,52 @@ describe('buildPreview — the Russian garment page', () => {
     expect(ru(payload({ product })).bodyHtml).toContain('<p>Стартовый комбинезон.</p>')
     expect(ru(payload({ product })).bodyHtml).not.toContain('A race-fit skinsuit.')
     expect(en(payload({ product })).bodyHtml).toContain('<p>A race-fit skinsuit.</p>')
-    // NEGATIVE CONTROL: no Russian (or an answer cached before the field) → the English, not nothing.
+    // NEGATIVE CONTROL: no Russian (or an answer cached before the field) → the English, tagged lang="en".
     const english = { shortDescription: 'A race-fit skinsuit.', shortDescriptionRu: '' }
-    expect(ru(payload({ product: english })).bodyHtml).toContain('<p>A race-fit skinsuit.</p>')
+    expect(ru(payload({ product: english })).bodyHtml).toContain(
+      '<p lang="en">A race-fit skinsuit.</p>',
+    )
+  })
+
+  it('marks untranslated English crawler spec values with lang="en" on Russian pages only', () => {
+    const ruBody = ru(payload({})).bodyHtml
+    expect(ruBody).toContain(
+      `<dt>${PREVIEW_RU.fabricComposition}</dt><dd lang="en">80% recycled polyester / 20% elastane</dd>`,
+    )
+    expect(ruBody).toContain(`<dt>${PREVIEW_RU.weight}</dt><dd lang="en">160 GSM</dd>`)
+    expect(ruBody).toContain(`<dt>${PREVIEW_RU.fit}</dt><dd lang="en">Race fit</dd>`)
+
+    // NEGATIVE CONTROL: English page emits plain <dd> without redundant lang="en".
+    const enBody = en(payload({})).bodyHtml
+    expect(enBody).toContain('<dt>Fit</dt><dd>Race fit</dd>')
+    expect(enBody).not.toContain('lang="en"')
+  })
+
+  it('leads Russian meta descriptions with Russian sentences and truncates long specs before dropping the colour', () => {
+    const normal = ru(payload({})).description
+    expect(normal.startsWith('Расцветка: Wine. Все расцветки (3) в\u00a03D.')).toBe(true)
+    expect(normal).toContain('Race fit · 80% recycled polyester / 20% elastane, 160 GSM.')
+    expect(normal.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+
+    const longSpecs =
+      '0.6 mm Korean PU outer cover / 3 mm EPDM foam laminate / 4-ply polyester-cotton backing / butyl bladder with air-lock valve for match play'
+    const wine = ru(
+      payload({
+        product: { fabricComposition: longSpecs, gsm: '430 g', garmentFit: 'FIFA Quality Pro' },
+        selectedColourway: colourway({ displayName: 'Wine', slug: 'wine' }),
+      }),
+    ).description
+    const blush = ru(
+      payload({
+        product: { fabricComposition: longSpecs, gsm: '430 g', garmentFit: 'FIFA Quality Pro' },
+        selectedColourway: colourway({ displayName: 'Blush', slug: 'blush' }),
+      }),
+    ).description
+    expect(wine.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+    expect(blush.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+    expect(wine).toContain('Расцветка: Wine.')
+    expect(blush).toContain('Расцветка: Blush.')
+    expect(wine).not.toBe(blush)
   })
 
   // 29 Nov 2026 (AI-mistake audit): a shared link's card and the robot copy described the picture

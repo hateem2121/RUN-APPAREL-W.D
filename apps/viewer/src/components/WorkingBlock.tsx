@@ -131,7 +131,7 @@ export function WorkingBlock({
         </span>
         <span className="stage__loading-title">
           <span>{preparing ? words().preparing : words().working}</span>
-          <span> · 3D view</span>
+          <span>{words().view3dSuffix}</span>
         </span>
         <span className="working__pct">
           {preparing ? '100%' : started && percent === null ? '' : `${percent ?? 0}%`}

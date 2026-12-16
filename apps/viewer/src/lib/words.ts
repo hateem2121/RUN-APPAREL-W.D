@@ -146,6 +146,7 @@ export type ViewerWords = {
   readonly timeLeft: TimeLeftWords
   readonly preparing: string
   readonly working: string
+  readonly view3dSuffix: string
   readonly preparingEllipsis: string
   readonly mbDownloaded: (mb: string) => string
   readonly mbDone: (mb: string) => string
@@ -288,6 +289,7 @@ const EN: ViewerWords = {
   timeLeft: TIME_LEFT_EN,
   preparing: 'Preparing',
   working: 'Working',
+  view3dSuffix: ' · 3D view',
   preparingEllipsis: 'Preparing…',
   mbDownloaded: (mb) => `${mb} MB downloaded`,
   mbDone: (mb) => `${mb} MB done`,

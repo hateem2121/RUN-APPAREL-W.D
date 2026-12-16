@@ -1,3 +1,4 @@
+import { isRussianPath, type Locale } from '@run-apparel/shared'
 import { NextResponse } from 'next/server'
 
 import { PROGRESS_HEADER } from './inquiryForm'
@@ -23,4 +24,23 @@ export function formResult(request: Request, result: URL): NextResponse {
     )
   }
   return NextResponse.redirect(result, { status: 303 })
+}
+
+/**
+ * Fallback locale when `request.formData()` throws and the hidden `lang` field cannot be read.
+ * Reads only a same-origin `Referer` pathname via `isRussianPath` so a Russian visitor stays on
+ * `/ru/*` error panels without cookies or open-redirect risk; missing, malformed, or cross-origin
+ * referrers default safely to `'en'`.
+ */
+export function fallbackFormLocale(request: Request): Locale {
+  const referer = request.headers.get('referer')
+  if (!referer) return 'en'
+  try {
+    const requestOrigin = new URL(request.url).origin
+    const refererUrl = new URL(referer)
+    if (refererUrl.origin !== requestOrigin) return 'en'
+    return isRussianPath(refererUrl.pathname) ? 'ru' : 'en'
+  } catch {
+    return 'en'
+  }
 }

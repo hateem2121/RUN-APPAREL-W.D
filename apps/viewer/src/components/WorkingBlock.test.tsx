@@ -1,7 +1,9 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerRussian } from '../lib/locale'
 import { MOTION_REST_AFTER_MS } from '../lib/motion'
+import { RU_PACK } from '../lib/ru'
 import { WorkingBlock } from './WorkingBlock'
 
 /**
@@ -156,6 +158,38 @@ describe('3D download timing for PostHog (12 Nov 2026, F3)', () => {
       delete w.runTrackersStarted
     })
   }
+})
+
+describe('localized 3D view suffix in the loader title', () => {
+  afterEach(() => {
+    registerRussian(null)
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('shows the English suffix on English garment pages', () => {
+    window.history.replaceState({}, '', '/products/rxps/wine')
+    draw({ phase: 'downloading' })
+    const spans = host.querySelectorAll('.stage__loading-title > span')
+    expect(spans).toHaveLength(2)
+    expect(spans[0]?.textContent).toBe('Working')
+    expect(spans[1]?.textContent).toBe(' · 3D view')
+  })
+
+  it('shows the Russian suffix on Russian garment pages with one text node per span', () => {
+    registerRussian(RU_PACK)
+    window.history.replaceState({}, '', '/ru/products/rxps/wine')
+    draw({ phase: 'downloading' })
+    const spans = host.querySelectorAll('.stage__loading-title > span')
+    expect(spans).toHaveLength(2)
+    expect(spans[0]?.textContent).toBe('Загрузка')
+    expect(spans[1]?.textContent).toBe(' · 3D-просмотр')
+    expect(host.querySelector('.stage__loading-title')?.textContent).not.toContain('3D view')
+
+    draw({ phase: 'preparing' })
+    const prepSpans = host.querySelectorAll('.stage__loading-title > span')
+    expect(prepSpans[0]?.textContent).toBe('Подготовка')
+    expect(prepSpans[1]?.textContent).toBe(' · 3D-просмотр')
+  })
 })
 
 describe('tap feedback during loading', () => {

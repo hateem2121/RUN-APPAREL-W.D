@@ -2,6 +2,7 @@ import { buildViewerPath, GARMENT_PATH_PREFIX, RU_GARMENT_PATH_PREFIX } from '@r
 import { cardImage } from '../../lib/cardImage'
 import { GARMENT_TYPE_RU } from '../../lib/garmentTypes.ru'
 import type { GuideLive } from '../../lib/guides'
+import { garmentColour, productPictureAltRu } from '../../lib/i18n/garmentColour'
 import type { Locale } from '../../lib/locale'
 import type { ProductCard } from '../../lib/projectPublic'
 import { HERO_PICTURE_SIZES } from './FamilyHeroPicture'
@@ -65,6 +66,17 @@ export function GuideLiveGarment({
       ? (GARMENT_TYPE_RU[card.garmentType] ?? card.garmentType)
       : card.garmentType
   const detail = [type, live.shows].filter(Boolean).join(' · ')
+  const defaultColour =
+    card.colours.find((entry) => entry.slug === card.defaultColourSlug) ?? card.colours[0]
+  const colourName = defaultColour?.name.trim() || card.colourNames[0]?.trim() || ''
+  const posterAlt =
+    locale === 'ru'
+      ? colourName
+        ? defaultColour?.image
+          ? productPictureAltRu(card.productName, colourName, defaultColour.image.kind)
+          : garmentColour(card.productName, colourName, true)
+        : card.productName
+      : card.posterAlt
   return (
     <figure className="photo-figure guide-live" data-guide-live={card.slug}>
       {/* The frame is 4:5 and holds its size before a byte arrives (site.css, `.guide-live__frame`),
@@ -74,7 +86,7 @@ export function GuideLiveGarment({
           src={image.src}
           srcSet={image.srcSet}
           sizes={image.srcSet ? HERO_PICTURE_SIZES : undefined}
-          alt={card.posterAlt}
+          alt={posterAlt}
         />
         {card.model ? <HeroGarment model={card.model} label={card.productName} /> : null}
       </span>

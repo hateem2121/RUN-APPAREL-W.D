@@ -506,7 +506,9 @@ export async function ContactPageView({
                   <div className="inquiry-form__phone-labels">
                     <label className="inquiry-form__label" htmlFor="inquiry-phone-code">
                       {ru ? (
-                        'Код'
+                        <>
+                          Код<span className="visually-hidden"> страны</span>
+                        </>
                       ) : (
                         <>
                           <span className="visually-hidden">Country </span>Code

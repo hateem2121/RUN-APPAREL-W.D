@@ -1,6 +1,7 @@
 'use client'
 
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { RU_PROOF_WORDS } from '../../lib/i18n/islandWords'
 import { useLocale } from '../../lib/i18n/uiClient'
 import type { LiveModel } from '../../lib/projectPublic'
 
@@ -72,7 +73,7 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
           className="btn btn--ghost live-garment__offer"
           onClick={() => setAwake(true)}
         >
-          {ru ? 'Покрутить в 3D' : 'Turn it in 3D'}
+          {ru ? RU_PROOF_WORDS.turnIn3d : 'Turn it in 3D'}
         </button>
       ) : null}
     </div>
