@@ -32,6 +32,8 @@ describe('the poster naming', () => {
   })
 })
 
+const REQUIRE_CHROMIUM = process.env.REQUIRE_CHROMIUM === '1'
+
 const chromiumAvailable = (() => {
   try {
     return existsSync(process.env.PLAYWRIGHT_CHROMIUM_PATH ?? chromium.executablePath())
@@ -40,13 +42,20 @@ const chromiumAvailable = (() => {
   }
 })()
 
+it('has Chromium available whenever REQUIRE_CHROMIUM=1 (the CI artwork job)', () => {
+  expect(
+    REQUIRE_CHROMIUM && !chromiumAvailable,
+    'REQUIRE_CHROMIUM=1 was set, but no Playwright Chromium executable was found',
+  ).toBe(false)
+})
+
 /**
  * The rendered poster is TRANSPARENT where there is no garment and opaque where there is
  * — measured on the pixels, not assumed from an option. A harness that quietly painted
  * its grey behind the garment would pass every other check and ship a grey slab into the
  * viewer's stage.
  */
-describe.skipIf(!chromiumAvailable)('renderPosters (needs Chromium)', () => {
+describe.skipIf(!chromiumAvailable && !REQUIRE_CHROMIUM)('renderPosters (needs Chromium)', () => {
   it('writes a 1200×1500 WebP + PNG per colourway with alpha at the corners and none at the centre', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'posters-'))
     const io = await createIO()

@@ -49,11 +49,14 @@ import { hostPattern, siteRedirects } from '../siteHostRules.mjs'
 import { Media } from './collections/Media'
 import { Products } from './collections/Products'
 import { SiteSettings } from './globals/SiteSettings'
+import { buyerQuestionsCsv, CSV_FILE_NAME } from './lib/buyerQuestions'
 import {
   keptPagesAfterChange,
   keptPagesAfterDelete,
   keptPagesAfterGlobalChange,
 } from './lib/contentVersion'
+import { buildJournalRss } from './lib/journalRss'
+import { buildLlmsFullTxt } from './lib/llmsFullTxt'
 
 /**
  * The stored page cache (polish audit X15, 2026-10-04). pageCache.mjs decides; worker.mjs
@@ -584,9 +587,18 @@ describe('the key a request is kept under, and its off switch', () => {
   })
 })
 
-describe('the three generated files', () => {
-  it('keeps exactly the sitemap, llms.txt and robots.txt', () => {
-    expect([...KEPT_FILES].sort()).toEqual(['/llms.txt', '/robots.txt', '/sitemap.xml'])
+describe('the six generated files', () => {
+  const CSV_PATH = '/guides/what-sportswear-buyers-ask/buyer-questions.csv'
+
+  it('keeps the sitemap, llms.txt, robots.txt, llms-full.txt, journal RSS and buyer-questions CSV', () => {
+    expect([...KEPT_FILES].sort()).toEqual([
+      CSV_PATH,
+      '/journal/rss.xml',
+      '/llms-full.txt',
+      '/llms.txt',
+      '/robots.txt',
+      '/sitemap.xml',
+    ])
     for (const path of KEPT_FILES) expect(keptFileRequest(page(path)), path).toBe(true)
   })
 
@@ -595,9 +607,19 @@ describe('the three generated files', () => {
     ['the AI catalogue 404', page('/.well-known/ai-catalog.json')],
     ['a page', page('/products')],
     ['the admin host', new Request('https://cms.wear-run.help/robots.txt')],
+    ['the admin host for llms-full.txt', new Request('https://cms.wear-run.help/llms-full.txt')],
     ['a query', page('/sitemap.xml?x=1')],
+    ['a query on RSS', page('/journal/rss.xml?page=2')],
+    ['a query on CSV', page(`${CSV_PATH}?download=1`)],
     ['a HEAD', page('/sitemap.xml', { method: 'HEAD' })],
+    ['a POST on llms-full.txt', page('/llms-full.txt', { method: 'POST' })],
+    ['an RSC request on RSS', page('/journal/rss.xml', { headers: { rsc: '1' } })],
+    ['a prefetch on CSV', page(CSV_PATH, { headers: { 'next-router-prefetch': '1' } })],
     ['a signed-in editor', page('/robots.txt', { headers: { cookie: 'payload-token=x' } })],
+    [
+      'a draft preview on RSS',
+      page('/journal/rss.xml', { headers: { cookie: '__prerender_bypass=1' } }),
+    ],
   ])('never %s', (_label, request) => {
     expect(keptFileRequest(request)).toBe(false)
   })
@@ -614,17 +636,90 @@ describe('the three generated files', () => {
       true,
     )
     expect(wholeFile('/robots.txt', 'User-agent: *\nAllow: /\n')).toBe(false)
+
+    // Real outputs from the three newly kept file builders + truncated/empty negative controls.
+    const llmsFull = buildLlmsFullTxt(`https://${SITE_HOST}`, [])
+    expect(wholeFile('/llms-full.txt', llmsFull)).toBe(true)
+    expect(wholeFile('/llms-full.txt', llmsFull.slice(0, llmsFull.indexOf('## 9.')))).toBe(false)
+    expect(wholeFile('/llms-full.txt', '## 9. Missing title')).toBe(false)
+    expect(wholeFile('/llms-full.txt', '')).toBe(false)
+
+    const emptyRss = buildJournalRss([], `https://${SITE_HOST}`)
+    const populatedRss = buildJournalRss(
+      [
+        {
+          path: '/journal/sublimation-vs-screen-print',
+          title: 'Sublimation vs screen print',
+          description: 'How each method holds up.',
+          publishedAt: '2026-10-07T00:00:00.000Z',
+          cluster: { label: 'Printing' },
+        },
+      ],
+      `https://${SITE_HOST}`,
+    )
+    expect(wholeFile('/journal/rss.xml', emptyRss)).toBe(true)
+    expect(wholeFile('/journal/rss.xml', populatedRss)).toBe(true)
+    expect(wholeFile('/journal/rss.xml', emptyRss.slice(0, emptyRss.indexOf('</rss>')))).toBe(false)
+    expect(wholeFile('/journal/rss.xml', '<rss></rss>')).toBe(false)
+    expect(wholeFile('/journal/rss.xml', '')).toBe(false)
+
+    const csv = buyerQuestionsCsv()
+    expect(wholeFile(CSV_PATH, csv)).toBe(true)
+    expect(wholeFile(CSV_PATH, csv.slice(0, csv.indexOf('All inquiries counted,')))).toBe(false)
+    expect(wholeFile(CSV_PATH, 'All inquiries counted,20,100 percent\r\n')).toBe(false)
+    expect(wholeFile(CSV_PATH, '')).toBe(false)
+
     expect(wholeFile('/products', sitemap)).toBe(false)
   })
 
   const file = (headers: Record<string, string> = {}, status = 200) =>
     new Response(sitemap, { status, headers: { 'content-type': 'application/xml', ...headers } })
-  it('keeps an ordinary answer and nothing personal or compressed', () => {
-    expect(keepableFile(file())).toBe(true)
+  it('keeps an ordinary answer in an allowed MIME type and nothing personal or compressed', () => {
+    for (const type of [
+      'text/plain',
+      'text/plain; charset=utf-8',
+      'application/xml',
+      'application/xml; charset=utf-8',
+      'text/xml',
+      'text/xml; charset=utf-8',
+      'application/rss+xml',
+      'application/rss+xml; charset=utf-8',
+      'text/csv',
+      'text/csv; charset=utf-8',
+    ]) {
+      expect(keepableFile(file({ 'content-type': type })), type).toBe(true)
+    }
     expect(keepableFile(file({}, 500))).toBe(false)
+    expect(keepableFile(file({}, 404))).toBe(false)
     expect(keepableFile(file({ 'set-cookie': 'a=1' }))).toBe(false)
+    expect(keepableFile(file({ vary: '*' }))).toBe(false)
     expect(keepableFile(file({ 'content-encoding': 'gzip' }))).toBe(false)
     expect(keepableFile(file({ 'content-type': 'text/html' }))).toBe(false)
+    expect(keepableFile(file({ 'content-type': 'text/html; charset=utf-8' }))).toBe(false)
+    expect(keepableFile(file({ 'content-type': 'text/csv-schema' }))).toBe(false)
+  })
+
+  it('preserves browser Cache-Control, Content-Disposition and X-Content-Type-Options across keptHeaders and servedHeaders', () => {
+    const csvOriginHeaders = new Headers({
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename="${CSV_FILE_NAME}"`,
+      'cache-control': 'public, max-age=300',
+      'x-content-type-options': 'nosniff',
+    })
+    const kept = keptHeaders(csvOriginHeaders)
+    expect(kept.get('cache-control')).toBe(KEPT_CACHE_CONTROL)
+    expect(kept.get(BROWSER_CACHE_CONTROL)).toBe('public, max-age=300')
+    expect(kept.get('cache-tag')).toBe(KEPT_TAGS.pages)
+
+    const served = servedHeaders(kept)
+    expect(served.get('content-type')).toBe('text/csv; charset=utf-8')
+    expect(served.get('content-disposition')).toBe(`attachment; filename="${CSV_FILE_NAME}"`)
+    expect(served.get('cache-control')).toBe('public, max-age=300')
+    expect(served.get('x-content-type-options')).toBe('nosniff')
+    expect(served.has(BROWSER_CACHE_CONTROL)).toBe(false)
+    expect(served.has('cache-tag')).toBe(false)
+    expect(served.has('x-run-kept')).toBe(false)
+    expect(served.has('x-run-drawn-at')).toBe(false)
   })
 })
 

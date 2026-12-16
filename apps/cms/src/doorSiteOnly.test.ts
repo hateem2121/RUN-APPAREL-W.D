@@ -235,6 +235,24 @@ describe('the door’s own wait, in its timing marks', () => {
     expect(await response.text()).toBe('site-only store')
   })
 
+  it('a cold form POST pays zero door wait, zero KV reads, and zero build-file fetches', async () => {
+    const w = slowWorld({ switchMs: 217, flagMs: 211, fileMs: 231 })
+    const sent = new Request('https://wear-run.com/contact/submit', {
+      method: 'POST',
+      body: 'name=A',
+    })
+    const response = await w.drive(door.fetch(sent, w.env, w.ctx))
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('CMS Worker: POST /contact/submit')
+    expect(response.headers.get('server-timing')).toBeNull()
+    expect(doorClock.now()).toBe(0)
+    expect(w.env.SITE_CACHE.get).not.toHaveBeenCalled()
+    expect(w.siteOnly.fetch).not.toHaveBeenCalled()
+    expect(w.cmsFiles.fetch).not.toHaveBeenCalled()
+    expect(w.siteOnlyPages.fetch).not.toHaveBeenCalled()
+    expect(w.cmsPages.fetch).not.toHaveBeenCalled()
+  })
+
   it('a long wait is written to Workers Logs as well, a short one is not', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     try {
@@ -361,15 +379,18 @@ describe('the door’s settings reads, started together', () => {
     expect(w.asked()).toEqual([DOOR_SWITCH_KEY])
   })
 
-  it('a form post starts nothing extra either, and still reaches the CMS Worker', async () => {
+  it('a form post resolves immediately while KV is held open, with zero KV reads and zero build-file fetches', async () => {
     const w = heldWorld()
     const sent = new Request(`https://wear-run.com${FORM_PATH}`, { method: 'POST', body: 'a=b' })
-    const answer = door.fetch(sent, w.env, w.ctx)
-    await w.settle()
-    expect(w.asked()).not.toContain(CONTENT_VERSION_KEY)
-    expect(w.asked()).not.toContain(STORE_MODE_KEY)
+    const response = await door.fetch(sent, w.env, w.ctx)
+    // Resolved without waiting for w.release(): KV was never consulted.
+    expect(await response.text()).toBe(`CMS Worker: POST ${FORM_PATH}`)
+    expect(w.asked()).toEqual([])
+    expect(w.siteOnly.fetch).not.toHaveBeenCalled()
+    expect(w.cmsFiles.fetch).not.toHaveBeenCalled()
+    expect(w.siteOnlyPages.fetch).not.toHaveBeenCalled()
+    expect(w.cmsPages.fetch).not.toHaveBeenCalled()
     w.release()
-    expect(await (await answer).text()).toBe(`CMS Worker: POST ${FORM_PATH}`)
   })
 
   /**
@@ -558,7 +579,7 @@ describe('what still goes to the CMS Worker', () => {
     '/guides/cost-to-start-an-activewear-brand/download',
     '/guides/how-to-vet-a-clothing-manufacturer/download',
   ])(
-    'a form post to %s, with its body: only that Worker holds the mail and Turnstile secrets',
+    'a form post to %s, with its body: reaches CMS Worker directly with zero KV or build-file reads',
     async (path) => {
       const w = world()
       const request = new Request(`https://wear-run.com${path}`, { method: 'POST', body: 'name=A' })
@@ -566,10 +587,63 @@ describe('what still goes to the CMS Worker', () => {
       expect(await response.text()).toBe(`CMS Worker: POST ${path}`)
       const sent = w.cms.fetch.mock.calls.at(-1)?.[0]
       expect(await sent?.text()).toBe('name=A')
-      expect(w.asked(w.siteOnly)).toEqual([])
+      expect(w.env.SITE_CACHE.get).not.toHaveBeenCalled()
+      expect(w.siteOnly.fetch).not.toHaveBeenCalled()
+      expect(w.cmsFiles.fetch).not.toHaveBeenCalled()
       expect(w.siteOnlyPages.fetch).not.toHaveBeenCalled()
+      expect(w.cmsPages.fetch).not.toHaveBeenCalled()
     },
   )
+
+  it.each(['OPTIONS', 'PUT', 'PATCH', 'DELETE'] as const)(
+    'a %s request fast-paths straight to the CMS Worker with zero KV or build-file reads',
+    async (method) => {
+      const w = world()
+      const request = new Request('https://wear-run.com/contact/submit', { method })
+      const response = await door.fetch(request, w.env, w.ctx)
+      expect(await response.text()).toBe(`CMS Worker: ${method} /contact/submit`)
+      expect(w.env.SITE_CACHE.get).not.toHaveBeenCalled()
+      expect(w.siteOnly.fetch).not.toHaveBeenCalled()
+      expect(w.cmsFiles.fetch).not.toHaveBeenCalled()
+      expect(w.siteOnlyPages.fetch).not.toHaveBeenCalled()
+      expect(w.cmsPages.fetch).not.toHaveBeenCalled()
+    },
+  )
+
+  it('negative control: POST /rw/e/ still hits PostHog and never falls through to the CMS Worker', async () => {
+    const w = world()
+    const upstream = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('{"status":1}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    try {
+      const request = new Request('https://wear-run.com/rw/e/', {
+        method: 'POST',
+        body: '{"event":"$pageview"}',
+        headers: { 'content-type': 'application/json' },
+      })
+      const response = await door.fetch(request, w.env, w.ctx)
+      expect(response.status).toBe(200)
+      expect(await response.text()).toBe('{"status":1}')
+      expect(upstream).toHaveBeenCalledTimes(1)
+      expect(String(upstream.mock.calls[0]?.[0])).toBe('https://us.i.posthog.com/e/')
+      expect(w.cms.fetch).not.toHaveBeenCalled()
+      expect(w.env.SITE_CACHE.get).not.toHaveBeenCalled()
+    } finally {
+      upstream.mockRestore()
+    }
+  })
+
+  it('negative control: GET /faq still uses the page store and reads KV', async () => {
+    const w = world()
+    const response = await door.fetch(get('https://wear-run.com/faq'), w.env, w.ctx)
+    expect(await response.text()).toBe('site-only store')
+    expect(w.siteOnlyPages.fetch).toHaveBeenCalledTimes(1)
+    expect(w.env.SITE_CACHE.get).toHaveBeenCalled()
+    expect(w.cms.fetch).not.toHaveBeenCalled()
+  })
 
   it('the garment data: asked of the CMS Worker’s store, never of the store that cannot draw it', async () => {
     const w = world()

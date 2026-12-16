@@ -153,6 +153,193 @@ describe('isMediaReferenced', () => {
     })
   })
 
+  describe('website content collections (journal-posts, case-studies, authors)', () => {
+    it.each([
+      ['journal-posts', '/api/journal-posts?limit=1'],
+      ['case-studies', '/api/case-studies?limit=1'],
+      ['authors', '/api/authors?limit=1'],
+    ])(
+      'reports referenced when %s uses the media in a direct upload field',
+      async (_label, prefix) => {
+        const { env } = envWith((path) =>
+          path.startsWith(prefix) ? { body: { totalDocs: 1 } } : nothingFound,
+        )
+        expect(await isMediaReferenced(env, 7)).toBe(true)
+      },
+    )
+
+    it('queries journal-posts, case-studies (images with in), and authors fields', async () => {
+      const { env, calls } = envWith(() => nothingFound)
+      await isMediaReferenced(env, 7)
+
+      const journalFieldCall = decodeURIComponent(
+        calls.find((c) => c.startsWith('/api/journal-posts?limit=1'))!,
+      )
+      expect(journalFieldCall).toContain('heroImage][equals]=7')
+      expect(journalFieldCall).toContain('shareImage][equals]=7')
+
+      const caseStudyCall = decodeURIComponent(
+        calls.find((c) => c.startsWith('/api/case-studies?limit=1'))!,
+      )
+      expect(caseStudyCall).toContain('images][in]=7')
+      expect(caseStudyCall).toContain('shareImage][equals]=7')
+
+      const authorCall = decodeURIComponent(
+        calls.find((c) => c.startsWith('/api/authors?limit=1'))!,
+      )
+      expect(authorCall).toContain('photo][equals]=7')
+    })
+
+    it('reports referenced when a journal post embeds the media in rich-text body (bare id or object)', async () => {
+      for (const value of [7, { id: '7' }]) {
+        const { env } = envWith((path) =>
+          path.startsWith('/api/journal-posts?limit=100')
+            ? {
+                body: {
+                  totalDocs: 1,
+                  hasNextPage: false,
+                  docs: [
+                    {
+                      id: 10,
+                      body: {
+                        root: {
+                          children: [
+                            {
+                              type: 'paragraph',
+                              children: [{ type: 'upload', relationTo: 'media', value }],
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  ],
+                },
+              }
+            : nothingFound,
+        )
+        expect(await isMediaReferenced(env, 7)).toBe(true)
+      }
+    })
+
+    it('paginates journal-posts rich-text body across pages and ignores unrelated uploads', async () => {
+      const { env, calls } = envWith((path) => {
+        if (path.startsWith('/api/journal-posts?limit=100') && path.includes('page=1')) {
+          return {
+            body: {
+              totalDocs: 2,
+              hasNextPage: true,
+              docs: [
+                {
+                  id: 1,
+                  body: {
+                    root: {
+                      children: [
+                        { type: 'upload', relationTo: 'media', value: 99 },
+                        { type: 'upload', relationTo: 'other', value: 7 },
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+          }
+        }
+        if (path.startsWith('/api/journal-posts?limit=100') && path.includes('page=2')) {
+          return {
+            body: {
+              totalDocs: 2,
+              hasNextPage: false,
+              docs: [
+                {
+                  id: 2,
+                  body: {
+                    root: {
+                      children: [{ type: 'upload', relationTo: 'media', value: 7 }],
+                    },
+                  },
+                },
+              ],
+            },
+          }
+        }
+        return nothingFound
+      })
+      expect(await isMediaReferenced(env, 7)).toBe(true)
+      expect(calls.some((c) => c.includes('/api/journal-posts?limit=100&depth=0&page=2'))).toBe(
+        true,
+      )
+    })
+
+    it('returns false when journal posts have empty or unrelated rich-text bodies', async () => {
+      const { env } = envWith((path) =>
+        path.startsWith('/api/journal-posts?limit=100')
+          ? {
+              body: {
+                totalDocs: 2,
+                hasNextPage: false,
+                docs: [
+                  { id: 1, body: null },
+                  {
+                    id: 2,
+                    body: {
+                      root: {
+                        children: [{ type: 'upload', relationTo: 'media', value: 99 }],
+                      },
+                    },
+                  },
+                ],
+              },
+            }
+          : nothingFound,
+      )
+      expect(await isMediaReferenced(env, 7)).toBe(false)
+    })
+
+    it('fails safe when rich-text pagination exceeds the page cap', async () => {
+      const { env } = envWith((path) =>
+        path.startsWith('/api/journal-posts?limit=100')
+          ? { body: { totalDocs: 9999, hasNextPage: true, docs: [] } }
+          : nothingFound,
+      )
+      expect(await isMediaReferenced(env, 7)).toBe(true)
+    })
+
+    it.each([
+      ['a 500 on content collection', { status: 500, body: {} }],
+      ['a 403 on content collection', { status: 403, body: {} }],
+      ['an unexpected payload shape', { body: 'nope' }],
+      ['a missing docs array when totalDocs > 0', { body: { totalDocs: 2 } }],
+    ])('fails safe on %s', async (_label, response) => {
+      for (const failing of [
+        '/api/journal-posts?limit=1&',
+        '/api/journal-posts?limit=100',
+        '/api/case-studies',
+        '/api/authors',
+      ]) {
+        const { env } = envWith((path) => (path.startsWith(failing) ? response : nothingFound))
+        expect(await isMediaReferenced(env, 7)).toBe(true)
+      }
+    })
+
+    it('fails safe when a rich-text docs array contains a non-object entry', async () => {
+      const { env } = envWith((path) =>
+        path.startsWith('/api/journal-posts?limit=100')
+          ? { body: { totalDocs: 1, hasNextPage: false, docs: [null] } }
+          : nothingFound,
+      )
+      expect(await isMediaReferenced(env, 7)).toBe(true)
+    })
+
+    it('fails safe when a content collection request throws', async () => {
+      for (const failing of ['/api/journal-posts?limit=100', '/api/case-studies', '/api/authors']) {
+        const { env } = envWith((path) =>
+          path.startsWith(failing) ? new Error('network down') : nothingFound,
+        )
+        expect(await isMediaReferenced(env, 7)).toBe(true)
+      }
+    })
+  })
+
   it('sends the robot API key', async () => {
     const seen: string[] = []
     const env = {

@@ -48,6 +48,7 @@
  * faster, it must never be the reason one fails.
  */
 import {
+  BROWSER_CACHE_CONTROL,
   KEPT_TAGS,
   keptHeaders,
   keptRenders,
@@ -58,6 +59,7 @@ import {
 } from './pageCache.mjs'
 import {
   COPY_KEY_HEADER,
+  COPY_SERVED_CACHE_CONTROL,
   copyBuckets,
   copyKey,
   copyOn,
@@ -201,7 +203,11 @@ export async function answerFromApiCopy(request, env, timeoutMs = HEDGE_COPY_WAI
     dataCopyLog(whole ? 'hit' : copy ? 'refused' : 'miss', Date.now() - askedAt, copy?.from),
   )
   if (!copy || !whole) return null
-  return new Response(copy.text, { status: 200, headers: keptApiHeaders(copy.headers) })
+  const headers = keptApiHeaders(copy.headers)
+  // Cap R2 copies to 180 s (not 24 h) so a pre-save copy read during the ~120 s KV propagation
+  // window after recordContentChange cannot be pinned in Workers Cache for a day (pageCopy.mjs).
+  headers.set('cache-control', COPY_SERVED_CACHE_CONTROL)
+  return new Response(copy.text, { status: 200, headers })
 }
 
 /** The origins the garment data is shared with (publicCors.mjs, one rule for the endpoint too). */
@@ -216,18 +222,33 @@ export function withViewerCors(headers, requestOrigin, allowed) {
   return grantOrigin(headers, requestOrigin, allowed, PUBLIC_VIEWER_VARY)
 }
 
-/** Is this the whole answer for a real garment? Anything else is never kept. */
+/**
+ * Short edge TTL for verified 404 JSON responses (no long stale-while-revalidate) so repeat
+ * requests for unknown or retired slugs stop hitting D1 (Sentry CMS-E) while newly published
+ * garments still invalidate via Cache-Tag `garment-data` or expire within 30 seconds.
+ */
+export const NOT_FOUND_CACHE_SECONDS = 30
+export const KEPT_NOT_FOUND_CACHE_CONTROL = `public, max-age=${NOT_FOUND_CACHE_SECONDS}`
+
+/**
+ * Is this either the whole 200 answer for a real garment or a verified 404 `not_found` JSON
+ * answer? Anything else (500s, redirects, HTML, cookies, compressed bodies) is never kept.
+ */
 export function keepableApiAnswer(response, text) {
-  if (response.status !== 200) return false
+  if (response.status !== 200 && response.status !== 404) return false
   if (response.headers.has('set-cookie')) return false
   if (!(response.headers.get('content-type') ?? '').includes('application/json')) return false
   const encoding = (response.headers.get('content-encoding') ?? 'identity').toLowerCase()
   if (encoding !== 'identity') return false
   try {
     const body = JSON.parse(text)
+    if (!body || typeof body !== 'object') return false
+    if (response.status === 404) {
+      return (
+        body.error === 'not_found' && typeof body.message === 'string' && body.message.length > 0
+      )
+    }
     return (
-      !!body &&
-      typeof body === 'object' &&
       !('error' in body) &&
       typeof body.product?.slug === 'string' &&
       typeof body.selectedColourway?.slug === 'string'
@@ -240,22 +261,33 @@ export function keepableApiAnswer(response, text) {
 /**
  * The headers kept with a copy: the answer's own, minus anything per visitor, with the store's
  * lifetime (pageCache.mjs keptHeaders carries the answer's own Cache-Control alongside).
+ * Verified 404 answers use the short 30-second lifetime with no long stale-while-revalidate.
  */
-export function keptApiHeaders(headers) {
+export function keptApiHeaders(headers, status = 200) {
   const out = new Headers(headers)
   for (const name of NEVER_KEPT_HEADERS) out.delete(name)
-  return keptHeaders(out, Date.now(), KEPT_TAGS.garmentData)
+  const kept = keptHeaders(out, Date.now(), KEPT_TAGS.garmentData)
+  if (status === 404) {
+    kept.set('cache-control', KEPT_NOT_FOUND_CACHE_CONTROL)
+  }
+  return kept
 }
 
 /** A kept copy's headers, made an answer's again, for this request's Origin. */
 export function servedApiHeaders(headers, requestOrigin, allowed) {
-  return withViewerCors(servedHeaders(headers), requestOrigin, allowed)
+  const hadBrowserCacheControl = new Headers(headers).has(BROWSER_CACHE_CONTROL)
+  const out = servedHeaders(headers)
+  if (!hadBrowserCacheControl && out.get('cache-control') === KEPT_NOT_FOUND_CACHE_CONTROL) {
+    out.delete('cache-control')
+  }
+  return withViewerCors(out, requestOrigin, allowed)
 }
 
 /**
  * Draw a garment-data answer for the shared store and say whether it may be kept: SitePages calls
- * this for the API host (worker.mjs). Only a whole, real garment drawn from the database gets the
- * kept lifetime; anything else goes out `no-store`, and Workers Cache stores nothing.
+ * this for the API host (worker.mjs). Whole 200 garment answers get the full kept lifetime and are
+ * copied to R2; verified 404 `not_found` JSON answers get a 30-second Workers Cache lifetime (never
+ * written to R2); anything else goes out `no-store`, and Workers Cache stores nothing.
  */
 export async function keepApiAnswer(request, draw, copies) {
   const render = { spoiled: false }
@@ -269,14 +301,19 @@ export async function keepApiAnswer(request, draw, copies) {
   }
   const response = await drawing
   const init = { status: response.status, statusText: response.statusText }
-  if (response.status !== 200 || response.body === null) {
+  if ((response.status !== 200 && response.status !== 404) || response.body === null) {
     return new Response(response.body, { ...init, headers: unkeptHeaders(response.headers) })
   }
   const text = await response.text()
   const keep = !render.spoiled && keepableApiAnswer(response, text)
-  // Only an answer the store keeps is copied for the other regions (keepCopy needs the name).
-  if (keep && copies) keepCopy(request, copies.env, copies.ctx, response.headers, text)
-  const headers = keep ? keptApiHeaders(response.headers) : unkeptHeaders(response.headers)
+  // Only a 200 garment answer the store keeps is copied to R2 for the other regions.
+  // Verified 404s stay in Workers Cache for 30s and are never written to R2 PAGE_COPIES.
+  if (keep && response.status === 200 && copies) {
+    keepCopy(request, copies.env, copies.ctx, response.headers, text)
+  }
+  const headers = keep
+    ? keptApiHeaders(response.headers, response.status)
+    : unkeptHeaders(response.headers)
   return new Response(text, { ...init, headers })
 }
 
@@ -293,7 +330,7 @@ export async function keepApiAnswer(request, draw, copies) {
  * save still marks them stale at once (Cache-Tag, contentVersion.ts). The test recomputes the
  * fingerprint and fails until it is updated, so a changed answer can never meet an old copy.
  */
-export const VIEWER_DATA_SHAPE = 'shape-662c69e31d0b3156'
+export const VIEWER_DATA_SHAPE = 'shape-29220e9add1813e8'
 
 /**
  * For the network panel and a `curl -D -`: did this answer come from a kept copy, and where did

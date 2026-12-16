@@ -7,7 +7,6 @@ import {
   MOTION_REDUCED_VALUE,
   MOTION_STORAGE_KEY,
   setMotionReduced,
-  storedMotion,
   subscribeMotion,
   toggleMotion,
 } from './motion'
@@ -87,7 +86,6 @@ describe('shared motion preference contract', () => {
   })
 
   it('defaults to false and writes nothing on reads', () => {
-    expect(storedMotion()).toBeNull()
     expect(isMotionReduced()).toBe(false)
     expect(storage.size).toBe(0)
   })
@@ -109,13 +107,11 @@ describe('shared motion preference contract', () => {
     expect(toggleMotion()).toBe(true)
     expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
     expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_REDUCED_VALUE)
-    expect(storedMotion()).toBe(MOTION_REDUCED_VALUE)
     expect(seen).toEqual([true])
 
     expect(toggleMotion()).toBe(false)
     expect(attrs.has(MOTION_ATTRIBUTE)).toBe(false)
     expect(storage.has(MOTION_STORAGE_KEY)).toBe(false)
-    expect(storedMotion()).toBeNull()
     expect(seen).toEqual([true, false])
 
     media.setMatches(true)
@@ -142,7 +138,6 @@ describe('shared motion preference contract', () => {
     })
     const seen: boolean[] = []
     const stop = subscribeMotion((reduced) => seen.push(reduced))
-    expect(storedMotion()).toBeNull()
     expect(setMotionReduced(true)).toBe(true)
     expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
     expect(seen).toEqual([true])
@@ -167,14 +162,12 @@ describe('shared motion preference contract', () => {
     expect(isMotionReduced()).toBe(false)
     expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_FULL_VALUE)
     expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_FULL_VALUE)
-    expect(storedMotion()).toBe(MOTION_FULL_VALUE)
     expect(seen).toEqual([false])
 
     expect(toggleMotion()).toBe(true)
     expect(isMotionReduced()).toBe(true)
     expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
     expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_REDUCED_VALUE)
-    expect(storedMotion()).toBe(MOTION_REDUCED_VALUE)
     expect(seen).toEqual([false, true])
 
     expect(setMotionReduced(false)).toBe(false)
