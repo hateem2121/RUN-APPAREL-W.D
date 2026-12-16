@@ -137,14 +137,15 @@ export async function alreadyTested({ eventName, ref, sha, repository, token, fe
 }
 
 /**
- * The `e2e` gate's decision. A skipped shard job passes ONLY with the proof above, from a
- * `changes` job that itself succeeded: a skipped required check counts as passed on GitHub, so
- * every other way of not running fails here by name.
+ * The `e2e` gate's decision. A skipped shard job passes ONLY with the proof above or when
+ * `changes` found no file a browser test can read (`browserPaths === 'skip'`), from a `changes`
+ * job that itself succeeded: a skipped required check counts as passed on GitHub, so every other
+ * way of not running fails here by name.
  *
- * @param {{ shards?: string, changes?: string, browserTests?: string }} results
+ * @param {{ shards?: string, changes?: string, browserTests?: string, browserPaths?: string }} results
  * @returns {{ ok: boolean, message: string }}
  */
-export function verdict({ shards, changes, browserTests }) {
+export function verdict({ shards, changes, browserTests, browserPaths }) {
   if (shards === 'success') return { ok: true, message: 'every browser-test machine passed' }
   if (shards === 'skipped' && changes === 'success' && browserTests === 'proven') {
     return {
@@ -152,9 +153,16 @@ export function verdict({ shards, changes, browserTests }) {
       message: "not run again: the same files passed on the pull request (see the 'changes' job)",
     }
   }
+  if (shards === 'skipped' && changes === 'success' && browserPaths === 'skip') {
+    return {
+      ok: true,
+      message:
+        "not run: no changed file can reach a browser test (see the 'changes' job and scripts/ci-changed-paths.mjs)",
+    }
+  }
   return {
     ok: false,
-    message: `a browser-test shard did not pass (shards: ${shards || 'none'}, changes: ${changes || 'none'}, browser_tests: ${browserTests || 'none'})`,
+    message: `a browser-test shard did not pass (shards: ${shards || 'none'}, changes: ${changes || 'none'}, browser_tests: ${browserTests || 'none'}, browser_paths: ${browserPaths || 'none'})`,
   }
 }
 
@@ -164,6 +172,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       shards: process.env.SHARDS,
       changes: process.env.CHANGES,
       browserTests: process.env.BROWSER_TESTS,
+      browserPaths: process.env.BROWSER_PATHS,
     })
     if (result.ok) console.log(`e2e: ${result.message}`)
     else {

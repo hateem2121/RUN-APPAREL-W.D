@@ -212,19 +212,30 @@ test('ci.yml: the two test steps still carry the names the proof looks for', () 
   }
 })
 
-test('the gate: passes on green shards, or on skipped shards WITH the proof', () => {
+test('the gate: passes on green shards, or on skipped shards WITH the proof or browser_paths=skip', () => {
   assert.equal(verdict({ shards: 'success', changes: 'success', browserTests: 'run' }).ok, true)
   assert.equal(verdict({ shards: 'skipped', changes: 'success', browserTests: 'proven' }).ok, true)
+  assert.equal(
+    verdict({ shards: 'skipped', changes: 'success', browserTests: 'run', browserPaths: 'skip' })
+      .ok,
+    true,
+  )
 })
 
 test('the gate: every other way of not running fails', () => {
   for (const results of [
     { shards: 'skipped', changes: 'success', browserTests: 'run' },
+    { shards: 'skipped', changes: 'success', browserTests: 'run', browserPaths: 'run' },
+    { shards: 'skipped', changes: 'success', browserTests: 'run', browserPaths: '' },
     { shards: 'skipped', changes: 'success', browserTests: '' },
     { shards: 'skipped', changes: 'failure', browserTests: 'proven' },
     { shards: 'skipped', changes: 'skipped', browserTests: 'proven' },
+    { shards: 'skipped', changes: 'failure', browserTests: 'run', browserPaths: 'skip' },
+    { shards: 'skipped', changes: 'skipped', browserTests: 'run', browserPaths: 'skip' },
     { shards: 'failure', changes: 'success', browserTests: 'proven' },
     { shards: 'cancelled', changes: 'success', browserTests: 'proven' },
+    { shards: 'failure', changes: 'success', browserTests: 'run', browserPaths: 'skip' },
+    { shards: 'cancelled', changes: 'success', browserTests: 'run', browserPaths: 'skip' },
     { shards: '', changes: '', browserTests: '' },
     {},
   ]) {

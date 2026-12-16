@@ -562,11 +562,12 @@ jobs:
   # before changing a count.
   #
   # IT WAITS FOR `changes` (0.4 min), which says whether these exact files already passed on
-  # the pull request; see that job. A `changes` that fails skips this job, and `e2e` then FAILS.
+  # the pull request (`browser_tests`) or whether any changed file can reach a browser test
+  # (`browser_paths`); see that job. A `changes` that fails skips this job, and `e2e` then FAILS.
   e2e-shard:
     name: e2e (${{ matrix.suite }} ${{ matrix.label }})
     needs: [changes]
-    if: needs.changes.outputs.browser_tests != 'proven'
+    if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
     runs-on: ubuntu-26.04
     # 30, raised from 20 on 2026-10-05 (PR #129). The 20 was set against ~5-6 min of tests per
     # shard; the website suite has since grown to 2,346 tests across its engines. The SAME shard
@@ -650,15 +651,6 @@ jobs:
           echo "whoami=$(whoami)  uid=$(id -u)  HOME=$HOME"
           echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-unset}"
           ls "${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}" || true
-      # EVERY PICTURE DESCRIBED, EVERY MERMAID DIAGRAM DRAWS (owner, 2026-09-26: human
-      # pages carry pictures for 5th-grade readers). Needs Chromium and node_modules and
-      # nothing else, so it runs once, on one shard, and FIRST, so a red test cannot
-      # hide it.
-      - name: Doc pictures and diagrams
-        if: matrix.suite == 'viewer' && matrix.id == 'chromium'
-        env:
-          HOME: /root
-        run: node apps/cms/scripts/check-doc-visuals.mjs
       # `prepare.mjs` runs `seed:assets` and the viewer build itself, through Playwright's
       # `webServer` command, so this one step is this shard's whole suite.
       #
@@ -666,16 +658,8 @@ jobs:
       # the script shortcut was silently dropped once (apps/viewer/CLAUDE.md: `--grep`
       # "runs the WHOLE suite", 252 tests where 20 were asked for). Check the
       # "Running N tests …, shard i of n" line in this step's log.
-      # NOT RUN WHEN NO CHANGED FILE CAN REACH A BROWSER TEST (28 Nov 2026, owner's yes): a pull
-      # request of notes and docs only. `changes` decides (`browser_paths`), and this step says so
-      # in the log, so a machine that ends green in a minute is never read as tests that passed.
-      # The three test steps below carry the same condition; the picture check above always runs.
-      - name: Browser tests not run (no changed file can reach them)
-        if: needs.changes.outputs.browser_paths == 'skip'
-        run: |
-          echo "::notice::Browser tests were NOT run on this machine. Every changed file is docs, notes or agent setup, which no build, test server or spec reads (scripts/ci-changed-paths.mjs, touchesBrowserTests)."
       - name: e2e (viewer, this shard)
-        if: matrix.suite == 'viewer' && needs.changes.outputs.browser_paths != 'skip'
+        if: matrix.suite == 'viewer'
         shell: bash
         env:
           HOME: /root
@@ -702,7 +686,7 @@ jobs:
       # database is worth protecting — and a literal is avoided so the secrets scanner
       # has nothing to match.
       - name: Seed the database the public-site suite reads
-        if: matrix.suite == 'site' && needs.changes.outputs.browser_paths != 'skip'
+        if: matrix.suite == 'site'
         env:
           HOME: /root
           PAYLOAD_SECRET: ci-e2e-${{ github.run_id }}
@@ -715,7 +699,7 @@ jobs:
       # in and writes a post, cannot pass. Measured locally: "missing secret key" in the server
       # log and every Journal read failing until the variable was set.
       - name: e2e (public site, this shard)
-        if: matrix.suite == 'site' && needs.changes.outputs.browser_paths != 'skip'
+        if: matrix.suite == 'site'
         shell: bash
         env:
           HOME: /root
@@ -772,13 +756,23 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
+        uses: pnpm/action-setup@v6.1.1
+      - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: 26
           # The pnpm store cache; the reason is beside `verify-tests`'s setup-node.
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
+        run: pnpm install --frozen-lockfile
+      - if: ${{ !cancelled() && needs.e2e-shard.result == 'skipped' }}
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          # Skipped runs execute only `scripts/ci-already-tested.mjs --verdict` (Node built-ins only).
+          cache: ''
+          package-manager-cache: false
       - name: Collect the viewer shards' reports
         if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
         continue-on-error: true
@@ -849,16 +843,18 @@ jobs:
           path: ${{ runner.temp }}/outcomes/*.json
           retention-days: 30
           if-no-files-found: warn
-      # Passes when every shard passed, or — on a push to `main` only — when the shards were
-      # skipped BECAUSE `changes` proved the same files passed on the pull request. Every other
-      # skip fails: scripts/ci-already-tested.mjs (`verdict`) and its test hold each case.
+      # Passes when every shard passed, when the shards were skipped because `changes` proved the
+      # same files passed on the pull request (push to `main` only), or when `changes` found no
+      # changed file a browser test can read (`browser_paths=skip`). Every other skip fails:
+      # scripts/ci-already-tested.mjs (`verdict`) and its test hold each case.
       - name: Every shard passed (the verdict)
         env:
           SHARDS: ${{ needs.e2e-shard.result }}
           CHANGES: ${{ needs.changes.result }}
           BROWSER_TESTS: ${{ needs.changes.outputs.browser_tests }}
+          BROWSER_PATHS: ${{ needs.changes.outputs.browser_paths }}
         run: |
-          echo "e2e-shard result: ${SHARDS}; changes: ${CHANGES}; browser_tests: ${BROWSER_TESTS}"
+          echo "e2e-shard result: ${SHARDS}; changes: ${CHANGES}; browser_tests: ${BROWSER_TESTS}; browser_paths: ${BROWSER_PATHS}"
           node scripts/ci-already-tested.mjs --verdict
 
   # Dependency vulnerability gate. Runs in parallel with verify and gates the
@@ -1392,6 +1388,15 @@ jobs:
       # sheets that would have shown WHAT moved had been written to a temp dir the job
       # threw away. The number without the picture is exactly what this eval exists to
       # refuse; the step below uploads them only when the eval fails.
+      # EVERY PICTURE DESCRIBED, EVERY MERMAID DIAGRAM DRAWS (owner, 2026-09-26: human
+      # pages carry pictures for 5th-grade readers). Needs Chromium and node_modules and
+      # nothing else, so it runs here in `artwork`'s existing Playwright container — letting
+      # docs-only pull requests skip all 11 `e2e-shard` machines — and FIRST, so a red eval
+      # cannot hide it.
+      - name: Doc pictures and diagrams
+        env:
+          HOME: /root
+        run: node apps/cms/scripts/check-doc-visuals.mjs
       - name: Artwork legibility eval
         run: pnpm eval:artwork -- --keep "$RUNNER_TEMP/artwork-eval"
       - uses: actions/upload-artifact@v7.0.2
