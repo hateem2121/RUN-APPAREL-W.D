@@ -3,7 +3,7 @@
  * word, so the Russian page at /ru/contact draws the same form; every comment below is the page's own).
  */
 import { askedGarment, formatPhoneForDisplay, normalizeWhatsAppNumber } from '@run-apparel/shared'
-import { resolveAskedGarment } from '../../lib/askAboutGarment'
+import { resolveAskedGarment, resolveAskedGarments } from '../../lib/askAboutGarment'
 import { telHref } from '../../lib/companyFacts'
 import { getProductCards, getSiteSettings } from '../../lib/content'
 import { CONTACT_HERO_PHOTO, contactHeroSrc, HERO_PHOTO } from '../../lib/factoryPhotos'
@@ -30,6 +30,7 @@ import { INQUIRY_PROOF_SCOPE, verifySubmissionProof } from '../../lib/submission
 import { ContactGlobe } from './ContactGlobe'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
+import { GarmentQuotePicker } from './GarmentQuotePicker'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
 import { InquiryProblem, InquiryReceived } from './InquiryOutcome'
 import { JsonLd } from './JsonLd'
@@ -117,10 +118,11 @@ export async function ContactPageView({
     fields?: string | string[]
     garment?: string | string[]
     colour?: string | string[]
+    garments?: string | string[]
   }>
 }) {
   const params = await searchParams
-  const settings = await getSiteSettings()
+  const [settings, cards] = await Promise.all([getSiteSettings(), getProductCards()])
   const whatsapp = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   const ru = locale === 'ru'
   const notice = ru ? inquiryNoticeRu(params) : inquiryNotice(params)
@@ -129,20 +131,35 @@ export async function ContactPageView({
   const steps = ru ? CONTACT_STEPS_RU : CONTACT_STEPS
   const requiredKey = ru ? REQUIRED_KEY_RU : REQUIRED_KEY
   /*
-   * "Ask about this garment" (polish S10): a garment page's one prompt opens this form with the
-   * garment and colour in it. Looked up among the published garments, and only when the address
-   * names both (`lib/askAboutGarment.ts` says why words are never echoed from it).
+   * "Ask about this garment" (polish S10) and multi-garment quote links (`?garments=slug:colour,...`):
+   * looked up strictly among published garments (`lib/askAboutGarment.ts` says why raw URL text is
+   * never echoed). Legacy single-garment links keep the `.inquiry-form__about` handoff banner AND
+   * pre-populate row 1 of the kit selector.
    */
-  const asking = askedGarment(params)
-    ? resolveAskedGarment(params, await getProductCards(), locale)
-    : null
-  const moreDetailsSummary = asking
-    ? ru
-      ? MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT_RU
-      : MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT
-    : ru
-      ? MORE_DETAILS_SUMMARY_RU
-      : MORE_DETAILS_SUMMARY
+  const asking = askedGarment(params) ? resolveAskedGarment(params, cards, locale) : null
+  const initialKit = resolveAskedGarments(params, cards, locale)
+  const pickerCatalog = cards
+    .filter((card) => card.colours.length > 0)
+    .map((card) => ({
+      slug: card.slug,
+      productName: card.productName,
+      productCode: card.productCode,
+      colours: card.colours.map((colour) => ({
+        slug: colour.slug,
+        name: colour.name,
+        swatch: colour.swatch,
+      })),
+    }))
+  // The Subject question is hidden for a garment link or a preselected kit (#870), so the
+  // summary #849 shows must use its no-subject wording in both cases.
+  const moreDetailsSummary =
+    asking || initialKit
+      ? ru
+        ? MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT_RU
+        : MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT
+      : ru
+        ? MORE_DETAILS_SUMMARY_RU
+        : MORE_DETAILS_SUMMARY
   const [tall640, tall1080] = CONTACT_HERO_PHOTO.widths.heroTall
   const [wide1280, wide1920] = CONTACT_HERO_PHOTO.widths.heroWide
 
@@ -377,6 +394,8 @@ export async function ContactPageView({
                   </a>
                   <input type="hidden" name="subject" value={asking.subject} />
                 </p>
+              ) : initialKit ? (
+                <input type="hidden" name="subject" value={initialKit.subject} />
               ) : null}
 
               <p className="inquiry-form__key">
@@ -521,8 +540,8 @@ export async function ContactPageView({
                     required
                     rows={6}
                     maxLength={MAX_LENGTHS.message}
-                    // The asked garment's sentence, then an empty line for the buyer (polish S10).
-                    defaultValue={asking?.message}
+                    // The asked garment or kit intro sentence, then an empty line for the buyer.
+                    defaultValue={asking?.message ?? initialKit?.message}
                     data-check
                     /*
                       ⚠️ NO PLACEHOLDER. The first version repeated the paragraph directly
@@ -635,7 +654,7 @@ export async function ContactPageView({
                    * 10 Dec 2026: "Request a sample"): the browser lands on the answer, and the form
                    * helper opens the disclosure and chooses it.
                    */}
-                  {asking ? null : (
+                  {asking || initialKit ? null : (
                     <fieldset className="inquiry-form__subject">
                       <legend className="inquiry-form__label">{t(locale, 'Subject')}</legend>
                       <div className="inquiry-form__answers">
