@@ -222,8 +222,8 @@ importers:
         specifier: 5.4.3
         version: 5.4.3
       knip:
-        specifier: 6.53.0
-        version: 6.53.0
+        specifier: 6.54.0
+        version: 6.54.0
       lighthouse:
         specifier: 13.7.0
         version: 13.7.0(proxy-agent@8.0.3(supports-color@10.2.2))(supports-color@10.2.2)(yauzl@2.10.0)
@@ -4591,6 +4591,9 @@ packages:
   get-tsconfig@4.14.3:
     resolution: {integrity: sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA==}
 
+  get-tsconfig@4.14.6:
+    resolution: {integrity: sha512-rAoS+bjL3OtXp9TsB5FQZc3qPh01/82Ymqn1/VQUvtp5f+rKIfxyKLm9ZcT5/lj5j1VAndqJUzMdxjjXe7GC+A==}
+
   get-tsconfig@4.8.1:
     resolution: {integrity: sha512-k9PN+cFBmaLWtVz29SkUoqU5O0slLuHJXt/2P+tMVFT+phsSGXGkp9t3rQIqdz0e+06EHNGs3oM6ZX1s2zHxRg==}
 
@@ -5033,8 +5036,8 @@ packages:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
     engines: {node: '>=6'}
 
-  knip@6.53.0:
-    resolution: {integrity: sha512-wCShzCQnYAH6Xdpbv8KZfMxTla4E3MbsUUrAPQ7uRuA8FOSklbj6REjfuyrBwNM19W3MxuEh8WiIQZ4Jl2sylg==}
+  knip@6.54.0:
+    resolution: {integrity: sha512-RRTgdAqE2ejZCX/6MnYhL6Id/orW4ZFPawukRbO6NKcuTyxBWnw2t8JOX2PfIhf+N2cBOGlMmochxVLJl1GMlg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -11009,6 +11012,10 @@ snapshots:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
+  get-tsconfig@4.14.6:
+    dependencies:
+      resolve-pkg-maps: 1.0.0
+
   get-tsconfig@4.8.1:
     dependencies:
       resolve-pkg-maps: 1.0.0
@@ -11428,10 +11435,10 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  knip@6.53.0:
+  knip@6.54.0:
     dependencies:
       formatly: 0.12.3
-      get-tsconfig: 4.14.3
+      get-tsconfig: 4.14.6
       globster: 1.0.1
       jiti: 2.7.0
       oxc-parser: 0.161.0
