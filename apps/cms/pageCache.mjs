@@ -355,7 +355,8 @@ const WHOLE_FILE = Object.freeze({
   '/sitemap.xml': (text) => /<\/urlset>\s*$/.test(text) && text.includes('<loc>'),
   '/llms.txt': (text) => text.startsWith('# '),
   '/robots.txt': (text) => /^User-agent:/im.test(text) && /^Sitemap:/im.test(text),
-  '/llms-full.txt': (text) => text.startsWith('# RUN APPAREL') && /^## 9\./m.test(text),
+  '/llms-full.txt': (text) =>
+    text.startsWith('# RUN APPAREL') && text.includes('## 10. Russian Section (/ru)'),
   '/journal/rss.xml': (text) => text.includes('<channel>') && /<\/rss>\s*$/.test(text),
   '/guides/what-sportswear-buyers-ask/buyer-questions.csv': (text) =>
     text.startsWith('Topic,Inquiries that asked,Share of all inquiries') &&

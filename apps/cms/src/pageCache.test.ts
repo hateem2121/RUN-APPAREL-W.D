@@ -567,6 +567,8 @@ describe('the six generated files', () => {
     const llmsFull = buildLlmsFullTxt(`https://${SITE_HOST}`, [])
     expect(wholeFile('/llms-full.txt', llmsFull)).toBe(true)
     expect(wholeFile('/llms-full.txt', llmsFull.slice(0, llmsFull.indexOf('## 9.')))).toBe(false)
+    // #860: the file now ends with its Russian section, so a copy cut off before it is not whole.
+    expect(wholeFile('/llms-full.txt', llmsFull.slice(0, llmsFull.indexOf('## 10.')))).toBe(false)
     expect(wholeFile('/llms-full.txt', '## 9. Missing title')).toBe(false)
     expect(wholeFile('/llms-full.txt', '')).toBe(false)
 
