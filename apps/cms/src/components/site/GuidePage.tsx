@@ -19,6 +19,7 @@ import {
   type GuideGarments,
   type GuideLink,
   type GuideSource,
+  type GuideTool,
   guideAt,
   guideLegalDate,
   legalBlocksShown,
@@ -41,12 +42,14 @@ import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
 import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
+import { toolHeading, toolJumpLabel } from '../../lib/guideTools'
 import { TEMPLATE_CATALOG, type TemplateId } from '../../lib/templateCatalog'
 import { TEMPLATE_FORM_ID, type TemplateNotice } from '../../lib/templateDownload'
 import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import {
   guideArticleJsonLd,
   guideBreadcrumbJsonLd,
+  guideHowToJsonLd,
   guideTemplateJsonLd,
   guideToolJsonLd,
 } from '../../lib/structuredData'
@@ -435,6 +438,7 @@ export function Block({
   block,
   cards = [],
   notice = null,
+  verifiedSubmission = false,
   locale = 'en',
   whatsappNumber,
 }: {
@@ -443,6 +447,8 @@ export function Block({
   cards?: readonly ProductCard[]
   /** A refused template download's message, from the page's address (the download block only). */
   notice?: TemplateNotice | null
+  /** True only when the server verified a scoped HMAC submission proof for `?sent=1`. */
+  verifiedSubmission?: boolean
   /** The page's language (Russian section, 2026-11-15). */
   locale?: Locale
   /** Live WhatsApp number from CMS site settings, threaded into the template form. */
@@ -452,7 +458,12 @@ export function Block({
   if (block.kind === 'orderSteps') return <OrderSteps locale={locale} />
   if (block.kind === 'download')
     return (
-      <TemplateDownload notice={notice} template={block.template} whatsappNumber={whatsappNumber} />
+      <TemplateDownload
+        notice={notice}
+        verifiedSubmission={verifiedSubmission}
+        template={block.template}
+        whatsappNumber={whatsappNumber}
+      />
     )
   if (block.kind === 'tool') return <GuideToolBlock tool={block.tool} />
   if (block.kind === 'chart') return <BuyerQuestionsChart />
@@ -905,6 +916,14 @@ export function guideTemplateId(guide: Guide): TemplateId | null {
   return download ? download.template : null
 }
 
+/** The interactive calculator or lookup tool offered by a guide, if any (mirrors `guideToolJsonLd`). */
+export function guideToolId(guide: Guide): GuideTool | null {
+  const toolBlock = guide.sections
+    .flatMap((section) => section.blocks)
+    .find((block): block is { kind: 'tool'; tool: GuideTool } => block.kind === 'tool')
+  return toolBlock ? toolBlock.tool : null
+}
+
 /**
  * `cards` is the live catalogue, for the guides that link reference garments or turn one in 3D (the
  * 3D, printing and fabrics guides' routes read it); without it those are simply not drawn.
@@ -913,6 +932,7 @@ export function GuidePage({
   guide,
   cards = [],
   notice = null,
+  verifiedSubmission = false,
   locale = 'en',
   whatsappNumber,
 }: {
@@ -920,6 +940,8 @@ export function GuidePage({
   cards?: readonly ProductCard[]
   /** A refused template download's message (`templateNotice`), for the guide's template form. */
   notice?: TemplateNotice | null
+  /** True only when the server verified a scoped HMAC submission proof for `?sent=1`. */
+  verifiedSubmission?: boolean
   /**
    * The page's language (Russian section, 2026-11-15). A Russian page passes its Russian `guide`
    * (same `path`, the English one) and `ru`; the component's own words follow.
@@ -933,13 +955,24 @@ export function GuidePage({
   const heroFit = fitSuffix(`${guide.heading} ${guide.headingAccent}`)
   const ids = sectionIds(guide)
   const legalDate = guideLegalDate(guide)
+  const howToJsonLd = guideHowToJsonLd(guide, locale)
   const toolJsonLd = guideToolJsonLd(guide, locale)
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
   const templateId = guideTemplateId(guide)
+  const toolId = guideToolId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
-  // "On this page": every section, then the sources where the guide has them.
+  // "On this page": every section (plus its embedded calculator anchor, where present), then the
+  // sources where the guide has them.
   const parts: PageSection[] = [
-    ...guide.sections.map((section, index) => ({ id: ids[index] ?? '', title: section.heading })),
+    ...guide.sections.flatMap((section, index) => {
+      const entry: PageSection = { id: ids[index] ?? '', title: section.heading }
+      const toolBlock = section.blocks.find(
+        (block): block is { kind: 'tool'; tool: GuideTool } => block.kind === 'tool',
+      )
+      return toolBlock
+        ? [entry, { id: toolBlock.tool, title: toolHeading(toolBlock.tool, locale) }]
+        : [entry]
+    }),
     ...(guide.sources ? [{ id: SOURCES_ID, title: t(locale, 'Sources') }] : []),
   ]
   return (
@@ -948,6 +981,7 @@ export function GuidePage({
       {/* Who wrote it and when its words last changed, as Article data (findability audit,
           2026-10-08); the same facts as the byline under the lede, from `bylines.ts`. */}
       <JsonLd data={guideArticleJsonLd(guide, locale)} />
+      {howToJsonLd ? <JsonLd data={howToJsonLd} /> : null}
       {toolJsonLd ? <JsonLd data={toolJsonLd} /> : null}
       {templateJsonLd ? <JsonLd data={templateJsonLd} /> : null}
 
@@ -993,6 +1027,13 @@ export function GuidePage({
                   <span aria-hidden="true"> ↓</span>
                 </a>
               </div>
+            ) : toolId ? (
+              <div className="guide-intro__action">
+                <a className="btn btn--ghost" href={`#${toolId}`}>
+                  {toolJumpLabel(toolId, locale)}
+                  <span aria-hidden="true"> ↓</span>
+                </a>
+              </div>
             ) : null}
             <OnThisPage sections={parts} locale={locale} className="guide-toc" />
           </div>
@@ -1025,6 +1066,7 @@ export function GuidePage({
             block={block}
             cards={cards}
             notice={notice}
+            verifiedSubmission={verifiedSubmission}
             locale={locale}
             whatsappNumber={whatsappNumber}
           />

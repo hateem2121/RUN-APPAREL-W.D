@@ -24,6 +24,7 @@ import {
   SUBJECTS,
 } from '../../lib/inquiryForm'
 import { breadcrumbJsonLd, contactPageJsonLd, formatAddress } from '../../lib/structuredData'
+import { INQUIRY_PROOF_SCOPE, verifySubmissionProof } from '../../lib/submissionProof'
 import { ContactGlobe } from './ContactGlobe'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
@@ -106,6 +107,7 @@ export async function ContactPageView({
   locale?: Locale
   searchParams: Promise<{
     sent?: string
+    proof?: string | string[]
     error?: string
     reason?: string
     fields?: string | string[]
@@ -118,6 +120,8 @@ export async function ContactPageView({
   const whatsapp = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
   const ru = locale === 'ru'
   const notice = ru ? inquiryNoticeRu(params) : inquiryNotice(params)
+  const verifiedSubmission =
+    notice?.kind === 'ok' ? await verifySubmissionProof(params.proof, INQUIRY_PROOF_SCOPE) : false
   const steps = ru ? CONTACT_STEPS_RU : CONTACT_STEPS
   const requiredKey = ru ? REQUIRED_KEY_RU : REQUIRED_KEY
   /*
@@ -310,6 +314,7 @@ export async function ContactPageView({
                 email={settings.email}
                 whatsappHref={whatsapp}
                 whatsappLabel={formatPhoneForDisplay(settings.whatsappNumber)}
+                verifiedSubmission={verifiedSubmission}
               />
             ) : notice ? (
               <InquiryProblem>{notice.text}</InquiryProblem>
@@ -626,6 +631,16 @@ export async function ContactPageView({
                 </div>
                 <FieldError id="inquiry-message-error" message={null} politeness="assertive" />
               </div>
+
+              {/*
+               * The optional garment kit (#870) comes after the required fields (#849's
+               * required-first order) and stays visible, outside the collapsed details below.
+               */}
+              <GarmentQuotePicker
+                catalog={pickerCatalog}
+                initialItems={initialKit?.items ?? []}
+                locale={locale}
+              />
 
               <FilePicker />
 
