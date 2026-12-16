@@ -45,6 +45,7 @@ export const CONTACT_PLACES = [
   'template',
   'works-ask',
   'floor-call',
+  'mid-guide',
 ] as const
 
 export type ContactPlace = (typeof CONTACT_PLACES)[number]

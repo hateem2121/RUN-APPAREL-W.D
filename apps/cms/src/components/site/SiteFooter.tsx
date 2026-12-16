@@ -1,10 +1,10 @@
 import {
+  buildContextualWhatsAppUrl,
   CLIMATE_COMMITMENT,
   capacityLines,
   formatPhoneForDisplay,
   markBox,
   marksFor,
-  normalizeWhatsAppNumber,
   splitLastWord,
   standardsLines,
 } from '@run-apparel/shared'
@@ -146,7 +146,9 @@ export function SiteFooter({
                 </li>
                 <li>
                   <ExternalContactLink
-                    href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
+                    href={buildContextualWhatsAppUrl(settings.whatsappNumber, chrome.lang, {
+                      kind: 'general',
+                    })}
                     place="footer"
                     locale={chrome.lang}
                   >

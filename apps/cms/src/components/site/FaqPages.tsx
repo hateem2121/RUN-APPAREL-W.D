@@ -1,3 +1,4 @@
+import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import {
   FAQ_BUYER_PAGES,
@@ -110,14 +111,16 @@ function FaqHero({
 function FaqClosing({
   groups,
   locale,
+  whatsappHref,
 }: {
   groups: { id: string; title: string; links: { href: string; name: string }[] }[]
   locale: Locale
+  whatsappHref: string
 }) {
   return (
     <section className="site-section" data-site-reveal>
       <div className="site-container">
-        <SiteClosing locale={locale}>
+        <SiteClosing locale={locale} whatsappHref={whatsappHref}>
           <nav className="see-also company-closing__more" aria-labelledby="more-to-read">
             <p className="subhead" id="more-to-read">
               {t(locale, 'More to read')}
@@ -172,8 +175,20 @@ function questionsRu(count: number): string {
   return QUESTIONS_RU[RU_PLURAL.select(count)] ?? 'вопросов'
 }
 
-export function FaqTopicPage({ topic, locale = 'en' }: { topic: FaqTopic; locale?: Locale }) {
+export function FaqTopicPage({
+  topic,
+  locale = 'en',
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
+}: {
+  topic: FaqTopic
+  locale?: Locale
+  whatsappNumber?: string
+}) {
   const { index, topics, lede } = faqData(locale)
+  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, {
+    kind: 'page',
+    path: locale === 'ru' ? `/ru${topic.path}` : topic.path,
+  })
   const trail = [
     { name: index.title, path: index.path },
     { name: topicName(topic), path: topic.path },
@@ -224,6 +239,7 @@ export function FaqTopicPage({ topic, locale = 'en' }: { topic: FaqTopic; locale
 
       <FaqClosing
         locale={locale}
+        whatsappHref={whatsappHref}
         groups={[
           {
             id: 'related-guides',
@@ -249,8 +265,18 @@ export function FaqTopicPage({ topic, locale = 'en' }: { topic: FaqTopic; locale
   )
 }
 
-export function FaqHubPage({ locale = 'en' }: { locale?: Locale } = {}) {
+export function FaqHubPage({
+  locale = 'en',
+  whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
+}: {
+  locale?: Locale
+  whatsappNumber?: string
+} = {}) {
   const { index, topics } = faqData(locale)
+  const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, {
+    kind: 'page',
+    path: locale === 'ru' ? `/ru${index.path}` : index.path,
+  })
   const trail = [{ name: index.title, path: index.path }]
   // The same ids in both languages; the Russian entry is the one at the English entry's place.
   const mostAsked = FAQ_INDEX.mostAsked.map((id) => {
@@ -333,6 +359,7 @@ export function FaqHubPage({ locale = 'en' }: { locale?: Locale } = {}) {
 
       <FaqClosing
         locale={locale}
+        whatsappHref={whatsappHref}
         groups={[
           {
             id: 'faq-guides',

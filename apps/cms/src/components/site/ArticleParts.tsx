@@ -1,3 +1,4 @@
+import type { ContactPlace } from '@run-apparel/shared'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
@@ -28,6 +29,7 @@ export function SiteClosing({
   locale = 'en',
   requestSample = false,
   whatsappHref,
+  whatsappPlace = 'closing',
 }: {
   children?: ReactNode
   /** The page's language (Russian section, 2026-11-15). */
@@ -37,8 +39,10 @@ export function SiteClosing({
    * 10 Dec 2026; `subjectHref`). The samples guide draws it; the one primary button stays one.
    */
   requestSample?: boolean
-  /** Optional ghost WhatsApp button shown beside the primary CTA (used on /products). */
+  /** Optional ghost WhatsApp button shown beside the primary CTA. */
   whatsappHref?: string
+  /** Allow-listed `data-contact-place` slug for the WhatsApp CTA (defaults to `'closing'`). */
+  whatsappPlace?: ContactPlace
 }) {
   const sample = requestSample ? (
     <Link className="btn btn--ghost" href={subjectHref('Samples')}>
@@ -49,7 +53,7 @@ export function SiteClosing({
     <ExternalContactLink
       className="btn btn--ghost"
       href={whatsappHref}
-      place="closing"
+      place={whatsappPlace}
       locale={locale}
     >
       {t(locale, 'WhatsApp us')}

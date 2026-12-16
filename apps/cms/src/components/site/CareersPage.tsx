@@ -191,7 +191,7 @@ export function CareersPage({
         </div>
       </section>
 
-      <CompanyClosing links={page.links} locale={locale} />
+      <CompanyClosing links={page.links} locale={locale} pagePath={page.path} />
     </>
   )
 }

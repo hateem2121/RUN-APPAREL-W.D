@@ -48,5 +48,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function JournalPostPage({ params }: Props) {
   const { slug } = await params
   const [post, settings] = await Promise.all([load(slug), getSiteSettings()])
-  return <JournalPost post={post} companyName={settings.companyName} />
+  return (
+    <JournalPost
+      post={post}
+      companyName={settings.companyName}
+      whatsappNumber={settings.whatsappNumber}
+    />
+  )
 }
