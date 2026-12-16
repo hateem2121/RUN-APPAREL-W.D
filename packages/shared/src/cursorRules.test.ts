@@ -3,9 +3,12 @@ import {
   CURSOR_INTERACTIVE,
   cursorGrows,
   cursorOverThreeD,
+  FRAME_MS,
   keepAboveTopLayer,
+  ringTransform,
   type TopLayerDocument,
   type TopLayerElement,
+  trail,
 } from './cursorRules'
 
 /**
@@ -167,5 +170,26 @@ describe('the dot and ring stay above the open menu (F5)', () => {
     }
     keepAboveTopLayer([dot], doc)
     expect(() => open(element())).not.toThrow()
+  })
+})
+
+describe('shared cursor trailing math', () => {
+  it('closes a frame-rate-independent fraction of the remaining gap', () => {
+    expect(trail(0, 100, 0.22, FRAME_MS)).toBeCloseTo(22, 10)
+    const advance = (steps: number, dt: number) => {
+      let value = 0
+      for (let i = 0; i < steps; i += 1) value = trail(value, 100, 0.22, dt)
+      return value
+    }
+    expect(advance(12, FRAME_MS / 2)).toBeCloseTo(advance(6, FRAME_MS), 6)
+    expect(trail(40, 100, 0.22, 0)).toBe(40)
+    expect(trail(40, 100, 0.22, -8)).toBe(40)
+  })
+
+  it('writes translate3d before scale in one transform string with no -50% offset', () => {
+    const transform = ringTransform(800, 400, 1.53)
+    expect(transform).toBe('translate3d(800px, 400px, 0) scale(1.53)')
+    expect(transform.indexOf('translate3d(')).toBeLessThan(transform.indexOf('scale('))
+    expect(transform).not.toContain('-50%')
   })
 })

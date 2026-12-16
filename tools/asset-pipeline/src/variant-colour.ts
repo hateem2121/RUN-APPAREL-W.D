@@ -1,9 +1,9 @@
 import type { Document, Material, Primitive, Texture } from '@gltf-transform/core'
 import type { MappingList } from '@gltf-transform/extensions'
-import sharp, { type Stats } from 'sharp'
 import { findArtworkTexturesByGeometry } from './artwork-geometry'
 import { type ColourName, linearRgbToHex, nameColour } from './colour-name'
 import { isArtworkTextureByName } from './texture-artwork'
+import { TextureProbeCache } from './texture-probe-cache'
 
 /**
  * Read the actual colour of every KHR_materials_variants variant in a GLB.
@@ -343,24 +343,18 @@ export const BUSY_TEXTURE_NOTE =
  * Async because it decodes at most one texture per variant; readVariantColours stays
  * synchronous for callers that have no images to read.
  */
-export async function readVariantColoursSampled(document: Document): Promise<VariantColour[]> {
+export async function readVariantColoursSampled(
+  document: Document,
+  options: { probeCache?: TextureProbeCache | undefined } = {},
+): Promise<VariantColour[]> {
+  const probeCache = options.probeCache ?? new TextureProbeCache()
   const picked = dominantFabricByVariant(document)
   const colours = readVariantColours(document)
   const textures = picked.map(({ material }) => material.getBaseColorTexture())
   const shared = colours.length > 1 && new Set(textures.filter(Boolean)).size === 1
-  const stats = new Map<Texture, Promise<Stats | null>>()
   const statsOf = (texture: Texture) => {
-    let pending = stats.get(texture)
-    if (!pending) {
-      const image = texture.getImage()
-      pending = image
-        ? sharp(image)
-            .stats()
-            .catch(() => null)
-        : Promise.resolve(null)
-      stats.set(texture, pending)
-    }
-    return pending
+    const image = texture.getImage()
+    return image ? probeCache.stats(image).catch(() => null) : Promise.resolve(null)
   }
 
   const out: VariantColour[] = []

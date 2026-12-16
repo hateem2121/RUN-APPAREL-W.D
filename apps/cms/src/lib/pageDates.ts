@@ -153,16 +153,19 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '2026-12-14T23:05:18+05:00',
     '5664ea350ffc',
   ),
-  // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
-  // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
-  // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
-  // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
-  // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
+  // 15 Dec 2026: progressive /products filter bar and compact mobile/touch cards
+  // (`CATALOG_FILTER_AND_FAMILY_LINKS`), merged with main's removal of non-copy `ProductsFilm`
+  // from the /products fingerprint (2026-12-15T10:35:35+05:00). Before: hub JSON-LD BreadcrumbList
+  // (`HUB_JSONLD_AND_VIDEO_STILLS`, #756, 2026-12-14T16:52:48+05:00) merged with shared
+  // ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769,
+  // 2026-12-14T18:07:04+05:00), after in-page inquiry CTAs (`INQUIRY_CTAS` /
+  // `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language tagging (`LANG_TAGGING`, #773).
+  // Measured Asia/Karachi time from `date`.
   '/products': page(
     CATALOG_FILTER_AND_FAMILY_LINKS,
-    '12ff88a9e885',
+    '0ff4d16fb7c9',
     HUB_JSONLD_AND_VIDEO_STILLS,
-    '67eafedaff58',
+    '4bd0d014940a',
   ),
   // 15 Dec 2026: progressive /products filter bar, compact mobile/touch cards, family radio
   // filters, and clear `.makes-link` rows (`CATALOG_FILTER_AND_FAMILY_LINKS`). Before:
@@ -254,7 +257,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     RU_BUYER_PAGE_LINKING,
     '3261d6a2bd21',
   ),
-  '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
+  // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
+  // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
+  '/glossary': page(
+    '2026-12-15T06:04:00-08:00',
+    'db14aa971487',
+    RU_BUYER_PAGE_LINKING,
+    '94a32e760298',
+  ),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.

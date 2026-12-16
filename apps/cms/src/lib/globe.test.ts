@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   clampView,
+  createViewRotator,
   DRAG_LIMIT,
   directionsUrl,
   homeView,
@@ -133,6 +134,54 @@ describe('the turned sphere', () => {
     expect(z).toBeGreaterThan(0.9)
     expect(x).toBeGreaterThan(0)
     expect(y).toBeGreaterThan(0)
+  })
+  it('createViewRotator matches rotateToView across representative views and points', () => {
+    const views = [
+      { lat: 0, lon: 0 },
+      { lat: WORKS[0], lon: WORKS[1] },
+      homeView(WORKS),
+      { lat: -36.85, lon: 174.76 },
+      { lat: 51.51, lon: -118.24 },
+    ]
+    const points = [
+      unitVector(WORKS),
+      unitVector([0, 0]),
+      unitVector([0, 30]),
+      unitVector([30, 0]),
+      unitVector([0, 180]),
+      unitVector([-36.85, 174.76]),
+      ...ROUTES.map((route) => unitVector(route.location)),
+    ]
+    for (const view of views) {
+      const rotate = createViewRotator(view)
+      for (const point of points) {
+        const actual = rotate(point)
+        const expected = rotateToView(point, view)
+        expect(actual[0]).toBeCloseTo(expected[0], 12)
+        expect(actual[1]).toBeCloseTo(expected[1], 12)
+        expect(actual[2]).toBeCloseTo(expected[2], 12)
+      }
+    }
+  })
+  it('createViewRotator calls Math.sin and Math.cos at most four times across 9,393 points', () => {
+    const worksAt = unitVector(WORKS)
+    const points = [
+      ...landDots(30000, landShare).map(unitVector),
+      ...ROUTES.flatMap((route) => routePath(worksAt, unitVector(route.location))),
+      ...ROUTES.map((route) => unitVector(route.location)),
+      worksAt,
+    ]
+    expect(points.length).toBeGreaterThanOrEqual(9393)
+    const sinSpy = vi.spyOn(Math, 'sin')
+    const cosSpy = vi.spyOn(Math, 'cos')
+    try {
+      const rotate = createViewRotator(homeView(WORKS))
+      for (const point of points) rotate(point)
+      expect(sinSpy.mock.calls.length + cosSpy.mock.calls.length).toBeLessThanOrEqual(4)
+    } finally {
+      sinSpy.mockRestore()
+      cosSpy.mockRestore()
+    }
   })
 })
 

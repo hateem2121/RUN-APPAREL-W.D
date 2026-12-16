@@ -286,10 +286,11 @@ Nothing else in the repo depends on any of it.
   `MENTIONS` 1,272 (doc section → the code it names), `SPAWNS` 66 (program launches,
   which 0.11 guessed as `CALLS`), `DIAGRAM_ARROW` 41 (Mermaid and other diagrams in
   Markdown). The 27 edge types, counted with one `query_graph`, add up to 65,062.
-- ⚠️ **The raw-JSON `cli` argument is deprecated in 0.12.** Every `cli` call that
-  `scripts/index-ai.mjs` makes prints "passing raw JSON to 'cli <tool>' is deprecated and
-  will be removed in a future release" to stderr, which the script discards on success.
-  It works on 0.12.1. A later bump has to move `cli()` to flags or `--args-file` first.
+- **The raw-JSON `cli` argument is deprecated in 0.12.** Passing raw JSON positionally
+  prints "passing raw JSON to 'cli <tool>' is deprecated and will be removed in a future
+  release" to stderr. `scripts/index-ai.mjs` now passes each tool's JSON payload through
+  `--args-file` (with a temporary directory cleaned up after every call), so it no longer
+  sends deprecated raw JSON arguments or blocks future `PINNED_VERSION` bumps.
 - 0.12 replaces the graph UI on port 9749 with "CBM Lens" (loopback only). The daemon
   measured ~9 MB of memory and 0.7% CPU just after indexing, listening on
   `127.0.0.1:9749` only.

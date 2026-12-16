@@ -130,6 +130,12 @@ test('a hung preparing decode times out after 15,000 ms visible time and recover
     if (msg.text().includes('[viewer:')) diagnostics.push(msg.text())
   })
 
+  let glbRequests = 0
+  await page.route('**/fixtures/*.glb', async (route) => {
+    glbRequests += 1
+    await route.continue()
+  })
+
   let blockDecoder = true
   let releaseDecoder!: () => void
   const decoderHold = new Promise<void>((resolve) => {
@@ -149,6 +155,7 @@ test('a hung preparing decode times out after 15,000 ms visible time and recover
     const glbDone = page.waitForEvent('requestfinished', (req) => req.url().endsWith('.glb'))
     await page.goto('/n001/wine')
     await glbDone
+    expect(glbRequests).toBe(1)
 
     // Wait until `<model-viewer>` is attached and has received the blob URL (`preparing`).
     await page.waitForFunction(() => {
@@ -166,11 +173,14 @@ test('a hung preparing decode times out after 15,000 ms visible time and recover
     await expect(page.locator('.stage__loading')).toHaveCount(0)
     expect(diagnostics.join('\n')).toContain('[viewer:model-decode-timeout]')
 
-    // Unblock the decoder, resume real time, and verify TRY 3D AGAIN recovers the 3D model.
+    // Unblock the decoder, resume real time, and verify TRY 3D AGAIN fetches a fresh GLB and loads.
     blockDecoder = false
     releaseDecoder()
     await page.clock.resume()
+    const freshGlb = page.waitForEvent('requestfinished', (req) => req.url().endsWith('.glb'))
     await retry.click()
+    await freshGlb
+    expect(glbRequests).toBe(2)
     await expect(retry).toHaveCount(0)
     await page.waitForFunction(
       () =>
