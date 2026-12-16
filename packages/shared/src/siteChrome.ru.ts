@@ -35,7 +35,7 @@ function ru(links: readonly { readonly href: string; readonly label: string }[])
 
 export const RU_NAV_LINKS = ru(SITE_NAV_LINKS)
 export const RU_MENU_LINKS = ru(SITE_MENU_LINKS)
-export const RU_THEME_NAMES = { toDark: 'Включить тёмную тему', toLight: 'Включить светлую тему' }
+export const RU_THEME_NAMES = { toDark: 'Тёмная тема', toLight: 'Светлая тема' }
 export const RU_THEME_WORDS = { toDark: 'Тёмная тема', toLight: 'Светлая тема' }
 export const RU_MOTION_NAMES = {
   toReduce: 'Остановить анимацию',
