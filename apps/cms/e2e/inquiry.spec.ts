@@ -1089,8 +1089,8 @@ test.describe('the inquiry form', () => {
       ]) {
         expect(body, `the POST did not carry ${value}`).toContain(value)
       }
-      // The confirmation replaces the form here too; only the address keeps its code.
-      await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
+      // The confirmation replaces the form here too; only the address keeps its code and proof.
+      await expect(page).toHaveURL(/\/contact\?sent=1&proof=[^&#]+#inquiry-done$/)
       await expect(page.locator('.inquiry-done')).toBeVisible()
       await expect(page.locator('.inquiry-form')).toBeHidden()
     })
