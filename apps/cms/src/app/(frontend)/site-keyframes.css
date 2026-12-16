@@ -1,0 +1,73 @@
+/*
+ * Order-independent @keyframes extracted from site.css and @imported there (2026-12-15) so
+ * site.css stays under Turbopack's 64 KiB single-module split threshold and `/` continues to
+ * emit one core stylesheet chunk.
+ */
+@keyframes photo-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes photo-drift {
+  from {
+    translate: 0 -5%;
+  }
+  to {
+    translate: 0 5%;
+  }
+}
+
+@keyframes card-rise {
+  from {
+    translate: 0 var(--reveal-y);
+  }
+  to {
+    translate: none;
+  }
+}
+
+@keyframes pick-loop {
+  0% {
+    transform: scaleX(0);
+    transform-origin: var(--from);
+  }
+
+  35.71%,
+  50% {
+    transform: scaleX(1);
+    transform-origin: var(--from);
+  }
+
+  50.01% {
+    transform: scaleX(1);
+    transform-origin: var(--to);
+  }
+
+  85.71%,
+  100% {
+    transform: scaleX(0);
+    transform-origin: var(--to);
+  }
+}
+
+@keyframes preloader-out-a {
+  to {
+    translate: 100% 0;
+  }
+}
+
+@keyframes preloader-out-b {
+  to {
+    translate: -100% 0;
+  }
+}
+
+@keyframes preloader-leave {
+  to {
+    visibility: hidden;
+  }
+}

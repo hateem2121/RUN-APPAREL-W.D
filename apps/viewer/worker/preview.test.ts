@@ -423,39 +423,100 @@ describe('buildPreview — description', () => {
   })
 })
 
-describe('buildPreview — canonical url', () => {
-  it('is absolute, per-colourway, and built from the origin the visitor used', () => {
-    const colourways = [colourway(), colourway({ displayName: 'Lime', slug: 'lime' })]
-    expect(build(payload({ colourways, selectedColourway: colourways[1]! })).url).toBe(
-      'https://viewer.wear-run.help/n001/lime',
-    )
+describe('buildPreview — url and canonicalUrl', () => {
+  it('keeps url per-colourway for og:url while consolidating canonicalUrl onto the default colourway', () => {
+    const colourways = [
+      colourway({ displayName: 'Wine', slug: 'wine', isDefault: true }),
+      colourway({ displayName: 'Lime', slug: 'lime', sequence: 2, isDefault: false }),
+    ]
+    const preview = build(payload({ colourways, selectedColourway: colourways[1]! }))
+    expect(preview.url).toBe('https://viewer.wear-run.help/n001/lime')
+    expect(preview.canonicalUrl).toBe('https://viewer.wear-run.help/n001/wine')
   })
 
-  it('resolves "/n001" to the default colourway rather than advertising a bare path', () => {
-    // The API answers a colourless request with the default colour, so the
-    // canonical URL has to name it. Leaving it bare would make two URLs compete
-    // for the same page.
-    expect(build(payload({})).url).toBe('https://viewer.wear-run.help/n001/wine')
+  it('resolves "/n001" to the default colourway for both url and canonicalUrl', () => {
+    // The API answers a colourless request with the default colour, so both
+    // og:url and canonicalUrl name it.
+    const preview = build(payload({}))
+    expect(preview.url).toBe('https://viewer.wear-run.help/n001/wine')
+    expect(preview.canonicalUrl).toBe('https://viewer.wear-run.help/n001/wine')
   })
 
-  it('points at the substituted colourway when the requested one is retired', () => {
-    const colourways = [colourway()]
+  it('points both url and canonicalUrl at the default colourway when the requested one is retired', () => {
+    const colourways = [
+      colourway({ displayName: 'Wine', slug: 'wine', isDefault: true }),
+      colourway({ displayName: 'Blush', slug: 'blush', sequence: 2, isDefault: false }),
+    ]
     const p = payload({ colourways, selectedColourway: colourways[0]! })
     p.requestedColourwayUnavailable = true
     // NOT the slug from the URL — that one 404s at the API.
-    expect(build(p).url).toBe('https://viewer.wear-run.help/n001/wine')
-  })
-
-  // On wear-run.com the page lives at /products/<product>/<colour> (2026-09-28). The
-  // canonical URL must name THAT page; the bare shape there is not a garment page at all.
-  it('names the /products page when the visitor is on the website', () => {
-    const preview = buildPreview(payload({}), {
+    const preview = buildPreview(p, {
       origin: 'https://wear-run.com',
       cards: CARDS,
       prefix: '/products',
     })
     expect(preview.url).toBe('https://wear-run.com/products/n001/wine')
-    expect(preview.image!.url).toBe('https://wear-run.com/og/n001/wine.jpg?v=a1b2c3d4e5')
+    expect(preview.canonicalUrl).toBe('https://wear-run.com/products/n001/wine')
+    expect(preview.alternates).toEqual({
+      en: 'https://wear-run.com/products/n001/wine',
+      ru: 'https://wear-run.com/ru/products/n001/wine',
+    })
+  })
+
+  it('falls back to colourways[0] when no row is marked isDefault, and to selectedColourway when colourways is empty', () => {
+    const first = colourway({ displayName: 'Wine', slug: 'wine', isDefault: false })
+    const second = colourway({ displayName: 'Blush', slug: 'blush', sequence: 2, isDefault: false })
+    const noFlag = buildPreview(
+      payload({ colourways: [first, second], selectedColourway: second }),
+      { origin: 'https://wear-run.com', cards: CARDS, prefix: '/products' },
+    )
+    expect(noFlag.url).toBe('https://wear-run.com/products/n001/blush')
+    expect(noFlag.canonicalUrl).toBe('https://wear-run.com/products/n001/wine')
+    expect(noFlag.alternates).toBeNull()
+
+    const emptyList = buildPreview(payload({ colourways: [], selectedColourway: second }), {
+      origin: 'https://wear-run.com',
+      cards: CARDS,
+      prefix: '/products',
+    })
+    expect(emptyList.url).toBe('https://wear-run.com/products/n001/blush')
+    expect(emptyList.canonicalUrl).toBe('https://wear-run.com/products/n001/blush')
+    expect(emptyList.alternates).toEqual({
+      en: 'https://wear-run.com/products/n001/blush',
+      ru: 'https://wear-run.com/ru/products/n001/blush',
+    })
+  })
+
+  // On wear-run.com the page lives at /products/<product>/<colour> (2026-09-28).
+  // Default colourway is self-canonical with hreflang; non-default points canonical to default
+  // and omits hreflang while keeping og:url, og:title, og:description, and og:image specific to
+  // the selected colourway.
+  it('consolidates non-default /products colourways to default canonicalUrl and omits alternates', () => {
+    const blush = colourway({ displayName: 'Blush', slug: 'blush', sequence: 2, isDefault: false })
+    const defaultPreview = buildPreview(payload({}), {
+      origin: 'https://wear-run.com',
+      cards: CARDS,
+      prefix: '/products',
+    })
+    expect(defaultPreview.url).toBe('https://wear-run.com/products/n001/wine')
+    expect(defaultPreview.canonicalUrl).toBe('https://wear-run.com/products/n001/wine')
+    expect(defaultPreview.alternates).toEqual({
+      en: 'https://wear-run.com/products/n001/wine',
+      ru: 'https://wear-run.com/ru/products/n001/wine',
+    })
+    expect(defaultPreview.image!.url).toBe('https://wear-run.com/og/n001/wine.jpg?v=a1b2c3d4e5')
+
+    const nonDefaultPreview = buildPreview(payload({ selectedColourway: blush }), {
+      origin: 'https://wear-run.com',
+      cards: CARDS,
+      prefix: '/products',
+    })
+    expect(nonDefaultPreview.url).toBe('https://wear-run.com/products/n001/blush')
+    expect(nonDefaultPreview.canonicalUrl).toBe('https://wear-run.com/products/n001/wine')
+    expect(nonDefaultPreview.alternates).toBeNull()
+    expect(nonDefaultPreview.title).toContain('Blush')
+    expect(nonDefaultPreview.description).toContain('Shown in Blush.')
+    expect(nonDefaultPreview.image!.url).toBe('https://wear-run.com/og/n001/blush.jpg?v=f6a7b8c9d0')
   })
 })
 
@@ -618,11 +679,13 @@ describe('buildPreview — the readable page body for robots', () => {
     expect(none).not.toContain('<img')
   })
 
-  it('links every colour’s own page, so a robot can walk from one to the next', () => {
+  it('lists every colourway as plain text without sibling links so crawlers do not index variants', () => {
     const html = onSite(full())
-    expect(html).toContain('<a href="https://wear-run.com/products/n001/wine">Wine</a>')
-    expect(html).toContain('<a href="https://wear-run.com/products/n001/blush">Blush</a>')
-    expect(html).toContain('<a href="https://wear-run.com/products/n001/lime">Lime</a>')
+    expect(html).toContain('<h2>Colorways</h2><ul><li>Wine</li><li>Blush</li><li>Lime</li></ul>')
+    // NEGATIVE CONTROL: no <a href> links to any colourway URL inside the colourways list.
+    expect(html).not.toContain('href="https://wear-run.com/products/n001/wine"')
+    expect(html).not.toContain('href="https://wear-run.com/products/n001/blush"')
+    expect(html).not.toContain('href="https://wear-run.com/products/n001/lime"')
   })
 
   it('links back to the catalogue, the category and the contact page, on the website only', () => {
@@ -1000,8 +1063,18 @@ describe('buildPreview — breadcrumbs on the website', () => {
       [1, 'Home', `${SITE}/`],
       [2, 'Products', `${SITE}/products`],
       [3, 'Sportswear', `${SITE}/custom-activewear-manufacturer`],
-      [4, 'Velocity Performance Skinsuit', preview.url],
+      [4, 'Velocity Performance Skinsuit', preview.canonicalUrl],
     ])
+  })
+
+  it('uses the default colourway canonicalUrl as the final breadcrumb item on non-default colourways', () => {
+    const blush = colourway({ displayName: 'Blush', slug: 'blush', sequence: 2, isDefault: false })
+    const preview = onSite(payload({ selectedColourway: blush }))
+    const data = JSON.parse(preview.breadcrumbJsonLd ?? 'null')
+    expect(preview.url).toBe(`${SITE}/products/n001/blush`)
+    expect(preview.canonicalUrl).toBe(`${SITE}/products/n001/wine`)
+    expect(data.itemListElement.at(-1).item).toBe(`${SITE}/products/n001/wine`)
+    expect(data.itemListElement.at(-1).item).not.toBe(preview.url)
   })
 
   /*
@@ -1061,10 +1134,11 @@ describe('buildPreview — the Russian garment page', () => {
     buildPreview(p, { origin: SITE, cards: CARDS, prefix: '/products' })
   const CYRILLIC = /[Ѐ-ӿ]/
 
-  it('names itself Russian, canonical at its own address, paired with its English twin', () => {
+  it('names itself Russian, canonical at its own address, paired with its English twin on the default colourway', () => {
     const preview = ru(payload({}))
     expect(preview.lang).toBe('ru')
     expect(preview.url).toBe(`${SITE}/ru/products/n001/wine`)
+    expect(preview.canonicalUrl).toBe(`${SITE}/ru/products/n001/wine`)
     expect(preview.alternates).toEqual({
       en: `${SITE}/products/n001/wine`,
       ru: `${SITE}/ru/products/n001/wine`,
@@ -1072,6 +1146,22 @@ describe('buildPreview — the Russian garment page', () => {
     // The English page carries the same pair, so the two point at each other.
     expect(en(payload({})).alternates).toEqual(preview.alternates)
     expect(en(payload({})).lang).toBe('en')
+  })
+
+  it('consolidates non-default Russian colourways onto the Russian default canonicalUrl and omits alternates', () => {
+    const blush = colourway({ displayName: 'Blush', slug: 'blush', sequence: 2, isDefault: false })
+    const preview = ru(payload({ selectedColourway: blush }))
+    expect(preview.lang).toBe('ru')
+    expect(preview.url).toBe(`${SITE}/ru/products/n001/blush`)
+    expect(preview.canonicalUrl).toBe(`${SITE}/ru/products/n001/wine`)
+    expect(preview.alternates).toBeNull()
+    expect(preview.title).toContain('Blush')
+    expect(preview.description).toContain('Расцветка: Нежно-розовый.')
+    expect(preview.image!.url).toBe(`${SITE}/og/n001/blush.jpg?v=f6a7b8c9d0`)
+    const trail = JSON.parse(preview.breadcrumbJsonLd ?? '{}') as {
+      itemListElement: { name: string; item: string }[]
+    }
+    expect(trail.itemListElement.at(-1)?.item).toBe(`${SITE}/ru/products/n001/wine`)
   })
 
   it('the old viewer host, which only forwards, declares no language pair', () => {
@@ -1150,10 +1240,12 @@ describe('buildPreview — the Russian garment page', () => {
       'Velocity Performance Skinsuit',
     ])
     for (const step of trail.itemListElement) expect(step.item).toContain(`${SITE}/ru`)
-    expect(preview.bodyHtml).toContain(`href="${SITE}/ru/products/n001/blush"`)
+    expect(preview.bodyHtml).toContain(
+      '<h2>Расцветки</h2><ul><li>Винный</li><li>Нежно-розовый</li><li>Лаймовый</li></ul>',
+    )
+    expect(preview.bodyHtml).not.toContain(`href="${SITE}/ru/products/n001/blush"`)
     expect(preview.bodyHtml).toContain(`href="${SITE}/ru/contact"`)
     expect(preview.bodyHtml).not.toContain(`href="${SITE}/contact"`)
-    expect(preview.bodyHtml).toContain('<h2>Расцветки</h2>')
   })
 
   // The one CMS text with an approved Russian (owner, 2026-11-21); the CMS sends '' on a mismatch.
@@ -1215,7 +1307,7 @@ describe('buildPreview — the Russian garment page', () => {
     })
   })
 
-  it('emits Russian specs, colourway link labels, and standard customisation copy in buildCrawlerBody', () => {
+  it('emits Russian specs, colourway labels, and standard customisation copy in buildCrawlerBody', () => {
     const p = payload({
       product: {
         shortDescription: 'A cycling skinsuit.',
@@ -1254,8 +1346,11 @@ describe('buildPreview — the Russian garment page', () => {
     expect(html).toContain(
       '<dt>Функциональные свойства</dt><dd>Отвод влаги, Эластичность в четырёх направлениях</dd>',
     )
-    expect(html).toContain(`<a href="${SITE}/ru/products/n001/wine">Бордовый кларет</a>`)
-    expect(html).toContain(`<a href="${SITE}/ru/products/n001/black">Шайба чёрный</a>`)
+    expect(html).toContain(
+      '<h2>Расцветки</h2><ul><li>Бордовый кларет</li><li>Шайба чёрный</li></ul>',
+    )
+    expect(html).not.toContain(`href="${SITE}/ru/products/n001/wine"`)
+    expect(html).not.toContain(`href="${SITE}/ru/products/n001/black"`)
     expect(html).toContain('<h2>От идеи до производства.</h2>')
     expect(html).toContain('<h3>ПОДЕЛИТЕСЬ ИСХОДНЫМИ МАТЕРИАЛАМИ</h3>')
     expect(html).toContain('<h3>ОПРЕДЕЛИТЕ ХАРАКТЕРИСТИКИ ИЗДЕЛИЯ</h3>')
@@ -1297,9 +1392,10 @@ describe('buildPreview — the Russian garment page', () => {
       '<dt>Функциональные свойства</dt><dd>Отвод влаги, <span lang="en">Custom laser-perforated gusset</span></dd>',
     )
     expect(html).toContain(
-      `<a href="${SITE}/ru/products/n001/custom-one" lang="en">Solar Flare Metallic</a>`,
+      '<h2>Расцветки</h2><ul><li lang="en">Solar Flare Metallic</li><li>Винный</li></ul>',
     )
-    expect(html).toContain(`<a href="${SITE}/ru/products/n001/wine">Винный</a>`)
+    expect(html).not.toContain(`href="${SITE}/ru/products/n001/custom-one"`)
+    expect(html).not.toContain(`href="${SITE}/ru/products/n001/wine"`)
     expect(html).toContain(
       '<p lang="en">We work as a bespoke motorsport suit manufacturer for factory teams.</p>',
     )
@@ -1311,7 +1407,7 @@ describe('buildPreview — the Russian garment page', () => {
     const untaggedEnglishLeakage = (bodyHtml: string): string[] => {
       const doc = new DOMParser().parseFromString(bodyHtml, 'text/html')
       const leaks: string[] = []
-      const targets = doc.querySelectorAll('dl dd, ul a, ol h3, ol p, article > p')
+      const targets = doc.querySelectorAll('dl dd, ul li, ul a, ol h3, ol p, article > p')
       for (const el of Array.from(targets)) {
         if (el.closest('[lang="en"]')) continue
         // Skip brand/product code/contact link paragraphs

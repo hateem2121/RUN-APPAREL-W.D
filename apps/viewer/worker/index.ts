@@ -291,9 +291,11 @@ function applyPreview(response: Response, preview: Preview, payloadScript: strin
       element(el) {
         el.append(
           `<meta property="og:url" content="${attr(preview.url)}" />` +
-            `<link rel="canonical" href="${attr(preview.url)}" />` +
-            // The same garment and colour in the other language, both ways, English the default,
-            // as every English/Russian pair on the website declares itself (2026-11-16).
+            `<link rel="canonical" href="${attr(preview.canonicalUrl)}" />` +
+            // Default colourway only: the same garment in the other language, both ways,
+            // English the default, as every English/Russian pair on the website declares itself
+            // (2026-11-16). Non-default colourways omit hreflang so no non-canonical URL enters
+            // the hreflang graph.
             (preview.alternates
               ? `<meta property="og:locale:alternate" content="${preview.lang === 'ru' ? OG_LOCALE.en : OG_LOCALE.ru}" />` +
                 `<link rel="alternate" hreflang="en" href="${attr(preview.alternates.en)}" />` +
