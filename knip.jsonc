@@ -62,7 +62,10 @@
         "scripts/capture-doc-screenshots.mjs",
         "scripts/seo-crawl.mjs",
         // Hand-run after a page changed on purpose (docs/RUNBOOK.md, the screenshot safety net).
-        "scripts/refresh-visual-snapshots.mjs"
+        "scripts/refresh-visual-snapshots.mjs",
+        // Invoked by the tracked `.githooks/pre-commit` and `.githooks/pre-push` shell wrappers.
+        "scripts/git-hooks/pre-commit.mjs",
+        "scripts/git-hooks/pre-push.mjs"
       ],
       // Type declarations for the .mjs scripts, read by TypeScript, not imported.
       "ignore": ["scripts/*.d.mts"],
