@@ -361,6 +361,7 @@ export function Stage({
   const panSensRef = useRef<number | null>(null)
   const [libReady, setLibReady] = useState(false)
   const [moduleRetryAttempt, setModuleRetryAttempt] = useState(0)
+  const libReadyRef = useRef(false)
   /**
    * The lighting model-viewer is given: starts on model-viewer's built-in neutral light so the
    * element mounts immediately when the module resolves, then upgrades to the validated studio
@@ -380,6 +381,8 @@ export function Stage({
    * every read site reading the way it did.
    */
   const [phase, dispatchPhase] = useReducer(stagePhase, { kind: 'loading' } as StagePhase)
+  const phaseRef = useRef(phase)
+  phaseRef.current = phase
   /**
    * Whether the stage has decided between 3D and the picture. On the first render `phase` is
    * 'loading' either way, and reporting the poster then let a page with no 3D settle on it 2 ms
@@ -617,13 +620,32 @@ export function Stage({
     }
   }, [initialLoadDone])
 
-  // Attempt 3D only when the device/browser/network can carry it.
+  // Detect any `glbUrl` change before availability checks run:
+  // - From a poster: reset model load state and dispatch `source-changed` (exits model-specific
+  //   posters to `loading` while keeping device/session posters like `context-lost` terminal).
+  // - From live in separate-GLB mode: dispatch `swap-started` so `<model-viewer>` stays mounted.
+  // Running this before the per-`glbUrl` availability effect ensures switching from a failed GLB
+  // (`poster/load-failed`) to a missing GLB (`null`) transitions `load-failed -> loading -> no-model`
+  // in one commit instead of stranding in `loading`.
+  const previousGlb = useRef(glbUrl)
+  useEffect(() => {
+    if (previousGlb.current === glbUrl) return
+    previousGlb.current = glbUrl
+    if (isPoster(phaseRef.current)) {
+      resetModelLoadState()
+      dispatchPhase({ type: 'source-changed' })
+    } else if (separateMode) {
+      dispatchPhase({ type: 'swap-started' })
+      setNotice(null)
+    }
+  }, [glbUrl, separateMode, resetModelLoadState])
+
+  // Check per-`glbUrl` 3D availability without re-running the one-time module/HDR bootstrap below.
   //
   // `product.productCode`, `selected.variantId` and `separateMode` appear in this
   // effect only inside diagnostic() payloads — they label a report, they never
   // decide anything. The effect's actual input is `glbUrl`, which already changes
-  // whenever any of the three could. Adding them would re-run the model set-up on
-  // identity changes that mean nothing, in the most delicate component here.
+  // whenever any of the three could.
   // biome-ignore lint/correctness/useExhaustiveDependencies: report labels only, never inputs — see above
   useEffect(() => {
     // From here the stage knows whether it opens in 3D: every branch below either goes on to the
@@ -663,8 +685,17 @@ export function Stage({
         product: product.productCode,
         reason: 'capability-or-save-data',
       })
-      return
     }
+  }, [glbUrl, forCrawler, product.modelComingSoon])
+
+  // One-time `@google/model-viewer` + HDR environment bootstrap.
+  // Keyed on `hasGlb` (boolean) rather than `glbUrl` so switching colourways in separate-GLB mode
+  // never re-runs `chooseEnvironment` or rewrites `environmentSrc`, while switching from a missing
+  // colourway (`glbUrl === null`) to a valid one still boots 3D on demand.
+  const hasGlb = Boolean(glbUrl)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: product.productCode is a diagnostic label only
+  useEffect(() => {
+    if (!hasGlb || forCrawler || !canRender3D() || libReadyRef.current) return
     let cancelled = false
     /**
      * Draco and KTX2 must be configured on the GLOBAL, BEFORE the module loads.
@@ -765,6 +796,7 @@ export function Stage({
         element.dracoDecoderLocation = DRACO_DECODER_URL
         element.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
         if (cancelled) return
+        libReadyRef.current = true
         setLibReady(true)
       })
       .catch(() => {
@@ -792,13 +824,14 @@ export function Stage({
           reason: lighting.failure,
         })
       } else if (lighting.src) {
-        setEnvironmentSrc(lighting.src)
+        const src = lighting.src
+        setEnvironmentSrc((current) => (current === src ? current : src))
       }
     })
     return () => {
       cancelled = true
     }
-  }, [glbUrl, forCrawler, moduleRetryAttempt])
+  }, [hasGlb, forCrawler, moduleRetryAttempt])
 
   // Wire model events once the element exists.
   const attachRef = useCallback(
@@ -1319,16 +1352,6 @@ export function Stage({
   useEffect(() => {
     onModelReadyChange?.(variantSwapReady)
   }, [variantSwapReady, onModelReadyChange])
-
-  // In separate-GLB mode a colourway change swaps src — poster-first again.
-  const previousGlb = useRef(glbUrl)
-  useEffect(() => {
-    if (separateMode && previousGlb.current !== glbUrl) {
-      previousGlb.current = glbUrl
-      dispatchPhase({ type: 'swap-started' })
-      setNotice(null)
-    }
-  }, [glbUrl, separateMode])
 
   /**
    * Fetch the GLB ourselves so the readout can show real megabytes and a real

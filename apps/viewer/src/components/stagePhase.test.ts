@@ -160,3 +160,41 @@ describe('context-restored', () => {
     expect(stagePhase({ kind: 'live' }, { type: 'context-restored' })).toEqual({ kind: 'live' })
   })
 })
+
+/**
+ * Explicit source reset: switching to a different `glbUrl` exits model-specific posters back to
+ * `loading`, while device/session posters stay terminal and stray `loaded`/`swap-started` events
+ * remain ignored for every poster reason.
+ */
+describe('source-changed', () => {
+  it.each(['no-model', 'coming-soon', 'load-failed', 'stalled', 'connection-failed'] as const)(
+    'exits a %s poster back to loading',
+    (reason) => {
+      const poster = { kind: 'poster', reason } as const
+      expect(stagePhase(poster, { type: 'source-changed' })).toEqual({ kind: 'loading' })
+      // Stray events remain ignored in every poster reason.
+      expect(stagePhase(poster, { type: 'loaded' })).toEqual(poster)
+      expect(stagePhase(poster, { type: 'swap-started' })).toEqual(poster)
+    },
+  )
+
+  it.each(['no-webgl', 'module-failed', 'context-lost', 'crawler'] as const)(
+    'keeps a device/session %s poster terminal',
+    (reason) => {
+      const poster = { kind: 'poster', reason } as const
+      expect(stagePhase(poster, { type: 'source-changed' })).toEqual(poster)
+      expect(stagePhase(poster, { type: 'loaded' })).toEqual(poster)
+      expect(stagePhase(poster, { type: 'swap-started' })).toEqual(poster)
+    },
+  )
+
+  it('leaves loading, live, and swapping phases unchanged', () => {
+    expect(stagePhase({ kind: 'loading' }, { type: 'source-changed' })).toEqual({
+      kind: 'loading',
+    })
+    expect(stagePhase({ kind: 'live' }, { type: 'source-changed' })).toEqual({ kind: 'live' })
+    expect(stagePhase({ kind: 'swapping' }, { type: 'source-changed' })).toEqual({
+      kind: 'swapping',
+    })
+  })
+})

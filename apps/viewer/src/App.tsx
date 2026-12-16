@@ -843,6 +843,7 @@ export default function App() {
             `.stage-block` is what draws the band's bottom edge — see page.css.
           */}
           <StageBand
+            key={data.product.slug}
             data={data}
             selected={selected}
             selectedIndex={Math.max(selectedIndex, 0)}
