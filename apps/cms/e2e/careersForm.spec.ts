@@ -214,6 +214,151 @@ test.describe('the careers form', () => {
     await expect(page.locator('#application-form [name="name"]')).toHaveValue('Imran Bashir')
   })
 
+  for (const [localeLabel, path, roleLabel, removePrefix, submitLabel, expectedError] of [
+    [
+      'English',
+      '/careers',
+      'Administration',
+      'Remove My cv',
+      'Send application',
+      '“My cv” is not a kind we accept, or its contents do not match its name.',
+    ],
+    [
+      'Russian',
+      '/ru/careers',
+      'Администрирование',
+      'Удалить My cv',
+      'Отправить заявку',
+      'Мы не принимаем файлы такого типа, или содержимое «My cv» не соответствует названию файла.',
+    ],
+  ] as const) {
+    test(`a rejected optional CV can be removed and the form still submits (${localeLabel})`, async ({
+      page,
+    }, testInfo) => {
+      await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+      await page.goto(path)
+      await scriptReady(page)
+      await page.fill('#application-form [name="name"]', 'Claire Bennett')
+      await page.fill('#application-form [name="phone"]', '300 1234567')
+      await page.getByRole('radio', { name: roleLabel }).check()
+
+      const cvInput = page.locator('#application-cv')
+      await cvInput.setInputFiles({
+        name: 'My cv',
+        mimeType: 'application/octet-stream',
+        buffer: Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
+      })
+
+      await expect(page.locator('#application-cv-error')).toContainText(expectedError)
+      const row = page.locator('.inquiry-files__item')
+      await expect(row).toBeVisible()
+      await expect(row.locator('.inquiry-files__name')).toHaveText('My cv')
+      const remove = page.getByRole('button', { name: removePrefix })
+      await expect(remove).toBeVisible()
+      const box = await remove.boundingBox()
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+
+      await remove.click()
+      await expect(page.locator('.inquiry-files')).toHaveCount(0)
+      await expect(page.locator('#application-cv-error')).toBeHidden()
+      await expect(cvInput).toBeFocused()
+      expect(await cvInput.evaluate((el: HTMLInputElement) => el.files?.length ?? 0)).toBe(0)
+
+      await page.getByRole('button', { name: submitLabel }).click()
+      await expect(page.locator('#application-done')).toBeVisible()
+    })
+  }
+
+  test('changing #application-phone-code revalidates #application-phone via joinPhone and looksLikePhone', async ({
+    page,
+  }) => {
+    await page.goto('/careers')
+    await scriptReady(page)
+    const code = page.locator('#application-phone-code')
+    const phone = page.locator('#application-phone')
+    const error = page.locator('#application-phone-error')
+
+    // 7 characters matching pattern, 6 digits in national number + 2 in "+92" = 8 digits (valid).
+    await phone.fill('300 123')
+    await phone.blur()
+    await expect(error).toBeHidden()
+
+    // Clearing country code drops combined digits to 6 (< 7), so looksLikePhone flags it.
+    await code.fill('')
+    await expect(error).toHaveText(
+      'Enter a phone number with its country code, like +92 300 1234567.',
+    )
+    await expect(phone).toHaveAttribute('aria-invalid', 'true')
+
+    // Restoring "+92" makes the combined number valid again and clears the error.
+    await code.fill('+92')
+    await expect(error).toBeHidden()
+    await expect(phone).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  for (const [localeLabel, path, roleLabel, submitLabel, refusalTarget, expectedNotice] of [
+    [
+      'English',
+      '/careers',
+      'Administration',
+      'Send application',
+      '/careers?error=invalid&fields=phone#application-problem',
+      'Your application has not been sent. Something in the form was not filled in. Please check and send again.',
+    ],
+    [
+      'Russian',
+      '/ru/careers',
+      'Администрирование',
+      'Отправить заявку',
+      '/ru/careers?error=invalid&fields=phone#application-problem',
+      'Ваша заявка не отправлена. В форме что-то не заполнено. Пожалуйста, проверьте и отправьте снова.',
+    ],
+  ] as const) {
+    test(`server refusal over XHR renders inline and keeps typed fields (${localeLabel})`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      await scriptReady(page)
+      let navigated = false
+      page.on('framenavigated', (frame) => {
+        if (frame === page.mainFrame()) navigated = true
+      })
+      await page.route('**/careers/submit', async (route) => {
+        expect(route.request().headers()['x-form-progress']).toBe('1')
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ to: refusalTarget }),
+        })
+      })
+
+      await page.fill('#application-name', 'Claire Bennett')
+      await page.fill('#application-phone', '300 1234567')
+      await page.fill('#application-email', 'claire@example.com')
+      await page.fill('#application-note', 'Seven years managing studio operations.')
+      await page.getByRole('radio', { name: roleLabel }).check()
+
+      await page.getByRole('button', { name: submitLabel }).click()
+
+      const alert = page.locator('#application-form #application-problem[role="alert"]')
+      await expect(alert).toBeVisible()
+      await expect(alert).toHaveText(expectedNotice)
+      await expect(alert).toBeFocused()
+      expect(navigated, 'XHR refusal reloaded the page').toBe(false)
+      await expect(page.locator('#application-phone')).toHaveAttribute('aria-invalid', 'true')
+      await expect(page.locator('#application-name')).toHaveValue('Claire Bennett')
+      await expect(page.locator('#application-email')).toHaveValue('claire@example.com')
+      await expect(page.locator('#application-note')).toHaveValue(
+        'Seven years managing studio operations.',
+      )
+      await expect(page.getByRole('button', { name: submitLabel })).not.toHaveAttribute(
+        'aria-disabled',
+        'true',
+      )
+    })
+  }
+
   test('the server refuses a program renamed .pdf, and says nothing was sent', async ({
     page,
     request,
