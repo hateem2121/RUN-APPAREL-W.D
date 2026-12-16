@@ -1819,4 +1819,274 @@ jobs:
       { job: 'digest', line: 5, secret: 'CLOUDFLARE_API_TOKEN' },
     ])
   })
+
+  /**
+   * NINETEENTH RULE — every workflow step that downloads a binary with `curl -o` and
+   * extracts or executes it must verify a pinned 64-hex SHA-256 digest with `sha256sum`
+   * before extraction or execution.
+   *
+   * Added after `actionlint` in ci.yml's `verify-tests` job (which runs with
+   * `cache-mode: write`) downloaded and extracted its release tarball with no checksum
+   * check, while all seven other workflow binary downloads already verified pinned
+   * SHA-256 digests. Pure and line-based, so the negative control can run it on
+   * synthetic steps.
+   */
+  type BinaryDownloadCheck = {
+    job: string
+    name: string
+    line: number
+    reasons: string[]
+  }
+
+  function binaryDownloadChecks(source: string): BinaryDownloadCheck[] {
+    const lines = source.split('\n')
+    const jobsAt = lines.findIndex((l) => /^jobs:\s*$/.test(l))
+    if (jobsAt === -1) return []
+
+    type StepBlock = { job: string; startLine: number; lines: string[] }
+    const steps: StepBlock[] = []
+
+    let currentJob: string | null = null
+    let inSteps = false
+    let stepsIndent = -1
+    let stepIndent = -1
+    let currentStep: StepBlock | null = null
+
+    const closeStep = () => {
+      if (currentStep) {
+        steps.push(currentStep)
+        currentStep = null
+      }
+    }
+
+    for (let i = jobsAt + 1; i < lines.length; i++) {
+      const line = lines[i] ?? ''
+      if (line.trim() !== '' && !/^\s/.test(line)) {
+        closeStep()
+        break
+      }
+      const jobHeader = /^ {2}([A-Za-z_][\w-]*):\s*$/.exec(line)
+      if (jobHeader) {
+        closeStep()
+        currentJob = jobHeader[1] ?? null
+        inSteps = false
+        stepsIndent = -1
+        stepIndent = -1
+        continue
+      }
+      if (currentJob === null) continue
+      const trimmed = line.trim()
+      if (trimmed === '' || trimmed.startsWith('#')) {
+        if (currentStep) currentStep.lines.push(line)
+        continue
+      }
+      const indent = line.search(/\S/)
+      const stepsHeader = /^(\s*)steps:\s*$/.exec(line)
+      if (stepsHeader && indent <= 4) {
+        closeStep()
+        inSteps = true
+        stepsIndent = indent
+        stepIndent = -1
+        continue
+      }
+      if (!inSteps) continue
+      if (indent <= stepsIndent) {
+        closeStep()
+        inSteps = false
+        continue
+      }
+      if (line.slice(indent).startsWith('- ') && (stepIndent === -1 || indent === stepIndent)) {
+        closeStep()
+        stepIndent = indent
+        currentStep = { job: currentJob, startLine: i + 1, lines: [line] }
+        continue
+      }
+      if (currentStep) currentStep.lines.push(line)
+    }
+    closeStep()
+
+    const results: BinaryDownloadCheck[] = []
+
+    for (const step of steps) {
+      const nameMatch = step.lines
+        .map((l) => /^\s*(?:-\s*)?name:\s*(.+?)\s*$/.exec(l)?.[1])
+        .find((n) => n !== undefined)
+      const name = nameMatch ?? `step at line ${step.startLine}`
+
+      // Extract shell lines from every `run:` block in the step (single-line or block scalar).
+      const rawRunLines: string[] = []
+      let runBlockIndent: number | null = null
+      for (const line of step.lines) {
+        if (runBlockIndent !== null) {
+          if (line.trim() === '') continue
+          const ind = line.search(/\S/)
+          if (ind > runBlockIndent) {
+            rawRunLines.push(line)
+            continue
+          }
+          runBlockIndent = null
+        }
+        const runMatch = /^(\s*)(?:-\s*)?run:\s*(.*)$/.exec(line)
+        if (!runMatch) continue
+        const keyIndent = (runMatch[1]?.length ?? 0) + (/^\s*-\s+run:/.test(line) ? 2 : 0)
+        const rest = (runMatch[2] ?? '').trim()
+        if (/^[|>]/.test(rest)) {
+          runBlockIndent = keyIndent
+        } else if (rest !== '') {
+          rawRunLines.push(rest)
+        }
+      }
+
+      // Join backslash-continued lines into logical commands, skipping shell comments.
+      const commands: string[] = []
+      let pending = ''
+      for (const raw of rawRunLines) {
+        const trimmed = raw.trim()
+        if (trimmed === '' || trimmed.startsWith('#')) continue
+        if (trimmed.endsWith('\\')) {
+          pending += `${trimmed.slice(0, -1).trimEnd()} `
+        } else {
+          commands.push(`${pending}${trimmed}`)
+          pending = ''
+        }
+      }
+      if (pending !== '') commands.push(pending.trim())
+
+      // Find a `curl` download to a real file (not `/dev/null`).
+      const curlIndex = commands.findIndex((cmd) => {
+        if (!/\bcurl\b/.test(cmd)) return false
+        const out = /(?:^|\s)(?:-o|--output)(?:\s+|=)(['"]?)(\S+?)\1(?:\s|$)/.exec(cmd)
+        if (!out) return false
+        const target = out[2] ?? ''
+        return target !== '/dev/null'
+      })
+      if (curlIndex === -1) continue
+
+      // Only binary download steps: must extract or mark executable at or after the curl.
+      // Match command position (start of line or after a shell operator) so `.tar.gz`
+      // inside the curl URL or output path does not look like a `tar` invocation.
+      const extractCmd = /(?:^|[;&|]\s*)(?:tar|unzip|chmod\s+\+x)\s/
+      const extractIndex = commands.findIndex(
+        (cmd, idx) => idx >= curlIndex && extractCmd.test(cmd),
+      )
+      if (extractIndex === -1) continue
+
+      const reasons: string[] = []
+
+      // Non-comment, URL-stripped step text must carry a pinned 64-hex SHA-256 digest.
+      const nonCommentText = step.lines
+        .filter((l) => !l.trim().startsWith('#'))
+        .join('\n')
+        .replace(/https?:\/\/\S+/g, '')
+      if (!/(?<![0-9a-fA-F])[0-9a-f]{64}(?![0-9a-fA-F])/.test(nonCommentText)) {
+        reasons.push('missing pinned 64-hex SHA-256 digest')
+      }
+
+      const checkIndex = commands.findIndex((cmd) =>
+        /\bsha256sum\s+(?:.*\s)?(?:-c|--check)\b/.test(cmd),
+      )
+      if (checkIndex === -1) {
+        reasons.push('missing sha256sum -c / --check verification')
+      } else if (checkIndex <= curlIndex) {
+        reasons.push('sha256sum runs before curl downloads the file')
+      } else if (checkIndex >= extractIndex) {
+        reasons.push('sha256sum runs after extraction or chmod +x')
+      }
+
+      results.push({ job: step.job, name, line: step.startLine, reasons })
+    }
+
+    return results
+  }
+
+  it('verifies a pinned SHA-256 digest before extracting or executing every downloaded binary', async () => {
+    const offenders: string[] = []
+    let checked = 0
+
+    for (const file of await workflowFiles()) {
+      for (const entry of binaryDownloadChecks(read(file))) {
+        checked++
+        if (entry.reasons.length > 0) {
+          offenders.push(
+            `${file}:${entry.line} (${entry.job} / ${entry.name}): ${entry.reasons.join('; ')}`,
+          )
+        }
+      }
+    }
+
+    expect(
+      checked,
+      'expected at least eight workflow binary download steps — guard must not pass on empty input',
+    ).toBeGreaterThanOrEqual(8)
+
+    expect(
+      offenders,
+      'Every workflow binary downloaded with curl -o must verify a pinned 64-hex SHA-256\n' +
+        'digest with sha256sum before tar, unzip, or chmod +x.\n' +
+        `${offenders.join('\n')}`,
+    ).toEqual([])
+  })
+
+  it('negative control: the binary-download checksum guard catches missing, late, or malformed verification and ignores HTTP probes', () => {
+    const VALID_SHA = '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+    const SHA_VAR = `$${'{'}TOOL_SHA256_X64}`
+    const synthetic = [
+      'jobs:',
+      '  check:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - name: http probe',
+      '        run: |',
+      '          curl -s -o /dev/null -w "%{http_code}" https://example.com/health',
+      '          tar --version',
+      '      - name: verified with env sha and -c',
+      '        env:',
+      `          TOOL_SHA256_X64: ${VALID_SHA}`,
+      '        run: |',
+      '          curl -sSfL \\',
+      '            -o /tmp/tool.tar.gz \\',
+      '            https://example.com/tool.tar.gz',
+      `          echo "${SHA_VAR}  /tmp/tool.tar.gz" | sha256sum -c -`,
+      '          tar -xzf /tmp/tool.tar.gz -C /tmp tool',
+      '      - name: verified with inline sha and --check --strict',
+      '        run: |',
+      '          curl -fsSL -o /tmp/bin https://example.com/bin',
+      `          echo "${VALID_SHA}  /tmp/bin" | sha256sum --check --strict -`,
+      '          chmod +x /tmp/bin',
+      '      - name: missing sha256sum',
+      '        env:',
+      `          TOOL_SHA256_X64: ${VALID_SHA}`,
+      '        run: |',
+      '          curl -sSfL -o /tmp/tool.tar.gz https://example.com/tool.tar.gz',
+      '          tar -xzf /tmp/tool.tar.gz -C /tmp tool',
+      '      - name: sha256sum after extraction',
+      '        env:',
+      `          TOOL_SHA256_X64: ${VALID_SHA}`,
+      '        run: |',
+      '          curl -sSfL -o /tmp/tool.tar.gz https://example.com/tool.tar.gz',
+      '          tar -xzf /tmp/tool.tar.gz -C /tmp tool',
+      `          echo "${SHA_VAR}  /tmp/tool.tar.gz" | sha256sum -c -`,
+      '      - name: short digest',
+      '        env:',
+      '          TOOL_SHA256_X64: 8aca8db96f1b9477',
+      '        run: |',
+      '          curl -sSfL -o /tmp/tool.tar.gz https://example.com/tool.tar.gz',
+      `          echo "${SHA_VAR}  /tmp/tool.tar.gz" | sha256sum -c -`,
+      '          tar -xzf /tmp/tool.tar.gz -C /tmp tool',
+    ].join('\n')
+
+    const checks = binaryDownloadChecks(synthetic)
+    expect(checks.map((c) => c.name)).toEqual([
+      'verified with env sha and -c',
+      'verified with inline sha and --check --strict',
+      'missing sha256sum',
+      'sha256sum after extraction',
+      'short digest',
+    ])
+    expect(checks[0]?.reasons).toEqual([])
+    expect(checks[1]?.reasons).toEqual([])
+    expect(checks[2]?.reasons).toEqual(['missing sha256sum -c / --check verification'])
+    expect(checks[3]?.reasons).toEqual(['sha256sum runs after extraction or chmod +x'])
+    expect(checks[4]?.reasons).toEqual(['missing pinned 64-hex SHA-256 digest'])
+  })
 })
