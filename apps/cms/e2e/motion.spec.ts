@@ -126,7 +126,18 @@ test.describe('MO6 — every control answers a press the same way', () => {
           buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
         })
       }
-      if ('open' in item && item.open) await page.locator(item.open).click()
+      if ('open' in item && item.open) {
+        await page.locator(item.open).click()
+        /*
+         * ⚠️ AND THEN FOCUS LEAVES THE SUMMARY, so the press starts where every other case's does.
+         * Firefox clears `:active` the moment a mousedown moves focus off another element: with the
+         * summary focused, the chip and its radio read `:active` at pointerdown and mousedown and
+         * lost it on the summary's blur, no DOM change and no scroll between (PR #907, 16 Dec 2026,
+         * Firefox 159; Chromium kept it). Answers moved out of the fold did the same, so it is the
+         * engine, not the fold, and visitors had it before #849.
+         */
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      }
       const control = page.locator(item.selector).first()
       if ((await control.count()) === 0) test.skip(true, `no ${item.selector} on ${item.path} here`)
       await control.scrollIntoViewIfNeeded()

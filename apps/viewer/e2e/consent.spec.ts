@@ -317,6 +317,39 @@ test.describe('the cookie choice on a garment page', () => {
   })
 
   /*
+   * ⚠️ AND ON A COMPUTER, WHERE THE INQUIRY BAR IS NOT DRAWN, NOTHING IS KEPT FOR IT (PR #907's CI,
+   * 16 Dec 2026). The phone's stacking rules outranked the two-column block that hides the bar, so at
+   * 1280x900 the card floated 72px above the screen's foot over nothing, and the room kept for the
+   * card shrank by those 72px when the footer arrived and the hidden bar tucked: End, pressed at the
+   * wrong moment, stopped 72px short of the page's end (audit-guards.spec.ts FA-F-10). Read at the
+   * top and again at the foot, because the jump between the two was the defect.
+   */
+  test('on a computer the card sits at the screen foot and the page end does not move', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await openGarment(page)
+    await expect(banner(page)).toBeVisible()
+    await expect(page.locator('.action-bar')).toBeHidden()
+    const read = () =>
+      page.evaluate(() => ({
+        gapBelowCard: Math.round(
+          window.innerHeight - document.querySelector('.consent')!.getBoundingClientRect().bottom,
+        ),
+        pageHeight: document.documentElement.scrollHeight,
+      }))
+    const atTop = await read()
+    expect(atTop.gapBelowCard, 'the card floats above the screen foot').toBe(0)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect(page.locator('.action-bar')).toHaveAttribute('data-tucked')
+    const atFoot = await read()
+    expect(atFoot.gapBelowCard).toBe(0)
+    expect(atFoot.pageHeight, 'the page end moved when the footer arrived').toBe(atTop.pageHeight)
+  })
+
+  /*
    * ⚠️ NOTHING A KEYBOARD USER IS ON MAY SIT UNDER THE CARD (WCAG 2.2 SC 2.4.11, AA). The
    * live audit of 2026-10-01 found 8 or 9 of about 20 Tab stops on each garment page entirely
    * under it. On a phone that includes the action bar's EMAIL and WHATSAPP, which are fixed
