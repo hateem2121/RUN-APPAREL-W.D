@@ -27,6 +27,11 @@ export type ViewerWords = {
   readonly contactBarLabel: string
   readonly emailUs: string
   readonly whatsappUs: string
+  readonly shareLink: string
+  readonly linkCopied: string
+  readonly shareFailed: string
+  readonly printSpecSheet: string
+  readonly shareText: (name: string, colour: string) => string
   /** "Develop this with" + accent "us" + ".": the contact heading. */
   readonly developWith: readonly [string, string]
   readonly filledIn: (noun: string) => string
@@ -173,6 +178,11 @@ const EN: ViewerWords = {
   contactBarLabel: 'Contact',
   emailUs: 'Email Us',
   whatsappUs: 'WhatsApp Us',
+  shareLink: 'Share link',
+  linkCopied: 'Link copied',
+  shareFailed: 'Copy link from address bar',
+  printSpecSheet: 'Print spec sheet',
+  shareText: (name, colour) => `${name} in ${colour} — RUN APPAREL`,
   developWith: ['Develop this with ', 'us'],
   filledIn: (noun) =>
     `We have already filled in this ${noun}’s code and colorway. Please add your company, your market and the quantity you need, then send.`,

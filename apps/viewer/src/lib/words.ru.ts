@@ -14,6 +14,11 @@ export const WORDS_RU: ViewerWords = {
   contactBarLabel: 'Контакты',
   emailUs: 'Написать на почту',
   whatsappUs: 'Написать в\u00a0WhatsApp',
+  shareLink: 'Поделиться ссылкой',
+  linkCopied: 'Ссылка скопирована',
+  shareFailed: 'Скопируйте ссылку из\u00a0адресной строки',
+  printSpecSheet: 'Распечатать спецификацию',
+  shareText: (name, colour) => `${name}, расцветка ${colour} — RUN APPAREL`,
   developWith: ['Разработаем это ', 'вместе'],
   filledIn: () =>
     'Мы уже указали артикул и\u00a0расцветку этого изделия. Добавьте название компании, рынок и\u00a0нужное количество\u00a0— и\u00a0отправьте.',

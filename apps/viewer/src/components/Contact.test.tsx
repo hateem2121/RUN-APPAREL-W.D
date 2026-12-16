@@ -2,7 +2,7 @@ import { DEFAULT_SITE_SETTINGS, type EnquiryContext } from '@run-apparel/shared'
 import { act } from 'react'
 import { type Root, createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ContactSection, MobileActionBar, StageContact } from './Contact'
+import { ContactSection, GarmentSharePrintButtons, MobileActionBar, StageContact } from './Contact'
 import { registerRussian } from '../lib/locale'
 import { RU_PACK } from '../lib/ru'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -425,6 +425,188 @@ describe('ContactSection', () => {
       }
     },
   )
+})
+
+describe('GarmentSharePrintButtons', () => {
+  it('renders Share link and Print spec sheet ghost buttons in ContactSection only', () => {
+    render(<ContactSection settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />)
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>('.contact__buttons button')]
+    expect(buttons.map((b) => b.textContent)).toEqual(['Share link', 'Print spec sheet'])
+    expect(buttons.every((b) => b.classList.contains('btn--ghost'))).toBe(true)
+    expect(
+      host.querySelector('.contact__buttons [role="status"][aria-live="polite"]'),
+    ).not.toBeNull()
+
+    // StageContact and MobileActionBar stay unchanged.
+    act(() => root.unmount())
+    root = createRoot(host)
+    render(
+      <>
+        <StageContact settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />
+        <MobileActionBar settings={SETTINGS} enquiry={ENQUIRY} garment={GARMENT} />
+      </>,
+    )
+    expect(host.querySelectorAll('button')).toHaveLength(0)
+  })
+
+  it('invokes navigator.share and emits garment_link_shared analytics', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...window.navigator, share, clipboard: undefined })
+    const events: Record<string, string>[] = []
+    const listen = (event: Event) =>
+      events.push((event as CustomEvent<Record<string, string>>).detail)
+    document.addEventListener('run:analytics', listen)
+    try {
+      render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
+      const shareBtn = host.querySelector<HTMLButtonElement>('button')
+      await act(async () => {
+        shareBtn?.click()
+        await Promise.resolve()
+      })
+      expect(share).toHaveBeenCalledWith({
+        title: 'Velocity Tee in Wine — RUN APPAREL',
+        text: 'Velocity Tee in Wine — RUN APPAREL',
+        url: window.location.href,
+      })
+      expect(events).toEqual([
+        { event: 'garment_link_shared', product: 'N001', variant: 'wine', method: 'share' },
+      ])
+    } finally {
+      document.removeEventListener('run:analytics', listen)
+    }
+  })
+
+  it('silently cancels when navigator.share rejects with AbortError', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError'))
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...window.navigator, share, clipboard: { writeText } })
+    const events: Record<string, string>[] = []
+    const listen = (event: Event) =>
+      events.push((event as CustomEvent<Record<string, string>>).detail)
+    document.addEventListener('run:analytics', listen)
+    try {
+      render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
+      const shareBtn = host.querySelector<HTMLButtonElement>('button')
+      await act(async () => {
+        shareBtn?.click()
+        await Promise.resolve()
+      })
+      expect(writeText).not.toHaveBeenCalled()
+      expect(events).toEqual([])
+      expect(shareBtn?.textContent).toBe('Share link')
+      expect(host.querySelector('[role="status"]')?.textContent).toBe('')
+    } finally {
+      document.removeEventListener('run:analytics', listen)
+    }
+  })
+
+  it('falls back to clipboard, announces Link copied in live region, and resets after 2500ms', async () => {
+    vi.useFakeTimers()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...window.navigator, share: undefined, clipboard: { writeText } })
+    const events: Record<string, string>[] = []
+    const listen = (event: Event) =>
+      events.push((event as CustomEvent<Record<string, string>>).detail)
+    document.addEventListener('run:analytics', listen)
+    try {
+      render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
+      const shareBtn = host.querySelector<HTMLButtonElement>('button')
+      const status = host.querySelector<HTMLElement>('[role="status"]')
+      expect(status?.getAttribute('aria-live')).toBe('polite')
+      expect(status?.textContent).toBe('')
+
+      await act(async () => {
+        shareBtn?.click()
+        await Promise.resolve()
+      })
+
+      expect(writeText).toHaveBeenCalledWith(window.location.href)
+      expect(shareBtn?.textContent).toBe('Link copied')
+      expect(status?.textContent).toBe('Link copied')
+      expect(events).toEqual([
+        { event: 'garment_link_shared', product: 'N001', variant: 'wine', method: 'clipboard' },
+      ])
+
+      act(() => {
+        vi.advanceTimersByTime(2_500)
+      })
+      expect(shareBtn?.textContent).toBe('Share link')
+      expect(status?.textContent).toBe('')
+    } finally {
+      document.removeEventListener('run:analytics', listen)
+      vi.useRealTimers()
+    }
+  })
+
+  it('announces fallback prompt without throwing when both share and clipboard are unavailable', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('navigator', { ...window.navigator, share: undefined, clipboard: undefined })
+    try {
+      render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
+      const shareBtn = host.querySelector<HTMLButtonElement>('button')
+      const status = host.querySelector<HTMLElement>('[role="status"]')
+
+      await act(async () => {
+        shareBtn?.click()
+        await Promise.resolve()
+      })
+
+      expect(shareBtn?.textContent).toBe('Copy link from address bar')
+      expect(status?.textContent).toBe('Copy link from address bar')
+
+      act(() => {
+        vi.advanceTimersByTime(2_500)
+      })
+      expect(shareBtn?.textContent).toBe('Share link')
+      expect(status?.textContent).toBe('')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('calls window.print() and emits spec_sheet_printed on Print spec sheet click', () => {
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const events: Record<string, string>[] = []
+    const listen = (event: Event) =>
+      events.push((event as CustomEvent<Record<string, string>>).detail)
+    document.addEventListener('run:analytics', listen)
+    try {
+      render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
+      const printBtn = host.querySelectorAll<HTMLButtonElement>('button')[1]
+      act(() => {
+        printBtn?.click()
+      })
+      expect(printSpy).toHaveBeenCalledTimes(1)
+      expect(events).toEqual([{ event: 'spec_sheet_printed', product: 'N001', variant: 'wine' }])
+    } finally {
+      document.removeEventListener('run:analytics', listen)
+      printSpy.mockRestore()
+    }
+  })
+
+  it('localizes share and print labels and live status on Russian routes', async () => {
+    registerRussian(RU_PACK)
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...window.navigator, share: undefined, clipboard: { writeText } })
+    try {
+      window.history.replaceState({}, '', '/ru/products/n001/wine')
+      render(<GarmentSharePrintButtons enquiry={ENQUIRY} garment={GARMENT} />)
+      const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')]
+      expect(buttons.map((b) => b.textContent)).toEqual([
+        'Поделиться ссылкой',
+        'Распечатать спецификацию',
+      ])
+
+      await act(async () => {
+        buttons[0]?.click()
+        await Promise.resolve()
+      })
+      expect(buttons[0]?.textContent).toBe('Ссылка скопирована')
+      expect(host.querySelector('[role="status"]')?.textContent).toBe('Ссылка скопирована')
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
+  })
 })
 
 /**
