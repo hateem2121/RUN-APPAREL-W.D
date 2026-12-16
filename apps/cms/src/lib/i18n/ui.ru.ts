@@ -104,4 +104,5 @@ export const UI_RU: Readonly<Record<string, string>> = {
     'По запросу мы сделаем 3D-модель вашего изделия ещё до раскроя образца.',
   'Confirmed capacity, not marketing. If any of these matters to your program, ask and we will put it in writing.':
     'Подтверждённые мощности, а не маркетинг. Если какая-то из этих цифр важна для вашего проекта, спросите — мы подтвердим её в письменном виде.',
+  'Ask about': 'Запрос по разделу',
 }
