@@ -127,7 +127,14 @@ beforeEach(() => {
       },
       body: new ReadableStream<Uint8Array>({
         start(controller) {
-          controller.enqueue(new Uint8Array(16))
+          // A minimal valid GLB 2.0 header (magic `glTF`, version 2, total length 16): since
+          // #872, fetchWithProgress refuses bytes that are not a GLB, so 16 zero bytes would
+          // never reach <model-viewer>.
+          const glb = new Uint8Array(16)
+          glb.set([0x67, 0x6c, 0x54, 0x46])
+          new DataView(glb.buffer).setUint32(4, 2, true)
+          new DataView(glb.buffer).setUint32(8, 16, true)
+          controller.enqueue(glb)
           controller.close()
         },
       }),
