@@ -58,6 +58,7 @@ import {
 } from './pageCache.mjs'
 import {
   COPY_KEY_HEADER,
+  COPY_SERVED_CACHE_CONTROL,
   copyBuckets,
   copyKey,
   copyOn,
@@ -201,7 +202,11 @@ export async function answerFromApiCopy(request, env, timeoutMs = HEDGE_COPY_WAI
     dataCopyLog(whole ? 'hit' : copy ? 'refused' : 'miss', Date.now() - askedAt, copy?.from),
   )
   if (!copy || !whole) return null
-  return new Response(copy.text, { status: 200, headers: keptApiHeaders(copy.headers) })
+  const headers = keptApiHeaders(copy.headers)
+  // Cap R2 copies to 180 s (not 24 h) so a pre-save copy read during the ~120 s KV propagation
+  // window after recordContentChange cannot be pinned in Workers Cache for a day (pageCopy.mjs).
+  headers.set('cache-control', COPY_SERVED_CACHE_CONTROL)
+  return new Response(copy.text, { status: 200, headers })
 }
 
 /** The origins the garment data is shared with (publicCors.mjs, one rule for the endpoint too). */
