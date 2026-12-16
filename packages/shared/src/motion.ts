@@ -18,7 +18,6 @@ export const MOTION_CHANGE_EVENT = 'run:motionchange'
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 interface MotionStorage {
-  getItem(key: string): string | null
   setItem(key: string, value: string): void
   removeItem(key: string): void
 }
@@ -58,16 +57,6 @@ const osPrefersReducedMotion = (win?: MotionWindow): boolean =>
   Boolean(
     win && typeof win.matchMedia === 'function' && win.matchMedia(REDUCED_MOTION_QUERY).matches,
   )
-
-/** The persisted manual choice, if the visitor toggled reduced or full motion explicitly. */
-export function storedMotion(): typeof MOTION_REDUCED_VALUE | typeof MOTION_FULL_VALUE | null {
-  try {
-    const value = host().localStorage?.getItem(MOTION_STORAGE_KEY)
-    return value === MOTION_REDUCED_VALUE || value === MOTION_FULL_VALUE ? value : null
-  } catch {
-    return null
-  }
-}
 
 /**
  * True when either the visitor toggled reduced motion on OR the OS prefers reduced motion

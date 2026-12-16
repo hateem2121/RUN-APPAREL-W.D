@@ -155,6 +155,7 @@ function StageGarmentSeam({
 function StageStatusLiveRegion({
   store,
   showHd,
+  hdDrawable,
   loading,
   modelLoaded,
   swapping,
@@ -163,6 +164,7 @@ function StageStatusLiveRegion({
 }: {
   store: DownloadProgressStore
   showHd: boolean
+  hdDrawable: boolean
   loading: boolean
   modelLoaded: boolean
   swapping: boolean
@@ -170,8 +172,8 @@ function StageStatusLiveRegion({
   colourDisplayName: string
 }) {
   const message = useSyncExternalStore(store.subscribe, () => {
-    // The picture first: while it shows, the 3D downloading behind it is not news.
-    if (showHd) return words().announceShowingPicture(productName, colourDisplayName)
+    // The picture first: while it shows and can actually be drawn, the 3D downloading behind it is not news.
+    if (showHd && hdDrawable) return words().announceShowingPicture(productName, colourDisplayName)
     if (!loading) {
       return modelLoaded ? words().announceShowing(productName, colourDisplayName) : ''
     }
@@ -272,6 +274,11 @@ interface StageProps {
    */
   onSelectColourway?: (colourway: ViewerColourway) => void
   /**
+   * Fires on the visitor's first 3D camera interaction (drag, wheel, view preset,
+   * or single-pointer zoom/rotate/pan) so App.tsx can trigger the inquiry CTA cue.
+   */
+  onCameraInteract?: () => void
+  /**
    * Draw the garment's facts in the window's four corners (polish D10). App.tsx decides, from
    * the layout and from `onFallbackChange` below; the stage still draws nothing over a failure
    * state whatever it is told, because there the window holds the picture and the notice (LA-16).
@@ -289,11 +296,6 @@ interface StageProps {
    */
   onPicture?: (picture: PictureRequest | null) => void
   /**
-   * Fires on the first deliberate 3D camera interaction (drag, view preset, rotate, pan, or zoom)
-   * so App.tsx can emit `garment_3d_engaged` and illuminate the primary enquiry action.
-   */
-  onInteract?: () => void
-  /**
    * The page is the Worker's copy for a search robot: show the picture, fetch no model
    * (`PosterReason` 'crawler' has the Search Console numbers). A person never gets it.
    */
@@ -306,7 +308,7 @@ export function Stage({
   preview = null,
   onModelReadyChange,
   onSelectColourway,
-  onInteract,
+  onCameraInteract,
   cornerSpecs = false,
   onFallbackChange,
   onPicture,
@@ -404,9 +406,12 @@ export function Stage({
    */
   /** The pending return-to-front, so an unmount cannot leave the camera turned. */
   const returnRef = useRef<number | null>(null)
+  const onCameraInteractRef = useRef(onCameraInteract)
+  onCameraInteractRef.current = onCameraInteract
   const dismissCue = useCallback(() => {
     cueSpentRef.current = true
     setCueVisible(false)
+    onCameraInteractRef.current?.()
   }, [])
   // Re-reads when a keyboard is attached or detached — see lib/useCoarsePointer.ts.
   const coarsePointer = useCoarsePointer()
@@ -487,7 +492,7 @@ export function Stage({
    * Downloaded GLB blob retained for the active `glbUrl` so WebGL context recovery
    * (`webglcontextrestored` or manual TRY 3D AGAIN) reuses the already-fetched bytes via a fresh
    * object URL instead of re-downloading 2–10 MB over the network. Cleared when `glbUrl` changes,
-   * on unmount, or on a non-context-loss load error.
+   * on unmount, on decode timeout, on non-context-loss retries, or on a non-context-loss load error.
    */
   const cachedGlbRef = useRef<{ url: string; blob: Blob } | null>(null)
   useEffect(
@@ -940,7 +945,6 @@ export function Stage({
           // so drags over the blurred placeholder (`pointer-events: none`) while
           // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
           dismissCue()
-          onInteractRef.current?.()
         }
         // Retune the pan for the new zoom level — see src/lib/adaptive-pan.ts.
         //
@@ -1387,6 +1391,8 @@ export function Stage({
             reason:
               error instanceof TypeError ||
               failureReason === 'html page' ||
+              failureReason === 'empty body' ||
+              failureReason === 'truncated body' ||
               /^http (408|429|500|502|503|504)$/.test(failureReason)
                 ? 'connection-failed'
                 : 'load-failed',
@@ -1436,6 +1442,7 @@ export function Stage({
       timer = setTimeout(() => {
         timer = undefined
         armedAt = null
+        cachedGlbRef.current = null
         resetModelLoadState()
         diagnostic('model-decode-timeout', {
           product: product.productCode,
@@ -1460,8 +1467,6 @@ export function Stage({
   const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
   const maxFovDegRef = useRef(maxFovDeg)
   maxFovDegRef.current = maxFovDeg
-  const onInteractRef = useRef(onInteract)
-  onInteractRef.current = onInteract
   const [moveOpen, setMoveOpen] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
   const [cameraStatus, setCameraStatus] = useState('')
@@ -1489,7 +1494,6 @@ export function Stage({
     // for a drag or a wheel. Without this the cue would still appear over a
     // visitor who has just used the controls.
     dismissCue()
-    onInteractRef.current?.()
     track(`camera_${view}_selected`)
   }
 
@@ -1507,7 +1511,6 @@ export function Stage({
     setCameraStatus(`zoom-${pct}`)
     announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
     dismissCue()
-    onInteractRef.current?.()
   }
 
   const stepRotate = (direction: StepDirection, repeat = false) => {
@@ -1526,7 +1529,6 @@ export function Stage({
     announceAction(`${azimuthDeg}°`)
     setActiveView(null)
     dismissCue()
-    onInteractRef.current?.()
   }
 
   const stepPan = (direction: StepDirection) => {
@@ -1556,7 +1558,6 @@ export function Stage({
     )
     setActiveView(null)
     dismissCue()
-    onInteractRef.current?.()
   }
 
   const resetView = () => {
@@ -1889,27 +1890,50 @@ export function Stage({
    * about 1.7 s on Lighthouse's "Slow 4G" (3 of 3 runs each). So it waits for the picture's
    * `decode()`, which settles once the picture has arrived and can be drawn; until then the picture
    * lies over the garment, still transparent. HdImageButton fetches it once the garment is in, so the
-   * wait is usually nil. A picture that fails ends the wait too: the window then shows what it always
-   * showed for one, never the garment held under a picture that will not come.
+   * wait is usually nil. If the picture fails to load or decode, keep the working 3D garment visible,
+   * revert the toggle to HD IMAGE, report the failure, and announce the localized notice.
    */
   const [hdDrawable, setHdDrawable] = useState(false)
+  const hdFailedRef = useRef(false)
+  const handleHdPictureError = useCallback(() => {
+    if (hdFailedRef.current) return
+    hdFailedRef.current = true
+    setHdDrawable(false)
+    setHdShown(false)
+    setNotice(words().pictureFailed)
+    diagnostic('hd-picture-load-failed', {
+      product: product.productCode,
+      variant: selected.slug,
+    })
+  }, [product.productCode, selected.slug])
+
+  // Clear an in-window HD failure notice when the visitor picks another colourway.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: clear notice whenever the selected colourway changes
+  useEffect(() => {
+    setNotice((current) => (current === words().pictureFailed ? null : current))
+  }, [selected.slug])
+
   useEffect(() => {
     const picture = hdRef.current
-    if (!showHd || !picture) {
-      setHdDrawable(showHd)
+    if (!showHd || !hdUrl || !picture) {
+      setHdDrawable(false)
       return
     }
+    hdFailedRef.current = false
     let current = true
     // `Promise.resolve`: a stand-in `decode` can return nothing (VIEWER-N, 20 Nov 2026).
-    Promise.resolve(picture.decode?.())
-      .catch(() => undefined)
-      .then(() => {
+    Promise.resolve(picture.decode?.()).then(
+      () => {
         if (current) setHdDrawable(true)
-      })
+      },
+      () => {
+        if (current) handleHdPictureError()
+      },
+    )
     return () => {
       current = false
     }
-  }, [showHd])
+  }, [showHd, hdUrl, handleHdPictureError])
   /*
    * A cross-fade between the garment and the picture, with the browser's own view transition
    * (modern-web-guidance "same-document-transitions", read 2026-10-04: Baseline since
@@ -1919,7 +1943,12 @@ export function Stage({
    * in both states, so keyboard focus stays on it (the guide's focus rule).
    */
   const onHdShownChange = useCallback((next: boolean) => {
-    const swap = () => flushSync(() => setHdShown(next))
+    if (next) hdFailedRef.current = false
+    const swap = () =>
+      flushSync(() => {
+        if (next) setNotice((current) => (current === words().pictureFailed ? null : current))
+        setHdShown(next)
+      })
     if (typeof document.startViewTransition === 'function' && !prefersReducedMotion()) {
       // A skipped transition (two quick presses, a tab sent to the back) rejects `ready`, which
       // reached Sentry as an uncaught error from the theme switch (VIEWER-9, lib/theme.ts says
@@ -2111,6 +2140,7 @@ export function Stage({
               ref={hdRef}
               className="stage__hd"
               onLoad={keepHdCopy}
+              onError={handleHdPictureError}
               src={hdPicture.url}
               alt={
                 (!russian() && hdPicture.alt) ||
@@ -2345,6 +2375,9 @@ export function Stage({
                 onClick={() => {
                   stopRestoreWatchRef.current?.()
                   stopRestoreWatchRef.current = null
+                  if (!contextLost) {
+                    cachedGlbRef.current = null
+                  }
                   resetModelLoadState()
                   dispatchPhase({ type: 'retry' })
                   const canvas = canvasRef.current
@@ -2437,6 +2470,7 @@ export function Stage({
         <StageStatusLiveRegion
           store={progressStore}
           showHd={showHd}
+          hdDrawable={hdDrawable}
           loading={loading}
           modelLoaded={modelLoaded}
           swapping={swapping}

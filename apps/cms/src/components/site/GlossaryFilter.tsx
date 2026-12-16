@@ -28,13 +28,33 @@ export function GlossaryFilter({ total }: { total: number }) {
   useEffect(() => {
     const words = query.trim().toLowerCase()
     let count = 0
+    const firstVisible = new Map<string, string>()
     for (const term of document.querySelectorAll<HTMLElement>('[data-glossary-term]')) {
       const match = !words || (term.textContent ?? '').toLowerCase().includes(words)
       term.hidden = !match
-      if (match) count++
+      if (match) {
+        count++
+        const letter = term.dataset.glossaryLetter
+        if (letter && term.id && !firstVisible.has(letter)) {
+          firstVisible.set(letter, term.id)
+        }
+      }
     }
     for (const group of document.querySelectorAll<HTMLElement>('[data-glossary-group]')) {
       group.hidden = !group.querySelector('[data-glossary-term]:not([hidden])')
+    }
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      '.glossary-letters__row [data-glossary-letter-link]',
+    )) {
+      const letter = link.dataset.glossaryLetterLink
+      const targetId = letter ? firstVisible.get(letter) : undefined
+      if (targetId) {
+        link.setAttribute('href', `#${targetId}`)
+        link.removeAttribute('aria-hidden')
+      } else {
+        link.removeAttribute('href')
+        link.setAttribute('aria-hidden', 'true')
+      }
     }
     setShown(count)
   }, [query])

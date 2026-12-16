@@ -17,8 +17,8 @@ interface StageBandProps {
   enquiry: EnquiryContext
   garment: AskedGarment
   actionGlow: boolean
+  onCameraInteract?: () => void
   onSelectColourway: (colourway: ViewerColourway) => void
-  onInteract?: () => void
   onFallbackChange: (fallback: boolean) => void
   onPicture: (picture: PictureRequest | null) => void
   forCrawler: boolean
@@ -42,8 +42,8 @@ export function StageBand({
   enquiry,
   garment,
   actionGlow,
+  onCameraInteract,
   onSelectColourway,
-  onInteract,
   onFallbackChange,
   onPicture,
   forCrawler,
@@ -95,7 +95,7 @@ export function StageBand({
           selected={selected}
           preview={previewedColourway}
           onSelectColourway={handleSelectColourway}
-          onInteract={onInteract}
+          onCameraInteract={onCameraInteract}
           cornerSpecs={specsInCorners}
           onFallbackChange={onFallbackChange}
           onPicture={onPicture}

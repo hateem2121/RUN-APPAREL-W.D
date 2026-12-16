@@ -264,11 +264,11 @@ test.describe('the cookie choice on a garment page', () => {
   })
 
   /*
-   * A buyer scanning a QR tag came to see the garment and inquire. On a phone the card stacks
-   * directly above the fixed action bar so both "Ask about this garment" and "WhatsApp Us"
-   * remain visible and tappable without covering the garment or the bar at the top.
+   * A buyer scanning a QR tag came to see the garment and inquire immediately. On a phone the
+   * cookie card stacks directly above the fixed inquiry bar (`.action-bar`), leaving both bars
+   * visible with zero overlap against each other, the garment stage, or the top bar.
    */
-  test('on a phone the card leaves the garment, top bar, and action bar uncovered', async ({
+  test('on a phone the card stacks above the inquiry bar and leaves the garment and top bar uncovered', async ({
     page,
     context,
   }) => {
@@ -288,19 +288,24 @@ test.describe('the cookie choice on a garment page', () => {
         const box = document.querySelector(selector)?.getBoundingClientRect()
         return box ? { top: box.top, bottom: box.bottom, left: box.left, right: box.right } : null
       }
+      const ab = document.querySelector('.action-bar')
       return {
         card: rect('.consent__card'),
+        actionBar: rect('.action-bar'),
+        actionBarVisibility: ab ? getComputedStyle(ab).visibility : null,
         canvas: rect('.stage__canvas'),
         bar: rect('.notch-shell'),
-        actionBar: rect('.action-bar'),
       }
     })
     expect(boxes.card, 'no card on the page').not.toBeNull()
-    expect(boxes.canvas, 'no .stage__canvas on the page').not.toBeNull()
     expect(boxes.actionBar, 'no .action-bar on the page').not.toBeNull()
+    expect(boxes.actionBarVisibility, '.action-bar hidden while consent is open').toBe('visible')
+    expect(boxes.canvas, 'no .stage__canvas on the page').not.toBeNull()
     expect(boxes.card?.top ?? 0).toBeGreaterThanOrEqual(boxes.canvas?.bottom ?? Infinity)
     expect(boxes.card?.top ?? 0).toBeGreaterThanOrEqual(boxes.bar?.bottom ?? Infinity)
-    expect(boxes.card?.bottom ?? Infinity).toBeLessThanOrEqual(boxes.actionBar?.top ?? 0)
+    expect(boxes.card?.bottom ?? Infinity, 'cookie card overlaps .action-bar').toBeLessThanOrEqual(
+      boxes.actionBar?.top ?? 0,
+    )
     expect(boxes.card?.left ?? -1).toBeGreaterThanOrEqual(0)
     expect(boxes.card?.right ?? Infinity).toBeLessThanOrEqual(390)
     expect(boxes.actionBar?.bottom ?? Infinity).toBeLessThanOrEqual(844)
@@ -356,11 +361,12 @@ test.describe('the cookie choice on a garment page', () => {
     expect(await page.evaluate(() => Math.round(window.scrollY)), 'opened scrolled down').toBe(0)
 
     // ⚠️ A RAW MOUSE CLICK ON TEXT ALREADY ON SCREEN. `locator.click()` scrolls its target
-    // into view first, and the product's <h1> is below the fold here. `.stage-block__title`
-    // ("VELOCITY PERFORMANCE TEE · N001") sits inside <main>, outside the tabpanel (which
-    // takes focus itself), and above both the stage canvas and the stacked cookie card.
+    // into view first, and the product's <h1> is below the fold here: the first draft
+    // measured Playwright's own 621px scroll and blamed the page. `.stage-block__title` sits at
+    // the top of <main> above the stage canvas and the stacked cookie card, outside the tabpanel
+    // (which takes focus itself), so clicking it focuses <main>.
     const name = await page.locator('.stage-block__title').boundingBox()
-    if (!name) throw new Error('the garment name line above the stage is not on the page')
+    if (!name) throw new Error('the garment title line above the stage is not on the page')
     const cardTop = (await banner(page).locator('.consent__card').boundingBox())?.y ?? 844
     expect(name.y + name.height, 'the text to click is under the cookie card').toBeLessThanOrEqual(
       cardTop,
@@ -376,7 +382,7 @@ test.describe('the cookie choice on a garment page', () => {
     expect(await page.evaluate(() => Math.round(window.scrollY)), 'a click moved the page').toBe(0)
   })
 
-  test('with the question open, no Tab stop is ever entirely under the card', async ({
+  test('with the question open, no Tab stop is ever obscured by the card or inquiry bar', async ({
     page,
     context,
     browserName,
@@ -385,29 +391,175 @@ test.describe('the cookie choice on a garment page', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await openGarment(page)
     await expect(banner(page)).toBeVisible()
+
+    // While at the top of the page, .action-bar is visible and focusable without triggering
+    // keepClear's scroll.
+    const askBarBtn = page.locator('.action-bar .contact__ask')
+    await askBarBtn.focus()
+    await expect(askBarBtn).toBeFocused()
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(0)
+    await page.evaluate(() => document.getElementById('viewer-top')?.focus({ preventScroll: true }))
+
     const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
     const hidden: string[] = []
     let reachedCard = false
-    for (let stop = 0; stop < 45; stop += 1) {
+    for (let stop = 0; stop < 55; stop += 1) {
       await page.keyboard.press(tabKey)
       const under = await page.evaluate(() => {
         const el = document.activeElement
         const card = document.querySelector('.consent__card')
+        const actionBar = document.querySelector('.action-bar')
         if (!(el instanceof HTMLElement) || !card || el === document.body) return null
         if (card.contains(el)) return 'IN_CARD'
+        if (actionBar?.contains(el)) return 'IN_ACTION_BAR'
         const a = el.getBoundingClientRect()
         const c = card.getBoundingClientRect()
-        const entirely =
+        const underCard =
           a.top >= c.top && a.bottom <= c.bottom && a.left >= c.left && a.right <= c.right
-        return entirely
-          ? `${el.tagName.toLowerCase()} “${el.textContent?.trim().slice(0, 30)}”`
-          : null
+        if (underCard) {
+          return `card: ${el.tagName.toLowerCase()} “${el.textContent?.trim().slice(0, 30)}”`
+        }
+        if (actionBar && getComputedStyle(actionBar).visibility === 'visible') {
+          const b = actionBar.getBoundingClientRect()
+          const underBar =
+            a.top >= b.top && a.bottom <= b.bottom && a.left >= b.left && a.right <= b.right
+          if (underBar) {
+            return `action-bar: ${el.tagName.toLowerCase()} “${el.textContent?.trim().slice(0, 30)}”`
+          }
+        }
+        return null
       })
       if (under === 'IN_CARD') reachedCard = true
-      else if (under) hidden.push(under)
+      else if (under && under !== 'IN_ACTION_BAR') hidden.push(under)
     }
     expect(reachedCard, 'the Tab walk never reached the question').toBe(true)
-    expect(hidden, 'Tab stops entirely under the card').toEqual([])
+    expect(hidden, 'Tab stops obscured by the cookie card or inquiry bar').toEqual([])
+  })
+
+  test('tapping Ask about this garment while consent is open navigates and emits ask_about_garment', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    const recorded: string[] = []
+    await page.exposeFunction('__recordAnalytics', (name: string) => {
+      recorded.push(name)
+    })
+    await context.addInitScript(() => {
+      document.addEventListener('run:analytics', (event) => {
+        const detail = (event as CustomEvent<{ event?: string }>).detail
+        if (detail?.event) {
+          ;(window as unknown as { __recordAnalytics?: (n: string) => void }).__recordAnalytics?.(
+            detail.event,
+          )
+        }
+      })
+    })
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (const { path, expectedContact, askLabel } of [
+      {
+        path: '/n001/wine',
+        expectedContact: '/contact?garment=n001&colour=wine',
+        askLabel: 'Ask about this garment',
+      },
+      {
+        path: '/ru/products/n001/wine',
+        expectedContact: '/ru/contact?garment=n001&colour=wine',
+        askLabel: 'Спросить об этом изделии',
+      },
+    ]) {
+      recorded.length = 0
+      await page.route(
+        (url) => url.pathname === '/contact' || url.pathname === '/ru/contact',
+        (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>contact</p>' }),
+      )
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.locator('.consent__card')).toBeVisible()
+      const askLink = page.locator('.action-bar').getByRole('link', { name: askLabel })
+      await expect(askLink).toBeVisible()
+      await askLink.click()
+      await page.waitForURL((url) => `${url.pathname}${url.search}` === expectedContact)
+      await expect.poll(() => recorded).toContain('ask_about_garment')
+    }
+  })
+
+  test('dismissing consent leaves .action-bar unmoved, and tucking .action-bar drops consent to bottom: 0', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openGarment(page)
+    await expect(banner(page)).toBeVisible()
+    const actionBar = page.locator('.action-bar')
+    const before = await actionBar.boundingBox()
+    expect(before).not.toBeNull()
+
+    // Scroll to the closing contact CTA: .action-bar tucks and .consent drops to bottom: 0.
+    await page.evaluate(() =>
+      document.querySelector('.contact .contact__ask')?.scrollIntoView({ block: 'center' }),
+    )
+    await expect
+      .poll(async () =>
+        page.evaluate(() => getComputedStyle(document.querySelector('.action-bar')!).visibility),
+      )
+      .toBe('hidden')
+    await expect
+      .poll(async () =>
+        page.evaluate(() => getComputedStyle(document.querySelector('.consent')!).bottom),
+      )
+      .toBe('0px')
+
+    // Scroll back to top: .action-bar returns and .consent lifts back above it.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect
+      .poll(async () =>
+        page.evaluate(() => getComputedStyle(document.querySelector('.action-bar')!).visibility),
+      )
+      .toBe('visible')
+    await expect
+      .poll(async () =>
+        page.evaluate(() =>
+          Number.parseFloat(getComputedStyle(document.querySelector('.consent')!).bottom),
+        ),
+      )
+      .toBeGreaterThanOrEqual(60)
+
+    // Dismissing consent removes it without shifting .action-bar.
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    await expect(banner(page)).toHaveCount(0)
+    const after = await actionBar.boundingBox()
+    expect(after?.y).toBeCloseTo(before?.y ?? -1, 0)
+    expect(after?.height).toBeCloseTo(before?.height ?? -1, 0)
+  })
+
+  test('actionGlow lights up on MobileActionBar after 8s dwell or on first colourway change while consent is open', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openGarment(page)
+    await expect(banner(page)).toBeVisible()
+    const askBtn = page.locator('.action-bar .contact__ask')
+    await expect(askBtn).toBeVisible()
+    await expect(askBtn).not.toHaveClass(/btn--action-glow/)
+
+    // First colourway selection triggers actionGlow immediately while the button is on screen.
+    const secondTab = page.locator('.colourway-tab').nth(1)
+    await secondTab.click({ force: true })
+    await expect(askBtn).toHaveClass(/btn--action-glow/)
+    await expect(askBtn).toBeVisible()
+
+    // Fresh visit: 8s dwell triggers actionGlow without any click.
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(banner(page)).toBeVisible()
+    await expect(askBtn).not.toHaveClass(/btn--action-glow/)
+    await expect(askBtn).toHaveClass(/btn--action-glow/, { timeout: 11_000 })
+    await expect(askBtn).toBeVisible()
   })
 
   test('after the skip link, the next Tab is the question', async ({

@@ -1,5 +1,6 @@
 import type { ViewerApiSuccess, ViewerColourway } from '@run-apparel/shared'
 import {
+  DEFAULT_SITE_SETTINGS,
   garmentPageTitle,
   isViewerApiError,
   PAGE_TITLE_BRAND,
@@ -10,6 +11,7 @@ import {
 import {
   lazy,
   memo,
+  type ReactNode,
   Suspense,
   useCallback,
   useEffect,
@@ -98,6 +100,25 @@ const MemoConsentBanner = memo(ConsentBanner)
 const MemoContactClicks = memo(ContactClicks)
 const MemoLanguageNote = memo(LanguageNote)
 const MemoGarmentTrail = memo(GarmentTrail)
+
+/**
+ * Shared chrome for the viewer's unavailable and unreachable screens: keeps site navigation,
+ * the skip link, the cookie choice, and `garment-error` contact click tracking active even when
+ * no garment payload is loaded.
+ */
+function ErrorPageShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="page">
+      <a className="skip-link" href="#main-content">
+        {chrome().skipLink}
+      </a>
+      <MemoConsentBanner />
+      <MemoContactClicks email={DEFAULT_SITE_SETTINGS.email} />
+      <Header wordmark={DEFAULT_SITE_SETTINGS.temporaryWordmark} />
+      {children}
+    </div>
+  )
+}
 const MemoProductFilm = memo(ProductFilm)
 const MemoCustomisationSection = memo(CustomisationSection)
 const MemoRelatedGarments = memo(RelatedGarments)
@@ -134,8 +155,9 @@ export default function App() {
   // The opening screen leaves once the stage has its picture too (B2, lib/firstPicture.ts).
   const [pictureSettled, setPictureSettled] = useState(false)
   /**
-   * Action glow on contact buttons (Item C, PostHog 3D lead-capture engagement cue).
-   * Lights up after 20 seconds dwell on a 3D garment or when changing colorway.
+   * Action glow on contact buttons (PostHog 3D lead-capture engagement cue).
+   * Lights up after 8 seconds dwell on a 3D garment, or on the first 3D camera
+   * interaction or colourway selection, whichever happens first.
    */
   const [actionGlow, setActionGlow] = useState(false)
   // `variantSwapReady` lived here until 2026-08-15. Its only consumer was the hover
@@ -393,7 +415,7 @@ export default function App() {
     }
   }, [state.kind])
 
-  // 3D garment engagement cue: pulse CTA after 20s dwell on the 3D model, colourway selection,
+  // 3D garment engagement cue: pulse CTA after 8s dwell on the 3D model, colourway selection,
   // or the first deliberate 3D camera interaction (drag, view preset, rotate, pan, or zoom).
   const engage3d = useCallback(
     (
@@ -426,7 +448,7 @@ export default function App() {
     const colourName = state.selected.displayName
     const timer = window.setTimeout(() => {
       engage3d('dwell', productCode, variantSlug, colourName)
-    }, 20_000)
+    }, 8_000)
     return () => window.clearTimeout(timer)
   }, [state, actionGlow, engage3d])
 
@@ -580,6 +602,16 @@ export default function App() {
     [readyData, readySelected],
   )
 
+  const onCameraInteract = useCallback(() => {
+    if (!readyData || !readySelected) return
+    engage3d(
+      'camera_interaction',
+      readyData.product.productCode,
+      readySelected.slug,
+      readySelected.displayName,
+    )
+  }, [readyData, readySelected, engage3d])
+
   const onSelectColourway = useCallback(
     (colourway: ViewerColourway) => {
       if (!readyData || !readySelected) return
@@ -605,29 +637,19 @@ export default function App() {
     [readyData, readySelected, cancelPendingLoad, engage3d],
   )
 
-  const onStageInteract = useCallback(() => {
-    if (!readyData || !readySelected) return
-    engage3d(
-      'camera_interaction',
-      readyData.product.productCode,
-      readySelected.slug,
-      readySelected.displayName,
-    )
-  }, [readyData, readySelected, engage3d])
-
   if (state.kind === 'unavailable') {
     return (
-      <div className="page">
+      <ErrorPageShell>
         <UnavailableState />
-      </div>
+      </ErrorPageShell>
     )
   }
 
   if (state.kind === 'unreachable') {
     return (
-      <div className="page">
+      <ErrorPageShell>
         <UnreachableState reason={state.reason} onRetry={retry} retrying={retrying} />
-      </div>
+      </ErrorPageShell>
     )
   }
 
@@ -715,8 +737,8 @@ export default function App() {
             enquiry={enquiry}
             garment={garment}
             actionGlow={actionGlow}
+            onCameraInteract={onCameraInteract}
             onSelectColourway={onSelectColourway}
-            onInteract={onStageInteract}
             onFallbackChange={setStageFallback}
             onPicture={setStagePicture}
             forCrawler={crawlerCopy}

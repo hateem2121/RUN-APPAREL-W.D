@@ -79,22 +79,6 @@ export function parseFieldOfViewDeg(
 }
 
 /**
- * Parse a `<model-viewer>` `camera-orbit` string (`"<theta> <phi> <radius>"`).
- */
-export function parseCameraOrbit(orbit: string): {
-  thetaDeg: number
-  phiDeg: number
-  radius: string
-} {
-  const parts = orbit.trim().split(/\s+/)
-  return {
-    thetaDeg: parseAngleDeg(parts[0], 0),
-    phiDeg: parseAngleDeg(parts[1], 75),
-    radius: parts[2] || 'auto',
-  }
-}
-
-/**
  * Parse a `<model-viewer>` `camera-target` string (`"<x> <y> <z>"`, metres or centimetres).
  * Returns `null` when any axis is `"auto"` or non-numeric.
  */

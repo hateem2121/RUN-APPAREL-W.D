@@ -127,7 +127,7 @@ describe('FooterGlow', () => {
     expect(slabEl.dataset.over).toBe('true')
     expect(markEl.dataset.lit).toBe('true')
 
-    // Move off content to start the 180ms linger timer, then scroll footer off-screen.
+    // Move off content to start the 300ms linger timer, then scroll footer off-screen.
     over(() => null)
     act(() => publishCursor({ x: 0, y: 0, placed: true, now: 1050 }))
     expect(slabEl.dataset.over).toBe('true')
@@ -139,10 +139,10 @@ describe('FooterGlow', () => {
     expect(slabEl.dataset.over).toBe('false')
     expect(markEl.dataset.lit).toBe('false')
 
-    // Advancing past the linger window and publishing more cursor frames does nothing off-screen.
+    // Advancing past the 300ms linger window and publishing more cursor frames does nothing off-screen.
     act(() => {
-      vi.advanceTimersByTime(300)
-      publishCursor({ x: 0, y: 0, placed: true, now: 1400 })
+      vi.advanceTimersByTime(400)
+      publishCursor({ x: 0, y: 0, placed: true, now: 1500 })
     })
     expect(slabRectSpy).not.toHaveBeenCalled()
     expect(markRectSpy).not.toHaveBeenCalled()

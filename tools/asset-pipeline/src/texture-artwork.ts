@@ -3,7 +3,7 @@ import { alphaBoostForCoverage, applyAlphaBoost } from './alpha-coverage'
 import { findArtworkTexturesByGeometry, isThreadOrHardwareName } from './artwork-geometry'
 import { EXTTextureWebP } from '@gltf-transform/extensions'
 import { createTransform, listTextureSlots } from '@gltf-transform/functions'
-import sharp, { type OutputInfo } from 'sharp'
+import sharp, { type Metadata, type OutputInfo } from 'sharp'
 import { runWithTexturePool } from './concurrency-pool'
 import { rasterProcessingError } from './raster-processing-refusal'
 import {
@@ -263,31 +263,17 @@ export async function findCrushedArtwork(
   } = {},
 ): Promise<CrushedArtwork[]> {
   const probeCache = options.probeCache ?? new TextureProbeCache()
-  // WHICH TEXTURES ARE PRINTS. `isArtworkTexture` reads the TEXTURE's name, aspect
-  // and alpha — and a CLO export leaves every texture anonymous, so an opaque
-  // 1800x1200 care label (alpha none, aspect 1.5) was invisible to it: the crushed
-  // q15 control of 2026-09-02 passed this check in silence. The material name and
-  // the UV span are the signals that actually name a print in this catalogue
-  // (classifyArtworkForGate, findArtworkTexturesByGeometry); a texture any of the
-  // three calls artwork is judged.
-  const named = new Set<Texture>(findArtworkTexturesByGeometry(document))
-  const materials = document.getRoot().listMaterials()
-  const classifications = await runWithTexturePool(materials, options.concurrency, (material) =>
-    classifyArtworkForGate(material, probeCache),
-  )
-  for (let i = 0; i < materials.length; i++) {
-    if (!classifications[i]?.artwork) continue
-    const material = materials[i]!
-    for (const texture of [material.getBaseColorTexture(), material.getEmissiveTexture()]) {
-      if (texture) named.add(texture)
-    }
-  }
+  // CHEAP TEST FIRST. Bytes per pixel of the whole picture is a header-only
+  // number and an UPPER bound on the ink figure (ink is at most every pixel), so a
+  // picture that clears the line here clears it over the ink too. Filter textures
+  // by header metadata BEFORE calling `classifyArtworkForGate`, so OPAQUE materials
+  // whose textures clear the threshold never trigger alpha decodes.
   const textures = document.getRoot().listTextures()
   const textureItems = textures.map((texture, index) => ({ index, texture }))
-  const results = await runWithTexturePool(
+  const belowThresholdRaw = await runWithTexturePool(
     textureItems,
     options.concurrency,
-    async ({ index, texture }): Promise<CrushedArtwork | null> => {
+    async ({ index, texture }) => {
       const image = texture.getImage()
       if (!image) return null
       let width: number | undefined
@@ -300,12 +286,59 @@ export async function findCrushedArtwork(
       }
       if (!width || !height) return null
       const bytesPerPixel = image.byteLength / (width * height)
-      // CHEAP TEST FIRST. Bytes per pixel of the whole picture is a header-only
-      // number and an UPPER bound on the ink figure (ink is at most every pixel), so a
-      // picture that clears the line here clears it over the ink too — the decode runs
-      // only for the few that do not. Measured on output/n001.glb: 0.21 ms/call for the
-      // whole function, against 0.90 ms for `inspectGlb` end to end.
       if (bytesPerPixel >= CRUSHED_BYTES_PER_PIXEL) return null
+      return { index, texture, image, width, height, bytesPerPixel }
+    },
+  )
+  const belowThreshold = belowThresholdRaw.filter(
+    (item): item is NonNullable<typeof item> => item !== null,
+  )
+  if (belowThreshold.length === 0) return []
+
+  // WHICH TEXTURES ARE PRINTS. `isArtworkTexture` reads the TEXTURE's name, aspect
+  // and alpha — and a CLO export leaves every texture anonymous, so an opaque
+  // 1800x1200 care label (alpha none, aspect 1.5) was invisible to it: the crushed
+  // q15 control of 2026-09-02 passed this check in silence. The material name and
+  // the UV span are the signals that actually name a print in this catalogue
+  // (classifyArtworkForGate, findArtworkTexturesByGeometry); a texture any of the
+  // three calls artwork is judged.
+  const candidateTextures = new Set(belowThreshold.map((item) => item.texture))
+  const named = new Set<Texture>(findArtworkTexturesByGeometry(document))
+  const candidateMaterials = document
+    .getRoot()
+    .listMaterials()
+    .filter((material) => {
+      const base = material.getBaseColorTexture()
+      const emissive = material.getEmissiveTexture()
+      return (
+        (base !== null && candidateTextures.has(base)) ||
+        (emissive !== null && candidateTextures.has(emissive))
+      )
+    })
+  const classifications = await runWithTexturePool(
+    candidateMaterials,
+    options.concurrency,
+    (material) => classifyArtworkForGate(material, probeCache),
+  )
+  for (let i = 0; i < candidateMaterials.length; i++) {
+    if (!classifications[i]?.artwork) continue
+    const material = candidateMaterials[i]!
+    for (const texture of [material.getBaseColorTexture(), material.getEmissiveTexture()]) {
+      if (texture) named.add(texture)
+    }
+  }
+
+  const results = await runWithTexturePool(
+    belowThreshold,
+    options.concurrency,
+    async ({
+      index,
+      texture,
+      image,
+      width,
+      height,
+      bytesPerPixel,
+    }): Promise<CrushedArtwork | null> => {
       if (!named.has(texture) && !(await isArtworkTexture(texture, probeCache))) return null
       const alpha = await probeCache.alpha(image)
       const inkFraction =
@@ -734,12 +767,22 @@ export function compressTexturesForArtwork(options: ArtworkTextureOptions): Tran
               (info.width < before.width || info.height < before.height),
           )
 
+          const encodedBytes = new Uint8Array(encoded)
+          probeCache.seedMetadata(encodedBytes, {
+            width: info.width,
+            height: info.height,
+            hasAlpha: info.channels === 4 || info.channels === 2,
+            channels: info.channels as Metadata['channels'],
+            format: 'webp',
+            size: info.size,
+          })
+
           return {
             artwork,
             data,
             alphaBoosted,
             wasResized,
-            encoded: new Uint8Array(encoded),
+            encoded: encodedBytes,
           }
         } catch (error) {
           // 29 October: a 335-million-pixel PNG survived this catch and reached phones.

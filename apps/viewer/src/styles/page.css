@@ -1340,7 +1340,7 @@ model-viewer.stage__model {
 .stage__views,
 .hd-image-btn {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
 }
 
@@ -3051,18 +3051,18 @@ summary.spec-item__row:focus-visible {
   overflow-wrap: break-word;
 }
 
-/* Keep the mobile action bar visible on first visits while .consent is open (2026-12-15):
-   stack .consent directly above --action-bar-h whenever .action-bar is visible and not tucked,
-   and expand --consent-reserve by --action-bar-h so keyboard focus never lands behind either
-   fixed bar (WCAG 2.2 SC 2.4.11). Scoped to min-height: 500.02px so base.css's max-height: 500px
-   compact/flow rules stay intact, and reset at the two-column breakpoint where .action-bar hides. */
+/* Stack the cookie choice above the visible mobile inquiry bar so first-time QR-tag buyers keep
+   both Ask about this garment and WhatsApp reachable before answering. When `.action-bar` tucks
+   away at `.contact__ask` or `.site-footer`, `.consent` shifts down to `bottom: 0`. Scoped to
+   `min-height: 500.02px` so short landscape (640x360) and 400% zoom (320x256) rules in base.css
+   remain untouched. */
 @media (min-height: 500.02px) {
-  :root:has(.consent):has(.action-bar:not([data-tucked]), .action-bar:focus-within) {
-    --consent-reserve: calc(11rem + var(--action-bar-h));
-  }
-  :root:has(.action-bar:not([data-tucked]), .action-bar:focus-within) .consent {
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent {
     bottom: var(--action-bar-h);
     padding-bottom: 8px;
+  }
+  :root:has(.consent):has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
+    --consent-reserve: calc(11rem + var(--action-bar-h));
   }
 }
 
@@ -3114,11 +3114,12 @@ summary.spec-item__row:focus-visible {
   .action-bar {
     display: none;
   }
-  :root:has(.consent):has(.action-bar:not([data-tucked]), .action-bar:focus-within) {
-    --consent-reserve: 11rem;
-  }
-  :root:has(.action-bar:not([data-tucked]), .action-bar:focus-within) .consent {
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent {
     bottom: 0;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  :root:has(.consent):has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
+    --consent-reserve: 11rem;
   }
 }
 
@@ -3234,6 +3235,11 @@ summary.spec-item__row:focus-visible {
  * (`audit-guards.spec.ts` -> CO-09 records the WebKit gap), so it skips there.
  */
 @media (forced-colors: active) {
+  .stage__views,
+  .hd-image-btn {
+    border-color: ButtonText;
+  }
+
   .camera-btn {
     border: 1px solid ButtonText;
   }

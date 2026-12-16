@@ -448,6 +448,156 @@ describe('crawler garment fetch handler', () => {
     expect(html).toContain('<meta property="og:locale" content="en_US">')
     expect(html).toContain('<meta property="og:locale:alternate" content="ru_RU">')
   })
+
+  function multiColourPayload(selectedSlug: 'wine' | 'blush', retired = false): ViewerApiSuccess {
+    const base = samplePayload()
+    const wine = base.colourways[0]!
+    const blush = {
+      ...wine,
+      variantId: 'RXPS-BLUSH',
+      displayName: 'Blush',
+      slug: 'blush',
+      sequence: 2,
+      isDefault: false,
+      altText: 'X-MILO PRO SKIN-SUIT in Blush',
+      poster: {
+        ...wine.poster!,
+        url: 'https://media.wear-run.com/rxps-blush-poster.webp',
+        alt: 'X-MILO PRO SKIN-SUIT in Blush',
+      },
+    }
+    const colourways = [wine, blush]
+    return {
+      ...base,
+      colourways,
+      selectedColourway: selectedSlug === 'blush' ? blush : wine,
+      requestedColourwayUnavailable: retired,
+    }
+  }
+
+  function realHtmlEnv(payload: ViewerApiSuccess) {
+    return {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(REAL_INDEX_HTML, {
+              status: 200,
+              headers: {
+                'content-type': 'text/html; charset=utf-8',
+                'cache-control': 'public, max-age=0, must-revalidate',
+              },
+            }),
+        ),
+      },
+      CMS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(JSON.stringify(payload), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      },
+    }
+  }
+
+  it('emits self-referencing canonical and symmetric hreflang on default EN and RU crawler GET', async () => {
+    for (const [reqUrl, expectedCanonical] of [
+      ['https://wear-run.com/products/rxps/wine', 'https://wear-run.com/products/rxps/wine'],
+      ['https://wear-run.com/ru/products/rxps/wine', 'https://wear-run.com/ru/products/rxps/wine'],
+    ] as const) {
+      const res = await worker.fetch(
+        new Request(reqUrl, { headers: { 'user-agent': CRAWLER_UA } }),
+        realHtmlEnv(multiColourPayload('wine')) as never,
+        stubCtx(),
+      )
+      const html = await res.text()
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+
+      expect(res.status).toBe(200)
+      expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(reqUrl)
+      expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+        expectedCanonical,
+      )
+      expect(doc.querySelectorAll('link[rel="canonical"]')).toHaveLength(1)
+      expect(doc.querySelector('link[rel="alternate"][hreflang="en"]')?.getAttribute('href')).toBe(
+        'https://wear-run.com/products/rxps/wine',
+      )
+      expect(doc.querySelector('link[rel="alternate"][hreflang="ru"]')?.getAttribute('href')).toBe(
+        'https://wear-run.com/ru/products/rxps/wine',
+      )
+      expect(
+        doc.querySelector('link[rel="alternate"][hreflang="x-default"]')?.getAttribute('href'),
+      ).toBe('https://wear-run.com/products/rxps/wine')
+      expect(res.headers.get('vary')).toContain('User-Agent')
+      expect(res.headers.get('cache-control')).toContain('no-transform')
+    }
+  })
+
+  it('consolidates non-default EN and RU crawler GET onto default canonical, omits hreflang, keeps og tags specific, and omits sibling links', async () => {
+    for (const [reqUrl, expectedCanonical] of [
+      ['https://wear-run.com/products/rxps/blush', 'https://wear-run.com/products/rxps/wine'],
+      ['https://wear-run.com/ru/products/rxps/blush', 'https://wear-run.com/ru/products/rxps/wine'],
+    ] as const) {
+      const res = await worker.fetch(
+        new Request(reqUrl, { headers: { 'user-agent': CRAWLER_UA } }),
+        realHtmlEnv(multiColourPayload('blush')) as never,
+        stubCtx(),
+      )
+      const html = await res.text()
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+
+      expect(res.status).toBe(200)
+      expect(res.headers.get('location')).toBeNull()
+      expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(reqUrl)
+      expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+        expectedCanonical,
+      )
+      expect(doc.querySelectorAll('link[rel="canonical"]')).toHaveLength(1)
+      expect(doc.querySelectorAll('link[rel="alternate"][hreflang]')).toHaveLength(0)
+      expect(doc.querySelector('meta[property="og:locale:alternate"]')).toBeNull()
+      expect(doc.querySelector('meta[property="og:title"]')?.getAttribute('content')).toContain(
+        'Blush',
+      )
+      expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toContain(
+        'blush',
+      )
+      const jsonLdScripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))
+      expect(jsonLdScripts).toHaveLength(1)
+      const breadcrumb = JSON.parse(jsonLdScripts[0]!.textContent ?? '{}') as {
+        '@type': string
+        itemListElement: Array<{ item: string }>
+      }
+      expect(breadcrumb['@type']).toBe('BreadcrumbList')
+      expect(breadcrumb.itemListElement.at(-1)?.item).toBe(expectedCanonical)
+      // Plain-text colourways list with no sibling <a href> links.
+      expect(html).toContain('<ul><li>Wine</li><li>Blush</li></ul>')
+      expect(html).not.toContain(`href="${reqUrl}"`)
+      expect(res.headers.get('vary')).toContain('User-Agent')
+      expect(res.headers.get('cache-control')).toContain('no-transform')
+    }
+  })
+
+  it('emits default canonical and hreflang on retired-colourway fallback crawler GET', async () => {
+    const res = await worker.fetch(
+      new Request('https://wear-run.com/products/rxps/retired-slug', {
+        headers: { 'user-agent': CRAWLER_UA },
+      }),
+      realHtmlEnv(multiColourPayload('wine', true)) as never,
+      stubCtx(),
+    )
+    const html = await res.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+
+    expect(res.status).toBe(200)
+    expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(
+      'https://wear-run.com/products/rxps/wine',
+    )
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://wear-run.com/products/rxps/wine',
+    )
+    expect(doc.querySelectorAll('link[rel="alternate"][hreflang]')).toHaveLength(3)
+  })
 })
 
 describe('canonical garment URL redirects', () => {
