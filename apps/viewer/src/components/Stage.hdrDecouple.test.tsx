@@ -80,6 +80,18 @@ async function flushMicrotasks(turns = 8) {
   }
 }
 
+const VALID_GLB_BYTES = (() => {
+  const bytes = new Uint8Array(16)
+  bytes[0] = 0x67 // 'g'
+  bytes[1] = 0x6c // 'l'
+  bytes[2] = 0x54 // 'T'
+  bytes[3] = 0x46 // 'F'
+  const view = new DataView(bytes.buffer)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, bytes.byteLength, true)
+  return bytes
+})()
+
 let host: HTMLDivElement
 let root: Root
 
@@ -127,7 +139,7 @@ beforeEach(() => {
       },
       body: new ReadableStream<Uint8Array>({
         start(controller) {
-          controller.enqueue(new Uint8Array(16))
+          controller.enqueue(VALID_GLB_BYTES)
           controller.close()
         },
       }),
