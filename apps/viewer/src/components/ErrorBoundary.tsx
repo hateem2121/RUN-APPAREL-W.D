@@ -86,7 +86,7 @@ function FallbackChrome() {
         {chrome().skipLink}
       </a>
       <ConsentBanner />
-      <ContactClicks email={DEFAULT_SITE_SETTINGS.email} bootIfAccepted />
+      <ContactClicks email={DEFAULT_SITE_SETTINGS.email} />
       <Header wordmark={DEFAULT_SITE_SETTINGS.temporaryWordmark} />
     </>
   )

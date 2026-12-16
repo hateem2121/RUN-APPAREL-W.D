@@ -193,7 +193,7 @@ function ErrorPageShell({ children }: { children: ReactNode }) {
         {chrome().skipLink}
       </a>
       <MemoConsentBanner />
-      <MemoContactClicks email={DEFAULT_SITE_SETTINGS.email} bootIfAccepted />
+      <MemoContactClicks email={DEFAULT_SITE_SETTINGS.email} />
       <Header wordmark={DEFAULT_SITE_SETTINGS.temporaryWordmark} />
       {children}
     </div>
