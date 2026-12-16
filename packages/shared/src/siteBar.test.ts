@@ -121,8 +121,8 @@ describe('siteBarAriaSnapshot', () => {
     expect(siteBarAriaSnapshot('wide', 'RUN APPAREL')).toBe(
       [
         ...head,
-        '    - link "Products"',
         '    - link "Contact"',
+        '    - link "Products"',
         // No language link in the bar or the phone menu since 2026-11-18 (owner).
         motionSwitch,
         theSwitch,

@@ -578,9 +578,8 @@
   outline-color: var(--volt);
 }
 
-/* Hidden by default: without popover support the desktop Contact link inside .notch__menu stays in the bar. */
-.notch__menu-btn,
-.notch__contact--mobile {
+/* Hidden by default: without popover support the links stay in the bar. */
+.notch__menu-btn {
   display: none;
 }
 
@@ -726,16 +725,11 @@
 @supports selector(:popover-open) {
   /* Phones — and any width too narrow for the inline row at the reader's text size (below). */
   @media (width < 720px), (width < calc(234px + 16rem)) {
-    /* Inline Contact link beside the menu button on mobile; hide the desktop copy inside the popover. */
-    .notch__contact--mobile {
-      display: inline-flex;
+    /* Inline Contact link beside the menu button on mobile. */
+    .notch__contact {
       border: 1px solid color-mix(in srgb, var(--volt) 45%, transparent);
       border-radius: var(--radius-panel);
       color: var(--volt);
-    }
-
-    .notch__contact--desktop {
-      display: none;
     }
     /* A button in the notch must invert (the comment above): volt on ink. */
     .notch__menu-btn {
@@ -960,19 +954,19 @@
       animation: notch-row-in var(--ui) var(--ease) both;
     }
 
-    .notch__menu:popover-open > :nth-child(2 of :not(.notch__contact--desktop)) {
+    .notch__menu:popover-open > :nth-child(2) {
       animation-delay: var(--stagger);
     }
 
-    .notch__menu:popover-open > :nth-child(3 of :not(.notch__contact--desktop)) {
+    .notch__menu:popover-open > :nth-child(3) {
       animation-delay: calc(var(--stagger) * 2);
     }
 
-    .notch__menu:popover-open > :nth-child(4 of :not(.notch__contact--desktop)) {
+    .notch__menu:popover-open > :nth-child(4) {
       animation-delay: calc(var(--stagger) * 3);
     }
 
-    .notch__menu:popover-open > :nth-child(5 of :not(.notch__contact--desktop)) {
+    .notch__menu:popover-open > :nth-child(5) {
       animation-delay: calc(var(--stagger) * 4);
     }
   }
@@ -981,6 +975,10 @@
   @media (width >= 720px) and (width >= calc(234px + 16rem)) {
     .notch__menu {
       display: contents;
+    }
+
+    .notch__menu > .nav-link {
+      order: -1;
     }
   }
 

@@ -188,10 +188,7 @@ export function Header({ wordmark, garment }: HeaderProps) {
         </a>
         <nav className="notch__nav" aria-label={c.navLabel}>
           {contactLink ? (
-            <a
-              className="nav-link notch__contact notch__contact--mobile"
-              href={`${SITE_ORIGIN}${contactTarget}`}
-            >
+            <a className="nav-link notch__contact" href={`${SITE_ORIGIN}${contactTarget}`}>
               {contactLink.label}
             </a>
           ) : null}
@@ -210,22 +207,16 @@ export function Header({ wordmark, garment }: HeaderProps) {
               the link is the section, not this page.
             */}
             {c.navLinks.map(({ href, label }, index) => {
-              if (index === c.navLinks.length - 1) {
-                return (
-                  <a
-                    className="nav-link notch__contact--desktop"
-                    key={href}
-                    href={`${SITE_ORIGIN}${contactTarget}`}
-                  >
-                    {label}
-                  </a>
-                )
-              }
+              if (index === c.navLinks.length - 1) return null
+              const target =
+                contactPath && (href === '/contact' || href === sitePath('/contact'))
+                  ? contactPath
+                  : href
               return (
                 <a
                   className="nav-link"
                   key={href}
-                  href={`${SITE_ORIGIN}${href}`}
+                  href={`${SITE_ORIGIN}${target}`}
                   aria-current={href === sitePath('/products') ? 'true' : undefined}
                 >
                   {label}

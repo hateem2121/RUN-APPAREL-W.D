@@ -51,31 +51,17 @@ afterEach(() => {
 describe("Header — the website's bar", () => {
   it('links the name home to the site (D5), and each page to the site', () => {
     expect(host.querySelector('a.notch__wordmark')?.getAttribute('href')).toBe(SITE_ORIGIN)
-    const mobileContact = host.querySelector('a.notch__contact--mobile')
+    const contact = host.querySelector('a.notch__contact')
     const menuBtn = host.querySelector('button.notch__menu-btn')
-    expect(mobileContact?.textContent).toBe('Contact')
-    expect(mobileContact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact#inquiry`)
-    // Mobile Contact sits inline in the bar before the menu button; desktop Contact sits inside
-    // #site-menu immediately after Products and before Guides so desktop DOM/Tab order matches visuals.
-    expect(mobileContact?.nextElementSibling).toBe(menuBtn)
+    expect(contact?.textContent).toBe('Contact')
+    expect(contact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact#inquiry`)
+    // Contact sits inline in the bar before the menu button and is not duplicated inside #site-menu.
+    expect(contact?.nextElementSibling).toBe(menuBtn)
     expect(
       [...host.querySelectorAll(`#${SITE_MENU_ID} a.nav-link`)].map((link) => [
         link.textContent,
         link.getAttribute('href'),
       ]),
-    ).toEqual(
-      [...SITE_NAV_LINKS, ...SITE_MENU_LINKS].map(({ href, label }) => [
-        label,
-        `${SITE_ORIGIN}${href}`,
-      ]),
-    )
-    expect(host.querySelector(`#${SITE_MENU_ID} a.notch__contact--desktop`)?.textContent).toBe(
-      'Contact',
-    )
-    expect(
-      [...host.querySelectorAll(`#${SITE_MENU_ID} a.nav-link:not(.notch__contact--desktop)`)].map(
-        (link) => [link.textContent, link.getAttribute('href')],
-      ),
     ).toEqual(
       [...SITE_NAV_LINKS.slice(0, -1), ...SITE_MENU_LINKS].map(({ href, label }) => [
         label,
@@ -157,39 +143,30 @@ describe("Header — the website's bar", () => {
     expect(theSwitch?.getAttribute('title')).toBe(THEME_SWITCH_NAMES.toDark)
   })
 
-  it('carries garment and colour context on both Contact links and updates when colour changes', () => {
-    const contactLinks = () =>
-      [
-        host.querySelector<HTMLAnchorElement>('a.notch__contact--mobile'),
-        host.querySelector<HTMLAnchorElement>(`#${SITE_MENU_ID} a.notch__contact--desktop`),
-      ].map((link) => link?.getAttribute('href'))
+  it('carries garment and colour context on the Contact link and updates when colour changes', () => {
+    const contactLink = () => host.querySelector<HTMLAnchorElement>('a.notch__contact')
 
-    // Without garment prop, both Contact placements fall back to /contact#inquiry (#891).
-    expect(contactLinks()).toEqual([
-      `${SITE_ORIGIN}/contact#inquiry`,
-      `${SITE_ORIGIN}/contact#inquiry`,
-    ])
+    // Without garment prop, Contact goes to /contact#inquiry (#891).
+    expect(contactLink()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact#inquiry`)
 
     act(() =>
       root.render(
         <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'wine' }} />,
       ),
     )
-    expect(contactLinks()).toEqual([
+    expect(contactLink()?.getAttribute('href')).toBe(
       `${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`,
-      `${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`,
-    ])
+    )
 
-    // Switching colourway updates both Contact links to match the active colour.
+    // Switching colourway updates the Contact link to match the active colour.
     act(() =>
       root.render(
         <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'navy' }} />,
       ),
     )
-    expect(contactLinks()).toEqual([
+    expect(contactLink()?.getAttribute('href')).toBe(
       `${SITE_ORIGIN}/contact?garment=n001&colour=navy#inquiry`,
-      `${SITE_ORIGIN}/contact?garment=n001&colour=navy#inquiry`,
-    ])
+    )
     // Non-contact links stay untouched.
     const productsLink = [
       ...host.querySelectorAll<HTMLAnchorElement>(`#${SITE_MENU_ID} a.nav-link`),
@@ -206,15 +183,10 @@ describe("Header — the website's bar", () => {
           <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'wine' }} />,
         ),
       )
-      for (const selector of [
-        'a.notch__contact--mobile',
-        `#${SITE_MENU_ID} a.notch__contact--desktop`,
-      ]) {
-        const contact = host.querySelector<HTMLAnchorElement>(selector)
-        expect(contact?.getAttribute('href')).toBe(
-          `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
-        )
-      }
+      const contact = host.querySelector<HTMLAnchorElement>('a.notch__contact')
+      expect(contact?.getAttribute('href')).toBe(
+        `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
+      )
     } finally {
       window.history.pushState({}, '', before)
     }
