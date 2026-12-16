@@ -17,7 +17,13 @@ import {
  * word changed without the owner's yes fails a test.
  */
 
-const ok = { valid: true, valueMissing: false, typeMismatch: false, patternMismatch: false }
+const ok = {
+  valid: true,
+  valueMissing: false,
+  typeMismatch: false,
+  patternMismatch: false,
+  customError: false,
+}
 const missing = { ...ok, valid: false, valueMissing: true }
 
 describe('the approved fixed words', () => {
@@ -48,6 +54,16 @@ describe('a box left wrong', () => {
     expect(careersFieldError('email', { ...ok, valid: false, typeMismatch: true })).toBe(
       'Enter an email address like name@company.com.',
     )
+  })
+
+  it('handles customError from client validity sync using the approved words', () => {
+    const custom = { ...ok, valid: false, customError: true }
+    expect(careersFieldError('name', custom)).toBe('Enter your name.')
+    expect(careersFieldError('roleOther', custom)).toBe('Tell us what you do.')
+    expect(careersFieldError('phone', custom)).toBe(
+      'Enter a phone number with its country code, like +92 300 1234567.',
+    )
+    expect(careersFieldError('email', custom)).toBe('Enter an email address like name@company.com.')
   })
 
   it('says nothing about a box that is fine, and passes the CV’s own words through', () => {

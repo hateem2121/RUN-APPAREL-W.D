@@ -707,12 +707,20 @@ describe('the rest of the client', () => {
  */
 describe('no script outside the client reads the CMS address or key itself', () => {
   const SCRIPTS = join(import.meta.dirname, '..', '..', '..', 'scripts')
+  const PIPELINE_SRC = join(import.meta.dirname, '..', '..', '..', 'tools', 'asset-pipeline', 'src')
   const OWN_READ = /process\.env\.CMS_(API_BASE|ORIGIN|URL|API_KEY)\b|env\[['"]CMS_/
 
   it('finds none in scripts/*.mjs except cms-client.mjs', () => {
     const offenders = readdirSync(SCRIPTS)
       .filter((name) => name.endsWith('.mjs') && name !== 'cms-client.mjs')
       .filter((name) => OWN_READ.test(readFileSync(join(SCRIPTS, name), 'utf8')))
+    expect(offenders).toEqual([])
+  })
+
+  it('finds none in tools/asset-pipeline/src/*.ts (excluding *.test.ts)', () => {
+    const offenders = readdirSync(PIPELINE_SRC)
+      .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+      .filter((name) => OWN_READ.test(readFileSync(join(PIPELINE_SRC, name), 'utf8')))
     expect(offenders).toEqual([])
   })
 

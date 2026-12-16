@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __resetRefusalCounts } from '../../../../lib/formRefusals'
+import { __resetRefusalCounts, REFUSAL_COUNTS_PER_MINUTE } from '../../../../lib/formRefusals'
 import { __resetInquiryRate, MAX_PER_IP } from '../../../../lib/inquiryRate'
 
 /**
@@ -842,5 +842,79 @@ describe('post-save offloading via waitUntil and memoized settings', () => {
     expect(payload.findGlobal).toHaveBeenCalledTimes(1)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(rowsOf('events')).toHaveLength(1)
+  })
+
+  it('offloads refusal telemetry writes to ctx.waitUntil without delaying the refusal response', async () => {
+    const D1_MS = 120
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    payload.create.mockImplementation(async () => {
+      await delay(D1_MS)
+      return { id: 7 }
+    })
+
+    const started = performance.now()
+    const res = await post({ ...GOOD, email: 'not-an-email' })
+    const elapsed = performance.now() - started
+
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe(
+      'https://wear-run.com/contact?error=invalid&fields=email#inquiry-problem',
+    )
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    expect(pending).toBeInstanceOf(Promise)
+    expect(elapsed).toBeLessThan(D1_MS)
+
+    await pending
+    expect(payload.create).toHaveBeenCalledWith({
+      collection: 'events',
+      data: {
+        type: 'analytics',
+        event: 'form_refused',
+        placement: 'site-contact-form',
+        message: 'invalid',
+        variant: 'email',
+      },
+      overrideAccess: true,
+    })
+  })
+
+  it('resolves the waitUntil refusal promise cleanly when payload.create rejects', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+    payload.create.mockRejectedValue(new Error('D1 down'))
+
+    const res = await post({ ...GOOD, email: 'not-an-email' })
+    expect(res.status).toBe(303)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await expect(pending).resolves.toBeUndefined()
+    expect(console.error).toHaveBeenCalledWith(
+      '[site-contact-form] refusal not counted:',
+      'invalid',
+      expect.any(Error),
+    )
+  })
+
+  it('returns before calling getCloudflareContext once the per-minute refusal cap is reached', async () => {
+    const waitUntil = vi.fn()
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    for (let i = 0; i < REFUSAL_COUNTS_PER_MINUTE; i += 1) {
+      await post({ ...GOOD, email: 'not-an-email' })
+    }
+    expect(waitUntil).toHaveBeenCalledTimes(REFUSAL_COUNTS_PER_MINUTE)
+    expect(getCloudflareContext).toHaveBeenCalledTimes(REFUSAL_COUNTS_PER_MINUTE)
+
+    const capped = await post({ ...GOOD, email: 'not-an-email' })
+    expect(capped.status).toBe(303)
+    expect(waitUntil).toHaveBeenCalledTimes(REFUSAL_COUNTS_PER_MINUTE)
+    expect(getCloudflareContext).toHaveBeenCalledTimes(REFUSAL_COUNTS_PER_MINUTE)
   })
 })

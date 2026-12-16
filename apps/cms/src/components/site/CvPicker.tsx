@@ -6,6 +6,8 @@ import { bringIntoView } from '../../lib/bringIntoView'
 import { CV_HELP, pickedCvProblem } from '../../lib/careersForm'
 import { CAREERS_LABELS_RU, CV_HELP_RU, pickedCvProblemRu } from '../../lib/careersForm.ru'
 import { useLocale } from '../../lib/i18n/uiClient'
+import { formatBytes } from '../../lib/inquiryFiles'
+import { formatBytesRu } from '../../lib/inquiryForm.ru'
 import { FieldError } from './FieldError'
 
 /**
@@ -16,18 +18,36 @@ import { FieldError } from './FieldError'
  *
  * The sentence goes into the box's custom validity, so the form's list of mistakes
  * (`InquiryFormEnhancer`, `form="careers"`) shows it under the box and at the top, and Send
- * is refused until it is fixed.
+ * is refused until it is fixed or removed.
  */
 export function CvPicker() {
   // Russian section (2026-11-15): the page's language from its address, no words as props.
   const ru = useLocale() === 'ru'
+  const input = useRef<HTMLInputElement>(null)
   const latest = useRef(0)
+  const [chosen, setChosen] = useState<{ name: string; size: number } | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const error = useRef<HTMLParagraphElement>(null)
   // A refusal is shown where the applicant can see it, not under the screen's edge (audit 28 Nov).
   useEffect(() => {
     if (problem) bringIntoView(error.current)
   }, [problem])
+
+  /** Clear the selected optional CV so a refused file never traps the applicant. */
+  const clear = () => {
+    const field = input.current
+    if (!field) return
+    latest.current += 1
+    const data = new DataTransfer()
+    field.files = data.files
+    field.setCustomValidity('')
+    setChosen(null)
+    setProblem(null)
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+    field.dispatchEvent(new Event('inquiry-checked', { bubbles: true }))
+    field.focus()
+  }
+
   return (
     <div className="inquiry-form__field">
       <label className="inquiry-form__label" htmlFor="application-cv">
@@ -37,6 +57,7 @@ export function CvPicker() {
         {ru ? CV_HELP_RU : CV_HELP}
       </p>
       <input
+        ref={input}
         className="inquiry-form__input inquiry-form__cv"
         id="application-cv"
         data-check
@@ -46,18 +67,43 @@ export function CvPicker() {
         aria-describedby="application-cv-hint application-cv-error"
         onChange={(event) => {
           const field = event.currentTarget
+          const picked = [...(field.files ?? [])]
+          const first = picked[0]
+          setChosen(first ? { name: first.name, size: first.size } : null)
           const pick = ++latest.current
-          void (ru ? pickedCvProblemRu : pickedCvProblem)([...(field.files ?? [])]).then(
-            (found) => {
-              if (pick !== latest.current) return
-              field.setCustomValidity(found ?? '')
-              setProblem(found)
-              // The form's list of mistakes listens for this (InquiryFormEnhancer.tsx).
-              field.dispatchEvent(new Event('inquiry-checked', { bubbles: true }))
-            },
-          )
+          if (picked.length === 0) {
+            field.setCustomValidity('')
+            setProblem(null)
+            field.dispatchEvent(new Event('inquiry-checked', { bubbles: true }))
+            return
+          }
+          void (ru ? pickedCvProblemRu : pickedCvProblem)(picked).then((found) => {
+            if (pick !== latest.current) return
+            field.setCustomValidity(found ?? '')
+            setProblem(found)
+            // The form's list of mistakes listens for this (InquiryFormEnhancer.tsx).
+            field.dispatchEvent(new Event('inquiry-checked', { bubbles: true }))
+          })
         }}
       />
+      {chosen ? (
+        <ul className="inquiry-files">
+          <li className="inquiry-files__item">
+            <span className="inquiry-files__name">{chosen.name}</span>
+            <span className="inquiry-files__size">
+              {ru ? formatBytesRu(chosen.size) : formatBytes(chosen.size)}
+            </span>
+            <button
+              type="button"
+              className="inquiry-files__remove"
+              aria-label={ru ? `Удалить ${chosen.name}` : `Remove ${chosen.name}`}
+              onClick={clear}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </li>
+        </ul>
+      ) : null}
       <FieldError id="application-cv-error" message={problem} politeness="assertive" ref={error} />
     </div>
   )
