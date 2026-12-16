@@ -22,11 +22,14 @@ import { DECAL_OFFSET_FACTOR, DECAL_OFFSET_UNITS, MIN_NEAR } from './viewer-page
  * with polygonOffset set. The negative control is the OLD page — the harness with
  * instruments off — which must read back exactly the way the audit found it.
  *
- * ⚠️ NEEDS CHROMIUM. The unit suite runs in CI's `verify` job on a plain runner with no
+ * ⚠️ NEEDS CHROMIUM. The unit suite runs in CI's `verify-tests` job on a plain runner with no
  * browser, so this file SKIPS there and says so; the `artwork` job, which runs inside
- * the Playwright container, runs it explicitly (`vitest run src/instruments.browser.test.ts`).
+ * the Playwright container, runs it with `REQUIRE_CHROMIUM=1` via
+ * `pnpm --filter @run-apparel/asset-pipeline test:browser` so a missing browser fails closed.
  * A skip here is loud on purpose: a skipped browser test is not a passed one.
  */
+
+const REQUIRE_CHROMIUM = process.env.REQUIRE_CHROMIUM === '1'
 
 const chromiumAvailable = (() => {
   try {
@@ -36,6 +39,13 @@ const chromiumAvailable = (() => {
     return false
   }
 })()
+
+it('has Chromium available whenever REQUIRE_CHROMIUM=1 (the CI artwork job)', () => {
+  expect(
+    REQUIRE_CHROMIUM && !chromiumAvailable,
+    'REQUIRE_CHROMIUM=1 was set, but no Playwright Chromium executable was found',
+  ).toBe(false)
+})
 
 /**
  * A garment in miniature: a fabric panel (OPAQUE), a printed cut-out on it (MASK,
@@ -143,85 +153,87 @@ const PROBE = `(() => {
   }
 })()`
 
-describe.skipIf(!chromiumAvailable)('the instruments, read back from a real browser (HR-7)', () => {
-  let browser: Browser
-  let dir: string
-  let glb: string
-  let review: ReviewServerHandle
-  const harnessServers: { close(): Promise<void> }[] = []
+describe.skipIf(!chromiumAvailable && !REQUIRE_CHROMIUM)(
+  'the instruments, read back from a real browser (HR-7)',
+  () => {
+    let browser: Browser
+    let dir: string
+    let glb: string
+    let review: ReviewServerHandle
+    const harnessServers: { close(): Promise<void> }[] = []
 
-  beforeAll(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'instruments-'))
-    glb = await fixtureGlb(dir)
-    review = await startReviewServer([dir], 0)
-    browser = await chromium.launch({
-      ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
-        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
-        : {}),
-      args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
+    beforeAll(async () => {
+      dir = await mkdtemp(join(tmpdir(), 'instruments-'))
+      glb = await fixtureGlb(dir)
+      review = await startReviewServer([dir], 0)
+      browser = await chromium.launch({
+        ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
+          ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
+          : {}),
+        args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
+      })
+    }, 120_000)
+
+    afterAll(async () => {
+      await browser?.close()
+      await review?.close()
+      for (const s of harnessServers) await s.close()
     })
-  }, 120_000)
 
-  afterAll(async () => {
-    await browser?.close()
-    await review?.close()
-    for (const s of harnessServers) await s.close()
-  })
+    const harness = async (instruments: boolean) => {
+      const { server, port } = await startHarnessServer(glb, renderHarnessPage({ instruments }))
+      harnessServers.push({ close: () => new Promise((r) => server.close(() => r())) })
+      return `http://127.0.0.1:${port}/`
+    }
 
-  const harness = async (instruments: boolean) => {
-    const { server, port } = await startHarnessServer(glb, renderHarnessPage({ instruments }))
-    harnessServers.push({ close: () => new Promise((r) => server.close(() => r())) })
-    return `http://127.0.0.1:${port}/`
-  }
+    const probe = async (url: string): Promise<Probe> => {
+      const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
+      await page.goto(url, { waitUntil: 'domcontentloaded' })
+      // A string, not a function: this package's tsconfig has no DOM types, and the
+      // expression only ever runs in the page.
+      await page.waitForFunction(
+        '(() => { const mv = document.getElementById("mv"); return !!(mv && mv.model && mv.model.materials && mv.model.materials.length) })()',
+        null,
+        { timeout: 60_000 },
+      )
+      // One painted frame after 'load', so the load-time install has run.
+      await page.waitForTimeout(500)
+      const result = (await page.evaluate(PROBE)) as Probe
+      await page.close()
+      return result
+    }
 
-  const probe = async (url: string): Promise<Probe> => {
-    const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
-    await page.goto(url, { waitUntil: 'domcontentloaded' })
-    // A string, not a function: this package's tsconfig has no DOM types, and the
-    // expression only ever runs in the page.
-    await page.waitForFunction(
-      '(() => { const mv = document.getElementById("mv"); return !!(mv && mv.model && mv.model.materials && mv.model.materials.length) })()',
-      null,
-      { timeout: 60_000 },
-    )
-    // One painted frame after 'load', so the load-time install has run.
-    await page.waitForTimeout(500)
-    const result = (await page.evaluate(PROBE)) as Probe
-    await page.close()
-    return result
-  }
+    it('the render harness installs the adaptive near plane and biases both kinds of print', async () => {
+      const p = await probe(await harness(true))
+      expect(p.hasInstruments).toBe(true)
+      expect(p.nearPlane).toEqual({ installed: true, skipped: '' })
+      expect(p.nearIsGetter).toBe(true)
+      // The adaptive value: never below MIN_NEAR, and well above model-viewer's pin.
+      expect(p.near).toBeGreaterThanOrEqual(MIN_NEAR)
+      expect(p.bias).toMatchObject({ biased: 2, overlays: 1, unreachable: 0 })
+      expect(p.biased.sort()).toEqual([
+        `OPAQUE OVERLAY@${OVERLAY_BIAS_FACTOR}/${OVERLAY_BIAS_UNITS}`,
+        `RUN LOGO@${DECAL_OFFSET_FACTOR}/${DECAL_OFFSET_UNITS}`,
+      ])
+    }, 120_000)
 
-  it('the render harness installs the adaptive near plane and biases both kinds of print', async () => {
-    const p = await probe(await harness(true))
-    expect(p.hasInstruments).toBe(true)
-    expect(p.nearPlane).toEqual({ installed: true, skipped: '' })
-    expect(p.nearIsGetter).toBe(true)
-    // The adaptive value: never below MIN_NEAR, and well above model-viewer's pin.
-    expect(p.near).toBeGreaterThanOrEqual(MIN_NEAR)
-    expect(p.bias).toMatchObject({ biased: 2, overlays: 1, unreachable: 0 })
-    expect(p.biased.sort()).toEqual([
-      `OPAQUE OVERLAY@${OVERLAY_BIAS_FACTOR}/${OVERLAY_BIAS_UNITS}`,
-      `RUN LOGO@${DECAL_OFFSET_FACTOR}/${DECAL_OFFSET_UNITS}`,
-    ])
-  }, 120_000)
-
-  /**
-   * THE BLANK MACRO FRAMES, 2026-09-02. The near-plane getter is consulted only when
-   * three.js rebuilds the projection, which model-viewer does on a field-of-view
-   * change and never on a radius-only move. A far view followed by a near view kept
-   * the far plane, clipped the garment, and rendered flat grey — which the compare
-   * step scored as a 0.00% match. This drives that exact sequence and asserts the
-   * plane in the projection is the plane the current radius calls for.
-   */
-  it('the near plane follows a radius-only camera move (the blank macro frames)', async () => {
-    const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
-    await page.goto(await harness(true), { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(
-      '(() => { const i = window.__instruments; return !!(i && i.nearPlane.installed) })()',
-      null,
-      { timeout: 60_000 },
-    )
-    const result = (await page.evaluate(`(async () => {
+    /**
+     * THE BLANK MACRO FRAMES, 2026-09-02. The near-plane getter is consulted only when
+     * three.js rebuilds the projection, which model-viewer does on a field-of-view
+     * change and never on a radius-only move. A far view followed by a near view kept
+     * the far plane, clipped the garment, and rendered flat grey — which the compare
+     * step scored as a 0.00% match. This drives that exact sequence and asserts the
+     * plane in the projection is the plane the current radius calls for.
+     */
+    it('the near plane follows a radius-only camera move (the blank macro frames)', async () => {
+      const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
+      await page.goto(await harness(true), { waitUntil: 'domcontentloaded' })
+      await page.waitForFunction(
+        '(() => { const i = window.__instruments; return !!(i && i.nearPlane.installed) })()',
+        null,
+        { timeout: 60_000 },
+      )
+      const result = (await page.evaluate(`(async () => {
       const mv = document.getElementById('mv')
       const inst = window.__instruments
       const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -239,29 +251,29 @@ describe.skipIf(!chromiumAvailable)('the instruments, read back from a real brow
       const near = { radius: mv.getCameraOrbit().radius, projected: projectedNear(), expected: inst.nearPlaneFor(mv.getCameraOrbit().radius) }
       return { far, near }
     })()`)) as {
-      far: { radius: number; projected: number }
-      near: { radius: number; projected: number; expected: number }
-    }
-    await page.close()
-    expect(result.near.radius).toBeLessThan(result.far.radius)
-    // The projection moved with the radius...
-    expect(result.near.projected).toBeLessThan(result.far.projected)
-    // ...and to the value the getter defines for THIS radius (1% tolerance on a float
-    // read back through the matrix).
-    expect(
-      Math.abs(result.near.projected - result.near.expected) / result.near.expected,
-    ).toBeLessThan(0.01)
-  }, 120_000)
+        far: { radius: number; projected: number }
+        near: { radius: number; projected: number; expected: number }
+      }
+      await page.close()
+      expect(result.near.radius).toBeLessThan(result.far.radius)
+      // The projection moved with the radius...
+      expect(result.near.projected).toBeLessThan(result.far.projected)
+      // ...and to the value the getter defines for THIS radius (1% tolerance on a float
+      // read back through the matrix).
+      expect(
+        Math.abs(result.near.projected - result.near.expected) / result.near.expected,
+      ).toBeLessThan(0.01)
+    }, 120_000)
 
-  it('NEGATIVE CONTROL: without the refresh, the far plane survives the move — the defect, reproduced', async () => {
-    const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
-    await page.goto(await harness(true), { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(
-      '(() => { const i = window.__instruments; return !!(i && i.nearPlane.installed) })()',
-      null,
-      { timeout: 60_000 },
-    )
-    const result = (await page.evaluate(`(async () => {
+    it('NEGATIVE CONTROL: without the refresh, the far plane survives the move — the defect, reproduced', async () => {
+      const page = await browser.newPage({ viewport: { width: 400, height: 400 } })
+      await page.goto(await harness(true), { waitUntil: 'domcontentloaded' })
+      await page.waitForFunction(
+        '(() => { const i = window.__instruments; return !!(i && i.nearPlane.installed) })()',
+        null,
+        { timeout: 60_000 },
+      )
+      const result = (await page.evaluate(`(async () => {
       const mv = document.getElementById('mv')
       const inst = window.__instruments
       mv.removeEventListener('camera-change', inst.refreshProjection)
@@ -276,46 +288,47 @@ describe.skipIf(!chromiumAvailable)('the instruments, read back from a real brow
       mv.jumpCameraToGoal(); await mv.updateComplete; await frames()
       return { far, farRadius, stale: projectedNear(), nearRadius: mv.getCameraOrbit().radius, expected: inst.nearPlaneFor(mv.getCameraOrbit().radius), min: mv.minCameraOrbit, max: mv.maxCameraOrbit, dims: mv.getDimensions() }
     })()`)) as {
-      far: number
-      farRadius: number
-      stale: number
-      nearRadius: number
-      expected: number
-      min: string
-      max: string
-      dims: unknown
-    }
-    await page.close()
-    // The getter says one thing, the projection still holds the other: the plane did
-    // not move with the radius, and it is not the plane this radius calls for.
-    expect(result.nearRadius).not.toBeCloseTo(result.farRadius, 1)
-    expect(Math.abs(result.stale - result.far) / result.far).toBeLessThan(0.01)
-    expect(Math.abs(result.stale - result.expected) / result.expected).toBeGreaterThan(0.05)
-  }, 120_000)
+        far: number
+        farRadius: number
+        stale: number
+        nearRadius: number
+        expected: number
+        min: string
+        max: string
+        dims: unknown
+      }
+      await page.close()
+      // The getter says one thing, the projection still holds the other: the plane did
+      // not move with the radius, and it is not the plane this radius calls for.
+      expect(result.nearRadius).not.toBeCloseTo(result.farRadius, 1)
+      expect(Math.abs(result.stale - result.far) / result.far).toBeLessThan(0.01)
+      expect(Math.abs(result.stale - result.expected) / result.expected).toBeGreaterThan(0.05)
+    }, 120_000)
 
-  it('NEGATIVE CONTROL: the old page (instruments off) reads back exactly as the audit found it', async () => {
-    const instrumented = await probe(await harness(true))
-    const p = await probe(await harness(false))
-    expect(p.hasInstruments).toBe(false)
-    expect(p.nearIsGetter).toBe(false)
-    // model-viewer's own pinned near plane: a plain number, and CLOSER than the
-    // adaptive value the instrumented page computes for the same camera — which is
-    // the whole defect, depth precision spent on a slab of empty space in front of
-    // the garment (0.00436 m against 0.799 m on the audit's garment, HR-3).
-    expect(p.near).not.toBeNull()
-    expect(p.near as number).toBeLessThan(instrumented.near as number)
-    expect(p.biased).toEqual([])
-  }, 120_000)
+    it('NEGATIVE CONTROL: the old page (instruments off) reads back exactly as the audit found it', async () => {
+      const instrumented = await probe(await harness(true))
+      const p = await probe(await harness(false))
+      expect(p.hasInstruments).toBe(false)
+      expect(p.nearIsGetter).toBe(false)
+      // model-viewer's own pinned near plane: a plain number, and CLOSER than the
+      // adaptive value the instrumented page computes for the same camera — which is
+      // the whole defect, depth precision spent on a slab of empty space in front of
+      // the garment (0.00436 m against 0.799 m on the audit's garment, HR-3).
+      expect(p.near).not.toBeNull()
+      expect(p.near as number).toBeLessThan(instrumented.near as number)
+      expect(p.biased).toEqual([])
+    }, 120_000)
 
-  it('the review page carries the same instruments', async () => {
-    const p = await probe(`${review.url}g/0/0`)
-    expect(p.nearPlane).toEqual({ installed: true, skipped: '' })
-    expect(p.nearIsGetter).toBe(true)
-    expect(p.biased).toHaveLength(2)
-  }, 120_000)
-})
+    it('the review page carries the same instruments', async () => {
+      const p = await probe(`${review.url}g/0/0`)
+      expect(p.nearPlane).toEqual({ installed: true, skipped: '' })
+      expect(p.nearIsGetter).toBe(true)
+      expect(p.biased).toHaveLength(2)
+    }, 120_000)
+  },
+)
 
-if (!chromiumAvailable) {
+if (!chromiumAvailable && !REQUIRE_CHROMIUM) {
   it('⚠️ SKIPPED: no Chromium here — the artwork CI job runs this file in the Playwright container', () => {
     expect(chromiumAvailable).toBe(false)
   })

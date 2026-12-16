@@ -1,44 +1,21 @@
 import type { Metadata } from 'next'
-import { GuidePage } from '../../../../components/site/GuidePage'
-import { getSiteSettings } from '../../../../lib/content'
-import { guideAt } from '../../../../lib/guides'
-import { buildMetadata } from '../../../../lib/seo'
-import { templateNotice } from '../../../../lib/templateDownload'
+import {
+  GuideTemplateRoute,
+  type TemplateGuideSearchParams,
+} from '../../../../components/site/GuideRoute'
+import { guideMetadata } from '../../../../lib/routeMetadata'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
 
-/**
- * A buyer guide of the buyer library (owner approved every word, 2026-11-06). The words are in
- * `lib/guideLibrary.ts` and the layout in `components/site/GuidePage.tsx`; this file is only the address.
- *
- * ⚠️ THE FOLDER NAME IS THE ADDRESS, and it is public: it must equal this guide's `path` and its
- * entry in `GUIDE_PAGE_SOURCES`. `guides.test.ts` checks all three.
- *
- * It offers a free template (owner approved every word on 10 Dec 2026), so this is also the one place
- * a refused download's code (`?error=…`) becomes the form's message, as on the tech pack guide. A
- * page with a query string is never kept in the page store (`pageCache.mjs`), so a refusal's notice
- * is drawn for its visitor only.
- */
 const PATH = '/guides/sportswear-pattern-making'
 
-export const metadata: Metadata = buildMetadata({
-  title: guideAt(PATH).title,
-  description: guideAt(PATH).description,
-  path: PATH,
-})
+export const metadata: Metadata = guideMetadata(PATH)
 
-export default async function SportswearPatternMakingPage({
+export default function SportswearPatternMakingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; sent?: string; fields?: string | string[] }>
+  searchParams: TemplateGuideSearchParams
 }) {
-  const [params, settings] = await Promise.all([searchParams, getSiteSettings()])
-  return (
-    <GuidePage
-      guide={guideAt(PATH)}
-      notice={templateNotice(params)}
-      whatsappNumber={settings.whatsappNumber}
-    />
-  )
+  return <GuideTemplateRoute path={PATH} searchParams={searchParams} />
 }

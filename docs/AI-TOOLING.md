@@ -286,10 +286,11 @@ Nothing else in the repo depends on any of it.
   `MENTIONS` 1,272 (doc section → the code it names), `SPAWNS` 66 (program launches,
   which 0.11 guessed as `CALLS`), `DIAGRAM_ARROW` 41 (Mermaid and other diagrams in
   Markdown). The 27 edge types, counted with one `query_graph`, add up to 65,062.
-- ⚠️ **The raw-JSON `cli` argument is deprecated in 0.12.** Every `cli` call that
-  `scripts/index-ai.mjs` makes prints "passing raw JSON to 'cli <tool>' is deprecated and
-  will be removed in a future release" to stderr, which the script discards on success.
-  It works on 0.12.1. A later bump has to move `cli()` to flags or `--args-file` first.
+- **The raw-JSON `cli` argument is deprecated in 0.12.** Passing raw JSON positionally
+  prints "passing raw JSON to 'cli <tool>' is deprecated and will be removed in a future
+  release" to stderr. `scripts/index-ai.mjs` now passes each tool's JSON payload through
+  `--args-file` (with a temporary directory cleaned up after every call), so it no longer
+  sends deprecated raw JSON arguments or blocks future `PINNED_VERSION` bumps.
 - 0.12 replaces the graph UI on port 9749 with "CBM Lens" (loopback only). The daemon
   measured ~9 MB of memory and 0.7% CPU just after indexing, listening on
   `127.0.0.1:9749` only.
@@ -691,7 +692,17 @@ call, and our guards still decide every command. Its hooks that send Claude back
   project`, then delete its `enabledPlugins` entry (and, for the security plugin, the `env`
   switch and its test).
 
-## 5. Cloudflare — account-scoped, deliberately not in `.mcp.json`
+## 5. Cloudflare — the API server in `.mcp.json`, read-only by its sign-in
+
+**Since 2026-12-16** `.mcp.json` names `cloudflare` as Cloudflare's own API server,
+`https://mcp.cloudflare.com/mcp`. It replaced the Workers Bindings server
+(`bindings.mcp.cloudflare.com`, in `.mcp.json` since 2026-08-12), which Cloudflare
+lists as deprecated in favour of it (`cloudflare/mcp-server-cloudflare` README, read
+2026-12-16). It has four tools: `search` and `execute` run code against the whole
+Cloudflare API, plus `docs` and `whoami`. What `execute` may do is decided only by
+the permissions ticked at its OAuth sign-in, so the owner ticks **read permissions
+only** (analytics, zones, Workers): no DNS, no writes. The rest of this section is
+the reasoning from 2026-08-07, kept for its points on OAuth and headless runs.
 
 Claude Code sessions on the owner's account carry a **Cloudflare MCP connector**
 (D1 query, R2 list, Workers read, docs search — and `d1_database_delete`,

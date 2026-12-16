@@ -101,7 +101,7 @@ COPY tools/asset-pipeline ./
 COPY packages/shared/src/modelTextureSafety.ts packages/shared/src/media.ts /app/packages/shared/src/
 
 # --- Container service --------------------------------------------------------
-# Installs its own deps (aws4fetch) plus tsx, used to run the TypeScript server
+# Installs tsx and TypeScript, used to run the TypeScript server
 # and pipeline source directly.
 #
 # ⚠️ THIS WAS `npm install` WITH NO LOCKFILE UNTIL 2026-08-29 — six lines below the

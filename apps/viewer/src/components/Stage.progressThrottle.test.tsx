@@ -238,6 +238,18 @@ async function flushMicrotasks(turns = 6) {
   }
 }
 
+function makeGlbBytes(totalBytes: number): Uint8Array {
+  const bytes = new Uint8Array(totalBytes)
+  bytes[0] = 0x67
+  bytes[1] = 0x6c
+  bytes[2] = 0x54
+  bytes[3] = 0x46
+  const view = new DataView(bytes.buffer)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, totalBytes, true)
+  return bytes
+}
+
 beforeEach(() => {
   stageBodyRenders = 0
   workingBlockRenders = 0
@@ -314,10 +326,11 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     expect(placeholderImg?.style.filter).toBe('blur(12px)')
 
     // Feed 200 chunks at 5 ms intervals (1,000 ms total).
+    const firstChunk = makeGlbBytes(TOTAL_BYTES).slice(0, CHUNK_BYTES)
     for (let i = 0; i < CHUNKS; i++) {
       await act(async () => {
         currentFrameId = Math.floor(((i + 1) * INTERVAL_MS) / 16)
-        streamController?.enqueue(new Uint8Array(CHUNK_BYTES))
+        streamController?.enqueue(i === 0 ? firstChunk : new Uint8Array(CHUNK_BYTES))
         await flushMicrotasks(4)
         await vi.advanceTimersByTimeAsync(INTERVAL_MS)
       })
@@ -394,8 +407,9 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     })
 
     // Chunk 1 at 10 ms: 500 KB -> first-byte flush commits 0.5 MB.
+    const unknownTotalPayload = makeGlbBytes(524_288 + 1_048_576)
     await act(async () => {
-      streamController?.enqueue(new Uint8Array(524_288))
+      streamController?.enqueue(unknownTotalPayload.slice(0, 524_288))
       await flushMicrotasks(4)
       await vi.advanceTimersByTimeAsync(10)
     })
@@ -403,7 +417,7 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
 
     // Chunk 2 at +20 ms (inside 100 ms throttle window): +1.0 MB -> total 1.5 MB.
     await act(async () => {
-      streamController?.enqueue(new Uint8Array(1_048_576))
+      streamController?.enqueue(unknownTotalPayload.slice(524_288))
       await flushMicrotasks(4)
       await vi.advanceTimersByTimeAsync(20)
     })
@@ -487,9 +501,10 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     expect(host.querySelector('.stage__loading-detail')?.textContent).toContain('2')
 
     // Deliver retry byte 1 after only 5 ms (well inside the 100 ms throttle window).
+    const retryPayload = makeGlbBytes(100_000)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5)
-      secondController?.enqueue(new Uint8Array(10_000))
+      secondController?.enqueue(retryPayload.slice(0, 10_000))
       await flushMicrotasks(6)
     })
 
@@ -499,7 +514,7 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
 
     // Finish attempt 2 cleanly.
     await act(async () => {
-      secondController?.enqueue(new Uint8Array(90_000))
+      secondController?.enqueue(retryPayload.slice(10_000))
       secondController?.close()
       await flushMicrotasks(8)
     })
@@ -716,27 +731,25 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     })
 
     try {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () => ({
-          ok: true,
-          status: 200,
-          headers: {
-            get: (name: string) => {
-              const key = name.toLowerCase()
-              if (key === 'content-length') return '1000'
-              if (key === 'content-type') return 'model/gltf-binary'
-              return null
-            },
+      const fetchMock = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => {
+            const key = name.toLowerCase()
+            if (key === 'content-length') return '1000'
+            if (key === 'content-type') return 'model/gltf-binary'
+            return null
           },
-          body: new ReadableStream<Uint8Array>({
-            start(controller) {
-              controller.enqueue(new Uint8Array(1000))
-              controller.close()
-            },
-          }),
-        })),
-      )
+        },
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(makeGlbBytes(1000))
+            controller.close()
+          },
+        }),
+      }))
+      vi.stubGlobal('fetch', fetchMock)
 
       const onFallbackChange = vi.fn()
       await act(async () => {
@@ -792,6 +805,16 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
           reason: 'preparing-timeout',
         }),
       )
+
+      // Clicking TRY 3D AGAIN after decode timeout must evict cachedGlbRef and issue a second fetch.
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const retryBtn = host.querySelector<HTMLButtonElement>('.stage__retry')
+      expect(retryBtn).not.toBeNull()
+      await act(async () => {
+        retryBtn?.click()
+        await flushMicrotasks(10)
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(2)
     } finally {
       document.removeEventListener('run:diagnostic', onDiagnostic)
       if (originalVisibility) {
@@ -825,4 +848,45 @@ describe('Stage progress throttling and GarmentSeam rAF coalescing', () => {
     const retry = host.querySelector('.stage__retry') as HTMLButtonElement | null
     expect(retry?.textContent).toBe('TRY 3D AGAIN')
   })
+
+  it.each(['empty body', 'truncated body'])(
+    'retries %s 3 times and shows TRY 3D AGAIN for manual recovery',
+    async (kind) => {
+      const fetchMock = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: {
+          get: (name: string) => {
+            const key = name.toLowerCase()
+            if (key === 'content-type') return 'model/gltf-binary'
+            if (key === 'content-length' && kind === 'truncated body') return '1000'
+            return null
+          },
+        },
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            if (kind === 'truncated body') {
+              controller.enqueue(makeGlbBytes(32))
+            }
+            controller.close()
+          },
+        }),
+      }))
+      vi.stubGlobal('fetch', fetchMock)
+
+      await act(async () => {
+        root.render(<Stage data={makeData(1000)} selected={SELECTED} />)
+        await flushMicrotasks(10)
+      })
+      await act(async () => {
+        await vi.runAllTimersAsync()
+        await flushMicrotasks(10)
+      })
+
+      expect(fetchMock).toHaveBeenCalledTimes(3)
+      expect(host.querySelector('.stage__picture')).not.toBeNull()
+      const retry = host.querySelector('.stage__retry') as HTMLButtonElement | null
+      expect(retry?.textContent).toBe('TRY 3D AGAIN')
+    },
+  )
 })

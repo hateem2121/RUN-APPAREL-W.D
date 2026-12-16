@@ -4,6 +4,17 @@ import { downloadWithRetries, MAX_ATTEMPTS, STALL_MS } from './downloadWithRetri
 
 const stall = () => Promise.reject(new DownloadStalledError('u', 0, STALL_MS))
 const ok = () => Promise.resolve(new Blob(['x']))
+const makeGlbBytes = (totalBytes: number): Uint8Array => {
+  const bytes = new Uint8Array(totalBytes)
+  bytes[0] = 0x67
+  bytes[1] = 0x6c
+  bytes[2] = 0x54
+  bytes[3] = 0x46
+  const view = new DataView(bytes.buffer)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, totalBytes, true)
+  return bytes
+}
 
 describe('downloadWithRetries (issue #41)', () => {
   it('uses the approved limits: 12 s of silence, three tries in all', () => {
@@ -83,6 +94,7 @@ describe('downloadWithRetries (issue #41)', () => {
   it('emits the first chunk of a retry immediately even when progressIntervalMs is set', async () => {
     vi.useFakeTimers()
     try {
+      const payload = makeGlbBytes(128)
       const fetch = vi
         .fn()
         .mockResolvedValueOnce(
@@ -92,9 +104,9 @@ describe('downloadWithRetries (issue #41)', () => {
           new Response(
             new ReadableStream<Uint8Array>({
               start(controller) {
-                controller.enqueue(new Uint8Array(64))
+                controller.enqueue(payload.slice(0, 64))
                 setTimeout(() => {
-                  controller.enqueue(new Uint8Array(64))
+                  controller.enqueue(payload.slice(64))
                   controller.close()
                 }, 20)
               },
@@ -158,12 +170,12 @@ describe('temporary connection recovery', () => {
   })
   it('carries the real HTTP Retry-After header through the counted loader before retrying', async () => {
     vi.useFakeTimers()
-    const bytes = new Uint8Array([0x67, 0x6c, 0x54, 0x46])
+    const bytes = makeGlbBytes(16)
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(new Response('busy', { status: 429, headers: { 'Retry-After': '2' } }))
       .mockResolvedValueOnce(
-        new Response(bytes, { headers: { 'content-type': 'model/gltf-binary' } }),
+        new Response(bytes as BlobPart, { headers: { 'content-type': 'model/gltf-binary' } }),
       )
     vi.stubGlobal('fetch', fetch)
     // No injected fetcher: a dropped header in fetchWithProgress must fail this check.
@@ -200,5 +212,26 @@ describe('temporary connection recovery', () => {
     )
     expect(retryAfterMs('invalid')).toBeUndefined()
     expect(retryAfterMs('-1')).toBeUndefined()
+  })
+
+  it.each(['empty body', 'truncated body'])(
+    'retries ModelFetchError(%s) up to MAX_ATTEMPTS',
+    async (reason) => {
+      vi.useFakeTimers()
+      const fetcher = vi.fn().mockRejectedValue(new ModelFetchError(reason, reason))
+      const result = downloadWithRetries('u', { onProgress: () => {}, fetcher })
+      const rejection = expect(result).rejects.toThrow(reason)
+      await vi.runAllTimersAsync()
+      await rejection
+      expect(fetcher).toHaveBeenCalledTimes(MAX_ATTEMPTS)
+    },
+  )
+
+  it('does not retry ModelFetchError("invalid glb")', async () => {
+    const fetcher = vi.fn().mockRejectedValue(new ModelFetchError('bad glb', 'invalid glb'))
+    await expect(downloadWithRetries('u', { onProgress: () => {}, fetcher })).rejects.toThrow(
+      'bad glb',
+    )
+    expect(fetcher).toHaveBeenCalledTimes(1)
   })
 })

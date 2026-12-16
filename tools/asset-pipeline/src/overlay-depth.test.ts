@@ -277,4 +277,238 @@ describe('measureOverlays — geometry, not names', () => {
       [1, 0],
     ])
   })
+
+  it('measures multi-cell triangles accurately across grid cell boundaries', () => {
+    // Two 1 m × 1 m quads on a 256-cell grid (~3.9 mm cells) span 256 × 256 cells each,
+    // plus a second smaller patch offset in X/Z so rays cross multiple cell buckets.
+    const document = new Document()
+    document.createBuffer()
+    const root = document.createScene()
+    root.addChild(document.createNode('cloth').setMesh(quad(document, 0, 'cloth')))
+    root.addChild(document.createNode('print').setMesh(quad(document, 0.0001, 'print')))
+    // A non-indexed triangle spanning the full diagonal at y = 0.0002 (0.1 mm above print).
+    const pos = document
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 0.0002, 0, 1, 0.0002, 0, 0.5, 0.0002, 1]))
+    const norm = document
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]))
+    const topPrim = document
+      .createPrimitive()
+      .setAttribute('POSITION', pos)
+      .setAttribute('NORMAL', norm)
+      .setMaterial(document.createMaterial('top-print'))
+    root.addChild(
+      document
+        .createNode('top-print')
+        .setMesh(document.createMesh('top-print').addPrimitive(topPrim)),
+    )
+
+    const readings = measureOverlays(document)
+    const top = by(readings, 'top-print')
+    const mid = by(readings, 'print')
+    const bottom = by(readings, 'cloth')
+    expect(top?.verdict.overlay).toBe(true)
+    expect(top?.gapMm).toBeCloseTo(0.1, 2)
+    expect(top?.frontness).toBe(1)
+    expect(top?.alignment).toBeCloseTo(1, 5)
+    expect(top?.supportPrimitive).toBe('print')
+    expect(top?.supportMeshIndex).toBe(1)
+    expect(top?.supportPrimitiveIndex).toBe(0)
+    // Middle layer has cloth behind and top-print ahead: not front-most.
+    expect(mid?.frontness).toBeLessThan(1)
+    expect(bottom?.verdict.overlay).toBe(false)
+    expect(bottom?.frontness).toBe(0)
+  })
+
+  it('applies non-identity node transforms (translation, rotation, scale) to vertices and normals', () => {
+    const document = new Document()
+    document.createBuffer()
+    const root = document.createScene()
+    // Parent rotates +90° around X (so local +Y becomes world +Z), translates by [2, 3, 4],
+    // and scales uniformly by 2× — a 0.00005 local gap becomes 0.0001 m (0.1 mm) in world space.
+    const parent = document
+      .createNode('parent')
+      .setTranslation([2, 3, 4])
+      .setRotation([Math.SQRT1_2, 0, 0, Math.SQRT1_2])
+      .setScale([2, 2, 2])
+    parent.addChild(document.createNode('cloth').setMesh(quad(document, 0, 'cloth')))
+    parent.addChild(document.createNode('print').setMesh(quad(document, 0.00005, 'print')))
+    root.addChild(parent)
+
+    const readings = measureOverlays(document)
+    const print = by(readings, 'print')
+    const cloth = by(readings, 'cloth')
+    expect(print?.verdict.overlay).toBe(true)
+    expect(print?.gapMm).toBeCloseTo(0.1, 2)
+    expect(print?.frontness).toBe(1)
+    expect(print?.alignment).toBeCloseTo(1, 5)
+    expect(print?.supportPrimitive).toBe('cloth')
+    expect(cloth?.verdict.overlay).toBe(false)
+    expect(cloth?.frontness).toBe(0)
+  })
+
+  it('skips primitives without POSITION and preserves index slots for < 3 vertex primitives', () => {
+    const document = new Document()
+    document.createBuffer()
+    const root = document.createScene()
+
+    // 1. Primitive without POSITION: must skip without claiming a meta slot.
+    const noPosPrim = document.createPrimitive().setMaterial(document.createMaterial('no-pos'))
+    root.addChild(
+      document.createNode('no-pos').setMesh(document.createMesh('no-pos').addPrimitive(noPosPrim)),
+    )
+
+    // 2. Primitive with POSITION but only 2 vertices (< 3): claims index 0, emits no reading.
+    const twoVertsPos = document
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 0, 0, 1, 0, 0]))
+    const shortPrim = document
+      .createPrimitive()
+      .setAttribute('POSITION', twoVertsPos)
+      .setMaterial(document.createMaterial('two-verts'))
+    root.addChild(
+      document
+        .createNode('two-verts')
+        .setMesh(document.createMesh('two-verts').addPrimitive(shortPrim)),
+    )
+
+    // 3. Valid stacked pair: must get index 1 (cloth) and index 2 (print).
+    root.addChild(document.createNode('cloth').setMesh(quad(document, 0, 'cloth')))
+    root.addChild(document.createNode('print').setMesh(quad(document, 0.0001, 'print')))
+
+    const readings = measureOverlays(document)
+    expect(readings.map((r) => [r.index, r.materialName])).toEqual([
+      [1, 'cloth'],
+      [2, 'print'],
+    ])
+    const print = by(readings, 'print')
+    expect(print?.verdict.overlay).toBe(true)
+    expect(print?.supportPrimitive).toBe('cloth')
+    expect(print?.supportMeshIndex).toBe(2)
+    expect(print?.supportPrimitiveIndex).toBe(0)
+  })
+
+  it('handles zero-length normals and degenerate zero-extent geometry without NaN', () => {
+    const document = new Document()
+    document.createBuffer()
+    const root = document.createScene()
+
+    // Degenerate zero-area triangle at the origin with explicit zero-length normals.
+    const pos = document
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0]))
+    const zeroNorm = document
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0]))
+    const p1 = document
+      .createPrimitive()
+      .setAttribute('POSITION', pos)
+      .setAttribute('NORMAL', zeroNorm)
+      .setMaterial(document.createMaterial('zero-normal'))
+    const p2 = document
+      .createPrimitive()
+      .setAttribute('POSITION', pos)
+      .setMaterial(document.createMaterial('degenerate-no-normal'))
+    root.addChild(
+      document
+        .createNode('degenerate')
+        .setMesh(document.createMesh('degenerate').addPrimitive(p1).addPrimitive(p2)),
+    )
+
+    const readings = measureOverlays(document)
+    expect(readings).toHaveLength(2)
+    for (const r of readings) {
+      expect(r.verdict.overlay).toBe(false)
+      expect(r.layeredFraction).toBe(0)
+      expect(r.frontness).toBe(0)
+    }
+  })
+
+  it('detects overlays accurately on a 50,000-triangle, 10-primitive synthetic mesh', () => {
+    const document = new Document()
+    document.createBuffer()
+    const root = document.createScene()
+
+    const numPrimitives = 10
+    const pairs = numPrimitives / 2
+    // 50 quads × 50 quads × 2 tris = 5,000 tris per primitive × 10 primitives = 50,000 tris.
+    const cols = 50
+    const rows = 50
+    const vertsPerRow = cols + 1
+    const vertsCount = (rows + 1) * vertsPerRow
+
+    for (let p = 0; p < numPrimitives; p++) {
+      const isOverlay = p % 2 === 1
+      const pairIdx = Math.floor(p / 2)
+      const xStart = (pairIdx / pairs) * 0.9
+      const xSpan = (0.9 / pairs) * 0.95
+      const y = isOverlay ? 0.0001 : 0
+
+      const positions = new Float32Array(vertsCount * 3)
+      const normals = new Float32Array(vertsCount * 3)
+      let vi = 0
+      for (let r = 0; r <= rows; r++) {
+        const z = r / rows
+        for (let c = 0; c <= cols; c++) {
+          positions[vi] = xStart + (c / cols) * xSpan
+          positions[vi + 1] = y
+          positions[vi + 2] = z
+          normals[vi] = 0
+          normals[vi + 1] = 1
+          normals[vi + 2] = 0
+          vi += 3
+        }
+      }
+
+      const indices = new Uint32Array(rows * cols * 6)
+      let ii = 0
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i0 = r * vertsPerRow + c
+          const i1 = i0 + 1
+          const i2 = i0 + vertsPerRow + 1
+          const i3 = i0 + vertsPerRow
+          indices[ii++] = i0
+          indices[ii++] = i1
+          indices[ii++] = i2
+          indices[ii++] = i0
+          indices[ii++] = i2
+          indices[ii++] = i3
+        }
+      }
+
+      const name = isOverlay ? `print_${pairIdx}` : `cloth_${pairIdx}`
+      const prim = document
+        .createPrimitive()
+        .setAttribute('POSITION', document.createAccessor().setType('VEC3').setArray(positions))
+        .setAttribute('NORMAL', document.createAccessor().setType('VEC3').setArray(normals))
+        .setIndices(document.createAccessor().setType('SCALAR').setArray(indices))
+        .setMaterial(document.createMaterial(name))
+      root.addChild(document.createNode(name).setMesh(document.createMesh(name).addPrimitive(prim)))
+    }
+
+    const readings = measureOverlays(document)
+    expect(readings).toHaveLength(10)
+    expect(readings.map((r) => r.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+
+    const overlays = readings.filter((r) => r.verdict.overlay)
+    expect(overlays).toHaveLength(5)
+    for (let pairIdx = 0; pairIdx < pairs; pairIdx++) {
+      const print = by(readings, `print_${pairIdx}`)
+      const cloth = by(readings, `cloth_${pairIdx}`)
+      expect(print?.verdict.overlay).toBe(true)
+      expect(print?.frontness).toBe(1)
+      expect(print?.gapMm).toBeCloseTo(0.1, 2)
+      expect(print?.alignment).toBeCloseTo(1, 5)
+      expect(print?.supportPrimitive).toBe(`cloth_${pairIdx}`)
+      expect(cloth?.verdict.overlay).toBe(false)
+      expect(cloth?.frontness).toBe(0)
+    }
+  })
 })
