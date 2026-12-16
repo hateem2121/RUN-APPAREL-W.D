@@ -85,6 +85,9 @@ export default function HdImageDialog({
   // True only for a discrete jump (double-tap, a key), so a finger drag is never eased.
   const [animate, setAnimate] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const closeRef = useRef<HTMLButtonElement | null>(null)
 
   const box = fitInside(render?.width ?? 0, render?.height ?? 0, frame)
 
@@ -94,6 +97,8 @@ export default function HdImageDialog({
   useEffect(() => {
     setView(IDENTITY)
     setLoaded(false)
+    setFailed(false)
+    setAttempt(0)
   }, [renderUrl])
 
   useLayoutEffect(() => {
@@ -134,6 +139,7 @@ export default function HdImageDialog({
   viewRef.current = view
 
   const keepCopy = () => {
+    setFailed(false)
     setLoaded(true)
     const picture = renderRef.current
     if (!picture?.naturalWidth || !renderUrl || box.width <= 0) return
@@ -391,14 +397,22 @@ export default function HdImageDialog({
   // button that becomes `disabled` (e.g. Reset when pressed, or Zoom In / Pan at its edge)
   // drops browser focus to `document.body`, escaping the dialog's focus trap.
   const centre = { x: box.width / 2, y: box.height / 2 }
-  const zoomed = view.scale > 1
-  const atMaxZoom = view.scale >= MAX_SCALE
+  const zoomed = !failed && view.scale > 1
+  const atMaxZoom = failed || view.scale >= MAX_SCALE
   const minX = box.width - box.width * view.scale
   const minY = box.height - box.height * view.scale
   const canPanLeft = zoomed && view.x < -0.01
   const canPanRight = zoomed && view.x > minX + 0.01
   const canPanUp = zoomed && view.y < -0.01
   const canPanDown = zoomed && view.y > minY + 0.01
+
+  const retryPicture = () => {
+    // Move focus before unmounting the retry button so focus never drops to <body> outside the trap.
+    closeRef.current?.focus({ preventScroll: true })
+    setFailed(false)
+    setLoaded(false)
+    setAttempt((previous) => previous + 1)
+  }
 
   const zoomIn = () => {
     if (atMaxZoom) return
@@ -428,7 +442,11 @@ export default function HdImageDialog({
         <Dialog.Popup className="hd-image" finalFocus={returnFocusTo}>
           <div className="hd-image__bar">
             <Dialog.Title className="hd-image__title">{title}</Dialog.Title>
-            <Dialog.Close className="hd-image__close" aria-label={words().closeRender}>
+            <Dialog.Close
+              ref={closeRef}
+              className="hd-image__close"
+              aria-label={words().closeRender}
+            >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path
                   d="M3 3l10 10M13 3L3 13"
@@ -457,68 +475,127 @@ export default function HdImageDialog({
               if (event.target === event.currentTarget) onOpenChange(false)
             }}
           >
-            {box.width > 0 && (
-              // biome-ignore lint/a11y/noStaticElementInteractions: a pinch/pan surface; the keyboard route is the footer zoom/pan buttons and arrow keys
-              <div
-                ref={setLayerEl}
-                className="hd-image__viewport"
-                // The ring grows here, the cue that replaces its hidden `zoom-in` pointer once the
-                // dot and ring are drawn: a double-click zooms and a drag pans (polish F4).
-                data-cursor="pointer"
-                style={{ width: box.width, height: box.height }}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerCancel}
-                onDoubleClick={(event) => {
-                  if (lastPointerType.current !== 'mouse') return
-                  setAnimate(true)
-                  setView((v) => toggleZoomAt(v, local(event.clientX, event.clientY), box))
-                }}
-              >
-                <div
-                  className="hd-image__layer"
-                  data-animate={animate ? 'true' : undefined}
-                  style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
-                >
-                  {poster && (
-                    <img
-                      className="hd-image__poster"
-                      {...posterPicture(poster.url)}
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                    />
-                  )}
-                  <img
-                    ref={renderRef}
-                    className="hd-image__render"
-                    data-loaded={loaded ? 'true' : undefined}
-                    src={render.url}
-                    // The CMS types a render's alt in English: a Russian page says it from the word
-                    // table instead (29 Nov 2026); an English page keeps the typed one.
-                    alt={
-                      (!russian() && render.alt) ||
-                      words().studioRenderAlt(productName, selected.displayName)
-                    }
-                    width={render.width ?? undefined}
-                    height={render.height ?? undefined}
-                    decoding="async"
-                    draggable={false}
-                    onLoad={keepCopy}
-                  />
-                  {/* The colour change (keepCopy, above): a copy of what is already on screen. */}
-                  {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas has no tabindex and takes no focus (as the stage's dye canvas). */}
-                  <canvas ref={dyeRef} className="dye-layer hd-image__dye" aria-hidden="true" />
-                </div>
+            {failed ? (
+              <div className="stage__picture-recovery">
+                <p role="status">{words().pictureFailed}</p>
+                <button type="button" className="stage__retry" onClick={retryPicture}>
+                  {words().tryPictureAgain}
+                </button>
               </div>
+            ) : (
+              box.width > 0 && (
+                // biome-ignore lint/a11y/noStaticElementInteractions: a pinch/pan surface; the keyboard route is the footer zoom/pan buttons and arrow keys
+                <div
+                  ref={setLayerEl}
+                  className="hd-image__viewport"
+                  // The ring grows here, the cue that replaces its hidden `zoom-in` pointer once the
+                  // dot and ring are drawn: a double-click zooms and a drag pans (polish F4).
+                  data-cursor="pointer"
+                  style={{ width: box.width, height: box.height }}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerCancel}
+                  onDoubleClick={(event) => {
+                    if (lastPointerType.current !== 'mouse') return
+                    setAnimate(true)
+                    setView((v) => toggleZoomAt(v, local(event.clientX, event.clientY), box))
+                  }}
+                >
+                  <div
+                    className="hd-image__layer"
+                    data-animate={animate ? 'true' : undefined}
+                    style={{
+                      transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+                    }}
+                  >
+                    {poster && (
+                      <img
+                        className="hd-image__poster"
+                        {...posterPicture(poster.url)}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                      />
+                    )}
+                    <img
+                      key={`${render.url}:${attempt}`}
+                      ref={renderRef}
+                      className="hd-image__render"
+                      data-loaded={loaded ? 'true' : undefined}
+                      src={render.url}
+                      // The CMS types a render's alt in English: a Russian page says it from the word
+                      // table instead (29 Nov 2026); an English page keeps the typed one.
+                      alt={
+                        (!russian() && render.alt) ||
+                        words().studioRenderAlt(productName, selected.displayName)
+                      }
+                      width={render.width ?? undefined}
+                      height={render.height ?? undefined}
+                      decoding="async"
+                      draggable={false}
+                      onLoad={keepCopy}
+                      onError={() => {
+                        setLoaded(false)
+                        setFailed(true)
+                        setView(IDENTITY)
+                      }}
+                    />
+                    {/* The colour change (keepCopy, above): a copy of what is already on screen. */}
+                    {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas has no tabindex and takes no focus (as the stage's dye canvas). */}
+                    <canvas ref={dyeRef} className="dye-layer hd-image__dye" aria-hidden="true" />
+                  </div>
+                </div>
+              )
             )}
             <p className="hd-image__status" role="status">
-              {loaded ? '' : words().loadingHd}
+              {loaded || failed ? '' : words().loadingHd}
             </p>
           </div>
 
           <div className="hd-image__footer">
+            {canStep && previous && next && (
+              <div className="hd-image__steps">
+                <button
+                  type="button"
+                  className="hd-image__step"
+                  data-step="-1"
+                  aria-label={words().previousColour(previous.displayName)}
+                  onClick={() => step(-1)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+                <span className="hd-image__count" aria-hidden="true">
+                  {`${index + 1} / ${withRenders.length}`}
+                </span>
+                <button
+                  type="button"
+                  className="hd-image__step"
+                  data-step="1"
+                  aria-label={words().nextColour(next.displayName)}
+                  onClick={() => step(1)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+              </div>
+            )}
+
             <div className="hd-image__controls" role="group" aria-label={words().zoomPanControls}>
               <div className="hd-image__control-group">
                 <button
@@ -669,48 +746,6 @@ export default function HdImageDialog({
                 </button>
               </div>
             </div>
-
-            {canStep && previous && next && (
-              <div className="hd-image__steps">
-                <button
-                  type="button"
-                  className="hd-image__step"
-                  data-step="-1"
-                  aria-label={words().previousColour(previous.displayName)}
-                  onClick={() => step(-1)}
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="16"
-                    height="16"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
-                </button>
-                <span className="hd-image__count" aria-hidden="true">
-                  {`${index + 1} / ${withRenders.length}`}
-                </span>
-                <button
-                  type="button"
-                  className="hd-image__step"
-                  data-step="1"
-                  aria-label={words().nextColour(next.displayName)}
-                  onClick={() => step(1)}
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="16"
-                    height="16"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
-                </button>
-              </div>
-            )}
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

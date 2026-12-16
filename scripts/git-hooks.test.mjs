@@ -1,0 +1,310 @@
+/**
+ * Automated tests for `.githooks/` and `scripts/git-hooks/` in temporary Git repos.
+ * Run with: `node --test scripts/git-hooks.test.mjs` (picked up by CI's `scripts/*.test.mjs` step).
+ */
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { installHooks } from './git-hooks/install.mjs'
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const HOOKS_DIR = join(REPO_ROOT, '.githooks')
+const BIOME_BIN = join(REPO_ROOT, 'node_modules/.bin/biome')
+
+function runGit(dir, args, { env = process.env } = {}) {
+  return spawnSync('git', ['-C', dir, ...args], {
+    encoding: 'utf8',
+    env,
+  })
+}
+
+function makeTempRepo({ branch = 'feature', withBiome = false, withDocCitations = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'git-hooks-test-'))
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { stdio: 'ignore' })
+
+  git('init', '-q', '-b', 'main')
+  git('config', 'user.email', 'test@example.com')
+  git('config', 'user.name', 'Test User')
+  git('commit', '-q', '--allow-empty', '-m', 'Initial commit')
+
+  if (branch !== 'main') {
+    git('switch', '-q', '-c', branch)
+  }
+
+  if (withBiome && existsSync(BIOME_BIN)) {
+    symlinkSync(join(REPO_ROOT, 'node_modules'), join(dir, 'node_modules'))
+    copyFileSync(join(REPO_ROOT, 'biome.jsonc'), join(dir, 'biome.jsonc'))
+  }
+
+  if (withDocCitations) {
+    mkdirSync(join(dir, 'scripts'), { recursive: true })
+    copyFileSync(
+      join(REPO_ROOT, 'scripts/doc-citations.mjs'),
+      join(dir, 'scripts/doc-citations.mjs'),
+    )
+  }
+
+  git('config', 'core.hooksPath', HOOKS_DIR)
+  return dir
+}
+
+function writeAndStage(dir, relPath, content) {
+  const fullPath = join(dir, relPath)
+  mkdirSync(dirname(fullPath), { recursive: true })
+  writeFileSync(fullPath, content, 'utf8')
+  execFileSync('git', ['-C', dir, 'add', relPath], { stdio: 'ignore' })
+}
+
+describe('scripts/git-hooks/install.mjs', () => {
+  it('sets core.hooksPath to .githooks in a local Git checkout', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'git-hooks-install-'))
+    try {
+      execFileSync('git', ['-C', dir, 'init', '-q', '-b', 'main'], { stdio: 'ignore' })
+      const result = installHooks({ cwd: dir, env: {} })
+      assert.equal(result.configured, true)
+      const hooksPath = execFileSync(
+        'git',
+        ['-C', dir, 'config', '--local', '--get', 'core.hooksPath'],
+        {
+          encoding: 'utf8',
+        },
+      ).trim()
+      assert.equal(hooksPath, '.githooks')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('skips cleanly when CI is set', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'git-hooks-install-ci-'))
+    try {
+      execFileSync('git', ['-C', dir, 'init', '-q', '-b', 'main'], { stdio: 'ignore' })
+      const result = installHooks({ cwd: dir, env: { CI: 'true' } })
+      assert.equal(result.configured, false)
+      const check = runGit(dir, ['config', '--local', '--get', 'core.hooksPath'])
+      assert.notEqual(check.status, 0)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('skips cleanly when .git is absent', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'git-hooks-install-nogit-'))
+    try {
+      const result = installHooks({ cwd: dir, env: {} })
+      assert.equal(result.configured, false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('.githooks/pre-commit — branch safety', () => {
+  it('blocks commits on main and prints branch-creation instructions', () => {
+    const dir = makeTempRepo({ branch: 'main' })
+    try {
+      writeAndStage(dir, 'note.txt', 'hello\n')
+      const res = runGit(dir, ['commit', '-m', 'Should be blocked'])
+      assert.equal(res.status, 1)
+      assert.match(res.stderr, /git switch -c <short-name>/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('allows commits on a feature branch', () => {
+    const dir = makeTempRepo({ branch: 'feature' })
+    try {
+      writeAndStage(dir, 'note.txt', 'hello\n')
+      const res = runGit(dir, ['commit', '-m', 'Allowed on feature branch'])
+      assert.equal(res.status, 0, res.stderr)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('.githooks/pre-push — branch safety', () => {
+  it('blocks pushes targeting main and allows pushes targeting a feature branch', () => {
+    const remote = mkdtempSync(join(tmpdir(), 'git-hooks-remote-'))
+    const dir = makeTempRepo({ branch: 'feature' })
+    try {
+      execFileSync('git', ['init', '-q', '--bare', remote], { stdio: 'ignore' })
+      execFileSync('git', ['-C', dir, 'remote', 'add', 'origin', remote], { stdio: 'ignore' })
+
+      writeAndStage(dir, 'note.txt', 'feature change\n')
+      assert.equal(runGit(dir, ['commit', '-m', 'Feature change']).status, 0)
+
+      // Pushing a feature branch to origin/main must fail in pre-push.
+      const blockedToMain = runGit(dir, ['push', 'origin', 'HEAD:main'])
+      assert.equal(blockedToMain.status, 1)
+      assert.match(blockedToMain.stderr, /git switch -c <short-name>/)
+
+      // Pushing a feature branch to origin/feature must succeed.
+      const allowedFeature = runGit(dir, ['push', 'origin', 'feature'])
+      assert.equal(allowedFeature.status, 0, allowedFeature.stderr)
+
+      // Pushing main directly from main must fail in pre-push.
+      execFileSync('git', ['-C', dir, 'switch', '-q', 'main'], { stdio: 'ignore' })
+      const blockedMain = runGit(dir, ['push', 'origin', 'main'])
+      assert.equal(blockedMain.status, 1)
+      assert.match(blockedMain.stderr, /git switch -c <short-name>/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+      rmSync(remote, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('.githooks/pre-commit — coverage floors', () => {
+  it('blocks lowered or removed thresholds in vitest.config.ts and allows raising them', () => {
+    const dir = makeTempRepo({ branch: 'feature' })
+    try {
+      // Brand-new vitest.config.ts is allowed.
+      writeAndStage(
+        dir,
+        'vitest.config.ts',
+        'export default {\n  test: {\n    coverage: {\n      thresholds: { lines: 80, branches: 70 },\n    },\n  },\n}\n',
+      )
+      assert.equal(runGit(dir, ['commit', '-m', 'Add vitest config']).status, 0)
+
+      // Lowering a threshold is blocked.
+      writeAndStage(
+        dir,
+        'vitest.config.ts',
+        'export default {\n  test: {\n    coverage: {\n      thresholds: { lines: 75, branches: 70 },\n    },\n  },\n}\n',
+      )
+      const lowered = runGit(dir, ['commit', '-m', 'Lower floor'])
+      assert.equal(lowered.status, 1)
+      assert.match(lowered.stderr, /80 → 75/)
+
+      // Removing a threshold is blocked.
+      writeAndStage(
+        dir,
+        'vitest.config.ts',
+        'export default {\n  test: {\n    coverage: {\n      thresholds: { lines: 80 },\n    },\n  },\n}\n',
+      )
+      const removed = runGit(dir, ['commit', '-m', 'Remove floor'])
+      assert.equal(removed.status, 1)
+      assert.match(removed.stderr, /70 → removed/)
+
+      // Raising a threshold is allowed.
+      writeAndStage(
+        dir,
+        'vitest.config.ts',
+        'export default {\n  test: {\n    coverage: {\n      thresholds: { lines: 85, branches: 75 },\n    },\n  },\n}\n',
+      )
+      const raised = runGit(dir, ['commit', '-m', 'Raise floor'])
+      assert.equal(raised.status, 0, raised.stderr)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('blocks lowered REPO_LINE_FLOOR in scripts/check-coverage.mjs and allows raising it', () => {
+    const dir = makeTempRepo({ branch: 'feature' })
+    try {
+      writeAndStage(dir, 'scripts/check-coverage.mjs', 'const REPO_LINE_FLOOR = 72\n')
+      assert.equal(runGit(dir, ['commit', '-m', 'Add coverage script']).status, 0)
+
+      writeAndStage(dir, 'scripts/check-coverage.mjs', 'const REPO_LINE_FLOOR = 65\n')
+      const lowered = runGit(dir, ['commit', '-m', 'Lower repo floor'])
+      assert.equal(lowered.status, 1)
+      assert.match(lowered.stderr, /REPO_LINE_FLOOR 72 → 65/)
+
+      writeAndStage(dir, 'scripts/check-coverage.mjs', 'const REPO_LINE_FLOOR = 74\n')
+      const raised = runGit(dir, ['commit', '-m', 'Raise repo floor'])
+      assert.equal(raised.status, 0, raised.stderr)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('.githooks/pre-commit — Biome formatting and lint', () => {
+  it('blocks unformatted TypeScript and JSON files, allows formatted files, and skips admin/importMap.js', (t) => {
+    if (!existsSync(BIOME_BIN)) {
+      t.skip('node_modules/.bin/biome not installed')
+      return
+    }
+    const dir = makeTempRepo({ branch: 'feature', withBiome: true })
+    try {
+      // Unformatted TypeScript file must fail and name the file + lint:fix command.
+      writeAndStage(dir, 'sample.ts', 'export const x=1;\n')
+      const badTs = runGit(dir, ['commit', '-m', 'Unformatted TS'])
+      assert.equal(badTs.status, 1)
+      assert.match(`${badTs.stdout}${badTs.stderr}`, /sample\.ts/)
+      assert.match(badTs.stderr, /npx --yes pnpm@12\.15\.0 lint:fix/)
+
+      // Formatted TypeScript file must succeed.
+      writeAndStage(dir, 'sample.ts', 'export const x = 1\n')
+      const goodTs = runGit(dir, ['commit', '-m', 'Formatted TS'])
+      assert.equal(goodTs.status, 0, `${goodTs.stdout}${goodTs.stderr}`)
+
+      // Unformatted JSON file must fail.
+      writeAndStage(dir, 'data.json', '{"a":1,"b":2}\n')
+      const badJson = runGit(dir, ['commit', '-m', 'Unformatted JSON'])
+      assert.equal(badJson.status, 1)
+      assert.match(`${badJson.stdout}${badJson.stderr}`, /data\.json/)
+
+      // Clean up data.json before testing importMap.js.
+      writeAndStage(dir, 'data.json', '{\n  "a": 1,\n  "b": 2\n}\n')
+      assert.equal(runGit(dir, ['commit', '-m', 'Formatted JSON']).status, 0)
+
+      // Generated admin/importMap.js must NOT fail the Biome check even if unformatted.
+      writeAndStage(
+        dir,
+        'apps/cms/src/app/(payload)/admin/importMap.js',
+        'export const importMap={};\n',
+      )
+      const importMap = runGit(dir, ['commit', '-m', 'Generated importMap'])
+      assert.equal(importMap.status, 0, `${importMap.stdout}${importMap.stderr}`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('warns and skips Biome cleanly when node_modules/.bin/biome is absent', () => {
+    const dir = makeTempRepo({ branch: 'feature', withBiome: false })
+    try {
+      writeAndStage(dir, 'sample.ts', 'export const x=1;\n')
+      const res = runGit(dir, ['commit', '-m', 'Commit without biome binary'])
+      assert.equal(res.status, 0, res.stderr)
+      assert.match(res.stderr, /node_modules\/\.bin\/biome not found/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('.githooks/pre-commit — documentation citations', () => {
+  it('blocks staged Markdown with a broken citation and allows valid citations', () => {
+    const dir = makeTempRepo({ branch: 'feature', withDocCitations: true })
+    try {
+      // Broken citation under a checked anchor (`scripts/`).
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/does-not-exist.mjs`.\n')
+      const broken = runGit(dir, ['commit', '-m', 'Broken doc citation'])
+      assert.equal(broken.status, 1)
+      assert.match(`${broken.stdout}${broken.stderr}`, /scripts\/does-not-exist\.mjs/)
+
+      // Valid citation resolves cleanly.
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/doc-citations.mjs`.\n')
+      const valid = runGit(dir, ['commit', '-m', 'Valid doc citation'])
+      assert.equal(valid.status, 0, `${valid.stdout}${valid.stderr}`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

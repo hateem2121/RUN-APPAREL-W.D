@@ -106,6 +106,28 @@ export const MEDIA_REFERENCE_PATHS = [
 ] as const
 
 /**
+ * The website's own content collections: Journal posts, case studies and authors.
+ * Must stay in step with `CONTENT_REFERENCES` in `scripts/find-orphan-media.mjs`;
+ * `apps/cms/src/collections/mediaReferences.test.ts` asserts parity.
+ */
+export const MEDIA_CONTENT_REFERENCES = {
+  'journal-posts': ['heroImage', 'shareImage'],
+  'case-studies': ['images', 'shareImage'],
+  authors: ['photo'],
+} as const
+
+/** Rich-text fields whose upload nodes can point at Media; matches `CONTENT_RICH_TEXT`. */
+export const MEDIA_CONTENT_RICH_TEXT = {
+  'journal-posts': ['body'],
+} as const
+
+/** `hasMany: true` upload fields on content collections, queried with `in` rather than `equals`. */
+const HAS_MANY_CONTENT_FIELDS = new Set(['case-studies.images'])
+
+/** Safety cap on rich-text pagination so an unbounded collection fails safe instead of hanging. */
+const MAX_RICH_TEXT_PAGES = 20
+
+/**
  * The GLOBALS that point at a Media document (2026-10-24). `site-settings.logo` is the browser-tab
  * icon; until this list existed neither this check nor `scripts/find-orphan-media.mjs` knew
  * globals, so a logo that no product used looked unreferenced. A global is one document, read at
@@ -115,6 +137,32 @@ export const MEDIA_REFERENCE_PATHS = [
 export const MEDIA_GLOBAL_REFERENCES = {
   'site-settings': ['logo'],
 } as const
+
+function matchesMediaId(value: unknown, mediaId: number | string): boolean {
+  const id = value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
+  return id != null && String(id) === String(mediaId)
+}
+
+function hasRichTextMediaReference(node: unknown, mediaId: number | string): boolean {
+  if (!node || typeof node !== 'object') return false
+  const record = node as Record<string, unknown>
+  if (
+    record.type === 'upload' &&
+    record.relationTo === 'media' &&
+    matchesMediaId(record.value, mediaId)
+  ) {
+    return true
+  }
+  if ('root' in record && hasRichTextMediaReference(record.root, mediaId)) {
+    return true
+  }
+  if (Array.isArray(record.children)) {
+    for (const child of record.children) {
+      if (hasRichTextMediaReference(child, mediaId)) return true
+    }
+  }
+  return false
+}
 
 /**
  * Does a global point at this Media id? `'unknown'` on any doubt (HTTP error, a body that is not
@@ -132,10 +180,7 @@ async function globalReferences(
       const doc = (await res.json()) as Record<string, unknown> | null
       if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) return 'unknown'
       for (const path of paths) {
-        const value = doc[path]
-        const id =
-          value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
-        if (id != null && String(id) === String(mediaId)) return true
+        if (matchesMediaId(doc[path], mediaId)) return true
       }
     } catch {
       return 'unknown'
@@ -157,12 +202,76 @@ async function countOrUnknown(env: CmsEnv, path: string): Promise<number | 'unkn
 }
 
 /**
+ * Does any website content collection (`journal-posts`, `case-studies`, `authors`) point at
+ * this Media id via a direct upload field? Fails safe (`'unknown'`) on any error.
+ */
+async function contentFieldReferences(
+  env: CmsEnv,
+  mediaId: number | string,
+): Promise<boolean | 'unknown'> {
+  const counts = await Promise.all(
+    Object.entries(MEDIA_CONTENT_REFERENCES).map(([collection, paths]) => {
+      const params = new URLSearchParams({ limit: '1', depth: '0' })
+      paths.forEach((path, index) => {
+        const operator = HAS_MANY_CONTENT_FIELDS.has(`${collection}.${path}`) ? 'in' : 'equals'
+        params.set(`where[or][${index}][${path}][${operator}]`, String(mediaId))
+      })
+      return countOrUnknown(env, `/api/${collection}?${params.toString()}`)
+    }),
+  )
+  if (counts.some((count) => count === 'unknown')) return 'unknown'
+  return counts.some((count) => typeof count === 'number' && count > 0)
+}
+
+/**
+ * Does any rich-text field (e.g. `journal-posts.body`) embed this Media id in a Lexical upload
+ * node? Paginates up to `MAX_RICH_TEXT_PAGES` and fails safe (`'unknown'`) on any error,
+ * unexpected payload shape, or unexamined remaining pages.
+ */
+async function contentRichTextReferences(
+  env: CmsEnv,
+  mediaId: number | string,
+): Promise<boolean | 'unknown'> {
+  for (const [collection, fields] of Object.entries(MEDIA_CONTENT_RICH_TEXT)) {
+    for (let page = 1; page <= MAX_RICH_TEXT_PAGES; page++) {
+      try {
+        const res = await cmsFetch(env, `/api/${collection}?limit=100&depth=0&page=${page}`, {
+          method: 'GET',
+        })
+        if (!res.ok) return 'unknown'
+        const json = (await res.json()) as {
+          docs?: unknown
+          totalDocs?: unknown
+          hasNextPage?: unknown
+        } | null
+        if (json === null || typeof json !== 'object' || Array.isArray(json)) return 'unknown'
+        if (json.totalDocs === 0 && json.docs === undefined) break
+        if (!Array.isArray(json.docs)) return 'unknown'
+        for (const doc of json.docs) {
+          if (doc === null || typeof doc !== 'object') return 'unknown'
+          const record = doc as Record<string, unknown>
+          for (const field of fields) {
+            if (hasRichTextMediaReference(record[field], mediaId)) return true
+          }
+        }
+        if (!json.hasNextPage) break
+        if (page === MAX_RICH_TEXT_PAGES) return 'unknown'
+      } catch {
+        return 'unknown'
+      }
+    }
+  }
+  return false
+}
+
+/**
  * Is this Media doc used by anything?
  *
- * Checks products, other raw uploads AND the globals (the site logo) — the same places
- * scripts/find-orphan-media.mjs walks. One definition of "orphan" that deletes
- * and another that only reports would mean the automated path could remove
- * something the manual audit calls live.
+ * Checks products, other raw uploads, the globals (the site logo), AND the website content
+ * collections (`journal-posts`, `case-studies`, `authors`, including `journal-posts.body`
+ * rich-text upload nodes) — the same places scripts/find-orphan-media.mjs walks. One definition
+ * of "orphan" that deletes and another that only reports would mean the automated path could
+ * remove something the manual audit calls live.
  *
  * Fails SAFE: any error, any unexpected shape, and the answer is "yes, it is
  * referenced". Being wrong in that direction leaves a stale file in a bucket.
@@ -185,12 +294,22 @@ export async function isMediaReferenced(
     uploadParams.set('where[and][1][id][not_equals]', String(exceptRawUploadId))
   }
 
-  const [products, uploads, globals] = await Promise.all([
+  const [products, uploads, globals, contentFields, contentRichText] = await Promise.all([
     countOrUnknown(env, `/api/products?${productParams.toString()}`),
     countOrUnknown(env, `/api/raw-uploads?${uploadParams.toString()}`),
     globalReferences(env, mediaId),
+    contentFieldReferences(env, mediaId),
+    contentRichTextReferences(env, mediaId),
   ])
 
-  if (products === 'unknown' || uploads === 'unknown' || globals === 'unknown') return true
-  return products > 0 || uploads > 0 || globals
+  if (
+    products === 'unknown' ||
+    uploads === 'unknown' ||
+    globals === 'unknown' ||
+    contentFields === 'unknown' ||
+    contentRichText === 'unknown'
+  ) {
+    return true
+  }
+  return products > 0 || uploads > 0 || globals || contentFields || contentRichText
 }

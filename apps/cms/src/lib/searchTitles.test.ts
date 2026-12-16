@@ -245,11 +245,33 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
       expect(guide?.metaTitle, `${path} missing metaTitle`).toBeTruthy()
       expect(guide?.metaTitle?.length, path).toBeLessThanOrEqual(RU_MAX_RAW)
     }
+    const guideMetadataUsesMetaTitle = (helperSource: string) => {
+      const block = helperSource.match(/export function guideMetadata\([\s\S]*?\n\}/)?.[0] ?? ''
+      return /title:\s*metaTitleOf\(/.test(block)
+    }
+    const routeUsesGuideMetadata = (routeSource: string) =>
+      /export const metadata\b[^\n]*=\s*guideMetadata\(/.test(routeSource)
+
+    const routeMetadataSource = readFileSync(join(__dirname, 'routeMetadata.ts'), 'utf8')
+    expect(guideMetadataUsesMetaTitle(routeMetadataSource)).toBe(true)
+    // NEGATIVE CONTROL: reverting guideMetadata() to raw `guide.title` fails.
+    expect(
+      guideMetadataUsesMetaTitle(
+        routeMetadataSource.replace('title: metaTitleOf(guide)', 'title: guide.title'),
+      ),
+    ).toBe(false)
+
     for (const guide of ALL_RU_GUIDES.filter((entry) => entry.metaTitle)) {
       const slug = guide.path.replace('/guides/', '')
       const source = readFileSync(join(RU_APP, 'guides', slug, 'page.tsx'), 'utf8')
-      expect(source, `ru/guides/${slug}/page.tsx`).toMatch(/title:\s*metaTitleOf\(/)
+      expect(routeUsesGuideMetadata(source), `ru/guides/${slug}/page.tsx`).toBe(true)
     }
+    // NEGATIVE CONTROL: a Russian guide page inlining raw `.title` instead of guideMetadata() fails.
+    expect(
+      routeUsesGuideMetadata(
+        "export const metadata: Metadata = buildMetadata({ title: guideAt(PATH).title, description: '', path: PATH, locale: 'ru' })",
+      ),
+    ).toBe(false)
   })
 
   it('includes Russian B2B procurement terms and <= 160-char descriptions on /ru home and all 7 buyer pages', () => {

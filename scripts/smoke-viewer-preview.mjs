@@ -277,12 +277,19 @@ async function runChecks() {
     fail(`neither og:title nor og:description names the product code ${expectCode}: "${onCard}".`)
   }
 
-  // 3. The canonical URL is per-colourway and points back here. A static value would
-  //    tell crawlers every colourway is the same page.
+  // 3. og:url names the requested colourway, while <link rel="canonical"> consolidates
+  //    every colourway onto the garment's default colourway. hreflang is emitted only on
+  //    the default colourway so no non-canonical URL enters the hreflang graph.
+  const liveProduct = LIVE_PRODUCTS.find((p) => p.slug === PRODUCT)
+  const defaultColour = liveProduct?.colourway ?? COLOUR
+  const expectedCanonical = `${BASE}/${PRODUCT}/${defaultColour}`
+  const isDefaultColour = COLOUR === defaultColour
   const ogUrl = meta(html, 'og:url')
   const canonical = html.match(/<link\s+rel="canonical"\s+href="([^"]*)"/i)?.[1] ?? null
   if (ogUrl !== url) fail(`og:url is ${ogUrl}, expected ${url}.`)
-  if (canonical !== url) fail(`canonical is ${canonical}, expected ${url}.`)
+  if (canonical !== expectedCanonical) {
+    fail(`canonical is ${canonical}, expected ${expectedCanonical}.`)
+  }
   //    …and it is the ONLY one (FI-02). Counted with comments removed, as a crawler parses
   //    it: index.html's own comment names `<link rel="canonical">` in prose, which is what
   //    an audit once counted as a second, empty tag.
@@ -291,6 +298,19 @@ async function runChecks() {
     fail(
       `the page carries ${canonicals.length} canonical tags (${JSON.stringify(canonicals)}), expected exactly 1.`,
     )
+  }
+  const hreflangs = [
+    ...html.matchAll(/<link\s+rel="alternate"\s+hreflang="([^"]+)"\s+href="([^"]*)"/gi),
+  ]
+  if (isDefaultColour && BASE.includes('/products')) {
+    const langs = new Set(hreflangs.map((match) => match[1]))
+    for (const required of ['en', 'ru', 'x-default']) {
+      if (!langs.has(required)) {
+        fail(`default colourway ${url} is missing hreflang="${required}".`)
+      }
+    }
+  } else if (!isDefaultColour && hreflangs.length > 0) {
+    fail(`non-default colourway ${url} emitted ${hreflangs.length} hreflang tag(s); expected 0.`)
   }
 
   // 3b. The body a robot reads (2026-09-30). Until that day the rewritten page had a
@@ -745,6 +765,53 @@ async function runChecks() {
         fail(
           `${target} answered 404 to a crawler with vary: ${res.headers.vary ?? '(none)'} — ` +
             'expected User-Agent, because a person gets 200 at the same address.',
+        )
+      }
+    }
+  }
+
+  // 11. Non-default colourway canonical consolidation: keep HTTP 200 and per-colourway
+  //     og:url while pointing <link rel="canonical"> at the default colourway, omitting
+  //     hreflang, and omitting sibling colourway <a href> links in the crawler body.
+  if (SITE_WIDE_CHECKS) {
+    const nonDefaultColour = DEFAULT_PRODUCT.colourways.find(
+      (slug) => slug !== DEFAULT_PRODUCT.colourway,
+    )
+    if (nonDefaultColour) {
+      const nonDefaultUrl = `${BASE}/${PRODUCT}/${nonDefaultColour}`
+      const { res: ndRes, html: ndHtml } = await get(nonDefaultUrl, CRAWLER_UA)
+      if (!ndRes.ok) {
+        fail(`non-default colourway ${nonDefaultUrl} responded ${ndRes.status} to a crawler.`)
+      } else {
+        const ndOgUrl = meta(ndHtml, 'og:url')
+        const ndCanonical = ndHtml.match(/<link\s+rel="canonical"\s+href="([^"]*)"/i)?.[1] ?? null
+        const ndCanonicals = canonicalHrefs(ndHtml)
+        const ndHreflangs = [
+          ...ndHtml.matchAll(/<link\s+rel="alternate"\s+hreflang="([^"]+)"\s+href="([^"]*)"/gi),
+        ]
+        if (ndOgUrl !== nonDefaultUrl) {
+          fail(`non-default og:url is ${ndOgUrl}, expected ${nonDefaultUrl}.`)
+        }
+        if (ndCanonical !== expectedCanonical) {
+          fail(`non-default canonical is ${ndCanonical}, expected ${expectedCanonical}.`)
+        }
+        if (ndCanonicals.length !== 1) {
+          fail(
+            `non-default ${nonDefaultUrl} carries ${ndCanonicals.length} canonical tags, expected 1.`,
+          )
+        }
+        if (ndHreflangs.length > 0) {
+          fail(
+            `non-default ${nonDefaultUrl} emitted ${ndHreflangs.length} hreflang tag(s); expected 0.`,
+          )
+        }
+        if (ndHtml.includes(`href="${nonDefaultUrl}"`)) {
+          fail(
+            `non-default ${nonDefaultUrl} still links to sibling colourway URLs in crawler HTML.`,
+          )
+        }
+        console.log(
+          `   non-default consolidation: ${nonDefaultUrl} → canonical ${ndCanonical} (0 hreflang)`,
         )
       }
     }
