@@ -479,7 +479,7 @@ export function Stage({
    * Downloaded GLB blob retained for the active `glbUrl` so WebGL context recovery
    * (`webglcontextrestored` or manual TRY 3D AGAIN) reuses the already-fetched bytes via a fresh
    * object URL instead of re-downloading 2–10 MB over the network. Cleared when `glbUrl` changes,
-   * on unmount, or on a non-context-loss load error.
+   * on unmount, on decode timeout, on non-context-loss retries, or on a non-context-loss load error.
    */
   const cachedGlbRef = useRef<{ url: string; blob: Blob } | null>(null)
   useEffect(
@@ -1373,6 +1373,8 @@ export function Stage({
             reason:
               error instanceof TypeError ||
               failureReason === 'html page' ||
+              failureReason === 'empty body' ||
+              failureReason === 'truncated body' ||
               /^http (408|429|500|502|503|504)$/.test(failureReason)
                 ? 'connection-failed'
                 : 'load-failed',
@@ -1422,6 +1424,7 @@ export function Stage({
       timer = setTimeout(() => {
         timer = undefined
         armedAt = null
+        cachedGlbRef.current = null
         resetModelLoadState()
         diagnostic('model-decode-timeout', {
           product: product.productCode,
@@ -2343,6 +2346,9 @@ export function Stage({
                 onClick={() => {
                   stopRestoreWatchRef.current?.()
                   stopRestoreWatchRef.current = null
+                  if (!contextLost) {
+                    cachedGlbRef.current = null
+                  }
                   resetModelLoadState()
                   dispatchPhase({ type: 'retry' })
                   const canvas = canvasRef.current
