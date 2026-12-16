@@ -7,7 +7,9 @@ import { scriptsHaveRun } from './pageReady'
  * photo (`StageFilm.tsx`), under the /products film's rules (`productsFilm.spec.ts`):
  *   - with scripting off the stage is complete: the film's still, with the photo's alt text, no film;
  *   - an ordinary visit plays it, muted, once the stage is on screen;
- *   - it never starts under reduced motion or under automation.
+ *   - it stops the moment reduced motion is switched on;
+ *   - it pauses when scrolled away and plays again on return;
+ *   - it never starts under reduced motion, on Data Saver or under automation.
  */
 
 /** As the site's other pieces: a test that wants the film lifts the automation flag. */
@@ -18,6 +20,10 @@ const asAVisitor = (page: Page) =>
 
 const stage = (page: Page, n: number) => page.locator('.factory-stage').nth(n - 1)
 const film = (page: Page) => stage(page, 4).locator('video')
+const isPlaying = (page: Page) =>
+  film(page).evaluate(
+    (video: HTMLVideoElement) => video.muted && !video.paused && video.currentTime > 0.1,
+  )
 
 test.describe('the factory page stages (2026-12-09)', () => {
   test.describe('with scripting off', () => {
@@ -45,13 +51,51 @@ test.describe('the factory page stages (2026-12-09)', () => {
       await scriptsHaveRun(page)
       await stage(page, 4).scrollIntoViewIfNeeded()
       await expect(film(page)).toHaveCount(1)
+      await expect.poll(() => isPlaying(page), { timeout: 10_000 }).toBe(true)
+    })
+
+    test('it stops the moment reduced motion is switched on', async ({ page }) => {
+      await asAVisitor(page)
+      await page.goto('/inside-the-factory')
+      await scriptsHaveRun(page)
+      await stage(page, 4).scrollIntoViewIfNeeded()
+      await expect(film(page)).toHaveCount(1)
+      await expect.poll(() => isPlaying(page), { timeout: 10_000 }).toBe(true)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await expect
-        .poll(() =>
-          film(page).evaluate(
-            (video: HTMLVideoElement) => video.muted && !video.paused && video.currentTime > 0.1,
-          ),
-        )
+        .poll(() => film(page).evaluate((video: HTMLVideoElement) => video.paused))
         .toBe(true)
+    })
+
+    test('it pauses when scrolled away and plays again on return', async ({ page }) => {
+      await asAVisitor(page)
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto('/inside-the-factory')
+      await scriptsHaveRun(page)
+      await stage(page, 4).scrollIntoViewIfNeeded()
+      await expect(film(page)).toHaveCount(1)
+      await expect.poll(() => isPlaying(page), { timeout: 10_000 }).toBe(true)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await expect
+        .poll(() => film(page).evaluate((video: HTMLVideoElement) => video.paused))
+        .toBe(true)
+      await stage(page, 4).scrollIntoViewIfNeeded()
+      await expect
+        .poll(() => film(page).evaluate((video: HTMLVideoElement) => !video.paused))
+        .toBe(true)
+    })
+
+    test('never starts the film on Data Saver, and keeps the still', async ({ page }) => {
+      await asAVisitor(page)
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+      })
+      await page.goto('/inside-the-factory')
+      await scriptsHaveRun(page)
+      await stage(page, 4).scrollIntoViewIfNeeded()
+      await page.waitForTimeout(1000)
+      await expect(film(page), 'the film loaded although Data Saver was on').toHaveCount(0)
+      await expect(stage(page, 4).locator('img[src^="/film/embroidery-"]')).toBeVisible()
     })
   })
 

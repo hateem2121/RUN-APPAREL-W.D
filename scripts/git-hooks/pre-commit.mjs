@@ -1,0 +1,183 @@
+#!/usr/bin/env node
+/**
+ * Git pre-commit hook runner — enforces local repository guardrails for every
+ * contributor and coding tool (not only Claude Code).
+ *
+ * Checks run in fast-fail order:
+ *   1. Refuse commits on `main` (reusing `.claude/hooks/guard-main-branch.mjs`).
+ *   2. Refuse lowering or removing coverage floors in `vitest.config.*` or
+ *      `scripts/check-coverage.mjs` (reusing `.claude/hooks/guard-coverage-floor.mjs`).
+ *   3. Run Biome in check-only mode on staged supported files (excluding
+ *      `admin/importMap.js`) so partial-stage hunks are never mutated silently.
+ *   4. Run `node scripts/doc-citations.mjs` whenever any `.md` file is staged.
+ */
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, realpathSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { floors, isFloorFile } from '../../.claude/hooks/guard-coverage-floor.mjs'
+import { formatMainBranchBlock } from '../../.claude/hooks/guard-main-branch.mjs'
+
+/** Extensions Biome parses, matching `.claude/hooks/format-edited-file.mjs`. */
+const BIOME_EXTENSIONS = new Set([
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.json',
+  '.jsonc',
+  '.css',
+])
+
+/** Generated files excluded from Biome checks, matching `.claude/hooks/format-edited-file.mjs`. */
+const BIOME_GENERATED = ['admin/importMap.js']
+
+const DOC_CITATIONS_SCRIPT = 'scripts/doc-citations.mjs'
+
+function gitStdout(args, cwd) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
+}
+
+function repoRootFor(cwd) {
+  try {
+    return gitStdout(['rev-parse', '--show-toplevel'], cwd).trim()
+  } catch {
+    return cwd
+  }
+}
+
+function currentBranch(cwd) {
+  try {
+    return gitStdout(['symbolic-ref', '--short', 'HEAD'], cwd).trim()
+  } catch {
+    return null // detached HEAD or non-git directory
+  }
+}
+
+function stagedFiles(cwd) {
+  try {
+    const raw = gitStdout(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], cwd)
+    return raw ? raw.split('\0').filter(Boolean) : []
+  } catch {
+    return []
+  }
+}
+
+function gitShow(refPath, cwd) {
+  try {
+    return gitStdout(['show', refPath], cwd)
+  } catch {
+    return null
+  }
+}
+
+function checkMainBranch(cwd) {
+  if (currentBranch(cwd) === 'main') {
+    process.stderr.write(`${formatMainBranchBlock('`git commit` would add a commit to `main`.')}\n`)
+    return false
+  }
+  return true
+}
+
+function checkCoverageFloors(files, cwd) {
+  const floorFiles = files.filter((filePath) => isFloorFile(filePath))
+  for (const filePath of floorFiles) {
+    const before = gitShow(`HEAD:${filePath}`, cwd)
+    if (before === null) continue // brand-new file has no existing floor to lower
+    const staged = gitShow(`:${filePath}`, cwd)
+    if (staged === null) continue
+    const was = floors(before)
+    const now = floors(staged)
+    const lowered = []
+    for (const [name, value] of was) {
+      if (!now.has(name)) lowered.push(`${name} ${value} → removed`)
+      else if (now.get(name) < value) lowered.push(`${name} ${value} → ${now.get(name)}`)
+    }
+    if (lowered.length > 0) {
+      process.stderr.write(
+        `Blocked: staged changes lower a coverage floor in ${filePath}: ${lowered.join(', ')}.\n\n` +
+          'Coverage floors are MEASURED, not chosen (.claude/rules/tests-and-fixtures.md):\n' +
+          'if a change drops coverage under a floor, the answer is a test, not a smaller\n' +
+          'number. Raising a floor is allowed.\n',
+      )
+      return false
+    }
+  }
+  return true
+}
+
+function isBiomeTarget(filePath) {
+  const dot = filePath.lastIndexOf('.')
+  if (dot === -1 || !BIOME_EXTENSIONS.has(filePath.slice(dot))) return false
+  if (BIOME_GENERATED.some((suffix) => filePath.endsWith(suffix))) return false
+  return true
+}
+
+function checkBiome(files, cwd) {
+  const targets = files.filter(isBiomeTarget)
+  if (targets.length === 0) return true
+
+  const binary = join(cwd, 'node_modules/.bin/biome')
+  if (!existsSync(binary)) {
+    process.stderr.write(
+      'Warning: node_modules/.bin/biome not found; skipping Biome pre-commit check.\n' +
+        'Run `npx --yes pnpm@12.15.0 install` to install dependencies and enable it.\n',
+    )
+    return true
+  }
+
+  const run = spawnSync(binary, ['check', '--no-errors-on-unmatched', ...targets], {
+    cwd,
+    stdio: 'inherit',
+  })
+  if (run.error || run.status !== 0) {
+    if (run.error) {
+      process.stderr.write(`Biome failed to run: ${run.error.message}\n`)
+    }
+    process.stderr.write('\nFix formatting and lint issues with: npx --yes pnpm@12.15.0 lint:fix\n')
+    return false
+  }
+  return true
+}
+
+function checkDocCitations(files, cwd) {
+  if (!files.some((filePath) => filePath.endsWith('.md'))) return true
+  const checker = join(cwd, DOC_CITATIONS_SCRIPT)
+  if (!existsSync(checker)) return true
+
+  const run = spawnSync(process.execPath, [DOC_CITATIONS_SCRIPT], {
+    cwd,
+    stdio: 'inherit',
+  })
+  if (run.error || run.status !== 0) {
+    if (run.error) {
+      process.stderr.write(`Citation check failed to run: ${run.error.message}\n`)
+    }
+    return false
+  }
+  return true
+}
+
+function runPreCommit(cwd = process.cwd()) {
+  const root = repoRootFor(cwd)
+  if (!checkMainBranch(root)) return 1
+
+  const files = stagedFiles(root)
+  if (files.length === 0) return 0
+
+  if (!checkCoverageFloors(files, root)) return 1
+  if (!checkBiome(files, root)) return 1
+  if (!checkDocCitations(files, root)) return 1
+
+  return 0
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  process.exit(runPreCommit())
+}

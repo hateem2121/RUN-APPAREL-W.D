@@ -507,6 +507,58 @@ test.describe('the globe, on a page of its own', () => {
       await page.waitForTimeout(2500)
       expect(await pinOf(page), 'it moved by itself under reduced motion').toEqual(dragged)
     })
+
+    test('coalesces a synchronous pointermove burst into at most one paint', async ({ page }) => {
+      await openHarness(page)
+      await quiet(page)
+      const home = await pinOf(page)
+      const burstPaints = await page.evaluate(async () => {
+        const w = window as unknown as { __paints: number }
+        const canvas = document.querySelector('.contact-globe__canvas') as HTMLCanvasElement
+        const rect = canvas.getBoundingClientRect()
+        const y = rect.top + rect.height / 2
+        const before = w.__paints
+        canvas.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            clientX: rect.right - 20,
+            clientY: y,
+            pointerId: 1,
+            bubbles: true,
+          }),
+        )
+        for (let i = 1; i <= 20; i++) {
+          canvas.dispatchEvent(
+            new PointerEvent('pointermove', {
+              clientX: rect.right - 20 - i * 10,
+              clientY: y,
+              pointerId: 1,
+              bubbles: true,
+            }),
+          )
+        }
+        await new Promise((done) => requestAnimationFrame(() => done(null)))
+        await new Promise((done) => requestAnimationFrame(() => done(null)))
+        const painted = w.__paints - before
+        canvas.dispatchEvent(
+          new PointerEvent('pointerup', {
+            clientX: rect.right - 220,
+            clientY: y,
+            pointerId: 1,
+            bubbles: true,
+          }),
+        )
+        return painted
+      })
+      expect(
+        burstPaints,
+        'a 20-event pointermove burst painted more than once',
+      ).toBeLessThanOrEqual(1)
+      const dragged = await pinOf(page)
+      expect(
+        Math.abs(dragged[0] - home[0]),
+        'the pointermove burst did not turn the globe',
+      ).toBeGreaterThan(0.05)
+    })
   })
 
   test.describe('motion', () => {

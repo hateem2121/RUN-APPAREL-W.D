@@ -279,19 +279,21 @@ describe('the lazy chunks stay lazy', () => {
    * against a touch context to assert "never fetched" therefore cannot pass, and
    * was removed rather than left red or weakened into meaninglessness.
    */
-  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)('splits motion and lenis into separate chunks', () => {
-    const assets = join(DIST, 'assets')
-    const files = existsSync(assets) ? readdirSync(assets) : []
-    expect(
-      files.filter((f) => /^motion-.*\.js$/.test(f)),
-      'no motion chunk was emitted — did manualChunks change?',
-    ).toHaveLength(1)
-    expect(
-      files.filter((f) => /^lenis-.*\.js$/.test(f)),
-      'Lenis must be its own chunk: it is used by every visitor, including on ' +
-        'touch, so sharing a chunk with Motion makes the cursor gate pointless',
-    ).toHaveLength(1)
-  })
+  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
+    'emits no motion chunk and keeps lenis in its own chunk',
+    () => {
+      const assets = join(DIST, 'assets')
+      const files = existsSync(assets) ? readdirSync(assets) : []
+      expect(
+        files.filter((f) => /^motion-.*\.js$/.test(f)),
+        'a motion chunk was emitted — the plain DOM cursor no longer depends on motion',
+      ).toHaveLength(0)
+      expect(
+        files.filter((f) => /^lenis-.*\.js$/.test(f)),
+        'Lenis must stay in its own lazy chunk so reduced-motion visitors do not download it',
+      ).toHaveLength(1)
+    },
+  )
 
   it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)('keeps the motion chunk out of the polish chunk', () => {
     const assets = join(DIST, 'assets')
@@ -300,9 +302,7 @@ describe('the lazy chunks stay lazy', () => {
     const source = readFileSync(join(assets, polish as string), 'utf8')
     expect(
       /from"\.\/motion-[^"]*"/.test(source),
-      'the polish chunk statically imports the motion chunk, so every visitor ' +
-        'downloads Motion regardless of the pointer gate in polish/index.ts. ' +
-        'Check that nothing in polish/ imports React — see the comment there.',
+      'the polish chunk statically imports a motion chunk',
     ).toBe(false)
   })
 })
