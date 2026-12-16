@@ -590,10 +590,13 @@ export function Stage({
   const retryThreeD = useCallback(() => {
     stopRestoreWatchRef.current?.()
     stopRestoreWatchRef.current = null
+    if (!contextLost) {
+      cachedGlbRef.current = null
+    }
     resetModelLoadState()
     if (!libReady) setModuleRetryAttempt((attempt) => attempt + 1)
     dispatchPhase({ type: 'retry' })
-  }, [libReady, resetModelLoadState])
+  }, [contextLost, libReady, resetModelLoadState])
 
   // Recover automatically when the browser regains connectivity after a chunk load failure
   // (or an offline race where the GLB download failed with `connection-failed` before the
@@ -2618,10 +2621,6 @@ export function Stage({
                 type="button"
                 className="stage__retry"
                 onClick={() => {
-                  // #872: a retry after anything but a lost GPU context re-downloads the model.
-                  if (!contextLost) {
-                    cachedGlbRef.current = null
-                  }
                   retryThreeD()
                   const canvas = canvasRef.current
                   if (!canvas) return
