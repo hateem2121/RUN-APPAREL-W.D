@@ -3,6 +3,7 @@ import {
   buildMailtoUrl,
   buildWhatsAppUrl,
   type EnquiryContext,
+  liftClearOfBottomOverlay,
   type TrackerWindow,
   trackerEvent,
   type ViewerSiteSettings,
@@ -299,6 +300,44 @@ export const StageContact = memo(function StageContact({
 })
 
 /**
+ * Attaches a `focusin` listener that scrolls overlapping external focused controls clear of
+ * `.action-bar` on WebKit and browsers that do not auto-scroll already-in-viewport elements
+ * (WCAG 2.2 SC 2.4.11 / 2.4.12).
+ */
+export function attachMobileBarFocusClearance(
+  barEl: HTMLElement,
+  doc: Document = document,
+  win: Window = window,
+): () => void {
+  const keepClear = (event: FocusEvent) => {
+    const target = event.target
+    if (!(target instanceof Element) || barEl.contains(target)) return
+    if (target.id === 'viewer-top' || target.id === 'main-content') return
+    if (barEl.hasAttribute('data-tucked')) return
+    const style = win.getComputedStyle(barEl)
+    if (style.display === 'none' || style.visibility === 'hidden') return
+    const barBox = barEl.getBoundingClientRect()
+    if (barBox.height <= 0) return
+    const headerEl = doc.querySelector('.notch-shell')
+    const headerStyle = headerEl ? win.getComputedStyle(headerEl) : null
+    const headerRect =
+      headerEl && headerStyle?.display !== 'none' && headerStyle?.visibility !== 'hidden'
+        ? headerEl.getBoundingClientRect()
+        : null
+    const topInset =
+      headerRect && headerRect.height > 0 && headerRect.bottom > 0 ? headerRect.bottom : 0
+    const lift = liftClearOfBottomOverlay(barBox, target.getBoundingClientRect(), win.innerHeight, {
+      topInset,
+    })
+    if (lift > 0) {
+      win.scrollBy({ top: lift, behavior: 'instant' })
+    }
+  }
+  doc.addEventListener('focusin', keepClear)
+  return () => doc.removeEventListener('focusin', keepClear)
+}
+
+/**
  * Mobile persistent bottom action bar (safe-area aware).
  *
  * Pairs primary "Ask about this garment" (prefilled inquiry form) with ghost "WhatsApp Us"
@@ -320,6 +359,7 @@ export function MobileActionBar({
    * `lib/actionBarStepsAside.ts`.
    */
   useEffect(() => (bar.current ? startActionBarStepsAside(bar.current) : undefined), [])
+  useEffect(() => (bar.current ? attachMobileBarFocusClearance(bar.current) : undefined), [])
   /*
    * An <aside>, so the bar is a landmark a screen reader can name and jump to. It sat outside
    * every landmark: axe's `region` rule flagged it on all three garments at 390x844, the only
