@@ -1,5 +1,6 @@
 import type { ViewerApiSuccess, ViewerColourway } from '@run-apparel/shared'
 import {
+  DEFAULT_SITE_SETTINGS,
   garmentPageTitle,
   isViewerApiError,
   PAGE_TITLE_BRAND,
@@ -10,6 +11,7 @@ import {
 import {
   lazy,
   memo,
+  type ReactNode,
   Suspense,
   useCallback,
   useEffect,
@@ -98,6 +100,25 @@ const MemoConsentBanner = memo(ConsentBanner)
 const MemoContactClicks = memo(ContactClicks)
 const MemoLanguageNote = memo(LanguageNote)
 const MemoGarmentTrail = memo(GarmentTrail)
+
+/**
+ * Shared chrome for the viewer's unavailable and unreachable screens: keeps site navigation,
+ * the skip link, the cookie choice, and `garment-error` contact click tracking active even when
+ * no garment payload is loaded.
+ */
+function ErrorPageShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="page">
+      <a className="skip-link" href="#main-content">
+        {chrome().skipLink}
+      </a>
+      <MemoConsentBanner />
+      <MemoContactClicks email={DEFAULT_SITE_SETTINGS.email} />
+      <Header wordmark={DEFAULT_SITE_SETTINGS.temporaryWordmark} />
+      {children}
+    </div>
+  )
+}
 const MemoProductFilm = memo(ProductFilm)
 const MemoCustomisationSection = memo(CustomisationSection)
 const MemoRelatedGarments = memo(RelatedGarments)
@@ -600,17 +621,17 @@ export default function App() {
 
   if (state.kind === 'unavailable') {
     return (
-      <div className="page">
+      <ErrorPageShell>
         <UnavailableState />
-      </div>
+      </ErrorPageShell>
     )
   }
 
   if (state.kind === 'unreachable') {
     return (
-      <div className="page">
+      <ErrorPageShell>
         <UnreachableState reason={state.reason} onRetry={retry} retrying={retrying} />
-      </div>
+      </ErrorPageShell>
     )
   }
 

@@ -55,8 +55,9 @@ function restoreFocus(returnTo: { current: HTMLElement | null }, card: HTMLDivEl
  * an identifier in the browser, so neither may start before Accept. The logic and the
  * reasons are in `packages/shared/src/consent.ts`; this file only draws the question.
  *
- * ⚠️ MOUNTED INSIDE THE READY PAGE ONLY. The "did not load" and "no longer live" states
- * never ask and never track: a visit that showed no garment is not a visit to count.
+ * Mounted on both the ready garment page and the viewer's error screens (`App.tsx` and
+ * `ErrorBoundary.tsx`) so consent choices and `garment-error` contact click tracking stay
+ * consistent across every viewer state.
  *
  * ⚠️ ABSENT UNDER `navigator.webdriver`, as the cursor is: a fixed card over the foot of
  * the page would cover the action bar every layout test measures, and an automated browser
