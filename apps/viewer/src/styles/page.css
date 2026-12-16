@@ -3071,17 +3071,13 @@ summary.spec-item__row:focus-visible {
    both Ask about this garment and WhatsApp reachable before answering. When `.action-bar` tucks
    away at `.contact__ask` or `.site-footer`, `.consent` shifts down to `bottom: 0`. Scoped to
    `min-height: 500.02px` so short landscape (640x360) and 400% zoom (320x256) rules in base.css
-   remain untouched.
-   ⚠️ `:where()` KEEPS THESE AT ONE CLASS INSIDE `:has()`, so the two-column block below (the bar is
-   `display: none` there) still wins by coming later. Written out in full they outranked it, and on
-   a computer the card floated 72px above the screen's foot over nothing and the page's end moved
-   72px when the footer arrived (End stopped short: audit-guards.spec.ts FA-F-10, PR #907's CI). */
+   remain untouched. Only cookie rules read the reserve, so its setter needs no `:has(.consent)`. */
 @media (min-height: 500.02px) {
-  :root:has(.action-bar:where(:not([data-tucked]), :focus-within)) .consent {
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent {
     bottom: var(--action-bar-h);
     padding-bottom: 8px;
   }
-  :root:has(.consent):has(.action-bar:where(:not([data-tucked]), :focus-within)) {
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
     --consent-reserve: calc(11rem + var(--action-bar-h));
   }
 }
@@ -3146,11 +3142,15 @@ summary.spec-item__row:focus-visible {
   :root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
     scroll-padding-block-end: auto;
   }
-  :root:has(.action-bar) .consent {
+  /* ⚠️ THE PHONE'S SELECTORS, COPIED: as specific as the stacking rules above, so these win by coming
+     later. A shorter `:root:has(.action-bar)` lost to them, and on a computer the card floated 72px
+     over nothing and the page's end moved 72px when the footer arrived (FA-F-10, PR #907's CI). A
+     copy, not `:where()`: the stylesheet budget had 0 bytes left, and gzip stores a repeat nearly free. */
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent {
     bottom: 0;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
-  :root:has(.consent):has(.action-bar) {
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
     --consent-reserve: 11rem;
   }
 }
