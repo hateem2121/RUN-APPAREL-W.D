@@ -123,17 +123,26 @@ describe('every FAQ page has an address, a route and a title that fits', () => {
   }
 
   it('every EN and RU FAQ topic has a B2B metaTitle wired through metaTitleOf in its route', () => {
+    // Since #822 each FAQ page is a thin shell over `faqTopicMetadata` (lib/routeMetadata.ts), so
+    // the wiring is checked in two steps: the helper titles with `metaTitleOf`, and every page
+    // (English, and Russian with its locale) takes its metadata from the helper.
+    const helper = readFileSync(join(import.meta.dirname, 'routeMetadata.ts'), 'utf8')
+    expect(helper).toMatch(
+      /export function faqTopicMetadata\([^)]*\)[^{]*\{[^}]*title:\s*metaTitleOf\(/,
+    )
     for (const topic of FAQ_TOPICS) {
       expect(topic.metaTitle, topic.path).toBeTruthy()
       expect(topic.metaTitle, topic.path).not.toBe(topic.title)
       const source = readFileSync(join(FRONTEND, topic.path.slice(1), 'page.tsx'), 'utf8')
-      expect(source, topic.path).toMatch(/title:\s*metaTitleOf\(/)
+      expect(source, topic.path).toMatch(/metadata:\s*Metadata\s*=\s*faqTopicMetadata\(PATH\)/)
     }
     for (const topic of FAQ_TOPICS_RU) {
       expect(topic.metaTitle, `/ru${topic.path}`).toBeTruthy()
       expect(topic.metaTitle, `/ru${topic.path}`).not.toBe(topic.title)
       const source = readFileSync(join(RU_APP, topic.path.slice(1), 'page.tsx'), 'utf8')
-      expect(source, `/ru${topic.path}`).toMatch(/title:\s*metaTitleOf\(/)
+      expect(source, `/ru${topic.path}`).toMatch(
+        /metadata:\s*Metadata\s*=\s*faqTopicMetadata\(PATH,\s*'ru'\)/,
+      )
     }
   })
 })
