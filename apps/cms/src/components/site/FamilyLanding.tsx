@@ -21,10 +21,11 @@ import {
   orderPhotoSlug,
   rangeGuidePaths,
 } from '../../lib/familyPages'
+import { faqTopicAt, faqTopicsForBuyerPage } from '../../lib/faqs'
 import { guideAt } from '../../lib/guides'
 import { familyInquiryHref, subjectHref } from '../../lib/inquiryForm'
 import { localHref } from '../../lib/i18n/localHref'
-import { guideAtRu } from '../../lib/i18n/ruNames'
+import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 import { garmentPagesFor } from '../../lib/seo'
@@ -407,6 +408,26 @@ export function FamilyLanding({
               </li>
             ))}
           </ol>
+          {(() => {
+            const faqTopics = faqTopicsForBuyerPage(page.path).map((topicPath) =>
+              ru ? faqTopicAtRu(topicPath) : faqTopicAt(topicPath),
+            )
+            if (faqTopics.length === 0) return null
+            return (
+              <nav className="see-also" aria-labelledby="faq-topics">
+                <p className="subhead" id="faq-topics">
+                  {t(locale, 'More questions by topic')}
+                </p>
+                <div className="filter-bar">
+                  {faqTopics.map((topic) => (
+                    <Link key={topic.path} className="filter-chip" href={topic.path}>
+                      {topic.title.replace(/^(FAQ|Вопросы): /, '')}
+                    </Link>
+                  ))}
+                </div>
+              </nav>
+            )
+          })()}
         </div>
       </section>
 

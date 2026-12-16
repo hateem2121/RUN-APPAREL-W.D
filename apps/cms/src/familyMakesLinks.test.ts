@@ -208,4 +208,26 @@ describe('a line on a Russian page opens the Russian page', () => {
     expect(html).toContain('class="makes-link" href="/ru/custom-football-kit-manufacturer"')
     expect(html).not.toMatch(/class="makes-link" href="\/custom-football-kit-manufacturer"/)
   })
+
+  it('renders matching FAQ topic links alongside /faq on EN and RU buyer pages', () => {
+    const enPage = pageAt('/custom-activewear-manufacturer')
+    const enHtml = renderToStaticMarkup(
+      createElement(FamilyLanding, { page: enPage, products: [], settings }),
+    )
+    expect(enHtml).toContain('href="/faq"')
+    expect(enHtml).toContain('More questions by topic')
+    expect(enHtml).toContain('href="/faq/orders-and-samples"')
+    expect(enHtml).toContain('href="/faq/quality-and-certifications"')
+    expect(enHtml).toContain('href="/faq/fabrics-and-printing"')
+    expect(enHtml).toContain('href="/faq/working-with-us"')
+
+    const ruPage = FAMILY_PAGES_RU.find((entry) => entry.path === '/custom-activewear-manufacturer')
+    if (!ruPage) throw new Error('no Russian activewear page')
+    const ruHtml = renderToStaticMarkup(
+      createElement(FamilyLanding, { page: ruPage, products: [], settings, locale: 'ru' }),
+    )
+    expect(ruHtml).toContain('Вопросы по темам')
+    expect(ruHtml).toContain('заказы и образцы')
+    expect(ruHtml).toContain('качество и сертификаты')
+  })
 })

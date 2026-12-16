@@ -63,8 +63,10 @@ export type FaqEntry = {
 
 export type FaqTopic = {
   readonly path: string
-  /** The `<title>`; the layout adds " | RUN APPAREL". */
+  /** Short label for breadcrumbs, hub cards, chips and `llms.txt` (and fallback `<title>`). */
   readonly title: string
+  /** Longer B2B `<title>` used via `metaTitleOf`; layout adds " | RUN APPAREL". */
+  readonly metaTitle?: string
   readonly description: string
   /** The one `<h1>`, in two parts: plain, then the single serif accent. */
   readonly heading: string
@@ -103,6 +105,7 @@ export const FAQ_TOPIC_LEDE = 'If your question isn’t here, ask us — we repl
 const ORDERS: FaqTopic = {
   path: '/faq/orders-and-samples',
   title: 'FAQ: Orders and Samples',
+  metaTitle: 'Apparel MOQ, Samples & Lead Time FAQ',
   description: `RUN APPAREL's standard minimum is ${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece first-order test run; a sample usually takes ${SAMPLE_DAYS} working days, and the quote is free.`,
   heading: 'Orders',
   headingAccent: 'and samples.',
@@ -184,6 +187,7 @@ const [PARENT_LINE, SUPPLIERS_LINE, SECP_LINE] = CERTIFICATION_LINES
 const QUALITY: FaqTopic = {
   path: '/faq/quality-and-certifications',
   title: 'FAQ: Quality and Certifications',
+  metaTitle: 'Apparel QC: Sedex, SMETA & OEKO-TEX FAQ',
   description:
     'Which certifications and audits cover RUN APPAREL’s production, who holds each one, and what Sedex, SMETA, ISO 9001, OEKO-TEX, GRS and amfori BSCI mean.',
   heading: 'Quality',
@@ -267,6 +271,7 @@ const QUALITY: FaqTopic = {
 const SHIPPING: FaqTopic = {
   path: '/faq/shipping-and-importing',
   title: 'FAQ: Shipping and Importing',
+  metaTitle: 'Apparel Shipping, DDP & FOB Export FAQ',
   description:
     'How RUN APPAREL ships from Pakistan, which Incoterms it quotes (EXW, FCA, FOB, CFR, CIF, DAP, DDP), who pays import duty, and how garments are packed.',
   heading: 'Shipping',
@@ -336,6 +341,7 @@ const SHIPPING: FaqTopic = {
 const FABRICS: FaqTopic = {
   path: '/faq/fabrics-and-printing',
   title: 'FAQ: Fabrics and Printing',
+  metaTitle: 'GSM Fabrics, Sublimation & DTF Print FAQ',
   description:
     'The fabrics RUN APPAREL works with, what GSM means, the seven printing methods done on site, and how to choose a fabric for your garment.',
   heading: 'Fabrics',
@@ -421,6 +427,7 @@ const FABRICS: FaqTopic = {
 const WORKING: FaqTopic = {
   path: '/faq/working-with-us',
   title: 'FAQ: Working with Us',
+  metaTitle: 'Private Label NDA & Order Process FAQ',
   description:
     'How working with RUN APPAREL goes: our sister company DURUS INDUSTRIES, the order steps, who owns your artwork, factory visits, NDAs and order problems.',
   heading: 'Working',
@@ -588,6 +595,16 @@ export const FAQ_BUYER_PAGES: Readonly<Record<string, readonly string[]>> = {
 
 /** The topic pages, in the hub's order. */
 export const FAQ_TOPICS: readonly FaqTopic[] = [ORDERS, QUALITY, SHIPPING, FABRICS, WORKING]
+
+/**
+ * The FAQ topics that map to a commercial buyer page, in `FAQ_TOPICS` order, derived from
+ * `FAQ_BUYER_PAGES` so buyer pages and FAQ topics stay synchronized from one table.
+ */
+export function faqTopicsForBuyerPage(buyerPath: string): readonly string[] {
+  return FAQ_TOPICS.map((topic) => topic.path).filter((topicPath) =>
+    FAQ_BUYER_PAGES[topicPath]?.includes(buyerPath),
+  )
+}
 
 /** Every address the FAQ answers on: the hub, then each topic. */
 export const FAQ_PATHS: readonly string[] = [
