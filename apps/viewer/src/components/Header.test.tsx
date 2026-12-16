@@ -54,7 +54,7 @@ describe("Header — the website's bar", () => {
     const contact = host.querySelector('a.notch__contact')
     const menuBtn = host.querySelector('button.notch__menu-btn')
     expect(contact?.textContent).toBe('Contact')
-    expect(contact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
+    expect(contact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact#inquiry`)
     // Contact sits inline in the bar before the menu button and is not duplicated inside #site-menu.
     expect(contact?.nextElementSibling).toBe(menuBtn)
     expect(
@@ -146,8 +146,8 @@ describe("Header — the website's bar", () => {
   it('carries garment and colour context on the Contact link and updates when colour changes', () => {
     const contactLink = () => host.querySelector<HTMLAnchorElement>('a.notch__contact')
 
-    // Without garment prop, Contact goes to /contact.
-    expect(contactLink()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
+    // Without garment prop, Contact goes to /contact#inquiry (#891).
+    expect(contactLink()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact#inquiry`)
 
     act(() =>
       root.render(

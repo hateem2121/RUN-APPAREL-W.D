@@ -79,8 +79,8 @@ describe('the menu bar, once, for both hosts', () => {
 
   it('gives each page one site-relative path', () => {
     const hrefs = [...SITE_NAV_LINKS, ...SITE_MENU_LINKS].map((link) => link.href)
-    expect(hrefs).toEqual(['/products', '/contact', '/guides'])
-    for (const href of hrefs) expect(href).toMatch(/^\/[a-z-]+$/)
+    expect(hrefs).toEqual(['/products', '/contact#inquiry', '/guides'])
+    for (const href of hrefs) expect(href).toMatch(/^\/[a-z-]+(?:#[a-z-]+)?$/)
     expect(new Set(hrefs).size).toBe(hrefs.length)
   })
 
