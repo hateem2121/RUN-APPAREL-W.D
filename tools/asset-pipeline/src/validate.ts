@@ -84,6 +84,8 @@ export interface InspectGlbOptions {
   document?: Document
   /** Pre-loaded raw GLB bytes for `file`; skips disk reads for size, textures, generator, and spec. */
   bytes?: Uint8Array
+  /** Shared per-job texture probe cache; creates a local cache when omitted. */
+  probeCache?: TextureProbeCache | undefined
 }
 
 export interface VariantCheck {
@@ -192,7 +194,7 @@ export async function inspectGlb(file: string, options?: InspectGlbOptions): Pro
   // The measurement that was already defined and never connected. N001's live
   // file has a 2048x2048 colour map at 0.003 bpp; this is the line that says so
   // on every job instead of only when somebody runs `pipeline textures` by hand.
-  const probeCache = new TextureProbeCache()
+  const probeCache = options?.probeCache ?? new TextureProbeCache()
   const crushedArtwork = await findCrushedArtwork(document, { probeCache })
   if (crushedArtwork.length > 0) {
     warnings.push(
@@ -252,7 +254,7 @@ export async function inspectGlb(file: string, options?: InspectGlbOptions): Pro
     crushedArtwork,
     artworkAlphaProblems,
     artworkSoftOnBlend,
-    variantColours: await readVariantColoursSampled(document),
+    variantColours: await readVariantColoursSampled(document, { probeCache }),
     spec: loadedBytes ? await checkGltfSpec(loadedBytes) : await checkGltfSpecFile(file),
     warnings,
   }

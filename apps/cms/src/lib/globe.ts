@@ -117,13 +117,27 @@ export function unitVector([lat, lon]: LatLon): Vec3 {
   ]
 }
 
-/** Turns the planet so `view` faces the viewer: the result's z is how far a point faces them. */
-export function rotateToView([x, y, z]: Vec3, view: View): Vec3 {
+/**
+ * Builds a rotator for one `view`, precomputing its four trig terms once instead of eight times
+ * per point across the ~9,393 dots, route samples, endpoints and pin drawn in a single frame.
+ */
+export function createViewRotator(view: View): (point: Vec3) => Vec3 {
   const l = -view.lon * RAD
   const p = view.lat * RAD
-  const x1 = x * Math.cos(l) + z * Math.sin(l)
-  const z1 = -x * Math.sin(l) + z * Math.cos(l)
-  return [x1, y * Math.cos(p) - z1 * Math.sin(p), y * Math.sin(p) + z1 * Math.cos(p)]
+  const cosL = Math.cos(l)
+  const sinL = Math.sin(l)
+  const cosP = Math.cos(p)
+  const sinP = Math.sin(p)
+  return ([x, y, z]: Vec3): Vec3 => {
+    const x1 = x * cosL + z * sinL
+    const z1 = -x * sinL + z * cosL
+    return [x1, y * cosP - z1 * sinP, y * sinP + z1 * cosP]
+  }
+}
+
+/** Turns the planet so `view` faces the viewer: the result's z is how far a point faces them. */
+export function rotateToView(point: Vec3, view: View): Vec3 {
+  return createViewRotator(view)(point)
 }
 
 /**

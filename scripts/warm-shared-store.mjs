@@ -30,7 +30,13 @@ import { intentTreeFor, rscCode, stateTreeFor } from '../apps/cms/tapStore.mjs'
 
 export const SITE_ORIGIN = 'https://wear-run.com'
 export const API_ORIGIN = 'https://cms.wear-run.help'
-const KEPT_FILES = ['/llms.txt', '/robots.txt']
+const KEPT_FILES = [
+  '/llms.txt',
+  '/robots.txt',
+  '/llms-full.txt',
+  '/journal/rss.xml',
+  '/guides/what-sportswear-buyers-ask/buyer-questions.csv',
+]
 const GARMENT_PAGE = /^\/(?:ru\/)?products\/([^/]+)\/([^/]+)$/
 const PRODUCT_PAGES = /^\/(?:ru\/)?products\/[^/]+/
 const CONCURRENCY = 4

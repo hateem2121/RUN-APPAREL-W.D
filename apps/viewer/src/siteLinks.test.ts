@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SITE_ORIGIN, SITE_PRIVACY_URL, SITE_PRODUCTS_URL } from './lib/siteLinks'
+import { SITE_ORIGIN } from './lib/siteLinks'
 
 /**
  * The viewer now links to the marketing site (owner decision D5, 2026-09-07), and
@@ -50,7 +50,7 @@ describe('llms.txt points at the site it belongs to', () => {
 
   it('names the marketing site by its real origin', () => {
     expect(text()).toContain(SITE_ORIGIN)
-    expect(text()).toContain(SITE_PRODUCTS_URL)
+    expect(text()).toContain(`${SITE_ORIGIN}/products`)
   })
 
   it('no longer claims there is no index anywhere', () => {
@@ -85,18 +85,12 @@ describe('the viewer and the CMS agree on where the site lives', () => {
     // `catalogueLinks.test.ts` forbids the 54.3 MB PDF everywhere in this app; these
     // constants are the thing most likely to be "helpfully" pointed at it later.
     expect(SITE_ORIGIN).not.toContain('catalogue')
-    expect(SITE_PRODUCTS_URL).not.toContain('catalogue')
     expect(SITE_ORIGIN.endsWith('/')).toBe(false)
-    expect(SITE_PRODUCTS_URL).toBe(`${SITE_ORIGIN}/products`)
   })
 })
 
 describe('the legal links point at pages the site really serves', () => {
   const FRONTEND = join(import.meta.dirname, '..', '..', 'cms', 'src', 'app', '(frontend)')
-
-  it('privacy and terms are paths on SITE_ORIGIN', () => {
-    expect(SITE_PRIVACY_URL).toBe(`${SITE_ORIGIN}/privacy`)
-  })
 
   it('the CMS app has both routes, so renaming one breaks this test rather than the link', () => {
     // READ, not imported — the same cross-app reasoning as `cmsSiteHost()` above.
