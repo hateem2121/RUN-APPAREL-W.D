@@ -1,4 +1,9 @@
-import { type EnquiryContext, normalizeWhatsAppNumber } from './contact.ts'
+import {
+  type EnquiryContext,
+  normalizeWhatsAppNumber,
+  type QuoteGarmentContext,
+  type WhatsAppContext,
+} from './contact.ts'
 
 /**
  * RUSSIAN CONTACT-LINK BUILDERS (split from `contact.ts`).
@@ -49,6 +54,35 @@ export function askAboutGarmentMessageRu(ctx: EnquiryContext): string {
   return `${garmentMentionRu(ctx)}\n\n`
 }
 
+function garmentNounRu(count: number): string {
+  const mod100 = count % 100
+  const mod10 = count % 10
+  if (mod100 >= 11 && mod100 <= 14) return 'изделий'
+  if (mod10 === 1) return 'изделие'
+  if (mod10 >= 2 && mod10 <= 4) return 'изделия'
+  return 'изделий'
+}
+
+/**
+ * The message the Russian contact form opens with for one or more garments in a quote kit.
+ * A single garment without quantity matches `askAboutGarmentMessageRu` verbatim.
+ */
+export function askAboutGarmentsMessageRu(items: readonly QuoteGarmentContext[]): string {
+  if (items.length === 0) return ''
+  if (items.length === 1) {
+    const item = items[0]!
+    if (!item.quantity) return askAboutGarmentMessageRu(item)
+    return `Меня интересует изделие ${item.productName} (${item.productCode}), расцветка ${item.colourName} (${item.quantity} шт.).\n\n`
+  }
+  const lines = items.map(
+    (item) =>
+      `- ${item.productName} (${item.productCode}) — ${item.colourName}${
+        item.quantity ? ` (${item.quantity} шт.)` : ''
+      }`,
+  )
+  return `Меня интересуют ${items.length} ${garmentNounRu(items.length)}:\n${lines.join('\n')}\n\n`
+}
+
 export function buildMailtoUrlRu(email: string, ctx: EnquiryContext): string {
   const subject = encodeURIComponent(buildEnquirySubjectRu(ctx))
   const body = encodeURIComponent(buildEnquiryBodyRu(ctx))
@@ -58,6 +92,34 @@ export function buildMailtoUrlRu(email: string, ctx: EnquiryContext): string {
 export function buildWhatsAppUrlRu(number: string, ctx: EnquiryContext): string {
   const digits = normalizeWhatsAppNumber(number)
   const text = encodeURIComponent(buildEnquiryBodyRu(ctx))
+  return `https://wa.me/${digits}?text=${text}`
+}
+
+export function buildContextualWhatsAppMessageRu(context: WhatsAppContext): string {
+  switch (context.kind) {
+    case 'garment':
+      return `Здравствуйте, RUN APPAREL! ${garmentMentionRu(context.garment)} Хочу обсудить заказ.`
+    case 'family':
+      return `Здравствуйте, RUN APPAREL! Меня интересует пошив в категории «${context.name}». Хочу обсудить заказ.`
+    case 'guide':
+      return `Здравствуйте, RUN APPAREL! Читаю руководство «${context.title}» на wear-run.com и хочу задать вопрос по заказу.`
+    case 'template':
+      return `Здравствуйте, RUN APPAREL! Смотрю «${context.name}» на wear-run.com и хочу обсудить заказ.`
+    case 'page': {
+      const path = context.path.trim()
+      if (!path || path === '/ru' || path === '/') {
+        return 'Здравствуйте, RUN APPAREL! Смотрю сайт wear-run.com и хочу обсудить заказ.'
+      }
+      return `Здравствуйте, RUN APPAREL! Смотрю страницу ${path} на wear-run.com и хочу обсудить заказ.`
+    }
+    case 'general':
+      return 'Здравствуйте, RUN APPAREL! Смотрю сайт wear-run.com и хочу обсудить заказ.'
+  }
+}
+
+export function buildContextualWhatsAppUrlRu(number: string, context: WhatsAppContext): string {
+  const digits = normalizeWhatsAppNumber(number)
+  const text = encodeURIComponent(buildContextualWhatsAppMessageRu(context))
   return `https://wa.me/${digits}?text=${text}`
 }
 

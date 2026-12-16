@@ -179,6 +179,24 @@ describe('the search titles the owner approved on 2026-10-26 and 2026-11-15', ()
     ]
     expect(new Set(titles).size).toBe(titles.length)
   })
+
+  it('gives all 5 English FAQ topic pages a B2B metaTitle <= 60 chars wired via metaTitleOf', () => {
+    expect(FAQ_TOPICS).toHaveLength(5)
+    for (const topic of FAQ_TOPICS) {
+      expect(topic.metaTitle, `${topic.path} missing metaTitle`).toBeTruthy()
+      expect(topic.metaTitle, topic.path).not.toBe(topic.title)
+      expect(`${metaTitleOf(topic)}${BRAND_SUFFIX}`.length, topic.path).toBeLessThanOrEqual(
+        TITLE_MAX,
+      )
+      const slug = topic.path.replace('/faq/', '')
+      const source = readFileSync(join(FRONTEND, 'faq', slug, 'page.tsx'), 'utf8')
+      // Since #822 the page takes its metadata from faqTopicMetadata, which titles with
+      // metaTitleOf (faqs.test.ts checks the helper itself).
+      expect(source, `faq/${slug}/page.tsx`).toMatch(
+        /metadata:\s*Metadata\s*=\s*faqTopicMetadata\(PATH\)/,
+      )
+    }
+  })
 })
 
 describe('Russian B2B search titles and brand-suffix preservation', () => {
@@ -229,6 +247,22 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
     }
     expect(HOME_TITLE_RU.length).toBeLessThanOrEqual(TITLE_MAX)
     expect(HOME_DESCRIPTION_RU.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
+    const ruTitles = TEMPLATED_RU_TITLES.map(([, title]) => title)
+    expect(new Set(ruTitles).size).toBe(ruTitles.length)
+  })
+
+  it('gives all 5 Russian FAQ topic pages a B2B metaTitle <= 46 chars wired via metaTitleOf', () => {
+    expect(FAQ_TOPICS_RU).toHaveLength(5)
+    for (const topic of FAQ_TOPICS_RU) {
+      expect(topic.metaTitle, `/ru${topic.path} missing metaTitle`).toBeTruthy()
+      expect(topic.metaTitle, `/ru${topic.path}`).not.toBe(topic.title)
+      expect(topic.metaTitle?.length, `/ru${topic.path}`).toBeLessThanOrEqual(RU_MAX_RAW)
+      const slug = topic.path.replace('/faq/', '')
+      const source = readFileSync(join(RU_APP, 'faq', slug, 'page.tsx'), 'utf8')
+      expect(source, `ru/faq/${slug}/page.tsx`).toMatch(
+        /metadata:\s*Metadata\s*=\s*faqTopicMetadata\(PATH,\s*'ru'\)/,
+      )
+    }
   })
 
   it('gives the 5 Russian twin guides from commit 51e47f93 and sportswear-fibers a metaTitle <= 46 chars', () => {

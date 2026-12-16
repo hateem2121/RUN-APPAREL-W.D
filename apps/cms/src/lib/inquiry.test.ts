@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   cleanText,
   formatInquiryEmail,
+  formatStoredInquiryMessage,
   joinPhone,
   HONEYPOT_FIELD,
   inquiryRecipient,
@@ -22,6 +23,9 @@ const good = {
   jobTitle: '',
   country: '',
   subject: '',
+  quantityTier: '',
+  productCategory: '',
+  targetDelivery: '',
 }
 
 describe('validateInquiry', () => {
@@ -108,6 +112,64 @@ describe('validateInquiry', () => {
 
     it('keeps the phone within its column even with a long code', () => {
       expect(joinPhone('99999999', '1'.repeat(80)).length).toBeLessThanOrEqual(MAX_LENGTHS.phone)
+    })
+  })
+
+  describe('structured scope fields (quantityTier, productCategory, targetDelivery)', () => {
+    it('accepts blank scope fields without errors', () => {
+      const result = validateInquiry({
+        ...good,
+        quantityTier: '',
+        productCategory: '  ',
+        targetDelivery: '',
+      })
+      expect(result.ok).toBe(true)
+      if (result.ok) {
+        expect(result.value.quantityTier).toBe('')
+        expect(result.value.productCategory).toBe('')
+        expect(result.value.targetDelivery).toBe('')
+      }
+    })
+
+    it('cleans and clips populated scope fields without refusing', () => {
+      const result = validateInquiry({
+        ...good,
+        quantityTier: '  Test run (50 pcs)  ',
+        productCategory: 'c'.repeat(200),
+        targetDelivery: 'd'.repeat(200),
+      })
+      expect(result.ok).toBe(true)
+      if (result.ok) {
+        expect(result.value.quantityTier).toBe('Test run (50 pcs)')
+        expect(result.value.productCategory).toHaveLength(MAX_LENGTHS.productCategory)
+        expect(result.value.targetDelivery).toHaveLength(MAX_LENGTHS.targetDelivery)
+      }
+    })
+
+    it('canonicalizes Russian scope suggestions to English while preserving custom text', () => {
+      const result = validateInquiry({
+        ...good,
+        quantityTier: 'Пробная партия (50 шт.)',
+        productCategory: 'Верхняя одежда',
+        targetDelivery: '6–8 недель',
+      })
+      expect(result.ok).toBe(true)
+      if (result.ok) {
+        expect(result.value.quantityTier).toBe('Test run (50 pcs)')
+        expect(result.value.productCategory).toBe('Outerwear')
+        expect(result.value.targetDelivery).toBe('6-8 weeks')
+      }
+
+      const custom = validateInquiry({
+        ...good,
+        productCategory: 'Custom cycling kit',
+        targetDelivery: 'October 2027',
+      })
+      expect(custom.ok).toBe(true)
+      if (custom.ok) {
+        expect(custom.value.productCategory).toBe('Custom cycling kit')
+        expect(custom.value.targetDelivery).toBe('October 2027')
+      }
     })
   })
 
@@ -234,17 +296,60 @@ describe('the notification email', () => {
     country: 'United Kingdom',
     phone: '+44 7700 900123',
     subject: 'Spring training tops',
+    quantityTier: 'Test run (50 pcs)',
+    productCategory: 'Teamwear',
+    targetDelivery: '6-8 weeks',
   }
 
   it('lists each optional detail only when given', () => {
     const body = formatInquiryEmail(full, at)
-    for (const text of ['Head of Merchandise', 'United Kingdom', '+44 7700 900123', 'Spring'])
+    for (const text of [
+      'Head of Merchandise',
+      'United Kingdom',
+      '+44 7700 900123',
+      'Spring',
+      'Quantity: Test run (50 pcs)',
+      'Category: Teamwear',
+      'Delivery: 6-8 weeks',
+    ])
       expect(body).toContain(text)
     const bare = formatInquiryEmail(
-      { ...full, jobTitle: '', country: '', phone: '', subject: '' },
+      {
+        ...full,
+        jobTitle: '',
+        country: '',
+        phone: '',
+        subject: '',
+        quantityTier: '',
+        productCategory: '',
+        targetDelivery: '',
+      },
       at,
     )
-    expect(bare).not.toMatch(/Job:|Country:|Phone:|Subject:/)
+    expect(bare).not.toMatch(/Job:|Country:|Phone:|Subject:|Quantity:|Category:|Delivery:/)
+  })
+
+  it('prepends populated scope fields onto the stored message and leaves blank scope unchanged', () => {
+    expect(formatStoredInquiryMessage(good)).toBe(good.message)
+    expect(formatStoredInquiryMessage(full)).toBe(
+      [
+        'Order quantity: Test run (50 pcs)',
+        'Product category: Teamwear',
+        'Target delivery: 6-8 weeks',
+        '',
+        good.message,
+      ].join('\n'),
+    )
+    expect(
+      formatStoredInquiryMessage({
+        ...good,
+        quantityTier: '250-500 pcs',
+        productCategory: '',
+        targetDelivery: 'Flexible',
+      }),
+    ).toBe(
+      ['Order quantity: 250-500 pcs', 'Target delivery: Flexible', '', good.message].join('\n'),
+    )
   })
 
   it('names the files and links the admin screen, never attaching the files themselves', () => {

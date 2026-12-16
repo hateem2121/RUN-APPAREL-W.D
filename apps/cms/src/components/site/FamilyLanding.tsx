@@ -1,6 +1,7 @@
+import '../../app/(frontend)/faq-most.css'
 import '../../app/(frontend)/products.css'
 import {
-  normalizeWhatsAppNumber,
+  buildContextualWhatsAppUrl,
   PRODUCT_LINE_LABELS_RU,
   PRODUCT_LINE_PAGES,
 } from '@run-apparel/shared'
@@ -21,10 +22,11 @@ import {
   orderPhotoSlug,
   rangeGuidePaths,
 } from '../../lib/familyPages'
+import { faqTopicAt, faqTopicsForBuyerPage } from '../../lib/faqs'
 import { guideAt } from '../../lib/guides'
 import { familyInquiryHref, subjectHref } from '../../lib/inquiryForm'
 import { localHref } from '../../lib/i18n/localHref'
-import { guideAtRu } from '../../lib/i18n/ruNames'
+import { faqTopicAtRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 import { garmentPagesFor } from '../../lib/seo'
@@ -206,7 +208,10 @@ export function FamilyLanding({
   )
 
   const inquiryHref = familyInquiryHref(family.slug)
-  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+  const whatsappHref = buildContextualWhatsAppUrl(settings.whatsappNumber, locale, {
+    kind: 'family',
+    name: familyName(family.name),
+  })
 
   // The lede and the hero actions: one definition for the hero with a picture and the hero without.
   const words = (
@@ -407,6 +412,26 @@ export function FamilyLanding({
               </li>
             ))}
           </ol>
+          {(() => {
+            const faqTopics = faqTopicsForBuyerPage(page.path).map((topicPath) =>
+              ru ? faqTopicAtRu(topicPath) : faqTopicAt(topicPath),
+            )
+            if (faqTopics.length === 0) return null
+            return (
+              <nav className="see-also" aria-labelledby="faq-topics">
+                <p className="subhead" id="faq-topics">
+                  {t(locale, 'More questions by topic')}
+                </p>
+                <div className="filter-bar">
+                  {faqTopics.map((topic) => (
+                    <Link key={topic.path} className="filter-chip" href={topic.path}>
+                      {topic.title.replace(/^(FAQ|Вопросы): /, '')}
+                    </Link>
+                  ))}
+                </div>
+              </nav>
+            )
+          })()}
         </div>
       </section>
 
@@ -436,17 +461,15 @@ export function FamilyLanding({
                 >
                   {t(locale, 'Email')} {settings.email}
                 </a>
-                <a
+                <ExternalContactLink
                   className="btn btn--ghost"
                   href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-contact-place="closing"
+                  place="closing"
+                  locale={locale}
                 >
                   WhatsApp
                   <span aria-hidden="true"> ↗</span>
-                  <span className="visually-hidden"> {t(locale, '(opens in a new tab)')}</span>
-                </a>
+                </ExternalContactLink>
               </div>
             </div>
           </div>

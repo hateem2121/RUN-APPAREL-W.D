@@ -16,7 +16,14 @@ import { COMMUNITY_PAGE, PRESS_PAGE } from './companyPages'
 import { COMMUNITY_PAGE_RU, PRESS_PAGE_RU } from './companyPages.ru'
 import * as companyFacts from './companyFacts'
 import * as companyFactsRu from './companyFacts.ru'
-import { FAQ_BUYER_PAGES, FAQ_GUIDES, FAQ_INDEX, FAQ_TOPIC_LEDE, FAQ_TOPICS } from './faqs'
+import {
+  FAQ_BUYER_PAGES,
+  FAQ_GUIDES,
+  FAQ_INDEX,
+  FAQ_TOPIC_LEDE,
+  FAQ_TOPICS,
+  faqTopicsForBuyerPage,
+} from './faqs'
 import { FAQ_INDEX_RU, FAQ_TOPIC_LEDE_RU, FAQ_TOPICS_RU } from './faqs.ru'
 import { FAMILIES } from './families'
 import { FAMILY_NAMES_RU, FAMILY_PHOTO_ALT_RU, FAMILY_TEXT_RU } from './families.ru'
@@ -211,7 +218,13 @@ const WORDS: Readonly<Record<string, string>> = {
   }),
   '/products': sha({
     page: pageCode('products'),
-    parts: components('ProductsPage', 'FamilyGroup', 'FamilyChips', 'ProductCardItem'),
+    parts: components(
+      'ProductsPage',
+      'CatalogFilterBar',
+      'FamilyGroup',
+      'FamilyChips',
+      'ProductCardItem',
+    ),
     copy: [pageDescriptions.PRODUCTS_DESCRIPTION, FAMILIES, FAMILY_SOON],
   }),
   ...Object.fromEntries(
@@ -223,6 +236,7 @@ const WORDS: Readonly<Record<string, string>> = {
           words,
           family: familyName(words.familySlug),
           guides: rangeGuidePaths(page),
+          faqTopics: faqTopicsForBuyerPage(path),
           parts: components('FamilyLanding', 'ClientQuotes'),
           quotesLabel: CASE_STUDIES_HUB.title,
         }),
@@ -338,7 +352,13 @@ const WORDS_RU: Readonly<Record<string, string>> = {
   }),
   '/products': sha({
     page: ruPageCode('products'),
-    parts: ruComponents('ProductsPage', 'FamilyGroup', 'FamilyChips', 'ProductCardItem'),
+    parts: ruComponents(
+      'ProductsPage',
+      'CatalogFilterBar',
+      'FamilyGroup',
+      'FamilyChips',
+      'ProductCardItem',
+    ),
     copy: [
       pageDescriptionsRu.PRODUCTS_DESCRIPTION_RU,
       FAMILY_NAMES_RU,
@@ -356,6 +376,7 @@ const WORDS_RU: Readonly<Record<string, string>> = {
           words,
           family: FAMILY_NAMES_RU[words.familySlug],
           guides: rangeGuidePaths(page),
+          faqTopics: faqTopicsForBuyerPage(path),
           parts: ruComponents('FamilyLanding', 'ClientQuotes'),
           quotesLabel: CASE_STUDIES_HUB_RU.title,
         }),
@@ -508,11 +529,14 @@ describe('page dates', () => {
       /'[^'\n]*[\u0400-\u04FF][^'\n]*'|"[^"\n]*[\u0400-\u04FF][^"\n]*"|`[^`]*[\u0400-\u04FF][^`]*`/g
     const oldStripped = (source: string) =>
       source.replace(OLD_CYRILLIC_LITERAL, "''").replace(/\s+/g, '')
+    // Assembled from fragments because literal `$` + `{` in a TS string trips Biome's
+    // noTemplateCurlyInString (same idiom as workflowHardening.test.ts).
+    const expr = (inner: string) => `$${'{'}${inner}}`
     const before = [
       'export const Ask = ({ ru, w }: { ru: boolean; w: number }) => (',
-      '  <p style={{ width: `${w}px` }}>',
+      `  <p style={{ width: \`${expr('w')}px\` }}>`,
       "    {ru ? 'Сначала образцы' : 'Samples first'}",
-      '    <span className={`ask-${w}`}>{ru ? `${w} моделей` : `${w} models`}</span>',
+      `    <span className={\`ask-${expr('w')}\`}>{ru ? \`${expr('w')} моделей\` : \`${expr('w')} models\`}</span>`,
       '  </p>',
       ')',
     ].join('\n')
@@ -524,13 +548,16 @@ describe('page dates', () => {
     // The Russian still goes: its words, quoted, in a template, or nested in one, move nothing.
     const russian = before
       .replace('Сначала образцы', 'Образцы сначала')
-      .replace('`${w} моделей`', "`${w} шт., ${w > 4 ? 'моделей' : 'модели'}`")
+      .replace(
+        `\`${expr('w')} моделей\``,
+        `\`${expr('w')} шт., ${expr("w > 4 ? 'моделей' : 'модели'")}\``,
+      )
     expect(stripped(russian)).toBe(stripped(before))
     expect(stripped(before)).not.toMatch(CYRILLIC)
     // An English template beside it stays, `${…}` and all.
-    expect(stripped(before.replace('`${w} models`', '`${w + 1} models`'))).not.toBe(
-      stripped(before),
-    )
+    expect(
+      stripped(before.replace(`\`${expr('w')} models\``, `\`${expr('w + 1')} models\``)),
+    ).not.toBe(stripped(before))
 
     // The Russian extractor is the mirror image: Russian edits move it, English edits do not.
     expect(russianStrings(english), 'an English-only edit must not move Russian').toEqual(

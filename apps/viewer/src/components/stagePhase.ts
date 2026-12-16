@@ -56,13 +56,19 @@ export type StageEvent =
   | { type: 'swap-started' }
   | { type: 'context-lost' }
   | { type: 'load-failed'; reason: PosterReason }
-  /** The visitor pressed TRY 3D AGAIN. Honoured after a stall, recoverable connection failure, or lost WebGL context. */
+  /** The visitor pressed TRY 3D AGAIN (or the browser came back online after a chunk failure). Honoured after a stall, recoverable connection failure, lost WebGL context, or failed renderer chunk. */
   | { type: 'retry' }
   /**
    * The GPU handed a lost WebGL context back (`webglcontextrestored`, lib/contextRestore.ts). Honoured
    * only from a `context-lost` poster (audit VWR-05, 29 Nov 2026).
    */
   | { type: 'context-restored' }
+  /**
+   * The active GLB URL changed (e.g. switching colourways in separate-GLB mode from a missing or
+   * failed model to a valid one). Resets model-specific posters to `loading` while keeping
+   * device/session-level posters (`no-webgl`, `module-failed`, `context-lost`, `crawler`) terminal.
+   */
+  | { type: 'source-changed' }
 
 /**
  * `poster` is TERMINAL, and that is the point rather than an oversight.
@@ -73,26 +79,43 @@ export type StageEvent =
  * it — which is the same class of bug as the one this module exists to prevent,
  * approached from the other side.
  *
- * ⚠️ ONE EXCEPTION, AND ONLY ON THE VISITOR'S OWN PRESS (issue #41): a stalled, connection-failed, or
- * context-lost poster leaves for `loading` on `retry`. A permanent state (no WebGL, a missing model,
- * a broken file, a failed module) does not change because someone asked again; a network route or a
- * phone GPU that never emitted `webglcontextrestored` (iOS Safari) can. No automatic event can leave
- * any poster, so the late-event protection above still holds for every reason, `context-lost` included.
+ * ⚠️ ONE EXCEPTION, ON RETRY (issue #41 + transient chunk recovery): a stalled, connection-failed,
+ * context-lost, or module-failed poster leaves for `loading` on `retry`. A permanent state (no
+ * WebGL, a missing model, a broken file) does not change because someone asked again; a network
+ * route, a transient chunk load failure (offline, restricted storage, or reload guard), or a phone
+ * GPU that never emitted `webglcontextrestored` (iOS Safari) can. No automatic loader event can
+ * leave any poster, so the late-event protection above still holds for every reason.
  *
  * ⚠️ AND ONE DEVICE SIGNAL (audit VWR-05, 29 Nov 2026): the GPU itself saying the lost context is
  * back. Not a stray model event — `webglcontextrestored` on model-viewer's shared canvas, which the
  * browser fires only after `webglcontextlost` — and only a `context-lost` poster answers it. Until then
  * the comment above said the page "has to be reloaded", and on the live page 8 s after
  * `restoreContext()` the 3D was still gone (evidence E-059).
+ *
+ * ⚠️ AND ONE EXPLICIT SOURCE CHANGE: when `glbUrl` changes to a different model, model-specific
+ * posters (`no-model`, `coming-soon`, `load-failed`, `stalled`, `connection-failed`) reset to
+ * `loading` so switching to a valid colourway restores 3D. Device/session-level posters
+ * (`no-webgl`, `module-failed`, `context-lost`, `crawler`) stay terminal, and stray `loaded` /
+ * `swap-started` events remain ignored for every poster reason.
  */
 export function stagePhase(current: StagePhase, event: StageEvent): StagePhase {
   if (current.kind === 'poster') {
     const retryable =
       current.reason === 'stalled' ||
       current.reason === 'connection-failed' ||
-      current.reason === 'context-lost'
+      current.reason === 'context-lost' ||
+      current.reason === 'module-failed'
     if (event.type === 'retry' && retryable) return { kind: 'loading' }
     if (event.type === 'context-restored' && current.reason === 'context-lost') {
+      return { kind: 'loading' }
+    }
+    const modelSpecific =
+      current.reason === 'no-model' ||
+      current.reason === 'coming-soon' ||
+      current.reason === 'load-failed' ||
+      current.reason === 'stalled' ||
+      current.reason === 'connection-failed'
+    if (event.type === 'source-changed' && modelSpecific) {
       return { kind: 'loading' }
     }
     return current
@@ -110,6 +133,7 @@ export function stagePhase(current: StagePhase, event: StageEvent): StagePhase {
       return { kind: 'poster', reason: event.reason }
     case 'retry':
     case 'context-restored':
+    case 'source-changed':
       return current
     default:
       return current

@@ -526,8 +526,9 @@ describe('copy rules', () => {
     const hrefs = gallery.match(/href=\{[^}]*\}/g) ?? []
     expect(hrefs.length, 'the matcher found no hrefs in CardGallery').toBeGreaterThan(0)
     for (const href of hrefs)
-      expect(href).toMatch(/^href=\{(href|colourHref\(garmentPages, productSlug, )/)
+      expect(href).toMatch(/^href=\{(href|askHref|colourHref\(garmentPages, productSlug, )/)
     expect(gallery).toContain('colourHref(garmentPages, productSlug, showing?.slug')
+    expect(gallery).toContain('askAboutGarmentPath(productSlug, showing.slug)')
   })
 
   /**
@@ -851,7 +852,7 @@ describe('the notch', () => {
     // Since 2026-09-24 the list lives in packages/shared, so the viewer's bar cannot drift.
     const shared = code(join(CMS_ROOT, '..', '..'), 'packages', 'shared', 'src', 'siteBar.ts')
     expect(shared.match(/href: '\/products'/g) ?? []).toHaveLength(1)
-    expect(shared.match(/href: '\/contact'/g) ?? []).toHaveLength(1)
+    expect(shared.match(/href: '\/contact#inquiry'/g) ?? []).toHaveLength(1)
     const headerFiles =
       code(CMS_ROOT, 'src', 'components', 'site', 'SiteHeader.tsx') +
       code(CMS_ROOT, 'src', 'components', 'site', 'NavLinks.tsx')

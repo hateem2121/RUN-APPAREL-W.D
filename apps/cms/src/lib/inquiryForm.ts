@@ -1,3 +1,5 @@
+import { STANDARD_MINIMUM } from './companyFacts'
+import { FOOTBALL_KIT_MINIMUM } from './footballKit'
 import { checkFiles, formatBytes, MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 
 /**
@@ -26,6 +28,14 @@ export const LIMIT = `${MAX_TOTAL_BYTES / (1024 * 1024)} MB`
  */
 export const REQUIRED_KEY = 'Fields marked * are needed. Everything else helps us reply faster.'
 /**
+ * Summary label for the progressive disclosure holding Company, Country, Job title and Subject
+ * (native `<details className="inquiry-form__more">`, matching `TemplateDownload.tsx`). Never uses
+ * the word "optional" (Q17). When `?garment=...&colour=...` already names the subject, the
+ * Subject fieldset is omitted and the summary names job title instead.
+ */
+export const MORE_DETAILS_SUMMARY = 'Add company, country or subject'
+export const MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT = 'Add company, country or job title'
+/**
  * The subjects a buyer taps (D7: the owner's answers Q15 and Q43), one at a time, then the one
  * that opens a box for their own words. The chosen answer's words are what the route stores.
  */
@@ -39,6 +49,43 @@ export const SUBJECTS = [
 export const SUBJECT_OTHER_LABEL = 'Something else…'
 
 export type Subject = (typeof SUBJECTS)[number]
+
+/**
+ * Order quantity tiers shown as quick-select radio chips below Subject, aligned to the confirmed
+ * minimums in `companyFacts.ts` (50-piece first-order test run, 250-piece standard minimum) and
+ * `footballKit.ts` (20+ kits).
+ */
+export const QUANTITY_TIERS = [
+  'Test run (50 pcs)',
+  `${STANDARD_MINIMUM}-500 pcs`,
+  '500-2,000 pcs',
+  '2,000+ pcs',
+  `Football kits (${FOOTBALL_KIT_MINIMUM}+)`,
+] as const
+
+export type QuantityTier = (typeof QUANTITY_TIERS)[number]
+
+/**
+ * Product category suggestions for the `<datalist>` input, matching the five families in
+ * `WHAT_WE_MAKE` (`companyFacts.ts`).
+ */
+export const PRODUCT_CATEGORIES = [
+  'Teamwear',
+  'Activewear',
+  'Casual wear',
+  'Outerwear',
+  'Sports accessories',
+] as const
+
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number]
+
+/**
+ * Flexible delivery horizon suggestions for the `<datalist>` input (never the removed fixed
+ * "21-45 days" window).
+ */
+export const TARGET_DELIVERIES = ['4-6 weeks', '6-8 weeks', '2-3 months', 'Flexible'] as const
+
+export type TargetDelivery = (typeof TARGET_DELIVERIES)[number]
 
 /*
  * ⚠️ A LINK CAN OPEN THE FORM WITH ITS SUBJECT CHOSEN (owner, 10 Dec 2026: "Request a sample" on
@@ -79,11 +126,56 @@ export type FamilyInquirySlug = keyof typeof FAMILY_INQUIRY_STARTERS
 
 const FAMILY_INQUIRY_PREFIX = '#inquiry-family-'
 
+/** Default contact form anchor target for sitewide primary contact CTAs. */
+export const CONTACT_INQUIRY_HREF = '/contact#inquiry'
+
+/**
+ * Buyer landing page paths mapped to their allowlisted inquiry family slug.
+ * Kept as a lightweight map here so client islands (e.g. MobileContactBar) do not pull the full
+ * `familyPages.ts` prose into client bundles; `inquiryForm.test.ts` pins parity with `FAMILY_PAGES`.
+ */
+export const BUYER_PAGE_FAMILY_SLUGS: Readonly<Record<string, FamilyInquirySlug>> = {
+  '/custom-teamwear-manufacturer': 'teamwear-uniforms',
+  '/custom-activewear-manufacturer': 'sportswear',
+  '/custom-outerwear-manufacturer': 'outerwear',
+  '/private-label-casual-wear-manufacturer': 'casual-wear',
+  '/custom-sports-accessories-manufacturer': 'sports-accessories',
+  '/custom-soccer-ball-manufacturer': 'sports-accessories',
+  '/custom-football-kit-manufacturer': 'teamwear-uniforms',
+}
+
+function normalizePathname(pathname: string | null | undefined): string {
+  if (!pathname) return '/'
+  return pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+}
+
+/** Whether the current pathname is the contact page (English or Russian). */
+export function isContactPath(pathname: string | null | undefined): boolean {
+  const normalized = normalizePathname(pathname)
+  return normalized === '/contact' || normalized === '/ru/contact'
+}
+
+/**
+ * Resolves the primary contact CTA target for the given page pathname.
+ * Maps all seven buyer landing pages (English and `/ru/*` twins) to their allowlisted
+ * `#inquiry-family-<slug>` hash, and returns `/contact#inquiry` everywhere else.
+ * Always returns an unprefixed `/contact#...` path so `IntentLink` (`localHref`) prefixes `/ru`
+ * on Russian routes while preserving the fragment.
+ */
+export function contactInquiryHref(pathname: string | null | undefined): string {
+  const normalized = normalizePathname(pathname)
+  const basePath = normalized.startsWith('/ru/') ? normalized.slice(3) : normalized
+  const slug = Object.hasOwn(BUYER_PAGE_FAMILY_SLUGS, basePath)
+    ? BUYER_PAGE_FAMILY_SLUGS[basePath]
+    : undefined
+  return slug ? familyInquiryHref(slug) : CONTACT_INQUIRY_HREF
+}
+
 /** The contact form's address with an allowlisted family hash, e.g. `/contact#inquiry-family-outerwear`. */
 export function familyInquiryHref(slug: string): string {
   return Object.hasOwn(FAMILY_INQUIRY_STARTERS, slug)
     ? `/contact#inquiry-family-${slug}`
-    : '/contact#inquiry'
+    : CONTACT_INQUIRY_HREF
 }
 
 /** The allowlisted family slug named by `location.hash`, or null for anything else. */
@@ -396,6 +488,26 @@ export function inquiryNotice(query: {
     text: 'Something in the form was not filled in. Please check and send again.',
   }
 }
+
+/**
+ * Copy for the inline multi-garment quote picker inside the contact form.
+ * Zero use of the word "optional" (D7, Q17) and American spelling throughout.
+ */
+export const GARMENT_PICKER_COPY = {
+  heading: (count: number, max: number) => `Garments in this inquiry (${count} of ${max})`,
+  noscriptSummary: 'Select garments for your quote',
+  searchLabel: 'Search published garments',
+  searchPlaceholder: 'Search and add a garment (up to 10)…',
+  searchPlaceholderMore: 'Search and add another garment (up to 10)…',
+  addButton: '+ Add',
+  emptyList: 'No garments selected yet. Search above to build a kit, or write your brief below.',
+  noMatches: 'No published garments match your search.',
+  limitReached: 'Up to 10 garments can be listed in one inquiry.',
+  colourLabel: (code: string) => `Color for ${code}`,
+  quantityLabel: (code: string) => `Quantity for ${code}`,
+  quantityPlaceholder: 'Qty',
+  removeLabel: (code: string) => `Remove ${code}`,
+} as const
 
 /**
  * The inquiry's own screen in the admin. Files are opened there (they download, behind the

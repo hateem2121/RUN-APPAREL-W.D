@@ -363,10 +363,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
     LIBRARY,
-    TEMPLATE_PREVIEWS,
-    '06a42addb4a3',
-    TEMPLATE_PREVIEWS,
-    'e6a8edc0c9a0',
+    '2026-12-16T15:07:39+05:00',
+    '24e5d329d23f',
+    '2026-12-16T15:07:40+05:00',
+    '4b5d9f5d4dc4',
   ),
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
@@ -395,10 +395,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/garment-cutting': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    '52c78f66954e',
-    RU_GUIDE_BUYER_LINKS,
-    'd9977d7f7202',
+    '2026-12-16T15:07:39+05:00',
+    '62f8dca5ecec',
+    '2026-12-16T15:07:40+05:00',
+    '73a42e8c9b17',
   ),
   '/guides/sportswear-compliance-by-market': byline(
     AUTHORS.merchandiser,
@@ -419,10 +419,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-design-software': byline(
     AUTHORS.contentTeam,
     LIBRARY,
-    GUIDE_HEADLINES_AND_JSONLD,
-    '2d3289b0ca2f',
-    RU_GUIDE_HEADLINES,
-    '68e128689277',
+    '2026-12-16T15:07:39+05:00',
+    '74e1e038853b',
+    '2026-12-16T15:07:40+05:00',
+    '57b56faa4b01',
   ),
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
@@ -444,10 +444,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/tech-pack-template': byline(
     AUTHORS.merchandiser,
     TECH_PACK_AND_TOOLS,
-    TEMPLATE_PREVIEWS,
-    'a55391543450',
-    TEMPLATE_PREVIEWS,
-    '7e514ed5e65e',
+    '2026-12-16T15:07:39+05:00',
+    'b15153e88ed0',
+    '2026-12-16T15:07:40+05:00',
+    '868899cc8807',
   ),
   // C2, C3 and C7 (held 6-8 Nov 2026 for the team's facts): signed by the merchandiser, the
   // production in-charge and the Content Team.

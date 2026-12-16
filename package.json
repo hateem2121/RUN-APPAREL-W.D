@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "lint": "biome check .",
+    "lint": "biome check . --error-on-warnings --max-diagnostics=none",
     "lint:fix": "biome check . --write",
     "format": "biome format . --write",
     "test": "pnpm -r test",
@@ -36,7 +36,7 @@
     "audit-ci": "7.1.1",
     "aws4fetch": "1.0.20",
     "jscpd": "5.4.3",
-    "knip": "6.53.0",
+    "knip": "6.54.0",
     "lighthouse": "13.7.0"
   }
 }

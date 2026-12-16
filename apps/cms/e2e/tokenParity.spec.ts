@@ -40,7 +40,8 @@ test.describe('design tokens match the shared contract (XS-04)', () => {
     test.skip(browserName !== 'chromium', 'measured engine-serialisation noise, not host drift')
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/')
-    const link = page.locator('.nav-link').first()
+    // :visible: since #882 the first .nav-link is Contact's phone placement, hidden on a computer.
+    const link = page.locator('.nav-link:visible').first()
     await link.focus()
     const outline = await link.evaluate((el) => {
       const style = getComputedStyle(el)

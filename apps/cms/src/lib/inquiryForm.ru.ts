@@ -5,7 +5,10 @@ import {
   type FieldValidity,
   familyFromHash,
   type Notice,
+  type ProductCategory,
+  type QuantityTier,
   type SUBJECTS,
+  type TargetDelivery,
 } from './inquiryForm'
 
 /**
@@ -29,6 +32,9 @@ export const LIMIT_RU = `${MAX_TOTAL_BYTES / (1024 * 1024)} МБ`
 export const REQUIRED_KEY_RU =
   'Поля, отмеченные *, обязательны. Остальные помогут нам ответить быстрее.'
 
+export const MORE_DETAILS_SUMMARY_RU = 'Указать компанию, страну или тему'
+export const MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT_RU = 'Указать компанию, страну или должность'
+
 /** Each subject's label by its English value, which is what the form sends. */
 export const SUBJECT_LABELS_RU: Readonly<Record<(typeof SUBJECTS)[number], string>> = {
   'Request a quote': 'Запросить расчёт стоимости',
@@ -38,6 +44,64 @@ export const SUBJECT_LABELS_RU: Readonly<Record<(typeof SUBJECTS)[number], strin
   'Repeat or bulk order': 'Повторный или серийный заказ',
 }
 export const SUBJECT_OTHER_LABEL_RU = 'Другое…'
+
+/** Each order quantity tier's Russian label by its canonical English value. */
+export const QUANTITY_TIER_LABELS_RU: Readonly<Record<QuantityTier, string>> = {
+  'Test run (50 pcs)': 'Пробная партия (50 шт.)',
+  '250-500 pcs': '250–500 шт.',
+  '500-2,000 pcs': '500–2\u00a0000 шт.',
+  '2,000+ pcs': '2\u00a0000+ шт.',
+  'Football kits (20+)': 'Футбольная форма (от 20)',
+}
+
+/** Each product category suggestion's Russian label by its canonical English value. */
+export const PRODUCT_CATEGORY_LABELS_RU: Readonly<Record<ProductCategory, string>> = {
+  Teamwear: 'Командная форма',
+  Activewear: 'Одежда для фитнеса',
+  'Casual wear': 'Повседневная одежда',
+  Outerwear: 'Верхняя одежда',
+  'Sports accessories': 'Спортивные аксессуары',
+}
+
+/** Each target delivery suggestion's Russian label by its canonical English value. */
+export const TARGET_DELIVERY_LABELS_RU: Readonly<Record<TargetDelivery, string>> = {
+  '4-6 weeks': '4–6 недель',
+  '6-8 weeks': '6–8 недель',
+  '2-3 months': '2–3 месяца',
+  Flexible: 'Гибкие сроки',
+}
+
+const normalizeKey = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase()
+
+function invertLabels<T extends string>(
+  labels: Readonly<Record<T, string>>,
+): ReadonlyMap<string, T> {
+  return new Map(
+    (Object.entries(labels) as [T, string][]).map(([en, ru]) => [normalizeKey(ru), en]),
+  )
+}
+
+const QUANTITY_TIER_BY_RU = invertLabels(QUANTITY_TIER_LABELS_RU)
+const PRODUCT_CATEGORY_BY_RU = invertLabels(PRODUCT_CATEGORY_LABELS_RU)
+const TARGET_DELIVERY_BY_RU = invertLabels(TARGET_DELIVERY_LABELS_RU)
+
+/**
+ * Maps a Russian scope suggestion back to its canonical English value so /ru/contact submissions
+ * arrive in uniform English for the Sialkot team, while leaving custom free text untouched.
+ */
+export function canonicalizeScopeValue(
+  kind: 'quantityTier' | 'productCategory' | 'targetDelivery',
+  value: string,
+): string {
+  if (!value) return ''
+  const map =
+    kind === 'quantityTier'
+      ? QUANTITY_TIER_BY_RU
+      : kind === 'productCategory'
+        ? PRODUCT_CATEGORY_BY_RU
+        : TARGET_DELIVERY_BY_RU
+  return map.get(normalizeKey(value)) ?? value
+}
 
 /** Allowlisted Russian message starters for `#inquiry-family-<slug>` links. */
 export const FAMILY_INQUIRY_STARTERS_RU: Readonly<Record<FamilyInquirySlug, string>> = {
@@ -165,6 +229,22 @@ function joinListRu(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? ''
   return `${items.slice(0, -1).join(', ')} и ${items[items.length - 1]}`
 }
+
+export const GARMENT_PICKER_COPY_RU = {
+  heading: (count: number, max: number) => `Изделия в запросе (${count} из ${max})`,
+  noscriptSummary: 'Выбрать изделия для расчёта',
+  searchLabel: 'Поиск изделий в каталоге',
+  searchPlaceholder: 'Найти и добавить изделие (до 10)…',
+  searchPlaceholderMore: 'Найти и добавить ещё изделие (до 10)…',
+  addButton: '+ Добавить',
+  emptyList: 'Изделия пока не выбраны. Найдите их выше или опишите задачу в сообщении.',
+  noMatches: 'Подходящих изделий в каталоге не найдено.',
+  limitReached: 'В одном запросе можно указать до 10 изделий.',
+  colourLabel: (code: string) => `Расцветка для ${code}`,
+  quantityLabel: (code: string) => `Количество для ${code}`,
+  quantityPlaceholder: 'Кол-во',
+  removeLabel: (code: string) => `Удалить ${code}`,
+} as const
 
 /** `inquiryNotice` in Russian: the same query, the same cases. */
 export function inquiryNoticeRu(query: {

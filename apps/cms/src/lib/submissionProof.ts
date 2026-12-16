@@ -129,7 +129,7 @@ export async function verifySubmissionProof(
   }
 
   const sigBytes = fromBase64Url(sigStr)
-  if (!sigBytes || sigBytes.byteLength !== 32) return false
+  if (sigBytes?.byteLength !== 32) return false
 
   try {
     const key = await importHmacKey(secret, 'verify')

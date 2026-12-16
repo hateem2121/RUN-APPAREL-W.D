@@ -131,7 +131,12 @@ describe('VA-54: the phone bar steps aside for the page’s own Email and WhatsA
       ),
     ).toBe('var(--action-bar-h)')
     expect(
-      declared(rules, ':root:has(.action-bar) .consent', 'bottom', [`@media ${TWO_COLUMN_QUERY}`]),
+      declared(
+        rules,
+        ':root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent',
+        'bottom',
+        [`@media ${TWO_COLUMN_QUERY}`],
+      ),
     ).toBe('0')
     // viewer-layout.md: `.contact-rail` and `.action-bar` breakpoints must stay equal. Since polish
     // F11 (2026-10-04) the hand-over is the two-column query itself, imported rather than copied,

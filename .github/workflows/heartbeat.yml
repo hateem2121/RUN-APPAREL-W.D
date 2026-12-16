@@ -71,7 +71,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - name: Check each scheduled workflow has succeeded recently

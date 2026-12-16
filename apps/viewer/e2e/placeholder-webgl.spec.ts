@@ -313,4 +313,97 @@ test.describe('the colourway photo while the model downloads', () => {
     await expect(page.locator('.stage__loading')).toBeVisible({ timeout: 20_000 })
     await expect(page.locator('.stage__placeholder')).toHaveCount(0)
   })
+
+  test('mounts <model-viewer> in neutral lighting when /env/studio-soft.hdr is delayed 3 s, then upgrades without loadfailure', async ({
+    page,
+  }) => {
+    const loadFailures: string[] = []
+    page.on('console', (msg) => {
+      if (msg.text().includes('loadfailure')) loadFailures.push(msg.text())
+    })
+
+    let releaseHdr!: () => void
+    const hdrGate = new Promise<void>((resolve) => {
+      releaseHdr = resolve
+    })
+    let releaseGlb!: () => void
+    const glbGate = new Promise<void>((resolve) => {
+      releaseGlb = resolve
+    })
+    await page.route('**/env/studio-soft.hdr', async (route) => {
+      await hdrGate
+      await route.continue()
+    })
+    // Hold the GLB until HDR upgrades so software WebGL uploading the 4608-px weave does not
+    // block the main thread past ENVIRONMENT_TIMEOUT_MS (4 s) during the 3 s HDR delay.
+    await page.route('**/*.glb', async (route) => {
+      await glbGate
+      await route.continue()
+    })
+
+    const releaseTimer = setTimeout(() => releaseHdr(), 3_000)
+    try {
+      await page.goto('/n001/wine', { waitUntil: 'domcontentloaded' })
+
+      // `<model-viewer>` mounts immediately with `environment-image="neutral"` before HDR arrives.
+      await page.locator('model-viewer').waitFor({ state: 'attached', timeout: 10_000 })
+      const initialEnv = await page.evaluate(() =>
+        document.querySelector('model-viewer')?.getAttribute('environment-image'),
+      )
+      expect(initialEnv).toBe('neutral')
+
+      // Once the delayed HDR arrives and validates, `environment-image` upgrades to `blob:...#studio-soft.hdr`.
+      await page.waitForFunction(
+        () => {
+          const env = document.querySelector('model-viewer')?.getAttribute('environment-image')
+          return (
+            typeof env === 'string' && env.startsWith('blob:') && env.endsWith('#studio-soft.hdr')
+          )
+        },
+        undefined,
+        { timeout: 15_000 },
+      )
+      releaseGlb()
+      await page.waitForFunction(
+        () =>
+          Boolean((document.querySelector('model-viewer') as { loaded?: boolean } | null)?.loaded),
+        undefined,
+        { timeout: 60_000 },
+      )
+      expect(loadFailures).toEqual([])
+    } finally {
+      clearTimeout(releaseTimer)
+      releaseHdr()
+      releaseGlb()
+    }
+  })
+
+  test('fetches zero 3D chunks, HDR, meshopt decoder, or GLB under Save-Data', async ({ page }) => {
+    const forbidden: string[] = []
+    page.on('request', (request) => {
+      const url = request.url()
+      if (
+        /\/model-viewer-[^/]*\.js$/.test(url) ||
+        url.endsWith('/env/studio-soft.hdr') ||
+        url.endsWith('/meshopt_decoder.js') ||
+        url.endsWith('.glb')
+      ) {
+        forbidden.push(url)
+      }
+    })
+
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', {
+        configurable: true,
+        value: { saveData: true },
+      })
+    })
+
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 })
+    await page
+      .locator('.stage__error:not([hidden])')
+      .waitFor({ state: 'attached', timeout: 10_000 })
+    expect(forbidden, 'Save-Data must never request 3D assets').toEqual([])
+  })
 })

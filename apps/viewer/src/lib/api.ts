@@ -28,7 +28,8 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? 'https://cms.wear-run.hel
 const REQUEST_TIMEOUT_MS = 8000
 
 /**
- * A failed request gets exactly one more go: a transport failure, or a 5xx answer.
+ * A failed request gets exactly one more go: a transport or body-read failure,
+ * or a transient HTTP status (408, 429, or 5xx).
  *
  * One retry, not three: the common mobile case is a single dropped connection, and
  * every extra attempt is another `REQUEST_TIMEOUT_MS` the visitor spends watching
@@ -43,14 +44,22 @@ const REQUEST_TIMEOUT_MS = 8000
  * retry (developers.cloudflare.com/d1/observability/debug-d1/, read 2026-10-15). The
  * load worry stays true for a long outage, which is why it is ONE retry, after a pause.
  *
+ * 408 (Request Timeout) and 429 (Too Many Requests) are transient for the same reason
+ * and share this single-retry budget, matching `downloadWithRetries.ts`.
+ *
  * A 404 is still never retried: it is a legitimate, meaningful answer here (unknown
  * product), and retrying it would delay the "reference unavailable" screen for no
- * reason. Nor is any other 4xx: the request itself is wrong, and asking again cannot fix it.
+ * reason. Nor is any other 4xx (such as 400 or 403): the request itself is wrong, and
+ * asking again cannot fix it.
  */
 const RETRY_ATTEMPTS = 1
 
+function isRetryableStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500
+}
+
 /**
- * How long to wait before asking again after a 5xx: 2.0–2.5s.
+ * How long to wait before asking again after a retryable status (408, 429, 5xx): 2.0–2.5s.
  *
  * Not at once: the 14 Oct database errors spanned 3.4s (17:20:53.7 to 17:20:57.1), so an
  * immediate retry lands inside the same failure. Up to 0.5s of random spread, the
@@ -192,36 +201,42 @@ export async function fetchViewerData(
       AbortSignal.timeout?.(REQUEST_TIMEOUT_MS),
       signal,
     )
-    let res: Response
+    let res: Response | undefined
+    let retryAfterPause = false
     try {
       res = await fetch(url, {
         headers: { accept: 'application/json' },
         signal: requestSignal,
       })
+      if (signal?.aborted) throw abortReason(signal)
+      if (isRetryableStatus(res.status) && attempt < RETRY_ATTEMPTS) {
+        // The failed answer's body is never read; release it rather than hold the connection.
+        void res.body?.cancel().catch(() => {})
+        retryAfterPause = true
+      } else if (!res.ok && res.status !== 404) {
+        void res.body?.cancel().catch(() => {})
+        throw new ViewerFetchError('server', `Viewer API responded ${res.status}`)
+      } else {
+        const payload = (await res.json()) as ViewerApiResponse
+        if (signal?.aborted) throw abortReason(signal)
+        return payload
+      }
     } catch (error) {
-      if (signal?.aborted) throw abortReason(signal, error)
-      // Timeout, offline, DNS, CORS preflight failure — no response exists.
+      if (signal?.aborted) {
+        void res?.body?.cancel().catch(() => {})
+        throw abortReason(signal, error)
+      }
+      if (error instanceof ViewerFetchError) throw error
+      void res?.body?.cancel().catch(() => {})
+      // Timeout, offline, DNS, CORS preflight failure, or mid-body read failure.
       lastError = error
       continue
     } finally {
       cleanup()
     }
-    if (signal?.aborted) {
-      void res.body?.cancel().catch(() => {})
-      throw abortReason(signal)
-    }
-    if (res.status >= 500 && attempt < RETRY_ATTEMPTS) {
-      // The failed answer's body is never read; release it rather than hold the connection.
-      void res.body?.cancel().catch(() => {})
+    if (retryAfterPause) {
       await pause(SERVER_RETRY_DELAY_MS + Math.random() * SERVER_RETRY_JITTER_MS, signal)
-      continue
     }
-    if (!res.ok && res.status !== 404) {
-      throw new ViewerFetchError('server', `Viewer API responded ${res.status}`)
-    }
-    const payload = (await res.json()) as ViewerApiResponse
-    if (signal?.aborted) throw abortReason(signal)
-    return payload
   }
   // The message keeps the underlying error's text — it is what reaches the
   // diagnostic beacon, and "TimeoutError: signal timed out" and "Failed to fetch"

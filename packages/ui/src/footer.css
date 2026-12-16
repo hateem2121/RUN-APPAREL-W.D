@@ -255,6 +255,8 @@
      targets and hide the miss from the gate rather than fix it. */
   display: flex;
   align-items: center;
+  /* A link with a mark after its words ("LinkedIn ↗"): the row is a flex box, which drops spaces. */
+  column-gap: 6px;
   min-height: var(--target-min);
   /* …and 44px WIDE, as the legal row's links are (SZ-03): the Learn and Company groups'
      short words measured "FAQ" 21.6px, "Press" 36px and "Guides" 43.2px wide at 390px
@@ -680,11 +682,6 @@
 
 .footer-block li:not(:has(a)) + li:not(:has(a)) {
   margin-block-start: 4px;
-}
-
-/* A link with a mark after its words ("LinkedIn ↗"): the row is a flex box, which drops spaces. */
-.footer-block a {
-  column-gap: 6px;
 }
 
 /*

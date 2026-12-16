@@ -8,7 +8,7 @@ import {
   templateInvalidFieldsNoticeRu,
 } from './templateDownload.ru'
 import { clean, LOOKS_LIKE_EMAIL, MAX_LENGTHS } from './inquiry'
-import { allowlistedFieldLabels } from './inquiryForm'
+import { allowlistedFieldLabels, SENDING_LABEL, SUMMARY_HEADING } from './inquiryForm'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
 
 /**
@@ -157,6 +157,7 @@ export function templateFieldError(
  * rest is the form's working words, listed for him with the rest of PR 2.
  */
 export const TEMPLATE_FORM_WORDS = {
+  sla: 'Manual review. We check each request and reply by email within 1 working day.',
   key: ['Fields marked', '*', 'are needed.'],
   labels: {
     name: 'Name',
@@ -170,30 +171,41 @@ export const TEMPLATE_FORM_WORDS = {
   updates: 'Send me occasional updates',
   // A request the owner decides (11 Dec 2026), so the button asks rather than downloads.
   button: 'Request the template',
+  sending: SENDING_LABEL,
+  summaryHeading: SUMMARY_HEADING,
   whatsapp: 'WhatsApp us',
   notice:
     'We use these details to review your request, email you the template if we approve it, and know who asked for it. We keep them for 2 years from our last contact with you. Apart from the template, we do not email, message or call you unless you tick the box or write to us first.',
   privacyLink: 'Privacy notice.',
-  // After a request (11 Dec 2026): no time promised, and no email promised to a request he declines
-  // (the owner chose this softer line that day over "…and will email you").
-  sent: 'Thank you. We review each request and email the template if we can share it.',
+  // After a request (manual review SLA): clear 1-working-day timeframe while preserving the
+  // owner's manual approval policy ("if we can share it").
+  sent: 'Thank you. We review each request and email the template within 1 working day if we can share it.',
   sentTemplate: 'Template',
+  sentReply: 'Reply time',
+  sentReplyValue: 'Within 1 working day',
   sentEmail: 'Email',
+  requestAnother: 'Request another template',
   failed: 'Your request did not go through. Please check your connection and try again.',
 } as const
 
 /** Every one of them, for the word checks. */
 export const templateFormWords = (): string[] => [
+  TEMPLATE_FORM_WORDS.sla,
   TEMPLATE_FORM_WORDS.key.join(' '),
   ...Object.values(TEMPLATE_FORM_WORDS.labels),
   TEMPLATE_FORM_WORDS.moreDetails,
   TEMPLATE_FORM_WORDS.updates,
   TEMPLATE_FORM_WORDS.button,
+  TEMPLATE_FORM_WORDS.sending,
+  TEMPLATE_FORM_WORDS.summaryHeading,
   TEMPLATE_FORM_WORDS.notice,
   TEMPLATE_FORM_WORDS.privacyLink,
   TEMPLATE_FORM_WORDS.sent,
   TEMPLATE_FORM_WORDS.sentTemplate,
+  TEMPLATE_FORM_WORDS.sentReply,
+  TEMPLATE_FORM_WORDS.sentReplyValue,
   TEMPLATE_FORM_WORDS.sentEmail,
+  TEMPLATE_FORM_WORDS.requestAnother,
   TEMPLATE_FORM_WORDS.failed,
   ...Object.values(MISSING),
   'Enter an email address like name@company.com.',

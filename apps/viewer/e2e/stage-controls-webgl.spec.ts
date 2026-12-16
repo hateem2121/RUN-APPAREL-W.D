@@ -107,6 +107,23 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       })
       .toBeGreaterThan(0.15)
 
+    // Press-and-hold on Rotate right steps continuously (> 1 single 20deg / 0.35rad step) (#877).
+    const beforeHold = await readCamera(page)
+    const rotateRight = tray.locator('button[aria-label="Rotate right"]')
+    const box = await rotateRight.boundingBox()
+    expect(box).not.toBeNull()
+    if (box) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.waitForTimeout(550)
+      await page.mouse.up()
+    }
+    await expect
+      .poll(async () => Math.abs((await readCamera(page)).theta - beforeHold.theta), {
+        timeout: 5000,
+      })
+      .toBeGreaterThan(0.6)
+
     const beforeTilt = await readCamera(page)
     await tray.locator('button[aria-label="Rotate up"]').click()
     await expect
@@ -227,6 +244,23 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       const trayZoom = tray.locator('.viewer-ctrl-tray__zoom')
       await expect(trayZoom).toBeVisible()
 
+      // Read the start once the camera has settled: at 200% text the open tray shrinks the stage
+      // (980 to 708px tall at 1440x900, measured 2026-12-16) and model-viewer re-frames from 34.7°
+      // to 30° about a second later, which is also where Reset returns.
+      let settledFov = Number.NaN
+      await expect
+        .poll(
+          async () => {
+            const before = (await readCamera(page)).fov
+            await page.waitForTimeout(400)
+            const after = (await readCamera(page)).fov
+            const steady = Math.abs(after - settledFov) < 0.01 && Math.abs(after - before) < 0.01
+            settledFov = after
+            return steady
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(true)
       const initial = await readCamera(page)
 
       const trayZoomOut = trayZoom.locator('button[aria-label="Zoom out"]')

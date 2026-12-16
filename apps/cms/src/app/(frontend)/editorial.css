@@ -101,6 +101,23 @@
 }
 
 /*
+ * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
+ * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
+ * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
+ * ring still says which. Each input keeps its own label (the code's is for a screen reader).
+ */
+.inquiry-form__phone {
+  display: flex;
+  block-size: var(--field-block);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-button);
+  transition:
+    border-color var(--ui) var(--ease),
+    box-shadow var(--ui) var(--ease);
+}
+
+/*
  * MO5, "THE FORM FEELS ALIVE" (owner, 3 Oct): the box being typed in glows softly in the accent,
  * around the focus ring rather than instead of it, and a box under a mouse darkens its edge
  * (second check: the boxes did not react to a pointer at all). A colour-mix of a token, so the
@@ -209,23 +226,6 @@
  * to its field (GOV.UK error summary). It is a `.form-notice--bad` too: one look for every result
  * message, and the one coloured edge VC-07 allows (scripts/vibecoded-rules.mjs).
  */
-
-/*
- * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
- * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
- * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
- * ring still says which. Each input keeps its own label (the code's is for a screen reader).
- */
-.inquiry-form__phone {
-  display: flex;
-  block-size: var(--field-block);
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-button);
-  transition:
-    border-color var(--ui) var(--ease),
-    box-shadow var(--ui) var(--ease);
-}
 
 .inquiry-form__phone:focus-within {
   outline: 2px solid var(--focus-ring);
@@ -692,6 +692,46 @@
   margin-top: 24px;
 }
 
+.prose .template-download__sla {
+  margin: 0 0 16px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--line-control);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.inquiry-summary {
+  margin-block-end: 8px;
+  padding: 16px 18px;
+}
+
+.inquiry-summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.inquiry-summary__title,
+.prose .inquiry-summary__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.inquiry-summary__list,
+.prose .inquiry-summary__list {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+
+.inquiry-summary__list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--danger);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .template-form__more {
   margin-top: 16px;
   border: 1px solid var(--line-control);
@@ -1031,6 +1071,122 @@
     background: var(--surface);
     border: 1px solid var(--line);
   }
+}
+
+/*
+ * Cross-guide free template callout (`GuideTemplateCallout` in GuidePage.tsx): compact Paper & Ink
+ * panel shown below the hero on the 26 non-template guides, linking to the topic's recommended
+ * workbook via `.btn--ghost` (preserving CT-08 primary CTA budget).
+ */
+.guide-template-callout__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.guide-template-callout__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.guide-template-callout__title {
+  margin: 0;
+}
+
+.guide-template-callout__summary {
+  margin: 0;
+  max-width: 29em;
+}
+
+.guide-template-callout__action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .guide-template-callout__panel {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .guide-template-callout__action {
+    flex-shrink: 0;
+  }
+}
+
+/* ------------------------------------------------ the free templates shelf (/guides) */
+
+.template-shelf__head {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 24px;
+}
+
+.template-shelf__intro {
+  margin: 0;
+  max-width: 29em;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .template-shelf__head {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 24px;
+    align-items: end;
+  }
+}
+
+.template-shelf__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .template-shelf__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .template-shelf__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.template-shelf__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: none;
+  padding: 20px;
+}
+
+.template-shelf__card .product-card__desc {
+  max-width: 29em;
+}
+
+.template-shelf__action {
+  margin-block-start: auto;
+  width: 100%;
+}
+
+/* Quiet mono indicator on the four guides that include a free template form (`GuideCard.tsx`). */
+.guide-card__tag {
+  align-self: flex-start;
+  margin: 0;
 }
 
 /* ------------------------------------------------ the guides index (VA-47) */
@@ -1508,8 +1664,7 @@
     color var(--ui) var(--ease);
 }
 
-.glossary-letters__row span,
-.glossary-letters__row a:not([href]) {
+.glossary-letters__row span {
   color: var(--muted);
   opacity: 0.45;
 }
@@ -1638,7 +1793,7 @@
 }
 
 /* List items that are layout, not a line of text (base.css caps `li` at 60ch). */
-.faq-topics__list > li {
+:root:root .faq-topics__list > li {
   max-width: none;
 }
 
@@ -2704,4 +2859,15 @@
   .whole-word {
     white-space: normal;
   }
+}
+
+/*
+ * A letter with no terms yet (no href), dimmed like its plain-text twin above. Kept LAST in the file
+ * so no later, less specific link rule (`.glossary-term__more a`, `.journal-feed a`, `.journal-body
+ * a`) follows it: Biome's noDescendingSpecificity, an error in CI since #828. None of those can
+ * match a link inside `.glossary-letters__row`, so the move changes nothing that renders.
+ */
+.glossary-letters__row a:not([href]) {
+  color: var(--muted);
+  opacity: 0.45;
 }

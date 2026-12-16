@@ -46,20 +46,31 @@ describe('inlineStylesheets', () => {
 })
 
 const BUILT = join(import.meta.dirname, '..', 'dist', 'index.html')
+const REQUIRE_BUILD = process.env.REQUIRE_BUILD_ARTIFACTS === '1'
+const HAS_BUILD = existsSync(BUILT)
 
-describe.skipIf(!existsSync(BUILT))('the built index.html', () => {
-  it('carries the main stylesheet inline and requests no render-blocking stylesheet of its own', () => {
-    const html = readFileSync(BUILT, 'utf8')
-    expect(html).not.toMatch(/<link[^>]*rel="stylesheet"/)
-    const style = /<meta charset[^>]*>\s*<style>([\s\S]*?)<\/style>/.exec(html)
-    expect(style, 'no <style> straight after the charset tag').not.toBeNull()
-    // Real content, not an empty element: a rule from each of the files main.tsx imports.
-    expect(style?.[1]?.length).toBeGreaterThan(30_000)
-    expect(style?.[1]).toContain('.preloader')
-    expect(style?.[1]).toContain('.notch')
-    // Footer styles load lazily with Footer.tsx under /assets/*, never inlined in index.html
-    // (base.css keeps :not(:has(.site-footer)) and page.css keeps @media print overrides).
-    expect(style?.[1]).not.toContain('.site-footer{')
-    expect(style?.[1]).not.toContain('--footer-bg:')
+describe('the built index.html', () => {
+  it('has a build to inspect whenever one is REQUIRED (the CI post-build step)', () => {
+    expect(REQUIRE_BUILD && !HAS_BUILD, 'REQUIRE_BUILD_ARTIFACTS=1 but no dist/index.html').toBe(
+      false,
+    )
   })
+
+  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)(
+    'carries the main stylesheet inline and requests no render-blocking stylesheet of its own',
+    () => {
+      const html = readFileSync(BUILT, 'utf8')
+      expect(html).not.toMatch(/<link[^>]*rel="stylesheet"/)
+      const style = /<meta charset[^>]*>\s*<style>([\s\S]*?)<\/style>/.exec(html)
+      expect(style, 'no <style> straight after the charset tag').not.toBeNull()
+      // Real content, not an empty element: a rule from each of the files main.tsx imports.
+      expect(style?.[1]?.length).toBeGreaterThan(30_000)
+      expect(style?.[1]).toContain('.preloader')
+      expect(style?.[1]).toContain('.notch')
+      // Footer styles load lazily with Footer.tsx under /assets/*, never inlined in index.html
+      // (base.css keeps :not(:has(.site-footer)) and page.css keeps @media print overrides).
+      expect(style?.[1]).not.toContain('.site-footer{')
+      expect(style?.[1]).not.toContain('--footer-bg:')
+    },
+  )
 })

@@ -65,8 +65,14 @@ describe('which links are a buyer reaching out', () => {
     })
   })
 
-  it('includes mobile-bar, template, works-ask, and floor-call in ALLOWED_PLACES', () => {
-    for (const place of ['mobile-bar', 'template', 'works-ask', 'floor-call'] as const) {
+  it('includes mobile-bar, template, works-ask, floor-call, and mid-guide in ALLOWED_PLACES', () => {
+    for (const place of [
+      'mobile-bar',
+      'template',
+      'works-ask',
+      'floor-call',
+      'mid-guide',
+    ] as const) {
       expect(ALLOWED_PLACES.has(place)).toBe(true)
       expect(contactPlace(place)).toBe(place)
     }
@@ -191,12 +197,14 @@ describe('telling Google Analytics about a tap', () => {
     page.click(page.anchor('tel:+923361777313', { ancestorPlace: 'footer' }))
     page.click(page.anchor(BOOKING_URL, { place: 'works-ask' }))
     page.click(page.anchor(BOOKING_URL, { place: 'floor-call' }))
+    page.click(page.anchor('https://wa.me/923361777313', { place: 'mid-guide' }))
     expect(page.events()).toEqual([
       ['event', 'contact_click', { method: 'whatsapp', place: 'hero' }],
       ['event', 'contact_click', { method: 'email', place: 'garment-top' }],
       ['event', 'contact_click', { method: 'phone', place: 'footer' }],
       ['event', 'contact_click', { method: 'booking', place: 'works-ask' }],
       ['event', 'contact_click', { method: 'booking', place: 'floor-call' }],
+      ['event', 'contact_click', { method: 'whatsapp', place: 'mid-guide' }],
     ])
     expect(JSON.stringify(page.events())).not.toContain('wear-run.com')
   })
@@ -240,5 +248,40 @@ describe('telling Google Analytics about a tap', () => {
     watchContactClicks(page.win, INQUIRY)
     page.click(page.anchor('https://wa.me/923361777313', { place: 'john' }))
     expect(page.events()).toEqual([['event', 'contact_click', { method: 'whatsapp' }]])
+  })
+
+  it('calls beforeTrack on contact clicks so consent-gated callers can boot trackers first', () => {
+    const page = fakePage({ started: false })
+    let calls = 0
+    watchContactClicks(page.win, INQUIRY, () => {
+      calls += 1
+      page.win.runTrackersStarted = true
+    })
+
+    // Non-contact links must never invoke beforeTrack.
+    page.click(page.anchor('/products', { ancestorPlace: 'garment-error' }))
+    page.click(page.anchor('mailto:hr@wear-run.com', { ancestorPlace: 'garment-error' }))
+    expect(calls).toBe(0)
+    expect(page.events()).toEqual([])
+
+    page.click(page.anchor('mailto:inquiry@wear-run.com', { ancestorPlace: 'garment-error' }))
+    expect(calls).toBe(1)
+    expect(page.events()).toEqual([
+      ['event', 'contact_click', { method: 'email', place: 'garment-error' }],
+    ])
+  })
+
+  it('swallows throws from beforeTrack so click handling never breaks', () => {
+    const page = fakePage({ started: true })
+    watchContactClicks(page.win, INQUIRY, () => {
+      throw new Error('storage blocked')
+    })
+
+    expect(() =>
+      page.click(page.anchor('https://wa.me/923361777313', { ancestorPlace: 'garment-error' })),
+    ).not.toThrow()
+    expect(page.events()).toEqual([
+      ['event', 'contact_click', { method: 'whatsapp', place: 'garment-error' }],
+    ])
   })
 })

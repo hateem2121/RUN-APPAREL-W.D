@@ -71,9 +71,10 @@ describe('Footer', () => {
     render(<Footer settings={settings} />)
 
     const wa = links().find((a) => (a.getAttribute('href') ?? '').includes('wa.me'))
-    // The displayed value keeps its spaces and its `+`; the href must not. The words around
-    // it are the website footer's since VA-31.
-    expect(wa?.getAttribute('href')).toBe('https://wa.me/441234567890')
+    // The displayed value keeps its spaces and its `+`; the href must not, and carries a
+    // contextual greeting. The words around it are the website footer's since VA-31.
+    expect(wa?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/441234567890\?text=/)
+    expect(decodeURIComponent(wa?.getAttribute('href') ?? '')).toContain('wear-run.com')
     expect(wa?.textContent).toBe('WhatsApp +44 1234 567890 (opens in a new tab)')
     expect(wa?.getAttribute('target')).toBe('_blank')
     expect(wa?.getAttribute('rel')).toBe('noopener noreferrer')
@@ -351,6 +352,11 @@ describe('Footer', () => {
       expect(ruAlt).toBeDefined()
       const marks = [...host.querySelectorAll<HTMLImageElement>('.footer-marks img')]
       expect(marks.map((img) => img.alt)).toEqual([ruAlt])
+      const wa = links().find((a) => (a.getAttribute('href') ?? '').includes('wa.me'))
+      expect(wa?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/441234567890\?text=/)
+      expect(decodeURIComponent(wa?.getAttribute('href') ?? '')).toContain(
+        'Здравствуйте, RUN APPAREL!',
+      )
     } finally {
       registerRussian(null)
       window.history.pushState({}, '', before)

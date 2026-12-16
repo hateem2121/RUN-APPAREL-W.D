@@ -23,7 +23,7 @@ import { type HoldablePage, holdPage } from './pageHold.ts'
 /** The bar's links, as paths on the site. The viewer prefixes the site's origin. */
 export const SITE_NAV_LINKS = [
   { href: '/products', label: 'Products' },
-  { href: '/contact', label: 'Contact' },
+  { href: '/contact#inquiry', label: 'Contact' },
 ] as const
 
 /**
@@ -120,7 +120,7 @@ export function siteBarAriaSnapshot(state: SiteBarState, wordmark: string): stri
   const theSwitch = `button /^(${escapeRegExp(THEME_SWITCH_NAMES.toDark)}|${escapeRegExp(THEME_SWITCH_NAMES.toLight)})$/`
   const items =
     state === 'wide'
-      ? [contact, ...menuNavLinks, motionSwitch, theSwitch]
+      ? [...menuNavLinks, contact, motionSwitch, theSwitch]
       : state === 'phone-closed'
         ? [contact, menu]
         : [contact, menu, ...menuNavLinks, ...menuLinks, motionSwitch, theSwitch]

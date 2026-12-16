@@ -1,10 +1,13 @@
 import {
+  cameraTargetBounds,
   containedBox,
   copyModelFrame,
   DEFAULT_ORBIT_STEP_DEG,
   deferTrackers,
   type DyeRun,
   fieldOfViewBounds,
+  orbitPolarBounds,
+  parseCameraOrbit,
   parseCameraTarget,
   parseFieldOfViewDeg,
   playDye,
@@ -62,7 +65,7 @@ import type { PictureRequest } from '../lib/firstPicture'
 import { posterPicture } from '../lib/garmentContour'
 import { pictureHeadStart } from '../lib/pictureFirst'
 import { reloadForStaleChunk } from '../lib/staleChunkReload'
-import { chooseEnvironment } from '../lib/environmentImage'
+import { getEnvironmentPromise, getModelViewerPromise } from '../lib/bootstrap3d'
 import { watchContextRestore } from '../lib/contextRestore'
 import {
   PLACEHOLDER_BLUR_MAX_PX,
@@ -246,11 +249,11 @@ import {
   applyAdaptivePan,
   DISABLE_TAP,
   DRACO_DECODER_URL,
-  ENVIRONMENT_IMAGE,
   KTX2_TRANSCODER_URL,
   MESHOPT_DECODER_URL,
   MIN_FIELD_OF_VIEW,
   type ModelViewerEl,
+  NEUTRAL_ENVIRONMENT,
   PAN_SENSITIVITY,
   PAN_TARGET_STYLE,
   TOUCH_ACTION,
@@ -337,8 +340,11 @@ export function Stage({
   const dyeRef = useRef<HTMLCanvasElement | null>(null)
   /** The dye running on the garment and the colour it is taking it to (the colour effect below). */
   const dyeRunRef = useRef<{ run: DyeRun; target: string; stopApplied: () => void } | null>(null)
+  /** Monotonic counter for colourway switches so stale dye callbacks never write an old variant. */
+  const variantSwitchIdRef = useRef(0)
   useEffect(
     () => () => {
+      variantSwitchIdRef.current += 1
       dyeRunRef.current?.stopApplied()
       dyeRunRef.current?.run.cancel()
       dyeRunRef.current = null
@@ -357,12 +363,15 @@ export function Stage({
   /** Last `panSensitivity` written. See PAN_SENS_STEP — one gesture fires ~165 events. */
   const panSensRef = useRef<number | null>(null)
   const [libReady, setLibReady] = useState(false)
+  const [moduleRetryAttempt, setModuleRetryAttempt] = useState(0)
+  const libReadyRef = useRef(false)
   /**
-   * The lighting model-viewer is given: the studio file once it has been checked, or model-viewer's
-   * built-in neutral light when the file is bad (audit VWR-01, lib/environmentImage.ts). Set in the
-   * same pass as `libReady`, so the element never mounts with a file that would fail the model.
+   * The lighting model-viewer is given: starts on model-viewer's built-in neutral light so the
+   * element mounts immediately when the module resolves, then upgrades to the validated studio
+   * HDR `blob:...#studio-soft.hdr` URL once `chooseEnvironment` succeeds (audit VWR-01,
+   * lib/environmentImage.ts). Never passes an unvalidated `/env/studio-soft.hdr` URL.
    */
-  const [environmentSrc, setEnvironmentSrc] = useState(ENVIRONMENT_IMAGE)
+  const [environmentSrc, setEnvironmentSrc] = useState<string>(NEUTRAL_ENVIRONMENT)
   /** Stops listening for the GPU's restore (lib/contextRestore.ts) if the stage unmounts first. */
   const stopRestoreWatchRef = useRef<(() => void) | null>(null)
   useEffect(() => () => stopRestoreWatchRef.current?.(), [])
@@ -375,6 +384,8 @@ export function Stage({
    * every read site reading the way it did.
    */
   const [phase, dispatchPhase] = useReducer(stagePhase, { kind: 'loading' } as StagePhase)
+  const phaseRef = useRef(phase)
+  phaseRef.current = phase
   /**
    * Whether the stage has decided between 3D and the picture. On the first render `phase` is
    * 'loading' either way, and reporting the poster then let a page with no 3D settle on it 2 ms
@@ -387,6 +398,7 @@ export function Stage({
   const stalled = phase.kind === 'poster' && phase.reason === 'stalled'
   const connectionFailed = phase.kind === 'poster' && phase.reason === 'connection-failed'
   const contextLost = phase.kind === 'poster' && phase.reason === 'context-lost'
+  const moduleFailed = phase.kind === 'poster' && phase.reason === 'module-failed'
   const comingSoon = phase.kind === 'poster' && phase.reason === 'coming-soon'
   // App.tsx keeps the garment's facts out of the corners while there is no garment (polish D10).
   useEffect(() => {
@@ -559,6 +571,7 @@ export function Stage({
    * download leaves `downloadAttempt > 1` so `retryWaiting` flashes during `pictureHeadStart`.
    */
   const resetModelLoadState = useCallback(() => {
+    variantSwitchIdRef.current += 1
     dyeRunRef.current?.stopApplied()
     dyeRunRef.current?.run.cancel()
     dyeRunRef.current = null
@@ -573,6 +586,28 @@ export function Stage({
     clearActionStatus()
     clearLoadingTapCue()
   }, [progressStore, clearActionStatus, clearLoadingTapCue])
+
+  const retryThreeD = useCallback(() => {
+    stopRestoreWatchRef.current?.()
+    stopRestoreWatchRef.current = null
+    if (!contextLost) {
+      cachedGlbRef.current = null
+    }
+    resetModelLoadState()
+    if (!libReady) setModuleRetryAttempt((attempt) => attempt + 1)
+    dispatchPhase({ type: 'retry' })
+  }, [contextLost, libReady, resetModelLoadState])
+
+  // Recover automatically when the browser regains connectivity after a chunk load failure
+  // (or an offline race where the GLB download failed with `connection-failed` before the
+  // `@google/model-viewer` import settled). `useLayoutEffect` matches App.tsx so an `online`
+  // event firing immediately after the fallback paints is never missed, and focus is left alone.
+  useLayoutEffect(() => {
+    if (!(moduleFailed || (connectionFailed && !libReady))) return
+    const onOnline = () => retryThreeD()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [moduleFailed, connectionFailed, libReady, retryThreeD])
 
   // Keep third-party trackers deferred while the initial 3D load completes (bounded by
   // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.
@@ -592,17 +627,37 @@ export function Stage({
     }
   }, [initialLoadDone])
 
-  // Attempt 3D only when the device/browser/network can carry it.
+  // Detect any `glbUrl` change before availability checks run:
+  // - From a poster: reset model load state and dispatch `source-changed` (exits model-specific
+  //   posters to `loading` while keeping device/session posters like `context-lost` terminal).
+  // - From live in separate-GLB mode: dispatch `swap-started` so `<model-viewer>` stays mounted.
+  // Running this before the per-`glbUrl` availability effect ensures switching from a failed GLB
+  // (`poster/load-failed`) to a missing GLB (`null`) transitions `load-failed -> loading -> no-model`
+  // in one commit instead of stranding in `loading`.
+  const previousGlb = useRef(glbUrl)
+  useEffect(() => {
+    if (previousGlb.current === glbUrl) return
+    previousGlb.current = glbUrl
+    if (isPoster(phaseRef.current)) {
+      resetModelLoadState()
+      dispatchPhase({ type: 'source-changed' })
+    } else if (separateMode) {
+      dispatchPhase({ type: 'swap-started' })
+      setNotice(null)
+    }
+  }, [glbUrl, separateMode, resetModelLoadState])
+
+  // Check per-`glbUrl` 3D availability without re-running the one-time module/HDR bootstrap below.
   //
   // `product.productCode`, `selected.variantId` and `separateMode` appear in this
   // effect only inside diagnostic() payloads — they label a report, they never
   // decide anything. The effect's actual input is `glbUrl`, which already changes
-  // whenever any of the three could. Adding them would re-run the model set-up on
-  // identity changes that mean nothing, in the most delicate component here.
+  // whenever any of the three could.
   // biome-ignore lint/correctness/useExhaustiveDependencies: report labels only, never inputs — see above
   useEffect(() => {
     // From here the stage knows whether it opens in 3D: every branch below either goes on to the
     // model or moves `phase` to the picture, in this same pass, so the next render is decided.
+    void moduleRetryAttempt
     setThreeDDecided(true)
     // Two very different failures, previously collapsed into one branch whose
     // diagnostic was guarded by `if (glbUrl)` — so the WORSE of the two reported
@@ -637,8 +692,17 @@ export function Stage({
         product: product.productCode,
         reason: 'capability-or-save-data',
       })
-      return
     }
+  }, [glbUrl, forCrawler, product.modelComingSoon])
+
+  // One-time `@google/model-viewer` + HDR environment bootstrap.
+  // Keyed on `hasGlb` (boolean) rather than `glbUrl` so switching colourways in separate-GLB mode
+  // never re-runs `chooseEnvironment` or rewrites `environmentSrc`, while switching from a missing
+  // colourway (`glbUrl === null`) to a valid one still boots 3D on demand.
+  const hasGlb = Boolean(glbUrl)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: product.productCode is a diagnostic label only
+  useEffect(() => {
+    if (!hasGlb || forCrawler || !canRender3D() || libReadyRef.current) return
     let cancelled = false
     /**
      * Draco and KTX2 must be configured on the GLOBAL, BEFORE the module loads.
@@ -672,17 +736,14 @@ export function Stage({
      * nothing — the previous version was committed, deployed, threw no error, and
      * was inert.
      */
-    const globalConfig = self as unknown as {
-      ModelViewerElement?: { dracoDecoderLocation?: string; ktx2TranscoderLocation?: string }
-    }
-    globalConfig.ModelViewerElement = globalConfig.ModelViewerElement ?? {}
-    globalConfig.ModelViewerElement.dracoDecoderLocation = DRACO_DECODER_URL
-    globalConfig.ModelViewerElement.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
-
-    // The lighting file is checked alongside the module download, not after it, and the check
-    // never rejects, so the `catch` below still means "the module failed" (audit VWR-01).
-    Promise.all([import('@google/model-viewer'), chooseEnvironment(ENVIRONMENT_IMAGE)])
-      .then(([{ ModelViewerElement }, lighting]) => {
+    // Reuse the shared pre-React promises from `bootstrap3d.ts` (which already seeded
+    // `self.ModelViewerElement.dracoDecoderLocation` and `ktx2TranscoderLocation` before the
+    // dynamic import). Mount `<model-viewer>` as soon as the module resolves in neutral lighting;
+    // HDR validation upgrades `environmentSrc` independently once ready so a slow or stalled HDR
+    // never blocks `<model-viewer>` mount for 4,000 ms.
+    // A retry asks for the chunk again if the last import failed (bootstrap3d.ts).
+    getModelViewerPromise({ retry: moduleRetryAttempt > 0 })
+      .then(({ ModelViewerElement }) => {
         // Tell model-viewer where the Meshopt decoder lives, BEFORE any model
         // loads. Without this every production GLB fails outright with
         //   "THREE.GLTFLoader: setMeshoptDecoder must be called before loading
@@ -739,18 +800,11 @@ export function Stage({
         // so this stops being hypothetical the moment it is switched on.
         // Kept as a belt-and-braces second write. Harmless, and it is what makes
         // the value correct if a future model-viewer drops the module-eval baking.
-        // It is NOT sufficient on its own — see the block above the import.
+        // It is NOT sufficient on its own — see `bootstrap3d.ts` before the import.
         element.dracoDecoderLocation = DRACO_DECODER_URL
         element.ktx2TranscoderLocation = KTX2_TRANSCODER_URL
         if (cancelled) return
-        // Reported, and handled: the garment still turns, in neutral light (owner, 30 Nov 2026).
-        if (lighting.failure) {
-          diagnostic('environment-fallback', {
-            product: product.productCode,
-            reason: lighting.failure,
-          })
-        }
-        setEnvironmentSrc(lighting.src)
+        libReadyRef.current = true
         setLibReady(true)
       })
       .catch(() => {
@@ -768,10 +822,24 @@ export function Stage({
           reason: `model-viewer (${outcome})`,
         })
       })
+
+    void getEnvironmentPromise().then((lighting) => {
+      if (cancelled) return
+      // Reported, and handled: the garment stays in neutral light (owner, 30 Nov 2026).
+      if (lighting.failure) {
+        diagnostic('environment-fallback', {
+          product: product.productCode,
+          reason: lighting.failure,
+        })
+      } else if (lighting.src) {
+        const src = lighting.src
+        setEnvironmentSrc((current) => (current === src ? current : src))
+      }
+    })
     return () => {
       cancelled = true
     }
-  }, [glbUrl, forCrawler])
+  }, [hasGlb, forCrawler, moduleRetryAttempt])
 
   // Wire model events once the element exists.
   const attachRef = useCallback(
@@ -1030,6 +1098,9 @@ export function Stage({
         refreshAdaptiveNearPlane(cachedCamera)
         const fov = pendingCameraGoalRef.current.fovDeg ?? mvRef.current?.getFieldOfView?.()
         if (typeof fov === 'number') {
+          if (fov > maxFovDegRef.current) {
+            maxFovDegRef.current = fov
+          }
           const nextBounds = fieldOfViewBounds(fov, {
             minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
             maxDeg: maxFovDegRef.current,
@@ -1039,6 +1110,29 @@ export function Stage({
               ? prev
               : nextBounds,
           )
+        }
+        const orbit = mvRef.current?.getCameraOrbit?.()
+        if (orbit) {
+          const nextRotate = orbitPolarBounds(orbit.phi)
+          setRotateBounds((prev) =>
+            prev.canRotateUp === nextRotate.canRotateUp &&
+            prev.canRotateDown === nextRotate.canRotateDown
+              ? prev
+              : nextRotate,
+          )
+          const target = mvRef.current?.getCameraTarget?.()
+          if (target) {
+            const baseTarget = parseCameraTarget(cameraTargetRef.current) ?? target
+            const nextPan = cameraTargetBounds(target, { thetaRad: orbit.theta, baseTarget })
+            setPanBounds((prev) =>
+              prev.canPanLeft === nextPan.canPanLeft &&
+              prev.canPanRight === nextPan.canPanRight &&
+              prev.canPanUp === nextPan.canPanUp &&
+              prev.canPanDown === nextPan.canPanDown
+                ? prev
+                : nextPan,
+            )
+          }
         }
       }
       // The model loaded fine and THEN the GPU took the context away. Distinct
@@ -1175,6 +1269,7 @@ export function Stage({
         setNotice(null)
         return
       }
+      const switchId = ++variantSwitchIdRef.current
       // Superseding an in-flight colourway switch: detach its pending `variant-applied` listener
       // immediately so an intermediate event cannot resolve or leak.
       current?.stopApplied()
@@ -1220,15 +1315,32 @@ export function Stage({
       dyeRunRef.current = mine
       if (mine) {
         const active = mine
+        let appliedTarget = false
+        let rafId: number | null = null
+        const applyTarget = () => {
+          if (appliedTarget) return
+          if (variantSwitchIdRef.current !== switchId || mvRef.current !== mv) return
+          appliedTarget = true
+          mv.variantName = target
+        }
         // Applied only while this is still the newest colour: a newer one applies its own.
-        active.run.firstFrame.then(() =>
-          requestAnimationFrame(() => {
-            if (dyeRunRef.current === active) mv.variantName = target
-          }),
-        )
+        // Decoupled from `dyeRunRef.current === active` because `finished` can resolve before the
+        // next animation frame (synchronous bailout, tab hidden, or early tick completion).
+        active.run.firstFrame.then(() => {
+          if (appliedTarget || variantSwitchIdRef.current !== switchId) return
+          rafId = requestAnimationFrame(() => {
+            rafId = null
+            applyTarget()
+          })
+        })
         active.run.finished.finally(() => {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId)
+            rafId = null
+          }
           active.stopApplied()
           if (dyeRunRef.current === active) dyeRunRef.current = null
+          applyTarget()
         })
       } else {
         mv.variantName = target
@@ -1266,16 +1378,6 @@ export function Stage({
   useEffect(() => {
     onModelReadyChange?.(variantSwapReady)
   }, [variantSwapReady, onModelReadyChange])
-
-  // In separate-GLB mode a colourway change swaps src — poster-first again.
-  const previousGlb = useRef(glbUrl)
-  useEffect(() => {
-    if (separateMode && previousGlb.current !== glbUrl) {
-      previousGlb.current = glbUrl
-      dispatchPhase({ type: 'swap-started' })
-      setNotice(null)
-    }
-  }, [glbUrl, separateMode])
 
   /**
    * Fetch the GLB ourselves so the readout can show real megabytes and a real
@@ -1530,9 +1632,20 @@ export function Stage({
 
   const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
   const maxFovDegRef = useRef(maxFovDeg)
-  maxFovDegRef.current = maxFovDeg
+  const lastDefaultFovRef = useRef(maxFovDeg)
+  if (lastDefaultFovRef.current !== maxFovDeg) {
+    lastDefaultFovRef.current = maxFovDeg
+    maxFovDegRef.current = maxFovDeg
+  }
   const [moveOpen, setMoveOpen] = useState(false)
   const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
+  const [rotateBounds, setRotateBounds] = useState({ canRotateUp: true, canRotateDown: true })
+  const [panBounds, setPanBounds] = useState({
+    canPanLeft: true,
+    canPanRight: true,
+    canPanUp: true,
+    canPanDown: true,
+  })
 
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
@@ -1551,6 +1664,8 @@ export function Stage({
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(view)
     setZoomBounds({ canZoomIn: true, canZoomOut: false })
+    setRotateBounds(orbitPolarBounds((parseCameraOrbit(orbit).phiDeg * Math.PI) / 180))
+    setPanBounds({ canPanLeft: true, canPanRight: true, canPanUp: true, canPanDown: true })
     // A FRONT/BACK/SIDE press is interaction too, and it does NOT come through
     // `camera-change` as `user-interaction` — that source is model-viewer's word
     // for a drag or a wheel. Without this the cue would still appear over a
@@ -1563,8 +1678,12 @@ export function Stage({
     const mv = mvRef.current
     if (!mv) return
     const minDeg = parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1)
-    const current = pendingCameraGoalRef.current.fovDeg ?? mv.getFieldOfView?.() ?? maxFovDeg
-    const next = stepFieldOfView(current, direction, { minDeg, maxDeg: maxFovDeg })
+    const current =
+      pendingCameraGoalRef.current.fovDeg ?? mv.getFieldOfView?.() ?? maxFovDegRef.current
+    if (current > maxFovDegRef.current) {
+      maxFovDegRef.current = current
+    }
+    const next = stepFieldOfView(current, direction, { minDeg, maxDeg: maxFovDegRef.current })
     pendingCameraGoalRef.current.fovDeg = next.fovDeg
     mv.fieldOfView = next.fieldOfView
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
@@ -1607,6 +1726,17 @@ export function Stage({
       right: w.announceRotatedRight,
     }
     announceAction(rotateAnnouncements[direction])
+    // #877: at a polar limit the limit message replaces the step message (the announcer keeps
+    // only the last message of a frame).
+    const nextBounds = orbitPolarBounds(next.phi)
+    setRotateBounds(nextBounds)
+    if (
+      next.clampedPhi ||
+      (direction === 'up' && !nextBounds.canRotateUp) ||
+      (direction === 'down' && !nextBounds.canRotateDown)
+    ) {
+      announceAction(direction === 'up' ? w.announceRotateTopLimit : w.announceRotateBottomLimit)
+    }
     dismissCue()
   }
 
@@ -1643,6 +1773,17 @@ export function Stage({
       right: w.announcePannedRight,
     }
     announceAction(panAnnouncements[direction])
+    // #877: at a pan limit the limit message replaces the step message.
+    const nextBounds = cameraTargetBounds(next.target, { thetaRad: orbit.theta, baseTarget })
+    setPanBounds(nextBounds)
+    const directionBlocked =
+      (direction === 'left' && !nextBounds.canPanLeft) ||
+      (direction === 'right' && !nextBounds.canPanRight) ||
+      (direction === 'up' && !nextBounds.canPanUp) ||
+      (direction === 'down' && !nextBounds.canPanDown)
+    if (next.clamped || directionBlocked) {
+      announceAction(w.announcePanLimit)
+    }
     dismissCue()
   }
 
@@ -2476,18 +2617,12 @@ export function Stage({
             scroll call (apps/viewer/CLAUDE.md). The stage is made focusable only for
             that moment (tabindex -1, removed on blur), so it never joins the tab order.
           */}
-            {(stalled || connectionFailed || contextLost) && (
+            {(stalled || connectionFailed || contextLost || moduleFailed) && (
               <button
                 type="button"
                 className="stage__retry"
                 onClick={() => {
-                  stopRestoreWatchRef.current?.()
-                  stopRestoreWatchRef.current = null
-                  if (!contextLost) {
-                    cachedGlbRef.current = null
-                  }
-                  resetModelLoadState()
-                  dispatchPhase({ type: 'retry' })
+                  retryThreeD()
                   const canvas = canvasRef.current
                   if (!canvas) return
                   canvas.tabIndex = -1
@@ -2546,6 +2681,12 @@ export function Stage({
               onPan: stepPan,
               canZoomIn: zoomBounds.canZoomIn,
               canZoomOut: zoomBounds.canZoomOut,
+              canRotateUp: rotateBounds.canRotateUp,
+              canRotateDown: rotateBounds.canRotateDown,
+              canPanLeft: panBounds.canPanLeft,
+              canPanRight: panBounds.canPanRight,
+              canPanUp: panBounds.canPanUp,
+              canPanDown: panBounds.canPanDown,
               moveOpen,
               onToggleMove: () => setMoveOpen((open) => !open),
             }}

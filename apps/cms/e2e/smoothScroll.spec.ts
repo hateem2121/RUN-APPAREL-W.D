@@ -174,8 +174,8 @@ test.describe('the site smooth-scrolls like the viewer (XS-06, OI-2)', () => {
     await page.evaluate(() => window.scrollTo(0, 1000))
     await waitForStill(page)
     expect(await scrollY(page)).toBeGreaterThan(900)
-    await page.locator('.notch__nav a', { hasText: /contact/i }).click()
-    await expect(page).toHaveURL(/\/contact$/)
+    await page.locator('.notch__nav a:visible', { hasText: /contact/i }).click()
+    await expect(page).toHaveURL(/\/contact(#inquiry)?$/)
     await waitForStill(page)
     await page.goBack()
     await expect(page).toHaveURL(/\/products$/)
@@ -200,8 +200,10 @@ test.describe('the site smooth-scrolls like the viewer (XS-06, OI-2)', () => {
       await page.evaluate(() => document.documentElement.classList.contains('lenis-smooth')),
       'no glide was running when the link was clicked, so this case tests nothing',
     ).toBe(true)
-    await page.locator('.notch__nav a', { hasText: /contact/i }).click()
-    await expect(page).toHaveURL(/\/contact$/)
+    // The wordmark, a link with no #fragment: since #891 Contact goes to /contact#inquiry, where
+    // landing on the form, not the top, is right.
+    await page.locator('.notch__wordmark').click()
+    await expect(page).toHaveURL(/\/$/)
     await waitForStill(page)
     expect(await scrollY(page), 'the old page’s glide carried on into the new page').toBe(0)
   })

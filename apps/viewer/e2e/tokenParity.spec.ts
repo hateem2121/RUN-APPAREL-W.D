@@ -52,7 +52,9 @@ test.describe('design tokens match the shared contract (XS-04)', () => {
     // about. A colourway tab was tried first and measures a DIFFERENT rule (the
     // general `--focus-ring`, not `.notch`'s own `--volt` override) — see
     // tokenContract.ts's own comment.
-    const link = page.locator('.nav-link').first()
+    // `:visible`: since #882 the first `.nav-link` in the source is the phone's inline Contact,
+    // display:none on a computer, so focus() lands nowhere and the browser default (3px) is read.
+    const link = page.locator('.nav-link:visible').first()
     await link.focus()
     const outline = await link.evaluate((el) => {
       const style = getComputedStyle(el)

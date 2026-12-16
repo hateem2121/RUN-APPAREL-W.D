@@ -45,6 +45,7 @@ export const CONTACT_PLACES = [
   'template',
   'works-ask',
   'floor-call',
+  'mid-guide',
 ] as const
 
 export type ContactPlace = (typeof CONTACT_PLACES)[number]
@@ -143,7 +144,11 @@ export interface ClickWindow extends TrackerWindow {
  * address: Analytics already records the page, and a contact detail is not something to send to a
  * third party.
  */
-export function watchContactClicks(win: ClickWindow, inquiryEmail: string): () => void {
+export function watchContactClicks(
+  win: ClickWindow,
+  inquiryEmail: string,
+  beforeTrack?: () => void,
+): () => void {
   const onClick = (event: { target: unknown }) => {
     const target = event.target as {
       closest?: (selector: string) => { getAttribute(name: string): string | null } | null
@@ -158,6 +163,13 @@ export function watchContactClicks(win: ClickWindow, inquiryEmail: string): () =
       link?.getAttribute(CONTACT_PLACE_ATTR) ??
         target.closest(`[${CONTACT_PLACE_ATTR}]`)?.getAttribute(CONTACT_PLACE_ATTR),
     )
+    if (beforeTrack) {
+      try {
+        beforeTrack()
+      } catch {
+        /* never let a pre-track hook break click handling or leak errors */
+      }
+    }
     trackerEvent(win, CONTACT_CLICK_EVENT, place ? { method, place } : { method })
   }
   win.document.addEventListener('click', onClick, true)

@@ -1,4 +1,5 @@
 import { expect, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 import { expectedContactNotice } from '../../../scripts/contact-error-messages.mjs'
 
 /**
@@ -301,57 +302,90 @@ test.describe('RO-09 — every contact-form error route renders its own message'
  * the build report, not guessed at here.
  */
 test.describe('AC-12 — contact-form fields carry a real label and sensible autocomplete', () => {
-  test('every input/textarea has an associated label and a non-empty autocomplete', async ({
-    page,
-  }) => {
-    await page.goto('/contact')
-    const fields = await page.evaluate(() => {
-      const controls = [
-        ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-          '.inquiry-form input, .inquiry-form textarea',
-        ),
-        // The honeypot deliberately shares the same label pattern — included so a
-        // regression there is caught by the same sweep, not a separate one.
-      ].filter((el) => el.type !== 'submit')
-      return controls.map((el) => {
-        const label = el.closest('label') ?? document.querySelector(`label[for="${el.id}"]`)
-        return {
-          name: el.name,
-          hasLabel: Boolean(label && (label.textContent ?? '').trim().length > 0),
-          // The ATTRIBUTE, not the `.autocomplete` property: measured 2026-09-25, Playwright's
-          // Firefox returns "" from the property for every autofill token (name,
-          // organization, email) while the attribute carries it; only "off" came through.
-          // The attribute is what the page ships and what autofill reads.
-          autocomplete: el.getAttribute('autocomplete') ?? '',
-        }
+  // The second case opens the garment kit with two rows, after the page's script has run: the
+  // rows' quantity boxes exist only then, and one shipped with an aria-label and no <label>
+  // (#870, found by the combined batch's review on 16 Dec 2026) while the plain page stayed green.
+  for (const [path, waitForScript, garmentRows] of [
+    ['/contact', false, 0],
+    ['/contact?garments=n001:wine,n001:black#inquiry', true, 2],
+  ] as const) {
+    test(`every input/textarea has an associated label and a non-empty autocomplete (${path})`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      if (waitForScript) await scriptsHaveRun(page)
+      if (garmentRows > 0) {
+        await expect(page.locator('.garment-picker__row .garment-picker__qty')).toHaveCount(
+          garmentRows,
+        )
+      }
+      const fields = await page.evaluate(() => {
+        const controls = [
+          ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+            '.inquiry-form input, .inquiry-form textarea',
+          ),
+          // The honeypot deliberately shares the same label pattern — included so a
+          // regression there is caught by the same sweep, not a separate one.
+          // A hidden input carries data, not a field a visitor fills: the kit's rows post their
+          // garment and the chosen subject that way once its script runs.
+        ].filter((el) => el.type !== 'submit' && el.type !== 'hidden')
+        return controls.map((el) => {
+          const label = el.closest('label') ?? document.querySelector(`label[for="${el.id}"]`)
+          return {
+            name: el.name,
+            hasLabel: Boolean(label && (label.textContent ?? '').trim().length > 0),
+            // The ATTRIBUTE, not the `.autocomplete` property: measured 2026-09-25, Playwright's
+            // Firefox returns "" from the property for every autofill token (name,
+            // organization, email) while the attribute carries it; only "off" came through.
+            // The attribute is what the page ships and what autofill reads.
+            autocomplete: el.getAttribute('autocomplete') ?? '',
+          }
+        })
       })
+      expect(fields.length, 'no form fields found on /contact').toBeGreaterThan(0)
+      const unlabelled = fields.filter((f) => !f.hasLabel)
+      expect(
+        unlabelled,
+        `fields with no associated <label> text: ${JSON.stringify(unlabelled)}`,
+      ).toEqual([])
+      // The honeypot's autocomplete is "off" on purpose (page.tsx's own comment). "message"
+      // is excluded too — a free-text "what are you making?" field has no applicable
+      // WHATWG autocomplete token at all (name/email/tel/organization etc. are for a
+      // known, structured PURPOSE; free prose is not one), so requiring a value there
+      // would be inventing a requirement the spec itself does not make. Every other,
+      // structured field must carry a real, non-empty, non-"off" value.
+      // Added 2026-09-29 with the form's new optional fields, on the same reasoning: "subject" is
+      // free text like "message", and `autocomplete` does not apply to a file input at all (HTML's
+      // autofill applies to text-entry controls). Every other new field carries a real token:
+      // organization-title, country-name, tel-country-code, tel-national.
+      // Added 2026-12-16 on the same reasoning: #832's order quantity (radios, like the subject),
+      // product category and target delivery (free text with suggestions), and #870's garment kit
+      // (its search box, which has no name, the garment checkboxes and each garment's quantity)
+      // have no WHATWG autofill token either.
+      const noToken = [
+        'website',
+        'message',
+        'subject',
+        'subjectOther',
+        'files',
+        'quantityTier',
+        'productCategory',
+        'targetDelivery',
+        'garments',
+        '',
+      ]
+      const missingAutocomplete = fields.filter(
+        (f) =>
+          !noToken.includes(f.name) &&
+          !f.name.startsWith('garmentQty:') &&
+          (!f.autocomplete || f.autocomplete === 'off'),
+      )
+      expect(
+        missingAutocomplete,
+        `fields with no sensible autocomplete: ${JSON.stringify(missingAutocomplete)}`,
+      ).toEqual([])
     })
-    expect(fields.length, 'no form fields found on /contact').toBeGreaterThan(0)
-    const unlabelled = fields.filter((f) => !f.hasLabel)
-    expect(
-      unlabelled,
-      `fields with no associated <label> text: ${JSON.stringify(unlabelled)}`,
-    ).toEqual([])
-    // The honeypot's autocomplete is "off" on purpose (page.tsx's own comment). "message"
-    // is excluded too — a free-text "what are you making?" field has no applicable
-    // WHATWG autocomplete token at all (name/email/tel/organization etc. are for a
-    // known, structured PURPOSE; free prose is not one), so requiring a value there
-    // would be inventing a requirement the spec itself does not make. Every other,
-    // structured field must carry a real, non-empty, non-"off" value.
-    // Added 2026-09-29 with the form's new optional fields, on the same reasoning: "subject" is
-    // free text like "message", and `autocomplete` does not apply to a file input at all (HTML's
-    // autofill applies to text-entry controls). Every other new field carries a real token:
-    // organization-title, country-name, tel-country-code, tel-national.
-    const missingAutocomplete = fields.filter(
-      (f) =>
-        !['website', 'message', 'subject', 'subjectOther', 'files'].includes(f.name) &&
-        (!f.autocomplete || f.autocomplete === 'off'),
-    )
-    expect(
-      missingAutocomplete,
-      `fields with no sensible autocomplete: ${JSON.stringify(missingAutocomplete)}`,
-    ).toEqual([])
-  })
+  }
 })
 
 /**

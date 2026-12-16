@@ -77,7 +77,7 @@ async function fillForm(page: Page) {
 
 test.describe('the tech pack template request', () => {
   // A request the owner decides (11 Dec 2026): a good post is thanked, and no file is ever handed out.
-  test('with scripting off, a filled form is thanked on the guide, and no file is given', async ({
+  test('with scripting off, a filled form hides the form and shows the shared confirmation with SLA, and no file is given', async ({
     browser,
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, acceptDownloads: true })
@@ -87,6 +87,7 @@ test.describe('the tech pack template request', () => {
       downloaded = true
     })
     await page.goto(GUIDE)
+    await expect(page.locator('.template-download__sla')).toContainText('1 working day')
     await expect(page.locator('#template-job')).not.toBeVisible()
     await page.locator('summary.template-form__more-summary').click()
     await expect(page.locator('#template-job')).toBeVisible()
@@ -94,18 +95,26 @@ test.describe('the tech pack template request', () => {
     await fillForm(page)
     await page.getByRole('button', { name: 'Request the template' }).click()
     await expect(page).toHaveURL(new RegExp(`${GUIDE}\\?sent=1&proof=[^&#]+#template-problem$`))
-    // On screen, not merely on the page: the thanks once landed above the form, under the bar, where
-    // a visitor without scripting would not see it and might send the form again (11 Dec 2026).
+    expect(page.url()).not.toContain('buyer@e2e.example')
+    // The form is hidden and the shared confirmation panel takes its place.
+    await expect(page.locator('#template-download')).toBeHidden()
+    const confirmation = page.locator('#template-problem.template-download__confirmation')
+    await expect(confirmation).toBeVisible()
+    await expect(confirmation).toBeInViewport()
+    await expect(confirmation).toContainText(
+      'Thank you. We review each request and email the template within 1 working day if we can share it.',
+    )
+    await expect(confirmation).toContainText('tech pack template')
+    await expect(confirmation).toContainText('Within 1 working day')
     await expect(
-      page.getByText(
-        'Thank you. We review each request and email the template if we can share it.',
-      ),
-    ).toBeInViewport()
+      confirmation.getByRole('link', { name: 'Request another template' }),
+    ).toHaveAttribute('href', `${GUIDE}#template-download`)
+    await expect(confirmation.getByRole('link', { name: /WhatsApp us/ })).toBeVisible()
     expect(downloaded).toBe(false)
     await context.close()
   })
 
-  test('with scripting on, it focuses the confirmation panel in place with template and email, and no file is given', async ({
+  test('with scripting on, shows Sending… while submitting, hides the form, focuses confirmation with template, SLA and email, and lets buyer reset', async ({
     page,
   }) => {
     let downloaded = false
@@ -115,23 +124,54 @@ test.describe('the tech pack template request', () => {
     await page.goto(GUIDE)
     // The thanks in place is the form script's: a click before it runs posts the page instead.
     await formScriptHasRun(page)
+    await expect(page.locator('.template-download__sla')).toContainText('1 working day')
     await fillForm(page)
-    await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
+
+    // Hold the response briefly to assert the button switches to "Sending…" while busy.
+    let release!: () => void
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(`**${GUIDE}/download`, async (route) => {
+      await held
+      await route.continue()
+    })
+
+    const submit = page.getByRole('button', { name: 'Request the template' })
+    await pressAtRest(submit)
+    await expect(page.locator('#template-download button[type="submit"]')).toHaveText('Sending…')
+    await expect(page.locator('#template-download button[type="submit"]')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
+    release()
+
     const confirmation = page.locator('.template-download__confirmation')
     await expect(confirmation).toBeVisible()
     await expect(confirmation).toBeFocused()
     await expect(confirmation).toBeInViewport()
+    await expect(page.locator('#template-download')).toBeHidden()
     await expect(confirmation).toContainText(
-      'Thank you. We review each request and email the template if we can share it.',
+      'Thank you. We review each request and email the template within 1 working day if we can share it.',
     )
     await expect(confirmation).toContainText('tech pack template')
+    await expect(confirmation).toContainText('Within 1 working day')
     await expect(confirmation).toContainText('buyer@e2e.example')
+    await expect(confirmation.getByRole('link', { name: /WhatsApp us/ })).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`${GUIDE}$`))
     expect(page.url()).not.toContain('buyer@e2e.example')
     expect(downloaded).toBe(false)
+
+    // Clicking the reset link restores the empty form and focuses the first input.
+    await confirmation.getByRole('link', { name: 'Request another template' }).click()
+    await expect(page.locator('#template-download')).toBeVisible()
+    await expect(confirmation).toHaveCount(0)
+    await expect(page.locator('#template-name')).toBeFocused()
+    await expect(page.locator('#template-name')).toHaveValue('')
+    await page.unroute(`**${GUIDE}/download`)
   })
 
-  test('an empty form is stopped in the page, in the form’s words, with focus on the first box', async ({
+  test('an empty form is stopped in the page with a focused top error summary linking to each invalid box', async ({
     page,
   }) => {
     await page.goto(GUIDE)
@@ -142,6 +182,21 @@ test.describe('the tech pack template request', () => {
     })
     // Nothing above scrolls, so this press is the first to reach the button far down the page.
     await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
+    const summary = page.locator('#template-download .inquiry-summary[role="alert"]')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+    await expect(summary.locator('#template-summary-title')).toHaveText(
+      'Check these before sending:',
+    )
+    await expect(summary.locator('a[href="#template-name"]')).toHaveText('Enter your name.')
+    await expect(summary.locator('a[href="#template-email"]')).toHaveText(
+      'Enter your company email address.',
+    )
+    await expect(summary.locator('a[href="#template-company"]')).toHaveText(
+      'Enter your company’s name.',
+    )
+    await expect(summary.locator('a[href="#template-country"]')).toHaveText('Enter your country.')
+
     await expect(page.locator('#template-name-error')).toBeVisible()
     await expect(page.locator('#template-name-error')).toHaveText('Enter your name.')
     await expect(page.locator('#template-email-error')).toBeVisible()
@@ -152,9 +207,49 @@ test.describe('the tech pack template request', () => {
     await expect(page.locator('#template-company-error')).toHaveText('Enter your company’s name.')
     await expect(page.locator('#template-country-error')).toBeVisible()
     await expect(page.locator('#template-country-error')).toHaveText('Enter your country.')
-    await expect(page.locator('#template-name')).toBeFocused()
     await expect(page.locator('#template-name')).toHaveAttribute('aria-invalid', 'true')
+
+    // Clicking a summary link focuses that invalid input directly.
+    await summary.locator('a[href="#template-email"]').click()
+    await expect(page.locator('#template-email')).toBeFocused()
     expect(posted, 'an empty form reached the server').toBe(false)
+  })
+
+  test('blurring a touched empty required field shows its inline error without shifting submit on click', async ({
+    page,
+  }) => {
+    await page.goto(GUIDE)
+    await formScriptHasRun(page)
+
+    const name = page.locator('#template-name')
+    const email = page.locator('#template-email')
+    await name.focus()
+    await email.focus()
+    await expect(page.locator('#template-name-error')).toBeVisible()
+    await expect(page.locator('#template-name-error')).toHaveText('Enter your name.')
+    await expect(name).toHaveAttribute('aria-invalid', 'true')
+
+    // Typing clears the error immediately.
+    await name.fill('Hannah Lind')
+    await expect(page.locator('#template-name-error')).toBeHidden()
+    await expect(name).not.toHaveAttribute('aria-invalid', 'true')
+
+    // Focusing an empty required field and clicking submit directly skips blur error shift and submits into summary.
+    await email.focus()
+    await pressAtRest(page.getByRole('button', { name: 'Request the template' }))
+    await expect(page.locator('#template-download .inquiry-summary[role="alert"]')).toBeFocused()
+  })
+
+  test('country input provides localized datalist suggestions on English and Russian guide pages', async ({
+    page,
+  }) => {
+    await page.goto(GUIDE)
+    await expect(page.locator('#template-country')).toHaveAttribute('list', 'inquiry-countries')
+    await expect(page.locator('datalist#inquiry-countries option[value="Sweden"]')).toHaveCount(1)
+
+    await page.goto(`/ru${GUIDE}`)
+    await expect(page.locator('#template-country')).toHaveAttribute('list', 'inquiry-countries')
+    await expect(page.locator('datalist#inquiry-countries option[value="Швеция"]')).toHaveCount(1)
   })
 
   // The control for `pressAtRest`, both ways: the move it waits out is there to be seen, every
@@ -358,7 +453,9 @@ test.describe('the tech pack template request', () => {
       await route.abort('failed')
     })
 
-    const button = page.getByRole('button', { name: 'Request the template' })
+    // The submit button itself, not its name: #835 says "Sending…" on it while the request is out.
+    const button = page.locator('#template-download button[type="submit"]')
+    await expect(button).toHaveAccessibleName('Request the template')
     await button.scrollIntoViewIfNeeded()
     await button.focus()
     await expect(button).toBeFocused()

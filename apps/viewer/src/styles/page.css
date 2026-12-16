@@ -78,6 +78,12 @@
  * with `flex-shrink: 0` (a declared width on a shrinkable flex child is a MAXIMUM — the
  * theme toggle once rendered 2.0px wide at 320px), and notch.css carries both.
  */
+/* Baseline top scroll-padding for sticky .notch-shell (WCAG 2.2 SC 2.4.11, C43).
+   Lower specificity than :root:has(.language-note) in notch.css so the taller note wins. */
+html {
+  scroll-padding-block-start: calc(var(--header-h) + 16px);
+}
+
 .page > .notch-shell {
   position: sticky;
   inset-block-start: 0;
@@ -1154,15 +1160,15 @@ model-viewer.stage__model {
  * second one around it: a click on a bullet outlined the whole window (seen
  * 2026-10-04 in the D10 screenshots; a summary takes focus on a mouse press).
  */
-.stage__canvas:focus-within:not(:has(.stage__retry:focus, .spec-groups summary:focus)) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 /* The canvas itself takes focus only when TRY 3D AGAIN hands it over. After a mouse
    press that is not a keyboard visit, so no ring (the keyboard case keeps it). */
 .stage__canvas:focus:not(:focus-visible) {
   outline: none;
+}
+
+.stage__canvas:focus-within:not(:has(.stage__retry:focus, .spec-groups summary:focus)) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /*
@@ -1348,24 +1354,6 @@ model-viewer.stage__model {
   border-radius: var(--radius-pill);
 }
 
-/*
- * A disabled camera button is the honest state for the seconds a model takes to
- * arrive (~23s when this was written at ~27 MB; live GLBs are 1.8-7.8 MB since
- * 2026-09-04, so proportionally less),
- * and it used to be missing: the buttons were live from first paint with 'front'
- * already showing as pressed, over a stage with no model in it. `applyView`
- * returned silently when the element did not exist, so a visitor who tapped BACK
- * during the download got no camera move and no explanation.
- *
- * They are rendered-and-disabled rather than unmounted so the row cannot appear
- * 23 seconds late and shove the colourway rail down mid-read. See
- * StageControls.tsx.
- */
-.camera-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .camera-btn {
   min-width: 64px;
   /* The token, not 40px — the same floor the bar's own controls use (notch.css). Measured cost: the plinth
@@ -1393,6 +1381,24 @@ model-viewer.stage__model {
     scale var(--instant) var(--ease),
     background-color var(--ui) var(--ease),
     color var(--ui) var(--ease);
+}
+
+/*
+ * A disabled camera button is the honest state for the seconds a model takes to
+ * arrive (~23s when this was written at ~27 MB; live GLBs are 1.8-7.8 MB since
+ * 2026-09-04, so proportionally less),
+ * and it used to be missing: the buttons were live from first paint with 'front'
+ * already showing as pressed, over a stage with no model in it. `applyView`
+ * returned silently when the element did not exist, so a visitor who tapped BACK
+ * during the download got no camera move and no explanation.
+ *
+ * They are rendered-and-disabled rather than unmounted so the row cannot appear
+ * 23 seconds late and shove the colourway rail down mid-read. See
+ * StageControls.tsx.
+ */
+.camera-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* SPLIT DELIBERATELY, and this is the one that mattered most. Hover and the
@@ -1458,7 +1464,10 @@ model-viewer.stage__model {
 
 /* When the plinth is <= 34rem (narrow phones, two-column landscape phones, or enlarged
    root text size), keep the plinth on ONE 46px row by hiding the quick toolbar buttons and
-   exposing Zoom/Reset inside the expanded Move tray from the same container query. */
+   exposing Zoom/Reset inside the expanded Move tray from the same container query.
+   #877 dropped this to show zoom inline on phones; that second row cost the garment window
+   about 50px at 390x844 (53.4% of the screen against the 54% floor), and the owner kept the
+   one row on 16 Dec 2026 (motion-and-layout.spec.ts, "a phone gives the garment the room"). */
 @container (max-width: 34rem) {
   .stage__inspect-quick,
   .stage__move-label {
@@ -2356,16 +2365,6 @@ model-viewer.stage__model {
   overflow-wrap: break-word;
 }
 
-/* While one note is open the other bullets step back, so the eye lands on it (the mockup's).
-   Text shifts to `--muted` instead of dimming `li` to `opacity: 0.45`, which dropped sibling
-   rows to 2.74:1 light / 3.76–3.89:1 dark against the 4.5:1 WCAG 1.4.3 floor. */
-.spec-groups:has(.spec-item[open])
-  .spec-group__items
-  > li:not(:has(.spec-item[open]))
-  .spec-item__row {
-  color: var(--muted);
-}
-
 summary.spec-item__row {
   cursor: pointer;
   list-style: none;
@@ -2538,6 +2537,16 @@ summary.spec-item__row:focus-visible {
 .spec-groups--corners .spec-group--weight .spec-item__row,
 .spec-groups--corners .spec-group--performance .spec-item__row {
   flex-direction: row-reverse;
+}
+
+/* While one note is open the other bullets step back, so the eye lands on it (the mockup's).
+   Text shifts to `--muted` instead of dimming `li` to `opacity: 0.45`, which dropped sibling
+   rows to 2.74:1 light / 3.76–3.89:1 dark against the 4.5:1 WCAG 1.4.3 floor. */
+.spec-groups:has(.spec-item[open])
+  .spec-group__items
+  > li:not(:has(.spec-item[open]))
+  .spec-item__row {
+  color: var(--muted);
 }
 
 .spec-groups--corners .spec-group--weight .spec-item__note,
@@ -3062,13 +3071,13 @@ summary.spec-item__row:focus-visible {
    both Ask about this garment and WhatsApp reachable before answering. When `.action-bar` tucks
    away at `.contact__ask` or `.site-footer`, `.consent` shifts down to `bottom: 0`. Scoped to
    `min-height: 500.02px` so short landscape (640x360) and 400% zoom (320x256) rules in base.css
-   remain untouched. */
+   remain untouched. Only cookie rules read the reserve, so its setter needs no `:has(.consent)`. */
 @media (min-height: 500.02px) {
   :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent {
     bottom: var(--action-bar-h);
     padding-bottom: 8px;
   }
-  :root:has(.consent):has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
     --consent-reserve: calc(11rem + var(--action-bar-h));
   }
 }
@@ -3099,6 +3108,12 @@ summary.spec-item__row:focus-visible {
     visibility var(--fast) linear;
 }
 
+/* Reserve bottom scroll-padding while .action-bar is visible and untucked (WCAG 2.2 SC 2.4.11, C43).
+   --action-bar-h already includes safe-area-inset-bottom (actionBarHeight.ts). */
+:root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
+  scroll-padding-block-end: calc(var(--action-bar-h) + 16px);
+}
+
 /* Below 360px `.action-bar .btn` keeps its 10px inline padding (removing the old 18px override
    that stole 16px from "Ask about this garment" and wrapped it to 3 lines / 63.7px on iPhone
    WebKit at 320px). */
@@ -3110,6 +3125,8 @@ summary.spec-item__row:focus-visible {
   .action-bar .btn [aria-hidden="true"] {
     display: none;
   }
+  /* The bar still shows here, so the bottom scroll-padding above stays: an "auto" in this block
+     let the header's links Tab behind the 65px bar at 320x568 (focus-clearance.spec.ts). */
 }
 
 /* Two columns carry Email and WhatsApp in the aside (`.stage__contact`), so the bar hands over at
@@ -3121,11 +3138,19 @@ summary.spec-item__row:focus-visible {
   .action-bar {
     display: none;
   }
-  :root:has(.action-bar) .consent {
+
+  :root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
+    scroll-padding-block-end: auto;
+  }
+  /* ⚠️ THE PHONE'S SELECTORS, COPIED: as specific as the stacking rules above, so these win by coming
+     later. A shorter `:root:has(.action-bar)` lost to them, and on a computer the card floated 72px
+     over nothing and the page's end moved 72px when the footer arrived (FA-F-10, PR #907's CI). A
+     copy, not `:where()`: the stylesheet budget had 0 bytes left, and gzip stores a repeat nearly free. */
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) .consent {
     bottom: 0;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
-  :root:has(.consent):has(.action-bar) {
+  :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
     --consent-reserve: 11rem;
   }
 }
@@ -3147,6 +3172,10 @@ summary.spec-item__row:focus-visible {
 @media (max-height: 500px) {
   .action-bar {
     display: none;
+  }
+
+  :root:has(.action-bar:not([data-tucked])):not(:has(.consent)) {
+    scroll-padding-block-end: auto;
   }
 }
 

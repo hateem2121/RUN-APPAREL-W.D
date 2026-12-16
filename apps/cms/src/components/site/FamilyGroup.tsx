@@ -1,9 +1,12 @@
 import { PRODUCT_LINE_LABELS_RU, type ProductLinePage } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
+import { buildCatalogCardMeta } from '../../lib/catalogFilter'
 import type { Family } from '../../lib/families'
 import { FAMILY_NAMES_RU } from '../../lib/families.ru'
 import { FAMILY_SOON, type FamilyPage } from '../../lib/familyPages'
 import { FAMILY_SOON_RU } from '../../lib/familyPages.ru'
+import { t } from '../../lib/i18n/ui'
+import { familyInquiryHref } from '../../lib/inquiryForm'
 import type { Locale } from '../../lib/locale'
 import type { ProductCard } from '../../lib/projectPublic'
 import { ProductCardItem } from './ProductCardItem'
@@ -18,6 +21,8 @@ type FamilyGroupProps = {
   start: number
   /** Cards sit below a full-bleed hero, so every card poster loads lazily behind the hero still. */
   belowHero?: boolean
+  /** Emit `data-catalog-*` filter attributes for `CatalogFilterBar` on `/products`. */
+  filterable?: boolean
   /** Russian section (2026-11-15): the family's name and the group's words in Russian. */
   locale?: Locale
 }
@@ -39,6 +44,7 @@ export function FamilyGroup({
   soon,
   start,
   belowHero,
+  filterable,
   locale = 'en',
 }: FamilyGroupProps) {
   const name = locale === 'ru' ? (FAMILY_NAMES_RU[entry.name] ?? entry.name) : entry.name
@@ -81,7 +87,14 @@ export function FamilyGroup({
               <span aria-hidden="true">&rarr;</span>
             </Link>
           </p>
-        ) : null}
+        ) : (
+          <Link className="gallery-group__ask" href={familyInquiryHref(entry.slug)}>
+            {locale === 'ru'
+              ? `${t(locale, 'Ask about')} «${name}»`
+              : `${t(locale, 'Ask about')} ${name}`}
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
+        )}
         {/* No count here: the family's chip above the groups says it (owner, 2026-10-26, site
             check: "SPORTSWEAR 10" and "10 REFERENCES" on one screen; D17/D27 keep the chips'). */}
       </div>
@@ -94,6 +107,7 @@ export function FamilyGroup({
               index={start + index}
               belowHero={belowHero}
               heading="h3"
+              catalogMeta={filterable ? buildCatalogCardMeta(product) : undefined}
               locale={locale}
             />
           ))}

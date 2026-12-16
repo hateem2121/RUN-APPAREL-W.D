@@ -1,5 +1,7 @@
 import {
+  buildContextualWhatsAppUrl,
   buildViewerPath,
+  DEFAULT_SITE_SETTINGS,
   GARMENT_PATH_PREFIX,
   RU_GARMENT_PATH_PREFIX,
   resizedCardImage,
@@ -44,6 +46,7 @@ import { FLOOR_HEADINGS, FloorCall } from './FloorCall'
 import type { ProductCard } from '../../lib/projectPublic'
 import { toolHeading, toolJumpLabel } from '../../lib/guideTools'
 import { TEMPLATE_CATALOG, type TemplateId } from '../../lib/templateCatalog'
+import { recommendedTemplateFor } from '../../lib/guideTopics'
 import { TEMPLATE_FORM_ID, type TemplateNotice } from '../../lib/templateDownload'
 import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import {
@@ -896,12 +899,17 @@ export function midGuideAfterIndex(sectionCount: number): number {
  * Reuses `SiteClosing` so English and Russian copy stay in one source of truth (`ArticleParts.tsx`)
  * and both `Start a conversation` and `Request a sample` (`subjectHref('Samples')`) appear mid-read.
  */
-function GuideMidCta({ locale }: { locale: Locale }) {
+function GuideMidCta({ locale, whatsappHref }: { locale: Locale; whatsappHref: string }) {
   return (
     <section className="site-section guide-mid-cta" data-site-reveal>
       <div className="site-container">
         <div className="guide-mid-cta__panel">
-          <SiteClosing locale={locale} requestSample />
+          <SiteClosing
+            locale={locale}
+            requestSample
+            whatsappHref={whatsappHref}
+            whatsappPlace="mid-guide"
+          />
         </div>
       </div>
     </section>
@@ -914,6 +922,39 @@ export function guideTemplateId(guide: Guide): TemplateId | null {
     .flatMap((section) => section.blocks)
     .find((block): block is { kind: 'download'; template: TemplateId } => block.kind === 'download')
   return download ? download.template : null
+}
+
+/**
+ * Compact Paper & Ink cross-guide template callout rendered on the 26 buyer guides that do not
+ * embed a template form directly (`guideTemplateId(guide) === null`). Links to the most relevant
+ * workbook's `#template-download` form via `.btn--ghost` so each viewport keeps at most one
+ * primary button (`e2e/copy.spec.ts`, CT-08).
+ */
+function GuideTemplateCallout({ templateId, locale }: { templateId: TemplateId; locale: Locale }) {
+  const entry = TEMPLATE_CATALOG[templateId]
+  const ru = locale === 'ru'
+  const title = ru ? entry.titleRu : entry.title
+  const summary = ru ? entry.summaryRu : entry.summary
+  return (
+    <section className="site-section guide-template-callout" data-site-reveal>
+      <div className="site-container">
+        <div className="guide-template-callout__panel">
+          <div className="guide-template-callout__copy">
+            <p className="label">{t(locale, '[ Free template ]')}</p>
+            <p className="product-card__name guide-template-callout__title">{title}</p>
+            <p className="product-card__desc guide-template-callout__summary">{summary}</p>
+          </div>
+          <div className="guide-template-callout__action">
+            <Link className="btn btn--ghost" href={`${entry.page}#${TEMPLATE_FORM_ID}`}>
+              {t(locale, 'Request the free template')}
+              <span className="visually-hidden">: {title}</span>
+              <span aria-hidden="true"> →</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 /** The interactive calculator or lookup tool offered by a guide, if any (mirrors `guideToolJsonLd`). */
@@ -959,8 +1000,14 @@ export function GuidePage({
   const toolJsonLd = guideToolJsonLd(guide, locale)
   const templateJsonLd = guideTemplateJsonLd(guide, locale)
   const templateId = guideTemplateId(guide)
+  const recommendedTemplateId = templateId ? null : recommendedTemplateFor(guide.path)
   const toolId = guideToolId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
+  const whatsappHref = buildContextualWhatsAppUrl(
+    whatsappNumber ?? DEFAULT_SITE_SETTINGS.whatsappNumber,
+    locale,
+    { kind: 'guide', title: guide.title },
+  )
   // "On this page": every section (plus its embedded calculator anchor, where present), then the
   // sources where the guide has them.
   const parts: PageSection[] = [
@@ -1040,6 +1087,10 @@ export function GuidePage({
         </div>
       </section>
 
+      {recommendedTemplateId ? (
+        <GuideTemplateCallout templateId={recommendedTemplateId} locale={locale} />
+      ) : null}
+
       {/* Each section's heading on the left and its words on the right from 900px (`.spread`,
           polish D1): the words keep their 50ch measure, and the heading fills the half beside them.
           A section with a photo puts it under its heading, in that half (polish X22); on a phone
@@ -1056,7 +1107,8 @@ export function GuidePage({
           guide.garments?.after === section.heading ? (
             <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
           ) : null
-        const midCta = index === midAfter ? <GuideMidCta locale={locale} /> : null
+        const midCta =
+          index === midAfter ? <GuideMidCta locale={locale} whatsappHref={whatsappHref} /> : null
         // The section's words, built once for whichever layout draws them below (the photo stage or
         // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
         // check found the pair.
@@ -1156,7 +1208,7 @@ export function GuidePage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} requestSample />
+          <SiteClosing locale={locale} requestSample whatsappHref={whatsappHref} />
           <GuideLinks current={guide.path} locale={locale} />
         </div>
       </section>

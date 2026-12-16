@@ -413,7 +413,8 @@ test.describe('the cursor and the glow', () => {
     await expect(page.locator('html')).toHaveClass(/has-custom-cursor/)
     await expect(page.locator('.cursor-dot')).toHaveAttribute('data-hidden', 'false')
     // over a link the ring inflates and fills
-    await page.locator('.notch__nav a').first().hover()
+    // :visible: since #882 the first link in the bar is Contact's phone placement, hidden here.
+    await page.locator('.notch__nav a:visible').first().hover()
     await expect(page.locator('.cursor-ring')).toHaveAttribute('data-pointer', 'true')
     const t = await page
       .locator('.cursor-ring')
@@ -648,7 +649,14 @@ test.describe('without JavaScript', () => {
   test('every route out still renders, the clock is honest, no cursor', async ({ page }) => {
     // /products: the home page's footer had no tab from 2026-10-16 to 2026-10-17 (D40, D46).
     await page.goto('/products')
-    await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', '/contact')
+    await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', '/contact#inquiry')
+    // on /ru/contact the tab points at the email — in the HTML, not a self-link
+    await page.goto('/ru/contact')
+    await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', /^mailto:/)
+    await expect(page.locator('.site-footer__tab')).toHaveAttribute(
+      'data-contact-place',
+      'footer-tab',
+    )
     // on Contact the tab points at the email — in the HTML, not added by a script
     await page.goto('/contact')
     await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', /^mailto:/)
@@ -657,7 +665,10 @@ test.describe('without JavaScript', () => {
     // VA-57: the number is READ grouped (ITU-T E.123) while the link keeps the bare digits.
     const whatsapp = page.locator('.footer-block--contact a[href^="https://wa.me/"]')
     await expect(whatsapp).toHaveText('WhatsApp +92 336 1777313 (opens in a new tab)')
-    await expect(whatsapp).toHaveAttribute('href', 'https://wa.me/923361777313')
+    await expect(whatsapp).toHaveAttribute(
+      'href',
+      /^https:\/\/wa\.me\/923361777313(\?text=[^#]*)?$/,
+    )
     await expect(page.locator('.footer-clock__time span').first()).toHaveText('--:--')
     await expect(page.locator('.footer-status')).toHaveCount(0)
     await expect(page.locator('.cursor-dot')).toHaveCount(0)

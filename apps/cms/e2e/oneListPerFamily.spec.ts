@@ -268,9 +268,10 @@ test.describe('a buyer page is its family’s list, and copies nothing but one w
       ).toHaveAttribute('href', FACTORY_PAGE.path)
       // It sends nobody to a filter address, its own or another family's.
       await expect(browser.locator('a[href*="family="]')).toHaveCount(0)
-      // The other ranges it names lead to their own lists.
+      // The other ranges it names lead to their own lists. (Its FAQ topics, #851, are a group of
+      // their own and lead only to /faq/<topic> pages: checked below.)
       const others = await browser
-        .locator('.see-also a.filter-chip')
+        .locator('nav[aria-labelledby="other-ranges"] a.filter-chip')
         .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
       const allowedOtherRanges = [
         ...FAMILIES.map((family) => familyHref(family)),
@@ -280,6 +281,10 @@ test.describe('a buyer page is its family’s list, and copies nothing but one w
       for (const href of others) {
         expect(allowedOtherRanges, `${href}`).toContain(href)
       }
+      const faqLinks = await browser
+        .locator('nav[aria-labelledby="faq-topics"] a.filter-chip')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))
+      for (const href of faqLinks) expect(href, 'an FAQ topic chip').toMatch(/^\/faq\/[a-z-]+$/)
     })
   }
 })

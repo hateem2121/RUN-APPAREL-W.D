@@ -48,7 +48,7 @@ jobs:
       id-token: write # proves the run to scorecard.dev when publishing
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -85,7 +85,7 @@ jobs:
       security-events: write # upload-sarif sends the filtered result
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -113,7 +113,7 @@ jobs:
       security-events: write # upload-sarif sends the Trivy result
     steps:
       - name: Network guard (Harden-Runner, watch mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1

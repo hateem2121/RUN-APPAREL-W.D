@@ -91,7 +91,7 @@ jobs:
       # probe below reads their public /robots.txt (no code in the path). Without them every run
       # was inconclusive by construction (spec review, 10 Dec).
       - name: Network guard (Harden-Runner, BLOCK mode)
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >-

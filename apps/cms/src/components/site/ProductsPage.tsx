@@ -2,9 +2,10 @@
  * The products gallery itself (moved here from app/(frontend)/products/page.tsx on 2026-11-15, word
  * for word, so /ru/products draws the same gallery; every comment below is the page's own).
  */
-import { normalizeWhatsAppNumber, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
+import { buildContextualWhatsAppUrl, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
 import { SiteClosing } from './ArticleParts'
+import { CatalogFilterBar } from './CatalogFilterBar'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import { JsonLd } from './JsonLd'
@@ -13,6 +14,7 @@ import { FamilyChips } from './FamilyChips'
 import { FamilyGroup } from './FamilyGroup'
 import { ProductsFilmHero } from './ProductsFilm'
 import { TicketDismiss } from './TicketDismiss'
+import { buildCatalogCardMeta, initialCatalogFacetCounts } from '../../lib/catalogFilter'
 import { getProductCards, getSiteSettings, type ProductCard } from '../../lib/content'
 import { FAMILIES } from '../../lib/families'
 import { familyFilterForward, familyIsSoon, familyPageFor } from '../../lib/familyPages'
@@ -104,7 +106,10 @@ export async function ProductsPageView({
   }
 
   const [all, settings] = await Promise.all([getProductCards(), getSiteSettings()])
-  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+  const whatsappHref = buildContextualWhatsAppUrl(settings.whatsappNumber, locale, {
+    kind: 'page',
+    path: ru ? '/ru/products' : '/products',
+  })
   // Numbered across the groups, so the page's first card is the one picture that loads first
   // (`ProductCardItem`'s `index`).
   let first = 0
@@ -119,6 +124,8 @@ export async function ProductsPageView({
   // A garment whose category names no family still stands on the page (D1): after the groups.
   const named = new Set(FAMILIES.map((entry) => entry.name))
   const unnamed = all.filter((product) => !named.has(product.category))
+  const catalogMeta = all.map((product) => buildCatalogCardMeta(product))
+  const { sportCounts, audienceCounts } = initialCatalogFacetCounts(catalogMeta)
   const posterHost = crossOriginPosterHost(all)
 
   return (
@@ -184,8 +191,21 @@ export async function ProductsPageView({
             </p>
           ) : (
             <>
-              {/* Plain links to the groups below, one sideways-scrolling row on a phone (VA-42). */}
-              <FamilyChips groups={groups} locale={locale} />
+              {/* Progressive inline search + sport/audience facet bar (zero-CLS; hidden when scripting is off). */}
+              {/*
+               * One row on a phone: the filter's button, then the family chips (products.css,
+               * .catalog-head). Two rows pushed the first picture below the first screen (M1).
+               */}
+              <div className="catalog-head">
+                <CatalogFilterBar
+                  total={all.length}
+                  initialSportCounts={sportCounts}
+                  initialAudienceCounts={audienceCounts}
+                />
+
+                {/* Plain links to the groups below, one sideways-scrolling row on a phone (VA-42). */}
+                <FamilyChips groups={groups} locale={locale} />
+              </div>
 
               {groups.map(({ family: entry, page, productLines, products, soon, start }) => (
                 <FamilyGroup
@@ -197,12 +217,13 @@ export async function ProductsPageView({
                   soon={soon}
                   start={start}
                   belowHero
+                  filterable
                   locale={locale}
                 />
               ))}
 
               {unnamed.length > 0 ? (
-                <ul className="product-grid">
+                <ul className="product-grid" data-catalog-unnamed="">
                   {unnamed.map((product, index) => (
                     <ProductCardItem
                       key={product.slug}
@@ -210,6 +231,7 @@ export async function ProductsPageView({
                       index={first + index}
                       belowHero
                       heading="h3"
+                      catalogMeta={buildCatalogCardMeta(product)}
                       locale={locale}
                     />
                   ))}

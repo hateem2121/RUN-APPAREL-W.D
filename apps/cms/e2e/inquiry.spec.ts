@@ -37,7 +37,15 @@ import { scriptsHaveRun } from './pageReady'
  */
 // The phone joined the required fields on 2026-11-10 (owner); its code box stays optional.
 const REQUIRED = ['name', 'email', 'message', 'phone'] as const
-const OPTIONAL = ['jobTitle', 'company', 'country', 'phoneCode', 'files'] as const
+const OPTIONAL = [
+  'jobTitle',
+  'company',
+  'country',
+  'phoneCode',
+  'productCategory',
+  'targetDelivery',
+  'files',
+] as const
 /** The owner's subjects (Q43), in order; the last opens a box for the buyer's own words. */
 const SUBJECTS = [
   'Request a quote',
@@ -46,6 +54,13 @@ const SUBJECTS = [
   'Private label & branding',
   'Repeat or bulk order',
   'Something else…',
+]
+const QUANTITY_TIERS = [
+  'Test run (50 pcs)',
+  '250-500 pcs',
+  '500-2,000 pcs',
+  '2,000+ pcs',
+  'Football kits (20+)',
 ]
 
 async function fillRequired(page: Page) {
@@ -111,7 +126,7 @@ test.describe('the inquiry form', () => {
         `${name} carries a *`,
       ).toBe(false)
     }
-    // The owner's order (D7), each name once; the honeypot and the "own subject" box aside.
+    // Required fields first, then extra context inside the disclosure, then files.
     const order = await form.evaluate((element) => [
       ...new Set(
         [...element.querySelectorAll<HTMLInputElement>('[name]')]
@@ -121,14 +136,17 @@ test.describe('the inquiry form', () => {
     ])
     expect(order).toEqual([
       'name',
-      'jobTitle',
-      'company',
-      'country',
       'email',
       'phoneCode',
       'phone',
-      'subject',
       'message',
+      'company',
+      'country',
+      'jobTitle',
+      'subject',
+      'quantityTier',
+      'productCategory',
+      'targetDelivery',
       'files',
     ])
     // The subject is six answers to tap, one at a time (Q15, Q43), none chosen to begin with.
@@ -140,6 +158,17 @@ test.describe('the inquiry form', () => {
     ).toEqual(SUBJECTS)
     expect(
       await subjects.evaluateAll(
+        (radios) => radios.filter((radio) => (radio as HTMLInputElement).checked).length,
+      ),
+    ).toBe(0)
+    const quantities = form.locator('input[type="radio"][name="quantityTier"]')
+    expect(
+      await quantities.evaluateAll((radios) =>
+        radios.map((radio) => radio.closest('label')?.textContent?.trim()),
+      ),
+    ).toEqual(QUANTITY_TIERS)
+    expect(
+      await quantities.evaluateAll(
         (radios) => radios.filter((radio) => (radio as HTMLInputElement).checked).length,
       ),
     ).toBe(0)
@@ -188,9 +217,10 @@ test.describe('the inquiry form', () => {
   test('every control clears the 44px touch floor', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/contact')
-    // Every control shows at once, so one pass measures them all; the honeypot is skipped.
+    await page.locator('.inquiry-form__more-summary').click()
+    // Every control shows once the disclosure opens, so one pass measures them all; the honeypot is skipped.
     const controls = await page.locator('.inquiry-form').evaluate((form) =>
-      [...form.querySelectorAll('input, textarea, select, button')]
+      [...form.querySelectorAll('input, textarea, select, button, summary')]
         .filter((el) => !el.closest('[aria-hidden="true"]'))
         // Only what is drawn: the box for the buyer's own subject opens with "Something else…".
         .filter((el) => el.getClientRects().length > 0)
@@ -268,6 +298,7 @@ test.describe('the inquiry form', () => {
       'We need 400 training tops in two colourways for a March delivery.',
     )
     await page.fill('.inquiry-form [name="phone"]', '+44 7700 900123')
+    await page.locator('.inquiry-form__more-summary').click()
     await page.fill('.inquiry-form [name="company"]', 'Northfield Athletic')
     await page.getByRole('button', { name: /^send inquiry$/i }).click()
 
@@ -617,6 +648,7 @@ test.describe('the inquiry form', () => {
     await expect(form.locator('#inquiry-phone-error')).toContainText('7 to 15 digits')
     expect(await form.evaluate((f) => (f as HTMLFormElement).checkValidity())).toBe(false)
 
+    await form.locator('.inquiry-form__more-summary').click()
     await form.locator('[name="country"]').fill('Pakistan')
     await expect(form.locator('[name="phoneCode"]')).toHaveValue('+92')
     await expect(form.locator('#inquiry-phone-error')).toBeHidden()
@@ -797,6 +829,7 @@ test.describe('the inquiry form', () => {
   }) => {
     await page.goto('/contact')
     const form = page.locator('.inquiry-form')
+    await form.locator('.inquiry-form__more-summary').click()
     const code = form.locator('[name="phoneCode"]')
     const country = form.locator('[name="country"]')
     // A box that suggests as the buyer types (D7, X6), no longer the browser's grey list.
@@ -915,6 +948,7 @@ test.describe('the inquiry form', () => {
     await scriptsHaveRun(page)
     const form = page.locator('.inquiry-form')
     await fillRequired(page)
+    await form.locator('.inquiry-form__more-summary').click()
     await form.locator('[name="company"]').fill('Northline Apparel')
     await form.locator('[name="files"]').setInputFiles({
       name: 'spring-hoodie-techpack.pdf',
@@ -1055,8 +1089,12 @@ test.describe('the inquiry form', () => {
       expect(await page.locator('.inquiry-form').getAttribute('enctype')).toBe(
         'multipart/form-data',
       )
-      // Exactly the same single-step form without scripting, and ONE way to send.
-      for (const name of [...REQUIRED, ...OPTIONAL]) {
+      // Required fields are visible immediately; extra details open via native <details> without JS.
+      for (const name of REQUIRED) {
+        await expect(page.locator(`.inquiry-form [name="${name}"]`), name).toBeVisible()
+      }
+      await page.locator('.inquiry-form__more-summary').click()
+      for (const name of OPTIONAL) {
         await expect(page.locator(`.inquiry-form [name="${name}"]`), name).toBeVisible()
       }
       await expect(page.locator('.inquiry-form button[type="submit"]')).toHaveCount(1)
@@ -1262,7 +1300,7 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
       'Start a conversation',
     )
     await expect(
-      page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
+      page.locator('.site-hero a.btn--ghost[href^="https://wa.me/923361777313"]'),
     ).toHaveText('WhatsApp (opens in a new tab)')
     await expect(page.locator('a.btn--ghost[href="/contact#inquiry-subject-samples"]')).toHaveText(
       'Request a sample',
@@ -1286,7 +1324,7 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
     )
     await expect(heroCta).toHaveText('Start a conversation')
     await expect(
-      page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
+      page.locator('.site-hero a.btn--ghost[href^="https://wa.me/923361777313"]'),
     ).toHaveText('WhatsApp (opens in a new tab)')
     await heroCta.click()
     await expect(page).toHaveURL(/\/contact#inquiry-family-teamwear-uniforms$/)
@@ -1294,5 +1332,68 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
     await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
       'Inquiry about custom teamwear & uniforms: ',
     )
+  })
+})
+
+test.describe('structured scope controls (order quantity, product category, target delivery)', () => {
+  test('submits selected quantity chip, category, and delivery window on /contact', async ({
+    page,
+  }, testInfo) => {
+    await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await fillRequired(page)
+    // The scope controls are optional, so they sit in More details (#849 required-first order).
+    await page.locator('.inquiry-form__more-summary').click()
+    await page.locator('.inquiry-form label', { hasText: 'Request a quote' }).click()
+    await page.locator('.inquiry-form label', { hasText: 'Test run (50 pcs)' }).click()
+    await page.fill('.inquiry-form [name="productCategory"]', 'Teamwear')
+    await page.fill('.inquiry-form [name="targetDelivery"]', '6-8 weeks')
+    await page.click('.inquiry-form button[type="submit"]')
+    await expect(page).toHaveURL(/\/contact\?sent=1&proof=[^&#]+#inquiry-done$/)
+  })
+
+  test('renders natural Russian scope labels and submits cleanly on /ru/contact', async ({
+    page,
+  }, testInfo) => {
+    await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+    await page.goto('/ru/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await form.locator('.inquiry-form__more-summary').click()
+    await expect(form.locator('legend', { hasText: 'Объём заказа' })).toBeVisible()
+    await expect(form.locator('label', { hasText: 'Категория продукции' })).toBeVisible()
+    await expect(form.locator('label', { hasText: 'Желаемый срок поставки' })).toBeVisible()
+
+    const ruChip = form.locator('label', { hasText: 'Пробная партия (50 шт.)' })
+    await expect(ruChip).toBeVisible()
+    await expect(ruChip.locator('input[type="radio"]')).toHaveAttribute(
+      'value',
+      'Test run (50 pcs)',
+    )
+
+    await fillRequired(page)
+    await ruChip.click()
+    await page.fill('.inquiry-form [name="productCategory"]', 'Верхняя одежда')
+    await page.fill('.inquiry-form [name="targetDelivery"]', '6–8 недель')
+    await page.click('.inquiry-form button[type="submit"]')
+    await expect(page).toHaveURL(/\/ru\/contact\?sent=1&proof=[^&#]+#inquiry-done$/)
+  })
+
+  test.describe('with JavaScript disabled', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('submits scope chip and datalist values without scripting', async ({ page }, testInfo) => {
+      await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+      await page.goto('/contact')
+      await fillRequired(page)
+      // A native <details> opens without scripting.
+      await page.locator('.inquiry-form__more-summary').click()
+      await page.locator('.inquiry-form label', { hasText: 'Test run (50 pcs)' }).click()
+      await page.fill('.inquiry-form [name="productCategory"]', 'Teamwear')
+      await page.fill('.inquiry-form [name="targetDelivery"]', '6-8 weeks')
+      await page.click('.inquiry-form button[type="submit"]')
+      await expect(page).toHaveURL(/\/contact\?sent=1&proof=[^&#]+#inquiry-done$/)
+    })
   })
 })

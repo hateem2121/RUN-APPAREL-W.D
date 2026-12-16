@@ -1,4 +1,4 @@
-import { DEFAULT_SITE_SETTINGS, normalizeWhatsAppNumber } from '@run-apparel/shared'
+import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,11 @@ import {
 } from '../../lib/inquiry'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { SITE_ORIGIN } from '../../lib/seo'
+import {
+  INQUIRY_PROOF_SCOPE,
+  signSubmissionProof,
+  templateProofScope,
+} from '../../lib/submissionProof'
 import { ContactPageView } from './ContactPage'
 
 vi.mock('next/link', () => ({
@@ -24,12 +29,38 @@ const settings: PublicSiteSettings = {
   familyLists: {},
 }
 
+// `n001` drives the garment-kit picker tests (#870); `r-xmp` the garment WhatsApp tests (#888).
+const mockCards = [
+  {
+    slug: 'n001',
+    productName: 'Velocity Performance Tee',
+    productCode: 'N001',
+    colours: [{ slug: 'black', name: 'Black' }],
+  },
+  {
+    slug: 'r-xmp',
+    productName: 'Velocity Performance Tee',
+    productCode: 'N001',
+    category: 'teamwear',
+    garmentType: 'T-shirt',
+    shortDescription: '',
+    posterUrl: null,
+    posterAlt: '',
+    defaultColourSlug: 'wine',
+    colourNames: ['Wine'],
+    updatedAt: null,
+    model: null,
+    colours: [{ slug: 'wine', name: 'Wine', swatch: '#5a1e2a', image: null }],
+  },
+]
+
 vi.mock('../../lib/content', () => ({
   getSiteSettings: async () => settings,
-  getProductCards: async () => [],
+  getProductCards: async () => mockCards,
 }))
 
-const EXPECTED_WHATSAPP_HREF = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
+const expectedWhatsAppHref = (locale: 'en' | 'ru') =>
+  buildContextualWhatsAppUrl(settings.whatsappNumber, locale, { kind: 'general' })
 
 const renderContact = async (locale: 'en' | 'ru') =>
   renderToStaticMarkup(
@@ -64,8 +95,9 @@ describe('ContactPageView form actions', () => {
       expect(actions).not.toBe('')
 
       const waLink = formWhatsAppLink(html)
+      const expectedHref = expectedWhatsAppHref(locale)
       expect(waLink, 'WhatsApp link missing from .inquiry-form .site-actions').not.toBeNull()
-      expect(waLink?.[0]).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(waLink?.[0]).toContain(`href="${expectedHref}"`)
       expect(waLink?.[0]).toContain('class="btn btn--ghost"')
       expect(waLink?.[0]).toContain('target="_blank"')
       expect(waLink?.[0]).toContain('rel="noopener noreferrer"')
@@ -76,7 +108,7 @@ describe('ContactPageView form actions', () => {
       // Order: Send inquiry -> Or email us instead -> WhatsApp us
       const sendIdx = actions.indexOf('type="submit"')
       const emailIdx = actions.indexOf(`href="mailto:${settings.email}"`)
-      const waIdx = actions.indexOf(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      const waIdx = actions.indexOf(`href="${expectedHref}"`)
       expect(sendIdx).toBeGreaterThan(-1)
       expect(emailIdx).toBeGreaterThan(sendIdx)
       expect(waIdx).toBeGreaterThan(emailIdx)
@@ -132,7 +164,7 @@ describe('ContactPageView mobile inquiry intro quick bar and split steps', () =>
         '.inquiry-layout__quick missing from .inquiry-layout__intro',
       ).not.toBeNull()
       const quickHtml = quickMatch?.[1] ?? ''
-      expect(quickHtml).toContain(`href="${EXPECTED_WHATSAPP_HREF}"`)
+      expect(quickHtml).toContain(`href="${expectedWhatsAppHref(locale)}"`)
       expect(quickHtml).toContain('target="_blank"')
       expect(quickHtml).toContain('rel="noopener noreferrer"')
       expect(quickHtml).toContain(`href="mailto:${settings.email}"`)
@@ -243,5 +275,246 @@ describe('ContactPageView BreadcrumbList JSON-LD', () => {
     expect(jsonLdBlocksIn(stripped).some((block) => block['@type'] === 'BreadcrumbList')).toBe(
       false,
     )
+  })
+})
+
+describe('ContactPageView contextual WhatsApp links', () => {
+  const waHrefs = (html: string) =>
+    [...html.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((m) => m[1] ?? '')
+
+  for (const locale of ['en', 'ru'] as const) {
+    it(`${locale}: prefills all WhatsApp links with resolved garment details when ?garment and ?colour match a published product`, async () => {
+      const expected = buildContextualWhatsAppUrl(settings.whatsappNumber, locale, {
+        kind: 'garment',
+        garment: {
+          productName: 'Velocity Performance Tee',
+          productCode: 'N001',
+          colourName: 'Wine',
+        },
+      })
+      const formHtml = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({ garment: 'r-xmp', colour: 'wine' }),
+          locale,
+        })) as ReactElement,
+      )
+      const formHrefs = waHrefs(formHtml)
+      expect(formHrefs.length).toBe(4)
+      for (const href of formHrefs) {
+        expect(href).toBe(expected)
+      }
+
+      // 5th WhatsApp link: inside InquiryReceived when ?sent=1
+      const sentHtml = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({ garment: 'r-xmp', colour: 'wine', sent: '1' }),
+          locale,
+        })) as ReactElement,
+      )
+      const sentHrefs = waHrefs(sentHtml)
+      expect(sentHrefs.length).toBe(5)
+      for (const href of sentHrefs) {
+        expect(href).toBe(expected)
+      }
+      expect(sentHtml).toContain('data-contact-place="inquiry-done"')
+    })
+
+    it(`${locale}: falls back to general greeting and never echoes raw query params for invalid slugs`, async () => {
+      const expected = expectedWhatsAppHref(locale)
+      const html = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({
+            garment: 'unknown-slug-inject-me',
+            colour: 'fake-colour-inject-me',
+          }),
+          locale,
+        })) as ReactElement,
+      )
+      const hrefs = waHrefs(html)
+      expect(hrefs.length).toBe(4)
+      for (const href of hrefs) {
+        expect(href).toBe(expected)
+        expect(decodeURIComponent(href)).not.toContain('inject-me')
+      }
+    })
+  }
+})
+
+function findElement(
+  node: unknown,
+  predicate: (el: ReactElement<Record<string, unknown>>) => boolean,
+): ReactElement<Record<string, unknown>> | null {
+  if (!node || typeof node !== 'object') return null
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findElement(child, predicate)
+      if (found) return found
+    }
+    return null
+  }
+  const el = node as ReactElement<Record<string, unknown>>
+  if ('type' in el && 'props' in el) {
+    if (predicate(el)) return el
+    return findElement(el.props?.children, predicate)
+  }
+  return null
+}
+
+describe('ContactPageView HMAC submission proof verification', () => {
+  const SECRET = 'contact-page-test-secret-0123456'
+
+  it('passes verifiedSubmission=true only for a valid inquiry proof and false for missing, expired, tampered, or wrong-scope proofs', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', SECRET)
+    try {
+      const validProof = (await signSubmissionProof(INQUIRY_PROOF_SCOPE)) as string
+      const expiredProof = (await signSubmissionProof(INQUIRY_PROOF_SCOPE, {
+        now: Date.now() - 10 * 60 * 1000,
+      })) as string
+      const wrongScopeProof = (await signSubmissionProof(templateProofScope('tech-pack'))) as string
+      const tamperedProof = `${validProof.slice(0, -1)}${validProof.endsWith('A') ? 'B' : 'A'}`
+
+      const cases: Array<[string, string | undefined, boolean]> = [
+        ['valid proof', validProof, true],
+        ['missing proof', undefined, false],
+        ['expired proof', expiredProof, false],
+        ['tampered proof', tamperedProof, false],
+        ['wrong scope proof', wrongScopeProof, false],
+      ]
+
+      for (const [label, proof, expected] of cases) {
+        const tree = await ContactPageView({
+          searchParams: Promise.resolve({ sent: '1', ...(proof ? { proof } : {}) }),
+          locale: 'en',
+        })
+        const received = findElement(
+          tree,
+          (el) => typeof el.type === 'function' && el.type.name === 'InquiryReceived',
+        )
+        expect(received, `${label}: InquiryReceived should still render for stealth`).not.toBeNull()
+        expect(received?.props.verifiedSubmission, label).toBe(expected)
+      }
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})
+
+describe('ContactPageView required-first order and extra-details disclosure', () => {
+  const formHtmlOf = (html: string): string =>
+    /<form[^>]*class="inquiry-form"[^>]*>[\s\S]*?<\/form>/.exec(html)?.[0] ?? ''
+
+  const fieldOrderOf = (formHtml: string): string[] => [
+    ...new Set(
+      [...formHtml.matchAll(/name="([^"]+)"/g)]
+        .map((match) => match[1] ?? '')
+        .filter((name) => !['website', 'subjectOther', 'lang'].includes(name)),
+    ),
+  ]
+
+  for (const [locale, expectedSummary, expectedWithoutSubject] of [
+    ['en', 'Add company, country or subject', 'Add company, country or job title'],
+    ['ru', 'Указать компанию, страну или тему', 'Указать компанию, страну или должность'],
+  ] as const) {
+    it(`${locale}: renders required fields first and collapses Company, Country, Job title and Subject in <details>`, async () => {
+      const html = await renderContact(locale)
+      const form = formHtmlOf(html)
+      expect(form).not.toBe('')
+
+      // Required fields come first in contiguous DOM order before optional details; the
+      // optional garment kit (#870) follows them, outside the collapsed details. #832's order-quantity
+      // chips, product category and target delivery are optional too, so they sit in the details
+      // after the subject.
+      expect(fieldOrderOf(form)).toEqual([
+        'name',
+        'email',
+        'phoneCode',
+        'phone',
+        'message',
+        'garments',
+        'garmentQty:n001:black',
+        'garmentQty:r-xmp:wine',
+        'company',
+        'country',
+        'jobTitle',
+        'subject',
+        'quantityTier',
+        'productCategory',
+        'targetDelivery',
+        'files',
+      ])
+
+      // First .inquiry-form__pair holds Name and Email only, before the Phone box.
+      const pairStart = form.indexOf('<div class="inquiry-form__pair">')
+      const phoneStart = form.indexOf('<div class="inquiry-form__phone-labels">')
+      expect(pairStart).toBeGreaterThan(-1)
+      expect(phoneStart).toBeGreaterThan(pairStart)
+      const firstPair = form.slice(pairStart, phoneStart)
+      expect(firstPair).toContain('id="inquiry-name"')
+      expect(firstPair).toContain('id="inquiry-email"')
+      expect(firstPair).not.toContain('id="inquiry-job"')
+      expect(firstPair).not.toContain('id="inquiry-company"')
+
+      // Native <details class="inquiry-form__more"> starts collapsed, sits below Message and above FilePicker & actions.
+      const detailsMatch = /<details class="inquiry-form__more"([^>]*)>([\s\S]*?)<\/details>/.exec(
+        form,
+      )
+      expect(detailsMatch, '<details class="inquiry-form__more"> missing').not.toBeNull()
+      expect(detailsMatch?.[1] ?? '').not.toContain('open')
+
+      const detailsHtml = detailsMatch?.[2] ?? ''
+      expect(detailsHtml).toContain(
+        `<summary class="inquiry-form__more-summary"><span>${expectedSummary}</span>`,
+      )
+      expect(detailsHtml).toContain('id="inquiry-company"')
+      expect(detailsHtml).toContain('id="inquiry-country"')
+      expect(detailsHtml).toContain('id="inquiry-job"')
+      expect(detailsHtml).toContain('<fieldset class="inquiry-form__subject">')
+      expect(detailsHtml).not.toMatch(/\boptional\b/i)
+
+      const messageIdx = form.indexOf('id="inquiry-message"')
+      const detailsIdx = form.indexOf('<details class="inquiry-form__more"')
+      const filesIdx = form.indexOf('id="inquiry-files"')
+      const actionsIdx = form.indexOf('<div class="site-actions">')
+      expect(detailsIdx).toBeGreaterThan(messageIdx)
+      expect(filesIdx).toBeGreaterThan(detailsIdx)
+      expect(actionsIdx).toBeGreaterThan(filesIdx)
+    })
+
+    it(`${locale}: omits Subject fieldset and adjusts summary copy when asking about a garment`, async () => {
+      const html = renderToStaticMarkup(
+        (await ContactPageView({
+          searchParams: Promise.resolve({ garment: 'n001', colour: 'black' }),
+          locale,
+        })) as ReactElement,
+      )
+      const form = formHtmlOf(html)
+      const detailsMatch = /<details class="inquiry-form__more"([^>]*)>([\s\S]*?)<\/details>/.exec(
+        form,
+      )
+      expect(detailsMatch).not.toBeNull()
+      expect(detailsMatch?.[1] ?? '').not.toContain('open')
+      const detailsHtml = detailsMatch?.[2] ?? ''
+      expect(detailsHtml).toContain(
+        `<summary class="inquiry-form__more-summary"><span>${expectedWithoutSubject}</span>`,
+      )
+      // No Subject question: its radios are gone (#832's order-quantity chips reuse the fieldset's
+      // class, so the class alone no longer says which question is there).
+      expect(detailsHtml).not.toMatch(/type="radio"[^>]*name="subject"/)
+      expect(detailsHtml).toContain('id="inquiry-company"')
+      expect(detailsHtml).toContain('id="inquiry-country"')
+      expect(detailsHtml).toContain('id="inquiry-job"')
+    })
+  }
+
+  // NEGATIVE CONTROL: opening the disclosure by default is caught.
+  it('negative control: detects when <details class="inquiry-form__more"> is rendered open', async () => {
+    const form = formHtmlOf(await renderContact('en'))
+    const planted = form.replace(
+      '<details class="inquiry-form__more">',
+      '<details class="inquiry-form__more" open="">',
+    )
+    expect(planted).not.toBe(form)
+    const attrs = /<details class="inquiry-form__more"([^>]*)>/.exec(planted)?.[1] ?? ''
+    expect(attrs).toContain('open')
   })
 })

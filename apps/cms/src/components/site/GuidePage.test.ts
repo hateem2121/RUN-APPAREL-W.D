@@ -18,6 +18,7 @@ import {
   READ_NEXT_PAGE,
 } from '../../lib/guides'
 import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
+import { recommendedTemplateFor } from '../../lib/guideTopics'
 import { GUIDES_RU } from '../../lib/guides.ru'
 import { faqTopicTitleRu, GLOSSARY_TITLE_RU, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
 import { toolJumpLabel } from '../../lib/guideTools'
@@ -1036,7 +1037,9 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
         if (guide.sections.length >= MID_GUIDE_MIN_SECTIONS) {
           expect(midMatch, `${locale} ${guide.path} missing mid-guide CTA`).not.toBeNull()
           const midHtml = midMatch?.[1] ?? ''
-          expect(midHtml).toContain(`class="btn btn--primary" href="/contact">${primaryLabel}</a>`)
+          expect(midHtml).toContain(
+            `class="btn btn--primary" href="/contact#inquiry">${primaryLabel}</a>`,
+          )
           expect(midHtml).toContain(
             `class="btn btn--ghost" href="/contact#inquiry-subject-samples">${sampleLabel}</a>`,
           )
@@ -1141,4 +1144,39 @@ describe('above-the-fold template jump link and calculator quote CTA', () => {
       )
     }
   })
+
+  it('renders a contextual cross-guide template callout on all 26 non-template guides (en and ru) and omits it on template guides', () => {
+    const templatePages = new Set(TEMPLATE_IDS.map((id) => TEMPLATE_CATALOG[id].page))
+    let nonTemplateCount = 0
+
+    for (const guide of GUIDES) {
+      const enHtml = renderIn(guide, 'en')
+      const ruHtml = renderIn(guideAtRu(guide.path), 'ru')
+
+      if (templatePages.has(guide.path)) {
+        expect(enHtml, `${guide.path} should not render cross-guide callout`).not.toContain(
+          'guide-template-callout',
+        )
+        expect(ruHtml, `ru ${guide.path} should not render cross-guide callout`).not.toContain(
+          'guide-template-callout',
+        )
+        continue
+      }
+
+      nonTemplateCount += 1
+      const recId = recommendedTemplateFor(guide.path)
+      const entry = TEMPLATE_CATALOG[recId]
+
+      expect(enHtml, `${guide.path} missing callout`).toContain('guide-template-callout')
+      expect(enHtml, `${guide.path} missing ghost button`).toContain(
+        `<a class="btn btn--ghost" href="${entry.page}#template-download">Request the free template`,
+      )
+      expect(ruHtml, `ru ${guide.path} missing callout`).toContain('guide-template-callout')
+      expect(ruHtml, `ru ${guide.path} missing ghost button`).toContain(
+        `<a class="btn btn--ghost" href="${entry.page}#template-download">Запросить бесплатный шаблон`,
+      )
+    }
+
+    expect(nonTemplateCount).toBe(26)
+  }, 20_000)
 })

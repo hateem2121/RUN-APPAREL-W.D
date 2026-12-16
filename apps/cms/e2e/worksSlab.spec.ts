@@ -359,7 +359,8 @@ const askRow = (page: Page) =>
       heading: colour('.works-ask__heading'),
       clock: colour('.works-clock'),
       button: link('.works-ask .btn--primary'),
-      call: link('.works-ask .btn--ghost'),
+      // By its address: #888 put a WhatsApp button, also ghost, before the booking link.
+      call: link('.works-ask .btn--ghost[href$="/meeting"]'),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }
   })
@@ -377,7 +378,7 @@ test.describe('D40 — under the slab, one slim row holds the home page’s clos
       row.words.right,
     )
     expect(row.actions.right, 'the row runs past the slab').toBeLessThanOrEqual(row.slab.right + 1)
-    expect(row.button).toEqual({ text: 'Start a conversation', href: '/contact' })
+    expect(row.button).toEqual({ text: 'Start a conversation', href: '/contact#inquiry' })
     expect(row.call.text).toMatch(/^Or book a video call from our floor/)
     expect(row.call.href).toBe('https://wear-run.com/meeting')
 

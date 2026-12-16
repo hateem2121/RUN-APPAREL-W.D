@@ -1837,19 +1837,32 @@ test.describe('an arrow key rotates the garment, on every colourway this fixture
         )
       })
 
+      expect(before, `${slug}: getCameraOrbit() returned null before the press`).not.toBeNull()
+
       await page.keyboard.press('ArrowLeft')
-      await page.waitForTimeout(400)
+
+      // Poll rather than a fixed 400ms sleep: under concurrent workers (--workers=3), headless
+      // WebKit's software-rendered rAF tick after keydown was measured at 493–779ms across the
+      // colourways, so a 400ms sleep read the pre-frame orbit (delta 0) before camera-change fired.
+      await expect
+        .poll(
+          async () => {
+            const now = await readOrbit()
+            if (!before || !now) return 0
+            return Math.abs(now.theta - before.theta) + Math.abs(now.phi - before.phi)
+          },
+          { message: `${slug}: ArrowLeft did not move the camera at all`, timeout: 5_000 },
+        )
+        .toBeGreaterThan(0.0001)
 
       const after = await readOrbit()
-      expect(before, `${slug}: getCameraOrbit() returned null before the press`).not.toBeNull()
       expect(after, `${slug}: getCameraOrbit() returned null after the press`).not.toBeNull()
-      if (before && after) {
-        const delta = Math.abs(after.theta - before.theta) + Math.abs(after.phi - before.phi)
-        expect(delta, `${slug}: ArrowLeft did not move the camera at all`).toBeGreaterThan(0.0001)
-      }
-      expect(cameraChangeFired, `${slug}: no camera-change event fired for the arrow press`).toBe(
-        true,
-      )
+      await expect
+        .poll(() => cameraChangeFired, {
+          message: `${slug}: no camera-change event fired for the arrow press`,
+          timeout: 2_000,
+        })
+        .toBe(true)
     })
   }
 })

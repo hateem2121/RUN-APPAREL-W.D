@@ -14,7 +14,7 @@ import { INQUIRY_PROOF_SCOPE, verifySubmissionProof } from '../../../../lib/subm
  * that will not save, a database that is down).
  */
 
-const { payload, getCloudflareContext } = vi.hoisted(() => ({
+const { payload, getCloudflareContext, getProductCards } = vi.hoisted(() => ({
   payload: {
     create: vi.fn(),
     update: vi.fn(),
@@ -22,10 +22,12 @@ const { payload, getCloudflareContext } = vi.hoisted(() => ({
     find: vi.fn(),
   },
   getCloudflareContext: vi.fn(),
+  getProductCards: vi.fn(),
 }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => payload) }))
 vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
+vi.mock('../../../../lib/content', () => ({ getProductCards }))
 
 const fetchMock = vi.fn()
 
@@ -78,6 +80,7 @@ beforeEach(() => {
   payload.update.mockReset().mockResolvedValue({})
   payload.findGlobal.mockReset().mockResolvedValue({ email: ' sales@example.com ' })
   payload.find.mockReset().mockResolvedValue({ docs: [] })
+  getProductCards.mockReset().mockResolvedValue([])
   fetchMock.mockReset().mockResolvedValue(new Response('{}', { status: 200 }))
   vi.stubGlobal('fetch', fetchMock)
   vi.stubEnv('RESEND_API_KEY', 'test-key')
@@ -192,6 +195,69 @@ describe('a good inquiry', () => {
     expect(where(res)).toContain('sent=1')
     expect(emailBody().to).toHaveLength(1)
     expect(emailBody().to[0]).toMatch(/@/)
+  })
+
+  it('prepends populated scope fields to the stored D1 message and renders dedicated team email rows', async () => {
+    const res = await post({
+      ...GOOD,
+      subject: 'Request a quote',
+      quantityTier: 'Test run (50 pcs)',
+      productCategory: 'Teamwear',
+      targetDelivery: '6-8 weeks',
+    })
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    const stored = rowsOf('inquiries')[0]?.[0]?.data
+    expect(stored.message).toBe(
+      [
+        'Order quantity: Test run (50 pcs)',
+        'Product category: Teamwear',
+        'Target delivery: 6-8 weeks',
+        '',
+        GOOD.message,
+      ].join('\n'),
+    )
+    expect(stored).not.toHaveProperty('quantityTier')
+    expect(stored).not.toHaveProperty('productCategory')
+    expect(stored).not.toHaveProperty('targetDelivery')
+
+    expect(emailBody().text).toContain('Quantity: Test run (50 pcs)')
+    expect(emailBody().text).toContain('Category: Teamwear')
+    expect(emailBody().text).toContain('Delivery: 6-8 weeks')
+    expect(emailBody().html).toContain('Test run (50 pcs)')
+    expect(emailBody().html).toContain('Teamwear')
+    expect(emailBody().html).toContain('6-8 weeks')
+
+    // Buyer receipt must stay free of raw user-typed scope values.
+    const receipt = JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)
+    expect(receipt.html).not.toContain('Teamwear')
+    expect(receipt.html).not.toContain('6-8 weeks')
+    expect(receipt.text).not.toContain('Teamwear')
+  })
+
+  it('canonicalizes Russian scope selections to English for D1 storage and the team email', async () => {
+    const res = await post({
+      ...GOOD,
+      lang: 'ru',
+      quantityTier: '250-500 pcs',
+      productCategory: 'Верхняя одежда',
+      targetDelivery: '2–3 месяца',
+    })
+    expect(where(res)).toBe('https://wear-run.com/ru/contact?sent=1#inquiry-done')
+
+    const stored = rowsOf('inquiries')[0]?.[0]?.data
+    expect(stored.message).toBe(
+      [
+        'Order quantity: 250-500 pcs',
+        'Product category: Outerwear',
+        'Target delivery: 2-3 months',
+        '',
+        GOOD.message,
+      ].join('\n'),
+    )
+    expect(emailBody().text).toContain('Quantity: 250-500 pcs')
+    expect(emailBody().text).toContain('Category: Outerwear')
+    expect(emailBody().text).toContain('Delivery: 2-3 months')
   })
 })
 
@@ -1008,5 +1074,103 @@ describe('HMAC submission proof', () => {
     payload.create.mockRejectedValueOnce(new Error('D1 down'))
     const storageFail = await post(GOOD)
     expect(new URL(where(storageFail) ?? '').searchParams.has('proof')).toBe(false)
+  })
+})
+
+describe('multi-garment quote submission', () => {
+  const CATALOG = [
+    {
+      slug: 'r-snp',
+      productName: 'Raglan Training Top',
+      productCode: 'R-SNP',
+      category: 'Teamwear',
+      garmentType: '',
+      shortDescription: '',
+      posterUrl: null,
+      posterAlt: '',
+      defaultColourSlug: 'scrum-olive',
+      colourNames: ['Scrum Olive'],
+      colours: [{ slug: 'scrum-olive', name: 'Scrum Olive', swatch: null, image: null }],
+      updatedAt: null,
+      model: null,
+    },
+    {
+      slug: 'rxps',
+      productName: 'Performance Short',
+      productCode: 'RXPS',
+      category: 'Teamwear',
+      garmentType: '',
+      shortDescription: '',
+      posterUrl: null,
+      posterAlt: '',
+      defaultColourSlug: 'wine',
+      colourNames: ['Wine'],
+      colours: [{ slug: 'wine', name: 'Wine', swatch: null, image: null }],
+      updatedAt: null,
+      model: null,
+    },
+  ]
+
+  function postForm(form: FormData): Promise<Response> {
+    return POST(
+      new Request('https://wear-run.com/contact/submit', {
+        method: 'POST',
+        body: form,
+      }) as NextRequest,
+    )
+  }
+
+  it('resolves published garments server-side, ignores unknown slugs, sets default subject, and appends kit list', async () => {
+    getProductCards.mockResolvedValue(CATALOG)
+    const form = new FormData()
+    for (const [k, v] of Object.entries(GOOD)) form.set(k, v)
+    form.append('garments', 'r-snp:scrum-olive')
+    form.append('garments', 'rxps:wine')
+    form.append('garments', 'draft-only:black')
+    form.set('garmentQty:r-snp:scrum-olive', '250')
+    form.set('garmentQty:rxps:wine', '120')
+
+    const res = await postForm(form)
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    const stored = rowsOf('inquiries')[0]?.[0].data
+    expect(stored.subject).toBe('Quote for 2 garments: R-SNP, RXPS')
+    expect(stored.message).toContain('Hoodies for a club.')
+    expect(stored.message).toContain('Selected garments:')
+    expect(stored.message).toContain('- Raglan Training Top (R-SNP) — Scrum Olive (qty: 250)')
+    expect(stored.message).toContain('- Performance Short (RXPS) — Wine (qty: 120)')
+    expect(stored.message).not.toContain('draft-only')
+  })
+
+  it('persists the full multi-garment inquiry with notified: false when Resend fails', async () => {
+    getProductCards.mockResolvedValue(CATALOG)
+    fetchMock.mockRejectedValue(new Error('Resend outage'))
+
+    const form = new FormData()
+    for (const [k, v] of Object.entries(GOOD)) form.set(k, v)
+    form.append('garments', 'r-snp:scrum-olive')
+    form.append('garments', 'rxps:wine')
+    form.set('garmentQty:r-snp:scrum-olive', '250')
+
+    const res = await postForm(form)
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    expect(rowsOf('inquiries')).toHaveLength(1)
+    expect(rowsOf('inquiries')[0]?.[0].data).toMatchObject({
+      subject: 'Quote for 2 garments: R-SNP, RXPS',
+      status: 'new',
+      notified: false,
+    })
+    expect(rowsOf('inquiries')[0]?.[0].data.message).toContain(
+      '- Raglan Training Top (R-SNP) — Scrum Olive (qty: 250)',
+    )
+    expect(payload.update).toHaveBeenCalledWith({
+      collection: 'inquiries',
+      id: 7,
+      data: { notified: false, notifyError: 'Error: Resend outage' },
+      overrideAccess: true,
+    })
   })
 })

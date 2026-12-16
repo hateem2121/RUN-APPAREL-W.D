@@ -75,22 +75,22 @@ the keystroke point 4 is about.
 |---|---|---|
 | `performance-optimization` | `addyosmani/agent-skills` @ `57d90c8b288b` | MIT |
 | `observability-and-instrumentation` | `addyosmani/agent-skills` @ `e997ac5b9a74` | MIT |
-| `emil-design-eng` | `emilkowalski/skills` @ `64eb3deb9a5f` | MIT |
-| `review-animations` | `emilkowalski/skills` @ `64eb3deb9a5f` | MIT |
+| `emil-design-eng` | `emilkowalski/skills` @ `8660acef2380` | MIT |
+| `review-animations` | `emilkowalski/skills` @ `8660acef2380` | MIT |
 | `vercel-react-best-practices` | `vercel-labs/agent-skills` @ `b8caa260a420` | MIT |
-| `vercel-composition-patterns` | `vercel-labs/agent-skills` @ `b8caa260a420` | MIT |
-| `vercel-react-view-transitions` | `vercel-labs/agent-skills` @ `1a2c79d4e6c4` | MIT |
+| `vercel-composition-patterns` | `vercel-labs/agent-skills` @ `18e8440f8e9e` | MIT |
+| `vercel-react-view-transitions` | `vercel-labs/agent-skills` @ `18e8440f8e9e` | MIT |
 | `web-design-guidelines` | `vercel-labs/agent-skills` @ `b8caa260a420` | **unstated** — local only since 2026-09-10 |
 | `writing-guidelines` | `vercel-labs/agent-skills` @ `b8caa260a420` | **unstated** — local only since 2026-09-10 |
 | `motion` | `motiondivision/ai-kit` @ `1140efe9ad5e` | **unstated** — local only since 2026-09-10 |
-| `seo-audit` | `coreyhaines31/marketingskills` @ `b985a4d73074` | MIT |
+| `seo-audit` | `coreyhaines31/marketingskills` @ `913b9028f339` | MIT |
 | `ai-seo` | `coreyhaines31/marketingskills` @ `b985a4d73074` | MIT |
 | `schema` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
 | `site-architecture` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
 | `programmatic-seo` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
-| `content-strategy` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
-| `copywriting` | `coreyhaines31/marketingskills` @ `5b2b400eec1e` | MIT |
-| `copy-editing` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
+| `content-strategy` | `coreyhaines31/marketingskills` @ `913b9028f339` | MIT |
+| `copywriting` | `coreyhaines31/marketingskills` @ `913b9028f339` | MIT |
+| `copy-editing` | `coreyhaines31/marketingskills` @ `913b9028f339` | MIT |
 | `cro` | `coreyhaines31/marketingskills` @ `1f837447b20b` | MIT |
 
 ⚠️ **The three "UNSTATED" rows are not in the public repository — since 2026-09-10.**

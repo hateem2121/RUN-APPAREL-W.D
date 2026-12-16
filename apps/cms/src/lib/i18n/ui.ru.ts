@@ -26,6 +26,12 @@ export const UI_RU: Readonly<Record<string, string>> = {
   // A guide (GuidePage.tsx)
   '[ Buyer guide ]': '[ Руководство для заказчика ]',
   '[ Buyer guides ]': '[ Руководства для заказчиков ]',
+  '[ Free template ]': '[ Бесплатный шаблон ]',
+  'Free templates': 'Бесплатные шаблоны',
+  'All four Excel workbooks are free on request. Use them to prepare factory specs before sampling.':
+    'Все четыре таблицы Excel бесплатны по запросу — они помогут подготовить спецификацию для фабрики до пошива образцов.',
+  'Jump to form': 'Перейти к форме',
+  'Request the free template': 'Запросить бесплатный шаблон',
   'Read this guide': 'Читать руководство',
   Sources: 'Источники',
   Read: 'Прочитано',
@@ -43,6 +49,7 @@ export const UI_RU: Readonly<Record<string, string>> = {
     'У каждого изделия ниже есть своя 3D-страница. Поверните его, приблизьте и проверьте принт, состав ткани, плотность и посадку. Отправьте ссылку команде до того, как кто-то оплатит образец.',
   'Questions buyers ask': 'Вопросы заказчиков',
   'More answers in the FAQ': 'Другие ответы — в разделе «Вопросы и ответы»',
+  'More questions by topic': 'Вопросы по темам',
   'Send the styles, quantities and specs you have. A sketch is enough to start. We reply within 24 hours, and the quote is free and commits you to nothing.':
     'Пришлите то, что уже есть: модели, объёмы, ТЗ. Для начала достаточно эскиза. Ответим в течение 24 часов; расчёт бесплатный и ни к чему вас не обязывает.',
   Email: 'Написать на',
@@ -64,7 +71,6 @@ export const UI_RU: Readonly<Record<string, string>> = {
     'Напишите нам на почту или в WhatsApp — как вам удобнее. Ответим в течение 24 часов.',
   'Email us': 'Написать на почту',
   'WhatsApp us': 'Написать в WhatsApp',
-  '(opens in a new tab)': '(откроется в новой вкладке)',
   'What helps us reply faster': 'Что поможет нам ответить быстрее',
   'Styles and quantities, your target fabric or a reference garment, any artwork, and the date you need it by. None of it is required to start the conversation.':
     'Модели и объёмы, нужная ткань или изделие-референс, макеты и срок, к которому нужен заказ. Для начала разговора ничего из этого не требуется.',
@@ -76,6 +82,9 @@ export const UI_RU: Readonly<Record<string, string>> = {
   Phone: 'Телефон',
   Subject: 'Тема',
   'Your subject': 'Ваша тема',
+  'Order quantity': 'Объём заказа',
+  'Product category': 'Категория продукции',
+  'Target delivery': 'Желаемый срок поставки',
   Message: 'Сообщение',
   'Send inquiry': 'Отправить запрос',
   'Or email us instead': 'Или напишите нам на почту',
@@ -97,4 +106,5 @@ export const UI_RU: Readonly<Record<string, string>> = {
     'По запросу мы сделаем 3D-модель вашего изделия ещё до раскроя образца.',
   'Confirmed capacity, not marketing. If any of these matters to your program, ask and we will put it in writing.':
     'Подтверждённые мощности, а не маркетинг. Если какая-то из этих цифр важна для вашего проекта, спросите — мы подтвердим её в письменном виде.',
+  'Ask about': 'Запрос по разделу',
 }

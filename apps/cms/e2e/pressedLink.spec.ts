@@ -15,7 +15,9 @@ const HELD_MS = 2_000
 
 test.use({ viewport: { width: 1280, height: 720 } })
 
-const barLink = (page: Page, href: string) => page.locator(`.notch .nav-link[href="${href}"]`)
+// `:visible`: since #882 Contact is in the bar twice (phone and desktop placements), one hidden per width.
+const barLink = (page: Page, href: string) =>
+  page.locator(`.notch .nav-link[href="${href}"]:visible`)
 const decoration = (link: ReturnType<Page['locator']>) =>
   link.evaluate((el) => {
     const style = getComputedStyle(el)
@@ -39,7 +41,7 @@ test.describe('the pressed link', () => {
     await page.goto('/products')
     await expect(page.locator('h1')).toBeVisible()
     const products = barLink(page, '/products')
-    const contact = barLink(page, '/contact')
+    const contact = barLink(page, '/contact#inquiry')
     await expect(products).toHaveAttribute('aria-current', 'page')
     expect((await decoration(contact)).line, 'Contact is marked before any tap').toBe('none')
 
@@ -48,7 +50,9 @@ test.describe('the pressed link', () => {
     await page.evaluate(() => {
       const w = window as unknown as { __mark: { tapped: number; marked: number } }
       w.__mark = { tapped: -1, marked: -1 }
-      const link = document.querySelector('.notch .nav-link[href="/contact"]')
+      const link = [...document.querySelectorAll('.notch .nav-link[href="/contact#inquiry"]')].find(
+        (el) => el.checkVisibility(),
+      )
       document.addEventListener(
         'click',
         (event) => {
@@ -107,7 +111,7 @@ test.describe('the pressed link', () => {
     expect(current.line).toBe('underline')
 
     await holdPageData(page)
-    const contact = barLink(page, '/contact')
+    const contact = barLink(page, '/contact#inquiry')
     await contact.click()
     await expect
       .poll(async () => (await decoration(contact)).line, { timeout: 1_000 })

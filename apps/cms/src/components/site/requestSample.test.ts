@@ -131,7 +131,7 @@ describe('the seven buyer pages offer "Request a sample" in their closing block'
       const hero = /<section class="site-hero">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
       expect(hero).not.toContain(SAMPLE_HREF)
       expect(hero).toContain(`href="${familyHref}"`)
-      expect(hero).toContain('href="https://wa.me/923361777313"')
+      expect(hero).toContain('href="https://wa.me/923361777313?text=')
       expect(hero).toContain('class="btn btn--ghost"')
     })
   }
@@ -148,12 +148,12 @@ describe('ProductsPage and AboutPage offer in-page inquiry CTAs in EN and RU', (
       const hero = /<section class="site-hero[^"]*">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
       expect(hero).toContain('href="/contact#inquiry"')
       expect(hero).toContain(startWords)
-      expect(hero).toContain('href="https://wa.me/923361777313"')
+      expect(hero).toContain('href="https://wa.me/923361777313?text=')
       expect(hero).toContain('WhatsApp')
       const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
-      expect(closing).toContain('href="/contact"')
+      expect(closing).toContain('href="/contact#inquiry"')
       expect(closing).toContain(`href="${SAMPLE_HREF}"`)
-      expect(closing).toContain('href="https://wa.me/923361777313"')
+      expect(closing).toContain('href="https://wa.me/923361777313?text=')
       expect(closing).toContain(WORDS[locale])
     })
 
@@ -205,8 +205,12 @@ describe('every buyer guide offers "Request a sample" in its closing block (and 
           Array(expectedCount).fill(WORDS[locale]),
         )
         const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
-        expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(closing.indexOf('href="/contact"'))
-        expect(countOf(html, 'class="btn btn--primary" href="/contact"')).toBe(expectedCount)
+        expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(
+          closing.indexOf('href="/contact#inquiry"'),
+        )
+        expect(countOf(html, 'class="btn btn--primary" href="/contact#inquiry"')).toBe(
+          expectedCount,
+        )
       })
     }
   }

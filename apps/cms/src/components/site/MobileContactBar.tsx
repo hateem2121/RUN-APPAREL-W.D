@@ -1,16 +1,19 @@
 'use client'
 
 import {
+  buildContextualWhatsAppUrl,
   CONSENT_VISIBILITY_EVENT,
   type FocusRect,
   liftClearOfBottomOverlay,
-  normalizeWhatsAppNumber,
 } from '@run-apparel/shared'
 import { usePathname } from 'next/navigation'
 import { type FocusEvent as ReactFocusEvent, useEffect, useRef, useState } from 'react'
+import { contactInquiryHref, isContactPath } from '../../lib/inquiryForm'
 import type { Locale } from '../../lib/locale'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
+
+export { isContactPath }
 
 /** The in-page primary CTAs the sticky bar steps aside for while they are on screen. */
 const IN_PAGE_PRIMARY_CTA =
@@ -28,11 +31,6 @@ const FULL_BLEED_STAGE_SELECTOR = '.order-stages, .about-hero'
 /** How much of an in-page primary CTA counts as visible (matches viewer actionBarStepsAside). */
 const CTA_VISIBLE_RATIO = 0.95
 
-/** Whether the current pathname is the contact page (English or Russian). */
-export function isContactPath(pathname: string | null): boolean {
-  return pathname === '/contact' || pathname === '/ru/contact'
-}
-
 /**
  * Builds the `https://wa.me/<digits>?text=...` link with a concise page-context message so a buyer
  * tapping from any mobile page lands in WhatsApp with the current page already noted.
@@ -42,17 +40,8 @@ export function buildMobileWhatsAppHref(
   pathname: string | null,
   locale: Locale = 'en',
 ): string {
-  const digits = normalizeWhatsAppNumber(whatsappNumber)
   const path = pathname && pathname.length > 0 ? pathname : locale === 'ru' ? '/ru' : '/'
-  const message =
-    locale === 'ru'
-      ? path === '/ru'
-        ? 'Здравствуйте, RUN APPAREL! Смотрю сайт wear-run.com и хочу обсудить заказ.'
-        : `Здравствуйте, RUN APPAREL! Смотрю страницу ${path} на wear-run.com и хочу обсудить заказ.`
-      : path === '/'
-        ? 'Hi RUN APPAREL, I am visiting wear-run.com and would like to discuss a custom order.'
-        : `Hi RUN APPAREL, I am looking at ${path} on wear-run.com and would like to discuss a custom order.`
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+  return buildContextualWhatsAppUrl(whatsappNumber, locale, { kind: 'page', path })
 }
 
 /**
@@ -308,7 +297,7 @@ export function MobileContactBar({
 
   const ru = locale === 'ru'
   const whatsappHref = buildMobileWhatsAppHref(whatsappNumber, pathname, locale)
-  const contactHref = ru ? '/ru/contact' : '/contact'
+  const contactHref = contactInquiryHref(pathname)
   const tabIndex = resolveActionBarTabIndex(tucked, focusedWithin)
 
   const handleFocus = () => {

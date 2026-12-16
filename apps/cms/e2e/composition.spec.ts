@@ -948,16 +948,19 @@ test.describe('X30 — a paper hero’s label and headline keep apart', () => {
  * the two rows read as one jumble.
  */
 test.describe('M4 / X2 — a "see also" group stands apart from the buttons above it', () => {
-  const gapAbove = (page: import('@playwright/test').Page) =>
-    page.evaluate(() => {
-      const group = document.querySelector('.see-also')
+  // By its title: a buyer page has more than one group since #851 (its FAQ topics come first).
+  const gapAbove = (page: import('@playwright/test').Page, title: string) =>
+    page.evaluate((wanted) => {
+      const group = [...document.querySelectorAll('.see-also')].find(
+        (g) => g.querySelector('.subhead')?.textContent?.trim() === wanted,
+      )
       const above = group?.previousElementSibling
       if (!group || !above) return null
       return {
         gap: group.getBoundingClientRect().top - above.getBoundingClientRect().bottom,
         title: group.querySelector('.subhead')?.textContent?.trim() ?? '',
       }
-    })
+    }, title)
 
   for (const [path, title] of [
     ['/custom-teamwear-manufacturer', 'Other ranges'],
@@ -968,7 +971,7 @@ test.describe('M4 / X2 — a "see also" group stands apart from the buttons abov
         await page.setViewportSize({ width, height: 900 })
         await page.goto(path)
         await settle(page)
-        const m = await gapAbove(page)
+        const m = await gapAbove(page, title)
         expect(m?.title).toBe(title)
         // 0.5px: the boxes are fractional under clamp() type (see the file's header).
         expect(m?.gap ?? 0).toBeGreaterThanOrEqual(39.5)
@@ -982,7 +985,7 @@ test.describe('M4 / X2 — a "see also" group stands apart from the buttons abov
     await page.goto('/custom-teamwear-manufacturer')
     await page.addStyleTag({ content: '* + .see-also{margin-block-start:0!important}' })
     await settle(page)
-    expect((await gapAbove(page))?.gap ?? 99).toBeLessThan(1)
+    expect((await gapAbove(page, 'Other ranges'))?.gap ?? 99).toBeLessThan(1)
   })
 })
 
@@ -1279,6 +1282,10 @@ test.describe('every interactive control clears 24px at a desktop width too (SZ-
             'a, button, [role="button"], [role="tab"], input, select, summary',
           ),
         ].filter((el) => {
+          // Not a target: the form's honeypot is clipped to nothing (`clip-path: inset(50%)`),
+          // hidden from assistive tech and out of the tab order, but its box still measures
+          // 153x21. It met the spacing exception only while no control sat within 24px of it.
+          if (el.closest('.inquiry-form__trap')) return false
           const r = el.getBoundingClientRect()
           return r.width > 0 && r.height > 0
         })

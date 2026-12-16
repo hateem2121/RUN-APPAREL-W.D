@@ -18,7 +18,13 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px 24px;
+  gap: 0 16px;
+}
+
+@media (min-width: 560px) {
+  .gallery-group__head {
+    gap: 8px 24px;
+  }
 }
 
 /* A real 44px box (navbar.spec.ts measures every link on the page): a plain link inside the
@@ -51,10 +57,27 @@
 .gallery-group__ask {
   display: inline-flex;
   align-items: center;
-  column-gap: 0.3em;
+  column-gap: 8px;
   min-height: var(--target-min);
-  font-size: var(--text-sm);
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-snug);
   color: var(--text);
+  text-decoration: none;
+  transition:
+    background var(--ui) var(--ease),
+    border-color var(--ui) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gallery-group__ask:hover {
+    background: var(--wash);
+    border-color: var(--line-control);
+  }
 }
 
 /*
@@ -106,7 +129,7 @@
   display: grid;
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   gap: var(--grid-gap);
-  margin: 24px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
   container-type: inline-size;
@@ -133,6 +156,7 @@
 @media (min-width: 560px) {
   .product-grid {
     --grid-columns: 2;
+    margin: 24px 0 0;
   }
 }
 
@@ -711,7 +735,7 @@
 }
 
 .product-card__figure:focus-within .card-gallery__arrow,
-.card-gallery__arrow:focus-visible {
+:root .card-gallery__arrow:focus-visible {
   opacity: 1;
 }
 
@@ -728,7 +752,7 @@
 }
 
 /* MO6: the gallery's arrows and dots press with the site's one press (base.css `.btn:active`). */
-.card-gallery__arrow:active,
+:root .card-gallery__arrow:active,
 .card-gallery__dot:active {
   scale: 0.97;
 }
@@ -834,6 +858,40 @@
  * `e2e/viewerCue.spec.ts` checks the words a visitor gets, in both themes.
  */
 
+/*
+ * Direct garment inquiry footer link on each card (CardGallery.tsx): hairline-separated 44px row
+ * beneath the colourway dots, outside `.product-card__link` so there is no nested anchor. Focus
+ * ring sits inside the box (`outline-offset: -4px`) because `.product-card` clips its edges (F1).
+ */
+.product-card__ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--target-min);
+  padding: 0 20px;
+  border-block-start: 1px solid var(--line);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-snug);
+  color: var(--text);
+  text-decoration: none;
+  /* Square: it paints a band, so base.css's at-rest link rounding would curl its edges (focusRing.spec.ts). */
+  border-radius: 0;
+  transition: background var(--ui) var(--ease);
+}
+
+.product-card__ask:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card__ask:hover {
+    background: var(--wash);
+  }
+}
+
 /* ------------------------------------------------ the product tickets (polish D3b, X9, M1, F1) */
 
 /*
@@ -869,7 +927,7 @@
     --ticket-seam: 44%;
     display: grid;
     grid-template-columns: var(--ticket-seam) minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
+    grid-template-rows: 1fr auto auto;
     mask:
       radial-gradient(circle 10px at var(--ticket-seam) 0, transparent 98%, var(--ink)),
       radial-gradient(circle 10px at var(--ticket-seam) 100%, transparent 98%, var(--ink));
@@ -905,6 +963,18 @@
 
   .card-gallery__dots {
     grid-area: 2 / 2;
+  }
+
+  /*
+   * #886's ask band runs under BOTH halves: in the right half only it made the card taller than
+   * its picture, and the picture stretched to 153x176 instead of square (pictureInset.spec.ts).
+   */
+  .product-card__ask {
+    grid-area: 3 / 1 / 4 / 3;
+    /* Above the tear line (the card's ::after), which its own background then hides. */
+    position: relative;
+    z-index: var(--z-card-control);
+    padding: 0 12px;
   }
 
   /* Out of the name band's flow, so the band ends at the name. */
@@ -1036,7 +1106,7 @@
  * the link's own would be a second ring. The dots' row keeps 6px under them for theirs, and the
  * arrows sit 8px in from the picture's edge.
  */
-.card-gallery__slide:focus-visible {
+:root:root .card-gallery__slide:focus-visible {
   outline-offset: -4px;
 }
 
@@ -1128,7 +1198,7 @@
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: var(--ticket-seam) minmax(0, 1fr);
-    grid-template-rows: 1fr auto;
+    grid-template-rows: 1fr auto auto;
     mask:
       radial-gradient(circle 10px at var(--ticket-seam) 0, transparent 98%, var(--ink)),
       radial-gradient(circle 10px at var(--ticket-seam) 100%, transparent 98%, var(--ink));
@@ -1157,7 +1227,7 @@
       .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
     )
     > .product-card__figure {
-    grid-area: 1 / 1 / 3 / 2;
+    grid-area: 1 / 1 / 4 / 2;
   }
 
   .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
@@ -1182,6 +1252,18 @@
     )
     > .card-gallery__dots {
     grid-area: 2 / 2;
+  }
+
+  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
+    .product-grid
+    > .product-card[data-lie]
+    > .product-card__ask,
+  .product-grid
+    > .product-card:last-child:nth-child(odd):not(:only-child):not(
+      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
+    )
+    > .product-card__ask {
+    grid-area: 3 / 2;
   }
 
   /* Laid open: in the band's flow, every line drawn. */
@@ -1425,7 +1507,12 @@
 
 @media (hover: hover) and (pointer: fine) {
   .product-card:active:not(
-    :has(.card-gallery :active, .card-gallery__dots :active, .card-gallery__arrow:active)
+    :has(
+      .card-gallery :active,
+      .card-gallery__dots :active,
+      .card-gallery__arrow:active,
+      .product-card__ask:active
+    )
   ) {
     scale: 0.97;
   }
@@ -1461,6 +1548,336 @@
   outline-offset: 2px;
 }
 
+/* ------------------------------------------------ inline catalog filter bar (CatalogFilterBar.tsx) */
+
+/*
+ * `.product-card` sets `display: flex`, which overrides the UA `[hidden] { display: none }` rule.
+ * Restating it here lets `CatalogFilterBar` hide non-matching cards and empty family groups in place
+ * without removing nodes from the single server-rendered document (D1).
+ */
+.product-card[hidden],
+.gallery-group[hidden] {
+  display: none;
+}
+
+.catalog-filter {
+  margin-block-end: 16px;
+}
+
+/* Holds its room before hydration completes, unseen (matches GlossaryFilter in editorial.css). */
+.catalog-filter:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* With scripting off it could never work: gone, room and all; FamilyChips jump links remain. */
+@media (scripting: none) {
+  .catalog-filter {
+    display: none;
+  }
+}
+
+/* The phone's one button for the whole bar (CatalogFilterBar.tsx): only under 560px. */
+.catalog-filter__toggle {
+  display: none;
+}
+
+/* The filter's button and the family chips: one row on a phone, nothing of its own on a computer. */
+.catalog-head {
+  display: contents;
+}
+
+@media (max-width: 559px) {
+  .catalog-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block-end: 24px;
+  }
+
+  .catalog-head > .catalog-filter {
+    flex: none;
+    margin-block-end: 0;
+  }
+
+  /* Open, the bar takes the whole width and the chips go to the next line. */
+  .catalog-head > .catalog-filter:has(.catalog-filter__bar[data-shown]) {
+    flex-basis: 100%;
+  }
+
+  /* Bleeds to the right edge only: on its left is the filter's button (site.css bleeds both). */
+  .catalog-head > .filter-bar {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    margin-block: 0;
+    margin-inline: 0 calc(var(--site-gutter) * -1);
+    padding-inline: 0 var(--site-gutter);
+    scroll-padding-inline: 0 var(--site-gutter);
+  }
+
+  .catalog-filter__toggle {
+    display: inline-flex;
+  }
+
+  .catalog-filter__bar:not([data-shown]) {
+    display: none;
+  }
+
+  .catalog-filter__bar[data-shown] {
+    margin-block-start: 12px;
+  }
+}
+
+/*
+ * Under 360px the button leaves the chips a strip narrower than one chip (136px at 320px: the
+ * keyboard could not bring the last one into view, productsGrid.spec.ts VA-42), so there the chips
+ * take their own full row again, bleeding to both edges as site.css draws them.
+ */
+@media (max-width: 359px) {
+  .catalog-head > .filter-bar {
+    flex-basis: 100%;
+    margin-inline: calc(var(--site-gutter) * -1);
+    padding-inline: var(--site-gutter);
+    scroll-padding-inline: var(--site-gutter);
+  }
+}
+
+.catalog-filter__bar {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+}
+
+.catalog-filter__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.catalog-filter__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-inline-size: 380px;
+  min-block-size: var(--target-min);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color var(--ui) var(--ease);
+}
+
+.catalog-filter__search:focus-within {
+  border-color: var(--focus-ring);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.catalog-filter__search-icon {
+  flex-shrink: 0;
+  margin-inline-start: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.catalog-filter__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+  padding-block: 0;
+  padding-inline: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.catalog-filter__input::placeholder {
+  color: var(--muted);
+}
+
+.catalog-filter__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.catalog-filter__clear-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-inline-size: var(--target-min);
+  min-block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    color var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+.catalog-filter__clear-search:active {
+  scale: 0.97;
+}
+
+.catalog-filter__facets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.catalog-filter__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-filter__chip {
+  flex-shrink: 0;
+  border-color: var(--line-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.catalog-filter__chip[data-pressed] {
+  background: var(--volt);
+  border-style: solid;
+  border-color: var(--dimension);
+  color: var(--ink);
+}
+
+.catalog-filter__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.catalog-filter__count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-filter__clear {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-block-size: var(--target-min);
+  padding-inline: 4px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition:
+    color var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+.catalog-filter__clear:active {
+  scale: 0.97;
+}
+
+.catalog-filter__chip:focus-visible,
+.catalog-filter__clear:focus-visible,
+.catalog-filter__clear-search:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catalog-filter__clear-search:hover {
+    color: var(--text);
+  }
+
+  .catalog-filter__chip[data-pressed]:hover {
+    color: var(--ink);
+    border-color: var(--dimension);
+  }
+
+  .catalog-filter__clear:hover {
+    color: var(--dimension);
+  }
+}
+
+@media (forced-colors: active) {
+  .catalog-filter__chip[data-pressed] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.catalog-filter__empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-block-start: 24px;
+  padding: 24px 16px;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius-panel);
+  text-align: center;
+}
+
+.catalog-filter__empty-title {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--text);
+}
+
+.catalog-filter__empty-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.catalog-filter__reset {
+  min-block-size: var(--target-min);
+}
+
+@media (max-width: 559px) {
+  .catalog-filter__search {
+    max-inline-size: none;
+  }
+
+  .catalog-filter__facets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 16px;
+    margin-inline: calc(var(--site-gutter) * -1);
+    padding-block: 4px;
+    padding-inline: var(--site-gutter);
+    scroll-padding-inline: var(--site-gutter);
+  }
+
+  .catalog-filter__facets::-webkit-scrollbar {
+    display: none;
+  }
+
+  .catalog-filter__group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+}
+
 @media (width < 420px) {
   .display.display--hero.hero-family--wide-word {
     font-size: 8.6vw;
@@ -1468,6 +1885,10 @@
 }
 
 @media print {
+  .catalog-filter {
+    display: none;
+  }
+
   .product-card,
   .site-empty {
     break-inside: avoid;

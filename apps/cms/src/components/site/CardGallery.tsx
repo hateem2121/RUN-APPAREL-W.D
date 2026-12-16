@@ -1,6 +1,13 @@
 'use client'
 
-import { containedBox, type DyeRun, playDye, readDyeTiming } from '@run-apparel/shared'
+import {
+  askAboutGarmentPath,
+  containedBox,
+  type DyeRun,
+  playDye,
+  readDyeTiming,
+  ruPath,
+} from '@run-apparel/shared'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   afterScroll,
@@ -396,6 +403,8 @@ export function CardGallery({
   }
   const showing = colours[active] ?? colours[0]
   const href = colourHref(garmentPages, productSlug, showing?.slug ?? '')
+  const askPath = showing ? askAboutGarmentPath(productSlug, showing.slug) : '/contact#inquiry'
+  const askHref = ru ? ruPath(askPath) : askPath
 
   /**
    * A card far down the page waits to be drawn (`data-far`, site.css has why). Once it comes within
@@ -763,6 +772,10 @@ export function CardGallery({
           </span>
         </div>
       ) : null}
+      <a className="product-card__ask" href={askHref}>
+        <span>{ru ? RU_CARD_WORDS.ask : 'Ask about this garment'}</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
     </>
   )
 }

@@ -149,5 +149,66 @@ describe('StageControls', () => {
     expect(props.inspection?.onPan).toHaveBeenNthCalledWith(2, 'right')
     expect(props.inspection?.onPan).toHaveBeenNthCalledWith(3, 'up')
     expect(props.inspection?.onPan).toHaveBeenNthCalledWith(4, 'down')
+    // The tray carries its own zoom row; CSS shows it only on a narrow plinth (owner, 16 Dec 2026).
+    expect(host.querySelector('.viewer-ctrl-tray__zoom')).not.toBeNull()
+  })
+
+  it('respects aria-disabled rotate and pan bounds and displays the polar limit label', () => {
+    const props = makeProps(
+      {},
+      {
+        moveOpen: true,
+        canRotateUp: false,
+        canRotateDown: true,
+        canPanLeft: false,
+        canPanRight: true,
+        canPanUp: false,
+        canPanDown: true,
+      },
+    )
+    renderControls(props)
+
+    const rotateUp = buttonByLabel('Rotate up')
+    const panLeft = buttonByLabel('Pan left')
+    const panUp = buttonByLabel('Pan up')
+    expect(rotateUp.getAttribute('aria-disabled')).toBe('true')
+    expect(panLeft.getAttribute('aria-disabled')).toBe('true')
+    expect(panUp.getAttribute('aria-disabled')).toBe('true')
+    expect(host.querySelector('.viewer-ctrl-pad__limit')?.textContent).toBe('Top limit reached')
+
+    click(rotateUp)
+    click(panLeft)
+    click(panUp)
+    expect(props.inspection?.onRotate).not.toHaveBeenCalled()
+    expect(props.inspection?.onPan).not.toHaveBeenCalled()
+  })
+
+  it('repeats rotate steps while holding pointerdown and stops on pointerup', () => {
+    vi.useFakeTimers()
+    try {
+      const props = makeProps({}, { moveOpen: true })
+      renderControls(props)
+
+      const rotateRight = buttonByLabel('Rotate right')
+      act(() => {
+        rotateRight.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, button: 0 }) as unknown as PointerEvent,
+        )
+      })
+      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(1)
+
+      act(() => {
+        vi.advanceTimersByTime(260 + 90 * 3)
+      })
+      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(5)
+
+      act(() => {
+        rotateRight.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+        vi.advanceTimersByTime(500)
+      })
+      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(5)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -3,6 +3,7 @@ import {
   closeMenuOnLeave,
   holdPageWhileOpen,
   isMotionReduced,
+  liftClearOfTopOverlay,
   markMenuClosing,
   SITE_MENU_ID,
   subscribeMotion,
@@ -41,6 +42,57 @@ interface HeaderProps {
  * ⚠️ IN THE PAGE FLOW. page.css makes this bar sticky (the site fixes its own), so the stage
  * band starts where the bar and the label row under it end, and --header-h is that measured start.
  */
+/**
+ * Attaches a `focusin` listener that scrolls overlapping external focused controls clear of
+ * `.notch-shell` on WebKit and browsers that do not auto-scroll already-in-viewport elements
+ * (WCAG 2.2 SC 2.4.11 / 2.4.12).
+ */
+export function attachTopBarFocusClearance(
+  headerEl: HTMLElement,
+  doc: Document = document,
+  win: Window = window,
+): () => void {
+  const keepClear = (event: FocusEvent) => {
+    const target = event.target
+    if (!(target instanceof Element) || headerEl.contains(target)) return
+    if (
+      target.id === 'viewer-top' ||
+      target.id === 'main-content' ||
+      target.classList.contains('skip-link')
+    ) {
+      return
+    }
+    const style = win.getComputedStyle(headerEl)
+    if (style.display === 'none' || style.visibility === 'hidden') return
+    const headerBox = headerEl.getBoundingClientRect()
+    if (headerBox.height <= 0 || headerBox.bottom <= 0) return
+
+    let bottomLimit = win.innerHeight
+    const bottomOverlay = doc.querySelector('.consent__card') ?? doc.querySelector('.action-bar')
+    if (bottomOverlay && !bottomOverlay.hasAttribute('data-tucked')) {
+      const bottomStyle = win.getComputedStyle(bottomOverlay)
+      if (bottomStyle.display !== 'none' && bottomStyle.visibility !== 'hidden') {
+        const bottomBox = bottomOverlay.getBoundingClientRect()
+        if (bottomBox.height > 0 && bottomBox.top < bottomLimit) {
+          bottomLimit = bottomBox.top
+        }
+      }
+    }
+
+    const offset = liftClearOfTopOverlay(
+      headerBox,
+      target.getBoundingClientRect(),
+      win.innerHeight,
+      { bottomLimit },
+    )
+    if (offset < 0) {
+      win.scrollBy({ top: offset, behavior: 'instant' })
+    }
+  }
+  doc.addEventListener('focusin', keepClear)
+  return () => doc.removeEventListener('focusin', keepClear)
+}
+
 export function Header({ wordmark, garment }: HeaderProps) {
   const c = chrome()
   const contactPath = garment
@@ -102,6 +154,7 @@ export function Header({ wordmark, garment }: HeaderProps) {
   // (VA-40). The script only sets `data-bar-hidden`; notch.css does the rest.
   const shell = useRef<HTMLElement>(null)
   useEffect(() => (shell.current ? startBarAutoHide(shell.current) : undefined), [])
+  useEffect(() => (shell.current ? attachTopBarFocusClearance(shell.current) : undefined), [])
 
   const title = theme === 'dark' ? c.themeNames.toLight : c.themeNames.toDark
   const contactLink = c.navLinks[c.navLinks.length - 1]
@@ -135,7 +188,10 @@ export function Header({ wordmark, garment }: HeaderProps) {
         </a>
         <nav className="notch__nav" aria-label={c.navLabel}>
           {contactLink ? (
-            <a className="nav-link notch__contact" href={`${SITE_ORIGIN}${contactTarget}`}>
+            <a
+              className="nav-link notch__contact notch__contact--mobile"
+              href={`${SITE_ORIGIN}${contactTarget}`}
+            >
               {contactLink.label}
             </a>
           ) : null}
@@ -154,16 +210,22 @@ export function Header({ wordmark, garment }: HeaderProps) {
               the link is the section, not this page.
             */}
             {c.navLinks.map(({ href, label }, index) => {
-              if (index === c.navLinks.length - 1) return null
-              const target =
-                contactPath && (href === '/contact' || href === sitePath('/contact'))
-                  ? contactPath
-                  : href
+              if (index === c.navLinks.length - 1) {
+                return (
+                  <a
+                    className="nav-link notch__contact--desktop"
+                    key={href}
+                    href={`${SITE_ORIGIN}${contactTarget}`}
+                  >
+                    {label}
+                  </a>
+                )
+              }
               return (
                 <a
                   className="nav-link"
                   key={href}
-                  href={`${SITE_ORIGIN}${target}`}
+                  href={`${SITE_ORIGIN}${href}`}
                   aria-current={href === sitePath('/products') ? 'true' : undefined}
                 >
                   {label}

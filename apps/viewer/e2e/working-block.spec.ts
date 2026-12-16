@@ -140,7 +140,7 @@ const TEE =
 async function seamPixels(page: import('@playwright/test').Page) {
   return page.evaluate(() => {
     const canvas = document.querySelector('.stage__seam') as HTMLCanvasElement | null
-    if (!canvas || !canvas.width) return { drawn: 0, sized: false }
+    if (!canvas?.width) return { drawn: 0, sized: false }
     const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data
     let drawn = 0
     for (let i = 3; data && i < data.length; i += 4) if ((data[i] ?? 0) > 0) drawn++

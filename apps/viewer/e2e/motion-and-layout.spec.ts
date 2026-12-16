@@ -653,7 +653,8 @@ test.describe('the bar survives a phone', () => {
           .every((a) => a.playState !== 'running' || a.timeline !== document.timeline),
       )
       const rows = await page
-        .locator(`${MENU} a, ${MENU} button`)
+        // `:visible`: the desktop Contact also sits in the menu (#882) and is display:none here.
+        .locator(`${MENU} a:visible, ${MENU} button:visible`)
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )

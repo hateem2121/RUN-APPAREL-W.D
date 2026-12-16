@@ -116,7 +116,11 @@ for (const start of ['/faq', '/ru/faq'] as const) {
           !request.headers()['next-router-prefetch']
         )
       })
-      await page.locator(`header a[href="${path}"]:visible`).first().hover()
+      // With or without a #fragment: since #891 Contact links to /contact#inquiry.
+      await page
+        .locator(`header a[href="${path}"]:visible, header a[href^="${path}#"]:visible`)
+        .first()
+        .hover()
       const tree = (await fetched).headers()['next-router-state-tree'] ?? null
       expect(tree, `${path}: the browser's hover tree and intentTreeFor differ`).toBe(
         intentTreeFor(path, start),

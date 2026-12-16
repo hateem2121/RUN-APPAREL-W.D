@@ -116,3 +116,102 @@ test.describe('a tap on a contact link on a garment page', () => {
     expect(await contactEvents(page)).toEqual([])
   })
 })
+
+const CONSENT_KEY = 'run-consent'
+
+const withStoredConsent = (value: 'accepted' | 'declined') =>
+  `localStorage.setItem(${JSON.stringify(CONSENT_KEY)}, ${JSON.stringify(value)})`
+
+const withGpc = `Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', {
+  get: () => true,
+  configurable: true,
+})`
+
+const trackersBooted = (page: Page) =>
+  page.evaluate(() => {
+    const win = window as unknown as {
+      runTrackersStarted?: boolean
+      runTrackersPending?: unknown
+    }
+    return Boolean(win.runTrackersStarted || win.runTrackersPending)
+  })
+
+const errorEmail = (page: Page) =>
+  page.locator('[data-contact-place="garment-error"] a[href^="mailto:"]').first()
+const errorWhatsapp = (page: Page) =>
+  page.locator('[data-contact-place="garment-error"] a[href^="https://wa.me/"]').first()
+
+async function openErrorState(page: Page, kind: 'unavailable' | 'unreachable') {
+  await page.route(isTracker, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  if (kind === 'unreachable') {
+    await page.route('**/api/public/viewer/**', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' }),
+    )
+    await page.goto('/n001/wine')
+    await expect(page.getByText('[ TEMPORARILY UNAVAILABLE ]')).toBeVisible({ timeout: 10_000 })
+  } else {
+    await page.goto('/zzz9/none')
+    await expect(page.getByText('[ REFERENCE UNAVAILABLE ]')).toBeVisible()
+  }
+}
+
+test.describe('a tap on a contact link on a viewer error state', () => {
+  for (const kind of ['unavailable', 'unreachable'] as const) {
+    test(`ACCEPTED (${kind}): records garment-error without showing the banner`, async ({
+      page,
+      context,
+    }) => {
+      await context.addInitScript(asAHuman)
+      await context.addInitScript(keepContactTapsOnPage)
+      await context.addInitScript(withStoredConsent('accepted'))
+
+      // The error screens carry the cookie question since c64294e8 (15 Dec 2026), so a stored
+      // Accept starts the trackers on load, as on every garment page; the tap's own start in
+      // ContactClicks is a backstop. The first draft of this test, written against a branch
+      // without that banner, asserted "not started before the tap".
+      await openErrorState(page, kind)
+      await expect(banner(page)).toHaveCount(0)
+
+      await errorEmail(page).click()
+      await errorWhatsapp(page).click()
+
+      await expect
+        .poll(() => contactEvents(page), { timeout: 10_000 })
+        .toEqual([
+          { method: 'email', place: 'garment-error' },
+          { method: 'whatsapp', place: 'garment-error' },
+        ])
+      expect(JSON.stringify(await contactEvents(page))).not.toMatch(/\d{8}|@|wear-run/)
+    })
+  }
+
+  // Only an unanswered visitor is asked; a stored Decline, or GPC with no Accept, never is.
+  for (const [label, script, asked] of [
+    ['NOT ANSWERED', null, 1],
+    ['DECLINED', withStoredConsent('declined'), 0],
+    ['GPC WITHOUT ACCEPT', withGpc, 0],
+  ] as const) {
+    test(`${label} (unavailable): starts no trackers and queues nothing`, async ({
+      page,
+      context,
+    }) => {
+      await context.addInitScript(asAHuman)
+      await context.addInitScript(keepContactTapsOnPage)
+      if (script) await context.addInitScript(script)
+
+      await openErrorState(page, 'unavailable')
+      await expect(banner(page)).toHaveCount(asked)
+
+      // The open question is fixed to the foot of the screen and may cover the links, so the
+      // tap is sent to the link itself, as in the garment page's NOT ANSWERED case above.
+      await errorEmail(page).evaluate((link) => (link as HTMLAnchorElement).click())
+      await errorWhatsapp(page).evaluate((link) => (link as HTMLAnchorElement).click())
+
+      expect(await trackersBooted(page)).toBe(false)
+      expect(await contactEvents(page)).toEqual([])
+    })
+  }
+})
