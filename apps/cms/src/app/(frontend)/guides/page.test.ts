@@ -254,13 +254,15 @@ describe('guides index template shelf, card tags, and SiteClosing (EN and RU)', 
   })
 
   it('renders SiteClosing with Start a conversation and Request a sample before GuideLinks', () => {
-    expect(enHtml).toContain('class="btn btn--primary" href="/contact">Start a conversation</a>')
+    expect(enHtml).toContain(
+      'class="btn btn--primary" href="/contact#inquiry">Start a conversation</a>',
+    )
     expect(enHtml).toContain(
       'class="btn btn--ghost" href="/contact#inquiry-subject-samples">Request a sample</a>',
     )
     expect(enHtml.indexOf('Start a conversation')).toBeLessThan(enHtml.indexOf('id="what-we-make"'))
 
-    expect(ruHtml).toContain('class="btn btn--primary" href="/contact">Обсудить проект</a>')
+    expect(ruHtml).toContain('class="btn btn--primary" href="/contact#inquiry">Обсудить проект</a>')
     expect(ruHtml).toContain(
       'class="btn btn--ghost" href="/contact#inquiry-subject-samples">Запросить образец</a>',
     )

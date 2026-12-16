@@ -108,7 +108,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/products': page(
     '2026-12-16T10:27:16+05:00',
     '8c235fe0c336',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
@@ -121,7 +121,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-teamwear-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
     '5d2dea8b985c',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '45371d380269',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
@@ -132,37 +132,37 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-activewear-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
     '4ce43eeeab00',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     'a04c9139f1b2',
   ),
   '/custom-outerwear-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
     '9b7ed9c42c4b',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     'a4dda0b00477',
   ),
   '/private-label-casual-wear-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
     '62a07c2ce5b4',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '02ee9251a4d1',
   ),
   '/custom-sports-accessories-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
     '0c54c8873c99',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '54b307c124bb',
   ),
   '/custom-soccer-ball-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
     '89d0a93cd79d',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '892ad47d1ecb',
   ),
   '/custom-football-kit-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
     'dfce678f8ef9',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '87a1b4381dc7',
   ),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
@@ -174,7 +174,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/guides': page(
     '2026-12-16T10:27:16+05:00',
     '3b8c5cd5d6db',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '259655f05dcf',
   ),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
@@ -185,31 +185,31 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/orders-and-samples': page(
     '2026-12-16T10:27:16+05:00',
     'b963a701600b',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '57bc0bd02f65',
   ),
   '/faq/quality-and-certifications': page(
     '2026-12-16T10:27:16+05:00',
     '97d3644c1dba',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     'a45a2798aa64',
   ),
   '/faq/shipping-and-importing': page(
     '2026-12-16T10:27:16+05:00',
     'a12c75397e39',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '42a16dc5570e',
   ),
   '/faq/fabrics-and-printing': page(
     '2026-12-16T10:27:16+05:00',
     '1a862883f4f5',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     'bed963ebcd69',
   ),
   '/faq/working-with-us': page(
     '2026-12-16T10:27:16+05:00',
     'e523ffa98779',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '4e901a3da13a',
   ),
   // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
@@ -253,7 +253,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/contact': page(
     '2026-12-16T10:27:16+05:00',
     '10aca73d489f',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '6f9cd803bb81',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
@@ -272,25 +272,25 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/videos/kaizen-360': page(
     '2026-12-16T10:27:16+05:00',
     '9cdb8b7001ce',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '3f01b9d26520',
   ),
   '/videos/maxfly-360': page(
     '2026-12-16T10:27:16+05:00',
     '57ec98216c46',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '0ce0fbe4c5a9',
   ),
   '/videos/kura-360': page(
     '2026-12-16T10:27:16+05:00',
     '8b0016b82fcb',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '61a0481dab26',
   ),
   '/videos/orbx-360': page(
     '2026-12-16T10:27:16+05:00',
     'aeef1de86a02',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '74dd60af09c1',
   ),
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google

@@ -308,7 +308,7 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
     WAVE_ONE,
     '2026-12-16T10:27:16+05:00',
     'c80158ba6a4f',
-    '2026-12-16T10:27:16+05:00',
+    '2026-12-16T10:27:17+05:00',
     '8057574798ab',
   ),
   '/guides/how-we-write-our-guides': byline(
