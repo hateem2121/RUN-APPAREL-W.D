@@ -1,4 +1,12 @@
-import type { ViewerApiSuccess, ViewerColourway, ViewerProduct } from '@run-apparel/shared'
+import {
+  DEFAULT_MAX_PAN_OFFSET_M,
+  parseCameraTarget,
+  type SphericalOrbit,
+  type Vector3D,
+  type ViewerApiSuccess,
+  type ViewerColourway,
+  type ViewerProduct,
+} from '@run-apparel/shared'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +23,8 @@ vi.mock('../lib/pictureFirst', () => ({
   pictureHeadStart: () => Promise.resolve(),
 }))
 
+import { registerRussian } from '../lib/locale'
+import { RU_PACK } from '../lib/ru'
 import { words } from '../lib/words'
 import { Stage } from './Stage'
 
@@ -76,7 +86,7 @@ const SLATE: ViewerColourway = {
   },
 } as unknown as ViewerColourway
 
-function makeData(selected: ViewerColourway = WINE): ViewerApiSuccess {
+function makeData(selected: ViewerColourway = WINE, cameraTarget = '0m 0.8m 0m'): ViewerApiSuccess {
   return {
     product: {
       slug: 'n001',
@@ -96,7 +106,7 @@ function makeData(selected: ViewerColourway = WINE): ViewerApiSuccess {
         frontCameraOrbit: '0deg 75deg 105%',
         backCameraOrbit: '180deg 75deg 105%',
         sideCameraOrbit: '90deg 75deg 105%',
-        cameraTarget: '0m 0.8m 0m',
+        cameraTarget,
         defaultFieldOfView: '30deg',
       },
     } as unknown as ViewerProduct,
@@ -181,11 +191,32 @@ function getButton(container: HTMLElement, label: string): HTMLButtonElement {
   return btn as HTMLButtonElement
 }
 
-async function mountAndLoadStage(initial: ViewerColourway = WINE) {
-  let currentFovDeg = 30
+type MountOptions = {
+  cameraTarget?: string
+  dampedGetters?: boolean
+  initialOrbit?: SphericalOrbit
+  initialTarget?: Vector3D
+  initialFovDeg?: number
+}
+
+async function mountAndLoadStage(initial: ViewerColourway = WINE, options: MountOptions = {}) {
+  const {
+    cameraTarget = '0m 0.8m 0m',
+    dampedGetters = false,
+    initialOrbit = { theta: 0, phi: (75 * Math.PI) / 180, radius: 2.5 },
+    initialTarget = { x: 0, y: 0.8, z: 0 },
+    initialFovDeg = 30,
+  } = options
+
+  let liveFovDeg = initialFovDeg
+  let liveOrbit: SphericalOrbit = { ...initialOrbit }
+  let liveTarget: Vector3D = { ...initialTarget }
+  let writtenFov = `${initialFovDeg}deg`
+  let writtenOrbit = `${initialOrbit.theta}rad ${initialOrbit.phi}rad ${initialOrbit.radius}m`
+  let writtenTarget = `${initialTarget.x}m ${initialTarget.y}m ${initialTarget.z}m`
 
   await act(async () => {
-    root.render(<Stage data={makeData(initial)} selected={initial} />)
+    root.render(<Stage data={makeData(initial, cameraTarget)} selected={initial} />)
     await flushMicrotasks()
   })
 
@@ -195,15 +226,45 @@ async function mountAndLoadStage(initial: ViewerColourway = WINE) {
 
   mv.loaded = true
   mv.availableVariants = [WINE.variantId, SLATE.variantId]
-  mv.getFieldOfView = () => currentFovDeg
-  mv.getCameraOrbit = () => ({ theta: 0, phi: Math.PI / 2, radius: 2 })
-  mv.getCameraTarget = () => ({ x: 0, y: 0.8, z: 0 })
+  mv.getFieldOfView = () => liveFovDeg
+  mv.getCameraOrbit = () => ({ ...liveOrbit })
+  mv.getCameraTarget = () => ({ ...liveTarget })
   Object.defineProperty(mv, 'fieldOfView', {
     configurable: true,
-    get: () => `${currentFovDeg}deg`,
+    get: () => writtenFov,
     set: (value: string) => {
-      const parsed = Number.parseFloat(value)
-      if (Number.isFinite(parsed)) currentFovDeg = parsed
+      writtenFov = value
+      if (!dampedGetters) {
+        const parsed = Number.parseFloat(value)
+        if (Number.isFinite(parsed)) liveFovDeg = parsed
+      }
+    },
+  })
+  Object.defineProperty(mv, 'cameraOrbit', {
+    configurable: true,
+    get: () => writtenOrbit,
+    set: (value: string) => {
+      writtenOrbit = value
+      if (!dampedGetters) {
+        const parts = value.trim().split(/\s+/)
+        const theta = Number.parseFloat(parts[0] ?? '')
+        const phi = Number.parseFloat(parts[1] ?? '')
+        const radius = Number.parseFloat(parts[2] ?? '')
+        if (Number.isFinite(theta) && Number.isFinite(phi) && Number.isFinite(radius)) {
+          liveOrbit = { theta, phi, radius }
+        }
+      }
+    },
+  })
+  Object.defineProperty(mv, 'cameraTarget', {
+    configurable: true,
+    get: () => writtenTarget,
+    set: (value: string) => {
+      writtenTarget = value
+      if (!dampedGetters) {
+        const parsed = parseCameraTarget(value)
+        if (parsed) liveTarget = parsed
+      }
     },
   })
   mv.jumpCameraToGoal = vi.fn()
@@ -214,7 +275,23 @@ async function mountAndLoadStage(initial: ViewerColourway = WINE) {
     flushRafFrames()
   })
 
-  return mv
+  return Object.assign(mv, {
+    setLivePose(pose: { fovDeg?: number; orbit?: SphericalOrbit; target?: Vector3D }) {
+      if (pose.fovDeg !== undefined) liveFovDeg = pose.fovDeg
+      if (pose.orbit !== undefined) liveOrbit = { ...pose.orbit }
+      if (pose.target !== undefined) liveTarget = { ...pose.target }
+    },
+  })
+}
+
+async function openMoveTray(container: HTMLElement) {
+  const toggle = container.querySelector(
+    'button[aria-controls="stage-move-tray"]',
+  ) as HTMLButtonElement | null
+  expect(toggle).not.toBeNull()
+  await act(async () => {
+    toggle?.click()
+  })
 }
 
 beforeEach(() => {
@@ -318,6 +395,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
+  window.history.replaceState({}, '', '/')
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -561,4 +639,134 @@ describe('Stage camera action and primary status live regions', () => {
     expect(actionLive.textContent).toBe(w.announceRotatedLeft)
     expect(document.activeElement).toBe(rotateLeft)
   })
+
+  it('accumulates three rapid Rotate left clicks into -60deg while getCameraOrbit stays damped', async () => {
+    const w = words()
+    const mv = await mountAndLoadStage(WINE, { dampedGetters: true })
+    await openMoveTray(host)
+
+    const rotateLeft = getButton(host, w.rotateLeft)
+    await act(async () => {
+      rotateLeft.click()
+      rotateLeft.click()
+      rotateLeft.click()
+    })
+
+    const thetaRad = Number.parseFloat((mv.cameraOrbit ?? '').split(/\s+/)[0] ?? '')
+    const thetaDeg = (thetaRad * 180) / Math.PI
+    expect(thetaDeg).toBeCloseTo(-60, 1)
+  })
+
+  it('accumulates three rapid Zoom in clicks while getFieldOfView stays damped and keeps zoomBounds in sync', async () => {
+    const w = words()
+    const mv = await mountAndLoadStage(WINE, { dampedGetters: true, initialFovDeg: 30 })
+
+    const zoomIn = getButton(host, w.zoomIn)
+    const zoomOut = getButton(host, w.zoomOut)
+    expect(zoomOut.getAttribute('aria-disabled')).toBe('true')
+
+    await act(async () => {
+      zoomIn.click()
+      // Intermediate damped camera-change frame with source !== 'user-interaction' while live getter is still 30deg.
+      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'none' } }))
+      zoomIn.click()
+      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'none' } }))
+      zoomIn.click()
+      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'none' } }))
+    })
+
+    // 30 * 0.8^3 = 15.36deg
+    expect(Number.parseFloat(mv.fieldOfView ?? '')).toBeCloseTo(15.36, 2)
+    expect(zoomIn.getAttribute('aria-disabled')).toBeNull()
+    expect(zoomOut.getAttribute('aria-disabled')).toBeNull()
+  })
+
+  it('clamps repeated Pan up clicks within DEFAULT_MAX_PAN_OFFSET_M when cameraTarget is auto auto auto', async () => {
+    const w = words()
+    const initialTarget = { x: 0, y: 0.8, z: 0 }
+    const mv = await mountAndLoadStage(WINE, {
+      cameraTarget: 'auto auto auto',
+      initialTarget,
+    })
+    await openMoveTray(host)
+
+    const panUp = getButton(host, w.panUp)
+    await act(async () => {
+      for (let i = 0; i < 15; i += 1) {
+        panUp.click()
+      }
+    })
+
+    const parsed = parseCameraTarget(mv.cameraTarget)
+    expect(parsed).not.toBeNull()
+    expect(parsed?.y).toBeCloseTo(initialTarget.y + DEFAULT_MAX_PAN_OFFSET_M, 3)
+    expect((parsed?.y ?? 0) - initialTarget.y).toBeLessThanOrEqual(DEFAULT_MAX_PAN_OFFSET_M + 1e-4)
+  })
+
+  it('clears pending goals on user-interaction camera-change so the next button tap starts from the live getter', async () => {
+    const w = words()
+    const mv = await mountAndLoadStage(WINE, { dampedGetters: true })
+    await openMoveTray(host)
+
+    const rotateLeft = getButton(host, w.rotateLeft)
+    await act(async () => {
+      rotateLeft.click()
+      rotateLeft.click()
+    })
+    const beforeDragDeg =
+      (Number.parseFloat((mv.cameraOrbit ?? '').split(/\s+/)[0] ?? '') * 180) / Math.PI
+    expect(beforeDragDeg).toBeCloseTo(-40, 1)
+
+    // Simulate a manual user drag to +90deg azimuth.
+    mv.setLivePose({
+      orbit: { theta: (90 * Math.PI) / 180, phi: (75 * Math.PI) / 180, radius: 2.5 },
+    })
+    await act(async () => {
+      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'user-interaction' } }))
+    })
+
+    // Next Rotate left click starts from +90deg -> +70deg, not from the cleared -40deg goal.
+    await act(async () => {
+      rotateLeft.click()
+    })
+    const afterDragDeg =
+      (Number.parseFloat((mv.cameraOrbit ?? '').split(/\s+/)[0] ?? '') * 180) / Math.PI
+    expect(afterDragDeg).toBeCloseTo(70, 1)
+  })
+
+  for (const locale of [
+    { name: 'English', path: '/products/n001/wine' },
+    { name: 'Russian', path: '/ru/products/n001/wine' },
+  ] as const) {
+    it(`announces all four rotate and four pan directions in data-stage-action-live (${locale.name})`, async () => {
+      registerRussian(RU_PACK)
+      window.history.replaceState({}, '', locale.path)
+      const w = words()
+      await mountAndLoadStage(WINE)
+      await openMoveTray(host)
+
+      const actionLive = getActionStatusLive(host)
+      const cases: [string, string][] = [
+        [w.rotateUp, w.announceRotatedUp],
+        [w.rotateDown, w.announceRotatedDown],
+        [w.rotateLeft, w.announceRotatedLeft],
+        [w.rotateRight, w.announceRotatedRight],
+        [w.panUp, w.announcePannedUp],
+        [w.panDown, w.announcePannedDown],
+        [w.panLeft, w.announcePannedLeft],
+        [w.panRight, w.announcePannedRight],
+      ]
+
+      for (const [label, expected] of cases) {
+        await act(async () => {
+          getButton(host, label).click()
+        })
+        expect(actionLive.textContent).toBe('')
+        await act(async () => {
+          flushRafFrames()
+        })
+        expect(actionLive.textContent, `${locale.name}: ${label}`).toBe(expected)
+      }
+    })
+  }
 })

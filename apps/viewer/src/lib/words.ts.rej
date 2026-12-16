@@ -1,0 +1,31 @@
+diff a/apps/viewer/src/lib/words.ts b/apps/viewer/src/lib/words.ts	(rejected hunks)
+@@ -64,6 +64,14 @@ export type ViewerWords = {
+   readonly announceZoomedIn: string
+   readonly announceZoomedOut: string
+   readonly announceViewReset: string
++  readonly announceRotatedUp: string
++  readonly announceRotatedDown: string
++  readonly announceRotatedLeft: string
++  readonly announceRotatedRight: string
++  readonly announcePannedUp: string
++  readonly announcePannedDown: string
++  readonly announcePannedLeft: string
++  readonly announcePannedRight: string
+   readonly couldNotConnect: string
+   readonly loadNotice: string
+   readonly comingSoonNotice: string
+@@ -208,6 +216,14 @@ const EN: ViewerWords = {
+   announceZoomedIn: 'Zoomed in.',
+   announceZoomedOut: 'Zoomed out.',
+   announceViewReset: 'View reset.',
++  announceRotatedUp: 'Rotated up.',
++  announceRotatedDown: 'Rotated down.',
++  announceRotatedLeft: 'Rotated left.',
++  announceRotatedRight: 'Rotated right.',
++  announcePannedUp: 'Panned up.',
++  announcePannedDown: 'Panned down.',
++  announcePannedLeft: 'Panned left.',
++  announcePannedRight: 'Panned right.',
+   couldNotConnect: 'The 3D view could not connect. You can try again or use the picture.',
+   loadNotice: LOAD_NOTICE,
+   comingSoonNotice: COMING_SOON_NOTICE,
