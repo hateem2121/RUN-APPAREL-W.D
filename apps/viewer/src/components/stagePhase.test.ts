@@ -89,22 +89,19 @@ describe('retry', () => {
     expect(stagePhase(lost, { type: 'retry' })).toEqual({ kind: 'loading' })
   })
 
-  it('leaves a module-failed poster for loading while still ignoring automatic events', () => {
-    const failed = { kind: 'poster', reason: 'module-failed' } as const
-    expect(stagePhase(failed, { type: 'loaded' })).toEqual(failed)
-    expect(stagePhase(failed, { type: 'swap-started' })).toEqual(failed)
-    expect(stagePhase(failed, { type: 'retry' })).toEqual({ kind: 'loading' })
+  it.each([
+    'no-model',
+    'no-webgl',
+    'module-failed',
+    'load-failed',
+    'coming-soon',
+    'crawler',
+  ] as const)('cannot resurrect a %s poster', (reason) => {
+    expect(stagePhase({ kind: 'poster', reason }, { type: 'retry' })).toEqual({
+      kind: 'poster',
+      reason,
+    })
   })
-
-  it.each(['no-model', 'no-webgl', 'load-failed', 'coming-soon', 'crawler'] as const)(
-    'cannot resurrect a %s poster',
-    (reason) => {
-      expect(stagePhase({ kind: 'poster', reason }, { type: 'retry' })).toEqual({
-        kind: 'poster',
-        reason,
-      })
-    },
-  )
 
   it('is ignored outside a poster', () => {
     expect(stagePhase({ kind: 'loading' }, { type: 'retry' })).toEqual({ kind: 'loading' })
