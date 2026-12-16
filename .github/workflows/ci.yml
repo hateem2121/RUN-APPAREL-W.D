@@ -1762,6 +1762,18 @@ jobs:
         # this matters most for: its drift is what motivated the finding.
         run: pnpm deploy:apex
 
+      - name: Record apex Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-apex-404 \
+            --path infra/apex-404 \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+
       # THE WEBSITE BUILD BEFORE THIS DEPLOY (4 Nov 2026). Kept pages are keyed by the website build
       # (apps/cms/siteBuild.mjs), so a deploy that leaves it the same leaves them kept everywhere and
       # the buyer regions' warm-up below can skip the pages. Read off the live home page's
@@ -1788,6 +1800,20 @@ jobs:
           DEPLOY_MESSAGE: ${{ github.sha }}@${{ github.ref_name }}
           DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
         run: pnpm --filter @run-apparel/cms run upload:site-only
+
+      # Captured immediately before the whole-app CMS build overwrites apps/cms/.open-next.
+      - name: Record site-only Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-site-only \
+            --path apps/cms/.open-next \
+            --path apps/cms/wrangler.site.jsonc \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
 
       # The two secrets a page needs: Payload will not start without the first, and without the
       # second this Worker's errors reach nobody. NOT the mail and Turnstile secrets: every form
@@ -1844,6 +1870,19 @@ jobs:
         # wrangler directly and were never affected, but the same form is used
         # everywhere so nobody has to remember which is which.
         run: pnpm --filter @run-apparel/cms run upload
+
+      - name: Record CMS Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-viewer-cms \
+            --path apps/cms/.open-next \
+            --path apps/cms/wrangler.jsonc \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
 
       # `versions secret put`, NEVER `secret put`, since 2026-11-07: `secret put` makes a new version
       # AND deploys it at 100%, which would put the untested upload live before its checks ran.
@@ -1962,6 +2001,20 @@ jobs:
           pnpm --filter @run-apparel/viewer exec wrangler versions upload \
             --tag "$DEPLOY_TAG" --message "${GITHUB_SHA:0:7} ${GITHUB_REF_NAME}"
 
+      - name: Record viewer Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-viewer-site \
+            --path apps/viewer/worker \
+            --path apps/viewer/dist \
+            --path apps/viewer/wrangler.jsonc \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+
       # THE FRONT DOOR IS UPLOADED HERE AND STAGED WITH THE OTHER TWO (21 Nov 2026). It used to be
       # deployed after the pre-live checks, and those checks pass THROUGH the live door: the deploys
       # of #435 and #438 (runs 44767665680 and 44781104367) both failed PF-13 on all 42 products
@@ -1976,6 +2029,34 @@ jobs:
         run: |
           pnpm --filter @run-apparel/cms exec wrangler versions upload --config wrangler.door.jsonc \
             --tag "$DEPLOY_TAG" --message "${GITHUB_SHA:0:7} ${GITHUB_REF_NAME}"
+
+      - name: Record front-door Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          args=()
+          for f in apps/cms/*.mjs apps/cms/wrangler.door.jsonc; do
+            args+=(--path "$f")
+          done
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-site-door \
+            "${args[@]}" \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+
+      # Public SHA-256 digests only (never under backups/, never secrets). Handed to the
+      # secret-free `attest-release` job so `deploy` never receives `id-token: write` or
+      # `attestations: write`.
+      - name: Upload Worker release digests for SLSA attestation
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-digests-${{ github.sha }}
+          path: ${{ runner.temp }}/release-digests.json
+          retention-days: 90
+          if-no-files-found: error
 
       # TEST EACH NEW VERSION BEFORE VISITORS GET IT (owner decision, 2026-11-07). Of 73 runs on
       # `main` from 25 Oct to 7 Nov, 8 deploys needed fixing, and in 3 of the 4 opened the failing
@@ -2791,6 +2872,29 @@ jobs:
             exit 0
           fi
           echo "Still $moved 4 minutes later."
+      - name: Record deployed shrink container image digest
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          digest=$(node scripts/shrink-image-moved.mjs current --name run-apparel-viewer-shrink-shrinkcontainer)
+          node scripts/release-digests.mjs record-digest \
+            --manifest "$RUNNER_TEMP/shrink-digest.json" \
+            --name run-apparel-viewer-shrink-shrinkcontainer \
+            --digest "$digest" \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+      # Public SHA-256 digest only (shrink-image-moved.mjs strips the registry path carrying
+      # the account ID). Handed to the secret-free `attest-release` job.
+      - name: Upload shrink container digest for SLSA attestation
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: shrink-digest-${{ github.sha }}
+          path: ${{ runner.temp }}/shrink-digest.json
+          retention-days: 90
+          if-no-files-found: error
       # ALERT ON A FAILED SHRINK DEPLOY — new on 2026-09-29; deploy-shrink.yml never had
       # one, so a failed image push was a red tick in the Actions tab and nothing else.
       # Same shape as the `deploy` job's alert above, and deliberately not a rollback.
@@ -2816,3 +2920,85 @@ jobs:
             "docs/RUNBOOK.md → \"Deploying the shrink container\" has the manual fallback.")
           gh issue create --label deploy-failure \
             --title "Shrink deploy failed: ${SHA}" --body "$body"
+
+  # ── ISOLATED POST-DEPLOY RELEASE ATTESTATION (SLSA v1 PROVENANCE + CYCLONEDX SBOM) ──
+  #
+  # Runs ONLY on `refs/heads/main` after `deploy` (and `deploy-shrink`, when triggered)
+  # succeed. Holds NO `environment: production` and NO production secrets, isolating
+  # `id-token: write` and `attestations: write` from every secret-holding deploy job.
+  # Deliberately non-gating (listed in NON_GATING in workflowHardening.test.ts): it runs
+  # post-deploy and never alters the six required status checks in `main`'s ruleset.
+  attest-release:
+    needs: [audit, deploy, deploy-shrink]
+    if: >-
+      ${{ !cancelled()
+      && github.ref == 'refs/heads/main'
+      && needs.audit.result == 'success'
+      && needs.deploy.result == 'success'
+      && (needs.deploy-shrink.result == 'success' || needs.deploy-shrink.result == 'skipped') }}
+    cache-mode: none
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          # Nothing is installed here: one script, node built-ins only.
+          cache: ''
+          package-manager-cache: false
+      - name: Download Worker release digests
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-digests-${{ github.sha }}
+          path: ${{ runner.temp }}/attest
+      - name: Prepare Worker subject checksums
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs to-checksums \
+            --manifest "$RUNNER_TEMP/attest/release-digests.json" \
+            --out "$RUNNER_TEMP/attest/workers.sha256"
+          cat "$RUNNER_TEMP/attest/workers.sha256"
+      - name: Attest Worker bundles (SLSA build provenance)
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/attest/workers.sha256
+      - name: Download shrink container digest
+        if: needs.deploy-shrink.result == 'success'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: shrink-digest-${{ github.sha }}
+          path: ${{ runner.temp }}/attest
+      - name: Prepare shrink container subject
+        if: needs.deploy-shrink.result == 'success'
+        id: shrink-subject
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs to-output \
+            --manifest "$RUNNER_TEMP/attest/shrink-digest.json" >> "$GITHUB_OUTPUT"
+      - name: Attest shrink container image (SLSA build provenance)
+        if: needs.deploy-shrink.result == 'success'
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-name: ${{ steps.shrink-subject.outputs.name }}
+          subject-digest: ${{ steps.shrink-subject.outputs.digest }}
+      - name: Download CycloneDX SBOM artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: sbom-${{ github.sha }}
+          path: ${{ runner.temp }}/attest
+      - name: Attest CycloneDX SBOM
+        uses: actions/attest-sbom@v4.1.0
+        with:
+          subject-path: ${{ runner.temp }}/attest/sbom.cdx.json
+          sbom-path: ${{ runner.temp }}/attest/sbom.cdx.json

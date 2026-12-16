@@ -1139,7 +1139,11 @@ jobs:
     // swung 0.64/0.88/0.87 across three runs of an identical build, and "a Chrome flake
     // must never block a live release". Anything else added here needs the same kind of
     // written reason beside the job. `deploy-shrink` is a deploy itself, like `deploy`.
-    const NON_GATING = new Set(['deploy', 'deploy-shrink', 'lighthouse'])
+    // `attest-release` runs POST-DEPLOY on `refs/heads/main` after `deploy` and
+    // `deploy-shrink` complete, publishing SLSA provenance and CycloneDX SBOM attestations
+    // from an isolated secret-free job; it cannot gate merges or deploys because it consumes
+    // the deployed release digests and must not alter the six required status checks.
+    const NON_GATING = new Set(['attest-release', 'deploy', 'deploy-shrink', 'lighthouse'])
 
     const source = read('ci.yml')
     const gating = gatingJobs(source)
@@ -2088,5 +2092,150 @@ jobs:
     expect(checks[2]?.reasons).toEqual(['missing sha256sum -c / --check verification'])
     expect(checks[3]?.reasons).toEqual(['sha256sum runs after extraction or chmod +x'])
     expect(checks[4]?.reasons).toEqual(['missing pinned 64-hex SHA-256 digest'])
+  })
+
+  /**
+   * TWENTIETH RULE — release artifacts are attested in an isolated, secret-free job,
+   * and top-level workflow permissions never grant `id-token: write` or `attestations: write`.
+   *
+   * `deploy` and `deploy-shrink` hold production Cloudflare tokens (`environment: production`),
+   * so they must never receive OIDC token minting or attestation write permissions. Instead,
+   * `attest-release` runs post-deploy on `main` with no `environment: production` and attests
+   * the Worker bundles, shrink container image, and `sbom.cdx.json`.
+   */
+  function topLevelAttestationWriteOffenders(source: string): string[] {
+    const hasTopLevel = /^permissions:\s*$/m.test(source)
+    if (!hasTopLevel) return []
+    const block = source.split(/^permissions:\s*$/m)[1] ?? ''
+    const body = block.split(/\n(?=\S)/)[0] ?? ''
+    const found: string[] = []
+    if (/^\s+id-token:\s*write\b/m.test(body))
+      found.push('top-level permissions grants id-token: write')
+    if (/^\s+attestations:\s*write\b/m.test(body))
+      found.push('top-level permissions grants attestations: write')
+    return found
+  }
+
+  function releaseAttestationOffenders(ciSource: string): string[] {
+    const offenders: string[] = []
+    const jobs = jobBlocks(ciSource)
+
+    for (const deployJob of ['deploy', 'deploy-shrink']) {
+      const block = jobs.get(deployJob) ?? ''
+      if (/^\s+id-token:\s*write\b/m.test(block)) {
+        offenders.push(`${deployJob} must not grant id-token: write`)
+      }
+      if (/^\s+attestations:\s*write\b/m.test(block)) {
+        offenders.push(`${deployJob} must not grant attestations: write`)
+      }
+    }
+
+    const attest = jobs.get('attest-release')
+    if (!attest) {
+      offenders.push('ci.yml is missing the isolated attest-release job')
+      return offenders
+    }
+    if (/^\s+environment:/m.test(attest)) {
+      offenders.push('attest-release must not declare environment: production')
+    }
+    if (!/^\s+id-token:\s*write\b/m.test(attest)) {
+      offenders.push('attest-release must declare id-token: write at job level')
+    }
+    if (!/^\s+attestations:\s*write\b/m.test(attest)) {
+      offenders.push('attest-release must declare attestations: write at job level')
+    }
+    if (!/uses:\s*actions\/attest-build-provenance@/.test(attest)) {
+      offenders.push('attest-release must call actions/attest-build-provenance')
+    }
+    if (!/uses:\s*actions\/attest-sbom@/.test(attest)) {
+      offenders.push('attest-release must call actions/attest-sbom')
+    }
+    return offenders
+  }
+
+  it('attests release artifacts in an isolated job and keeps top-level permissions free of attestation writes', async () => {
+    const offenders: string[] = []
+    for (const file of await workflowFiles()) {
+      for (const problem of topLevelAttestationWriteOffenders(read(file))) {
+        offenders.push(`${file}: ${problem}`)
+      }
+    }
+    for (const problem of releaseAttestationOffenders(read('ci.yml'))) {
+      offenders.push(`ci.yml: ${problem}`)
+    }
+    expect(offenders, offenders.join('\n')).toEqual([])
+  })
+
+  it('the release-attestation rule can actually fail (negative control)', () => {
+    const leakyTopLevel = [
+      'permissions:',
+      '  contents: read',
+      '  id-token: write',
+      '  attestations: write',
+      'jobs:',
+      '  build:',
+      '    runs-on: ubuntu-26.04',
+    ].join('\n')
+    expect(topLevelAttestationWriteOffenders(leakyTopLevel)).toEqual([
+      'top-level permissions grants id-token: write',
+      'top-level permissions grants attestations: write',
+    ])
+    expect(
+      topLevelAttestationWriteOffenders('permissions:\n  contents: read\njobs:\n  a:\n'),
+    ).toEqual([])
+
+    const brokenCi = [
+      'jobs:',
+      '  deploy:',
+      '    permissions:',
+      '      contents: read',
+      '      id-token: write',
+      '    steps:',
+      '      - run: echo deploy',
+      '  deploy-shrink:',
+      '    permissions:',
+      '      contents: read',
+      '      attestations: write',
+      '    steps:',
+      '      - run: echo shrink',
+      '  attest-release:',
+      '    environment: production',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - run: echo missing actions',
+    ].join('\n')
+    expect(releaseAttestationOffenders(brokenCi)).toEqual([
+      'deploy must not grant id-token: write',
+      'deploy-shrink must not grant attestations: write',
+      'attest-release must not declare environment: production',
+      'attest-release must declare id-token: write at job level',
+      'attest-release must declare attestations: write at job level',
+      'attest-release must call actions/attest-build-provenance',
+      'attest-release must call actions/attest-sbom',
+    ])
+
+    const fixedCi = [
+      'jobs:',
+      '  deploy:',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - run: echo deploy',
+      '  deploy-shrink:',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - run: echo shrink',
+      '  attest-release:',
+      '    permissions:',
+      '      contents: read',
+      '      id-token: write',
+      '      attestations: write',
+      '    steps:',
+      '      - uses: actions/attest-build-provenance@v4.2.2',
+      '      - uses: actions/attest-sbom@v4.1.0',
+    ].join('\n')
+    expect(releaseAttestationOffenders(fixedCi)).toEqual([])
   })
 })
