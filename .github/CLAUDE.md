@@ -3,8 +3,8 @@
 🔴 = stops here, do not proceed. 🟡 = read before acting. 🟢 = context.
 
 Loads when you touch `.github/`. Every workflow change is gated by
-`apps/cms/src/workflowHardening.test.ts` — eighteen rules, twelve with their own
-negative control (counted 2026-09-29), so a failure names the file and line. Run it before pushing a
+`apps/cms/src/workflowHardening.test.ts` — nineteen rules, thirteen with their own
+negative control (counted 2026-12-15), so a failure names the file and line. Run it before pushing a
 workflow edit:
 
 ```bash
@@ -99,7 +99,7 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
   bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
   `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
-- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — eighteen rules, twelve
+- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — nineteen rules, thirteen
   with their own negative control.** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
   `uptime.yml` died silently for 23 hours); every `uses:` names a full version tag the lockfile
@@ -114,16 +114,18 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   cannot run in a `container:` job); every job is in `deploy.needs` unless it is on the written
   non-gating allow-list; no key nests under a key that already has a value; every workflow
   `heartbeat.yml` watches exists and parses; `DEPLOY_MESSAGE` has no space; the vulnerability audit
-  retries only on the network signature, within its job's timeout; and 🟡 a job that reads a secret
+  retries only on the network signature, within its job's timeout; 🟡 a job that reads a secret
   in its `env:` or a step's `env:`/`with:` declares `environment: production` — every secret lives
-  only there, so a job without it gets an empty string and still goes green. A failure names the
-  file and line. Full text in the log. 🟡 **Harden-Runner blocks** on ci.yml's `deploy` (since
-  2026-11-07, owner; the 26-host allow-list; the step's comment says how to back it out),
-  `r2-budget` and `diagnostics-digest` (2026-11-13) and `nightly-backup` (2026-11-30), each with
-  exactly the hosts it was recorded using (one exception: diagnostics-digest also lists
-  `catalogue.` and `profile.wear-run.com` since 2026-12-10, added by hand for the zone probe's
-  robots.txt reads, and `zoneSettingsProbe.test.ts` keeps them there). Block mode stopped a deploy once (2026-11-23, #458), so a
-  new connection needs its host listed. `deploy-shrink` and every other job stay in watch mode.
+  only there, so a job without it gets an empty string and still goes green — and every
+  non-container job declaring `environment: production` runs Harden-Runner with
+  `egress-policy: block` and at least one host in `allowed-endpoints`. A failure names the file and
+  line. Full text in the log. 🟡 **Harden-Runner blocks** on all six production jobs: ci.yml's `deploy` (since 2026-11-07, owner; the 26-host allow-list; the step's
+  comment says how to back it out), `r2-budget` and `diagnostics-digest` (2026-11-13),
+  `nightly-backup` (2026-11-30), and `private-links` and `deploy-shrink` (2026-12-15), each with
+  an explicit `allowed-endpoints: >-` list (diagnostics-digest also lists `catalogue.` and
+  `profile.wear-run.com` since 2026-12-10, added by hand for the zone probe's robots.txt reads,
+  and `zoneSettingsProbe.test.ts` keeps them there). Block mode stopped a deploy once (2026-11-23,
+  #458), so a new connection needs its host listed. Every non-production job stays in watch mode.
   `tool-versions.yml` watches the tools `verify` downloads by version weekly, because Dependabot
   cannot see an `env:` pin. 🟡 **Since 2026-11-07 (owner) every workflow runs from GitHub's workflow
   lockfile**, `.github/workflows/actions.lock`. Change an action and re-run `gh actions-lock`, or

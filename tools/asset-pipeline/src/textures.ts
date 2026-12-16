@@ -515,6 +515,53 @@ const CORE_SLOTS: {
 ]
 
 /**
+ * Classify a texture's alpha channel from a decoded 4-channel RGBA buffer.
+ *
+ * Shared by `profileAlpha` (when decoding alpha alone) and `TextureProbeCache.solid`
+ * (which already decoded full-resolution RGBA to check single-colour range), so
+ * shared textures never decode their full pixel buffer twice.
+ */
+export function profileAlphaFromRgba(rgba: Uint8Array): AlphaProfile {
+  const empty = { transparentFraction: 0, opaqueFraction: 0, midFraction: 0, sheerFraction: 0 }
+  const total = Math.floor(rgba.length / 4)
+  if (total === 0) return { character: 'none', ...empty }
+
+  let transparent = 0
+  let opaque = 0
+  let sheer = 0
+  for (let i = 3; i < rgba.length; i += 4) {
+    const value = rgba[i] as number
+    if (value <= 8) transparent++
+    else if (value >= 248) opaque++
+    else if (value < 128) sheer++
+  }
+  return classifyAlphaCounts(total, transparent, opaque, sheer)
+}
+
+function classifyAlphaCounts(
+  total: number,
+  transparent: number,
+  opaque: number,
+  sheer: number,
+): AlphaProfile {
+  const mid = total - transparent - opaque
+  const profile = {
+    transparentFraction: transparent / total,
+    opaqueFraction: opaque / total,
+    midFraction: mid / total,
+    sheerFraction: sheer / total,
+  }
+
+  // Everything solid: the channel exists but carries nothing. This is the CLO
+  // stray-opacity case that BLEND -> OPAQUE is the correct fix for.
+  if (profile.opaqueFraction >= 0.999) return { character: 'opaque', ...profile }
+  // Almost nothing between the extremes: a hard cutout. BLEND -> MASK preserves
+  // it and stays order-independent; BLEND -> OPAQUE would fill the cutout in.
+  if (profile.midFraction <= BINARY_MID_FRACTION) return { character: 'binary', ...profile }
+  return { character: 'graded', ...profile }
+}
+
+/**
  * Classify a texture's alpha channel from its actual pixels.
  *
  * Deliberately reads the decoded alpha rather than trusting the material's
@@ -553,22 +600,7 @@ export async function profileAlpha(buffer: Uint8Array): Promise<AlphaProfile> {
     else if (value >= 248) opaque++
     else if (value < 128) sheer++
   }
-  const total = alpha.length
-  const mid = total - transparent - opaque
-  const profile = {
-    transparentFraction: transparent / total,
-    opaqueFraction: opaque / total,
-    midFraction: mid / total,
-    sheerFraction: sheer / total,
-  }
-
-  // Everything solid: the channel exists but carries nothing. This is the CLO
-  // stray-opacity case that BLEND -> OPAQUE is the correct fix for.
-  if (profile.opaqueFraction >= 0.999) return { character: 'opaque', ...profile }
-  // Almost nothing between the extremes: a hard cutout. BLEND -> MASK preserves
-  // it and stays order-independent; BLEND -> OPAQUE would fill the cutout in.
-  if (profile.midFraction <= BINARY_MID_FRACTION) return { character: 'binary', ...profile }
-  return { character: 'graded', ...profile }
+  return classifyAlphaCounts(alpha.length, transparent, opaque, sheer)
 }
 
 export { TextureProbeCache } from './texture-probe-cache'

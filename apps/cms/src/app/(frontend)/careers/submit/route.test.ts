@@ -458,4 +458,62 @@ describe('post-save offloading via waitUntil', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(rowsOf('events')).toHaveLength(1)
   })
+
+  it('offloads refusal telemetry writes to ctx.waitUntil without delaying the refusal response', async () => {
+    const D1_MS = 120
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    payload.create.mockImplementation(async () => {
+      await delay(D1_MS)
+      return { id: 9 }
+    })
+
+    const started = performance.now()
+    const res = await post({ ...GOOD, phone: '12' })
+    const elapsed = performance.now() - started
+
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe(
+      'https://wear-run.com/careers?error=invalid&fields=phone#application-problem',
+    )
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    expect(pending).toBeInstanceOf(Promise)
+    expect(elapsed).toBeLessThan(D1_MS)
+
+    await pending
+    expect(payload.create).toHaveBeenCalledWith({
+      collection: 'events',
+      data: {
+        type: 'analytics',
+        event: 'form_refused',
+        placement: 'site-careers-form',
+        message: 'invalid',
+        variant: 'phone',
+      },
+      overrideAccess: true,
+    })
+  })
+
+  it('resolves the waitUntil refusal promise cleanly when payload.create rejects', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+    payload.create.mockRejectedValue(new Error('D1 down'))
+
+    const res = await post({ ...GOOD, phone: '12' })
+    expect(res.status).toBe(303)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await expect(pending).resolves.toBeUndefined()
+    expect(console.error).toHaveBeenCalledWith(
+      '[site-careers-form] refusal not counted:',
+      'invalid',
+      expect.any(Error),
+    )
+  })
 })

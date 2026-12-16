@@ -82,8 +82,6 @@ export interface OptimizeOptions {
   artworkMaxTextureSize?: number
   /** Geometry codec. Default 'none'. */
   geometry?: GeometryCodec
-  /** Legacy alias for `geometry: 'draco'`, kept for the existing merge API/tests. */
-  draco?: boolean
   /**
    * Force fabric to render solid — convert alphaMode BLEND → OPAQUE and set
    * every material double-sided. CLO frequently exports opaque fabric as
@@ -219,6 +217,11 @@ export interface OptimizeOptions {
    * Defaults to `Math.min(availableParallelism(), 4)`. Pass `1` for serial execution.
    */
   textureConcurrency?: number | undefined
+  /**
+   * Optional per-job texture probe cache shared across optimize, ink scan, and validation.
+   * When omitted, `buildOptimizeTransforms` creates a local `TextureProbeCache`.
+   */
+  probeCache?: TextureProbeCache | undefined
 }
 
 /**
@@ -291,12 +294,6 @@ function makeImageDecoder(maxSize: number) {
       .toBuffer({ resolveWithObject: true })
     return { data: new Uint8Array(data), width: info.width, height: info.height }
   }
-}
-
-/** Resolve the geometry codec from the (possibly legacy) options. */
-export function resolveGeometry(options: OptimizeOptions): GeometryCodec {
-  if (options.geometry) return options.geometry
-  return options.draco ? 'draco' : 'none'
 }
 
 export interface SolidifyResult {
@@ -553,19 +550,20 @@ export async function buildOptimizeTransforms(
   telemetry: OptimizeTelemetry = {},
 ): Promise<Transform[]> {
   const textureConcurrency = resolveTextureConcurrency(options.textureConcurrency)
-  const probeCache = new TextureProbeCache()
+  const probeCache = options.probeCache ?? new TextureProbeCache()
   const transforms: Transform[] = [
     // FIRST, before dedup merges the duplicate pictures it is there to count: what CLO
     // wrote — duplicate and oversized pictures, thread by both names, flat cloth, print
     // finishes (fix plan Rank 13). Measures, reports, changes nothing.
     censusRawDocument({
       concurrency: textureConcurrency,
+      probeCache,
       onResult: (census) => {
         telemetry.raw = census
       },
     }),
     dedup(),
-    splitSharedSolidTextures({ concurrency: textureConcurrency }),
+    splitSharedSolidTextures({ concurrency: textureConcurrency, probeCache }),
     prune(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
     // Immediately after prune, because prune is what renumbers UV sets — and it
@@ -731,7 +729,7 @@ export async function buildOptimizeTransforms(
   // 640x640 twin (the bib a 2048x1863 normal map) that only a second pass sees.
   transforms.push(
     dedup(),
-    splitSharedSolidTextures({ concurrency: textureConcurrency }),
+    splitSharedSolidTextures({ concurrency: textureConcurrency, probeCache }),
     prune(PRUNE_OPTIONS),
     rejoinSolidTextureCopies(),
   )
@@ -813,7 +811,7 @@ export async function buildOptimizeTransforms(
     )
   }
 
-  const geometry = resolveGeometry(options)
+  const geometry = options.geometry ?? 'none'
   const texcoordBits = uvRemap ? { quantizeTexcoord: UV_QUANTIZE_BITS } : {}
   if (geometry === 'draco') {
     transforms.push(draco(texcoordBits))
@@ -958,7 +956,7 @@ export async function optimizeGlb(
     bytesAfter,
     textureCount: textures.length,
     textureFormats,
-    geometry: resolveGeometry(options),
+    geometry: options.geometry ?? 'none',
     opaque: options.opaque === true,
     ...(telemetry.raw ? { raw: telemetry.raw } : {}),
     ...(telemetry.repair ? { repair: telemetry.repair } : {}),

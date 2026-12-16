@@ -186,9 +186,12 @@ describe('UnavailableState', () => {
     expect(wa?.getAttribute('rel')).toContain('noopener')
   })
 
-  it('marks itself as the page main landmark', () => {
+  it('marks itself as the page main landmark and skip-link target', () => {
     render(<UnavailableState />)
-    expect(host.querySelector('main')).not.toBeNull()
+    const main = host.querySelector('main')
+    expect(main).not.toBeNull()
+    expect(main?.id).toBe('main-content')
+    expect(main?.getAttribute('tabindex')).toBe('-1')
   })
 })
 
@@ -257,6 +260,36 @@ describe('UnreachableState', () => {
     )
     expect(hrefs.some((h) => h.startsWith('mailto:'))).toBe(true)
     expect(hrefs.some((h) => h.includes('wa.me'))).toBe(true)
+  })
+
+  it('offers a /products ghost recovery link in EN and RU with one primary and no catalogue link', () => {
+    registerRussian(RU_PACK)
+    try {
+      window.history.replaceState({}, '', '/products/n001/wine')
+      render(<UnreachableState reason="server" onRetry={() => {}} />)
+
+      const main = host.querySelector('main')
+      expect(main?.id).toBe('main-content')
+      expect(main?.getAttribute('tabindex')).toBe('-1')
+      expect(host.querySelectorAll('.btn--primary')).toHaveLength(1)
+
+      const browseEn = host.querySelector<HTMLAnchorElement>('a.btn--ghost[href*="/products"]')
+      expect(browseEn?.getAttribute('href')).toBe('https://wear-run.com/products')
+      expect(browseEn?.textContent?.trim()).toBe('See products in 3D')
+      expect(
+        [...host.querySelectorAll<HTMLAnchorElement>('a')].some((a) =>
+          (a.getAttribute('href') ?? '').includes('catalogue'),
+        ),
+      ).toBe(false)
+
+      window.history.replaceState({}, '', '/ru/products/n001/wine')
+      render(<UnreachableState reason="server" onRetry={() => {}} />)
+      const browseRu = host.querySelector<HTMLAnchorElement>('a.btn--ghost[href*="/products"]')
+      expect(browseRu?.getAttribute('href')).toBe('https://wear-run.com/ru/products')
+      expect(browseRu?.textContent?.trim()).toBe('Смотреть изделия в\u00a03D')
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 
   it('adds and removes the robots noindex tag, exactly as the retired screen does', () => {
@@ -331,6 +364,36 @@ describe('CrashedState', () => {
     const mailto = host.querySelector<HTMLAnchorElement>('a[href^="mailto:"]')?.href ?? ''
     expect(decodeURIComponent(mailto)).toContain('Page error: reference not shown')
     expect(decodeURIComponent(mailto)).not.toContain('QR reference unavailable')
+  })
+
+  it('marks itself as the skip-link target and offers a /products ghost link in EN and RU', () => {
+    registerRussian(RU_PACK)
+    try {
+      window.history.replaceState({}, '', '/products/n001/wine')
+      render(<CrashedState />)
+
+      const main = host.querySelector('main')
+      expect(main?.id).toBe('main-content')
+      expect(main?.getAttribute('tabindex')).toBe('-1')
+      expect(host.querySelectorAll('.btn--primary')).toHaveLength(1)
+
+      const browseEn = host.querySelector<HTMLAnchorElement>('a.btn--ghost[href*="/products"]')
+      expect(browseEn?.getAttribute('href')).toBe('https://wear-run.com/products')
+      expect(browseEn?.textContent?.trim()).toBe('See products in 3D')
+      expect(
+        [...host.querySelectorAll<HTMLAnchorElement>('a')].some((a) =>
+          (a.getAttribute('href') ?? '').includes('catalogue'),
+        ),
+      ).toBe(false)
+
+      window.history.replaceState({}, '', '/ru/products/n001/wine')
+      render(<CrashedState />)
+      const browseRu = host.querySelector<HTMLAnchorElement>('a.btn--ghost[href*="/products"]')
+      expect(browseRu?.getAttribute('href')).toBe('https://wear-run.com/ru/products')
+      expect(browseRu?.textContent?.trim()).toBe('Смотреть изделия в\u00a03D')
+    } finally {
+      window.history.replaceState({}, '', '/')
+    }
   })
 })
 

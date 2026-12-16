@@ -45,8 +45,6 @@ export interface ParsedMergeArgs {
    * file paths and their `variantName` is filled in by the caller, positionally.
    */
   fromCms: string | null
-  /** Retained for the historic CLI contract; mirrors `options.geometry === 'draco'`. */
-  draco: boolean
   /** Fully-resolved optimisation options passed straight to mergeVariants. */
   options: OptimizeOptions
 }
@@ -158,7 +156,6 @@ export function parseMergeArgs(rest: string[]): ParsedMergeArgs {
     inputs,
     out,
     fromCms,
-    draco: geometry === 'draco',
     options: {
       texture,
       geometry,
