@@ -35,9 +35,9 @@ import { useEffect } from 'react'
  * request to this Worker, including `/admin` and `/api/*`, to decorate two links.
  */
 /**
- * The Contact link rendered inline inside `.notch__nav` beside `.notch__menu-btn`, reading from
- * the same single link list (`SITE_NAV_LINKS` / `RU_NAV_LINKS`) with no props so nothing extra is
- * serialised into the page HTML.
+ * The mobile-only Contact link rendered inline inside `.notch__nav` beside `.notch__menu-btn`,
+ * reading from the same single link list (`SITE_NAV_LINKS` / `RU_NAV_LINKS`) with no props so
+ * nothing extra is serialised into the page HTML. Hidden above the phone boundary by `notch.css`.
  */
 export function NavContactLink() {
   const pathname = usePathname()
@@ -46,7 +46,7 @@ export function NavContactLink() {
   if (!contact) return null
   return (
     <Link
-      className="nav-link notch__contact"
+      className="nav-link notch__contact notch__contact--mobile"
       href={contact.href}
       aria-current={pathname === contact.href ? 'page' : undefined}
     >
@@ -128,7 +128,17 @@ export function NavLinks() {
   return (
     <>
       {navLinks.map(({ href, label }, index) =>
-        index === navLinks.length - 1 ? null : (
+        index === navLinks.length - 1 ? (
+          <Link
+            className="nav-link notch__contact--desktop"
+            key={href}
+            href={href}
+            aria-current={pathname === href ? 'page' : undefined}
+          >
+            {label}
+            <LinkPending />
+          </Link>
+        ) : (
           <Link
             className="nav-link"
             key={href}

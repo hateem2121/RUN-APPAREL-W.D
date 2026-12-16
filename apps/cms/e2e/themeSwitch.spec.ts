@@ -144,7 +144,9 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
       await expect(page.locator(OPEN)).toHaveCount(1)
       // Products and Guides inside #site-menu (Contact sits inline in .notch__nav beside the menu
       // button); any language link is counted apart (Russian section, 2026-11-15).
-      await expect(page.locator(`#${SITE_MENU_ID} a:not([hreflang])`)).toHaveCount(2)
+      await expect(
+        page.locator(`#${SITE_MENU_ID} a:not([hreflang]):not(.notch__contact--desktop)`),
+      ).toHaveCount(2)
       await expect(page.locator('.notch__contact')).toHaveCount(1)
       await expect(page.locator('.theme-toggle')).toBeHidden()
     })

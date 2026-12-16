@@ -41,6 +41,59 @@ test.describe('one menu bar on both hosts — the viewer', () => {
     await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('phone-open', wordmark))
   })
 
+  test('desktop Tab order matches left-to-right visual order with no CSS order override', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName === 'webkit',
+      'WebKit leaves links out of the Tab order by preference; Chromium and Firefox cover this',
+    )
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    // Reset focus to the top of the document before walking the bar from the start.
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    })
+    const order: { className: string; left: number }[] = []
+    for (let index = 0; index < 6; index++) {
+      await page.keyboard.press('Tab')
+      order.push(
+        await page.evaluate(() => {
+          const el = document.activeElement
+          return {
+            className: el?.className ?? '',
+            left: el ? el.getBoundingClientRect().left : Number.NaN,
+          }
+        }),
+      )
+    }
+    expect(order.map((entry) => entry.className)).toEqual([
+      'skip-link',
+      'notch__wordmark',
+      'nav-link',
+      'nav-link notch__contact--desktop',
+      'motion-toggle',
+      'theme-toggle',
+    ])
+    for (let index = 2; index < order.length; index++) {
+      const current = order[index]
+      const previous = order[index - 1]
+      if (!current || !previous) throw new Error(`missing Tab stop at ${index}`)
+      expect(
+        current.left,
+        `${current.className} is not to the right of ${previous.className}`,
+      ).toBeGreaterThan(previous.left)
+    }
+    const nonZeroOrder = await page.evaluate(() =>
+      [...document.querySelectorAll('.notch__nav *')]
+        .filter((el) => getComputedStyle(el).order !== '0')
+        .map((el) => `${el.className}: ${getComputedStyle(el).order}`),
+    )
+    expect(nonZeroOrder).toEqual([])
+  })
+
   for (const scheme of ['light', 'dark'] as const) {
     test(`${scheme}: sets the name exactly as the contract says (TY-08, XS-01)`, async ({
       page,
@@ -87,10 +140,7 @@ test.describe('the menu says where the visitor is — the viewer (VA-37)', () =>
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const products = page.locator('.notch__nav a[href$="/products"]')
     await expect(products).toHaveAttribute('aria-current', 'true')
-    await expect(page.locator('.notch__nav a[href*="/contact"]')).not.toHaveAttribute(
-      'aria-current',
-      /.*/,
-    )
+    await expect(page.locator('.notch__contact--desktop')).not.toHaveAttribute('aria-current', /.*/)
     expect(
       await products.evaluate((link) => getComputedStyle(link).textDecorationLine),
       'marked by colour alone',
@@ -108,10 +158,8 @@ test.describe('the menu says where the visitor is — the viewer (VA-37)', () =>
 
     const expectContext = async (colourSlug: string) => {
       const expected = `https://wear-run.com/contact?garment=n001&colour=${colourSlug}#inquiry`
-      await expect(page.locator('.notch__nav a[href*="/contact"]')).toHaveAttribute(
-        'href',
-        expected,
-      )
+      await expect(page.locator('.notch__contact--desktop')).toHaveAttribute('href', expected)
+      await expect(page.locator('.notch__contact--mobile')).toHaveAttribute('href', expected)
       await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', expected)
       await expect(
         page.locator('.footer-legal a').filter({ hasText: /^Contact$/ }),
@@ -176,7 +224,7 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       rings.push(await ring()) // the first link, in the open menu
       expect(rings.map((entry) => entry.name)).toEqual([
         'notch__wordmark',
-        'nav-link notch__contact',
+        'nav-link notch__contact notch__contact--mobile',
         'notch__menu-btn',
         'nav-link',
       ])
@@ -437,7 +485,9 @@ test.describe('the open phone menu holds the page and dims it (polish F3, X26) �
     await page.keyboard.press('Enter')
     await expect(open).toHaveCount(1)
     await menuLanded(page)
-    const items = await page.locator(`#${SITE_MENU_ID} a, #${SITE_MENU_ID} button`).count()
+    const items = await page
+      .locator(`#${SITE_MENU_ID} a:not(.notch__contact--desktop), #${SITE_MENU_ID} button`)
+      .count()
     for (let step = 0; step < items; step++) await page.keyboard.press('Tab')
     await expect(
       page.locator(`#${SITE_MENU_ID} button.theme-toggle`),

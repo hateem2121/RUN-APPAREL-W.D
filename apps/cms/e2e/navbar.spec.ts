@@ -50,9 +50,10 @@ test.describe('navigation without JavaScript', () => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto(path)
       // Contact sits inline in the bar; Products and Guides sit in the phone menu popover.
-      const inlineContact = page.locator('.notch__contact')
+      const inlineContact = page.locator('.notch__contact--mobile')
       await expect(inlineContact).toBeVisible()
-      const links = page.locator(`${MENU} a:not([hreflang])`)
+      await expect(page.locator('.notch__contact--desktop')).toBeHidden()
+      const links = page.locator(`${MENU} a:not([hreflang]):not(.notch__contact--desktop)`)
       await expect(links).toHaveCount(2)
       await expect(page.locator(`${MENU} a[hreflang]`)).toHaveCount(0)
       // ⚠️ BUG 1, DESIGNED OUT: an author `display` beat the browser's hide rule, so the "closed"
@@ -90,10 +91,11 @@ test.describe('navigation without JavaScript', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
-    // Contact sits directly in .notch__nav; Products and Guides sit in #site-menu (Guides phone-only).
-    const barLinks = page.locator('.notch__nav a:not(.nav-link--menu)')
+    // Products and desktop Contact sit in #site-menu (Guides phone-only; mobile Contact hidden).
+    const barLinks = page.locator('.notch__nav a:not(.nav-link--menu):not(.notch__contact--mobile)')
     await expect(barLinks).toHaveCount(2)
     for (let index = 0; index < 2; index++) await expect(barLinks.nth(index)).toBeVisible()
+    await expect(page.locator('.notch__contact--mobile')).toBeHidden()
     // Guides belongs to the phone menu only: the wide bar's one-row fit is measured for two.
     await expect(page.locator(`${MENU} a.nav-link--menu`)).toBeHidden()
     await expect(page.locator('.notch__menu-btn')).toBeHidden()
@@ -204,7 +206,9 @@ test.describe('the open phone menu', () => {
         range.selectNodeContents(element)
         return range.getBoundingClientRect().left
       }
-      const rows = [...(document.querySelector(selector) as HTMLElement).children] as HTMLElement[]
+      const rows = (
+        [...(document.querySelector(selector) as HTMLElement).children] as HTMLElement[]
+      ).filter((row) => getComputedStyle(row).display !== 'none')
       return {
         name: textLeft(document.querySelector('.notch__wordmark') as Element),
         rows: rows.map((row) => {
@@ -361,7 +365,7 @@ test.describe('the open phone menu', () => {
     expect(order).toEqual([
       'skip-link',
       'notch__wordmark',
-      'nav-link notch__contact',
+      'nav-link notch__contact notch__contact--mobile',
       'notch__menu-btn',
     ])
     await page.keyboard.press('Enter')
@@ -526,7 +530,9 @@ test.describe('the menu closes itself when the page moves on', () => {
     await expect(page.locator(OPEN)).toHaveCount(1)
     await menuLanded(page)
     // The way a keyboard visitor gets here: down the list with Tab, to its last control.
-    const items = await page.locator(`${MENU} a, ${MENU} button`).count()
+    const items = await page
+      .locator(`${MENU} a:not(.notch__contact--desktop), ${MENU} button`)
+      .count()
     for (let step = 0; step < items; step++) await page.keyboard.press('Tab')
     await expect(
       page.locator(`${MENU} button.theme-toggle`),
@@ -644,7 +650,11 @@ test.describe('the menu closes itself when the page moves on', () => {
       const bar = document.querySelector('.notch')?.getBoundingClientRect()
       // The bar's two. Guides (VA-37) belongs to the phone menu only and stays out of the wide
       // bar. The language link, which did too, left the menu on 2026-11-18 (owner).
-      const links = [...document.querySelectorAll('.notch__nav a:not(.nav-link--menu)')]
+      const links = [
+        ...document.querySelectorAll(
+          '.notch__nav a:not(.nav-link--menu):not(.notch__contact--mobile)',
+        ),
+      ]
       const menuOnly = [...document.querySelectorAll(`${selector} a.nav-link--menu`)]
       return (
         Boolean(bar) &&
@@ -681,7 +691,7 @@ test.describe('wide screens: the same list, inline (research check C3)', () => {
         await page.setViewportSize({ width: 1280, height: 800 })
         await page.goto('/')
         await expect(page.locator('.notch__nav')).toMatchAriaSnapshot(
-          `- navigation "${SITE_NAV_LABEL}":\n  - link "Contact"\n  - link "Products"`,
+          `- navigation "${SITE_NAV_LABEL}":\n  - link "Products"\n  - link "Contact"`,
         )
         if (browserName === 'chromium') {
           const cdp = await context.newCDPSession(page)
@@ -706,9 +716,9 @@ test.describe('wide screens: the same list, inline (research check C3)', () => {
           await page.keyboard.press('Tab')
           await expect(page.locator('.notch__wordmark')).toBeFocused()
           await page.keyboard.press('Tab')
-          await expect(page.locator('.notch__contact')).toBeFocused()
-          await page.keyboard.press('Tab')
           await expect(page.locator(`${MENU} a`).first()).toBeFocused()
+          await page.keyboard.press('Tab')
+          await expect(page.locator('.notch__contact--desktop')).toBeFocused()
         }
       })
     })
@@ -766,7 +776,7 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       rings.push(await ring()) // the first link, in the open menu
       expect(rings.map((entry) => entry.name)).toEqual([
         'notch__wordmark',
-        'nav-link notch__contact',
+        'nav-link notch__contact notch__contact--mobile',
         'notch__menu-btn',
         'nav-link',
       ])
@@ -893,29 +903,57 @@ test.describe('keyboard', () => {
     expect(inMain).toBe(true)
   })
 
-  test('tab order is skip link, wordmark, the two nav links, motion switch, then theme switch', async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(
-      browserName === 'webkit',
-      'WebKit leaves links out of the Tab order by preference; Chromium and Firefox cover this',
-    )
-    await page.goto('/')
-    const order: string[] = []
-    for (let index = 0; index < 6; index++) {
-      await page.keyboard.press('Tab')
-      order.push(await page.evaluate(() => document.activeElement?.className ?? ''))
-    }
-    expect(order).toEqual([
-      'skip-link',
-      'notch__wordmark',
-      'nav-link notch__contact',
-      'nav-link',
-      'motion-toggle',
-      'theme-toggle',
-    ])
-  })
+  for (const path of ['/', '/ru']) {
+    test(`tab order on ${path} is skip link, wordmark, Products, Contact, motion switch, then theme switch in left-to-right visual order`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(
+        browserName === 'webkit',
+        'WebKit leaves links out of the Tab order by preference; Chromium and Firefox cover this',
+      )
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(path)
+      const order: { className: string; left: number }[] = []
+      for (let index = 0; index < 6; index++) {
+        await page.keyboard.press('Tab')
+        order.push(
+          await page.evaluate(() => {
+            const el = document.activeElement
+            return {
+              className: el?.className ?? '',
+              left: el ? el.getBoundingClientRect().left : Number.NaN,
+            }
+          }),
+        )
+      }
+      expect(order.map((entry) => entry.className)).toEqual([
+        'skip-link',
+        'notch__wordmark',
+        'nav-link',
+        'nav-link notch__contact--desktop',
+        'motion-toggle',
+        'theme-toggle',
+      ])
+      // Every bar control after the skip link must move strictly left to right.
+      for (let index = 2; index < order.length; index++) {
+        const current = order[index]
+        const previous = order[index - 1]
+        if (!current || !previous) throw new Error(`${path}: missing Tab stop at ${index}`)
+        expect(
+          current.left,
+          `${path}: ${current.className} is not to the right of ${previous.className}`,
+        ).toBeGreaterThan(previous.left)
+      }
+      // No CSS order override inside .notch__nav.
+      const nonZeroOrder = await page.evaluate(() =>
+        [...document.querySelectorAll('.notch__nav *')]
+          .filter((el) => getComputedStyle(el).order !== '0')
+          .map((el) => `${el.className}: ${getComputedStyle(el).order}`),
+      )
+      expect(nonZeroOrder).toEqual([])
+    })
+  }
 })
 
 test.describe('rendering', () => {
@@ -1215,7 +1253,9 @@ test.describe('the menu opens as one motion and closes faster; instant for reduc
       return {
         bar: read(document.querySelector('.notch')),
         panel: read(menu),
-        rows: [...menu.children].map(read),
+        rows: [...menu.children]
+          .filter((row) => getComputedStyle(row).display !== 'none')
+          .map(read),
         display: getComputedStyle(menu).display,
         closing: menu.dataset.closing ?? null,
       }
