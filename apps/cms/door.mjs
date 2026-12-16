@@ -652,6 +652,14 @@ export default {
       if (env.VIEWER && forwardsToViewer(url)) {
         return inVisitorsEncoding(request, await env.VIEWER.fetch(request))
       }
+      // Non-GET/HEAD requests (form POSTs, OPTIONS preflights, mutations) never use the page store
+      // or site-only Worker (forSiteOnly and fromSharedStore only serve GET and HEAD). Because
+      // startSettingsReads skips them, falling through forced cold isolates to await front-door KV
+      // (up to 217 ms), page-store-build KV (149-211 ms), and /__site-build.txt (153-231 ms) in
+      // series before handOn. Bypass KV and build-file reads directly.
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return handOn(request, env)
+      }
       // Garment data (`cms.wear-run.help/api/public/viewer/*`) and same-origin warm requests
       // (`wear-run.com/__warm/garment/*`): keyed by VIEWER_DATA_SHAPE, never by SITE_BUILD, so
       // serve them directly from SITE_PAGES without waiting on liveBuild(), siteOnlyOn(), or

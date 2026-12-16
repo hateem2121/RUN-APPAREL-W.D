@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { bringIntoView } from '../../lib/bringIntoView'
 import { countryByName, type DialState, editDialCode, nextDialCode } from '../../lib/dialCode'
-import { careersFieldError } from '../../lib/careersForm'
+import { careersFieldError, careersNotice } from '../../lib/careersForm'
 import { careersMessageRu } from '../../lib/careersForm.ru'
 import { joinPhone, LOOKS_LIKE_EMAIL, looksLikePhone } from '../../lib/inquiry'
 import {
@@ -50,6 +50,15 @@ const INQUIRY_FIELD_IDS = {
   email: 'inquiry-email',
   phone: 'inquiry-phone',
   message: 'inquiry-message',
+} as const
+
+/** Allowlisted careers field names mapped to their static DOM ids for inline server refusals. */
+const CAREERS_FIELD_IDS = {
+  name: 'application-name',
+  phone: 'application-phone',
+  email: 'application-email',
+  role: 'application-role',
+  roleOther: 'application-role-own',
 } as const
 
 /** The helper's own words in each language (Russian section, 2026-11-15); module constants, so stable. */
@@ -211,18 +220,23 @@ export function InquiryFormEnhancer({
      */
     let dial: DialState = { dial: '', edited: false }
     const code = form.querySelector<HTMLInputElement>('[name="phoneCode"]')
-    const nameField =
-      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-name') : null
-    const emailField =
-      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-email') : null
-    const phoneField =
-      which === 'inquiry' ? form.querySelector<HTMLInputElement>('#inquiry-phone') : null
+    const nameField = form.querySelector<HTMLInputElement>(
+      which === 'careers' ? '#application-name' : '#inquiry-name',
+    )
+    const emailField = form.querySelector<HTMLInputElement>(
+      which === 'careers' ? '#application-email' : '#inquiry-email',
+    )
+    const phoneField = form.querySelector<HTMLInputElement>(
+      which === 'careers' ? '#application-phone' : '#inquiry-phone',
+    )
     const messageField =
       which === 'inquiry' ? form.querySelector<HTMLTextAreaElement>('#inquiry-message') : null
+    const roleOtherField =
+      which === 'careers' ? form.querySelector<HTMLInputElement>('#application-role-own') : null
 
     const syncNonBlankValidity = (field: Checked | null) => {
       if (!field) return
-      if (!field.value) {
+      if (!field.value || !field.required) {
         field.setCustomValidity('')
         return
       }
@@ -250,7 +264,8 @@ export function InquiryFormEnhancer({
     }
 
     const syncFieldValidity = (field: Checked) => {
-      if (field === nameField || field === messageField) syncNonBlankValidity(field)
+      if (field === nameField || field === messageField || field === roleOtherField)
+        syncNonBlankValidity(field)
       else if (field === emailField) syncEmailValidity()
       else if (field === phoneField) syncPhoneValidity()
     }
@@ -260,6 +275,7 @@ export function InquiryFormEnhancer({
     syncEmailValidity()
     syncPhoneValidity()
     syncNonBlankValidity(messageField)
+    syncNonBlankValidity(roleOtherField)
 
     const refreshPhoneAfterCodeChange = () => {
       syncPhoneValidity()
@@ -421,8 +437,10 @@ export function InquiryFormEnhancer({
       if (field.type === 'radio') {
         syncNeeded()
         // A sentence already showing goes when its need goes; a new one waits for Send or a leave.
-        for (const box of needed())
+        for (const box of needed()) {
+          syncNonBlankValidity(box)
           if (box.getAttribute('aria-invalid') === 'true') refresh(box, { announce: false })
+        }
       }
       if (field.matches?.(CHECKED) && field.type === 'file') {
         touched.add(field)
@@ -534,7 +552,7 @@ export function InquiryFormEnhancer({
             window.location.assign(to)
             return
           }
-          if (which === 'inquiry' && target.searchParams.has('error')) {
+          if (target.searchParams.has('error')) {
             ready()
             progress.hidden = true
             const query = {
@@ -542,14 +560,33 @@ export function InquiryFormEnhancer({
               reason: target.searchParams.get('reason') ?? undefined,
               fields: target.searchParams.getAll('fields'),
             }
-            const notice = ru ? inquiryNoticeRu(query) : inquiryNotice(query)
-            const existing = document.getElementById('inquiry-problem')
+            const notice =
+              which === 'careers'
+                ? (() => {
+                    const english = careersNotice(query)
+                    return english && ru
+                      ? { ...english, text: careersMessageRu(english.text) }
+                      : english
+                  })()
+                : ru
+                  ? inquiryNoticeRu(query)
+                  : inquiryNotice(query)
+            const problemId = which === 'careers' ? 'application-problem' : 'inquiry-problem'
+            const existing = document.getElementById(problemId)
             if (existing && !form.contains(existing)) existing.hidden = true
             if (query.error === 'invalid') {
-              for (const key of allowlistedFieldKeys(query.fields, INQUIRY_FIELD_IDS)) {
-                document
-                  .getElementById(INQUIRY_FIELD_IDS[key])
-                  ?.setAttribute('aria-invalid', 'true')
+              if (which === 'careers') {
+                for (const key of allowlistedFieldKeys(query.fields, CAREERS_FIELD_IDS)) {
+                  document
+                    .getElementById(CAREERS_FIELD_IDS[key])
+                    ?.setAttribute('aria-invalid', 'true')
+                }
+              } else {
+                for (const key of allowlistedFieldKeys(query.fields, INQUIRY_FIELD_IDS)) {
+                  document
+                    .getElementById(INQUIRY_FIELD_IDS[key])
+                    ?.setAttribute('aria-invalid', 'true')
+                }
               }
             }
             setProblems([])
@@ -604,7 +641,7 @@ export function InquiryFormEnhancer({
         button.setAttribute('aria-disabled', 'true')
       }
       const bytes = attachedBytes()
-      if ((which === 'inquiry' || bytes > 0) && typeof XMLHttpRequest === 'function') {
+      if (typeof XMLHttpRequest === 'function') {
         event.preventDefault()
         upload(bytes)
       }
@@ -667,7 +704,7 @@ export function InquiryFormEnhancer({
       {refusal ? (
         <div
           ref={refusalBox}
-          id="inquiry-problem"
+          id={which === 'careers' ? 'application-problem' : 'inquiry-problem'}
           className="form-notice form-notice--bad"
           role="alert"
           tabIndex={-1}

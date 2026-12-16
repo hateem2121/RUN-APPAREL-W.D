@@ -22,6 +22,7 @@ import { describeRawCensus } from './raw-census'
 import { UV_QUANTIZE_BITS } from './uv-remap'
 import { checkVariants, inspectGlb } from './validate'
 import { generatePlaceholders } from './placeholders'
+import { fetchCmsPlan } from './cms-plan'
 
 const USAGE = `RUN APPAREL — GLB asset pipeline
 
@@ -33,8 +34,8 @@ USAGE
       colours.
       e.g. pnpm pipeline merge --from-cms n001 --out output/n001.glb \\
              raw/navy.glb raw/black.glb raw/crimson.glb
-      Needs CMS_API_KEY (an editor API key). CMS_URL defaults to
-      https://cms.wear-run.help.
+      Needs CMS_API_KEY (an editor API key). CMS_API_BASE defaults to
+      https://cms.wear-run.help (CMS_URL is still accepted as a deprecated fallback).
 
   pnpm pipeline merge --out <merged.glb> [flags] <file.glb>=<VARIANT-ID> [...]
       The same thing with the names given explicitly. Still supported for
@@ -187,56 +188,6 @@ function fail(message: string): never {
   process.exit(1)
 }
 
-interface CmsPlan {
-  productCode: string
-  colours: { displayName: string; slug: string; variantId: string }[]
-  variantIds: string[]
-}
-
-/**
- * Fetch a product's colour plan from the CMS.
- *
- * The CMS is the only place that knows what a product's colours are, so it is
- * what names the variants — rather than the operator retyping IDs at a terminal
- * and hoping they match, which is precisely how colour buttons used to end up
- * dead on the live page.
- */
-async function fetchCmsPlan(productSlug: string): Promise<CmsPlan> {
-  const base = (process.env.CMS_URL ?? 'https://cms.wear-run.help').replace(/\/$/, '')
-  const apiKey = process.env.CMS_API_KEY
-  if (!apiKey) {
-    fail(
-      'CMS_API_KEY is not set, so --from-cms cannot read the colour names.\n' +
-        '  Create an API key on an editor user in the CMS, then:\n' +
-        '    export CMS_API_KEY=...\n' +
-        '  (Set CMS_URL too if you are not pointing at https://cms.wear-run.help.)',
-    )
-  }
-
-  const url = `${base}/api/pipeline/plan/${encodeURIComponent(productSlug)}`
-  const res = await fetch(url, {
-    headers: { Authorization: `users API-Key ${apiKey}`, accept: 'application/json' },
-  }).catch((error: unknown) => {
-    fail(
-      `Could not reach the CMS at ${base}: ${error instanceof Error ? error.message : String(error)}`,
-    )
-  })
-
-  if (res.status === 401)
-    fail(`The CMS rejected CMS_API_KEY. Check the key belongs to an admin or editor user.`)
-  if (res.status === 404) fail(`No product at ${base} has the web address word "${productSlug}".`)
-  if (!res.ok) fail(`The CMS returned ${res.status} for ${url}.`)
-
-  const plan = (await res.json()) as CmsPlan
-  if (!plan?.variantIds?.length) {
-    fail(
-      `Product "${productSlug}" has no colours switched on in the CMS, so there is nothing to merge.\n` +
-        "  Add them on the product's Colours tab first.",
-    )
-  }
-  return plan
-}
-
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2)
 
@@ -251,7 +202,9 @@ async function main(): Promise<void> {
     if (!out) fail('Missing --out <merged.glb>')
 
     if (fromCms) {
-      const plan = await fetchCmsPlan(fromCms)
+      const plan = await fetchCmsPlan(fromCms).catch((error: unknown) =>
+        fail(error instanceof Error ? error.message : String(error)),
+      )
       if (plan.variantIds.length !== inputs.length) {
         const names = plan.colours.map((c) => c.displayName).join(', ')
         fail(

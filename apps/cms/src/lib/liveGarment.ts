@@ -34,3 +34,14 @@ export function garmentTouchAction(frameHeight: number, screenHeight: number): '
   if (!(frameHeight > 0) || !(screenHeight > 0)) return 'pan-y'
   return frameHeight <= screenHeight * GARMENT_WINS_SHARE ? 'none' : 'pan-y'
 }
+
+export type ZoomBounds = { canZoomIn: boolean; canZoomOut: boolean }
+
+/**
+ * Keeps the previous zoom-bounds reference when neither boolean changed, so React's `Object.is`
+ * state bailout avoids re-rendering `LiveGarment` on every `camera-change` animation frame while
+ * the garment turns or settles (matching `apps/viewer/src/components/Stage.tsx`).
+ */
+export function mergeZoomBounds(prev: ZoomBounds, next: ZoomBounds): ZoomBounds {
+  return prev.canZoomIn === next.canZoomIn && prev.canZoomOut === next.canZoomOut ? prev : next
+}

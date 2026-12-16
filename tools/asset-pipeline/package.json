@@ -11,6 +11,7 @@
     "start": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:browser": "REQUIRE_CHROMIUM=1 vitest run src/instruments.browser.test.ts src/uv-remap.browser.test.ts src/posters.test.ts",
     "test:coverage": "vitest run --coverage",
     "build": "tsc --noEmit",
     "eval:artwork": "tsx scripts/eval-artwork-legibility.mjs",

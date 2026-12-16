@@ -15,10 +15,8 @@
  * wrote. Every measurement here is a fact about the file; the warnings are advice, never
  * a refusal — an export that trips all of them still produces a garment.
  */
-import { createHash } from 'node:crypto'
 import type { Document, Material, Texture, Transform } from '@gltf-transform/core'
 import { createTransform } from '@gltf-transform/functions'
-import sharp from 'sharp'
 import { runWithTexturePool } from './concurrency-pool'
 import {
   ARTWORK_MAX_UV_SPAN,
@@ -27,6 +25,7 @@ import {
 } from './artwork-geometry'
 import { classifyMaterialName } from './material-class'
 import { isArtworkMaterialByName } from './texture-artwork'
+import { TextureProbeCache } from './texture-probe-cache'
 import { DEFAULT_STITCH_PATTERN } from './topstitch'
 import { materialsOf, uvSpanInPatternSpace } from './uv-remap'
 
@@ -114,18 +113,24 @@ function textureSlots(material: Material): Texture[] {
   ].filter((t): t is Texture => t !== null)
 }
 
-async function dimensions(image: Uint8Array): Promise<{ width: number; height: number } | null> {
+async function dimensions(
+  image: Uint8Array,
+  probeCache: TextureProbeCache,
+): Promise<{ width: number; height: number } | null> {
   try {
-    const { width, height } = await sharp(image).metadata()
+    const { width, height } = await probeCache.metadata(image)
     return width && height ? { width, height } : null
   } catch {
     return null
   }
 }
 
-async function peakAlphaOf(image: Uint8Array): Promise<number | null> {
+async function peakAlphaOf(
+  image: Uint8Array,
+  probeCache: TextureProbeCache,
+): Promise<number | null> {
   try {
-    const { channels } = await sharp(image).stats()
+    const { channels } = await probeCache.stats(image)
     if (channels.length < 4) return 1
     const alpha = channels[3]
     return alpha ? alpha.max / 255 : 1
@@ -136,8 +141,12 @@ async function peakAlphaOf(image: Uint8Array): Promise<number | null> {
 
 export async function measureRawDocument(
   document: Document,
-  options: { concurrency?: number | undefined } = {},
+  options: {
+    concurrency?: number | undefined
+    probeCache?: TextureProbeCache | undefined
+  } = {},
 ): Promise<RawCensus> {
+  const probeCache = options.probeCache ?? new TextureProbeCache()
   const root = document.getRoot()
 
   // Pictures: bytes, and which are the same bytes.
@@ -169,14 +178,14 @@ export async function measureRawDocument(
     imageEntries.push({ texture, image, label })
   }
   const sizes = await runWithTexturePool(imageEntries, options.concurrency, (entry) =>
-    dimensions(entry.image),
+    dimensions(entry.image, probeCache),
   )
   for (let i = 0; i < imageEntries.length; i++) {
     const { texture, image, label } = imageEntries[i]!
     const size = sizes[i]
     images.total++
     images.bytes += image.byteLength
-    const hash = createHash('sha256').update(image).digest('hex')
+    const hash = probeCache.digest(image)
     const seen = byHash.get(hash)
     if (seen) {
       seen.copies++
@@ -252,7 +261,7 @@ export async function measureRawDocument(
   const peakValues = await runWithTexturePool(
     artworkTexturesToMeasure,
     options.concurrency,
-    (entry) => peakAlphaOf(entry.image),
+    (entry) => peakAlphaOf(entry.image, probeCache),
   )
   for (let i = 0; i < artworkTexturesToMeasure.length; i++) {
     peakCache.set(artworkTexturesToMeasure[i]!.texture, peakValues[i] ?? null)
@@ -288,13 +297,19 @@ export async function measureRawDocument(
 
 export interface RawCensusOptions {
   concurrency?: number | undefined
+  probeCache?: TextureProbeCache | undefined
   onResult?: (census: RawCensus) => void
 }
 
 /** The transform form, for the optimize chain: measures, reports, changes nothing. */
 export function censusRawDocument(options: RawCensusOptions = {}): Transform {
   return createTransform('censusRawDocument', async (document: Document): Promise<void> => {
-    options.onResult?.(await measureRawDocument(document, { concurrency: options.concurrency }))
+    options.onResult?.(
+      await measureRawDocument(document, {
+        concurrency: options.concurrency,
+        probeCache: options.probeCache,
+      }),
+    )
   })
 }
 

@@ -32,6 +32,7 @@ const BASELINES = {
   display: { sizeAdjust: 128.24, ascentOverride: 68.47, descentOverride: 16.38 },
   serif: { sizeAdjust: 79.52, ascentOverride: 124.49, descentOverride: 38.98 },
   body: { sizeAdjust: 98.61, ascentOverride: 89.03, descentOverride: 21.29 },
+  mono: { sizeAdjust: 100, ascentOverride: 102.5, descentOverride: 27.5 },
 } as const
 type RealFont = keyof typeof BASELINES
 
@@ -46,29 +47,36 @@ const PRODUCT_TOLERANCE = 1.5
 interface StandInFace {
   family: string
   realFont: RealFont | null
+  src: string
   sizeAdjust: number
   ascentOverride: number | null
   descentOverride: number | null
 }
 
-/** Every `@font-face` in `css` that carries a `size-adjust`, i.e. every stand-in face. */
+/** Every local() `@font-face` in `css` that carries a `size-adjust`, i.e. every stand-in face. */
 function standInFaces(css: string): StandInFace[] {
   const faces: StandInFace[] = []
   for (const block of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const body = (block[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '')
     const sizeAdjust = body.match(/size-adjust:\s*([\d.]+)%/)
     if (!sizeAdjust) continue
-    const firstLocal = body.match(/src:\s*local\("([^"]+)"\)/)?.[1] ?? ''
-    // A Liberation Serif face stands in for the SAME real font as a Georgia one (Instrument
-    // Serif), on the machines that have no Georgia — so it shares the serif baseline.
+    const src = (body.match(/src:\s*([^;]+);/)?.[1] ?? '').replace(/\s+/g, ' ').trim()
+    if (!src.startsWith('local(')) continue
+    const firstLocal = src.match(/^local\("([^"]+)"\)/)?.[1] ?? ''
+    // Linux (Liberation Serif) and Android (Roboto / Noto Serif / Roboto Mono) stand-ins match the
+    // SAME real fonts as their desktop counterparts, so they share the same baselines.
     const realFont: RealFont | null =
-      firstLocal === 'Arial Bold'
+      firstLocal === 'Arial Bold' || firstLocal === 'Roboto Bold'
         ? 'display'
-        : firstLocal === 'Georgia Italic' || firstLocal === 'Liberation Serif Italic'
+        : firstLocal === 'Georgia Italic' ||
+            firstLocal === 'Liberation Serif Italic' ||
+            firstLocal === 'Noto Serif Italic'
           ? 'serif'
-          : firstLocal === 'Arial'
+          : firstLocal === 'Arial' || firstLocal === 'Roboto'
             ? 'body'
-            : null
+            : firstLocal === 'Roboto Mono'
+              ? 'mono'
+              : null
     const number = (name: string) => {
       const found = body.match(new RegExp(`${name}:\\s*([\\d.]+)%`))
       return found ? Number.parseFloat(found[1] ?? '') : null
@@ -76,6 +84,7 @@ function standInFaces(css: string): StandInFace[] {
     faces.push({
       family: body.match(/font-family:\s*"([^"]+)"/)?.[1] ?? '(unnamed)',
       realFont,
+      src,
       sizeAdjust: Number.parseFloat(sizeAdjust[1] ?? ''),
       ascentOverride: number('ascent-override'),
       descentOverride: number('descent-override'),
@@ -158,16 +167,24 @@ function heroHeadline(tsx: string): { archivo: string; accent: string | null } |
  * keeps its derivation check.
  */
 const SHARED_FACES_CSS = '../../../packages/ui/src/fallback-faces.css'
+const CYRILLIC_FACES_CSS = '../../../packages/ui/src/cyrillic.css'
 const siteFacesCss = () =>
   `${read('./app/(frontend)/site.css')}\n${read('./app/(frontend)/products.css')}\n${read(SHARED_FACES_CSS)}`
+const allStandInFacesCss = () => `${siteFacesCss()}\n${read(CYRILLIC_FACES_CSS)}`
 
 describe('PF-03 — the stand-in font faces stay derived from the real fonts', () => {
-  const faces = standInFaces(siteFacesCss())
+  const faces = standInFaces(allStandInFacesCss())
 
-  it('finds a stand-in face for each of the three real fonts (the instrument sees the CSS)', () => {
+  it('finds a stand-in face for each of the four real fonts (the instrument sees the CSS)', () => {
     expect(new Set(faces.map((face) => face.realFont))).toEqual(
-      new Set(['display', 'serif', 'body']),
+      new Set(['display', 'serif', 'body', 'mono']),
     )
+  })
+
+  it('every stand-in face uses local() only (zero bytes over the wire)', () => {
+    for (const face of faces) {
+      expect(face.src, face.family).not.toMatch(/url\(/i)
+    }
   })
 
   it('every face keeps ascent-override × size-adjust and descent-override × size-adjust', () => {
