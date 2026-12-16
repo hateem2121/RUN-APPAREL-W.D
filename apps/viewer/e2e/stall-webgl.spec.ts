@@ -153,7 +153,9 @@ test('a hung preparing decode times out after 15,000 ms visible time and recover
   await page.clock.install()
   try {
     const glbDone = page.waitForEvent('requestfinished', (req) => req.url().endsWith('.glb'))
-    await page.goto('/n001/wine')
+    // `domcontentloaded`: the page warms the decoder as a script before React
+    // (`warmMeshoptDecoder`, bootstrap3d.ts), so the held decoder also holds the `load` event.
+    await page.goto('/n001/wine', { waitUntil: 'domcontentloaded' })
     await glbDone
     expect(glbRequests).toBe(1)
 

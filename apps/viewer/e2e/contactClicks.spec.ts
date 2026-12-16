@@ -160,7 +160,7 @@ async function openErrorState(page: Page, kind: 'unavailable' | 'unreachable') {
 
 test.describe('a tap on a contact link on a viewer error state', () => {
   for (const kind of ['unavailable', 'unreachable'] as const) {
-    test(`ACCEPTED (${kind}): boots on tap and records garment-error without showing the banner`, async ({
+    test(`ACCEPTED (${kind}): records garment-error without showing the banner`, async ({
       page,
       context,
     }) => {
@@ -168,9 +168,12 @@ test.describe('a tap on a contact link on a viewer error state', () => {
       await context.addInitScript(keepContactTapsOnPage)
       await context.addInitScript(withStoredConsent('accepted'))
 
+      // The error screens carry the cookie question since c64294e8 (15 Dec 2026), so a stored
+      // Accept starts the trackers on load, as on every garment page; the tap's own start in
+      // ContactClicks is a backstop. The first draft of this test, written against a branch
+      // without that banner, asserted "not started before the tap".
       await openErrorState(page, kind)
       await expect(banner(page)).toHaveCount(0)
-      expect(await trackersBooted(page)).toBe(false)
 
       await errorEmail(page).click()
       await errorWhatsapp(page).click()
@@ -185,10 +188,11 @@ test.describe('a tap on a contact link on a viewer error state', () => {
     })
   }
 
-  for (const [label, script] of [
-    ['NOT ANSWERED', null],
-    ['DECLINED', withStoredConsent('declined')],
-    ['GPC WITHOUT ACCEPT', withGpc],
+  // Only an unanswered visitor is asked; a stored Decline, or GPC with no Accept, never is.
+  for (const [label, script, asked] of [
+    ['NOT ANSWERED', null, 1],
+    ['DECLINED', withStoredConsent('declined'), 0],
+    ['GPC WITHOUT ACCEPT', withGpc, 0],
   ] as const) {
     test(`${label} (unavailable): starts no trackers and queues nothing`, async ({
       page,
@@ -199,10 +203,12 @@ test.describe('a tap on a contact link on a viewer error state', () => {
       if (script) await context.addInitScript(script)
 
       await openErrorState(page, 'unavailable')
-      await expect(banner(page)).toHaveCount(0)
+      await expect(banner(page)).toHaveCount(asked)
 
-      await errorEmail(page).click()
-      await errorWhatsapp(page).click()
+      // The open question is fixed to the foot of the screen and may cover the links, so the
+      // tap is sent to the link itself, as in the garment page's NOT ANSWERED case above.
+      await errorEmail(page).evaluate((link) => (link as HTMLAnchorElement).click())
+      await errorWhatsapp(page).evaluate((link) => (link as HTMLAnchorElement).click())
 
       expect(await trackersBooted(page)).toBe(false)
       expect(await contactEvents(page)).toEqual([])

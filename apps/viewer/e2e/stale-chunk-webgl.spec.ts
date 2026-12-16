@@ -95,9 +95,21 @@ test('an offline chunk failure recovers automatically when back online without r
   context,
 }) => {
   let planted = 0
+  // The connection drops while ONLY the 3D library is loading. Since the pre-React bootstrap
+  // (bootstrap3d.ts) the library is asked for before the garment's data, so going offline at the
+  // library's request also failed the data and the page showed its offline state instead
+  // (measured 2026-12-16: `viewer-load-failed`, failure: offline). Held until the data is in.
+  let dataArrived!: () => void
+  const dataIn = new Promise<void>((resolve) => {
+    dataArrived = resolve
+  })
+  page.on('response', (response) => {
+    if (response.url().includes('/api/public/viewer/')) dataArrived()
+  })
   await context.route(CHUNK, async (route) => {
     if (planted === 0) {
       planted++
+      await dataIn
       await context.setOffline(true)
       return route.abort('internetdisconnected')
     }

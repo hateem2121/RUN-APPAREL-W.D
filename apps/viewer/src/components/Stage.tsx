@@ -741,7 +741,8 @@ export function Stage({
     // dynamic import). Mount `<model-viewer>` as soon as the module resolves in neutral lighting;
     // HDR validation upgrades `environmentSrc` independently once ready so a slow or stalled HDR
     // never blocks `<model-viewer>` mount for 4,000 ms.
-    getModelViewerPromise()
+    // A retry asks for the chunk again if the last import failed (bootstrap3d.ts).
+    getModelViewerPromise({ retry: moduleRetryAttempt > 0 })
       .then(({ ModelViewerElement }) => {
         // Tell model-viewer where the Meshopt decoder lives, BEFORE any model
         // loads. Without this every production GLB fails outright with

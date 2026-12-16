@@ -25,6 +25,7 @@ import { chooseEnvironment, type EnvironmentChoice } from './environmentImage'
 type ModelViewerModule = typeof import('@google/model-viewer')
 
 let modelViewerPromise: Promise<ModelViewerModule> | null = null
+let modelViewerFailed = false
 let environmentPromise: Promise<EnvironmentChoice> | null = null
 let meshoptWarmPromise: Promise<void> | null = null
 
@@ -62,11 +63,28 @@ function shouldBootstrapForDocument(doc: Document): boolean {
   }
 }
 
-/** Return the shared dynamic `@google/model-viewer` import promise, seeding globals first. */
-export function getModelViewerPromise(): Promise<ModelViewerModule> {
+/**
+ * Return the shared dynamic `@google/model-viewer` import promise, seeding globals first.
+ *
+ * `retry` (TRY 3D AGAIN and the `online` recovery, Stage.tsx's `moduleRetryAttempt`) drops a
+ * FAILED import so the chunk is asked for again. Without it the first rejection answered every
+ * later call, and after a deploy deleted the chunk the retry never left the page
+ * (stale-chunk-webgl.spec.ts, 2026-12-16, when this cache met that retry). An ordinary call keeps
+ * the failure: forgetting it there let the stage ask again right after the pre-React bootstrap,
+ * two refused chunks per page where the reload guard counts one.
+ */
+export function getModelViewerPromise(options?: { retry?: boolean }): Promise<ModelViewerModule> {
+  if (options?.retry && modelViewerFailed) {
+    modelViewerPromise = null
+    modelViewerFailed = false
+  }
   if (!modelViewerPromise) {
     seedModelViewerGlobals()
-    modelViewerPromise = import('@google/model-viewer')
+    const attempt = import('@google/model-viewer')
+    modelViewerPromise = attempt
+    attempt.catch(() => {
+      if (modelViewerPromise === attempt) modelViewerFailed = true
+    })
   }
   return modelViewerPromise
 }
@@ -128,6 +146,7 @@ export function start3DBootstrap(doc: Document = document): boolean {
 /** Clear cached bootstrap promises between unit tests. */
 export function reset3DBootstrapForTests(): void {
   modelViewerPromise = null
+  modelViewerFailed = false
   environmentPromise = null
   meshoptWarmPromise = null
 }

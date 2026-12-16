@@ -268,6 +268,45 @@ export function StageControls({
           role="group"
           aria-label={w.moveControls}
         >
+          {/* Compact phone zoom/reset row: shown only when the narrow plinth hides the quick
+              buttons (page.css, `@container (max-width: 34rem)`). Kept by the owner on 16 Dec
+              2026 over #877's second row, which took about 50px of garment at 390x844. */}
+          <div className="viewer-ctrl-tray__zoom" role="group" aria-label={w.inspectionControls}>
+            <button
+              type="button"
+              className="viewer-ctrl-btn"
+              aria-label={w.zoomOut}
+              disabled={disabled}
+              aria-disabled={!inspection.canZoomOut || undefined}
+              {...zoomOutHandlers}
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="viewer-ctrl-btn"
+              aria-label={w.zoomIn}
+              disabled={disabled}
+              aria-disabled={!inspection.canZoomIn || undefined}
+              {...zoomInHandlers}
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="viewer-ctrl-btn"
+              aria-label={w.resetView}
+              disabled={disabled}
+              onClick={inspection.onReset}
+            >
+              <ResetIcon />
+            </button>
+          </div>
+
           <div className="viewer-ctrl-pad" role="group" aria-label={w.rotateControls}>
             <div className="viewer-ctrl-pad__head">
               <span className="viewer-ctrl-pad__title">{w.rotateControls}</span>

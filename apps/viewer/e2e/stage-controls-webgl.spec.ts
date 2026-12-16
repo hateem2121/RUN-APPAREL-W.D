@@ -84,8 +84,8 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
     await expect(moveToggle).toHaveAttribute('aria-expanded', 'true')
     const tray = page.locator('#stage-move-tray')
     await expect(tray).toBeVisible()
-    // Duplicate tray zoom row was removed because inline zoom stays visible at all widths.
-    await expect(tray.locator('.viewer-ctrl-tray__zoom')).toHaveCount(0)
+    // Above 34rem the toolbar already shows Zoom/Reset, so the tray's fallback row stays hidden.
+    await expect(tray.locator('.viewer-ctrl-tray__zoom')).toBeHidden()
 
     const trayButtons = await tray.locator('button:visible').evaluateAll((els) =>
       els.map((el) => {
@@ -107,7 +107,7 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       })
       .toBeGreaterThan(0.15)
 
-    // Press-and-hold on Rotate right steps continuously (> 1 single 20deg / 0.35rad step).
+    // Press-and-hold on Rotate right steps continuously (> 1 single 20deg / 0.35rad step) (#877).
     const beforeHold = await readCamera(page)
     const rotateRight = tray.locator('button[aria-label="Rotate right"]')
     const box = await rotateRight.boundingBox()
@@ -168,58 +168,36 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       .toBeLessThan(0.02)
   })
 
-  for (const viewport of [
-    { width: 320, height: 640 },
-    { width: 390, height: 844 },
-  ] as const) {
-    test(`mobile ${viewport.width}x${viewport.height} shows inline zoom and Move label without overflow or overlap`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport)
-      await page.goto('/n001/wine')
-      await waitForModel(page)
+  test('narrow phone plinth stays on one row at rest and exposes zoom inside the Move tray', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/n001/wine')
+    await waitForModel(page)
 
-      const zoomOut = page.locator('.stage__inspect button[aria-label="Zoom out"]')
-      const zoomIn = page.locator('.stage__inspect button[aria-label="Zoom in"]')
-      const resetBtn = page.locator('.stage__inspect button[aria-label="Reset view"]')
-      const moveLabel = page.locator('.stage__move-label')
-
-      await expect(zoomOut).toBeVisible()
-      await expect(zoomIn).toBeVisible()
-      await expect(resetBtn).toBeVisible()
-      await expect(moveLabel).toBeVisible()
-      await expect(moveLabel).toHaveText('Move')
-
-      const layout = await page.evaluate(() => {
-        const doc = document.documentElement
-        const canvas = document.querySelector('.stage__canvas')?.getBoundingClientRect()
-        const plinth = document.querySelector('.stage__plinth')?.getBoundingClientRect()
-        const controls = document.querySelector('.stage__controls')?.getBoundingClientRect()
-        const children = [...document.querySelectorAll('.stage__controls > *')].map((el) =>
-          el.getBoundingClientRect(),
-        )
-        const leftOverflow = plinth ? Math.min(...children.map((r) => r.left - plinth.left)) : -1
-        const rightOverflow = plinth ? Math.min(...children.map((r) => plinth.right - r.right)) : -1
-        return {
-          docScrollWidth: doc.scrollWidth,
-          docClientWidth: doc.clientWidth,
-          clearOfCanvas: canvas && controls ? controls.top >= canvas.bottom - 1 : false,
-          leftOverflow,
-          rightOverflow,
-        }
-      })
-      expect(layout.docScrollWidth).toBeLessThanOrEqual(layout.docClientWidth)
-      expect(layout.clearOfCanvas).toBe(true)
-      expect(layout.leftOverflow).toBeGreaterThanOrEqual(-1)
-      expect(layout.rightOverflow).toBeGreaterThanOrEqual(-1)
-
-      const initial = await readCamera(page)
-      await zoomIn.click()
-      await expect
-        .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
-        .toBeLessThan(initial.fov - 1)
+    const row = await page.evaluate(() => {
+      const plinth = document.querySelector('.stage__plinth')?.getBoundingClientRect()
+      const children = [...document.querySelectorAll('.stage__controls > *')].map((el) =>
+        el.getBoundingClientRect(),
+      )
+      const tops = [...new Set(children.map((r) => Math.round(r.top)))]
+      const leftOverflow = plinth ? Math.min(...children.map((r) => r.left - plinth.left)) : -1
+      const rightOverflow = plinth ? Math.min(...children.map((r) => plinth.right - r.right)) : -1
+      return { tops: tops.length, leftOverflow, rightOverflow }
     })
-  }
+    expect(row.tops, 'plinth controls wrapped onto a second row at 320px').toBe(1)
+    expect(row.leftOverflow).toBeGreaterThanOrEqual(-1)
+    expect(row.rightOverflow).toBeGreaterThanOrEqual(-1)
+
+    const initial = await readCamera(page)
+    await page.locator('button[aria-controls="stage-move-tray"]').click()
+    const trayZoomIn = page.locator('#stage-move-tray button[aria-label="Zoom in"]')
+    await expect(trayZoomIn).toBeVisible()
+    await trayZoomIn.click()
+    await expect
+      .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+      .toBeLessThan(initial.fov - 1)
+  })
 
   const compactPlinthCases = [
     {
@@ -240,7 +218,7 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
   ] as const
 
   for (const { label, viewport, rootFontSize } of compactPlinthCases) {
-    test(`inline zoom and reset stay visible and functional on ${label}`, async ({ page }) => {
+    test(`tray zoom and reset stay visible and functional on ${label}`, async ({ page }) => {
       if (rootFontSize) {
         await page.addInitScript((size) => {
           const apply = () => {
@@ -254,16 +232,45 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       await page.goto('/n001/wine')
       await waitForModel(page)
 
-      const inspect = page.locator('.stage__inspect')
-      const zoomOut = inspect.locator('button[aria-label="Zoom out"]')
-      const zoomIn = inspect.locator('button[aria-label="Zoom in"]')
-      const resetBtn = inspect.locator('button[aria-label="Reset view"]')
-      await expect(zoomOut).toBeVisible()
-      await expect(zoomIn).toBeVisible()
-      await expect(resetBtn).toBeVisible()
-      await expect(page.locator('.stage__move-label')).toBeVisible()
+      // Quick toolbar zoom/reset buttons are hidden at <=34rem plinth width (no duplicates).
+      for (const btn of await page.locator('.stage__inspect-quick').all()) {
+        await expect(btn).toBeHidden()
+      }
 
-      const sizes = await inspect.locator('button').evaluateAll((els) =>
+      const moveToggle = page.locator('button[aria-controls="stage-move-tray"]')
+      await moveToggle.click()
+
+      const tray = page.locator('#stage-move-tray')
+      const trayZoom = tray.locator('.viewer-ctrl-tray__zoom')
+      await expect(trayZoom).toBeVisible()
+
+      // Read the start once the camera has settled: at 200% text the open tray shrinks the stage
+      // (980 to 708px tall at 1440x900, measured 2026-12-16) and model-viewer re-frames from 34.7°
+      // to 30° about a second later, which is also where Reset returns.
+      let settledFov = Number.NaN
+      await expect
+        .poll(
+          async () => {
+            const before = (await readCamera(page)).fov
+            await page.waitForTimeout(400)
+            const after = (await readCamera(page)).fov
+            const steady = Math.abs(after - settledFov) < 0.01 && Math.abs(after - before) < 0.01
+            settledFov = after
+            return steady
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(true)
+      const initial = await readCamera(page)
+
+      const trayZoomOut = trayZoom.locator('button[aria-label="Zoom out"]')
+      const trayZoomIn = trayZoom.locator('button[aria-label="Zoom in"]')
+      const trayReset = trayZoom.locator('button[aria-label="Reset view"]')
+      await expect(trayZoomOut).toBeVisible()
+      await expect(trayZoomIn).toBeVisible()
+      await expect(trayReset).toBeVisible()
+
+      const sizes = await trayZoom.locator('button').evaluateAll((els) =>
         els.map((el) => {
           const r = el.getBoundingClientRect()
           return { label: el.getAttribute('aria-label'), width: r.width, height: r.height }
@@ -274,24 +281,23 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
         expect(btn.height, `${btn.label} height < 44px`).toBeGreaterThanOrEqual(44)
       }
 
-      const initial = await readCamera(page)
-      await zoomIn.click()
+      await trayZoomIn.click()
       await expect
         .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
         .toBeLessThan(initial.fov - 1)
       const zoomedIn = await readCamera(page)
 
-      await zoomOut.click()
+      await trayZoomOut.click()
       await expect
         .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
         .toBeGreaterThan(zoomedIn.fov + 1)
 
-      await zoomIn.click()
+      await trayZoomIn.click()
       await expect
         .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
         .toBeLessThan(initial.fov - 1)
 
-      await resetBtn.click()
+      await trayReset.click()
       await expect
         .poll(async () => Math.abs((await readCamera(page)).fov - initial.fov), { timeout: 5000 })
         .toBeLessThan(0.5)

@@ -102,6 +102,16 @@
   border-radius: var(--radius-card);
 }
 
+.viewer-ctrl-tray__zoom {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
 .viewer-ctrl-pad {
   display: flex;
   flex-wrap: wrap;

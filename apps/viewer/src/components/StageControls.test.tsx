@@ -149,7 +149,8 @@ describe('StageControls', () => {
     expect(props.inspection?.onPan).toHaveBeenNthCalledWith(2, 'right')
     expect(props.inspection?.onPan).toHaveBeenNthCalledWith(3, 'up')
     expect(props.inspection?.onPan).toHaveBeenNthCalledWith(4, 'down')
-    expect(host.querySelector('.viewer-ctrl-tray__zoom')).toBeNull()
+    // The tray carries its own zoom row; CSS shows it only on a narrow plinth (owner, 16 Dec 2026).
+    expect(host.querySelector('.viewer-ctrl-tray__zoom')).not.toBeNull()
   })
 
   it('respects aria-disabled rotate and pan bounds and displays the polar limit label', () => {
