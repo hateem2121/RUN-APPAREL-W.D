@@ -640,8 +640,12 @@ describe('crawler garment fetch handler', () => {
       }
       expect(breadcrumb['@type']).toBe('BreadcrumbList')
       expect(breadcrumb.itemListElement.at(-1)?.item).toBe(expectedCanonical)
-      // Plain-text colourways list with no sibling <a href> links.
-      expect(html).toContain('<ul><li>Wine</li><li>Blush</li></ul>')
+      // Plain-text colourways list with no sibling <a href> links (#871); translated on /ru (#884).
+      expect(html).toContain(
+        reqUrl.includes('/ru/')
+          ? '<ul><li>Винный</li><li>Нежно-розовый</li></ul>'
+          : '<ul><li>Wine</li><li>Blush</li></ul>',
+      )
       expect(html).not.toContain(`href="${reqUrl}"`)
       expect(res.headers.get('vary')).toContain('User-Agent')
       expect(res.headers.get('cache-control')).toContain('no-transform')
