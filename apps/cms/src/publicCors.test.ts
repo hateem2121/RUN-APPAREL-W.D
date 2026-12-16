@@ -3,7 +3,11 @@ import { headersWithCors, type PayloadRequest } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { withViewerCors as edgeRule } from '../viewerApiCache.mjs'
 import { withViewerCors } from '../publicCors.mjs'
-import { publicViewerDefaultColourEndpoint, publicViewerEndpoint } from './endpoints/publicViewer'
+import {
+  __clearSiteSettingsCache,
+  publicViewerDefaultColourEndpoint,
+  publicViewerEndpoint,
+} from './endpoints/publicViewer'
 import { __clearRelatedCache } from './endpoints/relatedGarments'
 import { __clearViewerCache } from './endpoints/viewerCache'
 
@@ -94,6 +98,7 @@ describe('the garment data grants its own readers, without credentials', () => {
   afterEach(() => {
     __clearViewerCache()
     __clearRelatedCache()
+    __clearSiteSettingsCache()
   })
 
   const handlerOf = (endpoint: typeof publicViewerEndpoint) =>

@@ -159,6 +159,7 @@ from a clean checkout to a running viewer. The summary:
 
 ```bash
 pnpm install
+git config --get core.hooksPath   # should print `.githooks` (set by `prepare` via scripts/git-hooks/install.mjs)
 pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build   # 8,662 unit tests, 2026-11-08
 
 # `test:coverage` rather than `test`: same suites, once, with v8 coverage on. Each

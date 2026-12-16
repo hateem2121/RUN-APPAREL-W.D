@@ -1,6 +1,6 @@
 import { isValidProductCode, isValidSlug } from '@run-apparel/shared'
 import { APIError, type CollectionConfig, type PayloadRequest } from 'payload'
-import { isAdminOrEditor, isAdminPerson, isAuthenticated } from '../access/roles'
+import { isAdminFieldLevel, isAdminOrEditor, isAdminPerson, isAuthenticated } from '../access/roles'
 import { cameraFields } from '../fields/camera'
 import { colourwaysField } from '../fields/colourways'
 import { deriveSlug } from '../fields/deriveSlug'
@@ -641,6 +641,16 @@ export const Products: CollectionConfig = {
               name: 'fileColours',
               type: 'json',
               label: 'Colours found inside your file',
+              // Only admins (including the shrink robot's admin API key) may write
+              // `fileColours`: `beforeChange` derives `variantsVerified` from this
+              // list, so letting editors write it via the REST API would let them
+              // forge colour verification and bypass the publish gate. `read` is
+              // deliberately left unset so collection-level `isAuthenticated` still
+              // lets editors' admin UI read the list.
+              access: {
+                create: isAdminFieldLevel,
+                update: isAdminFieldLevel,
+              },
               admin: {
                 // Machine data: written by the shrink robot, read by the
                 // "Which colour in your CLO file is this?" dropdown. Showing a
@@ -659,6 +669,12 @@ export const Products: CollectionConfig = {
               name: 'fileColourDetails',
               type: 'json',
               label: 'What colour each one actually is',
+              // Same admin-only write rule as `fileColours` above: written by the
+              // shrink robot's admin API key, read by signed-in editors in the admin UI.
+              access: {
+                create: isAdminFieldLevel,
+                update: isAdminFieldLevel,
+              },
               admin: {
                 hidden: true,
                 description: 'Set automatically when your CLO file is processed.',
