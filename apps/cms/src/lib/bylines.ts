@@ -306,10 +306,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    '2026-12-15T19:01:47+05:00',
-    '62babc76063b',
-    '2026-12-15T19:01:47+05:00',
-    '00341f38fdcf',
+    '2026-12-16T10:27:16+05:00',
+    'c80158ba6a4f',
+    '2026-12-16T10:27:16+05:00',
+    '8057574798ab',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
