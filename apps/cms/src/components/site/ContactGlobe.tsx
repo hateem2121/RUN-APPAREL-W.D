@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   type Box,
   clampView,
+  createViewRotator,
   directionsUrl,
   homeView,
   isVisible,
@@ -13,7 +14,6 @@ import {
   parseCoordinates,
   placeLabels,
   ROUTES,
-  rotateToView,
   routePath,
   routeShare,
   unitVector,
@@ -138,10 +138,13 @@ function startGlobe(
   let raf = 0
   let last = 0
   let dragging = false
+  let dirty = false
   let dragX = 0
   let dragY = 0
   let releasedAt: number | null = null
   let gone = false
+  let lastPin = ''
+  let lastLabelsKey = ''
 
   /*
    * The land is the heavy part (thousands of dots) and changes only when the view, the size or the
@@ -160,7 +163,7 @@ function startGlobe(
     landKey = ''
   }
 
-  const drawLand = (R: number, c: number) => {
+  const drawLand = (R: number, c: number, rotate: (point: Vec3) => Vec3) => {
     const key = `${view.lat.toFixed(3)},${view.lon.toFixed(3)},${size},${colours.text},${colours.wash}`
     if (key === landKey) return
     landKey = key
@@ -202,7 +205,7 @@ function startGlobe(
     g.fillStyle = colours.text
     const scale = size / 520
     for (const dot of land) {
-      const [x, y, z] = rotateToView(dot, view)
+      const [x, y, z] = rotate(dot)
       if (z <= 0.02) continue
       g.globalAlpha = 0.14 + 0.46 * Math.min(1, z / 0.5)
       g.beginPath()
@@ -217,7 +220,8 @@ function startGlobe(
     const R = size * BALL
     const c = size / 2
     const scale = size / 520
-    drawLand(R, c)
+    const rotate = createViewRotator(view)
+    drawLand(R, c, rotate)
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(landLayer, 0, 0)
@@ -242,7 +246,7 @@ function startGlobe(
       let run: [number, number][] = []
       const runs: [number, number][][] = []
       for (let k = 0; k <= lastPoint; k++) {
-        const turned = rotateToView(route.path[k] as Vec3, view)
+        const turned = rotate(route.path[k] as Vec3)
         if (!isVisible(turned)) {
           if (run.length > 1) runs.push(run)
           run = []
@@ -263,7 +267,7 @@ function startGlobe(
       }
       ctx.globalAlpha = 1
       if (share >= 1) {
-        const end = rotateToView(route.at, view)
+        const end = rotate(route.at)
         if (end[2] > 0.08) {
           const [x, y] = project(end)
           ctx.globalAlpha = Math.min(1, end[2] / 0.3)
@@ -278,7 +282,7 @@ function startGlobe(
     })
 
     // The works: a filled pin, a ring that pulses a few times and stops, and the town's name.
-    const pin = rotateToView(worksAt, view)
+    const pin = rotate(worksAt)
     const [px, py] = project(pin)
     const pinRadius = Math.max(3.5, 4.5 * scale)
     const pulse = still || started === null ? 1 : elapsed / (PULSES * PULSE_MS)
@@ -353,30 +357,46 @@ function startGlobe(
     })
     for (const label of placed) write(label.text, label.textX, label.textY, colours.muted)
 
-    // Read by `e2e/globe.spec.ts`: where the pin is, and every name's box, in shares of the square.
-    holder.dataset.pin = `${(px / size).toFixed(3)},${(py / size).toFixed(3)}`
-    holder.dataset.labels = JSON.stringify(
-      [{ ...worksPlaced, text: worksName }, ...placed].map((b) => ({
-        text: b.text,
-        x: +(b.x / size).toFixed(4),
-        y: +(b.y / size).toFixed(4),
-        w: +(b.w / size).toFixed(4),
-        h: +(b.h / size).toFixed(4),
-      })),
-    )
-
     const returning =
       !still &&
       !dragging &&
       releasedAt !== null &&
       (Math.abs(view.lon - home.lon) > 0.05 || Math.abs(view.lat - home.lat) > 0.05)
-    return drawing || pulse < 1 || dragging || returning
+
+    // Read by `e2e/globe.spec.ts`: where the pin is, and every name's box, in shares of the square.
+    // Skip DOM writes while dragging and skip `JSON.stringify` while routes or return easing move.
+    if (!dragging) {
+      const nextPin = `${(px / size).toFixed(3)},${(py / size).toFixed(3)}`
+      if (nextPin !== lastPin) {
+        lastPin = nextPin
+        holder.dataset.pin = nextPin
+      }
+      if (!drawing && !returning) {
+        const labelsKey = `${view.lat.toFixed(3)},${view.lon.toFixed(3)},${size}`
+        if (labelsKey !== lastLabelsKey) {
+          lastLabelsKey = labelsKey
+          holder.dataset.labels = JSON.stringify(
+            [{ ...worksPlaced, text: worksName }, ...placed].map((b) => ({
+              text: b.text,
+              x: +(b.x / size).toFixed(4),
+              y: +(b.y / size).toFixed(4),
+              w: +(b.w / size).toFixed(4),
+              h: +(b.h / size).toFixed(4),
+            })),
+          )
+        }
+      }
+    }
+
+    return drawing || pulse < 1 || returning
   }
 
   const frame = (now: number) => {
     raf = 0
-    if (gone || !visible || document.hidden) return
-    if (started === null) started = now
+    const pending = dirty
+    dirty = false
+    if (gone || document.hidden || (!visible && !pending)) return
+    if (started === null && visible) started = now
     const dt = last ? Math.min(now - last, 64) : 16
     last = now
     // After a drag, a moment's pause, then home (never under reduced motion: `still`).
@@ -391,10 +411,15 @@ function startGlobe(
         releasedAt = null
       }
     }
-    if (paint(now)) raf = requestAnimationFrame(frame)
+    if ((paint(now) && visible) || dirty) raf = requestAnimationFrame(frame)
   }
   const kick = () => {
     if (gone || raf || !visible || document.hidden) return
+    last = 0
+    raf = requestAnimationFrame(frame)
+  }
+  const scheduleDragFrame = () => {
+    if (gone || raf || document.hidden) return
     last = 0
     raf = requestAnimationFrame(frame)
   }
@@ -449,14 +474,20 @@ function startGlobe(
     )
     dragX = event.clientX
     dragY = event.clientY
-    repaint()
+    dirty = true
+    scheduleDragFrame()
   }
   const up = () => {
     if (!dragging) return
     dragging = false
     releasedAt = performance.now()
     delete holder.dataset.dragging
-    kick()
+    if (raf) {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+    dirty = false
+    if (paint(releasedAt)) kick()
   }
   canvas.addEventListener('pointerdown', down)
   canvas.addEventListener('pointermove', move)

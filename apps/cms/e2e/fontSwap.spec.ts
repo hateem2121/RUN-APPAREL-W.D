@@ -482,14 +482,6 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
     })
   }
 
-  const hasGeorgia = (page: Page) =>
-    page.evaluate(() =>
-      new FontFace('probe', 'local("Georgia Italic"), local("Georgia")').load().then(
-        () => true,
-        () => false,
-      ),
-    )
-
   for (const [path, width] of [
     ['/', 360],
     ['/', 390],
@@ -537,15 +529,10 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
         heroHeadlineCls,
         `optional .hero-home shifted on ${path} at ${width}px; moved: ${(await readMoved(page)).join(', ')}`,
       ).toBeLessThanOrEqual(0.002)
-      // On /ru, section №01's swapping h2.display--section is also visible inside 844px and its
-      // Cyrillic serif stand-in is calibrated against Georgia (packages/ui/src/cyrillic.css), which
-      // Linux CI lacks (same reason ruHomeAt below skips without Georgia).
-      if (path === '/' || (await hasGeorgia(page))) {
-        expect(
-          await readCls(page),
-          `layout shift on ${path} at ${width}px; moved: ${(await readMoved(page)).join(', ')}`,
-        ).toBeLessThanOrEqual(0.002)
-      }
+      expect(
+        await readCls(page),
+        `layout shift on ${path} at ${width}px; moved: ${(await readMoved(page)).join(', ')}`,
+      ).toBeLessThanOrEqual(0.002)
     })
   }
 
@@ -583,9 +570,8 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
    * were the ones sized for Archivo and Instrument Serif: the headline set ~20% wider, took one more
    * line at 390px, and everything under it rose 33px when the fonts landed (0.2328, 4 of 4 loads
    * here; 0.21-0.24 live). The Cyrillic stand-ins in packages/ui/src/cyrillic.css fit the Cyrillic
-   * fonts. ⚠️ Measured on a Mac, against Arial and Georgia; CI's image has neither (Liberation Sans
-   * has Arial's widths, but Liberation Serif's Cyrillic was not measured), so without Georgia this
-   * skips rather than pass or fail on fonts it was not sized for.
+   * fonts across desktop (Arial/Georgia), Linux (Liberation Sans/Liberation Serif), and Android
+   * (Roboto/Noto Serif), so this runs unconditionally in Linux CI without Georgia.
    */
   /*
    * ⚠️ IN EVERY ORDER, because the jump also hid BETWEEN the fonts (measured the same day): a space on
@@ -631,8 +617,6 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
         browserName,
       }) => {
         test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
-        await page.goto('/ru')
-        test.skip(!(await hasGeorgia(page)), 'the Cyrillic stand-ins were sized against Georgia')
         // A fresh page per load: one observer each, nothing cached between them.
         for (let load = 0; load < 4; load++) {
           const fresh = await page.context().newPage()
@@ -650,16 +634,15 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
-    await page.goto('/ru')
-    test.skip(!(await hasGeorgia(page)), 'the Cyrillic stand-ins were sized against Georgia')
     // The home headline's stand-ins as they were before 2026-11-28: the Latin values, every letter.
     await page.addInitScript(() => {
       document.addEventListener('DOMContentLoaded', () => {
         const style = document.createElement('style')
         style.textContent = [
-          '@font-face{font-family:"Old Home Display";src:local("Arial Bold"),local("Arial");font-weight:700 900;size-adjust:126.3%;ascent-override:69.52%;descent-override:16.63%;line-gap-override:0%}',
+          '@font-face{font-family:"Old Home Display";src:local("Arial Bold"),local("Liberation Sans Bold"),local("Arial");font-weight:700 900;size-adjust:126.3%;ascent-override:69.52%;descent-override:16.63%;line-gap-override:0%}',
           '@font-face{font-family:"Old Home Serif";src:local("Georgia Italic"),local("Georgia");font-style:italic;size-adjust:78.77%;ascent-override:125.68%;descent-override:39.35%;line-gap-override:0%}',
-          '.hero-home{--font-display:"Archivo Variable","Old Home Display",system-ui,sans-serif;--font-serif:"Instrument Serif","Old Home Serif",Georgia,serif}',
+          '@font-face{font-family:"Old Home Serif Liberation";src:local("Liberation Serif Italic"),local("Liberation Serif");font-style:italic;size-adjust:91.05%;ascent-override:108.72%;descent-override:34.04%;line-gap-override:0%}',
+          '.hero-home{--font-display:"Archivo Variable","Old Home Display",system-ui,sans-serif;--font-serif:"Instrument Serif","Old Home Serif","Old Home Serif Liberation",Georgia,serif}',
         ].join('')
         document.head.append(style)
       })

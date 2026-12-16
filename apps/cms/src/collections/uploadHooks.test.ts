@@ -43,6 +43,7 @@ const rawAfterChange = RawUploads.hooks?.afterChange?.[0] as AsyncHook
 
 type ProductDoc = { productName: string }
 type FindArgs = Record<string, unknown>
+type FindResult = { docs: Record<string, unknown>[]; hasNextPage?: boolean }
 
 /**
  * Typed on purpose. A loosely-typed `Record<string, unknown>` helper compiles at
@@ -51,10 +52,11 @@ type FindArgs = Record<string, unknown>
  * build.
  */
 const logger = () => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn() })
-const reqWith = (over: { find?: ReturnType<typeof makeFind> } = {}) => ({
+const reqWith = (over: { find?: (args: FindArgs) => Promise<FindResult> } = {}) => ({
   payload: { logger: logger(), find: over.find ?? makeFind([]) },
 })
-const makeFind = (docs: ProductDoc[]) => vi.fn(async (_args: FindArgs) => ({ docs }))
+const makeFind = (docs: ProductDoc[]) =>
+  vi.fn(async (_args: FindArgs): Promise<FindResult> => ({ docs }))
 
 /**
  * The per-upload folder Payload 3.94.1 gave the real export refused on 1 Dec 2026. It is a
@@ -167,6 +169,107 @@ describe('Media.beforeDelete — the hole that left a live product with an empty
     ])
       expect(where).toContain(path)
     expect(where).toContain('published')
+  })
+
+  it('refuses to delete a file used by a journal post heroImage or shareImage', async () => {
+    const find = vi.fn(async (args: FindArgs) => {
+      if (args.collection === 'journal-posts' && args.where) {
+        return { docs: [{ title: 'How we test prints' }] }
+      }
+      return { docs: [] }
+    })
+    const error = (await mediaDelete({ id: 42, req: reqWith({ find }) }).catch(
+      (e: unknown) => e,
+    )) as Error & { status?: number }
+    expect(error.message).toContain('How we test prints')
+    expect(error.status).toBe(400)
+    const journalCall = find.mock.calls.find(
+      (call) => call[0]?.collection === 'journal-posts' && call[0]?.where,
+    )?.[0]
+    expect(JSON.stringify(journalCall?.where)).toContain('heroImage')
+    expect(JSON.stringify(journalCall?.where)).toContain('shareImage')
+  })
+
+  it('refuses to delete a file embedded in a journal post rich-text body across pages', async () => {
+    const find = vi.fn(async (args: FindArgs) => {
+      if (args.collection === 'journal-posts' && !args.where) {
+        if (args.page === 1) {
+          return {
+            docs: [{ id: 1, title: 'First post', body: { root: { children: [] } } }],
+            hasNextPage: true,
+          }
+        }
+        return {
+          docs: [
+            {
+              id: 2,
+              title: 'Second post',
+              body: {
+                root: {
+                  children: [
+                    {
+                      type: 'paragraph',
+                      children: [{ type: 'upload', relationTo: 'media', value: { id: 42 } }],
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+          hasNextPage: false,
+        }
+      }
+      return { docs: [] }
+    })
+    const error = (await mediaDelete({ id: '42', req: reqWith({ find }) }).catch(
+      (e: unknown) => e,
+    )) as Error & { status?: number }
+    expect(error.message).toContain('Second post')
+    expect(error.status).toBe(400)
+  })
+
+  it('refuses to delete a file used by a case study images or shareImage', async () => {
+    const find = vi.fn(async (args: FindArgs) => {
+      if (args.collection === 'case-studies') {
+        return { docs: [{ title: 'Club kit order' }] }
+      }
+      return { docs: [] }
+    })
+    const error = (await mediaDelete({ id: 42, req: reqWith({ find }) }).catch(
+      (e: unknown) => e,
+    )) as Error & { status?: number }
+    expect(error.message).toContain('Club kit order')
+    expect(error.status).toBe(400)
+    const caseStudyCall = find.mock.calls.find(
+      (call) => call[0]?.collection === 'case-studies',
+    )?.[0]
+    expect(caseStudyCall?.where).toEqual({
+      or: [{ images: { in: [42] } }, { shareImage: { equals: 42 } }],
+    })
+  })
+
+  it('refuses to delete a file used as an author photo', async () => {
+    const find = vi.fn(async (args: FindArgs) => {
+      if (args.collection === 'authors') {
+        return { docs: [{ name: 'Sam Taylor' }] }
+      }
+      return { docs: [] }
+    })
+    const error = (await mediaDelete({ id: 42, req: reqWith({ find }) }).catch(
+      (e: unknown) => e,
+    )) as Error & { status?: number }
+    expect(error.message).toContain('Sam Taylor')
+    expect(error.status).toBe(400)
+    const authorCall = find.mock.calls.find((call) => call[0]?.collection === 'authors')?.[0]
+    expect(authorCall?.where).toEqual({ photo: { equals: 42 } })
+  })
+
+  it('lets query errors propagate so deletion fails safe', async () => {
+    const find = vi.fn(async (args: FindArgs) => {
+      if (args.collection === 'authors') throw new Error('D1 unavailable')
+      return { docs: [] }
+    })
+    await expect(mediaDelete({ id: 42, req: reqWith({ find }) })).rejects.toThrow('D1 unavailable')
   })
 })
 

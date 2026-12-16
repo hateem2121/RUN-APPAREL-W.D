@@ -124,6 +124,18 @@ async function flushMicrotasks(turns = 8) {
   }
 }
 
+function makeGlbBytes(totalBytes: number): Uint8Array {
+  const bytes = new Uint8Array(totalBytes)
+  bytes[0] = 0x67
+  bytes[1] = 0x6c
+  bytes[2] = 0x54
+  bytes[3] = 0x46
+  const view = new DataView(bytes.buffer)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, totalBytes, true)
+  return bytes
+}
+
 function stubGlbFetch() {
   const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => ({
     ok: true,
@@ -138,7 +150,7 @@ function stubGlbFetch() {
     },
     body: new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new Uint8Array(16))
+        controller.enqueue(makeGlbBytes(16))
         controller.close()
       },
     }),
@@ -462,5 +474,37 @@ describe('Stage GLB blob caching and context-lost recovery', () => {
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(String(fetchMock.mock.calls[1]?.[0])).toBe('https://media.example/blush.glb')
+  })
+
+  it('treats an invalid GLB header as terminal load-failed without showing TRY 3D AGAIN', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: {
+        get: (name: string) => {
+          const key = name.toLowerCase()
+          if (key === 'content-length') return '16'
+          if (key === 'content-type') return 'model/gltf-binary'
+          return null
+        },
+      },
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(16))
+          controller.close()
+        },
+      }),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const data = makeData(WINE)
+    await act(async () => {
+      root.render(<Stage data={data} selected={WINE} />)
+      await flushMicrotasks(10)
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('.stage__picture')).not.toBeNull()
+    expect(host.querySelector('.stage__retry')).toBeNull()
   })
 })

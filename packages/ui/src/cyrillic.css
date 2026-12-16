@@ -145,7 +145,13 @@
  * page's characters). This sheet loads after site.css, and the face declared last is asked first:
  * the Latin stand-ins claim every character, these only theirs.
  *
- * The Linux twins ("… Liberation") have no Russian twins: not measured (CI's image is not on this Mac).
+ * Linux Liberation Serif and Android (Roboto / Noto Serif) twins added 2026-12-15, measured in
+ * Chromium and Firefox and verified against font hmtx advance tables (calibrate-fallback.mjs):
+ *   Liberation Serif Italic  letters 110.75%, spaces 68.00% (0.170 / 0.250)
+ *   Roboto 400 (body)        letters  96.83%, spaces 84.26% (0.209 / 0.248047)
+ *   Roboto Bold (card)       letters 103.08%, spaces 78.86% (0.196 / 0.248535)
+ *   Roboto Bold (display)    letters 109.71%, spaces 113.46% (0.282 / 0.248535)
+ *   Noto Serif Italic        letters  93.06%, spaces 65.38% (0.170 / 0.260)
  */
 
 @font-face {
@@ -280,6 +286,246 @@
   size-adjust: 70.49%;
   ascent-override: 140.44%;
   descent-override: 43.98%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Liberation";
+  src: local("Liberation Serif Italic"), local("Liberation Serif");
+  font-style: italic;
+  size-adjust: 110.75%;
+  ascent-override: 89.39%;
+  descent-override: 27.99%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Liberation";
+  src: local("Liberation Serif Italic"), local("Liberation Serif");
+  font-style: italic;
+  size-adjust: 68%;
+  ascent-override: 145.58%;
+  descent-override: 45.58%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Home Liberation";
+  src: local("Liberation Serif Italic"), local("Liberation Serif");
+  font-style: italic;
+  size-adjust: 110.75%;
+  ascent-override: 89.39%;
+  descent-override: 27.99%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Home Liberation";
+  src: local("Liberation Serif Italic"), local("Liberation Serif");
+  font-style: italic;
+  size-adjust: 68%;
+  ascent-override: 145.58%;
+  descent-override: 45.58%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products Liberation";
+  src: local("Liberation Serif Italic"), local("Liberation Serif");
+  font-style: italic;
+  size-adjust: 110.75%;
+  ascent-override: 89.39%;
+  descent-override: 27.99%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products Liberation";
+  src: local("Liberation Serif Italic"), local("Liberation Serif");
+  font-style: italic;
+  size-adjust: 68%;
+  ascent-override: 145.58%;
+  descent-override: 45.58%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Android";
+  src: local("Roboto");
+  size-adjust: 96.83%;
+  ascent-override: 90.67%;
+  descent-override: 21.68%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Android";
+  src: local("Roboto");
+  size-adjust: 84.26%;
+  ascent-override: 104.19%;
+  descent-override: 24.92%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Card Fallback Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 103.08%;
+  ascent-override: 85.18%;
+  descent-override: 20.38%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Card Fallback Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 78.86%;
+  ascent-override: 111.34%;
+  descent-override: 26.64%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 109.71%;
+  ascent-override: 80.03%;
+  descent-override: 19.15%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 113.46%;
+  ascent-override: 77.39%;
+  descent-override: 18.51%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Home Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 109.71%;
+  ascent-override: 80.03%;
+  descent-override: 19.15%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Home Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 113.46%;
+  ascent-override: 77.39%;
+  descent-override: 18.51%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Products Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 109.71%;
+  ascent-override: 80.03%;
+  descent-override: 19.15%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Archivo Display Fallback Products Android";
+  src: local("Roboto Bold"), local("Roboto");
+  font-weight: 700 900;
+  size-adjust: 113.46%;
+  ascent-override: 77.39%;
+  descent-override: 18.51%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 93.06%;
+  ascent-override: 106.38%;
+  descent-override: 33.31%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 65.38%;
+  ascent-override: 151.41%;
+  descent-override: 47.41%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Home Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 93.06%;
+  ascent-override: 106.38%;
+  descent-override: 33.31%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Home Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 65.38%;
+  ascent-override: 151.41%;
+  descent-override: 47.41%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 93.06%;
+  ascent-override: 106.38%;
+  descent-override: 33.31%;
+  line-gap-override: 0%;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback Products Android";
+  src: local("Noto Serif Italic"), local("Noto Serif");
+  font-style: italic;
+  size-adjust: 65.38%;
+  ascent-override: 151.41%;
+  descent-override: 47.41%;
   line-gap-override: 0%;
   unicode-range: U+0020, U+00A0;
 }

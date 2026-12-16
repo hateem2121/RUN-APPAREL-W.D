@@ -73,7 +73,7 @@ function currentBranch(cwd) {
 }
 
 /** True if a refspec's destination is `main` (`main`, `+main`, `HEAD:main`, `:main`, `refs/heads/main`). */
-function destinationIsMain(refspec) {
+export function destinationIsMain(refspec) {
   const spec = refspec.replace(/^\+/, '')
   const destination = spec.includes(':') ? spec.slice(spec.lastIndexOf(':') + 1) : spec
   return destination === 'main' || destination === 'refs/heads/main'
@@ -124,19 +124,25 @@ export function refusal(command, cwd) {
   return null
 }
 
+/** Format the standard main-branch block message. Shared with Git hooks. */
+export function formatMainBranchBlock(reason) {
+  return (
+    `Blocked: ${reason}\n\n` +
+    'Work reaches `main` only through a pull request, which the owner merges (the root\n' +
+    'CLAUDE.md, "How work is done here"). Put the work on a branch instead:\n' +
+    '  git switch -c <short-name>      # uncommitted changes come with you\n' +
+    'A commit already made on main moves with:\n' +
+    '  git switch -c <short-name> && git branch -f main origin/main'
+  )
+}
+
 function deny(reason) {
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
-        permissionDecisionReason:
-          `Blocked: ${reason}\n\n` +
-          'Work reaches `main` only through a pull request, which the owner merges (the root\n' +
-          'CLAUDE.md, "How work is done here"). Put the work on a branch instead:\n' +
-          '  git switch -c <short-name>      # uncommitted changes come with you\n' +
-          'A commit already made on main moves with:\n' +
-          '  git switch -c <short-name> && git branch -f main origin/main',
+        permissionDecisionReason: formatMainBranchBlock(reason),
       },
     }),
   )

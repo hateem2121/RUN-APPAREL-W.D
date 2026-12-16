@@ -354,10 +354,13 @@ export function sharedCacheKey(url, deployVersion, contentVersion) {
 const WHOLE_FILE = Object.freeze({
   '/sitemap.xml': (text) => /<\/urlset>\s*$/.test(text) && text.includes('<loc>'),
   '/llms.txt': (text) => text.startsWith('# '),
+  '/robots.txt': (text) => /^User-agent:/im.test(text) && /^Sitemap:/im.test(text),
   '/llms-full.txt': (text) =>
     text.startsWith('# RUN APPAREL') && text.includes('## 10. Russian Section (/ru)'),
-  '/robots.txt': (text) => /^User-agent:/im.test(text) && /^Sitemap:/im.test(text),
   '/journal/rss.xml': (text) => text.includes('<channel>') && /<\/rss>\s*$/.test(text),
+  '/guides/what-sportswear-buyers-ask/buyer-questions.csv': (text) =>
+    text.startsWith('Topic,Inquiries that asked,Share of all inquiries') &&
+    /^All inquiries counted,/m.test(text),
 })
 
 export const KEPT_FILES = Object.freeze(Object.keys(WHOLE_FILE))
@@ -377,7 +380,7 @@ export function wholeFile(pathname, text) {
   return Object.hasOwn(WHOLE_FILE, pathname) && WHOLE_FILE[pathname](text)
 }
 
-/** May this generated file's answer be kept? Same rules as a page, but text or XML. */
+/** May this generated file's answer be kept? Same rules as a page, but text, XML, RSS or CSV. */
 export function keepableFile(response) {
   if (response.status !== 200 || response.body === null) return false
   if (response.headers.has('set-cookie')) return false
@@ -386,7 +389,9 @@ export function keepableFile(response) {
   const type = response.headers.get('content-type') ?? ''
   return (
     encoding === 'identity' &&
-    /^(?:text\/plain|application\/xml|application\/rss\+xml|text\/xml)\b/.test(type)
+    /^(?:text\/plain|application\/xml|text\/xml|application\/rss\+xml|text\/csv)(?:\s*;|$)/i.test(
+      type,
+    )
   )
 }
 
