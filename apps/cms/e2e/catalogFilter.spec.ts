@@ -158,22 +158,23 @@ test.describe('catalog filter bar on /products and /ru/products', () => {
       await page.setViewportSize({ width, height })
       await page.goto('/products')
       await scriptsHaveRun(page)
+      // A phone folds the bar behind one button (owner, 2026-12-16).
+      if (width < 560) await page.getByRole('button', { name: 'Search & filter' }).click()
 
       const search = page.getByRole('searchbox', { name: 'Search garments' })
       await search.fill('x')
 
       const sizes = await page.evaluate(() =>
-        [
-          ...document.querySelectorAll<HTMLElement>(
-            '.catalog-filter input, .catalog-filter button',
-          ),
-        ].map((el) => {
-          const rect = el.getBoundingClientRect()
-          return {
-            label: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim(),
-            height: Math.round(rect.height),
-          }
-        }),
+        [...document.querySelectorAll<HTMLElement>('.catalog-filter input, .catalog-filter button')]
+          // Only what is drawn at this width: the phone's toggle is not on a computer.
+          .filter((el) => el.checkVisibility())
+          .map((el) => {
+            const rect = el.getBoundingClientRect()
+            return {
+              label: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim(),
+              height: Math.round(rect.height),
+            }
+          }),
       )
       expect(sizes.length).toBeGreaterThan(8)
       for (const control of sizes) {
@@ -201,6 +202,10 @@ test.describe('catalog filter bar on /products and /ru/products', () => {
 
       // Toggle a chip active so pressed state contrast (`--volt` + `--ink`) is checked too.
       await page.getByRole('button', { name: /^Cycling\b/ }).click()
+      // Measured once its colour has settled: axe read the chip mid-transition (dark, 2026-12-16).
+      await page
+        .getByRole('button', { name: /^Cycling\b/ })
+        .evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
 
       const results = await new AxeBuilder({ page })
         .include('.catalog-filter')

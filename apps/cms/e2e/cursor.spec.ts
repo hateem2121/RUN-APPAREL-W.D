@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './offlineMedia'
+import { scriptsHaveRun } from './pageReady'
 
 /**
  * Polish F4 (the owner's answer to Q19, 2026-10-04): ONE pointer. With the dot and ring drawn,
@@ -88,7 +89,17 @@ test.describe('one pointer (polish F4)', () => {
     await armed(page)
     const decline = page.getByRole('button', { name: /^decline$/i })
     if (await decline.isVisible()) await decline.click()
-    await page.locator('.inquiry-form__more-summary').click()
+    // Opened only once the page's scripts have run: hydration redraws the form (#870's picker)
+    // and a panel opened before then closes again (pageReady.ts explains the pattern).
+    await scriptsHaveRun(page)
+    // Open More details and see it open: a click in the moment the form is redrawn can be lost.
+    await expect(async () => {
+      if (
+        !(await page.locator('.inquiry-form__more').evaluate((d) => (d as HTMLDetailsElement).open))
+      )
+        await page.locator('.inquiry-form__more-summary').click()
+      await expect(page.locator('input[name="country"]')).toBeVisible({ timeout: 1_000 })
+    }).toPass({ timeout: 10_000 })
     const grows = () =>
       page.evaluate(() => document.querySelector('.cursor-ring')?.getAttribute('data-pointer'))
     for (const selector of [

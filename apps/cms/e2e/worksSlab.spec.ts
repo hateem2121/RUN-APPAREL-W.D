@@ -359,7 +359,8 @@ const askRow = (page: Page) =>
       heading: colour('.works-ask__heading'),
       clock: colour('.works-clock'),
       button: link('.works-ask .btn--primary'),
-      call: link('.works-ask .btn--ghost'),
+      // By its address: #888 put a WhatsApp button, also ghost, before the booking link.
+      call: link('.works-ask .btn--ghost[href$="/meeting"]'),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }
   })

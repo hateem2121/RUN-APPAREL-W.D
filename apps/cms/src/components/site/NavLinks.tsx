@@ -134,7 +134,8 @@ export function NavLinks() {
             className="nav-link notch__contact--desktop"
             key={href}
             href={href}
-            aria-current={pathname === href ? 'page' : undefined}
+            // The path only: since #891 the href carries `#inquiry`, which a pathname never has.
+            aria-current={pathname === href.split('#')[0] ? 'page' : undefined}
           >
             {label}
             <LinkPending />

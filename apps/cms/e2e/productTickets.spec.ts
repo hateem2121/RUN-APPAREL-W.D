@@ -167,8 +167,14 @@ test.describe('a phone: one sideways ticket a row (M1)', () => {
         expect(figure.width / box.width).toBeGreaterThan(0.42)
         expect(figure.width / box.width).toBeLessThan(0.46)
         expect(figure.height).toBeGreaterThanOrEqual(figure.width - 1)
+        // Down to the ask band, which since #886 runs under both halves (products.css).
+        const band = (await card.locator('.product-card__ask').count())
+          ? await card
+              .locator('.product-card__ask')
+              .evaluate((el) => el.getBoundingClientRect().height)
+          : 0
         expect(figure.height, 'the picture leaves a gap under it').toBeGreaterThanOrEqual(
-          box.height - 2.5,
+          box.height - band - 2.5,
         )
         expect(name.left, 'the name is not beside the picture').toBeGreaterThanOrEqual(
           figure.right - 1,

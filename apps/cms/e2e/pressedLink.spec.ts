@@ -15,7 +15,9 @@ const HELD_MS = 2_000
 
 test.use({ viewport: { width: 1280, height: 720 } })
 
-const barLink = (page: Page, href: string) => page.locator(`.notch .nav-link[href="${href}"]`)
+// `:visible`: since #882 Contact is in the bar twice (phone and desktop placements), one hidden per width.
+const barLink = (page: Page, href: string) =>
+  page.locator(`.notch .nav-link[href="${href}"]:visible`)
 const decoration = (link: ReturnType<Page['locator']>) =>
   link.evaluate((el) => {
     const style = getComputedStyle(el)
@@ -48,7 +50,9 @@ test.describe('the pressed link', () => {
     await page.evaluate(() => {
       const w = window as unknown as { __mark: { tapped: number; marked: number } }
       w.__mark = { tapped: -1, marked: -1 }
-      const link = document.querySelector('.notch .nav-link[href="/contact#inquiry"]')
+      const link = [...document.querySelectorAll('.notch .nav-link[href="/contact#inquiry"]')].find(
+        (el) => el.checkVisibility(),
+      )
       document.addEventListener(
         'click',
         (event) => {

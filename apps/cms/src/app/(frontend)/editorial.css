@@ -1078,10 +1078,6 @@
  * panel shown below the hero on the 26 non-template guides, linking to the topic's recommended
  * workbook via `.btn--ghost` (preserving CT-08 primary CTA budget).
  */
-.guide-template-callout {
-  padding-block: 0;
-}
-
 .guide-template-callout__panel {
   display: flex;
   flex-direction: column;

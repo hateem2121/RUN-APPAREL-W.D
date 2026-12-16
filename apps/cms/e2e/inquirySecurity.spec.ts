@@ -342,9 +342,26 @@ test.describe('AC-12 — contact-form fields carry a real label and sensible aut
     // free text like "message", and `autocomplete` does not apply to a file input at all (HTML's
     // autofill applies to text-entry controls). Every other new field carries a real token:
     // organization-title, country-name, tel-country-code, tel-national.
+    // Added 2026-12-16 on the same reasoning: #832's order quantity (radios, like the subject),
+    // product category and target delivery (free text with suggestions), and #870's garment kit
+    // (its search box, which has no name, the garment checkboxes and each garment's quantity)
+    // have no WHATWG autofill token either.
+    const noToken = [
+      'website',
+      'message',
+      'subject',
+      'subjectOther',
+      'files',
+      'quantityTier',
+      'productCategory',
+      'targetDelivery',
+      'garments',
+      '',
+    ]
     const missingAutocomplete = fields.filter(
       (f) =>
-        !['website', 'message', 'subject', 'subjectOther', 'files'].includes(f.name) &&
+        !noToken.includes(f.name) &&
+        !f.name.startsWith('garmentQty:') &&
         (!f.autocomplete || f.autocomplete === 'off'),
     )
     expect(

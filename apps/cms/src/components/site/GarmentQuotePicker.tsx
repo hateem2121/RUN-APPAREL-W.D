@@ -250,15 +250,23 @@ export function GarmentQuotePicker({
                         {item.productName} ({item.productCode}) — {colour.name}
                       </span>
                     </label>
+                    {/* A real <label>, not only aria-label: every form field has one (AC-12). */}
+                    <label
+                      className="visually-hidden"
+                      htmlFor={`garment-qty-${item.slug}-${colour.slug}`}
+                    >
+                      {copy.quantityLabel(`${item.productCode} ${colour.name}`)}
+                    </label>
                     <input
+                      id={`garment-qty-${item.slug}-${colour.slug}`}
                       type="number"
                       className="inquiry-form__input garment-picker__qty"
                       name={`garmentQty:${pairKey}`}
                       min={1}
                       max={1000000}
                       inputMode="numeric"
+                      autoComplete="off"
                       placeholder={copy.quantityPlaceholder}
-                      aria-label={copy.quantityLabel(`${item.productCode} ${colour.name}`)}
                     />
                   </div>
                 )
@@ -385,9 +393,15 @@ export function GarmentQuotePicker({
       <div className="garment-picker__add-row">
         <Popover.Root open={pickerOpen && !atLimit} onOpenChange={setPickerOpen}>
           <div className="garment-picker__search-wrap">
+            {/* A real <label>, not only aria-label: every form field has one (AC-12). */}
+            <label className="visually-hidden" htmlFor="garment-picker-search">
+              {copy.searchLabel}
+            </label>
             <input
+              id="garment-picker-search"
               ref={searchRef}
               type="text"
+              autoComplete="off"
               className="inquiry-form__input garment-picker__search"
               value={query}
               disabled={atLimit}

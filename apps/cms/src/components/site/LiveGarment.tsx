@@ -386,6 +386,17 @@ export function LiveGarment({
    * loading compressed files") and the home page showed only the picture. Found 2026-09-29
    * against a copy of production; `e2e/liveGarment.spec.ts` now loads a real compressed model.
    */
+  /*
+   * ⚠️ A RETRY NEEDS A NEW ADDRESS. model-viewer keeps a failed load in its model cache for good
+   * (CachingGLTFLoader.preload catches the error and stores an empty model under the URL, 4.4.0),
+   * so asking for the same `src` again fails at once and Try again could never work. Each retry
+   * asks for `?retry=N`, a new cache entry; a first visit keeps the plain, CDN-cached address.
+   */
+  const [retries, setRetries] = useState(0)
+  const retry = useCallback(() => setRetries((n) => n + 1), [])
+  const modelSrc =
+    retries === 0 ? model.url : `${model.url}${model.url.includes('?') ? '&' : '?'}retry=${retries}`
+
   const start = useCallback(() => {
     setPhase('preparing')
     loadLibrary().then(
@@ -639,7 +650,7 @@ export function LiveGarment({
             {
               ref: attach,
               className: 'live-garment__model',
-              src: model.url,
+              src: modelSrc,
               alt: ru ? RU_PROOF_WORDS.modelAlt(label) : `${label}, a 3D model you can turn`,
               'camera-controls': '',
               'camera-orbit': model.camera.orbit,
@@ -823,7 +834,14 @@ export function LiveGarment({
           aria-live="polite"
         >
           <span>{ru ? RU_PROOF_WORDS.loadFailed : '3D view could not load.'}</span>
-          <button type="button" className="btn btn--ghost live-garment__retry" onClick={start}>
+          <button
+            type="button"
+            className="btn btn--ghost live-garment__retry"
+            onClick={() => {
+              retry()
+              start()
+            }}
+          >
             {ru ? RU_PROOF_WORDS.tryAgain : 'Try again'}
           </button>
         </div>

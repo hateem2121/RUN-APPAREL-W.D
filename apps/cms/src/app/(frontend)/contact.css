@@ -567,10 +567,10 @@ a.contact-block__value:focus-visible {
   display: none;
 }
 
+/* No radius of its own here: focus keeps each element its own corners (focusRing.spec.ts). */
 .inquiry-form__more-summary:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-button);
 }
 
 .inquiry-form__more-chevron {
@@ -1168,10 +1168,13 @@ address.contact-block__value {
 
 /* ------------------------------------------------ multi-garment quote picker */
 
+/*
+ * On the page background, not --wash: the fields inside keep the form's own 3:1 edge (CO-04,
+ * legibility.spec.ts measured the search box's edge at 2.99:1 on --wash). The border groups it.
+ */
 .garment-picker {
   margin-block-end: 16px;
   padding: 14px 16px;
-  background: var(--wash);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
 }

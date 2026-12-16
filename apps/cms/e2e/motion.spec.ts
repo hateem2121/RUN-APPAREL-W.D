@@ -103,7 +103,13 @@ test.describe('MO6 — every control answers a press the same way', () => {
       scale: '0.97',
       hover: '.product-card__figure',
     },
-    { path: '/contact', selector: '.inquiry-form__answer', scale: '0.97' },
+    // Inside More details since #849 (required fields first): opened before the press.
+    {
+      path: '/contact',
+      selector: '.inquiry-form__answer',
+      scale: '0.97',
+      open: '.inquiry-form__more-summary',
+    },
     { path: '/contact', selector: '.inquiry-form__drop', scale: '0.98' },
     { path: '/contact', selector: '.inquiry-files__remove', scale: '0.97', file: true },
     { path: '/custom-teamwear-manufacturer', selector: '.sport-filter__chip', scale: '0.97' },
@@ -120,6 +126,7 @@ test.describe('MO6 — every control answers a press the same way', () => {
           buffer: Buffer.from('%PDF-1.7\nxref\n%%EOF\n'),
         })
       }
+      if ('open' in item && item.open) await page.locator(item.open).click()
       const control = page.locator(item.selector).first()
       if ((await control.count()) === 0) test.skip(true, `no ${item.selector} on ${item.path} here`)
       await control.scrollIntoViewIfNeeded()
@@ -371,8 +378,8 @@ test.describe('FA-F-05 — the page comes back where it was left', () => {
     await page.evaluate((to) => window.scrollTo(0, to), target)
     await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(900)
 
-    await page.locator('.notch__nav a', { hasText: /contact/i }).click()
-    await expect(page).toHaveURL(/\/contact$/)
+    await page.locator('.notch__nav a:visible', { hasText: /contact/i }).click()
+    await expect(page).toHaveURL(/\/contact(#inquiry)?$/)
 
     await page.goBack()
     await expect(page).toHaveURL(/\/products$/)

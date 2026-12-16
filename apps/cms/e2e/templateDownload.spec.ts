@@ -453,7 +453,9 @@ test.describe('the tech pack template request', () => {
       await route.abort('failed')
     })
 
-    const button = page.getByRole('button', { name: 'Request the template' })
+    // The submit button itself, not its name: #835 says "Sending…" on it while the request is out.
+    const button = page.locator('#template-download button[type="submit"]')
+    await expect(button).toHaveAccessibleName('Request the template')
     await button.scrollIntoViewIfNeeded()
     await button.focus()
     await expect(button).toBeFocused()

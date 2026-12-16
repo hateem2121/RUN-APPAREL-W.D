@@ -877,6 +877,8 @@
   letter-spacing: var(--tracking-caps-snug);
   color: var(--text);
   text-decoration: none;
+  /* Square: it paints a band, so base.css's at-rest link rounding would curl its edges (focusRing.spec.ts). */
+  border-radius: 0;
   transition: background var(--ui) var(--ease);
 }
 
@@ -949,7 +951,7 @@
    * 126px wide ran 4px under the dots of a 122px column (measured).
    */
   .product-card__figure {
-    grid-area: 1 / 1 / 4 / 2;
+    grid-area: 1 / 1 / 3 / 2;
     align-self: stretch;
     justify-self: stretch;
     border-inline-end: 1px solid var(--line);
@@ -963,8 +965,15 @@
     grid-area: 2 / 2;
   }
 
+  /*
+   * #886's ask band runs under BOTH halves: in the right half only it made the card taller than
+   * its picture, and the picture stretched to 153x176 instead of square (pictureInset.spec.ts).
+   */
   .product-card__ask {
-    grid-area: 3 / 2;
+    grid-area: 3 / 1 / 4 / 3;
+    /* Above the tear line (the card's ::after), which its own background then hides. */
+    position: relative;
+    z-index: 1;
     padding: 0 12px;
   }
 
@@ -1564,6 +1573,72 @@
 @media (scripting: none) {
   .catalog-filter {
     display: none;
+  }
+}
+
+/* The phone's one button for the whole bar (CatalogFilterBar.tsx): only under 560px. */
+.catalog-filter__toggle {
+  display: none;
+}
+
+/* The filter's button and the family chips: one row on a phone, nothing of its own on a computer. */
+.catalog-head {
+  display: contents;
+}
+
+@media (max-width: 559px) {
+  .catalog-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block-end: 24px;
+  }
+
+  .catalog-head > .catalog-filter {
+    flex: none;
+    margin-block-end: 0;
+  }
+
+  /* Open, the bar takes the whole width and the chips go to the next line. */
+  .catalog-head > .catalog-filter:has(.catalog-filter__bar[data-shown]) {
+    flex-basis: 100%;
+  }
+
+  /* Bleeds to the right edge only: on its left is the filter's button (site.css bleeds both). */
+  .catalog-head > .filter-bar {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    margin-block: 0;
+    margin-inline: 0 calc(var(--site-gutter) * -1);
+    padding-inline: 0 var(--site-gutter);
+    scroll-padding-inline: 0 var(--site-gutter);
+  }
+
+  .catalog-filter__toggle {
+    display: inline-flex;
+  }
+
+  .catalog-filter__bar:not([data-shown]) {
+    display: none;
+  }
+
+  .catalog-filter__bar[data-shown] {
+    margin-block-start: 12px;
+  }
+}
+
+/*
+ * Under 360px the button leaves the chips a strip narrower than one chip (136px at 320px: the
+ * keyboard could not bring the last one into view, productsGrid.spec.ts VA-42), so there the chips
+ * take their own full row again, bleeding to both edges as site.css draws them.
+ */
+@media (max-width: 359px) {
+  .catalog-head > .filter-bar {
+    flex-basis: 100%;
+    margin-inline: calc(var(--site-gutter) * -1);
+    padding-inline: var(--site-gutter);
+    scroll-padding-inline: var(--site-gutter);
   }
 }
 

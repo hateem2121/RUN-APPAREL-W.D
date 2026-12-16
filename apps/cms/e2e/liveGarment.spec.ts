@@ -1354,19 +1354,25 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
   }) => {
     await serveViewerFiles(page)
     let failFirst = true
-    await page.route('**/*.glb', async (route) => {
-      if (failFirst) {
-        failFirst = false
-        await new Promise((resolve) => setTimeout(resolve, 400))
-        await route.fulfill({ status: 404, body: '' })
-        return
-      }
-      if (!existsSync(SEEDED_MODEL))
-        throw new Error(`run \`pnpm seed:assets\`: ${SEEDED_MODEL} is missing`)
-      await route.fulfill({ body: readFileSync(SEEDED_MODEL), contentType: 'model/gltf-binary' })
-    })
+    // By path: the retry asks for `?retry=1` (LiveGarment.tsx), which a `**/*.glb` glob misses.
+    await page.route(
+      (url) => url.pathname.endsWith('.glb'),
+      async (route) => {
+        if (failFirst) {
+          failFirst = false
+          await new Promise((resolve) => setTimeout(resolve, 400))
+          await route.fulfill({ status: 404, body: '' })
+          return
+        }
+        if (!existsSync(SEEDED_MODEL))
+          throw new Error(`run \`pnpm seed:assets\`: ${SEEDED_MODEL} is missing`)
+        await route.fulfill({ body: readFileSync(SEEDED_MODEL), contentType: 'model/gltf-binary' })
+      },
+    )
     await openWithGarment(page)
     await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    // A touch phone downloads nothing until the visitor asks (#780's offer): ask, as they would.
+    await page.locator('.live-garment__offer').click()
 
     // While loading or after failing, the visitor gets clear status feedback and a retry button.
     const errorStatus = page.locator('.live-garment__status--error')

@@ -1,3 +1,4 @@
+import '../../app/(frontend)/faq-most.css'
 import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
 import {

@@ -45,6 +45,13 @@ export function CatalogFilterBar({
   const familyChipsRef = useRef<FamilyChipSnapshot[] | null>(null)
 
   const [ready, setReady] = useState(false)
+  /*
+   * On a phone the bar folds behind one button (owner, 2026-12-16): open, its search and two chip
+   * rows pushed the first garment picture down to 931px of an 844px screen (productsGrid.spec.ts,
+   * M1). CSS shows the button and hides the closed bar under 560px only; computers keep the bar.
+   */
+  const [open, setOpen] = useState(false)
+  const barId = useId()
   const [query, setQuery] = useState('')
   const [selectedSports, setSelectedSports] = useState<string[]>([])
   const [selectedAudiences, setSelectedAudiences] = useState<AudienceKey[]>([])
@@ -155,8 +162,19 @@ export function CatalogFilterBar({
 
   return (
     <div className="catalog-filter" data-ready={ready ? '' : undefined}>
+      <button
+        type="button"
+        className="filter-chip catalog-filter__toggle"
+        aria-expanded={open}
+        aria-controls={barId}
+        onClick={() => setOpen((was) => !was)}
+      >
+        {ru ? RU_CATALOG_FILTER.toggle : 'Search & filter'}
+      </button>
       <section
+        id={barId}
         className="catalog-filter__bar"
+        data-shown={open ? '' : undefined}
         aria-label={ru ? RU_CATALOG_FILTER.barLabel : 'Catalog filters'}
       >
         <div className="catalog-filter__top">

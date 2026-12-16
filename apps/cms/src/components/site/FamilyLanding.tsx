@@ -1,3 +1,4 @@
+import '../../app/(frontend)/faq-most.css'
 import '../../app/(frontend)/products.css'
 import {
   buildContextualWhatsAppUrl,

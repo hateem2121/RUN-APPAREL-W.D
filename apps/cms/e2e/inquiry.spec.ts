@@ -144,6 +144,9 @@ test.describe('the inquiry form', () => {
       'country',
       'jobTitle',
       'subject',
+      'quantityTier',
+      'productCategory',
+      'targetDelivery',
       'files',
     ])
     // The subject is six answers to tap, one at a time (Q15, Q43), none chosen to begin with.
@@ -1297,7 +1300,7 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
       'Start a conversation',
     )
     await expect(
-      page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
+      page.locator('.site-hero a.btn--ghost[href^="https://wa.me/923361777313"]'),
     ).toHaveText('WhatsApp (opens in a new tab)')
     await expect(page.locator('a.btn--ghost[href="/contact#inquiry-subject-samples"]')).toHaveText(
       'Request a sample',
@@ -1321,7 +1324,7 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
     )
     await expect(heroCta).toHaveText('Start a conversation')
     await expect(
-      page.locator('.site-hero a.btn--ghost[href="https://wa.me/923361777313"]'),
+      page.locator('.site-hero a.btn--ghost[href^="https://wa.me/923361777313"]'),
     ).toHaveText('WhatsApp (opens in a new tab)')
     await heroCta.click()
     await expect(page).toHaveURL(/\/contact#inquiry-family-teamwear-uniforms$/)
@@ -1340,12 +1343,14 @@ test.describe('structured scope controls (order quantity, product category, targ
     await page.goto('/contact')
     await scriptsHaveRun(page)
     await fillRequired(page)
+    // The scope controls are optional, so they sit in More details (#849 required-first order).
+    await page.locator('.inquiry-form__more-summary').click()
     await page.locator('.inquiry-form label', { hasText: 'Request a quote' }).click()
     await page.locator('.inquiry-form label', { hasText: 'Test run (50 pcs)' }).click()
     await page.fill('.inquiry-form [name="productCategory"]', 'Teamwear')
     await page.fill('.inquiry-form [name="targetDelivery"]', '6-8 weeks')
     await page.click('.inquiry-form button[type="submit"]')
-    await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
+    await expect(page).toHaveURL(/\/contact\?sent=1&proof=[^&#]+#inquiry-done$/)
   })
 
   test('renders natural Russian scope labels and submits cleanly on /ru/contact', async ({
@@ -1355,6 +1360,7 @@ test.describe('structured scope controls (order quantity, product category, targ
     await page.goto('/ru/contact')
     await scriptsHaveRun(page)
     const form = page.locator('.inquiry-form')
+    await form.locator('.inquiry-form__more-summary').click()
     await expect(form.locator('legend', { hasText: 'Объём заказа' })).toBeVisible()
     await expect(form.locator('label', { hasText: 'Категория продукции' })).toBeVisible()
     await expect(form.locator('label', { hasText: 'Желаемый срок поставки' })).toBeVisible()
@@ -1371,7 +1377,7 @@ test.describe('structured scope controls (order quantity, product category, targ
     await page.fill('.inquiry-form [name="productCategory"]', 'Верхняя одежда')
     await page.fill('.inquiry-form [name="targetDelivery"]', '6–8 недель')
     await page.click('.inquiry-form button[type="submit"]')
-    await expect(page).toHaveURL(/\/ru\/contact\?sent=1#inquiry-done$/)
+    await expect(page).toHaveURL(/\/ru\/contact\?sent=1&proof=[^&#]+#inquiry-done$/)
   })
 
   test.describe('with JavaScript disabled', () => {
@@ -1381,11 +1387,13 @@ test.describe('structured scope controls (order quantity, product category, targ
       await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
       await page.goto('/contact')
       await fillRequired(page)
+      // A native <details> opens without scripting.
+      await page.locator('.inquiry-form__more-summary').click()
       await page.locator('.inquiry-form label', { hasText: 'Test run (50 pcs)' }).click()
       await page.fill('.inquiry-form [name="productCategory"]', 'Teamwear')
       await page.fill('.inquiry-form [name="targetDelivery"]', '6-8 weeks')
       await page.click('.inquiry-form button[type="submit"]')
-      await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
+      await expect(page).toHaveURL(/\/contact\?sent=1&proof=[^&#]+#inquiry-done$/)
     })
   })
 })

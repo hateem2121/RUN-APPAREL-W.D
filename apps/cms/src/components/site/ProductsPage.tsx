@@ -192,14 +192,20 @@ export async function ProductsPageView({
           ) : (
             <>
               {/* Progressive inline search + sport/audience facet bar (zero-CLS; hidden when scripting is off). */}
-              <CatalogFilterBar
-                total={all.length}
-                initialSportCounts={sportCounts}
-                initialAudienceCounts={audienceCounts}
-              />
+              {/*
+               * One row on a phone: the filter's button, then the family chips (products.css,
+               * .catalog-head). Two rows pushed the first picture below the first screen (M1).
+               */}
+              <div className="catalog-head">
+                <CatalogFilterBar
+                  total={all.length}
+                  initialSportCounts={sportCounts}
+                  initialAudienceCounts={audienceCounts}
+                />
 
-              {/* Plain links to the groups below, one sideways-scrolling row on a phone (VA-42). */}
-              <FamilyChips groups={groups} locale={locale} />
+                {/* Plain links to the groups below, one sideways-scrolling row on a phone (VA-42). */}
+                <FamilyChips groups={groups} locale={locale} />
+              </div>
 
               {groups.map(({ family: entry, page, productLines, products, soon, start }) => (
                 <FamilyGroup

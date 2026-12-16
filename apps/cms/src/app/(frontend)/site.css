@@ -5147,79 +5147,8 @@ a.contact-block__value:active {
   }
 }
 
-/* The hub's most-asked questions: a ruled table across the page, question beside its answer. */
-.faq-most {
-  margin: clamp(24px, 4vw, 48px) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.faq-most__row {
-  display: grid;
-  gap: 12px;
-  /* ⚠️ THESE LIST ITEMS ARE LAYOUT, NOT A LINE OF TEXT. Every `li` is capped at 60ch for reading
-     (base.css). `.faq-most` is shared with buyer pages (`FamilyLanding.tsx`). */
-  max-width: none;
-  padding-block: 24px;
-  border-top: 1px solid var(--line);
-}
-
-.faq-most__row:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
-.faq-most__question {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-stretch: 105%;
-  font-size: var(--text-lead);
-  line-height: 1.15;
-  letter-spacing: var(--tracking-display-sm);
-  color: var(--heading);
-  text-wrap: balance;
-}
-
-.faq-most__answer p {
-  margin: 0;
-  max-width: var(--site-measure);
-}
-
-.faq-most__more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--target-min);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--dimension);
-  text-decoration: none;
-}
-
-.faq-most__more span[aria-hidden] {
-  transition: translate var(--ui) var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .faq-most__more:hover span[aria-hidden] {
-    translate: 4px 0;
-  }
-}
-
-@media (width >= 900px) {
-  .faq-most__row {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 64px;
-  }
-}
-
-@supports (width: round(1px, 2px)) {
-  .faq-most {
-    margin: round(clamp(24px, 4vw, 48px), 2px) 0 0;
-  }
-}
+/* The most-asked questions table (.faq-most) lives in ./faq-most.css with the two components that
+   draw it, so site.css stays under Turbopack's 64 KiB single-chunk threshold (firstPaint.spec.ts). */
 
 /* ------------------------------------------------ the company pages' shared shapes (CompanyParts.tsx) */
 

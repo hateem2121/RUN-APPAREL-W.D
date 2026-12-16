@@ -60,6 +60,7 @@ export const RU_GLOSSARY_FILTER = {
 /** The products catalogue's inline search and facet filter bar (CatalogFilterBar, a client island). */
 export const RU_CATALOG_FILTER = {
   barLabel: 'Фильтр каталога',
+  toggle: 'Поиск и фильтры',
   label: 'Поиск по каталогу',
   placeholder: 'Поиск по названию, коду, ткани…',
   clearSearch: 'Очистить поиск',
