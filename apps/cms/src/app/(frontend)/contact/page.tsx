@@ -21,6 +21,7 @@ export default async function ContactPage({
 }: {
   searchParams: Promise<{
     sent?: string
+    proof?: string | string[]
     error?: string
     reason?: string
     fields?: string | string[]

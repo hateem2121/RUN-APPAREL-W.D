@@ -1,6 +1,8 @@
 import { getProductCards, getSiteSettings } from '../../lib/content'
 import type { Locale } from '../../lib/locale'
 import { guideAtForLocale } from '../../lib/routeMetadata'
+import { templateProofScope, verifySubmissionProof } from '../../lib/submissionProof'
+import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../lib/templateCatalog'
 import { templateNotice } from '../../lib/templateDownload'
 import { GuidePage } from './GuidePage'
 
@@ -8,6 +10,8 @@ import { GuidePage } from './GuidePage'
 export type TemplateGuideSearchParams = Promise<{
   error?: string
   sent?: string
+  /** Signed submission proof (#855): only a valid one for this guide's template counts as a lead. */
+  proof?: string | string[]
   fields?: string | string[]
 }>
 
@@ -47,10 +51,19 @@ export async function GuideTemplateRoute({
   locale?: Locale
 }) {
   const [params, settings] = await Promise.all([searchParams, getSiteSettings()])
+  const notice = templateNotice(params, locale)
+  // #855, moved here from the eight page files when #822 made them thin shells: the lead event
+  // fires only for a proof signed for THIS guide's template, so a hand-typed `?sent=1` is not a lead.
+  const template = TEMPLATE_IDS.find((id) => TEMPLATE_CATALOG[id].page === path)
+  const verifiedSubmission =
+    notice?.kind === 'ok' && template
+      ? await verifySubmissionProof(params.proof, templateProofScope(template))
+      : false
   return (
     <GuidePage
       guide={guideAtForLocale(path, locale)}
-      notice={templateNotice(params, locale)}
+      notice={notice}
+      verifiedSubmission={verifiedSubmission}
       whatsappNumber={settings.whatsappNumber}
       locale={locale}
     />

@@ -155,10 +155,13 @@ export function templateSubmitLabel(busy: boolean, locale: Locale): string {
 
 export function TemplateDownload({
   notice,
+  verifiedSubmission = false,
   template,
   whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   notice: TemplateNotice | null
+  /** True only when the server verified a scoped HMAC submission proof for `?sent=1`. */
+  verifiedSubmission?: boolean
   /** Which template this form gives (the guide's `download` block). */
   template: TemplateId
   /** Live WhatsApp number from CMS site settings (falls back to default only if omitted). */
@@ -196,12 +199,13 @@ export function TemplateDownload({
   }, [])
 
   // A refused or received post lands on its notice: focus it, queue the key event once when
-  // received (before stripping `?sent=1`, matching `InquiryOutcome.tsx` so late-loading analytics
-  // scripts still receive it), and take the code out of the address after `load`.
+  // received with a server-verified proof (before stripping `?sent=1&proof=...`, matching
+  // `InquiryOutcome.tsx` so late-loading analytics scripts still receive it), and take the code
+  // and proof out of the address after `load`.
   useEffect(() => {
     if (!notice) return
     problem.current?.focus()
-    if (notice.kind === 'ok' && !redirectTracked.current) {
+    if (notice.kind === 'ok' && verifiedSubmission && !redirectTracked.current) {
       redirectTracked.current = true
       trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
         template,
@@ -213,7 +217,7 @@ export function TemplateDownload({
     if (document.readyState === 'complete') tidy()
     else window.addEventListener('load', tidy, { once: true })
     return () => window.removeEventListener('load', tidy)
-  }, [notice, template])
+  }, [notice, template, verifiedSubmission])
 
   // Focus `#template-problem` after an inline server refusal without touching browser history.
   useEffect(() => {
@@ -302,13 +306,15 @@ export function TemplateDownload({
       setServerInvalid(new Set())
       setSubmitted({ email: submittedEmail })
       element.reset()
-      // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted, with
-      // this form's template, so the four templates are counted apart. Since 11 Dec 2026 the event
-      // means a request was sent (its name stays, so the counts before and after read as one series).
-      trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
-        template,
-        stage: 'requested',
-      })
+      // A lead (owner, 10 Dec 2026): Google and PostHog hear it, only if the visitor accepted and
+      // the server returned a proof token (honeypot responses omit `proof` while still showing
+      // confirmation). Since 11 Dec 2026 the event means a request was sent.
+      if (target.searchParams.get('proof')?.trim()) {
+        trackerEvent(window as unknown as TrackerWindow, TEMPLATE_DOWNLOADED_EVENT, {
+          template,
+          stage: 'requested',
+        })
+      }
     } catch {
       setFailed(true)
     } finally {
