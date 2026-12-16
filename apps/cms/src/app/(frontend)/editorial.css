@@ -710,15 +710,15 @@
   outline-offset: 2px;
 }
 
-.prose .inquiry-summary__title,
-.inquiry-summary__title {
+.inquiry-summary__title,
+.prose .inquiry-summary__title {
   margin: 0;
   font-weight: 600;
   color: var(--text);
 }
 
-.prose .inquiry-summary__list,
-.inquiry-summary__list {
+.inquiry-summary__list,
+.prose .inquiry-summary__list {
   margin: 8px 0 0;
   padding-inline-start: 20px;
 }
@@ -1668,8 +1668,7 @@
     color var(--ui) var(--ease);
 }
 
-.glossary-letters__row span,
-.glossary-letters__row a:not([href]) {
+.glossary-letters__row span {
   color: var(--muted);
   opacity: 0.45;
 }
@@ -2864,4 +2863,15 @@
   .whole-word {
     white-space: normal;
   }
+}
+
+/*
+ * A letter with no terms yet (no href), dimmed like its plain-text twin above. Kept LAST in the file
+ * so no later, less specific link rule (`.glossary-term__more a`, `.journal-feed a`, `.journal-body
+ * a`) follows it: Biome's noDescendingSpecificity, an error in CI since #828. None of those can
+ * match a link inside `.glossary-letters__row`, so the move changes nothing that renders.
+ */
+.glossary-letters__row a:not([href]) {
+  color: var(--muted);
+  opacity: 0.45;
 }

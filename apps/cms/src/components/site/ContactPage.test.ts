@@ -7,7 +7,7 @@ import {
   NON_BLANK_INPUT_PATTERN,
   PHONE_INPUT_PATTERN,
 } from '../../lib/inquiry'
-import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from '../../lib/projectPublic'
+import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { SITE_ORIGIN } from '../../lib/seo'
 import {
   INQUIRY_PROOF_SCOPE,
