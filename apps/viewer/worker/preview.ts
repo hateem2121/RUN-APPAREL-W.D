@@ -8,6 +8,8 @@ import {
   type Locale,
   PAGE_TITLE_BRAND,
   PRODUCT_LINE_LABELS_RU,
+  productFilmFor,
+  productFilmWatchPath,
   productLinePage,
   RU_GARMENT_PATH_PREFIX,
   ruPath,
@@ -448,6 +450,16 @@ function buildCrawlerBody(
     .map((c) => `<li>${esc(c.displayName.trim())}</li>`)
   if (colours.length > 1) {
     parts.push(`<h2>${ru ? PREVIEW_RU.colourways : 'Colorways'}</h2><ul>${colours.join('')}</ul>`)
+  }
+
+  // The product's 360° film watch page on the website, matching ProductFilm.tsx: only on the
+  // website and only when the film's colourway is still offered by this product.
+  const film = onSite ? productFilmFor(p.slug) : undefined
+  const filmColour = film ? payload.colourways.find((c) => c.slug === film.colourSlug) : undefined
+  if (film && filmColour) {
+    parts.push(
+      `<p><a href="${esc(site(productFilmWatchPath(p.slug)))}">${esc(ru ? PREVIEW_RU.filmWatchLink : 'Watch it on its own page')}</a></p>`,
+    )
   }
 
   // The garment's own customization section (CustomisationSection.tsx), owner 2026-10-26 (site

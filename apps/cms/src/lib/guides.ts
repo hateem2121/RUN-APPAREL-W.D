@@ -3409,6 +3409,16 @@ export const GUIDES: readonly Guide[] = [
             // Owner, 2026-11-05: ball sample time varies product to product, so no figure here.
             text: `Orders start at ${MINIMUM} pieces. Your quote states how long your ball sample takes. Your logo, colors, full artwork, covers, bladders and sizes can change.`,
           },
+          {
+            kind: 'text',
+            text: 'Watch the 360° studio render of each ball on its own page: KAIZEN 360°, MAXFLY 360°, KURA 360°, and ORBX 360°.',
+            links: [
+              { phrase: 'KAIZEN 360°', href: '/videos/kaizen-360' },
+              { phrase: 'MAXFLY 360°', href: '/videos/maxfly-360' },
+              { phrase: 'KURA 360°', href: '/videos/kura-360' },
+              { phrase: 'ORBX 360°', href: '/videos/orbx-360' },
+            ],
+          },
         ],
       },
     ],

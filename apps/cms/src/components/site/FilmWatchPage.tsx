@@ -4,6 +4,7 @@ import {
   FILM_DURATION,
   FILM_UPLOAD_DATE,
   FILM_WATCH_LINKS,
+  FILM_WATCH_PAGES,
   type FilmWatch,
   filmWatchWords,
 } from '../../lib/filmWatch'
@@ -51,6 +52,7 @@ export function FilmWatchPage({
     locale === 'ru'
       ? buildViewerPath(page.slug, page.film.colourSlug, RU_GARMENT_PATH_PREFIX)
       : page.garmentPath
+  const siblings = FILM_WATCH_PAGES.filter((each) => each.path !== page.path)
   return (
     <>
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
@@ -100,6 +102,9 @@ export function FilmWatchPage({
                 <a className="btn btn--ghost" href={garmentHref}>
                   {words.turnLink}
                 </a>
+                <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.balls}>
+                  {words.ballsLink}
+                </Link>
                 <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.guide}>
                   {words.guideLink}
                 </Link>
@@ -109,6 +114,18 @@ export function FilmWatchPage({
               </div>
             </div>
           </div>
+          <nav className="see-also" aria-labelledby="other-ball-films">
+            <p className="subhead" id="other-ball-films">
+              {words.moreFilmsHeading}
+            </p>
+            <div className="filter-bar">
+              {siblings.map((each) => (
+                <Link key={each.path} className="filter-chip" href={each.path}>
+                  {`${each.ball} 360°`}
+                </Link>
+              ))}
+            </div>
+          </nav>
         </div>
       </section>
     </>
