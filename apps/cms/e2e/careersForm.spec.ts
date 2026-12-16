@@ -129,7 +129,11 @@ test.describe('the careers form', () => {
   })
 
   test('error summary links scroll each field into view and focus it', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 520 })
+    // WebKit's native `.focus()` on `.inquiry-summary` aligns the summary to the top of the
+    // viewport under the ~84px header (putting `#application-phone` at y≈443–489px), whereas
+    // Chromium/Firefox center the summary (y≈532px). A 420px viewport keeps `#application-phone`
+    // below the fold in all three engines while keeping the entire summary visible.
+    await page.setViewportSize({ width: 390, height: 420 })
     await page.goto('/careers')
     await scriptReady(page)
     await page.getByRole('button', { name: 'Send application' }).click()
