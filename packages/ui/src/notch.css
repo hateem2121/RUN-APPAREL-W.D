@@ -155,6 +155,7 @@
 .notch {
   --notch-text: light-dark(var(--paper), var(--text));
   --notch-muted: light-dark(rgba(241, 239, 234, 0.7), rgba(236, 235, 228, 0.7));
+  --notch-line-control: light-dark(rgba(241, 239, 234, 0.55), rgba(236, 235, 228, 0.55));
 
   position: relative;
   pointer-events: auto;
@@ -558,6 +559,7 @@
    */
   .notch {
     --notch-muted: light-dark(var(--paper), var(--text));
+    --notch-line-control: light-dark(rgba(241, 239, 234, 0.65), rgba(236, 235, 228, 0.65));
   }
 }
 
@@ -667,7 +669,8 @@
  * is dark in BOTH themes, so the switch takes the bar's text colour (14.47:1 light, 9.53:1
  * dark, measured 2026-09-17) and inverts WITHIN the bar on hover — the page's own
  * `--text`/`--bg` inversion would be ink on ink here, the trap the comment on buttons in the
- * notch describes. The border stays `--line`, exactly as the owner's approved pictures show it.
+ * notch describes. The border uses `--notch-line-control` (0.55 alpha, 5.28:1 light on `--ink`
+ * and 4.10:1 dark on `--raised`) rather than `--line` (dark ink at 0.18 alpha, 1:1 in light).
  * `flex-shrink: 0` is what makes the 44px a floor (docs/DESIGN.md §4, Targets).
  *
  * Declared ABOVE the phone menu's `.notch__menu:popover-open .theme-toggle` on purpose
@@ -683,7 +686,7 @@
   width: var(--target-min);
   height: var(--target-min);
   border-radius: var(--radius-pill);
-  border: 1.4px solid var(--line);
+  border: 1.4px solid var(--notch-line-control);
   color: var(--notch-text);
   transition:
     scale var(--instant) var(--ease),
@@ -1081,6 +1084,11 @@
 
   .notch__menu:popover-open {
     border: 1px solid CanvasText;
+  }
+
+  .notch .theme-toggle,
+  .notch .motion-toggle {
+    border-color: ButtonText;
   }
 
   .notch::before,

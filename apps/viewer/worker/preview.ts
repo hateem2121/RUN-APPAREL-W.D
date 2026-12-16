@@ -75,17 +75,24 @@ export interface Preview {
    */
   pageTitle: string
   description: string
-  /** Absolute; used for og:url AND <link rel="canonical">. */
+  /** Absolute; the selected colourway's own URL, used for og:url. */
   url: string
+  /**
+   * Absolute; the garment's default colourway URL in the same locale, used for
+   * `<link rel="canonical">` and `BreadcrumbList` JSON-LD so non-default colourways
+   * consolidate search authority onto one canonical URL per garment per locale.
+   */
+  canonicalUrl: string
   /**
    * The page's language (owner, 2026-11-16: `/ru/products/…` is the Russian copy): `<html lang>`
    * and `og:locale` follow it.
    */
   lang: Locale
   /**
-   * The same garment and colour in each language, for `<link rel="alternate" hreflang>`, on the
-   * website's folders only (null on the old viewer host, which only forwards). English is also
-   * the `x-default`, as on every other pair on the site.
+   * The same garment in each language, for `<link rel="alternate" hreflang>`, on the website's
+   * default colourway only (null on non-default colourways so no non-canonical URL enters the
+   * hreflang graph, and null on the old viewer host, which only forwards). English is also the
+   * `x-default`, as on every other pair on the site.
    */
   alternates: { readonly en: string; readonly ru: string } | null
   image: PreviewImage | null
@@ -309,26 +316,39 @@ export function buildPreview(payload: ViewerApiSuccess, options: PreviewOptions)
   const { origin, cards, prefix = '' } = options
   // selectedColourway, NOT the slug the visitor asked for. A QR tag pointing at
   // a retired colour resolves to the default one, and the preview has to
-  // describe the page that will actually load — otherwise the canonical URL
-  // advertises a colourway that 404s at the API and the card names a colour the
-  // visitor will never see. The breadcrumbs reuse the URL for the same reason:
-  // structured data must describe the page that loads, not the one requested.
+  // describe the page that will actually load — otherwise og:url advertises a
+  // colourway that 404s at the API and the card names a colour the visitor will
+  // never see. Canonical and breadcrumbs resolve to the garment's default
+  // colourway so non-default variants consolidate search authority onto one URL
+  // per garment per locale.
+  const defaultColourway =
+    payload.colourways.find((c) => c.isDefault) ??
+    payload.colourways[0] ??
+    payload.selectedColourway
   const url = `${origin}${buildViewerPath(payload.product.slug, payload.selectedColourway.slug, prefix)}`
+  const canonicalUrl = `${origin}${buildViewerPath(payload.product.slug, defaultColourway.slug, prefix)}`
+  const isDefault = url === canonicalUrl
   const lang: Locale = prefix === RU_GARMENT_PATH_PREFIX ? 'ru' : 'en'
   const image = pickImage(payload, origin, cards, lang)
   const pageTitle = buildPageTitle(payload, lang)
   const onSite = prefix !== ''
   const path = (folder: typeof GARMENT_PATH_PREFIX | typeof RU_GARMENT_PATH_PREFIX) =>
-    `${origin}${buildViewerPath(payload.product.slug, payload.selectedColourway.slug, folder)}`
+    `${origin}${buildViewerPath(payload.product.slug, defaultColourway.slug, folder)}`
   return {
     title: buildTitle(pageTitle),
     pageTitle,
     description: buildDescription(payload, lang),
     url,
+    canonicalUrl,
     lang,
-    alternates: onSite ? { en: path(GARMENT_PATH_PREFIX), ru: path(RU_GARMENT_PATH_PREFIX) } : null,
+    alternates:
+      onSite && isDefault
+        ? { en: path(GARMENT_PATH_PREFIX), ru: path(RU_GARMENT_PATH_PREFIX) }
+        : null,
     image,
-    breadcrumbJsonLd: onSite ? buildBreadcrumbJsonLd(payload, { origin, url, lang }) : null,
+    breadcrumbJsonLd: onSite
+      ? buildBreadcrumbJsonLd(payload, { origin, url: canonicalUrl, lang })
+      : null,
     bodyHtml: buildCrawlerBody(payload, { origin, prefix, image, lang }),
   }
 }
@@ -421,14 +441,11 @@ function buildCrawlerBody(
     .map(([name, value]) => `<dt>${name}</dt><dd>${esc(value)}</dd>`)
   if (rows.length > 0) parts.push(`<dl>${rows.join('')}</dl>`)
 
-  // Each colour is its own page with its own canonical address; these links are how a
-  // robot that arrived on one colour finds the rest.
+  // Plain-text colourway names (no <a href> links) so crawlers consolidate onto
+  // the garment's default canonical URL instead of discovering sibling variants.
   const colours = payload.colourways
     .filter((c) => c.slug && c.displayName.trim())
-    .map(
-      (c) =>
-        `<li><a href="${esc(`${origin}${buildViewerPath(p.slug, c.slug, prefix)}`)}">${esc(c.displayName.trim())}</a></li>`,
-    )
+    .map((c) => `<li>${esc(c.displayName.trim())}</li>`)
   if (colours.length > 1) {
     parts.push(`<h2>${ru ? PREVIEW_RU.colourways : 'Colorways'}</h2><ul>${colours.join('')}</ul>`)
   }

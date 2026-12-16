@@ -1,39 +1,14 @@
 import type { Metadata } from 'next'
-import { FamilyLanding } from '../../../components/site/FamilyLanding'
-import { getClientQuotes, getProductCards, getSiteSettings } from '../../../lib/content'
-import { FAMILY_PAGES } from '../../../lib/familyPages'
-import { buildMetadata } from '../../../lib/seo'
+import { FamilyPageRoute } from '../../../components/site/FamilyPageRoute'
+import { familyPageMetadata } from '../../../lib/routeMetadata'
 
 /** Read at request time: the garments come from the database (see `(frontend)/page.tsx`). */
 export const dynamic = 'force-dynamic'
 
-/**
- * The football kit buyer page. The words are in `lib/familyPages.ts` (the owner's plan, approved
- * 2026-12-06) and the layout in `components/site/FamilyLanding.tsx`; this file is only the address.
- *
- * ⚠️ THE FOLDER NAME IS THE ADDRESS, and it is public: it must equal this page's `path` in
- * `familyPages.ts` and its entry in `FAMILY_PAGE_SOURCES`. `familyPages.test.ts` checks all
- * three against each other.
- */
 const PATH = '/custom-football-kit-manufacturer'
 
-function thisPage() {
-  const page = FAMILY_PAGES.find((entry) => entry.path === PATH)
-  if (!page) throw new Error(`familyPages.ts has no page at ${PATH}`)
-  return page
-}
+export const metadata: Metadata = familyPageMetadata(PATH)
 
-export const metadata: Metadata = buildMetadata({
-  title: thisPage().title,
-  description: thisPage().description,
-  path: PATH,
-})
-
-export default async function FootballKitPage() {
-  const [settings, products, quotes] = await Promise.all([
-    getSiteSettings(),
-    getProductCards(),
-    getClientQuotes(),
-  ])
-  return <FamilyLanding page={thisPage()} products={products} settings={settings} quotes={quotes} />
+export default function FootballKitPage() {
+  return <FamilyPageRoute path={PATH} />
 }
