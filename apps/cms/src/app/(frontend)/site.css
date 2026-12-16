@@ -4993,6 +4993,69 @@ a.contact-block__value:active {
   pointer-events: auto;
 }
 
+.live-garment__status {
+  position: absolute;
+  inset-block-end: 16px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: var(--z-card-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-inline-size: calc(100% - 24px);
+  min-block-size: var(--target-min);
+  padding: 6px 16px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps-tight);
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+
+.live-garment__status--error {
+  flex-wrap: wrap;
+  border-color: var(--danger);
+  border-radius: var(--radius-card);
+  padding: 8px 12px;
+  text-transform: none;
+  letter-spacing: inherit;
+  font-family: var(--font-body);
+  font-size: var(--text-note);
+}
+
+.live-garment__retry {
+  min-block-size: var(--target-min);
+  padding-inline: 12px;
+}
+
+.live-garment__spinner {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: 0 0 auto;
+  border: 2px solid var(--line);
+  border-top-color: var(--text);
+  border-radius: var(--radius-pill);
+  animation: live-garment-spin var(--slow) linear infinite;
+}
+
+@keyframes live-garment-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-garment__spinner {
+    animation: none;
+    border-color: var(--text);
+  }
+}
+
 /*
  * "Drag to turn" (polish M3, 2026-10-04): the garment pages' hint (`.stage__hint` in apps/viewer's
  * page.css) in this page's words, shown while the model is up and gone at the first touch

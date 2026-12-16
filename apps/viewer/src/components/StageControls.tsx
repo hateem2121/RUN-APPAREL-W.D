@@ -1,5 +1,5 @@
-import type { StepDirection } from '@run-apparel/shared'
-import type { ReactNode } from 'react'
+import { createPressHoldController, type StepDirection } from '@run-apparel/shared'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { words } from '../lib/words'
 
 export type CameraView = 'front' | 'back' | 'side'
@@ -14,6 +14,12 @@ export interface StageInspectionControls {
   onPan: (direction: StepDirection) => void
   canZoomIn: boolean
   canZoomOut: boolean
+  canRotateUp?: boolean
+  canRotateDown?: boolean
+  canPanLeft?: boolean
+  canPanRight?: boolean
+  canPanUp?: boolean
+  canPanDown?: boolean
   moveOpen: boolean
   onToggleMove: () => void
 }
@@ -115,8 +121,69 @@ export function StageControls({
   inspection,
   extra = null,
 }: StageControlsProps) {
+  const pressHoldRef = useRef(createPressHoldController())
+  const latestRef = useRef({ disabled, inspection })
+  latestRef.current = { disabled, inspection }
+
+  useEffect(() => {
+    if (disabled || !showCameras) pressHoldRef.current.cancel()
+  }, [disabled, showCameras])
+
+  useEffect(() => {
+    if (!inspection?.moveOpen) pressHoldRef.current.cancel()
+  }, [inspection?.moveOpen])
+
+  useEffect(() => () => pressHoldRef.current.cancel(), [])
+
   if (!showCameras && extra === null) return null
   const w = words()
+
+  const canRotateUp = inspection?.canRotateUp ?? true
+  const canRotateDown = inspection?.canRotateDown ?? true
+  const canPanLeft = inspection?.canPanLeft ?? true
+  const canPanRight = inspection?.canPanRight ?? true
+  const canPanUp = inspection?.canPanUp ?? true
+  const canPanDown = inspection?.canPanDown ?? true
+
+  const rotateLimitLabel = !canRotateUp
+    ? w.topLimitReached
+    : !canRotateDown
+      ? w.bottomLimitReached
+      : null
+
+  const zoomOutHandlers = pressHoldRef.current.bind(
+    () => latestRef.current.inspection?.onZoomOut(),
+    () => !latestRef.current.disabled && Boolean(latestRef.current.inspection?.canZoomOut),
+  )
+  const zoomInHandlers = pressHoldRef.current.bind(
+    () => latestRef.current.inspection?.onZoomIn(),
+    () => !latestRef.current.disabled && Boolean(latestRef.current.inspection?.canZoomIn),
+  )
+
+  const bindRotate = (direction: StepDirection) =>
+    pressHoldRef.current.bind(
+      () => latestRef.current.inspection?.onRotate(direction),
+      () => {
+        const cur = latestRef.current
+        if (cur.disabled || !cur.inspection) return false
+        if (direction === 'up') return cur.inspection.canRotateUp ?? true
+        if (direction === 'down') return cur.inspection.canRotateDown ?? true
+        return true
+      },
+    )
+
+  const bindPan = (direction: StepDirection) =>
+    pressHoldRef.current.bind(
+      () => latestRef.current.inspection?.onPan(direction),
+      () => {
+        const cur = latestRef.current
+        if (cur.disabled || !cur.inspection) return false
+        if (direction === 'left') return cur.inspection.canPanLeft ?? true
+        if (direction === 'right') return cur.inspection.canPanRight ?? true
+        if (direction === 'up') return cur.inspection.canPanUp ?? true
+        return cur.inspection.canPanDown ?? true
+      },
+    )
 
   return (
     <>
@@ -138,6 +205,7 @@ export function StageControls({
             ))}
           </div>
         )}
+        {extra}
         {showCameras && inspection && (
           <div
             className="viewer-ctrl-pill stage__inspect"
@@ -150,9 +218,7 @@ export function StageControls({
               aria-label={w.zoomOut}
               disabled={disabled}
               aria-disabled={!inspection.canZoomOut || undefined}
-              onClick={() => {
-                if (inspection.canZoomOut) inspection.onZoomOut()
-              }}
+              {...zoomOutHandlers}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -164,9 +230,7 @@ export function StageControls({
               aria-label={w.zoomIn}
               disabled={disabled}
               aria-disabled={!inspection.canZoomIn || undefined}
-              onClick={() => {
-                if (inspection.canZoomIn) inspection.onZoomIn()
-              }}
+              {...zoomInHandlers}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -195,7 +259,6 @@ export function StageControls({
             </button>
           </div>
         )}
-        {extra}
       </div>
 
       {showCameras && inspection?.moveOpen && (
@@ -205,51 +268,15 @@ export function StageControls({
           role="group"
           aria-label={w.moveControls}
         >
-          {/* Compact phone zoom/reset row: shown only when the narrow plinth hides the quick buttons. */}
-          <div className="viewer-ctrl-tray__zoom" role="group" aria-label={w.inspectionControls}>
-            <button
-              type="button"
-              className="viewer-ctrl-btn"
-              aria-label={w.zoomOut}
-              disabled={disabled}
-              aria-disabled={!inspection.canZoomOut || undefined}
-              onClick={() => {
-                if (inspection.canZoomOut) inspection.onZoomOut()
-              }}
-            >
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                <path d="M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="viewer-ctrl-btn"
-              aria-label={w.zoomIn}
-              disabled={disabled}
-              aria-disabled={!inspection.canZoomIn || undefined}
-              onClick={() => {
-                if (inspection.canZoomIn) inspection.onZoomIn()
-              }}
-            >
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="viewer-ctrl-btn"
-              aria-label={w.resetView}
-              disabled={disabled}
-              onClick={inspection.onReset}
-            >
-              <ResetIcon />
-            </button>
-          </div>
-
           <div className="viewer-ctrl-pad" role="group" aria-label={w.rotateControls}>
             <div className="viewer-ctrl-pad__head">
               <span className="viewer-ctrl-pad__title">{w.rotateControls}</span>
               <span className="viewer-ctrl-pad__sub">{w.rotateSubtitle}</span>
+              {rotateLimitLabel && (
+                <span className="viewer-ctrl-pad__limit" aria-hidden="true">
+                  {rotateLimitLabel}
+                </span>
+              )}
             </div>
             <div className="viewer-ctrl-dpad">
               <button
@@ -257,7 +284,8 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__up"
                 aria-label={w.rotateUp}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('up')}
+                aria-disabled={!canRotateUp || undefined}
+                {...bindRotate('up')}
               >
                 <ArrowIcon direction="up" />
               </button>
@@ -266,7 +294,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__left"
                 aria-label={w.rotateLeft}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('left')}
+                {...bindRotate('left')}
               >
                 <ArrowIcon direction="left" />
               </button>
@@ -275,7 +303,8 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__down"
                 aria-label={w.rotateDown}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('down')}
+                aria-disabled={!canRotateDown || undefined}
+                {...bindRotate('down')}
               >
                 <ArrowIcon direction="down" />
               </button>
@@ -284,7 +313,7 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__right"
                 aria-label={w.rotateRight}
                 disabled={disabled}
-                onClick={() => inspection.onRotate('right')}
+                {...bindRotate('right')}
               >
                 <ArrowIcon direction="right" />
               </button>
@@ -302,7 +331,8 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__up"
                 aria-label={w.panUp}
                 disabled={disabled}
-                onClick={() => inspection.onPan('up')}
+                aria-disabled={!canPanUp || undefined}
+                {...bindPan('up')}
               >
                 <ArrowIcon direction="up" />
               </button>
@@ -311,7 +341,8 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__left"
                 aria-label={w.panLeft}
                 disabled={disabled}
-                onClick={() => inspection.onPan('left')}
+                aria-disabled={!canPanLeft || undefined}
+                {...bindPan('left')}
               >
                 <ArrowIcon direction="left" />
               </button>
@@ -320,7 +351,8 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__down"
                 aria-label={w.panDown}
                 disabled={disabled}
-                onClick={() => inspection.onPan('down')}
+                aria-disabled={!canPanDown || undefined}
+                {...bindPan('down')}
               >
                 <ArrowIcon direction="down" />
               </button>
@@ -329,7 +361,8 @@ export function StageControls({
                 className="viewer-ctrl-btn viewer-ctrl-dpad__right"
                 aria-label={w.panRight}
                 disabled={disabled}
-                onClick={() => inspection.onPan('right')}
+                aria-disabled={!canPanRight || undefined}
+                {...bindPan('right')}
               >
                 <ArrowIcon direction="right" />
               </button>

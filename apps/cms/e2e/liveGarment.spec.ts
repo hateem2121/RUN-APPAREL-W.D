@@ -1330,5 +1330,55 @@ test.describe('№03 on a touch phone: a strip down each side scrolls the page',
     await expect
       .poll(async () => Math.abs((await readState()).fov - beforeZoom.fov), { timeout: 5000 })
       .toBeLessThan(0.5)
+
+    // Holding Turn right rotates continuously across multiple steps until release.
+    const beforeHold = await readState()
+    const turnRightBox = await turnRight.boundingBox()
+    expect(turnRightBox).not.toBeNull()
+    if (turnRightBox) {
+      await page.mouse.move(
+        turnRightBox.x + turnRightBox.width / 2,
+        turnRightBox.y + turnRightBox.height / 2,
+      )
+      await page.mouse.down()
+      await page.waitForTimeout(550)
+      await page.mouse.up()
+    }
+    await expect
+      .poll(async () => Math.abs((await readState()).theta - beforeHold.theta), { timeout: 5000 })
+      .toBeGreaterThan(0.6)
+  })
+
+  test('shows loading status while fetching and a Try again button that recovers after failure', async ({
+    page,
+  }) => {
+    await serveViewerFiles(page)
+    let failFirst = true
+    await page.route('**/*.glb', async (route) => {
+      if (failFirst) {
+        failFirst = false
+        await new Promise((resolve) => setTimeout(resolve, 400))
+        await route.fulfill({ status: 404, body: '' })
+        return
+      }
+      if (!existsSync(SEEDED_MODEL))
+        throw new Error(`run \`pnpm seed:assets\`: ${SEEDED_MODEL} is missing`)
+      await route.fulfill({ body: readFileSync(SEEDED_MODEL), contentType: 'model/gltf-binary' })
+    })
+    await openWithGarment(page)
+    await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+
+    // While loading or after failing, the visitor gets clear status feedback and a retry button.
+    const errorStatus = page.locator('.live-garment__status--error')
+    await expect(errorStatus).toBeVisible({ timeout: 30000 })
+    const retry = errorStatus.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+
+    // Clicking Try again retries the load and transitions to the live 3D garment.
+    await retry.click()
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
+      timeout: 30000,
+    })
+    await expect(errorStatus).toHaveCount(0)
   })
 })
