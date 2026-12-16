@@ -261,7 +261,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     RU_BUYER_PAGE_LINKING,
     '3261d6a2bd21',
   ),
-  '/glossary': page(BUYER_PAGE_LINKING, '23666a9a3e5e', RU_BUYER_PAGE_LINKING, '94a32e760298'),
+  // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
+  // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
+  '/glossary': page(
+    '2026-12-15T06:04:00-08:00',
+    'db14aa971487',
+    RU_BUYER_PAGE_LINKING,
+    '94a32e760298',
+  ),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
