@@ -87,56 +87,11 @@ export type FamilyInquirySlug = keyof typeof FAMILY_INQUIRY_STARTERS
 
 const FAMILY_INQUIRY_PREFIX = '#inquiry-family-'
 
-/** Default contact form anchor target for sitewide primary contact CTAs. */
-export const CONTACT_INQUIRY_HREF = '/contact#inquiry'
-
-/**
- * Buyer landing page paths mapped to their allowlisted inquiry family slug.
- * Kept as a lightweight map here so client islands (e.g. MobileContactBar) do not pull the full
- * `familyPages.ts` prose into client bundles; `inquiryForm.test.ts` pins parity with `FAMILY_PAGES`.
- */
-export const BUYER_PAGE_FAMILY_SLUGS: Readonly<Record<string, FamilyInquirySlug>> = {
-  '/custom-teamwear-manufacturer': 'teamwear-uniforms',
-  '/custom-activewear-manufacturer': 'sportswear',
-  '/custom-outerwear-manufacturer': 'outerwear',
-  '/private-label-casual-wear-manufacturer': 'casual-wear',
-  '/custom-sports-accessories-manufacturer': 'sports-accessories',
-  '/custom-soccer-ball-manufacturer': 'sports-accessories',
-  '/custom-football-kit-manufacturer': 'teamwear-uniforms',
-}
-
-function normalizePathname(pathname: string | null | undefined): string {
-  if (!pathname) return '/'
-  return pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
-}
-
-/** Whether the current pathname is the contact page (English or Russian). */
-export function isContactPath(pathname: string | null | undefined): boolean {
-  const normalized = normalizePathname(pathname)
-  return normalized === '/contact' || normalized === '/ru/contact'
-}
-
-/**
- * Resolves the primary contact CTA target for the given page pathname.
- * Maps all seven buyer landing pages (English and `/ru/*` twins) to their allowlisted
- * `#inquiry-family-<slug>` hash, and returns `/contact#inquiry` everywhere else.
- * Always returns an unprefixed `/contact#...` path so `IntentLink` (`localHref`) prefixes `/ru`
- * on Russian routes while preserving the fragment.
- */
-export function contactInquiryHref(pathname: string | null | undefined): string {
-  const normalized = normalizePathname(pathname)
-  const basePath = normalized.startsWith('/ru/') ? normalized.slice(3) : normalized
-  const slug = Object.hasOwn(BUYER_PAGE_FAMILY_SLUGS, basePath)
-    ? BUYER_PAGE_FAMILY_SLUGS[basePath]
-    : undefined
-  return slug ? familyInquiryHref(slug) : CONTACT_INQUIRY_HREF
-}
-
 /** The contact form's address with an allowlisted family hash, e.g. `/contact#inquiry-family-outerwear`. */
 export function familyInquiryHref(slug: string): string {
   return Object.hasOwn(FAMILY_INQUIRY_STARTERS, slug)
     ? `/contact#inquiry-family-${slug}`
-    : CONTACT_INQUIRY_HREF
+    : '/contact#inquiry'
 }
 
 /** The allowlisted family slug named by `location.hash`, or null for anything else. */

@@ -128,7 +128,7 @@ export function HomeHero({
           </p>
         )}
         <div className="site-actions">
-          <Link className="btn btn--primary" href="/contact#inquiry">
+          <Link className="btn btn--primary" href="/contact">
             {ru ? t('ru', 'Start a conversation') : 'Start a conversation'}
           </Link>
           <Link className="btn btn--ghost" href="/products">

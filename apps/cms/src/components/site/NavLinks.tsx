@@ -44,12 +44,11 @@ export function NavContactLink() {
   const navLinks = isRussianPath(pathname) ? RU_NAV_LINKS : SITE_NAV_LINKS
   const contact = navLinks[navLinks.length - 1]
   if (!contact) return null
-  const contactPath = contact.href.split('#')[0]
   return (
     <Link
       className="nav-link notch__contact"
       href={contact.href}
-      aria-current={pathname === contactPath ? 'page' : undefined}
+      aria-current={pathname === contact.href ? 'page' : undefined}
     >
       {contact.label}
       <LinkPending />

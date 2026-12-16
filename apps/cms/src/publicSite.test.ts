@@ -852,7 +852,7 @@ describe('the notch', () => {
     // Since 2026-09-24 the list lives in packages/shared, so the viewer's bar cannot drift.
     const shared = code(join(CMS_ROOT, '..', '..'), 'packages', 'shared', 'src', 'siteBar.ts')
     expect(shared.match(/href: '\/products'/g) ?? []).toHaveLength(1)
-    expect(shared.match(/href: '\/contact#inquiry'/g) ?? []).toHaveLength(1)
+    expect(shared.match(/href: '\/contact'/g) ?? []).toHaveLength(1)
     const headerFiles =
       code(CMS_ROOT, 'src', 'components', 'site', 'SiteHeader.tsx') +
       code(CMS_ROOT, 'src', 'components', 'site', 'NavLinks.tsx')

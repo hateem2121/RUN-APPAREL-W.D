@@ -27,8 +27,7 @@ const RU_LINK_LABELS: Readonly<Record<string, string>> = {
 
 function ru(links: readonly { readonly href: string; readonly label: string }[]) {
   return links.map(({ href }) => {
-    const pathname = href.split('#')[0] ?? href
-    const label = RU_LINK_LABELS[pathname]
+    const label = RU_LINK_LABELS[href]
     if (!label) throw new Error(`islandWords.ts has no Russian label for ${href}`)
     return { href: `/ru${href}`, label }
   })
