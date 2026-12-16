@@ -69,63 +69,7 @@ const SITE_CHECK = '2026-10-26T16:22:42+05:00'
  * The guides index in five groups and the policies index's lists in one row (owner, 28 Nov 2026; audit).
  */
 const EMPTY_SPACE = '2026-11-28T19:33:57+05:00'
-/**
- * The access-and-polish fixes of the audit (28 Nov 2026): Community points to the benefits on
- * Careers instead of repeating them (owner's choice), and each "More" link on the FAQ hub carries its
- * question for a screen reader. The FAQ topic pages share the hub's component file, so they move too.
- */
-const ACCESS_POLISH = '2026-11-28T21:31:40+05:00'
-/**
- * WCAG 2.2 SC 3.1.2 (Language of Parts, Technique H58): shared language tagging helper applied to
- * English CMS specs, news links, case study facts, and fallback descriptions on Russian routes
- * (2026-12-13). Replaces CASE_LIVE_3D (2026-12-11T14:47:04+05:00) and FILM_WATCH
- * (2026-12-12T15:48:00+05:00), whose last uses moved here.
- */
-const LANG_TAGGING = '2026-12-13T19:48:00-08:00'
 
-/**
- * Hub JSON-LD and video still metadata override (2026-12-14), merged with `LANG_TAGGING` and
- * `TOP_GUIDES_SNIPPETS` (2026-12-14T08:40:37+05:00): BreadcrumbList on /products, /contact and
- * /guides, CollectionPage + ItemList on /guides, and dedicated studio still metadata on all four
- * `/videos/<ball>-360` routes. Measured `Asia/Karachi` time from `date`. Replaced
- * `GUIDE_HEADLINES_AND_JSONLD` (2026-12-12T15:57:21+05:00) and `TOP_GUIDES_SNIPPETS`, whose last
- * use was `/guides`.
- */
-const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
-
-/**
- * Non-activewear buyer pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
- * (2026-12-15): updated EN/RU titles, headings, shared shipping/import-duty FAQs, and accessories
- * FAQs across buyer pages (and `/journal` which references buyer pages). Measured `Asia/Karachi`
- * time from `date`. Replaced `BUYER_PAGE_LINKING_MERGED` (2026-12-14T18:05:44+05:00) and
- * `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00).
- */
-const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
-
-/**
- * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
- * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
- * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
- */
-const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
-
-/**
- * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
- * /faq/* topics, /glossary, and FamilyLanding.tsx's "Other ranges" bar, plus Buyer Library guides
- * on the 5 family buyer pages. Measured `Asia/Karachi` time from `date`. Replaced the last uses of
- * `PARSER_FINGERPRINT` (2026-12-10T15:30:20+05:00), `MINIMUM_SITEWIDE`
- * (2026-12-12T10:21:11+05:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00), and
- * `MOBILE_CONTACT_ROUTING` (2026-12-13T01:20:00+05:00).
- */
-const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
-
-/**
- * Server-rendered links for the four soccer-ball 360° film watch pages (2026-12-15): hub and
- * sibling links on `/videos/*`, watch-page links on `/custom-soccer-ball-manufacturer` (EN & RU,
- * touching `FamilyLanding.tsx` so EN buyer-page hashes move too). Measured `Asia/Karachi` time
- * from `date`. Replaced `NON_ACTIVEWEAR_SEO_FAQS_MERGED` (2026-12-15T13:05:54+05:00).
- */
-const BALL_WATCH_LINKS = '2026-12-15T19:01:47+05:00'
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
  * carries the exact commit time its Russian copy last changed).
@@ -143,16 +87,17 @@ const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 /** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
 const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
-  // 15 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
+  // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
+  // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
   // SR hint, #769) with mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
   // certification popovers (#780, 2026-12-14T22:14:39+05:00 / RU 2026-12-14T23:05:18+05:00), home
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   '/': page(
-    '2026-12-15T11:35:48+05:00',
-    '6134f8b2f77f',
-    '2026-12-14T23:05:18+05:00',
-    '5664ea350ffc',
+    '2026-12-16T10:27:16+05:00',
+    'fa737cda86e6',
+    '2026-12-15T18:54:19+05:00',
+    '58eb952e23ba',
   ),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
@@ -161,10 +106,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-15T10:35:35+05:00',
-    'a1d9cf1dc927',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '4bd0d014940a',
+    '2026-12-16T10:27:16+05:00',
+    '8c235fe0c336',
+    '2026-12-16T10:27:17+05:00',
+    'e687846c09f7',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
@@ -174,10 +119,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    BALL_WATCH_LINKS,
-    '45cc738fd9e7',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    'ccaabadb2e29',
+    '2026-12-16T10:27:16+05:00',
+    '5d2dea8b985c',
+    '2026-12-16T10:27:17+05:00',
+    '45371d380269',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
@@ -185,95 +130,106 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    BALL_WATCH_LINKS,
-    'a86abbdb3c1f',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '690c583de620',
+    '2026-12-16T10:27:16+05:00',
+    '4ce43eeeab00',
+    '2026-12-16T10:27:17+05:00',
+    'a04c9139f1b2',
   ),
   '/custom-outerwear-manufacturer': page(
-    BALL_WATCH_LINKS,
-    '59a8a62311cc',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '24450e39217e',
+    '2026-12-16T10:27:16+05:00',
+    '9b7ed9c42c4b',
+    '2026-12-16T10:27:17+05:00',
+    'a4dda0b00477',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    BALL_WATCH_LINKS,
-    '33aaf5db97c8',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '57544659f50e',
+    '2026-12-16T10:27:16+05:00',
+    '62a07c2ce5b4',
+    '2026-12-16T10:27:17+05:00',
+    '02ee9251a4d1',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    BALL_WATCH_LINKS,
-    '44b31c88f847',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '6a03a01f7663',
+    '2026-12-16T10:27:16+05:00',
+    '0c54c8873c99',
+    '2026-12-16T10:27:17+05:00',
+    '54b307c124bb',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    BALL_WATCH_LINKS,
-    'a7b4d9598b9c',
-    BALL_WATCH_LINKS,
-    '2580eb3e5bdc',
+    '2026-12-16T10:27:16+05:00',
+    '89d0a93cd79d',
+    '2026-12-16T10:27:17+05:00',
+    '892ad47d1ecb',
   ),
   '/custom-football-kit-manufacturer': page(
-    BALL_WATCH_LINKS,
-    'e67130c4b8e9',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '9c59894d60af',
+    '2026-12-16T10:27:16+05:00',
+    'dfce678f8ef9',
+    '2026-12-16T10:27:17+05:00',
+    '87a1b4381dc7',
   ),
-  // 2026-12-15: updated /guides/tech-pack-template title and description to name Excel on /guides
-  // cards (EN & RU, TEMPLATE_PREVIEWS). Before: HUB_JSONLD_AND_VIDEO_STILLS
-  // (2026-12-14T16:52:48+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00),
-  // GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES
-  // (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(TEMPLATE_PREVIEWS, 'e7d881583d46', TEMPLATE_PREVIEWS, 'ebb7e36adba1'),
+  // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
+  // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
+  // (2026-12-15T11:29:43+05:00), HUB_JSONLD_AND_VIDEO_STILLS (2026-12-14T16:52:48+05:00),
+  // TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00), GUIDE_HEADLINES_AND_JSONLD
+  // (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE
+  // (2026-12-12T10:21:11+05:00).
+  '/guides': page(
+    '2026-12-16T10:27:16+05:00',
+    '3b8c5cd5d6db',
+    '2026-12-16T10:27:17+05:00',
+    '259655f05dcf',
+  ),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
-  '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
+  '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page(LANG_TAGGING, 'defc8ebd922c', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page(BUYER_PAGE_LINKING, '3219f77c3d18', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/press': page('2026-12-16T10:27:16+05:00', 'cb7aa6218da3', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
+  '/faq': page('2026-12-16T10:27:16+05:00', 'ba869aac0ffc', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    BUYER_PAGE_LINKING,
-    '83c526f54df2',
-    RU_BUYER_PAGE_LINKING,
-    '6729291a14f2',
+    '2026-12-16T10:27:16+05:00',
+    'b963a701600b',
+    '2026-12-16T10:27:17+05:00',
+    '57bc0bd02f65',
   ),
   '/faq/quality-and-certifications': page(
-    BUYER_PAGE_LINKING,
-    '6a40b5e7b78e',
-    RU_BUYER_PAGE_LINKING,
-    '6e0484614bdd',
+    '2026-12-16T10:27:16+05:00',
+    '97d3644c1dba',
+    '2026-12-16T10:27:17+05:00',
+    'a45a2798aa64',
   ),
   '/faq/shipping-and-importing': page(
-    BUYER_PAGE_LINKING,
-    '36f02e7c44c4',
-    RU_BUYER_PAGE_LINKING,
-    'fa86bf3c7e42',
+    '2026-12-16T10:27:16+05:00',
+    'a12c75397e39',
+    '2026-12-16T10:27:17+05:00',
+    '42a16dc5570e',
   ),
   '/faq/fabrics-and-printing': page(
-    BUYER_PAGE_LINKING,
-    '180e2b53bdce',
-    RU_BUYER_PAGE_LINKING,
-    'bd9a15044ee9',
+    '2026-12-16T10:27:16+05:00',
+    '1a862883f4f5',
+    '2026-12-16T10:27:17+05:00',
+    'bed963ebcd69',
   ),
   '/faq/working-with-us': page(
-    BUYER_PAGE_LINKING,
-    '0cd5e1cfdf9e',
-    RU_BUYER_PAGE_LINKING,
-    '3261d6a2bd21',
+    '2026-12-16T10:27:16+05:00',
+    'e523ffa98779',
+    '2026-12-16T10:27:17+05:00',
+    '4e901a3da13a',
   ),
   // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
   // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
   '/glossary': page(
-    '2026-12-15T06:04:00-08:00',
-    'db14aa971487',
+    '2026-12-16T10:27:16+05:00',
+    '3d32a371b5f0',
     RU_BUYER_PAGE_LINKING,
     '94a32e760298',
   ),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
-  '/journal': page('2026-12-15T15:36:09+05:00', '111637677136', RU_LAUNCH, 'fda027631a9d'),
-  '/case-studies': page(LANG_TAGGING, '60669c892a7f', RU_AUDIT_POLISH, '16b43bb03058'),
+  '/journal': page('2026-12-16T10:27:16+05:00', '2cfd157abe2d', RU_LAUNCH, 'fda027631a9d'),
+  '/case-studies': page(
+    '2026-12-16T10:27:16+05:00',
+    'a913a171b7dd',
+    RU_AUDIT_POLISH,
+    '16b43bb03058',
+  ),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
   // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,
@@ -295,10 +251,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // polite removal status announcements (`fileRemovedStatus` / `fileRemovedStatusRu`), and
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-15T18:44:27+05:00',
-    'a6645718275e',
-    '2026-12-15T18:44:27+05:00',
-    'f19bd4737241',
+    '2026-12-16T10:27:16+05:00',
+    '10aca73d489f',
+    '2026-12-16T10:27:17+05:00',
+    '6f9cd803bb81',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
@@ -313,10 +269,30 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(BALL_WATCH_LINKS, 'f8e955cdd5b9', BALL_WATCH_LINKS, '279d69618e51'),
-  '/videos/maxfly-360': page(BALL_WATCH_LINKS, '4c261bc21ca8', BALL_WATCH_LINKS, 'd99530f207ca'),
-  '/videos/kura-360': page(BALL_WATCH_LINKS, 'a2b18acd8052', BALL_WATCH_LINKS, 'a21ecf7cb108'),
-  '/videos/orbx-360': page(BALL_WATCH_LINKS, 'f0acc8dd8295', BALL_WATCH_LINKS, 'b3d86e7c1ea6'),
+  '/videos/kaizen-360': page(
+    '2026-12-16T10:27:16+05:00',
+    '9cdb8b7001ce',
+    '2026-12-16T10:27:17+05:00',
+    '3f01b9d26520',
+  ),
+  '/videos/maxfly-360': page(
+    '2026-12-16T10:27:16+05:00',
+    '57ec98216c46',
+    '2026-12-16T10:27:17+05:00',
+    '0ce0fbe4c5a9',
+  ),
+  '/videos/kura-360': page(
+    '2026-12-16T10:27:16+05:00',
+    '8b0016b82fcb',
+    '2026-12-16T10:27:17+05:00',
+    '61a0481dab26',
+  ),
+  '/videos/orbx-360': page(
+    '2026-12-16T10:27:16+05:00',
+    'aeef1de86a02',
+    '2026-12-16T10:27:17+05:00',
+    '74dd60af09c1',
+  ),
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
   // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00).

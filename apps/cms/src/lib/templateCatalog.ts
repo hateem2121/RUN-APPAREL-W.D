@@ -14,6 +14,14 @@ export type TemplateId = 'tech-pack' | 'size-chart' | 'costing-sheet' | 'factory
 export type TemplateEntry = {
   /** The template's name in a sentence, for the team's email ("The costing sheet was downloaded."). */
   readonly name: string
+  /** Display heading on the guides index shelf and cross-guide callouts (English). */
+  readonly title: string
+  /** Display heading on the guides index shelf and cross-guide callouts (Russian). */
+  readonly titleRu: string
+  /** Concise 1-line summary for the guides index shelf and cross-guide callouts (English). */
+  readonly summary: string
+  /** Concise 1-line summary for the guides index shelf and cross-guide callouts (Russian). */
+  readonly summaryRu: string
   /** The file the buyer saves. */
   readonly fileName: string
   /** The guide whose form offers it; its download route is this path plus `/download`. */
@@ -31,6 +39,10 @@ export type TemplateEntry = {
 export const TEMPLATE_CATALOG: Readonly<Record<TemplateId, TemplateEntry>> = {
   'tech-pack': {
     name: 'tech pack template',
+    title: 'Tech pack template',
+    titleRu: 'Шаблон техпакета',
+    summary: '12-sheet Excel workbook for measurements, BOM, and construction.',
+    summaryRu: 'Таблица Excel из 12 листов: мерки, спецификация и технология.',
     fileName: 'RUN-APPAREL-tech-pack-template.xlsx',
     page: '/guides/tech-pack-template',
     guide: 'tech pack guide',
@@ -42,6 +54,10 @@ export const TEMPLATE_CATALOG: Readonly<Record<TemplateId, TemplateEntry>> = {
   },
   'size-chart': {
     name: 'size chart and grading template',
+    title: 'Size chart and grading template',
+    titleRu: 'Шаблон размерной сетки и градации',
+    summary: '5-sheet workbook for body sizes and grading steps.',
+    summaryRu: 'Таблица из 5 листов: размеры тела и шаги градации.',
     fileName: 'RUN-APPAREL-size-chart-template.xlsx',
     page: '/guides/sportswear-pattern-making',
     guide: 'pattern making guide',
@@ -53,6 +69,10 @@ export const TEMPLATE_CATALOG: Readonly<Record<TemplateId, TemplateEntry>> = {
   },
   'costing-sheet': {
     name: 'costing sheet',
+    title: 'Costing sheet',
+    titleRu: 'Лист расчёта стоимости',
+    summary: '5-sheet landed cost and quantity comparison workbook.',
+    summaryRu: 'Таблица из 5 листов: расчёт полной стоимости и тиражей.',
     fileName: 'RUN-APPAREL-costing-sheet.xlsx',
     page: '/guides/cost-to-start-an-activewear-brand',
     guide: 'cost guide',
@@ -64,6 +84,10 @@ export const TEMPLATE_CATALOG: Readonly<Record<TemplateId, TemplateEntry>> = {
   },
   'factory-checklist': {
     name: 'factory checklist',
+    title: 'Factory checklist',
+    titleRu: 'Чек-лист проверки фабрики',
+    summary: '4-sheet manufacturer vetting checklist.',
+    summaryRu: 'Чек-лист из 4 листов для проверки производителя.',
     fileName: 'RUN-APPAREL-factory-checklist.xlsx',
     page: '/guides/how-to-vet-a-clothing-manufacturer',
     guide: 'factory vetting guide',
@@ -80,3 +104,31 @@ export const TEMPLATE_IDS = Object.keys(TEMPLATE_CATALOG) as TemplateId[]
 
 /** Where a template's form posts. */
 export const templateDownloadAction = (id: TemplateId) => `${TEMPLATE_CATALOG[id].page}/download`
+
+/**
+ * Deterministic topic-to-template mapping for the five `GUIDE_TOPICS` groups (`guideTopics.ts`).
+ * Keeps `templateCatalog.ts` free of `guides.ts` imports so client bundles (`TemplateDownload.tsx`)
+ * never pull the 30 guides' prose into page scripts.
+ */
+export const TOPIC_TEMPLATE_MAP: Readonly<Record<string, TemplateId>> = {
+  'Planning an order': 'costing-sheet',
+  'Fabrics and fibres': 'tech-pack',
+  'How garments are made': 'size-chart',
+  'Printing, labels and trims': 'tech-pack',
+  'Quality, rules and shipping': 'factory-checklist',
+}
+
+/**
+ * Recommended free template for any buyer guide path: a template guide maps to its own template,
+ * and every other guide maps deterministically from its topic in `GUIDE_TOPICS`.
+ */
+export function recommendedTemplateForGuide(
+  path: string,
+  topics: readonly { name: string; paths: readonly string[] }[],
+): TemplateId {
+  for (const id of TEMPLATE_IDS) {
+    if (TEMPLATE_CATALOG[id].page === path) return id
+  }
+  const topic = topics.find((entry) => entry.paths.includes(path))
+  return (topic ? TOPIC_TEMPLATE_MAP[topic.name] : undefined) ?? 'tech-pack'
+}

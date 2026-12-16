@@ -26,6 +26,12 @@ export const UI_RU: Readonly<Record<string, string>> = {
   // A guide (GuidePage.tsx)
   '[ Buyer guide ]': '[ Руководство для заказчика ]',
   '[ Buyer guides ]': '[ Руководства для заказчиков ]',
+  '[ Free template ]': '[ Бесплатный шаблон ]',
+  'Free templates': 'Бесплатные шаблоны',
+  'All four Excel workbooks are free on request. Use them to prepare factory specs before sampling.':
+    'Все четыре таблицы Excel бесплатны по запросу — они помогут подготовить спецификацию для фабрики до пошива образцов.',
+  'Jump to form': 'Перейти к форме',
+  'Request the free template': 'Запросить бесплатный шаблон',
   'Read this guide': 'Читать руководство',
   Sources: 'Источники',
   Read: 'Прочитано',

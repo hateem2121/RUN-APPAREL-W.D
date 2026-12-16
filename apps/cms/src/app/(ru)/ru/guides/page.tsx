@@ -1,10 +1,12 @@
 // The Russian twin of app/(frontend)/guides/page.tsx (Russian section, 2026-11-15): the same page,
 // every guide in the English order, each the Russian guide at the same path (lib/i18n/ruNames.ts).
 import type { Metadata } from 'next'
+import { SiteClosing } from '../../../../components/site/ArticleParts'
 import { GuideCard } from '../../../../components/site/GuideCard'
-import { GuideLinks } from '../../../../components/site/GuidePage'
+import { GuideLinks, guideTemplateId } from '../../../../components/site/GuidePage'
 import { HeadlineFonts } from '../../../../components/site/HeadlineFonts'
 import { JsonLd } from '../../../../components/site/JsonLd'
+import { TemplateShelf } from '../../../../components/site/TemplateShelf'
 import { guidesByTopic, topicId } from '../../../../lib/guideTopics'
 import { GUIDES_INDEX_RU, guideAtRu } from '../../../../lib/i18n/ruNames'
 import { t } from '../../../../lib/i18n/ui'
@@ -46,6 +48,8 @@ export default function RussianGuidesPage() {
         </div>
       </section>
 
+      <TemplateShelf locale="ru" />
+
       <section className="site-section" data-site-reveal>
         <div className="site-container guide-topics">
           {/* The English index's five groups (lib/guideTopics.ts), named in Russian. */}
@@ -61,6 +65,7 @@ export default function RussianGuidesPage() {
                     guide={guideAtRu(guide.path)}
                     locale="ru"
                     level="h3"
+                    hasTemplate={Boolean(guideTemplateId(guide))}
                   />
                 ))}
               </ul>
@@ -71,6 +76,7 @@ export default function RussianGuidesPage() {
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
+          <SiteClosing locale="ru" requestSample />
           <GuideLinks current={GUIDES_INDEX_RU.path} guides={false} locale="ru" />
         </div>
       </section>
