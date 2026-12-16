@@ -299,12 +299,13 @@ test('in landscape the whole picture fits on screen', async ({ page }) => {
 })
 
 /**
- * On narrow phones (320px, 375px), the camera views pill and HD IMAGE button share Row 1,
- * while the inline inspection pill (- / + / Reset / Move) wraps cleanly onto Row 2 without
- * overflowing the plinth or wrapping any button label.
+ * The row must stay ONE row on the narrowest phone. The stage band's height budget
+ * has been wrong three times by reasoning (.claude/rules/viewer-layout.md), and a
+ * wrapped row costs a whole button height of garment — so it is measured here, on
+ * every engine, not argued.
  */
 for (const width of [320, 375] as const) {
-  test(`the control rows fit cleanly within the plinth at ${width}px`, async ({ page }) => {
+  test(`the control row stays one row at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 })
     await openReady(page, 'wine')
     await expect(hdButton(page)).toBeVisible()
@@ -314,13 +315,12 @@ for (const width of [320, 375] as const) {
       const plinth = (
         document.querySelector('.stage__plinth') as HTMLElement
       ).getBoundingClientRect()
-      const views = row.querySelector('.stage__views')?.getBoundingClientRect()
-      const hd = row.querySelector('.hd-image-btn')?.getBoundingClientRect()
       const box = [...row.children].map((c) => c.getBoundingClientRect())
       return {
-        row1Tops: [views, hd].filter(Boolean).map((b) => Math.round(b!.top)),
-        row1Bottoms: [views, hd].filter(Boolean).map((b) => Math.round(b!.bottom)),
+        // Pill edges, not button edges: the camera buttons sit 1px inside their pill's
+        // border, the HD button IS its pill.
         tops: [...new Set(box.map((b) => Math.round(b.top)))],
+        bottoms: [...new Set(box.map((b) => Math.round(b.bottom)))],
         // The PILLS against the plinth, not the row against the page: the row was
         // once 318px in a 301px plinth and still "fit the page" by the gutter.
         left: Math.min(...box.map((b) => b.left)) - plinth.left,
@@ -329,15 +329,8 @@ for (const width of [320, 375] as const) {
         labelsWrap: buttons.some((b) => b.height > 60),
       }
     })
-    expect(
-      [...new Set(measured.row1Tops)],
-      'views and HD button sit on different rows',
-    ).toHaveLength(1)
-    expect(
-      [...new Set(measured.row1Bottoms)],
-      'views and HD button are not the same height',
-    ).toHaveLength(1)
-    expect(measured.tops.length, 'controls wrapped beyond 2 rows').toBeLessThanOrEqual(2)
+    expect(measured.tops, 'the buttons sit on more than one row').toHaveLength(1)
+    expect(measured.bottoms, 'the two pills are not the same height').toHaveLength(1)
     expect(measured.labelsWrap, 'a label wrapped inside its button').toBe(false)
     expect(measured.left, 'a pill hangs out of the plinth on the left').toBeGreaterThanOrEqual(0)
     expect(measured.right, 'a pill hangs out of the plinth on the right').toBeGreaterThanOrEqual(0)

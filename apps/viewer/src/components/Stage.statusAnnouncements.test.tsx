@@ -553,68 +553,6 @@ describe('Stage camera action and primary status live regions', () => {
     root = createRoot(host)
   })
 
-  it('sets aria-disabled and announces polar and pan limits in data-stage-action-live', async () => {
-    const w = words()
-    const mv = (await mountAndLoadStage(WINE)) as FakeModelViewer & {
-      getCameraOrbit?: () => { theta: number; phi: number; radius: number }
-      getCameraTarget?: () => { x: number; y: number; z: number }
-    }
-
-    let orbit = { theta: 0, phi: (25 * Math.PI) / 180, radius: 2 }
-    let target = { x: 0.72, y: 0.8, z: 0 }
-    mv.getCameraOrbit = () => orbit
-    mv.getCameraTarget = () => target
-    Object.defineProperty(mv, 'cameraOrbit', {
-      configurable: true,
-      get: () => `${orbit.theta}rad ${orbit.phi}rad ${orbit.radius}m`,
-      set: (value: string) => {
-        const parts = value.split(/\s+/)
-        orbit = {
-          theta: Number.parseFloat(parts[0] ?? '0'),
-          phi: Number.parseFloat(parts[1] ?? '0'),
-          radius: Number.parseFloat(parts[2] ?? '2'),
-        }
-      },
-    })
-    Object.defineProperty(mv, 'cameraTarget', {
-      configurable: true,
-      get: () => `${target.x}m ${target.y}m ${target.z}m`,
-      set: (value: string) => {
-        const parts = value.split(/\s+/)
-        target = {
-          x: Number.parseFloat(parts[0] ?? '0'),
-          y: Number.parseFloat(parts[1] ?? '0'),
-          z: Number.parseFloat(parts[2] ?? '0'),
-        }
-      },
-    })
-
-    const actionLive = getActionStatusLive(host)
-
-    // Open Move tray
-    await act(async () => {
-      getButton(host, w.move).click()
-    })
-
-    // Step rotate up into the 20deg polar ceiling: clamps phi, sets aria-disabled, announces limit.
-    const rotateUp = getButton(host, w.rotateUp)
-    await act(async () => {
-      rotateUp.click()
-      flushRafFrames()
-    })
-    expect(rotateUp.getAttribute('aria-disabled')).toBe('true')
-    expect(actionLive.textContent).toBe(w.announceRotateTopLimit)
-
-    // Step pan right into the 0.75m pan ceiling: clamps x, sets aria-disabled, announces limit.
-    const panRight = getButton(host, w.panRight)
-    await act(async () => {
-      panRight.click()
-      flushRafFrames()
-    })
-    expect(panRight.getAttribute('aria-disabled')).toBe('true')
-    expect(actionLive.textContent).toBe(w.announcePanLimit)
-  })
-
   it('acknowledges taps on .stage__canvas while !modelLoaded without making model-viewer interactive', async () => {
     const w = words()
     await act(async () => {

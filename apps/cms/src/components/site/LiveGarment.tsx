@@ -2,7 +2,6 @@
 
 import {
   copyModelFrame,
-  createPressHoldController,
   DEFAULT_MAX_FOV_DEG,
   DEFAULT_ORBIT_STEP_DEG,
   fieldOfViewBounds,
@@ -178,15 +177,10 @@ function loadLibrary(): Promise<void> {
     global.ModelViewerElement = global.ModelViewerElement ?? {}
     global.ModelViewerElement.dracoDecoderLocation = LIVE_RENDER.dracoDecoderUrl
     global.ModelViewerElement.ktx2TranscoderLocation = LIVE_RENDER.ktx2TranscoderUrl
-    libraryLoading = import('@google/model-viewer')
-      .then(({ ModelViewerElement }) => {
-        const element = ModelViewerElement as unknown as { meshoptDecoderLocation?: string }
-        element.meshoptDecoderLocation = LIVE_RENDER.meshoptDecoderUrl
-      })
-      .catch((error: unknown) => {
-        libraryLoading = null
-        throw error
-      })
+    libraryLoading = import('@google/model-viewer').then(({ ModelViewerElement }) => {
+      const element = ModelViewerElement as unknown as { meshoptDecoderLocation?: string }
+      element.meshoptDecoderLocation = LIVE_RENDER.meshoptDecoderUrl
+    })
   }
   return libraryLoading
 }
@@ -219,9 +213,6 @@ export function LiveGarment({
   // Zoom is on only after a click on the garment (owner, 2026-10-17); see the header.
   const [zoom, setZoom] = useState(false)
   const [zoomBounds, setZoomBounds] = useState<ZoomBounds>({ canZoomIn: true, canZoomOut: false })
-  const zoomBoundsRef = useRef(zoomBounds)
-  zoomBoundsRef.current = zoomBounds
-  const pressHoldRef = useRef(createPressHoldController({ stopPropagation: true }))
   const [zoomAnnouncement, setZoomAnnouncement] = useState('')
   const prevZoom = useRef(false)
   const layer = useRef<HTMLDivElement>(null)
@@ -603,23 +594,6 @@ export function LiveGarment({
     [syncZoomBounds],
   )
 
-  useEffect(() => {
-    if (phase !== 'shown') pressHoldRef.current.cancel()
-  }, [phase])
-
-  useEffect(() => () => pressHoldRef.current.cancel(), [])
-
-  const turnLeftHandlers = pressHoldRef.current.bind(() => stepTurn(-1))
-  const turnRightHandlers = pressHoldRef.current.bind(() => stepTurn(1))
-  const zoomOutHandlers = pressHoldRef.current.bind(
-    () => stepZoom('out'),
-    () => zoomBoundsRef.current.canZoomOut,
-  )
-  const zoomInHandlers = pressHoldRef.current.bind(
-    () => stepZoom('in'),
-    () => zoomBoundsRef.current.canZoomIn,
-  )
-
   const live = phase === 'loading' || phase === 'shown'
   return (
     <div
@@ -715,7 +689,10 @@ export function LiveGarment({
             type="button"
             className="viewer-ctrl-btn"
             aria-label={ru ? RU_PROOF_WORDS.turnLeft : 'Turn garment left'}
-            {...turnLeftHandlers}
+            onClick={(event) => {
+              event.stopPropagation()
+              stepTurn(-1)
+            }}
           >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               <path
@@ -732,7 +709,10 @@ export function LiveGarment({
             type="button"
             className="viewer-ctrl-btn"
             aria-label={ru ? RU_PROOF_WORDS.turnRight : 'Turn garment right'}
-            {...turnRightHandlers}
+            onClick={(event) => {
+              event.stopPropagation()
+              stepTurn(1)
+            }}
           >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               <path
@@ -771,7 +751,10 @@ export function LiveGarment({
             className="viewer-ctrl-btn"
             aria-label={ru ? RU_PROOF_WORDS.zoomOut : 'Zoom out'}
             aria-disabled={!zoomBounds.canZoomOut || undefined}
-            {...zoomOutHandlers}
+            onClick={(event) => {
+              event.stopPropagation()
+              if (zoomBounds.canZoomOut) stepZoom('out')
+            }}
           >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               <path
@@ -788,7 +771,10 @@ export function LiveGarment({
             className="viewer-ctrl-btn"
             aria-label={ru ? RU_PROOF_WORDS.zoomIn : 'Zoom in'}
             aria-disabled={!zoomBounds.canZoomIn || undefined}
-            {...zoomInHandlers}
+            onClick={(event) => {
+              event.stopPropagation()
+              if (zoomBounds.canZoomIn) stepZoom('in')
+            }}
           >
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
               <path
@@ -809,24 +795,6 @@ export function LiveGarment({
         <button type="button" className="btn btn--ghost live-garment__offer" onClick={start}>
           {ru ? RU_PROOF_WORDS.turnIn3d : 'Turn it in 3D'}
         </button>
-      ) : null}
-      {phase === 'preparing' || phase === 'loading' ? (
-        <div className="live-garment__status" role="status" aria-live="polite" aria-busy="true">
-          <span className="live-garment__spinner" aria-hidden="true" />
-          <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
-        </div>
-      ) : null}
-      {phase === 'failed' ? (
-        <div
-          className="live-garment__status live-garment__status--error"
-          role="status"
-          aria-live="polite"
-        >
-          <span>{ru ? RU_PROOF_WORDS.loadFailed : '3D view could not load.'}</span>
-          <button type="button" className="btn btn--ghost live-garment__retry" onClick={start}>
-            {ru ? RU_PROOF_WORDS.tryAgain : 'Try again'}
-          </button>
-        </div>
       ) : null}
     </div>
   )

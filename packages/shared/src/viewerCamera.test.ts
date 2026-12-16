@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cameraTargetBounds,
   DEFAULT_MAX_FOV_DEG,
   fieldOfViewBounds,
   formatCameraOrbit,
@@ -8,9 +7,7 @@ import {
   MAX_ORBIT_PHI_DEG,
   MIN_FOV_DEG,
   MIN_ORBIT_PHI_DEG,
-  orbitPolarBounds,
   parseAngleDeg,
-  parseCameraOrbit,
   parseCameraTarget,
   parseFieldOfViewDeg,
   stepCameraOrbit,
@@ -28,17 +25,7 @@ describe('viewerCamera parsing and formatting', () => {
     expect(parseAngleDeg('not-a-number', 30)).toBe(30)
   })
 
-  it('parses camera-orbit and field-of-view strings', () => {
-    expect(parseCameraOrbit('0deg 75deg 105%')).toEqual({
-      thetaDeg: 0,
-      phiDeg: 75,
-      radius: '105%',
-    })
-    expect(parseCameraOrbit('180deg auto auto')).toEqual({
-      thetaDeg: 180,
-      phiDeg: 75,
-      radius: 'auto',
-    })
+  it('parses field-of-view strings', () => {
     expect(parseFieldOfViewDeg('28deg')).toBe(28)
     expect(parseFieldOfViewDeg('auto', 35)).toBe(35)
     expect(parseFieldOfViewDeg(undefined)).toBe(DEFAULT_MAX_FOV_DEG)
@@ -171,66 +158,5 @@ describe('stepCameraTarget', () => {
       maxOffsetMeters: 0.5,
     })
     expect(clamped.target.x).toBe(0.5)
-    expect(clamped.clamped).toBe(true)
-    expect(clamped.clampedX).toBe(true)
-    expect(clamped.clampedY).toBe(false)
-    expect(clamped.clampedZ).toBe(false)
-
-    const unclamped = stepCameraTarget(baseTarget, 'up', {
-      thetaRad: 0,
-      fovDeg: 20,
-      radiusMeters: 2,
-      baseTarget,
-      maxOffsetMeters: 0.75,
-    })
-    expect(unclamped.clamped).toBe(false)
-    expect(unclamped.clampedY).toBe(false)
-  })
-})
-
-describe('orbitPolarBounds and cameraTargetBounds', () => {
-  it('reports polar rotation limits at 20deg and 160deg including 4-digit radian rounding', () => {
-    expect(orbitPolarBounds((75 * Math.PI) / 180)).toEqual({
-      canRotateUp: true,
-      canRotateDown: true,
-    })
-    // 0.3491 rad is round(20deg, 4)
-    expect(orbitPolarBounds(0.3491)).toEqual({
-      canRotateUp: false,
-      canRotateDown: true,
-    })
-    // 2.7925 rad is round(160deg, 4)
-    expect(orbitPolarBounds(2.7925)).toEqual({
-      canRotateUp: true,
-      canRotateDown: false,
-    })
-  })
-
-  it('reports pan limits along camera right/left and world up/down axes', () => {
-    const baseTarget = { x: 0, y: 0.8, z: 0 }
-    expect(cameraTargetBounds(baseTarget, { thetaRad: 0, baseTarget })).toEqual({
-      canPanLeft: true,
-      canPanRight: true,
-      canPanUp: true,
-      canPanDown: true,
-    })
-
-    // At +maxOffset on X and Y while facing front (theta = 0): right and up are blocked.
-    expect(cameraTargetBounds({ x: 0.75, y: 1.55, z: 0 }, { thetaRad: 0, baseTarget })).toEqual({
-      canPanLeft: true,
-      canPanRight: false,
-      canPanUp: false,
-      canPanDown: true,
-    })
-
-    // At theta = pi/2 (side view), screen-right is -Z so z = -0.75 blocks right.
-    expect(
-      cameraTargetBounds({ x: 0, y: 0.8, z: -0.75 }, { thetaRad: Math.PI / 2, baseTarget }),
-    ).toEqual({
-      canPanLeft: true,
-      canPanRight: false,
-      canPanUp: true,
-      canPanDown: true,
-    })
   })
 })

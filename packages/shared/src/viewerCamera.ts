@@ -35,10 +35,6 @@ export interface Vector3D {
 const DEG_TO_RAD = Math.PI / 180
 const RAD_TO_DEG = 180 / Math.PI
 const EPSILON = 1e-3
-/** Polar rounding tolerance in degrees (larger than 4-digit radian rounding of ~0.0057deg). */
-const PHI_EPSILON_DEG = 0.05
-/** Pan boundary tolerance in metres (larger than 4-digit metre rounding of 0.0001m). */
-const PAN_EPSILON_M = 1e-3
 
 function clamp(value: number, min: number, max: number): number {
   if (min > max) return min
@@ -79,22 +75,6 @@ export function parseFieldOfViewDeg(
   fallbackDeg = DEFAULT_MAX_FOV_DEG,
 ): number {
   return parseAngleDeg(fov, fallbackDeg)
-}
-
-/**
- * Parse a `<model-viewer>` `camera-orbit` string (`"<theta> <phi> <radius>"`).
- */
-export function parseCameraOrbit(orbit: string): {
-  thetaDeg: number
-  phiDeg: number
-  radius: string
-} {
-  const parts = orbit.trim().split(/\s+/)
-  return {
-    thetaDeg: parseAngleDeg(parts[0], 0),
-    phiDeg: parseAngleDeg(parts[1], 75),
-    radius: parts[2] || 'auto',
-  }
 }
 
 /**
@@ -196,63 +176,6 @@ export function fieldOfViewBounds(
   }
 }
 
-/** Whether polar orbit angle `phiRad` can still rotate up (`minPhiDeg`) or down (`maxPhiDeg`). */
-export function orbitPolarBounds(
-  phiRad: number,
-  bounds?: { minPhiDeg?: number; maxPhiDeg?: number },
-): { canRotateUp: boolean; canRotateDown: boolean } {
-  const minPhiDeg = bounds?.minPhiDeg ?? MIN_ORBIT_PHI_DEG
-  const maxPhiDeg = Math.max(minPhiDeg, bounds?.maxPhiDeg ?? MAX_ORBIT_PHI_DEG)
-  const phiDeg = Number.isFinite(phiRad) ? phiRad * RAD_TO_DEG : (minPhiDeg + maxPhiDeg) / 2
-  return {
-    canRotateUp: phiDeg > minPhiDeg + PHI_EPSILON_DEG,
-    canRotateDown: phiDeg < maxPhiDeg - PHI_EPSILON_DEG,
-  }
-}
-
-/** Whether screen-aligned pan directions can still move within `maxOffsetMeters` of `baseTarget`. */
-export function cameraTargetBounds(
-  current: Vector3D,
-  context: {
-    thetaRad: number
-    baseTarget: Vector3D
-    maxOffsetMeters?: number
-  },
-): {
-  canPanLeft: boolean
-  canPanRight: boolean
-  canPanUp: boolean
-  canPanDown: boolean
-} {
-  const maxOffset = Math.max(0.05, context.maxOffsetMeters ?? DEFAULT_MAX_PAN_OFFSET_M)
-  const minX = context.baseTarget.x - maxOffset
-  const maxX = context.baseTarget.x + maxOffset
-  const minY = context.baseTarget.y - maxOffset
-  const maxY = context.baseTarget.y + maxOffset
-  const minZ = context.baseTarget.z - maxOffset
-  const maxZ = context.baseTarget.z + maxOffset
-
-  const rightX = Math.cos(context.thetaRad)
-  const rightZ = -Math.sin(context.thetaRad)
-
-  const canMoveHorizontal = (vx: number, vz: number): boolean => {
-    const xFree =
-      Math.abs(vx) > 1e-6 &&
-      (vx > 0 ? current.x < maxX - PAN_EPSILON_M : current.x > minX + PAN_EPSILON_M)
-    const zFree =
-      Math.abs(vz) > 1e-6 &&
-      (vz > 0 ? current.z < maxZ - PAN_EPSILON_M : current.z > minZ + PAN_EPSILON_M)
-    return xFree || zFree
-  }
-
-  return {
-    canPanRight: canMoveHorizontal(rightX, rightZ),
-    canPanLeft: canMoveHorizontal(-rightX, -rightZ),
-    canPanUp: current.y < maxY - PAN_EPSILON_M,
-    canPanDown: current.y > minY + PAN_EPSILON_M,
-  }
-}
-
 /**
  * Step `<model-viewer>` camera target in screen-aligned directions (`left`, `right`, `up`, `down`),
  * scaled by the current visible frame height and clamped around `baseTarget`.
@@ -268,14 +191,7 @@ export function stepCameraTarget(
     fraction?: number
     maxOffsetMeters?: number
   },
-): {
-  target: Vector3D
-  cameraTarget: string
-  clamped: boolean
-  clampedX: boolean
-  clampedY: boolean
-  clampedZ: boolean
-} {
+): { target: Vector3D; cameraTarget: string } {
   const fraction = context.fraction ?? DEFAULT_PAN_FRACTION
   const maxOffset = Math.max(0.05, context.maxOffsetMeters ?? DEFAULT_MAX_PAN_OFFSET_M)
   const fovRad = clamp(context.fovDeg, MIN_FOV_DEG, 120) * DEG_TO_RAD
@@ -307,35 +223,13 @@ export function stepCameraTarget(
   const rawX = current.x + dx
   const rawY = current.y + dy
   const rawZ = current.z + dz
-  const clampedValX = clamp(
-    rawX,
-    context.baseTarget.x - maxOffset,
-    context.baseTarget.x + maxOffset,
-  )
-  const clampedValY = clamp(
-    rawY,
-    context.baseTarget.y - maxOffset,
-    context.baseTarget.y + maxOffset,
-  )
-  const clampedValZ = clamp(
-    rawZ,
-    context.baseTarget.z - maxOffset,
-    context.baseTarget.z + maxOffset,
-  )
-  const clampedX = Math.abs(clampedValX - rawX) > 1e-9
-  const clampedY = Math.abs(clampedValY - rawY) > 1e-9
-  const clampedZ = Math.abs(clampedValZ - rawZ) > 1e-9
   const target: Vector3D = {
-    x: round(clampedValX),
-    y: round(clampedValY),
-    z: round(clampedValZ),
+    x: round(clamp(rawX, context.baseTarget.x - maxOffset, context.baseTarget.x + maxOffset)),
+    y: round(clamp(rawY, context.baseTarget.y - maxOffset, context.baseTarget.y + maxOffset)),
+    z: round(clamp(rawZ, context.baseTarget.z - maxOffset, context.baseTarget.z + maxOffset)),
   }
   return {
     target,
     cameraTarget: formatCameraTarget(target),
-    clamped: clampedX || clampedY || clampedZ,
-    clampedX,
-    clampedY,
-    clampedZ,
   }
 }

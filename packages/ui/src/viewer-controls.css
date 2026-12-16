@@ -5,10 +5,7 @@
 
 .viewer-ctrl-pill {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--line-control);
   border-radius: var(--radius-pill);
@@ -25,9 +22,6 @@
   font-size: var(--text-mono-lg);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
   transition:
     scale var(--instant) var(--ease),
     background-color var(--ui) var(--ease),
@@ -75,9 +69,6 @@
 .viewer-ctrl-btn:not(:disabled):not([aria-disabled="true"]):active,
 .viewer-ctrl-toggle:not(:disabled):active {
   scale: 0.97;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-  border-color: var(--btn-primary-bg);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -100,6 +91,16 @@
   background: var(--surface);
   border: 1px solid var(--line-control);
   border-radius: var(--radius-card);
+}
+
+.viewer-ctrl-tray__zoom {
+  display: none;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .viewer-ctrl-pad {
@@ -135,14 +136,6 @@
 
 .viewer-ctrl-pad__sub {
   font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.viewer-ctrl-pad__limit {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-sm);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
   color: var(--muted);
 }
 

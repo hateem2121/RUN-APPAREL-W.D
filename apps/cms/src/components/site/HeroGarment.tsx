@@ -64,21 +64,7 @@ export function HeroGarment({ model, label }: { model: LiveModel; label: string 
   return (
     <div className="hero-garment" data-hero-garment={awake ? 'awake' : 'waiting'}>
       {awake ? (
-        <Suspense
-          fallback={
-            coarseMobile ? (
-              <div
-                className="live-garment__status"
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-              >
-                <span className="live-garment__spinner" aria-hidden="true" />
-                <span>{ru ? RU_PROOF_WORDS.loading3d : 'Loading 3D…'}</span>
-              </div>
-            ) : null
-          }
-        >
+        <Suspense fallback={null}>
           <LiveGarment model={model} label={label} autoStartOnMount={coarseMobile} />
         </Suspense>
       ) : coarseMobile ? (
