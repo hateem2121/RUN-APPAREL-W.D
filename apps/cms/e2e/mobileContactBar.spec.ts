@@ -286,32 +286,42 @@ test.describe('Mobile contact bar focus clearance (WCAG 2.2 SC 2.4.11 & 2.4.7)',
 
       for (let stop = 0; stop < 45; stop += 1) {
         await page.keyboard.press(tabKey(browserName))
-        const check = await page.evaluate(() => {
-          const el = document.activeElement
-          const barEl = document.querySelector('aside.site-action-bar')
-          if (!(el instanceof HTMLElement) || !barEl || el === document.body) {
-            return { inMain: false, obscured: null }
-          }
-          const inMain = Boolean(el.closest('main'))
-          if (barEl.contains(el)) return { inMain, obscured: null }
-          const style = getComputedStyle(barEl)
-          if (style.display === 'none' || style.visibility === 'hidden') {
-            return { inMain, obscured: null }
-          }
-          const barRect = barEl.getBoundingClientRect()
-          if (barRect.height <= 0) return { inMain, obscured: null }
-          const elRect = el.getBoundingClientRect()
-          if (elRect.height <= 0 || elRect.height > barRect.top) {
-            return { inMain, obscured: null }
-          }
-          const overlapsBar = elRect.bottom > barRect.top + 1 && elRect.top < barRect.bottom
-          if (!overlapsBar) return { inMain, obscured: null }
-          const label = el.textContent?.trim().slice(0, 40) ?? ''
-          return {
-            inMain,
-            obscured: `${el.tagName.toLowerCase()} "${label}" (bottom=${Math.round(elRect.bottom)} > bar.top=${Math.round(barRect.top)})`,
-          }
-        })
+        const read = () =>
+          page.evaluate(() => {
+            const el = document.activeElement
+            const barEl = document.querySelector('aside.site-action-bar')
+            if (!(el instanceof HTMLElement) || !barEl || el === document.body) {
+              return { inMain: false, obscured: null }
+            }
+            const inMain = Boolean(el.closest('main'))
+            if (barEl.contains(el)) return { inMain, obscured: null }
+            const style = getComputedStyle(barEl)
+            if (style.display === 'none' || style.visibility === 'hidden') {
+              return { inMain, obscured: null }
+            }
+            const barRect = barEl.getBoundingClientRect()
+            if (barRect.height <= 0) return { inMain, obscured: null }
+            const elRect = el.getBoundingClientRect()
+            if (elRect.height <= 0 || elRect.height > barRect.top) {
+              return { inMain, obscured: null }
+            }
+            const overlapsBar = elRect.bottom > barRect.top + 1 && elRect.top < barRect.bottom
+            if (!overlapsBar) return { inMain, obscured: null }
+            const label = el.textContent?.trim().slice(0, 40) ?? ''
+            return {
+              inMain,
+              obscured: `${el.tagName.toLowerCase()} "${label}" (bottom=${Math.round(elRect.bottom)} > bar.top=${Math.round(barRect.top)})`,
+            }
+          })
+        // ⚠️ THE SETTLED FRAME, NOT THE ONE BETWEEN. Focus moved while the bar was tucked lands at the
+        // screen's foot; the bar comes back a frame later and lifts it (attachMobileBarFocusClearance).
+        // Read at once, WebKit caught that frame in 20 of 40 local runs (PR #907, 16 Dec 2026); a link
+        // still covered after 500ms is the failure this test is for.
+        let check = await read()
+        for (let wait = 0; check.obscured && wait < 10; wait += 1) {
+          await page.waitForTimeout(50)
+          check = await read()
+        }
         if (check.inMain) mainStops += 1
         if (check.obscured) obscured.push(check.obscured)
       }
