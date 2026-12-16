@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAuthenticatedFieldLevel } from '../access/roles'
+import { isAdminFieldLevel, isAuthenticatedFieldLevel } from '../access/roles'
 import { Media } from './Media'
 
 /**
@@ -36,7 +36,14 @@ import { Media } from './Media'
 /** Fields that exist for reviewers, not for visitors. */
 const INTERNAL_FIELDS = ['sizeWarning', 'artworkVerdict', 'artworkOverrideReason'] as const
 
-type FieldLike = { name?: string; access?: { read?: unknown } }
+type FieldLike = {
+  name?: string
+  access?: {
+    read?: unknown
+    create?: unknown
+    update?: unknown
+  }
+}
 
 const topLevelFields = (): FieldLike[] => (Media.fields ?? []) as FieldLike[]
 
@@ -114,6 +121,36 @@ describe('Media field-level access', () => {
     expect(open, 'expected a plain public field to compare against').toBeDefined()
     expect(open?.access?.read).not.toBe(isAuthenticatedFieldLevel)
   })
+
+  it.each(['create', 'update'] as const)(
+    'restricts artworkVerdict %s to admins (including the shrink robot API key)',
+    (op) => {
+      const verdict = allFields().find((f) => f.name === 'artworkVerdict')
+      expect(verdict, 'Media has no field named artworkVerdict').toBeDefined()
+
+      const rule = verdict?.access?.[op] as
+        | ((args: { req: { user?: unknown } }) => boolean)
+        | undefined
+      expect(
+        rule,
+        `artworkVerdict.${op} must use isAdminFieldLevel so editors cannot overwrite the QA verdict`,
+      ).toBe(isAdminFieldLevel)
+
+      // Human admin and the shrink robot (admin API key) must both be allowed to write.
+      expect(rule?.({ req: { user: { role: 'admin', _strategy: 'local-jwt' } } })).toBe(true)
+      expect(rule?.({ req: { user: { role: 'admin', _strategy: 'api-key' } } })).toBe(true)
+
+      // Editors and anonymous callers must be refused.
+      expect(rule?.({ req: { user: { role: 'editor', _strategy: 'local-jwt' } } })).toBe(false)
+      expect(rule?.({ req: { user: null } })).toBe(false)
+      expect(rule?.({ req: {} })).toBe(false)
+
+      // Negative control: editors keep write access to artworkOverrideReason.
+      const overrideReason = allFields().find((f) => f.name === 'artworkOverrideReason')
+      expect(overrideReason, 'Media has no field named artworkOverrideReason').toBeDefined()
+      expect(overrideReason?.access?.[op]).not.toBe(isAdminFieldLevel)
+    },
+  )
 })
 
 describe('isAuthenticatedFieldLevel', () => {

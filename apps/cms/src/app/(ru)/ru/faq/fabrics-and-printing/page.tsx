@@ -1,23 +1,14 @@
-// The Russian twin of app/(frontend)/faq/fabrics-and-printing/page.tsx (Russian section, 2026-11-15): the same page,
-// the Russian words (lib/faqs.ru.ts) and locale="ru". Made from it by script.
 import type { Metadata } from 'next'
-import { FaqTopicPage } from '../../../../../components/site/FaqPages'
-import { faqTopicAtRu as faqTopicAt } from '../../../../../lib/i18n/ruNames'
-import { buildMetadata } from '../../../../../lib/seo'
+import { FaqTopicRoute } from '../../../../../components/site/FaqTopicRoute'
+import { faqTopicMetadata } from '../../../../../lib/routeMetadata'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
 
-/** See `faq/page.tsx` for the folder-name rule. */
 const PATH = '/faq/fabrics-and-printing'
 
-export const metadata: Metadata = buildMetadata({
-  title: faqTopicAt(PATH).title,
-  description: faqTopicAt(PATH).description,
-  path: PATH,
-  locale: 'ru',
-})
+export const metadata: Metadata = faqTopicMetadata(PATH, 'ru')
 
 export default function RussianFaqFabricsPrintingPage() {
-  return <FaqTopicPage topic={faqTopicAt(PATH)} locale="ru" />
+  return <FaqTopicRoute path={PATH} locale="ru" />
 }

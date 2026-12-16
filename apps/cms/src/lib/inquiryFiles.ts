@@ -34,10 +34,26 @@ export type FileCheck =
   | { ok: true; files: CheckedFile[] }
   | { ok: false; reason: FileRefusal; name?: string }
 
+const PDF_TAIL_BYTES = 1024
+/** Bounded tail window for extensionless ZIP/DOCX Central Directory sniffing (64 KB). */
+const ZIP_TAIL_BYTES = 64 * 1024
+const WORD_DIR_BYTES = [0x77, 0x6f, 0x72, 0x64, 0x2f] as const // "word/"
+
 const ascii = (bytes: Uint8Array, start: number, length: number) =>
   String.fromCharCode(...bytes.subarray(start, start + length))
 const startsWith = (bytes: Uint8Array, signature: readonly number[]) =>
   signature.every((byte, index) => bytes[index] === byte)
+
+function containsBytes(haystack: Uint8Array, needle: readonly number[]): boolean {
+  const limit = haystack.length - needle.length
+  outer: for (let i = 0; i <= limit; i += 1) {
+    for (let j = 0; j < needle.length; j += 1) {
+      if (haystack[i + j] !== needle[j]) continue outer
+    }
+    return true
+  }
+  return false
+}
 
 const HEIF_BRANDS = ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1', 'heif']
 
@@ -118,11 +134,12 @@ function sniffExtension(
   kinds: readonly InquiryFileKind[],
   head: Uint8Array,
   tail: Uint8Array,
+  zipTail: Uint8Array,
 ): string | null {
   for (const kind of kinds) {
     for (const extension of kind.extensions) {
       if (!bytesMatch(extension, head, tail)) continue
-      if (extension === 'docx' && !ascii(tail, 0, tail.length).includes('word/')) continue
+      if (extension === 'docx' && !containsBytes(zipTail, WORD_DIR_BYTES)) continue
       if (['xlsx', 'pptx', 'key'].includes(extension)) continue
       return extension
     }
@@ -182,11 +199,19 @@ export async function checkFiles(
     if (file.size === 0) return { ok: false, reason: 'empty', name }
     // Only the ends: 16 bytes carry every signature, the last 1,024 a PDF's ending.
     const head = new Uint8Array(await file.slice(0, 16).arrayBuffer())
-    const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 1024)).arrayBuffer())
+    const tail = new Uint8Array(
+      await file.slice(Math.max(0, file.size - PDF_TAIL_BYTES)).arrayBuffer(),
+    )
     let extension = extensionOf(name)
     let stored = name
     if (!extension && rules.namelessByContents) {
-      extension = sniffExtension(rules.kinds, head, tail) ?? ''
+      // Extensionless ZIP/DOCX Central Directories often exceed 1,024 bytes; cap at 64 KB
+      // to stay well inside Cloudflare Workers' 128 MB memory limit.
+      const zipTail =
+        isZip(head) && file.size > PDF_TAIL_BYTES
+          ? new Uint8Array(await file.slice(Math.max(0, file.size - ZIP_TAIL_BYTES)).arrayBuffer())
+          : tail
+      extension = sniffExtension(rules.kinds, head, tail, zipTail) ?? ''
       if (extension) stored = `${name}.${extension}`
     }
     const kind = rules.kinds.find((candidate) => candidate.extensions.includes(extension))
