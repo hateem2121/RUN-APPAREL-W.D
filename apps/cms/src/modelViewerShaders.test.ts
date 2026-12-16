@@ -91,14 +91,27 @@ describe('the patch moves no line of the library', () => {
   })
 })
 
-describe('the garment pages’ build carries the call', () => {
-  const assets = join(REPO_ROOT, 'apps', 'viewer', 'dist', 'assets')
-  const chunks = existsSync(assets)
-    ? readdirSync(assets).filter((name) => /^model-viewer-.*\.js$/.test(name))
-    : []
+const ASSETS = join(REPO_ROOT, 'apps', 'viewer', 'dist', 'assets')
+const REQUIRE_BUILD = process.env.REQUIRE_BUILD_ARTIFACTS === '1'
+const HAS_BUILD = existsSync(ASSETS)
 
-  it.skipIf(chunks.length === 0)('the model-viewer chunk calls compileAsync', () => {
-    const text = chunks.map((name) => read(join(assets, name))).join('\n')
+describe('the garment pages’ build carries the call', () => {
+  it('a CI step that forgot to build cannot pass this file', () => {
+    expect(
+      REQUIRE_BUILD && !HAS_BUILD,
+      'REQUIRE_BUILD_ARTIFACTS=1 but no apps/viewer/dist/assets',
+    ).toBe(false)
+  })
+
+  it.skipIf(!HAS_BUILD && !REQUIRE_BUILD)('the model-viewer chunk calls compileAsync', () => {
+    const chunks = existsSync(ASSETS)
+      ? readdirSync(ASSETS).filter((name) => /^model-viewer-.*\.js$/.test(name))
+      : []
+    expect(
+      chunks.length,
+      'no model-viewer-*.js chunk found in apps/viewer/dist/assets',
+    ).toBeGreaterThan(0)
+    const text = chunks.map((name) => read(join(ASSETS, name))).join('\n')
     expect(text).toMatch(/compileAsync\(this,\s*this\.camera\)/)
   })
 })
