@@ -1,7 +1,6 @@
-import { normalizeWhatsAppNumber } from '@run-apparel/shared'
 import type { Metadata } from 'next'
 import { FilmWatchPage } from '../../../../components/site/FilmWatchPage'
-import { getProductCards, getSiteSettings } from '../../../../lib/content'
+import { getProductCards } from '../../../../lib/content'
 import { filmWatchAt, filmWatchMetadata } from '../../../../lib/filmWatch'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
@@ -22,7 +21,5 @@ export const metadata: Metadata = filmWatchMetadata(filmWatchAt(PATH))
 // The live catalogue, for "The ball" section only. It never throws: with no catalogue, or no KAIZEN in
 // it, the film and its links still draw.
 export default async function KaizenFilmPage() {
-  const [cards, settings] = await Promise.all([getProductCards(), getSiteSettings()])
-  const whatsappHref = `https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`
-  return <FilmWatchPage page={filmWatchAt(PATH)} cards={cards} whatsappHref={whatsappHref} />
+  return <FilmWatchPage page={filmWatchAt(PATH)} cards={await getProductCards()} />
 }

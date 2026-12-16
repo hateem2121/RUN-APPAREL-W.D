@@ -44,7 +44,7 @@ const focusIn = (page: Page) =>
     return String(el.className).split(' ')[0]
   })
 
-test('a garment card is four Tab stops: its picture, its name, its colours and its inquiry link', async ({
+test('a garment card is three Tab stops: its picture, its name and its colours', async ({
   page,
   browserName,
 }) => {
@@ -61,12 +61,7 @@ test('a garment card is four Tab stops: its picture, its name, its colours and i
     if (at === 'outside') break
     stops.push(at)
   }
-  expect(stops).toEqual([
-    'card-gallery__slide',
-    'product-card__link',
-    'card-gallery__dot',
-    'product-card__ask',
-  ])
+  expect(stops).toEqual(['card-gallery__slide', 'product-card__link', 'card-gallery__dot'])
   // The arrows are still there for the mouse, only out of the Tab order.
   await expect(card.locator('.card-gallery__arrow')).toHaveCount(2)
   for (const arrow of await card.locator('.card-gallery__arrow').all()) {
@@ -96,16 +91,9 @@ test('the arrow keys, Home and End move between the colours and choose each one'
     await expect(dots.nth(index)).toHaveAttribute('tabindex', '0')
     // Exactly one dot in the Tab order.
     await expect(card.locator('.card-gallery__dot[tabindex="0"]')).toHaveCount(1)
-    // The card's viewer and inquiry links both follow the chosen colour, as a press does.
+    // The card's link follows the colour, as a press does.
     const slug = await card.locator('.card-gallery__slide').nth(index).getAttribute('href')
     await expect(card.locator('.product-card__link')).toHaveAttribute('href', slug ?? '')
-    const parts = (slug ?? '').split('/').filter(Boolean)
-    const productSlug = parts[parts.length - 2] ?? ''
-    const colourSlug = parts[parts.length - 1] ?? ''
-    await expect(card.locator('.product-card__ask')).toHaveAttribute(
-      'href',
-      `/contact?garment=${encodeURIComponent(productSlug)}&colour=${encodeURIComponent(colourSlug)}#inquiry`,
-    )
   }
 
   await page.keyboard.press('ArrowRight')
@@ -118,13 +106,9 @@ test('the arrow keys, Home and End move between the colours and choose each one'
   await page.keyboard.press('End')
   await expectChosen(count - 1)
 
-  // Tab moves from the dots to the card inquiry link, then leaves the card; Shift+Tab comes back.
-  await page.keyboard.press(tabKey(browserName))
-  expect(await focusIn(page)).toBe('product-card__ask')
+  // Tab leaves the dots; Shift+Tab comes back to the name, then the chosen dot again.
   await page.keyboard.press(tabKey(browserName))
   expect(await focusIn(page)).toBe('outside')
-  await page.keyboard.press(`Shift+${tabKey(browserName)}`)
-  expect(await focusIn(page)).toBe('product-card__ask')
   await page.keyboard.press(`Shift+${tabKey(browserName)}`)
   await expect(dots.nth(count - 1)).toBeFocused()
 })

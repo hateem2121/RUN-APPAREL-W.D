@@ -214,18 +214,6 @@ describe('CardGallery: what a visitor and a screen reader get from a card (29 No
     )
   })
 
-  it('draws a contextual garment inquiry link outside product-card__link in both languages', () => {
-    const enHtml = render([wine, olive, black])
-    expect(enHtml).toContain(
-      '<a class="product-card__ask" href="/contact?garment=r-xmp&amp;colour=wine#inquiry"><span>Ask about this garment</span><span aria-hidden="true">→</span></a>',
-    )
-    expect(enHtml.indexOf('</a>')).toBeLessThan(enHtml.indexOf('class="product-card__ask"'))
-    const ruHtml = render([wine, olive, black], true)
-    expect(ruHtml).toContain(
-      '<a class="product-card__ask" href="/ru/contact?garment=r-xmp&amp;colour=wine#inquiry"><span>Запросить это изделие</span><span aria-hidden="true">→</span></a>',
-    )
-  })
-
   // Only the showing picture is a Tab stop: otherwise /products took five stops a card.
   it('puts only the first colour in the tab order', () => {
     const slides = slidesOf(render([wine, olive, black]))

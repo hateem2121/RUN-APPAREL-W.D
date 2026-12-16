@@ -526,9 +526,8 @@ describe('copy rules', () => {
     const hrefs = gallery.match(/href=\{[^}]*\}/g) ?? []
     expect(hrefs.length, 'the matcher found no hrefs in CardGallery').toBeGreaterThan(0)
     for (const href of hrefs)
-      expect(href).toMatch(/^href=\{(href|askHref|colourHref\(garmentPages, productSlug, )/)
+      expect(href).toMatch(/^href=\{(href|colourHref\(garmentPages, productSlug, )/)
     expect(gallery).toContain('colourHref(garmentPages, productSlug, showing?.slug')
-    expect(gallery).toContain('askAboutGarmentPath(productSlug, showing.slug)')
   })
 
   /**

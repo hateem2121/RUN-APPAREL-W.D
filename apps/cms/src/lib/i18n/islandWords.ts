@@ -87,5 +87,4 @@ export const RU_CARD_WORDS = {
   next: (product: string) => `Следующая расцветка: ${product}`,
   colours: (product: string) => `Расцветки ${product}`,
   show: (colour: string) => `Показать расцветку ${colour}`,
-  ask: 'Запросить это изделие',
 }

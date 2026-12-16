@@ -13,7 +13,6 @@ import type { Locale } from '../../lib/locale'
 import { russianDescription } from '../../lib/productDescriptions.ru'
 import type { ProductCard } from '../../lib/projectPublic'
 import { breadcrumbTrailJsonLd, videoObjectJsonLd } from '../../lib/structuredData'
-import { SiteClosing } from './ArticleParts'
 import { Breadcrumb } from './Breadcrumb'
 import { FilmWatchPlayer } from './FilmWatchPlayer'
 import { HeadlineFonts } from './HeadlineFonts'
@@ -34,12 +33,10 @@ export function FilmWatchPage({
   page,
   cards,
   locale = 'en',
-  whatsappHref,
 }: {
   page: FilmWatch
   cards: readonly ProductCard[]
   locale?: Locale
-  whatsappHref?: string
 }) {
   const words = filmWatchWords(page, locale)
   const card = cards.find((each) => each.slug === page.slug)
@@ -102,9 +99,6 @@ export function FilmWatchPage({
                 </>
               ) : null}
               <div className="site-actions">
-                <Link className="btn btn--primary" href={page.samplePath}>
-                  {words.sampleLink}
-                </Link>
                 <a className="btn btn--ghost" href={garmentHref}>
                   {words.turnLink}
                 </a>
@@ -113,6 +107,9 @@ export function FilmWatchPage({
                 </Link>
                 <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.guide}>
                   {words.guideLink}
+                </Link>
+                <Link className="btn btn--ghost" href={FILM_WATCH_LINKS.sample}>
+                  {words.sampleLink}
                 </Link>
               </div>
             </div>
@@ -129,12 +126,6 @@ export function FilmWatchPage({
               ))}
             </div>
           </nav>
-        </div>
-      </section>
-
-      <section className="site-section" data-site-reveal>
-        <div className="site-container">
-          <SiteClosing locale={locale} whatsappHref={whatsappHref} />
         </div>
       </section>
     </>

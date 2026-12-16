@@ -18,13 +18,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 16px;
-}
-
-@media (min-width: 560px) {
-  .gallery-group__head {
-    gap: 8px 24px;
-  }
+  gap: 8px 24px;
 }
 
 /* A real 44px box (navbar.spec.ts measures every link on the page): a plain link inside the
@@ -57,27 +51,10 @@
 .gallery-group__ask {
   display: inline-flex;
   align-items: center;
-  column-gap: 8px;
+  column-gap: 0.3em;
   min-height: var(--target-min);
-  padding-inline: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-button);
-  background: var(--surface);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps-snug);
+  font-size: var(--text-sm);
   color: var(--text);
-  text-decoration: none;
-  transition:
-    background var(--ui) var(--ease),
-    border-color var(--ui) var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .gallery-group__ask:hover {
-    background: var(--wash);
-    border-color: var(--line-control);
-  }
 }
 
 /*
@@ -129,7 +106,7 @@
   display: grid;
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   gap: var(--grid-gap);
-  margin: 12px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
   container-type: inline-size;
@@ -156,7 +133,6 @@
 @media (min-width: 560px) {
   .product-grid {
     --grid-columns: 2;
-    margin: 24px 0 0;
   }
 }
 
@@ -858,38 +834,6 @@
  * `e2e/viewerCue.spec.ts` checks the words a visitor gets, in both themes.
  */
 
-/*
- * Direct garment inquiry footer link on each card (CardGallery.tsx): hairline-separated 44px row
- * beneath the colourway dots, outside `.product-card__link` so there is no nested anchor. Focus
- * ring sits inside the box (`outline-offset: -4px`) because `.product-card` clips its edges (F1).
- */
-.product-card__ask {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: var(--target-min);
-  padding: 0 20px;
-  border-block-start: 1px solid var(--line);
-  background: var(--surface);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps-snug);
-  color: var(--text);
-  text-decoration: none;
-  transition: background var(--ui) var(--ease);
-}
-
-.product-card__ask:focus-visible {
-  outline-offset: -4px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .product-card__ask:hover {
-    background: var(--wash);
-  }
-}
-
 /* ------------------------------------------------ the product tickets (polish D3b, X9, M1, F1) */
 
 /*
@@ -925,7 +869,7 @@
     --ticket-seam: 44%;
     display: grid;
     grid-template-columns: var(--ticket-seam) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto;
+    grid-template-rows: 1fr auto;
     mask:
       radial-gradient(circle 10px at var(--ticket-seam) 0, transparent 98%, var(--ink)),
       radial-gradient(circle 10px at var(--ticket-seam) 100%, transparent 98%, var(--ink));
@@ -949,7 +893,7 @@
    * 126px wide ran 4px under the dots of a 122px column (measured).
    */
   .product-card__figure {
-    grid-area: 1 / 1 / 4 / 2;
+    grid-area: 1 / 1 / 3 / 2;
     align-self: stretch;
     justify-self: stretch;
     border-inline-end: 1px solid var(--line);
@@ -961,11 +905,6 @@
 
   .card-gallery__dots {
     grid-area: 2 / 2;
-  }
-
-  .product-card__ask {
-    grid-area: 3 / 2;
-    padding: 0 12px;
   }
 
   /* Out of the name band's flow, so the band ends at the name. */
@@ -1189,7 +1128,7 @@
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: var(--ticket-seam) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto;
+    grid-template-rows: 1fr auto;
     mask:
       radial-gradient(circle 10px at var(--ticket-seam) 0, transparent 98%, var(--ink)),
       radial-gradient(circle 10px at var(--ticket-seam) 100%, transparent 98%, var(--ink));
@@ -1218,7 +1157,7 @@
       .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
     )
     > .product-card__figure {
-    grid-area: 1 / 1 / 4 / 2;
+    grid-area: 1 / 1 / 3 / 2;
   }
 
   .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
@@ -1243,18 +1182,6 @@
     )
     > .card-gallery__dots {
     grid-area: 2 / 2;
-  }
-
-  .sport-scope:has(.sport-filter__input:checked:not([value="all"]))
-    .product-grid
-    > .product-card[data-lie]
-    > .product-card__ask,
-  .product-grid
-    > .product-card:last-child:nth-child(odd):not(:only-child):not(
-      .sport-scope:has(.sport-filter__input:checked:not([value="all"])) *
-    )
-    > .product-card__ask {
-    grid-area: 3 / 2;
   }
 
   /* Laid open: in the band's flow, every line drawn. */
@@ -1498,12 +1425,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .product-card:active:not(
-    :has(
-      .card-gallery :active,
-      .card-gallery__dots :active,
-      .card-gallery__arrow:active,
-      .product-card__ask:active
-    )
+    :has(.card-gallery :active, .card-gallery__dots :active, .card-gallery__arrow:active)
   ) {
     scale: 0.97;
   }
