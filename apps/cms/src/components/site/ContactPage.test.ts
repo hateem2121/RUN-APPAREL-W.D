@@ -421,7 +421,9 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
       expect(form).not.toBe('')
 
       // Required fields come first in contiguous DOM order before optional details; the
-      // optional garment kit (#870) follows them, outside the collapsed details.
+      // optional garment kit (#870) follows them, outside the collapsed details. #832's order-quantity
+      // chips, product category and target delivery are optional too, so they sit in the details
+      // after the subject.
       expect(fieldOrderOf(form)).toEqual([
         'name',
         'email',
@@ -435,6 +437,9 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
         'country',
         'jobTitle',
         'subject',
+        'quantityTier',
+        'productCategory',
+        'targetDelivery',
         'files',
       ])
 
@@ -492,7 +497,9 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
       expect(detailsHtml).toContain(
         `<summary class="inquiry-form__more-summary"><span>${expectedWithoutSubject}</span>`,
       )
-      expect(detailsHtml).not.toContain('inquiry-form__subject')
+      // No Subject question: its radios are gone (#832's order-quantity chips reuse the fieldset's
+      // class, so the class alone no longer says which question is there).
+      expect(detailsHtml).not.toMatch(/type="radio"[^>]*name="subject"/)
       expect(detailsHtml).toContain('id="inquiry-company"')
       expect(detailsHtml).toContain('id="inquiry-country"')
       expect(detailsHtml).toContain('id="inquiry-job"')

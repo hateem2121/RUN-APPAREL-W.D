@@ -194,7 +194,12 @@ describe('App cross-product popstate navigation', () => {
       },
       body: new ReadableStream<Uint8Array>({
         start(controller) {
-          controller.enqueue(new Uint8Array(16))
+          // A valid 16-byte GLB 2.0 header: since #872 the download refuses bytes that are not a GLB.
+          const glb = new Uint8Array(16)
+          glb.set([0x67, 0x6c, 0x54, 0x46])
+          new DataView(glb.buffer).setUint32(4, 2, true)
+          new DataView(glb.buffer).setUint32(8, 16, true)
+          controller.enqueue(glb)
           controller.close()
         },
       }),

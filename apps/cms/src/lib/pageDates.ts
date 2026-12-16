@@ -119,10 +119,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '5d2dea8b985c',
-    '2026-12-16T10:27:17+05:00',
-    '45371d380269',
+    '2026-12-16T15:07:39+05:00',
+    '56a4500b80d6',
+    '2026-12-16T15:07:40+05:00',
+    '85dd02f02e29',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
@@ -130,10 +130,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '4ce43eeeab00',
-    '2026-12-16T10:27:17+05:00',
-    'a04c9139f1b2',
+    '2026-12-16T15:07:39+05:00',
+    '53a0ff3f9f4a',
+    '2026-12-16T15:07:40+05:00',
+    '07989b550b82',
   ),
   '/custom-outerwear-manufacturer': page(
     '2026-12-16T10:27:16+05:00',
@@ -172,10 +172,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE
   // (2026-12-12T10:21:11+05:00).
   '/guides': page(
-    '2026-12-16T10:27:16+05:00',
-    '3b8c5cd5d6db',
-    '2026-12-16T10:27:17+05:00',
-    '259655f05dcf',
+    '2026-12-16T15:07:39+05:00',
+    '1c65ce9594ba',
+    '2026-12-16T15:07:40+05:00',
+    'e7005aa3877b',
   ),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
@@ -251,10 +251,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // polite removal status announcements (`fileRemovedStatus` / `fileRemovedStatusRu`), and
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-16T10:27:16+05:00',
-    '10aca73d489f',
-    '2026-12-16T10:27:17+05:00',
-    '6f9cd803bb81',
+    '2026-12-16T15:07:39+05:00',
+    '82927a74ac4f',
+    '2026-12-16T15:07:40+05:00',
+    'bd721151498f',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

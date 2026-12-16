@@ -294,7 +294,7 @@ describe('negative control: the wiring check fails on each broken link', () => {
       },
       {
         path: 'tools/asset-pipeline/src/posters.test.ts',
-        text: "describe.skipIf(!chromiumAvailable)('renderPosters', () => {})",
+        text: "describe.skipIf(!browserReady)('renderPosters', () => {})",
       },
       {
         path: SELF,

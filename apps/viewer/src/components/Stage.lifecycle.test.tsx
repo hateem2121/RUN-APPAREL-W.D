@@ -57,6 +57,7 @@ vi.mock('@run-apparel/shared', async (importOriginal) => {
   }
 })
 
+import { reset3DBootstrapForTests } from '../lib/bootstrap3d'
 import { Stage } from './Stage'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -246,6 +247,8 @@ function trackVariantAppliedListeners(mv: HTMLElement) {
 beforeEach(() => {
   playDyeCalls.length = 0
   chooseEnvironmentMock.mockClear()
+  // #862 caches the module and lighting promises for the page; each test is its own page.
+  reset3DBootstrapForTests()
   reducedMotionMatches = false
   installBrowserStubs()
   host = document.createElement('div')
@@ -907,7 +910,7 @@ describe('Stage source-changed recovery and single HDR bootstrap', () => {
         },
         body: new ReadableStream<Uint8Array>({
           start(controller) {
-            controller.enqueue(new Uint8Array(16))
+            controller.enqueue(makeGlbBytes(16))
             controller.close()
           },
         }),

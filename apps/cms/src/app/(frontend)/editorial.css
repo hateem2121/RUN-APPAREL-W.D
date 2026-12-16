@@ -695,7 +695,7 @@
 .prose .template-download__sla {
   margin: 0 0 16px;
   padding-inline-start: 12px;
-  border-inline-start: 2px solid var(--line-control);
+  border-inline-start: 1px solid var(--line-control);
   font-size: var(--text-sm);
   color: var(--muted);
 }

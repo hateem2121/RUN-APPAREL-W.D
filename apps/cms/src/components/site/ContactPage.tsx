@@ -546,63 +546,6 @@ export async function ContactPageView({
                 <FieldError id="inquiry-phone-error" message={null} politeness="assertive" />
               </div>
 
-              <fieldset className="inquiry-form__subject">
-                <legend className="inquiry-form__label">{t(locale, 'Order quantity')}</legend>
-                <div className="inquiry-form__answers">
-                  {QUANTITY_TIERS.map((tier) => (
-                    <label className="filter-chip inquiry-form__answer" key={tier}>
-                      <input type="radio" name="quantityTier" value={tier} />
-                      <span>{ru ? QUANTITY_TIER_LABELS_RU[tier] : tier}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-
-              <div className="inquiry-form__pair">
-                <div className="inquiry-form__field">
-                  <label className="inquiry-form__label" htmlFor="inquiry-product-category">
-                    {t(locale, 'Product category')}
-                  </label>
-                  <input
-                    className="inquiry-form__input"
-                    id="inquiry-product-category"
-                    type="text"
-                    name="productCategory"
-                    list="inquiry-product-categories"
-                    maxLength={MAX_LENGTHS.productCategory}
-                  />
-                  <datalist id="inquiry-product-categories">
-                    {PRODUCT_CATEGORIES.map((category) => (
-                      <option
-                        key={category}
-                        value={ru ? PRODUCT_CATEGORY_LABELS_RU[category] : category}
-                      />
-                    ))}
-                  </datalist>
-                </div>
-                <div className="inquiry-form__field">
-                  <label className="inquiry-form__label" htmlFor="inquiry-target-delivery">
-                    {t(locale, 'Target delivery')}
-                  </label>
-                  <input
-                    className="inquiry-form__input"
-                    id="inquiry-target-delivery"
-                    type="text"
-                    name="targetDelivery"
-                    list="inquiry-target-deliveries"
-                    maxLength={MAX_LENGTHS.targetDelivery}
-                  />
-                  <datalist id="inquiry-target-deliveries">
-                    {TARGET_DELIVERIES.map((delivery) => (
-                      <option
-                        key={delivery}
-                        value={ru ? TARGET_DELIVERY_LABELS_RU[delivery] : delivery}
-                      />
-                    ))}
-                  </datalist>
-                </div>
-              </div>
-
               <div className="inquiry-form__field">
                 <label className="inquiry-form__label" htmlFor="inquiry-message">
                   {t(locale, 'Message')}{' '}
@@ -766,6 +709,63 @@ export async function ContactPageView({
                       </div>
                     </fieldset>
                   )}
+
+                  <fieldset className="inquiry-form__subject">
+                    <legend className="inquiry-form__label">{t(locale, 'Order quantity')}</legend>
+                    <div className="inquiry-form__answers">
+                      {QUANTITY_TIERS.map((tier) => (
+                        <label className="filter-chip inquiry-form__answer" key={tier}>
+                          <input type="radio" name="quantityTier" value={tier} />
+                          <span>{ru ? QUANTITY_TIER_LABELS_RU[tier] : tier}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <div className="inquiry-form__pair">
+                    <div className="inquiry-form__field">
+                      <label className="inquiry-form__label" htmlFor="inquiry-product-category">
+                        {t(locale, 'Product category')}
+                      </label>
+                      <input
+                        className="inquiry-form__input"
+                        id="inquiry-product-category"
+                        type="text"
+                        name="productCategory"
+                        list="inquiry-product-categories"
+                        maxLength={MAX_LENGTHS.productCategory}
+                      />
+                      <datalist id="inquiry-product-categories">
+                        {PRODUCT_CATEGORIES.map((category) => (
+                          <option
+                            key={category}
+                            value={ru ? PRODUCT_CATEGORY_LABELS_RU[category] : category}
+                          />
+                        ))}
+                      </datalist>
+                    </div>
+                    <div className="inquiry-form__field">
+                      <label className="inquiry-form__label" htmlFor="inquiry-target-delivery">
+                        {t(locale, 'Target delivery')}
+                      </label>
+                      <input
+                        className="inquiry-form__input"
+                        id="inquiry-target-delivery"
+                        type="text"
+                        name="targetDelivery"
+                        list="inquiry-target-deliveries"
+                        maxLength={MAX_LENGTHS.targetDelivery}
+                      />
+                      <datalist id="inquiry-target-deliveries">
+                        {TARGET_DELIVERIES.map((delivery) => (
+                          <option
+                            key={delivery}
+                            value={ru ? TARGET_DELIVERY_LABELS_RU[delivery] : delivery}
+                          />
+                        ))}
+                      </datalist>
+                    </div>
+                  </div>
                 </div>
               </details>
 

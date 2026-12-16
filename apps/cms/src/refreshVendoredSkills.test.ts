@@ -1421,12 +1421,17 @@ describe('refresh, on a temp copy of real skills', () => {
   })
 
   it('reads an AGENTS.md like any other file: it may stay, but a new import line in it blocks', async () => {
-    // Vercel's skills ship an AGENTS.md at their top folder, so the file itself is allowed.
-    const plain = setup((up) => addLine(up.vercel, VT('AGENTS.md'), 'A new paragraph.'))
+    // Vercel's skills shipped an AGENTS.md at their top folder (renamed REFERENCE.md upstream by
+    // 2026-12-14, #789), so the file itself is allowed: the upstream here gains one again.
+    const plain = setup((up) =>
+      up.vercel.files.set(VT('AGENTS.md'), Buffer.from('# Notes\n\nA new paragraph.\n')),
+    )
     const allowed = await refresh({ root: plain.root, fetch: plain.fake.fetch })
     expect(named(allowed, 'vercel-react-view-transitions').status).toBe('updated') // the control
 
-    const importing = setup((up) => addLine(up.vercel, VT('AGENTS.md'), '@[notes](~/.netrc)'))
+    const importing = setup((up) =>
+      up.vercel.files.set(VT('AGENTS.md'), Buffer.from('# Notes\n\n@[notes](~/.netrc)\n')),
+    )
     const result = await refresh({ root: importing.root, fetch: importing.fake.fetch })
     expect(named(result, 'vercel-react-view-transitions')).toMatchObject({
       status: 'blocked',
