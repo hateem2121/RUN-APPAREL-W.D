@@ -34,6 +34,7 @@ import { PropertyType } from '@gltf-transform/core'
 import { createTransform, dedup } from '@gltf-transform/functions'
 import sharp from 'sharp'
 import { runWithTexturePool } from './concurrency-pool'
+import { TextureProbeCache } from './texture-probe-cache'
 
 /** gltf-transform's `EPS` in `getTextureFactor`, in 0..255 units: `3 / 255` of the full range. */
 export const SOLID_MAX_RANGE = 3
@@ -140,9 +141,14 @@ export interface SolidSplitResult {
 }
 
 export function splitSharedSolidTextures(
-  options: { concurrency?: number | undefined; onResult?: (result: SolidSplitResult) => void } = {},
+  options: {
+    concurrency?: number | undefined
+    probeCache?: TextureProbeCache | undefined
+    onResult?: (result: SolidSplitResult) => void
+  } = {},
 ) {
   return createTransform('splitSharedSolidTextures', async (document: Document): Promise<void> => {
+    const probeCache = options.probeCache ?? new TextureProbeCache()
     const result: SolidSplitResult = { split: [] }
     const materials = document.getRoot().listMaterials()
     const candidates: {
@@ -162,7 +168,7 @@ export function splitSharedSolidTextures(
       candidates.push({ index, texture, image, bindings })
     }
     const solidFlags = await runWithTexturePool(candidates, options.concurrency, (candidate) =>
-      isSolidPicture(candidate.image),
+      probeCache.solid(candidate.image),
     )
     for (let i = 0; i < candidates.length; i++) {
       if (!solidFlags[i]) continue

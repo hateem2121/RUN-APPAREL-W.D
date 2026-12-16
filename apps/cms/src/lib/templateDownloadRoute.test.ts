@@ -15,13 +15,17 @@ import { __resetTemplateDownloadRate } from './templateDownloadRate'
  * refusal or the thanks to another guide, or an email that does not say which template was asked for.
  */
 
-const payload = vi.hoisted(() => ({
-  create: vi.fn(),
-  update: vi.fn(),
-  findGlobal: vi.fn(),
+const { payload, getCloudflareContext } = vi.hoisted(() => ({
+  payload: {
+    create: vi.fn(),
+    update: vi.fn(),
+    findGlobal: vi.fn(),
+  },
+  getCloudflareContext: vi.fn(),
 }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', () => ({ getPayload: vi.fn(async () => payload) }))
+vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext }))
 
 const fetchMock = vi.fn()
 
@@ -89,6 +93,7 @@ const emailBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)
 
 beforeEach(() => {
   __resetTemplateDownloadRate()
+  getCloudflareContext.mockReset().mockRejectedValue(new Error('no cloudflare context'))
   payload.create.mockReset().mockResolvedValue({ id: 31 })
   payload.update.mockReset().mockResolvedValue({})
   payload.findGlobal.mockReset().mockResolvedValue({ email: 'inquiry@example.com' })
@@ -203,4 +208,157 @@ it('one rate limit covers every template, so a bot gets no fresh allowance on an
   for (const c of CASES) {
     expect((await send(c, GOOD, from)).headers.get('location')).toContain('?error=too-many')
   }
+})
+
+describe('post-save waitUntil offloading', () => {
+  const sample = CASES[0] as Case
+  const page = TEMPLATE_CATALOG[sample.template].page
+
+  it('returns immediately while sendNotification is pending and registers one promise with ctx.waitUntil', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    let releaseMail!: () => void
+    const mailGate = new Promise<void>((resolve) => {
+      releaseMail = resolve
+    })
+    fetchMock.mockImplementation(async () => {
+      await mailGate
+      return new Response('{}', { status: 200 })
+    })
+
+    const res = await send(sample)
+
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toBe(`https://wear-run.com${page}?sent=1#template-problem`)
+    expect(rowsOf('template-downloads')).toHaveLength(1)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    expect(pending).toBeInstanceOf(Promise)
+    expect(payload.update).not.toHaveBeenCalled()
+
+    releaseMail()
+    await pending
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'template-downloads',
+        id: 31,
+        data: { notified: true },
+      }),
+    )
+    expect(rowsOf('events')).toHaveLength(1)
+  })
+
+  it('runs the notification chain and events insert concurrently inside ctx.waitUntil', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    let releaseMail!: () => void
+    const mailGate = new Promise<void>((resolve) => {
+      releaseMail = resolve
+    })
+    let eventsCreated!: () => void
+    const eventsDone = new Promise<void>((resolve) => {
+      eventsCreated = resolve
+    })
+
+    payload.create.mockImplementation(async ({ collection }: { collection: string }) => {
+      if (collection === 'events') eventsCreated()
+      return { id: 31 }
+    })
+    fetchMock.mockImplementation(async () => {
+      await mailGate
+      return new Response('{}', { status: 200 })
+    })
+
+    const res = await send(sample)
+    expect(res.status).toBe(303)
+
+    // The events branch completes while Resend is still blocked on mailGate.
+    await eventsDone
+    expect(rowsOf('events')).toHaveLength(1)
+    expect(payload.update).not.toHaveBeenCalled()
+
+    releaseMail()
+    await pending
+
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'template-downloads',
+        id: 31,
+        data: { notified: true },
+      }),
+    )
+  })
+
+  it('isolates failures across branches so no unhandled rejection escapes ctx.waitUntil', async () => {
+    let pending: Promise<unknown> | undefined
+    const waitUntil = vi.fn((promise: Promise<unknown>) => {
+      pending = promise
+    })
+    getCloudflareContext.mockResolvedValue({ ctx: { waitUntil } })
+
+    // Failure in events insert does not cancel notification or reject waitUntil.
+    payload.create.mockImplementation(async ({ collection }: { collection: string }) => {
+      if (collection === 'events') throw new Error('events table unavailable')
+      return { id: 31 }
+    })
+
+    const res1 = await send(sample)
+    expect(res1.status).toBe(303)
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await expect(pending).resolves.toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'template-downloads',
+        id: 31,
+        data: { notified: true },
+      }),
+    )
+    expect(console.error).toHaveBeenCalledWith(
+      '[template-download] stored but not counted:',
+      expect.any(Error),
+    )
+
+    // Failure in notification branch (findGlobal, fetch, and annotate) does not cancel events insert.
+    payload.create.mockReset().mockResolvedValue({ id: 32 })
+    payload.findGlobal.mockRejectedValueOnce(new Error('settings exploded'))
+    payload.update.mockRejectedValueOnce(new Error('annotate locked'))
+    fetchMock.mockRejectedValueOnce(new Error('resend down'))
+
+    const res2 = await send(sample)
+    expect(res2.status).toBe(303)
+    expect(waitUntil).toHaveBeenCalledTimes(2)
+    await expect(pending).resolves.toBeUndefined()
+    expect(rowsOf('events')).toHaveLength(1)
+    expect(console.error).toHaveBeenCalledWith(
+      '[template-download] stored but not notified:',
+      'Error: resend down',
+    )
+  })
+
+  it('awaits post-save work directly when ctx.waitUntil is absent', async () => {
+    getCloudflareContext.mockResolvedValue({})
+
+    const res = await send(sample)
+
+    expect(res.status).toBe(303)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'template-downloads',
+        id: 31,
+        data: { notified: true },
+      }),
+    )
+    expect(rowsOf('events')).toHaveLength(1)
+  })
 })

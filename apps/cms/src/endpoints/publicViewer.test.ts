@@ -2,7 +2,12 @@ import type { PayloadRequest } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { keptRenders } from '../../pageCache.mjs'
 import { COPY_KEY_HEADER } from '../../pageCopy.mjs'
-import { publicViewerDefaultColourEndpoint, publicViewerEndpoint } from './publicViewer'
+import {
+  __clearSiteSettingsCache,
+  publicViewerDefaultColourEndpoint,
+  publicViewerEndpoint,
+  VIEWER_PRODUCT_SELECT,
+} from './publicViewer'
 import { __clearRelatedCache } from './relatedGarments'
 import { __clearViewerCache } from './viewerCache'
 
@@ -119,6 +124,7 @@ const defaultColour = publicViewerDefaultColourEndpoint.handler as (
 afterEach(() => {
   __clearViewerCache()
   __clearRelatedCache()
+  __clearSiteSettingsCache()
   delete process.env.CMS_PUBLIC_URL
 })
 
@@ -419,16 +425,62 @@ describe('the in-process payload cache', () => {
     expect(body.product.posterFallback.url).toContain('localhost:3100')
   })
 
-  it('never caches a 404', async () => {
+  it('caches verified 404s for 30s per content version without re-querying D1, and never caches 500s', async () => {
     __clearViewerCache()
-    const missing = makeReq({ productSlug: 'gone', colourSlug: 'wine' }, { product: null })
-    expect((await withColour(missing.req)).status).toBe(404)
-    const retry = makeReq({ productSlug: 'gone', colourSlug: 'wine' })
-    await withColour(retry.req)
-    expect(
-      productQueries(retry.find),
-      'a failure must stay a bad request, not become a bad minute',
-    ).toHaveLength(1)
+    __clearRelatedCache()
+    __clearSiteSettingsCache()
+
+    // 5 repeated unknown-slug requests with the same content version:
+    // 3 D1 queries on first miss (products, site-settings, related), 0 on the next 4 hits.
+    const v42Key =
+      'pages/cms.wear-run.help/shape-abc/42/api/public/viewer/previous-colour-of-velocity-performance-jersey/wine'
+    const calls = []
+    for (let i = 0; i < 5; i += 1) {
+      const reqObj = makeReq(
+        { productSlug: 'previous-colour-of-velocity-performance-jersey', colourSlug: 'wine' },
+        { product: null },
+      )
+      ;(reqObj.req as unknown as { headers: Headers }).headers = new Headers({
+        [COPY_KEY_HEADER]: v42Key,
+      })
+      const res = await keptRenders().run({ spoiled: false }, () => withColour(reqObj.req))
+      expect(res.status).toBe(404)
+      expect(res.headers.get('X-Robots-Tag')).toBe('noindex')
+      expect(res.headers.get('Cache-Control')).toBe('public, s-maxage=30')
+      calls.push(
+        reqObj.find.mock.calls.length +
+          (reqObj.req.payload.findGlobal as ReturnType<typeof vi.fn>).mock.calls.length,
+      )
+    }
+    expect(calls, 'first miss runs 3 D1 queries; 4 cached hits run 0').toEqual([3, 0, 0, 0, 0])
+
+    // Content version bump (e.g. admin publishes the slug) misses the negative cache and queries D1.
+    const published = makeReq({
+      productSlug: 'previous-colour-of-velocity-performance-jersey',
+      colourSlug: 'wine',
+    })
+    ;(published.req as unknown as { headers: Headers }).headers = new Headers({
+      [COPY_KEY_HEADER]:
+        'pages/cms.wear-run.help/shape-abc/43/api/public/viewer/previous-colour-of-velocity-performance-jersey/wine',
+    })
+    const afterPublish = await keptRenders().run({ spoiled: false }, () =>
+      withColour(published.req),
+    )
+    expect(afterPublish.status).toBe(200)
+    expect(productQueries(published.find)).toHaveLength(1)
+
+    // A D1 error (500) is never cached: the next request must query D1 again.
+    const failing = makeReq({ productSlug: 'd1-blip', colourSlug: 'wine' })
+    failing.find.mockRejectedValue(new Error('D1_ERROR: export in progress'))
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const errRes = await withColour(failing.req)
+    quiet.mockRestore()
+    expect(errRes.status).toBe(500)
+
+    const retry = makeReq({ productSlug: 'd1-blip', colourSlug: 'wine' })
+    const okRes = await withColour(retry.req)
+    expect(okRes.status).toBe(200)
+    expect(productQueries(retry.find)).toHaveLength(1)
   })
 })
 
@@ -667,14 +719,19 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
       prevPage: null,
       nextPage: null,
     })
+    let projectedProductDoc: Record<string, unknown> | null = null
     let projectedListDocs: Record<string, unknown>[] = []
     const answer = async (before: boolean) => {
       __clearViewerCache()
       __clearRelatedCache()
+      __clearSiteSettingsCache()
       const list = LIST.map((doc) => (before ? withJoin(doc) : withExtraFields(doc)))
       const find = vi.fn(async (args: FindArgs) => {
         if (Array.isArray(args?.where?.and)) {
-          return before ? paged([list[0]]) : { docs: [list[0]] }
+          const first = list[0]!
+          const doc = before ? first : applySelect(withJoin(first), args.select)
+          if (!before) projectedProductDoc = doc
+          return before ? paged([doc]) : { docs: [doc] }
         }
         const docs = before ? list : list.map((doc) => applySelect(withJoin(doc), args.select))
         if (!before) projectedListDocs = docs
@@ -693,8 +750,11 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     const after = await answer(false)
     expect(after).toBe(before)
     // Control: the fixture really did carry the join, extra columns and a second garment for the
-    // list, and the projected list docs really had those unused fields stripped out.
+    // list, and the projected docs really had those unused fields stripped out.
     expect(JSON.stringify(withJoin(PRODUCT))).toContain('N001-export.glb')
+    expect(JSON.stringify(projectedProductDoc)).not.toContain('N001-export.glb')
+    expect(JSON.stringify(projectedProductDoc)).not.toContain('fileColours')
+    expect(JSON.stringify(projectedProductDoc)).not.toContain('fileColourDetails')
     expect(JSON.stringify(projectedListDocs)).not.toContain('N001-export.glb')
     expect(JSON.stringify(projectedListDocs)).not.toContain('render-screen.webp')
     expect(JSON.stringify(projectedListDocs)).not.toContain('Moisture wicking')
@@ -702,10 +762,36 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     expect(before).toContain('"n002"')
   })
 
-  it('projects only related-card fields in D1 (excludes glbAsset) and passes req into payload.find()', async () => {
-    const { req, find } = reqCounting()
+  it('projects product and related-card fields in D1 and omits shared mutable req from concurrent calls', async () => {
+    const { req, find, findGlobal } = reqCounting()
     const res = await withColour(req)
     expect(res.status).toBe(200)
+    const productCall = find.mock.calls.find(([args]) => Array.isArray(args?.where?.and))?.[0] as
+      | {
+          select?: Record<string, unknown>
+          pagination?: boolean
+          joins?: boolean
+          depth?: number
+          req?: unknown
+        }
+      | undefined
+    expect(productCall).toBeDefined()
+    expect(productCall?.pagination).toBe(false)
+    expect(productCall?.joins).toBe(false)
+    expect(productCall?.depth).toBe(1)
+    expect(productCall?.req).toBeUndefined()
+    expect(productCall?.select).toEqual(VIEWER_PRODUCT_SELECT)
+    expect(productCall?.select).not.toHaveProperty('fileColours')
+    expect(productCall?.select).not.toHaveProperty('fileColourDetails')
+    expect(productCall?.select).not.toHaveProperty('rawUploads')
+    expect(productCall?.select?.colourways).not.toHaveProperty('note')
+
+    const settingsCall = findGlobal.mock.calls[0]?.[0] as
+      | { slug?: string; depth?: number; req?: unknown }
+      | undefined
+    expect(settingsCall).toEqual({ slug: 'site-settings', depth: 0 })
+    expect(settingsCall?.req).toBeUndefined()
+
     const relatedCall = find.mock.calls.find(([args]) => !Array.isArray(args?.where?.and))?.[0] as
       | {
           select?: Record<string, unknown>
@@ -719,7 +805,7 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     expect(relatedCall?.pagination).toBe(false)
     expect(relatedCall?.joins).toBe(false)
     expect(relatedCall?.depth).toBe(1)
-    expect(relatedCall?.req).toBe(req)
+    expect(relatedCall?.req).toBeUndefined()
     expect(relatedCall?.select).toEqual({
       slug: true,
       productName: true,
@@ -737,6 +823,106 @@ describe('the database round trips behind one answer (2026-10-07)', () => {
     })
     expect(relatedCall?.select).not.toHaveProperty('glbAsset')
     expect(relatedCall?.select?.colourways).not.toHaveProperty('glbAsset')
+  })
+
+  it('reads site-settings once across a 5-garment warmup for the same content version, refreshes on version change, and bypasses when unversioned', async () => {
+    const findGlobal = vi.fn().mockResolvedValue({ companyName: 'RUN APPAREL' })
+    const makeWarmReq = (productSlug: string, copyKey?: string) => {
+      const product = { ...PRODUCT, slug: productSlug, productCode: productSlug.toUpperCase() }
+      const find = vi.fn(async (args: FindArgs) =>
+        Array.isArray(args?.where?.and) ? { docs: [product] } : { docs: LIST },
+      )
+      const req = {
+        routeParams: { productSlug, colourSlug: 'wine' },
+        url: `https://cms.example/api/public/viewer/${productSlug}/wine`,
+        ...(copyKey ? { headers: new Headers({ [COPY_KEY_HEADER]: copyKey }) } : {}),
+        payload: { find, findGlobal },
+      } as unknown as PayloadRequest
+      return req
+    }
+
+    // 5 distinct garments under content version 42: 1 site-settings read instead of 5.
+    for (const slug of ['g1', 'g2', 'g3', 'g4', 'g5']) {
+      const res = await keptRenders().run({ spoiled: false }, () =>
+        withColour(
+          makeWarmReq(slug, `pages/cms.wear-run.help/shape-abc/42/api/public/viewer/${slug}/wine`),
+        ),
+      )
+      expect(res.status).toBe(200)
+    }
+    expect(
+      findGlobal,
+      '5-garment warmup reads site-settings once per version',
+    ).toHaveBeenCalledTimes(1)
+
+    // New content version triggers a fresh site-settings read.
+    await keptRenders().run({ spoiled: false }, () =>
+      withColour(
+        makeWarmReq('g1', 'pages/cms.wear-run.help/shape-abc/43/api/public/viewer/g1/wine'),
+      ),
+    )
+    expect(findGlobal, 'version change refreshes site-settings').toHaveBeenCalledTimes(2)
+
+    // Unversioned kept render bypasses the cache.
+    await keptRenders().run({ spoiled: false }, () => withColour(makeWarmReq('g2')))
+    expect(findGlobal, 'unversioned kept render reads site-settings fresh').toHaveBeenCalledTimes(3)
+  })
+
+  it('coalesces concurrent in-flight site-settings reads and never caches a failed read', async () => {
+    let resolveSettings: (value: Record<string, unknown>) => void = () => {}
+    const findGlobal = vi.fn(
+      () =>
+        new Promise<Record<string, unknown>>((resolve) => {
+          resolveSettings = resolve
+        }),
+    )
+    const makeReqFor = (slug: string) => {
+      const product = { ...PRODUCT, slug, productCode: slug.toUpperCase() }
+      return {
+        routeParams: { productSlug: slug, colourSlug: 'wine' },
+        url: `https://cms.example/api/public/viewer/${slug}/wine`,
+        headers: new Headers({
+          [COPY_KEY_HEADER]: `pages/cms.wear-run.help/shape-abc/99/api/public/viewer/${slug}/wine`,
+        }),
+        payload: {
+          find: vi.fn(async (args: FindArgs) =>
+            Array.isArray(args?.where?.and) ? { docs: [product] } : { docs: LIST },
+          ),
+          findGlobal,
+        },
+      } as unknown as PayloadRequest
+    }
+
+    const p1 = keptRenders().run({ spoiled: false }, () => withColour(makeReqFor('c1')))
+    const p2 = keptRenders().run({ spoiled: false }, () => withColour(makeReqFor('c2')))
+    expect(findGlobal, 'concurrent misses share one in-flight settings read').toHaveBeenCalledTimes(
+      1,
+    )
+    resolveSettings({ companyName: 'RUN APPAREL' })
+    const [r1, r2] = await Promise.all([p1, p2])
+    expect(r1.status).toBe(200)
+    expect(r2.status).toBe(200)
+
+    // Failed site-settings read is never cached and propagates as 500 via withPublicCors.
+    __clearSiteSettingsCache()
+    const failingGlobal = vi.fn().mockRejectedValueOnce(new Error('D1_ERROR: site_settings stall'))
+    const failReq = {
+      routeParams: { productSlug: 'n001', colourSlug: 'wine' },
+      url: 'https://cms.example/api/public/viewer/n001/wine',
+      payload: {
+        find: vi.fn(async () => ({ docs: [PRODUCT] })),
+        findGlobal: failingGlobal,
+      },
+    } as unknown as PayloadRequest
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const errRes = await withColour(failReq)
+    quiet.mockRestore()
+    expect(errRes.status).toBe(500)
+
+    failingGlobal.mockResolvedValueOnce({ companyName: 'RUN APPAREL' })
+    const retryRes = await withColour(failReq)
+    expect(retryRes.status).toBe(200)
+    expect(failingGlobal, 'failed read left cache empty so retry hit D1').toHaveBeenCalledTimes(2)
   })
 
   it('reuses the 60s related-garment cache across kept draws for the same content version, and refreshes when the version changes', async () => {

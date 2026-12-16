@@ -1193,6 +1193,7 @@ test('mobile viewports (320px and 375px) keep controls in-bounds, >= 44×44px, n
     // Count distinct button rows across the entire footer (zoom/pan + colourway stepper).
     const footerButtons = dialog.locator('.hd-image__footer button')
     const count = await footerButtons.count()
+    expect(count, `${vp.width}px: expected stepper + zoom/pan buttons`).toBe(9)
     const rowTops: number[] = []
     for (let i = 0; i < count; i++) {
       const box = await footerButtons.nth(i).boundingBox()
@@ -1206,7 +1207,169 @@ test('mobile viewports (320px and 375px) keep controls in-bounds, >= 44×44px, n
       `${vp.width}px: footer wrapped onto ${rowTops.length} rows (tops: ${rowTops.join(', ')})`,
     ).toBeLessThanOrEqual(2)
 
+    // Tab through every footer button and assert DOM focus order matches visual order
+    // (WCAG 2.2 SC 2.4.3 / SC 1.3.2): zero upward row jumps and left-to-right within each row.
+    await footerButtons.first().focus()
+    const tabStops: Array<{ label: string; x: number; y: number }> = []
+    for (let i = 0; i < count; i++) {
+      if (i > 0) await page.keyboard.press('Tab')
+      const stop = await page.evaluate(() => {
+        const el = document.activeElement
+        if (!(el instanceof HTMLButtonElement) || !el.closest('.hd-image__footer')) return null
+        const rect = el.getBoundingClientRect()
+        return {
+          label: el.getAttribute('aria-label') ?? '',
+          x: rect.x,
+          y: rect.y,
+        }
+      })
+      expect(stop, `${vp.width}px: Tab step ${i} left .hd-image__footer`).not.toBeNull()
+      if (stop) tabStops.push(stop)
+    }
+    expect(
+      new Set(tabStops.map((s) => s.label)).size,
+      `${vp.width}px: unique footer tab stops`,
+    ).toBe(count)
+    for (let i = 1; i < tabStops.length; i++) {
+      const prev = tabStops[i - 1]
+      const next = tabStops[i]
+      if (!prev || !next) continue
+      expect(
+        next.y,
+        `${vp.width}px: focus jumped up from "${prev.label}" (y=${prev.y}) to "${next.label}" (y=${next.y})`,
+      ).toBeGreaterThanOrEqual(prev.y - 4)
+      if (Math.abs(next.y - prev.y) < 4) {
+        expect(
+          next.x,
+          `${vp.width}px: focus moved right-to-left on the same row from "${prev.label}" (x=${prev.x}) to "${next.label}" (x=${next.x})`,
+        ).toBeGreaterThanOrEqual(prev.x)
+      }
+    }
+
     await dialog.getByRole('button', { name: 'Close the studio render' }).click()
     await expect(dialog).toBeHidden()
   }
+})
+
+/**
+ * HD studio render network failures (in-window and full-screen dialog).
+ *
+ * Service worker is blocked so `context.route` reliably intercepts render image requests
+ * across engines (same reason as the DialogLoadBoundary test above).
+ */
+test.describe('HD studio render network failures', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('in-window HD failure keeps the 3D garment visible, announces the error, and clears on colorway switch', async ({
+    page,
+    context,
+  }) => {
+    const reports: string[] = []
+    page.on('console', (message) => {
+      if (message.text().includes('hd-picture-load-failed')) reports.push(message.text())
+    })
+    let refused = 0
+    await context.route(/\/fixtures\/renders\/n001-wine-screen\.png$/, (route) => {
+      refused++
+      return route.abort('internetdisconnected')
+    })
+
+    await openReady(page, 'wine')
+    test.skip(await stageFallsBack(page), 'in-window HD switch applies only when 3D is active')
+
+    // Wait for the 3D garment to be ready so camera controls are enabled.
+    const backBtn = page.getByRole('button', { name: 'Back' })
+    await expect(backBtn).toBeEnabled({ timeout: 30_000 })
+
+    await hdButton(page).click()
+
+    const stageError = page.locator('.stage__error:not([hidden])')
+    await expect(stageError).toBeVisible()
+    await expect(stageError).toHaveText('The picture could not load.')
+    await expect(page.locator('[data-stage-error-live]')).toHaveText('The picture could not load.')
+    expect(refused, 'route must actually abort the screen-sized render').toBeGreaterThan(0)
+    expect(reports.length, 'in-window HD failure must report a diagnostic').toBeGreaterThanOrEqual(
+      1,
+    )
+
+    // 3D garment remains visible (data-hd unset), camera controls stay enabled, toggle reverts to HD IMAGE.
+    await expect(page.locator('.stage__canvas')).not.toHaveAttribute('data-hd', '')
+    await expect(page.locator('.stage__model')).toBeVisible()
+    await expect(backBtn).toBeVisible()
+    await expect(backBtn).toBeEnabled()
+    await expect(hdButton(page)).toBeVisible()
+    await expect(hdButton(page)).toContainText('HD IMAGE')
+
+    // Selecting another colourway clears the HD failure notice.
+    await page.getByRole('tab', { name: /Lime/ }).click()
+    await expect(page.locator('.stage__error:not([hidden])')).toHaveCount(0)
+  })
+
+  test('full-screen HD dialog failure shows recovery UI, keeps navigation working, and reloads on retry', async ({
+    page,
+    context,
+  }) => {
+    let blockRender = true
+    let refused = 0
+    await context.route(/\/fixtures\/renders\/n001-wine\.png$/, (route) => {
+      if (blockRender) {
+        refused++
+        return route.abort('internetdisconnected')
+      }
+      return route.continue()
+    })
+
+    await openReady(page, 'wine')
+    await openFull(page)
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+
+    const recovery = dialog.locator('.stage__picture-recovery')
+    await expect(recovery).toBeVisible()
+    await expect(recovery).toContainText('The picture could not load.')
+    const retryBtn = recovery.getByRole('button', { name: 'TRY PICTURE AGAIN' })
+    await expect(retryBtn).toBeVisible()
+    expect(refused, 'route must actually abort the full render').toBeGreaterThan(0)
+
+    // Loading status cleared and broken <img> unmounted.
+    await expect(dialog.locator('.hd-image__status')).toHaveText('')
+    await expect(dialog.locator('.hd-image__render')).toHaveCount(0)
+
+    // Zoom and pan buttons are aria-disabled="true", while Close and colorway arrows stay active.
+    for (const name of [
+      'Zoom in',
+      'Zoom out',
+      'Reset zoom',
+      'Pan left',
+      'Pan up',
+      'Pan down',
+      'Pan right',
+    ]) {
+      await expect(dialog.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true')
+    }
+    await expect(dialog.getByRole('button', { name: 'Close the studio render' })).toBeEnabled()
+    await expect(dialog.locator('.hd-image__step[data-step="1"]')).toBeEnabled()
+
+    // Unblock and click TRY PICTURE AGAIN: render reloads at opacity 1 and focus stays inside dialog.
+    blockRender = false
+    await retryBtn.click()
+
+    const render = dialog.locator('.hd-image__render')
+    await expect(render).toHaveAttribute('data-loaded', 'true')
+    await expect(render).toHaveCSS('opacity', '1')
+    await expect(recovery).toHaveCount(0)
+    await expect(dialog.locator('.hd-image__status')).toHaveText('')
+
+    const focusInDialog = await page.evaluate(() => {
+      const el = document.activeElement
+      const dlg = document.querySelector('.hd-image')
+      return el !== document.body && Boolean(dlg?.contains(el))
+    })
+    expect(focusInDialog, 'focus must stay inside the dialog after retry').toBe(true)
+
+    // Escape closes the dialog cleanly.
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  })
 })

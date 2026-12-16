@@ -236,6 +236,101 @@ function jobsWithoutNetworkGuard(source: string): string[] {
   return offenders
 }
 
+/** True when a job block declares `environment: production` at job level (all three YAML forms). */
+function isProductionJob(jobText: string): boolean {
+  let inEnv = false
+  for (const line of jobText.split('\n')) {
+    if (line.trim() === '' || /^\s*#/.test(line)) continue
+    if (inEnv) {
+      if (/^ {4}\S/.test(line)) {
+        inEnv = false
+      } else {
+        const nameMatch = /^ {6}name:\s*['"]?([^'"#\s]+)['"]?/.exec(line)
+        if (nameMatch?.[1] === 'production') return true
+        continue
+      }
+    }
+    const envMatch = /^ {4}environment:(?:\s+(.*?))?\s*$/.exec(line)
+    if (!envMatch) continue
+    const value = (envMatch[1] ?? '').replace(/\s+#.*$/, '').trim()
+    if (/^['"]?production['"]?$/.test(value)) return true
+    if (/^\{.*\bname\s*:\s*['"]?production['"]?\s*[,}]/.test(value)) return true
+    if (value === '') inEnv = true
+  }
+  return false
+}
+
+/**
+ * Non-container jobs declaring `environment: production` whose Harden-Runner step does not set
+ * `egress-policy: block` with at least one host:port in `allowed-endpoints` (using `>-` when
+ * folded so no trailing newline turns the last port into 0). Pure, so the negative control can
+ * run it on a synthetic workflow.
+ */
+function productionJobsWithoutBlockMode(source: string): { checked: number; offenders: string[] } {
+  const offenders: string[] = []
+  let checked = 0
+
+  for (const [id, text] of jobBlocks(source)) {
+    if (/^ {4}container:/m.test(text)) continue
+    if (!isProductionJob(text)) continue
+    const afterSteps = text.split(/^ {4}steps:\s*$/m)[1]
+    if (afterSteps === undefined) continue // a reusable-workflow call has no steps
+    checked++
+
+    const firstStep = (afterSteps.split(/^ {6}- /m)[1] ?? '')
+      .split('\n')
+      .filter((line) => !/^\s*#/.test(line))
+      .join('\n')
+
+    if (!/^(?:name:[^\n]*\n\s+)?uses:\s*step-security\/harden-runner@/m.test(firstStep)) {
+      offenders.push(`${id}: first step is not step-security/harden-runner`)
+      continue
+    }
+
+    if (!/^\s+egress-policy:\s*['"]?block['"]?\s*(?:#.*)?$/m.test(firstStep)) {
+      offenders.push(`${id}: egress-policy is not block`)
+      continue
+    }
+
+    const stepLines = firstStep.split('\n')
+    const epIndex = stepLines.findIndex((line) => /^\s+allowed-endpoints:/.test(line))
+    if (epIndex === -1) {
+      offenders.push(`${id}: missing allowed-endpoints`)
+      continue
+    }
+
+    const epLine = stepLines[epIndex]!
+    const epIndent = epLine.search(/\S/)
+    const epValue = epLine
+      .replace(/^\s+allowed-endpoints:\s*/, '')
+      .replace(/\s+#.*$/, '')
+      .trim()
+
+    let endpointText = ''
+    if (/^[|>]/.test(epValue)) {
+      if (epValue !== '>-') {
+        offenders.push(`${id}: allowed-endpoints must use >- (found ${epValue})`)
+        continue
+      }
+      const collected: string[] = []
+      for (const next of stepLines.slice(epIndex + 1)) {
+        if (next.trim() === '') continue
+        if (next.search(/\S/) <= epIndent) break
+        collected.push(next.trim())
+      }
+      endpointText = collected.join(' ')
+    } else {
+      endpointText = epValue.replace(/^['"]|['"]$/g, '')
+    }
+
+    if (!/[a-z0-9*.-]+:\d+/i.test(endpointText)) {
+      offenders.push(`${id}: allowed-endpoints has no host:port entries`)
+    }
+  }
+
+  return { checked, offenders }
+}
+
 /** The lockfile's two sections: which refs each workflow uses, and the commit each ref locks. */
 function parseLockfile(text: string): {
   workflows: Map<string, Set<string>>
@@ -689,6 +784,117 @@ jobs:
       '      - run: echo in a container',
     ].join('\n')
     expect(jobsWithoutNetworkGuard(source)).toEqual(['late', 'missing'])
+  })
+
+  it('runs the network guard in block mode with allowed-endpoints on every production job', async () => {
+    const offenders: string[] = []
+    let checked = 0
+
+    for (const file of await workflowFiles()) {
+      const result = productionJobsWithoutBlockMode(read(file))
+      checked += result.checked
+      for (const problem of result.offenders) offenders.push(`${file} → ${problem}`)
+    }
+
+    expect(
+      checked,
+      'expected at least six production jobs (ci deploy/deploy-shrink, r2-budget, diagnostics-digest, nightly-backup, private-links)',
+    ).toBeGreaterThanOrEqual(6)
+    expect(
+      offenders,
+      'Every non-container job declaring `environment: production` holds live secrets and must ' +
+        'run Harden-Runner with `egress-policy: block` and at least one host in `allowed-endpoints` ' +
+        `(using \`>-\` when folded).\n${offenders.join('\n')}`,
+    ).toEqual([])
+  })
+
+  it('negative control: the production block-mode rule rejects audit mode or missing allowed-endpoints, while allowing non-production audit jobs', () => {
+    const source = [
+      'jobs:',
+      '  prod-ok-scalar:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      '    steps:',
+      '      - name: Network guard (Harden-Runner, BLOCK mode)',
+      '        uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: block',
+      '          allowed-endpoints: >-',
+      '            github.com:443',
+      '            api.cloudflare.com:443',
+      '  prod-ok-mapping:',
+      '    runs-on: ubuntu-26.04',
+      '    environment:',
+      '      name: production',
+      '      url: https://wear-run.com',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: block',
+      '          allowed-endpoints: api.cloudflare.com:443',
+      '  prod-audit:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      '    steps:',
+      '      - name: Network guard (Harden-Runner, watch mode)',
+      '        uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: audit',
+      '          # egress-policy: block',
+      '          # allowed-endpoints: >-',
+      '          #   github.com:443',
+      '  prod-no-endpoints:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: { name: production }',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: block',
+      '  prod-empty-endpoints:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: block',
+      '          allowed-endpoints: >-',
+      '      - run: echo hi',
+      '  prod-trailing-newline:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: block',
+      '          allowed-endpoints: >',
+      '            github.com:443',
+      '  prod-container:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      '    container:',
+      '      image: example/image:1',
+      '    steps:',
+      '      - run: echo in a container',
+      '  non-prod-audit:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - name: Network guard (Harden-Runner, watch mode)',
+      '        uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: audit',
+      '      - uses: example/action@v1.0.0',
+      '        with:',
+      '          environment: production',
+    ].join('\n')
+
+    const result = productionJobsWithoutBlockMode(source)
+    expect(result.checked).toBe(6)
+    expect(result.offenders).toEqual([
+      'prod-audit: egress-policy is not block',
+      'prod-no-endpoints: missing allowed-endpoints',
+      'prod-empty-endpoints: allowed-endpoints has no host:port entries',
+      'prod-trailing-newline: allowed-endpoints must use >- (found >)',
+    ])
   })
 
   it('names a fixed runner image, never a moving *-latest label', async () => {

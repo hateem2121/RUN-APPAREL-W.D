@@ -932,6 +932,142 @@ test.describe('№03 — the live 3D garment', () => {
     await offer.click()
     await expect.poll(() => requested.length, { timeout: 15000 }).toBeGreaterThan(0)
   })
+
+  test('rotation camera-change frames at unchanged FOV trigger zero React commits, while zoom boundaries still commit', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', '3D WebGL controls require Chromium SwiftShader')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.addInitScript(() => {
+      const w = window as unknown as {
+        __reactCommits: number
+        __REACT_DEVTOOLS_GLOBAL_HOOK__?: {
+          supportsFiber?: boolean
+          renderers?: Map<number, unknown>
+          inject?: (renderer: unknown) => number
+          onCommitFiberRoot?: (...args: unknown[]) => void
+          onCommitFiberUnmount?: (...args: unknown[]) => void
+          onPostCommitFiberRoot?: (...args: unknown[]) => void
+        }
+      }
+      w.__reactCommits = 0
+      const existing = w.__REACT_DEVTOOLS_GLOBAL_HOOK__
+      if (existing) {
+        const prev = existing.onCommitFiberRoot
+        existing.onCommitFiberRoot = (...args: unknown[]) => {
+          w.__reactCommits += 1
+          prev?.(...args)
+        }
+      } else {
+        let nextId = 1
+        w.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+          supportsFiber: true,
+          renderers: new Map(),
+          inject: () => nextId++,
+          onCommitFiberRoot: () => {
+            w.__reactCommits += 1
+          },
+          onCommitFiberUnmount: () => {},
+          onPostCommitFiberRoot: () => {},
+        }
+      }
+    })
+    await serveModel(page, true)
+    await openWithGarment(page)
+    await page.locator('.proof__figure').scrollIntoViewIfNeeded()
+    await expect(page.locator('.live-garment')).toHaveAttribute('data-phase', 'shown', {
+      timeout: 30000,
+    })
+
+    const controls = page.locator('.live-garment__controls')
+    await expect(controls).toBeVisible()
+    const turnRight = controls.locator('button[aria-label="Turn garment right"]')
+    const resetBtn = controls.locator('button[aria-label="Reset garment view"]')
+    const zoomOut = controls.locator('button[aria-label="Zoom out"]')
+    const zoomIn = controls.locator('button[aria-label="Zoom in"]')
+
+    // Stop auto-rotate and dismiss the hint first so rotation below only exercises camera-change.
+    await turnRight.click()
+    await expect(page.locator('.live-garment model-viewer')).not.toHaveAttribute('auto-rotate')
+    await expect(zoomOut).toHaveAttribute('aria-disabled', 'true')
+    await animationFrames(page, 25)
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __reactCommits: number; __cameraChanges: number }
+      w.__reactCommits = 0
+      w.__cameraChanges = 0
+      const mv = document.querySelector('.live-garment model-viewer')
+      mv?.addEventListener('camera-change', () => {
+        w.__cameraChanges += 1
+      })
+    })
+
+    await turnRight.click()
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => (window as unknown as { __cameraChanges: number }).__cameraChanges),
+        { timeout: 5000 },
+      )
+      .toBeGreaterThanOrEqual(3)
+    await animationFrames(page, 25)
+
+    const duringTurn = await page.evaluate(() => {
+      const w = window as unknown as { __reactCommits: number; __cameraChanges: number }
+      return { commits: w.__reactCommits, cameraChanges: w.__cameraChanges }
+    })
+    expect(duringTurn.cameraChanges, 'rotation fired no camera-change frames').toBeGreaterThan(0)
+    expect(
+      duringTurn.commits,
+      `expected 0 React commits across ${duringTurn.cameraChanges} rotation camera-change frames`,
+    ).toBe(0)
+
+    // Zooming in from max FOV enables Zoom out and commits the boundary change (far fewer than
+    // the damped camera-change frames during the zoom transition).
+    await page.evaluate(() => {
+      const w = window as unknown as { __reactCommits: number; __cameraChanges: number }
+      w.__reactCommits = 0
+      w.__cameraChanges = 0
+    })
+    await zoomIn.click()
+    await expect(zoomOut).not.toHaveAttribute('aria-disabled', 'true')
+    await animationFrames(page, 25)
+    const afterZoomIn = await page.evaluate(() => {
+      const w = window as unknown as { __reactCommits: number; __cameraChanges: number }
+      return { commits: w.__reactCommits, cameraChanges: w.__cameraChanges }
+    })
+    expect(
+      afterZoomIn.commits,
+      'zooming in from max FOV should commit the boundary change',
+    ).toBeGreaterThanOrEqual(1)
+    expect(
+      afterZoomIn.commits,
+      `zoom-in should not commit on every camera-change frame (${afterZoomIn.commits} commits / ${afterZoomIn.cameraChanges} frames)`,
+    ).toBeLessThan(afterZoomIn.cameraChanges)
+
+    // Resetting back to max FOV disables Zoom out again and commits the boundary change.
+    await page.evaluate(() => {
+      const w = window as unknown as { __reactCommits: number; __cameraChanges: number }
+      w.__reactCommits = 0
+      w.__cameraChanges = 0
+    })
+    await resetBtn.click()
+    await expect(zoomOut).toHaveAttribute('aria-disabled', 'true')
+    await animationFrames(page, 25)
+    const afterReset = await page.evaluate(() => {
+      const w = window as unknown as { __reactCommits: number; __cameraChanges: number }
+      return { commits: w.__reactCommits, cameraChanges: w.__cameraChanges }
+    })
+    expect(
+      afterReset.commits,
+      'resetting to max FOV should commit the boundary change',
+    ).toBeGreaterThanOrEqual(1)
+    expect(
+      afterReset.commits,
+      `reset should not commit on every camera-change frame (${afterReset.commits} commits / ${afterReset.cameraChanges} frames)`,
+    ).toBeLessThan(afterReset.cameraChanges)
+  })
 })
 
 /*
