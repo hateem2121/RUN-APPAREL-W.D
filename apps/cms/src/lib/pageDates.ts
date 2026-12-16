@@ -158,12 +158,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
   // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), after in-page
   // inquiry CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732) and WCAG 2.2 SC 3.1.2 language
-  // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`.
+  // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
+  // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
     '2026-12-15T10:35:35+05:00',
-    '71db4c8393d3',
+    'a1d9cf1dc927',
     HUB_JSONLD_AND_VIDEO_STILLS,
-    '67eafedaff58',
+    '4bd0d014940a',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // 2026-12-14T22:16:41+05:00, #769) with updated EN/RU titles, headings, shared shipping and
