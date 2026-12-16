@@ -3186,28 +3186,6 @@
   margin-block-end: 24px;
 }
 
-.filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--target-min);
-  padding-inline: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-chip);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps-snug);
-  text-decoration: none;
-  color: var(--muted);
-  background: transparent;
-  transition:
-    color var(--ui) var(--ease),
-    border-color var(--ui) var(--ease),
-    background-color var(--ui) var(--ease),
-    scale var(--instant) var(--ease);
-}
-
 .filter-chip__count {
   font-size: var(--text-mono-lg);
   /*
@@ -3216,31 +3194,6 @@
    * count is already quieter than its label by size, so dimming it as well made it
    * unreadable rather than secondary.
    */
-}
-
-/*
- * A family with no references yet is still part of what the company makes, so the chip
- * stays and stays clickable — its group explains, and says so honestly (D17).
- *
- * ⚠️ A DASHED BORDER, NOT `opacity: 0.55`. The first version dimmed it, and axe caught the
- * result on its first run: `--muted` at 55% over the page ground is #a3a49b on #f1efea,
- * which measures **2.19:1** against a 4.5:1 requirement — a serious WCAG 1.4.3 failure, on
- * a site the audit scored 10/10 for accessibility. Opacity is never a safe way to de-
- * emphasise TEXT.
- *
- * A border carries no text-contrast requirement, and the count beside the label already
- * says "0" — so the state is signalled twice, by shape and by number, and never by
- * lowering legibility.
- */
-@media (hover: hover) and (pointer: fine) {
-  .filter-chip:hover {
-    color: var(--text);
-    border-color: var(--dimension);
-  }
-}
-
-.filter-chip:active {
-  scale: 0.97;
 }
 
 /*

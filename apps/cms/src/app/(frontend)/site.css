@@ -1400,6 +1400,45 @@ a.contact-block__value:active {
 }
 
 /*
+ * Shared chip control used across products/buyer filters, journal filters, guide tool choices,
+ * contact inquiry subject choices, and careers role choices. Kept in site.css so route-scoped
+ * modifiers (`.inquiry-form__answer`, `.sport-filter__chip`, `.journal-filter__chip`) always
+ * win in cascade order.
+ */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target-min);
+  padding-inline: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps-snug);
+  text-decoration: none;
+  color: var(--muted);
+  background: transparent;
+  transition:
+    color var(--ui) var(--ease),
+    border-color var(--ui) var(--ease),
+    background-color var(--ui) var(--ease),
+    scale var(--instant) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .filter-chip:hover {
+    color: var(--text);
+    border-color: var(--dimension);
+  }
+}
+
+.filter-chip:active {
+  scale: 0.97;
+}
+
+/*
  * Underlined at rest, for the reason the contact page's two links now are — except that
  * here it genuinely IS a link inside running text, which is the case WCAG 1.4.1 is about:
  * a link distinguished from its surrounding prose by colour alone.
