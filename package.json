@@ -34,6 +34,7 @@
     "@biomejs/biome": "2.6.10",
     "@lhci/cli": "0.16.1",
     "audit-ci": "7.1.1",
+    "aws4fetch": "1.0.20",
     "jscpd": "5.4.3",
     "knip": "6.53.0",
     "lighthouse": "13.7.0"
