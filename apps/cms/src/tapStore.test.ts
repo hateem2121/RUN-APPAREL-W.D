@@ -1,6 +1,11 @@
 import { computeCacheBustingSearchParam } from 'next/dist/shared/lib/router/utils/cache-busting-search-param.js'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { forgetKvMemo, KEPT_RENDER_HEADERS } from '../pageCache.mjs'
+import {
+  CONTENT_VERSION_KEY,
+  forgetKvMemo,
+  KEPT_RENDER_HEADERS,
+  STORE_MODE_KEY,
+} from '../pageCache.mjs'
 
 // KV reads go through a per-isolate memo since 10 Nov 2026; each test starts with it empty.
 beforeEach(() => {
@@ -190,6 +195,30 @@ describe('keptTapStoreKey', () => {
     expect(await keptTapStoreKey(url, 'deploy-1', versioned)).toBe(
       '/__kept-rsc/wear-run.com/deploy-1/v9/products?_rsc=abc',
     )
+  })
+
+  it('fails open under "live" when content-version throws in live mode', async () => {
+    const broken = {
+      get: async (key: string) => {
+        if (key === CONTENT_VERSION_KEY) throw new Error('KV quota exceeded')
+        return null
+      },
+    }
+    expect(await keptTapStoreKey(url, 'deploy-1', broken)).toBe(
+      '/__kept-rsc/wear-run.com/deploy-1/live/products?_rsc=abc',
+    )
+  })
+
+  it('fails closed by rethrowing when content-version throws in "versioned" mode', async () => {
+    const kvError = new Error('KV quota exceeded')
+    const broken = {
+      get: async (key: string) => {
+        if (key === STORE_MODE_KEY) return 'versioned'
+        if (key === CONTENT_VERSION_KEY) throw kvError
+        return null
+      },
+    }
+    await expect(keptTapStoreKey(url, 'deploy-1', broken)).rejects.toBe(kvError)
   })
 })
 

@@ -25,6 +25,10 @@ describe('pictureHeadStart (polish F13)', () => {
     vi.useRealTimers()
   })
 
+  it('caps slow posters at 900 ms', () => {
+    expect(PICTURE_HEAD_START_MAX_MS).toBe(900)
+  })
+
   it('holds the model while the picture is on its way', async () => {
     const state = watch(pictureHeadStart(pictureOnItsWay(), new AbortController().signal))
     await vi.advanceTimersByTimeAsync(PICTURE_HEAD_START_MAX_MS - 1)

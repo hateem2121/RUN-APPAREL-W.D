@@ -8,12 +8,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { ProductCard, PublicSiteSettings } from '../../lib/content'
 import { FAMILIES } from '../../lib/families'
-import { FAMILY_PAGES } from '../../lib/familyPages'
+import { FAMILY_PAGES, familyPageFor } from '../../lib/familyPages'
 import { FAMILY_PAGES_RU } from '../../lib/familyPages.ru'
 import { FAQ_BUYER_PAGES, FAQ_TOPICS } from '../../lib/faqs'
 import { FAQ_TOPICS_RU } from '../../lib/faqs.ru'
 import { buyerPageRu } from '../../lib/i18n/ruNames'
 import { EMPTY_FOOTER } from '../../lib/projectPublic'
+import { FamilyGroup } from './FamilyGroup'
 import { FamilyLanding } from './FamilyLanding'
 import { FaqHubPage, FaqTopicPage } from './FaqPages'
 import { GlossaryPage } from './GlossaryPage'
@@ -136,6 +137,41 @@ describe('commercial buyer-page internal links across FAQ, glossary, and range b
         if (line.path === enPage.path) continue
         expect(enOtherRanges).toContain(line.label)
         expect(ruOtherRanges).toContain(PRODUCT_LINE_LABELS_RU[line.path])
+      }
+    }
+  })
+
+  it('FamilyGroup renders contextual product-line links for matching families in EN and RU', () => {
+    for (const family of FAMILIES) {
+      const productLines = PRODUCT_LINE_PAGES.filter((line) => line.category === family.name)
+      const page = familyPageFor(family)
+      const enHtml = renderToStaticMarkup(
+        createElement(FamilyGroup, {
+          entry: family,
+          page,
+          productLines,
+          products: [],
+          soon: false,
+          start: 0,
+          locale: 'en',
+        }),
+      )
+      const ruHtml = renderToStaticMarkup(
+        createElement(FamilyGroup, {
+          entry: family,
+          page,
+          productLines,
+          products: [],
+          soon: false,
+          start: 0,
+          locale: 'ru',
+        }),
+      )
+      for (const line of productLines) {
+        expect(enHtml, `EN ${family.slug} missing ${line.path}`).toContain(`href="${line.path}"`)
+        expect(enHtml).toContain(line.label)
+        expect(ruHtml, `RU ${family.slug} missing ${line.path}`).toContain(`href="${line.path}"`)
+        expect(ruHtml).toContain(PRODUCT_LINE_LABELS_RU[line.path])
       }
     }
   })

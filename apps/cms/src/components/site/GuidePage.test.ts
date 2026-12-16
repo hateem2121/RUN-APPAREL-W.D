@@ -20,6 +20,7 @@ import {
 import { LIBRARY_GUIDES_RU } from '../../lib/guideLibrary.ru'
 import { GUIDES_RU } from '../../lib/guides.ru'
 import { faqTopicTitleRu, GLOSSARY_TITLE_RU, guideAtRu, legalLineRu } from '../../lib/i18n/ruNames'
+import { toolJumpLabel } from '../../lib/guideTools'
 import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../lib/templateCatalog'
 import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
 import type { ProductCard } from '../../lib/projectPublic'
@@ -32,6 +33,7 @@ import {
   garmentPreview,
   GuidePage,
   guideTemplateId,
+  guideToolId,
   isShortToken,
   isWideTable,
   LinkedWords,
@@ -388,6 +390,8 @@ describe('read-next reasons and reference garments (2026-10-08)', () => {
    */
   it('puts the soccer-ball page first under the soccer guide’s Read next, in its own words', () => {
     const html = render(guideAt('/guides/how-soccer-balls-are-made'))
+    expect(html).toContain('"@type":"HowTo"')
+    expect(html).toContain('"@type":"HowToStep"')
     const group = /<h3\b[^>]*id="read-next"[^>]*>[\s\S]*?<\/h3>([\s\S]*?)<\/ul>/.exec(html)?.[1]
     const first = /<li\b[^>]*>([\s\S]*?)<\/li>/.exec(group ?? '')?.[1] ?? ''
     expect(first).toContain('href="/custom-soccer-ball-manufacturer"')
@@ -646,11 +650,14 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
       '/guides/how-to-vet-a-clothing-manufacturer: Inside the Excel workbook (RUN-APPAREL-factory-checklist.xlsx)',
       '/guides/how-to-vet-a-clothing-manufacturer: The schemes side by side',
       '/guides/clothing-labels: What the label must carry, in five markets',
+      '/guides/apparel-trims: Coil, molded plastic and metal zippers compared',
+      '/guides/apparel-trims: Key trim test standards at a glance',
       '/guides/sportswear-fibers: What each fiber brings, and its cost next to polyester',
       '/guides/sportswear-fibers: The same fiber under US and EU names',
       '/guides/yarn-count-and-denier: Cotton count (Ne) in tex, decitex and denier',
       '/guides/yarn-count-and-denier: Denier in decitex and tex',
       '/guides/sportswear-pattern-making: Inside the Excel workbook (RUN-APPAREL-size-chart-template.xlsx)',
+      '/guides/stitch-and-seam-types: Common stitch codes in sportswear tech packs',
       '/guides/stitch-and-seam-types: Overlock and flatlock seams in published studies',
       '/guides/dyeing-and-color-matching: Fiber, dye class and dye bath',
       '/guides/sportswear-compliance-by-market: Where each rule applies (read 6 November 2026)',
@@ -1081,13 +1088,40 @@ describe('above-the-fold template jump link and calculator quote CTA', () => {
     }
   })
 
-  it('omits the template jump link on guides without a download block', () => {
+  it('renders a hero ghost jump link to #<tool> on all four calculator guides (en and ru)', () => {
+    const calculatorGuides = [
+      ['/guides/sportswear-fabrics-and-weights', 'gsm-converter'],
+      ['/guides/shipping-and-import-duties', 'cbm-calculator'],
+      ['/guides/how-soccer-balls-are-made', 'ball-size-lookup'],
+      ['/guides/yarn-count-and-denier', 'yarn-count-converter'],
+    ] as const
+
+    for (const [path, expectedTool] of calculatorGuides) {
+      const enGuide = guideAt(path)
+      const ruGuide = guideAtRu(path)
+      expect(guideToolId(enGuide)).toBe(expectedTool)
+      expect(guideToolId(ruGuide)).toBe(expectedTool)
+
+      const enHtml = renderIn(enGuide, 'en')
+      expect(enHtml).toContain(
+        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#${expectedTool}">${toolJumpLabel(expectedTool, 'en')}<span aria-hidden="true"> ↓</span></a></div>`,
+      )
+
+      const ruHtml = renderIn(ruGuide, 'ru')
+      expect(ruHtml).toContain(
+        `<div class="guide-intro__action"><a class="btn btn--ghost" href="#${expectedTool}">${toolJumpLabel(expectedTool, 'ru')}<span aria-hidden="true"> ↓</span></a></div>`,
+      )
+    }
+  })
+
+  it('omits the hero jump link on guides with neither a download block nor a tool block', () => {
     const templatePages = new Set(TEMPLATE_IDS.map((id) => TEMPLATE_CATALOG[id].page))
     for (const guide of GUIDES) {
-      if (templatePages.has(guide.path)) continue
+      if (templatePages.has(guide.path) || guideToolId(guide) !== null) continue
       expect(guideTemplateId(guide)).toBeNull()
+      expect(guideToolId(guide)).toBeNull()
       const html = renderIn(guide, 'en')
-      expect(html, `${guide.path} should not render template jump link`).not.toContain(
+      expect(html, `${guide.path} should not render hero jump link`).not.toContain(
         'guide-intro__action',
       )
     }

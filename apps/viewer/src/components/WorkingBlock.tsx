@@ -17,6 +17,8 @@ interface WorkingBlockProps {
   reduceMotion: boolean
   /** "Download stopped, trying again", when it did. */
   retryNote: string | null
+  /** True briefly after a tap on the loading canvas, acknowledging the active download. */
+  tapCue?: boolean
   /** Why the loader is leaving, updated by Stage right before unmounting WorkingBlock. */
   exitReasonRef?: { readonly current: WorkingBlockExitReason }
 }
@@ -39,6 +41,7 @@ export function WorkingBlock({
   bytesTotal,
   reduceMotion,
   retryNote,
+  tapCue = false,
   exitReasonRef,
 }: WorkingBlockProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -104,6 +107,8 @@ export function WorkingBlock({
       ? words().timeLeft.estimating
       : clock.current.read(fraction, performance.now())
 
+  const detail = retryNote ?? (tapCue ? words().loadingTapCue : null)
+
   return (
     <>
       {/* The browser's own bar, for assistive technology to ask at any moment (C2). The visible bar
@@ -117,7 +122,8 @@ export function WorkingBlock({
       />
       <div
         ref={ref}
-        className={`stage__loading working${waking && !resting && !reduceMotion ? '' : ' working--rest'}`}
+        className={`stage__loading working${waking && !resting && !reduceMotion ? '' : ' working--rest'}${tapCue ? ' working--ack' : ''}`}
+        data-tap-cue={tapCue ? 'true' : undefined}
         aria-hidden="true"
       >
         <span className="working__mark">
@@ -125,7 +131,7 @@ export function WorkingBlock({
         </span>
         <span className="stage__loading-title">
           <span>{preparing ? words().preparing : words().working}</span>
-          <span> · 3D view</span>
+          <span>{words().view3dSuffix}</span>
         </span>
         <span className="working__pct">
           {preparing ? '100%' : started && percent === null ? '' : `${percent ?? 0}%`}
@@ -152,7 +158,7 @@ export function WorkingBlock({
           </span>
           <span>{when}</span>
         </span>
-        {retryNote && <span className="stage__loading-detail">{retryNote}</span>}
+        {detail && <span className="stage__loading-detail">{detail}</span>}
       </div>
     </>
   )

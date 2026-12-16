@@ -131,13 +131,16 @@ export type FilmWatchWords = {
   readonly crumbFilm: string
   readonly ballHeading: string
   readonly turnLink: string
+  readonly ballsLink: string
   readonly guideLink: string
   readonly sampleLink: string
+  readonly moreFilmsHeading: string
 }
 
 /** The pages' links (English paths; a Russian page's `IntentLink` takes them to /ru). */
 export const FILM_WATCH_LINKS = {
   products: '/products',
+  balls: '/custom-soccer-ball-manufacturer',
   guide: '/guides/how-soccer-balls-are-made',
   sample: subjectHref('Samples'),
 } as const
@@ -153,8 +156,10 @@ function filmWatchWordsEn(page: FilmWatch): FilmWatchWords {
     crumbFilm: '360° film',
     ballHeading: 'The ball',
     turnLink: `Turn the ${ball} yourself in 3D`,
+    ballsLink: 'Custom soccer balls',
     guideLink: 'How soccer balls are made',
     sampleLink: 'Request a sample',
+    moreFilmsHeading: 'Other 360° ball films',
   }
 }
 

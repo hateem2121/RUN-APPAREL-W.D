@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": [
+    "scripts/**/*.test.ts",
+    "playwright.config.ts",
+    "playwright.drill.config.ts",
+    "vitest.config.ts",
+    "vitest.setup.ts"
+  ]
+}

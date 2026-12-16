@@ -85,6 +85,78 @@ const REFUSED_HEADERS = Object.freeze({
 })
 /** On every data answer: even opened on its own, it can run nothing and load nothing. */
 const DATA_POLICY = "default-src 'none'; sandbox"
+const SITE_ORIGIN = `https://${SITE_HOST}`
+/**
+ * Known headless/scripted User-Agent patterns blocked on `POST /rw/capture/`.
+ * Kept strict so ordinary desktop/mobile browsers (Chrome, Safari, Firefox, Edge) never match.
+ */
+const CAPTURE_AUTOMATION_UA =
+  /HeadlessChrome|Chrome-Lighthouse|Playwright|Puppeteer|Selenium|PhantomJS|WebDriver|curl\/|wget\/|python-requests|python-urllib|Go-http-client|node-fetch|undici|axios\/|libwww-perl|Scrapy|\bbot\b|crawler|spider/i
+
+/** Per-isolate edge rate guard for `POST /rw/capture/` (per colo, resets on isolate recycle). */
+export const CAPTURE_RATE_MAX_PER_IP = 30
+export const CAPTURE_RATE_MAX_PER_ISOLATE = 300
+export const CAPTURE_RATE_WINDOW_MS = 60 * 1000
+const CAPTURE_RATE_MAX_TRACKED_IPS = 5000
+
+/** @type {{ windowStart: number, isolateCount: number, perIp: Map<string, number> } | null} */
+let captureRateState = null
+
+function checkCaptureRate(ip, now) {
+  if (!captureRateState || now - captureRateState.windowStart >= CAPTURE_RATE_WINDOW_MS) {
+    captureRateState = { windowStart: now, isolateCount: 0, perIp: new Map() }
+  }
+  if (captureRateState.isolateCount >= CAPTURE_RATE_MAX_PER_ISOLATE) return false
+  const used = captureRateState.perIp.get(ip) ?? 0
+  if (used >= CAPTURE_RATE_MAX_PER_IP) return false
+  if (
+    captureRateState.perIp.size >= CAPTURE_RATE_MAX_TRACKED_IPS &&
+    !captureRateState.perIp.has(ip)
+  ) {
+    return false
+  }
+  captureRateState.perIp.set(ip, used + 1)
+  captureRateState.isolateCount += 1
+  return true
+}
+
+/** Reset the in-isolate `/rw/capture/` rate guard (exported for unit tests). */
+export function __resetCaptureRate() {
+  captureRateState = null
+}
+
+function isCapturePath(rest) {
+  return rest === '/capture' || rest === '/capture/'
+}
+
+function hasValidCaptureOrigin(headers) {
+  const origin = headers.get('origin')?.trim()
+  const referer = headers.get('referer')?.trim()
+  if (!origin && !referer) return false
+  if (origin && origin !== SITE_ORIGIN) return false
+  if (referer) {
+    try {
+      if (new URL(referer).origin !== SITE_ORIGIN) return false
+    } catch {
+      return false
+    }
+  }
+  return true
+}
+
+function isValidCapturePayload(bodyBytes) {
+  let parsed
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bodyBytes))
+  } catch {
+    return false
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
+  if (parsed.api_key !== POSTHOG_PROJECT_TOKEN) return false
+  const props = parsed.properties
+  if (!props || typeof props !== 'object' || Array.isArray(props)) return false
+  return typeof props.$session_id === 'string' && props.$session_id.trim().length > 0
+}
 
 /** Is this address under the proxy path on the site? */
 export function isPosthogPath(url) {
@@ -136,7 +208,8 @@ export function posthogHeaders(incoming) {
   return headers
 }
 
-const refused = () => new Response('Not found\n', { status: 404, headers: REFUSED_HEADERS })
+const refused = (status = 404, message = 'Not found\n') =>
+  new Response(message, { status, headers: REFUSED_HEADERS })
 
 /**
  * Answer a PostHog request, or null when the request is not one (the caller carries on).
@@ -151,11 +224,25 @@ export async function answerPosthog(request, send = fetch) {
   const route = posthogRoute(url)
   // Refused: answered here, so it never reaches the site's Worker and PostHog is never asked.
   if (!route) return refused()
+  const rest = url.pathname.slice(POSTHOG_PROXY_PATH.length) || '/'
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
+  let bodyBytes
+  if (request.method === 'POST' && isCapturePath(rest)) {
+    if (!hasValidCaptureOrigin(request.headers)) return refused(403, 'Forbidden\n')
+    if (request.headers.get('sec-fetch-site') !== 'same-origin') return refused(403, 'Forbidden\n')
+    const ua = request.headers.get('user-agent') ?? ''
+    if (ua && CAPTURE_AUTOMATION_UA.test(ua)) return refused(403, 'Forbidden\n')
+    const ip = request.headers.get('cf-connecting-ip')?.trim() || 'unknown'
+    if (!checkCaptureRate(ip, Date.now())) return refused(429, 'Too many requests\n')
+    bodyBytes = await request.arrayBuffer()
+    if (!isValidCapturePayload(bodyBytes)) return refused(400, 'Bad request\n')
+  } else if (hasBody) {
+    bodyBytes = await request.arrayBuffer()
+  }
   const response = await send(route.url.toString(), {
     method: request.method,
     headers: posthogHeaders(request.headers),
-    body: hasBody ? await request.arrayBuffer() : undefined,
+    body: hasBody ? bodyBytes : undefined,
     redirect: 'manual',
   })
   const type = response.headers.get('content-type')

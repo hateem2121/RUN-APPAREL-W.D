@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerRussian } from '../lib/locale'
 import { RU_PACK } from '../lib/ru'
+import { words } from '../lib/words'
 import { MAX_SCALE } from '../lib/zoomPan'
 import HdImageDialog from './HdImageDialog'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -453,6 +454,234 @@ describe('HdImageDialog keyboard shortcuts and modifier guards (WCAG 2.1.4 & 1.4
     expect(readTransform().y).toBeCloseTo(centred.y, 2)
 
     expect(onSelectColourway).not.toHaveBeenCalled()
+  })
+})
+
+describe('HdImageDialog status live region announcements (WCAG 4.1.3 & F103)', () => {
+  let rafCallbacks: Map<number, FrameRequestCallback>
+  let nextRafId: number
+  let cancelRafSpy: ReturnType<typeof vi.fn>
+
+  function flushRafFrames() {
+    const entries = [...rafCallbacks.entries()]
+    rafCallbacks.clear()
+    for (const [, cb] of entries) cb(16)
+  }
+
+  function getHdActionLive(): HTMLElement {
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')
+    expect(dialog, 'Dialog.Popup must be mounted').not.toBeNull()
+    const live = dialog?.querySelector<HTMLElement>(
+      'p.visually-hidden[role="status"][data-hd-action-live]',
+    )
+    expect(live, 'data-hd-action-live must be mounted inside Dialog.Popup').not.toBeNull()
+    expect(live?.hasAttribute('hidden')).toBe(false)
+    return live as HTMLElement
+  }
+
+  function dispatchKey(key: string): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    act(() => {
+      document.dispatchEvent(event)
+    })
+    return event
+  }
+
+  beforeEach(() => {
+    rafCallbacks = new Map()
+    nextRafId = 1
+    cancelRafSpy = vi.fn((id: number) => {
+      rafCallbacks.delete(id)
+    })
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn((cb: FrameRequestCallback) => {
+        const id = nextRafId++
+        rafCallbacks.set(id, cb)
+        return id
+      }),
+    )
+    vi.stubGlobal('cancelAnimationFrame', cancelRafSpy)
+  })
+
+  it('announces zoom, pan, reset, and colourway buttons inside Dialog.Popup without writing to .hd-image__status', async () => {
+    const w = words()
+    const { onSelectColourway } = await mountDialog()
+
+    const actionLive = getHdActionLive()
+    const visibleStatus = document.querySelector<HTMLElement>('.hd-image__status')
+    const count = document.querySelector<HTMLElement>('.hd-image__count')
+    expect(visibleStatus?.textContent).toBe(w.loadingHd)
+    expect(count?.getAttribute('aria-hidden')).toBe('true')
+    expect(actionLive.textContent).toBe('')
+
+    // Clicking aria-disabled buttons does not announce.
+    act(() => {
+      buttonByLabel(w.zoomOut).click()
+      buttonByLabel(w.zoomReset).click()
+      buttonByLabel(w.panLeft).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe('')
+
+    // Zoom in announces on next animation frame.
+    act(() => buttonByLabel(w.zoomIn).click())
+    expect(actionLive.textContent).toBe('')
+    act(() => flushRafFrames())
+    expect(actionLive.textContent).toBe(w.announceZoomedIn)
+    expect(visibleStatus?.textContent).toBe(w.loadingHd)
+
+    // Pan buttons announce direction.
+    const panButtons: Array<[string, string]> = [
+      [w.panLeft, w.announcePannedLeft],
+      [w.panRight, w.announcePannedRight],
+      [w.panUp, w.announcePannedUp],
+      [w.panDown, w.announcePannedDown],
+    ]
+    for (const [label, expected] of panButtons) {
+      act(() => {
+        buttonByLabel(label).click()
+        flushRafFrames()
+      })
+      expect(actionLive.textContent, `pan button ${label}`).toBe(expected)
+      expect(visibleStatus?.textContent).toBe(w.loadingHd)
+    }
+
+    // Zoom out announces when zoomed.
+    act(() => {
+      buttonByLabel(w.zoomIn).click()
+      flushRafFrames()
+      buttonByLabel(w.zoomOut).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceZoomedOut)
+
+    // Reset zoom announces zoom reset.
+    act(() => {
+      buttonByLabel(w.zoomReset).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceZoomReset)
+    expect(visibleStatus?.textContent).toBe(w.loadingHd)
+
+    // Next and Previous colour buttons announce colourway name and 1-based position.
+    act(() => {
+      buttonByLabel(w.nextColour('Lime')).click()
+      flushRafFrames()
+    })
+    expect(onSelectColourway).toHaveBeenCalledTimes(1)
+    expect(actionLive.textContent).toBe(w.announceHdColour('Lime', 2, 2))
+    expect(visibleStatus?.textContent).toBe(w.loadingHd)
+
+    act(() => {
+      buttonByLabel(w.previousColour('Lime')).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceHdColour('Lime', 2, 2))
+  })
+
+  it('announces keyboard arrow pan directions when zoomed and colourway position when unzoomed', async () => {
+    const w = words()
+    await mountDialog()
+    const actionLive = getHdActionLive()
+
+    // Unzoomed ArrowRight announces next colourway with position.
+    dispatchKey('ArrowRight')
+    act(() => flushRafFrames())
+    expect(actionLive.textContent).toBe(w.announceHdColour('Lime', 2, 2))
+
+    // Zoom in, then arrow keys announce directional pan.
+    act(() => {
+      buttonByLabel(w.zoomIn).click()
+      flushRafFrames()
+    })
+
+    const arrowCases: Array<[string, string]> = [
+      ['ArrowLeft', w.announcePannedLeft],
+      ['ArrowRight', w.announcePannedRight],
+      ['ArrowUp', w.announcePannedUp],
+      ['ArrowDown', w.announcePannedDown],
+    ]
+    for (const [key, expected] of arrowCases) {
+      dispatchKey(key)
+      act(() => flushRafFrames())
+      expect(actionLive.textContent, `arrow key ${key}`).toBe(expected)
+    }
+  })
+
+  it('clears pending action status when the dialog closes and localizes announcements in Russian', async () => {
+    registerRussian(RU_PACK)
+    window.history.replaceState({}, '', '/ru/products/rxps/wine')
+    const w = words()
+    const wine = colourway('wine')
+    const lime = colourway('lime')
+    const returnFocusTo = createRef<HTMLButtonElement>()
+
+    await act(async () => {
+      root.render(
+        <HdImageDialog
+          open
+          onOpenChange={vi.fn()}
+          productName="Velocity Performance Tee"
+          colourways={[wine, lime]}
+          selected={wine}
+          onSelectColourway={vi.fn()}
+          returnFocusTo={returnFocusTo}
+        />,
+      )
+    })
+
+    const actionLive = getHdActionLive()
+    act(() => {
+      buttonByLabel(w.zoomIn).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceZoomedIn)
+
+    act(() => {
+      buttonByLabel(w.nextColour('Lime')).click()
+      flushRafFrames()
+    })
+    expect(actionLive.textContent).toBe(w.announceHdColour('Lime', 2, 2))
+
+    // Queue another announcement and close the dialog before its animation frame runs.
+    cancelRafSpy.mockClear()
+    act(() => {
+      buttonByLabel(w.zoomIn).click()
+    })
+    expect(rafCallbacks.size).toBeGreaterThan(0)
+
+    await act(async () => {
+      root.render(
+        <HdImageDialog
+          open={false}
+          onOpenChange={vi.fn()}
+          productName="Velocity Performance Tee"
+          colourways={[wine, lime]}
+          selected={wine}
+          onSelectColourway={vi.fn()}
+          returnFocusTo={returnFocusTo}
+        />,
+      )
+    })
+    expect(cancelRafSpy).toHaveBeenCalled()
+
+    // Reopening the dialog starts with an empty status live region (the cancelled frame never lands).
+    await act(async () => {
+      flushRafFrames()
+      root.render(
+        <HdImageDialog
+          open
+          onOpenChange={vi.fn()}
+          productName="Velocity Performance Tee"
+          colourways={[wine, lime]}
+          selected={wine}
+          onSelectColourway={vi.fn()}
+          returnFocusTo={returnFocusTo}
+        />,
+      )
+    })
+    expect(getHdActionLive().textContent).toBe('')
   })
 })
 

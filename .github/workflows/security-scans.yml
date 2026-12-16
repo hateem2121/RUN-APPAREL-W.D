@@ -67,6 +67,8 @@ jobs:
           path: scorecard.sarif
           retention-days: 14
           if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running security-scans.
+          overwrite: true
 
   # ⚠️ WHY A SECOND JOB (owner, 2026-11-08). Scorecard's Pinned-Dependencies cannot read
   # actions.lock (owner decision 2026-11-07, #347), so it raised 105 "not pinned by hash" alerts

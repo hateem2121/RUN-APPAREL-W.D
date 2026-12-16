@@ -7,6 +7,7 @@ import { authorName, BYLINES } from './bylines'
 import { GUIDES, guideAt } from './guides'
 import { ORDER_PHASES } from './orderProcess'
 import { buildLlmsFullTxt } from './llmsFullTxt'
+import { ruPath } from './locale'
 import { FAQ_TOPICS, faqVisibleAnswer } from './faqs'
 import { GLOSSARY_TERMS } from './glossary'
 import type { ProductCard } from './projectPublic'
@@ -245,8 +246,21 @@ describe("the family's history in llms-full.txt", () => {
     expect(history).not.toMatch(/\b1[3-9]\d\+? ?years?\b|over a century/i)
   })
 
-  it('keeps the sections numbered 1 to 9 in order', () => {
+  it('keeps the sections numbered 1 to 10 in order', () => {
     const numbers = [...full.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]))
-    expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  })
+})
+
+describe('Russian section (/ru) discovery links in llms-full.txt', () => {
+  it('links the Russian core pages, every buyer family page, and the 3D garment pattern', () => {
+    expect(textWithoutProducts).toContain('## 10. Russian Section (/ru)')
+    for (const path of ['/', '/products', '/guides', '/contact']) {
+      expect(textWithoutProducts, path).toContain(`](${SITE}${ruPath(path)})`)
+    }
+    for (const page of FAMILY_PAGES) {
+      expect(textWithoutProducts, page.path).toContain(`](${SITE}${ruPath(page.path)})`)
+    }
+    expect(textWithoutProducts).toContain(`${SITE}/ru/products/<product-code>/<colorway>`)
   })
 })

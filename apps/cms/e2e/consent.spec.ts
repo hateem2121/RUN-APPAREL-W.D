@@ -592,7 +592,7 @@ test.describe('the cookie choice', () => {
       [640, 360],
       [667, 375],
       [844, 390],
-    ]) {
+    ] as const) {
       await page.setViewportSize({ width, height })
       await page.goto('/')
       await expect(banner(page)).toBeVisible()
@@ -1134,13 +1134,32 @@ test.describe('as the live site: the Meta Pixel', () => {
 
   test('a sent inquiry reaches Meta as exactly one Lead, though it fires before the trackers start', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const res = await page.request.post('/contact/submit', {
+      headers: {
+        'x-form-progress': '1',
+        'cf-connecting-ip': `198.51.100.${100 + (testInfo.workerIndex % 50) + testInfo.retry * 50}`,
+      },
+      multipart: {
+        name: 'Meta Pixel Buyer',
+        email: 'meta-lead@clubco.example',
+        phoneCode: '44',
+        phone: '7700 900125',
+        message: 'Checking verified Meta Lead event.',
+      },
+    })
+    expect(res.status()).toBe(200)
+    const { to } = (await res.json()) as { to: string }
+    const target = new URL(to, 'http://localhost')
+    expect(target.searchParams.get('sent')).toBe('1')
+    expect(target.searchParams.get('proof')).toBeTruthy()
+
     await watch(page, { live: true })
     await openAsLiveSite(page, '/')
     await afterCurtain(page)
     await banner(page).getByRole('button', { name: 'Accept' }).click()
-    // The thank-you page a sent form lands on (contact/submit → 303), without sending anything.
-    await openAsLiveSite(page, '/contact?sent=1#inquiry-done')
+    // The thank-you page a genuine submission lands on, with its server-signed proof.
+    await openAsLiveSite(page, to)
     await expect(page).toHaveURL(/\/contact#inquiry$/)
     await expect
       .poll(() => tracks(page), { timeout: 15_000 })

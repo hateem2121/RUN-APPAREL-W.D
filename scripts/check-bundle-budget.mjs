@@ -390,6 +390,14 @@ const REPORT_ONLY = process.argv.includes('--report')
  * The dialog's SCRIPT is a lazy chunk
  * (HdImageDialog-*.js, 20.5 KB gzip, fetched only on intent) and fits inside `script`'s
  * existing budget: 439.6 of 462.9 KB.
+ *   ⚠️ 2026-12-16, the second combined Stitch batch (37 pull requests on top of the 38 in #896;
+ *   the owner chose "Raise by 93 B" over trimming the new rules). Measured with `--report` on
+ *   #896's build and then this branch's, and cross-checked by gzipping each .css at level 9:
+ *       stylesheet    18,779 -> 18,872 B gz  (+93)   budget 18,854 -> 18,947 (headroom 75, unchanged)
+ *   Where it went (each sheet gzipped alone): the main sheet (index-*.css) +89, the footer +4,
+ *   the other three 0. The main sheet's growth is the disabled-button states with their
+ *   forced-colors rule (packages/ui/src/base.css), the press-and-hold 3D controls
+ *   (viewer-controls.css) and the semantic control border tokens (notch.css, page.css).
  */
 const BUDGETS = {
   script: { bytes: 600_000, note: 'app chunks + the meshopt decoder every model needs' },
@@ -413,7 +421,7 @@ const BUDGETS = {
     expectEmpty: true,
   },
   font: { bytes: 317_000, note: 'self-hosted Archivo + Instrument Serif subsets' },
-  stylesheet: { bytes: 18_854, note: 'CSS' },
+  stylesheet: { bytes: 18_947, note: 'CSS' },
 }
 
 /**

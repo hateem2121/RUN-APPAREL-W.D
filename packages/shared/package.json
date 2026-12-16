@@ -11,7 +11,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.config.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "tsc --noEmit"

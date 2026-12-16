@@ -3,10 +3,12 @@ import {
   announcedQuarter,
   FAMILY_INQUIRY_STARTERS,
   FILE_BOX_NOTE,
+  FILE_FIELD_LABEL,
   familyFromHash,
   familyInquiryHref,
   familyStarterFromHash,
   fieldError,
+  fileRemovedStatus,
   inquiryAdminUrl,
   inquiryNotice,
   linkedSubjectId,
@@ -34,8 +36,10 @@ import { MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 import { INQUIRY_FILE_ACCEPT } from './inquiryFileTypes'
 import {
   FAMILY_INQUIRY_STARTERS_RU,
+  FILE_FIELD_LABEL_RU,
   familyStarterFromHashRu,
   fieldErrorRu,
+  fileRemovedStatusRu,
   inquiryNoticeRu,
 } from './inquiryForm.ru'
 
@@ -360,6 +364,37 @@ describe('the words about accepted file kinds match what is really accepted', ()
   it('says the same about Office files under the file box', () => {
     expect(FILE_BOX_NOTE).toContain('Word (.docx), Excel (.xlsx), PowerPoint (.pptx)')
     expect(FILE_BOX_NOTE).not.toMatch(OLD_OFFICE)
+  })
+})
+
+describe('file picker label and removal status announcements (EN and RU)', () => {
+  it('exports localized visual labels for the file field', () => {
+    expect(FILE_FIELD_LABEL).toBe('Files')
+    expect(FILE_FIELD_LABEL_RU).toBe('Файлы')
+  })
+
+  it('formats English removal status for zero, singular, and plural remaining counts', () => {
+    expect(fileRemovedStatus('pack.pdf', 0)).toBe('Removed pack.pdf. No files attached.')
+    expect(fileRemovedStatus('pack.pdf', 1)).toBe('Removed pack.pdf. 1 file remaining.')
+    expect(fileRemovedStatus('pack.pdf', 2)).toBe('Removed pack.pdf. 2 files remaining.')
+    expect(fileRemovedStatus('pack.pdf', 5)).toBe('Removed pack.pdf. 5 files remaining.')
+    expect(fileRemovedStatus('pack.pdf', -1)).toBe('Removed pack.pdf. No files attached.')
+  })
+
+  it('formats Russian removal status with Russian plural forms', () => {
+    expect(fileRemovedStatusRu('pack.pdf', 0)).toBe(
+      'Файл pack.pdf удалён. Прикреплённых файлов нет.',
+    )
+    expect(fileRemovedStatusRu('pack.pdf', 1)).toBe('Файл pack.pdf удалён. Остался 1 файл.')
+    expect(fileRemovedStatusRu('pack.pdf', 2)).toBe('Файл pack.pdf удалён. Осталось 2 файла.')
+    expect(fileRemovedStatusRu('pack.pdf', 4)).toBe('Файл pack.pdf удалён. Осталось 4 файла.')
+    expect(fileRemovedStatusRu('pack.pdf', 5)).toBe('Файл pack.pdf удалён. Осталось 5 файлов.')
+    expect(fileRemovedStatusRu('pack.pdf', 11)).toBe('Файл pack.pdf удалён. Осталось 11 файлов.')
+    expect(fileRemovedStatusRu('pack.pdf', 21)).toBe('Файл pack.pdf удалён. Остался 21 файл.')
+    expect(fileRemovedStatusRu('pack.pdf', 22)).toBe('Файл pack.pdf удалён. Осталось 22 файла.')
+    expect(fileRemovedStatusRu('pack.pdf', -1)).toBe(
+      'Файл pack.pdf удалён. Прикреплённых файлов нет.',
+    )
   })
 })
 

@@ -7,7 +7,7 @@ import {
   WHAT_WE_ARE,
   WHAT_WE_MAKE,
 } from './companyFacts'
-import { ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
+import { AREA_SERVED_RU, ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
 import { bylineFor } from './bylines'
 import { AUTHOR_JOB_TITLES_RU } from './bylines.ru'
@@ -191,7 +191,7 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
      */
     disambiguatingDescription: locale === 'ru' ? RELATIONSHIP_RU : RELATIONSHIP,
     numberOfEmployees: { '@type': 'QuantitativeValue', value: 200 },
-    areaServed: 'Worldwide',
+    areaServed: locale === 'ru' ? AREA_SERVED_RU : 'Worldwide',
     // ⚠️ NO `parentOrganization` (removed 2026-11-04). It said DURUS INDUSTRIES, which is not RUN
     // APPAREL's holding company (`RELATIONSHIP` in companyFacts.ts), and schema.org defines it as "the
     // larger organization that this organization is a subOrganization of". The comment that added
@@ -532,6 +532,53 @@ export function guideArticleJsonLd(
   })
   // The Russian page says it is Russian (Russian section); the English data is unchanged.
   return locale === 'ru' ? { ...article, inLanguage: 'ru' } : article
+}
+
+/**
+ * Step-by-step ordered list inside a guide, as a `HowTo` node (2026-12-15, top-guides upgrade).
+ * Returns `null` for guides without an ordered `howTo` list block. Reads the section heading and
+ * ordered step items directly from the guide data so structured data cannot drift from the page.
+ */
+export function guideHowToJsonLd(
+  guide: {
+    readonly path: string
+    readonly description: string
+    readonly sections: readonly {
+      readonly heading: string
+      readonly blocks: readonly GuideBlock[]
+    }[]
+  },
+  locale: Locale = 'en',
+) {
+  let match: { heading: string; items: readonly string[] } | null = null
+  for (const section of guide.sections) {
+    const listBlock = section.blocks.find(
+      (block): block is Extract<GuideBlock, { kind: 'list' }> =>
+        block.kind === 'list' && block.ordered === true && block.howTo === true,
+    )
+    if (listBlock && listBlock.items.length > 0) {
+      match = { heading: section.heading, items: listBlock.items }
+      break
+    }
+  }
+  if (!match) return null
+  const pageUrl = `${SITE_ORIGIN}${locale === 'ru' ? ruPath(guide.path) : guide.path}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    '@id': `${pageUrl}#howto`,
+    name: match.heading,
+    description: guide.description,
+    url: pageUrl,
+    step: match.items.map((text, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      text,
+    })),
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    isPartOf: { '@id': `${pageUrl}#article` },
+    ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
+  }
 }
 
 const TOOL_COPY: Readonly<

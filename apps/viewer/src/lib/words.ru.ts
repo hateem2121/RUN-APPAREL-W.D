@@ -14,6 +14,11 @@ export const WORDS_RU: ViewerWords = {
   contactBarLabel: 'Контакты',
   emailUs: 'Написать на почту',
   whatsappUs: 'Написать в\u00a0WhatsApp',
+  shareLink: 'Поделиться ссылкой',
+  linkCopied: 'Ссылка скопирована',
+  shareFailed: 'Скопируйте ссылку из\u00a0адресной строки',
+  printSpecSheet: 'Распечатать спецификацию',
+  shareText: (name, colour) => `${name}, расцветка ${colour} — RUN APPAREL`,
   developWith: ['Разработаем это ', 'вместе'],
   filledIn: () =>
     'Мы уже указали артикул и\u00a0расцветку этого изделия. Добавьте название компании, рынок и\u00a0нужное количество\u00a0— и\u00a0отправьте.',
@@ -51,7 +56,18 @@ export const WORDS_RU: ViewerWords = {
   panSubtitle: 'Сместить кадр',
   announceZoomedIn: 'Масштаб увеличен.',
   announceZoomedOut: 'Масштаб уменьшен.',
+  announceZoomReset: 'Масштаб сброшен.',
   announceViewReset: 'Ракурс сброшен.',
+  announceRotatedUp: 'Повёрнуто вверх.',
+  announceRotatedDown: 'Повёрнуто вниз.',
+  announceRotatedLeft: 'Повёрнуто влево.',
+  announceRotatedRight: 'Повёрнуто вправо.',
+  announcePannedUp: 'Сдвинуто вверх.',
+  announcePannedDown: 'Сдвинуто вниз.',
+  announcePannedLeft: 'Сдвинуто влево.',
+  announcePannedRight: 'Сдвинуто вправо.',
+  announceHdColour: (colour, position, total) =>
+    `Расцветка ${colour}, ${position} из\u00a0${total}.`,
   couldNotConnect:
     'Не удалось загрузить 3D-просмотр. Попробуйте ещё раз или посмотрите изображение.',
   loadNotice:
@@ -146,6 +162,7 @@ export const WORDS_RU: ViewerWords = {
   },
   preparing: 'Подготовка',
   working: 'Загрузка',
+  view3dSuffix: ' · 3D-просмотр',
   preparingEllipsis: 'Готовим…',
   mbDownloaded: (mb) => `Загружено ${mb}\u00a0МБ`,
   mbDone: (mb) => `Загружено ${mb}\u00a0МБ`,
@@ -160,4 +177,6 @@ export const WORDS_RU: ViewerWords = {
   products: 'Продукция',
   pictureFailed: 'Изображение не\u00a0загрузилось.',
   tryPictureAgain: 'ПОВТОРИТЬ ЗАГРУЗКУ',
+  tryingPicture: 'ПРОБУЕМ ЗАГРУЗИТЬ…',
+  loadingTapCue: 'ЗАГРУЖАЕМ 3D — ПОЧТИ ГОТОВО',
 }

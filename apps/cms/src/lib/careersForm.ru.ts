@@ -88,7 +88,8 @@ export async function pickedCvProblemRu(files: readonly File[]): Promise<string 
 export const CAREERS_LABELS_RU = {
   name: 'Имя',
   phone: 'Телефон',
-  countryCode: 'Код страны',
+  countryCode: 'Код',
+  countryCodeOf: 'страны',
   email: 'Электронная почта',
   whatYouDo: 'Чем вы занимаетесь',
   whatDoYouDo: 'Чем именно вы занимаетесь?',

@@ -1120,6 +1120,20 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             text: 'Zippers are told apart by what their teeth are made of: metal, molded plastic, or a continuous plastic filament. The US tariff splits them the same way, and lists the slider, with or without its pull, as a separate part. We fit whichever type your spec names: coil, molded or metal.',
           },
           {
+            kind: 'table',
+            caption: 'Coil, molded plastic and metal zippers compared',
+            columns: ['Zipper type', 'Teeth material', 'Typical sportswear use'],
+            rows: [
+              ['Coil', 'Continuous plastic filament', 'Pockets, quarter-zips and lightweight tops'],
+              [
+                'Molded plastic',
+                'Injected plastic teeth',
+                'Track jackets, hoodies and outerwear fronts',
+              ],
+              ['Metal', 'Stamped metal teeth', 'Casual fleece, heavy jackets and lifestyle trims'],
+            ],
+          },
+          {
             kind: 'list',
             items: [
               'The parts to name. ASTM’s zipper tests use these names: the chain and its elements, the slider and its lock, the stops and, on a zipper that comes fully apart, the separable units.',
@@ -1182,18 +1196,18 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         ],
       },
       {
-        heading: 'Drawcords, toggles, cord locks and aglets',
+        heading: 'Drawcords, toggles, cord locks, stoppers and aglets',
         blocks: [
           {
             kind: 'text',
-            text: 'US safety rules define a drawstring as a non-retractable cord, ribbon or tape that pulls parts of upper outerwear together to close them. A toggle or cord lock holds the cord in place, and an aglet is the tip that stops its end fraying. We make printed drawcords and custom aglets.',
+            text: 'US safety rules define a drawstring as a non-retractable cord, ribbon or tape that pulls parts of upper outerwear together to close them. A toggle, cord lock or drawcord stopper holds the cord in place, and an aglet is the tip that stops its end fraying. We make printed drawcords and custom aglets.',
             links: [{ phrase: 'upper outerwear', href: '/custom-outerwear-manufacturer' }],
           },
           {
             kind: 'list',
             items: [
-              'Seen in 3D. Our garment pages show a hood with a drawcord, and a high hood you tighten with toggles.',
-              'Children’s wear. The rules for drawstrings on children’s clothing are in the safety section below.',
+              'Seen in 3D. Our garment pages show a hood with a drawcord, and a high hood you tighten with toggles and stoppers.',
+              'Children’s wear. The rules for drawstrings and stoppers on children’s clothing are in the safety section below.',
             ],
           },
         ],
@@ -1303,12 +1317,37 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Name each trim in your tech pack or inquiry, with its type, size and finish, the tests you need, and whether the garment is for children or for sale in the EU. You see the bulk trims on the pre-production sample, before the bulk run. The list below covers what to state.',
+            text: 'Name each trim in your tech pack or inquiry, with its type, size and finish, the tests you need, and whether the garment is for children or for sale in the EU. You see the bulk trims on the pre-production sample, before the bulk run. The table and list below cover the main standards and details to state.',
+          },
+          {
+            kind: 'table',
+            caption: 'Key trim test standards at a glance',
+            columns: ['Trim', 'Test standard', 'What it checks'],
+            rows: [
+              [
+                'Zippers',
+                'ASTM D2061, ASTM D2062, EN 16732',
+                'Chain strength, smooth running and stops',
+              ],
+              [
+                'Zipper finish',
+                'ASTM D2051, ASTM D2057, ASTM D2059',
+                'Wash durability, shade change and salt spray',
+              ],
+              ['Snaps', 'ASTM D4846', 'Force needed to pull a snap open'],
+              ['Hook-and-loop', 'ASTM D5169, ASTM D5170', 'Shear strength and peel strength'],
+              ['Elastic', 'ASTM D4964', 'Tension and stretch under load'],
+              [
+                'Drawstrings',
+                'ASTM F1816, EN 14682',
+                'Cord length, bar-tacks and children’s safety',
+              ],
+            ],
           },
           {
             kind: 'list',
             items: [
-              'Each trim by type: coil, molded or metal zipper; snap; drawcord; elastic; tape.',
+              'Each trim by type: coil, molded or metal zipper; snap; drawcord and stopper; elastic; tape.',
               'The test methods you want, by number.',
               'Size, color and surface finish.',
               'Children’s sizes, if any.',
@@ -1938,6 +1977,9 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             kind: 'text',
             text: 'Because tex and denier differ only in the length weighed, denier is always tex times nine, and decitex is tex times ten. Cotton count is indirect, so divide instead: tex is about 590.5 divided by Ne, and denier about 5,315 divided by Ne. ASTM D2260 and ISO 2947 give full tables.',
           },
+          // The converter (owner approved adding it, 2026-12-04; promoted above the tables so
+          // search visitors reach it immediately after the conversion intro).
+          { kind: 'tool', tool: 'yarn-count-converter' },
           {
             kind: 'table',
             caption: 'Cotton count (Ne) in tex, decitex and denier',
@@ -1973,14 +2015,36 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           },
           {
             kind: 'text',
-            text: 'Conversion formulas used by the calculator below (ISO 1144 and ASTM D2260): dtex = tex × 10, denier = tex × 9, tex = 590.54 ÷ Ne, and tex = 1,000 ÷ Nm. In reverse: tex = dtex ÷ 10, tex = denier ÷ 9, Ne = 590.54 ÷ tex, and Nm = 1,000 ÷ tex.',
+            text: 'Conversion formulas used by the calculator above (ISO 1144 and ASTM D2260): dtex = tex × 10, denier = tex × 9, tex = 590.54 ÷ Ne, and tex = 1,000 ÷ Nm. In reverse: tex = dtex ÷ 10, tex = denier ÷ 9, Ne = 590.54 ÷ tex, and Nm = 1,000 ÷ tex.',
           },
           {
             kind: 'text',
             text: 'Why 1 denier has no single mm diameter: denier, tex and dtex measure mass per length, not physical width. Calculating a filament diameter in mm requires the fiber’s material density and cross-section, and a spun or multifilament yarn’s apparent diameter also depends on twist and air space.',
           },
-          // The converter (owner approved adding it, 2026-12-04): after the tables and their notes.
-          { kind: 'tool', tool: 'yarn-count-converter' },
+        ],
+      },
+      {
+        heading: 'Cotton count vs denier',
+        blocks: [
+          {
+            kind: 'text',
+            text: 'Cotton count (Ne) and denier move in opposite directions because one is indirect and the other is direct. Mills quote spun cotton jersey in Ne (higher means finer, such as 30/1 or 40/1 Ne) and continuous polyester or polyamide filaments in denier or dtex (higher means heavier, such as 75D or 150D).',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Dtex vs denier. Decitex weighs 10,000 meters of yarn while denier weighs 9,000 meters, so 1 denier equals 1.111 dtex (dtex = denier × 10 ÷ 9). Both are direct systems used for synthetic filaments.',
+              'Not thread count or craft yarn weight. Apparel yarn count measures a single yarn’s linear density. It is separate from bedding thread count (warp and weft threads per square inch in a woven sheet) and craft yarn weight classes (such as fingering, DK or worsted for hand knitting).',
+              'Common sportswear yarn counts. In custom activewear manufacturing, 75D filament polyester is common in lightweight running jersey and moisture management knits, while 150D suits midweight interlock, pique and training tops. How yarn count pairs with fabric weight is detailed in the fabrics guide.',
+            ],
+            links: [
+              {
+                phrase: 'custom activewear manufacturing',
+                href: '/custom-activewear-manufacturer',
+              },
+              { phrase: 'the fabrics guide', href: '/guides/sportswear-fabrics-and-weights' },
+            ],
+          },
         ],
       },
       {
@@ -2634,8 +2698,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
   {
     path: '/guides/stitch-and-seam-types',
     title: 'Stitch and Seam Types in Sportswear',
+    // Search title and description surface ASTM D6193 & ISO 4915 stitch codes (2026-12-15); card keeps `title`.
+    metaTitle: 'Stitch & Seam Types: ASTM D6193 & ISO 4915',
     description:
-      'Stitch classes 100 to 600, seam types, flatlock vs overlock vs coverstitch, how seam strength is tested, and how to write stitches in your spec.',
+      'ASTM D6193 and ISO 4915 stitch codes (301, 401, 504, 602, 607), seam classes, flatlock vs overlock, seam strength tests, and tech pack specs.',
     heading: 'Stitch and seam types,',
     headingAccent: 'by the numbers.',
     lede: 'A seam comes down to two choices: the stitch, formed from one or more threads, and the seam type, which is how the fabric layers sit. Standards give both a number. This guide explains the numbers, the seams sportswear uses, and how to write them in your spec.',
@@ -2726,6 +2792,26 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'In one study of knit garment worksheets, stitch 406 was used most, then 401. A second study by the same authors found the joining stitch, overlock 514, missing from knit sewing specs, and expected it was in fact the stitch used most. On knit tops, 406 was the stitch used most at hems and sleeve edges.',
+          },
+          {
+            kind: 'table',
+            caption: 'Common stitch codes in sportswear tech packs',
+            columns: ['Stitch code', 'Class', 'Sportswear use'],
+            rows: [
+              ['301', '300 (Lockstitch)', 'Woven seams, collars, zippers and topstitching'],
+              ['401', '400 (Multi-thread chain stitch)', 'Stretch-tolerant seams and waistbands'],
+              ['504', '500 (Overlock stitch)', 'Edge overcasting and knit panel joining'],
+              [
+                '602',
+                '600 (Covering chain stitch)',
+                'Two-needle coverstitch hems and seam flattening',
+              ],
+              [
+                '607',
+                '600 (Covering chain stitch)',
+                'Flatlock activewear seams that sit flat on skin',
+              ],
+            ],
           },
           {
             kind: 'list',
@@ -6943,6 +7029,28 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         ],
       },
       {
+        heading: 'Moisture, wicking and UPF tests',
+        blocks: [
+          {
+            kind: 'text',
+            text: 'Performance knits used in activewear and teamwear face extra checks beyond shrinkage and pilling. Buyers test how fast fabric pulls sweat off the skin, how quickly water wets it, and how much ultraviolet light it blocks.',
+            links: [
+              { phrase: 'activewear', href: '/custom-activewear-manufacturer' },
+              { phrase: 'teamwear', href: '/custom-teamwear-manufacturer' },
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Moisture management (AATCC 195). Measures how liquid sweat moves across and through a knit, from skin side to outer face.',
+              'Wicking and absorbency (AATCC 79). Times how fast a water drop sinks into the fabric, showing whether a wicking finish works.',
+              'UV protection and UPF (AATCC 183). Measures ultraviolet light passing through dry or wet fabric so a lab can rate its UPF value.',
+              'Writing pass/fail tolerances in tech packs. List the test code, edition, wash count (new or after home washes), and the exact pass limit for your order before lab booking.',
+            ],
+          },
+        ],
+      },
+      {
         heading: 'Soccer balls: which lab tests apply?',
         blocks: [
           {
@@ -6952,6 +7060,10 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               {
                 phrase: 'our ball guide',
                 href: '/guides/how-soccer-balls-are-made',
+              },
+              {
+                phrase: 'custom ball',
+                href: '/custom-soccer-ball-manufacturer',
               },
             ],
           },
@@ -6974,11 +7086,12 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
         blocks: [
           {
             kind: 'text',
-            text: 'Check the lab, then the report. Accreditation bodies assess testing labs against ISO/IEC 17025. Bodies that sign ILAC’s arrangement accept each other’s accredited results, and their directories show which tests each lab is accredited for. Then check that the report names the method, its edition and the test conditions.',
+            text: 'Check the lab, then the report. Accreditation bodies assess independent testing labs—such as SGS, Intertek and Bureau Veritas—against ISO/IEC 17025. Bodies that sign ILAC’s arrangement accept each other’s accredited results, and their directories show which tests each lab is accredited for. Then check that the report names the method, its edition and the test conditions.',
           },
           {
             kind: 'list',
             items: [
+              'Ordering a third-party test. Name the independent ISO/IEC 17025 lab you prefer (for example SGS, Intertek or Bureau Veritas), your test codes, and your pass/fail limits in your tech pack. We submit production fabric or garments on your behalf, and you pay the lab fee.',
               'The edition. Check the year after the method number: ISO 6330’s 2021 edition, for example, replaced the 2012 one.',
               'The conditions. Look for the wash and dry procedure, and whether the fabric was tested new or after washing.',
               'Your levels. Compare each result with the level written in your spec.',

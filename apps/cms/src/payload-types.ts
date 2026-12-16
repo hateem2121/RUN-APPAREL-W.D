@@ -728,7 +728,7 @@ export interface TemplateDownload {
    */
   language?: ('en' | 'ru') | null;
   /**
-   * If "Approve and send" could not send the email, the reason. The request stays waiting.
+   * If "Approve and send" could not send the email, the reason and its time. A clear refusal puts the request back to waiting; if the email may have gone, it shows "May have been sent: check Resend".
    */
   sendError?: string | null;
   /**
@@ -768,7 +768,7 @@ export interface TemplateDownload {
    */
   notified?: boolean | null;
   /**
-   * Why the notification could not be sent, if it could not. The download itself is unaffected.
+   * Why the notification to the team could not be sent, if it could not. The request is saved either way.
    */
   notifyError?: string | null;
   updatedAt: string;

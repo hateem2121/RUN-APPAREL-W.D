@@ -103,13 +103,6 @@ const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
 
 /**
- * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
- * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
- * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
- */
-const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
-
-/**
  * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
  * /faq/* topics, /glossary, and FamilyLanding.tsx's "Other ranges" bar, plus Buyer Library guides
  * on the 5 family buyer pages. Measured `Asia/Karachi` time from `date`. Replaced the last uses of
@@ -120,12 +113,12 @@ const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
 const BUYER_PAGE_LINKING = '2026-12-14T08:41:41+05:00'
 
 /**
- * Buyer-page internal linking (#779) and ExternalContactLink hero WhatsApp CTA (#769,
- * `EXTERNAL_CONTACT_BUYER_MERGED`, 2026-12-14T22:16:41+05:00) merged with non-activewear buyer
- * pages Pakistan titles, headings, export/duty FAQs, and accessories FAQs
- * (`NON_ACTIVEWEAR_SEO_FAQS`, 2026-12-15T08:40:27+05:00). Measured `Asia/Karachi` time from `date`.
+ * Server-rendered links for the four soccer-ball 360° film watch pages (2026-12-15): hub and
+ * sibling links on `/videos/*`, watch-page links on `/custom-soccer-ball-manufacturer` (EN & RU,
+ * touching `FamilyLanding.tsx` so EN buyer-page hashes move too). Measured `Asia/Karachi` time
+ * from `date`. Replaced `NON_ACTIVEWEAR_SEO_FAQS_MERGED` (2026-12-15T13:05:54+05:00).
  */
-const NON_ACTIVEWEAR_SEO_FAQS_MERGED = '2026-12-15T13:05:54+05:00'
+const BALL_WATCH_LINKS = '2026-12-15T19:01:47+05:00'
 /*
  * Russian section measured commit timestamps (backfilled from git history so every `/ru/*` page
  * carries the exact commit time its Russian copy last changed).
@@ -149,10 +142,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   '/': page(
-    '2026-12-15T11:35:48+05:00',
-    '6134f8b2f77f',
-    '2026-12-14T23:05:18+05:00',
-    '5664ea350ffc',
+    '2026-12-16T10:27:16+05:00',
+    'dbcc06f58373',
+    '2026-12-16T10:27:17+05:00',
+    '58eb952e23ba',
   ),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
@@ -161,8 +154,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-15T10:35:35+05:00',
-    'a1d9cf1dc927',
+    '2026-12-16T10:27:16+05:00',
+    '4ae9f67c7f2e',
     HUB_JSONLD_AND_VIDEO_STILLS,
     '4bd0d014940a',
   ),
@@ -174,8 +167,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '7e02efc19c83',
+    BALL_WATCH_LINKS,
+    '45cc738fd9e7',
     NON_ACTIVEWEAR_SEO_FAQS,
     'ccaabadb2e29',
   ),
@@ -185,38 +178,38 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'd744d9d62cdb',
+    BALL_WATCH_LINKS,
+    'a86abbdb3c1f',
     NON_ACTIVEWEAR_SEO_FAQS,
     '690c583de620',
   ),
   '/custom-outerwear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '744bfbe70eb0',
+    BALL_WATCH_LINKS,
+    '59a8a62311cc',
     NON_ACTIVEWEAR_SEO_FAQS,
     '24450e39217e',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'c4d3f5fc8c14',
+    BALL_WATCH_LINKS,
+    '33aaf5db97c8',
     NON_ACTIVEWEAR_SEO_FAQS,
     '57544659f50e',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '09c90b182418',
+    BALL_WATCH_LINKS,
+    '44b31c88f847',
     NON_ACTIVEWEAR_SEO_FAQS,
     '6a03a01f7663',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    '488a5352bc9e',
-    NON_ACTIVEWEAR_SEO_FAQS,
-    '43184fe70279',
+    BALL_WATCH_LINKS,
+    'a7b4d9598b9c',
+    BALL_WATCH_LINKS,
+    '2580eb3e5bdc',
   ),
   '/custom-football-kit-manufacturer': page(
-    NON_ACTIVEWEAR_SEO_FAQS_MERGED,
-    'f59f9f7f1d67',
+    BALL_WATCH_LINKS,
+    'e67130c4b8e9',
     NON_ACTIVEWEAR_SEO_FAQS,
     '9c59894d60af',
   ),
@@ -225,7 +218,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:52:48+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00),
   // GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES
   // (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(TEMPLATE_PREVIEWS, 'e7d881583d46', TEMPLATE_PREVIEWS, 'ebb7e36adba1'),
+  '/guides': page(
+    '2026-12-16T10:27:16+05:00',
+    'c1aecfdeaa81',
+    '2026-12-16T10:27:17+05:00',
+    '9dc72fce0abe',
+  ),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
@@ -291,12 +289,14 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-12T17:55:30+00:00).
   // 15 Dec 2026: merged quiet Turnstile verification status copy (`VERIFYING_STATUS` /
   // `VERIFYING_STATUS_RU`) in `inquiryForm.ts` and `inquiryForm.ru.ts` with main's ContactPage and
-  // FilePicker updates; measured Asia/Karachi time from `date`.
+  // FilePicker updates (`2026-12-15T15:15:29+05:00`); added FilePicker post-commit focus handoff,
+  // polite removal status announcements (`fileRemovedStatus` / `fileRemovedStatusRu`), and
+  // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-15T15:15:29+05:00',
-    'af2f5fdff9b3',
-    '2026-12-15T15:15:29+05:00',
-    'a7a15f1fae6b',
+    '2026-12-16T10:27:16+05:00',
+    '8eef80c39c61',
+    '2026-12-16T10:27:17+05:00',
+    '9276119556a0',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
@@ -311,30 +311,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // fingerprint moved again that day for a non-breaking space, the same words, so the date stayed),
   // the Meta Pixel named (#603, 2026-12-09T09:03:27+05:00), Sentry and the IP address (#530,
   // 2026-11-30T15:44:59+05:00), Ahrefs (#491), the language note (#413) and Turnstile (#376).
-  '/videos/kaizen-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '9bd859e7941c',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '371f6918ff19',
-  ),
-  '/videos/maxfly-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '48e533b58ad8',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '276b24b45d35',
-  ),
-  '/videos/kura-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '0466801d7a31',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '99d725a27a54',
-  ),
-  '/videos/orbx-360': page(
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    'd25155a49dcf',
-    HUB_JSONLD_AND_VIDEO_STILLS,
-    '58331c3cd2d2',
-  ),
+  '/videos/kaizen-360': page(BALL_WATCH_LINKS, 'f8e955cdd5b9', BALL_WATCH_LINKS, '279d69618e51'),
+  '/videos/maxfly-360': page(BALL_WATCH_LINKS, '4c261bc21ca8', BALL_WATCH_LINKS, 'd99530f207ca'),
+  '/videos/kura-360': page(BALL_WATCH_LINKS, 'a2b18acd8052', BALL_WATCH_LINKS, 'a21ecf7cb108'),
+  '/videos/orbx-360': page(BALL_WATCH_LINKS, 'f0acc8dd8295', BALL_WATCH_LINKS, 'b3d86e7c1ea6'),
   // 14 Dec 2026: added "or video-call booking link" ("или запись на видеозвонок") to the Google
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
   // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00).

@@ -184,13 +184,16 @@ const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
  */
 const GUIDE_HEADLINES_AND_JSONLD = '2026-12-12T22:20:05+05:00'
 /**
- * Top three guides snippet and targeted body copy upgrade (2026-12-14): updated metaTitle and
- * description on fabric-and-garment-testing (ISO/AATCC/ASTM + apparel/activewear/cloth test copy),
- * yarn-count-and-denier (calculator/formulas/dtex + ASTM D2260/ISO 1144 formulas and mm diameter
- * note), and how-soccer-balls-are-made (natural title + ball-size-lookup tool callout). Measured
- * `Asia/Karachi` time from `date`.
+ * Top four guides content, comparison tables, buyer/cross-guide links, ASTM/ISO stitch search
+ * title, and HowTo structured data upgrade (2026-12-15). Measured `Asia/Karachi` time from `date`.
  */
-const TOP_GUIDES_SNIPPETS = '2026-12-14T08:40:37+05:00'
+const TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:07+05:00'
+/**
+ * Hero calculator jump links, TOC tool anchors, yarn guide converter promotion + comparison
+ * section (EN & RU), and GSM/CBM calculator metadata updates (2026-12-15). Measured `Asia/Karachi`
+ * time from `date`.
+ */
+const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
 /*
  * The words' fingerprints, as `bylines.test.ts` computes them. Filled from that test's failure
  * output the first time (the same way every date here is measured, never guessed); the test then
@@ -221,6 +224,8 @@ const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 /** Russian guide H1 alignment and apparel-trims description (#720, commit c2b4a8ed). */
 const RU_GUIDE_HEADLINES = '2026-12-12T20:45:35+00:00'
+/** Russian twin upgrade for top four guides: activewear tests, tables, stitch title, links, HowTo (2026-12-15). */
+const RU_TOP_GUIDES_CONTENT_UPGRADE = '2026-12-15T19:04:08+05:00'
 
 export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
@@ -258,10 +263,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/sportswear-fabrics-and-weights': byline(
     AUTHORS.production,
     GUIDES_2,
-    GUIDE_BUYER_LINKS,
-    '85230a8aeddf',
-    RU_SEO_TITLES,
-    'd980b01f330c',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '84cc51966881',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '05e9f7c61f5d',
   ),
   '/guides/private-label-packaging': byline(
     AUTHORS.merchandiser,
@@ -274,10 +279,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/shipping-and-import-duties': byline(
     AUTHORS.merchandiser,
     GUIDES_3,
-    GUIDE_BUYER_LINKS,
-    '87d5b52c3f3c',
-    RU_SEO_TITLES,
-    '1e0977caceee',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '6bcc3a53db7a',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '07e9ac18620c',
   ),
   '/guides/cost-to-start-an-activewear-brand': byline(
     AUTHORS.hateem,
@@ -297,13 +302,14 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
+  // 2026-12-15: added links to all four ball 360° film watch pages (EN & RU).
   '/guides/how-soccer-balls-are-made': byline(
     AUTHORS.production,
     WAVE_ONE,
-    TOP_GUIDES_SNIPPETS,
-    'eb4c753bf1fd',
-    TOP_GUIDES_SNIPPETS,
-    '33de9afb9838',
+    '2026-12-16T10:27:16+05:00',
+    'c80158ba6a4f',
+    '2026-12-16T10:27:17+05:00',
+    '8057574798ab',
   ),
   '/guides/how-we-write-our-guides': byline(
     AUTHORS.contentTeam,
@@ -333,10 +339,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/apparel-trims': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_HEADLINES_AND_JSONLD,
-    '54404fa3569e',
-    RU_GUIDE_HEADLINES,
-    'ae0d758fef08',
+    TOP_GUIDES_CONTENT_UPGRADE,
+    '44b2bf79a7ed',
+    RU_TOP_GUIDES_CONTENT_UPGRADE,
+    '1a9c883a68be',
   ),
   '/guides/sportswear-fibers': byline(
     AUTHORS.production,
@@ -349,10 +355,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/yarn-count-and-denier': byline(
     AUTHORS.production,
     LIBRARY,
-    TOP_GUIDES_SNIPPETS,
-    '083345435e26',
-    TOP_GUIDES_SNIPPETS,
-    '975d61e6df08',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    'aeb941ed9b6d',
+    HERO_CALCULATOR_AND_YARN_GUIDE,
+    '5ce2660eb32e',
   ),
   '/guides/sportswear-pattern-making': byline(
     AUTHORS.production,
@@ -365,10 +371,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/stitch-and-seam-types': byline(
     AUTHORS.production,
     LIBRARY,
-    GUIDE_BUYER_LINKS,
-    'bcef14a899f9',
-    RU_GUIDE_BUYER_LINKS,
-    '020993b28516',
+    TOP_GUIDES_CONTENT_UPGRADE,
+    'a7a4d8194acf',
+    RU_TOP_GUIDES_CONTENT_UPGRADE,
+    'd2e511fcae5c',
   ),
   '/guides/outerwear-and-waterproof-fabrics': byline(
     AUTHORS.production,
@@ -456,10 +462,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
     HELD_GUIDES_LIVE,
-    TOP_GUIDES_SNIPPETS,
-    'a9c30957ad0a',
-    TOP_GUIDES_SNIPPETS,
-    '3a95aab5b5b6',
+    TOP_GUIDES_CONTENT_UPGRADE,
+    '7b6d5b35d37a',
+    RU_TOP_GUIDES_CONTENT_UPGRADE,
+    '06fca9d92741',
   ),
   '/guides/what-sportswear-buyers-ask': byline(
     AUTHORS.contentTeam,

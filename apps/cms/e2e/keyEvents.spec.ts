@@ -67,25 +67,81 @@ const markTrackersStarted = (page: Page) =>
   })
 
 test.describe('the forms tell Google Analytics a buyer or an applicant got through', () => {
-  for (const { path, anchor, name } of [
-    { path: '/contact', anchor: 'inquiry-done', name: 'inquiry_sent' },
-    { path: '/careers', anchor: 'application-done', name: 'job_application_sent' },
-  ]) {
-    test(`${path}: the thank-you panel queues "${name}" once, for a visitor who accepted`, async ({
-      page,
-    }) => {
-      await markTrackersStarted(page)
-      await page.goto(`${path}?sent=1#${anchor}`)
-      await expect(page.locator(`#${anchor}`)).toBeVisible()
-      expect(await queuedEvents(page, path)).toEqual([name])
-    })
+  test('/careers: the thank-you panel queues "job_application_sent" once, for a visitor who accepted', async ({
+    page,
+  }) => {
+    await markTrackersStarted(page)
+    await page.goto('/careers?sent=1#application-done')
+    await expect(page.locator('#application-done')).toBeVisible()
+    expect(await queuedEvents(page, '/careers')).toEqual(['job_application_sent'])
+  })
 
-    test(`${path}: nothing is queued for a visitor who has not accepted`, async ({ page }) => {
-      await page.goto(`${path}?sent=1#${anchor}`)
-      await expect(page.locator(`#${anchor}`)).toBeVisible()
-      expect(await queuedEvents(page, path)).toEqual([])
+  test('/careers: nothing is queued for a visitor who has not accepted', async ({ page }) => {
+    await page.goto('/careers?sent=1#application-done')
+    await expect(page.locator('#application-done')).toBeVisible()
+    expect(await queuedEvents(page, '/careers')).toEqual([])
+  })
+
+  test('/contact: direct visit to ?sent=1 without a valid proof queues zero lead events even when consented', async ({
+    page,
+  }) => {
+    await markTrackersStarted(page)
+    await page.goto('/contact?sent=1#inquiry-done')
+    await expect(page.locator('#inquiry-done')).toBeVisible()
+    expect(await queuedEvents(page, '/contact')).toEqual([])
+  })
+
+  test('/contact: a verified submission with a valid proof queues "inquiry_sent" once when consented and strips sent and proof', async ({
+    page,
+  }) => {
+    const res = await page.request.post('/contact/submit', {
+      headers: {
+        'x-form-progress': '1',
+        'cf-connecting-ip': '198.51.100.71',
+      },
+      multipart: {
+        name: 'Key Event Buyer',
+        email: 'buyer@clubco.example',
+        phoneCode: '44',
+        phone: '7700 900123',
+        message: 'Checking verified inquiry event.',
+      },
     })
-  }
+    expect(res.status()).toBe(200)
+    const { to } = (await res.json()) as { to: string }
+    const target = new URL(to, 'http://localhost')
+    expect(target.searchParams.get('sent')).toBe('1')
+    expect(target.searchParams.get('proof')).toBeTruthy()
+
+    await markTrackersStarted(page)
+    await page.goto(to)
+    await expect(page.locator('#inquiry-done')).toBeVisible()
+    expect(await queuedEvents(page, '/contact')).toEqual(['inquiry_sent'])
+  })
+
+  test('/contact: a verified submission queues nothing when consent is absent', async ({
+    page,
+  }) => {
+    const res = await page.request.post('/contact/submit', {
+      headers: {
+        'x-form-progress': '1',
+        'cf-connecting-ip': '198.51.100.72',
+      },
+      multipart: {
+        name: 'Unconsented Buyer',
+        email: 'unconsented@clubco.example',
+        phoneCode: '44',
+        phone: '7700 900124',
+        message: 'Checking unconsented verified inquiry.',
+      },
+    })
+    expect(res.status()).toBe(200)
+    const { to } = (await res.json()) as { to: string }
+
+    await page.goto(to)
+    await expect(page.locator('#inquiry-done')).toBeVisible()
+    expect(await queuedEvents(page, '/contact')).toEqual([])
+  })
 
   test('a refused form counts nothing', async ({ page }) => {
     await markTrackersStarted(page)
@@ -93,11 +149,38 @@ test.describe('the forms tell Google Analytics a buyer or an applicant got throu
     expect(await queuedEvents(page, '/careers')).toEqual([])
   })
 
-  test('/guides/tech-pack-template: ?sent=1 queues "template_downloaded" once with template and stage when consented', async ({
+  test('/guides/tech-pack-template: direct visit to ?sent=1 without a valid proof queues zero lead events even when consented', async ({
     page,
   }) => {
     await markTrackersStarted(page)
     await page.goto('/guides/tech-pack-template?sent=1#template-problem')
+    await expect(page.locator('#template-problem')).toBeVisible()
+    expect(await queuedEvents(page, '/guides/tech-pack-template')).toEqual([])
+  })
+
+  test('/guides/tech-pack-template: a verified submission with a valid proof queues "template_downloaded" once with template and stage when consented', async ({
+    page,
+  }) => {
+    const res = await page.request.post('/guides/tech-pack-template/download', {
+      headers: {
+        'x-form-progress': '1',
+        'cf-connecting-ip': '198.51.100.73',
+      },
+      multipart: {
+        name: 'Template Buyer',
+        email: 'template@clubco.example',
+        company: 'Club Co',
+        country: 'Canada',
+      },
+    })
+    expect(res.status()).toBe(200)
+    const { to } = (await res.json()) as { to: string }
+    const target = new URL(to, 'http://localhost')
+    expect(target.searchParams.get('sent')).toBe('1')
+    expect(target.searchParams.get('proof')).toBeTruthy()
+
+    await markTrackersStarted(page)
+    await page.goto(to)
     await expect(page.locator('#template-problem')).toBeVisible()
     expect(await queuedEventEntries(page, '/guides/tech-pack-template')).toEqual([
       {
@@ -107,10 +190,25 @@ test.describe('the forms tell Google Analytics a buyer or an applicant got throu
     ])
   })
 
-  test('/guides/tech-pack-template: ?sent=1 queues nothing when consent is absent', async ({
+  test('/guides/tech-pack-template: a verified submission queues nothing when consent is absent', async ({
     page,
   }) => {
-    await page.goto('/guides/tech-pack-template?sent=1#template-problem')
+    const res = await page.request.post('/guides/tech-pack-template/download', {
+      headers: {
+        'x-form-progress': '1',
+        'cf-connecting-ip': '198.51.100.74',
+      },
+      multipart: {
+        name: 'Unconsented Template Buyer',
+        email: 'unconsented-template@clubco.example',
+        company: 'Club Co',
+        country: 'Canada',
+      },
+    })
+    expect(res.status()).toBe(200)
+    const { to } = (await res.json()) as { to: string }
+
+    await page.goto(to)
     await expect(page.locator('#template-problem')).toBeVisible()
     expect(await queuedEvents(page, '/guides/tech-pack-template')).toEqual([])
   })

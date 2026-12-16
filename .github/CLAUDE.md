@@ -3,12 +3,12 @@
 🔴 = stops here, do not proceed. 🟡 = read before acting. 🟢 = context.
 
 Loads when you touch `.github/`. Every workflow change is gated by
-`apps/cms/src/workflowHardening.test.ts` — nineteen rules, thirteen with their own
-negative control (counted 2026-12-15), so a failure names the file and line. Run it before pushing a
-workflow edit:
+`apps/cms/src/workflowHardening.test.ts` — twenty-one rules, sixteen with their own
+negative control (counted 2026-12-16), so a failure names the file and line. Run it alongside
+`apps/cms/src/toolVersions.test.ts` before pushing a workflow edit:
 
 ```bash
-npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHardening.test.ts
+npx --yes pnpm@12.15.0 --filter @run-apparel/cms exec vitest run src/workflowHardening.test.ts src/toolVersions.test.ts
 ```
 
 Where a trap below says "full text in the log", its history and measurements were moved word for
@@ -99,10 +99,11 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
   bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
   `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
-- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — nineteen rules, thirteen
+- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-one rules, sixteen
   with their own negative control.** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
-  `uptime.yml` died silently for 23 hours); every `uses:` names a full version tag the lockfile
+  `uptime.yml` died silently for 23 hours) and never grants `id-token: write` or
+  `attestations: write` at top level; every `uses:` names a full version tag the lockfile
   records, or a 40-hex SHA with a `# vX.Y.Z` comment; every `actions/checkout` sets
   `persist-credentials: false`; no `run:` block interpolates `${{ github.event.* }}`,
   `${{ github.head_ref }}` or `${{ secrets.* }}` — carry it in `env:` and test `"$VAR"`; every
@@ -114,7 +115,11 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   cannot run in a `container:` job); every job is in `deploy.needs` unless it is on the written
   non-gating allow-list; no key nests under a key that already has a value; every workflow
   `heartbeat.yml` watches exists and parses; `DEPLOY_MESSAGE` has no space; the vulnerability audit
-  retries only on the network signature, within its job's timeout; 🟡 a job that reads a secret
+  retries only on the network signature, within its job's timeout; every step that downloads a
+  binary with `curl -o` verifies a pinned 64-hex SHA-256 digest with `sha256sum` before extracting
+  or executing it; every `actions/upload-artifact` step sets `overwrite: true` or includes
+  `${{ github.run_attempt }}` in `name:` so job re-runs never fail with a `409 Conflict`; and 🟡 a job
+  that reads a secret
   in its `env:` or a step's `env:`/`with:` declares `environment: production` — every secret lives
   only there, so a job without it gets an empty string and still goes green — and every
   non-container job declaring `environment: production` runs Harden-Runner with
@@ -131,7 +136,20 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   lockfile**, `.github/workflows/actions.lock`. Change an action and re-run `gh actions-lock`, or
   GitHub refuses the run outright (HTTP 422 at dispatch, or "repository identity has changed" at Set
   up job). `verify` runs `gh actions-lock --verify`, judged by `scripts/check-actions-lock.mjs`, so
-  GitHub not answering fails as "not checked", never as a pass. 🟢 `actions-changelog.yml` opens one
+  GitHub not answering fails as "not checked", never as a pass. 🟡 **Output release attestation
+  (since 2026-12-15):** `deploy` hashes all five built Worker bundles into a non-secret
+  `release-digests.json` artifact via `scripts/release-digests.mjs`, `deploy-shrink` records the
+  deployed shrink container digest into `shrink-digest.json`, and the isolated, secret-free
+  `attest-release` job (no `environment: production`, no production secrets; listed in `NON_GATING`
+  in `apps/cms/src/workflowHardening.test.ts`) runs on `refs/heads/main` with job-level
+  `id-token: write` and `attestations: write` to publish SLSA v1 provenance
+  (`actions/attest-build-provenance`) and CycloneDX SBOM (`actions/attest-sbom` for `sbom.cdx.json`)
+  attestations. Neither `deploy` nor `deploy-shrink` ever receives `id-token: write` or
+  `attestations: write`, and `apps/cms/src/workflowHardening.test.ts` enforces that rule with a
+  negative control. Verify any attested digest or downloaded `sbom.cdx.json` with
+  `gh attestation verify <artifact-or-sbom> -R hateem2121/RUN-APPAREL-W.D` (or
+  `gh attestation verify --digest sha256:<hex> -R hateem2121/RUN-APPAREL-W.D` for a Worker or
+  container digest). 🟢 `actions-changelog.yml` opens one
   issue a week for new Actions changelog entries (`scripts/check-actions-changelog.mjs`); close it
   with what each entry means here. 🟢 `platform-changelog.yml` (Fridays, since 2026-12-09) is the same
   for Cloudflare's changelog (its products are `CLOUDFLARE_CATEGORIES` in

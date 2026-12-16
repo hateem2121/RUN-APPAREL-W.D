@@ -36,6 +36,7 @@ export const RU_SHELL = {
   title: 'RUN APPAREL\u00a0— 3D-модель изделия',
   description:
     'RUN APPAREL\u00a0— интерактивная 3D-модель изделия для B2B-партнёров. Поворачивайте, приближайте и\u00a0смотрите расцветки.',
+  ogImageAlt: '3D-модель изделия RUN APPAREL, вид спереди.',
 } as const
 
 const RU_NOSCRIPT_HTML =
@@ -49,11 +50,45 @@ export const SHELL_SELECTORS = [
   'title',
   'meta[name="description"]',
   'meta[property="og:locale"]',
+  'meta[property="og:title"]',
+  'meta[property="og:description"]',
+  'meta[property="og:image:alt"]',
+  'meta[name="twitter:title"]',
+  'meta[name="twitter:description"]',
   '.preloader__inner > .visually-hidden',
   '.preloader__inner > .label',
   '.preloader__status',
   'noscript',
 ] as const
+
+/**
+ * Rewrites the body-level Russian shell nodes (preloader copy and `<noscript>` notice) on an
+ * existing `HTMLRewriter`. Shared between `applyPageLanguage` and `applyPreview` so Russian
+ * crawler 200 responses run in a single streaming pass without duplicating selectors.
+ */
+export function applyRussianShellBody(rewriter: HTMLRewriter): HTMLRewriter {
+  return rewriter
+    .on('.preloader__inner > .visually-hidden', {
+      element(el) {
+        el.setInnerContent(RU_SHELL.preloaderSentence)
+      },
+    })
+    .on('.preloader__inner > .label', {
+      element(el) {
+        el.setInnerContent(RU_SHELL.preloaderLabel)
+      },
+    })
+    .on('.preloader__status', {
+      element(el) {
+        el.setInnerContent(RU_SHELL.preloaderStatus)
+      },
+    })
+    .on('noscript', {
+      element(el) {
+        el.setInnerContent(RU_NOSCRIPT_HTML, { html: true })
+      },
+    })
+}
 
 /**
  * Preload hints for the lazy Russian bundle (`src/lib/ru.ts` and its stylesheet).
@@ -103,26 +138,32 @@ export function applyPageLanguage(
           el.setAttribute('content', OG_LOCALE.ru)
         },
       })
-      .on('.preloader__inner > .visually-hidden', {
+      .on('meta[property="og:title"]', {
         element(el) {
-          el.setInnerContent(RU_SHELL.preloaderSentence)
+          el.setAttribute('content', RU_SHELL.title)
         },
       })
-      .on('.preloader__inner > .label', {
+      .on('meta[property="og:description"]', {
         element(el) {
-          el.setInnerContent(RU_SHELL.preloaderLabel)
+          el.setAttribute('content', RU_SHELL.description)
         },
       })
-      .on('.preloader__status', {
+      .on('meta[property="og:image:alt"]', {
         element(el) {
-          el.setInnerContent(RU_SHELL.preloaderStatus)
+          el.setAttribute('content', RU_SHELL.ogImageAlt)
         },
       })
-      .on('noscript', {
+      .on('meta[name="twitter:title"]', {
         element(el) {
-          el.setInnerContent(RU_NOSCRIPT_HTML, { html: true })
+          el.setAttribute('content', RU_SHELL.title)
         },
       })
+      .on('meta[name="twitter:description"]', {
+        element(el) {
+          el.setAttribute('content', RU_SHELL.description)
+        },
+      })
+    applyRussianShellBody(rewriter)
   }
   if (headMarkup) {
     rewriter.on('head', {

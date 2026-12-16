@@ -330,7 +330,7 @@ export async function keepApiAnswer(request, draw, copies) {
  * save still marks them stale at once (Cache-Tag, contentVersion.ts). The test recomputes the
  * fingerprint and fails until it is updated, so a changed answer can never meet an old copy.
  */
-export const VIEWER_DATA_SHAPE = 'shape-29220e9add1813e8'
+export const VIEWER_DATA_SHAPE = 'shape-704f6deccae823e6'
 
 /**
  * For the network panel and a `curl -D -`: did this answer come from a kept copy, and where did
@@ -375,7 +375,9 @@ export async function serveViewerApi(request, env, ctx, store = ctx?.exports?.Si
     const copies = copyOn(env)
     const render = apiRenderRequest(
       request,
-      copies ? apiCopyName(request.url, keys.contentVersion) : undefined,
+      copies && keys.contentVersionKnown !== false
+        ? apiCopyName(request.url, keys.contentVersion)
+        : undefined,
     )
     // Never follow a redirect from the store (worker.mjs's call says why: #247, 2026-10-25).
     const askStore = () => store.fetch(render, { cf, redirect: 'manual' })

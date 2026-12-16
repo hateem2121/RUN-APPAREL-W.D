@@ -423,4 +423,59 @@ test.describe('Stage single-pointer controls (WCAG 2.5.1 & 2.5.7)', () => {
       })
     }
   }
+
+  test('rapid multi-tap rotate and zoom accumulate steps and auto cameraTarget pan clamps at 0.75 m', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/n001/wine')
+    await waitForModel(page)
+
+    const zoomIn = page.locator('.stage__inspect button[aria-label="Zoom in"]')
+    const moveToggle = page.locator('button[aria-controls="stage-move-tray"]')
+    await moveToggle.click()
+    const tray = page.locator('#stage-move-tray')
+    await expect(tray).toBeVisible()
+
+    const initial = await readCamera(page)
+
+    // Three rapid Rotate left taps without waiting for the 396 ms damping settle window
+    // should accumulate ~60deg (1.047 rad), well past a single 20deg (0.349 rad) step.
+    const rotateLeft = tray.locator('button[aria-label="Rotate left"]')
+    await rotateLeft.click()
+    await rotateLeft.click()
+    await rotateLeft.click()
+
+    await expect
+      .poll(async () => Math.abs((await readCamera(page)).theta - initial.theta), {
+        timeout: 5000,
+      })
+      .toBeGreaterThan(0.85)
+
+    // Three rapid Zoom in taps should accumulate three 0.8x FOV steps (~30 * 0.8^3 = 15.36deg),
+    // well below a single step (~24deg).
+    await zoomIn.click()
+    await zoomIn.click()
+    await zoomIn.click()
+
+    await expect
+      .poll(async () => (await readCamera(page)).fov, { timeout: 5000 })
+      .toBeLessThan(initial.fov * 0.65)
+
+    // Repeated Pan up clicks on /n001/wine (which configures cameraTarget: 'auto auto auto')
+    // must clamp within DEFAULT_MAX_PAN_OFFSET_M (0.75 m) of the initial resolved target.
+    const panUp = tray.locator('button[aria-label="Pan up"]')
+    for (let i = 0; i < 15; i += 1) {
+      await panUp.click()
+    }
+
+    await expect
+      .poll(async () => (await readCamera(page)).target.y - initial.target.y, { timeout: 5000 })
+      .toBeGreaterThan(0.5)
+
+    // Wait briefly for camera damping to settle at its goal, then verify it stayed within 0.75 m.
+    await page.waitForTimeout(600)
+    const afterPan = await readCamera(page)
+    expect(afterPan.target.y - initial.target.y).toBeLessThanOrEqual(0.76)
+  })
 })

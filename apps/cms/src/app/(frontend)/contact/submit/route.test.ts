@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetRefusalCounts, REFUSAL_COUNTS_PER_MINUTE } from '../../../../lib/formRefusals'
 import { __resetInquiryRate, MAX_PER_IP } from '../../../../lib/inquiryRate'
+import { INQUIRY_PROOF_SCOPE, verifySubmissionProof } from '../../../../lib/submissionProof'
 
 /**
  * `POST /contact/submit`, held end to end with Payload and Resend replaced by recorders.
@@ -916,5 +917,96 @@ describe('post-save offloading via waitUntil and memoized settings', () => {
     expect(capped.status).toBe(303)
     expect(waitUntil).toHaveBeenCalledTimes(REFUSAL_COUNTS_PER_MINUTE)
     expect(getCloudflareContext).toHaveBeenCalledTimes(REFUSAL_COUNTS_PER_MINUTE)
+  })
+})
+
+describe('unreadable POST locale fallback', () => {
+  const postUnreadable = (headers: Record<string, string> = {}) =>
+    POST(
+      new Request('https://wear-run.com/contact/submit', {
+        method: 'POST',
+        body: 'not-multipart',
+        headers: { 'content-type': 'multipart/form-data; boundary=broken', ...headers },
+      }) as NextRequest,
+    )
+
+  it('redirects Russian visitors back to /ru/contact when the same-origin Referer is Russian', async () => {
+    const res = await postUnreadable({ referer: 'https://wear-run.com/ru/contact' })
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/ru/contact?error=unreadable#inquiry-problem')
+    expect(storedOnlyRefusalCounts()).toBe(true)
+  })
+
+  it('defaults safely to /contact when Referer is missing, malformed, English, or cross-origin', async () => {
+    const cases: Record<string, string>[] = [
+      {},
+      { referer: 'not a valid url' },
+      { referer: 'https://wear-run.com/contact' },
+      { referer: 'https://evil.example/ru/contact' },
+    ]
+    for (const headers of cases) {
+      const res = await postUnreadable(headers)
+      expect(res.status).toBe(303)
+      expect(where(res)).toBe('https://wear-run.com/contact?error=unreadable#inquiry-problem')
+    }
+  })
+})
+
+describe('HMAC submission proof', () => {
+  const SECRET = 'contact-route-proof-secret-12345'
+
+  it('appends a valid inquiry-scoped proof only after a genuine status:new D1 insert (EN, RU, and JS progress)', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', SECRET)
+
+    const enRes = await post(GOOD)
+    const enUrl = new URL(where(enRes) ?? '')
+    expect(enUrl.pathname).toBe('/contact')
+    expect(enUrl.searchParams.get('sent')).toBe('1')
+    expect(enUrl.hash).toBe('#inquiry-done')
+    const enProof = enUrl.searchParams.get('proof') ?? undefined
+    expect(await verifySubmissionProof(enProof, INQUIRY_PROOF_SCOPE)).toBe(true)
+
+    const ruRes = await post({ ...GOOD, lang: 'ru' })
+    const ruUrl = new URL(where(ruRes) ?? '')
+    expect(ruUrl.pathname).toBe('/ru/contact')
+    expect(
+      await verifySubmissionProof(
+        ruUrl.searchParams.get('proof') ?? undefined,
+        INQUIRY_PROOF_SCOPE,
+      ),
+    ).toBe(true)
+
+    const jsRes = await post(GOOD, { headers: { 'x-form-progress': '1' } })
+    const { to } = (await jsRes.json()) as { to: string }
+    const jsUrl = new URL(to, 'https://wear-run.com')
+    expect(jsUrl.searchParams.get('sent')).toBe('1')
+    expect(
+      await verifySubmissionProof(
+        jsUrl.searchParams.get('proof') ?? undefined,
+        INQUIRY_PROOF_SCOPE,
+      ),
+    ).toBe(true)
+  })
+
+  it('omits proof for honeypot, content spam, Turnstile spam holds, and refused submissions', async () => {
+    vi.stubEnv('PAYLOAD_SECRET', SECRET)
+
+    const honeypot = await post({ ...GOOD, website: 'https://spam.example' })
+    expect(where(honeypot)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    const contentSpam = await post(ROBOT)
+    expect(where(contentSpam)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    vi.stubEnv('TURNSTILE_SECRET', 'turnstile-secret')
+    const turnstileHold = await post(GOOD)
+    expect(where(turnstileHold)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+    vi.stubEnv('TURNSTILE_SECRET', '')
+
+    const invalid = await post({ ...GOOD, email: 'bad' })
+    expect(new URL(where(invalid) ?? '').searchParams.has('proof')).toBe(false)
+
+    payload.create.mockRejectedValueOnce(new Error('D1 down'))
+    const storageFail = await post(GOOD)
+    expect(new URL(where(storageFail) ?? '').searchParams.has('proof')).toBe(false)
   })
 })

@@ -100,4 +100,17 @@ export const test = base.extend({
 })
 
 export { expect }
-export type { APIRequestContext, Page } from '@playwright/test'
+export type { APIRequestContext, Locator, Page } from '@playwright/test'
+
+// apps/cms/tsconfig.e2e.json inherits @cloudflare/workers-types alongside DOM lib
+// (needed when e2e fixtures transitively import src/payload.config.ts). Workers'
+// HTMLRewriter Element declares prepend/append/before/after(string | ReadableStream | Response),
+// shadowing DOM's ParentNode/ChildNode Node overloads used inside page.evaluate().
+declare global {
+  interface Element {
+    prepend(...nodes: (Node | string)[]): void
+    append(...nodes: (Node | string)[]): void
+    before(...nodes: (Node | string)[]): void
+    after(...nodes: (Node | string)[]): void
+  }
+}

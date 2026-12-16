@@ -305,7 +305,7 @@ test.describe('FA-F-01 / FA-R-06 — the notch condenses, gated, with the right 
     for (const [width, height] of [
       [640, 360],
       [844, 390],
-    ]) {
+    ] as const) {
       await page.setViewportSize({ width, height })
       await page.goto('/')
       const bar = await page.evaluate(() => {

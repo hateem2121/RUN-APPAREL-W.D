@@ -22,13 +22,15 @@ import { embeddedPayloadScript } from './embeddedPayload'
  *
  * ⚠️ BOUNDED, SO A SLOW ANSWER COSTS AT MOST `PERSON_PAYLOAD_BUDGET_MS`. Past the budget the page is
  * sent exactly as before (with the API preload), and the fetch still finishes in the background, so
- * it is kept for the next visitor (`loadPayload`'s cache).
+ * it is kept for the next visitor (`loadPayload`'s cache). Raised from 300 ms to 900 ms to cover
+ * median R2 reads (638 ms in the CMS Worker, 805 ms from the front-door Worker) while still
+ * falling back to `withApiPreload` before cold D1 draws (2,171 to 2,826 ms).
  *
  * ⚠️ MARKED AS A PERSON'S COPY. A robot's copy shows a picture and never asks for the 3D file
  * (`PosterReason` 'crawler'); the app reads `data-for` to tell them apart, and anything not marked
  * "person" is still a robot's, as every copy was before this day.
  */
-export const PERSON_PAYLOAD_BUDGET_MS = 300
+export const PERSON_PAYLOAD_BUDGET_MS = 900
 
 /** `work`'s result, or null once `ms` have passed. `work` keeps running either way. */
 export function withinBudget<T>(work: Promise<T>, ms: number): Promise<T | null> {

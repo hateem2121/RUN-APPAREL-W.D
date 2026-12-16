@@ -3,6 +3,7 @@ import { TRACKER_CSP } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import {
   effectiveHeader,
+  PUBLIC_FEED_SOURCES,
   PUBLIC_PAGE_CSP,
   PUBLIC_PAGE_SOURCES,
   PUBLIC_VIEWER_VARY,
@@ -121,6 +122,27 @@ describe('public pages: no Critical-CH retry', () => {
     expect(effectiveHeader(rules, '/admin/collections/products', 'Critical-CH')).toBe(
       'Sec-CH-Prefers-Color-Scheme',
     )
+  })
+})
+
+describe('public feeds: cross-origin CORP and no Critical-CH', () => {
+  it('sets empty Critical-CH and cross-origin CORP on /llms-full.txt and /journal/rss.xml', async () => {
+    const rules = await rulesOf(withPublicViewerVary(withPayload(appConfig())))
+    expect(PUBLIC_FEED_SOURCES).toEqual(['/llms-full.txt', '/journal/rss.xml'])
+    for (const feed of PUBLIC_FEED_SOURCES) {
+      expect(effectiveHeader(rules, feed, 'Critical-CH'), feed).toBe('')
+      expect(effectiveHeader(rules, feed, 'Cross-Origin-Resource-Policy'), feed).toBe(
+        'cross-origin',
+      )
+      expect(effectiveHeader(rules, feed, 'Content-Security-Policy'), feed).toBe(PUBLIC_PAGE_CSP)
+    }
+  })
+
+  it('keeps same-origin CORP on /journal/<slug> HTML posts', async () => {
+    const rules = await rulesOf(withPublicViewerVary(withPayload(appConfig())))
+    expect(
+      effectiveHeader(rules, '/journal/sialkot-production', 'Cross-Origin-Resource-Policy'),
+    ).toBe('same-origin')
   })
 })
 

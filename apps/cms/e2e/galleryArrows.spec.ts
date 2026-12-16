@@ -94,7 +94,7 @@ test('"previous" twice during a "next" glide ends on the last colour, and the pi
         previous.click()
         return { fresh, first }
       },
-      { share: shares[index % shares.length], gap: gaps[index % gaps.length] },
+      { share: shares[index % shares.length] ?? 0.4, gap: gaps[index % gaps.length] ?? 60 },
     )
     const where = `card ${index + 1}: the first "previous" at ${Math.round(press.first * 100)}% of the way`
     expect(press.fresh, `${where}: the card was not fresh`).toBe(true)

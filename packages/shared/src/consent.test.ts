@@ -1662,7 +1662,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(ctx.storageWrites).toEqual([])
   })
 
-  it('reuses distinct_id and $sesid from localStorage or cookie, or generates an ephemeral ID without writing to storage', () => {
+  it('reuses distinct_id and $sesid from localStorage or cookie, and sends nothing when either is absent', () => {
     const fromCookie = beaconWindow({
       hostname: 'wear-run.com',
       cookieDistinctId: 'cookie-id-42',
@@ -1671,6 +1671,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     startTrackers(fromCookie.win)
     trackerEvent(fromCookie.win, 'inquiry_sent')
     fromCookie.firePagehide()
+    expect(fromCookie.beacons).toHaveLength(1)
     const cookiePayload = JSON.parse(fromCookie.beacons[0]?.body ?? '{}')
     expect(cookiePayload.distinct_id).toBe('cookie-id-42')
     expect(cookiePayload.properties.$session_id).toBe('cookie-session-42')
@@ -1680,37 +1681,32 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     startTrackers(fresh.win)
     trackerEvent(fresh.win, 'inquiry_sent')
     fresh.fireHidden()
-    const payload = JSON.parse(fresh.beacons[0]?.body ?? '{}')
-    expect(payload.distinct_id).toBe('ephemeral-uuid-1234')
-    expect(payload.properties.$process_person_profile).toBe(false)
-    expect(payload.properties.$session_id).toBeUndefined()
+    expect(fresh.beacons).toHaveLength(0)
+    expect(fresh.fetches).toHaveLength(0)
     expect(fresh.storageWrites).toEqual([])
 
-    const getRandomValuesOnly = beaconWindow({ hostname: 'wear-run.com' })
-    getRandomValuesOnly.win.crypto = {
-      getRandomValues: (arr) => {
-        for (let i = 0; i < arr.length; i++) arr[i] = i
-        return arr
-      },
-    }
-    startTrackers(getRandomValuesOnly.win)
-    trackerEvent(getRandomValuesOnly.win, 'inquiry_sent')
-    getRandomValuesOnly.firePagehide()
-    const grvPayload = JSON.parse(getRandomValuesOnly.beacons[0]?.body ?? '{}')
-    expect(grvPayload.distinct_id).toBe('anon-000102030405060708090a0b0c0d0e0f')
-    expect(getRandomValuesOnly.storageWrites).toEqual([])
+    const distinctOnly = beaconWindow({
+      hostname: 'wear-run.com',
+      storedDistinctId: 'anon-no-session',
+    })
+    startTrackers(distinctOnly.win)
+    trackerEvent(distinctOnly.win, 'contact_click', { method: 'whatsapp', location: 'hero' })
+    distinctOnly.firePagehide()
+    expect(distinctOnly.beacons).toHaveLength(0)
+    expect(distinctOnly.fetches).toHaveLength(0)
 
-    const noCrypto = beaconWindow({ hostname: 'wear-run.com' })
-    delete noCrypto.win.crypto
-    startTrackers(noCrypto.win)
-    trackerEvent(noCrypto.win, 'inquiry_sent')
-    noCrypto.firePagehide()
-    const noCryptoPayload = JSON.parse(noCrypto.beacons[0]?.body ?? '{}')
-    expect(noCryptoPayload.distinct_id).toMatch(/^anon-[0-9a-z]+$/)
-    expect(noCrypto.storageWrites).toEqual([])
+    const sessionOnly = beaconWindow({
+      hostname: 'wear-run.com',
+      storedSesid: [1765600000000, 'session-without-distinct', 1765599000000],
+    })
+    startTrackers(sessionOnly.win)
+    trackerEvent(sessionOnly.win, 'contact_click', { method: 'whatsapp', location: 'hero' })
+    sessionOnly.firePagehide()
+    expect(sessionOnly.beacons).toHaveLength(0)
+    expect(sessionOnly.fetches).toHaveLength(0)
   })
 
-  it('omits $session_id safely when ph_<token>_posthog is malformed or $sesid is invalid', () => {
+  it('sends nothing when ph_<token>_posthog is malformed or $sesid is invalid', () => {
     const malformed = beaconWindow({
       hostname: 'wear-run.com',
       rawStorage: '{not-valid-json',
@@ -1719,9 +1715,8 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     startTrackers(malformed.win)
     trackerEvent(malformed.win, 'inquiry_sent')
     malformed.firePagehide()
-    const malformedPayload = JSON.parse(malformed.beacons[0]?.body ?? '{}')
-    expect(malformedPayload.distinct_id).toBe('ephemeral-uuid-1234')
-    expect(malformedPayload.properties.$session_id).toBeUndefined()
+    expect(malformed.beacons).toHaveLength(0)
+    expect(malformed.fetches).toHaveLength(0)
     expect(malformed.storageWrites).toEqual([])
 
     for (const badSesid of [
@@ -1738,9 +1733,8 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
       startTrackers(ctx.win)
       trackerEvent(ctx.win, 'inquiry_sent')
       ctx.firePagehide()
-      const payload = JSON.parse(ctx.beacons[0]?.body ?? '{}')
-      expect(payload.distinct_id).toBe('anon-1')
-      expect(payload.properties.$session_id).toBeUndefined()
+      expect(ctx.beacons).toHaveLength(0)
+      expect(ctx.fetches).toHaveLength(0)
     }
   })
 
@@ -1776,9 +1770,14 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
   })
 
   it('derives $pathname from location.pathname or currentUrl and omits it when missing or invalid', () => {
+    const persisted = {
+      storedDistinctId: 'anon-path-1',
+      storedSesid: [1765600000000, 'session-path-1', 1765599000000],
+    }
     const fromHref = beaconWindow({
       hostname: 'wear-run.com',
       href: 'https://wear-run.com/products/rxps/wine?utm_source=ig#fit',
+      ...persisted,
     })
     startTrackers(fromHref.win)
     trackerEvent(fromHref.win, 'ask_about_garment', { product: 'rxps', colour: 'wine' })
@@ -1790,6 +1789,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     const invalidHref = beaconWindow({
       hostname: 'wear-run.com',
       href: 'not-a-valid-url',
+      ...persisted,
     })
     startTrackers(invalidHref.win)
     trackerEvent(invalidHref.win, 'inquiry_sent')
@@ -1801,6 +1801,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     const missingHref = beaconWindow({
       hostname: 'wear-run.com',
       href: null,
+      ...persisted,
     })
     startTrackers(missingHref.win)
     trackerEvent(missingHref.win, 'inquiry_sent')
@@ -1838,6 +1839,8 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     for (const [ua, expected] of cases) {
       const ctx = beaconWindow({
         hostname: 'wear-run.com',
+        storedDistinctId: 'anon-dev-1',
+        storedSesid: [1765600000000, 'session-dev-1', 1765599000000],
         ...(ua !== undefined ? { userAgent: ua } : {}),
       })
       startTrackers(ctx.win)
@@ -1849,7 +1852,15 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
   })
 
   it('falls back to fetch with keepalive when sendBeacon is absent or returns false', () => {
-    const noBeacon = beaconWindow({ hostname: 'wear-run.com', hasSendBeacon: false })
+    const persisted = {
+      storedDistinctId: 'anon-fetch-1',
+      storedSesid: [1765600000000, 'session-fetch-1', 1765599000000],
+    }
+    const noBeacon = beaconWindow({
+      hostname: 'wear-run.com',
+      hasSendBeacon: false,
+      ...persisted,
+    })
     startTrackers(noBeacon.win)
     trackerEvent(noBeacon.win, 'inquiry_sent')
     noBeacon.firePagehide()
@@ -1858,7 +1869,11 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(noBeacon.fetches[0]?.init.keepalive).toBe(true)
     expect(noBeacon.fetches[0]?.init.method).toBe('POST')
 
-    const rejected = beaconWindow({ hostname: 'wear-run.com', sendBeaconResult: false })
+    const rejected = beaconWindow({
+      hostname: 'wear-run.com',
+      sendBeaconResult: false,
+      ...persisted,
+    })
     startTrackers(rejected.win)
     trackerEvent(rejected.win, 'inquiry_sent')
     rejected.firePagehide()
@@ -1901,7 +1916,11 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
 
   it('never double-sends: beacon then array.js load sends once, and posthog.capture then pagehide sends once', () => {
     // Path 1: hidden triggers beacon first, then array.js finishes loading.
-    const beaconFirst = beaconWindow({ hostname: 'wear-run.com' })
+    const beaconFirst = beaconWindow({
+      hostname: 'wear-run.com',
+      storedDistinctId: 'anon-dedup-1',
+      storedSesid: [1765600000000, 'session-dedup-1', 1765599000000],
+    })
     const captured1: Array<[string, Record<string, unknown>]> = []
     startTrackers(beaconFirst.win)
     trackerEvent(beaconFirst.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })

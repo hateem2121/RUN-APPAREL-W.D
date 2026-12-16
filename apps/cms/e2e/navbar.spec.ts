@@ -1169,7 +1169,7 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
       )
       expect(delay, 'transition-delay did not collapse under reduced motion').toBe(0)
     }
-    const running = await page.evaluate(clickAndRead())
+    const running = (await page.evaluate(clickAndRead())) as string[][]
     for (const line of running) {
       for (const entry of line) {
         const [, duration] = entry.split(':')
@@ -1235,7 +1235,14 @@ test.describe('the menu opens as one motion and closes faster; instant for reduc
     expect(
       await page.evaluate(() => matchMedia('(prefers-reduced-motion: no-preference)').matches),
     ).toBe(true)
-    const opening = await page.evaluate(clickAndRead())
+    type MenuMotionSnapshot = {
+      bar: string[]
+      panel: string[]
+      rows: string[][]
+      display: string
+      closing: string | null
+    }
+    const opening = (await page.evaluate(clickAndRead())) as MenuMotionSnapshot
     expect(opening.bar).toEqual([
       'box-shadow:220:0',
       'flex-grow:220:0',
@@ -1249,7 +1256,7 @@ test.describe('the menu opens as one motion and closes faster; instant for reduc
       'the menu has fewer rows than links + switch',
     ).toBeGreaterThanOrEqual(3)
     await menuLanded(page)
-    const closing = await page.evaluate(clickAndRead())
+    const closing = (await page.evaluate(clickAndRead())) as MenuMotionSnapshot
     expect(closing.closing, 'the menu was not marked as closing').toBe('')
     expect(closing.bar).toContain('flex-grow:220:0')
     if (browserName === 'chromium') {
@@ -1278,7 +1285,11 @@ test.describe('the menu opens as one motion and closes faster; instant for reduc
       await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
       'reduced motion never reached the page',
     ).toBe(true)
-    const opening = await page.evaluate(clickAndRead())
+    const opening = (await page.evaluate(clickAndRead())) as {
+      bar: string[]
+      panel: string[]
+      rows: string[][]
+    }
     for (const entry of [...opening.bar, ...opening.panel, ...opening.rows.flat()]) {
       const [, duration, delay] = entry.split(':')
       expect(Number(duration), `${entry} still animates under reduced motion`).toBeLessThan(1)

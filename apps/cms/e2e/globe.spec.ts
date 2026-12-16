@@ -211,7 +211,7 @@ async function inspect(page: Page, png: Buffer, pin?: [number, number]) {
         .color.match(/[\d.]+/g)
         ?.map(Number) ?? [0, 0, 0]
       swatch.remove()
-      const corner = [data[0], data[1], data[2]]
+      const corner = [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0]
       const near = (i: number, target: number[], tolerance: number) =>
         Math.abs((data[i] ?? 0) - (target[0] ?? 0)) +
           Math.abs((data[i + 1] ?? 0) - (target[1] ?? 0)) +

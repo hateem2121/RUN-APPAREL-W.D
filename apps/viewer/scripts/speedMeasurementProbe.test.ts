@@ -78,14 +78,14 @@ describe('overlapsModelDownload — PF-08', () => {
   it('flags a decoder that starts long after the model (fetched only once asked for)', () => {
     const r = overlapsModelDownload({ model: 500, decoder: 4500, hdr: 540 })
     expect(r.ok).toBe(false)
-    expect(r.problems.join(' ')).toContain('decoder')
+    expect(r.problems?.join(' ')).toContain('decoder')
   })
 
   it('flags a decoder or HDR that never loads at all', () => {
     const r = overlapsModelDownload({ model: 500, hdr: 540 })
     expect(r.ok).toBe(false)
-    expect(r.problems.join(' ')).toContain('decoder')
-    expect(r.problems.join(' ')).toContain('never requested')
+    expect(r.problems?.join(' ')).toContain('decoder')
+    expect(r.problems?.join(' ')).toContain('never requested')
   })
 
   it('cannot judge overlap when the model itself was never requested', () => {

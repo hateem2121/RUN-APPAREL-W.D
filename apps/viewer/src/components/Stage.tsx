@@ -10,11 +10,13 @@ import {
   playDye,
   readDyeTiming,
   releaseTrackers,
+  type SphericalOrbit,
   stepCameraOrbit,
   stepCameraTarget,
   stepFieldOfView,
   type StepDirection,
   type TrackerWindow,
+  type Vector3D,
   type ViewerApiSuccess,
   type ViewerColourway,
   type ZoomDirection,
@@ -72,6 +74,7 @@ import {
 import { useCoarsePointer } from '../lib/useCoarsePointer'
 import { usePrefersReducedMotion } from '../lib/usePrefersReducedMotion'
 import { usePrinting } from '../lib/usePrinting'
+import { useStatusAnnouncement } from '../lib/useStatusAnnouncement'
 import { GarmentSeam } from './GarmentSeam'
 import { WorkingBlock, type WorkingBlockExitReason } from './WorkingBlock'
 import { isLive, isPoster, isSwapping, type StagePhase, stagePhase } from './stagePhase'
@@ -79,16 +82,19 @@ import { colourwayTabId } from './ColourwayTabs'
 import { HdImageButton } from './HdImageButton'
 import { RecoverablePicture } from './RecoverablePicture'
 import { SpecGroups } from './SpecGroups'
+import { StatusLiveRegion } from './StatusLiveRegion'
 
 function StageWorkingBlock({
   store,
   modelReady,
   reduceMotion,
+  tapCue,
   exitReasonRef,
 }: {
   store: DownloadProgressStore
   modelReady: boolean
   reduceMotion: boolean
+  tapCue: boolean
   exitReasonRef?: { readonly current: WorkingBlockExitReason }
 }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot)
@@ -113,6 +119,7 @@ function StageWorkingBlock({
           ? words().downloadRetrying(snapshot.downloadAttempt, MAX_ATTEMPTS)
           : null
       }
+      tapCue={tapCue}
       exitReasonRef={exitReasonRef}
     />
   )
@@ -204,6 +211,8 @@ const DYE_GATE = 0.2
 const PLACEHOLDER_BLUR_STEP_PX = 4
 /** Keep `<model-viewer>` non-interactive until `load` fires so early mobile taps do not queue behind decode. */
 const INACTIVE_MODEL_STYLE: CSSProperties = { pointerEvents: 'none' }
+/** Duration to highlight `WorkingBlock` after a tap on `.stage__canvas` during 3D loading. */
+const LOADING_TAP_CUE_MS = 1_400
 
 function quantizedPlaceholderBlurPx(phase: LoadPhase, percent: number | null): number {
   const raw = placeholderBlurPx(phase, percent)
@@ -464,26 +473,67 @@ export function Stage({
    * the element the plain URL while our fetch is active would download the file twice.
    */
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
-  const [actionStatus, setActionStatus] = useState('')
-  const actionStatusRafRef = useRef<number | null>(null)
-  const clearActionStatus = useCallback(() => {
-    if (actionStatusRafRef.current !== null) {
-      cancelAnimationFrame(actionStatusRafRef.current)
-      actionStatusRafRef.current = null
+  const {
+    message: actionStatus,
+    announce: announceAction,
+    clear: clearActionStatus,
+  } = useStatusAnnouncement()
+  /**
+   * Pending camera goals for single-pointer button controls (`#stage-move-tray` and `.stage__inspect`).
+   * `<model-viewer>` getters return the damped pose during the 396 ms interpolation window
+   * (`CAMERA_DECAY_MS = 50`), so rapid taps that read the live getter overwrite each other instead
+   * of accumulating. Cleared on manual `user-interaction`, preset/reset view changes, and model load.
+   */
+  const pendingCameraGoalRef = useRef<{
+    fovDeg?: number
+    orbit?: SphericalOrbit
+    target?: Vector3D
+  }>({})
+  /**
+   * Resolved home target cached for products whose `cameraTarget` is `"auto auto auto"` (where
+   * `parseCameraTarget` returns `null`), so `DEFAULT_MAX_PAN_OFFSET_M` (0.75 m) clamps repeated pan
+   * steps against a fixed origin rather than shifting the origin on every tap.
+   */
+  const anchoredHomeTargetRef = useRef<Vector3D | null>(null)
+  const cameraTargetRef = useRef(product.camera.cameraTarget)
+  cameraTargetRef.current = product.camera.cameraTarget
+  const [loadingTapCue, setLoadingTapCue] = useState(false)
+  const loadingTapTimerRef = useRef<number | null>(null)
+  const lastLoadingTapAtRef = useRef(0)
+  const clearLoadingTapCue = useCallback(() => {
+    if (loadingTapTimerRef.current !== null) {
+      window.clearTimeout(loadingTapTimerRef.current)
+      loadingTapTimerRef.current = null
     }
-    setActionStatus('')
+    setLoadingTapCue(false)
   }, [])
-  const announceAction = useCallback((message: string) => {
-    if (actionStatusRafRef.current !== null) {
-      cancelAnimationFrame(actionStatusRafRef.current)
-      actionStatusRafRef.current = null
+  const triggerLoadingTapCue = useCallback(() => {
+    const now = Date.now()
+    if (now - lastLoadingTapAtRef.current < 80) return
+    lastLoadingTapAtRef.current = now
+    if (loadingTapTimerRef.current !== null) {
+      window.clearTimeout(loadingTapTimerRef.current)
     }
-    setActionStatus('')
-    actionStatusRafRef.current = requestAnimationFrame(() => {
-      actionStatusRafRef.current = null
-      setActionStatus(message)
+    setLoadingTapCue(true)
+    loadingTapTimerRef.current = window.setTimeout(() => {
+      loadingTapTimerRef.current = null
+      setLoadingTapCue(false)
+    }, LOADING_TAP_CUE_MS)
+    const snapshot = progressStore.getSnapshot()
+    const load = describeLoad({
+      bytesLoaded: snapshot.bytesLoaded,
+      bytesTotal: snapshot.bytesTotal,
+      modelLoaded: false,
+      bytesPerSecond: snapshot.rate,
     })
-  }, [])
+    if (load.phase === 'preparing') {
+      announceAction(words().announceDownloadDone)
+    } else if (load.percent !== null) {
+      announceAction(words().announceLoadingPercent(load.percent))
+    } else {
+      announceAction(words().announceLoading)
+    }
+  }, [announceAction, progressStore])
   /**
    * Downloaded GLB blob retained for the active `glbUrl` so WebGL context recovery
    * (`webglcontextrestored` or manual TRY 3D AGAIN) reuses the already-fetched bytes via a fresh
@@ -513,13 +563,16 @@ export function Stage({
     dyeRunRef.current?.run.cancel()
     dyeRunRef.current = null
     loadedSrcRef.current = null
+    pendingCameraGoalRef.current = {}
+    anchoredHomeTargetRef.current = null
     downloadTotalRef.current = 0
     downloadLoadedRef.current = 0
     setResolvedSrc(null)
     progressStore.reset()
     setNotice(null)
     clearActionStatus()
-  }, [progressStore, clearActionStatus])
+    clearLoadingTapCue()
+  }, [progressStore, clearActionStatus, clearLoadingTapCue])
 
   // Keep third-party trackers deferred while the initial 3D load completes (bounded by
   // TRACKERS_DEFER_MAX_MS in consent.ts) so script boot does not compete with GLB decode.
@@ -801,6 +854,23 @@ export function Stage({
       }
 
       const onLoad = () => {
+        pendingCameraGoalRef.current = {}
+        anchoredHomeTargetRef.current = null
+        if (parseCameraTarget(cameraTargetRef.current) === null) {
+          const resolvedTarget = (el as ModelViewerEl).getCameraTarget?.()
+          if (
+            resolvedTarget &&
+            Number.isFinite(resolvedTarget.x) &&
+            Number.isFinite(resolvedTarget.y) &&
+            Number.isFinite(resolvedTarget.z)
+          ) {
+            anchoredHomeTargetRef.current = {
+              x: resolvedTarget.x,
+              y: resolvedTarget.y,
+              z: resolvedTarget.z,
+            }
+          }
+        }
         dispatchPhase({ type: 'loaded' })
         clampNearPlane()
         biasDecals()
@@ -928,14 +998,17 @@ export function Stage({
       }
       const onCameraChange = (event: Event) => {
         const detail = (event as CustomEvent<{ source?: string }>).detail
-        if (detail?.source === 'user-interaction' && loadedSrcRef.current) {
-          setActiveView(null)
-          // They have found it. `user-interaction` is model-viewer's own word for
-          // "a human did this", so the programmatic sweep below cannot dismiss
-          // its own cue by firing this handler. Gated on `loadedSrcRef.current`
-          // so drags over the blurred placeholder (`pointer-events: none`) while
-          // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
-          dismissCue()
+        if (detail?.source === 'user-interaction') {
+          pendingCameraGoalRef.current = {}
+          if (loadedSrcRef.current) {
+            setActiveView(null)
+            // They have found it. `user-interaction` is model-viewer's own word for
+            // "a human did this", so the programmatic sweep below cannot dismiss
+            // its own cue by firing this handler. Gated on `loadedSrcRef.current`
+            // so drags over the blurred placeholder (`pointer-events: none`) while
+            // `<model-viewer>` is mounted pre-load cannot dismiss the cue early.
+            dismissCue()
+          }
         }
         // Retune the pan for the new zoom level — see src/lib/adaptive-pan.ts.
         //
@@ -955,7 +1028,7 @@ export function Stage({
         // jumps) re-read the adaptive `near` getter instead of projecting with a stale
         // near plane, without rescanning symbols on every `camera-change`.
         refreshAdaptiveNearPlane(cachedCamera)
-        const fov = mvRef.current?.getFieldOfView?.()
+        const fov = pendingCameraGoalRef.current.fovDeg ?? mvRef.current?.getFieldOfView?.()
         if (typeof fov === 'number') {
           const nextBounds = fieldOfViewBounds(fov, {
             minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
@@ -1464,6 +1537,8 @@ export function Stage({
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
     if (!mv) return
+    pendingCameraGoalRef.current = {}
+    anchoredHomeTargetRef.current = null
     const orbit =
       view === 'front'
         ? product.camera.frontCameraOrbit
@@ -1488,8 +1563,9 @@ export function Stage({
     const mv = mvRef.current
     if (!mv) return
     const minDeg = parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1)
-    const current = mv.getFieldOfView?.() ?? maxFovDeg
+    const current = pendingCameraGoalRef.current.fovDeg ?? mv.getFieldOfView?.() ?? maxFovDeg
     const next = stepFieldOfView(current, direction, { minDeg, maxDeg: maxFovDeg })
+    pendingCameraGoalRef.current.fovDeg = next.fovDeg
     mv.fieldOfView = next.fieldOfView
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
@@ -1500,7 +1576,7 @@ export function Stage({
 
   const stepRotate = (direction: StepDirection) => {
     const mv = mvRef.current
-    const current = mv?.getCameraOrbit?.()
+    const current = pendingCameraGoalRef.current.orbit ?? mv?.getCameraOrbit?.()
     if (!mv || !current) return
     const deltaTheta =
       direction === 'left'
@@ -1515,28 +1591,58 @@ export function Stage({
           ? DEFAULT_ORBIT_STEP_DEG
           : 0
     const next = stepCameraOrbit(current, deltaTheta, deltaPhi)
+    pendingCameraGoalRef.current.orbit = {
+      theta: next.theta,
+      phi: next.phi,
+      radius: next.radius,
+    }
     mv.cameraOrbit = next.orbit
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
+    const w = words()
+    const rotateAnnouncements: Record<StepDirection, string> = {
+      up: w.announceRotatedUp,
+      down: w.announceRotatedDown,
+      left: w.announceRotatedLeft,
+      right: w.announceRotatedRight,
+    }
+    announceAction(rotateAnnouncements[direction])
     dismissCue()
   }
 
   const stepPan = (direction: StepDirection) => {
     const mv = mvRef.current
-    const orbit = mv?.getCameraOrbit?.()
-    const currentTarget = mv?.getCameraTarget?.()
+    const orbit = pendingCameraGoalRef.current.orbit ?? mv?.getCameraOrbit?.()
+    const currentTarget = pendingCameraGoalRef.current.target ?? mv?.getCameraTarget?.()
     if (!mv || !orbit || !currentTarget) return
-    const baseTarget = parseCameraTarget(product.camera.cameraTarget) ?? currentTarget
-    const fovDeg = mv.getFieldOfView?.() ?? maxFovDeg
+    const configuredTarget = parseCameraTarget(product.camera.cameraTarget)
+    if (!configuredTarget && !anchoredHomeTargetRef.current) {
+      anchoredHomeTargetRef.current = {
+        x: currentTarget.x,
+        y: currentTarget.y,
+        z: currentTarget.z,
+      }
+    }
+    const baseTarget = configuredTarget ?? anchoredHomeTargetRef.current ?? currentTarget
+    const fovDeg = pendingCameraGoalRef.current.fovDeg ?? mv.getFieldOfView?.() ?? maxFovDeg
     const next = stepCameraTarget(currentTarget, direction, {
       thetaRad: orbit.theta,
       fovDeg,
       radiusMeters: orbit.radius,
       baseTarget,
     })
+    pendingCameraGoalRef.current.target = next.target
     mv.cameraTarget = next.cameraTarget
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(null)
+    const w = words()
+    const panAnnouncements: Record<StepDirection, string> = {
+      up: w.announcePannedUp,
+      down: w.announcePannedDown,
+      left: w.announcePannedLeft,
+      right: w.announcePannedRight,
+    }
+    announceAction(panAnnouncements[direction])
     dismissCue()
   }
 
@@ -1564,9 +1670,10 @@ export function Stage({
 
   useEffect(
     () => () => {
-      if (actionStatusRafRef.current !== null) {
-        cancelAnimationFrame(actionStatusRafRef.current)
-        actionStatusRafRef.current = null
+      // The action status's own frame is cancelled by useStatusAnnouncement (#867).
+      if (loadingTapTimerRef.current !== null) {
+        window.clearTimeout(loadingTapTimerRef.current)
+        loadingTapTimerRef.current = null
       }
     },
     [],
@@ -1674,6 +1781,26 @@ export function Stage({
   // `modelLoaded && !swapping` holds, so `loading` needs no progress state.
   const modelReady = modelLoaded && !swapping
   const loading = !fallback && !modelReady
+
+  useEffect(() => {
+    if (!loading || showHd || modelLoaded || fallback) {
+      clearLoadingTapCue()
+      return
+    }
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const onTap = (event: Event) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('button, a, summary, input, select, textarea')) return
+      triggerLoadingTapCue()
+    }
+    canvas.addEventListener('pointerdown', onTap)
+    canvas.addEventListener('click', onTap)
+    return () => {
+      canvas.removeEventListener('pointerdown', onTap)
+      canvas.removeEventListener('click', onTap)
+    }
+  }, [loading, showHd, modelLoaded, fallback, clearLoadingTapCue, triggerLoadingTapCue])
   // Written during render so WorkingBlock's unmount cleanup sees why it left on the exact commit
   // that hides it; if Stage itself unmounts while still loading, this stays 'unmount'.
   const workingExitReasonRef = useRef<WorkingBlockExitReason>('unmount')
@@ -2312,6 +2439,7 @@ export function Stage({
               store={progressStore}
               modelReady={modelLoaded && !swapping}
               reduceMotion={reduceMotion}
+              tapCue={loadingTapCue}
               exitReasonRef={workingExitReasonRef}
             />
           )}
@@ -2460,12 +2588,10 @@ export function Stage({
         <p className="visually-hidden" role="status" data-stage-error-live="">
           {notice ?? (fallback ? failureNotice : '')}
         </p>
-        {/* Always mounted and never `hidden`, so repeated camera actions (zoom, reset) announce
-            independently without blocking colourway updates in the primary status region or
-            suffering F103 `hidden`-toggle loss on iOS VoiceOver. */}
-        <p className="visually-hidden" role="status" data-stage-action-live="">
-          {actionStatus}
-        </p>
+        {/* Always mounted and never `hidden`, so repeated camera actions (rotate, pan, zoom, reset)
+            announce independently without blocking colourway updates in the primary status region
+            or suffering F103 `hidden`-toggle loss on iOS VoiceOver. */}
+        <StatusLiveRegion message={actionStatus} data-stage-action-live="" />
         {/* ONE instruction, and it names the keyboard.
             Three overlapping strings described this object — this one, the
             sentence that used to be appended to the live region above, and the

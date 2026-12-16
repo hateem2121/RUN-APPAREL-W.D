@@ -44,28 +44,32 @@ afterEach(() => {
 })
 
 describe('waiting for the edge’s copy, within a budget', () => {
-  it('is 300 ms', () => {
-    expect(PERSON_PAYLOAD_BUDGET_MS).toBe(300)
+  it('is 900 ms', () => {
+    expect(PERSON_PAYLOAD_BUDGET_MS).toBe(900)
   })
 
-  it('hands on an answer that comes in time', async () => {
-    await expect(withinBudget(Promise.resolve('data'), 300)).resolves.toBe('data')
+  it('hands on an answer that comes in time (750 ms within 900 ms budget)', async () => {
+    vi.useFakeTimers()
+    const warm = new Promise<string>((resolve) => setTimeout(() => resolve('data'), 750))
+    const raced = withinBudget(warm, PERSON_PAYLOAD_BUDGET_MS)
+    await vi.advanceTimersByTimeAsync(750)
+    await expect(raced).resolves.toBe('data')
   })
 
-  it('gives up at the budget, and the work goes on', async () => {
+  it('gives up at the 900 ms budget for a 1,100 ms answer, and the work goes on', async () => {
     vi.useFakeTimers()
     let finished = false
     const slow = new Promise<string>((resolve) =>
       setTimeout(() => {
         finished = true
         resolve('late')
-      }, 2_000),
+      }, 1_100),
     )
-    const raced = withinBudget(slow, 300)
-    await vi.advanceTimersByTimeAsync(300)
+    const raced = withinBudget(slow, PERSON_PAYLOAD_BUDGET_MS)
+    await vi.advanceTimersByTimeAsync(PERSON_PAYLOAD_BUDGET_MS)
     await expect(raced).resolves.toBeNull()
     expect(finished).toBe(false)
-    await vi.advanceTimersByTimeAsync(1_700)
+    await vi.advanceTimersByTimeAsync(200)
     expect(finished).toBe(true)
   })
 })

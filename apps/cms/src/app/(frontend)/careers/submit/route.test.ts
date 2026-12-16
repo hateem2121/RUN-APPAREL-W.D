@@ -517,3 +517,35 @@ describe('post-save offloading via waitUntil', () => {
     )
   })
 })
+
+describe('unreadable POST locale fallback', () => {
+  const postUnreadable = (headers: Record<string, string> = {}) =>
+    POST(
+      new Request('https://wear-run.com/careers/submit', {
+        method: 'POST',
+        body: 'not-multipart',
+        headers: { 'content-type': 'multipart/form-data; boundary=broken', ...headers },
+      }) as NextRequest,
+    )
+
+  it('redirects Russian visitors back to /ru/careers when the same-origin Referer is Russian', async () => {
+    const res = await postUnreadable({ referer: 'https://wear-run.com/ru/careers' })
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/ru/careers?error=unreadable#application-problem')
+    expect(storedOnlyRefusalCounts()).toBe(true)
+  })
+
+  it('defaults safely to /careers when Referer is missing, malformed, English, or cross-origin', async () => {
+    const cases: Record<string, string>[] = [
+      {},
+      { referer: 'not a valid url' },
+      { referer: 'https://wear-run.com/careers' },
+      { referer: 'https://evil.example/ru/careers' },
+    ]
+    for (const headers of cases) {
+      const res = await postUnreadable(headers)
+      expect(res.status).toBe(303)
+      expect(where(res)).toBe('https://wear-run.com/careers?error=unreadable#application-problem')
+    }
+  })
+})

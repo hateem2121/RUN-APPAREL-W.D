@@ -27,6 +27,11 @@ export type ViewerWords = {
   readonly contactBarLabel: string
   readonly emailUs: string
   readonly whatsappUs: string
+  readonly shareLink: string
+  readonly linkCopied: string
+  readonly shareFailed: string
+  readonly printSpecSheet: string
+  readonly shareText: (name: string, colour: string) => string
   /** "Develop this with" + accent "us" + ".": the contact heading. */
   readonly developWith: readonly [string, string]
   readonly filledIn: (noun: string) => string
@@ -63,7 +68,17 @@ export type ViewerWords = {
   readonly panSubtitle: string
   readonly announceZoomedIn: string
   readonly announceZoomedOut: string
+  readonly announceZoomReset: string
   readonly announceViewReset: string
+  readonly announceRotatedUp: string
+  readonly announceRotatedDown: string
+  readonly announceRotatedLeft: string
+  readonly announceRotatedRight: string
+  readonly announcePannedUp: string
+  readonly announcePannedDown: string
+  readonly announcePannedLeft: string
+  readonly announcePannedRight: string
+  readonly announceHdColour: (colour: string, position: number, total: number) => string
   readonly couldNotConnect: string
   readonly loadNotice: string
   readonly comingSoonNotice: string
@@ -146,6 +161,7 @@ export type ViewerWords = {
   readonly timeLeft: TimeLeftWords
   readonly preparing: string
   readonly working: string
+  readonly view3dSuffix: string
   readonly preparingEllipsis: string
   readonly mbDownloaded: (mb: string) => string
   readonly mbDone: (mb: string) => string
@@ -159,6 +175,8 @@ export type ViewerWords = {
   readonly products: string
   readonly pictureFailed: string
   readonly tryPictureAgain: string
+  readonly tryingPicture: string
+  readonly loadingTapCue: string
 }
 
 const EN: ViewerWords = {
@@ -170,6 +188,11 @@ const EN: ViewerWords = {
   contactBarLabel: 'Contact',
   emailUs: 'Email Us',
   whatsappUs: 'WhatsApp Us',
+  shareLink: 'Share link',
+  linkCopied: 'Link copied',
+  shareFailed: 'Copy link from address bar',
+  printSpecSheet: 'Print spec sheet',
+  shareText: (name, colour) => `${name} in ${colour} — RUN APPAREL`,
   developWith: ['Develop this with ', 'us'],
   filledIn: (noun) =>
     `We have already filled in this ${noun}’s code and colorway. Please add your company, your market and the quantity you need, then send.`,
@@ -207,7 +230,17 @@ const EN: ViewerWords = {
   panSubtitle: 'Shift frame axis',
   announceZoomedIn: 'Zoomed in.',
   announceZoomedOut: 'Zoomed out.',
+  announceZoomReset: 'Zoom reset.',
   announceViewReset: 'View reset.',
+  announceRotatedUp: 'Rotated up.',
+  announceRotatedDown: 'Rotated down.',
+  announceRotatedLeft: 'Rotated left.',
+  announceRotatedRight: 'Rotated right.',
+  announcePannedUp: 'Panned up.',
+  announcePannedDown: 'Panned down.',
+  announcePannedLeft: 'Panned left.',
+  announcePannedRight: 'Panned right.',
+  announceHdColour: (colour, position, total) => `${colour}, ${position} of ${total}.`,
   couldNotConnect: 'The 3D view could not connect. You can try again or use the picture.',
   loadNotice: LOAD_NOTICE,
   comingSoonNotice: COMING_SOON_NOTICE,
@@ -286,6 +319,7 @@ const EN: ViewerWords = {
   timeLeft: TIME_LEFT_EN,
   preparing: 'Preparing',
   working: 'Working',
+  view3dSuffix: ' · 3D view',
   preparingEllipsis: 'Preparing…',
   mbDownloaded: (mb) => `${mb} MB downloaded`,
   mbDone: (mb) => `${mb} MB done`,
@@ -300,6 +334,8 @@ const EN: ViewerWords = {
   products: 'Products',
   pictureFailed: 'The picture could not load.',
   tryPictureAgain: 'TRY PICTURE AGAIN',
+  tryingPicture: 'TRYING PICTURE…',
+  loadingTapCue: 'LOADING 3D — READY IN A MOMENT',
 }
 
 /** The English words, the page's own until a Russian page registers its list (lib/locale.ts). */

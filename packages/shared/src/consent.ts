@@ -818,25 +818,13 @@ function flushPostHogQueue(win: TrackerWindow): void {
   queue.length = 0
 }
 
-function ephemeralDistinctId(win: TrackerWindow): string {
-  const uuid = win.crypto?.randomUUID?.()
-  if (uuid) return uuid
-  if (typeof win.crypto?.getRandomValues === 'function') {
-    const bytes = new Uint8Array(16)
-    win.crypto.getRandomValues(bytes)
-    let hex = ''
-    for (const b of bytes) hex += b.toString(16).padStart(2, '0')
-    return `anon-${hex}`
-  }
-  return `anon-${Date.now().toString(36)}`
-}
-
 /**
- * Reuse PostHog's existing anonymous `distinct_id` and `$sesid` session ID from storage or cookie
- * when present, or generate an ephemeral `distinct_id` without writing anything to storage.
+ * Read PostHog's existing anonymous `distinct_id` and `$sesid` session ID from storage or cookie
+ * when present. Never invents an ephemeral ID or writes anything to storage: unload beacons only
+ * fire when a real PostHog session has already persisted both values.
  */
 function posthogIdentity(win: TrackerWindow): {
-  distinctId: string
+  distinctId: string | undefined
   sessionId: string | undefined
 } {
   let distinctId: string | undefined
@@ -866,10 +854,7 @@ function posthogIdentity(win: TrackerWindow): {
       /* cookies blocked or malformed JSON */
     }
   }
-  return {
-    distinctId: distinctId ?? ephemeralDistinctId(win),
-    sessionId,
-  }
+  return { distinctId, sessionId }
 }
 
 function sendPostHogBeacon(win: TrackerWindow, payload: string): void {
@@ -895,9 +880,10 @@ function sendPostHogBeacon(win: TrackerWindow, payload: string): void {
 
 /**
  * Flush unsent PostHog lead events on `pagehide` / `visibilitychange` (hidden) when `array.js`
- * has not booted yet. Strictly gated by consent, `LIVE_HOSTNAME` (`wear-run.com`), and
- * non-automated browsers (`navigator.webdriver` and `AUTOMATION_UA`), and deduplicated by
- * `entry.sent` so an event sent by beacon is never sent again when `array.js` loads.
+ * has not booted yet. Strictly gated by consent, `LIVE_HOSTNAME` (`wear-run.com`), non-automated
+ * browsers (`navigator.webdriver` and `AUTOMATION_UA`), and a persisted PostHog `distinct_id` +
+ * `$session_id`, and deduplicated by `entry.sent` so an event sent by beacon is never sent again
+ * when `array.js` loads.
  */
 function flushPostHogBeacon(win: TrackerWindow): void {
   if (!win.runTrackersStarted && !win.runTrackersPending) return
@@ -909,6 +895,7 @@ function flushPostHogBeacon(win: TrackerWindow): void {
   }
   if (win.location?.hostname !== LIVE_HOSTNAME || isAutomatedBrowser(win.navigator)) return
   const { distinctId, sessionId } = posthogIdentity(win)
+  if (!distinctId || !sessionId) return
   const currentUrl = win.location.href
   const pathname = posthogPathname(win.location)
   const device = deviceType(win.navigator)
@@ -926,7 +913,7 @@ function flushPostHogBeacon(win: TrackerWindow): void {
         $lib: 'web',
         ...(currentUrl ? { $current_url: currentUrl } : {}),
         ...(pathname ? { $pathname: pathname } : {}),
-        ...(sessionId ? { $session_id: sessionId } : {}),
+        $session_id: sessionId,
         ...(device ? { $device_type: device } : {}),
       },
     })

@@ -23,6 +23,10 @@ import {
   filmWatchMetadata,
   filmWatchWords,
 } from './filmWatch'
+import { FAMILY_PAGES } from './familyPages'
+import { FAMILY_PAGES_RU } from './familyPages.ru'
+import { guideAt } from './guides'
+import { GUIDES_RU } from './guides.ru'
 import { buildLlmsTxt } from './llmsTxt'
 import { PRODUCT_DESCRIPTIONS_RU } from './productDescriptions.ru'
 import type { ProductCard } from './projectPublic'
@@ -121,8 +125,10 @@ describe('the four watch pages and the films they show', () => {
       crumbFilm: '360° film',
       ballHeading: 'The ball',
       turnLink: 'Turn the KAIZEN yourself in 3D',
+      ballsLink: 'Custom soccer balls',
       guideLink: 'How soccer balls are made',
       sampleLink: 'Request a sample',
+      moreFilmsHeading: 'Other 360° ball films',
     })
     expect(filmWatchWords(KAIZEN, 'ru')).toEqual({
       title: 'Мяч KAIZEN: студийный рендер 360°',
@@ -135,8 +141,10 @@ describe('the four watch pages and the films they show', () => {
       crumbFilm: 'Видео 360°',
       ballHeading: 'О мяче',
       turnLink: 'Поверните KAIZEN сами в 3D',
+      ballsLink: 'Футбольные мячи на заказ',
       guideLink: 'Как делают футбольные мячи',
       sampleLink: 'Запросить образец',
+      moreFilmsHeading: 'Другие видео мячей 360°',
     })
   })
 
@@ -310,26 +318,74 @@ describe('with no ball in the catalogue (CI’s seeded database has none)', () =
 })
 
 describe('the links', () => {
-  it('to the 3D page, the soccer-ball guide and the sample request, in the page’s language', () => {
+  it('to the 3D page, the soccer-ball hub, the guide, the sample request and sibling films, in the page’s language', () => {
     const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
     const en = hrefs(draw(KAIZEN))
     expect(en).toEqual(
       expect.arrayContaining([
         '/products',
         '/products/kaizen/orange',
+        '/custom-soccer-ball-manufacturer',
         '/guides/how-soccer-balls-are-made',
         '/contact#inquiry-subject-samples',
+        '/videos/maxfly-360',
+        '/videos/kura-360',
+        '/videos/orbx-360',
       ]),
     )
+    expect(en).not.toContain('/videos/kaizen-360')
     const ru = hrefs(draw(KAIZEN, 'ru'))
     expect(ru).toEqual(
       expect.arrayContaining([
         '/ru/products',
         '/ru/products/kaizen/orange',
+        '/ru/custom-soccer-ball-manufacturer',
         '/ru/guides/how-soccer-balls-are-made',
         '/ru/contact#inquiry-subject-samples',
+        '/ru/videos/maxfly-360',
+        '/ru/videos/kura-360',
+        '/ru/videos/orbx-360',
       ]),
     )
+    expect(ru).not.toContain('/ru/videos/kaizen-360')
+  })
+
+  it('every watch page links its three siblings and never its own URL (both languages)', () => {
+    const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
+    for (const page of FILM_WATCH_PAGES) {
+      for (const locale of ['en', 'ru'] as const) {
+        const prefix = locale === 'ru' ? '/ru' : ''
+        const found = hrefs(draw(page, locale))
+        const self = `${prefix}${page.path}`
+        expect(found, `${self} must not link to itself`).not.toContain(self)
+        const expectedSiblings = FILM_WATCH_PAGES.filter((each) => each.path !== page.path).map(
+          (each) => `${prefix}${each.path}`,
+        )
+        expect(found, self).toEqual(expect.arrayContaining(expectedSiblings))
+      }
+    }
+    // Negative control: the self-link check sees a list that includes the page itself.
+    const withSelf = ['/videos/kaizen-360', '/videos/maxfly-360']
+    expect(withSelf).toContain('/videos/kaizen-360')
+  })
+
+  it('both /custom-soccer-ball-manufacturer and /guides/how-soccer-balls-are-made link all four watch pages in EN and RU', () => {
+    for (const pages of [FAMILY_PAGES, FAMILY_PAGES_RU] as const) {
+      const ballPage = pages.find((entry) => entry.path === '/custom-soccer-ball-manufacturer')
+      expect(ballPage?.films?.items.map((item) => item.path)).toEqual(FILM_WATCH_PATHS)
+    }
+    const ruBallGuide = GUIDES_RU.find(
+      (entry) => entry.path === '/guides/how-soccer-balls-are-made',
+    )
+    expect(ruBallGuide).toBeDefined()
+    for (const guide of [guideAt('/guides/how-soccer-balls-are-made'), ruBallGuide!]) {
+      const hrefs = guide.sections.flatMap((section) =>
+        section.blocks.flatMap((block) =>
+          'links' in block && block.links ? block.links.map((link) => link.href) : [],
+        ),
+      )
+      expect(hrefs).toEqual(expect.arrayContaining([...FILM_WATCH_PATHS]))
+    }
   })
 
   it('nothing in the site’s code links to a bare /videos (there is no such page)', () => {

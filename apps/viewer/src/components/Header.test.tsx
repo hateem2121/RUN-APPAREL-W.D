@@ -146,7 +146,7 @@ describe("Header — the website's bar", () => {
   it('carries garment and colour context on the Contact link and updates when colour changes', () => {
     const contactLink = () => host.querySelector<HTMLAnchorElement>('a.notch__contact')
 
-    // Without garment prop, Contact keeps the plain /contact destination.
+    // Without garment prop, Contact goes to /contact.
     expect(contactLink()?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact`)
 
     act(() =>

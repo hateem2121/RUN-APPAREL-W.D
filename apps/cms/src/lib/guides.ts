@@ -123,7 +123,14 @@ export type GuideBlock =
   | { kind: 'label'; text: string }
   /** A titled point: a step, or a term and what it means. */
   | { kind: 'point'; title: string; text: string }
-  | { kind: 'list'; ordered?: boolean; items: readonly string[]; links?: readonly GuideLink[] }
+  | {
+      kind: 'list'
+      ordered?: boolean
+      /** Marks a step-by-step ordered list for Schema.org `HowTo` JSON-LD (`guideHowToJsonLd`). */
+      howTo?: boolean
+      items: readonly string[]
+      links?: readonly GuideLink[]
+    }
   /** The owner's legal line (`legalLine`), with the day the section's law was checked. */
   | { kind: 'legal'; checked: string }
   /**
@@ -1204,9 +1211,9 @@ export const GUIDES: readonly Guide[] = [
   {
     path: '/guides/sportswear-fabrics-and-weights',
     title: 'Sportswear Fabrics & Weights (GSM) Guide',
+    metaTitle: 'Sportswear Fabrics & GSM to Ounces Converter',
     description:
-      // The buyer library's description (owner approved 2026-11-06): the guide now converts, measures and matches.
-      'Ten knit fabrics for sportswear in GSM and ounces, how fabric weight is measured, stretch and wicking explained, and which fabric suits which garment.',
+      'Free GSM to ounces converter and ten sportswear knit fabrics compared by weight, blend, stretch and wicking, plus how fabric GSM is measured.',
     heading: 'Sportswear fabrics and weights,',
     headingAccent: 'side by side.',
     lede: 'GSM means grams per square meter: how heavy a fabric is. Below are ten knit fabrics used in sportswear, with their usual weights, blends and uses. We are not limited to these. We make fabric to your own structure, weight and properties.',
@@ -1824,9 +1831,9 @@ export const GUIDES: readonly Guide[] = [
   {
     path: '/guides/shipping-and-import-duties',
     title: 'Shipping & Import Duties for Apparel Orders',
+    metaTitle: 'Apparel Shipping, Duties & CBM Calculator',
     description:
-      // The buyer library's description (owner approved 2026-11-06).
-      'How an order ships from Pakistan, the price terms we quote, HS codes, where to look up duty, small parcels, cartons and CBM, and duty on soccer balls.',
+      'Free carton volume (CBM) calculator and guide to shipping apparel from Pakistan: Incoterms, HS codes, import duty lookup, air vs sea freight and cartons.',
     heading: 'Shipping and import duties,',
     headingAccent: 'made clear.',
     lede: 'We ship worldwide from Sialkot, Pakistan. You choose how your order travels and which price terms suit you. The shipping method, terms and cost are stated in your quote.',
@@ -3253,6 +3260,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'list',
             ordered: true,
+            howTo: true,
             items: [
               'The cover material is glued to its backing layers in flat sheets.',
               'Panels are cut from the sheets with a die.',
@@ -3262,6 +3270,9 @@ export const GUIDES: readonly Guide[] = [
               'The last seam is closed by hand.',
               'Each ball is inflated and checked for shape, weight and air loss.',
               'The balls are cleaned and packed for shipping.',
+            ],
+            links: [
+              { phrase: 'printed on the flat panels', href: '/guides/garment-printing-methods' },
             ],
           },
           {
@@ -3364,6 +3375,7 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: 'To earn FIFA Quality or FIFA Quality Pro, a ball passes seven tests: weight, circumference, roundness, bounce, water absorption, loss of pressure, and shape and size retention. FIFA Basic leaves out shape and size retention. A Quality Pro ball passes the same tests with tighter limits.',
+            links: [{ phrase: 'seven tests', href: '/guides/fabric-and-garment-testing' }],
           },
           {
             kind: 'text',
@@ -3407,7 +3419,23 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             // Owner, 2026-11-05: ball sample time varies product to product, so no figure here.
-            text: `Orders start at ${MINIMUM} pieces. Your quote states how long your ball sample takes. Your logo, colors, full artwork, covers, bladders and sizes can change.`,
+            text: `Orders start at ${MINIMUM} pieces. Your quote states how long your ball sample takes. Your logo, colors, full artwork, covers, bladders and sizes can change. Check our market compliance guide for chemical and labeling rules in your country.`,
+            links: [
+              {
+                phrase: 'market compliance guide',
+                href: '/guides/sportswear-compliance-by-market',
+              },
+            ],
+          },
+          {
+            kind: 'text',
+            text: 'Watch the 360° studio render of each ball on its own page: KAIZEN 360°, MAXFLY 360°, KURA 360°, and ORBX 360°.',
+            links: [
+              { phrase: 'KAIZEN 360°', href: '/videos/kaizen-360' },
+              { phrase: 'MAXFLY 360°', href: '/videos/maxfly-360' },
+              { phrase: 'KURA 360°', href: '/videos/kura-360' },
+              { phrase: 'ORBX 360°', href: '/videos/orbx-360' },
+            ],
           },
         ],
       },
@@ -3655,6 +3683,7 @@ export const READ_NEXT: Readonly<Record<string, readonly string[]>> = {
   '/guides/sportswear-fabrics-and-weights': [
     '/guides/garment-printing-methods',
     '/guides/minimum-order-and-samples',
+    '/guides/yarn-count-and-denier',
   ],
   '/guides/private-label-packaging': [
     '/guides/shipping-and-import-duties',

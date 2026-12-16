@@ -169,19 +169,22 @@ jobs:
       - name: actionlint
         env:
           ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256_X64: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          ACTIONLINT_SHA256_ARM64: 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
         run: |
           set -euo pipefail
           # Arch-resolved for the same reason gitleaks is (2026-09-08, self-hosted arm64
           # runner): `linux_amd64` is not executable on arm64, and `verify` is in
           # `deploy.needs`. Refuse an unknown arch rather than fetch the wrong binary.
           case "$(uname -m)" in
-            x86_64|amd64) AL_ARCH=amd64 ;;
-            aarch64|arm64) AL_ARCH=arm64 ;;
+            x86_64|amd64) AL_ARCH=amd64; AL_SHA="${ACTIONLINT_SHA256_X64}" ;;
+            aarch64|arm64) AL_ARCH=arm64; AL_SHA="${ACTIONLINT_SHA256_ARM64}" ;;
             *) echo "::error::unsupported arch $(uname -m) for actionlint"; exit 1 ;;
           esac
           curl -sSfL --retry 5 --retry-delay 3 --retry-all-errors \
             -o /tmp/actionlint.tar.gz \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_${AL_ARCH}.tar.gz"
+          echo "${AL_SHA}  /tmp/actionlint.tar.gz" | sha256sum -c -
           tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
           # Proves the binary is real before the lint, so a corrupt archive fails here
           # with a clear message rather than as an ambiguous clean run.
@@ -559,11 +562,12 @@ jobs:
   # before changing a count.
   #
   # IT WAITS FOR `changes` (0.4 min), which says whether these exact files already passed on
-  # the pull request; see that job. A `changes` that fails skips this job, and `e2e` then FAILS.
+  # the pull request (`browser_tests`) or whether any changed file can reach a browser test
+  # (`browser_paths`); see that job. A `changes` that fails skips this job, and `e2e` then FAILS.
   e2e-shard:
     name: e2e (${{ matrix.suite }} ${{ matrix.label }})
     needs: [changes]
-    if: needs.changes.outputs.browser_tests != 'proven'
+    if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
     runs-on: ubuntu-26.04
     # 30, raised from 20 on 2026-10-05 (PR #129). The 20 was set against ~5-6 min of tests per
     # shard; the website suite has since grown to 2,346 tests across its engines. The SAME shard
@@ -647,15 +651,6 @@ jobs:
           echo "whoami=$(whoami)  uid=$(id -u)  HOME=$HOME"
           echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-unset}"
           ls "${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}" || true
-      # EVERY PICTURE DESCRIBED, EVERY MERMAID DIAGRAM DRAWS (owner, 2026-09-26: human
-      # pages carry pictures for 5th-grade readers). Needs Chromium and node_modules and
-      # nothing else, so it runs once, on one shard, and FIRST, so a red test cannot
-      # hide it.
-      - name: Doc pictures and diagrams
-        if: matrix.suite == 'viewer' && matrix.id == 'chromium'
-        env:
-          HOME: /root
-        run: node apps/cms/scripts/check-doc-visuals.mjs
       # `prepare.mjs` runs `seed:assets` and the viewer build itself, through Playwright's
       # `webServer` command, so this one step is this shard's whole suite.
       #
@@ -663,16 +658,8 @@ jobs:
       # the script shortcut was silently dropped once (apps/viewer/CLAUDE.md: `--grep`
       # "runs the WHOLE suite", 252 tests where 20 were asked for). Check the
       # "Running N tests …, shard i of n" line in this step's log.
-      # NOT RUN WHEN NO CHANGED FILE CAN REACH A BROWSER TEST (28 Nov 2026, owner's yes): a pull
-      # request of notes and docs only. `changes` decides (`browser_paths`), and this step says so
-      # in the log, so a machine that ends green in a minute is never read as tests that passed.
-      # The three test steps below carry the same condition; the picture check above always runs.
-      - name: Browser tests not run (no changed file can reach them)
-        if: needs.changes.outputs.browser_paths == 'skip'
-        run: |
-          echo "::notice::Browser tests were NOT run on this machine. Every changed file is docs, notes or agent setup, which no build, test server or spec reads (scripts/ci-changed-paths.mjs, touchesBrowserTests)."
       - name: e2e (viewer, this shard)
-        if: matrix.suite == 'viewer' && needs.changes.outputs.browser_paths != 'skip'
+        if: matrix.suite == 'viewer'
         shell: bash
         env:
           HOME: /root
@@ -699,7 +686,7 @@ jobs:
       # database is worth protecting — and a literal is avoided so the secrets scanner
       # has nothing to match.
       - name: Seed the database the public-site suite reads
-        if: matrix.suite == 'site' && needs.changes.outputs.browser_paths != 'skip'
+        if: matrix.suite == 'site'
         env:
           HOME: /root
           PAYLOAD_SECRET: ci-e2e-${{ github.run_id }}
@@ -712,7 +699,7 @@ jobs:
       # in and writes a post, cannot pass. Measured locally: "missing secret key" in the server
       # log and every Journal read failing until the variable was set.
       - name: e2e (public site, this shard)
-        if: matrix.suite == 'site' && needs.changes.outputs.browser_paths != 'skip'
+        if: matrix.suite == 'site'
         shell: bash
         env:
           HOME: /root
@@ -731,6 +718,8 @@ jobs:
           path: ${{ matrix.dir }}/blob-report
           retention-days: 1
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running a failed shard.
+          overwrite: true
       # THE NEW REFERENCE PICTURES, READY-MADE (2026-11-07). `visual.spec.ts` compares pages with
       # pictures that must be made in THIS image, and 7 of 10 failed PR runs sampled (25 Oct-7 Nov)
       # were a page changed on purpose — each then cost the 4-step Docker procedure in
@@ -745,6 +734,8 @@ jobs:
           path: apps/cms/test-results/**/*-actual.png
           retention-days: 14
           if-no-files-found: ignore
+          # Prevents 409 Conflict errors when re-running a failed shard.
+          overwrite: true
 
   # THE GATE THE DEPLOY AND THE RULESET NAME (see `e2e-shard` above for why it exists).
   # It merges every shard's report into one HTML report per suite — screenshots and
@@ -769,13 +760,23 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
+      - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
+        uses: pnpm/action-setup@v6.1.1
+      - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: 26
           # The pnpm store cache; the reason is beside `verify-tests`'s setup-node.
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
+        run: pnpm install --frozen-lockfile
+      - if: ${{ !cancelled() && needs.e2e-shard.result == 'skipped' }}
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          # Skipped runs execute only `scripts/ci-already-tested.mjs --verdict` (Node built-ins only).
+          cache: ''
+          package-manager-cache: false
       - name: Collect the viewer shards' reports
         if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
         continue-on-error: true
@@ -817,6 +818,8 @@ jobs:
           path: ${{ runner.temp }}/report
           retention-days: 14
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running e2e.
+          overwrite: true
       # The tests that did not simply pass, kept 30 days (27 Nov 2026). A test that fails and then
       # passes on its retry leaves the run green, and a shard's own report lasts one day, so a
       # test needing its retry week after week was invisible: `languageNote.spec.ts` did it on
@@ -846,16 +849,20 @@ jobs:
           path: ${{ runner.temp }}/outcomes/*.json
           retention-days: 30
           if-no-files-found: warn
-      # Passes when every shard passed, or — on a push to `main` only — when the shards were
-      # skipped BECAUSE `changes` proved the same files passed on the pull request. Every other
-      # skip fails: scripts/ci-already-tested.mjs (`verdict`) and its test hold each case.
+          # Prevents 409 Conflict errors when re-running e2e.
+          overwrite: true
+      # Passes when every shard passed, when the shards were skipped because `changes` proved the
+      # same files passed on the pull request (push to `main` only), or when `changes` found no
+      # changed file a browser test can read (`browser_paths=skip`). Every other skip fails:
+      # scripts/ci-already-tested.mjs (`verdict`) and its test hold each case.
       - name: Every shard passed (the verdict)
         env:
           SHARDS: ${{ needs.e2e-shard.result }}
           CHANGES: ${{ needs.changes.result }}
           BROWSER_TESTS: ${{ needs.changes.outputs.browser_tests }}
+          BROWSER_PATHS: ${{ needs.changes.outputs.browser_paths }}
         run: |
-          echo "e2e-shard result: ${SHARDS}; changes: ${CHANGES}; browser_tests: ${BROWSER_TESTS}"
+          echo "e2e-shard result: ${SHARDS}; changes: ${CHANGES}; browser_tests: ${BROWSER_TESTS}; browser_paths: ${BROWSER_PATHS}"
           node scripts/ci-already-tested.mjs --verdict
 
   # Dependency vulnerability gate. Runs in parallel with verify and gates the
@@ -995,6 +1002,8 @@ jobs:
           name: sbom-${{ github.sha }}
           path: sbom.cdx.json
           retention-days: 90
+          # Prevents 409 Conflict errors when re-running audit after a registry timeout.
+          overwrite: true
 
   # Secret scanning, and it GATES THE DEPLOY.
   #
@@ -1389,6 +1398,15 @@ jobs:
       # sheets that would have shown WHAT moved had been written to a temp dir the job
       # threw away. The number without the picture is exactly what this eval exists to
       # refuse; the step below uploads them only when the eval fails.
+      # EVERY PICTURE DESCRIBED, EVERY MERMAID DIAGRAM DRAWS (owner, 2026-09-26: human
+      # pages carry pictures for 5th-grade readers). Needs Chromium and node_modules and
+      # nothing else, so it runs here in `artwork`'s existing Playwright container — letting
+      # docs-only pull requests skip all 11 `e2e-shard` machines — and FIRST, so a red eval
+      # cannot hide it.
+      - name: Doc pictures and diagrams
+        env:
+          HOME: /root
+        run: node apps/cms/scripts/check-doc-visuals.mjs
       - name: Artwork legibility eval
         run: pnpm eval:artwork -- --keep "$RUNNER_TEMP/artwork-eval"
       - uses: actions/upload-artifact@v7.0.2
@@ -1398,6 +1416,8 @@ jobs:
           path: ${{ runner.temp }}/artwork-eval/sheet-*.png
           retention-days: 7
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running a failed artwork job.
+          overwrite: true
 
       # ASSET-PIPELINE BROWSER TESTS, RUN UNDER REQUIRE_CHROMIUM=1.
       # Runs all three Chromium-gated suites in tools/asset-pipeline (instruments readback,
@@ -1754,6 +1774,18 @@ jobs:
         # this matters most for: its drift is what motivated the finding.
         run: pnpm deploy:apex
 
+      - name: Record apex Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-apex-404 \
+            --path infra/apex-404 \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+
       # THE WEBSITE BUILD BEFORE THIS DEPLOY (4 Nov 2026). Kept pages are keyed by the website build
       # (apps/cms/siteBuild.mjs), so a deploy that leaves it the same leaves them kept everywhere and
       # the buyer regions' warm-up below can skip the pages. Read off the live home page's
@@ -1780,6 +1812,20 @@ jobs:
           DEPLOY_MESSAGE: ${{ github.sha }}@${{ github.ref_name }}
           DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
         run: pnpm --filter @run-apparel/cms run upload:site-only
+
+      # Captured immediately before the whole-app CMS build overwrites apps/cms/.open-next.
+      - name: Record site-only Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-site-only \
+            --path apps/cms/.open-next \
+            --path apps/cms/wrangler.site.jsonc \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
 
       # The two secrets a page needs: Payload will not start without the first, and without the
       # second this Worker's errors reach nobody. NOT the mail and Turnstile secrets: every form
@@ -1836,6 +1882,19 @@ jobs:
         # wrangler directly and were never affected, but the same form is used
         # everywhere so nobody has to remember which is which.
         run: pnpm --filter @run-apparel/cms run upload
+
+      - name: Record CMS Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-viewer-cms \
+            --path apps/cms/.open-next \
+            --path apps/cms/wrangler.jsonc \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
 
       # `versions secret put`, NEVER `secret put`, since 2026-11-07: `secret put` makes a new version
       # AND deploys it at 100%, which would put the untested upload live before its checks ran.
@@ -1954,6 +2013,20 @@ jobs:
           pnpm --filter @run-apparel/viewer exec wrangler versions upload \
             --tag "$DEPLOY_TAG" --message "${GITHUB_SHA:0:7} ${GITHUB_REF_NAME}"
 
+      - name: Record viewer Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-viewer-site \
+            --path apps/viewer/worker \
+            --path apps/viewer/dist \
+            --path apps/viewer/wrangler.jsonc \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+
       # THE FRONT DOOR IS UPLOADED HERE AND STAGED WITH THE OTHER TWO (21 Nov 2026). It used to be
       # deployed after the pre-live checks, and those checks pass THROUGH the live door: the deploys
       # of #435 and #438 (runs 44767665680 and 44781104367) both failed PF-13 on all 42 products
@@ -1968,6 +2041,36 @@ jobs:
         run: |
           pnpm --filter @run-apparel/cms exec wrangler versions upload --config wrangler.door.jsonc \
             --tag "$DEPLOY_TAG" --message "${GITHUB_SHA:0:7} ${GITHUB_REF_NAME}"
+
+      - name: Record front-door Worker bundle digest
+        env:
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          args=()
+          for f in apps/cms/*.mjs apps/cms/wrangler.door.jsonc; do
+            args+=(--path "$f")
+          done
+          node scripts/release-digests.mjs hash \
+            --manifest "$RUNNER_TEMP/release-digests.json" \
+            --name run-apparel-site-door \
+            "${args[@]}" \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+
+      # Public SHA-256 digests only (never under backups/, never secrets). Handed to the
+      # secret-free `attest-release` job so `deploy` never receives `id-token: write` or
+      # `attestations: write`.
+      - name: Upload Worker release digests for SLSA attestation
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-digests-${{ github.sha }}
+          path: ${{ runner.temp }}/release-digests.json
+          retention-days: 90
+          if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running the job (TWENTY-FIRST RULE).
+          overwrite: true
 
       # TEST EACH NEW VERSION BEFORE VISITORS GET IT (owner decision, 2026-11-07). Of 73 runs on
       # `main` from 25 Oct to 7 Nov, 8 deploys needed fixing, and in 3 of the 4 opened the failing
@@ -2789,6 +2892,31 @@ jobs:
             exit 0
           fi
           echo "Still $moved 4 minutes later."
+      - name: Record deployed shrink container image digest
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_TAG: r${{ github.run_id }}a${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          digest=$(node scripts/shrink-image-moved.mjs current --name run-apparel-viewer-shrink-shrinkcontainer)
+          node scripts/release-digests.mjs record-digest \
+            --manifest "$RUNNER_TEMP/shrink-digest.json" \
+            --name run-apparel-viewer-shrink-shrinkcontainer \
+            --digest "$digest" \
+            --commit "$GITHUB_SHA" \
+            --tag "$DEPLOY_TAG"
+      # Public SHA-256 digest only (shrink-image-moved.mjs strips the registry path carrying
+      # the account ID). Handed to the secret-free `attest-release` job.
+      - name: Upload shrink container digest for SLSA attestation
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: shrink-digest-${{ github.sha }}
+          path: ${{ runner.temp }}/shrink-digest.json
+          retention-days: 90
+          if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running the job (TWENTY-FIRST RULE).
+          overwrite: true
       # ALERT ON A FAILED SHRINK DEPLOY — new on 2026-09-29; deploy-shrink.yml never had
       # one, so a failed image push was a red tick in the Actions tab and nothing else.
       # Same shape as the `deploy` job's alert above, and deliberately not a rollback.
@@ -2814,3 +2942,85 @@ jobs:
             "docs/RUNBOOK.md → \"Deploying the shrink container\" has the manual fallback.")
           gh issue create --label deploy-failure \
             --title "Shrink deploy failed: ${SHA}" --body "$body"
+
+  # ── ISOLATED POST-DEPLOY RELEASE ATTESTATION (SLSA v1 PROVENANCE + CYCLONEDX SBOM) ──
+  #
+  # Runs ONLY on `refs/heads/main` after `deploy` (and `deploy-shrink`, when triggered)
+  # succeed. Holds NO `environment: production` and NO production secrets, isolating
+  # `id-token: write` and `attestations: write` from every secret-holding deploy job.
+  # Deliberately non-gating (listed in NON_GATING in workflowHardening.test.ts): it runs
+  # post-deploy and never alters the six required status checks in `main`'s ruleset.
+  attest-release:
+    needs: [audit, deploy, deploy-shrink]
+    if: >-
+      ${{ !cancelled()
+      && github.ref == 'refs/heads/main'
+      && needs.audit.result == 'success'
+      && needs.deploy.result == 'success'
+      && (needs.deploy-shrink.result == 'success' || needs.deploy-shrink.result == 'skipped') }}
+    cache-mode: none
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          # Nothing is installed here: one script, node built-ins only.
+          cache: ''
+          package-manager-cache: false
+      - name: Download Worker release digests
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-digests-${{ github.sha }}
+          path: ${{ runner.temp }}/attest
+      - name: Prepare Worker subject checksums
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs to-checksums \
+            --manifest "$RUNNER_TEMP/attest/release-digests.json" \
+            --out "$RUNNER_TEMP/attest/workers.sha256"
+          cat "$RUNNER_TEMP/attest/workers.sha256"
+      - name: Attest Worker bundles (SLSA build provenance)
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/attest/workers.sha256
+      - name: Download shrink container digest
+        if: needs.deploy-shrink.result == 'success'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: shrink-digest-${{ github.sha }}
+          path: ${{ runner.temp }}/attest
+      - name: Prepare shrink container subject
+        if: needs.deploy-shrink.result == 'success'
+        id: shrink-subject
+        run: |
+          set -euo pipefail
+          node scripts/release-digests.mjs to-output \
+            --manifest "$RUNNER_TEMP/attest/shrink-digest.json" >> "$GITHUB_OUTPUT"
+      - name: Attest shrink container image (SLSA build provenance)
+        if: needs.deploy-shrink.result == 'success'
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-name: ${{ steps.shrink-subject.outputs.name }}
+          subject-digest: ${{ steps.shrink-subject.outputs.digest }}
+      - name: Download CycloneDX SBOM artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: sbom-${{ github.sha }}
+          path: ${{ runner.temp }}/attest
+      - name: Attest CycloneDX SBOM
+        uses: actions/attest-sbom@v4.1.0
+        with:
+          subject-path: ${{ runner.temp }}/attest/sbom.cdx.json
+          sbom-path: ${{ runner.temp }}/attest/sbom.cdx.json

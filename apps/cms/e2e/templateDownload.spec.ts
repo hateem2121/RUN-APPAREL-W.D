@@ -93,7 +93,7 @@ test.describe('the tech pack template request', () => {
     await expect(page.locator('#template-whatsapp')).toBeVisible()
     await fillForm(page)
     await page.getByRole('button', { name: 'Request the template' }).click()
-    await expect(page).toHaveURL(new RegExp(`${GUIDE}\\?sent=1#template-problem$`))
+    await expect(page).toHaveURL(new RegExp(`${GUIDE}\\?sent=1&proof=[^&#]+#template-problem$`))
     // On screen, not merely on the page: the thanks once landed above the form, under the bar, where
     // a visitor without scripting would not see it and might send the form again (11 Dec 2026).
     await expect(
@@ -328,6 +328,66 @@ test.describe('the tech pack template request', () => {
       'Your request has not been sent. Please check your company email address and country and try again.',
     )
     await context.close()
+  })
+
+  test('a failed keyboard submit keeps focus on the button and blocks duplicate Enter submits while pending', async ({
+    page,
+  }) => {
+    await page.goto(GUIDE)
+    await formScriptHasRun(page)
+    await fillForm(page)
+
+    let postCount = 0
+    let markRequestStarted!: () => void
+    const requestStarted = new Promise<void>((resolve) => {
+      markRequestStarted = resolve
+    })
+    let releaseRequest!: () => void
+    const requestReleased = new Promise<void>((resolve) => {
+      releaseRequest = resolve
+    })
+
+    await page.route(`**${GUIDE}/download`, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      postCount += 1
+      markRequestStarted()
+      await requestReleased
+      await route.abort('failed')
+    })
+
+    const button = page.getByRole('button', { name: 'Request the template' })
+    await button.scrollIntoViewIfNeeded()
+    await button.focus()
+    await expect(button).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await requestStarted
+
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(button).toHaveAttribute('aria-busy', 'true')
+    await expect(button).toHaveJSProperty('disabled', false)
+    await expect(button).toBeFocused()
+
+    // A second Enter while the request is in flight must not start a duplicate POST.
+    await page.keyboard.press('Enter')
+    expect(postCount).toBe(1)
+
+    releaseRequest()
+
+    const failure = page.locator('.template-download__status .form-notice--bad')
+    await expect(failure).toBeVisible()
+    await expect(failure).toHaveText(
+      'Your request did not go through. Please check your connection and try again.',
+    )
+    await expect(button).toBeFocused()
+    await expect(button).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(button).not.toHaveAttribute('aria-busy', 'true')
+    expect(postCount).toBe(1)
+
+    await page.unroute(`**${GUIDE}/download`)
   })
 
   test('the line beside the button links to the privacy page’s own section', async ({ page }) => {

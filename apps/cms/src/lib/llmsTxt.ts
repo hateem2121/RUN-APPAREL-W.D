@@ -20,6 +20,7 @@ import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_INDEX } from './glossary'
 import { GUIDES } from './guides'
+import { ruPath } from './locale'
 import { POLICIES, POLICIES_INDEX } from './policies'
 
 /**
@@ -138,6 +139,9 @@ export function buildLlmsTxt(siteOrigin: string): string {
     return `- [${words.title}](${siteOrigin}${page.path}) — ${words.description}`
   }).join('\n')
   const journal = `\n## Journal\n\n- [${JOURNAL_HUB.title}](${siteOrigin}${JOURNAL_PATH}) — ${JOURNAL_HUB.description}\n`
+  const ruFamilyPages = FAMILY_PAGES.map(
+    (page) => `- [${page.title} (Russian)](${siteOrigin}${ruPath(page.path)})`,
+  ).join('\n')
 
   // The summary opens with the phrase every profile opens with (`WHAT_WE_ARE`, owner 2026-10-11).
   return `# RUN APPAREL
@@ -187,6 +191,17 @@ ${films}
 ${caseStudies}- [Contact](${siteOrigin}/contact) — the addresses, and a form that reaches the company directly.
 - [Privacy](${siteOrigin}/privacy) and [Terms](${siteOrigin}/terms).
 ${journal}
+## Russian Section (/ru)
+
+Russian-language pages mirror the English site under /ru with the same Latin slugs and confirmed facts:
+
+- [Home (Russian)](${siteOrigin}${ruPath('/')}) — company overview, confirmed capacity numbers, and product families in Russian.
+- [Products (Russian)](${siteOrigin}${ruPath('/products')}) — every reference garment grouped by family, linking to Russian 3D garment pages.
+- [Guides (Russian)](${siteOrigin}${ruPath('/guides')}) — buyer guides in Russian.
+- [Contact (Russian)](${siteOrigin}${ruPath('/contact')}) — inquiry form and company addresses in Russian.
+${ruFamilyPages}
+- Individual 3D reference garment pages follow ${siteOrigin}${ruPath('/products/<product-code>/<colorway>')}.
+
 ## Elsewhere
 
 The company's own profiles, the same list every page's footer links:

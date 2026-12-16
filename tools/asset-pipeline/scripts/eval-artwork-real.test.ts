@@ -63,6 +63,7 @@ describe('fovLadderFor', () => {
   it('zooms much tighter for a small print than for a large one', () => {
     const [, wordmark] = fovLadderFor(WORDMARK)
     const [, label] = fovLadderFor(HEM_LABEL)
+    if (wordmark === undefined) throw new Error('expected second rung in WORDMARK ladder')
     expect(label).toBeLessThan(wordmark / 4)
   })
 

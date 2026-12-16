@@ -3,9 +3,17 @@ import { join } from 'node:path'
 import type { ViewerApiSuccess } from '@run-apparel/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker from './index'
-import { SHELL_SELECTORS } from './pageLanguage'
+import { RU_SHELL, SHELL_SELECTORS } from './pageLanguage'
 import { RUSSIAN_ASSETS } from './russianAssets'
 import { workerResponseHeaders } from './securityHeaders'
+
+// worker/tsconfig.test.json loads DOM lib for DOMParser/jsdom tests alongside
+// @cloudflare/workers-types; DOM's CacheStorage lacks Cloudflare's `.default`.
+declare global {
+  interface CacheStorage {
+    readonly default: Cache
+  }
+}
 
 const CRAWLER_UA = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
 const REAL_INDEX_HTML = readFileSync(join(import.meta.dirname, '..', 'index.html'), 'utf8')
@@ -39,7 +47,7 @@ function samplePayload(): ViewerApiSuccess {
       productName: 'X-MILO PRO SKIN-SUIT',
       shortDescription: '',
       garmentType: "Women's Cycling Skinsuit",
-      category: 'Cycling',
+      category: 'Sportswear',
       variantMode: 'single-glb-variants',
       glbUrl: 'https://media.wear-run.com/rxps.glb',
       glbBytes: 3_839_756,
@@ -266,6 +274,68 @@ describe('crawler garment fetch handler', () => {
     expect(res.headers.get('vary')).toContain('User-Agent')
     expect(res.headers.get('cache-control')).toContain('no-transform')
     expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
+  })
+
+  it('returns 404 with localized Russian shell, Vary: User-Agent, and all five security headers for a missing /ru/products/* crawler GET', async () => {
+    const { 'Content-Type': _plainText, ...securityHeaders } = workerResponseHeaders()
+    const env = {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(REAL_INDEX_HTML, {
+              status: 200,
+              headers: {
+                'content-type': 'text/html; charset=utf-8',
+                'cache-control': 'public, max-age=0, must-revalidate',
+                etag: '"static-shell-etag"',
+                'last-modified': 'Sat, 14 Nov 2026 22:37:56 GMT',
+                ...securityHeaders,
+              },
+            }),
+        ),
+      },
+      CMS: {
+        fetch: vi.fn(async () => new Response('Not found', { status: 404 })),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/nonexistent/wine', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+    const html = await res.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+
+    expect(res.status).toBe(404)
+    expect(doc.documentElement.getAttribute('lang')).toBe('ru')
+    expect(doc.querySelector('title')?.textContent).toBe(RU_SHELL.title)
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('ru_RU')
+    expect(res.headers.get('vary')).toContain('User-Agent')
+    expect(res.headers.get('cache-control')).toContain('no-transform')
+    expect(res.headers.get('etag')).toBeNull()
+    expect(res.headers.get('last-modified')).toBeNull()
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      expect(res.headers.get(name), `missing security header ${name}`).toBe(value)
+    }
+
+    // HEAD skips HTMLRewriter and returns 404 with headers intact.
+    const headRes = await worker.fetch(
+      new Request('https://wear-run.com/ru/products/nonexistent/wine', {
+        method: 'HEAD',
+        headers: { 'user-agent': CRAWLER_UA },
+      }),
+      env as never,
+      stubCtx(),
+    )
+    expect(headRes.status).toBe(404)
+    expect(headRes.headers.get('vary')).toContain('User-Agent')
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      expect(headRes.headers.get(name), `missing security header ${name} on HEAD`).toBe(value)
+    }
   })
 
   it('returns a 304 asset response untouched without throwing when CMS returns a payload', async () => {
@@ -570,8 +640,12 @@ describe('crawler garment fetch handler', () => {
       }
       expect(breadcrumb['@type']).toBe('BreadcrumbList')
       expect(breadcrumb.itemListElement.at(-1)?.item).toBe(expectedCanonical)
-      // Plain-text colourways list with no sibling <a href> links.
-      expect(html).toContain('<ul><li>Wine</li><li>Blush</li></ul>')
+      // Plain-text colourways list with no sibling <a href> links (#871); translated on /ru (#884).
+      expect(html).toContain(
+        reqUrl.includes('/ru/')
+          ? '<ul><li>Винный</li><li>Нежно-розовый</li></ul>'
+          : '<ul><li>Wine</li><li>Blush</li></ul>',
+      )
       expect(html).not.toContain(`href="${reqUrl}"`)
       expect(res.headers.get('vary')).toContain('User-Agent')
       expect(res.headers.get('cache-control')).toContain('no-transform')
@@ -597,6 +671,211 @@ describe('crawler garment fetch handler', () => {
       'https://wear-run.com/products/rxps/wine',
     )
     expect(doc.querySelectorAll('link[rel="alternate"][hreflang]')).toHaveLength(3)
+  })
+
+  it('rewrites the Russian shell and social fallback tags on Russian crawler MISSING 404 GET', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const env = {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(REAL_INDEX_HTML, {
+              status: 200,
+              headers: {
+                'content-type': 'text/html; charset=utf-8',
+                etag: '"static-shell-etag"',
+                'last-modified': 'Sat, 14 Nov 2026 22:37:56 GMT',
+                'cache-control': 'public, max-age=0, must-revalidate',
+                'content-security-policy': "default-src 'self'",
+              },
+            }),
+        ),
+      },
+      CMS: {
+        fetch: vi.fn(async () => new Response('Not found', { status: 404 })),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/rxps/missing', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+    const html = await res.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+
+    expect(res.status).toBe(404)
+    expect(res.headers.get('etag')).toBeNull()
+    expect(res.headers.get('last-modified')).toBeNull()
+    expect(res.headers.get('vary')).toContain('User-Agent')
+    expect(res.headers.get('cache-control')).toContain('no-transform')
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
+    expect(doc.documentElement.getAttribute('lang')).toBe('ru')
+    expect(doc.querySelector('title')?.textContent).toBe(RU_SHELL.title)
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('meta[property="og:locale"]')?.getAttribute('content')).toBe('ru_RU')
+    expect(doc.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
+      RU_SHELL.title,
+    )
+    expect(doc.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute('content')).toBe(
+      RU_SHELL.ogImageAlt,
+    )
+    expect(doc.querySelector('meta[name="twitter:title"]')?.getAttribute('content')).toBe(
+      RU_SHELL.title,
+    )
+    expect(doc.querySelector('meta[name="twitter:description"]')?.getAttribute('content')).toBe(
+      RU_SHELL.description,
+    )
+    expect(doc.querySelector('.preloader__inner')?.textContent).toContain(RU_SHELL.preloaderStatus)
+    expect(doc.querySelector('noscript')?.textContent).toContain(RU_SHELL.noscriptContactUrl)
+    expect(html).toContain(RUSSIAN_ASSETS.js)
+    expect(html).toContain(RUSSIAN_ASSETS.css)
+  })
+
+  it('keeps Russian crawler MISSING 404 HEAD bodyless without constructing HTMLRewriter', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const constructed = vi.fn()
+    vi.stubGlobal(
+      'HTMLRewriter',
+      class {
+        constructor() {
+          constructed()
+        }
+        on() {
+          return this
+        }
+        transform(r: Response) {
+          return r
+        }
+      },
+    )
+
+    const env = {
+      ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+      CMS: { fetch: vi.fn(async () => new Response('Not found', { status: 404 })) },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/rxps/missing', {
+      method: 'HEAD',
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+
+    expect(res.status).toBe(404)
+    expect(res.body).toBeNull()
+    expect(res.headers.get('vary')).toContain('User-Agent')
+    expect(res.headers.get('cache-control')).toContain('no-transform')
+    expect(res.headers.get('etag')).toBeNull()
+    expect(constructed).not.toHaveBeenCalled()
+  })
+
+  it('runs a single HTMLRewriter pass on Russian crawler 200 GET and injects Russian preloads + body copy', async () => {
+    const runs: Array<{ selectors: string[]; headAppends: string[] }> = []
+    class RecordingHTMLRewriter {
+      private run: { selectors: string[]; headAppends: string[] }
+      constructor() {
+        this.run = { selectors: [], headAppends: [] }
+        runs.push(this.run)
+      }
+      on(selector: string, handler: { element?: (el: unknown) => void }) {
+        this.run.selectors.push(selector)
+        if (selector === 'head' && handler.element) {
+          handler.element({
+            append: (content: string) => {
+              this.run.headAppends.push(content)
+            },
+          })
+        }
+        return this
+      }
+      transform(response: Response): Response {
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        })
+      }
+    }
+    vi.stubGlobal('HTMLRewriter', RecordingHTMLRewriter)
+
+    const env = {
+      ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+      CMS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(JSON.stringify(samplePayload()), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/rxps/wine', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+
+    expect(res.status).toBe(200)
+    expect(runs).toHaveLength(1)
+    expect(runs[0]?.selectors).toContain('.preloader__inner > .visually-hidden')
+    expect(runs[0]?.selectors).toContain('.preloader__inner > .label')
+    expect(runs[0]?.selectors).toContain('.preloader__status')
+    expect(runs[0]?.selectors).toContain('noscript')
+    const appended = runs[0]?.headAppends.join('') ?? ''
+    expect(appended).toContain(RUSSIAN_ASSETS.js)
+    expect(appended).toContain(RUSSIAN_ASSETS.css)
+    expect(appended).toContain('rel="canonical"')
+    expect(appended).toContain('id="viewer-payload"')
+  })
+
+  it('removes og:image tags on Russian crawler 200 when preview has no image', async () => {
+    const payload = samplePayload()
+    payload.product.slug = 'no-card-garment'
+    payload.selectedColourway.poster = null
+    payload.colourways[0]!.poster = null
+
+    const env = {
+      ASSETS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(REAL_INDEX_HTML, {
+              status: 200,
+              headers: { 'content-type': 'text/html; charset=utf-8' },
+            }),
+        ),
+      },
+      CMS: {
+        fetch: vi.fn(
+          async () =>
+            new Response(JSON.stringify(payload), {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      },
+    }
+
+    const request = new Request('https://wear-run.com/ru/products/no-card-garment/wine', {
+      headers: { 'user-agent': CRAWLER_UA },
+    })
+
+    const res = await worker.fetch(request, env as never, stubCtx())
+    const html = await res.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+
+    expect(res.status).toBe(200)
+    expect(doc.documentElement.getAttribute('lang')).toBe('ru')
+    expect(doc.querySelector('meta[property^="og:image"]')).toBeNull()
+    expect(doc.querySelector('meta[name="twitter:image"]')).toBeNull()
+    expect(doc.querySelector('.preloader__inner')?.textContent).toContain(RU_SHELL.preloaderStatus)
   })
 })
 
@@ -848,5 +1127,103 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
     )
     expect(jsonRes.status).toBe(200)
     expect(runs).toHaveLength(0)
+  })
+
+  it('embeds posterPreload and data-for="person" inline when loadPayload settles in 750 ms', async () => {
+    vi.useFakeTimers()
+    try {
+      const runs = installRecordingRewriter()
+      const env = {
+        ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+        CMS: {
+          fetch: vi.fn(
+            () =>
+              new Promise<Response>((resolve) =>
+                setTimeout(
+                  () =>
+                    resolve(
+                      new Response(JSON.stringify(samplePayload()), {
+                        status: 200,
+                        headers: { 'content-type': 'application/json' },
+                      }),
+                    ),
+                  750,
+                ),
+              ),
+          ),
+        },
+      }
+      const req = new Request('https://wear-run.com/products/rxps/wine', {
+        headers: { 'user-agent': BROWSER_UA },
+      })
+
+      const resPromise = worker.fetch(req, env as never, stubCtx())
+      await vi.advanceTimersByTimeAsync(750)
+      const res = await resPromise
+
+      expect(res.status).toBe(200)
+      expect(runs).toHaveLength(1)
+      const appended = runs[0]?.headAppends.join('') ?? ''
+      expect(appended).toContain('rel="preload" as="image"')
+      expect(appended).toContain('id="viewer-payload"')
+      expect(appended).toContain('data-for="person"')
+      expect(res.headers.get('link')).toBeNull()
+      expect(res.headers.get('etag')).toBeNull()
+      expect(res.headers.get('last-modified')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('falls back to withApiPreload when loadPayload takes 1,100 ms while keeping ctx.waitUntil active', async () => {
+    vi.useFakeTimers()
+    try {
+      const runs = installRecordingRewriter()
+      let cmsResolved = false
+      const waitUntilPromises: Promise<unknown>[] = []
+      const ctx = {
+        waitUntil: vi.fn((promise: Promise<unknown>) => {
+          waitUntilPromises.push(promise)
+        }),
+      }
+      const env = {
+        ASSETS: { fetch: vi.fn(async () => staticShellResponse()) },
+        CMS: {
+          fetch: vi.fn(
+            () =>
+              new Promise<Response>((resolve) =>
+                setTimeout(() => {
+                  cmsResolved = true
+                  resolve(
+                    new Response(JSON.stringify(samplePayload()), {
+                      status: 200,
+                      headers: { 'content-type': 'application/json' },
+                    }),
+                  )
+                }, 1_100),
+              ),
+          ),
+        },
+      }
+      const req = new Request('https://wear-run.com/products/rxps/wine', {
+        headers: { 'user-agent': BROWSER_UA },
+      })
+
+      const resPromise = worker.fetch(req, env as never, ctx as never)
+      await vi.advanceTimersByTimeAsync(900)
+      const res = await resPromise
+
+      expect(res.status).toBe(200)
+      expect(runs).toHaveLength(0)
+      expect(res.headers.get('link')).toContain('/api/public/viewer/rxps/wine')
+      expect(ctx.waitUntil).toHaveBeenCalled()
+      expect(cmsResolved).toBe(false)
+
+      await vi.advanceTimersByTimeAsync(200)
+      await Promise.all(waitUntilPromises)
+      expect(cmsResolved).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

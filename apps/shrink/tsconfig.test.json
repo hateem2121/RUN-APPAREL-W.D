@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "typeRoots": [
+      "./node_modules",
+      "./node_modules/@types",
+      "../../apps/viewer/node_modules/@types"
+    ],
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["vitest.config.ts", "test/**/*.ts"]
+}

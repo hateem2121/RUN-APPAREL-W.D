@@ -5,6 +5,7 @@ import { DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 import { BYLINES } from './bylines'
 import { FACTS, RELATIONSHIP, STANDARD_MINIMUM } from './companyFacts'
+import { AREA_SERVED_RU } from './companyFacts.ru'
 import { RELATIONSHIP_RU } from './faqs.ru'
 import { GUIDES, GUIDES_INDEX } from './guides'
 import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
@@ -29,6 +30,7 @@ import {
   faqJsonLd,
   formatAddress,
   guideArticleJsonLd,
+  guideHowToJsonLd,
   guidesCollectionJsonLd,
   guideTemplateJsonLd,
   guideToolJsonLd,
@@ -768,6 +770,58 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
     }
   })
 
+  it('emits valid HowTo JSON-LD with 8 ordered steps for how-soccer-balls-are-made in EN and RU, and null elsewhere', () => {
+    const enBall = GUIDES.find((entry) => entry.path === '/guides/how-soccer-balls-are-made')
+    if (!enBall) throw new Error('missing /guides/how-soccer-balls-are-made')
+    const enHowTo = guideHowToJsonLd(enBall)
+    expect(enHowTo).not.toBeNull()
+    expect(enHowTo).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      '@id': `${SITE_ORIGIN}/guides/how-soccer-balls-are-made#howto`,
+      url: `${SITE_ORIGIN}/guides/how-soccer-balls-are-made`,
+      name: 'How a stitched ball is made, step by step',
+      description: enBall.description,
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      isPartOf: { '@id': `${SITE_ORIGIN}/guides/how-soccer-balls-are-made#article` },
+    })
+    expect(enHowTo && 'inLanguage' in enHowTo).toBe(false)
+    expect(enHowTo?.step).toHaveLength(8)
+    expect(enHowTo?.step[0]).toMatchObject({ '@type': 'HowToStep', position: 1 })
+    expect(enHowTo?.step[7]).toMatchObject({ '@type': 'HowToStep', position: 8 })
+
+    const ruBall = ALL_RU_GUIDES.find((entry) => entry.path === '/guides/how-soccer-balls-are-made')
+    if (!ruBall) throw new Error('missing ru /guides/how-soccer-balls-are-made')
+    const ruHowTo = guideHowToJsonLd(ruBall, 'ru')
+    expect(ruHowTo).not.toBeNull()
+    expect(ruHowTo).toMatchObject({
+      '@type': 'HowTo',
+      '@id': `${SITE_ORIGIN}/ru/guides/how-soccer-balls-are-made#howto`,
+      url: `${SITE_ORIGIN}/ru/guides/how-soccer-balls-are-made`,
+      inLanguage: 'ru',
+      isPartOf: { '@id': `${SITE_ORIGIN}/ru/guides/how-soccer-balls-are-made#article` },
+    })
+    expect(ruHowTo?.step).toHaveLength(8)
+    expect(ruHowTo?.name).toMatch(/[А-Яа-яЁё]/)
+
+    for (const entry of GUIDES) {
+      if (entry.path === '/guides/how-soccer-balls-are-made') continue
+      expect(guideHowToJsonLd(entry), entry.path).toBeNull()
+    }
+
+    // NEGATIVE CONTROL: stripping `howTo` from the ordered list yields null.
+    const withoutHowTo = {
+      ...enBall,
+      sections: enBall.sections.map((section) => ({
+        ...section,
+        blocks: section.blocks.map((block) =>
+          block.kind === 'list' ? { ...block, howTo: undefined } : block,
+        ),
+      })),
+    }
+    expect(guideHowToJsonLd(withoutHowTo)).toBeNull()
+  })
+
   // NEGATIVE CONTROL: a helper that checks every qualifying guide catches a missing node,
   // a contradictory isAccessibleForFree claim, or a fallback to guide.description.
   it('flags a qualifying guide if its WebApplication or DigitalDocument node is omitted or misaligned (negative control)', () => {
@@ -943,11 +997,13 @@ describe('the Organization node on a Russian page', () => {
     expect(
       statesBothMinimums('made to order from 50 pieces per style, with capacity for 100,000'),
     ).toBe(false)
-    // Everything but the localized copy (description, relationship) and share card is the same node.
+    // Everything but the localized copy (description, relationship, areaServed) and share card is the same node.
+    expect(russian.areaServed).toBe(AREA_SERVED_RU)
+    expect(english.areaServed).toBe('Worldwide')
     expect(russian.image).toBe(shareImageUrl(shareCardFor('/', 'ru'), SITE_ORIGIN))
     expect(russian.image).toContain('/share/ru/home.jpg')
     expect(english.image).toBe(shareImageUrl(shareCardFor('/', 'en'), SITE_ORIGIN))
-    const bare = { description: '', disambiguatingDescription: '', image: '' }
+    const bare = { areaServed: '', description: '', disambiguatingDescription: '', image: '' }
     expect({ ...russian, ...bare }).toEqual({ ...english, ...bare })
   })
 
