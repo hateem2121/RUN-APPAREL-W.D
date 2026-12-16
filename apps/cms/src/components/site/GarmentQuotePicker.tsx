@@ -369,7 +369,9 @@ export function GarmentQuotePicker({
                     className="visually-hidden"
                     htmlFor={`garment-row-qty-${row.productSlug}-${row.colourSlug}`}
                   >
-                    {copy.quantityLabel(item.productCode)}
+                    {/* With the colour, as in the no-script list: two colours of one garment
+                        otherwise both read "Quantity for N001". */}
+                    {copy.quantityLabel(`${item.productCode} ${colour.name}`)}
                   </label>
                   <input
                     id={`garment-row-qty-${row.productSlug}-${row.colourSlug}`}
