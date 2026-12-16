@@ -1,3 +1,4 @@
+import { SENDING_LABEL_RU, SUMMARY_HEADING_RU } from './inquiryForm.ru'
 import type { RequiredField } from './templateDownload'
 
 /**
@@ -8,6 +9,7 @@ import type { RequiredField } from './templateDownload'
  * English, like the posts.
  */
 export const TEMPLATE_FORM_WORDS_RU = {
+  sla: 'Ручная проверка. Мы рассматриваем каждый запрос и отвечаем по почте в течение 1 рабочего дня.',
   key: ['Поля, отмеченные', '*', 'обязательны.'],
   labels: {
     name: 'Имя',
@@ -20,13 +22,18 @@ export const TEMPLATE_FORM_WORDS_RU = {
   moreDetails: 'Указать должность или WhatsApp',
   updates: 'Присылайте мне новости время от времени',
   button: 'Запросить шаблон',
+  sending: SENDING_LABEL_RU,
+  summaryHeading: SUMMARY_HEADING_RU,
   whatsapp: 'Написать в WhatsApp',
   notice:
     'Мы используем эти данные, чтобы рассмотреть ваш запрос, отправить вам шаблон по почте, если запрос одобрен, и знать, кто его запросил. Мы храним их 2 года с момента нашего последнего контакта с вами. Кроме письма с шаблоном, мы не пишем вам на почту, не отправляем сообщений и не звоним, если только вы не отметите пункт выше или не напишете нам первыми.',
   privacyLink: 'Уведомление о конфиденциальности.',
-  sent: 'Спасибо. Мы рассматриваем каждый запрос и присылаем шаблон, если можем им поделиться.',
+  sent: 'Спасибо. Мы рассматриваем каждый запрос и присылаем шаблон по почте в течение 1 рабочего дня, если можем им поделиться.',
   sentTemplate: 'Шаблон',
+  sentReply: 'Срок ответа',
+  sentReplyValue: 'В течение 1 рабочего дня',
   sentEmail: 'Почта',
+  requestAnother: 'Запросить ещё один шаблон',
   failed: 'Запрос не отправился. Проверьте подключение и попробуйте ещё раз.',
 } as const
 
