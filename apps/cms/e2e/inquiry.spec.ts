@@ -37,7 +37,15 @@ import { scriptsHaveRun } from './pageReady'
  */
 // The phone joined the required fields on 2026-11-10 (owner); its code box stays optional.
 const REQUIRED = ['name', 'email', 'message', 'phone'] as const
-const OPTIONAL = ['jobTitle', 'company', 'country', 'phoneCode', 'files'] as const
+const OPTIONAL = [
+  'jobTitle',
+  'company',
+  'country',
+  'phoneCode',
+  'productCategory',
+  'targetDelivery',
+  'files',
+] as const
 /** The owner's subjects (Q43), in order; the last opens a box for the buyer's own words. */
 const SUBJECTS = [
   'Request a quote',
@@ -46,6 +54,13 @@ const SUBJECTS = [
   'Private label & branding',
   'Repeat or bulk order',
   'Something else…',
+]
+const QUANTITY_TIERS = [
+  'Test run (50 pcs)',
+  '250-500 pcs',
+  '500-2,000 pcs',
+  '2,000+ pcs',
+  'Football kits (20+)',
 ]
 
 async function fillRequired(page: Page) {
@@ -140,6 +155,17 @@ test.describe('the inquiry form', () => {
     ).toEqual(SUBJECTS)
     expect(
       await subjects.evaluateAll(
+        (radios) => radios.filter((radio) => (radio as HTMLInputElement).checked).length,
+      ),
+    ).toBe(0)
+    const quantities = form.locator('input[type="radio"][name="quantityTier"]')
+    expect(
+      await quantities.evaluateAll((radios) =>
+        radios.map((radio) => radio.closest('label')?.textContent?.trim()),
+      ),
+    ).toEqual(QUANTITY_TIERS)
+    expect(
+      await quantities.evaluateAll(
         (radios) => radios.filter((radio) => (radio as HTMLInputElement).checked).length,
       ),
     ).toBe(0)
@@ -1303,5 +1329,63 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
     await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
       'Inquiry about custom teamwear & uniforms: ',
     )
+  })
+})
+
+test.describe('structured scope controls (order quantity, product category, target delivery)', () => {
+  test('submits selected quantity chip, category, and delivery window on /contact', async ({
+    page,
+  }, testInfo) => {
+    await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+    await page.goto('/contact')
+    await scriptsHaveRun(page)
+    await fillRequired(page)
+    await page.locator('.inquiry-form label', { hasText: 'Request a quote' }).click()
+    await page.locator('.inquiry-form label', { hasText: 'Test run (50 pcs)' }).click()
+    await page.fill('.inquiry-form [name="productCategory"]', 'Teamwear')
+    await page.fill('.inquiry-form [name="targetDelivery"]', '6-8 weeks')
+    await page.click('.inquiry-form button[type="submit"]')
+    await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
+  })
+
+  test('renders natural Russian scope labels and submits cleanly on /ru/contact', async ({
+    page,
+  }, testInfo) => {
+    await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+    await page.goto('/ru/contact')
+    await scriptsHaveRun(page)
+    const form = page.locator('.inquiry-form')
+    await expect(form.locator('legend', { hasText: 'Объём заказа' })).toBeVisible()
+    await expect(form.locator('label', { hasText: 'Категория продукции' })).toBeVisible()
+    await expect(form.locator('label', { hasText: 'Желаемый срок поставки' })).toBeVisible()
+
+    const ruChip = form.locator('label', { hasText: 'Пробная партия (50 шт.)' })
+    await expect(ruChip).toBeVisible()
+    await expect(ruChip.locator('input[type="radio"]')).toHaveAttribute(
+      'value',
+      'Test run (50 pcs)',
+    )
+
+    await fillRequired(page)
+    await ruChip.click()
+    await page.fill('.inquiry-form [name="productCategory"]', 'Верхняя одежда')
+    await page.fill('.inquiry-form [name="targetDelivery"]', '6–8 недель')
+    await page.click('.inquiry-form button[type="submit"]')
+    await expect(page).toHaveURL(/\/ru\/contact\?sent=1#inquiry-done$/)
+  })
+
+  test.describe('with JavaScript disabled', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('submits scope chip and datalist values without scripting', async ({ page }, testInfo) => {
+      await page.setExtraHTTPHeaders({ 'cf-connecting-ip': ownAddress(testInfo.project.name) })
+      await page.goto('/contact')
+      await fillRequired(page)
+      await page.locator('.inquiry-form label', { hasText: 'Test run (50 pcs)' }).click()
+      await page.fill('.inquiry-form [name="productCategory"]', 'Teamwear')
+      await page.fill('.inquiry-form [name="targetDelivery"]', '6-8 weeks')
+      await page.click('.inquiry-form button[type="submit"]')
+      await expect(page).toHaveURL(/\/contact\?sent=1#inquiry-done$/)
+    })
   })
 })

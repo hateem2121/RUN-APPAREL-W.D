@@ -196,6 +196,69 @@ describe('a good inquiry', () => {
     expect(emailBody().to).toHaveLength(1)
     expect(emailBody().to[0]).toMatch(/@/)
   })
+
+  it('prepends populated scope fields to the stored D1 message and renders dedicated team email rows', async () => {
+    const res = await post({
+      ...GOOD,
+      subject: 'Request a quote',
+      quantityTier: 'Test run (50 pcs)',
+      productCategory: 'Teamwear',
+      targetDelivery: '6-8 weeks',
+    })
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    const stored = rowsOf('inquiries')[0]?.[0]?.data
+    expect(stored.message).toBe(
+      [
+        'Order quantity: Test run (50 pcs)',
+        'Product category: Teamwear',
+        'Target delivery: 6-8 weeks',
+        '',
+        GOOD.message,
+      ].join('\n'),
+    )
+    expect(stored).not.toHaveProperty('quantityTier')
+    expect(stored).not.toHaveProperty('productCategory')
+    expect(stored).not.toHaveProperty('targetDelivery')
+
+    expect(emailBody().text).toContain('Quantity: Test run (50 pcs)')
+    expect(emailBody().text).toContain('Category: Teamwear')
+    expect(emailBody().text).toContain('Delivery: 6-8 weeks')
+    expect(emailBody().html).toContain('Test run (50 pcs)')
+    expect(emailBody().html).toContain('Teamwear')
+    expect(emailBody().html).toContain('6-8 weeks')
+
+    // Buyer receipt must stay free of raw user-typed scope values.
+    const receipt = JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)
+    expect(receipt.html).not.toContain('Teamwear')
+    expect(receipt.html).not.toContain('6-8 weeks')
+    expect(receipt.text).not.toContain('Teamwear')
+  })
+
+  it('canonicalizes Russian scope selections to English for D1 storage and the team email', async () => {
+    const res = await post({
+      ...GOOD,
+      lang: 'ru',
+      quantityTier: '250-500 pcs',
+      productCategory: 'Верхняя одежда',
+      targetDelivery: '2–3 месяца',
+    })
+    expect(where(res)).toBe('https://wear-run.com/ru/contact?sent=1#inquiry-done')
+
+    const stored = rowsOf('inquiries')[0]?.[0]?.data
+    expect(stored.message).toBe(
+      [
+        'Order quantity: 250-500 pcs',
+        'Product category: Outerwear',
+        'Target delivery: 2-3 months',
+        '',
+        GOOD.message,
+      ].join('\n'),
+    )
+    expect(emailBody().text).toContain('Quantity: 250-500 pcs')
+    expect(emailBody().text).toContain('Category: Outerwear')
+    expect(emailBody().text).toContain('Delivery: 2-3 months')
+  })
 })
 
 describe('a bad or missing field', () => {

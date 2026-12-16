@@ -1,3 +1,5 @@
+import { STANDARD_MINIMUM } from './companyFacts'
+import { FOOTBALL_KIT_MINIMUM } from './footballKit'
 import { checkFiles, formatBytes, MAX_FILES, MAX_TOTAL_BYTES } from './inquiryFiles'
 
 /**
@@ -47,6 +49,43 @@ export const SUBJECTS = [
 export const SUBJECT_OTHER_LABEL = 'Something else…'
 
 export type Subject = (typeof SUBJECTS)[number]
+
+/**
+ * Order quantity tiers shown as quick-select radio chips below Subject, aligned to the confirmed
+ * minimums in `companyFacts.ts` (50-piece first-order test run, 250-piece standard minimum) and
+ * `footballKit.ts` (20+ kits).
+ */
+export const QUANTITY_TIERS = [
+  'Test run (50 pcs)',
+  `${STANDARD_MINIMUM}-500 pcs`,
+  '500-2,000 pcs',
+  '2,000+ pcs',
+  `Football kits (${FOOTBALL_KIT_MINIMUM}+)`,
+] as const
+
+export type QuantityTier = (typeof QUANTITY_TIERS)[number]
+
+/**
+ * Product category suggestions for the `<datalist>` input, matching the five families in
+ * `WHAT_WE_MAKE` (`companyFacts.ts`).
+ */
+export const PRODUCT_CATEGORIES = [
+  'Teamwear',
+  'Activewear',
+  'Casual wear',
+  'Outerwear',
+  'Sports accessories',
+] as const
+
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number]
+
+/**
+ * Flexible delivery horizon suggestions for the `<datalist>` input (never the removed fixed
+ * "21-45 days" window).
+ */
+export const TARGET_DELIVERIES = ['4-6 weeks', '6-8 weeks', '2-3 months', 'Flexible'] as const
+
+export type TargetDelivery = (typeof TARGET_DELIVERIES)[number]
 
 /*
  * ⚠️ A LINK CAN OPEN THE FORM WITH ITS SUBJECT CHOSEN (owner, 10 Dec 2026: "Request a sample" on

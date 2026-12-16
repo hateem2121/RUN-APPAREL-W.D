@@ -24,6 +24,7 @@
  * real rather than anticipated.
  */
 
+import { canonicalizeScopeValue } from './inquiryForm.ru'
 import { mergeSiteSettings } from './projectPublic'
 
 export const MAX_LENGTHS = {
@@ -36,6 +37,9 @@ export const MAX_LENGTHS = {
   country: 60,
   phone: 40,
   subject: 160,
+  quantityTier: 60,
+  productCategory: 80,
+  targetDelivery: 80,
 } as const
 
 /**
@@ -57,6 +61,9 @@ export type InquiryInput = {
   /** "+92 300 1234567": the country code the form filled (or the buyer edited), then the number. */
   phone: string
   subject: string
+  quantityTier: string
+  productCategory: string
+  targetDelivery: string
 }
 
 /** The four fields a buyer must fill. The phone joined them on 2026-11-10 (owner). */
@@ -159,6 +166,18 @@ export function validateInquiry(raw: Record<string, unknown>): InquiryResult {
       raw.subject === SUBJECT_OTHER ? raw.subjectOther : raw.subject,
       MAX_LENGTHS.subject,
     ),
+    quantityTier: canonicalizeScopeValue(
+      'quantityTier',
+      clean(raw.quantityTier, MAX_LENGTHS.quantityTier),
+    ),
+    productCategory: canonicalizeScopeValue(
+      'productCategory',
+      clean(raw.productCategory, MAX_LENGTHS.productCategory),
+    ),
+    targetDelivery: canonicalizeScopeValue(
+      'targetDelivery',
+      clean(raw.targetDelivery, MAX_LENGTHS.targetDelivery),
+    ),
   }
 
   const errors: Partial<Record<RequiredField, string>> = {}
@@ -211,6 +230,22 @@ export type InquiryEmailExtras = {
 /** How the team's email names a Russian form, in its text and its HTML alike. */
 export const RUSSIAN_FORM_LINE = 'Russian (/ru/contact)'
 
+/**
+ * Prepends populated scope fields as a plain-text header block onto `message` before storing in D1,
+ * so the Sialkot team sees structured scope details in the CMS record without a D1 schema migration.
+ * Leaves `message` unchanged when all scope fields are blank.
+ */
+export function formatStoredInquiryMessage(
+  value: Pick<InquiryInput, 'message' | 'quantityTier' | 'productCategory' | 'targetDelivery'>,
+): string {
+  const scopeLines: string[] = []
+  if (value.quantityTier) scopeLines.push(`Order quantity: ${value.quantityTier}`)
+  if (value.productCategory) scopeLines.push(`Product category: ${value.productCategory}`)
+  if (value.targetDelivery) scopeLines.push(`Target delivery: ${value.targetDelivery}`)
+  if (scopeLines.length === 0) return value.message
+  return `${scopeLines.join('\n')}\n\n${value.message}`
+}
+
 export function formatInquiryEmail(
   value: InquiryInput,
   receivedAt: Date,
@@ -222,6 +257,9 @@ export function formatInquiryEmail(
     ['Country:', value.country],
     ['Phone:  ', value.phone],
     ['Subject:', value.subject],
+    ['Quantity:', value.quantityTier],
+    ['Category:', value.productCategory],
+    ['Delivery:', value.targetDelivery],
   ]
   const files = extras.files ?? []
   return [

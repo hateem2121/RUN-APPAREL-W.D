@@ -23,6 +23,7 @@ import {
 } from '../../../../lib/formSubmission'
 import {
   formatInquiryEmail,
+  formatStoredInquiryMessage,
   inquiryRecipient,
   isHoneypotTripped,
   MAX_LENGTHS,
@@ -230,6 +231,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     secret: process.env.TURNSTILE_SECRET,
     remoteip: clientAddress(request),
   })
+  const { quantityTier: _q, productCategory: _c, targetDelivery: _d, ...baseInquiry } = result.value
+  const storedInquiry = {
+    ...baseInquiry,
+    message: formatStoredInquiryMessage(result.value),
+  }
+
   const contentSpam = spamReasons(result.value)
   const turnstileSpam = turnstileSpamReasons(human)
   const spam: string[] = [...contentSpam, ...turnstileSpam]
@@ -239,7 +246,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const held = await payload.create({
         collection: 'inquiries',
         data: {
-          ...result.value,
+          ...storedInquiry,
           status: 'spam',
           notified: false,
           notifyError: `Not emailed: held as spam (${spam.join(', ')}).`,
@@ -302,7 +309,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
      */
     created = await payload.create({
       collection: 'inquiries',
-      data: { ...result.value, status: 'new', notified: false },
+      data: { ...storedInquiry, status: 'new', notified: false },
       overrideAccess: true,
     })
   } catch (err) {
