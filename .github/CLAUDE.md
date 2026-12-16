@@ -3,8 +3,8 @@
 🔴 = stops here, do not proceed. 🟡 = read before acting. 🟢 = context.
 
 Loads when you touch `.github/`. Every workflow change is gated by
-`apps/cms/src/workflowHardening.test.ts` — nineteen rules, thirteen with their own
-negative control (counted 2026-12-15), so a failure names the file and line. Run it alongside
+`apps/cms/src/workflowHardening.test.ts` — twenty-one rules, sixteen with their own
+negative control (counted 2026-12-16), so a failure names the file and line. Run it alongside
 `apps/cms/src/toolVersions.test.ts` before pushing a workflow edit:
 
 ```bash
@@ -99,7 +99,7 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
   bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
   `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
-- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — nineteen rules, thirteen
+- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-one rules, sixteen
   with their own negative control.** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
   `uptime.yml` died silently for 23 hours) and never grants `id-token: write` or
@@ -117,7 +117,9 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `heartbeat.yml` watches exists and parses; `DEPLOY_MESSAGE` has no space; the vulnerability audit
   retries only on the network signature, within its job's timeout; every step that downloads a
   binary with `curl -o` verifies a pinned 64-hex SHA-256 digest with `sha256sum` before extracting
-  or executing it; and 🟡 a job that reads a secret
+  or executing it; every `actions/upload-artifact` step sets `overwrite: true` or includes
+  `${{ github.run_attempt }}` in `name:` so job re-runs never fail with a `409 Conflict`; and 🟡 a job
+  that reads a secret
   in its `env:` or a step's `env:`/`with:` declares `environment: production` — every secret lives
   only there, so a job without it gets an empty string and still goes green — and every
   non-container job declaring `environment: production` runs Harden-Runner with

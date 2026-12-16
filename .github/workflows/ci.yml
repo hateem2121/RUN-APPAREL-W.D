@@ -718,6 +718,8 @@ jobs:
           path: ${{ matrix.dir }}/blob-report
           retention-days: 1
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running a failed shard.
+          overwrite: true
       # THE NEW REFERENCE PICTURES, READY-MADE (2026-11-07). `visual.spec.ts` compares pages with
       # pictures that must be made in THIS image, and 7 of 10 failed PR runs sampled (25 Oct-7 Nov)
       # were a page changed on purpose — each then cost the 4-step Docker procedure in
@@ -732,6 +734,8 @@ jobs:
           path: apps/cms/test-results/**/*-actual.png
           retention-days: 14
           if-no-files-found: ignore
+          # Prevents 409 Conflict errors when re-running a failed shard.
+          overwrite: true
 
   # THE GATE THE DEPLOY AND THE RULESET NAME (see `e2e-shard` above for why it exists).
   # It merges every shard's report into one HTML report per suite — screenshots and
@@ -814,6 +818,8 @@ jobs:
           path: ${{ runner.temp }}/report
           retention-days: 14
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running e2e.
+          overwrite: true
       # The tests that did not simply pass, kept 30 days (27 Nov 2026). A test that fails and then
       # passes on its retry leaves the run green, and a shard's own report lasts one day, so a
       # test needing its retry week after week was invisible: `languageNote.spec.ts` did it on
@@ -843,6 +849,8 @@ jobs:
           path: ${{ runner.temp }}/outcomes/*.json
           retention-days: 30
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running e2e.
+          overwrite: true
       # Passes when every shard passed, when the shards were skipped because `changes` proved the
       # same files passed on the pull request (push to `main` only), or when `changes` found no
       # changed file a browser test can read (`browser_paths=skip`). Every other skip fails:
@@ -994,6 +1002,8 @@ jobs:
           name: sbom-${{ github.sha }}
           path: sbom.cdx.json
           retention-days: 90
+          # Prevents 409 Conflict errors when re-running audit after a registry timeout.
+          overwrite: true
 
   # Secret scanning, and it GATES THE DEPLOY.
   #
@@ -1406,6 +1416,8 @@ jobs:
           path: ${{ runner.temp }}/artwork-eval/sheet-*.png
           retention-days: 7
           if-no-files-found: warn
+          # Prevents 409 Conflict errors when re-running a failed artwork job.
+          overwrite: true
 
       # ASSET-PIPELINE BROWSER TESTS, RUN UNDER REQUIRE_CHROMIUM=1.
       # Runs all three Chromium-gated suites in tools/asset-pipeline (instruments readback,
@@ -2057,6 +2069,8 @@ jobs:
           path: ${{ runner.temp }}/release-digests.json
           retention-days: 90
           if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running the job (TWENTY-FIRST RULE).
+          overwrite: true
 
       # TEST EACH NEW VERSION BEFORE VISITORS GET IT (owner decision, 2026-11-07). Of 73 runs on
       # `main` from 25 Oct to 7 Nov, 8 deploys needed fixing, and in 3 of the 4 opened the failing
@@ -2895,6 +2909,8 @@ jobs:
           path: ${{ runner.temp }}/shrink-digest.json
           retention-days: 90
           if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running the job (TWENTY-FIRST RULE).
+          overwrite: true
       # ALERT ON A FAILED SHRINK DEPLOY — new on 2026-09-29; deploy-shrink.yml never had
       # one, so a failed image push was a red tick in the Actions tab and nothing else.
       # Same shape as the `deploy` job's alert above, and deliberately not a rollback.
