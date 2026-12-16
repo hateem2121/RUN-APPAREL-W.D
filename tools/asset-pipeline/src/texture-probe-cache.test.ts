@@ -1,13 +1,23 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Document } from '@gltf-transform/core'
+import { KHRMaterialsVariants } from '@gltf-transform/extensions'
 import sharp, { type Sharp } from 'sharp'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { shrinkFile } from '../../../apps/shrink/container/shrink-file'
+import { shrinkFlagsFor } from '../../../packages/shared/src/shrink'
 import * as concurrencyPool from './concurrency-pool'
+import { measureInkContrast } from './ink-contrast'
 import { createIO } from './io'
-import { optimizeDocument, solidifyMaterials } from './optimize'
-import { auditArtworkAlpha, classifyArtworkForGate, findCrushedArtwork } from './texture-artwork'
+import { optimizeDocument, optimizeGlb, parseOptimizeArgs, solidifyMaterials } from './optimize'
+import {
+  auditArtworkAlpha,
+  classifyArtworkForGate,
+  compressTexturesForArtwork,
+  findCrushedArtwork,
+} from './texture-artwork'
+import { estimateGpuTextures, foldConstantTextures } from './texture-fold'
 import { TextureProbeCache } from './texture-probe-cache'
 import * as texturesModule from './textures'
 import { inspectGlb } from './validate'
@@ -120,10 +130,11 @@ afterEach(() => {
 })
 
 describe('TextureProbeCache', () => {
-  it('deduplicates concurrent in-flight metadata() and alpha() calls per Uint8Array', async () => {
+  it('deduplicates concurrent in-flight metadata() and alpha() calls by SHA-256 content digest', async () => {
     const cache = new TextureProbeCache()
     const imgA = await rgbaPng(64, 64, 'binary', 1)
     const imgB = new Uint8Array(imgA) // distinct Uint8Array instance with identical bytes
+    const imgC = await rgbaPng(64, 64, 'binary', 2) // distinct content
 
     const origMeta = sharp.prototype.metadata as (...args: unknown[]) => Promise<unknown>
     const metaSpy = vi.spyOn(sharp.prototype, 'metadata').mockImplementation(function (
@@ -134,24 +145,28 @@ describe('TextureProbeCache', () => {
     } as never)
     const alphaSpy = vi.spyOn(texturesModule, 'profileAlpha')
 
-    const [m1, m2, m3] = await Promise.all([
+    const [m1, m2, m3, m4] = await Promise.all([
       cache.metadata(imgA),
       cache.metadata(imgA),
       cache.metadata(imgB),
+      cache.metadata(imgC),
     ])
     expect(m1.width).toBe(64)
     expect(m2).toBe(m1)
-    expect(m3.width).toBe(64)
+    expect(m3).toBe(m1)
+    expect(m4.width).toBe(64)
     expect(metaSpy).toHaveBeenCalledTimes(2)
 
-    const [a1, a2, a3] = await Promise.all([
+    const [a1, a2, a3, a4] = await Promise.all([
       cache.alpha(imgA),
       cache.alpha(imgA),
       cache.alpha(imgB),
+      cache.alpha(imgC),
     ])
     expect(a1.character).toBe('binary')
     expect(a2).toBe(a1)
-    expect(a3.character).toBe('binary')
+    expect(a3).toBe(a1)
+    expect(a4.character).toBe('binary')
     expect(alphaSpy).toHaveBeenCalledTimes(2)
   })
 
@@ -553,5 +568,314 @@ describe('pooled passes use runWithTexturePool and preserve document order', () 
       'RUN LOGO_4',
     ])
     expect(audit.soft.map((s) => s.material)).toEqual(['RUN LOGO_1', 'RUN LOGO_3', 'RUN LOGO_5'])
+  })
+})
+
+describe('extended content-keyed TextureProbeCache methods and cross-stage threading', () => {
+  it('derives AlphaProfile inside solid() and reuses it in alpha() without calling profileAlpha', async () => {
+    const cache = new TextureProbeCache()
+    const binaryImg = await rgbaPng(64, 64, 'binary', 301)
+    const binaryCopy = new Uint8Array(binaryImg)
+    const rgbRaw = Buffer.alloc(64 * 64 * 3, 128)
+    const rgbImg = new Uint8Array(
+      await sharp(rgbRaw, { raw: { width: 64, height: 64, channels: 3 } })
+        .png()
+        .toBuffer(),
+    )
+
+    const expectedBinary = await texturesModule.profileAlpha(binaryImg)
+    const alphaSpy = vi.spyOn(texturesModule, 'profileAlpha')
+
+    expect(await cache.solid(binaryImg)).toBe(false)
+    expect(await cache.solid(binaryCopy)).toBe(false)
+    expect(await cache.alpha(binaryImg)).toEqual(expectedBinary)
+    expect(await cache.alpha(binaryCopy)).toEqual(expectedBinary)
+
+    expect(await cache.solid(rgbImg)).toBe(true)
+    expect(await cache.alpha(rgbImg)).toEqual(texturesModule.NO_ALPHA_PROFILE)
+    expect(alphaSpy).not.toHaveBeenCalled()
+  })
+
+  it('shares the 256 px resized RGBA decode between foldConstantTextures and measureInkContrast without retaining raw pixel buffers', async () => {
+    const cache = new TextureProbeCache()
+    const doc = new Document()
+    const fabricImg = await rgbaPng(128, 128, 'opaque-alpha', 302)
+    const logoImg = await rgbaPng(128, 128, 'binary', 303)
+
+    const fabricTex = doc.createTexture('Fabric_Body').setImage(fabricImg).setMimeType('image/png')
+    const logoTex = doc.createTexture('Chest_Logo').setImage(logoImg).setMimeType('image/png')
+
+    const fabricMat = doc.createMaterial('Cotton_Body').setBaseColorTexture(fabricTex)
+    const logoMat = doc.createMaterial('RUN LOGO').setBaseColorTexture(logoTex)
+    attachQuad(doc, 'body', fabricMat, 300)
+    attachQuad(doc, 'logo', logoMat, 1)
+
+    const resizeSpy = vi.spyOn(sharp.prototype, 'resize')
+    await doc.transform(foldConstantTextures({ probeCache: cache, concurrency: 1 }))
+    expect(resizeSpy).toHaveBeenCalledTimes(1)
+
+    // measureInkContrast reuses the cached 256 px decode for fabricTex (0 extra resize calls for fabricTex;
+    // only logoTex, which foldConstantTextures skipped as artwork, decodes once).
+    await measureInkContrast(
+      doc,
+      [
+        {
+          index: 1,
+          meshIndex: 1,
+          primitiveIndex: 0,
+          materialName: 'RUN LOGO',
+          alphaMode: 'MASK',
+          layeredFraction: 0.9,
+          frontness: 0.99,
+          gapMm: 0.2,
+          alignment: 1,
+          supportPrimitive: null,
+          supportMeshIndex: 0,
+          supportPrimitiveIndex: 0,
+          verdict: { overlay: true, confidence: 0.95, reason: 'test' },
+        },
+      ],
+      { probeCache: cache },
+    )
+    expect(resizeSpy).toHaveBeenCalledTimes(2)
+
+    // Summary contains only derived numbers — never a raw pixel Buffer or Uint8Array.
+    const summary = await cache.resizedRgba256(fabricImg)
+    expect(summary).not.toBeNull()
+    expect(Object.keys(summary!).sort()).toEqual(['channels', 'opaqueMeanLinear'])
+    expect(summary?.channels).toHaveLength(4)
+  })
+
+  it('skips profileAlpha in findCrushedArtwork on OPAQUE materials whose textures clear CRUSHED_BYTES_PER_PIXEL', async () => {
+    const doc = new Document()
+    // 64x64 RGBA PNG (~16 KB -> ~4.0 bpp, well above CRUSHED_BYTES_PER_PIXEL = 0.02)
+    const healthyFabric = await rgbaPng(64, 64, 'binary', 304)
+    const tex = doc.createTexture('').setImage(healthyFabric).setMimeType('image/png')
+    const mat = doc.createMaterial('Cotton_Opaque').setAlphaMode('OPAQUE').setBaseColorTexture(tex)
+    attachQuad(doc, 'body', mat, 300)
+
+    const alphaSpy = vi.spyOn(texturesModule, 'profileAlpha')
+    const crushed = await findCrushedArtwork(doc)
+    expect(crushed).toEqual([])
+    expect(alphaSpy).not.toHaveBeenCalled()
+  })
+
+  it('hits seeded TextureProbeCache metadata in estimateGpuTextures and inspectGlb without re-reading WebP headers', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'probe-cache-seed-'))
+    try {
+      const outPath = join(dir, 'seeded.glb')
+      const doc = new Document()
+      const fabricImg = await rgbaPng(128, 128, 'opaque-alpha', 305)
+      const normalImg = await rgbaPng(128, 128, 'opaque-alpha', 306)
+      const logoTex = doc.createTexture('logo').setImage(fabricImg).setMimeType('image/png')
+      const normalTex = doc.createTexture('normal').setImage(normalImg).setMimeType('image/png')
+      const mat = doc
+        .createMaterial('RUN LOGO')
+        .setAlphaMode('OPAQUE')
+        .setBaseColorTexture(logoTex)
+        .setNormalTexture(normalTex)
+      attachQuad(doc, 'body', mat, 300)
+
+      const cache = new TextureProbeCache()
+      await doc.transform(
+        compressTexturesForArtwork({
+          quality: 82,
+          maxSize: 128,
+          artworkQuality: 95,
+          artworkMaxSize: 128,
+          concurrency: 1,
+          probeCache: cache,
+        }),
+      )
+
+      const io = await createIO()
+      const bytes = await io.writeBinary(doc)
+      const reloaded = await io.readBinary(bytes)
+
+      // After WebP encoding seeded metadata, estimateGpuTextures and inspectGlb's
+      // findCrushedArtwork must hit the seeded metadata without calling sharp.metadata().
+      const metaSpy = vi.spyOn(sharp.prototype, 'metadata')
+      await doc.transform(estimateGpuTextures({ concurrency: 1, probeCache: cache }))
+      await findCrushedArtwork(reloaded, { concurrency: 1, probeCache: cache })
+      await inspectGlb(outPath, { document: reloaded, bytes, probeCache: cache })
+      expect(metaSpy).not.toHaveBeenCalled()
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('cuts Sharp pixel decodes by at least 50% across shrinkFile on a multi-material shared-texture fixture and preserves byte-identical output', {
+    timeout: 30_000,
+  }, async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'probe-cache-shrink-'))
+    try {
+      const rawPath = join(dir, 'garment-raw.glb')
+      const cachedOutPath = join(dir, 'garment-cached.glb')
+      const uncachedOutPath = join(dir, 'garment-uncached.glb')
+
+      // Build a multi-material, multi-colourway fixture with shared RGBA textures that
+      // retain alpha through WebP encoding (a few edge pixels have alpha 250, still
+      // opaque to solidifyMaterials, plus a binary logo and graded brush graphic).
+      const doc = new Document()
+      const variantsExt = doc.createExtension(KHRMaterialsVariants)
+      const variants = ['Wine', 'Black', 'Slate'].map((n) => variantsExt.createVariant(n))
+      const buffer = doc.createBuffer()
+
+      const sharedFabricA = await rgbaPng(128, 128, 'graded', 401)
+      const sharedFabricB = await rgbaPng(128, 128, 'graded', 402)
+      const sharedLogo = await rgbaPng(128, 64, 'binary', 403)
+
+      const texA = doc.createTexture('Fabric_A').setImage(sharedFabricA).setMimeType('image/png')
+      const texB = doc.createTexture('Fabric_B').setImage(sharedFabricB).setMimeType('image/png')
+      const texLogo = doc.createTexture('Logo').setImage(sharedLogo).setMimeType('image/png')
+
+      const matsA = variants.map((_, i) =>
+        doc
+          .createMaterial(`Cloth_A_${i}`)
+          .setAlphaMode('BLEND')
+          .setBaseColorFactor([0.2 + i * 0.2, 0.2, 0.3, 1])
+          .setBaseColorTexture(texA),
+      )
+      const matsB = variants.map((_, i) =>
+        doc
+          .createMaterial(`Cloth_B_${i}`)
+          .setAlphaMode('BLEND')
+          .setBaseColorFactor([0.3, 0.2 + i * 0.2, 0.2, 1])
+          .setBaseColorTexture(texB),
+      )
+      const logoMats = variants.map((_, i) =>
+        doc
+          .createMaterial(`RUN LOGO_${i}`)
+          .setAlphaMode('BLEND')
+          .setBaseColorFactor([0.95, 0.95, 0.95, 1])
+          .setBaseColorTexture(texLogo),
+      )
+
+      const addVariantQuad = (
+        name: string,
+        uvScale: number,
+        mats: ReturnType<Document['createMaterial']>[],
+      ) => {
+        const pos = new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0])
+        const uv = new Float32Array([0, 0, uvScale, 0, uvScale, uvScale, 0, uvScale])
+        const idx = new Uint16Array([0, 1, 2, 0, 2, 3])
+        const prim = doc
+          .createPrimitive()
+          .setAttribute(
+            'POSITION',
+            doc.createAccessor().setType('VEC3').setArray(pos).setBuffer(buffer),
+          )
+          .setAttribute(
+            'TEXCOORD_0',
+            doc.createAccessor().setType('VEC2').setArray(uv).setBuffer(buffer),
+          )
+          .setIndices(doc.createAccessor().setType('SCALAR').setArray(idx).setBuffer(buffer))
+          .setMaterial(mats[0]!)
+        const mappingList = variantsExt.createMappingList()
+        for (let i = 0; i < variants.length; i++) {
+          mappingList.addMapping(
+            variantsExt.createMapping().addVariant(variants[i]!).setMaterial(mats[i]!),
+          )
+        }
+        prim.setExtension('KHR_materials_variants', mappingList)
+        const scene = doc.getRoot().listScenes()[0] ?? doc.createScene('Scene')
+        scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)))
+      }
+
+      addVariantQuad('Body_A', 300, matsA)
+      addVariantQuad('Body_B', 300, matsB)
+      addVariantQuad('Chest_Logo', 1, logoMats)
+
+      const io = await createIO()
+      await io.write(rawPath, doc)
+
+      // Spy on pipeline Sharp pixel decodes (excluding WebP encode outputs and
+      // gltf-transform's internal ndarray-pixels calls inside prune()).
+      const countPipelinePixelDecodes = async <T>(
+        fn: () => Promise<T>,
+      ): Promise<{ result: T; decodes: number }> => {
+        let decodes = 0
+        const webpInstances = new WeakSet<object>()
+        const origWebp = sharp.prototype.webp
+        const origToBuffer = sharp.prototype.toBuffer
+        const origStats = sharp.prototype.stats
+        const webpSpy = vi.spyOn(sharp.prototype, 'webp').mockImplementation(function (
+          this: Sharp,
+          ...args: unknown[]
+        ) {
+          webpInstances.add(this)
+          return origWebp.apply(this, args as never)
+        } as never)
+        const toBufferSpy = vi.spyOn(sharp.prototype, 'toBuffer').mockImplementation(function (
+          this: Sharp,
+          ...args: unknown[]
+        ) {
+          if (!webpInstances.has(this)) {
+            const stack = new Error().stack ?? ''
+            if (!stack.includes('ndarray-pixels')) decodes++
+          }
+          return origToBuffer.apply(this, args as never)
+        } as never)
+        const statsSpy = vi.spyOn(sharp.prototype, 'stats').mockImplementation(function (
+          this: Sharp,
+          ...args: unknown[]
+        ) {
+          decodes++
+          return origStats.apply(this, args as never)
+        } as never)
+        try {
+          const result = await fn()
+          return { result, decodes }
+        } finally {
+          webpSpy.mockRestore()
+          toBufferSpy.mockRestore()
+          statsSpy.mockRestore()
+        }
+      }
+
+      const flags = shrinkFlagsFor('balanced')
+      const { result: cachedRun, decodes: cachedDecodes } = await countPipelinePixelDecodes(() =>
+        shrinkFile(rawPath, cachedOutPath, flags, 'garment-raw.glb'),
+      )
+
+      // Negative control: disable cross-pass caching by making TextureProbeCache return
+      // a fresh uncached digest per call, simulating reverted cache threading.
+      let seq = 0
+      const uncachedDigestSpy = vi
+        .spyOn(TextureProbeCache.prototype, 'digest')
+        .mockImplementation(() => `uncached-${++seq}`)
+      let uncachedDecodes = 0
+      let uncachedBytes: Buffer
+      let uncachedReport: Record<string, unknown>
+      try {
+        const uncached = await countPipelinePixelDecodes(() =>
+          shrinkFile(rawPath, uncachedOutPath, flags, 'garment-raw.glb'),
+        )
+        uncachedDecodes = uncached.decodes
+        uncachedBytes = uncached.result.bytes
+        uncachedReport = uncached.result.report
+      } finally {
+        uncachedDigestSpy.mockRestore()
+      }
+
+      // At least 50% fewer Sharp pixel decodes than uncached baseline.
+      expect(cachedDecodes).toBeLessThanOrEqual(Math.floor(uncachedDecodes * 0.5))
+      // Output GLB bytes and report fields are identical.
+      expect(cachedRun.bytes.equals(uncachedBytes)).toBe(true)
+      expect(cachedRun.report).toEqual(uncachedReport)
+
+      // Also verify standalone optimizeGlb with vs without a shared probeCache produces identical bytes.
+      const standalonePathA = join(dir, 'garment-standalone-a.glb')
+      const standalonePathB = join(dir, 'garment-standalone-b.glb')
+      const { options } = parseOptimizeArgs([rawPath, '--out', standalonePathA, ...flags])
+      await optimizeGlb(rawPath, standalonePathA, options)
+      await optimizeGlb(rawPath, standalonePathB, {
+        ...options,
+        probeCache: new TextureProbeCache(),
+      })
+      expect((await readFile(standalonePathA)).equals(await readFile(standalonePathB))).toBe(true)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })
