@@ -36,13 +36,23 @@ jobs:
     # and setup-node never hold them (diagnostics-digest.yml learned this the same way).
     environment: production
     steps:
-      # WATCH mode, as every new job starts: block mode comes only after two scheduled runs have
-      # recorded the hosts it needs (.github/CLAUDE.md). Expected: GitHub, api.cloudflare.com and
-      # api.uptimerobot.com.
-      - name: Network guard (Harden-Runner, watch mode)
+      # BLOCK MODE, promoted from watch mode (every job with `environment: production` blocks
+      # unlisted hosts — enforced by apps/cms/src/workflowHardening.test.ts). Hosts match
+      # r2-budget.yml (checkout and setup-node on GitHub, plus Cloudflare API) and
+      # api.uptimerobot.com for scripts/check-private-links.mjs.
+      # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it): set
+      # `egress-policy: audit` again and find out why the host appeared before adding it.
+      # `>-`, not `>`: see ci.yml's deploy.
+      - name: Network guard (Harden-Runner, BLOCK mode)
         uses: step-security/harden-runner@v2.23.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            release-assets.githubusercontent.com:443
+            api.cloudflare.com:443
+            api.uptimerobot.com:443
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false

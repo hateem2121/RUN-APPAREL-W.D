@@ -83,6 +83,18 @@ async function flushMicrotasks(turns = 8) {
   }
 }
 
+function makeGlbBytes(totalBytes: number): Uint8Array {
+  const bytes = new Uint8Array(totalBytes)
+  bytes[0] = 0x67
+  bytes[1] = 0x6c
+  bytes[2] = 0x54
+  bytes[3] = 0x46
+  const view = new DataView(bytes.buffer)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, totalBytes, true)
+  return bytes
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   posthogEvents = []
@@ -158,7 +170,7 @@ describe('Stage — model_3d loader_timing outcomes', () => {
         },
         body: new ReadableStream<Uint8Array>({
           start(controller) {
-            controller.enqueue(new Uint8Array(1000))
+            controller.enqueue(makeGlbBytes(1000))
             controller.close()
           },
         }),
@@ -298,8 +310,9 @@ describe('Stage — model_loaded bytes reporting when expectedBytes is exceeded'
         },
         body: new ReadableStream<Uint8Array>({
           start(controller) {
-            controller.enqueue(new Uint8Array(600))
-            controller.enqueue(new Uint8Array(900))
+            const payload = makeGlbBytes(1500)
+            controller.enqueue(payload.slice(0, 600))
+            controller.enqueue(payload.slice(600))
             controller.close()
           },
         }),
@@ -358,7 +371,7 @@ describe('Stage — model_loaded bytes reporting when expectedBytes is exceeded'
           },
           body: new ReadableStream<Uint8Array>({
             start(controller) {
-              controller.enqueue(new Uint8Array(1200))
+              controller.enqueue(makeGlbBytes(1200))
               controller.close()
             },
           }),

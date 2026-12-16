@@ -12,6 +12,10 @@ function Boom(): never {
   throw new Error('kaboom in render')
 }
 
+function ChromeBoom(): never {
+  throw new Error('header exploded')
+}
+
 function Fine() {
   return <p>rendered fine</p>
 }
@@ -27,6 +31,12 @@ let diagnostics: CustomEvent[]
 let onDiagnostic: (event: Event) => void
 
 beforeEach(() => {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -96,10 +106,10 @@ describe('ErrorBoundary', () => {
     expect(host.textContent).not.toMatch(/no longer live|no longer show here/i)
     expect(host.textContent).not.toContain('REFERENCE UNAVAILABLE')
 
-    // The way out a crash needs, and the two that always work.
+    // The way out a crash needs, the two contact routes, and the catalog recovery link.
     expect(host.querySelector('button.btn--primary')?.textContent).toBe('Reload Page')
-    const links = [...host.querySelectorAll('a')].map((a) => a.textContent)
-    expect(links).toEqual(['Email Us', 'WhatsApp Us'])
+    const links = [...host.querySelectorAll('main a')].map((a) => a.textContent)
+    expect(links).toEqual(['Email Us', 'WhatsApp Us', 'See products in 3D'])
     // Not indexed, like the other two failure screens.
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
       'noindex',
@@ -152,5 +162,73 @@ describe('ErrorBoundary', () => {
     // `message`. Renaming it would leave the event firing and the message empty.
     expect(detail.reason).toBe('kaboom in render')
     expect(detail.componentStack).toContain('Boom')
+  })
+
+  it('mounts the skip link, shared header, and ContactClicks listener above CrashedState', () => {
+    const win = window as unknown as {
+      dataLayer?: ArrayLike<unknown>[]
+      runTrackersStarted?: boolean
+    }
+    const previousDataLayer = win.dataLayer
+    const previousStarted = win.runTrackersStarted
+    win.dataLayer = []
+    win.runTrackersStarted = true
+    try {
+      act(() => {
+        root.render(
+          <ErrorBoundary>
+            <Boom />
+          </ErrorBoundary>,
+        )
+      })
+
+      const skipLink = host.querySelector<HTMLAnchorElement>('a.skip-link')
+      expect(skipLink?.getAttribute('href')).toBe('#main-content')
+      expect(host.querySelector('main#main-content[tabindex="-1"]')).not.toBeNull()
+
+      const header = host.querySelector('header.notch-shell')
+      expect(header).not.toBeNull()
+      expect(header?.querySelector('.notch__wordmark')?.textContent?.trim()).toBe('RUN APPAREL')
+      expect(header?.querySelector('a[href="https://wear-run.com/products"]')).not.toBeNull()
+      expect(header?.querySelector('a[href="https://wear-run.com/contact"]')).not.toBeNull()
+
+      // ContactClicks registers a capture-phase click listener on window for `garment-error` taps.
+      const mailto = host.querySelector<HTMLAnchorElement>('main a[href^="mailto:"]')
+      expect(mailto).not.toBeNull()
+      act(() => {
+        mailto?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+      })
+      const contactEvents = (win.dataLayer ?? [])
+        .map((entry) => Array.from(entry))
+        .filter((args) => args[0] === 'event' && args[1] === 'contact_click')
+        .map((args) => args[2])
+      expect(contactEvents).toEqual([{ method: 'email', place: 'garment-error' }])
+    } finally {
+      win.dataLayer = previousDataLayer
+      win.runTrackersStarted = previousStarted
+    }
+  })
+
+  it('keeps CrashedState intact when a fallback chrome child throws', () => {
+    act(() => {
+      root.render(
+        <ErrorBoundary fallbackChrome={<ChromeBoom />}>
+          <Boom />
+        </ErrorBoundary>,
+      )
+    })
+
+    // Chrome fell back to null, while CrashedState stayed intact with its recovery actions.
+    expect(host.querySelector('header.notch-shell')).toBeNull()
+    expect(host.querySelector('h1')?.textContent).toMatch(/this page ran into a/i)
+    expect(host.querySelector('button.btn--primary')?.textContent).toBe('Reload Page')
+    expect([...host.querySelectorAll('main a')].map((a) => a.textContent)).toEqual([
+      'Email Us',
+      'WhatsApp Us',
+      'See products in 3D',
+    ])
+    const kinds = diagnostics.map((d) => (d.detail as Record<string, string>).kind)
+    expect(kinds).toContain('react-render-error')
+    expect(kinds).toContain('fallback-chrome-failed')
   })
 })

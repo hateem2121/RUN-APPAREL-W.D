@@ -1,20 +1,14 @@
 import type { Metadata } from 'next'
-import { PolicyPage } from '../../../../components/site/PolicyPage'
-import { policyAt } from '../../../../lib/policies'
-import { buildMetadata, metaTitleOf } from '../../../../lib/seo'
+import { PolicyPageRoute } from '../../../../components/site/PolicyPageRoute'
+import { policyMetadata } from '../../../../lib/routeMetadata'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
 export const dynamic = 'force-dynamic'
 
-/** See `workplace-conduct/page.tsx` for the folder-name rule. */
 const PATH = '/policies/quality'
 
-export const metadata: Metadata = buildMetadata({
-  title: metaTitleOf(policyAt(PATH)),
-  description: policyAt(PATH).description,
-  path: PATH,
-})
+export const metadata: Metadata = policyMetadata(PATH)
 
 export default function QualityPolicyPage() {
-  return <PolicyPage policy={policyAt(PATH)} />
+  return <PolicyPageRoute path={PATH} />
 }
