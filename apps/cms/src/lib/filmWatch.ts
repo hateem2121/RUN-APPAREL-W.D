@@ -1,4 +1,5 @@
 import {
+  askAboutGarmentPath,
   buildViewerPath,
   GARMENT_PATH_PREFIX,
   PRODUCT_FILM_SIZE,
@@ -8,7 +9,6 @@ import {
 } from '@run-apparel/shared'
 import type { Metadata } from 'next'
 import { filmWatchWordsRu } from './filmWatch.ru'
-import { subjectHref } from './inquiryForm'
 import type { Locale } from './locale'
 import { buildMetadata } from './seo'
 
@@ -59,6 +59,8 @@ export type FilmWatch = {
   readonly path: string
   /** The ball's 3D page at the film's colour, `/products/<slug>/<colour>` (English path). */
   readonly garmentPath: string
+  /** The contact form prefilled with this ball and its film colourway. */
+  readonly samplePath: string
   readonly film: ProductFilm
 }
 
@@ -73,6 +75,7 @@ function watch(slug: string, ball: string, colour: string, kind: string, kindRu:
     kindRu,
     path: productFilmWatchPath(slug),
     garmentPath: buildViewerPath(slug, film.colourSlug, GARMENT_PATH_PREFIX),
+    samplePath: askAboutGarmentPath(slug, film.colourSlug),
     film,
   } satisfies FilmWatch
 }
@@ -142,7 +145,6 @@ export const FILM_WATCH_LINKS = {
   products: '/products',
   balls: '/custom-soccer-ball-manufacturer',
   guide: '/guides/how-soccer-balls-are-made',
-  sample: subjectHref('Samples'),
 } as const
 
 function filmWatchWordsEn(page: FilmWatch): FilmWatchWords {
