@@ -26,6 +26,14 @@ export const LIMIT = `${MAX_TOTAL_BYTES / (1024 * 1024)} MB`
  */
 export const REQUIRED_KEY = 'Fields marked * are needed. Everything else helps us reply faster.'
 /**
+ * Summary label for the progressive disclosure holding Company, Country, Job title and Subject
+ * (native `<details className="inquiry-form__more">`, matching `TemplateDownload.tsx`). Never uses
+ * the word "optional" (Q17). When `?garment=...&colour=...` already names the subject, the
+ * Subject fieldset is omitted and the summary names job title instead.
+ */
+export const MORE_DETAILS_SUMMARY = 'Add company, country or subject'
+export const MORE_DETAILS_SUMMARY_WITHOUT_SUBJECT = 'Add company, country or job title'
+/**
  * The subjects a buyer taps (D7: the owner's answers Q15 and Q43), one at a time, then the one
  * that opens a box for their own words. The chosen answer's words are what the route stores.
  */
