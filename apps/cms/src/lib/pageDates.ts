@@ -103,13 +103,6 @@ const HUB_JSONLD_AND_VIDEO_STILLS = '2026-12-14T16:52:48+05:00'
 const NON_ACTIVEWEAR_SEO_FAQS = '2026-12-15T08:40:27+05:00'
 
 /**
- * Tech pack Excel title/description and template preview tables reflected on /guides (EN & RU)
- * and /journal (EN) (2026-12-15). Measured `Asia/Karachi` time from `date`. Replaced the last use
- * of `MINIMUM_GUIDE_TITLE` (2026-12-11T09:54:48+05:00), kept here in history.
- */
-const TEMPLATE_PREVIEWS = '2026-12-15T11:29:43+05:00'
-
-/**
  * Buyer-page internal linking (2026-12-14): wired all 7 commercial buyer pages across /faq, all 5
  * /faq/* topics, /glossary, and FamilyLanding.tsx's "Other ranges" bar, plus Buyer Library guides
  * on the 5 family buyer pages. Measured `Asia/Karachi` time from `date`. Replaced the last uses of
@@ -149,10 +142,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   '/': page(
-    '2026-12-15T11:35:48+05:00',
-    '6134f8b2f77f',
-    '2026-12-14T23:05:18+05:00',
-    '5664ea350ffc',
+    '2026-12-16T10:27:16+05:00',
+    'dbcc06f58373',
+    '2026-12-16T10:27:17+05:00',
+    '58eb952e23ba',
   ),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
@@ -161,8 +154,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-15T10:35:35+05:00',
-    'a1d9cf1dc927',
+    '2026-12-16T10:27:16+05:00',
+    '4ae9f67c7f2e',
     HUB_JSONLD_AND_VIDEO_STILLS,
     '4bd0d014940a',
   ),
@@ -225,7 +218,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:52:48+05:00), TOP_GUIDES_SNIPPETS (2026-12-14T08:40:37+05:00),
   // GUIDE_HEADLINES_AND_JSONLD (2026-12-12T15:57:21+05:00), RU_GUIDE_HEADLINES
   // (2026-12-12T20:45:35+00:00), MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00).
-  '/guides': page(TEMPLATE_PREVIEWS, 'e7d881583d46', TEMPLATE_PREVIEWS, 'ebb7e36adba1'),
+  '/guides': page(
+    '2026-12-16T10:27:16+05:00',
+    'c1aecfdeaa81',
+    '2026-12-16T10:27:17+05:00',
+    '9dc72fce0abe',
+  ),
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page(ACCESS_POLISH, '7b171a1b531c', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
@@ -295,10 +293,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // polite removal status announcements (`fileRemovedStatus` / `fileRemovedStatusRu`), and
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-15T18:44:27+05:00',
-    'a6645718275e',
-    '2026-12-15T18:44:27+05:00',
-    'f19bd4737241',
+    '2026-12-16T10:27:16+05:00',
+    '8eef80c39c61',
+    '2026-12-16T10:27:17+05:00',
+    '9276119556a0',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,

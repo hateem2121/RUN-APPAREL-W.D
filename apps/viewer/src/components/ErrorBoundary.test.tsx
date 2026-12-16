@@ -243,7 +243,7 @@ describe('ErrorBoundary', () => {
       expect(header).not.toBeNull()
       expect(header?.querySelector('.notch__wordmark')?.textContent?.trim()).toBe('RUN APPAREL')
       expect(header?.querySelector('a[href="https://wear-run.com/products"]')).not.toBeNull()
-      expect(header?.querySelector('a[href="https://wear-run.com/contact#inquiry"]')).not.toBeNull()
+      expect(header?.querySelector('a[href="https://wear-run.com/contact"]')).not.toBeNull()
 
       // ContactClicks registers a capture-phase click listener on window for `garment-error` taps.
       const mailto = host.querySelector<HTMLAnchorElement>('main a[href^="mailto:"]')
