@@ -68,7 +68,17 @@ export type ViewerWords = {
   readonly panSubtitle: string
   readonly announceZoomedIn: string
   readonly announceZoomedOut: string
+  readonly announceZoomReset: string
   readonly announceViewReset: string
+  readonly announceRotatedUp: string
+  readonly announceRotatedDown: string
+  readonly announceRotatedLeft: string
+  readonly announceRotatedRight: string
+  readonly announcePannedUp: string
+  readonly announcePannedDown: string
+  readonly announcePannedLeft: string
+  readonly announcePannedRight: string
+  readonly announceHdColour: (colour: string, position: number, total: number) => string
   readonly couldNotConnect: string
   readonly loadNotice: string
   readonly comingSoonNotice: string
@@ -220,7 +230,17 @@ const EN: ViewerWords = {
   panSubtitle: 'Shift frame axis',
   announceZoomedIn: 'Zoomed in.',
   announceZoomedOut: 'Zoomed out.',
+  announceZoomReset: 'Zoom reset.',
   announceViewReset: 'View reset.',
+  announceRotatedUp: 'Rotated up.',
+  announceRotatedDown: 'Rotated down.',
+  announceRotatedLeft: 'Rotated left.',
+  announceRotatedRight: 'Rotated right.',
+  announcePannedUp: 'Panned up.',
+  announcePannedDown: 'Panned down.',
+  announcePannedLeft: 'Panned left.',
+  announcePannedRight: 'Panned right.',
+  announceHdColour: (colour, position, total) => `${colour}, ${position} of ${total}.`,
   couldNotConnect: 'The 3D view could not connect. You can try again or use the picture.',
   loadNotice: LOAD_NOTICE,
   comingSoonNotice: COMING_SOON_NOTICE,

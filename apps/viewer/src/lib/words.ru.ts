@@ -56,7 +56,18 @@ export const WORDS_RU: ViewerWords = {
   panSubtitle: 'Сместить кадр',
   announceZoomedIn: 'Масштаб увеличен.',
   announceZoomedOut: 'Масштаб уменьшен.',
+  announceZoomReset: 'Масштаб сброшен.',
   announceViewReset: 'Ракурс сброшен.',
+  announceRotatedUp: 'Повёрнуто вверх.',
+  announceRotatedDown: 'Повёрнуто вниз.',
+  announceRotatedLeft: 'Повёрнуто влево.',
+  announceRotatedRight: 'Повёрнуто вправо.',
+  announcePannedUp: 'Сдвинуто вверх.',
+  announcePannedDown: 'Сдвинуто вниз.',
+  announcePannedLeft: 'Сдвинуто влево.',
+  announcePannedRight: 'Сдвинуто вправо.',
+  announceHdColour: (colour, position, total) =>
+    `Расцветка ${colour}, ${position} из\u00a0${total}.`,
   couldNotConnect:
     'Не удалось загрузить 3D-просмотр. Попробуйте ещё раз или посмотрите изображение.',
   loadNotice:
