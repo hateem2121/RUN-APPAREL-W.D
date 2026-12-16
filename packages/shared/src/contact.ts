@@ -52,17 +52,6 @@ export function buildEnquiryBody({ productName, productCode, colourName }: Enqui
  */
 export const ASK_GARMENT_PARAM = 'garment'
 export const ASK_COLOUR_PARAM = 'colour'
-export const ASK_GARMENTS_PARAM = 'garments'
-export const MAX_QUOTE_GARMENTS = 10
-
-export interface AskedGarmentPair {
-  productSlug: string
-  colourSlug: string
-}
-
-export interface QuoteGarmentContext extends EnquiryContext {
-  quantity?: number
-}
 
 /**
  * The contact page's address for one garment in one colour, root-relative, landing on the form
@@ -76,78 +65,17 @@ export function askAboutGarmentPath(productSlug: string, colourSlug: string): st
 }
 
 /**
- * Parse one `slug:colour` token into normalized slugs, or `null` when malformed.
- * Rejects extra colons or empty/invalid segments so raw URL text is never echoed.
- */
-export function parseGarmentPairToken(raw: string): AskedGarmentPair | null {
-  const parts = raw.split(':')
-  if (parts.length !== 2) return null
-  const productSlug = normalizeSlug(parts[0] ?? '')
-  const colourSlug = normalizeSlug(parts[1] ?? '')
-  return productSlug && colourSlug ? { productSlug, colourSlug } : null
-}
-
-/**
- * The contact page's address for multiple garments, root-relative:
- * `/contact?garments=slug:colour,slug2:colour2#inquiry` (unique pairs, up to 10).
- */
-export function askAboutGarmentsPath(items: readonly AskedGarmentPair[]): string {
-  const seen = new Set<string>()
-  const tokens: string[] = []
-  for (const item of items) {
-    if (tokens.length >= MAX_QUOTE_GARMENTS) break
-    const productSlug = normalizeSlug(item.productSlug)
-    const colourSlug = normalizeSlug(item.colourSlug)
-    if (!productSlug || !colourSlug) continue
-    const key = `${productSlug}:${colourSlug}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    tokens.push(`${encodeURIComponent(productSlug)}:${encodeURIComponent(colourSlug)}`)
-  }
-  if (tokens.length === 0) return '/contact#inquiry'
-  return `/contact?${ASK_GARMENTS_PARAM}=${tokens.join(',')}#inquiry`
-}
-
-/**
  * The garment and colour a contact-page address asks about, as slugs; `null` when either is
  * missing, repeated or not a slug, and the form then opens empty, as it always has.
  */
 export function askedGarment(
   params: Record<string, string | string[] | undefined>,
-): AskedGarmentPair | null {
+): { productSlug: string; colourSlug: string } | null {
   const one = (value: string | string[] | undefined) =>
     typeof value === 'string' ? normalizeSlug(value) : null
   const productSlug = one(params[ASK_GARMENT_PARAM])
   const colourSlug = one(params[ASK_COLOUR_PARAM])
   return productSlug && colourSlug ? { productSlug, colourSlug } : null
-}
-
-/**
- * Parse up to 10 unique `(productSlug, colourSlug)` pairs from `?garments=slug:colour,...`
- * while preserving full support for legacy `?garment=<slug>&colour=<colour>` links.
- */
-export function askedGarments(
-  params: Record<string, string | string[] | undefined>,
-): AskedGarmentPair[] {
-  const seen = new Set<string>()
-  const out: AskedGarmentPair[] = []
-  const push = (pair: AskedGarmentPair | null) => {
-    if (!pair || out.length >= MAX_QUOTE_GARMENTS) return
-    const key = `${pair.productSlug}:${pair.colourSlug}`
-    if (seen.has(key)) return
-    seen.add(key)
-    out.push(pair)
-  }
-
-  const rawList = params[ASK_GARMENTS_PARAM]
-  if (typeof rawList === 'string') {
-    for (const token of rawList.split(',')) {
-      push(parseGarmentPairToken(token))
-    }
-  }
-
-  push(askedGarment(params))
-  return out
 }
 
 /**
@@ -163,26 +91,6 @@ export function askAboutGarmentMessage({
 }
 
 /**
- * The message the form opens with for one or more garments in a quote kit.
- * A single garment without quantity matches `askAboutGarmentMessage` verbatim.
- */
-export function askAboutGarmentsMessage(items: readonly QuoteGarmentContext[]): string {
-  if (items.length === 0) return ''
-  if (items.length === 1) {
-    const item = items[0]!
-    if (!item.quantity) return askAboutGarmentMessage(item)
-    return `I am interested in ${item.productName} (${item.productCode}) in ${item.colourName} (qty: ${item.quantity}).\n\n`
-  }
-  const lines = items.map(
-    (item) =>
-      `- ${item.productName} (${item.productCode}) — ${item.colourName}${
-        item.quantity ? ` (qty: ${item.quantity})` : ''
-      }`,
-  )
-  return `I am interested in ${items.length} garments:\n${lines.join('\n')}\n\n`
-}
-
-/**
  * The form's hidden subject for an asked garment. The notification email puts it after the
  * sender ("Inquiry — <who> — <subject>", apps/cms/src/lib/inquiry.ts), so it names the garment and
  * nothing else; the website's form has no subject box of its own since 2026-10-01 (VA-02).
@@ -193,17 +101,6 @@ export function askAboutGarmentSubject({
   colourName,
 }: EnquiryContext): string {
   return `${productName} (${productCode}) / ${colourName}`
-}
-
-/**
- * Canonical English subject for a single- or multi-garment quote inquiry.
- * Single garment matches `askAboutGarmentSubject` verbatim.
- */
-export function askAboutGarmentsSubject(items: readonly QuoteGarmentContext[]): string {
-  if (items.length === 0) return ''
-  if (items.length === 1) return askAboutGarmentSubject(items[0]!)
-  const codes = items.map((item) => item.productCode).join(', ')
-  return `Quote for ${items.length} garments: ${codes}`.slice(0, 160)
 }
 
 export function buildMailtoUrl(email: string, ctx: EnquiryContext): string {

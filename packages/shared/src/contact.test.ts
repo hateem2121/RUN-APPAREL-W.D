@@ -4,23 +4,16 @@ import {
   askAboutGarmentMessage,
   askAboutGarmentPath,
   askAboutGarmentSubject,
-  askAboutGarmentsMessage,
-  askAboutGarmentsPath,
-  askAboutGarmentsSubject,
   askedGarment,
-  askedGarments,
   buildEnquiryBody,
   buildEnquirySubject,
   buildMailtoUrl,
   buildWhatsAppUrl,
   formatPhoneForDisplay,
-  MAX_QUOTE_GARMENTS,
   normalizeWhatsAppNumber,
-  parseGarmentPairToken,
 } from './contact'
 import {
   askAboutGarmentMessageRu,
-  askAboutGarmentsMessageRu,
   buildEnquiryBodyRu,
   buildEnquirySubjectRu,
   buildMailtoUrlRu,
@@ -225,82 +218,5 @@ describe('Russian contact module (contact.ru.ts)', () => {
     }
     expect(CRASHED_ENQUIRY_RU.productCode).not.toBe(UNAVAILABLE_ENQUIRY_RU.productCode)
     expect(UNREACHABLE_ENQUIRY_RU.productCode).not.toBe(UNAVAILABLE_ENQUIRY_RU.productCode)
-  })
-})
-
-describe('multi-garment quote query and builders', () => {
-  it('parses slug:colour tokens and rejects malformed entries', () => {
-    expect(parseGarmentPairToken('r-snp:scrum-olive')).toEqual({
-      productSlug: 'r-snp',
-      colourSlug: 'scrum-olive',
-    })
-    expect(parseGarmentPairToken(' RXPS : Wine ')).toEqual({
-      productSlug: 'rxps',
-      colourSlug: 'wine',
-    })
-    expect(parseGarmentPairToken('rxps')).toBeNull()
-    expect(parseGarmentPairToken('rxps:wine:extra')).toBeNull()
-    expect(parseGarmentPairToken(':wine')).toBeNull()
-    expect(parseGarmentPairToken('rxps:---')).toBeNull()
-  })
-
-  it('parses ?garments=slug:colour,slug2:colour2 up to 10 unique pairs and preserves legacy links', () => {
-    expect(askedGarments({ garments: 'r-snp:olive,rxps:wine,r-snp:olive,bad' })).toEqual([
-      { productSlug: 'r-snp', colourSlug: 'olive' },
-      { productSlug: 'rxps', colourSlug: 'wine' },
-    ])
-    // Legacy single-garment link still works identically.
-    expect(askedGarments({ garment: 'rxps', colour: 'wine' })).toEqual([
-      { productSlug: 'rxps', colourSlug: 'wine' },
-    ])
-    // Caps at MAX_QUOTE_GARMENTS (10) unique pairs.
-    const twelve = Array.from({ length: 12 }, (_, i) => `g-${i + 1}:black`).join(',')
-    expect(askedGarments({ garments: twelve })).toHaveLength(MAX_QUOTE_GARMENTS)
-    // Repeated array value for garments is ignored safely.
-    expect(askedGarments({ garments: ['rxps:wine', 'r-snp:olive'] })).toEqual([])
-  })
-
-  it('builds deduplicated multi-garment paths capped at 10', () => {
-    expect(
-      askAboutGarmentsPath([
-        { productSlug: 'r-snp', colourSlug: 'olive' },
-        { productSlug: 'rxps', colourSlug: 'wine' },
-        { productSlug: 'r-snp', colourSlug: 'olive' },
-      ]),
-    ).toBe('/contact?garments=r-snp:olive,rxps:wine#inquiry')
-    expect(askAboutGarmentsPath([])).toBe('/contact#inquiry')
-  })
-
-  it('formats English and Russian multi-garment messages and canonical subjects', () => {
-    const items = [
-      { ...ctx, quantity: 250 },
-      { productName: 'Coach Jacket', productCode: 'R-CCH', colourName: 'Navy' },
-    ]
-    expect(askAboutGarmentsMessage([])).toBe('')
-    expect(askAboutGarmentsMessage([ctx])).toBe(askAboutGarmentMessage(ctx))
-    expect(askAboutGarmentsMessage([{ ...ctx, quantity: 100 }])).toBe(
-      'I am interested in Velocity Performance Tee (N001) in Navy (qty: 100).\n\n',
-    )
-    const multiEn = askAboutGarmentsMessage(items)
-    expect(multiEn).toContain('I am interested in 2 garments:')
-    expect(multiEn).toContain('- Velocity Performance Tee (N001) — Navy (qty: 250)')
-    expect(multiEn).toContain('- Coach Jacket (R-CCH) — Navy')
-    expect(findBritishSpellings(multiEn)).toEqual([])
-
-    expect(askAboutGarmentsSubject([])).toBe('')
-    expect(askAboutGarmentsSubject([ctx])).toBe(askAboutGarmentSubject(ctx))
-    expect(askAboutGarmentsSubject(items)).toBe('Quote for 2 garments: N001, R-CCH')
-
-    expect(askAboutGarmentsMessageRu([])).toBe('')
-    expect(askAboutGarmentsMessageRu([ctx])).toBe(askAboutGarmentMessageRu(ctx))
-    expect(askAboutGarmentsMessageRu([{ ...ctx, quantity: 100 }])).toBe(
-      'Меня интересует изделие Velocity Performance Tee (N001), расцветка Navy (100 шт.).\n\n',
-    )
-    const multiRu = askAboutGarmentsMessageRu(items)
-    expect(multiRu).toContain('Меня интересуют 2 изделия:')
-    expect(multiRu).toContain('- Velocity Performance Tee (N001) — Navy (250 шт.)')
-    expect(multiRu).toContain('- Coach Jacket (R-CCH) — Navy')
-    const fiveRu = askAboutGarmentsMessageRu(Array.from({ length: 5 }, () => ctx))
-    expect(fiveRu).toContain('Меня интересуют 5 изделий:')
   })
 })

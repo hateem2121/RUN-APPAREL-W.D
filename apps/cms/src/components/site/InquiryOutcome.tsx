@@ -93,10 +93,7 @@ export function InquiryReceived({
       form.hidden = false
       form.dispatchEvent(new CustomEvent('inquiry-reset'))
       setShown(false)
-      const first =
-        form.querySelector<HTMLElement>('[name="name"]') ??
-        form.querySelector<HTMLElement>('input:not([type="hidden"]):not([tabindex="-1"])')
-      first?.focus()
+      form.querySelector<HTMLElement>('input:not([type="hidden"]):not([tabindex="-1"])')?.focus()
     }
     link.addEventListener('click', onClick)
     return () => link.removeEventListener('click', onClick)

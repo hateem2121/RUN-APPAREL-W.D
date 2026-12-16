@@ -406,26 +406,6 @@ export function inquiryNotice(query: {
 }
 
 /**
- * Copy for the inline multi-garment quote picker inside the contact form.
- * Zero use of the word "optional" (D7, Q17) and American spelling throughout.
- */
-export const GARMENT_PICKER_COPY = {
-  heading: (count: number, max: number) => `Garments in this inquiry (${count} of ${max})`,
-  noscriptSummary: 'Select garments for your quote',
-  searchLabel: 'Search published garments',
-  searchPlaceholder: 'Search and add a garment (up to 10)…',
-  searchPlaceholderMore: 'Search and add another garment (up to 10)…',
-  addButton: '+ Add',
-  emptyList: 'No garments selected yet. Search above to build a kit, or write your brief below.',
-  noMatches: 'No published garments match your search.',
-  limitReached: 'Up to 10 garments can be listed in one inquiry.',
-  colourLabel: (code: string) => `Color for ${code}`,
-  quantityLabel: (code: string) => `Quantity for ${code}`,
-  quantityPlaceholder: 'Qty',
-  removeLabel: (code: string) => `Remove ${code}`,
-} as const
-
-/**
  * The inquiry's own screen in the admin. Files are opened there (they download, behind the
  * sign-in) and are never attached to the email, so this link is how the owner reaches them.
  * The admin lives on cms.wear-run.help only: the public site answers `/admin` with the 404.

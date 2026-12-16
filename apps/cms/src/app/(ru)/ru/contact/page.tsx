@@ -27,7 +27,6 @@ export default async function RussianContactPage({
     fields?: string | string[]
     garment?: string | string[]
     colour?: string | string[]
-    garments?: string | string[]
   }>
 }) {
   return <ContactPageView searchParams={searchParams} locale="ru" />

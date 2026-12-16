@@ -1,15 +1,7 @@
 import config from '@payload-config'
-import { askAboutGarmentsSubject } from '@run-apparel/shared'
 import type { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import { composeHeldAlert } from '../../../../../heldInquiryList.mjs'
-import {
-  formatSubmittedKitBlock,
-  parseSubmittedGarments,
-  resolveGarmentPairs,
-  type SubmittedGarmentPair,
-} from '../../../../lib/askAboutGarment'
-import { getProductCards } from '../../../../lib/content'
 import { fallbackFormLocale, formResult } from '../../../../lib/formResult'
 import { countRefusal } from '../../../../lib/formRefusals'
 import {
@@ -25,7 +17,6 @@ import {
   formatInquiryEmail,
   inquiryRecipient,
   isHoneypotTripped,
-  MAX_LENGTHS,
   validateInquiry,
 } from '../../../../lib/inquiry'
 import { checkFiles } from '../../../../lib/inquiryFiles'
@@ -106,7 +97,6 @@ const back = (
 export async function POST(request: NextRequest): Promise<NextResponse> {
   let raw: Record<string, unknown> = {}
   let attached: unknown[] = []
-  let submittedGarments: SubmittedGarmentPair[] = []
   const lang = (): 'en' | 'ru' => (raw.lang === 'ru' ? 'ru' : 'en')
   const sent = (request: NextRequest, proof?: string | null) =>
     back(
@@ -124,7 +114,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const form = await request.formData()
     raw = Object.fromEntries(form.entries())
     attached = form.getAll('files')
-    submittedGarments = parseSubmittedGarments(form)
   } catch {
     return refused(request, '?error=unreadable', fallbackFormLocale(request))
   }
@@ -139,31 +128,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const result = validateInquiry(raw)
   if (!result.ok)
     return refused(request, `?error=invalid&fields=${Object.keys(result.errors).join(',')}`)
-
-  /*
-   * ⚠️ RESOLVE SUBMITTED GARMENTS SERVER-SIDE AGAINST PUBLISHED CATALOG DATA ONLY.
-   * Never trust or echo raw submitted display names; look up canonical productName, productCode,
-   * and colourName from published ProductCard records, and ignore unknown, draft, or malformed
-   * slugs. A catalog read failure never blocks storing the inquiry.
-   */
-  if (submittedGarments.length > 0) {
-    try {
-      const cards = await getProductCards()
-      const resolved = resolveGarmentPairs(submittedGarments, cards, 'en')
-      if (resolved.length > 0) {
-        const kitBlock = formatSubmittedKitBlock(resolved)
-        if (kitBlock) {
-          const combined = `${result.value.message}\n\n${kitBlock}`
-          result.value.message = combined.slice(0, MAX_LENGTHS.message).trimEnd()
-        }
-        if (!result.value.subject) {
-          result.value.subject = askAboutGarmentsSubject(resolved)
-        }
-      }
-    } catch (err) {
-      console.error('[inquiry] could not resolve submitted garments:', err)
-    }
-  }
 
   /*
    * ⚠️ FILES ARE CHECKED BEFORE THE INQUIRY IS STORED, AND A REFUSAL STORES NOTHING. A program
