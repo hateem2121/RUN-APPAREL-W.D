@@ -1186,6 +1186,7 @@ test('mobile viewports (320px and 375px) keep controls in-bounds, >= 44×44px, n
     // Count distinct button rows across the entire footer (zoom/pan + colourway stepper).
     const footerButtons = dialog.locator('.hd-image__footer button')
     const count = await footerButtons.count()
+    expect(count, `${vp.width}px: expected stepper + zoom/pan buttons`).toBe(9)
     const rowTops: number[] = []
     for (let i = 0; i < count; i++) {
       const box = await footerButtons.nth(i).boundingBox()
@@ -1198,6 +1199,45 @@ test('mobile viewports (320px and 375px) keep controls in-bounds, >= 44×44px, n
       rowTops.length,
       `${vp.width}px: footer wrapped onto ${rowTops.length} rows (tops: ${rowTops.join(', ')})`,
     ).toBeLessThanOrEqual(2)
+
+    // Tab through every footer button and assert DOM focus order matches visual order
+    // (WCAG 2.2 SC 2.4.3 / SC 1.3.2): zero upward row jumps and left-to-right within each row.
+    await footerButtons.first().focus()
+    const tabStops: Array<{ label: string; x: number; y: number }> = []
+    for (let i = 0; i < count; i++) {
+      if (i > 0) await page.keyboard.press('Tab')
+      const stop = await page.evaluate(() => {
+        const el = document.activeElement
+        if (!(el instanceof HTMLButtonElement) || !el.closest('.hd-image__footer')) return null
+        const rect = el.getBoundingClientRect()
+        return {
+          label: el.getAttribute('aria-label') ?? '',
+          x: rect.x,
+          y: rect.y,
+        }
+      })
+      expect(stop, `${vp.width}px: Tab step ${i} left .hd-image__footer`).not.toBeNull()
+      if (stop) tabStops.push(stop)
+    }
+    expect(
+      new Set(tabStops.map((s) => s.label)).size,
+      `${vp.width}px: unique footer tab stops`,
+    ).toBe(count)
+    for (let i = 1; i < tabStops.length; i++) {
+      const prev = tabStops[i - 1]
+      const next = tabStops[i]
+      if (!prev || !next) continue
+      expect(
+        next.y,
+        `${vp.width}px: focus jumped up from "${prev.label}" (y=${prev.y}) to "${next.label}" (y=${next.y})`,
+      ).toBeGreaterThanOrEqual(prev.y - 4)
+      if (Math.abs(next.y - prev.y) < 4) {
+        expect(
+          next.x,
+          `${vp.width}px: focus moved right-to-left on the same row from "${prev.label}" (x=${prev.x}) to "${next.label}" (x=${next.x})`,
+        ).toBeGreaterThanOrEqual(prev.x)
+      }
+    }
 
     await dialog.getByRole('button', { name: 'Close the studio render' }).click()
     await expect(dialog).toBeHidden()

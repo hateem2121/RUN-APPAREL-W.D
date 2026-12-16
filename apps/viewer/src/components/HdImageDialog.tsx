@@ -554,6 +554,48 @@ export default function HdImageDialog({
           </div>
 
           <div className="hd-image__footer">
+            {canStep && previous && next && (
+              <div className="hd-image__steps">
+                <button
+                  type="button"
+                  className="hd-image__step"
+                  data-step="-1"
+                  aria-label={words().previousColour(previous.displayName)}
+                  onClick={() => step(-1)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+                <span className="hd-image__count" aria-hidden="true">
+                  {`${index + 1} / ${withRenders.length}`}
+                </span>
+                <button
+                  type="button"
+                  className="hd-image__step"
+                  data-step="1"
+                  aria-label={words().nextColour(next.displayName)}
+                  onClick={() => step(1)}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                </button>
+              </div>
+            )}
+
             <div className="hd-image__controls" role="group" aria-label={words().zoomPanControls}>
               <div className="hd-image__control-group">
                 <button
@@ -704,48 +746,6 @@ export default function HdImageDialog({
                 </button>
               </div>
             </div>
-
-            {canStep && previous && next && (
-              <div className="hd-image__steps">
-                <button
-                  type="button"
-                  className="hd-image__step"
-                  data-step="-1"
-                  aria-label={words().previousColour(previous.displayName)}
-                  onClick={() => step(-1)}
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="16"
-                    height="16"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
-                </button>
-                <span className="hd-image__count" aria-hidden="true">
-                  {`${index + 1} / ${withRenders.length}`}
-                </span>
-                <button
-                  type="button"
-                  className="hd-image__step"
-                  data-step="1"
-                  aria-label={words().nextColour(next.displayName)}
-                  onClick={() => step(1)}
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    width="16"
-                    height="16"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  </svg>
-                </button>
-              </div>
-            )}
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

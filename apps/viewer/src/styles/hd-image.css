@@ -223,10 +223,6 @@
     display: contents;
   }
 
-  .hd-image__control-group:last-child {
-    order: 1;
-  }
-
   .hd-image__steps {
     gap: 8px;
   }
