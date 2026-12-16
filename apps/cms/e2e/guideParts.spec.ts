@@ -623,6 +623,9 @@ test.describe('template guide hero jump link and calculator quote CTA', () => {
   test('all four calculator guides show a localized hero jump link that lands #<tool> below the fixed bar (EN and RU)', async ({
     page,
   }) => {
+    // 16 page loads (4 guides x EN/RU x 2 widths): 12.4s in Firefox here, and over the 30s default
+    // twice on CI's Firefox shard after #907 merged (run 49847632361), which skipped the deploy.
+    test.setTimeout(90_000)
     const calculatorAnchors = [
       ['/guides/sportswear-fabrics-and-weights', '#gsm-converter'],
       ['/guides/shipping-and-import-duties', '#cbm-calculator'],
