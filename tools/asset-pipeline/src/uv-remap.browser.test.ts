@@ -27,6 +27,8 @@ import { remapUvRanges, UV_QUANTIZE_BITS } from './uv-remap'
  * ⚠️ NEEDS CHROMIUM — skips loudly without one, like instruments.browser.test.ts.
  */
 
+const REQUIRE_CHROMIUM = process.env.REQUIRE_CHROMIUM === '1'
+
 const chromiumAvailable = (() => {
   try {
     const path = process.env.PLAYWRIGHT_CHROMIUM_PATH ?? chromium.executablePath()
@@ -35,6 +37,13 @@ const chromiumAvailable = (() => {
     return false
   }
 })()
+
+it('has Chromium available whenever REQUIRE_CHROMIUM=1 (the CI artwork job)', () => {
+  expect(
+    REQUIRE_CHROMIUM && !chromiumAvailable,
+    'REQUIRE_CHROMIUM=1 was set, but no Playwright Chromium executable was found',
+  ).toBe(false)
+})
 
 /** A quad in pattern space: UVs −20..20 with a CLO-style transform of scale 0.1. */
 async function fixture(): Promise<Document> {
@@ -107,50 +116,53 @@ async function fixture(): Promise<Document> {
 
 const VIEW = [{ name: 'front', orbit: '0deg 90deg 105%', fieldOfView: '30deg' }]
 
-describe.skipIf(!chromiumAvailable)('the UV remap, rendered in a real browser (Rank 11)', () => {
-  it('composed: identical to the original; control (materials untouched): plainly different', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'uv-remap-'))
-    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+describe.skipIf(!chromiumAvailable && !REQUIRE_CHROMIUM)(
+  'the UV remap, rendered in a real browser (Rank 11)',
+  () => {
+    it('composed: identical to the original; control (materials untouched): plainly different', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'uv-remap-'))
+      const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 
-    const original = await fixture()
-    const originalFile = join(dir, 'original.glb')
-    await writeFile(originalFile, await io.writeBinary(original))
+      const original = await fixture()
+      const originalFile = join(dir, 'original.glb')
+      await writeFile(originalFile, await io.writeBinary(original))
 
-    // Remapped AND quantized at the shipped precision: what a garment actually carries.
-    const remapped = await fixture()
-    await remapped.transform(
-      remapUvRanges(),
-      quantize({ pattern: /^TEXCOORD_/, quantizeTexcoord: UV_QUANTIZE_BITS }),
-    )
-    const remappedFile = join(dir, 'remapped.glb')
-    await writeFile(remappedFile, await io.writeBinary(remapped))
+      // Remapped AND quantized at the shipped precision: what a garment actually carries.
+      const remapped = await fixture()
+      await remapped.transform(
+        remapUvRanges(),
+        quantize({ pattern: /^TEXCOORD_/, quantizeTexcoord: UV_QUANTIZE_BITS }),
+      )
+      const remappedFile = join(dir, 'remapped.glb')
+      await writeFile(remappedFile, await io.writeBinary(remapped))
 
-    const control = await fixture()
-    await control.transform(remapUvRanges({ composeMaterials: false }))
-    const controlFile = join(dir, 'control.glb')
-    await writeFile(controlFile, await io.writeBinary(control))
+      const control = await fixture()
+      await control.transform(remapUvRanges({ composeMaterials: false }))
+      const controlFile = join(dir, 'control.glb')
+      await writeFile(controlFile, await io.writeBinary(control))
 
-    const size = { width: 256, height: 256, views: VIEW, timeoutMs: 120_000 }
-    await renderViews(originalFile, join(dir, 'original'), size)
-    await renderViews(remappedFile, join(dir, 'remapped'), size)
-    await renderViews(controlFile, join(dir, 'control'), size)
+      const size = { width: 256, height: 256, views: VIEW, timeoutMs: 120_000 }
+      await renderViews(originalFile, join(dir, 'original'), size)
+      await renderViews(remappedFile, join(dir, 'remapped'), size)
+      await renderViews(controlFile, join(dir, 'control'), size)
 
-    const same = await compareRenders(
-      join(dir, 'original'),
-      join(dir, 'remapped'),
-      join(dir, 'same.png'),
-    )
-    const wrong = await compareRenders(
-      join(dir, 'original'),
-      join(dir, 'control'),
-      join(dir, 'wrong.png'),
-    )
-    const changed = (r: Awaited<ReturnType<typeof compareRenders>>) =>
-      r.diffs[0]?.changedFraction ?? Number.NaN
+      const same = await compareRenders(
+        join(dir, 'original'),
+        join(dir, 'remapped'),
+        join(dir, 'same.png'),
+      )
+      const wrong = await compareRenders(
+        join(dir, 'original'),
+        join(dir, 'control'),
+        join(dir, 'wrong.png'),
+      )
+      const changed = (r: Awaited<ReturnType<typeof compareRenders>>) =>
+        r.diffs[0]?.changedFraction ?? Number.NaN
 
-    // The instrument sees a wrong UV: a tenth of a tile against sixteen tiles.
-    expect(changed(wrong)).toBeGreaterThan(0.2)
-    // And the shipped path is the original to well under the closure line (0.05%).
-    expect(changed(same)).toBeLessThan(0.0005)
-  }, 300_000)
-})
+      // The instrument sees a wrong UV: a tenth of a tile against sixteen tiles.
+      expect(changed(wrong)).toBeGreaterThan(0.2)
+      // And the shipped path is the original to well under the closure line (0.05%).
+      expect(changed(same)).toBeLessThan(0.0005)
+    }, 300_000)
+  },
+)

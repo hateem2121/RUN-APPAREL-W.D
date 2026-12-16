@@ -292,4 +292,71 @@ describe('ConsentBanner focus restoration', () => {
       window.history.replaceState({}, '', '/')
     }
   })
+
+  it('does not scroll when focus enters .action-bar seated below the cookie card', () => {
+    const scrollSpy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    const actionBar = document.createElement('aside')
+    actionBar.className = 'action-bar'
+    const askLink = document.createElement('a')
+    askLink.href = '/contact?garment=rxps&colour=wine'
+    askLink.textContent = 'Ask about this garment'
+    actionBar.appendChild(askLink)
+    document.body.appendChild(actionBar)
+
+    const inFlowButton = document.createElement('button')
+    inFlowButton.type = 'button'
+    inFlowButton.textContent = 'Spec control'
+    document.body.appendChild(inFlowButton)
+
+    try {
+      render(<ConsentBanner />)
+      const card = host.querySelector('.consent__card') as HTMLElement
+      vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({
+        top: 627,
+        bottom: 771,
+        left: 8,
+        right: 382,
+        width: 374,
+        height: 144,
+        x: 8,
+        y: 627,
+        toJSON: () => ({}),
+      })
+      vi.spyOn(askLink, 'getBoundingClientRect').mockReturnValue({
+        top: 787,
+        bottom: 835,
+        left: 16,
+        right: 190,
+        width: 174,
+        height: 48,
+        x: 16,
+        y: 787,
+        toJSON: () => ({}),
+      })
+      vi.spyOn(inFlowButton, 'getBoundingClientRect').mockReturnValue({
+        top: 680,
+        bottom: 724,
+        left: 16,
+        right: 160,
+        width: 144,
+        height: 44,
+        x: 16,
+        y: 680,
+        toJSON: () => ({}),
+      })
+
+      act(() => {
+        askLink.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+      })
+      expect(scrollSpy).not.toHaveBeenCalled()
+
+      act(() => {
+        inFlowButton.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+      })
+      expect(scrollSpy).toHaveBeenCalledWith({ top: 113, behavior: 'instant' })
+    } finally {
+      actionBar.remove()
+      inFlowButton.remove()
+    }
+  })
 })

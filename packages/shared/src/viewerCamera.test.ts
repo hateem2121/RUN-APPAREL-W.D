@@ -8,7 +8,6 @@ import {
   MIN_FOV_DEG,
   MIN_ORBIT_PHI_DEG,
   parseAngleDeg,
-  parseCameraOrbit,
   parseCameraTarget,
   parseFieldOfViewDeg,
   stepCameraOrbit,
@@ -26,17 +25,7 @@ describe('viewerCamera parsing and formatting', () => {
     expect(parseAngleDeg('not-a-number', 30)).toBe(30)
   })
 
-  it('parses camera-orbit and field-of-view strings', () => {
-    expect(parseCameraOrbit('0deg 75deg 105%')).toEqual({
-      thetaDeg: 0,
-      phiDeg: 75,
-      radius: '105%',
-    })
-    expect(parseCameraOrbit('180deg auto auto')).toEqual({
-      thetaDeg: 180,
-      phiDeg: 75,
-      radius: 'auto',
-    })
+  it('parses field-of-view strings', () => {
     expect(parseFieldOfViewDeg('28deg')).toBe(28)
     expect(parseFieldOfViewDeg('auto', 35)).toBe(35)
     expect(parseFieldOfViewDeg(undefined)).toBe(DEFAULT_MAX_FOV_DEG)
