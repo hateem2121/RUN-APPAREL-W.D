@@ -152,6 +152,70 @@ export async function fetchWithProgress(
   }
 }
 
+const GLB_HEADER_BYTES = 12
+const GLB_MAGIC_0 = 0x67 // 'g'
+const GLB_MAGIC_1 = 0x6c // 'l'
+const GLB_MAGIC_2 = 0x54 // 'T'
+const GLB_MAGIC_3 = 0x46 // 'F'
+const GLB_VERSION_2 = 2
+
+function readHeaderBytes(chunks: readonly Uint8Array[]): Uint8Array {
+  const header = new Uint8Array(GLB_HEADER_BYTES)
+  let offset = 0
+  for (const chunk of chunks) {
+    if (offset >= GLB_HEADER_BYTES) break
+    const take = Math.min(GLB_HEADER_BYTES - offset, chunk.byteLength)
+    header.set(chunk.subarray(0, take), offset)
+    offset += take
+  }
+  return offset < GLB_HEADER_BYTES ? header.subarray(0, offset) : header
+}
+
+/**
+ * Validate downloaded bytes before they can enter `cachedGlbRef` or `<model-viewer>`.
+ *
+ * Catches empty 200 bodies, unencoded `content-length` shortfalls, and malformed payloads
+ * whose 12-byte GLB 2.0 header (magic `glTF`, version 2, declared total byte length) does
+ * not match the received bytes. Never compares against `expectedBytes` from garment metadata,
+ * which may lag behind a re-uploaded asset.
+ */
+function validateGlbPayload(
+  url: string,
+  loaded: number,
+  fromHeader: number,
+  headerBytes: Uint8Array,
+): void {
+  if (loaded === 0) {
+    throw new ModelFetchError(`fetchWithProgress: ${url} returned an empty body`, 'empty body')
+  }
+  if (fromHeader > 0 && loaded < fromHeader) {
+    throw new ModelFetchError(
+      `fetchWithProgress: ${url} truncated (${loaded} of ${fromHeader} bytes)`,
+      'truncated body',
+    )
+  }
+  if (
+    loaded < GLB_HEADER_BYTES ||
+    headerBytes.byteLength < GLB_HEADER_BYTES ||
+    headerBytes[0] !== GLB_MAGIC_0 ||
+    headerBytes[1] !== GLB_MAGIC_1 ||
+    headerBytes[2] !== GLB_MAGIC_2 ||
+    headerBytes[3] !== GLB_MAGIC_3
+  ) {
+    throw new ModelFetchError(
+      `fetchWithProgress: ${url} returned an invalid GLB header`,
+      'invalid glb',
+    )
+  }
+  const view = new DataView(headerBytes.buffer, headerBytes.byteOffset, headerBytes.byteLength)
+  if (view.getUint32(4, true) !== GLB_VERSION_2 || view.getUint32(8, true) !== loaded) {
+    throw new ModelFetchError(
+      `fetchWithProgress: ${url} returned an invalid GLB header`,
+      'invalid glb',
+    )
+  }
+}
+
 async function readCounted(
   url: string,
   signal: AbortSignal,
@@ -190,10 +254,8 @@ async function readCounted(
    * visitor gets an unhandled parse error rather than the branded "reference
    * unavailable" screen with Email and WhatsApp on it.
    *
-   * Checking the type rather than sniffing the bytes: a GLB begins with the magic
-   * `glTF`, but a truncated or compressed body would fail that check for reasons
-   * that are not "this is a web page", and turning a slow connection into an error
-   * is worse than the bug being fixed.
+   * Checking the type early cancels HTML responses before downloading the body;
+   * `validateGlbPayload` then verifies the received bytes once the stream closes.
    */
   const contentType = response.headers.get('content-type') ?? ''
   if (contentType.includes('text/html')) {
@@ -231,6 +293,8 @@ async function readCounted(
   if (!body) {
     // No stream to read — nothing to count, but the bytes are still obtainable.
     const blob = await response.blob()
+    const headerBytes = new Uint8Array(await blob.slice(0, GLB_HEADER_BYTES).arrayBuffer())
+    validateGlbPayload(url, blob.size, fromHeader, headerBytes)
     onProgress({ loaded: blob.size, total: total || blob.size })
     return blob
   }
@@ -275,6 +339,7 @@ async function readCounted(
       }
     }
   }
+  validateGlbPayload(url, loaded, fromHeader, readHeaderBytes(chunks))
   // Flush the final byte count so Stage always enters `preparing` and records exact `model_loaded` bytes.
   if (
     throttleMs > 0 &&

@@ -152,7 +152,9 @@ export function GlossaryPage({
               return (
                 <li key={letter}>
                   {target ? (
-                    <a href={`#${target}`}>{letter}</a>
+                    <a href={`#${target}`} data-glossary-letter-link={letter}>
+                      {letter}
+                    </a>
                   ) : (
                     <span aria-hidden="true">{letter}</span>
                   )}
@@ -169,7 +171,13 @@ export function GlossaryPage({
             <h2 className="display display--section">{categoryName(category)}</h2>
             <dl className="glossary-terms">
               {termsIn(category).map((term) => (
-                <div className="glossary-term" data-glossary-term id={term.id} key={term.id}>
+                <div
+                  className="glossary-term"
+                  data-glossary-term
+                  data-glossary-letter={letterOf(term)}
+                  id={term.id}
+                  key={term.id}
+                >
                   <dt className="glossary-term__name">{term.name}</dt>
                   <dd className="glossary-term__definition">
                     <p>{term.definition}</p>

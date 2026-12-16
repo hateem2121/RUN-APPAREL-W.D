@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   __clearViewerCache,
   __viewerCacheSize,
+  __viewerNotFoundCacheSize,
   readViewerCache,
+  readViewerNotFoundCache,
   viewerCacheKey,
+  viewerNotFoundCacheKey,
   writeViewerCache,
+  writeViewerNotFoundCache,
 } from './viewerCache'
 
 const T0 = 1_000_000
@@ -94,5 +98,60 @@ describe('the map cannot grow without bound', () => {
     writeViewerCache('k0', 'updated', T0)
     expect(__viewerCacheSize()).toBe(before)
     expect(readViewerCache('k0', T0)).toBe('updated')
+  })
+})
+
+describe('bounded 30s negative-cache tier for verified 404s', () => {
+  it('keys by origin, productSlug, colourSlug, and contentVersion without collisions', () => {
+    expect(viewerNotFoundCacheKey('https://cms.wear-run.help', 'gone', 'wine', 'v1')).not.toBe(
+      viewerNotFoundCacheKey('http://localhost:3100', 'gone', 'wine', 'v1'),
+    )
+    expect(viewerNotFoundCacheKey('o', 'gone', 'wine', 'v1')).not.toBe(
+      viewerNotFoundCacheKey('o', 'gone', 'navy', 'v1'),
+    )
+    expect(viewerNotFoundCacheKey('o', 'gone', null, 'v1')).not.toBe(
+      viewerNotFoundCacheKey('o', 'gone', 'wine', 'v1'),
+    )
+    expect(viewerNotFoundCacheKey('o', 'gone', 'wine', 'v1')).not.toBe(
+      viewerNotFoundCacheKey('o', 'gone', 'wine', 'v2'),
+    )
+    expect(viewerNotFoundCacheKey('o', 'a-b', 'c', 'v1')).not.toBe(
+      viewerNotFoundCacheKey('o', 'a', 'b-c', 'v1'),
+    )
+  })
+
+  it('expires at 30s and drops the entry (negative control: 29,999ms still hits)', () => {
+    const key = viewerNotFoundCacheKey('o', 'gone', 'wine', 'v1')
+    writeViewerNotFoundCache(key, 'Not available', T0)
+    expect(readViewerNotFoundCache(key, T0 + 29_999)).toBe('Not available')
+    expect(readViewerNotFoundCache(key, T0 + 30_000)).toBeNull()
+    expect(__viewerNotFoundCacheSize()).toBe(0)
+  })
+
+  it('caps negative entries at 200 with expired-first eviction and never evicts live 200 garment entries', () => {
+    // Seed live 200 garment entries in the positive tier.
+    for (let i = 0; i < 50; i += 1) writeViewerCache(`live-${i}`, { ok: i }, T0)
+    expect(__viewerCacheSize()).toBe(50)
+
+    // Seed 100 negative entries at T0, then 100 more after those expire (T0 + 31_000),
+    // then trigger eviction with 150 more unknown slugs.
+    for (let i = 0; i < 100; i += 1) writeViewerNotFoundCache(`old-404-${i}`, 'gone', T0)
+    for (let i = 0; i < 100; i += 1) {
+      writeViewerNotFoundCache(`fresh-404-${i}`, 'gone', T0 + 31_000)
+    }
+    writeViewerNotFoundCache('trigger-404', 'gone', T0 + 31_000)
+    expect(readViewerNotFoundCache('old-404-0', T0 + 31_000)).toBeNull()
+    expect(readViewerNotFoundCache('fresh-404-0', T0 + 31_000)).toBe('gone')
+    expect(readViewerNotFoundCache('trigger-404', T0 + 31_000)).toBe('gone')
+
+    // Flood with 250 more distinct unknown slugs.
+    for (let i = 0; i < 250; i += 1) {
+      writeViewerNotFoundCache(`flood-${i}`, 'gone', T0 + 31_000)
+    }
+    expect(__viewerNotFoundCacheSize()).toBeLessThanOrEqual(200)
+    expect(__viewerCacheSize(), 'live 200 garment entries must survive unknown-slug floods').toBe(
+      50,
+    )
+    expect(readViewerCache('live-0', T0 + 31_000)).toEqual({ ok: 0 })
   })
 })

@@ -170,57 +170,73 @@ export function FactoryPage({
           <div className="factory-walk">
             <span className="factory-walk__rail" aria-hidden="true" />
             <ol className="factory-stages">
-              {page.walkthrough.stages.map((stage, index) => (
-                <li className="factory-stage" key={stage.title}>
-                  <div className="factory-stage__words">
-                    <p className="section-number">0{index + 1}</p>
-                    <h3 className="factory-stage__title">{stage.title}</h3>
-                    <p>{stage.body}</p>
-                    <p className="factory-stage__badge">{stage.badge}</p>
-                  </div>
-                  <div className="factory-stage__media">
-                    {stage.photos.length > 1 ? (
-                      <p className="factory-stage__swipe-cue" aria-hidden="true">
-                        {ru
-                          ? `${stage.photos.length} фото · листайте →`
-                          : `${stage.photos.length} photos · swipe →`}
-                      </p>
-                    ) : null}
-                    <div
-                      className="factory-stage__photos"
-                      data-multi={stage.photos.length > 1 ? '' : undefined}
-                    >
-                      {stage.photos.length > 0 ? (
-                        stage.photos.map((slug) => {
-                          const photo = localPhoto(slug)
-                          // The embroidery film plays in stage 4 in place of its photo (2026-12-09).
-                          if (slug === STAGE_FILM_SLOT)
-                            return (
-                              <StageFilm
-                                key={slug}
-                                name={STAGE_FILM}
-                                photo={photo}
-                                sizes={HALF_COLUMN_SIZES}
-                              />
-                            )
-                          return (
-                            <FactoryFigure
-                              key={slug}
-                              photo={photo}
-                              {...factoryPhotoImage(photo)}
-                              sizes={HALF_COLUMN_SIZES}
-                            />
-                          )
-                        })
+              {page.walkthrough.stages.map((stage, index) => {
+                const isMulti = stage.photos.length > 1
+                const photoItems =
+                  stage.photos.length > 0 ? (
+                    stage.photos.map((slug) => {
+                      const photo = localPhoto(slug)
+                      // The embroidery film plays in stage 4 in place of its photo (2026-12-09).
+                      if (slug === STAGE_FILM_SLOT)
+                        return (
+                          <StageFilm
+                            key={slug}
+                            name={STAGE_FILM}
+                            photo={photo}
+                            sizes={HALF_COLUMN_SIZES}
+                          />
+                        )
+                      return (
+                        <FactoryFigure
+                          key={slug}
+                          photo={photo}
+                          {...factoryPhotoImage(photo)}
+                          sizes={HALF_COLUMN_SIZES}
+                        />
+                      )
+                    })
+                  ) : (
+                    // A stage with no photo: a drawn panel, the blueprint grid with corner marks
+                    // (stage 3's from 2026-10-09 until the owner's cutting photo, 2026-12-09).
+                    <span className="factory-panel" aria-hidden="true" />
+                  )
+
+                return (
+                  <li className="factory-stage" key={stage.title}>
+                    <div className="factory-stage__words">
+                      <p className="section-number">0{index + 1}</p>
+                      <h3 className="factory-stage__title">{stage.title}</h3>
+                      <p>{stage.body}</p>
+                      <p className="factory-stage__badge">{stage.badge}</p>
+                    </div>
+                    <div className="factory-stage__media">
+                      {isMulti ? (
+                        <p className="factory-stage__swipe-cue" aria-hidden="true">
+                          {ru
+                            ? `${stage.photos.length} фото · листайте →`
+                            : `${stage.photos.length} photos · swipe →`}
+                        </p>
+                      ) : null}
+                      {isMulti ? (
+                        /* A scroll strip on narrow viewports (about-factory.css) must take keyboard
+                           focus and carry a group name (WCAG 2.1.1 / axe scrollable-region-focusable). */
+                        <div
+                          className="factory-stage__photos"
+                          data-multi=""
+                          role="group"
+                          aria-label={ru ? `Фото: ${stage.title}` : `${stage.title} photos`}
+                          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must take focus so a keyboard can scroll it (WCAG 2.1.1)
+                          tabIndex={0}
+                        >
+                          {photoItems}
+                        </div>
                       ) : (
-                        // A stage with no photo: a drawn panel, the blueprint grid with corner marks
-                        // (stage 3's from 2026-10-09 until the owner's cutting photo, 2026-12-09).
-                        <span className="factory-panel" aria-hidden="true" />
+                        <div className="factory-stage__photos">{photoItems}</div>
                       )}
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                )
+              })}
             </ol>
           </div>
           <p className="site-lede factory-stages__close">

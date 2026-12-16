@@ -121,12 +121,23 @@ const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 /** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
 const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
+  // 15 Dec 2026: merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
+  // SR hint, #769) with mobile touch-accurate 3D zoom copy and interactive Works slab map pin &
+  // certification popovers (#780, 2026-12-14T22:14:39+05:00 / RU 2026-12-14T23:05:18+05:00), home
+  // meta description aligned with STANDARD_MINIMUM (#741), WCAG 2.2 SC 3.1.2 language tagging
+  // (#773), and contextual WhatsApp CTAs in HomeHero and FactsBento (`CONTEXTUAL_WHATSAPP`).
   '/': page(CONTEXTUAL_WHATSAPP, '5d2622f65ad4', '2026-12-14T23:05:18+05:00', '5664ea350ffc'),
+  // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
+  // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
+  // (`EXTERNAL_CONTACT_HERO`, `place="hero"`, #769, 2026-12-14T18:07:04+05:00), in-page inquiry
+  // CTAs (`INQUIRY_CTAS` / `INQUIRY_CTAS_MERGED`, #732), WCAG 2.2 SC 3.1.2 language tagging
+  // (`LANG_TAGGING`, #773), and contextual WhatsApp CTAs (`CONTEXTUAL_WHATSAPP`). Non-copy
+  // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
     CONTEXTUAL_WHATSAPP,
-    '2f3bcd2a05b3',
+    'b319c089b721',
     HUB_JSONLD_AND_VIDEO_STILLS,
-    '67eafedaff58',
+    '4bd0d014940a',
   ),
   '/custom-teamwear-manufacturer': page(
     CONTEXTUAL_WHATSAPP,
@@ -211,9 +222,38 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     RU_BUYER_PAGE_LINKING,
     '3261d6a2bd21',
   ),
-  '/glossary': page(CONTEXTUAL_WHATSAPP, '57a9e4dfe9e6', RU_BUYER_PAGE_LINKING, '94a32e760298'),
+  // 16 Dec 2026: merged `data-glossary-letter` and `data-glossary-letter-link` attributes in
+  // GlossaryPage.tsx (2026-12-15T06:04:00-08:00) with contextual WhatsApp closing CTA
+  // (`CONTEXTUAL_WHATSAPP`). Measured Asia/Karachi time from `date`.
+  '/glossary': page(
+    '2026-12-16T10:20:56+05:00',
+    '3d32a371b5f0',
+    RU_BUYER_PAGE_LINKING,
+    '94a32e760298',
+  ),
+  // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
+  // 2026-12-15T08:40:27+05:00), tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
+  // 2026-12-15T11:29:43+05:00, #797), and contextual WhatsApp closing CTA (`CONTEXTUAL_WHATSAPP`).
   '/journal': page(CONTEXTUAL_WHATSAPP, '2cfd157abe2d', RU_LAUNCH, 'fda027631a9d'),
   '/case-studies': page(CONTEXTUAL_WHATSAPP, 'a913a171b7dd', RU_AUDIT_POLISH, '16b43bb03058'),
+  // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
+  // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
+  // (2026-12-14T21:15:00-08:00), `pageDescriptions.ts` aligned with STANDARD_MINIMUM (#741,
+  // 2026-12-14T08:40:50+05:00; prior merges 2026-12-14T18:05:31+05:00, 2026-12-14T19:53:31+05:00),
+  // shared FieldError live-region slots in ContactPage (#770, WCAG 2.2 SC 4.1.3 / ARIA19,
+  // 2026-12-14T18:06:04+05:00; prior 2026-12-14T08:42:50+05:00), and allowlisted `#inquiry-family-*`
+  // category context on /contact (#732, `INQUIRY_CTAS_MERGED`, 2026-12-13T01:12:17+05:00);
+  // measured Asia/Karachi time from `date`. Before: new-tab WhatsApp links (#729),
+  // `data-contact-place` (#683), mobile inquiry top bar (#721), derived input attributes (#684),
+  // WhatsApp link beside Send, MINIMUM_SITEWIDE, SUBJECT_LINKS, PARSER_FINGERPRINT,
+  // "What happens next", required phone, wide AVIF hero, and one phone number.
+  // Russian /contact updated on 14 Dec 2026 (merged BreadcrumbList with localized garment banner
+  // colour framing and FilePicker "Файлы" label); before: #741 (commit 8c96fe9a,
+  // pageDescriptions.ru.ts), #732 (commit b0e683ab, 2026-12-14T13:04:23+00:00), and RU_SEO_TITLES
+  // (2026-12-12T17:55:30+00:00).
+  // 15 Dec 2026: merged quiet Turnstile verification status copy (`VERIFYING_STATUS` /
+  // `VERIFYING_STATUS_RU`) in `inquiryForm.ts` and `inquiryForm.ru.ts` with main's ContactPage,
+  // FilePicker updates, and contextual WhatsApp CTAs (`CONTEXTUAL_WHATSAPP`).
   '/contact': page(
     CONTEXTUAL_WHATSAPP,
     '8f9f9c4ccee9',

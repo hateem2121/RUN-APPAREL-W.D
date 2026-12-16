@@ -455,3 +455,112 @@ describe('HdImageDialog keyboard shortcuts and modifier guards (WCAG 2.1.4 & 1.4
     expect(onSelectColourway).not.toHaveBeenCalled()
   })
 })
+
+describe('HdImageDialog render error recovery and retry', () => {
+  it('clears LOADING HD IMAGE, unmounts the broken image, disables zoom/pan, and retries while preserving dialog focus', async () => {
+    await mountDialog()
+
+    const initialImg = document.querySelector<HTMLImageElement>('.hd-image__render')
+    expect(initialImg).not.toBeNull()
+    expect(document.querySelector('.hd-image__status')?.textContent).toBe('LOADING HD IMAGE')
+
+    // Dispatch error on the render image.
+    act(() => {
+      initialImg?.dispatchEvent(new Event('error'))
+    })
+
+    expect(document.querySelector('.hd-image__status')?.textContent).toBe('')
+    expect(document.querySelector('.hd-image__render')).toBeNull()
+    const recovery = document.querySelector('.stage__picture-recovery')
+    expect(recovery?.textContent).toContain('The picture could not load.')
+    const retryBtn = recovery?.querySelector<HTMLButtonElement>('.stage__retry')
+    expect(retryBtn?.textContent).toBe('TRY PICTURE AGAIN')
+
+    // All zoom and pan controls become aria-disabled="true" (never HTML disabled).
+    for (const label of [
+      'Zoom in',
+      'Zoom out',
+      'Reset zoom',
+      'Pan left',
+      'Pan right',
+      'Pan up',
+      'Pan down',
+    ]) {
+      expect(isAriaDisabled(label), `${label} should be aria-disabled on error`).toBe(true)
+    }
+
+    // Focus retry button and click it: remounts a fresh <img> and keeps focus inside the dialog.
+    act(() => {
+      retryBtn?.focus()
+      retryBtn?.click()
+    })
+
+    const remountedImg = document.querySelector<HTMLImageElement>('.hd-image__render')
+    expect(remountedImg).not.toBeNull()
+    expect(remountedImg).not.toBe(initialImg)
+    expect(document.querySelector('.stage__picture-recovery')).toBeNull()
+    expect(document.querySelector('.hd-image__status')?.textContent).toBe('LOADING HD IMAGE')
+
+    const dialog = document.querySelector('.hd-image')
+    expect(document.activeElement).not.toBe(document.body)
+    expect(dialog?.contains(document.activeElement)).toBe(true)
+
+    // After load succeeds on the retry, image marks loaded and Zoom in re-enables.
+    act(() => {
+      remountedImg?.dispatchEvent(new Event('load'))
+    })
+    expect(remountedImg?.getAttribute('data-loaded')).toBe('true')
+    expect(document.querySelector('.hd-image__status')?.textContent).toBe('')
+    expect(isAriaDisabled('Zoom in')).toBe(false)
+  })
+
+  it('resets failed state when switching to another colourway and localizes recovery copy in Russian', async () => {
+    registerRussian(RU_PACK)
+    window.history.replaceState({}, '', '/ru/products/rxps/wine')
+
+    const wine = colourway('wine')
+    const lime = colourway('lime')
+    const returnFocusTo = createRef<HTMLButtonElement>()
+    await act(async () => {
+      root.render(
+        <HdImageDialog
+          open
+          onOpenChange={vi.fn()}
+          productName="Velocity Performance Tee"
+          colourways={[wine, lime]}
+          selected={wine}
+          onSelectColourway={vi.fn()}
+          returnFocusTo={returnFocusTo}
+        />,
+      )
+    })
+
+    const img = document.querySelector<HTMLImageElement>('.hd-image__render')
+    act(() => {
+      img?.dispatchEvent(new Event('error'))
+    })
+    expect(document.querySelector('.stage__picture-recovery')?.textContent).toContain(
+      'Изображение не\u00a0загрузилось.',
+    )
+    expect(document.querySelector('.stage__retry')?.textContent).toBe('ПОВТОРИТЬ ЗАГРУЗКУ')
+
+    // Switching colourway resets failed state and mounts the new render.
+    await act(async () => {
+      root.render(
+        <HdImageDialog
+          open
+          onOpenChange={vi.fn()}
+          productName="Velocity Performance Tee"
+          colourways={[wine, lime]}
+          selected={lime}
+          onSelectColourway={vi.fn()}
+          returnFocusTo={returnFocusTo}
+        />,
+      )
+    })
+    expect(document.querySelector('.stage__picture-recovery')).toBeNull()
+    expect(document.querySelector<HTMLImageElement>('.hd-image__render')?.src).toBe(
+      lime.render?.url,
+    )
+  })
+})

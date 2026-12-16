@@ -18,11 +18,11 @@
  */
 import type { Document, Material, Texture } from '@gltf-transform/core'
 import { createTransform } from '@gltf-transform/functions'
-import sharp from 'sharp'
 import { findArtworkTexturesByGeometry } from './artwork-geometry'
 import { srgbToLinear } from './colour-name'
 import { runWithTexturePool } from './concurrency-pool'
 import { isArtworkMaterialByName, isArtworkTexture } from './texture-artwork'
+import type { ChannelStats } from './texture-probe-cache'
 import { TextureProbeCache } from './textures'
 
 /**
@@ -62,41 +62,12 @@ export interface FoldResult {
   measured: number
 }
 
-interface ChannelStats {
-  mean: number
-  min: number
-  max: number
-  stdev: number
-}
-
-async function channelStats(image: Uint8Array): Promise<ChannelStats[] | null> {
-  try {
-    const { data, info } = await sharp(image)
-      .resize({ width: 256, height: 256, fit: 'inside' })
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-    const n = info.width * info.height
-    const out: ChannelStats[] = []
-    for (let c = 0; c < 4; c++) {
-      let sum = 0
-      let min = 255
-      let max = 0
-      for (let i = c; i < data.length; i += 4) {
-        const v = data[i] ?? 0
-        sum += v
-        if (v < min) min = v
-        if (v > max) max = v
-      }
-      const mean = sum / n
-      let sq = 0
-      for (let i = c; i < data.length; i += 4) sq += ((data[i] ?? 0) - mean) ** 2
-      out.push({ mean, min, max, stdev: Math.sqrt(sq / n) })
-    }
-    return out
-  } catch {
-    return null
-  }
+async function channelStats(
+  image: Uint8Array,
+  probeCache: TextureProbeCache,
+): Promise<[ChannelStats, ChannelStats, ChannelStats, ChannelStats] | null> {
+  const summary = await probeCache.resizedRgba256(image)
+  return summary ? summary.channels : null
 }
 
 const isConstant = (s: ChannelStats): boolean =>
@@ -182,9 +153,9 @@ export function foldConstantTextures(
       FoldAnalysis
     >(candidates, options.concurrency, async ({ texture, image }) => {
       if (await isArtworkTexture(texture, probeCache)) return { kind: 'skip' }
-      const stats = await channelStats(image)
+      const stats = await channelStats(image, probeCache)
       if (!stats) return { kind: 'skip' }
-      const [r, g, b, a] = stats as [ChannelStats, ChannelStats, ChannelStats, ChannelStats]
+      const [r, g, b, a] = stats
       const rgbConstant = isConstant(r) && isConstant(g) && isConstant(b)
       if (!rgbConstant) return { kind: 'nonConstant' }
       const { width = 0, height = 0 } = await probeCache
