@@ -31,10 +31,13 @@ import { ProductPoster } from './ProductPoster'
  */
 export function CaseStudyIndex({
   studies,
+  cards = [],
   locale = 'en',
   whatsappNumber = DEFAULT_SITE_SETTINGS.whatsappNumber,
 }: {
   studies: readonly CaseStudyView[]
+  /** The catalogue's cards, for each study's first studio render (visual audit, 17 Dec 2026). */
+  cards?: readonly ProductCard[]
   /** Russian section (2026-11-15): a Russian hub; the case studies are English, labelled so. */
   locale?: Locale
   whatsappNumber?: string
@@ -101,12 +104,16 @@ export function CaseStudyIndex({
         <>
           <section className="site-section" data-site-reveal>
             <div className="site-container">
-              <ul className="journal-grid">
+              {/* Two to a row, the first one across the row only when the count is odd, so no
+                  card sits alone beside an empty half (visual audit, 17 Dec 2026: two studies
+                  drew one wide card and one in a third of the next row). */}
+              <ul className="journal-grid journal-grid--pairs">
                 {studies.map((study, index) => (
                   <CaseStudyCard
                     key={study.slug}
                     study={study}
-                    lead={index === 0}
+                    render={caseStudyRenders(study.garments, cards)[0] ?? null}
+                    lead={index === 0 && studies.length % 2 === 1}
                     locale={locale}
                   />
                 ))}
@@ -149,17 +156,31 @@ export function CaseStudyIndex({
 /** One case study on the hub: one link, on its title, as the Journal's cards. */
 function CaseStudyCard({
   study,
+  render,
   lead,
   locale = 'en',
 }: {
   study: CaseStudyView
+  /** Its first related garment's studio render, labelled as one (owner, 2026-12-10). */
+  render: CaseStudyRender | null
   lead: boolean
   locale?: Locale
 }) {
   const picture = study.images[0] ?? study.share
   return (
     <li className={`panel journal-card${lead ? ' journal-card--lead' : ''}`}>
-      {picture ? (
+      {/* The study's own garment, as its page shows it: a studio render, said to be one in the
+          approved words, never the site-wide share card both studies drew until 17 Dec 2026. */}
+      {render ? (
+        <figure className="journal-card__render">
+          <span className="journal-card__frame">
+            <ProductPoster {...cardImage(render.url)} alt={render.alt} />
+          </span>
+          <figcaption className="journal-card__note" {...englishLangAttr(locale)}>
+            {CASE_RENDERS_NOTE}
+          </figcaption>
+        </figure>
+      ) : picture ? (
         <ArticleImage
           image={picture}
           className="journal-card__img"

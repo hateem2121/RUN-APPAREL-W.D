@@ -2002,6 +2002,46 @@
   border-bottom: 1px solid var(--line);
 }
 
+/*
+ * A case study's card shows its own garment's studio render (17 Dec 2026), whole, on the paper it was
+ * drawn on: a render cropped to the photos' 3:2 would cut the garment's print, which is the product.
+ * Its note under it, in the words the study's page uses (`CASE_RENDERS_NOTE`).
+ */
+.journal-card__render {
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.journal-card__frame {
+  display: block;
+  aspect-ratio: 3 / 2;
+  background: var(--bg);
+}
+
+.journal-card__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.journal-card__note {
+  padding: 8px 20px 12px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* The case studies two to a row from 560px, the odd first one across it (`CaseStudyIndex`). */
+@media (width >= 560px) {
+  .journal-grid--pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .journal-grid--pairs > .journal-card--lead {
+    grid-column: 1 / -1;
+  }
+}
+
 .journal-card__words {
   display: flex;
   flex-direction: column;
@@ -2056,6 +2096,11 @@
 
   .journal-card--lead .journal-card__img {
     height: 100%;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .journal-card--lead .journal-card__render {
     border-bottom: 0;
     border-right: 1px solid var(--line);
   }

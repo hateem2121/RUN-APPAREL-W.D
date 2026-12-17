@@ -853,12 +853,16 @@ test.describe("Elsewhere's two columns stay inside their own column", () => {
   })
 })
 
-test.describe('LA-13 — the footer slab is one screen tall from 768px up', () => {
-  // 850, 899 and 1279 since 2026-12-08: live, the slab was 917, 902 and 912px there.
-  test('slab height equals the viewport height at 768-1920', async ({ page }) => {
+test.describe('LA-13 — the footer slab is one screen tall from 768px up, on its side', () => {
+  /*
+   * An upright screen (768-899 x 900 here) is left out since 17 Dec 2026: there the slab is as tall
+   * as its content, and the next test holds its band to D7's floor (owner, amending D7).
+   */
+  // 1279 since 2026-12-08: live, the slab was 912px there.
+  test('slab height equals the viewport height at 1024-1920', async ({ page }) => {
     await page.goto('/contact')
     await withLiveFacts(page)
-    for (const width of [768, 850, 899, 1024, 1279, 1440, 1920]) {
+    for (const width of [1024, 1279, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       await page.evaluate(() => document.fonts.ready)
       const height = await page.locator(SLAB).evaluate((el) => el.getBoundingClientRect().height)
@@ -866,6 +870,40 @@ test.describe('LA-13 — the footer slab is one screen tall from 768px up', () =
         height,
         `.site-footer__slab is ${height}px at ${width}px, expected ~900px (100svh)`,
       ).toBeCloseTo(900, 0)
+    }
+  })
+
+  /*
+   * ⚠️ AN UPRIGHT TABLET'S FOOTER IS AS TALL AS WHAT IT HOLDS (visual audit, 17 Dec 2026; owner's
+   * choice that day, amending D7 for that screen only). As one full 1,024px screen it held the facts
+   * at its foot and left 208px of empty band live between "Reply within 24 hours" and the links. The
+   * band keeps D7's 48px floor; it is the gap between the reply line and the first link that is read.
+   */
+  test("an upright tablet's band is D7's 48px floor, not the rest of a screen", async ({
+    page,
+  }) => {
+    await page.goto('/contact')
+    await withLiveFacts(page)
+    for (const [width, height] of [
+      [768, 1024],
+      [820, 1180],
+      [834, 1194],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      )
+      const m = await page.evaluate(() => {
+        const reply = document.querySelector('.footer-dim')?.getBoundingClientRect()
+        const facts = document.querySelector('.footer-facts')?.getBoundingClientRect()
+        const band = document.querySelector('.footer-grow')?.getBoundingClientRect()
+        return reply && facts && band ? { gap: facts.top - reply.bottom, band: band.height } : null
+      })
+      expect(m, 'no reply line, facts or band in the footer').not.toBeNull()
+      if (!m) return
+      expect(m.band, `the band at ${width}x${height}`).toBeCloseTo(48, 0)
+      expect(m.gap, `reply line to the links at ${width}x${height}`).toBeLessThanOrEqual(64)
     }
   })
 

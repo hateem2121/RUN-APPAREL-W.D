@@ -2722,6 +2722,45 @@ test.describe('text follows the browser text-size setting', () => {
       })
     }
   }
+
+  /*
+   * ⚠️ TWICE THE TEXT ON A COMPUTER, WITH A LIVE COLOUR NAME (visual audit, 17 Dec 2026, WCAG 1.4.4).
+   * Beside the garment each name sits under its dot in a 117px cell, measured for 12px type; at a
+   * 32px root "LEMON SQUASH", Butter's name on the live Teamwear garments (packages/shared's
+   * colourNames.ts), ran 33px past a 1280px screen in Chrome. The fixture's own "Butter" is short,
+   * so the live name is planted in the third cell, the one at the column's right edge. The name's
+   * groups still never break inside themselves (nameBreaks, VA-32, the 2026-09-04 defect).
+   */
+  for (const root of [16, 24, 32]) {
+    test(`a live colour name stays on the screen at a ${root}px root, 1280x800`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto('/n001/wine')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await page.addStyleTag({ content: `html { font-size: ${root}px }` })
+      const planted = await page.evaluate(() => {
+        const part = document.querySelector('#colourway-tab-butter .colourway-tab__part')
+        if (!part) return false
+        part.textContent = 'Lemon Squash'
+        return true
+      })
+      expect(planted, 'no third colour to plant the live name in').toBe(true)
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      )
+      const reached = await page.evaluate(() =>
+        Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+      )
+      test.skip(reached !== root, `the ${root}px root never reached the layout (see above)`)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow, `the page is ${overflow}px wider than the screen`).toBeLessThanOrEqual(0)
+      const breaks = await page.evaluate(nameBreaks)
+      expect(breaks.split, 'a colour name broke inside a word group').toEqual([])
+    })
+  }
 })
 
 /**

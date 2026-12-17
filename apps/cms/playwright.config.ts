@@ -157,10 +157,12 @@ export default defineConfig({
     // 44px touch targets, keyboard navigation, and no-JS hide across Chromium, Firefox, and WebKit.
     // `photoStageNarrow` joined 2026-12-17: a phone's Safari shows each whole-photo stage once (visual
     // audit: the blurred copy was laid out as a second photo below 900px).
+    // `contactLabels` the same day (visual audit): VoiceOver read each form label twice, and VoiceOver
+    // reads Safari's tree, so the fields' names are proven in WebKit too.
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow|contactLabels)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],

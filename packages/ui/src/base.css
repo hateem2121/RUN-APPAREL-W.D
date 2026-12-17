@@ -975,6 +975,10 @@ html.lenis body {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
+  /* The link's two words stay together (owner, 17 Dec 2026): at 390px «Кто учитывает» broke after
+     «Кто», one word a line apart from the other. Both links are under 15 characters, so a whole one
+     always fits a line; consent.spec.ts holds the card to three lines on a phone. */
+  white-space: nowrap;
 }
 .consent__actions {
   flex: 1 1 220px;

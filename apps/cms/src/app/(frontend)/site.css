@@ -916,7 +916,10 @@ html {
  * is keyed to the measured wrap width rather than to a token.
  */
 @media (max-width: 430px) {
-  .site-actions > * {
+  /* The home page's closing row too (visual audit, 17 Dec 2026): its three buttons stood 215, 139
+     and 353px wide on a phone, under a first screen whose buttons all run the full width. */
+  .site-actions > *,
+  .works-ask__actions > * {
     flex: 1 1 100%;
   }
 
@@ -1687,8 +1690,10 @@ a.contact-block__value:active {
   vector-effect: non-scaling-stroke;
 }
 
-/* The computer's names from a map 520px wide, the phone's below it (lib/shipMap.ts sizes each). */
-.ship-map__labels--narrow {
+/* The computer's names from a map 520px wide, the phone's below it, and a 320px screen's on a map
+   under 290px (lib/shipMap.ts sizes each and says why the third). */
+.ship-map__labels--narrow,
+.ship-map__labels--small {
   display: none;
 }
 
@@ -1704,6 +1709,23 @@ a.contact-block__value:active {
 
   .ship-map__labels--narrow {
     display: inline;
+  }
+}
+
+/* A 320-375px screen's map (232-289px): the phone's names, kept clear of the pin at its true size,
+   and the works' name without its arrow: with it, "SIALKOT →" ran to the card's edge on a 320px
+   screen and "UAE" sat under the pin (visual audit, 17 Dec 2026). The pin is still the link. */
+@container (width < 290px) {
+  .ship-map__labels--narrow {
+    display: none;
+  }
+
+  .ship-map__labels--small {
+    display: inline;
+  }
+
+  .ship-map__arrow {
+    display: none;
   }
 }
 
@@ -2059,6 +2081,22 @@ a.contact-block__value:active {
  */
 * + .see-also {
   margin-block-start: 40px;
+}
+
+/*
+ * The closing ("Tell us what you're making.") after a page's last links: a case study's garments, a
+ * journal post's "Read more". Both sit in that closing's section, and the links' list ended 0-11px
+ * above the heading (visual audit, 17 Dec 2026) where the rest of those pages part their sections by
+ * a section's own padding, 64-72px. That padding again here, twinned on the 2px scale below.
+ */
+.see-also + .section-head {
+  margin-block-start: clamp(64px, 5vw, 72px);
+}
+
+@supports (width: round(1px, 2px)) {
+  .see-also + .section-head {
+    margin-block-start: round(clamp(64px, 5vw, 72px), 2px);
+  }
 }
 
 /*

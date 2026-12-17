@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ROUTES } from './globe'
-import { SHIP_MAP_LABEL_SETS, shipMapDrawing } from './shipMap'
+import { SHIP_MAP_LABEL_SETS, SHIP_MAP_NO_ARROW, shipMapDrawing } from './shipMap'
 import { WORLD_MAP } from './worldMap'
 
 /*
@@ -65,6 +65,42 @@ describe('shipMapDrawing', () => {
         expect(a.x + a.w).toBeLessThanOrEqual(WORLD_MAP.width)
         for (const b of labels.slice(i + 1))
           expect(overlaps(a, b), `${a.text}/${b.text}`).toBe(false)
+      }
+    }
+  })
+
+  /*
+   * ⚠️ AS THE PAGE DRAWS IT, AT EVERY WIDTH EACH SET IS SHOWN (visual audit, 17 Dec 2026). The test
+   * above asks the drawing about itself, and passed while a 320px phone showed "UAE" under the
+   * Sialkot pin: the pin's dot and ring were reserved nowhere, the name's box left out its " →", and
+   * the phone's names were placed for a 300px map while the pin and its name keep their CSS size on
+   * the 232px map a 320px screen draws. Here the pin is measured in CSS pixels, as site.css sizes it
+   * (`.ship-map__dot`: 8px and a 1px outline 3px out; `.ship-map__name`: 12px mono at the wide caps
+   * tracking, 34px into the 44px pin, its arrow hidden on the smallest map), and every name in the set
+   * shown at that width is scaled to the same pixels. The map widths are those of a 320, 360, 375,
+   * 390 and 430px screen, each set's narrowest, and a computer's half-slab.
+   */
+  it('no country name touches the pin or its name, and the name ends inside the map, at every width', () => {
+    const ringPx = 8 // the dot's half-width, 4px, and its outline, 3 + 1px
+    const namePx = (text: string) => text.length * 12 * 0.74
+    for (const width of [232, 272, 287, 290, 302, 338, 519, 520, 608]) {
+      const set = SHIP_MAP_LABEL_SETS.find((s) => width >= s.min)
+      expect(set, `no label set for a ${width}px map`).toBeDefined()
+      if (!set) continue
+      const px = width / WORLD_MAP.width
+      const pin = { x: drawing.works.x * px, y: drawing.works.y * px }
+      const label = set.name === SHIP_MAP_NO_ARROW ? 'Sialkot' : 'Sialkot →'
+      const name = { x: pin.x + 12, y: pin.y - 6, w: namePx(label), h: 12 }
+      const ring = { x: pin.x - ringPx, y: pin.y - ringPx, w: ringPx * 2, h: ringPx * 2 }
+      expect(name.x, `${width}px: the name starts off the map`).toBeGreaterThanOrEqual(0)
+      // The slab's padding past the map's edge is 24px: the name keeps at least 8 of it clear.
+      expect(name.x + name.w, `${width}px: the name runs to the card's edge`).toBeLessThanOrEqual(
+        width + 16,
+      )
+      for (const placed of drawing.labels[set.name]) {
+        const box = { x: placed.x * px, y: placed.y * px, w: placed.w * px, h: placed.h * px }
+        expect(overlaps(box, ring), `${width}px: ${placed.text} on the pin`).toBe(false)
+        expect(overlaps(box, name), `${width}px: ${placed.text} on Sialkot`).toBe(false)
       }
     }
   })

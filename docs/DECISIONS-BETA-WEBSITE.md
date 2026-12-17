@@ -199,6 +199,12 @@ link is a 44px row, so the band lost 44px at every width: 170, 164 and 82px at 7
 band removed or squeezed to its 24px minimum, and fails again if one more link joins the tallest
 group.
 
+**Amended 2026-12-17 (owner, visual audit of that day): not on an upright tablet.** As one full
+1,024px screen the footer left a band of 208px live between "Reply within 24 hours" and the links.
+From 768px wide in portrait the footer is now as tall as its content and the band is the 48px floor;
+a computer, on its side, keeps the full-screen footer and the band as above
+(`packages/ui/src/footer.css`; `e2e/footer.spec.ts` holds both).
+
 ### D8 · The marketing site gets the viewer's entrance animations — `FA-H-11`
 
 **Decision: add matching fade-ins, using the existing motion tokens.**
