@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CV_HELP,
+  OLD_WORD_FILE,
   careersFieldError,
   careersNotice,
   PHONE_HELP,
@@ -10,6 +11,7 @@ import {
   SEND_ANOTHER_APPLICATION,
   SEND_APPLICATION,
 } from './careersForm'
+import { CV_HELP_RU, careersMessageRu, OLD_WORD_FILE_RU, pickedCvProblemRu } from './careersForm.ru'
 
 /**
  * The careers form's words (owner-approved 2026-10-07, drafts/careers-form-words.md and
@@ -96,7 +98,7 @@ describe('the CV, checked before it is sent', () => {
       'Your CV is 11.0 MB. Up to 10 MB can be attached — please send a smaller file.',
     )
     expect(await pickedCvProblem([new File([new Uint8Array([0x4d, 0x5a])], 'cv.pdf')])).toBe(
-      '“cv.pdf” is not a kind we accept, or its contents do not match its name. We accept PDF, Word (.docx), JPG or PNG.',
+      '“cv.pdf” is not a kind we accept, or its contents do not match its name. We accept PDF, Word (.docx), JPG or PNG. Older Word file (.doc)? Save it as PDF first.',
     )
     expect(await pickedCvProblem([new File([], 'cv.pdf')])).toBe(
       '“cv.pdf” is empty — please choose it again.',
@@ -121,7 +123,7 @@ describe('what the page says after "Send application"', () => {
     // After sending, only a CODE comes back (no file name, no size), so the approved lines'
     // placeholders are filled with "Your CV" and the sentence that needs the size is left out.
     expect(careersNotice({ error: 'files', reason: 'type' })?.text).toBe(
-      `${NOT_SENT} Your CV is not a kind we accept, or its contents do not match its name. We accept PDF, Word (.docx), JPG or PNG.`,
+      `${NOT_SENT} Your CV is not a kind we accept, or its contents do not match its name. We accept PDF, Word (.docx), JPG or PNG. Older Word file (.doc)? Save it as PDF first.`,
     )
     expect(careersNotice({ error: 'files', reason: 'too-big' })?.text).toBe(
       `${NOT_SENT} Up to 10 MB can be attached — please send a smaller file.`,
@@ -139,5 +141,47 @@ describe('what the page says after "Send application"', () => {
     expect(careersNotice({ error: '<script>' })?.text).toContain(NOT_SENT)
     expect(careersNotice({ error: '<script>' })?.text).not.toContain('<script>')
     expect(careersNotice({})).toBeNull()
+  })
+})
+
+/*
+ * An old Word file (.doc) stays refused (owner, 17 Dec 2026: .doc files can carry macros), so the
+ * applicant is told the way through: save it as PDF. Hateem chose the words that day ("Short
+ * question"). What would have to break: the line leaves the help text or the refusal, or the
+ * Russian page loses it (its server notice is looked up by the EXACT English, so changing the
+ * English without the key shows English on /ru/careers).
+ */
+describe('an older Word file (.doc) is told to become a PDF', () => {
+  // A real .doc starts with the Office "compound file" signature, D0 CF 11 E0 A1 B1 1A E1.
+  const doc = new File(
+    [new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0])],
+    'cv.doc',
+    { type: 'application/msword' },
+  )
+
+  it('in the approved words, English and Russian', () => {
+    expect(OLD_WORD_FILE).toBe('Older Word file (.doc)? Save it as PDF first.')
+    expect(OLD_WORD_FILE_RU).toBe('Старый файл Word (.doc)? Сначала сохраните его в PDF.')
+    // The help line itself is unchanged; the .doc line is drawn under it (CvPicker.tsx).
+    expect(CV_HELP_RU).toBe(
+      'Нужно для офисных должностей. PDF, Word (.docx), JPG или PNG, до 10 МБ.',
+    )
+  })
+
+  it('a picked .doc is refused with the way through, in both languages', async () => {
+    expect(await pickedCvProblem([doc])).toBe(
+      `“cv.doc” is not a kind we accept, or its contents do not match its name. We accept PDF, Word (.docx), JPG or PNG. ${OLD_WORD_FILE}`,
+    )
+    expect(await pickedCvProblemRu([doc])).toBe(
+      `Мы не принимаем файлы такого типа, или содержимое «cv.doc» не соответствует названию файла. Мы принимаем PDF, Word (.docx), JPG или PNG. ${OLD_WORD_FILE_RU}`,
+    )
+  })
+
+  it('the refusal after sending says it too, and in Russian on /ru/careers', () => {
+    const english = careersNotice({ error: 'files', reason: 'type' })?.text ?? ''
+    expect(english.endsWith(OLD_WORD_FILE)).toBe(true)
+    expect(careersMessageRu(english)).toBe(
+      `Ваша заявка не отправлена. Мы не принимаем файлы такого типа, или содержимое резюме не соответствует названию файла. Мы принимаем PDF, Word (.docx), JPG или PNG. ${OLD_WORD_FILE_RU}`,
+    )
   })
 })

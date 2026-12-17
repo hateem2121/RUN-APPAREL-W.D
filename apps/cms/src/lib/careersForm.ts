@@ -13,6 +13,12 @@ import type { Notice } from './inquiryForm'
 export const SEND_APPLICATION = 'Send application'
 export const PHONE_HELP = 'We will call you on this number.'
 export const CV_HELP = 'Needed for office roles. PDF, Word (.docx), JPG or PNG, up to 10 MB.'
+/**
+ * Under CV_HELP, and at the end of every wrong-kind refusal: an old Word file (.doc) stays refused
+ * (owner, 17 Dec 2026: old Word files can carry macros), so the applicant is told the way through.
+ * Hateem chose these words that day.
+ */
+export const OLD_WORD_FILE = 'Older Word file (.doc)? Save it as PDF first.'
 export const RECEIVED_TEXT =
   'Thank you — your application is with our HR team. We keep good candidates on file for future openings.'
 export const SEND_ANOTHER_APPLICATION = 'Send another application'
@@ -51,7 +57,7 @@ export function careersFieldError(
   return null
 }
 
-const WRONG_KIND = 'We accept PDF, Word (.docx), JPG or PNG.'
+const WRONG_KIND = `We accept PDF, Word (.docx), JPG or PNG. ${OLD_WORD_FILE}`
 
 /**
  * The CV picker's check, before anything is sent: one file, 10 MB, and its first bytes through

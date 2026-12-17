@@ -360,6 +360,43 @@ test.describe('the careers form', () => {
     })
   }
 
+  /*
+   * An older Word file (.doc) stays refused (owner, 17 Dec 2026: old Word files can carry macros),
+   * and the applicant is told the way through, under the button and in the refusal, in the words
+   * Hateem chose that day. The file here is a real .doc's start (the Office compound-file
+   * signature), the file an applicant with old Word actually picks.
+   */
+  for (const [localeLabel, path, help, line] of [
+    [
+      'English',
+      '/careers',
+      'Needed for office roles. PDF, Word (.docx), JPG or PNG, up to 10 MB.',
+      'Older Word file (.doc)? Save it as PDF first.',
+    ],
+    [
+      'Russian',
+      '/ru/careers',
+      'Нужно для офисных должностей. PDF, Word (.docx), JPG или PNG, до 10 МБ.',
+      'Старый файл Word (.doc)? Сначала сохраните его в PDF.',
+    ],
+  ] as const) {
+    test(`an older Word file (.doc) is told to become a PDF (${localeLabel})`, async ({ page }) => {
+      await page.goto(path)
+      await scriptReady(page)
+      const cvInput = page.locator('#application-cv')
+      await expect(page.locator('#application-cv-doc')).toHaveText(line)
+      await expect(page.locator('#application-cv-doc')).toBeVisible()
+      // A screen reader hears it with the box, right after the kinds it takes.
+      await expect(cvInput).toHaveAccessibleDescription(`${help} ${line}`)
+      await cvInput.setInputFiles({
+        name: 'cv.doc',
+        mimeType: 'application/msword',
+        buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]),
+      })
+      await expect(page.locator('#application-cv-error')).toContainText(line)
+    })
+  }
+
   test('changing #application-phone-code revalidates #application-phone via joinPhone and looksLikePhone', async ({
     page,
   }) => {
