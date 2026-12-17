@@ -2691,6 +2691,10 @@ jobs:
       # mode (runs 49725474099, 49739098436) failed pulling node:26-trixie-slim's layer from it,
       # "dial tcp 54.185.253.63:443: connect: connection refused". Docker's allow-list
       # (docs.docker.com/desktop/setup/allow-list, read 2026-12-16) names it for Docker Pull/Push.
+      # docker-images-prod.s3.dualstack.us-east-1.amazonaws.com added 2026-12-17 (owner's yes): run
+      # 50124872109 failed loading node:26-trixie-slim with "domain not allowed" for it. It is the
+      # same `docker-images-prod` store as the R2 host below, here on S3; Docker's allow-list (read
+      # 2026-12-17) names neither, so the host is taken from the guard's own record of the pull.
       # IF A RUN FAILS ON A BLOCKED CONNECTION (the step summary names it — e.g. if Docker serves
       # a layer from another CDN/S3 host, as seen on 2026-11-25 and 2026-12-16): find out why the
       # host appeared (the vendor's own allow-list first), then add it here. Audit mode is not an
@@ -2710,6 +2714,7 @@ jobs:
             production.cloudflare.docker.com:443
             production.cloudfront.docker.com:443
             docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com:443
+            docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
             api.cloudflare.com:443
             sparrow.cloudflare.com:443
             workers.cloudflare.com:443
