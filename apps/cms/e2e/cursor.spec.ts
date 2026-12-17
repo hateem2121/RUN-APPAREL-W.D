@@ -115,4 +115,20 @@ test.describe('one pointer (polish F4)', () => {
     await page.getByRole('heading', { level: 1 }).hover()
     await expect.poll(grows, { message: 'the ring grew over a heading' }).toBe('false')
   })
+
+  // Visual audit, 17 Dec 2026 (theme D): the rule that keeps these off paper is shared with the
+  // garment pages in packages/ui/src/base.css (apps/viewer/e2e/audit-guards.spec.ts tests those).
+  test('the dot and ring stay off paper after the mouse has moved', async ({ page }) => {
+    await armed(page)
+    const shown = () =>
+      page.evaluate(() =>
+        ['.cursor-dot', '.cursor-ring'].map(
+          (selector) => getComputedStyle(document.querySelector(selector) as Element).display,
+        ),
+      )
+    expect(await shown(), 'the dot and ring are not drawn on screen').toEqual(['block', 'block'])
+    await page.emulateMedia({ media: 'print' })
+    expect(await shown(), 'the cursor prints on the sheet').toEqual(['none', 'none'])
+    await page.emulateMedia({ media: 'screen' })
+  })
 })

@@ -1092,10 +1092,17 @@ html.lenis body {
    And nothing transitions: printing switches the page to its light colours (tokens.css), and a
    colour transition, even the 0.01ms one the reduced-motion rule above gives every element,
    holds the dark value until the next frame — measured in Chromium: the token already ink, the
-   headline still volt at 1.27:1 on white. Paper has no next frame to wait for. */
+   headline still volt at 1.27:1 on white. Paper has no next frame to wait for.
+   The cursor's dot and ring are screen devices too: until 17 Dec 2026 only the website hid them,
+   and 3 of 5 garment-page printouts in that day's visual audit carried the ring after a mouse move. */
 @media print {
   .consent {
     display: none;
+  }
+
+  .cursor-dot,
+  .cursor-ring {
+    display: none !important;
   }
 
   *,
