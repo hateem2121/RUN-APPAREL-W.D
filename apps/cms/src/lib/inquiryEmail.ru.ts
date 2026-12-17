@@ -34,6 +34,7 @@ export const RECEIPT_WORDS_RU: ReceiptWords = {
     src: RECEIPT_GIF_RU,
     alt: 'Запрос получен. Наша команда его прочитает и ответит в течение 24\u00a0часов.',
   },
+  received: 'Запрос получен',
   reference: 'Номер запроса',
   heading: ['Что', 'дальше'],
   askedAbout: 'Тема запроса',

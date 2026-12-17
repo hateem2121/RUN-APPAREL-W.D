@@ -15,6 +15,7 @@ import {
   PRESS_HERO_PHOTO,
   PRESS_PHOTO_USAGE,
   PRESS_PHOTOS,
+  pressPhotoSizes,
   pressPhotoDownload,
 } from '../../lib/press'
 import { breadcrumbTrailJsonLd, formatAddress } from '../../lib/structuredData'
@@ -40,7 +41,12 @@ import { JsonLd } from './JsonLd'
 const PHOTO_SIZES = {
   wide: '(max-width: 899px) calc(100vw - 40px), min(50vw, 736px)',
   single: '(max-width: 899px) calc(50vw - 26px), min(25vw, 368px)',
+  // A doubled tall photo (`pressPhotoSizes`) is as wide as a wide one.
+  double: '(max-width: 899px) calc(100vw - 40px), min(50vw, 736px)',
 } as const
+
+/** Each photo's size in the grid, worked out once: the list is fixed at build time. */
+const PHOTO_GRID_SIZES = pressPhotoSizes(PRESS_PHOTOS)
 
 export function PressPage({
   companyName,
@@ -135,18 +141,16 @@ export function PressPage({
             </div>
           </div>
           <ul className="press-photos">
-            {PRESS_PHOTOS.map((english) => {
+            {PRESS_PHOTOS.map((english, index) => {
               const photo = ru ? ruPhoto(english) : english
               const file = pressPhotoDownload(photo)
+              const size = PHOTO_GRID_SIZES[index] ?? photo.shape
               return (
-                <li
-                  className={`press-photos__item press-photos__item--${photo.shape}`}
-                  key={photo.slug}
-                >
+                <li className={`press-photos__item press-photos__item--${size}`} key={photo.slug}>
                   <FactoryFigure
                     photo={photo}
                     {...factoryPhotoImage(photo)}
-                    sizes={PHOTO_SIZES[photo.shape]}
+                    sizes={PHOTO_SIZES[size]}
                   />
                   {/* "Download" is the visible name; the label adds which photo, and keeps the
                       visible word first (WCAG 2.5.3, label in name). */}
@@ -191,7 +195,7 @@ export function PressPage({
           <Heading id={contact.id}>{contact.heading}</Heading>
           <div className="section-head__words">
             <p className="site-lede">
-              <a className="prose__link" href={`mailto:${PRESS_EMAIL}`}>
+              <a className="prose__link press-email" href={`mailto:${PRESS_EMAIL}`}>
                 {PRESS_EMAIL}
               </a>
             </p>

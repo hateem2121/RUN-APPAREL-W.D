@@ -27,13 +27,28 @@ import { mapPoint, WORLD_MAP } from './worldMap'
  * refinements.
  */
 
-/** The two label sets, and the map width (CSS px) each is sized for. */
+/**
+ * The label sets: the map width (CSS px) each is sized for, and the narrowest map it is shown on
+ * (site.css's `@container` rules), smallest last. The pin and its name keep their CSS size whatever
+ * the map's, so they are kept clear at `min`, where they cover the most map (visual audit, 17 Dec
+ * 2026: sized for 300px, the phone's set put "UAE" under the pin on a 320px screen's 232px map).
+ */
 export const SHIP_MAP_LABEL_SETS = [
-  /** A computer's or tablet's map, 520px wide and up (site.css, `@container`). */
-  { name: 'wide', width: 520, fontPx: 11 },
-  /** A phone's, about 300px wide. */
-  { name: 'narrow', width: 300, fontPx: 10 },
+  /** A computer's or tablet's map, 520px wide and up. */
+  { name: 'wide', width: 520, min: 520, fontPx: 11 },
+  /** A phone's, 290-519px wide: a 390px screen and up. */
+  { name: 'narrow', width: 300, min: 290, fontPx: 10 },
+  /** A 320-375px screen's, 232-289px: the phone's names, kept clear of the pin at its true size. */
+  { name: 'small', width: 300, min: 232, fontPx: 10 },
 ] as const
+
+/**
+ * The set whose map is too narrow for the works' name AND its arrow: site.css hides the arrow there.
+ * With it, "SIALKOT →" ended at the card's edge on a 320px screen (visual audit, 17 Dec 2026); the
+ * pin stays the link and says where it goes. Under the pin instead, the name took the room of three
+ * countries' names, the United Kingdom's among them.
+ */
+export const SHIP_MAP_NO_ARROW: ShipMapLabelSet = 'small'
 
 export type ShipMapLabelSet = (typeof SHIP_MAP_LABEL_SETS)[number]['name']
 
@@ -41,6 +56,10 @@ export type ShipMapLabelSet = (typeof SHIP_MAP_LABEL_SETS)[number]['name']
 const ADVANCE_EM = 0.66
 /** The works' name: the same advance plus `--tracking-caps-wide` (0.14em). */
 const WORKS_ADVANCE_EM = 0.74
+/** What follows the works' name on the page (FactsBento.tsx): its arrow, in the name's own type. */
+const WORKS_ARROW = ' →'
+/** The pin's dot and its ring, from its centre (site.css: 8px, a 1px outline 3px out), plus 1px. */
+const PIN_RING_PX = 9
 /** The name tried before the others (see the header). */
 const FIRST_NAMED = 'United States'
 /** How far a line bows north, as a share of its length. */
@@ -100,20 +119,28 @@ export function shipMapDrawing(
     // An end dot's half-width, with a pixel to spare, at this set's scale.
     const dot = units(3, set.width)
     const measure = (text: string) => ({ w: text.length * size * ADVANCE_EM, h: size * 1.2 })
-    // Drawn by site.css at 12px in wide tracking (`.ship-map__name`), whatever the map's width.
-    const ownSize = units(12, set.width)
-    const own = { w: worksLabel.length * ownSize * WORKS_ADVANCE_EM, h: ownSize * 1.2 }
-    // The works' name sits right of its pin, as it always has (16px from the dot's centre).
-    const ownX = works.x + units(12, set.width)
+    // Drawn by site.css at 12px in wide tracking (`.ship-map__name`), whatever the map's width, so
+    // measured at the narrowest map the set is shown on, where it covers the most of it.
+    const ownSize = units(12, set.min)
+    const arrow = set.name === SHIP_MAP_NO_ARROW ? '' : WORKS_ARROW
+    const own = {
+      w: (worksLabel.length + arrow.length) * ownSize * WORKS_ADVANCE_EM,
+      // Its capitals' height, 1em: the line box is 18px, but its letters (no descenders) fill 12.
+      h: ownSize,
+    }
+    // The works' name sits right of its pin, as it always has (12px from the dot's centre).
+    const ownX = works.x + units(12, set.min)
+    const ownY = works.y - own.h / 2
     worksName[set.name] = {
       text: worksLabel,
       x: ownX,
-      y: works.y - own.h / 2,
+      y: ownY,
       w: own.w,
       h: own.h,
       textX: ownX,
-      textY: works.y,
+      textY: ownY + own.h / 2,
     }
+    const ring = units(PIN_RING_PX, set.min)
     fontSize[set.name] = size
     const candidates = ROUTES.map((route, i) => {
       const text = locale === 'ru' ? route.country.ru : route.country.en
@@ -125,10 +152,11 @@ export function shipMapDrawing(
       [...candidates.filter((c) => c.first), ...candidates.filter((c) => !c.first)],
       {
         bounds,
-        // Clear of the works' name and of every line's end dot; a name may cross a LINE, which
+        // Clear of the works' name, its pin and every line's end dot; a name may cross a LINE, which
         // breaks round its letters (site.css draws each name on a halo of the slab's colour).
         reserved: [
           worksName[set.name],
+          { x: works.x - ring, y: works.y - ring, w: ring * 2, h: ring * 2 },
           ...routes.map(({ end }) => ({ x: end.x - dot, y: end.y - dot, w: dot * 2, h: dot * 2 })),
         ],
         gap,

@@ -22,6 +22,37 @@ test.describe('the press page', () => {
     })
   }
 
+  /*
+   * The photos end on a full row (visual audit, 17 Dec 2026: the last row three quarters full on a
+   * computer, a tall photo alone on a phone). Read from the browser's own grid: its column and row
+   * tracks, against the cells the photos take, so a hole anywhere fails, not only in the last row.
+   */
+  for (const width of [390, 768, 1180, 1440]) {
+    test(`the photos fill every row of their grid at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/press')
+      const grid = await page.locator('.press-photos').evaluate((list) => {
+        const style = getComputedStyle(list)
+        const tracks = (value: string) => value.split(' ').filter(Boolean).length
+        const span = (item: Element) => {
+          const own = getComputedStyle(item)
+          const count = (value: string) => Number(/span (\d+)/.exec(value)?.[1] ?? 1)
+          return count(own.gridColumnStart) * count(own.gridRowStart)
+        }
+        return {
+          columns: tracks(style.gridTemplateColumns),
+          rows: tracks(style.gridTemplateRows),
+          cells: [...list.children].reduce((sum, item) => sum + span(item), 0),
+          photos: list.children.length,
+        }
+      })
+      expect(grid.photos, 'no photos were drawn').toBeGreaterThan(0)
+      expect(grid.cells, `${grid.photos} photos in ${grid.columns} x ${grid.rows}`).toBe(
+        grid.columns * grid.rows,
+      )
+    })
+  }
+
   test('the quick facts stand clear of their heading', async ({ page }) => {
     // `.case-facts { margin: 0 }`, later in site.css, once cancelled the gap: the heading's
     // letters sat on the first rule.

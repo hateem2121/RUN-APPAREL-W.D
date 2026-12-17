@@ -254,11 +254,14 @@ export function GarmentQuotePicker({
                     <label
                       className="visually-hidden"
                       htmlFor={`garment-qty-${item.slug}-${colour.slug}`}
+                      id={`garment-qty-${item.slug}-${colour.slug}-name`}
+                      aria-hidden="true"
                     >
                       {copy.quantityLabel(`${item.productCode} ${colour.name}`)}
                     </label>
                     <input
                       id={`garment-qty-${item.slug}-${colour.slug}`}
+                      aria-labelledby={`garment-qty-${item.slug}-${colour.slug}-name`}
                       type="number"
                       className="inquiry-form__input garment-picker__qty"
                       name={`garmentQty:${pairKey}`}
@@ -368,6 +371,8 @@ export function GarmentQuotePicker({
                   <label
                     className="visually-hidden"
                     htmlFor={`garment-row-qty-${row.productSlug}-${row.colourSlug}`}
+                    id={`garment-row-qty-${row.productSlug}-${row.colourSlug}-name`}
+                    aria-hidden="true"
                   >
                     {/* With the colour, as in the no-script list: two colours of one garment
                         otherwise both read "Quantity for N001". */}
@@ -375,6 +380,7 @@ export function GarmentQuotePicker({
                   </label>
                   <input
                     id={`garment-row-qty-${row.productSlug}-${row.colourSlug}`}
+                    aria-labelledby={`garment-row-qty-${row.productSlug}-${row.colourSlug}-name`}
                     type="number"
                     className="inquiry-form__input garment-picker__qty"
                     min={1}
@@ -404,12 +410,20 @@ export function GarmentQuotePicker({
       <div className="garment-picker__add-row">
         <Popover.Root open={pickerOpen && !atLimit} onOpenChange={setPickerOpen}>
           <div className="garment-picker__search-wrap">
-            {/* A real <label>, not only aria-label: every form field has one (AC-12). */}
-            <label className="visually-hidden" htmlFor="garment-picker-search">
+            {/* A real <label>, not only aria-label: every form field has one (AC-12). Hidden from
+                screen readers and named through `aria-labelledby`, so VoiceOver reads it once, on
+                the field (visual audit, 17 Dec 2026; ContactPage.tsx says why). */}
+            <label
+              className="visually-hidden"
+              htmlFor="garment-picker-search"
+              id="garment-picker-search-name"
+              aria-hidden="true"
+            >
               {copy.searchLabel}
             </label>
             <input
               id="garment-picker-search"
+              aria-labelledby="garment-picker-search-name"
               ref={searchRef}
               type="text"
               autoComplete="off"

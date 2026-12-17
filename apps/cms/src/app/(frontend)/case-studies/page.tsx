@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { CaseStudyIndex } from '../../../components/site/CaseStudyPage'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from '../../../lib/caseStudies'
-import { getCaseStudies } from '../../../lib/content'
+import { getCaseStudies, getProductCards } from '../../../lib/content'
 import { buildMetadata, metaTitleOf } from '../../../lib/seo'
 
 /** Rendered per request, like every page here (the layout reads the site settings). */
@@ -19,5 +19,8 @@ export const metadata: Metadata = buildMetadata({
 })
 
 export default async function CaseStudiesPage() {
-  return <CaseStudyIndex studies={await getCaseStudies()} />
+  const studies = await getCaseStudies()
+  // The garment cards, for each study's first studio render (17 Dec 2026), as the study's own page.
+  const cards = studies.some((study) => study.garments.length > 0) ? await getProductCards() : []
+  return <CaseStudyIndex studies={studies} cards={cards} />
 }

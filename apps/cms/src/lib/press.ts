@@ -49,6 +49,33 @@ export const PRESS_PHOTOS: readonly FactoryPhoto[] = FACTORY_PHOTOS.filter(
     !NOT_FOR_PRESS.has(photo.slug) && Math.max(...factoryPhotoWidths(photo)) >= PRESS_MIN_WIDTH,
 )
 
+/**
+ * How large each photo is drawn in the press grid: a wide photo two cells across, a tall one one
+ * cell, and `double` a tall one two cells across and two rows down, the same shape at twice the size.
+ * ⚠️ AS MANY DOUBLES AS MAKE EVERY ROW FULL, AT BOTH COLUMN COUNTS (owner, 17 Dec 2026; the visual
+ * audit found the last row three quarters full on a computer and a tall photo alone on a phone).
+ * In cells a wide photo is 2, a tall one 1 and a double 4. Two columns below 900px need the single
+ * talls to pair up, `t - b` even; four from 900px need `2w + (t - b) + 4b`, so `2w + t + 3b`, to
+ * divide by 4. Both hold for exactly `b = (2w + t) mod 4`, the first `b` tall photos, because 3 is
+ * -1 mod 4 and `2w + t` has the parity of `t`. With fewer tall photos than that, none is doubled.
+ */
+export function pressPhotoSizes(
+  photos: readonly Pick<FactoryPhoto, 'shape'>[],
+): ('wide' | 'single' | 'double')[] {
+  const wide = photos.filter((photo) => photo.shape === 'wide').length
+  const tall = photos.length - wide
+  const doubles = (2 * wide + tall) % 4
+  let doubled = 0
+  return photos.map((photo) => {
+    if (photo.shape === 'wide') return 'wide'
+    if (doubles <= tall && doubled < doubles) {
+      doubled += 1
+      return 'double'
+    }
+    return 'single'
+  })
+}
+
 /** The usage line under the photos, as approved. */
 export const PRESS_PHOTO_USAGE =
   'Free to use with the credit “RUN APPAREL”, in articles about RUN APPAREL.'

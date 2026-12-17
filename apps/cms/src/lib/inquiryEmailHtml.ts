@@ -122,8 +122,23 @@ ${inner}
  * notice too). One helper so the two can never drift apart. `RECEIPT_LOGO` below says how the file
  * was made; it is read when an email is built, after the module has loaded.
  */
-const logoRow = (): string =>
-  `<tr><td style="padding:22px 28px 18px;"><a href="${SITE}" style="text-decoration:none;"><img src="${RECEIPT_LOGO}" width="81" height="28" alt="RUN APPAREL" style="display:block;width:81px;height:28px;border:0;color:${C.ink};font-family:${SANS};font-weight:900;font-size:16px;"></a></td></tr>`
+/*
+ * ⚠️ ITS WORDS FIT ITS BOX (visual audit, 17 Dec 2026). With pictures off (Outlook on Windows until the
+ * reader allows them) a client draws the alt text inside the picture's 81 x 28 box: at 16px it broke
+ * to "RUN / APPAREL" and lost the second line. At 10px on a 28px line the name is one line inside it.
+ */
+const logoImage = (): string =>
+  `<a href="${SITE}" style="text-decoration:none;"><img src="${RECEIPT_LOGO}" width="81" height="28" alt="RUN APPAREL" style="display:block;width:81px;height:28px;border:0;color:${C.ink};font-family:${SANS};font-weight:900;font-size:10px;line-height:28px;"></a>`
+
+/*
+ * The receipt's logo row carries its first words as text, right of the logo (owner, 17 Dec 2026):
+ * Apple Mail's engine draws a blocked picture as an empty box and shows no alt text at all, so with
+ * pictures off the top of the receipt was two empty boxes. The team's notice keeps the logo alone.
+ */
+const logoRow = (said?: string): string =>
+  said
+    ? `<tr><td style="padding:22px 28px 18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="vertical-align:middle;">${logoImage()}</td><td align="right" style="vertical-align:middle;">${label(said)}</td></tr></table></td></tr>`
+    : `<tr><td style="padding:22px 28px 18px;">${logoImage()}</td></tr>`
 
 const row = (content: string, padding = '0 28px 20px'): string =>
   `<tr><td style="padding:${padding};font-family:${SANS};color:${C.ink};">${content}</td></tr>`
@@ -266,6 +281,8 @@ export type ReceiptWords = {
   subject: (ref: string) => string
   preview: (ref: string) => string
   gif: { src: string; alt: string } | null
+  /** Beside the logo, in words: what the moving header says, for a reader with pictures off. */
+  received: string
   reference: string
   /** The headline: plain words, then the one italic serif word. */
   heading: readonly [string, string]
@@ -289,6 +306,7 @@ export const RECEIPT_WORDS: ReceiptWords = {
   subject: (ref) => `We have your inquiry — RUN APPAREL (${ref})`,
   preview: (ref) => `We have your inquiry (${ref}). We reply within 24 hours.`,
   gif: { src: RECEIPT_GIF, alt: RECEIPT_GIF_ALT },
+  received: 'Inquiry received',
   reference: 'Your reference',
   heading: ['What happens', 'next.'],
   askedAbout: 'You asked about',
@@ -330,9 +348,12 @@ export function buyerReceipt({
   const html = frame(
     words.preview(ref),
     [
-      logoRow(),
+      logoRow(words.received),
+      // With pictures off its box keeps the picture's own 600 x 180 (`height`, which Outlook sizes
+      // the box from) and its words read as the header, in the email's type on its wash, not as one
+      // line of the client's default serif (visual audit, 17 Dec 2026).
       words.gif
-        ? `<tr><td style="padding:0;"><img src="${words.gif.src}" width="600" alt="${attr(words.gif.alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>`
+        ? `<tr><td align="center" style="padding:0;background:${C.wash};"><img src="${words.gif.src}" width="600" height="180" alt="${attr(words.gif.alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${C.ink};font-family:${SANS};font-weight:700;font-size:16px;line-height:24px;text-align:center;"></td></tr>`
         : '',
       row(label(`[ ${words.reference} ]  ${ref}`), '24px 28px 12px'),
       row(

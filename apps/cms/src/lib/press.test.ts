@@ -3,7 +3,14 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FACTS, LINEAGE } from './companyFacts'
 import { FACTORY_PHOTOS } from './factoryPhotos'
-import { FAMILY_SINCE, PRESS_EMAIL, PRESS_FACTS, PRESS_PHOTOS, pressPhotoDownload } from './press'
+import {
+  FAMILY_SINCE,
+  PRESS_EMAIL,
+  PRESS_FACTS,
+  PRESS_PHOTOS,
+  pressPhotoDownload,
+  pressPhotoSizes,
+} from './press'
 
 /**
  * The press page's facts and downloads (PLAN.md D8). What would have to go wrong for a journalist
@@ -62,4 +69,39 @@ describe('the press page’s photo downloads', () => {
       expect(file.width).toBeGreaterThanOrEqual(1200)
     })
   }
+})
+
+/*
+ * The grid ends with every row full (visual audit, 17 Dec 2026: the last row three quarters full on
+ * a computer, a tall photo alone on a phone). In cells: wide 2, tall 1, doubled tall 4; two columns
+ * below 900px, four from 900px. The browser's own packing is measured by e2e/press.spec.ts.
+ */
+describe('the press photo grid', () => {
+  const cells = { wide: 2, single: 1, double: 4 } as const
+  const fills = (sizes: readonly (keyof typeof cells)[], columns: number) =>
+    sizes.reduce((sum, size) => sum + cells[size], 0) % columns === 0 &&
+    // On two columns a lone tall photo leaves half a row: the single ones must pair up.
+    (columns !== 2 || sizes.filter((size) => size === 'single').length % 2 === 0)
+
+  it('fills every row of the photos the page offers, on a phone and on a computer', () => {
+    const sizes = pressPhotoSizes(PRESS_PHOTOS)
+    expect(fills(sizes, 2), sizes.join(' ')).toBe(true)
+    expect(fills(sizes, 4), sizes.join(' ')).toBe(true)
+  })
+
+  it('fills them for any mix of wide and tall photos with enough tall ones, doubling only tall ones', () => {
+    for (let wide = 0; wide <= 14; wide++) {
+      for (let tall = 3; tall <= 9; tall++) {
+        const photos = [
+          ...Array.from({ length: wide }, () => ({ shape: 'wide' as const })),
+          ...Array.from({ length: tall }, () => ({ shape: 'single' as const })),
+        ]
+        const sizes = pressPhotoSizes(photos)
+        expect(fills(sizes, 2) && fills(sizes, 4), `${wide} wide, ${tall} tall`).toBe(true)
+        sizes.forEach((size, i) => {
+          if (size === 'double') expect(photos[i]?.shape).toBe('single')
+        })
+      }
+    }
+  })
 })

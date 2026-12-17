@@ -180,7 +180,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/policies': page(EMPTY_SPACE, 'a164ef8730e8', RU_SEO_TITLES, 'c66339b22ac3'),
   '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
-  '/press': page('2026-12-16T10:27:16+05:00', 'cb7aa6218da3', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
+  '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
   '/faq': page('2026-12-16T10:27:16+05:00', 'ba869aac0ffc', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
     '2026-12-16T10:27:16+05:00',
@@ -225,10 +225,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
   '/journal': page('2026-12-16T10:27:16+05:00', '2cfd157abe2d', RU_LAUNCH, 'fda027631a9d'),
   '/case-studies': page(
-    '2026-12-16T10:27:16+05:00',
-    'a913a171b7dd',
-    RU_AUDIT_POLISH,
-    '16b43bb03058',
+    '2026-12-17T23:56:00+05:00',
+    '1b4aba99d65f',
+    '2026-12-17T23:56:00+05:00',
+    'd7ad50a0402e',
   ),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
@@ -251,8 +251,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // polite removal status announcements (`fileRemovedStatus` / `fileRemovedStatusRu`), and
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   '/contact': page(
-    '2026-12-16T15:07:39+05:00',
-    '82927a74ac4f',
+    '2026-12-17T23:56:00+05:00',
+    'da1c199d9d93',
     '2026-12-16T15:07:40+05:00',
     'bd721151498f',
   ),
