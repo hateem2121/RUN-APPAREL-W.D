@@ -856,6 +856,47 @@ test.describe('the custom cursor mounts as documented (FA-Q-03)', () => {
     expect(state.dot, 'a cursor dot mounted on a coarse pointer').toBe(0)
     expect(state.classed, 'has-custom-cursor was applied on a coarse pointer').toBe(false)
   })
+
+  /**
+   * Visual audit, 17 Dec 2026 (theme D): 3 of 5 printouts of a garment page made after using the
+   * mouse carried the ring on the sheet. The website's print rule hid it; the garment page had
+   * none. The rule lives in packages/ui/src/base.css now, so both pages get it.
+   */
+  test('the dot and ring stay off paper after the mouse has moved', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the cursor never mounts on a coarse pointer, by design')
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.addInitScript(asAHuman)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/products/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.locator('.cursor-dot').waitFor({ state: 'attached' })
+
+    const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
+    const hx = (heading?.x ?? 0) + Math.min(40, (heading?.width ?? 80) / 2)
+    const hy = (heading?.y ?? 0) + (heading?.height ?? 40) / 2
+    await page.mouse.move(hx, hy)
+    await page.mouse.move(hx + 6, hy + 2, { steps: 4 })
+
+    const shown = () =>
+      page.evaluate(() =>
+        ['.cursor-dot', '.cursor-ring'].map(
+          (selector) => getComputedStyle(document.querySelector(selector) as Element).display,
+        ),
+      )
+    // Drawn on screen first, or "hidden on paper" would be measuring a cursor that never mounted.
+    await expect
+      .poll(
+        () => page.evaluate(() => document.documentElement.classList.contains('has-custom-cursor')),
+        { message: 'the custom cursor never drew, so this would measure nothing', timeout: 10_000 },
+      )
+      .toBe(true)
+    expect(await shown(), 'the dot and ring are not drawn on screen').toEqual(['block', 'block'])
+
+    await page.emulateMedia({ media: 'print' })
+    expect(await shown(), 'the cursor prints on the sheet').toEqual(['none', 'none'])
+    await page.emulateMedia({ media: 'screen' })
+  })
 })
 
 /* ══ FA-H-17 — rapid colourway switching settles correctly ══════════════════ */

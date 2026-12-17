@@ -2546,11 +2546,10 @@ a.contact-block__value:active {
     position: static;
   }
 
-  /* Decoration, interaction and things that only mean something on a screen. */
+  /* Decoration, interaction and things that only mean something on a screen. (The cursor's dot
+     and ring: packages/ui/src/base.css, shared with the garment pages since 17 Dec 2026.) */
   .site-hero__grid,
-  .skip-link,
-  .cursor-dot,
-  .cursor-ring {
+  .skip-link {
     display: none !important;
   }
 
