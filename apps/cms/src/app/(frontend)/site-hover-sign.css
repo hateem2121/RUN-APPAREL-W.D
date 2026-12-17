@@ -7,7 +7,8 @@
  * before and after: 145 of 859 changed nothing, of these kinds. Each gets a sign with no motion: a
  * link's underline appears or thickens, a field's edge or a colour dot's ring darkens. While the ring is drawn none of this
  * applies, so the cursor and the site's look with it stay exactly as they are (the owner kept polish
- * F4 on 4 Oct). `e2e/hoverSign.spec.ts` hovers one of each kind both ways.
+ * F4 on 4 Oct). `e2e/hoverSign.spec.ts` hovers one of each kind both ways. The menu bar's current
+ * link has its sign in packages/ui/src/notch.css, which draws the bar for both apps.
  *
  * Its own file, @imported by site.css, to keep site.css under Turbopack's 64 KiB single-module
  * threshold (site-keyframes.css says why). Order-independent: `:root:not(...)` outweighs each rule
@@ -25,7 +26,6 @@
       .inquiry-form__note a,
       .journal-card__link,
       .family-card__link,
-      .notch__menu .nav-link[aria-current],
       .inquiry-form__more-summary,
       .proof__pill[aria-checked="true"]
     ):hover,
