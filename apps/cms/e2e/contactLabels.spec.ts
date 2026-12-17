@@ -28,6 +28,9 @@ const FIELDS = [
   'inquiry-files',
 ]
 
+/** A name as its letters: no spaces, no "*", lower case. */
+const letters = (text: string) => text.toLowerCase().replace(/[\s*]/g, '')
+
 for (const path of ['/contact', '/ru/contact']) {
   test(`${path}: every field has its name once, on the field, not again as text`, async ({
     page,
@@ -44,20 +47,29 @@ for (const path of ['/contact', '/ru/contact']) {
 
     // What each field should be called: its label's words, as a sighted reader sees them (the
     // label's text without the * that marks a needed field; the field says "required" itself).
-    const expected = await page.evaluate((ids) => {
-      const words = (id: string) => {
-        const label = document.querySelector(`label[for="${id}"]`)
-        if (!label) return ''
-        const copy = label.cloneNode(true) as HTMLElement
-        for (const star of copy.querySelectorAll('.inquiry-form__req')) star.remove()
-        return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
-      }
-      return Object.fromEntries(ids.map((id) => [id, words(id)]))
-    }, FIELDS)
+    const expected = await page
+      .evaluate((ids) => {
+        const words = (id: string) => {
+          const label = document.querySelector<HTMLElement>(`label[for="${id}"]`)
+          if (!label) return ''
+          return label.textContent ?? ''
+        }
+        return Object.fromEntries(ids.map((id) => [id, words(id)]))
+      }, FIELDS)
+      .then((all) =>
+        // Compared as letters only: the labels are drawn in capitals (CSS), and the engines differ on
+        // the spaces between a label's parts (WebKit's "Country Code", Chromium's "5 files,25 MB").
+        Object.fromEntries(Object.entries(all).map(([id, text]) => [id, letters(text)])),
+      )
 
     for (const id of FIELDS) {
       expect(expected[id], `#${id} has no label with words`).not.toBe('')
-      await expect(page.locator(`#${id}`), `#${id}`).toHaveAccessibleName(expected[id] ?? '')
+      const pattern = [...(expected[id] ?? '')]
+        .map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('\\s*')
+      await expect(page.locator(`#${id}`), `#${id}`).toHaveAccessibleName(
+        new RegExp(`^\\s*${pattern}\\s*$`, 'i'),
+      )
     }
 
     // No label's words stand in the tree as a line of text of their own.
@@ -67,7 +79,7 @@ for (const path of ['/contact', '/ru/contact']) {
       .map((line) => /^\s*- text: (.*)$/.exec(line)?.[1]?.trim())
       .filter((line): line is string => Boolean(line))
     const echoed = textLines.filter((line) =>
-      Object.values(expected).some((name) => line.replace(/\s*\*$/, '') === name),
+      Object.values(expected).some((name) => letters(line) === name),
     )
     expect(echoed, 'labels read as text before their fields').toEqual([])
 
@@ -92,13 +104,13 @@ for (const path of ['/contact', '/ru/contact']) {
       })) as { node: { backendNodeId: number } }
       const own = nodes.find((n) => n.backendDOMNodeId === node.backendNodeId)
       expect(own?.ignored, `#${id} is not in Chromium's tree`).toBe(false)
-      expect(own?.name?.value?.replace(/\s+/g, ' ').trim(), `#${id} in Chromium`).toBe(expected[id])
+      expect(letters(own?.name?.value ?? ''), `#${id} in Chromium`).toBe(expected[id])
     }
     const candidates = nodes.filter(
       (n) =>
         !n.ignored &&
         (n.role?.value === 'StaticText' || n.role?.value === 'LabelText') &&
-        Object.values(expected).includes((n.name?.value ?? '').replace(/\s*\*$/, '').trim()),
+        Object.values(expected).includes(letters(n.name?.value ?? '')),
     )
     // Only those inside the form: "Email" may stand in the footer, rightly.
     const inForm: string[] = []
