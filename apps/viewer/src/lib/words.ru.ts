@@ -74,9 +74,9 @@ export const WORDS_RU: ViewerWords = {
   filmPause: 'Пауза',
   filmWatchLink: 'Смотреть на отдельной странице',
   rotate: 'Повернуть',
-  hintTouch: 'ПОТЯНИТЕ ВБОК, ЧТОБЫ ПОВЕРНУТЬ · ДВУМЯ ПАЛЬЦАМИ\u00a0— МАСШТАБ',
-  hintPointer: 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · ⌘/CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',
-  hintWheelZoom: 'СВЕДИТЕ ПАЛЬЦЫ ИЛИ ⌘/CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',
+  hintTouch: 'ПОТЯНИТЕ ВБОК · ДВУМЯ ПАЛЬЦАМИ\u00a0— МАСШТАБ',
+  hintPointer: 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',
+  hintWheelZoom: 'CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',
   downloadRetrying: (attempt, max) => `ЗАГРУЗКА ПРЕРВАЛАСЬ · ПРОБУЕМ СНОВА (${attempt} ИЗ ${max})`,
   announceShowingPicture: (name, colour) =>
     `Показан студийный рендер: ${name}, расцветка ${colour}.`,

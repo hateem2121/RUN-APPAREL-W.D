@@ -22,14 +22,14 @@ import { expect, test } from '@playwright/test'
  * the iPhone. The iOS simulator is where to see the defect itself.
  */
 
-// The words since 17 Dec 2026 (theme B): a vertical swipe and a plain wheel scroll the page.
+// The words since 17 Dec 2026 (theme B; the owner chose the brief set): a vertical swipe and a plain wheel scroll the page.
 // Longer than before, and the Russian longer again, so the pill must also stay inside the stage.
 const HINT_WORDS = {
-  touch: 'DRAG SIDEWAYS TO ROTATE · PINCH TO ZOOM',
-  pointer: 'DRAG TO ROTATE · ⌘/CTRL + SCROLL TO ZOOM',
-  wheel: 'PINCH OR ⌘/CTRL + SCROLL TO ZOOM',
-  'Russian touch': 'ПОТЯНИТЕ ВБОК, ЧТОБЫ ПОВЕРНУТЬ · ДВУМЯ ПАЛЬЦАМИ\u00a0— МАСШТАБ',
-  'Russian pointer': 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · ⌘/CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',
+  touch: 'DRAG SIDEWAYS · PINCH TO ZOOM',
+  pointer: 'DRAG TO TURN · CTRL + SCROLL TO ZOOM',
+  wheel: 'CTRL + SCROLL TO ZOOM',
+  'Russian touch': 'ПОТЯНИТЕ ВБОК · ДВУМЯ ПАЛЬЦАМИ\u00a0— МАСШТАБ',
+  'Russian pointer': 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',
 } as const
 
 for (const width of [320, 390, 430] as const) {

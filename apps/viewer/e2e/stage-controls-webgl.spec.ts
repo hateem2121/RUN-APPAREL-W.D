@@ -75,12 +75,12 @@ test.describe('Garment page — the wheel scrolls the page, Ctrl/⌘ + wheel zoo
   test('the first plain wheel shows the zoom hint once, and a later wheel does not bring it back', async ({
     page,
   }) => {
-    // Exactly these words: the page's idle hint ("DRAG TO ROTATE · ⌘/CTRL + SCROLL TO ZOOM") may
+    // Exactly these words: the page's idle hint ("DRAG TO TURN · CTRL + SCROLL TO ZOOM") may
     // show later in the same spot, and is not this one coming back.
-    const hint = page.locator('.stage__hint', { hasText: /^PINCH OR ⌘\/CTRL \+ SCROLL TO ZOOM$/ })
+    const hint = page.locator('.stage__hint', { hasText: /^CTRL \+ SCROLL TO ZOOM$/ })
     await pointAtGarment(page)
     await page.mouse.wheel(0, 40)
-    await expect(hint).toHaveText('PINCH OR ⌘/CTRL + SCROLL TO ZOOM')
+    await expect(hint).toHaveText('CTRL + SCROLL TO ZOOM')
     await expect(hint).toBeHidden({ timeout: 8_000 })
     await page.evaluate(() => window.scrollTo(0, 0))
     await pointAtGarment(page)

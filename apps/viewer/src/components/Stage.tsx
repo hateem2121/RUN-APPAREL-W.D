@@ -202,7 +202,7 @@ const PLACEHOLDER_BLUR_STEP_PX = 4
 const INACTIVE_MODEL_STYLE: CSSProperties = { pointerEvents: 'none' }
 /** Duration to highlight `WorkingBlock` after a tap on `.stage__canvas` during 3D loading. */
 const LOADING_TAP_CUE_MS = 1_400
-/** How long the one-time "pinch or ⌘/Ctrl + scroll to zoom" hint stays after the first plain wheel. */
+/** How long the one-time "Ctrl + scroll to zoom" hint stays after the first plain wheel. */
 const WHEEL_HINT_MS = 3_000
 
 function quantizedPlaceholderBlurPx(phase: LoadPhase, percent: number | null): number {
@@ -2333,7 +2333,7 @@ export function Stage({
 
               ⚠️ A VERTICAL SWIPE SCROLLS THE PAGE AGAIN since 17 Dec 2026
               (TOUCH_ACTION, `pan-y`), so the phone's words say to drag SIDEWAYS. A
-              plain wheel scrolls the page too, so the computer's words name Ctrl/⌘. */}
+              plain wheel scrolls the page too, so the computer's words name Ctrl. */}
           {!fallback && !showHd && modelLoaded && !swapping && (cueVisible || wheelHint) && (
             /*
              * ⚠️ STILL `aria-hidden`, AND DELIBERATELY SO. A `visually-hidden`
