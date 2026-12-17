@@ -51,12 +51,15 @@ describe('the site chrome in two languages', () => {
     expect(FAMILY_RU.Sportswear).toBe('Спортивная одежда')
   })
 
-  // The Meta Pixel joined the one cookie question on 2026-12-09 (owner-approved; the short form since the same day, for the card's layout rules). Until
-  // then nothing checked the Russian banner beyond "is Cyrillic", so a banner that left Meta out
-  // while the Pixel ran would have passed.
-  it('the Russian cookie question names Meta and what it does with the visit', () => {
-    expect(CHROME_RU.consent.text).toContain('Meta')
-    expect(CHROME_RU.consent.text).toContain('а Meta сможет показывать вам нашу рекламу.')
+  // The owner's Russian words of 17 Dec 2026, the same two levels as the English (consent.test.ts):
+  // the card says the visit is counted and used for ads; its link leads to the list of the five
+  // services on /ru/privacy#cookies. Pinned exactly, because "is Cyrillic" alone once let a banner
+  // that left out what the Pixel does pass.
+  it('the Russian cookie question is the approved sentence, with a link to who counts it', () => {
+    expect(CHROME_RU.consent.text).toBe(
+      'Можно учесть ваш визит и использовать его для нашей рекламы? Пока вы не выберете, ничего не сохраняется.',
+    )
+    expect(CHROME_RU.consent.more).toBe('Кто учитывает')
   })
 
   it('writes the loading and opening lines in each language', () => {

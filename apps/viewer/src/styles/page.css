@@ -3078,7 +3078,7 @@ summary.spec-item__row:focus-visible {
     padding-bottom: 8px;
   }
   :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
-    --consent-reserve: calc(11rem + var(--action-bar-h));
+    --consent-reserve: calc(10rem + var(--action-bar-h));
   }
 }
 
@@ -3087,7 +3087,8 @@ summary.spec-item__row:focus-visible {
    shows, at the same moment. `lib/actionBarStepsAside.ts` sets `data-tucked` on the bar while that
    pair is in view above it; this fades the bar out over `--fast` and back. `visibility` takes its
    two buttons out of the Tab order and the accessibility tree while it is away, so exactly one
-   pair is reachable at a time (the cookie card's rule above does the same, with no fade).
+   pair is reachable at a time (the cookie card does not hide it: it stacks above the bar, as the
+   rule above says).
    WHY `visibility` GETS A DURATION AND NO DELAY: while either end of a `visibility` transition is
    `visible` the value stays `visible` for the whole duration and flips to `hidden` only at its end
    (MDN `visibility`, read 2026-10-02), so `visibility var(--fast) linear` hides the bar just after
@@ -3151,7 +3152,7 @@ summary.spec-item__row:focus-visible {
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
   :root:has(.action-bar:not([data-tucked]), .action-bar[data-tucked]:focus-within) {
-    --consent-reserve: 11rem;
+    --consent-reserve: 10rem;
   }
 }
 
