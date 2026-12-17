@@ -362,8 +362,9 @@ test.describe('the cookie choice on a garment page', () => {
             .filter((rect) => rect.width > 0)
             .map((rect) => rect.top + rect.height / 2)
             .sort((a, b) => a - b)
-          return middles.filter((middle, index) => index === 0 || middle - middles[index - 1] > 6)
-            .length
+          return middles.filter(
+            (middle, index) => middle - (middles[index - 1] ?? Number.NEGATIVE_INFINITY) > 6,
+          ).length
         })
         expect(lines, `${path} at ${width}x${height}: the sentence did not render`).toBeGreaterThan(
           0,
