@@ -5,7 +5,7 @@
  * then: their only cue was the ring growing over them. Re-counted on 18 Dec over 13 pages of the
  * local build, hovering each control with the ring off and comparing its look (and its frame's)
  * before and after: 145 of 859 changed nothing, of these kinds. Each gets a sign with no motion: a
- * link's underline appears or thickens, a field's edge or a colour dot's ring darkens. While the ring is drawn none of this
+ * link's underline appears or thickens, a field's edge darkens, a colour dot's ring changes colour. While the ring is drawn none of this
  * applies, so the cursor and the site's look with it stay exactly as they are (the owner kept polish
  * F4 on 4 Oct). `e2e/hoverSign.spec.ts` hovers one of each kind both ways. The menu bar's current
  * link has its sign in packages/ui/src/notch.css, which draws the bar for both apps.
@@ -39,12 +39,13 @@
     border-color: var(--text);
   }
 
-  /* A colour dot takes a ring under the pointer; the chosen one's ring darkens. */
+  /* A colour dot takes a ring under the pointer; the chosen one's ring (--headline: ink, or volt in
+     the dark theme) turns --muted, a colour it never is. --text would match ink and show nothing. */
   :root:not(.has-custom-cursor) .card-gallery__dot:hover::before {
     outline-color: var(--line-control);
   }
 
   :root:not(.has-custom-cursor) .card-gallery__dot[aria-pressed="true"]:hover::before {
-    outline-color: var(--text);
+    outline-color: var(--muted);
   }
 }

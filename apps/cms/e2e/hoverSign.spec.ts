@@ -11,18 +11,20 @@ type Page = import('@playwright/test').Page
  * the sign appears; with the ring drawn the look is what it was, because the ring is the sign there and
  * the owner kept the cursor as it is (polish F4).
  */
-const CONTROLS: Array<{ path: string; selector: string; reads: 'underline' | 'edge' }> = [
+const CONTROLS: Array<{ path: string; selector: string; reads: 'underline' | 'edge' | 'ring' }> = [
   { path: '/glossary', selector: '.glossary-term__more a', reads: 'underline' },
   { path: '/', selector: '.consent__text a', reads: 'underline' },
   { path: '/journal', selector: '.journal-card__link', reads: 'underline' },
   { path: '/', selector: '.family-card__link', reads: 'underline' },
   { path: '/contact', selector: '.inquiry-form__more-summary', reads: 'underline' },
   { path: '/products', selector: '.catalog-filter__search', reads: 'edge' },
+  // The chosen dot: its ring was already ink, so a "darker" ring showed nothing (census, 18 Dec).
+  { path: '/products', selector: '.card-gallery__dot[aria-pressed="true"]', reads: 'ring' },
 ]
 
 const asAHuman = () => Object.defineProperty(navigator, 'webdriver', { get: () => false })
 
-/** The look the sign changes: the control's underline and its edge. */
+/** The look the sign changes: the control's underline, its edge, and a dot's ring. */
 async function lookOf(page: Page, selector: string): Promise<string> {
   return page.evaluate((s) => {
     const el = document.querySelector(s) as HTMLElement
@@ -32,6 +34,7 @@ async function lookOf(page: Page, selector: string): Promise<string> {
       cs.textDecorationThickness,
       cs.textUnderlineOffset,
       cs.borderTopColor,
+      getComputedStyle(el, '::before').outlineColor,
     ].join(' ')
   }, selector)
 }
