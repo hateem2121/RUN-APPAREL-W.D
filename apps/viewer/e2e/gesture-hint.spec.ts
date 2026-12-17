@@ -22,9 +22,14 @@ import { expect, test } from '@playwright/test'
  * the iPhone. The iOS simulator is where to see the defect itself.
  */
 
+// The words since 17 Dec 2026 (theme B; the owner chose the brief set): a vertical swipe and a plain wheel scroll the page.
+// Longer than before, and the Russian longer again, so the pill must also stay inside the stage.
 const HINT_WORDS = {
-  touch: 'DRAG TO ROTATE · PINCH TO ZOOM',
-  pointer: 'DRAG TO ROTATE · SCROLL TO ZOOM',
+  touch: 'DRAG SIDEWAYS · PINCH TO ZOOM',
+  pointer: 'DRAG TO TURN · CTRL + SCROLL TO ZOOM',
+  wheel: 'CTRL + SCROLL TO ZOOM',
+  'Russian touch': 'ПОТЯНИТЕ ВБОК · ДВУМЯ ПАЛЬЦАМИ\u00a0— МАСШТАБ',
+  'Russian pointer': 'ПОТЯНИТЕ, ЧТОБЫ ПОВЕРНУТЬ · CTRL + КОЛЁСИКО\u00a0— МАСШТАБ',
 } as const
 
 for (const width of [320, 390, 430] as const) {
@@ -62,7 +67,13 @@ for (const width of [320, 390, 430] as const) {
           scrollOverflow: hint.scrollWidth - hint.clientWidth,
           boxWidth: box.width,
           stageWidth: canvas.getBoundingClientRect().width,
-          nowrap: style.whiteSpace,
+          // How far the pill reaches past the stage on either side (0 when inside).
+          pastStage: Math.max(
+            canvas.getBoundingClientRect().left - box.left,
+            box.right - canvas.getBoundingClientRect().right,
+            0,
+          ),
+          position: style.position,
         }
         hint.remove()
         return result
@@ -71,10 +82,14 @@ for (const width of [320, 390, 430] as const) {
       expect(m, 'no .stage__canvas to put the hint in').not.toBeNull()
       if (!m) return
       // The instrument's own check: the injected pill has to be the real rule, or this
-      // measures a stranger. `white-space: nowrap` is the rule that makes overflow possible.
-      expect(m.nowrap, 'the injected hint is not picking up the real .stage__hint rules').toBe(
-        'nowrap',
+      // measures a stranger.
+      expect(m.position, 'the injected hint is not picking up the real .stage__hint rules').toBe(
+        'absolute',
       )
+      expect(
+        m.pastStage,
+        `the pill runs ${m.pastStage.toFixed(1)}px past the stage`,
+      ).toBeLessThanOrEqual(0.5)
       expect(
         m.textRight,
         `the text ends ${(m.textRight - m.contentRight).toFixed(1)}px past its pill's content ` +

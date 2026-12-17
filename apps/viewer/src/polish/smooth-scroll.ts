@@ -5,8 +5,8 @@ import { SCROLL_DURATION_S } from '../lib/motion'
 
 /**
  * Buttery editorial smooth-scroll. Disabled entirely under reduced-motion and
- * automation. `data-lenis-prevent` on the 3D stage keeps model-viewer's
- * scroll-to-zoom working. Returns a teardown.
+ * automation. `data-lenis-prevent-wheel` marks the 3D stage: a plain wheel there is handed to
+ * the glide below, a Ctrl/⌘ one zooms the garment (`Stage.tsx`). Returns a teardown.
  */
 let instance: Lenis | null = null
 
@@ -81,12 +81,41 @@ export function startSmoothScroll(): () => void {
   const onKey = (event: KeyboardEvent) => {
     if (SCROLL_KEYS.has(event.key)) endGlide()
   }
+  /*
+   * ⚠️ A PLAIN WHEEL OVER THE GARMENT GLIDES LIKE ANY OTHER (owner, 17 Dec 2026, theme B).
+   * `Stage.tsx` stops it at the stage so model-viewer cannot zoom on it, which hides it from Lenis
+   * too. Left to the browser it was lost mid-glide, measured on this fixture: WebKit and Firefox
+   * go on cancelling the page's own scroll for the rest of a wheel burst whose first tick Lenis
+   * cancelled, so a 600px wheel on the garment moved the page 0px (stuck at 137-168px; Chromium
+   * let it through, 773px). Ending the glide first did not help. So it is handed to Lenis here,
+   * in the capture phase before the stage stops it, the way Lenis's own `onVirtualScroll` takes
+   * a wheel (lenis 1.3.29: a line is 100/6 px, a page the window's height). Ctrl/⌘ wheels zoom
+   * the garment and pass by; a held page is the browser's, as above.
+   */
+  const onStageWheel = (event: WheelEvent) => {
+    if (event.ctrlKey || event.metaKey || event.deltaY === 0) return
+    if (!event.isTrusted || pageHeld(document)) return
+    if (!(event.target instanceof Element && event.target.closest('[data-lenis-prevent-wheel]'))) {
+      return
+    }
+    event.preventDefault()
+    const unit = event.deltaMode === 1 ? 100 / 6 : event.deltaMode === 2 ? window.innerHeight : 1
+    const { lerp, duration, easing } = lenis.options
+    lenis.scrollTo(lenis.targetScroll + event.deltaY * unit, {
+      programmatic: false,
+      lerp,
+      duration,
+      easing,
+    })
+  }
   window.addEventListener('pointerdown', endGlide, { capture: true })
   window.addEventListener('keydown', onKey, { capture: true })
+  window.addEventListener('wheel', onStageWheel, { capture: true, passive: false })
 
   return () => {
     window.removeEventListener('pointerdown', endGlide, { capture: true })
     window.removeEventListener('keydown', onKey, { capture: true })
+    window.removeEventListener('wheel', onStageWheel, { capture: true })
     lenis.destroy()
     instance = null
   }

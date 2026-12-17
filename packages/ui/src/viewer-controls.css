@@ -1,6 +1,7 @@
 /*
- * Shared single-pointer viewer controls (WCAG 2.5.1 & 2.5.7) — consumed by both
- * `apps/viewer` (Stage inspection pill & MOVE tray) and `apps/cms` (LiveGarment pill).
+ * Single-pointer 3D controls (WCAG 2.5.1 & 2.5.7): the home page's LiveGarment pill (`apps/cms`).
+ * The garment pages used them for zoom −/+, reset and the MOVE tray until the owner removed
+ * those on 17 Dec 2026 (theme B of the visual audit), and the tray's styles went with them.
  */
 
 .viewer-ctrl-pill {
@@ -14,8 +15,7 @@
   border-radius: var(--radius-pill);
 }
 
-.viewer-ctrl-btn,
-.viewer-ctrl-toggle {
+.viewer-ctrl-btn {
   flex-shrink: 0;
   min-width: var(--target-min);
   min-height: var(--target-min);
@@ -48,32 +48,13 @@
   background: transparent;
 }
 
-.viewer-ctrl-dpad .viewer-ctrl-btn {
-  border-radius: var(--radius-button);
-}
-
-.viewer-ctrl-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 16px;
-}
-
-.viewer-ctrl-toggle[aria-expanded="true"] {
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-}
-
 .viewer-ctrl-btn:disabled,
-.viewer-ctrl-btn[aria-disabled="true"],
-.viewer-ctrl-toggle:disabled {
+.viewer-ctrl-btn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }
 
-.viewer-ctrl-btn:not(:disabled):not([aria-disabled="true"]):active,
-.viewer-ctrl-toggle:not(:disabled):active {
+.viewer-ctrl-btn:not(:disabled):not([aria-disabled="true"]):active {
   scale: 0.97;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
@@ -81,132 +62,21 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .viewer-ctrl-btn:not(:disabled):not([aria-disabled="true"]):hover,
-  .viewer-ctrl-toggle:not(:disabled):hover {
+  .viewer-ctrl-btn:not(:disabled):not([aria-disabled="true"]):hover {
     background: var(--btn-primary-bg);
     color: var(--btn-primary-text);
     border-color: var(--btn-primary-bg);
   }
 }
 
-/* Expanded MOVE disclosure tray (ROTATE + PAN four-way pads). */
-.viewer-ctrl-tray {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  width: 100%;
-  margin-top: 12px;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-card);
-}
-
-.viewer-ctrl-tray__zoom {
-  display: none;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.viewer-ctrl-pad {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-
-.viewer-ctrl-pad + .viewer-ctrl-pad {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-
-.viewer-ctrl-pad__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 8rem;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-.viewer-ctrl-pad__title {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--text);
-}
-
-.viewer-ctrl-pad__sub {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.viewer-ctrl-pad__limit {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-sm);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.viewer-ctrl-dpad {
-  display: grid;
-  grid-template-columns: repeat(3, var(--target-min));
-  gap: 6px;
-  flex-shrink: 0;
-  margin-inline: auto;
-}
-
-.viewer-ctrl-dpad__up {
-  grid-column: 2;
-}
-
-.viewer-ctrl-dpad__left {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.viewer-ctrl-dpad__down {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.viewer-ctrl-dpad__right {
-  grid-column: 3;
-  grid-row: 2;
-}
-
-@container (min-width: 42rem) {
-  .viewer-ctrl-tray {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .viewer-ctrl-pad + .viewer-ctrl-pad {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-    padding-top: 0;
-    padding-left: 16px;
-  }
-}
-
 @media (forced-colors: active) {
   .viewer-ctrl-pill,
-  .viewer-ctrl-tray,
-  .viewer-ctrl-btn,
-  .viewer-ctrl-toggle {
+  .viewer-ctrl-btn {
     border: 1px solid ButtonText;
   }
 
   .viewer-ctrl-btn:disabled,
-  .viewer-ctrl-btn[aria-disabled="true"],
-  .viewer-ctrl-toggle:disabled {
+  .viewer-ctrl-btn[aria-disabled="true"] {
     opacity: 1;
     border-color: GrayText;
     color: GrayText;

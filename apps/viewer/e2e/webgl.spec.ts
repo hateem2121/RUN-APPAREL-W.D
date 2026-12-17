@@ -1514,8 +1514,10 @@ test('over the 3D model the dot and ring step aside for the grab hand (F4)', asy
  * would have to break: the slot left to model-viewer's default, our dot taking the pointer, or the
  * dot losing the look a buyer sees while panning. Measured on the build before the fix: 3 of these
  * 9 points were `default-pan-target`, and the wheel moved the page 300px.
+ * Since 17 Dec 2026 (theme B) a plain wheel scrolls the page on purpose, so the zoom here is
+ * Ctrl + wheel, which is also what a trackpad pinch sends: it must zoom at the very centre too.
  */
-test('a wheel at the very centre of the garment zooms it, and never scrolls the page', async ({
+test('Ctrl + wheel at the very centre of the garment zooms it, and never scrolls the page', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -1560,14 +1562,22 @@ test('a wheel at the very centre of the garment zooms it, and never scrolls the 
   expect(probe.dot).toEqual({ width: 8, border: '1px', pointerEvents: 'none' })
 
   // The wheel itself, 3px below and right of the centre, where the old dot lay.
+  const fov = () =>
+    model.evaluate((element) =>
+      (element as unknown as { getFieldOfView: () => number }).getFieldOfView(),
+    )
   await page.mouse.move(probe.cx + 3, probe.cy + 3)
   const before = await page.evaluate(() => Math.round(window.scrollY))
-  await page.mouse.wheel(0, 300)
+  const fovBefore = await fov()
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -300)
+  await page.keyboard.up('Control')
   await page.waitForTimeout(1200)
   expect(
     await page.evaluate(() => Math.round(window.scrollY)),
     'the page scrolled under the garment',
   ).toBe(before)
+  expect(await fov(), 'Ctrl + wheel at the centre did not zoom').toBeLessThan(fovBefore)
 })
 
 /*

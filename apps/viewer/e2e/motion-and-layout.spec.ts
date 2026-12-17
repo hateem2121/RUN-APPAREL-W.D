@@ -1562,10 +1562,13 @@ test.describe('layout invariants', () => {
   /**
    * A visitor must always have somewhere to swipe.
    *
-   * `Stage.tsx` sets `touch-action: none` on the model, so a one-finger drag
-   * anywhere on the canvas turns the garment and NEVER scrolls the page. That is
-   * the behaviour the owner asked for, and it is only safe while enough of the
-   * screen is not canvas. The justification recorded in `Stage.tsx` was "there is
+   * From 2026-08-17 to 17 Dec 2026 `Stage.tsx` set `touch-action: none` on the
+   * model, so a one-finger drag on the canvas turned the garment and NEVER
+   * scrolled the page, which was only safe while enough of the screen was not
+   * canvas. Since then it is `pan-y` (the owner's choice, theme B): a swipe that
+   * starts up or down scrolls the page even on the garment. This strip stays
+   * asserted anyway: a swipe that starts sideways still turns the garment, and a
+   * canvas that filled the phone would leave no calm place to scroll from. The justification recorded in `Stage.tsx` was "there is
    * more non-canvas height on screen than canvas" — a fair rule of thumb that
    * stops being true the moment the canvas is grown, while the page stays
    * perfectly scrollable. A rule of thumb is not an invariant; this is.
@@ -1616,8 +1619,8 @@ test.describe('layout invariants', () => {
         Math.max(below, beside),
         `only ${below}px below the garment and ${beside}px beside it is swipeable ` +
           `(canvas ends ${canvasBottom}, viewport ${viewportHeight}). With ` +
-          `touch-action: none on the model, a visitor here can scroll the page ` +
-          `only from a region too small to find. Shrink the canvas or give the ` +
+          `the garment filling the screen, a visitor has no calm place to scroll ` +
+          `from. Shrink the canvas or give the ` +
           `layout a second column — do not lower this threshold.`,
       ).toBeGreaterThanOrEqual(140)
     })

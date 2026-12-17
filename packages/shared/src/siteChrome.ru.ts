@@ -148,10 +148,11 @@ export const CHROME_RU: ChromeWords = {
   learn: SITE_FOOTER_LEARN.map(ruLink),
   consent: {
     label: 'Выбор файлов cookie',
-    text: 'Можно учесть ваш визит? Если вы согласитесь, Google Analytics, Apollo, PostHog, Ahrefs и Meta учтут его, а Meta сможет показывать вам нашу рекламу. Пока вы не выберете, ничего не сохраняется.',
+    // The owner's words of 17 Dec 2026; the link goes to the five services on /ru/privacy#cookies.
+    text: 'Можно учесть ваш визит и использовать его для нашей рекламы? Пока вы не выберете, ничего не сохраняется.',
     accept: 'Принять',
     decline: 'Отклонить',
-    more: 'Политика конфиденциальности',
+    more: 'Кто учитывает',
     change: 'Файлы cookie',
   },
   loading: 'Загрузка',

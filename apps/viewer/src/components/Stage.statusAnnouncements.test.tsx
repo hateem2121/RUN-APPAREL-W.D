@@ -1,5 +1,4 @@
 import {
-  DEFAULT_MAX_PAN_OFFSET_M,
   parseCameraTarget,
   type SphericalOrbit,
   type Vector3D,
@@ -23,8 +22,6 @@ vi.mock('../lib/pictureFirst', () => ({
   pictureHeadStart: () => Promise.resolve(),
 }))
 
-import { registerRussian } from '../lib/locale'
-import { RU_PACK } from '../lib/ru'
 import { words } from '../lib/words'
 import { Stage } from './Stage'
 
@@ -185,12 +182,6 @@ function getActionStatusLive(container: HTMLElement): HTMLElement {
   return el as HTMLElement
 }
 
-function getButton(container: HTMLElement, label: string): HTMLButtonElement {
-  const btn = container.querySelector(`button[aria-label="${label}"]`)
-  expect(btn, `Expected button with aria-label="${label}"`).not.toBeNull()
-  return btn as HTMLButtonElement
-}
-
 type MountOptions = {
   cameraTarget?: string
   dampedGetters?: boolean
@@ -281,16 +272,6 @@ async function mountAndLoadStage(initial: ViewerColourway = WINE, options: Mount
       if (pose.orbit !== undefined) liveOrbit = { ...pose.orbit }
       if (pose.target !== undefined) liveTarget = { ...pose.target }
     },
-  })
-}
-
-async function openMoveTray(container: HTMLElement) {
-  const toggle = container.querySelector(
-    'button[aria-controls="stage-move-tray"]',
-  ) as HTMLButtonElement | null
-  expect(toggle).not.toBeNull()
-  await act(async () => {
-    toggle?.click()
   })
 }
 
@@ -401,7 +382,7 @@ afterEach(() => {
 })
 
 describe('Stage camera action and primary status live regions', () => {
-  it('keeps data-stage-action-live always mounted without hidden and lets colourway switches announce after zoom and reset', async () => {
+  it('keeps data-stage-action-live always mounted without hidden and lets colourway switches announce', async () => {
     const w = words()
     await mountAndLoadStage(WINE)
 
@@ -412,207 +393,12 @@ describe('Stage camera action and primary status live regions', () => {
     expect(actionLive.textContent).toBe('')
     expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Wine'))
 
-    // Zoom in announces in data-stage-action-live without overwriting the primary region.
-    await act(async () => {
-      getButton(host, w.zoomIn).click()
-    })
-    expect(actionLive.textContent).toBe('')
-    await act(async () => {
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceZoomedIn)
-    expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Wine'))
-
-    // Zoom out updates data-stage-action-live on the next frame.
-    await act(async () => {
-      getButton(host, w.zoomOut).click()
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceZoomedOut)
-
-    // Reset view updates data-stage-action-live on the next frame.
-    await act(async () => {
-      getButton(host, w.resetView).click()
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceViewReset)
-    expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Wine'))
-
-    // Switching colourway still updates the primary status live region.
     await act(async () => {
       root.render(<Stage data={makeData(SLATE)} selected={SLATE} />)
       await flushMicrotasks()
       flushRafFrames()
     })
     expect(primaryLive.textContent).toBe(w.announceShowing('Velocity Performance Tee', 'Slate'))
-  })
-
-  it('mutates data-stage-action-live on repeated zoom clicks and cancels superseded rAF on rapid clicks', async () => {
-    const w = words()
-    await mountAndLoadStage(WINE)
-
-    const actionLive = getActionStatusLive(host)
-    const observedTexts: string[] = []
-    const observer = new MutationObserver(() => {
-      observedTexts.push(actionLive.textContent ?? '')
-    })
-    observer.observe(actionLive, { childList: true, characterData: true, subtree: true })
-
-    // First zoom in.
-    await act(async () => {
-      getButton(host, w.zoomIn).click()
-    })
-    await act(async () => {
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceZoomedIn)
-
-    // Second identical zoom in clears to '' synchronously, then writes 'Zoomed in.' on next frame.
-    await act(async () => {
-      getButton(host, w.zoomIn).click()
-    })
-    expect(actionLive.textContent).toBe('')
-    await act(async () => {
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceZoomedIn)
-    expect(observedTexts).toEqual([w.announceZoomedIn, '', w.announceZoomedIn])
-
-    // Rapid clicks before the frame fires cancel the pending rAF so only the latest message lands.
-    cancelRafSpy.mockClear()
-    await act(async () => {
-      getButton(host, w.zoomIn).click()
-      getButton(host, w.resetView).click()
-    })
-    expect(cancelRafSpy).toHaveBeenCalledTimes(1)
-    await act(async () => {
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceViewReset)
-
-    observer.disconnect()
-  })
-
-  it('clears actionStatus and cancels pending rAF on WebGL context loss, HD mode, and unmount', async () => {
-    const w = words()
-    const mv = await mountAndLoadStage(WINE)
-    const actionLive = getActionStatusLive(host)
-
-    // 1. Entering HD mode cancels a pending camera action rAF and keeps actionStatus empty.
-    cancelRafSpy.mockClear()
-    await act(async () => {
-      getButton(host, w.zoomIn).click()
-    })
-    expect(rafCallbacks.size).toBeGreaterThan(0)
-
-    const hdButton = getButton(host, w.hdImageName('Velocity Performance Tee', 'Wine'))
-    await act(async () => {
-      hdButton.click()
-      await flushMicrotasks()
-      flushRafFrames()
-    })
-    expect(cancelRafSpy).toHaveBeenCalled()
-    expect(actionLive.textContent).toBe('')
-
-    // Return from HD mode to 3D.
-    const view3dButton = getButton(host, w.viewIn3d)
-    await act(async () => {
-      view3dButton.click()
-      await flushMicrotasks()
-    })
-
-    // 2. WebGL context loss calls resetModelLoadState, cancelling pending rAF and clearing actionStatus.
-    cancelRafSpy.mockClear()
-    await act(async () => {
-      getButton(host, w.zoomIn).click()
-    })
-    await act(async () => {
-      mv.dispatchEvent(new CustomEvent('error', { detail: { type: 'webglcontextlost' } }))
-      await flushMicrotasks()
-      flushRafFrames()
-    })
-    expect(cancelRafSpy).toHaveBeenCalled()
-    expect(actionLive.textContent).toBe('')
-
-    // 3. Unmounting while a camera action rAF is pending cancels the frame.
-    await act(async () => {
-      root.unmount()
-    })
-    root = createRoot(host)
-    await mountAndLoadStage(WINE)
-    cancelRafSpy.mockClear()
-    await act(async () => {
-      getButton(host, w.zoomIn).click()
-    })
-    expect(rafCallbacks.size).toBeGreaterThan(0)
-    await act(async () => {
-      root.unmount()
-    })
-    expect(cancelRafSpy).toHaveBeenCalled()
-    // Re-create root so afterEach unmount is a clean no-op.
-    root = createRoot(host)
-  })
-
-  it('sets aria-disabled and announces polar and pan limits in data-stage-action-live', async () => {
-    const w = words()
-    const mv = (await mountAndLoadStage(WINE)) as FakeModelViewer & {
-      getCameraOrbit?: () => { theta: number; phi: number; radius: number }
-      getCameraTarget?: () => { x: number; y: number; z: number }
-    }
-
-    let orbit = { theta: 0, phi: (25 * Math.PI) / 180, radius: 2 }
-    let target = { x: 0.72, y: 0.8, z: 0 }
-    mv.getCameraOrbit = () => orbit
-    mv.getCameraTarget = () => target
-    Object.defineProperty(mv, 'cameraOrbit', {
-      configurable: true,
-      get: () => `${orbit.theta}rad ${orbit.phi}rad ${orbit.radius}m`,
-      set: (value: string) => {
-        const parts = value.split(/\s+/)
-        orbit = {
-          theta: Number.parseFloat(parts[0] ?? '0'),
-          phi: Number.parseFloat(parts[1] ?? '0'),
-          radius: Number.parseFloat(parts[2] ?? '2'),
-        }
-      },
-    })
-    Object.defineProperty(mv, 'cameraTarget', {
-      configurable: true,
-      get: () => `${target.x}m ${target.y}m ${target.z}m`,
-      set: (value: string) => {
-        const parts = value.split(/\s+/)
-        target = {
-          x: Number.parseFloat(parts[0] ?? '0'),
-          y: Number.parseFloat(parts[1] ?? '0'),
-          z: Number.parseFloat(parts[2] ?? '0'),
-        }
-      },
-    })
-
-    const actionLive = getActionStatusLive(host)
-
-    // Open Move tray
-    await act(async () => {
-      getButton(host, w.move).click()
-    })
-
-    // Step rotate up into the 20deg polar ceiling: clamps phi, sets aria-disabled, announces limit.
-    const rotateUp = getButton(host, w.rotateUp)
-    await act(async () => {
-      rotateUp.click()
-      flushRafFrames()
-    })
-    expect(rotateUp.getAttribute('aria-disabled')).toBe('true')
-    expect(actionLive.textContent).toBe(w.announceRotateTopLimit)
-
-    // Step pan right into the 0.75m pan ceiling: clamps x, sets aria-disabled, announces limit.
-    const panRight = getButton(host, w.panRight)
-    await act(async () => {
-      panRight.click()
-      flushRafFrames()
-    })
-    expect(panRight.getAttribute('aria-disabled')).toBe('true')
-    expect(actionLive.textContent).toBe(w.announcePanLimit)
   })
 
   it('acknowledges taps on .stage__canvas while !modelLoaded without making model-viewer interactive', async () => {
@@ -645,190 +431,28 @@ describe('Stage camera action and primary status live regions', () => {
     expect(actionLive.textContent).toBeTruthy()
   })
 
-  it('announces all four rotate and pan directions in data-stage-action-live while preserving button focus', async () => {
+  /*
+   * Owner, 17 Dec 2026 (theme B): a plain wheel over the garment scrolls the page, so it must
+   * never reach model-viewer's own wheel listener (inside the element: here, the element itself);
+   * Ctrl/⌘ + wheel and a trackpad pinch (a wheel with `ctrlKey`) still do, and zoom.
+   */
+  it('stops a plain wheel before model-viewer, lets Ctrl/⌘ wheels through, and shows the zoom hint', async () => {
     const w = words()
-    await mountAndLoadStage(WINE)
-    const actionLive = getActionStatusLive(host)
-
-    // Open the Move tray to expose rotate and pan buttons.
-    await act(async () => {
-      getButton(host, w.move).click()
+    const mv = await mountAndLoadStage(WINE)
+    const reached: string[] = []
+    mv.addEventListener('wheel', (event) => {
+      reached.push(event.ctrlKey ? 'ctrl' : event.metaKey ? 'meta' : 'plain')
     })
-
-    const cases: Array<[string, string]> = [
-      [w.rotateUp, w.announceRotatedUp],
-      [w.rotateDown, w.announceRotatedDown],
-      [w.rotateLeft, w.announceRotatedLeft],
-      [w.rotateRight, w.announceRotatedRight],
-      [w.panUp, w.announcePannedUp],
-      [w.panDown, w.announcePannedDown],
-      [w.panLeft, w.announcePannedLeft],
-      [w.panRight, w.announcePannedRight],
-    ]
-
-    for (const [label, expected] of cases) {
-      const btn = getButton(host, label)
-      await act(async () => {
-        btn.focus()
-        btn.click()
+    const wheel = (init: WheelEventInit) =>
+      act(async () => {
+        mv.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100, ...init }))
       })
-      expect(actionLive.textContent, `synchronous clear before rAF for ${label}`).toBe('')
-      expect(document.activeElement, `focus stays on ${label}`).toBe(btn)
 
-      await act(async () => {
-        flushRafFrames()
-      })
-      expect(actionLive.textContent, `announcement for ${label}`).toBe(expected)
-      expect(document.activeElement, `focus stays on ${label} after rAF`).toBe(btn)
-    }
-
-    // Repeated identical rotate click clears synchronously and repopulates on the next frame.
-    const rotateLeft = getButton(host, w.rotateLeft)
-    await act(async () => {
-      rotateLeft.focus()
-      rotateLeft.click()
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceRotatedLeft)
-
-    await act(async () => {
-      rotateLeft.click()
-    })
-    expect(actionLive.textContent).toBe('')
-    await act(async () => {
-      flushRafFrames()
-    })
-    expect(actionLive.textContent).toBe(w.announceRotatedLeft)
-    expect(document.activeElement).toBe(rotateLeft)
+    expect(host.querySelector('.stage__hint')).toBeNull()
+    await wheel({})
+    expect(host.querySelector('.stage__hint')?.textContent).toBe(w.hintWheelZoom)
+    await wheel({ ctrlKey: true })
+    await wheel({ metaKey: true })
+    expect(reached).toEqual(['ctrl', 'meta'])
   })
-
-  it('accumulates three rapid Rotate left clicks into -60deg while getCameraOrbit stays damped', async () => {
-    const w = words()
-    const mv = await mountAndLoadStage(WINE, { dampedGetters: true })
-    await openMoveTray(host)
-
-    const rotateLeft = getButton(host, w.rotateLeft)
-    await act(async () => {
-      rotateLeft.click()
-      rotateLeft.click()
-      rotateLeft.click()
-    })
-
-    const thetaRad = Number.parseFloat((mv.cameraOrbit ?? '').split(/\s+/)[0] ?? '')
-    const thetaDeg = (thetaRad * 180) / Math.PI
-    expect(thetaDeg).toBeCloseTo(-60, 1)
-  })
-
-  it('accumulates three rapid Zoom in clicks while getFieldOfView stays damped and keeps zoomBounds in sync', async () => {
-    const w = words()
-    const mv = await mountAndLoadStage(WINE, { dampedGetters: true, initialFovDeg: 30 })
-
-    const zoomIn = getButton(host, w.zoomIn)
-    const zoomOut = getButton(host, w.zoomOut)
-    expect(zoomOut.getAttribute('aria-disabled')).toBe('true')
-
-    await act(async () => {
-      zoomIn.click()
-      // Intermediate damped camera-change frame with source !== 'user-interaction' while live getter is still 30deg.
-      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'none' } }))
-      zoomIn.click()
-      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'none' } }))
-      zoomIn.click()
-      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'none' } }))
-    })
-
-    // 30 * 0.8^3 = 15.36deg
-    expect(Number.parseFloat(mv.fieldOfView ?? '')).toBeCloseTo(15.36, 2)
-    expect(zoomIn.getAttribute('aria-disabled')).toBeNull()
-    expect(zoomOut.getAttribute('aria-disabled')).toBeNull()
-  })
-
-  it('clamps repeated Pan up clicks within DEFAULT_MAX_PAN_OFFSET_M when cameraTarget is auto auto auto', async () => {
-    const w = words()
-    const initialTarget = { x: 0, y: 0.8, z: 0 }
-    const mv = await mountAndLoadStage(WINE, {
-      cameraTarget: 'auto auto auto',
-      initialTarget,
-    })
-    await openMoveTray(host)
-
-    const panUp = getButton(host, w.panUp)
-    await act(async () => {
-      for (let i = 0; i < 15; i += 1) {
-        panUp.click()
-      }
-    })
-
-    const parsed = parseCameraTarget(mv.cameraTarget)
-    expect(parsed).not.toBeNull()
-    expect(parsed?.y).toBeCloseTo(initialTarget.y + DEFAULT_MAX_PAN_OFFSET_M, 3)
-    expect((parsed?.y ?? 0) - initialTarget.y).toBeLessThanOrEqual(DEFAULT_MAX_PAN_OFFSET_M + 1e-4)
-  })
-
-  it('clears pending goals on user-interaction camera-change so the next button tap starts from the live getter', async () => {
-    const w = words()
-    const mv = await mountAndLoadStage(WINE, { dampedGetters: true })
-    await openMoveTray(host)
-
-    const rotateLeft = getButton(host, w.rotateLeft)
-    await act(async () => {
-      rotateLeft.click()
-      rotateLeft.click()
-    })
-    const beforeDragDeg =
-      (Number.parseFloat((mv.cameraOrbit ?? '').split(/\s+/)[0] ?? '') * 180) / Math.PI
-    expect(beforeDragDeg).toBeCloseTo(-40, 1)
-
-    // Simulate a manual user drag to +90deg azimuth.
-    mv.setLivePose({
-      orbit: { theta: (90 * Math.PI) / 180, phi: (75 * Math.PI) / 180, radius: 2.5 },
-    })
-    await act(async () => {
-      mv.dispatchEvent(new CustomEvent('camera-change', { detail: { source: 'user-interaction' } }))
-    })
-
-    // Next Rotate left click starts from +90deg -> +70deg, not from the cleared -40deg goal.
-    await act(async () => {
-      rotateLeft.click()
-    })
-    const afterDragDeg =
-      (Number.parseFloat((mv.cameraOrbit ?? '').split(/\s+/)[0] ?? '') * 180) / Math.PI
-    expect(afterDragDeg).toBeCloseTo(70, 1)
-  })
-
-  for (const locale of [
-    { name: 'English', path: '/products/n001/wine' },
-    { name: 'Russian', path: '/ru/products/n001/wine' },
-  ] as const) {
-    it(`announces all four rotate and four pan directions in data-stage-action-live (${locale.name})`, async () => {
-      registerRussian(RU_PACK)
-      window.history.replaceState({}, '', locale.path)
-      const w = words()
-      await mountAndLoadStage(WINE)
-      await openMoveTray(host)
-
-      const actionLive = getActionStatusLive(host)
-      const cases: [string, string][] = [
-        [w.rotateUp, w.announceRotatedUp],
-        [w.rotateDown, w.announceRotatedDown],
-        [w.rotateLeft, w.announceRotatedLeft],
-        [w.rotateRight, w.announceRotatedRight],
-        [w.panUp, w.announcePannedUp],
-        [w.panDown, w.announcePannedDown],
-        [w.panLeft, w.announcePannedLeft],
-        [w.panRight, w.announcePannedRight],
-      ]
-
-      for (const [label, expected] of cases) {
-        await act(async () => {
-          getButton(host, label).click()
-        })
-        expect(actionLive.textContent).toBe('')
-        await act(async () => {
-          flushRafFrames()
-        })
-        expect(actionLive.textContent, `${locale.name}: ${label}`).toBe(expected)
-      }
-    })
-  }
 })

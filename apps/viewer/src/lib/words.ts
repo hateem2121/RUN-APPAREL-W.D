@@ -54,35 +54,13 @@ export type ViewerWords = {
   readonly selectColourway: string
   readonly cameraPositions: string
   readonly cameraViews: { readonly front: string; readonly back: string; readonly side: string }
-  readonly inspectionControls: string
-  readonly resetView: string
-  readonly move: string
-  readonly moveControls: string
-  readonly rotateControls: string
-  readonly rotateSubtitle: string
-  readonly rotateUp: string
-  readonly rotateDown: string
-  readonly rotateLeft: string
-  readonly rotateRight: string
-  readonly panControls: string
-  readonly panSubtitle: string
   readonly announceZoomedIn: string
   readonly announceZoomedOut: string
   readonly announceZoomReset: string
-  readonly announceViewReset: string
-  readonly announceRotatedUp: string
-  readonly announceRotatedDown: string
-  readonly announceRotatedLeft: string
-  readonly announceRotatedRight: string
   readonly announcePannedUp: string
   readonly announcePannedDown: string
   readonly announcePannedLeft: string
   readonly announcePannedRight: string
-  readonly announceRotateTopLimit: string
-  readonly announceRotateBottomLimit: string
-  readonly announcePanLimit: string
-  readonly topLimitReached: string
-  readonly bottomLimitReached: string
   readonly announceHdColour: (colour: string, position: number, total: number) => string
   readonly couldNotConnect: string
   readonly loadNotice: string
@@ -115,6 +93,8 @@ export type ViewerWords = {
   readonly rotate: string
   readonly hintTouch: string
   readonly hintPointer: string
+  /** Shown once, on the first plain wheel over the garment, which now scrolls the page (Stage.tsx). */
+  readonly hintWheelZoom: string
   readonly downloadRetrying: (attempt: number, max: number) => string
   readonly announceShowingPicture: (name: string, colour: string) => string
   readonly announceDownloadDone: string
@@ -221,35 +201,13 @@ const EN: ViewerWords = {
   selectColourway: 'Select colorway',
   cameraPositions: 'Camera positions',
   cameraViews: { front: 'front', back: 'back', side: 'side' },
-  inspectionControls: 'Inspection controls',
-  resetView: 'Reset view',
-  move: 'Move',
-  moveControls: 'Rotate and pan controls',
-  rotateControls: 'Rotate',
-  rotateSubtitle: 'Hold to rotate',
-  rotateUp: 'Rotate up',
-  rotateDown: 'Rotate down',
-  rotateLeft: 'Rotate left',
-  rotateRight: 'Rotate right',
-  panControls: 'Pan',
-  panSubtitle: 'Hold to pan',
   announceZoomedIn: 'Zoomed in.',
   announceZoomedOut: 'Zoomed out.',
   announceZoomReset: 'Zoom reset.',
-  announceViewReset: 'View reset.',
-  announceRotatedUp: 'Rotated up.',
-  announceRotatedDown: 'Rotated down.',
-  announceRotatedLeft: 'Rotated left.',
-  announceRotatedRight: 'Rotated right.',
   announcePannedUp: 'Panned up.',
   announcePannedDown: 'Panned down.',
   announcePannedLeft: 'Panned left.',
   announcePannedRight: 'Panned right.',
-  announceRotateTopLimit: 'Top rotation limit reached.',
-  announceRotateBottomLimit: 'Bottom rotation limit reached.',
-  announcePanLimit: 'Pan limit reached.',
-  topLimitReached: 'Top limit reached',
-  bottomLimitReached: 'Bottom limit reached',
   announceHdColour: (colour, position, total) => `${colour}, ${position} of ${total}.`,
   couldNotConnect: 'The 3D view could not connect. You can try again or use the picture.',
   loadNotice: LOAD_NOTICE,
@@ -269,8 +227,9 @@ const EN: ViewerWords = {
   filmPause: 'Pause',
   filmWatchLink: 'Watch it on its own page',
   rotate: 'Rotate',
-  hintTouch: 'DRAG TO ROTATE · PINCH TO ZOOM',
-  hintPointer: 'DRAG TO ROTATE · SCROLL TO ZOOM',
+  hintTouch: 'DRAG SIDEWAYS · PINCH TO ZOOM',
+  hintPointer: 'DRAG TO TURN · CTRL + SCROLL TO ZOOM',
+  hintWheelZoom: 'CTRL + SCROLL TO ZOOM',
   downloadRetrying: (attempt, max) => `DOWNLOAD STOPPED · TRYING AGAIN (${attempt} OF ${max})`,
   announceShowingPicture: (name, colour) => `Showing the studio picture of ${name} in ${colour}.`,
   announceDownloadDone: 'Download complete. Preparing the interactive 3D model.',
@@ -280,7 +239,7 @@ const EN: ViewerWords = {
   announceLoadingPercent: (percent) => `Loading the interactive 3D model, ${percent} percent.`,
   announceShowing: (name, colour) => `Showing ${name} in ${colour}.`,
   keyboardHelp:
-    'Drag or press the arrow keys to rotate, or use the rotate and pan buttons. Scroll, pinch, press Page Up and Page Down, or use the zoom buttons to zoom.',
+    'Drag or press the arrow keys to rotate, or use the front, back and side buttons. Pinch, hold Ctrl or ⌘ while you scroll, or press Page Up and Page Down to zoom.',
   labelNoConnection: '[ NO CONNECTION ]',
   labelUnavailableNow: '[ TEMPORARILY UNAVAILABLE ]',
   labelPageError: '[ PAGE ERROR ]',
