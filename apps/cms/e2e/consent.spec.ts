@@ -86,6 +86,23 @@ const stored = (page: Page) =>
 
 const banner = (page: Page) => page.getByRole('region', { name: 'Cookie choice' })
 
+/** The rendered lines of the card's sentence, its link included, counted from Range rects. */
+const sentenceLines = (page: Page) =>
+  page.evaluate(() => {
+    const sentence = document.querySelector('.consent__text')
+    if (!sentence) return 0
+    const range = document.createRange()
+    range.selectNodeContents(sentence)
+    // A line's text and its link's box differ by a pixel or so; a new line is a line-height down.
+    const middles = [...range.getClientRects()]
+      .filter((rect) => rect.width > 0)
+      .map((rect) => rect.top + rect.height / 2)
+      .sort((a, b) => a - b)
+    return middles.filter(
+      (middle, index) => middle - (middles[index - 1] ?? Number.NEGATIVE_INFINITY) > 6,
+    ).length
+  })
+
 /**
  * WebKit leaves links and buttons out of Tab by preference, as macOS Safari does; Option-Tab
  * walks the order every other engine walks with Tab (`apps/viewer/e2e/a11y.spec.ts`).
@@ -392,6 +409,87 @@ test.describe('the cookie choice', () => {
       card?.height ?? Infinity,
       'the question takes over a fifth of the screen',
     ).toBeLessThanOrEqual(812 * 0.2)
+  })
+
+  /*
+   * TWO LEVELS (owner-approved words, 17 Dec 2026): the card no longer names the five services;
+   * its link does the job, so the link must land on the paragraph that names them all, in both
+   * languages. CNIL, "Que dit la loi ?" (read 17 Dec 2026): the first level states each purpose,
+   * the second gives the detail and the list. A link to the top of the notice, or a list missing
+   * one service, would leave a visitor accepting a service named nowhere they were sent.
+   */
+  test('the link names who counts the visit and lands on the list of all five services', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await page.setViewportSize({ width: 390, height: 659 })
+    for (const { path, label, list } of [
+      { path: '/', label: 'Who counts it', list: '/privacy#cookies' },
+      { path: '/ru', label: 'Кто учитывает', list: '/ru/privacy#cookies' },
+    ]) {
+      await page.goto(path)
+      await afterCurtain(page)
+      await scriptsHaveRun(page)
+      const link = page.locator('.consent').getByRole('link', { name: label, exact: true })
+      await expect(link, `${path}: the card's link`).toHaveAttribute('href', list)
+      await link.click()
+      await page.waitForURL(`**${list}`)
+      const services = page.locator('#cookies')
+      await expect(services, `${path}: the list is not on screen after the link`).toBeInViewport()
+      for (const name of ['Google Analytics', 'Apollo', 'PostHog', 'Ahrefs', 'Meta']) {
+        await expect(services, `${list} does not name ${name}`).toContainText(name)
+      }
+    }
+  })
+
+  /*
+   * THE FIRST PHONE SCREEN IS THE GARMENT'S (visual audit, 17 Dec 2026, theme C): with the bar at
+   * the top, the card covered 41% of a 390px iPhone's first screen on a garment page, and the
+   * Russian card was a line taller again. The approved short sentence sets in at most three lines
+   * at every common phone width, in both languages; the old one took four (English at 320px) and
+   * five (Russian at 320px), measured in Chromium that day. Lines are counted from Range rects, as
+   * the 1024px test below counts them, never from a height. From 1024px up it is two lines in
+   * both languages, and at every size the room kept clear (`--consent-reserve`) must cover the card.
+   */
+  test('on a first visit the sentence sets in three lines at most (two on a computer), and the room kept clear covers it', async ({
+    page,
+    context,
+  }) => {
+    await liftAutomationGate(context)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const path of ['/', '/ru']) {
+      for (const [width, height, most] of [
+        [320, 568, 3],
+        [390, 659, 3],
+        [430, 739, 3],
+        [1024, 768, 2],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        await page.goto(path)
+        await expect(page.locator('.consent__card')).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        const lines = await sentenceLines(page)
+        expect(lines, `${path} at ${width}x${height}: the sentence did not render`).toBeGreaterThan(
+          0,
+        )
+        expect(lines, `${path} at ${width}x${height}: ${lines} lines`).toBeLessThanOrEqual(most)
+        // THE ROOM KEPT CLEAR MUST COVER THE CARD IT IS KEPT FOR (spec review, 17 Dec 2026): a fixed
+        // figure elsewhere pins 10rem, but only this compares it with the card, and the tallest card is
+        // the Russian one on a phone (126.2px in four engines). From the card's top to the screen's
+        // foot, inquiry bar included where the card stacks on it.
+        const room = await page.evaluate(() => ({
+          kept: Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockEnd),
+          needed:
+            window.innerHeight -
+            (document.querySelector('.consent__card')?.getBoundingClientRect().top ?? 0),
+        }))
+        expect(
+          room.kept,
+          `${path} at ${width}x${height}: ${room.kept}px kept clear for a card needing ${room.needed}px`,
+        ).toBeGreaterThanOrEqual(room.needed)
+      }
+    }
   })
 
   test('a keyboard reaches both buttons, and Enter answers', async ({ page, context }) => {
@@ -719,10 +817,11 @@ test.describe('the cookie choice', () => {
    * The cap was chosen so the sentence is still THREE lines, so the card does not grow taller.
    * Since 2026-10-04 (the PostHog sentence, 214 characters) it was three in Archivo and four in the
    * wider stand-in a first visit often keeps; the owner chose to allow four (2026-10-05). Since
-   * 2026-12-09 (the short Meta sentence, 180 characters with its link) it measures three.
+   * 2026-12-09 (the short Meta sentence, 180 characters with its link) it measured three, and since
+   * 2026-12-17 (the two-level sentence, 97) two.
    * The card is absent under automation, so the gate is lifted here as in every test above.
    */
-  test('the sentence keeps to 45-75 characters a line, in three or four lines, from 1024px up (VA-18)', async ({
+  test('the sentence keeps to 45-75 characters a line, in two lines, from 1024px up (VA-18)', async ({
     page,
     context,
   }) => {
@@ -766,17 +865,15 @@ test.describe('the cookie choice', () => {
           `${width}px: line ${index + 1} has ${length} characters`,
         ).toBeLessThanOrEqual(75)
       }
-      // THREE OR FOUR (owner, 2026-10-05). Since the Meta Pixel (2026-12-09) the sentence is 180
-      // characters with its link, measured at three lines in Chromium, Firefox and WebKit (74, 67,
-      // 39 in five runs; 65, 56, 59 in one). The 214-character PostHog sentence was three lines in
-      // Archivo and four in the ~6% wider stand-in a FIRST visit often keeps
-      // (`font-display: optional`), which is why four stays allowed. A fifth line would mean the
-      // cap had stopped holding.
-      expect(lines.length, `${width}px: ${lines.join(', ')} characters`).toBeGreaterThanOrEqual(3)
+      // TWO LINES SINCE 2026-12-17 (the owner's two-level sentence, 97 characters with its link):
+      // measured 75 + 21 in Chromium at 1024px. The only places it can break leave 65, 71 or 75 on
+      // the first line, so the ~6% wider stand-in a FIRST visit may keep (`font-display:
+      // optional`) still sets two. Until then the sentence was three or four lines (owner,
+      // 2026-10-05); a third line now would mean the cap had stopped holding.
       expect(
         lines.length,
-        `${width}px: ${lines.join(', ')} characters; a fifth line is a taller card`,
-      ).toBeLessThanOrEqual(4)
+        `${width}px: ${lines.join(', ')} characters; a third line is a taller card`,
+      ).toBeLessThanOrEqual(2)
     }
   })
 
@@ -794,12 +891,12 @@ test.describe('the cookie choice', () => {
     await liftAutomationGate(context)
     await page.setViewportSize({ width: 320, height: 256 })
     for (const { path, decline, accept, privacy } of [
-      { path: '/', decline: 'Decline', accept: 'Accept', privacy: 'Privacy notice' },
+      { path: '/', decline: 'Decline', accept: 'Accept', privacy: 'Who counts it' },
       {
         path: '/ru',
         decline: 'Отклонить',
         accept: 'Принять',
-        privacy: 'Политика конфиденциальности',
+        privacy: 'Кто учитывает',
       },
     ]) {
       await page.goto(path)
@@ -885,8 +982,9 @@ test.describe('the cookie choice', () => {
 
 /*
  * VA-25 (owner, 2026-10-01, from an iPhone): a pale band sat under the dark footer. While the
- * question is open the page keeps 11rem of room so the footer's last links can scroll clear of the
- * card, and it took the paper colour; an iPhone's bounce then showed more paper below it.
+ * question is open the page keeps 10rem of room (11rem until 17 Dec 2026) so the footer's last
+ * links can scroll clear of the card, and it took the paper colour; an iPhone's bounce then showed
+ * more paper below it.
  * Polish M2 (owner, 2026-10-04, from an iPhone again): painted the footer's colour, it was still an
  * empty band under the RUN APPAREL wordmark. The room is the wordmark's top margin since
  * (packages/ui/src/footer.css), so the wordmark is the last thing on the page, question or not.
@@ -916,7 +1014,7 @@ test.describe('the room kept for the cookie question (VA-25, polish M2)', () => 
     await afterCurtain(page)
     await expect(banner(page)).toBeVisible()
     const open = await readFoot(page)
-    expect(open.aboveMark, 'the room is not the 11rem the card needs').toBe('176px')
+    expect(open.aboveMark, 'the room is not the 10rem the card needs').toBe('160px')
     // One pixel of rounding: `scrollHeight` is an integer and the slab's edge is not.
     expect(Math.abs(open.underFooter), 'the page runs on under the footer').toBeLessThanOrEqual(1)
 
@@ -943,7 +1041,7 @@ test.describe('the room kept for the cookie question (VA-25, polish M2)', () => 
     expect(
       (await readFoot(page)).underFooter,
       'the planted room did not land',
-    ).toBeGreaterThanOrEqual(175)
+    ).toBeGreaterThanOrEqual(159)
   })
 
   test.describe('on a touch phone', () => {
