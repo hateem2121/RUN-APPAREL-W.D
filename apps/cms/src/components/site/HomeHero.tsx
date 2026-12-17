@@ -32,7 +32,7 @@ import type { Locale } from '../../lib/locale'
  * headline said "Family-run since 1889 · Start from 50 pieces per style" (D45, VA-43); the owner
  * took it off the home page that day, because the facts row says both, each once.
  *
- * Their look (`.hero-plain`, `.hero-facts` in site.css): readable sizes from the scale, the line and
+ * Their look (`.hero-plain`, `.hero-facts` in site-home-hero.css): readable sizes from the scale, the line and
  * each figure at 18px (`--text-card-title`) and the words at 15px (`--text-sm`), against the label's
  * 10px; Apple's HIG puts 11pt as the least on a phone. `--text`, never `--muted`: over the photo's
  * wash `--muted` is about 3.4:1, under AA. The words keep 1.3 lines, not the body's 1.55, because at

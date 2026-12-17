@@ -93,12 +93,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // certification popovers (#780, 2026-12-14T22:14:39+05:00 / RU 2026-12-14T23:05:18+05:00), home
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
-  // 18 Dec 2026: the italic accent typed as it shows ("made properly.", theme H).
+  // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   '/': page(
     '2026-12-18T01:41:11+05:00',
-    '8ee9109dd2be',
+    '8820fdb72a98',
     '2026-12-18T01:41:11+05:00',
-    '43c1d7ec635a',
+    '7c2b36aad74c',
   ),
   // 15 Dec 2026: merged hub JSON-LD BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, #756,
   // 2026-12-14T16:52:48+05:00) with shared ExternalContactLink hero WhatsApp CTA
@@ -251,12 +251,13 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // FilePicker updates (`2026-12-15T15:15:29+05:00`); added FilePicker post-commit focus handoff,
   // polite removal status announcements (`fileRemovedStatus` / `fileRemovedStatusRu`), and
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
-  // 18 Dec 2026: the italic accent typed as it shows ("a sketch is enough.", theme H).
+  // 18 Dec 2026: the accent typed as it shows ("a sketch is enough.", theme H), and the home title in
+  // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   '/contact': page(
     '2026-12-18T01:41:11+05:00',
-    'b25e299e0a14',
+    'ddfe16fb6324',
     '2026-12-18T01:41:11+05:00',
-    '06a4ebec8d49',
+    'c74807d9b7f3',
   ),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
