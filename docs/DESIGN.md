@@ -9,8 +9,8 @@ of the other.
 ## Why this file exists, and what it is not
 
 Three source files have cited `DESIGN.md` as their authority since the design was
-locked — `packages/ui/src/tokens.css:7`, `apps/viewer/src/main.tsx:2` and
-`apps/viewer/src/components/SerifAccent.tsx:5` — and **the file did not exist**.
+locked — `packages/ui/src/tokens.css` (line 7), `apps/viewer/src/main.tsx` (line 2) and
+`apps/viewer/src/components/SerifAccent.tsx` (line 5) — and **the file did not exist**.
 Written 2026-08-06 to close that gap.
 
 It was **reconstructed from the code**, not from memory or intent. Every value
@@ -26,7 +26,7 @@ changing it there first.
 
 ---
 
-## 1. Colour
+## 1. Colors
 
 ### The constants — the signal
 
@@ -161,7 +161,7 @@ rule — plus explicit `display: none` fallbacks for `[data-theme='light']`.
 
 ---
 
-## 3. Type
+## 3. Typography
 
 Three families: Archivo, Instrument Serif, and IBM Plex Mono for the code-style labels (since
 polish X5, 2026-10-04; until then the labels used each device's own monospace). Loaded via
@@ -437,8 +437,8 @@ the garment looked drawn for a laptop. From 1920px, and only from there, they ke
   column moved later, with polish D1 (Page widths, below).
 - The canvas widths are arithmetic. Its height is what the window leaves it, roughly 1200px at
   2560x1440 (about 38% of that screen); that was not measured here.
-  `apps/viewer/src/styles/largeScreens.test.ts` computes the rules at the pinned widths, and both
-  `e2e/largeScreens.spec.ts` files ask a browser.
+  `apps/viewer/src/styles/largeScreens.test.ts` computes the rules at the pinned widths, and `apps/cms/e2e/largeScreens.spec.ts` and
+  `apps/viewer/e2e/largeScreens.spec.ts` ask a browser.
 
 ### The serif accent
 
@@ -489,7 +489,7 @@ after the latin face so it is asked first (`unicode-range: U+2116`). The swap mo
 nothing: every character of a monospace font is one width, so the two `local()` stand-ins in
 `tokens.css` (Menlo on a Mac; Courier New, or Liberation Mono on Linux) are scaled to Plex's 0.6em
 advance with its ascent and descent, and match every line exactly. The garment pages do not preload
-it: their first paint on slow 3G is held to 2,400ms (`e2e/firstPaint.spec.ts`), and the labels are
+it: their first paint on slow 3G is held to 2,400ms (`apps/viewer/e2e/firstPaint.spec.ts`), and the labels are
 not what a visitor reads first.
 
 **Long runs of capitals are set in normal letters since 2026-10-02 (visual audit VA-44, the owner's
@@ -499,7 +499,7 @@ guide titles listed at the foot of each guide, the legal pages' subheads and the
 are in normal letters, with the same words, typed in normal case in the source; since polish X23
 (2026-10-04) every line of the footer's facts is too. Short labels keep their capitals: chips that
 name a family, buttons, section numbers, the footer's headings and legal row, and the garment
-pages' field labels. `e2e/composition.spec.ts` holds both halves (CR-06 and VA-44).
+pages' field labels. `apps/cms/e2e/composition.spec.ts` holds both halves (CR-06 and VA-44).
 
 **A label on the website's heroes never leaves its last words alone (VA-43, 2026-10-02).**
 `.site-hero .label` carries `text-wrap: balance` (in `site.css`, not on the shared `.label`, so the
@@ -703,12 +703,12 @@ A section's padding is `clamp(64px, 5vw, 72px)` (it was up to 120px) and a words
 below its last line (it was 158px). Two sections' paddings meet with only a faint rule between them,
 which a reader does not see as a break, so 120 + 120 read as one 240-290px empty band, 19 times down
 one guide. The owner: emptiness like that "does not look good at all". The target, from his best pages
-(products, home): no empty band over about 160px at 1440px (`e2e/emptySpace.spec.ts` allows 200px
+(products, home): no empty band over about 160px at 1440px (`apps/cms/e2e/emptySpace.spec.ts` allows 200px
 measured in the DOM), with phones exactly as roomy as before (64px). The photo heroes, the six buyer
 pages' heroes and the split heroes keep 158px. A page of plain text cannot reach the audit's 25% of
 blank rows, because the space between lines counts as blank (46-51% inside a block of text); the owner
 chose "no big gaps" as the measure there (28 Nov 2026). The guides index groups its guides under five
-topic headings (`lib/guideTopics.ts`, the owner's words) three to a row from 1280px, and the policies
+topic headings (`apps/cms/src/lib/guideTopics.ts`, the owner's words) three to a row from 1280px, and the policies
 index puts its three lists side by side in one section.
 
 ### Long pages name their parts: privacy and terms
@@ -719,13 +719,13 @@ words under it. "On this page" (`OnThisPage.tsx`) lists them as plain links to e
 900px beside the text, in the same 3:2 split as a section's head, and sticky below the bar, so the
 right half of a computer's page is no longer empty; on a phone above the text, its links in a
 wrapping row. It works with no script and does not mark the part in view, which in October 2026
-still needs a script to tell a screen reader. `e2e/legalPages.spec.ts` holds the headings, the
+still needs a script to tell a screen reader. `apps/cms/e2e/legalPages.spec.ts` holds the headings, the
 list and both layouts.
 
 ### The guides: a photo, a table, and the links at the end (polish X22)
 
 The audit of 3 October 2026 found the guides walls of text. A guide section may show one of the
-owner's factory photos (`photo` in `lib/guides.ts`), under its heading: from 900px in the heading's
+owner's factory photos (`photo` in `apps/cms/src/lib/guides.ts`), under its heading: from 900px in the heading's
 half of the `.spread`, which stood empty beside the words, and on a phone between the heading and
 the words. Only where the section's own words name what the photo shows ("Screen printing",
 "Tagging", "our building", "the same team"); `guides.test.ts` lists each with those words. The
@@ -735,7 +735,7 @@ a caption, a header per column, the method as each row's header, every cell the 
 320px phone, with no `display` changed on any part of it. At the end of a guide, the other guides and
 the four families are two lists of plain links under "Buyer guides" and "What we make", drawn as "On
 this page" draws its links (44px rows) and side by side from 900px, no longer one cloud of filter
-chips. `e2e/guides.spec.ts` measures all three.
+chips. `apps/cms/e2e/guides.spec.ts` measures all three.
 
 ### Breakpoints
 
@@ -844,7 +844,7 @@ chose one page per job (Q24–Q26, 2026-10-04, decision D27). So:
   Q44): All, Soccer, American football, Cycling, Tennis & pickleball, Training, Water sports, each
   with its count, filtering in place with no new address (Q27). They are radios in a fieldset and
   CSS does the showing (`.sport-scope`, site.css), so they work with scripting off. A garment's
-  sport is read from its garment type (`lib/sports.ts`); while one sport is shown, each card's
+  sport is read from its garment type (`apps/cms/src/lib/sports.ts`); while one sport is shown, each card's
   `data-cut` / `data-lie` stand in for the grid's last-row rules, so no card is left alone (VA-42).
 - The garment pages' trail and "See all … in 3D" open the family's page too (`categoryPath` in
   `packages/shared/src/categoryPages.ts`).
@@ -986,7 +986,7 @@ website's cards read it.
 `object-fit: contain` fits the picture into what the padding leaves, so the 4:5 boxes are the size they
 were and a 4:5 render lands 7% from every edge. (The home family tickets' pictures are their half of the
 ticket since polish D3, tall when one opens and wide for the fifth on a tablet; the margin holds at both
-extremes, `src/pictureInset.test.ts` and `e2e/pictureInset.spec.ts`. An opened product ticket's strip,
+extremes, `apps/cms/src/pictureInset.test.ts` and `apps/cms/e2e/pictureInset.spec.ts`. An opened product ticket's strip,
 since polish D3b, is wider than 4:5, from 1.03 to 1.29, and the padding keeps the margin there too.)
 Percentage padding is measured against the width, so the
 block value is 1.25 times the inline one to reach the same fraction of the height. A render taller than
@@ -1026,7 +1026,7 @@ the footer carries the email, WhatsApp and "Start a conversation" itself (the ta
 X20, 2026-10-05; "Start an inquiry" until then). So since polish M2
 (2026-10-04) no room is kept for the bar under the footer: with the bar always gone there, it was an
 empty band under the wordmark, and a garment page now ends at its footer as the website does.
-`lib/actionBarStepsAside.ts` sets `data-tucked` on the bar
+`apps/viewer/src/lib/actionBarStepsAside.ts` sets `data-tucked` on the bar
 from an `IntersectionObserver` whose bottom edge is pulled up by the bar's own height; the fade,
 and leaving the Tab order and the accessibility tree, are CSS: `opacity` over `--fast`, and
 `visibility`, which hides the bar once the fade ends and shows it again at once. A bar with
@@ -1054,8 +1054,8 @@ lists its sibling guides.
 №05's numbers end in one slab of two halves split by a hairline (`site.css`, `.works-slab`;
 `FactsBento.tsx`, on the home page and the four buyer pages). "Where we ship" draws the world in dots,
 from the same land mask as the contact globe (`apps/cms/src/lib/landMask.ts`;
-`apps/cms/scripts/gen-world-map.mjs` writes `public/world-map.svg`), with the works pinned in volt
-where the CMS's `worksCoordinates` put them (no coordinates, no pin: the contact globe's rule, `lib/globe.ts`); the line under it is `SHIPS_TO`.
+`apps/cms/scripts/gen-world-map.mjs` writes `apps/cms/public/world-map.svg`), with the works pinned in volt
+where the CMS's `worksCoordinates` put them (no coordinates, no pin: the contact globe's rule, `apps/cms/src/lib/globe.ts`); the line under it is `SHIPS_TO`.
 "Certification" is the footer's marks, at a 44px square's area (the footer's are 36), each group
 beside its one line (`CERTIFICATION_LINES`, held to the owner's paragraph by
 `companyFacts.test.ts`); the paragraph itself stays whole in `/llms.txt`. Until 2026-10-05 the two
@@ -1103,7 +1103,7 @@ audit; both are 44px now, as real height (the bullet row's padding sits around o
 a row that wraps keeps its bullet beside its first line). **One exception, the owner's (28 Nov
 2026):** over the 3D window's four corners on a computer the bullets stay 24px, because a taller row
 there covers more of the garment and a drag that starts on it opens a note instead of turning the
-garment (corner blocks 79px tall instead of 113px). `e2e/garment-audit-2026-11-28.spec.ts` measures
+garment (corner blocks 79px tall instead of 113px). `apps/viewer/e2e/garment-audit-2026-11-28.spec.ts` measures
 both.
 
 ### The menu bar
@@ -1114,7 +1114,7 @@ wear-run.help"; 2026-09-23, the Speed Lines icon). Its stylesheet is
 [`packages/ui/src/notch.css`](../packages/ui/src/notch.css); its links and names are
 [`packages/shared/src/siteBar.ts`](../packages/shared/src/siteBar.ts); each app writes the
 same markup in its own framework, held together by `apps/cms/src/auditGuards.test.ts` and the
-two `e2e/siteBar.spec.ts` suites.
+`apps/cms/e2e/siteBar.spec.ts` and `apps/viewer/e2e/siteBar.spec.ts` suites.
 
 | Width at the reader's text size | The bar |
 |---|---|
@@ -1204,8 +1204,8 @@ a saved choice). `packages/ui/src/tokens.css` narrows `color-scheme` to light in
 `light-dark()` token takes its light half; `notch.css` prints the bar's words in ink with no
 pill and no status strip; `base.css` hides the cookie card and switches transitions off on
 paper, because even the 0.01ms reduced-motion transition held the dark colour for a frame.
-The footer's own paper palette sits at the end of `footer.css` (FA-M-52). Both hosts'
-`e2e/print.spec.ts` print from dark mode, set by the system and by the switch, and measure every
+The footer's own paper palette sits at the end of `footer.css` (FA-M-52). `apps/cms/e2e/print.spec.ts` and
+`apps/viewer/e2e/print.spec.ts` print from dark mode, set by the system and by the switch, and measure every
 word against white. The photo heroes (home, contact, and products with its film) re-declare their
 own dark colours, which the paper rule cannot reach, so on paper `site.css` drops the photo, the
 film and the pause button and hands those colours back to the page (found 2026-10-02: volt on
@@ -1241,7 +1241,7 @@ like the home photo, so the hero is still exactly as tall as its words.
 (measured live: `bytes=0-99` returned all 12,864 bytes of a photo, `200`), and iPhone Safari plays
 no video from a server that does that, so `wrangler.jsonc` runs the Worker first for `/film/*`
 only and `apps/cms/filmRange.mjs` cuts the bytes asked for. `next start` serves ranges itself, so
-the browser suite (`e2e/productsFilm.spec.ts`) cannot see this half: `src/filmRange.test.ts` can,
+the browser suite (`apps/cms/e2e/productsFilm.spec.ts`) cannot see this half: `apps/cms/src/filmRange.test.ts` can,
 and so can the local Cloudflare preview: `opennextjs-cloudflare build`, then `opennextjs-cloudflare
 preview --local-upstream wear-run.com --port 4174`, then `curl --range 0-99` on a film file must
 download 100 bytes, Apple's own test.
@@ -1406,7 +1406,7 @@ inversion is the single most load-bearing line in the motion layer.
 Lenis smooth scroll is loaded lazily and applies its classes to `<html>`. ⚠️ **They are
 STATE classes, not a flag, and this paragraph said otherwise until 2026-09-07**
 (audit FA-F-11). `lenis` stays for the session; `lenis-smooth` is present only while a
-smooth scroll is actually running — verified in lenis 1.3.26, `dist/lenis.mjs:1041` (still so in 1.3.27, line 1045), which
+smooth scroll is actually running — verified in lenis 1.3.26, line 1041 of its built `lenis.mjs` (still so in 1.3.27, line 1045), which
 adds it only while `isScrolling === 'smooth'`, and on the live page at rest
 `document.documentElement.className` is `lenis has-custom-cursor`.
 
@@ -1461,7 +1461,7 @@ cropped (`object-fit: cover`).
   from the stylesheet Chromium turned every arrival down (0 of 3), because it decides before the
   file has arrived; inline, 3 of 3. Its note there stays one line: the build keeps HTML comments,
   and the first, 1,066-byte note moved the slow-3G first paint from 2,280 ms to 2,420 ms (median of
-  5) against `e2e/firstPaint.spec.ts`'s 2,400 ms ceiling. The full explanation is in `page.css`,
+  5) against `apps/viewer/e2e/firstPaint.spec.ts`'s 2,400 ms ceiling. The full explanation is in `page.css`,
   whose comments are removed when it is built.
 - **Reduced motion: no transition at all.** The visitor simply loads the page.
 - **Support:** Chrome, Edge and Safari 18.2+. Firefox has no cross-document transitions yet
@@ -1573,7 +1573,7 @@ where the gate above cannot look. Each now has a twin, `round(<the same clamp>, 
 that does not know `round()` (Baseline only since May 2024), because that browser would drop the
 whole declaration and fall to 0. A safe-area inset or the bar's clearance is never rounded, only
 the clamp beside it. `apps/viewer/src/styles/fluidSpacing.test.ts` fails on a fluid spacing
-value without its twin, and both apps' `e2e/fluidSpacing.spec.ts` read the real paddings at
+value without its twin, and `apps/cms/e2e/fluidSpacing.spec.ts` and `apps/viewer/e2e/fluidSpacing.spec.ts` read the real paddings at
 widths where an unrounded value would be fractional.
 
 **The twelve steps are the FIXED sizes, not every size a page draws (look-and-feel audit, 28 Nov
@@ -1598,7 +1598,7 @@ for an existing custom property before writing a new fluid value.
   and any component that sets its own corners wins. A link that paints a line or a box states
   its corners itself (the two FAQ lists' divider lines, the footer tab's square foot). Contact
   values and the gallery dots (buttons) carry `--radius-chip` themselves.
-  `focusRing.test.ts` and the website's `e2e/focusRing.spec.ts` hold all of it; the spec reads a
+  `focusRing.test.ts` and the website's `apps/cms/e2e/focusRing.spec.ts` hold all of it; the spec reads a
   focused element's corners two frames after `focus()`, because read at once the browser
   intermittently reported the resting value. WCAG 2.2 SC 2.4.13 (Focus Appearance, AAA) asks
   for at least the area of a 2px perimeter and a 3:1 change; a 2px solid ring at 2px offset
