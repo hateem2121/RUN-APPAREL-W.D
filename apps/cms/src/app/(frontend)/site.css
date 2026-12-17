@@ -3471,6 +3471,15 @@ a.contact-block__value:active {
   aspect-ratio: var(--stage-ratio, 4 / 5);
 }
 
+/*
+ * Below 900px the picture is the stage's whole shape, so its blurred copy has nothing to fill; the
+ * rule above alone laid it out as a second, sharp, tiled photo above the real one on 30 pages
+ * (visual audit, 17 Dec 2026; `e2e/photoStageNarrow.spec.ts`). The 900px block shows it again.
+ */
+.photo-stage__ext {
+  display: none;
+}
+
 .photo-stage__copy {
   display: grid;
   gap: 14px;
