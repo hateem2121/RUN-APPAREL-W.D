@@ -193,17 +193,21 @@ export const CONSENT_VISIBILITY_EVENT = 'run:consent-visibility'
  * Approved by the owner on 2026-09-30, and with PostHog named on 2026-10-04.
  * ⚠️ SHORT SINCE 2026-12-09 (owner's choice, Meta Pixel): the first Meta wording (285 characters)
  * broke the garment card's three layout rules (5 lines at 1024px, 78.75 of 72px on a sideways phone,
- * the garment's name under the card); this one (167) passed all three in four engines. The detail
- * lives on the privacy page the card links. It must stay
- * TRUE: it names every company, says what they learn, and says nothing is stored until the
- * visitor chooses (`consent.test.ts`).
+ * the garment's name under the card); this one (167) passed all three in four engines.
+ * ⚠️ TWO LEVELS SINCE 2026-12-17 (owner-approved words, visual audit theme C): on a phone's first
+ * screen the top bar, this card and the inquiry bar covered 41% of a garment page. The card now
+ * says what the visit is used for, ads included, and that nothing is stored until the visitor
+ * chooses; its link, `more`, goes to `/privacy#cookies`, the paragraph that names all five
+ * services and what each learns (CNIL, "Que dit la loi ?", read 17 Dec 2026: a first level for
+ * each purpose, a second for the detail and the list). It must stay TRUE, and that paragraph must
+ * keep naming every service the Accept starts (`consent.test.ts`, `apps/cms/e2e/consent.spec.ts`).
  */
 export const CONSENT_COPY = {
   label: 'Cookie choice',
-  text: 'May we count your visit? If you accept, Google Analytics, Apollo, PostHog, Ahrefs and Meta count it, and Meta may show you our ads. Nothing is stored until you choose.',
+  text: 'May we count your visit and use it for our ads? Nothing is stored until you choose.',
   accept: 'Accept',
   decline: 'Decline',
-  more: 'Privacy notice',
+  more: 'Who counts it',
   /**
    * The footer link that brings the question back, on every page of both hosts. It sends
    * `CONSENT_OPEN_EVENT` as a CANCELABLE event and the banner cancels it, so the link can

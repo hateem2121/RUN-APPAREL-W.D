@@ -318,6 +318,77 @@ test.describe('the cookie choice on a garment page', () => {
   })
 
   /*
+   * THE FIRST PHONE SCREEN IS THE GARMENT'S (visual audit, 17 Dec 2026, theme C): the top bar, this
+   * card and the inquiry bar under it covered 41% of a 390px iPhone's first screen, and the Russian
+   * card was a line taller again. The approved two-level sentence (consent.test.ts) sets in at most
+   * three lines at every common phone width, in both languages; the old one took four (English at
+   * 320px) and five (Russian at 320px) in Chromium that day. Its link names who counts the visit and
+   * goes to the list of the five services on the website's privacy notice, in the page's language
+   * (the website's suite follows it there). Lines are counted from Range rects, never a height.
+   * From 1024px up it is two lines in both languages (the 45-75 test below reads English only).
+   */
+  test('on a first visit the sentence sets in three lines at most (two on a computer), its link to who counts it, and the room kept clear covers it', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const { path, label, list } of [
+      { path: '/n001/wine', label: 'Who counts it', list: '/privacy#cookies' },
+      { path: '/ru/products/n001/wine', label: 'Кто учитывает', list: '/ru/privacy#cookies' },
+    ]) {
+      for (const [width, height, most] of [
+        [320, 568, 3],
+        [390, 659, 3],
+        [430, 739, 3],
+        [1024, 768, 2],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        await page.goto(path)
+        await expect(page.locator('.consent__card')).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        const link = page.locator('.consent').getByRole('link', { name: label, exact: true })
+        await expect(link, `${path}: the card's link`).toHaveAttribute(
+          'href',
+          `https://wear-run.com${list}`,
+        )
+        const lines = await page.evaluate(() => {
+          const sentence = document.querySelector('.consent__text')
+          if (!sentence) return 0
+          const range = document.createRange()
+          range.selectNodeContents(sentence)
+          // A line's text and its link's box differ by a pixel or so; a new line is a line-height down.
+          const middles = [...range.getClientRects()]
+            .filter((rect) => rect.width > 0)
+            .map((rect) => rect.top + rect.height / 2)
+            .sort((a, b) => a - b)
+          return middles.filter(
+            (middle, index) => middle - (middles[index - 1] ?? Number.NEGATIVE_INFINITY) > 6,
+          ).length
+        })
+        expect(lines, `${path} at ${width}x${height}: the sentence did not render`).toBeGreaterThan(
+          0,
+        )
+        expect(lines, `${path} at ${width}x${height}: ${lines} lines`).toBeLessThanOrEqual(most)
+        // THE ROOM KEPT CLEAR MUST COVER THE CARD IT IS KEPT FOR (spec review, 17 Dec 2026): a fixed
+        // figure elsewhere pins 10rem, but only this compares it with the card, and the tallest card is
+        // the Russian one on a phone (126.2px in four engines). From the card's top to the screen's
+        // foot, inquiry bar included where the card stacks on it.
+        const room = await page.evaluate(() => ({
+          kept: Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockEnd),
+          needed:
+            window.innerHeight -
+            (document.querySelector('.consent__card')?.getBoundingClientRect().top ?? 0),
+        }))
+        expect(
+          room.kept,
+          `${path} at ${width}x${height}: ${room.kept}px kept clear for a card needing ${room.needed}px`,
+        ).toBeGreaterThanOrEqual(room.needed)
+      }
+    }
+  })
+
+  /*
    * ⚠️ AND ON A COMPUTER, WHERE THE INQUIRY BAR IS NOT DRAWN, NOTHING IS KEPT FOR IT (PR #907's CI,
    * 16 Dec 2026). The phone's stacking rules outranked the two-column block that hides the bar, so at
    * 1280x900 the card floated 72px above the screen's foot over nothing, and the room kept for the
@@ -356,8 +427,9 @@ test.describe('the cookie choice on a garment page', () => {
    * ⚠️ NOTHING A KEYBOARD USER IS ON MAY SIT UNDER THE CARD (WCAG 2.2 SC 2.4.11, AA). The
    * live audit of 2026-10-01 found 8 or 9 of about 20 Tab stops on each garment page entirely
    * under it. On a phone that includes the action bar's EMAIL and WHATSAPP, which are fixed
-   * under the card and cannot be scrolled out from under it, so the bar steps aside while the
-   * question is open (base.css). The same two buttons sit in the page under the colourways.
+   * under the card and could not be scrolled out from under it. Since then the card stacks ABOVE
+   * the bar instead (page.css), so both stay in reach. The same two buttons sit in the page under
+   * the colourways.
    * The website's suite has the account of the WebKit fallback this also exercises.
    */
   /*
@@ -687,7 +759,7 @@ test.describe('the cookie choice on a garment page', () => {
   // VA-18 (visual audit 2026-10-02): the same sentence and the same shared cap as the website's
   // (`apps/cms/e2e/consent.spec.ts` has the account). Counted from Range rects, never from a
   // width, because `ch` is a zero's width and renders more characters than it names.
-  test('the sentence keeps to 45-75 characters a line, in three or four lines, from 1024px up (VA-18)', async ({
+  test('the sentence keeps to 45-75 characters a line, in two lines, from 1024px up (VA-18)', async ({
     page,
     context,
   }) => {
@@ -731,17 +803,15 @@ test.describe('the cookie choice on a garment page', () => {
           `${width}px: line ${index + 1} has ${length} characters`,
         ).toBeLessThanOrEqual(75)
       }
-      // THREE OR FOUR (owner, 2026-10-05). Since the Meta Pixel (2026-12-09) the sentence is 180
-      // characters with its link, measured at three lines in Chromium, Firefox and WebKit (74, 67,
-      // 39 in five runs; 65, 56, 59 in one). The 214-character PostHog sentence was three lines in
-      // Archivo and four in the ~6% wider stand-in a FIRST visit often keeps
-      // (`font-display: optional`), which is why four stays allowed. A fifth line would mean the
-      // cap had stopped holding.
-      expect(lines.length, `${width}px: ${lines.join(', ')} characters`).toBeGreaterThanOrEqual(3)
+      // TWO LINES SINCE 2026-12-17 (the owner's two-level sentence, 97 characters with its link):
+      // measured 75 + 21 in Chromium at 1024px. The only places it can break leave 65, 71 or 75 on
+      // the first line, so the ~6% wider stand-in a FIRST visit may keep (`font-display:
+      // optional`) still sets two. Until then the sentence was three or four lines (owner,
+      // 2026-10-05); a third line now would mean the cap had stopped holding.
       expect(
         lines.length,
-        `${width}px: ${lines.join(', ')} characters; a fifth line is a taller card`,
-      ).toBeLessThanOrEqual(4)
+        `${width}px: ${lines.join(', ')} characters; a third line is a taller card`,
+      ).toBeLessThanOrEqual(2)
     }
   })
 
@@ -760,12 +830,12 @@ test.describe('the cookie choice on a garment page', () => {
     await page.setViewportSize({ width: 320, height: 256 })
     const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
     for (const { path, decline, accept, privacy } of [
-      { path: '/n001/wine', decline: 'Decline', accept: 'Accept', privacy: 'Privacy notice' },
+      { path: '/n001/wine', decline: 'Decline', accept: 'Accept', privacy: 'Who counts it' },
       {
         path: '/ru/products/n001/wine',
         decline: 'Отклонить',
         accept: 'Принять',
-        privacy: 'Политика конфиденциальности',
+        privacy: 'Кто учитывает',
       },
     ]) {
       await page.emulateMedia({ reducedMotion: 'reduce' })
