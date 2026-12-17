@@ -155,10 +155,12 @@ export default defineConfig({
     // early error/timeout release, and zero plain-visit Cloudflare requests on Safari/WebKit.
     // `catalogFilter` joined 2026-12-15: verifies inline catalog search, Base UI toggle chips,
     // 44px touch targets, keyboard navigation, and no-JS hide across Chromium, Firefox, and WebKit.
+    // `photoStageNarrow` joined 2026-12-17: a phone's Safari shows each whole-photo stage once (visual
+    // audit: the blurred copy was laid out as a second photo below 900px).
     {
       name: 'webkit',
       testMatch:
-        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter)\.spec\.ts/,
+        /(footerResize|navbar|themeSwitch|siteBar|globe|consent|sportFilter|familyTickets|productTickets|orderTimeline|inquiryLayout|guides|careersForm|aboutFactory|productsGroups|productsDrawing|galleryArrows|aboutGround|navProgress|bigText|garmentPrefetch|pressedLink|languageNote|photoHeroes|journalFilter|yarnConverter|learnPages|templateDownload|mobileContactBar|fieldErrorLiveRegion|turnstile|catalogFilter|photoStageNarrow)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
   ],
