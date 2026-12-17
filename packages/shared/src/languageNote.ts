@@ -1,4 +1,4 @@
-import type { ConsentStorage } from './consent.ts'
+import { CONSENT_ANSWERED_EVENT, type ConsentStorage, effectiveConsent } from './consent.ts'
 import { SITE_OTHER_LANGUAGE_EN } from './siteBar.ts'
 import type { Locale } from './siteChrome.ts'
 
@@ -18,6 +18,7 @@ import type { Locale } from './siteChrome.ts'
  *   - the page has a true twin in that language (each app answers that for its own pages);
  *   - the visitor has made no choice yet (`hasLanguageChoice`);
  *   - a person has touched the page (`watchForPerson`), and the opening screen has gone;
+ *   - the cookie question has an answer, or is not asked (since 17 Dec 2026, `startLanguageNote`);
  *   - the browser is not an automated one (`navigator.webdriver`), unless a test lifts the flag.
  */
 
@@ -235,6 +236,8 @@ export interface LanguageNoteStart {
   readonly webdriver: boolean
   /** The browser's storage, reached through `safeStorage` each time. */
   readonly storage: () => ConsentStorage
+  /** `navigator`: whether Global Privacy Control answers the cookie question (`effectiveConsent`). */
+  readonly nav: unknown
   /** `window`: where a person's first touch is listened for. */
   readonly win: PersonTarget
   /** `document`: where a click on the bar's or footer's language link is caught. */
@@ -253,10 +256,28 @@ export interface LanguageNoteStart {
  *     a robot.
  *   - Otherwise it waits for a person, and meanwhile counts a click on the site's own language
  *     link as the answer, whether the note has been drawn yet or not.
+ *   - ⚠️ AND FOR THE COOKIE ANSWER (owner, 17 Dec 2026, visual audit theme C): on a Russian page
+ *     opened by an English browser the note came on the first touch, on top of the cookie card,
+ *     and the two with the bars covered 58% of a 390px phone's first screen. So the note waits
+ *     until the question has an answer: Decline or Accept pressed here (`CONSENT_ANSWERED_EVENT`)
+ *     or in another tab (`storage`), one kept from before, or Global Privacy Control read as
+ *     Decline, when no card is shown at all. The same `effectiveConsent` the card asks.
  */
 export function startLanguageNote(start: LanguageNoteStart): () => void {
   if (start.webdriver || hasLanguageChoice(start.storage())) return () => {}
-  const stopWatching = watchForPerson(start.win, start.onPerson)
+  let personHere = false
+  let drawn = false
+  const drawWhenAnswered = () => {
+    if (drawn || !personHere || effectiveConsent(start.storage(), start.nav) === null) return
+    drawn = true
+    start.onPerson()
+  }
+  const stopWatching = watchForPerson(start.win, () => {
+    personHere = true
+    drawWhenAnswered()
+  })
+  start.doc.addEventListener(CONSENT_ANSWERED_EVENT, drawWhenAnswered)
+  start.win.addEventListener('storage', drawWhenAnswered)
   const clicked = (event: PageEvent) => {
     const target = event.target as { closest?: (selector: string) => unknown } | null
     if (!target?.closest?.(LANGUAGE_LINK_SELECTOR)) return
@@ -268,5 +289,7 @@ export function startLanguageNote(start: LanguageNoteStart): () => void {
   return () => {
     stopWatching()
     start.doc.removeEventListener('click', clicked, options)
+    start.doc.removeEventListener(CONSENT_ANSWERED_EVENT, drawWhenAnswered)
+    start.win.removeEventListener('storage', drawWhenAnswered)
   }
 }

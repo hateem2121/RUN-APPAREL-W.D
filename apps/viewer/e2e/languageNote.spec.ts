@@ -28,8 +28,24 @@ const recordEvents = `
   document.addEventListener('run:analytics', (event) => window.__noteEvents.push(event.detail.event))
 `
 
-async function open(page: Page, path: string, options: { person?: boolean } = {}) {
+/**
+ * ⚠️ THE NOTE WAITS FOR THE COOKIE ANSWER (owner, 17 Dec 2026), and lifting the flag also brings
+ * the cookie card. So by default a page opens as a visitor who has ANSWERED it (Decline kept,
+ * unless the test kept another answer first); `cookie: 'unanswered'` opens a true first visit.
+ */
+const answered = `
+  if (window.localStorage.getItem('run-consent') === null) {
+    window.localStorage.setItem('run-consent', 'declined')
+  }
+`
+
+async function open(
+  page: Page,
+  path: string,
+  options: { person?: boolean; cookie?: 'answered' | 'unanswered' } = {},
+) {
   if (options.person !== false) await page.addInitScript(asAPerson)
+  if (options.cookie !== 'unanswered') await page.addInitScript(answered)
   await page.addInitScript(recordEvents)
   await page.goto(path)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -421,6 +437,47 @@ test.describe('a browser with no Russian, on the Russian page', () => {
     await expect(link).toHaveAttribute('hreflang', 'en')
     await expect(region.getByRole('button', { name: 'Close' })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe(RU)
+  })
+
+  /*
+   * THE FIRST VISIT (owner, 17 Dec 2026, visual audit theme C): the note came on the first touch, on
+   * top of the cookie card and over the garment, 58% of a 390px phone's first screen covered with
+   * the bars. Now it waits until Decline or Accept is pressed. The quiet stretch below is long
+   * enough for the old rule to draw it: with the wait taken out, this test fails there.
+   */
+  test('on a first visit the note waits until the cookie question is answered', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 659 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page, RU, { cookie: 'unanswered' })
+    const card = page.locator('.consent')
+    await expect(card).toBeVisible()
+    await touchThePage(page)
+    await page.mouse.move(40, 300)
+    await page.mouse.move(60, 320)
+    await page.waitForTimeout(600)
+    await expect(note(page), 'drawn on top of the cookie card').toHaveCount(0)
+
+    await card.getByRole('button', { name: 'Отклонить' }).click()
+    await expect(card).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Page language' })).toBeVisible()
+    expect(await stored(page), 'showing it is not a choice').toBeNull()
+  })
+
+  test('with Global Privacy Control there is no question, so the first touch brings it', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', {
+        get: () => true,
+        configurable: true,
+      })
+    })
+    await open(page, RU, { cookie: 'unanswered' })
+    await touchThePage(page)
+    await expect(page.getByRole('region', { name: 'Page language' })).toBeVisible()
+    await expect(page.locator('.consent')).toHaveCount(0)
   })
 
   test("the Russian footer's own «English» link counts as the choice, and the note leaves", async ({

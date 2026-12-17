@@ -171,11 +171,12 @@ export const TRACKER_CSP = {
 export const CONSENT_OPEN_EVENT = 'run:consent-open'
 
 /**
- * Dispatched on `document` by the website's question after Accept or Decline, so the privacy
+ * Dispatched on `document` by the question after Accept or Decline, so the privacy
  * page's button (`ConsentChange.tsx`) can ask `questionAvailable` again: under Global Privacy
  * Control a Decline that needs no reload (made before the trackers started) leaves nothing to
  * reopen, and a button that then did nothing is the failure `CONSENT_COPY.change` warns of (fresh
- * review, 9 Dec 2026).
+ * review, 9 Dec 2026). Since 17 Dec 2026 the garment pages' question sends it too, and the language
+ * note waits for it (`startLanguageNote`, languageNote.ts) so it is never drawn over the question.
  */
 export const CONSENT_ANSWERED_EVENT = 'run:consent-answered'
 

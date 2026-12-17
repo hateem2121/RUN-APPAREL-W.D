@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ConsentStorage } from './consent.ts'
+import { CONSENT_ANSWERED_EVENT, type ConsentStorage, writeConsent } from './consent.ts'
 import {
   hasLanguageChoice,
   LANGUAGE_LINK_SELECTOR,
@@ -315,15 +315,24 @@ describe('startLanguageNote: the wiring both apps share', () => {
       selector === LANGUAGE_LINK_SELECTOR && insideLanguageLink ? {} : null,
   })
 
-  function begin(over: { webdriver?: boolean; chosen?: boolean } = {}) {
+  function begin(
+    over: {
+      webdriver?: boolean
+      chosen?: boolean
+      cookie?: 'accepted' | 'declined'
+      gpc?: boolean
+    } = {},
+  ) {
     const storage = memoryStorage()
     if (over.chosen) rememberLanguageChoice(storage)
+    if (over.cookie) writeConsent(storage, over.cookie)
     const { side, fire, count } = page()
     const onPerson = vi.fn()
     const onChoice = vi.fn()
     const stop = startLanguageNote({
       webdriver: over.webdriver ?? false,
       storage: () => storage,
+      nav: { globalPrivacyControl: over.gpc ?? false },
       win: side,
       doc: side,
       onPerson,
@@ -333,11 +342,66 @@ describe('startLanguageNote: the wiring both apps share', () => {
   }
 
   it('tells the page when a person arrives, and stores nothing for being shown', () => {
-    const run = begin()
+    const run = begin({ cookie: 'declined' })
     expect(run.onPerson).not.toHaveBeenCalled()
     run.fire('keydown')
     expect(run.onPerson).toHaveBeenCalledTimes(1)
-    expect(run.storage.kept.size, 'showing the note is not a choice').toBe(0)
+    expect(
+      run.storage.kept.has(LANGUAGE_NOTE_STORAGE_KEY),
+      'showing the note is not a choice',
+    ).toBe(false)
+  })
+
+  /*
+   * THE NOTE WAITS FOR THE COOKIE ANSWER (owner, 17 Dec 2026, visual audit theme C): a Russian page
+   * opened by an English browser drew "This page is also in English" on the first touch, on top of
+   * the cookie card, and the two with the bars covered 58% of a 390px phone's first screen. Until
+   * Decline or Accept is pressed the note waits; with an answer already kept, or Global Privacy
+   * Control read as Decline (no card at all), it comes on the first touch as before.
+   */
+  it('waits while the cookie question is unanswered, and comes once Decline or Accept is pressed', () => {
+    const run = begin()
+    run.fire('pointermove')
+    expect(run.onPerson, 'drawn on top of the cookie card').not.toHaveBeenCalled()
+    writeConsent(run.storage, 'declined')
+    run.fire(CONSENT_ANSWERED_EVENT)
+    expect(run.onPerson).toHaveBeenCalledTimes(1)
+    run.fire(CONSENT_ANSWERED_EVENT)
+    expect(run.onPerson, 'once only').toHaveBeenCalledTimes(1)
+  })
+
+  it('an answer still waits for a person: a robot that answers nothing never draws it', () => {
+    const run = begin()
+    writeConsent(run.storage, 'accepted')
+    run.fire(CONSENT_ANSWERED_EVENT)
+    expect(run.onPerson).not.toHaveBeenCalled()
+    run.fire('keydown')
+    expect(run.onPerson).toHaveBeenCalledTimes(1)
+  })
+
+  it('an answer given in another tab counts too', () => {
+    const run = begin()
+    run.fire('touchstart')
+    writeConsent(run.storage, 'accepted')
+    run.fire('storage')
+    expect(run.onPerson).toHaveBeenCalledTimes(1)
+  })
+
+  it('a signal with no answer behind it does not count', () => {
+    const run = begin()
+    run.fire('wheel')
+    run.fire(CONSENT_ANSWERED_EVENT)
+    run.fire('storage')
+    expect(run.onPerson).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['an Accept kept from before', { cookie: 'accepted' as const }],
+    ['Global Privacy Control with no answer: Decline, and no card', { gpc: true }],
+  ])('with %s, the first touch draws it', (_, over) => {
+    const run = begin(over)
+    run.fire('pointerdown')
+    expect(run.onPerson).toHaveBeenCalledTimes(1)
   })
 
   it('does nothing at all under automation: no listener, nothing stored', () => {

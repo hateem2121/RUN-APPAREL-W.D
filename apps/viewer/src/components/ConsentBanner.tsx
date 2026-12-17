@@ -1,5 +1,6 @@
 import {
   acceptTrackers,
+  CONSENT_ANSWERED_EVENT,
   CONSENT_OPEN_EVENT,
   type CookieJar,
   declineTrackers,
@@ -179,6 +180,8 @@ export function ConsentBanner() {
   const close = () => {
     restoreFocus(returnTo, card.current)
     setOpen(false)
+    // The language note waits for this (languageNote.ts, owner 17 Dec 2026), as on the website.
+    document.dispatchEvent(new Event(CONSENT_ANSWERED_EVENT))
   }
 
   const accept = () => {

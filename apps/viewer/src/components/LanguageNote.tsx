@@ -54,6 +54,7 @@ export function LanguageNote({ ready, product }: LanguageNoteProps) {
       startLanguageNote({
         webdriver: navigator.webdriver,
         storage,
+        nav: navigator,
         win: window,
         doc: document,
         onPerson: () => setPerson(true),
