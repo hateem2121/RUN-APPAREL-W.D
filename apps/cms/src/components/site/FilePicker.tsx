@@ -138,6 +138,9 @@ export function FilePicker() {
         multiple
         accept={INQUIRY_FILE_ACCEPT}
         aria-describedby="inquiry-files-note"
+        // Named by the drop area's words, which are hidden from screen readers so they are read
+        // once, on the field (visual audit, 17 Dec 2026; ContactPage.tsx says why).
+        aria-labelledby="inquiry-files-drop"
         onChange={(event) => {
           const field = event.currentTarget
           const picked = [...(field.files ?? [])]
@@ -163,6 +166,8 @@ export function FilePicker() {
       <label
         className="inquiry-form__drop"
         htmlFor="inquiry-files"
+        id="inquiry-files-drop"
+        aria-hidden="true"
         data-over={over ? '' : undefined}
         onDragEnter={(event) => {
           event.preventDefault()

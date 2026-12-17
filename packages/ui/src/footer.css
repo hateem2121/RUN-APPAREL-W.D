@@ -111,9 +111,21 @@
    a stage 14 times in one swipe; a footer's height must not follow the toolbar. On a
    phone the content sets the height — a dark screen after the page is thumb-travel
    past nothing. */
-@media (min-width: 768px) {
+@media (min-width: 768px) and (orientation: landscape) {
   .site-footer__slab {
     min-height: 100svh;
+  }
+}
+
+/*
+ * ⚠️ NOT ON AN UPRIGHT TABLET (owner, 17 Dec 2026, amending D7 for that screen only). A full 1,024px
+ * screen held the facts at its foot and left a quiet band of 208px live (visual audit) above them,
+ * between "Reply within 24 hours" and the links. There the slab is as tall as its content and the
+ * band keeps D7's floor, 48px (e2e/footer.spec.ts, DS-09). Computers keep the full screen.
+ */
+@media (min-width: 768px) and (orientation: portrait) {
+  .footer-grow {
+    min-height: 48px;
   }
 }
 
@@ -437,11 +449,12 @@
   transition-property: none;
 }
 
-/* On coarse-pointer mobile viewports (< 768px, where .site-footer__slab has no 100svh min-height),
+/* On coarse-pointer mobile viewports (< 768px, and upright tablets since 17 Dec 2026: where
+   .site-footer__slab has no 100svh min-height),
    lock `.footer-mark`'s height to `--text-footer-mark` so `watchWordmarkFit`'s post-font
    `fontSize` adjustment fits the width without shifting footer height (CLS), while keeping desktop
    `.footer-grow` inside DS-09's 48–323px range at 1920px. */
-@media (max-width: 767px) and (pointer: coarse) {
+@media (max-width: 767px) and (pointer: coarse), (orientation: portrait) and (pointer: coarse) {
   .footer-mark {
     block-size: calc(var(--text-footer-mark) * 0.54 + 2px);
   }

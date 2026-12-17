@@ -269,3 +269,60 @@ describe('the buyer receipt in Russian', () => {
     expect(html).toContain('Запросить расчёт стоимости')
   })
 })
+
+/*
+ * ⚠️ WITH PICTURES OFF, THE TOP STILL READS (visual audit, 17 Dec 2026). Outlook on Windows blocks
+ * pictures until the reader allows them, and the receipt's top showed two empty boxes: the logo's
+ * box too small for its own words ("RUN / APPAREL", cut) and the moving header's box with no height
+ * and its words in the client's default type. Every picture here gives the box its size (width AND
+ * height, which Outlook draws the box from) and styles its alt text (the clients that show styled
+ * alt text: Apple Mail, Outlook for Mac, Gmail's web app; Litmus's image-blocking guide), and the
+ * logo's name fits its box on one line.
+ */
+describe('the buyer receipt with pictures off', () => {
+  const pictures = (html: string) =>
+    [...html.matchAll(/<img\b[^>]*>/g)].map(([tag]) => ({
+      tag,
+      attr: (name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? '',
+      style: (name: string) =>
+        new RegExp(`(?:^|;)${name}:([^;"]+)`).exec(/style="([^"]*)"/.exec(tag)?.[1] ?? '')?.[1] ??
+        '',
+    }))
+
+  for (const lang of ['en', 'ru'] as const) {
+    it(`${lang}: every picture has words, a box of its own size and type for its words`, () => {
+      const found = pictures(buyerReceipt({ id: 1, subject: '', lang }).html)
+      expect(found.length).toBeGreaterThan(0)
+      for (const picture of found) {
+        expect(picture.attr('alt').trim(), picture.tag).not.toBe('')
+        expect(Number(picture.attr('width')), picture.tag).toBeGreaterThan(0)
+        expect(Number(picture.attr('height')), picture.tag).toBeGreaterThan(0)
+        for (const property of ['font-family', 'font-size', 'line-height', 'color'])
+          expect(picture.style(property), `${property} on ${picture.tag}`).not.toBe('')
+      }
+    })
+
+    it(`${lang}: the top says the inquiry arrived in text, not only in pictures`, () => {
+      const { html } = buyerReceipt({ id: 1, subject: '', lang })
+      const top = html.slice(html.indexOf('<body'), html.indexOf('<h1'))
+      // Apple Mail's engine shows a blocked picture as an empty box, alt text and all: what is left
+      // is the text between the tags (owner, 17 Dec 2026: the line beside the logo).
+      const words = top.replace(/<[^>]*>/g, ' ')
+      expect(words).toContain(lang === 'ru' ? 'Запрос получен' : 'Inquiry received')
+    })
+
+    it(`${lang}: the logo's name fits its box on one line`, () => {
+      const logo = pictures(buyerReceipt({ id: 1, subject: '', lang }).html).find(
+        (picture) => picture.attr('src') === RECEIPT_LOGO,
+      )
+      expect(logo, 'no logo').toBeDefined()
+      if (!logo) return
+      const size = Number.parseFloat(logo.style('font-size'))
+      // Arial Black-weight capitals run about 0.72em each: "RUN APPAREL" is 11 of them.
+      expect(logo.attr('alt').length * size * 0.72).toBeLessThanOrEqual(Number(logo.attr('width')))
+      expect(Number.parseFloat(logo.style('line-height'))).toBeLessThanOrEqual(
+        Number(logo.attr('height')),
+      )
+    })
+  }
+})

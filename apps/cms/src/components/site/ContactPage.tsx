@@ -437,10 +437,18 @@ export async function ContactPageView({
                * that the sentence above explains; "optional" is written nowhere (Q17). The * is
                * hidden from a screen reader, which hears "required" from the field itself.
                */}
+              {/*
+               * ⚠️ EACH FIELD IS NAMED ONCE (visual audit, 17 Dec 2026: VoiceOver read every label on
+               * its own and again on its field, one extra swipe a field). The visible <label> stays,
+               * so a tap on it still focuses the field (AC-12), but is hidden from screen readers; the
+               * field takes its name from the label's words through `aria-labelledby`, which reads a
+               * hidden element. The * is left out of the name: the field itself says "required".
+               * e2e/contactLabels.spec.ts reads the accessibility tree.
+               */}
               <div className="inquiry-form__pair">
                 <div className="inquiry-form__field">
-                  <label className="inquiry-form__label" htmlFor="inquiry-name">
-                    {t(locale, 'Name')}{' '}
+                  <label className="inquiry-form__label" htmlFor="inquiry-name" aria-hidden="true">
+                    <span id="inquiry-name-name">{t(locale, 'Name')}</span>{' '}
                     <span className="inquiry-form__req" aria-hidden="true">
                       *
                     </span>
@@ -449,6 +457,7 @@ export async function ContactPageView({
                     <input
                       className="inquiry-form__input"
                       id="inquiry-name"
+                      aria-labelledby="inquiry-name-name"
                       type="text"
                       name="name"
                       required
@@ -462,8 +471,8 @@ export async function ContactPageView({
                   <FieldError id="inquiry-name-error" message={null} politeness="assertive" />
                 </div>
                 <div className="inquiry-form__field">
-                  <label className="inquiry-form__label" htmlFor="inquiry-email">
-                    {ru ? 'Электронная почта' : 'Email'}{' '}
+                  <label className="inquiry-form__label" htmlFor="inquiry-email" aria-hidden="true">
+                    <span id="inquiry-email-name">{ru ? 'Электронная почта' : 'Email'}</span>{' '}
                     <span className="inquiry-form__req" aria-hidden="true">
                       *
                     </span>
@@ -472,6 +481,7 @@ export async function ContactPageView({
                     <input
                       className="inquiry-form__input"
                       id="inquiry-email"
+                      aria-labelledby="inquiry-email-name"
                       type="text"
                       inputMode="email"
                       name="email"
@@ -502,20 +512,26 @@ export async function ContactPageView({
                  * code", which holds the word a sighted reader sees (WCAG 2.5.3).
                  */}
                 <div className="inquiry-form__phone-labels">
-                  <label className="inquiry-form__label" htmlFor="inquiry-phone-code">
-                    {ru ? (
-                      <>
-                        Код<span className="visually-hidden"> страны</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="visually-hidden">Country </span>Code
-                      </>
-                    )}
+                  <label
+                    className="inquiry-form__label"
+                    htmlFor="inquiry-phone-code"
+                    aria-hidden="true"
+                  >
+                    <span id="inquiry-phone-code-name">
+                      {ru ? (
+                        <>
+                          Код<span className="visually-hidden"> страны</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="visually-hidden">Country </span>Code
+                        </>
+                      )}
+                    </span>
                   </label>
                   {/* Required since 2026-11-10 (owner): the team calls and WhatsApps buyers. */}
-                  <label className="inquiry-form__label" htmlFor="inquiry-phone">
-                    {t(locale, 'Phone')}{' '}
+                  <label className="inquiry-form__label" htmlFor="inquiry-phone" aria-hidden="true">
+                    <span id="inquiry-phone-name">{t(locale, 'Phone')}</span>{' '}
                     <span className="inquiry-form__req" aria-hidden="true">
                       *
                     </span>
@@ -525,6 +541,7 @@ export async function ContactPageView({
                   <input
                     className="inquiry-form__code"
                     id="inquiry-phone-code"
+                    aria-labelledby="inquiry-phone-code-name"
                     type="tel"
                     name="phoneCode"
                     inputMode="tel"
@@ -534,6 +551,7 @@ export async function ContactPageView({
                   <input
                     className="inquiry-form__number"
                     id="inquiry-phone"
+                    aria-labelledby="inquiry-phone-name"
                     type="tel"
                     name="phone"
                     required
@@ -547,8 +565,8 @@ export async function ContactPageView({
               </div>
 
               <div className="inquiry-form__field">
-                <label className="inquiry-form__label" htmlFor="inquiry-message">
-                  {t(locale, 'Message')}{' '}
+                <label className="inquiry-form__label" htmlFor="inquiry-message" aria-hidden="true">
+                  <span id="inquiry-message-name">{t(locale, 'Message')}</span>{' '}
                   <span className="inquiry-form__req" aria-hidden="true">
                     *
                   </span>
@@ -557,6 +575,7 @@ export async function ContactPageView({
                   <textarea
                     className="inquiry-form__input inquiry-form__textarea"
                     id="inquiry-message"
+                    aria-labelledby="inquiry-message-name"
                     name="message"
                     required
                     rows={6}
@@ -607,12 +626,17 @@ export async function ContactPageView({
                 <div className="inquiry-form__more-fields">
                   <div className="inquiry-form__pair">
                     <div className="inquiry-form__field">
-                      <label className="inquiry-form__label" htmlFor="inquiry-company">
-                        {t(locale, 'Company')}
+                      <label
+                        className="inquiry-form__label"
+                        htmlFor="inquiry-company"
+                        aria-hidden="true"
+                      >
+                        <span id="inquiry-company-name">{t(locale, 'Company')}</span>
                       </label>
                       <input
                         className="inquiry-form__input"
                         id="inquiry-company"
+                        aria-labelledby="inquiry-company-name"
                         type="text"
                         name="company"
                         maxLength={MAX_LENGTHS.company}
@@ -626,12 +650,17 @@ export async function ContactPageView({
                      * phone's code (InquiryFormEnhancer, `countryByName`).
                      */}
                     <div className="inquiry-form__field">
-                      <label className="inquiry-form__label" htmlFor="inquiry-country">
-                        {t(locale, 'Country')}
+                      <label
+                        className="inquiry-form__label"
+                        htmlFor="inquiry-country"
+                        aria-hidden="true"
+                      >
+                        <span id="inquiry-country-name">{t(locale, 'Country')}</span>
                       </label>
                       <input
                         className="inquiry-form__input"
                         id="inquiry-country"
+                        aria-labelledby="inquiry-country-name"
                         type="text"
                         name="country"
                         list="inquiry-countries"
@@ -650,12 +679,13 @@ export async function ContactPageView({
                   </div>
 
                   <div className="inquiry-form__field">
-                    <label className="inquiry-form__label" htmlFor="inquiry-job">
-                      {t(locale, 'Job title')}
+                    <label className="inquiry-form__label" htmlFor="inquiry-job" aria-hidden="true">
+                      <span id="inquiry-job-name">{t(locale, 'Job title')}</span>
                     </label>
                     <input
                       className="inquiry-form__input"
                       id="inquiry-job"
+                      aria-labelledby="inquiry-job-name"
                       type="text"
                       name="jobTitle"
                       maxLength={MAX_LENGTHS.jobTitle}
@@ -696,12 +726,17 @@ export async function ContactPageView({
                         </label>
                       </div>
                       <div className="inquiry-form__own">
-                        <label className="inquiry-form__label" htmlFor="inquiry-subject-own">
-                          {t(locale, 'Your subject')}
+                        <label
+                          className="inquiry-form__label"
+                          htmlFor="inquiry-subject-own"
+                          aria-hidden="true"
+                        >
+                          <span id="inquiry-subject-own-name">{t(locale, 'Your subject')}</span>
                         </label>
                         <input
                           className="inquiry-form__input"
                           id="inquiry-subject-own"
+                          aria-labelledby="inquiry-subject-own-name"
                           type="text"
                           name="subjectOther"
                           maxLength={MAX_LENGTHS.subject}
@@ -724,12 +759,19 @@ export async function ContactPageView({
 
                   <div className="inquiry-form__pair">
                     <div className="inquiry-form__field">
-                      <label className="inquiry-form__label" htmlFor="inquiry-product-category">
-                        {t(locale, 'Product category')}
+                      <label
+                        className="inquiry-form__label"
+                        htmlFor="inquiry-product-category"
+                        aria-hidden="true"
+                      >
+                        <span id="inquiry-product-category-name">
+                          {t(locale, 'Product category')}
+                        </span>
                       </label>
                       <input
                         className="inquiry-form__input"
                         id="inquiry-product-category"
+                        aria-labelledby="inquiry-product-category-name"
                         type="text"
                         name="productCategory"
                         list="inquiry-product-categories"
@@ -745,12 +787,19 @@ export async function ContactPageView({
                       </datalist>
                     </div>
                     <div className="inquiry-form__field">
-                      <label className="inquiry-form__label" htmlFor="inquiry-target-delivery">
-                        {t(locale, 'Target delivery')}
+                      <label
+                        className="inquiry-form__label"
+                        htmlFor="inquiry-target-delivery"
+                        aria-hidden="true"
+                      >
+                        <span id="inquiry-target-delivery-name">
+                          {t(locale, 'Target delivery')}
+                        </span>
                       </label>
                       <input
                         className="inquiry-form__input"
                         id="inquiry-target-delivery"
+                        aria-labelledby="inquiry-target-delivery-name"
                         type="text"
                         name="targetDelivery"
                         list="inquiry-target-deliveries"

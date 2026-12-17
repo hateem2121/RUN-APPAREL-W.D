@@ -190,8 +190,13 @@ html {
    * 697px against the card's top at 692.4px, all four engines, consent.spec.ts). The owner chose
    * the slimmer bar with the garment unchanged: bar 8px shorter + reserve 8px larger = the same
    * layout above the bar, and 8px more clearance between the colours and the bar.
+   *
+   * ⚠️ 36px SINCE 17 DEC 2026 (owner's choice; visual audit): the "More below" arrow's 44px tap area
+   * sits in this reserve, 2px above the bar, and with 24px its top overlapped the colour dots' tap
+   * areas by 10px at 320-520px. 12px more puts it wholly under them (2px clear), at the cost of
+   * 12px of garment on a phone (457 -> 445px at 390x800). Neither target drops under 44px.
    */
-  padding-bottom: calc(var(--action-bar-h) + 24px);
+  padding-bottom: calc(var(--action-bar-h) + 36px);
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
@@ -2981,6 +2986,13 @@ summary.spec-item__row:focus-visible {
   gap: 12px;
 }
 
+/* The same 44px row as "Ask about this garment" beside the garment (`.stage__contact .btn`, whose
+   10px the side column's height table was measured with): this one drew 48.6px, the two copies of
+   one button a different size on one page (visual audit, 17 Dec 2026). */
+.contact__buttons .btn {
+  padding-block: 10px;
+}
+
 .contact__micro {
   font-size: var(--text-note);
   color: var(--muted);
@@ -3526,7 +3538,14 @@ summary.spec-item__row:focus-visible {
  * After the dots on purpose: equal-specificity rules here must win by source order.
  */
 @media (min-width: 1024px) and (min-height: 656px) and (orientation: landscape) {
-  @container colourrail (width >= 350px) {
+  /*
+   * ⚠️ 21.875rem, NOT 350px (visual audit, 17 Dec 2026, WCAG 1.4.4): the 350px above was measured
+   * with 12px names, and a name grows with the visitor's text size while the column does not. At
+   * twice the size "LEMON SQUASH" ran 33px past a 1280px screen from its 117px cell. In rem the
+   * names go under the dots only while 350px holds them at the size the visitor reads; with larger
+   * text the dots keep the one chosen name above them, which wraps only after a "/" as before.
+   */
+  @container colourrail (width >= 21.875rem) {
     /* The names are under the dots, so the line above them would say the chosen one twice. */
     .stage__aside .colourways__name {
       display: none;

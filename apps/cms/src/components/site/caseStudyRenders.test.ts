@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { CaseStudyView } from '../../lib/caseStudyPublic'
 import type { CardColour, ProductCard } from '../../lib/projectPublic'
-import { CASE_RENDERS_NOTE, CaseStudyPage, caseStudyRenders } from './CaseStudyPage'
+import { CASE_RENDERS_NOTE, CaseStudyIndex, CaseStudyPage, caseStudyRenders } from './CaseStudyPage'
 
 /*
  * The case studies show studio renders of their related garments, labelled as renders (owner,
@@ -83,5 +83,71 @@ describe('a case study shows its garments as labelled studio renders (owner, 202
     expect(none).not.toContain('case-renders')
     const noCards = renderToStaticMarkup(createElement(CaseStudyPage, { study }))
     expect(noCards).not.toContain('case-renders')
+  })
+})
+
+/*
+ * The hub's cards (visual audit, 17 Dec 2026): both cards showed the site-wide share card, "Proof,
+ * not promises.", cropped. Each now shows its own study's first studio render, labelled in the
+ * study page's approved words, and two studies sit side by side rather than one wide card and one
+ * alone (owner's choice that day; the first card is wide only when the count is odd).
+ */
+describe('the case-study hub shows each study’s own render, labelled', () => {
+  const share = {
+    url: 'https://media.wear-run.com/case-studies-share.jpg',
+    alt: 'Proof, not promises.',
+    width: 1200,
+    height: 630,
+  }
+  const club = { ...study, share }
+  const brand: CaseStudyView = {
+    ...study,
+    slug: 'brand-casuals',
+    path: '/case-studies/brand-casuals',
+    title: 'Casual wear for a brand',
+    share,
+    garments: [{ name: 'CREW', href: '/products/r-cch/olive', slug: 'r-cch' }],
+  }
+  const hubCards = [...cards, card('r-cch', [colour('olive', 'render')])]
+  const cardsOf = (html: string) => html.split('<li class="panel journal-card').slice(1)
+
+  it('draws each card with its own first render and the note, never the share card', () => {
+    const html = renderToStaticMarkup(
+      createElement(CaseStudyIndex, { studies: [club, brand], cards: hubCards }),
+    )
+    const [first, second] = cardsOf(html)
+    expect(first).toContain('blue-render.webp')
+    expect(second).toContain('olive-render.webp')
+    for (const one of [first, second]) {
+      expect(one).not.toContain('case-studies-share.jpg')
+      expect(one).toContain(
+        `<figcaption class="journal-card__note">${CASE_RENDERS_NOTE}</figcaption>`,
+      )
+    }
+  })
+
+  it('sets two studies side by side, and makes the first wide only when the count is odd', () => {
+    const two = renderToStaticMarkup(
+      createElement(CaseStudyIndex, { studies: [club, brand], cards: hubCards }),
+    )
+    expect(two).toContain('journal-grid--pairs')
+    expect(two).not.toContain('journal-card--lead')
+    const three = renderToStaticMarkup(
+      createElement(CaseStudyIndex, {
+        studies: [club, brand, { ...brand, slug: 'third', path: '/case-studies/third' }],
+        cards: hubCards,
+      }),
+    )
+    expect(cardsOf(three).map((one) => one.startsWith(' journal-card--lead'))).toEqual([
+      true,
+      false,
+      false,
+    ])
+  })
+
+  it('keeps the study’s own picture when none of its garments has a render', () => {
+    const html = renderToStaticMarkup(createElement(CaseStudyIndex, { studies: [club], cards: [] }))
+    expect(html).toContain('case-studies-share.jpg')
+    expect(html).not.toContain('journal-card__note')
   })
 })

@@ -970,7 +970,11 @@ test.describe('rendering', () => {
 
   test('every control clears the 44px touch floor', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const path of ['/', '/products', '/contact']) {
+    // The press pages since the visual audit of 17 Dec 2026: their 16 "Download" links were
+    // 69 x 18.6px for ten weeks, because this floor visited only the first three pages. They are
+    // the pages whose controls are rows of their own (downloads, news); a guide's links run inside
+    // its sentences, which WCAG 2.5.8 exempts.
+    for (const path of ['/', '/products', '/contact', '/press', '/ru/press']) {
       await page.goto(path)
       /*
        * ⚠️ 43.95, NOT 44, AND THE 0.05 IS A MEASUREMENT ARTEFACT RATHER THAN A CONCESSION.
