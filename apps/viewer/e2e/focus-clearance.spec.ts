@@ -192,12 +192,12 @@ test.describe('viewer scroll-padding and focus clearance (WCAG 2.2 SC 2.4.11 / 2
       const rootFontSize = Number.parseFloat(rootStyle.fontSize) || 16
       return {
         padEnd: Number.parseFloat(rootStyle.scrollPaddingBlockEnd),
-        expectedMin: 11 * rootFontSize - 1,
+        expectedMin: 10 * rootFontSize - 1,
       }
     })
     expect(
       consentMetrics.padEnd,
-      'open .consent must keep --consent-reserve (11rem) active',
+      'open .consent must keep --consent-reserve (10rem) active',
     ).toBeGreaterThanOrEqual(consentMetrics.expectedMin)
 
     // Dismiss consent and verify language note scroll-padding-block-start wins over baseline html rule

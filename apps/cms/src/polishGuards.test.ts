@@ -198,6 +198,10 @@ describe("VA-18 — the cookie card's sentence has a line length of its own", ()
    * now sets "notice" alone on a fourth line, 56-58ch keep three lines of 68-73 characters, and
    * 60ch runs 76-77. A band computed for one sentence is wrong for the next; re-measure when the
    * words change.
+   *
+   * RE-MEASURED 2026-12-17 for the two-level sentence (97 characters with its link): two lines from
+   * 1024px up at 57ch (75 + 21 in Chromium; both apps' `consent.spec.ts` hold it to two). The band
+   * is kept as it stands; its floor's "four lines" was the longer sentence's reason.
    */
   const CEILING_CH = 58
   const FLOOR_CH = 56

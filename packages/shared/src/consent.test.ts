@@ -149,15 +149,19 @@ describe('reaching the browser storage', () => {
 })
 
 describe('the words on the choice', () => {
-  // The privacy page names all five; the short form must not say less than is true.
-  it('names every company and says nothing is stored before choosing', () => {
-    expect(CONSENT_COPY.text).toContain('Google Analytics')
-    expect(CONSENT_COPY.text).toContain('Apollo')
-    expect(CONSENT_COPY.text).toContain('PostHog')
-    expect(CONSENT_COPY.text).toContain('Ahrefs')
-    // Meta's Business Tools Terms (3 Nov 2025): the notice must say Meta is used for ads.
-    expect(CONSENT_COPY.text).toContain('Meta may show you our ads')
-    expect(CONSENT_COPY.text).toMatch(/nothing is stored until you choose/i)
+  /*
+   * TWO LEVELS SINCE 17 DEC 2026 (owner-approved words, visual audit theme C): the card says
+   * what the visit is used for, ads included (Meta's Business Tools Terms, 3 Nov 2025), and
+   * that nothing is stored before the choice; its link names who counts it. The five services
+   * are named where that link lands, `/privacy#cookies` (CNIL, "Que dit la loi ?": a first
+   * level for each purpose, a second for the detail and the list; read 17 Dec 2026), which
+   * `apps/cms/e2e/consent.spec.ts` follows in a browser.
+   */
+  it('asks in the approved words: the purposes, ads among them, and nothing stored before choosing', () => {
+    expect(CONSENT_COPY.text).toBe(
+      'May we count your visit and use it for our ads? Nothing is stored until you choose.',
+    )
+    expect(CONSENT_COPY.more).toBe('Who counts it')
   })
 })
 

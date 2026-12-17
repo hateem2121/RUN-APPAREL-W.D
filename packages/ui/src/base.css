@@ -952,7 +952,9 @@ html.lenis body {
      66, 14 characters, four lines. Since polish D11 the body text swaps to Archivo when it lands
      (site.css), so the stand-in now shows only until then. 214 characters cannot fit three lines
      of 75 in both fonts, so the owner chose (2026-10-05) three OR four lines from 1024px up, the
-     sentence unchanged; both suites hold every line to 45-75. */
+     sentence unchanged; both suites hold every line to 45-75.
+     ⚠️ TWO LINES SINCE 2026-12-17: the two-level sentence (97 characters with its link) sets 75 + 21
+     at 1024px in Chromium. The cap stays: its only breaks leave 65, 71 or 75 on the first line. */
   max-inline-size: 57ch;
   margin: 0;
   /* The px figures above were computed at the old 13px. `ch` scales with the text, so at 12px
@@ -991,9 +993,13 @@ html.lenis body {
    A rem VALUE, NOT THE CARD'S MEASURED HEIGHT. The card is text, so rem grows with exactly
    what makes it taller; and a height written at runtime into a custom property is the
    construct CI's WebKit was measured NOT to re-resolve (page.css, `.page` padding-bottom,
-   six mechanisms tried). 11rem = 176px clears the tallest card measured, 165px on a phone
-   360px wide. Too much room only scrolls a focused field a little higher than it had to;
-   too little hides it. e2e/consent.spec.ts walks the Tab order to prove it.
+   six mechanisms tried). Too much room only scrolls a focused field a little higher than it
+   had to; too little hides it. e2e/consent.spec.ts walks the Tab order to prove it.
+   ⚠️ 10rem = 160px SINCE 2026-12-17 (11rem = 176px before, for a 165px card): the two-level
+   sentence (consent.ts) MEASURED in the viewer suite's four engines and the website's Chromium
+   and Firefox, 320 to 1280px wide: the tallest card is the Russian one up to 390px wide, three
+   lines, 126.2px, so 134.2px of room with the 8px under it. 160px leaves one more 17.4px line,
+   in case a first visit's stand-in font sets a fourth. Web fonts blocked measured the same.
 
    ⚠️ PADDING ALONE LEAVES THE LAST ROW OF THE PAGE UNDER THE CARD. Measured in that test:
    with only the scroll padding, the footer's legal links (Products … Terms) stayed under it,
@@ -1004,7 +1010,7 @@ html.lenis body {
    block-size, not padding: the spacing allowlist in tokens.test.ts is for layout spacing,
    and this is neither layout nor permanent; it goes when the question is answered. */
 :root:has(.consent) {
-  --consent-reserve: 11rem;
+  --consent-reserve: 10rem;
   scroll-padding-block-end: var(--consent-reserve);
 }
 :root:has(.consent):not(:has(.site-footer)) body::after {

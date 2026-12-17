@@ -1003,15 +1003,22 @@ it is open the page keeps a strip clear of it (`scroll-padding-block-end` plus t
 room, which since polish M2 sits inside the footer above the RUN APPAREL wordmark, so the wordmark
 stays the last thing on the page; a page with no footer keeps it at its foot) so no focused item
 sits under it (WCAG 2.2 SC 2.4.11); on a short screen it is
-one row; and on a garment page the phone action bar steps aside until it is answered. Safari
+one row; and on a garment page it stacks ABOVE the phone action bar while that bar is on screen,
+on purpose (`page.css`), so a first-time buyer who scanned a tag keeps Ask about this garment and
+WhatsApp within reach before answering. Safari
 does not scroll a field it already counts as on screen, so `ConsentBanner.tsx` lifts a focused
 field clear itself, and only one shorter than the room above the card: its first version also
 lifted page-tall containers and opened every garment page at the footer.
 
-Its sentence is capped at **54ch** (VA-18, 2026-10-02), not left to the page's `p` cap of 60ch,
-which let it run 76–79 characters a line from 1024px up. 54ch holds about 67; below 48ch the
-sentence tips from three lines to four and the card grows. Both apps' browser suites count the
-rendered lines (`consent.spec.ts`).
+Since 2026-12-17 the card is the first of two levels (owner-approved words): one short sentence
+says the visit is counted and used for our ads and that nothing is stored until the visitor
+chooses, and its link, "Who counts it" ("Кто учитывает"), goes to the privacy notice's list of the
+five services (`/privacy#cookies`). Its sentence is capped at **57ch** (`base.css`; 54ch from
+VA-18, 2026-10-02, then 57ch for the longer PostHog sentence), not left to the page's `p` cap of
+60ch, which let it run 76–79 characters a line from 1024px up. The two-level sentence sets in two
+lines from 1024px up and at most three on a phone, in both languages; both apps' browser suites
+count the rendered lines (`consent.spec.ts`). While it is open the page keeps 10rem clear of it
+(`--consent-reserve`), measured for the tallest card, the Russian one on a phone.
 
 ### The phone contact bar
 
@@ -1031,9 +1038,9 @@ from an `IntersectionObserver` whose bottom edge is pulled up by the bar's own h
 and leaving the Tab order and the accessibility tree, are CSS: `opacity` over `--fast`, and
 `visibility`, which hides the bar once the fade ends and shows it again at once. A bar with
 keyboard focus inside it stays until focus leaves, and under reduced motion the change is
-instant. The cookie card hides the bar separately, with no fade. The bar keeps its place in the
-layout throughout, so the room the stage reserves for it is unchanged, and it is still not shown
-from 900px wide or on a screen 500px tall or less (see Breakpoints).
+instant. The cookie card does not hide the bar: it stacks above it (see The cookie card). The bar
+keeps its place in the layout throughout, so the room the stage reserves for it is unchanged, and
+it is still not shown from 900px wide or on a screen 500px tall or less (see Breakpoints).
 
 ### Panels
 
