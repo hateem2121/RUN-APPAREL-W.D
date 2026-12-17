@@ -99,11 +99,11 @@ export function HomeHero({
         <HeadlineFonts locale={locale} />
         {ru ? (
           <h1 className="display display--hero hero-home">
-            Шьём на заказ. <span className="serif-accent">Шьём на совесть.</span>
+            Шьём на заказ. <span className="serif-accent">шьём на совесть.</span>
           </h1>
         ) : (
           <h1 className="display display--hero hero-home">
-            Made to order. <span className="serif-accent">Made&nbsp;properly.</span>
+            Made to order. <span className="serif-accent">made&nbsp;properly.</span>
           </h1>
         )}
         {/* The definition every profile opens with (owner, 2026-10-11), as its own plain line since 2026-12-17. */}

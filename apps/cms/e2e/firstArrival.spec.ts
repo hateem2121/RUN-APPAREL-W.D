@@ -1,4 +1,4 @@
-import { PRELOADER_CEILING_MS } from '../src/lib/preloader'
+import { PRELOADER_LATEST_LIFT_MS } from '../src/lib/preloader'
 import { expect, test } from './offlineMedia'
 
 /**
@@ -52,11 +52,55 @@ for (const [width, height] of SCREENS) {
         timeout: 8_000,
       })
       .toBe(false)
+    // Within 1 s of its first paint (owner, 17 Dec 2026): it waited up to 3 s, 1.56 s at the median.
+    const shown = await page.evaluate(() => {
+      const run = (window as { __runCurtain?: { appearedAt: number; liftedAt: number } })
+        .__runCurtain
+      return run ? run.liftedAt - run.appearedAt : null
+    })
+    expect(shown, 'the curtain left no record of its lift').not.toBeNull()
+    expect(shown).toBeLessThanOrEqual(PRELOADER_LATEST_LIFT_MS)
   })
 }
 
 /*
- * A fast page lifts on "ready", not at the 3 s ceiling (12 Nov 2026). Next puts a `nomodule`
+ * A slow page still lifts within 1 s (owner, 17 Dec 2026, theme H). The hero photo is held back for
+ * 3 s, so the page is not ready when the ceiling comes: the curtain lifts on the cap and the photo
+ * arrives on the page in sight, as on a visit with no curtain.
+ */
+test('a page whose first picture is slow still lifts within 1 s, on the ceiling', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'one engine: the rule is in the inline script')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false })
+  })
+  await page.route(/\/factory\/|\.(avif|webp)(\?|$)/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_000))
+    await route.continue()
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.hasAttribute('data-preload')), {
+      timeout: 8_000,
+    })
+    .toBe(false)
+  const run = await page.evaluate(
+    () =>
+      (window as { __runCurtain?: { appearedAt: number; liftedAt: number; reason: string } })
+        .__runCurtain,
+  )
+  expect(run?.reason, 'the photo was not held back, so this measured nothing').toBe('cap')
+  expect((run?.liftedAt ?? 0) - (run?.appearedAt ?? 0)).toBeLessThanOrEqual(
+    PRELOADER_LATEST_LIFT_MS,
+  )
+})
+
+/*
+ * A fast page lifts on "ready", not at the ceiling (12 Nov 2026; the ceiling was 3 s then, 0.56 s since 17 Dec). Next puts a `nomodule`
  * polyfill script on every page; a modern browser never fetches it, the driver waited for it, and
  * every visitor on every page sat through the whole 3 s. The fake DOM in preloaderSimulation.test.ts
  * had no such script, so only a real page shows it.
@@ -79,7 +123,9 @@ test('a fast page lifts when it is ready, not at the ceiling', async ({ page, br
         .__runCurtain,
   )
   expect(run?.reason, 'the curtain lifted at its ceiling on a page that had loaded').toBe('ready')
-  expect((run?.liftedAt ?? 0) - (run?.appearedAt ?? 0)).toBeLessThan(PRELOADER_CEILING_MS)
+  expect((run?.liftedAt ?? 0) - (run?.appearedAt ?? 0)).toBeLessThanOrEqual(
+    PRELOADER_LATEST_LIFT_MS,
+  )
 })
 
 test('under automation there is no curtain', async ({ page, browserName }) => {

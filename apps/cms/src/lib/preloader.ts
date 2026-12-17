@@ -20,7 +20,7 @@
  * the Factory page flashed for 0.1 s). And the year followed finished files in steps, so it jumped
  * (1889 → 1973 → 2026) and on Slow 4G froze at 1954–1971 when the ceiling lifted it (0 of 6 pages
  * reached this year). Now the shown value rolls toward real progress, never faster than the whole
- * roll in `--showpiece`, and the curtain lifts only on this year.
+ * roll (`PRELOADER_SHOWPIECE_MS`), and the curtain lifts only on this year.
  *
  * ⚠️ A CONSTANT, BUILT LIKE themeBoot.ts. No template holes: nothing a visitor or the CMS sends
  * reaches it, and preloader.test.ts fails if one appears. worker.mjs stamps it with the page's
@@ -31,11 +31,22 @@
  */
 import { FAMILY_SINCE } from './press'
 
-/** The whole roll, 1889 to this year: `--showpiece` in tokens.css, the count-up's length (D26). */
-export const PRELOADER_SHOWPIECE_MS = 1400
+/*
+ * ⚠️ THE CURTAIN LIFTS WITHIN 1 S OF ITS FIRST PAINT, WHATEVER THE PAGE (owner, 17 Dec 2026, visual
+ * audit theme H). It waited up to 3 s, and real visitors saw it for 1.56 s at the median (PostHog
+ * `loader_timing`, phone and computer alike). Apple's HIG Motion: "don't make people wait for an
+ * animation to complete"; NN/g puts the limit of an uninterrupted flow of thought at about 1 s. So the
+ * roll is 500 ms (it was `--showpiece`, 1.4 s) and the ceiling 560 ms: at the ceiling what is left of
+ * the roll plays in `PRELOADER_FINISH_MS` and this year holds `PRELOADER_HOLD_MS`, so the latest lift
+ * is 560 + 220 + 150 ms plus a frame or two, under 1 s (`PRELOADER_LATEST_LIFT_MS`, preloader.test.ts).
+ * The year is still this year, read in the page (`new Date().getFullYear()` in the driver below).
+ */
+
+/** The whole roll, 1889 to this year. */
+export const PRELOADER_SHOWPIECE_MS = 500
 
 /** The longest the curtain waits for the page, from its first paint. */
-export const PRELOADER_CEILING_MS = 3000
+export const PRELOADER_CEILING_MS = 560
 
 /** At the ceiling, or when the visitor acts, what is left of the roll plays in `--ui`. */
 export const PRELOADER_FINISH_MS = 220
@@ -45,6 +56,10 @@ export const PRELOADER_HOLD_MS = 150
 
 /** The CSS fallback, if the script stalls: after the ceiling, the finish and a margin. */
 export const PRELOADER_FALLBACK_MS = PRELOADER_CEILING_MS + PRELOADER_FINISH_MS + 600
+
+/** The latest the curtain lifts, from its first paint: the ceiling, the finish, the hold, two frames. */
+export const PRELOADER_LATEST_LIFT_MS =
+  PRELOADER_CEILING_MS + PRELOADER_FINISH_MS + PRELOADER_HOLD_MS + 2 * 17
 
 export interface CurtainTiming {
   showpiece: number

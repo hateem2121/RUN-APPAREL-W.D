@@ -115,7 +115,7 @@ const BISECT_ITERATIONS = 22
 // on the page. One entry per line: `src/fallbackMetrics.test.ts` reads this table.
 const HEADLINES = [
   { page: '/products', archivo: 'Every garment, ', accent: 'turnable.' },
-  { page: '/', archivo: 'Made to order. ', accent: 'Made properly.' },
+  { page: '/', archivo: 'Made to order. ', accent: 'made properly.' },
   { page: '/contact', archivo: 'Let’s talk production.', accent: null },
 ]
 

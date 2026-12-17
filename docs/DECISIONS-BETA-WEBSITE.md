@@ -1557,6 +1557,15 @@ showed 0.10–0.74 s on a fast line and never reached this year on Slow 4G; on a
   for the first-screen pictures**, at most 3 s from first paint; this year holds 150 ms before the lift.
   **The percent stays and rolls with the year** (owner, 12 Nov). A key or a tap finishes it at once.
   It no longer shows in a tab opened in the background.
+  **Amended 17 Dec 2026 (owner, visual audit theme H): it lifts within 1 s of its first paint,
+  whatever the page.** Real visitors saw it 1.56 s at the median (PostHog `loader_timing`, phone and
+  computer alike), up to 3 s. The roll is 500 ms, the ceiling 560 ms; at the ceiling what is left of
+  the roll plays in 220 ms and this year holds its 150 ms, so the latest lift is about 0.96 s
+  (`PRELOADER_LATEST_LIFT_MS` in `apps/cms/src/lib/preloader.ts`). A first-screen picture still
+  loading then is drawn by the page in sight, as on a visit with no curtain. The year is still this
+  year, read in the page; a key or a tap still ends it at once. Guard:
+  `apps/cms/src/lib/preloader.test.ts`, `preloaderSimulation.test.ts` and `apps/cms/e2e/firstArrival.spec.ts`
+  (the 11 screen sizes, and a page whose photo is held back 3 s).
 - **The page-to-page weave waits 0.4 s**, like the line (owner, 12 Nov): a quick tap is not woven.
 - **A looping loader mark rests after five seconds** (owner, 12 Nov; WCAG 2.2 SC 2.2.2): the 3D
   download's mark and the weave's waiting mark. The numbers and words stay.

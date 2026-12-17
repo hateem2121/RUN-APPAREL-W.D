@@ -460,12 +460,18 @@ Neither position is correct everywhere, which is why it is a parameter and not a
 replacement rule.
 
 ```
-.serif-accent   Instrument Serif · italic · 400 · lowercase
+.serif-accent   Instrument Serif · italic · 400 · typed lowercase, names keep capitals
                 letter-spacing inherit · font-size 1.07em · colour --serif-accent
 ```
 
-**Budget: 1–2 accents per headline, always lowercase.** More than two and the
-device stops reading as an accent and starts reading as a second typeface.
+**Budget: 1–2 accents per headline, typed in lowercase; a name keeps its capitals.** More than
+two and the device stops reading as an accent and starts reading as a second typeface. Until
+17 Dec 2026 the class forced lowercase (`text-transform`), which also took the capital off a
+name: "made in pakistan.", «пошив в пакистане.», "excel". Since then (owner, visual audit theme
+H) nothing is forced: each accent is typed as it should show, ordinary words in lowercase and
+names as written (Pakistan, Пакистан, Excel, СТМ, 3D), and `apps/cms/src/accentCase.test.ts`
+holds every accent in the source to that. `headingWithAccent()` lowercases its word in code, as it
+always did, so a garment's model name stays lowercase there.
 
 ### Mono
 
@@ -1365,6 +1371,7 @@ same class of defect as the 1.00:1 skip link `tokens.test.ts` was written for.
 | `--dye-short` | 240ms |
 | `--stagger` | 40ms |
 | `--reveal-y` | 24px |
+| `--reveal` | 400ms |
 
 Both curves are **ease-out**: fast departure, slow arrival. Enter animations use
 them as-is; nothing in this system uses an ease-in for an entrance.
@@ -1388,7 +1395,8 @@ So the lock holds and the scale grows:
 | Focus response, press feedback | `--instant` |
 | Controls — hover, press, a state change the user is waiting on | `--ui` |
 | Entrances, cross-fades, accordions | `--settle` |
-| Wipes, scroll reveals | `--slow` |
+| Wipes | `--slow` |
+| The garment pages' scroll reveals (`[data-reveal]`), half of `--slow` since 17 Dec 2026 (owner, visual audit theme H: NN/g's 100–500 ms, and an 800ms rise kept a reader waiting). The website's own section rises follow the scroll position, not a clock, so no duration applies to them | `--reveal` |
 | The site's showpieces only: the numbers counting up and the contact globe's routes (the order timeline's drawn line was the third until polish D4 replaced the timeline with stacking cards, 2026-10-05) | `--showpiece` (owner decision 2026-09-29, D26 in `docs/DECISIONS-BETA-WEBSITE.md`) |
 | Retargeted progress fills | `--fast` (see `page.css`'s note — a fill retargeted several times a second visibly trails the number beside it at anything slower) |
 | The phone contact bar fading away while the page's own Email and WhatsApp, or the footer, are on screen (VA-54, 2026-10-02; the footer 2026-10-03) | `--fast`, as the audit's fix text asks. It follows the scroll position, which a visitor can reverse at any moment, so it is the retargeted case above rather than a state a finger is waiting on (`--ui`, 20ms slower). See "The phone contact bar" |
@@ -1539,10 +1547,11 @@ in Chromium, Firefox and WebKit.
   with scripts, base-ui's Dialog opens it full screen. Swiping is a scroll-snap strip (the browser's
   own), arrows and ← → step, a polite counter says "3 / 8", and only the photo and its neighbours
   load. Only the backdrop fades.
-- **The preloader** (`AboutPreloader.tsx`). A counter from 1889 to this year on the page's ground,
-  for a visitor arriving from outside only, lifted like a curtain over `--slow` once the hero photo
-  is ready (never before 0.8 s, never after 2.2 s; CSS lifts it at 2.2 s if the script is late). It
-  is hidden in CSS unless the pre-paint script marks `<html>`, and stores nothing.
+- **The preloader** (`AboutPreloader.tsx`, driven by `lib/preloader.ts`). A counter from 1889 to this
+  year, for a visitor arriving from outside only, on every page since D51. It rolls in 500 ms and lifts
+  when the first screen is ready, and within 1 s of its first paint whatever the page (owner, 17 Dec
+  2026; it waited up to 3 s); CSS lifts it at 1.38 s if the script is late. A key or a tap ends it at
+  once. It is hidden in CSS unless the pre-paint script marks `<html>`, and stores nothing.
 
 ---
 

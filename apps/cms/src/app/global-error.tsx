@@ -64,7 +64,7 @@ export default function GlobalError({ retry }: { error: Error; retry: () => void
             <div className="site-container">
               <p className="label">[ Error · Something went wrong ]</p>
               <h1 className="display display--hero">
-                This page didn&rsquo;t load. <span className="serif-accent">Try&nbsp;again.</span>
+                This page didn&rsquo;t load. <span className="serif-accent">try&nbsp;again.</span>
               </h1>
               <p className="site-lede">
                 Something went wrong on our side, not yours. Trying again usually works; if it does
