@@ -147,6 +147,9 @@ test.describe('the Journal', () => {
     })
     await context.addInitScript(() => {
       Object.defineProperty(navigator, 'webdriver', { get: () => false })
+      // The note waits for the cookie answer (owner, 17 Dec 2026), and lifting the flag brings the
+      // card: a visitor who already answered, as languageNote.spec.ts opens its pages.
+      window.localStorage.setItem('run-consent', 'declined')
     })
     const page = await context.newPage()
     try {
