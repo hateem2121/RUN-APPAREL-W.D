@@ -1,0 +1,54 @@
+/*
+ * The home first screen's plain line and four facts (theme I, 2026-12-17; HomeHero.tsx says why and
+ * the sizes). Their own file, @imported by site.css, so site.css stays under Turbopack's 64 KiB
+ * single-module threshold and `/` keeps one core stylesheet (e2e/firstPaint.spec.ts): with these
+ * rules inside it, site.css built to 65,551 bytes and the home page linked two sheets (18 Dec 2026).
+ * Order-independent: every selector here is a class of the hero's own, which outweighs site.css's
+ * element rules that also reach these boxes (`p, li`) wherever this file sits in the cascade.
+ */
+.hero-plain {
+  max-width: var(--site-measure);
+  margin: 16px 0 0;
+  font-size: var(--text-card-title);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.hero-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  max-width: var(--site-measure);
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .hero-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: none;
+  }
+}
+
+.hero-facts__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: none;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--line);
+}
+
+.hero-facts__value {
+  font-family: var(--font-display);
+  font-size: var(--text-card-title);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.hero-facts__label {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--text);
+}

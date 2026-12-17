@@ -89,15 +89,30 @@ describe('page descriptions (L-06, FI-01)', () => {
 })
 
 /*
- * The home title (owner, 2026-10-23). Google sent "private label sportswear" searches to the
- * casual-wear page while this title said "Custom B2B Sportswear & Team Wear Manufacturer".
+ * The home title. Owner, 2026-10-23: Google sent "private label sportswear" searches to the
+ * casual-wear page while this title said "Custom B2B Sportswear & Team Wear Manufacturer". Owner,
+ * 2026-12-17 (visual audit theme I): the words first, the place in them, the brand last, as the
+ * Sialkot makers that appeared in 10 buyer searches that day do, where wear-run.com did not.
+ *
+ * ⚠️ 72 CHARACTERS, OVER THE 60 A RESULT USUALLY SHOWS WHOLE, ON PURPOSE. Google's "Influencing title
+ * links" (updated 2025-12-10, read 2026-12-17): "there's no limit on how long a <title> element can
+ * be, the title link is truncated … as needed". So what must fit is the part a buyer reads: the
+ * words before the bar. A cut then drops only "| RUN APPAREL", which the result's site name shows.
  */
 describe('the home page title', () => {
-  it('leads with the brand, then the words buyers search', () => {
-    expect(HOME_TITLE).toBe('RUN APPAREL | Private Label Sportswear Manufacturer')
+  it('leads with the words buyers search and the place, then the brand', () => {
+    expect(HOME_TITLE).toBe(
+      'Private Label Sportswear Manufacturer in Sialkot, Pakistan | RUN APPAREL',
+    )
   })
 
-  it('fits in the 60 characters a result shows whole', () => {
-    expect(HOME_TITLE.length).toBeLessThanOrEqual(TITLE_MAX)
+  it('fits its words before the bar in the 60 characters a result shows whole', () => {
+    const words = HOME_TITLE.split(' | ')[0] ?? ''
+    expect(words.length).toBeLessThanOrEqual(TITLE_MAX)
+    expect(HOME_TITLE.endsWith(' | RUN APPAREL')).toBe(true)
+    // NEGATIVE CONTROL: the place in front of the words would push "Manufacturer" past the cut.
+    expect(
+      'Sialkot, Pakistan: Private Label Sportswear Manufacturer of Teamwear'.length,
+    ).toBeGreaterThan(TITLE_MAX)
   })
 })

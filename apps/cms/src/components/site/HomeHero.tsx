@@ -2,9 +2,10 @@ import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/
 import { ExternalContactLink } from './ExternalContactLink'
 import { HeadlineFonts } from './HeadlineFonts'
 import { IntentLink as Link } from './IntentLink'
-import { FACTS, WHAT_WE_ARE, WHAT_WE_MAKE } from '../../lib/companyFacts'
+import { WHAT_WE_ARE, WHAT_WE_MAKE } from '../../lib/companyFacts'
 import { WHAT_WE_ARE_RU, WHAT_WE_MAKE_RU } from '../../lib/companyFacts.ru'
 import { HERO_PHOTO, heroPhotoSrc } from '../../lib/factoryPhotos'
+import { heroFacts } from '../../lib/heroFacts'
 import { HERO_PHOTO_ALT_RU } from '../../lib/factoryPhotos.ru'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
@@ -22,17 +23,23 @@ import type { Locale } from '../../lib/locale'
  * `<img>` (never a `<link rel=preload>`: `e2e/perfBudgets.spec.ts` pins one preload per page).
  * Two crops: 4:5 for phones, 16:9 for everything wider (`lib/factoryPhotos.ts`).
  *
- * The label is the owner's choice of 2026-09-29, researched: a founding year signals quality,
- * and a low first order lowers the risk of asking — "since 1889" plus "start from 50".
+ * ⚠️ THE FIRST SCREEN SAYS WHAT THE COMPANY IS, IN PLAIN WORDS, AND FOUR FACTS (owner, 2026-12-17,
+ * visual audit theme I). In 10 buyer searches that day wear-run.com did not appear, while the
+ * Sialkot makers that did put "manufacturer" with the product and the place in their headline and
+ * showed three or four numbers on their first screen. The slogan stays the headline; under it a
+ * plain line says the definition every profile opens with (`WHAT_WE_ARE`), the paragraph no longer
+ * repeats it, and the four facts follow (`heroFacts.ts`). Until then a 10px bracket label above the
+ * headline said "Family-run since 1889 · Start from 50 pieces per style" (D45, VA-43); the owner
+ * took it off the home page that day, because the facts row says both, each once.
  *
- * ⚠️ 1889 IS THE FAMILY'S YEAR, NOT THE COMPANY'S. "Private label manufacturer since 1889" until
- * 2026-10-17 said the company itself was that old; the site's own records say the family began
- * then and company names have changed (`LINEAGE`, `llmsTxt.ts`, and `structuredData.ts`, which
- * leaves out a founding date for exactly this reason). Four of five first-glance readers that day
- * found it odd, and it repeated "private label … manufacturer" from the sentence below. The owner
- * chose "Family-run since 1889" (D45).
+ * Their look (`.hero-plain`, `.hero-facts` in site.css): readable sizes from the scale, the line and
+ * each figure at 18px (`--text-card-title`) and the words at 15px (`--text-sm`), against the label's
+ * 10px; Apple's HIG puts 11pt as the least on a phone. `--text`, never `--muted`: over the photo's
+ * wash `--muted` is about 3.4:1, under AA. The words keep 1.3 lines, not the body's 1.55, because at
+ * 1.55 the Russian row ran under the cookie card on a 360 x 640 phone. Two by two on a phone, one row
+ * from 48rem (`e2e/homeFirstScreen.spec.ts` measures both, from 360 x 640 to 1440 x 900).
  */
-const minimum = FACTS.find((fact) => fact.label.startsWith('Minimum'))?.value ?? ''
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function HomeHero({
   locale = 'en',
@@ -88,22 +95,6 @@ export function HomeHero({
       </picture>
       <div className="blueprint site-hero__grid" aria-hidden="true" />
       <div className="site-container">
-        {/*
-          ONE SENTENCE IN TWO HALVES (VA-43, 2026-10-02): the dot between them is its own span so
-          a phone can drop it and give the second half a line (site.css). The text, spaces
-          included, is exactly what it was: `HomeHero.test.ts` holds it.
-        */}
-        {ru ? (
-          <p className="label">
-            [ Семейное производство с 1889 года<span className="label__dot"> · </span>
-            <span className="label__tail">Заказ от {minimum} шт. на модель ]</span>
-          </p>
-        ) : (
-          <p className="label">
-            [ Family-run since 1889<span className="label__dot"> · </span>
-            <span className="label__tail">Start from {minimum} pieces per style ]</span>
-          </p>
-        )}
         {/* `hero-home`: preloaded no-swap optional headline fonts, so mobile never shifts (site.css, HeadlineFonts.tsx). */}
         <HeadlineFonts locale={locale} />
         {ru ? (
@@ -115,16 +106,27 @@ export function HomeHero({
             Made to order. <span className="serif-accent">Made&nbsp;properly.</span>
           </h1>
         )}
-        {/* The definition every profile opens with (owner, 2026-10-11); `HomeHero.test.ts` holds it. */}
+        {/* The definition every profile opens with (owner, 2026-10-11), as its own plain line since 2026-12-17. */}
+        <p className="hero-plain">
+          {ru ? `${capitalized(WHAT_WE_ARE_RU)}.` : `${capitalized(WHAT_WE_ARE)}.`}
+        </p>
+        <ul className="hero-facts">
+          {heroFacts(locale).map((fact) => (
+            <li className="hero-facts__item" key={fact.value}>
+              <span className="hero-facts__value">{fact.value}</span>{' '}
+              <span className="hero-facts__label">{fact.label}</span>
+            </li>
+          ))}
+        </ul>
         {ru ? (
           <p className="site-lede">
-            RUN APPAREL — {WHAT_WE_ARE_RU}: {WHAT_WE_MAKE_RU} — на заказ для брендов, команд и
-            организаций, которые идут только вперёд.
+            {capitalized(WHAT_WE_MAKE_RU)} — на заказ для брендов, команд и организаций, которые
+            идут только вперёд.
           </p>
         ) : (
           <p className="site-lede">
-            RUN APPAREL is a {WHAT_WE_ARE}: {WHAT_WE_MAKE}, made to order for the brands, teams and
-            organizations that never look back.
+            {capitalized(WHAT_WE_MAKE)}, made to order for the brands, teams and organizations that
+            never look back.
           </p>
         )}
         <div className="site-actions">

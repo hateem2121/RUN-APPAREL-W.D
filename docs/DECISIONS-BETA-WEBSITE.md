@@ -1918,3 +1918,41 @@ byte for byte) and `apps/cms/src/iconParityProbe.test.ts` (the tab icons of both
 picture). Planted on 11 Dec: the door's old 8-letter rule failed 2 tests, a theme rule put back in
 the icon failed 1. **Undo:** revert this change and run `node apps/cms/scripts/gen-icons.mjs --force`
 then `node apps/viewer/scripts/gen-favicon.mjs --force`.
+
+## 2026-12-17 — the home first screen says what we are
+
+### D58 · The home title and first screen name the product and the place, with four facts — amends D45
+
+**Decision: the home title reads "Private Label Sportswear Manufacturer in Sialkot, Pakistan | RUN
+APPAREL" and its Russian twin "Производитель спортивной одежды СТМ в Сиалкоте, Пакистан | RUN
+APPAREL"; under the slogan, which stays the headline, a plain line says "Private label sportswear
+manufacturer in Sialkot, Pakistan." and four facts follow: a 50-piece first order (standard 250 per
+style), a sample in usually 7 working days, bulk in usually 2–4 weeks from order confirmation, and
+family-run since 1889. The bracket label above the headline (D45) leaves the home page (owner,
+17 Dec 2026, visual audit theme I; the Russian title, the words and the label chosen from options
+the next night).**
+
+Why. In 10 buyer searches on 17 Dec wear-run.com did not appear, while the Sialkot makers that did
+put "manufacturer" with the product and the place in their title and headline and showed three or
+four numbers on the first screen. The home page showed one figure, in the 10px label. Google's
+"Influencing title links" (updated 2025-12-10, read 18 Dec) sets no length limit and cuts a title
+to fit the screen, so the title may run to 72 characters as long as the 58 before the bar fit the
+60 a result usually shows whole; a cut then drops only the brand. The paragraph under the line no
+longer repeats the definition: it starts at what we make. The label's two facts are now in the row,
+each said once.
+
+**What changed:** `apps/cms/src/lib/pageDescriptions.ts` and `pageDescriptions.ru.ts` (the titles),
+`apps/cms/src/components/site/HomeHero.tsx` (the line, the row, the shorter paragraph, no label),
+`apps/cms/src/lib/heroFacts.ts` (the four facts, each figure read from `companyFacts.ts`, none typed),
+and `apps/cms/src/app/(frontend)/site-home-hero.css` (18px line and figures, 15px words, two by two
+on a phone and one row from 48rem), @imported by `site.css` so that file stays under Turbopack's
+64 KiB single-module threshold: inside it, the home page linked two stylesheets (measured 18 Dec,
+65,551 bytes built). VA-43's two-line label split went with the label.
+
+**Guard:** `apps/cms/src/lib/heroFacts.test.ts` (every figure from its source; a drifted or missing
+one fails), `apps/cms/src/components/site/HomeHero.test.ts` (the words, the order, no label),
+`apps/cms/src/lib/pageDescriptions.test.ts` and `searchTitles.test.ts` (both titles, the words
+before the bar within 60), and `apps/cms/e2e/homeFirstScreen.spec.ts` (the title in a browser, and
+the line and all four facts above the cookie card at six screen sizes from 360 x 640, at readable
+sizes). **Search engines** see the new title only after they crawl the home page again: the home
+pages, English and Russian, are to be resubmitted once this is live.
