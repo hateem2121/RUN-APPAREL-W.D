@@ -1,0 +1,50 @@
+/*
+ * ⚠️ A PLAIN HOVER SIGN WHERE THE CURSOR RING WAS THE ONLY ONE, AND ONLY WHILE THE RING IS NOT DRAWN
+ * (owner, 17 Dec 2026, visual audit theme H). With "Reduce motion" on the ring is off (`Cursor.tsx`
+ * never adds `.has-custom-cursor`), and the audit found 146 of 760 controls with no hover sign at all
+ * then: their only cue was the ring growing over them. Re-counted on 18 Dec over 13 pages of the
+ * local build, hovering each control with the ring off and comparing its look (and its frame's)
+ * before and after: 145 of 859 changed nothing, of these kinds. Each gets a sign with no motion: a
+ * link's underline appears or thickens, a field's edge or a colour dot's ring darkens. While the ring is drawn none of this
+ * applies, so the cursor and the site's look with it stay exactly as they are (the owner kept polish
+ * F4 on 4 Oct). `e2e/hoverSign.spec.ts` hovers one of each kind both ways.
+ *
+ * Its own file, @imported by site.css, to keep site.css under Turbopack's 64 KiB single-module
+ * threshold (site-keyframes.css says why). Order-independent: `:root:not(...)` outweighs each rule
+ * it adds to, wherever it sits.
+ */
+@media (hover: hover) and (pointer: fine) {
+  :root:not(.has-custom-cursor)
+    :is(
+      .glossary-term__more a,
+      .consent__text a,
+      .site-lede a,
+      .prose a,
+      .section-head__words a,
+      .contact-block__value a,
+      .inquiry-form__note a,
+      .journal-card__link,
+      .family-card__link,
+      .notch__menu .nav-link[aria-current],
+      .inquiry-form__more-summary,
+      .proof__pill[aria-checked="true"]
+    ):hover,
+  :root:not(.has-custom-cursor) .product-card__link:hover .product-card__name {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  :root:not(.has-custom-cursor) .catalog-filter__search:hover:not(:focus-within) {
+    border-color: var(--text);
+  }
+
+  /* A colour dot takes a ring under the pointer; the chosen one's ring darkens. */
+  :root:not(.has-custom-cursor) .card-gallery__dot:hover::before {
+    outline-color: var(--line-control);
+  }
+
+  :root:not(.has-custom-cursor) .card-gallery__dot[aria-pressed="true"]:hover::before {
+    outline-color: var(--text);
+  }
+}

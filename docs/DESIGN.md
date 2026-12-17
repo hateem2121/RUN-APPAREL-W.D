@@ -460,7 +460,7 @@ Neither position is correct everywhere, which is why it is a parameter and not a
 replacement rule.
 
 ```
-.serif-accent   Instrument Serif · italic · 400 · typed lowercase, names keep capitals
+.serif-accent   Instrument Serif · italic · 400 · text-transform none (typed lowercase, names keep capitals)
                 letter-spacing inherit · font-size 1.07em · colour --serif-accent
 ```
 
@@ -468,9 +468,10 @@ replacement rule.
 two and the device stops reading as an accent and starts reading as a second typeface. Until
 17 Dec 2026 the class forced lowercase (`text-transform`), which also took the capital off a
 name: "made in pakistan.", «пошив в пакистане.», "excel". Since then (owner, visual audit theme
-H) nothing is forced: each accent is typed as it should show, ordinary words in lowercase and
-names as written (Pakistan, Пакистан, Excel, СТМ, 3D), and `apps/cms/src/accentCase.test.ts`
-holds every accent in the source to that. `headingWithAccent()` lowercases its word in code, as it
+H) the class sets `text-transform: none`: each accent is typed as it should show, ordinary words in
+lowercase and names as written (Pakistan, Пакистан, Excel, СТМ, 3D), and
+`apps/cms/src/accentCase.test.ts` holds every accent in the source to that. `none`, never left
+out: the headline around it is set in capitals, which an accent with no rule inherits. `headingWithAccent()` lowercases its word in code, as it
 always did, so a garment's model name stays lowercase there.
 
 ### Mono

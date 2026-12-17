@@ -83,6 +83,10 @@ test('a page whose first picture is slow still lifts within 1 s, on the ceiling'
   })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/', { waitUntil: 'commit' })
+  // Up first, or a read straight after the request finds no curtain yet and measures nothing.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-preload')))
+    .toBe('on')
   await expect
     .poll(() => page.evaluate(() => document.documentElement.hasAttribute('data-preload')), {
       timeout: 8_000,

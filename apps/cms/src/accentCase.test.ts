@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest'
 /**
  * The italic accent keeps a name's capitals (owner, 17 Dec 2026, visual audit theme H). Until then
  * `.serif-accent` forced lowercase, so the family pages read "made in pakistan." and «пошив в
- * пакистане.». Now nothing is forced, so each accent must be TYPED as it should show: ordinary words
+ * пакистане.». Now no case is forced, so each accent must be TYPED as it should show: ordinary words
  * in lowercase, a name as written. This reads every accent in the source, the words inside a
  * `serif-accent` span and every `headingAccent` / `accent` field, and lists any capital that is not a
- * name's. The live crawl of 18 Dec 2026 (all 250 sitemap pages) found these names and no others.
+ * name's. The class sets `text-transform: none`, so what is typed is what shows. The live crawl of 18 Dec 2026 (all 250 sitemap pages) found these names and no others.
  */
 const NAMES = new Set(['Pakistan', 'Пакистан', 'Пакистане', 'Пакистана', 'Excel', 'СТМ', '3D'])
 
@@ -67,7 +67,9 @@ describe('every italic accent is typed as it should show', () => {
     }
   })
 
-  it('forces no case on the accent in any stylesheet', () => {
+  // `none`, never left out: the headline around an accent is set in capitals (`.display`), which an
+  // accent with no rule of its own inherits ("MADE PROPERLY.", 18 Dec 2026). And never `lowercase`.
+  it('sets the accent as typed: text-transform none in base.css, and no other case anywhere', () => {
     const sheets = [
       join(REPO, 'packages/ui/src'),
       join(REPO, 'apps/cms/src/app/(frontend)'),
@@ -77,10 +79,14 @@ describe('every italic accent is typed as it should show', () => {
         .filter((name) => name.endsWith('.css'))
         .map((name) => join(dir, name)),
     )
-    const forcing = sheets.filter((path) =>
-      /\.serif-accent[^{]*\{[^}]*text-transform/.test(readFileSync(path, 'utf8')),
+    const cases = sheets.flatMap((path) =>
+      [
+        ...readFileSync(path, 'utf8').matchAll(
+          /\.serif-accent[\w-]*[^{]*\{[^}]*text-transform:\s*([\w-]+)/g,
+        ),
+      ].map((m) => `${path.slice(REPO.length + 1)}: ${m[1]}`),
     )
-    expect(forcing).toEqual([])
+    expect(cases).toEqual(['packages/ui/src/base.css: none'])
   })
 
   // NEGATIVE CONTROLS: the accents as they were typed until 17 Dec 2026 are caught; names pass.
