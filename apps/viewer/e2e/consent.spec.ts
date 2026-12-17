@@ -340,6 +340,7 @@ test.describe('the cookie choice on a garment page', () => {
       for (const [width, height, most] of [
         [320, 568, 3],
         [390, 659, 3],
+        [402, 699, 3],
         [430, 739, 3],
         [1024, 768, 2],
       ] as const) {
@@ -370,6 +371,17 @@ test.describe('the cookie choice on a garment page', () => {
           0,
         )
         expect(lines, `${path} at ${width}x${height}: ${lines} lines`).toBeLessThanOrEqual(most)
+        // THE LINK IS NEVER SPLIT (owner, 17 Dec 2026): on an iPhone 402px wide «Кто учитывает» broke
+        // after «Кто», one word a line apart from the other, in a link a thumb must find.
+        const linkLines = await page
+          .locator('.consent__text a')
+          .evaluate(
+            (link) => new Set([...link.getClientRects()].map((rect) => Math.round(rect.top))).size,
+          )
+        expect(
+          linkLines,
+          `${path} at ${width}x${height}: the link is split over ${linkLines} lines`,
+        ).toBe(1)
         // THE ROOM KEPT CLEAR MUST COVER THE CARD IT IS KEPT FOR (spec review, 17 Dec 2026): a fixed
         // figure elsewhere pins 10rem, but only this compares it with the card, and the tallest card is
         // the Russian one on a phone (126.2px in four engines). From the card's top to the screen's
