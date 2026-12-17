@@ -32,7 +32,10 @@ test('with motion, a section rises over 400ms, and --slow keeps 800ms for its ot
   ).toBeGreaterThan(0)
   // Two transitions, opacity and transform, each 400ms.
   expect(found.durations).toEqual(['0.4s, 0.4s'])
-  expect(found.slow).toBe('800ms')
+  // In ms whatever the spelling: the built CSS writes 800ms as ".8s".
+  const ms = (value: string) =>
+    value.endsWith('ms') ? Number.parseFloat(value) : Number.parseFloat(value) * 1000
+  expect(ms(found.slow)).toBe(800)
 })
 
 test('with reduced motion, no section waits hidden for a reveal', async ({ page }) => {
