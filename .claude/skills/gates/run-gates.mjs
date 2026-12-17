@@ -289,6 +289,15 @@ const NOT_RUN = [
  */
 const OPT_IN = [
   {
+    // `site-only-build` above leaves the site-only `.next` in place, and `e2e/prepare.mjs` reuses
+    // any build it finds locally, so the admin and API tests ran against a build without them
+    // (theme A, 17 Dec 2026: 8 false failures; 128 of 128 passed after a whole rebuild).
+    flag: '--site-e2e',
+    name: 'cms-whole-rebuild',
+    why: 'rebuilds the whole CMS (admin and API included) for the website browser tests',
+    argv: [...PNPM, '--filter', '@run-apparel/cms', 'build'],
+  },
+  {
     flag: '--site-e2e',
     name: 'site-e2e-chromium',
     why: "the website's Chromium browser tests (opt-in). Needs the local database seeded first: see --list",

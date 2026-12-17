@@ -147,15 +147,20 @@ open the files they govern (`docs/CLAUDE-MD-MAINTENANCE.md` explains the mechani
   sets these as properties and never reflects them, so `getAttribute('poster')`
   is null either way and passes vacuously.
 
-- **`touch-action="pan-y"` gives the browser every gesture with a vertical
-  component, before model-viewer sees one event.** No threshold, no heuristic —
-  the browser claims the touch on the first move. On a phone that means any drag
-  meant to turn the garment scrolls the page instead, which is what the owner
-  reported on 2026-08-17. It is `none` since then, and that is only safe because
-  the canvas is 464 of 844px and the stage band ends above the fold, so there is
-  more non-canvas height on screen than canvas. **If the canvas is ever made tall
-  enough to fill a phone screen, put `pan-y` back** — otherwise the visitor is
-  trapped on the model with no way to scroll past it.
+- **🟡 `touch-action` on the garment is `pan-y` again since 17 Dec 2026, by the owner's
+  choice, knowing why it was `none`.** On 2026-08-17 the owner reported drags meant to
+  turn the garment scrolling the page, and it became `none`. That trapped the other
+  way: a swipe starting on the garment turned it instead of scrolling (the 17 Dec audit
+  saw "BOTTOM LIMIT REACHED"; PostHog counted 56 dead swipes from 26 people). Under
+  `pan-y` model-viewer 4.4.0 decides each touch on its first move (`touchModeRotate`
+  in `SmoothControls.js`): mostly vertical scrolls the page, mostly sideways turns the
+  garment, a pinch zooms. So a turn must start sideways, which the phone hint says.
+  Do not switch back to `none` without asking the owner; `TOUCH_ACTION` in
+  `stageConfig.ts` has both halves, `audit-guards.spec.ts` SC-13 pins the value.
+  🟡 **The same day the wheel went to the page**: a plain wheel over the garment
+  scrolls, Ctrl/⌘ + wheel or a trackpad pinch zooms (`Stage.tsx` stops the plain one
+  before model-viewer; `polish/smooth-scroll.ts` glides it, because WebKit and Firefox
+  otherwise drop it mid-glide). The step-button tray went too.
 
 - **`flex-shrink: 0` does not stop a flex child wrapping to a new row — it is
   what causes it.** The header was 117px tall on a 375px phone (14% of the

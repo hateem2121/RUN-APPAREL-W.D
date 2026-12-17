@@ -51,7 +51,8 @@ throttled "Slow 4G" network profile.
 
 - [ ] Preloader shows the blueprint counter + volt rule, then wipes up to reveal the stage (no long hold; caps ~2.5s even on slow data)
 - [ ] Sections fade/rise in as you scroll (scroll-reveal); nothing stays stuck invisible
-- [ ] Smooth-scroll feels natural; **scroll-to-zoom still works over the 3D model** (Lenis is prevented on the stage)
+- [ ] Smooth-scroll feels natural; **a plain wheel over the 3D model scrolls the page** (and glides like the rest), while **Ctrl/⌘ + wheel or a trackpad pinch zooms it**; the first plain wheel shows "CTRL + SCROLL TO ZOOM" once (since 17 Dec 2026)
+- [ ] Phone: a swipe that starts up or down on the garment scrolls the page; one that starts sideways turns it; a pinch zooms it
 - [ ] Desktop fine-pointer: the precision crosshair cursor appears and expands over links/buttons/tabs; magnetic pull on controls; the native cursor is hidden only while active
 - [ ] Theme toggle cross-fades (View Transitions) where supported; instant swap otherwise
 - [ ] Switching colourway cross-fades the poster + colour label

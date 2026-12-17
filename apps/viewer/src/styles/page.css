@@ -1258,8 +1258,7 @@ model-viewer.stage__model {
   width: 100%;
   min-height: var(--target-min);
   margin-top: 12px;
-  /* Containment lives on the plinth so both `.stage__controls` and its sibling
-     `#stage-move-tray` switch zoom controls at the exact same `34rem` boundary. */
+  /* The camera row's width queries (`22rem`, `24rem` below) measure the plinth. */
   container-type: inline-size;
 }
 
@@ -1458,35 +1457,6 @@ model-viewer.stage__model {
  * and its 64px minimum width, so no target shrinks. rem, like the label's query above, so a
  * larger text size reaches for the narrower padding sooner.
  */
-.stage__move-icon {
-  display: none;
-}
-
-/* When the plinth is <= 34rem (narrow phones, two-column landscape phones, or enlarged
-   root text size), keep the plinth on ONE 46px row by hiding the quick toolbar buttons and
-   exposing Zoom/Reset inside the expanded Move tray from the same container query.
-   #877 dropped this to show zoom inline on phones; that second row cost the garment window
-   about 50px at 390x844 (53.4% of the screen against the 54% floor), and the owner kept the
-   one row on 16 Dec 2026 (motion-and-layout.spec.ts, "a phone gives the garment the room"). */
-@container (max-width: 34rem) {
-  .stage__inspect-quick,
-  .stage__move-label {
-    display: none;
-  }
-
-  .stage__move-icon {
-    display: block;
-  }
-
-  .stage__move-toggle {
-    padding: 0;
-  }
-
-  .stage__move-tray .viewer-ctrl-tray__zoom {
-    display: flex;
-  }
-}
-
 @container (max-width: 24rem) {
   .stage__views {
     gap: 0;
@@ -1566,6 +1536,10 @@ model-viewer.stage__model {
      `max-content` lets the text decide, and the translate above keeps the pill
      centred. The bottom-centre position is the owner's decision and is unchanged. */
   width: max-content;
+  /* ⚠️ AND NEVER WIDER THAN THE STAGE (17 Dec 2026, theme B). The longer words that name the new
+     gestures ran past a 362px stage edge to edge in the iOS Simulator, the pill's ends cut off;
+     the Russian ones are longer again. So it wraps, centred, onto a second line where it must. */
+  max-width: calc(100% - 24px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1583,7 +1557,8 @@ model-viewer.stage__model {
   text-transform: uppercase;
   /* `--text`, not `--muted`: this is the one line whose whole job is being noticed. */
   color: var(--text);
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
   pointer-events: none;
   animation: stage-hint-in var(--settle) var(--ease) both;
 }
