@@ -992,7 +992,7 @@ test.describe('keyboard scrolling survives a glide in progress (FA-F-10, mid-gli
     // bottom mid-measurement — e2e/stage.ts), then the preloader hand-off and first layout.
     await stageFallsBack(page)
     await page.waitForTimeout(1500)
-    // Over the header, never the 3D stage, where a wheel zooms the garment (SC-08).
+    // Over the header, never the 3D stage, whose wheel skips the smooth layer (SC-08).
     const header = await page.locator('header.notch-shell').boundingBox()
     if (!header) throw new Error('no header to wheel over')
     await page.mouse.move(header.x + header.width / 2, header.y + header.height / 2)
@@ -1020,6 +1020,52 @@ test.describe('keyboard scrolling survives a glide in progress (FA-F-10, mid-gli
       ),
       'the page reached the bottom and then the glide dragged it back',
     ).toBeLessThanOrEqual(1)
+  })
+})
+
+test.describe('a wheel over the garment survives a glide in progress (theme B, 17 Dec 2026)', () => {
+  /*
+   * A plain wheel over the 3D stage is the browser's own scroll since 17 Dec 2026 (`Stage.tsx`
+   * keeps it from model-viewer and from Lenis). Lenis ignores native scroll while it glides, so a
+   * wheel that lands on the garment mid-glide (the garment slides under a resting pointer as
+   * the page moves) was pulled back to the glide's end, as End was above.
+   */
+  test('the wheel over the garment adds to the page, not lost to the glide', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a phone has no mouse wheel')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.addInitScript(asAHuman)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/n001/wine')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.classList.contains('lenis')), {
+        timeout: 10_000,
+      })
+      .toBe(true)
+    await stageFallsBack(page)
+    await page.waitForTimeout(1500)
+    const header = await page.locator('header.notch-shell').boundingBox()
+    if (!header) throw new Error('no header to wheel over')
+    await page.mouse.move(header.x + header.width / 2, header.y + header.height / 2)
+    await page.mouse.wheel(0, 300)
+    await page.waitForTimeout(120)
+    expect(
+      await page.evaluate(() => document.documentElement.classList.contains('lenis-smooth')),
+      'no glide was running when the garment was wheeled, so this case tests nothing',
+    ).toBe(true)
+    const canvas = await page.locator('.stage__canvas').boundingBox()
+    if (!canvas) throw new Error('no .stage__canvas to wheel over')
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height * 0.8)
+    await page.mouse.wheel(0, 600)
+    await page.waitForTimeout(1500)
+    // The glide's own end is 300px; the wheel on the garment must have added most of its 600.
+    expect(
+      await page.evaluate(() => Math.round(window.scrollY)),
+      'the wheel over the garment was pulled back by the glide',
+    ).toBeGreaterThan(600)
   })
 })
 
@@ -1114,7 +1160,9 @@ test.describe('a synthetic wheel event does not scroll the page (FA-F-12)', () =
      *
      * ⚠️ THE POINTER MUST NOT BE OVER THE GARMENT, and a first draft put it there.
      * `(640, 450)` on a 1280x900 screen is inside `.stage__canvas`, which carries
-     * `data-lenis-prevent` so that model-viewer keeps scroll-to-zoom. Instrumented:
+     * `data-lenis-prevent` so that model-viewer kept scroll-to-zoom (since 17 Dec 2026
+     * `data-lenis-prevent-wheel`, and a plain wheel there scrolls natively, which is not
+     * the smooth layer this measures). Instrumented then:
      * the event arrived `isTrusted: true` on `target: "stage__model"` with
      * `defaultPrevented: true`, the page did not move, and the assertion read that
      * as "the fix broke scrolling" against a working fix. The point is therefore
@@ -1129,13 +1177,17 @@ test.describe('a synthetic wheel event does not scroll the page (FA-F-12)', () =
       const x = Math.round(box.left + box.width / 2)
       const y = Math.round(box.top + box.height / 2)
       const under = document.elementFromPoint(x, y)
-      return { x, y, prevented: !!under?.closest('[data-lenis-prevent]') }
+      return {
+        x,
+        y,
+        prevented: !!under?.closest('[data-lenis-prevent], [data-lenis-prevent-wheel]'),
+      }
     })
     expect(point, 'no element to aim the wheel at').not.toBeNull()
     expect(
       (point as { prevented: boolean }).prevented,
-      'the chosen wheel point is inside [data-lenis-prevent], where model-viewer ' +
-        'consumes the event by design — pick a point off the garment',
+      'the chosen wheel point is inside [data-lenis-prevent], which the smooth layer ' +
+        'leaves to the browser by design — pick a point off the garment',
     ).toBe(false)
 
     await page.mouse.move((point as { x: number }).x, (point as { y: number }).y)
@@ -2526,8 +2578,8 @@ test.describe('SC-05 — one wheel tick settles quickly', () => {
       .toBe(true)
 
     // Over the HEADER, never the middle of the screen: at 1280x900 the middle is the 3D
-    // stage, where a wheel zooms the garment and the page does not move (SC-08) — the
-    // first draft wheeled there and measured "moved nothing" (2026-09-25).
+    // stage, where a wheel zoomed the garment until 17 Dec 2026 and now scrolls natively,
+    // without the glide this measures (SC-08). The first draft wheeled there (2026-09-25).
     const header = await page.locator('header.notch-shell').boundingBox()
     if (!header) throw new Error('no header to wheel over')
     await page.mouse.move(header.x + header.width / 2, header.y + header.height / 2)
@@ -2574,11 +2626,14 @@ test.describe('SC-05 — one wheel tick settles quickly', () => {
 })
 
 /**
- * SC-08 — a wheel over the 3D canvas zooms the CAMERA, and does not scroll the page.
- * `page.mouse.wheel()` again for the trusted-input reason above.
+ * SC-08 — a plain wheel over the 3D canvas scrolls the PAGE, and Ctrl + wheel zooms the CAMERA
+ * (owner, 17 Dec 2026, theme B; until then every wheel there zoomed and the page held still:
+ * 0 px over 15 ticks at 1440x900). Ctrl + wheel is also what a trackpad pinch sends, in every
+ * engine here. `page.mouse.wheel()` again for the trusted-input reason above. The Chromium-only
+ * `stage-controls-webgl.spec.ts` adds ⌘ + wheel, ten ticks and the one-time hint.
  */
-test.describe('SC-08 — wheel over the canvas zooms, page does not scroll', () => {
-  test('camera-change fires and window.scrollY is unchanged', async ({
+test.describe('SC-08 — a wheel over the canvas scrolls the page, Ctrl + wheel zooms', () => {
+  test('a plain wheel scrolls with no camera-change; Ctrl + wheel zooms without scrolling', async ({
     page,
     browserName,
     isMobile,
@@ -2598,34 +2653,49 @@ test.describe('SC-08 — wheel over the canvas zooms, page does not scroll', () 
       { timeout: 40000 },
     )
 
-    let cameraChangeFired = false
+    let cameraChanges = 0
     await page.exposeFunction('__scEightMark', () => {
-      cameraChangeFired = true
+      cameraChanges++
     })
     await page.evaluate(() => {
       document
         .querySelector('model-viewer')
-        ?.addEventListener(
-          'camera-change',
-          () => (window as unknown as { __scEightMark: () => void }).__scEightMark(),
-          { once: true },
+        ?.addEventListener('camera-change', () =>
+          (window as unknown as { __scEightMark: () => void }).__scEightMark(),
         )
     })
+    const fov = () =>
+      page.evaluate(() =>
+        (
+          document.querySelector('model-viewer') as Element & { getFieldOfView: () => number }
+        ).getFieldOfView(),
+      )
+    const aim = async () => {
+      const box = await page.locator('.stage__canvas').boundingBox()
+      if (!box) throw new Error('no .stage__canvas to wheel over')
+      await page.mouse.move(box.x + box.width / 2 - 20, box.y + box.height / 2 - 20)
+    }
 
-    const before = await page.evaluate(() => window.scrollY)
-    const canvasBox = await page.locator('.stage__canvas').boundingBox()
-    if (!canvasBox) throw new Error('no .stage__canvas to wheel over')
-    await page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2)
+    // Ctrl + wheel first, from the top, while the canvas is surely under the pointer.
+    await aim()
+    const fovBefore = await fov()
+    await page.keyboard.down('Control')
     await page.mouse.wheel(0, -100)
-    await page.waitForTimeout(300)
-    const after = await page.evaluate(() => window.scrollY)
+    await page.keyboard.up('Control')
+    await page.waitForTimeout(400)
+    expect(cameraChanges, 'Ctrl + wheel over the canvas did not move the camera').toBeGreaterThan(0)
+    expect(await fov(), 'Ctrl + wheel did not zoom in').toBeLessThan(fovBefore)
+    expect(await page.evaluate(() => window.scrollY), 'Ctrl + wheel scrolled the page').toBe(0)
 
-    expect(cameraChangeFired, 'no camera-change event fired for the wheel over the canvas').toBe(
-      true,
-    )
-    expect(after, `page scrolled from ${before} to ${after} on a wheel over the canvas`).toBe(
-      before,
-    )
+    cameraChanges = 0
+    await aim()
+    await page.mouse.wheel(0, 100)
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), {
+        message: 'a plain wheel over the canvas did not scroll the page',
+      })
+      .toBeGreaterThan(0)
+    expect(cameraChanges, 'a plain wheel over the canvas moved the camera').toBe(0)
   })
 })
 
@@ -2669,13 +2739,18 @@ test.describe('SC-09 — the page continues below the fold without needing a col
 })
 
 /**
- * SC-13 — the 3D canvas refuses the browser's own scroll gestures (`touch-action:
- * none`, DISABLE_TAP's neighbour in stageConfig.ts), and every OTHER scrollable region
- * does not — a canvas-wide `none` would trap a phone visitor with no way past the
- * model, which `apps/viewer/CLAUDE.md`'s own trap on this exact property warns about.
+ * SC-13 — the 3D canvas shares touch with the page (`touch-action: pan-y`, owner's choice on
+ * 17 Dec 2026, theme B of the visual audit): a swipe that starts mostly up or down scrolls the
+ * page, one that starts sideways turns the garment, and a pinch zooms it. It was `none` from
+ * 2026-08-17, which held every swipe that began on the garment ("BOTTOM LIMIT REACHED" on a
+ * phone; PostHog counted 56 dead swipes from 26 people). Real swipes are checked in the iOS
+ * Simulator; this pins the setting model-viewer acts on.
  */
-test.describe('SC-13 — touch-action is none on the canvas, and nowhere else scrollable', () => {
-  test('the canvas refuses browser gestures; <body> does not', async ({ page, browserName }) => {
+test.describe('SC-13 — touch-action is pan-y on the canvas, and nowhere else held', () => {
+  test('the canvas hands vertical swipes to the page; <body> holds none', async ({
+    page,
+    browserName,
+  }) => {
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     // No WebGL (CI's Firefox) means poster fallback and no <model-viewer> at all: the first
@@ -2701,8 +2776,8 @@ test.describe('SC-13 — touch-action is none on the canvas, and nowhere else sc
       .getAttribute('touch-action')
     expect(
       canvasTouchAction,
-      `the canvas's touch-action attribute is "${canvasTouchAction}", not none`,
-    ).toBe('none')
+      `the canvas's touch-action attribute is "${canvasTouchAction}", not pan-y`,
+    ).toBe('pan-y')
 
     const bodyTouchAction = await page.evaluate(() => getComputedStyle(document.body).touchAction)
     expect(bodyTouchAction, 'the page body itself refuses touch scrolling').not.toBe('none')
