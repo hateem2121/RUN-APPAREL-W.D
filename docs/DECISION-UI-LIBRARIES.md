@@ -51,6 +51,11 @@ importing.
 `base-ui` with Hero UI or MUI means three sets of conventions and three dependency
 trees for one product.
 
+A library that does one job is not a second primitive library. Since 2026-09-30 (#94) the
+website's counting figures roll with NumberFlow (`@number-flow/react`, MIT), in
+[`apps/cms/src/components/site/CountUp.tsx`](../apps/cms/src/components/site/CountUp.tsx);
+pick any other such library from `.agents/skills/pick-ui-library/SKILL.md`.
+
 ## Why `base-ui` specifically
 
 Verified 2026-08-15 against current sources, not from memory:
