@@ -143,39 +143,29 @@ export const MIN_FIELD_OF_VIEW = '1deg'
 /**
  * Who gets a one-finger drag on a phone: the model, or the page.
  *
- * ⚠️ THIS WAS `pan-y` UNTIL 2026-08-17 AND THE OWNER REPORTED THE CONSEQUENCE:
- * "sometimes when scrolling in the 3D block, checking the 3D model, the screen
- * scrolls down while I am trying to scroll the 3D model."
+ * ⚠️ `pan-y` SINCE 17 DEC 2026, BY THE OWNER'S CHOICE (theme B of the visual audit), and it was
+ * `none` from 2026-08-17 until then. Read both halves before changing it again.
  *
- * `pan-y` hands every gesture with a vertical component to the browser before
- * model-viewer sees a single event. It is not a heuristic and there is no
- * threshold — the browser claims the touch on the first move. So on a phone,
- * where a garment is inspected by dragging it around, ANY drag that is not
- * almost perfectly horizontal scrolled the page instead of turning the product.
- * A visitor trying to look at the back of a skinsuit got the specifications.
+ * `none` came from the owner's 2026-08-17 report: "sometimes when scrolling in the 3D block,
+ * checking the 3D model, the screen scrolls down while I am trying to scroll the 3D model." It
+ * gave every gesture that started on the garment to the model, and the cost arrived: on a phone
+ * a swipe that began on the garment turned it instead of moving the page (the audit saw
+ * "BOTTOM LIMIT REACHED"; PostHog counted 56 dead swipes from 26 people), and a visitor had to
+ * find the strip below the canvas to scroll on.
  *
- * `none` gives the whole gesture to the model. THE COST IS REAL AND IS WHY
- * `pan-y` was chosen originally: a visitor can no longer scroll the page by
- * swiping ON the garment, so a canvas that filled the screen would trap them.
- * This one does not, and that is what makes the trade safe here rather than
- * merely preferable — the header, the caption row, the colourway rail, the fixed
- * action bar and the page below the band are all swipeable.
+ * `pan-y` is model-viewer's own default (modelviewer.dev, `touch-action`). It is not the bare CSS
+ * rule: model-viewer 4.4.0 decides each touch itself on its first move (`touchModeRotate` in
+ * `lib/three-components/SmoothControls.js`): mostly up or down, and the page scrolls; mostly
+ * sideways, and the garment turns, with the rest of that touch held so iOS cannot switch to
+ * scrolling halfway. A pinch still zooms the garment, because `pan-y` leaves the browser no pinch
+ * of its own. So a drag meant to turn the garment must start sideways, which is what the phone's
+ * hint now says (`hintTouch`). Real swipes were checked in the iOS Simulator on 17 Dec 2026.
  *
- * ⚠️ THE OLD JUSTIFICATION HERE WAS A RULE OF THUMB AND IT NEARLY EXPIRED. It read
- * "there is more non-canvas height on screen than canvas", measured at 390x844 in
- * a desktop browser. On a real iPhone 17 the canvas is now 350 of 714 usable
- * points and the non-canvas remainder is 364 — still more, by fourteen pixels.
- * A rule of thumb that survives by 14px is not an invariant, and it was never the
- * thing that actually mattered: what a visitor needs is a CONTIGUOUS strip their
- * thumb can reach, not a majority of the screen.
- *
- * That is now asserted directly — `motion-and-layout.spec.ts` -> "a thumb can
- * always scroll the page", which requires >=140 contiguous CSS px below the
- * canvas at 320/375/402/414 and measured 277px. If the canvas is ever grown
- * enough to fail it, the choice is to shrink the canvas or return to `pan-y`;
- * do not lower the threshold.
+ * `motion-and-layout.spec.ts` -> "a thumb can always scroll the page" still requires >=140
+ * contiguous CSS px below the canvas: under `pan-y` it is no longer the only way past the
+ * garment, but it costs nothing and keeps the canvas from filling a phone screen.
  */
-export const TOUCH_ACTION = 'none'
+export const TOUCH_ACTION = 'pan-y'
 
 /**
  * A quick tap on the canvas is a COMMAND in model-viewer, and on this page it

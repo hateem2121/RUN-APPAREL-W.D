@@ -4,27 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StageControls } from './StageControls'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-function makeProps(
-  overrides: Partial<Parameters<typeof StageControls>[0]> = {},
-  inspectionOverrides: Partial<NonNullable<Parameters<typeof StageControls>[0]['inspection']>> = {},
-) {
+function makeProps(overrides: Partial<Parameters<typeof StageControls>[0]> = {}) {
   return {
     activeView: 'front' as const,
     onSelect: vi.fn(),
     disabled: false,
     showCameras: true,
-    inspection: {
-      onZoomIn: vi.fn(),
-      onZoomOut: vi.fn(),
-      onReset: vi.fn(),
-      onRotate: vi.fn(),
-      onPan: vi.fn(),
-      canZoomIn: true,
-      canZoomOut: true,
-      moveOpen: false,
-      onToggleMove: vi.fn(),
-      ...inspectionOverrides,
-    },
     extra: (
       <button type="button" className="camera-btn">
         HD image
@@ -56,159 +41,35 @@ function renderControls(props: Parameters<typeof StageControls>[0]) {
   })
 }
 
-function buttonByLabel(label: string): HTMLButtonElement {
-  const button = host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
-  expect(button, `button "${label}" not found`).not.toBeNull()
-  return button as HTMLButtonElement
-}
-
-function click(el: HTMLElement) {
-  act(() => {
-    el.click()
-  })
-}
+const labels = () =>
+  [...host.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)
 
 describe('StageControls', () => {
-  it('renders angle presets, zoom/reset/move pill, and HD image button at rest', () => {
-    const props = makeProps()
-    renderControls(props)
-
+  // Owner, 17 Dec 2026 (theme B): FRONT, BACK, SIDE and HD IMAGE only; the step buttons are gone.
+  it('renders the three views and HD image, and no step buttons', () => {
+    renderControls(makeProps())
+    expect(labels()).toEqual(['front', 'back', 'side', 'HD image'])
     expect(host.querySelector('button[aria-pressed="true"]')?.textContent).toBe('front')
-    expect(buttonByLabel('Zoom out')).toBeTruthy()
-    expect(buttonByLabel('Zoom in')).toBeTruthy()
-    expect(buttonByLabel('Reset view')).toBeTruthy()
-
-    const moveToggle = host.querySelector<HTMLButtonElement>(
-      'button[aria-controls="stage-move-tray"]',
-    )
-    expect(moveToggle).not.toBeNull()
-    expect(moveToggle?.getAttribute('aria-expanded')).toBe('false')
     expect(host.querySelector('#stage-move-tray')).toBeNull()
   })
 
-  it('invokes zoom, reset, and move disclosure callbacks', () => {
+  it('selects a view on click and disables the views during the download', () => {
     const props = makeProps()
     renderControls(props)
+    act(() => {
+      host.querySelectorAll<HTMLButtonElement>('.stage__views button')[1]?.click()
+    })
+    expect(props.onSelect).toHaveBeenCalledWith('back')
 
-    click(buttonByLabel('Zoom in'))
-    click(buttonByLabel('Zoom out'))
-    click(buttonByLabel('Reset view'))
-    const moveToggle = host.querySelector<HTMLButtonElement>(
-      'button[aria-controls="stage-move-tray"]',
-    )
-    expect(moveToggle).not.toBeNull()
-    click(moveToggle as HTMLButtonElement)
-
-    expect(props.inspection?.onZoomIn).toHaveBeenCalledTimes(1)
-    expect(props.inspection?.onZoomOut).toHaveBeenCalledTimes(1)
-    expect(props.inspection?.onReset).toHaveBeenCalledTimes(1)
-    expect(props.inspection?.onToggleMove).toHaveBeenCalledTimes(1)
+    renderControls(makeProps({ disabled: true }))
+    const views = [...host.querySelectorAll<HTMLButtonElement>('.stage__views button')]
+    expect(views.map((b) => b.disabled)).toEqual([true, true, true])
   })
 
-  it('respects aria-disabled zoom bounds without using HTML disabled', () => {
-    const props = makeProps({}, { canZoomIn: false, canZoomOut: false })
-    renderControls(props)
-
-    const zoomOut = buttonByLabel('Zoom out')
-    const zoomIn = buttonByLabel('Zoom in')
-    expect(zoomOut.disabled).toBe(false)
-    expect(zoomIn.disabled).toBe(false)
-    expect(zoomOut.getAttribute('aria-disabled')).toBe('true')
-    expect(zoomIn.getAttribute('aria-disabled')).toBe('true')
-
-    click(zoomOut)
-    click(zoomIn)
-    expect(props.inspection?.onZoomOut).not.toHaveBeenCalled()
-    expect(props.inspection?.onZoomIn).not.toHaveBeenCalled()
-  })
-
-  it('renders Rotate and Pan 4-way pads when moveOpen is true and calls handlers', () => {
-    const props = makeProps({}, { moveOpen: true })
-    renderControls(props)
-
-    const moveToggle = host.querySelector<HTMLButtonElement>(
-      'button[aria-controls="stage-move-tray"]',
-    )
-    expect(moveToggle?.getAttribute('aria-expanded')).toBe('true')
-    expect(host.querySelector('#stage-move-tray')).not.toBeNull()
-
-    click(buttonByLabel('Rotate left'))
-    click(buttonByLabel('Rotate right'))
-    click(buttonByLabel('Rotate up'))
-    click(buttonByLabel('Rotate down'))
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(1, 'left')
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(2, 'right')
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(3, 'up')
-    expect(props.inspection?.onRotate).toHaveBeenNthCalledWith(4, 'down')
-
-    click(buttonByLabel('Pan left'))
-    click(buttonByLabel('Pan right'))
-    click(buttonByLabel('Pan up'))
-    click(buttonByLabel('Pan down'))
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(1, 'left')
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(2, 'right')
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(3, 'up')
-    expect(props.inspection?.onPan).toHaveBeenNthCalledWith(4, 'down')
-    // The tray carries its own zoom row; CSS shows it only on a narrow plinth (owner, 16 Dec 2026).
-    expect(host.querySelector('.viewer-ctrl-tray__zoom')).not.toBeNull()
-  })
-
-  it('respects aria-disabled rotate and pan bounds and displays the polar limit label', () => {
-    const props = makeProps(
-      {},
-      {
-        moveOpen: true,
-        canRotateUp: false,
-        canRotateDown: true,
-        canPanLeft: false,
-        canPanRight: true,
-        canPanUp: false,
-        canPanDown: true,
-      },
-    )
-    renderControls(props)
-
-    const rotateUp = buttonByLabel('Rotate up')
-    const panLeft = buttonByLabel('Pan left')
-    const panUp = buttonByLabel('Pan up')
-    expect(rotateUp.getAttribute('aria-disabled')).toBe('true')
-    expect(panLeft.getAttribute('aria-disabled')).toBe('true')
-    expect(panUp.getAttribute('aria-disabled')).toBe('true')
-    expect(host.querySelector('.viewer-ctrl-pad__limit')?.textContent).toBe('Top limit reached')
-
-    click(rotateUp)
-    click(panLeft)
-    click(panUp)
-    expect(props.inspection?.onRotate).not.toHaveBeenCalled()
-    expect(props.inspection?.onPan).not.toHaveBeenCalled()
-  })
-
-  it('repeats rotate steps while holding pointerdown and stops on pointerup', () => {
-    vi.useFakeTimers()
-    try {
-      const props = makeProps({}, { moveOpen: true })
-      renderControls(props)
-
-      const rotateRight = buttonByLabel('Rotate right')
-      act(() => {
-        rotateRight.dispatchEvent(
-          new MouseEvent('pointerdown', { bubbles: true, button: 0 }) as unknown as PointerEvent,
-        )
-      })
-      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(1)
-
-      act(() => {
-        vi.advanceTimersByTime(260 + 90 * 3)
-      })
-      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(5)
-
-      act(() => {
-        rotateRight.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
-        vi.advanceTimersByTime(500)
-      })
-      expect(props.inspection?.onRotate).toHaveBeenCalledTimes(5)
-    } finally {
-      vi.useRealTimers()
-    }
+  it('keeps HD image alone when there is no camera to point (poster branch)', () => {
+    renderControls(makeProps({ showCameras: false }))
+    expect(labels()).toEqual(['HD image'])
+    renderControls(makeProps({ showCameras: false, extra: null }))
+    expect(host.querySelector('.stage__controls')).toBeNull()
   })
 })
