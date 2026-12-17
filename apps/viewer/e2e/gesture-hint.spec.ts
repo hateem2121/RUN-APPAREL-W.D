@@ -22,9 +22,11 @@ import { expect, test } from '@playwright/test'
  * the iPhone. The iOS simulator is where to see the defect itself.
  */
 
+// The words since 17 Dec 2026 (theme B): a vertical swipe and a plain wheel scroll the page.
 const HINT_WORDS = {
-  touch: 'DRAG TO ROTATE · PINCH TO ZOOM',
-  pointer: 'DRAG TO ROTATE · SCROLL TO ZOOM',
+  touch: 'DRAG SIDEWAYS TO ROTATE · PINCH TO ZOOM',
+  pointer: 'DRAG TO ROTATE · ⌘/CTRL + SCROLL TO ZOOM',
+  wheel: 'PINCH OR ⌘/CTRL + SCROLL TO ZOOM',
 } as const
 
 for (const width of [320, 390, 430] as const) {

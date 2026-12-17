@@ -1,28 +1,14 @@
 import {
-  cameraTargetBounds,
   containedBox,
   copyModelFrame,
-  DEFAULT_ORBIT_STEP_DEG,
   deferTrackers,
   type DyeRun,
-  fieldOfViewBounds,
-  orbitPolarBounds,
-  parseCameraOrbit,
-  parseCameraTarget,
-  parseFieldOfViewDeg,
   playDye,
   readDyeTiming,
   releaseTrackers,
-  type SphericalOrbit,
-  stepCameraOrbit,
-  stepCameraTarget,
-  stepFieldOfView,
-  type StepDirection,
   type TrackerWindow,
-  type Vector3D,
   type ViewerApiSuccess,
   type ViewerColourway,
-  type ZoomDirection,
 } from '@run-apparel/shared'
 import {
   type CSSProperties,
@@ -216,6 +202,8 @@ const PLACEHOLDER_BLUR_STEP_PX = 4
 const INACTIVE_MODEL_STYLE: CSSProperties = { pointerEvents: 'none' }
 /** Duration to highlight `WorkingBlock` after a tap on `.stage__canvas` during 3D loading. */
 const LOADING_TAP_CUE_MS = 1_400
+/** How long the one-time "pinch or ⌘/Ctrl + scroll to zoom" hint stays after the first plain wheel. */
+const WHEEL_HINT_MS = 3_000
 
 function quantizedPlaceholderBlurPx(phase: LoadPhase, percent: number | null): number {
   const raw = placeholderBlurPx(phase, percent)
@@ -439,6 +427,36 @@ export function Stage({
   const reduceMotion = usePrefersReducedMotion()
   const loadedSrcRef = useRef<string | null>(null)
   /**
+   * THE WHEEL SCROLLS THE PAGE OVER THE GARMENT; CTRL/⌘ + WHEEL ZOOMS IT (owner, 17 Dec 2026,
+   * theme B of the visual audit). model-viewer zooms on every wheel and cancels its scroll, so a
+   * pointer resting on the garment held the page: 0 px over 15 ticks at 1440x900. A trackpad pinch
+   * arrives as a wheel with `ctrlKey` in Chrome, Edge, Firefox and, on a Mac, Safari (WebKit bug
+   * 225788, macOS only), so it still zooms, and so does ⌘ + wheel. Every other wheel is stopped
+   * here, in the capture phase, before it reaches model-viewer's listener inside the element;
+   * nothing cancels it, so the browser scrolls the page. The first one over a shown garment brings
+   * a one-time hint; nothing is stored, so a new visit gets it again.
+   */
+  const [wheelHint, setWheelHint] = useState(false)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    let hinted = false
+    let timer = 0
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) return
+      event.stopPropagation()
+      if (hinted || loadedSrcRef.current === null || canvas.hasAttribute('data-hd')) return
+      hinted = true
+      setWheelHint(true)
+      timer = window.setTimeout(() => setWheelHint(false), WHEEL_HINT_MS)
+    }
+    canvas.addEventListener('wheel', onWheel, { capture: true, passive: true })
+    return () => {
+      canvas.removeEventListener('wheel', onWheel, { capture: true })
+      window.clearTimeout(timer)
+    }
+  }, [])
+  /**
    * When this colourway's model download began, for the one number a QR-scan
    * business most wants and never had: how long a real customer waits before the
    * garment appears. It was computed on every single load — the progress bar and
@@ -490,25 +508,6 @@ export function Stage({
     announce: announceAction,
     clear: clearActionStatus,
   } = useStatusAnnouncement()
-  /**
-   * Pending camera goals for single-pointer button controls (`#stage-move-tray` and `.stage__inspect`).
-   * `<model-viewer>` getters return the damped pose during the 396 ms interpolation window
-   * (`CAMERA_DECAY_MS = 50`), so rapid taps that read the live getter overwrite each other instead
-   * of accumulating. Cleared on manual `user-interaction`, preset/reset view changes, and model load.
-   */
-  const pendingCameraGoalRef = useRef<{
-    fovDeg?: number
-    orbit?: SphericalOrbit
-    target?: Vector3D
-  }>({})
-  /**
-   * Resolved home target cached for products whose `cameraTarget` is `"auto auto auto"` (where
-   * `parseCameraTarget` returns `null`), so `DEFAULT_MAX_PAN_OFFSET_M` (0.75 m) clamps repeated pan
-   * steps against a fixed origin rather than shifting the origin on every tap.
-   */
-  const anchoredHomeTargetRef = useRef<Vector3D | null>(null)
-  const cameraTargetRef = useRef(product.camera.cameraTarget)
-  cameraTargetRef.current = product.camera.cameraTarget
   const [loadingTapCue, setLoadingTapCue] = useState(false)
   const loadingTapTimerRef = useRef<number | null>(null)
   const lastLoadingTapAtRef = useRef(0)
@@ -576,8 +575,6 @@ export function Stage({
     dyeRunRef.current?.run.cancel()
     dyeRunRef.current = null
     loadedSrcRef.current = null
-    pendingCameraGoalRef.current = {}
-    anchoredHomeTargetRef.current = null
     downloadTotalRef.current = 0
     downloadLoadedRef.current = 0
     setResolvedSrc(null)
@@ -922,23 +919,6 @@ export function Stage({
       }
 
       const onLoad = () => {
-        pendingCameraGoalRef.current = {}
-        anchoredHomeTargetRef.current = null
-        if (parseCameraTarget(cameraTargetRef.current) === null) {
-          const resolvedTarget = (el as ModelViewerEl).getCameraTarget?.()
-          if (
-            resolvedTarget &&
-            Number.isFinite(resolvedTarget.x) &&
-            Number.isFinite(resolvedTarget.y) &&
-            Number.isFinite(resolvedTarget.z)
-          ) {
-            anchoredHomeTargetRef.current = {
-              x: resolvedTarget.x,
-              y: resolvedTarget.y,
-              z: resolvedTarget.z,
-            }
-          }
-        }
         dispatchPhase({ type: 'loaded' })
         clampNearPlane()
         biasDecals()
@@ -1067,7 +1047,6 @@ export function Stage({
       const onCameraChange = (event: Event) => {
         const detail = (event as CustomEvent<{ source?: string }>).detail
         if (detail?.source === 'user-interaction') {
-          pendingCameraGoalRef.current = {}
           if (loadedSrcRef.current) {
             setActiveView(null)
             // They have found it. `user-interaction` is model-viewer's own word for
@@ -1096,44 +1075,6 @@ export function Stage({
         // jumps) re-read the adaptive `near` getter instead of projecting with a stale
         // near plane, without rescanning symbols on every `camera-change`.
         refreshAdaptiveNearPlane(cachedCamera)
-        const fov = pendingCameraGoalRef.current.fovDeg ?? mvRef.current?.getFieldOfView?.()
-        if (typeof fov === 'number') {
-          if (fov > maxFovDegRef.current) {
-            maxFovDegRef.current = fov
-          }
-          const nextBounds = fieldOfViewBounds(fov, {
-            minDeg: parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1),
-            maxDeg: maxFovDegRef.current,
-          })
-          setZoomBounds((prev) =>
-            prev.canZoomIn === nextBounds.canZoomIn && prev.canZoomOut === nextBounds.canZoomOut
-              ? prev
-              : nextBounds,
-          )
-        }
-        const orbit = mvRef.current?.getCameraOrbit?.()
-        if (orbit) {
-          const nextRotate = orbitPolarBounds(orbit.phi)
-          setRotateBounds((prev) =>
-            prev.canRotateUp === nextRotate.canRotateUp &&
-            prev.canRotateDown === nextRotate.canRotateDown
-              ? prev
-              : nextRotate,
-          )
-          const target = mvRef.current?.getCameraTarget?.()
-          if (target) {
-            const baseTarget = parseCameraTarget(cameraTargetRef.current) ?? target
-            const nextPan = cameraTargetBounds(target, { thetaRad: orbit.theta, baseTarget })
-            setPanBounds((prev) =>
-              prev.canPanLeft === nextPan.canPanLeft &&
-              prev.canPanRight === nextPan.canPanRight &&
-              prev.canPanUp === nextPan.canPanUp &&
-              prev.canPanDown === nextPan.canPanDown
-                ? prev
-                : nextPan,
-            )
-          }
-        }
       }
       // The model loaded fine and THEN the GPU took the context away. Distinct
       // from `error`, which is a load failure, and previously unhandled: the
@@ -1630,28 +1571,9 @@ export function Stage({
     }
   }, [libReady, resolvedSrc, modelLoaded, fallback, product.productCode, resetModelLoadState])
 
-  const maxFovDeg = parseFieldOfViewDeg(product.camera.defaultFieldOfView, 45)
-  const maxFovDegRef = useRef(maxFovDeg)
-  const lastDefaultFovRef = useRef(maxFovDeg)
-  if (lastDefaultFovRef.current !== maxFovDeg) {
-    lastDefaultFovRef.current = maxFovDeg
-    maxFovDegRef.current = maxFovDeg
-  }
-  const [moveOpen, setMoveOpen] = useState(false)
-  const [zoomBounds, setZoomBounds] = useState({ canZoomIn: true, canZoomOut: false })
-  const [rotateBounds, setRotateBounds] = useState({ canRotateUp: true, canRotateDown: true })
-  const [panBounds, setPanBounds] = useState({
-    canPanLeft: true,
-    canPanRight: true,
-    canPanUp: true,
-    canPanDown: true,
-  })
-
   const applyView = (view: CameraView) => {
     const mv = mvRef.current
     if (!mv) return
-    pendingCameraGoalRef.current = {}
-    anchoredHomeTargetRef.current = null
     const orbit =
       view === 'front'
         ? product.camera.frontCameraOrbit
@@ -1663,133 +1585,12 @@ export function Stage({
     mv.fieldOfView = product.camera.defaultFieldOfView
     if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
     setActiveView(view)
-    setZoomBounds({ canZoomIn: true, canZoomOut: false })
-    setRotateBounds(orbitPolarBounds((parseCameraOrbit(orbit).phiDeg * Math.PI) / 180))
-    setPanBounds({ canPanLeft: true, canPanRight: true, canPanUp: true, canPanDown: true })
     // A FRONT/BACK/SIDE press is interaction too, and it does NOT come through
     // `camera-change` as `user-interaction` — that source is model-viewer's word
     // for a drag or a wheel. Without this the cue would still appear over a
     // visitor who has just used the controls.
     dismissCue()
     track(`camera_${view}_selected`)
-  }
-
-  const stepZoom = (direction: ZoomDirection) => {
-    const mv = mvRef.current
-    if (!mv) return
-    const minDeg = parseFieldOfViewDeg(MIN_FIELD_OF_VIEW, 1)
-    const current =
-      pendingCameraGoalRef.current.fovDeg ?? mv.getFieldOfView?.() ?? maxFovDegRef.current
-    if (current > maxFovDegRef.current) {
-      maxFovDegRef.current = current
-    }
-    const next = stepFieldOfView(current, direction, { minDeg, maxDeg: maxFovDegRef.current })
-    pendingCameraGoalRef.current.fovDeg = next.fovDeg
-    mv.fieldOfView = next.fieldOfView
-    if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
-    setActiveView(null)
-    setZoomBounds({ canZoomIn: !next.atMin, canZoomOut: !next.atMax })
-    announceAction(direction === 'in' ? words().announceZoomedIn : words().announceZoomedOut)
-    dismissCue()
-  }
-
-  const stepRotate = (direction: StepDirection) => {
-    const mv = mvRef.current
-    const current = pendingCameraGoalRef.current.orbit ?? mv?.getCameraOrbit?.()
-    if (!mv || !current) return
-    const deltaTheta =
-      direction === 'left'
-        ? -DEFAULT_ORBIT_STEP_DEG
-        : direction === 'right'
-          ? DEFAULT_ORBIT_STEP_DEG
-          : 0
-    const deltaPhi =
-      direction === 'up'
-        ? -DEFAULT_ORBIT_STEP_DEG
-        : direction === 'down'
-          ? DEFAULT_ORBIT_STEP_DEG
-          : 0
-    const next = stepCameraOrbit(current, deltaTheta, deltaPhi)
-    pendingCameraGoalRef.current.orbit = {
-      theta: next.theta,
-      phi: next.phi,
-      radius: next.radius,
-    }
-    mv.cameraOrbit = next.orbit
-    if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
-    setActiveView(null)
-    const w = words()
-    const rotateAnnouncements: Record<StepDirection, string> = {
-      up: w.announceRotatedUp,
-      down: w.announceRotatedDown,
-      left: w.announceRotatedLeft,
-      right: w.announceRotatedRight,
-    }
-    announceAction(rotateAnnouncements[direction])
-    // #877: at a polar limit the limit message replaces the step message (the announcer keeps
-    // only the last message of a frame).
-    const nextBounds = orbitPolarBounds(next.phi)
-    setRotateBounds(nextBounds)
-    if (
-      next.clampedPhi ||
-      (direction === 'up' && !nextBounds.canRotateUp) ||
-      (direction === 'down' && !nextBounds.canRotateDown)
-    ) {
-      announceAction(direction === 'up' ? w.announceRotateTopLimit : w.announceRotateBottomLimit)
-    }
-    dismissCue()
-  }
-
-  const stepPan = (direction: StepDirection) => {
-    const mv = mvRef.current
-    const orbit = pendingCameraGoalRef.current.orbit ?? mv?.getCameraOrbit?.()
-    const currentTarget = pendingCameraGoalRef.current.target ?? mv?.getCameraTarget?.()
-    if (!mv || !orbit || !currentTarget) return
-    const configuredTarget = parseCameraTarget(product.camera.cameraTarget)
-    if (!configuredTarget && !anchoredHomeTargetRef.current) {
-      anchoredHomeTargetRef.current = {
-        x: currentTarget.x,
-        y: currentTarget.y,
-        z: currentTarget.z,
-      }
-    }
-    const baseTarget = configuredTarget ?? anchoredHomeTargetRef.current ?? currentTarget
-    const fovDeg = pendingCameraGoalRef.current.fovDeg ?? mv.getFieldOfView?.() ?? maxFovDeg
-    const next = stepCameraTarget(currentTarget, direction, {
-      thetaRad: orbit.theta,
-      fovDeg,
-      radiusMeters: orbit.radius,
-      baseTarget,
-    })
-    pendingCameraGoalRef.current.target = next.target
-    mv.cameraTarget = next.cameraTarget
-    if (prefersReducedMotion()) mv.jumpCameraToGoal?.()
-    setActiveView(null)
-    const w = words()
-    const panAnnouncements: Record<StepDirection, string> = {
-      up: w.announcePannedUp,
-      down: w.announcePannedDown,
-      left: w.announcePannedLeft,
-      right: w.announcePannedRight,
-    }
-    announceAction(panAnnouncements[direction])
-    // #877: at a pan limit the limit message replaces the step message.
-    const nextBounds = cameraTargetBounds(next.target, { thetaRad: orbit.theta, baseTarget })
-    setPanBounds(nextBounds)
-    const directionBlocked =
-      (direction === 'left' && !nextBounds.canPanLeft) ||
-      (direction === 'right' && !nextBounds.canPanRight) ||
-      (direction === 'up' && !nextBounds.canPanUp) ||
-      (direction === 'down' && !nextBounds.canPanDown)
-    if (next.clamped || directionBlocked) {
-      announceAction(w.announcePanLimit)
-    }
-    dismissCue()
-  }
-
-  const resetView = () => {
-    applyView('front')
-    announceAction(words().announceViewReset)
   }
 
   /*
@@ -2256,7 +2057,10 @@ export function Stage({
       <div className="stage__inner">
         <div
           className="stage__canvas"
-          data-lenis-prevent
+          // Marks the stage for the smooth scroll (polish/smooth-scroll.ts): it glides a plain
+          // wheel here itself and leaves the Ctrl/⌘ ones that zoom the garment alone. Wheel only,
+          // Lenis's own name: plain `data-lenis-prevent` also takes touches.
+          data-lenis-prevent-wheel
           ref={canvasRef}
           // D9: the HD picture is showing, and can be drawn (`hdDrawable`); page.css hides the
           // model under it, still loaded.
@@ -2527,12 +2331,10 @@ export function Stage({
               keyboard mid-visit left this line saying "PINCH TO ZOOM" on a
               device that now had a mouse.
 
-              ⚠️ THIS COMMENT USED TO EXPLAIN THAT A VERTICAL SWIPE WAS HANDED TO
-              THE DOCUMENT, which was true under `touch-action="pan-y"` and is
-              the exact behaviour the owner reported as a bug on 2026-08-17. See
-              TOUCH_ACTION above: a one-finger drag now turns the garment, in any
-              direction, and the page is scrolled from outside the canvas. */}
-          {!fallback && !showHd && modelLoaded && !swapping && cueVisible && (
+              ⚠️ A VERTICAL SWIPE SCROLLS THE PAGE AGAIN since 17 Dec 2026
+              (TOUCH_ACTION, `pan-y`), so the phone's words say to drag SIDEWAYS. A
+              plain wheel scrolls the page too, so the computer's words name Ctrl/⌘. */}
+          {!fallback && !showHd && modelLoaded && !swapping && (cueVisible || wheelHint) && (
             /*
              * ⚠️ STILL `aria-hidden`, AND DELIBERATELY SO. A `visually-hidden`
              * paragraph below already tells a screen reader how to rotate and
@@ -2547,27 +2349,34 @@ export function Stage({
              * Europe, the GCC and Oceania.
              */
             <p className="stage__hint" aria-hidden="true">
-              <svg className="stage__hint-icon" viewBox="0 0 24 24" focusable="false">
-                <title>{words().rotate}</title>
-                {/* An arc with an arrowhead: "this turns". Stroked, not filled,
+              {/* The turning arc belongs to "drag to rotate"; the wheel's zoom hint has none. */}
+              {!wheelHint && (
+                <svg className="stage__hint-icon" viewBox="0 0 24 24" focusable="false">
+                  <title>{words().rotate}</title>
+                  {/* An arc with an arrowhead: "this turns". Stroked, not filled,
                     so it inherits the hint's colour and weight. */}
-                <path
-                  d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M17.3 3.4v3.3h-3.3M6.7 20.6v-3.3h3.3"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              {coarsePointer ? words().hintTouch : words().hintPointer}
+                  <path
+                    d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M17.3 3.4v3.3h-3.3M6.7 20.6v-3.3h3.3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              {wheelHint
+                ? words().hintWheelZoom
+                : coarsePointer
+                  ? words().hintTouch
+                  : words().hintPointer}
             </p>
           )}
 
@@ -2673,23 +2482,6 @@ export function Stage({
             disabled={!modelLoaded || swapping}
             // D9: no camera to point while the window shows the (front) picture.
             showCameras={!fallback && !showHd}
-            inspection={{
-              onZoomIn: () => stepZoom('in'),
-              onZoomOut: () => stepZoom('out'),
-              onReset: resetView,
-              onRotate: stepRotate,
-              onPan: stepPan,
-              canZoomIn: zoomBounds.canZoomIn,
-              canZoomOut: zoomBounds.canZoomOut,
-              canRotateUp: rotateBounds.canRotateUp,
-              canRotateDown: rotateBounds.canRotateDown,
-              canPanLeft: panBounds.canPanLeft,
-              canPanRight: panBounds.canPanRight,
-              canPanUp: panBounds.canPanUp,
-              canPanDown: panBounds.canPanDown,
-              moveOpen,
-              onToggleMove: () => setMoveOpen((open) => !open),
-            }}
             extra={
               selected.render ? (
                 <HdImageButton
