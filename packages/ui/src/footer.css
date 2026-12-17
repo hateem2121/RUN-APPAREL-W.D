@@ -118,18 +118,6 @@
 }
 
 /*
- * ⚠️ NOT ON AN UPRIGHT TABLET (owner, 17 Dec 2026, amending D7 for that screen only). A full 1,024px
- * screen held the facts at its foot and left a quiet band of 208px live (visual audit) above them,
- * between "Reply within 24 hours" and the links. There the slab is as tall as its content and the
- * band keeps D7's floor, 48px (e2e/footer.spec.ts, DS-09). Computers keep the full screen.
- */
-@media (min-width: 768px) and (orientation: portrait) {
-  .footer-grow {
-    min-height: 48px;
-  }
-}
-
-/*
  * Every page draws the whole footer, tab, question and clock included (the owner, 2026-10-17, home
  * page audit Q11). From polish Q42 (2026-10-04) until then the garment pages drew it without them,
  * as `.site-footer--no-prompt`, whose rules stood here.
@@ -139,6 +127,19 @@
 .footer-grow {
   flex: 1 1 auto;
   min-height: 24px;
+}
+
+/*
+ * ⚠️ NOT ON AN UPRIGHT TABLET (owner, 17 Dec 2026, amending D7 for that screen only). A full 1,024px
+ * screen held the facts at its foot and left a quiet band of 208px live (visual audit) above them,
+ * between "Reply within 24 hours" and the links. There the slab is as tall as its content and the
+ * band keeps D7's floor, 48px (e2e/footer.spec.ts, DS-09). Computers keep the full screen.
+ * After the rule above, which it must beat by order; the slab's own rule is near the top.
+ */
+@media (min-width: 768px) and (orientation: portrait) {
+  .footer-grow {
+    min-height: 48px;
+  }
 }
 
 /*

@@ -38,6 +38,9 @@ for (const path of ['/contact', '/ru/contact']) {
     // The optional fields sit in a closed disclosure: open it, as a buyer adding a company does.
     await page.locator('.inquiry-form__more-summary').click()
     await expect(page.locator('#inquiry-company')).toBeVisible()
+    // "Your subject" shows once "Something else" is chosen (the radio without an id).
+    await page.locator('label.inquiry-form__answer:has(input[name="subject"]:not([id]))').click()
+    await expect(page.locator('#inquiry-subject-own')).toBeVisible()
 
     // What each field should be called: its label's words, as a sighted reader sees them (the
     // label's text without the * that marks a needed field; the field says "required" itself).

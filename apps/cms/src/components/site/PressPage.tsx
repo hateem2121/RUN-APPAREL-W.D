@@ -195,7 +195,7 @@ export function PressPage({
           <Heading id={contact.id}>{contact.heading}</Heading>
           <div className="section-head__words">
             <p className="site-lede">
-              <a className="prose__link" href={`mailto:${PRESS_EMAIL}`}>
+              <a className="prose__link press-email" href={`mailto:${PRESS_EMAIL}`}>
                 {PRESS_EMAIL}
               </a>
             </p>

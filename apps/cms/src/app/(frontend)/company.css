@@ -1191,6 +1191,14 @@ a.contact-block__value:focus-visible {
   border-top: 1px solid var(--line);
 }
 
+/* The press address under "Media contact": a 44px row of its own, as the downloads (the touch floor
+   reached this page on 17 Dec 2026 and measured it a 26px line). */
+.press-email {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+}
+
 /* The post's link is its row's whole 44px height, not a 20px line inside 12px of padding (visual
    audit 17 Dec 2026, found when the touch floor first measured this page). */
 .press-news a {
