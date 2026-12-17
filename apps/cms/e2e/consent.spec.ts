@@ -447,19 +447,21 @@ test.describe('the cookie choice', () => {
    * Russian card was a line taller again. The approved short sentence sets in at most three lines
    * at every common phone width, in both languages; the old one took four (English at 320px) and
    * five (Russian at 320px), measured in Chromium that day. Lines are counted from Range rects, as
-   * the 1024px test below counts them, never from a height.
+   * the 1024px test below counts them, never from a height. From 1024px up it is two lines in
+   * both languages, and at every size the room kept clear (`--consent-reserve`) must cover the card.
    */
-  test("on a phone's first visit the sentence sets in at most three lines, in English and Russian", async ({
+  test('on a first visit the sentence sets in three lines at most (two on a computer), and the room kept clear covers it', async ({
     page,
     context,
   }) => {
     await liftAutomationGate(context)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     for (const path of ['/', '/ru']) {
-      for (const [width, height] of [
-        [320, 568],
-        [390, 659],
-        [430, 739],
+      for (const [width, height, most] of [
+        [320, 568, 3],
+        [390, 659, 3],
+        [430, 739, 3],
+        [1024, 768, 2],
       ] as const) {
         await page.setViewportSize({ width, height })
         await page.goto(path)
@@ -469,7 +471,21 @@ test.describe('the cookie choice', () => {
         expect(lines, `${path} at ${width}x${height}: the sentence did not render`).toBeGreaterThan(
           0,
         )
-        expect(lines, `${path} at ${width}x${height}: ${lines} lines`).toBeLessThanOrEqual(3)
+        expect(lines, `${path} at ${width}x${height}: ${lines} lines`).toBeLessThanOrEqual(most)
+        // THE ROOM KEPT CLEAR MUST COVER THE CARD IT IS KEPT FOR (spec review, 17 Dec 2026): a fixed
+        // figure elsewhere pins 10rem, but only this compares it with the card, and the tallest card is
+        // the Russian one on a phone (126.2px in four engines). From the card's top to the screen's
+        // foot, inquiry bar included where the card stacks on it.
+        const room = await page.evaluate(() => ({
+          kept: Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockEnd),
+          needed:
+            window.innerHeight -
+            (document.querySelector('.consent__card')?.getBoundingClientRect().top ?? 0),
+        }))
+        expect(
+          room.kept,
+          `${path} at ${width}x${height}: ${room.kept}px kept clear for a card needing ${room.needed}px`,
+        ).toBeGreaterThanOrEqual(room.needed)
       }
     }
   })

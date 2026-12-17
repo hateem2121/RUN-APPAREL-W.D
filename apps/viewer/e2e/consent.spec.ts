@@ -325,8 +325,9 @@ test.describe('the cookie choice on a garment page', () => {
    * 320px) and five (Russian at 320px) in Chromium that day. Its link names who counts the visit and
    * goes to the list of the five services on the website's privacy notice, in the page's language
    * (the website's suite follows it there). Lines are counted from Range rects, never a height.
+   * From 1024px up it is two lines in both languages (the 45-75 test below reads English only).
    */
-  test("on a phone's first visit the sentence sets in at most three lines, its link to who counts it", async ({
+  test('on a first visit the sentence sets in three lines at most (two on a computer), its link to who counts it, and the room kept clear covers it', async ({
     page,
     context,
   }) => {
@@ -336,10 +337,11 @@ test.describe('the cookie choice on a garment page', () => {
       { path: '/n001/wine', label: 'Who counts it', list: '/privacy#cookies' },
       { path: '/ru/products/n001/wine', label: 'Кто учитывает', list: '/ru/privacy#cookies' },
     ]) {
-      for (const [width, height] of [
-        [320, 568],
-        [390, 659],
-        [430, 739],
+      for (const [width, height, most] of [
+        [320, 568, 3],
+        [390, 659, 3],
+        [430, 739, 3],
+        [1024, 768, 2],
       ] as const) {
         await page.setViewportSize({ width, height })
         await page.goto(path)
@@ -366,7 +368,21 @@ test.describe('the cookie choice on a garment page', () => {
         expect(lines, `${path} at ${width}x${height}: the sentence did not render`).toBeGreaterThan(
           0,
         )
-        expect(lines, `${path} at ${width}x${height}: ${lines} lines`).toBeLessThanOrEqual(3)
+        expect(lines, `${path} at ${width}x${height}: ${lines} lines`).toBeLessThanOrEqual(most)
+        // THE ROOM KEPT CLEAR MUST COVER THE CARD IT IS KEPT FOR (spec review, 17 Dec 2026): a fixed
+        // figure elsewhere pins 10rem, but only this compares it with the card, and the tallest card is
+        // the Russian one on a phone (126.2px in four engines). From the card's top to the screen's
+        // foot, inquiry bar included where the card stacks on it.
+        const room = await page.evaluate(() => ({
+          kept: Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockEnd),
+          needed:
+            window.innerHeight -
+            (document.querySelector('.consent__card')?.getBoundingClientRect().top ?? 0),
+        }))
+        expect(
+          room.kept,
+          `${path} at ${width}x${height}: ${room.kept}px kept clear for a card needing ${room.needed}px`,
+        ).toBeGreaterThanOrEqual(room.needed)
       }
     }
   })
@@ -410,8 +426,9 @@ test.describe('the cookie choice on a garment page', () => {
    * ⚠️ NOTHING A KEYBOARD USER IS ON MAY SIT UNDER THE CARD (WCAG 2.2 SC 2.4.11, AA). The
    * live audit of 2026-10-01 found 8 or 9 of about 20 Tab stops on each garment page entirely
    * under it. On a phone that includes the action bar's EMAIL and WHATSAPP, which are fixed
-   * under the card and cannot be scrolled out from under it, so the bar steps aside while the
-   * question is open (base.css). The same two buttons sit in the page under the colourways.
+   * under the card and could not be scrolled out from under it. Since then the card stacks ABOVE
+   * the bar instead (page.css), so both stay in reach. The same two buttons sit in the page under
+   * the colourways.
    * The website's suite has the account of the WebKit fallback this also exercises.
    */
   /*
