@@ -100,6 +100,21 @@ async function measureActiveObscuration(
   )
 }
 
+/*
+ * ⚠️ THE SETTLED FRAME, NOT THE ONE BETWEEN. Tab onto the footer's first link and the bar tucks a
+ * frame later (its observer reports the footer arriving): read at once, the bar still covered
+ * "Privacy" in 5 of 24 runs at 390x844 and was gone 50ms later every time (16-17 Dec 2026). A stop
+ * still covered after 500ms is the failure this sweep is for.
+ */
+async function settledObscuration(page: Page, direction: 'forward' | 'reverse', step: number) {
+  let reading = await measureActiveObscuration(page, direction, step)
+  for (let wait = 0; reading.obscured.length > 0 && wait < 10; wait += 1) {
+    await page.waitForTimeout(50)
+    reading = await measureActiveObscuration(page, direction, step)
+  }
+  return reading
+}
+
 test.describe('viewer scroll-padding and focus clearance (WCAG 2.2 SC 2.4.11 / 2.4.12)', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -231,7 +246,7 @@ test.describe('viewer scroll-padding and focus clearance (WCAG 2.2 SC 2.4.11 / 2
       // Forward sweep down the page until we wrap back to the top or hit body
       for (let step = 1; step <= 80; step += 1) {
         await page.keyboard.press(forwardKey)
-        const reading = await measureActiveObscuration(page, 'forward', step)
+        const reading = await settledObscuration(page, 'forward', step)
         if (reading.isBody || (step > 5 && reading.isSkipLink)) break
         forwardSteps = step
         obscured.push(...reading.obscured)
@@ -252,7 +267,7 @@ test.describe('viewer scroll-padding and focus clearance (WCAG 2.2 SC 2.4.11 / 2
       let reverseSteps = 0
       for (let step = 1; step <= 80; step += 1) {
         await page.keyboard.press(reverseKey)
-        const reading = await measureActiveObscuration(page, 'reverse', step)
+        const reading = await settledObscuration(page, 'reverse', step)
         if (reading.isBody || reading.isSkipLink) break
         reverseSteps = step
         obscured.push(...reading.obscured)
