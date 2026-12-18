@@ -1558,9 +1558,10 @@ test.describe('the hero vertical rhythm is exactly 10 / 16 / 24px (DS-03)', () =
 
     /*
      * The home hero since 2026-12-17 (theme I): the plain line and the facts row sit in the 16px
-     * step a heading keeps from its words, the row's 16px is the same step, and the buttons keep 24.
+     * step a heading keeps from its words, the buttons keep their 24px, and the paragraph, under the
+     * buttons since 18 Dec (owner), its 16px.
      */
-    test(`home: heading, plain line, facts and paragraph 16px apart, buttons 24px, at ${width}px`, async ({
+    test(`home: heading, plain line and facts 16px apart, buttons 24px, paragraph 16px, at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 })
@@ -1575,15 +1576,15 @@ test.describe('the hero vertical rhythm is exactly 10 / 16 / 24px (DS-03)', () =
         return {
           headingToPlain: gap('.site-hero h1', '.hero-plain'),
           plainToFacts: gap('.hero-plain', '.hero-facts'),
-          factsToLede: gap('.hero-facts', '.site-hero .site-lede'),
-          ledeToActions: gap('.site-hero .site-lede', '.site-hero .site-actions'),
+          factsToActions: gap('.hero-facts', '.site-hero .site-actions'),
+          actionsToLede: gap('.site-hero .site-actions', '.site-hero .site-lede'),
         }
       })
       expect(measured).toEqual({
         headingToPlain: 16,
         plainToFacts: 16,
-        factsToLede: 16,
-        ledeToActions: 24,
+        factsToActions: 24,
+        actionsToLede: 16,
       })
     })
   }

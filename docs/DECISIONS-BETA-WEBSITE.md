@@ -1943,7 +1943,10 @@ APPAREL" and its Russian twin "Производитель спортивной �
 APPAREL"; under the slogan, which stays the headline, a plain line says "Private label sportswear
 manufacturer in Sialkot, Pakistan." and four facts follow: a 50-piece first order (standard 250 per
 style), a sample in usually 7 working days, bulk in usually 2–4 weeks from order confirmation, and
-family-run since 1889. The bracket label above the headline (D45) leaves the home page (owner,
+family-run since 1889, then the buttons and, under them, the paragraph (the buttons moved above it on
+18 Dec: after it, on a 390 x 664 phone they started at 585px, behind the cookie card at 547px; live
+they start at 401px; one size still puts the first button behind the card, the Russian home at 360 x
+640, where it ends at 548px against the card's 506px). The bracket label above the headline (D45) leaves the home page (owner,
 17 Dec 2026, visual audit theme I; the Russian title, the words and the label chosen from options
 the next night).**
 

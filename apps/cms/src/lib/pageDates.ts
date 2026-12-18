@@ -95,8 +95,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
   '/': page(
-    '2026-12-18T01:41:11+05:00',
-    '8820fdb72a98',
+    '2026-12-18T10:07:49+05:00',
+    'f99afaab7f44',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),

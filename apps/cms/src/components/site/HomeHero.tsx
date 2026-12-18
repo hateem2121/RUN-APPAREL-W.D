@@ -118,17 +118,7 @@ export function HomeHero({
             </li>
           ))}
         </ul>
-        {ru ? (
-          <p className="site-lede">
-            {capitalized(WHAT_WE_MAKE_RU)} — на заказ для брендов, команд и организаций, которые
-            идут только вперёд.
-          </p>
-        ) : (
-          <p className="site-lede">
-            {capitalized(WHAT_WE_MAKE)}, made to order for the brands, teams and organizations that
-            never look back.
-          </p>
-        )}
+        {/* The buttons before the paragraph (owner, 18 Dec 2026): after it, on a phone they sat behind the cookie card. */}
         <div className="site-actions">
           <Link className="btn btn--primary" href="/contact#inquiry">
             {ru ? t('ru', 'Start a conversation') : 'Start a conversation'}
@@ -145,6 +135,17 @@ export function HomeHero({
             {t(locale, 'WhatsApp us')}
           </ExternalContactLink>
         </div>
+        {ru ? (
+          <p className="site-lede">
+            {capitalized(WHAT_WE_MAKE_RU)} — на заказ для брендов, команд и организаций, которые
+            идут только вперёд.
+          </p>
+        ) : (
+          <p className="site-lede">
+            {capitalized(WHAT_WE_MAKE)}, made to order for the brands, teams and organizations that
+            never look back.
+          </p>
+        )}
       </div>
     </section>
   )

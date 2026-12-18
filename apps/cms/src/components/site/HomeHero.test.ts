@@ -67,9 +67,10 @@ describe('the home hero, first screen', () => {
     }
   })
 
-  it('puts the order headline, plain line, facts, paragraph, buttons', () => {
+  // The buttons before the paragraph (owner, 18 Dec 2026): after it they sat behind the cookie card.
+  it('puts the order headline, plain line, facts, buttons, paragraph', () => {
     for (const html of [en, ru]) {
-      const at = ['<h1', 'hero-plain', 'hero-facts', 'site-lede', 'site-actions'].map((s) =>
+      const at = ['<h1', 'hero-plain', 'hero-facts', 'site-actions', 'site-lede'].map((s) =>
         html.indexOf(s),
       )
       expect(at.every((i) => i > 0)).toBe(true)
