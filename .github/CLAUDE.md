@@ -3,7 +3,7 @@
 🔴 = stops here, do not proceed. 🟡 = read before acting. 🟢 = context.
 
 Loads when you touch `.github/`. Every workflow change is gated by
-`apps/cms/src/workflowHardening.test.ts` — twenty-one rules, eighteen with their own
+`apps/cms/src/workflowHardening.test.ts` — twenty-three rules, twenty with their own
 negative control (counted 2026-12-18), so a failure names the file and line. Run it alongside
 `apps/cms/src/toolVersions.test.ts` before pushing a workflow edit:
 
@@ -99,7 +99,7 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
   bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
   `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
-- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-one rules, eighteen
+- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-three rules, twenty
   with their own negative control (parsing workflows and `actions.lock` with a YAML AST).** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
   `uptime.yml` died silently for 23 hours) and never grants `id-token: write` or
@@ -113,8 +113,8 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `pnpm <script>` a workflow invokes exists; every job declares `timeout-minutes` (without it a hang
   runs to the 6-hour default); no `pull_request_target`; every `runs-on` names a fixed image, never
   a `*-latest` label (`ubuntu-26.04` since 2026-09-29, listed in `.github/actionlint.yaml`); a
-  Playwright `container: image:` tag equals the declared `@playwright/test` version and carries a
-  `@sha256:` digest; every job that can host it starts with the Harden-Runner network guard (it
+  Playwright `container: image:` tag equals the declared `@playwright/test` version, carries a
+  `@sha256:` digest, and sets `container.options` with `--ipc=host` or `--shm-size=`; every job that can host it starts with the Harden-Runner network guard (it
   cannot run in a `container:` job); every job is in `deploy.needs` unless it is on the written
   non-gating allow-list; no key nests under a key that already has a value; every workflow
   `heartbeat.yml` watches exists and parses; `DEPLOY_MESSAGE` has no space; the vulnerability audit
