@@ -54,11 +54,6 @@ export function ConsentBanner({
       getCard: () => card.current,
       fallbackFocusIds: ['main'],
       onOpenChange: setOpen,
-      onVisibilityChange: (visible) => {
-        document.dispatchEvent(
-          new CustomEvent(CONSENT_VISIBILITY_EVENT, { detail: { open: visible } }),
-        )
-      },
       onAnswered: () => {
         document.dispatchEvent(new Event(CONSENT_ANSWERED_EVENT))
       },
@@ -73,6 +68,19 @@ export function ConsentBanner({
 
   useEffect(() => {
     if (open) controller.current?.focusCardIfReopened()
+  }, [open])
+
+  // Dispatch after React commits `open` so sibling effects (e.g. MobileContactBar) have
+  // already attached their listener and the DOM matches `detail.open`.
+  useEffect(() => {
+    document.dispatchEvent(new CustomEvent(CONSENT_VISIBILITY_EVENT, { detail: { open } }))
+    return () => {
+      if (open) {
+        document.dispatchEvent(
+          new CustomEvent(CONSENT_VISIBILITY_EVENT, { detail: { open: false } }),
+        )
+      }
+    }
   }, [open])
 
   if (!open) return null

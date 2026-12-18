@@ -95,8 +95,6 @@ export interface ConsentBannerControllerOptions {
   readonly ignoredFocusSelector?: string
   /** Called whenever the banner's open state changes. */
   readonly onOpenChange: (open: boolean) => void
-  /** Optional hook for publishing visibility changes (e.g. `CONSENT_VISIBILITY_EVENT` in CMS). */
-  readonly onVisibilityChange?: (open: boolean) => void
   /** Optional hook called after Accept or Decline closes the banner (e.g. `CONSENT_ANSWERED_EVENT`). */
   readonly onAnswered?: () => void
 }
@@ -181,7 +179,6 @@ export function createConsentBannerController(
     headerSelector = '.notch-shell',
     ignoredFocusSelector,
     onOpenChange,
-    onVisibilityChange,
     onAnswered,
   } = options
   const doc = options.doc ?? win.document!
@@ -226,7 +223,6 @@ export function createConsentBannerController(
     syncFocusin(nextOpen)
     if (changed) {
       onOpenChange(nextOpen)
-      onVisibilityChange?.(nextOpen)
     }
   }
 
@@ -254,14 +250,12 @@ export function createConsentBannerController(
 
   const start = (): (() => void) => {
     if (nav.webdriver) {
-      onVisibilityChange?.(false)
       return () => {}
     }
 
     const choice = effectiveConsent(storage(), nav)
     if (choice === 'accepted') startTrackers(trackerWin())
     if (choice === null) setOpen(true)
-    else onVisibilityChange?.(false)
     if (choice === 'declined') forgetTrackers(storage(), cookieJar())
 
     const reopen = (event: ConsentBannerEvent) => {
@@ -311,10 +305,7 @@ export function createConsentBannerController(
       win.removeEventListener('pageshow', restored)
       win.removeEventListener('storage', answeredElsewhere)
       syncFocusin(false)
-      if (open) {
-        open = false
-        onVisibilityChange?.(false)
-      }
+      open = false
     }
   }
 

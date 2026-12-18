@@ -165,10 +165,9 @@ function createMockEnv(
 }
 
 describe('createConsentBannerController', () => {
-  it('suppresses everything under navigator.webdriver and publishes visibility false', () => {
+  it('suppresses everything under navigator.webdriver', () => {
     const env = createMockEnv({ webdriver: true })
     const onOpenChange = vi.fn()
-    const onVisibilityChange = vi.fn()
     const controller = createConsentBannerController({
       win: env.win,
       doc: env.doc,
@@ -176,12 +175,10 @@ describe('createConsentBannerController', () => {
       getCard: () => env.card,
       fallbackFocusIds: ['main'],
       onOpenChange,
-      onVisibilityChange,
     })
 
     const stop = controller.start()
     expect(onOpenChange).not.toHaveBeenCalled()
-    expect(onVisibilityChange).toHaveBeenCalledWith(false)
     expect(env.doc.listenerCount(CONSENT_OPEN_EVENT)).toBe(0)
     expect(env.win.listenerCount('pageshow')).toBe(0)
     expect(env.win.listenerCount('storage')).toBe(0)
@@ -189,10 +186,9 @@ describe('createConsentBannerController', () => {
     stop()
   })
 
-  it('opens on first visit with no choice and cleans up visibility on stop', () => {
+  it('opens on first visit with no choice and cleans up listeners on stop', () => {
     const env = createMockEnv()
     const onOpenChange = vi.fn()
-    const onVisibilityChange = vi.fn()
     const controller = createConsentBannerController({
       win: env.win,
       doc: env.doc,
@@ -200,16 +196,13 @@ describe('createConsentBannerController', () => {
       getCard: () => env.card,
       fallbackFocusIds: ['main'],
       onOpenChange,
-      onVisibilityChange,
     })
 
     const stop = controller.start()
     expect(onOpenChange).toHaveBeenCalledWith(true)
-    expect(onVisibilityChange).toHaveBeenCalledWith(true)
     expect(env.doc.listenerCount('focusin')).toBe(1)
 
     stop()
-    expect(onVisibilityChange).toHaveBeenLastCalledWith(false)
     expect(env.doc.listenerCount('focusin')).toBe(0)
     expect(env.doc.listenerCount(CONSENT_OPEN_EVENT)).toBe(0)
     expect(env.win.listenerCount('pageshow')).toBe(0)
