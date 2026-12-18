@@ -109,16 +109,16 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
     '<header class="notch-shell"><div class="notch-strip" aria-hidden="true"></div><div class="notch">' +
     `<a class="notch__wordmark" href="${attr(site('/'))}" translate="no">${text(siteSettings.temporaryWordmark)}</a>` +
     `<nav class="notch__nav" aria-label="${attr(c.navLabel)}">` +
-    `<a class="nav-link notch__contact notch__contact--mobile" href="${attr(ask)}">${text(contactLabel)}</a>` +
-    // The phone's menu opens only once the app runs: its box, so the bar is the app's width.
+    // The menu opens only once the app runs: its box, so the bar is the app's width.
     '<span class="notch__menu-btn" aria-hidden="true"><span class="notch__icon"><span class="notch__icon-line"></span><span class="notch__icon-line"></span><span class="notch__icon-line"></span></span></span>' +
-    // The links a computer shows in the bar (Header.tsx); the two switches' boxes, empty until the app.
+    // The menu's links as Header.tsx draws them, Contact last (owner, 18 Dec 2026); closed until the
+    // app, and the switch's box empty until then.
     '<div class="notch__menu" popover="auto">' +
     c.navLinks
-      .map(({ href, label }, i) =>
-        i === c.navLinks.length - 1
-          ? `<a class="nav-link notch__contact--desktop" href="${attr(ask)}">${text(label)}</a>`
-          : `<a class="nav-link" href="${attr(`${SITE_ORIGIN}${href}`)}"${href === (ru ? '/ru/products' : '/products') ? ' aria-current="true"' : ''}>${text(label)}</a>`,
+      .slice(0, -1)
+      .map(
+        ({ href, label }) =>
+          `<a class="nav-link" href="${attr(`${SITE_ORIGIN}${href}`)}"${href === (ru ? '/ru/products' : '/products') ? ' aria-current="true"' : ''}>${text(label)}</a>`,
       )
       .join('') +
     c.menuLinks
@@ -127,7 +127,8 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
           `<a class="nav-link nav-link--menu" href="${attr(`${SITE_ORIGIN}${href}`)}">${text(label)}</a>`,
       )
       .join('') +
-    '<span class="motion-toggle" aria-hidden="true"></span><span class="theme-toggle" aria-hidden="true"></span>' +
+    `<a class="nav-link" href="${attr(ask)}">${text(contactLabel)}</a>` +
+    '<span class="theme-toggle" aria-hidden="true"></span>' +
     '</div></nav></div></header>' +
     '<main id="main-content"><div class="stage-block">' +
     `<p class="stage-block__title" aria-hidden="true" translate="no"><span class="stage-block__title-name">${text(product.productName)}</span> <span class="stage-block__title-code">· ${text(product.productCode)}</span></p>` +

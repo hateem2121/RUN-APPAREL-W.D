@@ -653,15 +653,14 @@ test.describe('the bar survives a phone', () => {
           .every((a) => a.playState !== 'running' || a.timeline !== document.timeline),
       )
       const rows = await page
-        // `:visible`: the desktop Contact also sits in the menu (#882) and is display:none here.
         .locator(`${MENU} a:visible, ${MENU} button:visible`)
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )
-      // Products, Guides, Pause motion, and the theme switch (Contact sits inline beside Menu).
+      // Products, Guides, Contact (last, owner 18 Dec 2026) and the theme switch.
       expect(
         rows,
-        'the open menu holds Products, Guides, Pause motion, and the theme switch',
+        'the open menu holds Products, Guides, Contact and the theme switch',
       ).toHaveLength(4)
       for (const height of rows) expect(height).toBeGreaterThanOrEqual(43.95)
     })

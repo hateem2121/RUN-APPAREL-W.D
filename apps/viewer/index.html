@@ -179,10 +179,6 @@
               tag.setAttribute('content', onPhone ? phone : page)
             }
           }
-          const motion = localStorage.getItem('run-motion')
-          if (motion === 'reduced' || motion === 'full') {
-            document.documentElement.setAttribute('data-motion', motion)
-          }
         } catch {
           /* storage unavailable — system preference applies */
         }
