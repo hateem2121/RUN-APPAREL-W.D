@@ -2019,5 +2019,13 @@ copy says and links what the app's components do, in English and Russian) and
 a fixed 65 px for the contact bar, which grows with the text, and drew the controls row 2 px short.
 It now reserves the room of a hidden copy of the bar, and the row's 46 px: on the iPhone project the
 change is within 1 px at 100, 125 and 150% (was 3 / 11 / 18 px), and the test runs all three sizes
-with a 2 px limit. At 150% on a 720 px computer the "Read more" settle above makes the garment grow
-12–13 px; the test allows that one case.
+with a 2 px limit. At 150% on a 720 px computer the "Read more" settle above made the garment grow
+12–13 px.
+
+**18 Dec 2026, second follow-up (owner: "Bigger fix, measured first"):** that settle is gone. A
+small inline script in `apps/viewer/index.html` (hashed into the CSP by `apps/viewer/scripts/csp.mjs` like the
+others) ends the first screen's description at the app's full stop and adds its "Read more", using
+`lib/sentenceCut.ts`'s rule (`apps/viewer/src/lib/firstScreenStatement.test.ts` keeps the two
+equal). Measured on the fixture, four engines at 100, 125 and 150%: the garment, the Ask button and
+"Read more" move 0 px at the hand-over (the phone's garment −1 px at 125%), against 12–13 px before.
+A "Read more" pressed before the app arrives opens the text; the app then shows it shut again.

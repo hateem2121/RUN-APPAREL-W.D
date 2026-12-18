@@ -92,12 +92,17 @@ describe('theme-color', () => {
     // (CodeQL js/bad-tag-filter).
     // TWO since 2026-10-08: this one, and the analytics beacon's loader (classic, so Vite keeps
     // it in the page; packages/shared/src/analyticsBeacon.ts), which gen-headers hashes as it
-    // hashes this. The sync still belongs in the THEME script, never a third.
+    // hashes this. THREE since 18 Dec 2026 (owner: "Bigger fix, measured first"): the first
+    // screen's description cut after #root, which must run where the theme script cannot, once
+    // the Worker's first screen has been read. The sync still belongs in the THEME script.
     const blocks = [...html.matchAll(/<script\s*>([\s\S]*?)<\/script\s*>/gi)].map((m) => m[1] ?? '')
-    expect(blocks, 'a third inline script would add a third CSP hash').toHaveLength(2)
+    expect(blocks, 'a fourth inline script would add a fourth CSP hash').toHaveLength(3)
     // The loader is told apart by how it starts, not by a host in its text (CodeQL reads a
     // host `includes` as URL sanitization); `src/analyticsBeacon.test.ts` ties the whole string.
-    const theme = blocks.filter((body) => !body.startsWith('if(!navigator.webdriver'))
+    const theme = blocks.filter(
+      (body) =>
+        !body.startsWith('if(!navigator.webdriver') && !body.includes('first-screen-statement'),
+    )
     expect(theme, 'exactly one inline script is the theme script').toHaveLength(1)
     expect(theme[0]).toContain('meta[name="theme-color"]')
     expect(html).toContain('meta[name="theme-color"]')
