@@ -1,4 +1,4 @@
-import { RECEIVED_TEXT } from './careersForm'
+import { OLD_WORD_FILE, RECEIVED_TEXT } from './careersForm'
 import { APPLICATION_FILE_MAX_BYTES, checkApplicationFiles } from './applicationFileTypes'
 import { formatBytesRu } from './inquiryForm.ru'
 
@@ -17,6 +17,8 @@ import { formatBytesRu } from './inquiryForm.ru'
 export const SEND_APPLICATION_RU = 'Отправить заявку'
 export const PHONE_HELP_RU = 'Мы позвоним вам по этому номеру.'
 export const CV_HELP_RU = 'Нужно для офисных должностей. PDF, Word (.docx), JPG или PNG, до 10 МБ.'
+/** `OLD_WORD_FILE` in Russian (Hateem, 17 Dec 2026). */
+export const OLD_WORD_FILE_RU = 'Старый файл Word (.doc)? Сначала сохраните его в PDF.'
 export const RECEIVED_TEXT_RU =
   'Спасибо — ваша заявка передана в наш отдел кадров. Хороших кандидатов мы сохраняем в базе для будущих вакансий.'
 export const SEND_ANOTHER_APPLICATION_RU = 'Отправить ещё одну заявку'
@@ -52,8 +54,7 @@ export const CAREERS_MESSAGES_RU: Record<string, string> = {
     'Ваша заявка не отправлена. Можно приложить файл размером до 10 МБ — пожалуйста, отправьте файл поменьше.',
   'Your application has not been sent. Your CV is empty — please choose it again.':
     'Ваша заявка не отправлена. Файл резюме пуст — пожалуйста, выберите его ещё раз.',
-  'Your application has not been sent. Your CV is not a kind we accept, or its contents do not match its name. We accept PDF, Word (.docx), JPG or PNG.':
-    'Ваша заявка не отправлена. Мы не принимаем файлы такого типа, или содержимое резюме не соответствует названию файла. Мы принимаем PDF, Word (.docx), JPG или PNG.',
+  [`Your application has not been sent. Your CV is not a kind we accept, or its contents do not match its name. We accept PDF, Word (.docx), JPG or PNG. ${OLD_WORD_FILE}`]: `Ваша заявка не отправлена. Мы не принимаем файлы такого типа, или содержимое резюме не соответствует названию файла. Мы принимаем PDF, Word (.docx), JPG или PNG. ${OLD_WORD_FILE_RU}`,
   'That is several applications in a short time. Please wait a few minutes and try again.':
     'За короткое время отправлено несколько заявок. Пожалуйста, подождите несколько минут и попробуйте снова.',
   'We could not save your application — please try again later, or write to us at the address below.':
@@ -67,7 +68,7 @@ export function careersMessageRu(english: string): string {
   return CAREERS_MESSAGES_RU[english] ?? english
 }
 
-const WRONG_KIND_RU = 'Мы принимаем PDF, Word (.docx), JPG или PNG.'
+const WRONG_KIND_RU = `Мы принимаем PDF, Word (.docx), JPG или PNG. ${OLD_WORD_FILE_RU}`
 
 /** `pickedCvProblem` in Russian: the same checks, the same order (2026-11-15). */
 export async function pickedCvProblemRu(files: readonly File[]): Promise<string | null> {

@@ -3,8 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { APPLICATION_FILE_ACCEPT } from '../../lib/applicationFileTypes'
 import { bringIntoView } from '../../lib/bringIntoView'
-import { CV_HELP, pickedCvProblem } from '../../lib/careersForm'
-import { CAREERS_LABELS_RU, CV_HELP_RU, pickedCvProblemRu } from '../../lib/careersForm.ru'
+import { CV_HELP, OLD_WORD_FILE, pickedCvProblem } from '../../lib/careersForm'
+import {
+  CAREERS_LABELS_RU,
+  CV_HELP_RU,
+  OLD_WORD_FILE_RU,
+  pickedCvProblemRu,
+} from '../../lib/careersForm.ru'
 import { useLocale } from '../../lib/i18n/uiClient'
 import { formatBytes } from '../../lib/inquiryFiles'
 import { formatBytesRu } from '../../lib/inquiryForm.ru'
@@ -56,6 +61,10 @@ export function CvPicker() {
       <p className="inquiry-form__note" id="application-cv-hint">
         {ru ? CV_HELP_RU : CV_HELP}
       </p>
+      {/* An old .doc stays refused (owner, 17 Dec 2026); this says the way through, before the pick. */}
+      <p className="inquiry-form__note" id="application-cv-doc">
+        {ru ? OLD_WORD_FILE_RU : OLD_WORD_FILE}
+      </p>
       <input
         ref={input}
         className="inquiry-form__input inquiry-form__cv"
@@ -64,7 +73,7 @@ export function CvPicker() {
         type="file"
         name="cv"
         accept={APPLICATION_FILE_ACCEPT}
-        aria-describedby="application-cv-hint application-cv-error"
+        aria-describedby="application-cv-hint application-cv-doc application-cv-error"
         onChange={(event) => {
           const field = event.currentTarget
           const picked = [...(field.files ?? [])]
