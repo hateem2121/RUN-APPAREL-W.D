@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { outcomes } from './e2e-outcomes.mjs'
 import {
+  createGitHubGet,
+  DEFAULT_CONCURRENCY,
+  fetchEchStatus,
+  fetchRunEntries,
   HOSTS,
   indexNowMisses,
+  mapWithConcurrency,
   offersEch,
+  readOutcomeFiles,
   render,
   summariseOutcomes,
   summariseRuns,
@@ -300,4 +309,219 @@ test('negative control: unread warnings are "not checked", never "every ping lan
   entries[2].annotations = null
   const body = week(entries)
   assert.match(body, /could not be read for 1 run \(3\), so those were not checked/)
+})
+
+test('mapWithConcurrency bounds in-flight work, runs in parallel, and preserves input order', async () => {
+  assert.ok(DEFAULT_CONCURRENCY >= 6 && DEFAULT_CONCURRENCY <= 8)
+  const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  let inFlight = 0
+  let peakInFlight = 0
+  const results = await mapWithConcurrency(items, 3, async (item) => {
+    inFlight += 1
+    peakInFlight = Math.max(peakInFlight, inFlight)
+    // Reverse delay so later items resolve before earlier ones, proving order preservation.
+    await new Promise((resolve) => setTimeout(resolve, (items.length - item + 1) * 2))
+    inFlight -= 1
+    return item * 10
+  })
+  assert.equal(peakInFlight, 3)
+  assert.deepEqual(results, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+})
+
+test('mapWithConcurrency fails closed and stops scheduling new items on error', async () => {
+  const started = []
+  await assert.rejects(
+    mapWithConcurrency([1, 2, 3, 4, 5, 6], 2, async (item) => {
+      started.push(item)
+      if (item === 2) throw new Error('boom')
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      return item
+    }),
+    /boom/,
+  )
+  assert.ok(started.length <= 3, `expected fail-closed stop, started ${started.length} items`)
+})
+
+test('fetchRunEntries fetches jobs and annotations concurrently while preserving order and semantics', async () => {
+  const runs = [
+    { ...run(101, 'push', 'success', T, 10), status: 'completed' },
+    { ...run(102, 'pull_request', 'failure', T, 8), status: 'completed' },
+    { ...run(103, 'push', 'success', T, 12), status: 'completed' },
+    { ...run(104, 'pull_request', 'success', T, 6), status: 'completed' },
+    { ...run(105, 'push', 'success', T, 5), status: 'in_progress' },
+  ]
+  let inFlight = 0
+  let peakInFlight = 0
+  const get = async (path) => {
+    inFlight += 1
+    peakInFlight = Math.max(peakInFlight, inFlight)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    inFlight -= 1
+    if (path.startsWith('actions/runs/101/jobs')) {
+      return {
+        total_count: 1,
+        jobs: [{ id: 1001, name: 'deploy', conclusion: 'success', completed_at: after(10) }],
+      }
+    }
+    if (path.startsWith('actions/runs/102/jobs')) {
+      return { total_count: 1, jobs: [{ id: 1002, name: 'verify-tests', conclusion: 'failure' }] }
+    }
+    if (path.startsWith('actions/runs/103/jobs')) {
+      return {
+        total_count: 1,
+        jobs: [{ id: 1003, name: 'deploy', conclusion: 'success', completed_at: after(12) }],
+      }
+    }
+    if (path.startsWith('check-runs/1001/annotations')) {
+      return [{ title: INDEXNOW_MISS_TITLE, message: 'IndexNow answered 503' }]
+    }
+    if (path.startsWith('check-runs/1003/annotations')) {
+      throw new Error('HTTP 500 for annotations')
+    }
+    throw new Error(`unexpected path: ${path}`)
+  }
+
+  const entries = await fetchRunEntries(get, runs, 3)
+  assert.equal(peakInFlight, 3)
+  assert.deepEqual(
+    entries.map((e) => e.run.id),
+    [101, 102, 103, 104],
+  )
+  assert.equal(entries[0].annotations?.length, 1)
+  assert.equal(entries[1].jobs?.[0]?.name, 'verify-tests')
+  assert.equal(entries[2].annotations, null)
+  assert.equal(entries[3].jobs, undefined)
+})
+
+test('createGitHubGet retries 429 with Retry-After, secondary rate-limit 403, and 5xx with backoff', async () => {
+  const sleeps = []
+  const nowMs = Date.parse('2026-12-18T00:00:00Z')
+  const responses = [
+    new Response('rate limited', { status: 429, headers: { 'retry-after': '2' } }),
+    new Response(JSON.stringify({ message: 'You have exceeded a secondary rate limit.' }), {
+      status: 403,
+    }),
+    new Response('server error', {
+      status: 503,
+      headers: { 'retry-after': 'Fri, 18 Dec 2026 00:00:03 GMT' },
+    }),
+    new Response(JSON.stringify({ ok: true }), { status: 200 }),
+  ]
+  const get = createGitHubGet({
+    repository: 'owner/repo',
+    token: 'tok',
+    fetchImpl: async () => responses.shift(),
+    sleep: async (ms) => {
+      sleeps.push(ms)
+    },
+    maxRetries: 4,
+    baseDelayMs: 100,
+    now: () => nowMs,
+  })
+  const data = await get('actions/runs/1/jobs')
+  assert.deepEqual(data, { ok: true })
+  assert.deepEqual(sleeps, [2000, 200, 3000])
+})
+
+test('createGitHubGet fails closed after exhausting retries and does not retry permission 403', async () => {
+  let permCalls = 0
+  const permGet = createGitHubGet({
+    repository: 'owner/repo',
+    token: 'tok',
+    fetchImpl: async () => {
+      permCalls += 1
+      return new Response(JSON.stringify({ message: 'Resource not accessible by integration' }), {
+        status: 403,
+      })
+    },
+    sleep: async () => {},
+    maxRetries: 3,
+    baseDelayMs: 10,
+  })
+  await assert.rejects(permGet('actions/runs/1/jobs'), /HTTP 403 for actions\/runs\/1\/jobs/)
+  assert.equal(permCalls, 1)
+
+  const sleeps = []
+  let fiveHundredCalls = 0
+  const failingGet = createGitHubGet({
+    repository: 'owner/repo',
+    token: 'tok',
+    fetchImpl: async () => {
+      fiveHundredCalls += 1
+      return new Response('bad gateway', { status: 502 })
+    },
+    sleep: async (ms) => {
+      sleeps.push(ms)
+    },
+    maxRetries: 3,
+    baseDelayMs: 50,
+  })
+  await assert.rejects(failingGet('actions/runs/2/jobs'), /HTTP 502 for actions\/runs\/2\/jobs/)
+  assert.equal(fiveHundredCalls, 4)
+  assert.deepEqual(sleeps, [50, 100, 200])
+})
+
+test('fetchEchStatus runs lookups concurrently and preserves resolver-then-host order', async () => {
+  let inFlight = 0
+  let peakInFlight = 0
+  const resolvers = ['https://r1.example/dns-query', 'https://r2.example/resolve']
+  const hosts = ['a.example', 'b.example', 'c.example']
+  const ech = await fetchEchStatus({
+    resolvers,
+    hosts,
+    concurrency: 6,
+    fetchImpl: async (url) => {
+      inFlight += 1
+      peakInFlight = Math.max(peakInFlight, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      inFlight -= 1
+      if (url.includes('b.example') && url.includes('r2.example')) {
+        throw new Error('network error')
+      }
+      const data = url.includes('c.example')
+        ? '1 . alpn=h2 ech=AEX+DQBB0wAgACAg'
+        : '1 . alpn=h3,h2 ipv4hint=104.21.72.189'
+      return new Response(JSON.stringify({ Status: 0, Answer: [{ type: 65, data }] }), {
+        status: 200,
+      })
+    },
+  })
+  assert.equal(peakInFlight, 6)
+  assert.deepEqual(ech, [
+    { host: 'a.example', resolver: 'https://r1.example/dns-query', offers: false },
+    { host: 'b.example', resolver: 'https://r1.example/dns-query', offers: false },
+    { host: 'c.example', resolver: 'https://r1.example/dns-query', offers: true },
+    { host: 'a.example', resolver: 'https://r2.example/resolve', offers: false },
+    { host: 'b.example', resolver: 'https://r2.example/resolve', offers: null },
+    { host: 'c.example', resolver: 'https://r2.example/resolve', offers: true },
+  ])
+})
+
+test('readOutcomeFiles loads multiple isolated re-run artifact directories for the same run ID', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-health-outcomes-'))
+  try {
+    const attempt1 = join(dir, '48950285778', '9001')
+    const attempt2 = join(dir, '48950285778', '9002')
+    mkdirSync(attempt1, { recursive: true })
+    mkdirSync(attempt2, { recursive: true })
+    writeFileSync(join(attempt1, 'site.json'), JSON.stringify(flakyFile('site', 'retry once')))
+    writeFileSync(join(attempt1, 'viewer.json'), JSON.stringify({ suite: 'viewer', tests: [] }))
+    writeFileSync(
+      join(attempt2, 'site.json'),
+      JSON.stringify(flakyFile('site', 'retry once', 'unexpected')),
+    )
+    writeFileSync(join(attempt2, 'viewer.json'), JSON.stringify(flakyFile('viewer', 'gl glitch')))
+    writeFileSync(join(attempt2, 'corrupt.json'), '{not valid json')
+
+    const files = readOutcomeFiles(dir)
+    assert.equal(files.length, 4)
+    const summary = summariseOutcomes(files)
+    assert.equal(summary.reports, 4)
+    assert.deepEqual(summary.tests, [
+      { name: 'site · webkit · languageNote.spec.ts › retry once', flaky: 1, failed: 1 },
+      { name: 'viewer · webkit · languageNote.spec.ts › gl glitch', flaky: 1, failed: 0 },
+    ])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
