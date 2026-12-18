@@ -74,9 +74,10 @@ describe('the defect this file was written for', () => {
   it('the same shell with the readable block appended inside #root passes that rule', () => {
     const withBody = viewerShell
       .replace('</head>', `<link rel="canonical" href="${URL_}" /></head>`)
+      // #root closes before the first screen's description script (index.html, 18 Dec 2026).
       .replace(
-        /<\/div>\s*<script type="module"/,
-        '<article><h1>X-MILO PRO SKIN-SUIT</h1></article></div><script type="module"',
+        /<\/div>(\s*<!--[\s\S]*?-->\s*<script\s*>[\s\S]*?<\/script\s*>\s*<script type="module")/i,
+        '<article><h1>X-MILO PRO SKIN-SUIT</h1></article></div>$1',
       )
     expect(readPage(withBody).h1).toEqual(['X-MILO PRO SKIN-SUIT'])
     expect(rules(withBody)).not.toContain('h1-missing')

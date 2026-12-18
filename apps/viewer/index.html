@@ -228,6 +228,70 @@
       if this copy ever differs from it.
     -->
     <div id="root"><div class="preloader"><div class="preloader__sheet"><div class="preloader__grid blueprint" aria-hidden="true"></div><div class="preloader__inner"><span class="visually-hidden">Loading the product reference.</span><span class="label" aria-hidden="true">[ 3D PRODUCT REFERENCE ]</span><span class="preloader__rule preloader__rule--indeterminate" aria-hidden="true"><svg class="loom-mark" viewBox="0 0 8000 2767" aria-hidden="true"><defs><g id="opening-loom-m"><path d="M2722,0 L0,0 L4,755 L1927,755 L1929,758 L1928,1836 L6,1837 L9,2766 L994,2766 L2722,1082 Z"></path><path d="M2141,1837 L1928,2045 L1928,2766 L2722,2766 L2722,1837 Z"></path><path d="M5743,0 L4700,0 L4700,2010 L4698,2012 L3936,2011 L3936,88 L2959,1040 L2959,2766 L3964,2766 L5723,1052 L5743,1031 Z"></path><path d="M7999,0 L6995,0 L5248,1702 L5215,1736 L5215,2766 L6259,2766 L6258,757 L6260,755 L7031,756 L7032,2766 L7999,1761 Z"></path></g><clipPath id="opening-loom-0"><rect class="loom-mark__pick loom-mark__pick--0" x="0" y="0" width="8000" height="594"></rect></clipPath><clipPath id="opening-loom-1"><rect class="loom-mark__pick loom-mark__pick--1" x="0" y="554" width="8000" height="594"></rect></clipPath><clipPath id="opening-loom-2"><rect class="loom-mark__pick loom-mark__pick--2" x="0" y="1108" width="8000" height="594"></rect></clipPath><clipPath id="opening-loom-3"><rect class="loom-mark__pick loom-mark__pick--3" x="0" y="1662" width="8000" height="594"></rect></clipPath><clipPath id="opening-loom-4"><rect class="loom-mark__pick loom-mark__pick--4" x="0" y="2216" width="8000" height="591"></rect></clipPath></defs><use class="loom-mark__bed" href="#opening-loom-m"></use><g clip-path="url(#opening-loom-0)"><use href="#opening-loom-m"></use></g><g clip-path="url(#opening-loom-1)"><use href="#opening-loom-m"></use></g><g clip-path="url(#opening-loom-2)"><use href="#opening-loom-m"></use></g><g clip-path="url(#opening-loom-3)"><use href="#opening-loom-m"></use></g><g clip-path="url(#opening-loom-4)"><use href="#opening-loom-m"></use></g></svg></span><span class="mono preloader__status" aria-hidden="true">PREPARING…</span></div></div></div></div>
+    <!--
+      The first screen's description beside the garment ends where the app's will (owner, 18 Dec
+      2026): at the last full stop inside three lines, with "Read more" when the text runs past
+      them (ProductIdentity.tsx, lib/sentenceCut.ts; the sentence rule below is that file's, and
+      src/lib/firstScreenStatement.test.ts fails if the two differ). Without it the app's cut moved
+      the column and, at 150% text on a 720px computer, grew the garment 12-13px. Classic and
+      inline, so it runs as soon as the Worker's first screen above is read; scripts/csp.mjs hashes it.
+    -->
+    <script>
+      ;(() => {
+        const p = document.getElementById('first-screen-statement')
+        if (!p?.offsetWidth) return
+        const text = p.textContent
+        const ends = []
+        for (const m of text.matchAll(/[.!?]+["'”’)\]]*(?=\s|$)/g)) {
+          const end = m.index + m[0].length
+          if (end >= text.trimEnd().length) continue
+          const next = /\S/.exec(text.slice(end))?.[0] ?? ''
+          if (next !== next.toUpperCase()) continue
+          const bare = (/(\S+)$/.exec(text.slice(0, m.index))?.[1] ?? '').replace(/^[("'“‘]+/, '')
+          if (/^[A-Za-z]$/.test(bare) || bare.includes('.')) continue
+          if (m[0] === '.' && /^(vs|approx|no|nos|st|mr|mrs|ms|dr|inc)$/i.test(bare)) continue
+          ends.push(end)
+        }
+        const cut = () => {
+          p.textContent = text
+          p.nextElementSibling?.classList.contains('product-info__more') && p.nextElementSibling.remove()
+          const probe = p.cloneNode(false)
+          probe.removeAttribute('id')
+          probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:${p.getBoundingClientRect().width}px`
+          p.after(probe)
+          const fits = (s) => {
+            probe.textContent = s
+            return probe.scrollHeight <= probe.clientHeight + 1
+          }
+          const overflows = !fits(text)
+          let at = null
+          for (let i = ends.length - 1; overflows && at === null && i >= 0; i -= 1) if (fits(text.slice(0, ends[i]))) at = ends[i]
+          probe.remove()
+          if (!overflows) return
+          if (at !== null) {
+            const rest = document.createElement('span')
+            rest.className = 'visually-hidden'
+            rest.textContent = text.slice(at)
+            p.textContent = text.slice(0, at)
+            p.append(rest)
+          }
+          const more = document.createElement('button')
+          more.type = 'button'
+          more.className = 'product-info__more'
+          more.setAttribute('aria-expanded', 'false')
+          more.setAttribute('aria-controls', p.id)
+          more.textContent = p.dataset.more
+          more.addEventListener('click', () => {
+            p.removeAttribute('data-clamped')
+            p.textContent = text
+            more.remove()
+          })
+          p.after(more)
+        }
+        cut()
+        document.fonts?.ready.then(() => p.isConnected && p.hasAttribute('data-clamped') && cut())
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

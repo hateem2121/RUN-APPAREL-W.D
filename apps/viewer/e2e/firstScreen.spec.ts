@@ -55,6 +55,7 @@ async function boxes(page: Page) {
         visible('.action-bar:not([aria-hidden]) .contact__ask') ??
         visible('.stage__contact .contact__ask'),
       wordmark: visible('.notch__wordmark'),
+      more: visible('.product-info--aside .product-info__more'),
       openingScreen: visible('.preloader'),
     }
   })
@@ -92,7 +93,7 @@ for (const textSize of [100, 125, 150]) {
           `<style>html{font-size:${textSize}%}</style>${personHeadMarkup(payload, ROUTE)}</head>`,
         )
         .replace(
-          /<div id="root">[\s\S]*?<\/div>(\s*<\/body>)/,
+          /<div id="root">[\s\S]*?<\/div>(\s*(?:<!--|<script|<\/body>))/,
           `<div id="root">${firstScreen}</div>$1`,
         )
       expect(html, 'the first screen never reached the page').toContain('data-first-screen')
@@ -136,30 +137,28 @@ for (const textSize of [100, 125, 150]) {
       ),
       'the opening screen came back over a page that was already showing',
     ).toBe(false)
-    // Beside the garment the app shortens the description to the sentences that fit and adds
-    // "Read more", which only a browser can measure, so that column may settle by half a button.
-    const besideGarment =
-      before.name !== null && before.name.x > before.canvas!.x + before.canvas!.w
-    for (const part of ['canvas', 'name', 'ask', 'wordmark'] as const) {
+    // Beside the garment the description ends at the same full stop with the same "Read more"
+    // before the app as after it (index.html's first script; ProductIdentity.tsx), or the column
+    // moves the Ask button and, past the window's height, the garment (12-13px at 150%, 18 Dec).
+    expect(Boolean(before.more), '"Read more" beside the garment, before vs after').toBe(
+      Boolean(after.more),
+    )
+    for (const part of ['canvas', 'name', 'ask', 'wordmark', 'more'] as const) {
+      if (part === 'more' && !after.more) continue
       const a = before[part]
       const b = after[part]
       expect(b, `${part} is gone once the app runs`).not.toBeNull()
       if (!a || !b) continue
-      const settle = besideGarment && (part === 'name' || part === 'ask') ? 24 : 2
       expect(
         Math.abs(a.y - b.y),
         `${part} moved ${b.y - a.y}px when the app took over`,
-      ).toBeLessThanOrEqual(settle)
+      ).toBeLessThanOrEqual(2)
       expect(Math.abs(a.x - b.x), `${part} moved ${b.x - a.x}px sideways`).toBeLessThanOrEqual(2)
       if (part !== 'wordmark') {
         // The app reserves the phone bar's measured height, rounded up (lib/actionBarHeight.ts); the
         // first screen reserves the room of a hidden copy of the bar, so the two differ by under 1px.
-        // At 150% on a 720px computer the column beside the garment runs past the window, so its
-        // "Read more" settle (above) stretches the band: the garment grew 12–13px in all three
-        // engines (18 Dec). Grew, not shrank, and older than the bar's fix; the phone keeps 2px.
-        const grow = besideGarment && part === 'canvas' && textSize > 125 ? 24 : 2
         expect(Math.abs(a.h - b.h), `${part} changed height by ${b.h - a.h}px`).toBeLessThanOrEqual(
-          grow,
+          2,
         )
       }
     }
