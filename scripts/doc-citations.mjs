@@ -12,9 +12,10 @@
  * `media.wear-run.help` all look like paths.
  */
 
+import { execFileSync } from 'node:child_process'
 import { existsSync, realpathSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 
 /** Top-level directories a citation may start with. `output/` is gitignored build output. */
 export const ANCHORS = new Set([
@@ -323,6 +324,37 @@ export async function walkDocuments(dir, found = []) {
   return found
 }
 
+const ROOT_DOCUMENTS = new Set([
+  'README.md',
+  'CONTRIBUTING.md',
+  'SECURITY.md',
+  '.github/PULL_REQUEST_TEMPLATE.md',
+  'AGENTS.md',
+])
+
+const GIT_MAX_BUFFER = 64 * 1024 * 1024
+
+/**
+ * Decide whether a repo-relative POSIX path belongs to the checked document set.
+ * Shared between working-tree mode and `--staged` mode so the two cannot drift.
+ *
+ * @param {string} relPath
+ * @returns {boolean}
+ */
+function isCheckedDocument(relPath) {
+  if (relPath.startsWith('.claude/worktrees/')) return false
+  const segments = relPath.split('/')
+  if (segments.some((seg) => seg === 'node_modules' || seg === '.git' || seg === 'dist')) {
+    return false
+  }
+  const base = segments.at(-1) ?? ''
+  if (!(base === 'CLAUDE.md' || base === 'audit-ci.jsonc' || base.endsWith('.md'))) return false
+  if (base === 'CLAUDE.md' || base === 'audit-ci.jsonc') return true
+  if (relPath.startsWith('docs/')) return true
+  if (relPath.startsWith('.claude/rules/')) return true
+  return ROOT_DOCUMENTS.has(relPath)
+}
+
 /**
  * Which documents the CLI checks, relative to `root`.
  *
@@ -331,7 +363,6 @@ export async function walkDocuments(dir, found = []) {
  */
 export async function documentsToCheck(root) {
   const all = await walkDocuments(root)
-  const docsDir = join(root, 'docs')
   // A path-scoped rule carries the same trap prose as a CLAUDE.md and must be read on
   // the same terms — added 2026-08-20 with the rule for the viewer's headers/CSP/edge
   // traps. Those traps still live in apps/viewer/CLAUDE.md (the rule points at them);
@@ -343,34 +374,108 @@ export async function documentsToCheck(root) {
   // .claude/skills/README.md and .claude/agents/docs-drift.md, plus symlinks into
   // .agents/skills/, whose citations point at their own upstream repositories — so a
   // wider walk would demand a wave of exemptions for documents this repo does not own.
-  const rulesDir = join(root, '.claude', 'rules')
-  return all.filter((path) => {
-    const name = path.slice(root.length + 1)
-    if (path.endsWith('CLAUDE.md') || path.endsWith('audit-ci.jsonc')) return true
-    if (path.startsWith(`${docsDir}/`)) return true
-    if (path.startsWith(`${rulesDir}/`)) return true
-    // PULL_REQUEST_TEMPLATE.md added 2026-08-30. It sat outside the walked set while
-    // instructing every reviewer to run a list of commands and capture a URL — so its
-    // citations could rot silently, and one had: it named the dead `n001` slug months
-    // after that product started 404ing. A document that tells people what to run is
-    // exactly the kind whose paths must resolve. ⚠️ It was listed as a bare
-    // 'PULL_REQUEST_TEMPLATE.md' until 2026-09-24, and the file lives in .github/, so
-    // this line matched nothing and the template was never checked: `name` is a
-    // repo-relative PATH, not a file name.
-    //
-    // The root AGENTS.md added 2026-09-24: it is the signpost Antigravity (and any other
-    // tool that does not read CLAUDE.md) follows to the CLAUDE.md files, so a path in it
-    // that stopped resolving would send those tools nowhere, silently. Only the ROOT
-    // file: the vendored skills under .claude/skills/ ship their own AGENTS.md, which
-    // this repo does not own.
-    return [
-      'README.md',
-      'CONTRIBUTING.md',
-      'SECURITY.md',
-      '.github/PULL_REQUEST_TEMPLATE.md',
-      'AGENTS.md',
-    ].includes(name)
+  //
+  // PULL_REQUEST_TEMPLATE.md added 2026-08-30. It sat outside the walked set while
+  // instructing every reviewer to run a list of commands and capture a URL — so its
+  // citations could rot silently, and one had: it named the dead `n001` slug months
+  // after that product started 404ing. A document that tells people what to run is
+  // exactly the kind whose paths must resolve. ⚠️ It was listed as a bare
+  // 'PULL_REQUEST_TEMPLATE.md' until 2026-09-24, and the file lives in .github/, so
+  // this line matched nothing and the template was never checked: `name` is a
+  // repo-relative PATH, not a file name.
+  //
+  // The root AGENTS.md added 2026-09-24: it is the signpost Antigravity (and any other
+  // tool that does not read CLAUDE.md) follows to the CLAUDE.md files, so a path in it
+  // that stopped resolving would send those tools nowhere, silently. Only the ROOT
+  // file: the vendored skills under .claude/skills/ ship their own AGENTS.md, which
+  // this repo does not own.
+  return all.filter((path) => isCheckedDocument(path.slice(root.length + 1).replaceAll('\\', '/')))
+}
+
+function readGitBlob(root, refPath) {
+  return execFileSync('git', ['show', refPath], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: GIT_MAX_BUFFER,
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
+}
+
+/**
+ * Snapshot the staged git index: every indexed file path, every ancestor directory
+ * prefix (so directory citations resolve), and every tracked symlink (mode `120000`,
+ * e.g. `.claude/skills/*` → `../../.agents/skills/*`).
+ *
+ * @param {string} root
+ * @returns {{ files: string[], indexPaths: Set<string>, symlinks: Map<string, string> }}
+ */
+function readStagedIndex(root) {
+  const raw = execFileSync('git', ['ls-files', '--stage', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: GIT_MAX_BUFFER,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  const files = []
+  const seenFiles = new Set()
+  const indexPaths = new Set()
+  const symlinks = new Map()
+
+  for (const record of raw.split('\0')) {
+    if (!record) continue
+    const tab = record.indexOf('\t')
+    if (tab === -1) continue
+    const mode = record.slice(0, record.indexOf(' '))
+    const relPath = record.slice(tab + 1)
+    if (!seenFiles.has(relPath)) {
+      seenFiles.add(relPath)
+      files.push(relPath)
+    }
+    indexPaths.add(relPath)
+    let slash = relPath.indexOf('/')
+    while (slash !== -1) {
+      indexPaths.add(relPath.slice(0, slash))
+      slash = relPath.indexOf('/', slash + 1)
+    }
+    if (mode === '120000' && !symlinks.has(relPath)) {
+      const rawTarget = readGitBlob(root, `:${relPath}`).trim()
+      const resolved = posix.normalize(posix.join(posix.dirname(relPath), rawTarget))
+      if (!resolved.startsWith('..') && !resolved.startsWith('/')) {
+        symlinks.set(relPath, resolved)
+      }
+    }
+  }
+  return { files, indexPaths, symlinks }
+}
+
+function candidateInIndex(indexPaths, symlinks, candidate) {
+  if (indexPaths.has(candidate)) return true
+  if (symlinks.size === 0) return false
+
+  let current = candidate
+  for (let hop = 0; hop < 10; hop++) {
+    let rewritten = null
+    for (const [linkPath, targetPath] of symlinks) {
+      if (current === linkPath) {
+        rewritten = targetPath
+        break
+      }
+      if (current.startsWith(`${linkPath}/`)) {
+        rewritten = posix.normalize(`${targetPath}${current.slice(linkPath.length)}`)
+        break
+      }
+    }
+    if (!rewritten || rewritten === current) return false
+    if (indexPaths.has(rewritten)) return true
+    current = rewritten
+  }
+  return false
+}
+
+function resolvesInIndex(indexPaths, symlinks, cited) {
+  return TRY_EXTENSIONS.some((extension) =>
+    candidateInIndex(indexPaths, symlinks, cited + extension),
+  )
 }
 
 /**
@@ -386,30 +491,52 @@ export async function documentsToCheck(root) {
  * so this one has a negative control in apps/cms/src/claudeMd.test.ts.
  *
  * @param {string} root
+ * @param {{ staged?: boolean }} [options]
  * @returns {Promise<number>} count of unresolved citations
  */
-export async function reportBrokenCitations(root) {
-  const documents = await documentsToCheck(root)
+export async function reportBrokenCitations(root, { staged = false } = {}) {
   let broken = 0
   let checked = 0
+  let documentCount = 0
 
-  for (const document of documents) {
-    const text = await readFile(document, 'utf8')
-    for (const cited of citedPaths(text)) {
-      checked++
-      if (resolves(root, cited)) continue
-      if (ALLOWED_ABSENT.has(cited)) continue
-      broken++
-      console.error(`✗ ${document.slice(root.length + 1)}  cites  ${cited}  — does not resolve`)
+  if (staged) {
+    const { files, indexPaths, symlinks } = readStagedIndex(root)
+    const documents = files.filter(isCheckedDocument)
+    documentCount = documents.length
+
+    for (const relPath of documents) {
+      const text = readGitBlob(root, `:${relPath}`)
+      for (const cited of citedPaths(text)) {
+        checked++
+        if (resolvesInIndex(indexPaths, symlinks, cited)) continue
+        if (ALLOWED_ABSENT.has(cited)) continue
+        broken++
+        console.error(`✗ ${relPath}  cites  ${cited}  — does not resolve`)
+      }
+    }
+  } else {
+    const documents = await documentsToCheck(root)
+    documentCount = documents.length
+
+    for (const document of documents) {
+      const text = await readFile(document, 'utf8')
+      for (const cited of citedPaths(text)) {
+        checked++
+        if (resolves(root, cited)) continue
+        if (ALLOWED_ABSENT.has(cited)) continue
+        broken++
+        console.error(`✗ ${document.slice(root.length + 1)}  cites  ${cited}  — does not resolve`)
+      }
     }
   }
 
   console.log(
-    `\n${broken ? '✗' : '✓'} ${checked} citations checked across ${documents.length} documents; ${broken} unresolved.\n`,
+    `\n${broken ? '✗' : '✓'} ${checked} citations checked across ${documentCount} documents; ${broken} unresolved.\n`,
   )
   return broken
 }
 
 if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1])) {
-  process.exit((await reportBrokenCitations(process.cwd())) ? 1 : 0)
+  const staged = process.argv.slice(2).includes('--staged')
+  process.exit((await reportBrokenCitations(process.cwd(), { staged })) ? 1 : 0)
 }
