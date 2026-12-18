@@ -38,10 +38,21 @@ const run = (label, args) => {
   }
 }
 
-// Skip the rebuild when a build is already present AND we are not in CI. Locally the
-// suite is run repeatedly against unchanged code; in CI the checkout is always cold, so
-// the guard can never mask a stale build there.
-if (process.env.CI || !existsSync(join(CMS, '.next', 'BUILD_ID'))) {
+// Skip the rebuild when E2E_PREBUILT=1 is explicitly set (CI downloads the prebuilt
+// `.next` artifact from `verify-build`), failing loudly if the build marker is absent.
+// Otherwise preserve local/cold-checkout behavior: reuse an existing build locally, or
+// rebuild when CI=1 or `.next/BUILD_ID` is missing.
+const buildId = join(CMS, '.next', 'BUILD_ID')
+
+if (process.env.E2E_PREBUILT === '1') {
+  if (!existsSync(buildId)) {
+    throw new Error(
+      `[cms-e2e] E2E_PREBUILT=1 is set, but required build marker is missing: ${buildId}. ` +
+        'Download the prebuilt CMS artifact or unset E2E_PREBUILT to build locally.',
+    )
+  }
+  process.stdout.write('[cms-e2e] using prebuilt CMS (.next/BUILD_ID present, E2E_PREBUILT=1)\n')
+} else if (process.env.CI || !existsSync(buildId)) {
   run('building the CMS', ['--filter', '@run-apparel/cms', 'build'])
 } else {
   process.stdout.write('[cms-e2e] reusing the existing build (set CI=1 to force)\n')

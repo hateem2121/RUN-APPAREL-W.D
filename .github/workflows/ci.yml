@@ -383,7 +383,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm seed:assets
+      # Build with an empty viewer API base so the uploaded `apps/viewer/dist` artifact
+      # targets the same-origin mock API in `e2e-shard` without rebuilding Vite per shard.
       - run: pnpm build
+        env:
+          VITE_API_BASE_URL: ''
 
       # ⚠️ THIS GUARD SILENTLY SKIPPED IN CI UNTIL 2026-08-29, and it is the ONLY thing
       # standing between the viewer shell and a re-shipped 294 kB of 3D renderer past
@@ -431,6 +435,56 @@ jobs:
       # numbers and exits 1 with the category named when a budget is undercut.
       - name: Bundle weight budget (deterministic, no browser)
         run: node scripts/check-bundle-budget.mjs
+
+      # Seed the throwaway local D1 database once here (before OpenNext overwrites `.next`),
+      # then upload the prebuilt bundles, seeded assets, and D1 state so `e2e-shard` downloads
+      # them and runs Playwright directly with `E2E_PREBUILT=1` instead of rebuilding and
+      # reseeding on every shard. `PAYLOAD_SECRET` is a per-run throwaway matching the public-site
+      # test step in `e2e-shard`.
+      - name: Seed the throwaway database the public-site suite reads
+        env:
+          PAYLOAD_SECRET: ci-e2e-${{ github.run_id }}
+        run: |
+          pnpm --filter @run-apparel/cms migrate
+          pnpm seed:cms
+      - name: Upload seeded asset fixtures for E2E shards
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-seeded-assets
+          path: tools/asset-pipeline/output
+          retention-days: 1
+          if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running verify-build.
+          overwrite: true
+      - name: Upload prebuilt viewer bundle for E2E shards
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-viewer-dist
+          path: apps/viewer/dist
+          retention-days: 1
+          if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running verify-build.
+          overwrite: true
+      - name: Upload prebuilt CMS bundle for E2E shards
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-cms-next
+          path: apps/cms/.next
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running verify-build.
+          overwrite: true
+      - name: Upload seeded D1 state for E2E shards
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-cms-d1
+          path: apps/cms/.wrangler/state
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+          # Prevents 409 Conflict errors when re-running verify-build.
+          overwrite: true
 
       # THE CMS WORKER'S SIZE, BEFORE IT CAN SHIP (2026-10-07). Until this step nothing
       # built the Worker before a deploy, and one merge took it 52,301 -> 64,905 KiB, 99% of
@@ -561,12 +615,14 @@ jobs:
   # way (`gh run download <run> --pattern 'blob-*'`, then sum `onTestEnd` durations per project)
   # before changing a count.
   #
-  # IT WAITS FOR `changes` (0.4 min), which says whether these exact files already passed on
-  # the pull request (`browser_tests`) or whether any changed file can reach a browser test
-  # (`browser_paths`); see that job. A `changes` that fails skips this job, and `e2e` then FAILS.
+  # IT WAITS FOR `changes` (0.4 min) and `verify-build` (which builds both apps, seeds
+  # assets and throwaway D1 state once, and uploads them as short-lived artifacts). Waiting
+  # on `verify-build` lets fast jobs (`changes`, `secrets`, `audit`, `artwork`) finish before
+  # the 14 E2E shards start, keeping peak concurrency within the 20-runner limit. A `changes`
+  # that fails skips this job, and `e2e` then FAILS.
   e2e-shard:
     name: e2e (${{ matrix.suite }} ${{ matrix.label }})
-    needs: [changes]
+    needs: [changes, verify-build]
     if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
     runs-on: ubuntu-26.04
     # 30, raised from 20 on 2026-10-05 (PR #129). The 20 was set against ~5-6 min of tests per
@@ -616,13 +672,22 @@ jobs:
           # time, and the retried-tests list `e2e` keeps (`e2e-outcomes-<run>`; gate-health.yml
           # reads a week of them). To back it out, put the sixteen rows back from this file's
           # history and drop `--workers=3`.
+          # Rebalanced from 11 to 14 shards (keeping `--workers=3`): measured runs
+          # 50229291996, 50241284780, and 50137978356 showed unsharded `viewer iphone`
+          # (up to 19.98 min), `viewer webkit` (up to 16.52 min), and 2-way `site chromium`
+          # (up to 18.05 min) dominating tail latency (2.1x–2.3x skew). Splitting those three
+          # while reusing prebuilt artifacts from `verify-build` cuts tail latency and stays
+          # within the 20-runner concurrency limit.
           - { suite: viewer, dir: apps/viewer, id: chromium, label: chromium, args: --project=viewer --workers=3 }
-          - { suite: viewer, dir: apps/viewer, id: webkit, label: webkit, args: --project=viewer-webkit --workers=3 }
-          - { suite: viewer, dir: apps/viewer, id: iphone, label: iphone, args: --project=viewer-mobile-safari --workers=3 }
+          - { suite: viewer, dir: apps/viewer, id: webkit-1, label: webkit 1/2, args: --project=viewer-webkit --shard=1/2 --workers=3 }
+          - { suite: viewer, dir: apps/viewer, id: webkit-2, label: webkit 2/2, args: --project=viewer-webkit --shard=2/2 --workers=3 }
+          - { suite: viewer, dir: apps/viewer, id: iphone-1, label: iphone 1/2, args: --project=viewer-mobile-safari --shard=1/2 --workers=3 }
+          - { suite: viewer, dir: apps/viewer, id: iphone-2, label: iphone 2/2, args: --project=viewer-mobile-safari --shard=2/2 --workers=3 }
           - { suite: viewer, dir: apps/viewer, id: firefox-webgl, label: firefox + webgl, args: --project=viewer-firefox --project=webgl --workers=3 }
           # `--shard` within ONE project cuts that project's list evenly.
-          - { suite: site, dir: apps/cms, id: chromium-1, label: chromium 1/2, args: --project=chromium --shard=1/2 --workers=3 }
-          - { suite: site, dir: apps/cms, id: chromium-2, label: chromium 2/2, args: --project=chromium --shard=2/2 --workers=3 }
+          - { suite: site, dir: apps/cms, id: chromium-1, label: chromium 1/3, args: --project=chromium --shard=1/3 --workers=3 }
+          - { suite: site, dir: apps/cms, id: chromium-2, label: chromium 2/3, args: --project=chromium --shard=2/3 --workers=3 }
+          - { suite: site, dir: apps/cms, id: chromium-3, label: chromium 3/3, args: --project=chromium --shard=3/3 --workers=3 }
           - { suite: site, dir: apps/cms, id: firefox-1, label: firefox 1/3, args: --project=firefox --shard=1/3 --workers=3 }
           - { suite: site, dir: apps/cms, id: firefox-2, label: firefox 2/3, args: --project=firefox --shard=2/3 --workers=3 }
           - { suite: site, dir: apps/cms, id: firefox-3, label: firefox 3/3, args: --project=firefox --shard=3/3 --workers=3 }
@@ -651,8 +716,32 @@ jobs:
           echo "whoami=$(whoami)  uid=$(id -u)  HOME=$HOME"
           echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-unset}"
           ls "${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}" || true
-      # `prepare.mjs` runs `seed:assets` and the viewer build itself, through Playwright's
-      # `webServer` command, so this one step is this shard's whole suite.
+      - name: Download seeded asset fixtures from verify-build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: e2e-seeded-assets
+          path: tools/asset-pipeline/output
+      - name: Download prebuilt viewer bundle from verify-build
+        if: matrix.suite == 'viewer'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: e2e-viewer-dist
+          path: apps/viewer/dist
+      - name: Download prebuilt CMS bundle from verify-build
+        if: matrix.suite == 'site'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: e2e-cms-next
+          path: apps/cms/.next
+      - name: Download seeded D1 state from verify-build
+        if: matrix.suite == 'site'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: e2e-cms-d1
+          path: apps/cms/.wrangler/state
+      # `E2E_PREBUILT=1` tells `prepare.mjs` to verify the downloaded viewer bundle and
+      # seeded assets exist (failing loudly if any marker is missing) and skip `seed:assets`
+      # and `vite build`.
       #
       # ⚠️ `exec playwright test`, NEVER `test:e2e -- --shard`: an argument passed through
       # the script shortcut was silently dropped once (apps/viewer/CLAUDE.md: `--grep`
@@ -664,46 +753,26 @@ jobs:
         env:
           HOME: /root
           ARGS: ${{ matrix.args }}
+          E2E_PREBUILT: '1'
         run: |
           read -r -a args <<< "$ARGS"
           pnpm --filter @run-apparel/viewer exec playwright test "${args[@]}"
       # THE PUBLIC MARKETING SITE, added 2026-09-05. Until then nothing in the repo loaded
       # /, /products or /contact in a browser: all 54 CMS test files read source text or
       # exercise pure functions, so three blank pages would have gone green through every
-      # gate. Its own `webServer` runs `next build` from the cold checkout.
+      # gate. `verify-build` builds `.next` and seeds the local D1 database once; this shard
+      # downloads both, verifies `.next/BUILD_ID` via `E2E_PREBUILT=1`, and skips `next build`.
       #
-      # ⚠️ IT NEEDS A DATABASE, EVERY SHARD ITS OWN. `serve.mjs` starts the built CMS
-      # against the local D1 emulation, which on a fresh machine has no tables at all
-      # (`D1_ERROR: no such table: site_settings`, 2026-09-07). The content helpers
-      # degrade to defaults by design, so most pages still render — which is why eleven
-      # failures hid among 285 passes. Specs that need real content THROW under `CI` if
-      # the catalogue is empty. Each shard is a separate machine, so each seeds; the
-      # tests only append inquiry rows, so nothing is shared. This is the documented
-      # first run from docs/ONBOARDING.md: seed:assets measured 7 s, migrate and seed ~4 s.
-      #
-      # PAYLOAD_SECRET: no real one here (only the deploy job has one), and Payload will
-      # not initialise without any. A per-run throwaway is correct — nothing behind this
-      # database is worth protecting — and a literal is avoided so the secrets scanner
-      # has nothing to match.
-      - name: Seed the database the public-site suite reads
-        if: matrix.suite == 'site'
-        env:
-          HOME: /root
-          PAYLOAD_SECRET: ci-e2e-${{ github.run_id }}
-        run: |
-          pnpm seed:assets
-          pnpm --filter @run-apparel/cms migrate
-          pnpm seed:cms
-      # The server needs the same throwaway as the seed step (2026-10-07): without one Payload
-      # never starts, the pages fall back to their defaults, and `journal.spec.ts`, which signs
-      # in and writes a post, cannot pass. Measured locally: "missing secret key" in the server
-      # log and every Journal read failing until the variable was set.
+      # The server needs the same per-run throwaway `PAYLOAD_SECRET` that `verify-build` used
+      # when seeding (2026-10-07): without it Payload never starts, the pages fall back to their
+      # defaults, and `journal.spec.ts`, which signs in and writes a post, cannot pass.
       - name: e2e (public site, this shard)
         if: matrix.suite == 'site'
         shell: bash
         env:
           HOME: /root
           ARGS: ${{ matrix.args }}
+          E2E_PREBUILT: '1'
           PAYLOAD_SECRET: ci-e2e-${{ github.run_id }}
         run: |
           read -r -a args <<< "$ARGS"
@@ -1401,7 +1470,7 @@ jobs:
       # EVERY PICTURE DESCRIBED, EVERY MERMAID DIAGRAM DRAWS (owner, 2026-09-26: human
       # pages carry pictures for 5th-grade readers). Needs Chromium and node_modules and
       # nothing else, so it runs here in `artwork`'s existing Playwright container — letting
-      # docs-only pull requests skip all 11 `e2e-shard` machines — and FIRST, so a red eval
+      # docs-only pull requests skip all 14 `e2e-shard` machines — and FIRST, so a red eval
       # cannot hide it.
       - name: Doc pictures and diagrams
         env:
