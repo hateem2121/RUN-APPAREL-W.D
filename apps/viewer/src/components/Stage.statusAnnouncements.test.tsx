@@ -1,11 +1,4 @@
-import {
-  parseCameraTarget,
-  type SphericalOrbit,
-  type Vector3D,
-  type ViewerApiSuccess,
-  type ViewerColourway,
-  type ViewerProduct,
-} from '@run-apparel/shared'
+import type { ViewerApiSuccess, ViewerColourway, ViewerProduct } from '@run-apparel/shared'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -146,7 +139,6 @@ type FakeModelViewer = HTMLElement & {
   variantName?: string | null
   getFieldOfView?: () => number
   getCameraOrbit?: () => { theta: number; phi: number; radius: number }
-  getCameraTarget?: () => { x: number; y: number; z: number }
   jumpCameraToGoal?: () => void
 }
 
@@ -182,32 +174,9 @@ function getActionStatusLive(container: HTMLElement): HTMLElement {
   return el as HTMLElement
 }
 
-type MountOptions = {
-  cameraTarget?: string
-  dampedGetters?: boolean
-  initialOrbit?: SphericalOrbit
-  initialTarget?: Vector3D
-  initialFovDeg?: number
-}
-
-async function mountAndLoadStage(initial: ViewerColourway = WINE, options: MountOptions = {}) {
-  const {
-    cameraTarget = '0m 0.8m 0m',
-    dampedGetters = false,
-    initialOrbit = { theta: 0, phi: (75 * Math.PI) / 180, radius: 2.5 },
-    initialTarget = { x: 0, y: 0.8, z: 0 },
-    initialFovDeg = 30,
-  } = options
-
-  let liveFovDeg = initialFovDeg
-  let liveOrbit: SphericalOrbit = { ...initialOrbit }
-  let liveTarget: Vector3D = { ...initialTarget }
-  let writtenFov = `${initialFovDeg}deg`
-  let writtenOrbit = `${initialOrbit.theta}rad ${initialOrbit.phi}rad ${initialOrbit.radius}m`
-  let writtenTarget = `${initialTarget.x}m ${initialTarget.y}m ${initialTarget.z}m`
-
+async function mountAndLoadStage(initial: ViewerColourway = WINE) {
   await act(async () => {
-    root.render(<Stage data={makeData(initial, cameraTarget)} selected={initial} />)
+    root.render(<Stage data={makeData(initial)} selected={initial} />)
     await flushMicrotasks()
   })
 
@@ -217,47 +186,8 @@ async function mountAndLoadStage(initial: ViewerColourway = WINE, options: Mount
 
   mv.loaded = true
   mv.availableVariants = [WINE.variantId, SLATE.variantId]
-  mv.getFieldOfView = () => liveFovDeg
-  mv.getCameraOrbit = () => ({ ...liveOrbit })
-  mv.getCameraTarget = () => ({ ...liveTarget })
-  Object.defineProperty(mv, 'fieldOfView', {
-    configurable: true,
-    get: () => writtenFov,
-    set: (value: string) => {
-      writtenFov = value
-      if (!dampedGetters) {
-        const parsed = Number.parseFloat(value)
-        if (Number.isFinite(parsed)) liveFovDeg = parsed
-      }
-    },
-  })
-  Object.defineProperty(mv, 'cameraOrbit', {
-    configurable: true,
-    get: () => writtenOrbit,
-    set: (value: string) => {
-      writtenOrbit = value
-      if (!dampedGetters) {
-        const parts = value.trim().split(/\s+/)
-        const theta = Number.parseFloat(parts[0] ?? '')
-        const phi = Number.parseFloat(parts[1] ?? '')
-        const radius = Number.parseFloat(parts[2] ?? '')
-        if (Number.isFinite(theta) && Number.isFinite(phi) && Number.isFinite(radius)) {
-          liveOrbit = { theta, phi, radius }
-        }
-      }
-    },
-  })
-  Object.defineProperty(mv, 'cameraTarget', {
-    configurable: true,
-    get: () => writtenTarget,
-    set: (value: string) => {
-      writtenTarget = value
-      if (!dampedGetters) {
-        const parsed = parseCameraTarget(value)
-        if (parsed) liveTarget = parsed
-      }
-    },
-  })
+  mv.getFieldOfView = () => 30
+  mv.getCameraOrbit = () => ({ theta: 0, phi: (75 * Math.PI) / 180, radius: 2.5 })
   mv.jumpCameraToGoal = vi.fn()
 
   await act(async () => {
@@ -266,13 +196,7 @@ async function mountAndLoadStage(initial: ViewerColourway = WINE, options: Mount
     flushRafFrames()
   })
 
-  return Object.assign(mv, {
-    setLivePose(pose: { fovDeg?: number; orbit?: SphericalOrbit; target?: Vector3D }) {
-      if (pose.fovDeg !== undefined) liveFovDeg = pose.fovDeg
-      if (pose.orbit !== undefined) liveOrbit = { ...pose.orbit }
-      if (pose.target !== undefined) liveTarget = { ...pose.target }
-    },
-  })
+  return mv
 }
 
 beforeEach(() => {
