@@ -38,9 +38,6 @@ jobs:
     # they resolve to empty strings, and the first version of this workflow (2026-09-24)
     # would have ended INCONCLUSIVE on every run while looking wired up.
     environment: production
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       # BLOCK MODE since 2026-11-13 (owner: "Low-risk two first"), after ci.yml's `deploy` held on
       # v2.22.4 from 7 Nov: 12 of 14 main runs green, and the 2 reds were not the guard (11 Nov: a
@@ -78,4 +75,7 @@ jobs:
       # `::warning::`, not a failure. Exit 2 = it could not measure. The script's
       # header has the prices, the billing rule and why.
       - name: Check R2 usage against the free tier
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/r2-budget-probe.mjs

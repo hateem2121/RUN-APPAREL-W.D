@@ -158,9 +158,6 @@ jobs:
       # restore instructions were broken. That was the right instinct, done once. This
       # is the same drill on a schedule.
       - name: Verify the backup actually restores
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for dump in backups/d1/*.sql; do
             node scripts/verify-backup.mjs "$dump"
