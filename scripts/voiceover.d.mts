@@ -10,6 +10,8 @@ export declare const DEFAULT_GARMENT_NAME: string
 export declare const EXPECTED_COLOURWAY_COUNT: number
 export declare const WEBKIT_APPLICATION_NAME: string
 export declare const DISABLE_SPEAK_INSTRUCTIONS_SETTINGS: Record<string, boolean>
+export declare const START_RETRY_LIMIT: number
+export declare const START_RETRY_DELAY_MS: number
 
 export interface PackageJsonExportsCondition {
   types?: string
@@ -37,6 +39,22 @@ export interface CheckResult {
 }
 
 export declare function formatCheckLine(result: CheckResult): string
+
+export declare function isOsascriptTimeoutError(error: unknown): boolean
+
+export interface VoiceOverStartHandle {
+  start(options?: unknown): Promise<void>
+  stop(): Promise<void>
+}
+
+export declare function startVoiceOverWithRetry(options: {
+  voiceOver: VoiceOverStartHandle
+  startOptions?: unknown
+  maxAttempts?: number
+  retryDelayMs?: number
+  wait?: (ms: number) => Promise<void>
+  warn?: (message: string) => void
+}): Promise<void>
 
 export declare function resolveRuntimeDepsDir(env?: Record<string, string | undefined>): string
 // biome-ignore lint/suspicious/noExplicitAny: the resolved module's shape depends entirely on which package was requested.

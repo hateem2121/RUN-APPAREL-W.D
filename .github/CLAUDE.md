@@ -246,8 +246,9 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   runs Knip and it blocks (`pnpm exec knip`, since 2026-10-25): an unused file, export or package
   fails the PR. Every ignore and entry in `knip.jsonc` says why; a new hand-run script fails it
   until listed there with who runs it. 🟡 **`cache-mode` is set on every workflow except
-  `security-scans.yml`** (`none`; `read` for android-chrome, lighthouse-live and voiceover; in
-  ci.yml `write` only on verify, e2e, audit and lighthouse). `.github/actionlint.yaml` ignores
+  `security-scans.yml`** (`none`; `read` for android-chrome and lighthouse-live; `write` for
+  voiceover so it saves its own macOS pnpm cache, and in ci.yml `write` only on verify, e2e,
+  audit and lighthouse). `.github/actionlint.yaml` ignores
   exactly `unexpected key "cache-mode"`; drop the ignore once actionlint knows the key. Scorecard
   rejects any actionlint warning in the file that publishes, so security-scans.yml must never get
   the key. setup-node caches automatically only for npm, so only an explicit `cache: pnpm` uses a
