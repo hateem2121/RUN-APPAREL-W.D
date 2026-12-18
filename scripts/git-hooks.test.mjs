@@ -488,6 +488,60 @@ describe('.githooks/pre-commit — Biome formatting and lint', () => {
   })
 })
 
+describe('.githooks/pre-commit — Biome sees the packages a file belongs to', () => {
+  /*
+   * ⚠️ 18 Dec 2026: the staged-blob check (#938) copied biome.jsonc and the staged files and no
+   * package.json, so Biome's React rules (detected from a package's dependencies) were OFF in the
+   * hook and ON in `pnpm lint`. A correct, needed React suppression then read as unused and
+   * blocked the commit (NavLinks.tsx and ThemeBoot.tsx in the header change, D60). The hook must
+   * judge a file as `pnpm lint` does: with the package.json files above it.
+   */
+  const NEEDED =
+    'export function Boot() {\n' +
+    '  return (\n' +
+    '    <script\n' +
+    '      // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string.\n' +
+    "      dangerouslySetInnerHTML={{ __html: 'x' }}\n" +
+    '    />\n' +
+    '  )\n' +
+    '}\n'
+
+  it('keeps React rules on: a needed suppression passes, and without it the file fails', (t) => {
+    if (!existsSync(BIOME_BIN)) {
+      t.skip('node_modules/.bin/biome not installed')
+      return
+    }
+    const dir = makeTempRepo({ branch: 'feature', withBiome: true })
+    try {
+      // The package is committed earlier, so it is NOT among the staged files of the commit below.
+      writeAndStage(
+        dir,
+        'package.json',
+        `${JSON.stringify({ name: 'root', private: true }, null, 2)}\n`,
+      )
+      writeAndStage(
+        dir,
+        'apps/web/package.json',
+        `${JSON.stringify({ name: 'web', private: true, dependencies: { react: '19.2.0' } }, null, 2)}\n`,
+      )
+      const packages = runGit(dir, ['commit', '-m', 'Packages'])
+      assert.equal(packages.status, 0, `${packages.stdout}${packages.stderr}`)
+
+      writeAndStage(dir, 'apps/web/src/Boot.tsx', NEEDED)
+      const kept = runGit(dir, ['commit', '-m', 'A needed React suppression'])
+      assert.equal(kept.status, 0, `${kept.stdout}${kept.stderr}`)
+
+      // Negative control: the React rule is really running in the hook.
+      writeAndStage(dir, 'apps/web/src/Boot.tsx', NEEDED.replace(/ *\/\/ biome-ignore[^\n]*\n/, ''))
+      const bare = runGit(dir, ['commit', '-m', 'The same file without it'])
+      assert.equal(bare.status, 1, `${bare.stdout}${bare.stderr}`)
+      assert.match(`${bare.stdout}${bare.stderr}`, /noDangerouslySetInnerHtml/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('.githooks/pre-commit — documentation citations', () => {
   it('blocks staged Markdown with a broken citation and allows valid citations', () => {
     const dir = makeTempRepo({ branch: 'feature', withDocCitations: true })

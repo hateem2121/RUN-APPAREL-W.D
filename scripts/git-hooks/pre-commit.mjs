@@ -174,6 +174,34 @@ function materializeBiomeConfig(stageDir, cwd) {
   }
 }
 
+/**
+ * ⚠️ BIOME TURNS ITS REACT RULES ON FROM A PACKAGE'S DEPENDENCIES, so the staged copy needs the
+ * package.json files above each file (staged version first, else the one on disk). Without them
+ * the hook judged React files with those rules off: a correct, needed `biome-ignore` read as
+ * "Suppression comment has no effect" and blocked the commit (18 Dec 2026, NavLinks.tsx and
+ * ThemeBoot.tsx), while `pnpm lint` passed. scripts/git-hooks.test.mjs holds both directions.
+ */
+function materializePackageManifests(stageDir, cwd, targets) {
+  const dirs = new Set()
+  for (const target of targets) {
+    for (let dir = dirname(target); ; dir = dirname(dir)) {
+      dirs.add(dir)
+      if (dir === '.' || dir === dirname(dir)) break
+    }
+  }
+  for (const dir of dirs) {
+    const manifest = dir === '.' ? 'package.json' : `${dir}/package.json`
+    const dest = join(stageDir, manifest)
+    if (existsSync(dest)) continue
+    const staged = gitShowBuffer(`:${manifest}`, cwd)
+    const onDisk = join(cwd, manifest)
+    if (staged === null && !existsSync(onDisk)) continue
+    mkdirSync(dirname(dest), { recursive: true })
+    if (staged !== null) writeFileSync(dest, staged)
+    else copyFileSync(onDisk, dest)
+  }
+}
+
 function checkBiome(files, cwd) {
   const targets = files.filter(isBiomeTarget)
   if (targets.length === 0) return true
@@ -190,6 +218,7 @@ function checkBiome(files, cwd) {
   const stageDir = mkdtempSync(join(tmpdir(), 'pre-commit-biome-'))
   try {
     materializeBiomeConfig(stageDir, cwd)
+    materializePackageManifests(stageDir, cwd, targets)
 
     for (const filePath of targets) {
       const staged = gitShowBuffer(`:${filePath}`, cwd)
