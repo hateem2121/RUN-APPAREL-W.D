@@ -451,7 +451,7 @@ export const HERO_SHAPES: readonly HeroShape[] = ['heroWide', 'heroTall']
 
 export const HERO_PHOTO = {
   alt: 'Rows of sewing machines on the stitching floor, operators in red shirts at work, red crates of cut pieces in the aisle.',
-  widths: { heroWide: [1280, 1920, 2560], heroTall: [640, 1080] },
+  widths: { heroWide: [1280, 1440, 1600, 1920, 2560], heroTall: [640, 1080] },
   aspect: { heroWide: 16 / 9, heroTall: 4 / 5 },
 } as const satisfies {
   alt: string
@@ -484,7 +484,7 @@ export function heroPhotoSrc(
  */
 export const CONTACT_HERO_PHOTO = {
   alt: 'The RUN APPAREL showroom: mannequins in black and blue compression wear and rails of garments in front of a concrete wall with the RUN APPAREL logo.',
-  widths: { heroWide: [1280, 1920], heroTall: [640, 1080] },
+  widths: { heroWide: [1280, 1440, 1600, 1920], heroTall: [640, 1080] },
 } as const satisfies { alt: string; widths: Record<HeroShape, readonly number[]> }
 
 const CONTACT_HERO_FILE: Record<HeroShape, string> = {
