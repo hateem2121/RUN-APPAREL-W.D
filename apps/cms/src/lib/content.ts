@@ -364,3 +364,18 @@ export async function getCaseStudy(slug: string): Promise<Lookup<CaseStudyView>>
     }
   })
 }
+
+/**
+ * The case-study list with each study's garments, for the index cards' renders (visual audit,
+ * 17 Dec 2026). The list query leaves `relatedProducts` out (#790, kept light for eight routes),
+ * so each study comes from its own cached read; a study that read fails keeps its list entry.
+ */
+export async function getCaseStudiesWithGarments(): Promise<CaseStudyView[]> {
+  const studies = await getCaseStudies()
+  return Promise.all(
+    studies.map(async (study) => {
+      const own = await getCaseStudy(study.slug)
+      return own.status === 'found' ? own.value : study
+    }),
+  )
+}
