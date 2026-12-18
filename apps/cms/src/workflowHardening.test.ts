@@ -273,18 +273,53 @@ function isProductionJob(jobText: string): boolean {
 }
 
 /**
- * Non-container jobs declaring `environment: production` whose Harden-Runner step does not set
- * `egress-policy: block` with at least one host:port in `allowed-endpoints` (using `>-` when
- * folded so no trailing newline turns the last port into 0). Pure, so the negative control can
- * run it on a synthetic workflow.
+ * True when a job block grants `contents: write`, `attestations: write`, or `id-token: write`
+ * at job level (block mapping, inline flow mapping, or `write-all`).
  */
-function productionJobsWithoutBlockMode(source: string): { checked: number; offenders: string[] } {
+function hasPrivilegedWritePermission(jobText: string): boolean {
+  let inPermissions = false
+  for (const line of jobText.split('\n')) {
+    if (line.trim() === '' || /^\s*#/.test(line)) continue
+    if (inPermissions) {
+      if (/^ {4}\S/.test(line)) {
+        inPermissions = false
+      } else {
+        if (/^ {6}(?:contents|attestations|id-token):\s*['"]?write['"]?(?:\s+#.*)?$/.test(line)) {
+          return true
+        }
+        continue
+      }
+    }
+    const permMatch = /^ {4}permissions:(?:\s+(.*?))?\s*$/.exec(line)
+    if (!permMatch) continue
+    const value = (permMatch[1] ?? '').replace(/\s+#.*$/, '').trim()
+    if (/^['"]?write-all['"]?$/.test(value)) return true
+    if (/^\{.*\b(?:contents|attestations|id-token)\s*:\s*['"]?write['"]?\b.*\}$/.test(value)) {
+      return true
+    }
+    if (value === '') inPermissions = true
+  }
+  return false
+}
+
+/**
+ * Non-container jobs declaring `environment: production` or granting privileged write permissions
+ * (`contents: write`, `attestations: write`, or `id-token: write`) whose Harden-Runner step does
+ * not set `egress-policy: block` with at least one host:port in `allowed-endpoints` (using `>-`
+ * when folded so no trailing newline turns the last port into 0). Pure, so the negative control
+ * can run it on a synthetic workflow.
+ */
+function productionJobsWithoutBlockMode(
+  source: string,
+  excludedJobs?: ReadonlySet<string>,
+): { checked: number; offenders: string[] } {
   const offenders: string[] = []
   let checked = 0
 
   for (const [id, text] of jobBlocks(source)) {
     if (/^ {4}container:/m.test(text)) continue
-    if (!isProductionJob(text)) continue
+    if (excludedJobs?.has(id)) continue
+    if (!isProductionJob(text) && !hasPrivilegedWritePermission(text)) continue
     const afterSteps = text.split(/^ {4}steps:\s*$/m)[1]
     if (afterSteps === undefined) continue // a reusable-workflow call has no steps
     checked++
@@ -1082,29 +1117,35 @@ jobs:
     expect(jobsWithoutNetworkGuard(source)).toEqual(['late', 'missing'])
   })
 
-  it('runs the network guard in block mode with allowed-endpoints on every production job', async () => {
+  it('runs the network guard in block mode with allowed-endpoints on every production and privileged write job', async () => {
+    // OpenSSF Scorecard queries external grading APIs and holds no repository write or release
+    // signing rights (`id-token: write` is used only to publish report-only scores to scorecard.dev).
+    const BLOCK_MODE_EXCLUDED = new Map<string, ReadonlySet<string>>([
+      ['security-scans.yml', new Set(['scorecard'])],
+    ])
     const offenders: string[] = []
     let checked = 0
 
     for (const file of await workflowFiles()) {
-      const result = productionJobsWithoutBlockMode(read(file))
+      const result = productionJobsWithoutBlockMode(read(file), BLOCK_MODE_EXCLUDED.get(file))
       checked += result.checked
       for (const problem of result.offenders) offenders.push(`${file} → ${problem}`)
     }
 
     expect(
       checked,
-      'expected at least six production jobs (ci deploy/deploy-shrink, r2-budget, diagnostics-digest, nightly-backup, private-links)',
-    ).toBeGreaterThanOrEqual(6)
+      'expected at least eight block-mode jobs (six production jobs plus ci.yml attest-release and refresh-skills.yml refresh)',
+    ).toBeGreaterThanOrEqual(8)
     expect(
       offenders,
-      'Every non-container job declaring `environment: production` holds live secrets and must ' +
-        'run Harden-Runner with `egress-policy: block` and at least one host in `allowed-endpoints` ' +
+      'Every non-container job declaring `environment: production` or granting `contents: write`, ' +
+        '`attestations: write`, or `id-token: write` must run Harden-Runner with ' +
+        '`egress-policy: block` and at least one host in `allowed-endpoints` ' +
         `(using \`>-\` when folded).\n${offenders.join('\n')}`,
     ).toEqual([])
   })
 
-  it('negative control: the production block-mode rule rejects audit mode or missing allowed-endpoints, while allowing non-production audit jobs', () => {
+  it('negative control: the block-mode rule rejects audit mode or missing allowed-endpoints on production and privileged write jobs, while allowing non-privileged audit jobs and documented exclusions', () => {
     const source = [
       'jobs:',
       '  prod-ok-scalar:',
@@ -1171,8 +1212,52 @@ jobs:
       '      image: example/image:1',
       '    steps:',
       '      - run: echo in a container',
+      '  write-contents-ok:',
+      '    runs-on: ubuntu-26.04',
+      '    permissions:',
+      '      contents: write',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: block',
+      '          allowed-endpoints: >-',
+      '            github.com:443',
+      '  write-contents-audit:',
+      '    runs-on: ubuntu-26.04',
+      '    permissions:',
+      '      contents: write # push branch',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: audit',
+      '  write-attestations-no-endpoints:',
+      '    runs-on: ubuntu-26.04',
+      '    permissions:',
+      '      attestations: write',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: block',
+      '  write-id-token-audit:',
+      '    runs-on: ubuntu-26.04',
+      '    permissions: { id-token: write }',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: audit',
+      '  excluded-scorecard:',
+      '    runs-on: ubuntu-26.04',
+      '    permissions:',
+      '      id-token: write',
+      '    steps:',
+      '      - uses: step-security/harden-runner@v2.23.0',
+      '        with:',
+      '          egress-policy: audit',
       '  non-prod-audit:',
       '    runs-on: ubuntu-26.04',
+      '    permissions:',
+      '      contents: read',
+      '      # contents: write',
       '    steps:',
       '      - name: Network guard (Harden-Runner, watch mode)',
       '        uses: step-security/harden-runner@v2.23.0',
@@ -1183,13 +1268,16 @@ jobs:
       '          environment: production',
     ].join('\n')
 
-    const result = productionJobsWithoutBlockMode(source)
-    expect(result.checked).toBe(6)
+    const result = productionJobsWithoutBlockMode(source, new Set(['excluded-scorecard']))
+    expect(result.checked).toBe(10)
     expect(result.offenders).toEqual([
       'prod-audit: egress-policy is not block',
       'prod-no-endpoints: missing allowed-endpoints',
       'prod-empty-endpoints: allowed-endpoints has no host:port entries',
       'prod-trailing-newline: allowed-endpoints must use >- (found >)',
+      'write-contents-audit: egress-policy is not block',
+      'write-attestations-no-endpoints: missing allowed-endpoints',
+      'write-id-token-audit: egress-policy is not block',
     ])
   })
 
