@@ -2013,3 +2013,11 @@ the garment, bar, name and button stay put when the app takes over; a control wi
 screen shows only the opening screen), `apps/viewer/src/components/firstScreen.test.tsx` (the
 copy says and links what the app's components do, in English and Russian) and
 `apps/viewer/worker/index.test.ts` (drawn when the data came in time, not when late).
+
+**18 Dec 2026, follow-up (owner's choice):** on a phone the garment lost 3 px at the hand-over, and
+11 px with the text at 125% (live `rxps/wine`, iPhone 15 WebKit), because the first screen reserved
+a fixed 65 px for the contact bar, which grows with the text, and drew the controls row 2 px short.
+It now reserves the room of a hidden copy of the bar, and the row's 46 px: on the iPhone project the
+change is within 1 px at 100, 125 and 150% (was 3 / 11 / 18 px), and the test runs all three sizes
+with a 2 px limit. At 150% on a 720 px computer the "Read more" settle above makes the garment grow
+12–13 px; the test allows that one case.

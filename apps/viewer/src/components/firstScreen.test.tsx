@@ -101,6 +101,11 @@ function compare(lang: 'en' | 'ru') {
   const copy = parse(firstScreenMarkup(data, lang))
   const app = appMarkup(data)
   const html = (doc: Document, selector: string) => doc.querySelector(selector)?.outerHTML
+  // The phone's bar, not its hidden copy, which holds the bar's room and must wrap as the bar does.
+  const BAR = '.action-bar:not([aria-hidden])'
+  expect(copy.querySelector('.first-screen__bar-room')?.innerHTML).toBe(
+    copy.querySelector(BAR)?.innerHTML,
+  )
   expect(html(copy, '.stage-block__title')).toBe(html(app, '.stage-block__title'))
   expect(html(copy, '.product-info--aside .product-info__labels')).toBe(
     html(app, '.product-info--aside .product-info__labels'),
@@ -120,12 +125,12 @@ function compare(lang: 'en' | 'ru') {
   expect(
     [...copy.querySelectorAll('.colourway-tab__label')].map((label) => label.innerHTML),
   ).toEqual([...app.querySelectorAll('.colourway-tab__label')].map((label) => label.innerHTML))
-  expect(links(copy.querySelector('.action-bar'))).toEqual(links(app.querySelector('.action-bar')))
+  expect(links(copy.querySelector(BAR))).toEqual(links(app.querySelector('.action-bar')))
   expect(links(copy.querySelector('.stage__contact'))).toEqual(
     links(app.querySelector('.stage__contact')),
   )
   expect(links(copy.querySelector('.notch'))).toEqual(links(app.querySelector('.notch')))
-  expect(copy.querySelector('.action-bar')?.getAttribute('aria-label')).toBe(
+  expect(copy.querySelector(BAR)?.getAttribute('aria-label')).toBe(
     app.querySelector('.action-bar')?.getAttribute('aria-label'),
   )
 }

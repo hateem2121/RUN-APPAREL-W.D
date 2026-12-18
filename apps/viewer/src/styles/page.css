@@ -3425,10 +3425,25 @@ summary.spec-item__row:focus-visible {
 .first-screen .theme-toggle {
   visibility: hidden;
 }
-/* The phone's bar as page.css draws it (8 + 48 + 8 + its 1px line, plus the inset), which the
-   stage band reserves: the app measures it (lib/actionBarHeight.ts), this page has no script yet. */
+/* ⚠️ THE PHONE BAR'S ROOM IS A HIDDEN COPY OF THE BAR, NOT A NUMBER (18 Dec 2026). The app measures
+   the bar (lib/actionBarHeight.ts) and this page has no script yet. A fixed 65px was the bar at
+   normal text only: its labels wrap with the text size, the width and the language, so the bar is
+   65.7 / 73.2 / 80.7px at 100 / 125 / 150% text (iPhone 13 WebKit), and the garment lost 3 / 11 /
+   18px when the app took over. The copy sits at the foot of the stage band, wraps as the bar does,
+   and takes the bar's room there (so the band's own term is 0); it hides wherever the bar does.
+   e2e/firstScreen.spec.ts measures the hand-over at all three sizes. */
 .first-screen {
-  --action-bar-h: calc(65px + env(safe-area-inset-bottom, 0px));
+  --action-bar-h: 0px;
+}
+.first-screen__bar-room {
+  position: static;
+  flex-shrink: 0;
+  visibility: hidden;
+}
+/* The camera buttons' pill draws a 1px line above and below them (`.camera-btn`), so the app's
+   row is 2px taller than the empty one held here. */
+.first-screen .stage__plinth {
+  min-height: calc(var(--target-min) + 2px);
 }
 .first-screen .product-info--aside {
   display: none;
