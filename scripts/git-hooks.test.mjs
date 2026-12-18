@@ -5,10 +5,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  chmodSync,
+  closeSync,
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -22,6 +25,8 @@ import { installHooks } from './git-hooks/install.mjs'
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const HOOKS_DIR = join(REPO_ROOT, '.githooks')
 const BIOME_BIN = join(REPO_ROOT, 'node_modules/.bin/biome')
+const PRE_COMMIT_SCRIPT = join(REPO_ROOT, 'scripts/git-hooks/pre-commit.mjs')
+const PRE_PUSH_SCRIPT = join(REPO_ROOT, 'scripts/git-hooks/pre-push.mjs')
 
 function runGit(dir, args, { env = process.env } = {}) {
   return spawnSync('git', ['-C', dir, ...args], {
@@ -30,7 +35,12 @@ function runGit(dir, args, { env = process.env } = {}) {
   })
 }
 
-function makeTempRepo({ branch = 'feature', withBiome = false, withDocCitations = false } = {}) {
+function makeTempRepo({
+  branch = 'feature',
+  withBiome = false,
+  withBiomeStub = false,
+  withDocCitations = false,
+} = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'git-hooks-test-'))
   const git = (...args) => execFileSync('git', ['-C', dir, ...args], { stdio: 'ignore' })
 
@@ -46,6 +56,23 @@ function makeTempRepo({ branch = 'feature', withBiome = false, withDocCitations 
   if (withBiome && existsSync(BIOME_BIN)) {
     symlinkSync(join(REPO_ROOT, 'node_modules'), join(dir, 'node_modules'))
     copyFileSync(join(REPO_ROOT, 'biome.jsonc'), join(dir, 'biome.jsonc'))
+  } else if (withBiomeStub) {
+    const binDir = join(dir, 'node_modules/.bin')
+    mkdirSync(binDir, { recursive: true })
+    const stubPath = join(binDir, 'biome')
+    writeFileSync(
+      stubPath,
+      '#!/bin/sh\n' +
+        'for arg in "$@"; do\n' +
+        '  case "$arg" in\n' +
+        '    check|-*) ;;\n' +
+        '    *) if [ ! -e "$arg" ]; then echo "missing target: $arg" >&2; exit 1; fi ;;\n' +
+        '  esac\n' +
+        'done\n' +
+        'exit 0\n',
+      'utf8',
+    )
+    chmodSync(stubPath, 0o755)
   }
 
   if (withDocCitations) {
@@ -134,6 +161,20 @@ describe('.githooks/pre-commit — branch safety', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('fails closed when git diff --cached cannot run', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'git-hooks-nogit-'))
+    try {
+      const res = spawnSync(process.execPath, [PRE_COMMIT_SCRIPT], {
+        cwd: dir,
+        encoding: 'utf8',
+      })
+      assert.equal(res.status, 1)
+      assert.match(res.stderr, /git diff --cached/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('.githooks/pre-push — branch safety', () => {
@@ -166,11 +207,50 @@ describe('.githooks/pre-push — branch safety', () => {
       rmSync(remote, { recursive: true, force: true })
     }
   })
+
+  it('fails closed when stdin is empty, whitespace-only, or omits remote_ref', () => {
+    const empty = spawnSync(process.execPath, [PRE_PUSH_SCRIPT], {
+      input: '',
+      encoding: 'utf8',
+    })
+    assert.equal(empty.status, 1)
+    assert.match(empty.stderr, /no push ref lines on stdin/i)
+
+    const blank = spawnSync(process.execPath, [PRE_PUSH_SCRIPT], {
+      input: '   \n\t\n',
+      encoding: 'utf8',
+    })
+    assert.equal(blank.status, 1)
+    assert.match(blank.stderr, /no push ref lines on stdin/i)
+
+    const malformed = spawnSync(process.execPath, [PRE_PUSH_SCRIPT], {
+      input: 'refs/heads/feature 0123456789abcdef\n',
+      encoding: 'utf8',
+    })
+    assert.equal(malformed.status, 1)
+    assert.match(malformed.stderr, /missing remote_ref/i)
+  })
+
+  it('fails closed when stdin is unreadable', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'git-hooks-stdin-dir-'))
+    const fd = openSync(dir, 'r')
+    try {
+      const res = spawnSync(process.execPath, [PRE_PUSH_SCRIPT], {
+        stdio: [fd, 'pipe', 'pipe'],
+        encoding: 'utf8',
+      })
+      assert.equal(res.status, 1)
+      assert.match(res.stderr, /could not read push refs from stdin/i)
+    } finally {
+      closeSync(fd)
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('.githooks/pre-commit — coverage floors', () => {
-  it('blocks lowered or removed thresholds in vitest.config.ts and allows raising them', () => {
-    const dir = makeTempRepo({ branch: 'feature' })
+  it('blocks lowered, removed, or deleted thresholds in vitest.config.ts and allows raising them', () => {
+    const dir = makeTempRepo({ branch: 'feature', withBiomeStub: true })
     try {
       // Brand-new vitest.config.ts is allowed.
       writeAndStage(
@@ -208,13 +288,35 @@ describe('.githooks/pre-commit — coverage floors', () => {
       )
       const raised = runGit(dir, ['commit', '-m', 'Raise floor'])
       assert.equal(raised.status, 0, raised.stderr)
+
+      // Deleting vitest.config.ts is blocked.
+      assert.equal(runGit(dir, ['rm', '-q', 'vitest.config.ts']).status, 0)
+      const deleted = runGit(dir, ['commit', '-m', 'Delete vitest config'])
+      assert.equal(deleted.status, 1)
+      assert.match(deleted.stderr, /85 → removed/)
+      assert.match(deleted.stderr, /75 → removed/)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  it('blocks lowered REPO_LINE_FLOOR in scripts/check-coverage.mjs and allows raising it', () => {
-    const dir = makeTempRepo({ branch: 'feature' })
+  it('blocks deleting a tracked vitest.config.ts even when it defines no thresholds', () => {
+    const dir = makeTempRepo({ branch: 'feature', withBiomeStub: true })
+    try {
+      writeAndStage(dir, 'vitest.config.ts', 'export default {}\n')
+      assert.equal(runGit(dir, ['commit', '-m', 'Add empty vitest config']).status, 0)
+
+      assert.equal(runGit(dir, ['rm', '-q', 'vitest.config.ts']).status, 0)
+      const deleted = runGit(dir, ['commit', '-m', 'Delete empty vitest config'])
+      assert.equal(deleted.status, 1)
+      assert.match(deleted.stderr, /removes coverage-floor file vitest\.config\.ts/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('blocks lowered or deleted REPO_LINE_FLOOR in scripts/check-coverage.mjs and allows raising it', () => {
+    const dir = makeTempRepo({ branch: 'feature', withBiomeStub: true })
     try {
       writeAndStage(dir, 'scripts/check-coverage.mjs', 'const REPO_LINE_FLOOR = 72\n')
       assert.equal(runGit(dir, ['commit', '-m', 'Add coverage script']).status, 0)
@@ -227,6 +329,26 @@ describe('.githooks/pre-commit — coverage floors', () => {
       writeAndStage(dir, 'scripts/check-coverage.mjs', 'const REPO_LINE_FLOOR = 74\n')
       const raised = runGit(dir, ['commit', '-m', 'Raise repo floor'])
       assert.equal(raised.status, 0, raised.stderr)
+
+      // Deleting scripts/check-coverage.mjs is blocked.
+      assert.equal(runGit(dir, ['rm', '-q', 'scripts/check-coverage.mjs']).status, 0)
+      const deleted = runGit(dir, ['commit', '-m', 'Delete coverage script'])
+      assert.equal(deleted.status, 1)
+      assert.match(deleted.stderr, /REPO_LINE_FLOOR 74 → removed/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('allows deleting a non-floor .ts file without passing nonexistent paths to Biome', () => {
+    const dir = makeTempRepo({ branch: 'feature', withBiomeStub: true })
+    try {
+      writeAndStage(dir, 'sample.ts', 'export const x = 1\n')
+      assert.equal(runGit(dir, ['commit', '-m', 'Add sample.ts']).status, 0)
+
+      assert.equal(runGit(dir, ['rm', '-q', 'sample.ts']).status, 0)
+      const deleted = runGit(dir, ['commit', '-m', 'Delete sample.ts'])
+      assert.equal(deleted.status, 0, `${deleted.stdout}${deleted.stderr}`)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -276,13 +398,14 @@ describe('.githooks/pre-commit — Biome formatting and lint', () => {
     }
   })
 
-  it('warns and skips Biome cleanly when node_modules/.bin/biome is absent', () => {
+  it('fails closed with install instructions when node_modules/.bin/biome is absent', () => {
     const dir = makeTempRepo({ branch: 'feature', withBiome: false })
     try {
       writeAndStage(dir, 'sample.ts', 'export const x=1;\n')
       const res = runGit(dir, ['commit', '-m', 'Commit without biome binary'])
-      assert.equal(res.status, 0, res.stderr)
+      assert.equal(res.status, 1)
       assert.match(res.stderr, /node_modules\/\.bin\/biome not found/)
+      assert.match(res.stderr, /npx --yes pnpm@12\.15\.0 install/)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -303,6 +426,18 @@ describe('.githooks/pre-commit — documentation citations', () => {
       writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/doc-citations.mjs`.\n')
       const valid = runGit(dir, ['commit', '-m', 'Valid doc citation'])
       assert.equal(valid.status, 0, `${valid.stdout}${valid.stderr}`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('fails closed when scripts/doc-citations.mjs is missing on staged Markdown', () => {
+    const dir = makeTempRepo({ branch: 'feature', withDocCitations: false })
+    try {
+      writeAndStage(dir, 'README.md', '# Docs\n\nHello.\n')
+      const res = runGit(dir, ['commit', '-m', 'Markdown without citation checker'])
+      assert.equal(res.status, 1)
+      assert.match(res.stderr, /scripts\/doc-citations\.mjs/)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

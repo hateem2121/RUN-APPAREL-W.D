@@ -60,13 +60,12 @@ function currentBranch(cwd) {
   }
 }
 
-function stagedFiles(cwd) {
-  try {
-    const raw = gitStdout(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], cwd)
-    return raw ? raw.split('\0').filter(Boolean) : []
-  } catch {
-    return []
-  }
+function stagedFiles(cwd, diffFilter = 'ACMR') {
+  const raw = gitStdout(
+    ['diff', '--cached', '--name-only', `--diff-filter=${diffFilter}`, '-z'],
+    cwd,
+  )
+  return raw ? raw.split('\0').filter(Boolean) : []
 }
 
 function gitShow(refPath, cwd) {
@@ -91,8 +90,21 @@ function checkCoverageFloors(files, cwd) {
     const before = gitShow(`HEAD:${filePath}`, cwd)
     if (before === null) continue // brand-new file has no existing floor to lower
     const staged = gitShow(`:${filePath}`, cwd)
-    if (staged === null) continue
     const was = floors(before)
+    if (staged === null) {
+      const removed = [...was].map(([name, value]) => `${name} ${value} → removed`)
+      const reason =
+        removed.length > 0
+          ? `staged deletion removes coverage floors in ${filePath}: ${removed.join(', ')}.`
+          : `staged deletion removes coverage-floor file ${filePath}.`
+      process.stderr.write(
+        `Blocked: ${reason}\n\n` +
+          'Coverage floors are MEASURED, not chosen (.claude/rules/tests-and-fixtures.md):\n' +
+          'if a change drops coverage under a floor, the answer is a test, not a smaller\n' +
+          'number. Raising a floor is allowed.\n',
+      )
+      return false
+    }
     const now = floors(staged)
     const lowered = []
     for (const [name, value] of was) {
@@ -126,10 +138,10 @@ function checkBiome(files, cwd) {
   const binary = join(cwd, 'node_modules/.bin/biome')
   if (!existsSync(binary)) {
     process.stderr.write(
-      'Warning: node_modules/.bin/biome not found; skipping Biome pre-commit check.\n' +
-        'Run `npx --yes pnpm@12.15.0 install` to install dependencies and enable it.\n',
+      'Blocked: node_modules/.bin/biome not found; cannot run Biome pre-commit check.\n' +
+        'Run `npx --yes pnpm@12.15.0 install` to install dependencies before committing.\n',
     )
-    return true
+    return false
   }
 
   const run = spawnSync(binary, ['check', '--no-errors-on-unmatched', ...targets], {
@@ -149,7 +161,13 @@ function checkBiome(files, cwd) {
 function checkDocCitations(files, cwd) {
   if (!files.some((filePath) => filePath.endsWith('.md'))) return true
   const checker = join(cwd, DOC_CITATIONS_SCRIPT)
-  if (!existsSync(checker)) return true
+  if (!existsSync(checker)) {
+    process.stderr.write(
+      `Blocked: ${DOC_CITATIONS_SCRIPT} not found; cannot run documentation citation pre-commit check.\n` +
+        `Restore ${DOC_CITATIONS_SCRIPT} before committing Markdown changes.\n`,
+    )
+    return false
+  }
 
   const run = spawnSync(process.execPath, [DOC_CITATIONS_SCRIPT], {
     cwd,
@@ -168,12 +186,23 @@ function runPreCommit(cwd = process.cwd()) {
   const root = repoRootFor(cwd)
   if (!checkMainBranch(root)) return 1
 
-  const files = stagedFiles(root)
-  if (files.length === 0) return 0
+  let allStaged
+  let presentStaged
+  try {
+    allStaged = stagedFiles(root, 'ACMRD')
+    presentStaged = stagedFiles(root, 'ACMR')
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    process.stderr.write(
+      `Blocked: failed to list staged files via git diff --cached (${detail}).\n`,
+    )
+    return 1
+  }
+  if (allStaged.length === 0) return 0
 
-  if (!checkCoverageFloors(files, root)) return 1
-  if (!checkBiome(files, root)) return 1
-  if (!checkDocCitations(files, root)) return 1
+  if (!checkCoverageFloors(allStaged, root)) return 1
+  if (!checkBiome(presentStaged, root)) return 1
+  if (!checkDocCitations(presentStaged, root)) return 1
 
   return 0
 }
