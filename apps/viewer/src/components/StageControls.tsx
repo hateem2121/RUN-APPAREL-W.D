@@ -3,7 +3,7 @@ import { words } from '../lib/words'
 
 export type CameraView = 'front' | 'back' | 'side'
 
-export const CAMERA_VIEWS = ['front', 'back', 'side'] as const
+const CAMERA_VIEWS = ['front', 'back', 'side'] as const
 
 interface StageControlsProps {
   /** The view currently framed, or null once the visitor has orbited by hand. */
