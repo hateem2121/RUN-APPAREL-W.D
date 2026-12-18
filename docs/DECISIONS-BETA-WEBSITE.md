@@ -1563,6 +1563,15 @@ showed 0.10–0.74 s on a fast line and never reached this year on Slow 4G; on a
   for the first-screen pictures**, at most 3 s from first paint; this year holds 150 ms before the lift.
   **The percent stays and rolls with the year** (owner, 12 Nov). A key or a tap finishes it at once.
   It no longer shows in a tab opened in the background.
+  **Amended 17 Dec 2026 (owner, visual audit theme H): it lifts within 1 s of its first paint,
+  whatever the page.** Real visitors saw it 1.56 s at the median (PostHog `loader_timing`, phone and
+  computer alike), up to 3 s. The roll is 500 ms, the ceiling 560 ms; at the ceiling what is left of
+  the roll plays in 220 ms and this year holds its 150 ms, so the latest lift is about 0.96 s
+  (`PRELOADER_LATEST_LIFT_MS` in `apps/cms/src/lib/preloader.ts`). A first-screen picture still
+  loading then is drawn by the page in sight, as on a visit with no curtain. The year is still this
+  year, read in the page; a key or a tap still ends it at once. Guard:
+  `apps/cms/src/lib/preloader.test.ts`, `preloaderSimulation.test.ts` and `apps/cms/e2e/firstArrival.spec.ts`
+  (the 11 screen sizes, and a page whose photo is held back 3 s).
 - **The page-to-page weave waits 0.4 s**, like the line (owner, 12 Nov): a quick tap is not woven.
 - **A looping loader mark rests after five seconds** (owner, 12 Nov; WCAG 2.2 SC 2.2.2): the 3D
   download's mark and the weave's waiting mark. The numbers and words stay.
@@ -1924,3 +1933,52 @@ byte for byte) and `apps/cms/src/iconParityProbe.test.ts` (the tab icons of both
 picture). Planted on 11 Dec: the door's old 8-letter rule failed 2 tests, a theme rule put back in
 the icon failed 1. **Undo:** revert this change and run `node apps/cms/scripts/gen-icons.mjs --force`
 then `node apps/viewer/scripts/gen-favicon.mjs --force`.
+
+## 2026-12-17 — the home first screen says what we are
+
+### D58 · The home title and first screen name the product and the place, with four facts — amends D45
+
+**Decision: the home title reads "Private Label Sportswear Manufacturer in Sialkot, Pakistan | RUN
+APPAREL" and its Russian twin "Производитель спортивной одежды СТМ в Сиалкоте, Пакистан | RUN
+APPAREL"; under the slogan, which stays the headline, a plain line says "Private label sportswear
+manufacturer in Sialkot, Pakistan." and four facts follow: a 50-piece first order (standard 250 per
+style), a sample in usually 7 working days, bulk in usually 2–4 weeks from order confirmation, and
+family-run since 1889, then the buttons and, under them, the paragraph (the buttons moved above it on
+18 Dec: after it, on a 390 x 664 phone they started at 585px, behind the cookie card at 547px; live
+they start at 401px; one size still puts the first button behind the card, the Russian home at 360 x
+640, where it ends at 548px against the card's 506px). The bracket label above the headline (D45) leaves the home page (owner,
+17 Dec 2026, visual audit theme I; the Russian title, the words and the label chosen from options
+the next night).**
+
+Why. In 10 buyer searches on 17 Dec wear-run.com did not appear, while the Sialkot makers that did
+put "manufacturer" with the product and the place in their title and headline and showed three or
+four numbers on the first screen. The home page showed one figure, in the 10px label. Google's
+"Influencing title links" (updated 2025-12-10, read 18 Dec) sets no length limit and cuts a title
+to fit the screen, so the title may run to 72 characters as long as the 58 before the bar fit the
+60 a result usually shows whole; a cut then drops only the brand. The paragraph under the line no
+longer repeats the definition: it starts at what we make. The label's two facts are now in the row,
+each said once.
+
+**What changed:** `apps/cms/src/lib/pageDescriptions.ts` and `pageDescriptions.ru.ts` (the titles),
+`apps/cms/src/components/site/HomeHero.tsx` (the line, the row, the shorter paragraph, no label),
+`apps/cms/src/lib/heroFacts.ts` (the four facts, each figure read from `companyFacts.ts`, none typed),
+and `apps/cms/src/app/(frontend)/site-home-hero.css` (18px line and figures, 15px words, two by two
+on a phone and one row from 48rem), @imported by `site.css` so that file stays under Turbopack's
+64 KiB single-module threshold: inside it, the home page linked two stylesheets (measured 18 Dec,
+65,551 bytes built). VA-43's two-line label split went with the label.
+
+**Guard:** `apps/cms/src/lib/heroFacts.test.ts` (every figure from its source; a drifted or missing
+one fails), `apps/cms/src/components/site/HomeHero.test.ts` (the words, the order, no label),
+`apps/cms/src/lib/pageDescriptions.test.ts` and `searchTitles.test.ts` (both titles, the words
+before the bar within 60), and `apps/cms/e2e/homeFirstScreen.spec.ts` (the title in a browser, and
+the line and all four facts above the cookie card at six screen sizes from 360 x 640, at readable
+sizes). **Search engines** see the new title only after they crawl the home page again: the home
+pages, English and Russian, are to be resubmitted once this is live.
+
+**Accepted, the owner's choice (18 Dec):** the new lines are body text, which swaps to the brand font
+when it lands (polish D11, "always our font"). Russian body text is Roboto Flex over an Arial stand-in
+matched in height, not width, so on a slow first visit the Russian home can re-wrap once: measured at
+7 of 20 phone widths from 320 to 424px (the buttons moved 26px at 360px, a layout-shift score of
+0.096), and the English one at 416px. Offered the no-swap rule the headlines use, he kept "always our
+font". `apps/cms/e2e/fontSwap.spec.ts` holds the Russian home at 360px to Google's "good" 0.1 (web.dev
+"Cumulative Layout Shift", updated 2023-04-12) and every other case to 0.002; the headline never moves.

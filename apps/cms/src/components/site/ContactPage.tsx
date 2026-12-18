@@ -309,12 +309,12 @@ export async function ContactPageView({
             <h2 className="display display--section">
               {ru ? (
                 <>
-                  Пришлите то, что есть. <span className="serif-accent">Достаточно эскиза.</span>
+                  Пришлите то, что есть. <span className="serif-accent">достаточно эскиза.</span>
                 </>
               ) : (
                 <>
                   Send what you have.{' '}
-                  <span className="serif-accent">A&nbsp;sketch is&nbsp;enough.</span>
+                  <span className="serif-accent">a&nbsp;sketch is&nbsp;enough.</span>
                 </>
               )}
             </h2>

@@ -2,7 +2,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 import { describe, expect, it, vi } from 'vitest'
-import { FACTS, WHAT_WE_ARE, WHAT_WE_MAKE } from '../../lib/companyFacts'
+import { WHAT_WE_ARE, WHAT_WE_MAKE } from '../../lib/companyFacts'
+import { WHAT_WE_ARE_RU, WHAT_WE_MAKE_RU } from '../../lib/companyFacts.ru'
+import { heroFacts } from '../../lib/heroFacts'
 import { HomeHero } from './HomeHero'
 
 vi.mock('next/link', () => ({
@@ -10,70 +12,84 @@ vi.mock('next/link', () => ({
     createElement('a', { ...rest, href }, children as never),
 }))
 
-/**
- * VA-43 (visual audit round 4, 2026-10-02): on a phone the home hero's label breaks into two
- * deliberate lines and drops the dot between them. The label is the owner's, chosen 2026-09-29
- * ("since 1889" plus "start from 50"), so the split must change NOTHING a reader is told: these
- * hold the words, their order and the punctuation. The phone's two lines are measured in a
- * browser (`e2e/composition.spec.ts`); `polishGuards.test.ts` holds the CSS that does the breaking.
- */
-const minimum = FACTS.find((fact) => fact.label.startsWith('Minimum'))?.value ?? ''
-// In normal letters since 2026-10-02 (visual audit VA-44, the owner's choice): same words, same order.
-// "Family-run since 1889" since 2026-10-17 (owner, D45): 1889 is the family's year, not the company's.
-const SAID = `[ Family-run since 1889 · Start from ${minimum} pieces per style ]`
-
-const labelMarkup = (html: string) => /<p class="label">(.*?)<\/p>/s.exec(html)?.[1] ?? ''
 const textOf = (markup: string) => stripUntilStable(markup, /<[^>]*>/g, '')
-
-describe('the home hero label, split in two halves', () => {
-  const html = renderToStaticMarkup(createElement(HomeHero))
-
-  it('says exactly what it said: same words, same order, same dot and spaces', () => {
-    expect(minimum, 'the minimum order was not found, so the label has a hole in it').not.toBe('')
-    expect(textOf(labelMarkup(html))).toBe(SAID)
-  })
-
-  it('puts the dot in a span of its own, and the second half in another, for the phone to break at', () => {
-    const markup = labelMarkup(html)
-    expect(markup).toContain('<span class="label__dot"> · </span>')
-    expect(markup).toContain(
-      `<span class="label__tail">Start from ${minimum} pieces per style ]</span>`,
-    )
-    // Two halves, and the dot between them: the first half stops at 1889, with no space of its own.
-    expect(markup.startsWith('[ Family-run since 1889<span class="label__dot">')).toBe(true)
-  })
-
-  // NEGATIVE CONTROL: a split that loses the dot, or its spaces, is not the same sentence.
-  it('sees the fault: a split that drops the dot or a space no longer says it', () => {
-    const noDot = `[ Family-run since 1889<span class="label__dot"></span><span class="label__tail">Start from ${minimum} pieces per style ]</span>`
-    const noSpaces = `[ Family-run since 1889<span class="label__dot">·</span><span class="label__tail">Start from ${minimum} pieces per style ]</span>`
-    expect(textOf(noDot)).not.toBe(SAID)
-    expect(textOf(noSpaces)).not.toBe(SAID)
-  })
-})
+const firstOf = (html: string, pattern: RegExp) => pattern.exec(html)?.[1] ?? ''
 
 /**
- * The lede (owner, 2026-10-11, question tool): it opens with the definition every profile opens
- * with (`WHAT_WE_ARE`, `companyFacts.ts`), because Google showed this paragraph as the home page's
- * summary that day and it called the company "a private label manufacturer in Sialkot" in words
- * no profile used. The ending is the owner's line and stays.
+ * The home first screen (owner, 2026-12-17, visual audit theme I, question tool). Under the slogan
+ * a plain line says what the company is, in the words every profile opens with (`WHAT_WE_ARE`);
+ * the paragraph under it no longer repeats them, and starts at what we make. Four facts follow.
+ * The bracket label "[ Family-run since 1889 · Start from 50 pieces per style ]" (D45) left the
+ * home page that day: the facts row says both of its facts, each once (his choice).
  */
-const ledeMarkup = (html: string) => /<p class="site-lede">(.*?)<\/p>/s.exec(html)?.[1] ?? ''
+describe('the home hero, first screen', () => {
+  const en = renderToStaticMarkup(createElement(HomeHero))
+  const ru = renderToStaticMarkup(HomeHero({ locale: 'ru' }))
+  const whatWeMakeRu = WHAT_WE_MAKE_RU.charAt(0).toUpperCase() + WHAT_WE_MAKE_RU.slice(1)
+  const SAYS = {
+    en: {
+      plain: 'Private label sportswear manufacturer in Sialkot, Pakistan.',
+      lede: 'Teamwear, activewear, casual wear, outerwear and sports accessories, made to order for the brands, teams and organizations that never look back.',
+    },
+    ru: {
+      plain: 'Производитель спортивной одежды под брендами заказчиков в Сиалкоте, Пакистан.',
+      lede: `${whatWeMakeRu} — на заказ для брендов, команд и организаций, которые идут только вперёд.`,
+    },
+  }
 
-describe('the home hero lede', () => {
-  const html = renderToStaticMarkup(createElement(HomeHero))
-  const SAYS = `RUN APPAREL is a ${WHAT_WE_ARE}: ${WHAT_WE_MAKE}, made to order for the brands, teams and organizations that never look back.`
-
-  it('opens with the definition every profile opens with, and keeps its ending', () => {
-    expect(textOf(ledeMarkup(html))).toBe(SAYS)
+  it('the plain line is the definition every profile opens with, as a sentence', () => {
+    expect(SAYS.en.plain).toBe(`${WHAT_WE_ARE.charAt(0).toUpperCase()}${WHAT_WE_ARE.slice(1)}.`)
+    expect(SAYS.ru.plain).toBe(
+      `${WHAT_WE_ARE_RU.charAt(0).toUpperCase()}${WHAT_WE_ARE_RU.slice(1)}.`,
+    )
+    expect(textOf(firstOf(en, /<p class="hero-plain">(.*?)<\/p>/s))).toBe(SAYS.en.plain)
+    expect(textOf(firstOf(ru, /<p class="hero-plain">(.*?)<\/p>/s))).toBe(SAYS.ru.plain)
   })
 
-  // NEGATIVE CONTROL: the lede as it read before 2026-10-11 is caught by the same extraction.
-  it('sees the fault: the old lede does not pass', () => {
-    const before =
-      '<p class="site-lede">RUN APPAREL is a private label manufacturer in Sialkot — team wear, active wear, casual wear, outerwear and sports accessories, made to order for the brands, teams and organizations that never look back.</p>'
-    expect(textOf(ledeMarkup(before))).not.toBe('')
-    expect(textOf(ledeMarkup(before))).not.toBe(SAYS)
+  it('the paragraph starts at what we make, and keeps its ending', () => {
+    expect(
+      SAYS.en.lede.startsWith(`${WHAT_WE_MAKE.charAt(0).toUpperCase()}${WHAT_WE_MAKE.slice(1)},`),
+    ).toBe(true)
+    expect(textOf(firstOf(en, /<p class="site-lede">(.*?)<\/p>/s))).toBe(SAYS.en.lede)
+    expect(textOf(firstOf(ru, /<p class="site-lede">(.*?)<\/p>/s))).toBe(SAYS.ru.lede)
+  })
+
+  it('draws the four facts, figure then words, in both languages', () => {
+    for (const [html, locale] of [
+      [en, 'en'],
+      [ru, 'ru'],
+    ] as const) {
+      const items = [...html.matchAll(/<li class="hero-facts__item">(.*?)<\/li>/gs)].map(
+        (m) => m[1] ?? '',
+      )
+      expect(items.map(textOf)).toEqual(heroFacts(locale).map((f) => `${f.value} ${f.label}`))
+      for (const item of items) expect(item).toMatch(/^<span class="hero-facts__value">/)
+    }
+  })
+
+  // The buttons before the paragraph (owner, 18 Dec 2026): after it they sat behind the cookie card.
+  it('puts the order headline, plain line, facts, buttons, paragraph', () => {
+    for (const html of [en, ru]) {
+      const at = ['<h1', 'hero-plain', 'hero-facts', 'site-actions', 'site-lede'].map((s) =>
+        html.indexOf(s),
+      )
+      expect(at.every((i) => i > 0)).toBe(true)
+      expect([...at].sort((a, b) => a - b)).toEqual(at)
+    }
+  })
+
+  it('no longer draws the bracket label, so no fact is said twice', () => {
+    expect(en).not.toContain('class="label"')
+    expect(ru).not.toContain('class="label"')
+    expect(textOf(en)).not.toContain('Start from')
+  })
+
+  // NEGATIVE CONTROL: the hero as it read until 2026-12-17 fails the same extraction.
+  it('sees the fault: the old label and the old paragraph do not pass', () => {
+    const before = `<p class="label">[ Family-run since 1889 · Start from 50 pieces per style ]</p><p class="site-lede">RUN APPAREL is a ${WHAT_WE_ARE}: ${WHAT_WE_MAKE}, made to order for the brands, teams and organizations that never look back.</p>`
+    expect(before).toContain('class="label"')
+    expect(textOf(firstOf(before, /<p class="site-lede">(.*?)<\/p>/s))).not.toBe(SAYS.en.lede)
+    expect(firstOf(before, /<p class="hero-plain">(.*?)<\/p>/s)).toBe('')
   })
 })
 

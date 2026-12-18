@@ -273,17 +273,11 @@ export async function HomePageView({ locale = 'en' }: { locale?: Locale } = {}) 
             <h2 className="display display--section">
               {ru ? (
                 <>
-                  Каждое изделие —{' '}
-                  <span className="serif-accent">
-                    в&nbsp;<span className="serif-accent__as-written">3D</span>.
-                  </span>
+                  Каждое изделие — <span className="serif-accent">в&nbsp;3D.</span>
                 </>
               ) : (
                 <>
-                  Every reference,{' '}
-                  <span className="serif-accent">
-                    in&nbsp;<span className="serif-accent__as-written">3D</span>.
-                  </span>
+                  Every reference, <span className="serif-accent">in&nbsp;3D.</span>
                 </>
               )}
             </h2>

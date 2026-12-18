@@ -73,7 +73,8 @@ describe('RelatedGarments', () => {
     const section = host.querySelector('section')
     const heading = host.querySelector('h2')
     expect(host.querySelector('.section-number')?.textContent).toBe('№03 · More from this category')
-    expect(heading?.textContent).toBe('More Teamwear & Uniforms in 3D.')
+    // The family in lowercase, as the italic accent showed it (typed so since 17 Dec 2026).
+    expect(heading?.textContent).toBe('More teamwear & uniforms in 3D.')
     expect(section?.getAttribute('aria-labelledby')).toBe(heading?.id)
   })
 
@@ -108,7 +109,7 @@ describe('RelatedGarments', () => {
     await cardsArrive()
     const section = host.querySelector('section')
     expect(host.querySelector('.section-number')?.textContent).toBe('№03 · More from this category')
-    expect(host.querySelector('h2')?.textContent).toBe('More Sports Accessories in 3D.')
+    expect(host.querySelector('h2')?.textContent).toBe('More sports accessories in 3D.')
     expect(section?.querySelectorAll('.related__card')).toHaveLength(0)
     const links = [...host.querySelectorAll<HTMLAnchorElement>('.related__links a')]
     expect(links.map((link) => [link.textContent, link.href])).toEqual([

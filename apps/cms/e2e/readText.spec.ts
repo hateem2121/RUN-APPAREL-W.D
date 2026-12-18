@@ -33,8 +33,6 @@ const PAGES = [
 
 const DECORATIVE = [
   '.label',
-  '.label__dot',
-  '.label__tail',
   '.section-number',
   '.contact-block .field-label',
   '.product-card__placeholder',

@@ -482,11 +482,21 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
     })
   }
 
-  for (const [path, width] of [
-    ['/', 360],
-    ['/', 390],
-    ['/ru', 360],
-    ['/ru', 390],
+  /*
+   * ⚠️ THE RUSSIAN HOME AT 360px MAY MOVE ONCE, BY THE OWNER'S CHOICE (18 Dec 2026, theme I). The
+   * home hero's plain line, four facts and shorter paragraph are body text, and body text swaps to
+   * the brand font when it lands (polish D11, "always our font"). Russian body text is Roboto Flex
+   * over an Arial stand-in matched in letter height, not width, so the paragraph set six lines in the
+   * stand-in and five in Roboto Flex there, and the buttons under it moved 26px (0.0957). Shown that,
+   * the owner kept "always our font" over the no-swap rule the headlines use. So the whole page is
+   * held there to Google's "good" line, 0.1 (web.dev "Cumulative Layout Shift", updated 2023-04-12,
+   * read 18 Dec 2026), and everywhere else to 0.002; the headline itself never moves, at any of them.
+   */
+  for (const [path, width, pageLimit] of [
+    ['/', 360, 0.002],
+    ['/', 390, 0.002],
+    ['/ru', 360, 0.1],
+    ['/ru', 390, 0.002],
   ] as const) {
     test(`${path} at ${width}px scores 0.000 CLS when fonts arrive late (optional home headline)`, async ({
       page,
@@ -532,7 +542,7 @@ test.describe('PF-03 — the layout-shift score while the fonts swap in', () => 
       expect(
         await readCls(page),
         `layout shift on ${path} at ${width}px; moved: ${(await readMoved(page)).join(', ')}`,
-      ).toBeLessThanOrEqual(0.002)
+      ).toBeLessThanOrEqual(pageLimit)
     })
   }
 

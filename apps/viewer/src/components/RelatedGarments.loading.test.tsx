@@ -100,7 +100,7 @@ describe('RelatedGarments while its cards load', () => {
       const { RelatedGarments } = await import('./RelatedGarments')
       act(() => root.render(<RelatedGarments data={DATA} />))
       await until(() => reports.length > 0)
-      expect(host.querySelector('h2')?.textContent).toBe('More Outerwear in 3D.')
+      expect(host.querySelector('h2')?.textContent).toBe('More outerwear in 3D.')
       expect(host.querySelector('.related__all')?.textContent).toBe('See all outerwear in 3D')
       expect(host.querySelectorAll('.related__card')).toHaveLength(0)
       expect(reports).toEqual(['related-cards-failed'])
