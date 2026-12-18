@@ -12,10 +12,10 @@ import { expect, test } from '@playwright/test'
  * VISIBLE, and "visible" means it has a box and is not `visibility: hidden` — a fixed layer
  * painted over it does not count. So the page was reported as showing its message while no
  * visitor could see it. What a visitor has is "is the message the thing under my finger", which
- * is what a TRIAL click measures: it runs the full actionability check, hit-testing included,
- * and fails with "<div class="preloader"> intercepts pointer events" when something covers the
- * target, without clicking. The first two tests below fail against the old page for exactly that
- * reason.
+ * is what a TRIAL hover measures (a trial click until 18 Dec 2026; see below): it runs the full
+ * actionability check, hit-testing included, and fails with "<div class="preloader"> intercepts
+ * pointer events" when something covers the target, without acting. The first
+ * two tests below fail against the old page for exactly that reason.
  *
  * ⚠️ NO `page.evaluate` WITH SCRIPTS OFF — only locators, which run in Playwright's own world
  * (the existing spec does the same, and says why `getByText` finds nothing inside `<noscript>`).
@@ -41,21 +41,22 @@ test.describe('with JavaScript off, the page shows its message and nothing cover
     const message = page.locator('p', { hasText: MESSAGE })
     await expect(message).toBeVisible()
     /*
-     * A trial click: every actionability check, the hit test included, and no click.
+     * A trial hover: every actionability check, the hit test included, and no hover.
      *
-     * ⚠️ `noWaitAfter`, OR WebKIT HANGS AFTER THE HIT TEST PASSES. With scripts off, WebKit's call
-     * log read "trial click action done" and then "waiting for scheduled navigations to finish"
-     * until the 5s timeout, on the link only, in 3 of 3 full local runs on 2026-10-04 (viewer-
-     * webkit and viewer-mobile-safari; alone it passed). A trial click navigates nowhere, so that
-     * wait guards nothing here. Playwright 1.63's `locator.click` still honours the option (its
-     * docs: deprecated only in that it "will default to `true` in the future").
+     * ⚠️ NOT A TRIAL CLICK (18 Dec 2026). A click waits for "scheduled navigations" after the hit
+     * test, and with scripts off WebKit hung there until the 5s timeout (3 of 3 full local runs,
+     * 2026-10-04). Then, with `noWaitAfter`, CI's WebKit failed this test in 6 of 200 runs
+     * (15-18 Dec, retries too) with a bare "Error: Assertion error" raised while the context
+     * closed, after both clicks had passed (trace of run 49760176736). `noWaitAfter` makes the
+     * click return before Playwright has taken its hit-test listener off the page, and this test
+     * ends right there. That race is inferred, not reproduced: about 1,900 runs here (macOS, and
+     * CI's image on arm64) never failed. A hover never waits for navigations, always waits for
+     * its own clean-up, and runs the same hit test ("… intercepts pointer events").
      */
-    await message.click({ trial: true, noWaitAfter: true, timeout: 5_000 })
-    await page.getByRole('link', { name: 'wear-run.com/contact' }).click({
-      trial: true,
-      noWaitAfter: true,
-      timeout: 5_000,
-    })
+    await message.hover({ trial: true, timeout: 5_000 })
+    await page
+      .getByRole('link', { name: 'wear-run.com/contact' })
+      .hover({ trial: true, timeout: 5_000 })
   })
 
   test('the message is inside the page’s main landmark', async ({ page }) => {
