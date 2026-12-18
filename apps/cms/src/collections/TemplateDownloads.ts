@@ -1,8 +1,9 @@
-import type { CollectionConfig, Field, PayloadRequest } from 'payload'
-import { isAdminPerson, isSignedInPerson } from '../access/roles'
+import type { CollectionConfig, PayloadRequest } from 'payload'
+import { isAdminPerson } from '../access/roles'
 import { addCalendarYears, KEEP_YEARS } from '../../templateDownloadRetention.mjs'
 import { TEMPLATE_IDS, type TemplateId } from '../lib/templateCatalog'
 import type { Decision } from '../lib/templateRequest'
+import { lockRecordedFields, notificationAuditFields, SUBMISSION_ACCESS } from './submissionHelpers'
 
 /** Each template's name in the admin's list and filters. */
 const TEMPLATE_LABELS: Record<TemplateId, string> = {
@@ -13,20 +14,11 @@ const TEMPLATE_LABELS: Record<TemplateId, string> = {
 }
 
 /**
- * ⚠️ A RECORD, NOT A FORM: NO SAVE MAY CHANGE IT (security review of afba25d2, 6 Nov 2026).
- * `admin.readOnly` only hides the control on the admin screen; a signed-in person's REST PATCH could
- * still rewrite what someone typed, or turn an unticked updates box into a recorded yes. Field-level
- * `update: () => false` makes Payload drop such a change on every path. The download route still
- * writes the outcome (`notified`), because its local API calls run with `overrideAccess: true`.
- */
-const recorded = <F extends Field>(field: F): F => ({ ...field, access: { update: () => false } })
-
-/**
- * The two fields a person on the team may change. Everything else is a record (`recorded`).
+ * The two fields a person on the team may change; everything else is locked against updates.
  * `updatesStoppedAt` is NOT behind the lock on purpose: `updates` and `updatesAt` stay the untouched
  * record of the yes, and the stop is a second, separate fact beside it.
  */
-const EDITABLE = new Set(['deleteAfter', 'updatesStoppedAt'])
+const EDITABLE_FIELDS = ['deleteAfter', 'updatesStoppedAt']
 
 /**
  * "Approve and send" and "Decline" (owner, 11 Dec 2026: a template is a request he decides;
@@ -100,14 +92,7 @@ export const setDeleteAfter = ({ data, operation, now }: DeleteAfterArgs) => {
 export const TemplateDownloads: CollectionConfig = {
   slug: 'template-downloads',
   labels: { singular: 'Template download', plural: 'Template downloads' },
-  access: {
-    read: isSignedInPerson,
-    create: () => false,
-    update: isSignedInPerson,
-    // A person, never an API key (security finding, 12 Dec 2026): the robot's key is an admin's,
-    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
-    delete: isAdminPerson,
-  },
+  access: SUBMISSION_ACCESS,
   admin: {
     group: 'Content',
     useAsTitle: 'name',
@@ -131,9 +116,9 @@ export const TemplateDownloads: CollectionConfig = {
     { path: '/:id/approve', method: 'post', handler: decide('approveRequest') },
     { path: '/:id/decline', method: 'post', handler: decide('declineRequest') },
   ],
-  // Every field is a record (`recorded`, above) except the date to delete by and the date updates
+  // Every field is locked against updates except the date to delete by and the date updates
   // stopped, which a person sets.
-  fields: (
+  fields: lockRecordedFields(
     [
       {
         // The two buttons and what was decided (`fields/TemplateRequestDecision.tsx`).
@@ -257,26 +242,10 @@ export const TemplateDownloads: CollectionConfig = {
             "When someone asks to stop the updates, set today's date here. The daily clean-up then keeps only their email address, so that no update reaches them again, and never deletes it.",
         },
       },
-      {
-        name: 'notified',
-        type: 'checkbox',
-        defaultValue: false,
-        admin: {
-          readOnly: true,
-          description: 'Whether the notification email was accepted for delivery.',
-        },
-      },
-      {
-        name: 'notifyError',
-        type: 'text',
-        admin: {
-          readOnly: true,
-          description:
-            'Why the notification to the team could not be sent, if it could not. The request is saved either way.',
-        },
-      },
-    ] as Field[]
-  ).map((field) =>
-    field.type === 'ui' || ('name' in field && EDITABLE.has(field.name)) ? field : recorded(field),
+      ...notificationAuditFields(
+        'Why the notification to the team could not be sent, if it could not. The request is saved either way.',
+      ),
+    ],
+    EDITABLE_FIELDS,
   ),
 }

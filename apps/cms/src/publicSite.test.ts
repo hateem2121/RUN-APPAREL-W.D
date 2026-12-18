@@ -1197,9 +1197,14 @@ describe('the 404, the policy, and analytics', () => {
     const roles = code(join(CMS_ROOT, 'src', 'access'), 'roles.ts')
     for (const helper of GATED) expect(roles).toContain(`export const ${helper}`)
 
+    const submissionHelpers = code(join(CMS_ROOT, 'src', 'collections'), 'submissionHelpers.ts')
+    const submissionAccess =
+      submissionHelpers.match(/export const SUBMISSION_ACCESS\s*=\s*\{[\s\S]*?\}/)?.[0] ?? ''
+
     for (const collection of ['Products', 'Media', 'RawUploads', 'Events', 'Inquiries']) {
       const source = code(join(CMS_ROOT, 'src', 'collections'), `${collection}.ts`)
-      const match = source.match(/read:\s*([A-Za-z]+)/)
+      const target = /access:\s*SUBMISSION_ACCESS\b/.test(source) ? submissionAccess : source
+      const match = target.match(/read:\s*([A-Za-z]+)/)
       expect(match, `${collection} declares no read rule at all`).not.toBeNull()
       expect(
         GATED,
