@@ -212,27 +212,35 @@ jobs:
               "run-private/$key" --file "$GITHUB_WORKSPACE/$dump" --remote
           done
 
-      # ⚠️ The upload above is only worth having if it ARRIVED. `wrangler r2 object
-      # put` exits 0 on a great many things; this reads the object back and checks its
-      # size against the file on disk, which is the difference between "we ran an
-      # upload" and "the bytes are there".
+      # ⚠️ The upload above is only worth having if it ARRIVED intact. `wrangler r2 object
+      # put` exits 0 on a great many things; this reads the object back and verifies its
+      # SHA-256 digest and byte-for-byte contents (`cmp -s`) against the file on disk,
+      # which is the difference between "we ran an upload" and "the exact bytes are there".
       - name: Assert the dump is readable back out of R2
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          set -euo pipefail
           shopt -s nullglob
-          for dump in backups/d1/*.sql; do
+          dumps=(backups/d1/*.sql)
+          if [ ${#dumps[@]} -eq 0 ]; then
+            echo "::error::no .sql dump found to verify against R2"
+            exit 1
+          fi
+          for dump in "${dumps[@]}"; do
             key="run-apparel-viewer-db/$(basename "$dump")"
+            roundtrip="$RUNNER_TEMP/roundtrip.sql"
+            rm -f "$roundtrip"
             pnpm --filter @run-apparel/cms exec wrangler r2 object get \
-              "run-private/$key" --file /tmp/roundtrip.sql --remote
-            want=$(wc -c < "$dump")
-            got=$(wc -c < /tmp/roundtrip.sql)
-            if [ "$want" != "$got" ]; then
-              echo "::error::$key read back as $got bytes, expected $want. The copy in R2 is not the dump."
+              "run-private/$key" --file "$roundtrip" --remote
+            want=$(sha256sum "$dump" | awk '{print $1}')
+            got=$(sha256sum "$roundtrip" | awk '{print $1}')
+            if [ "$want" != "$got" ] || ! cmp -s "$dump" "$roundtrip"; then
+              echo "::error::$key roundtrip mismatch (expected sha256=$want, got sha256=$got). The copy in R2 is not the dump."
               exit 1
             fi
-            echo "verified $key: $got bytes match"
+            echo "verified $key: sha256=$got"
           done
 
       # LOCK THE DUMP BEFORE IT LEAVES THE RUNNER. `if: always()`, and the upload below

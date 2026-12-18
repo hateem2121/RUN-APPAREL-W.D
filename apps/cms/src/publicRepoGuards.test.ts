@@ -82,6 +82,22 @@ function plaintextBackupUploads(workflow: string): string[] {
   return found
 }
 
+/**
+ * Every `wrangler r2 object get` roundtrip step that checks byte count (`wc -c`) or omits
+ * cryptographic digest (`sha256sum`) and byte-for-byte (`cmp`) verification.
+ */
+function unverifiedR2Roundtrips(workflow: string): string[] {
+  const found: string[] = []
+  for (const step of workflow.split(/\n(?= {6}- )/)) {
+    if (!/wrangler\s+r2\s+object\s+get\b/.test(step)) continue
+    const name = step.match(/^\s*-\s+name:\s*(.+)$/m)?.[1]?.trim() ?? 'unnamed step'
+    if (/\bwc\s+-c\b/.test(step)) found.push(`${name}: uses wc -c`)
+    if (!/\bsha256sum\b/.test(step)) found.push(`${name}: missing sha256sum`)
+    if (!/\bcmp\b/.test(step)) found.push(`${name}: missing cmp`)
+  }
+  return found
+}
+
 describe('public repository — backups never leave as plaintext artifacts', () => {
   it('no workflow uploads anything under backups/ unless it is age-encrypted', () => {
     const offenders = workflows().flatMap(({ file, text }) =>
@@ -110,6 +126,48 @@ describe('public repository — backups never leave as plaintext artifacts', () 
       '',
     ].join('\n')
     expect(plaintextBackupUploads(bad)).toEqual(['backups/d1/*.sql'])
+  })
+})
+
+describe('backup integrity — R2 roundtrip steps verify sha256sum and cmp, not wc -c', () => {
+  it('ci.yml and nightly-backup.yml verify R2 roundtrip downloads with sha256sum and cmp', () => {
+    const targets = workflows().filter(
+      ({ file }) => file === 'ci.yml' || file === 'nightly-backup.yml',
+    )
+    expect(targets.map(({ file }) => file).sort()).toEqual(['ci.yml', 'nightly-backup.yml'])
+    const offenders = targets.flatMap(({ file, text }) =>
+      unverifiedR2Roundtrips(text).map((problem) => `${file}: ${problem}`),
+    )
+    expect(
+      offenders,
+      'equal-length corruption passes wc -c; roundtrips must verify sha256sum and cmp',
+    ).toEqual([])
+  })
+
+  it('and both workflows really contain R2 roundtrip steps, so the check is not vacuous', () => {
+    for (const file of ['ci.yml', 'nightly-backup.yml']) {
+      const text = workflows().find((w) => w.file === file)?.text ?? ''
+      expect(text, `${file} should verify an R2 download`).toMatch(/wrangler\s+r2\s+object\s+get\b/)
+    }
+  })
+
+  it('NEGATIVE CONTROL: an R2 roundtrip that checks only wc -c is caught', () => {
+    const bad = [
+      'jobs:',
+      '  backup:',
+      '    steps:',
+      '      - name: Assert the dump is readable back out of R2',
+      '        run: |',
+      '          pnpm --filter @run-apparel/cms exec wrangler r2 object get "run-private/$key" --file /tmp/roundtrip.sql --remote',
+      '          want=$(wc -c < "$dump")',
+      '          got=$(wc -c < /tmp/roundtrip.sql)',
+      '',
+    ].join('\n')
+    expect(unverifiedR2Roundtrips(bad)).toEqual([
+      'Assert the dump is readable back out of R2: uses wc -c',
+      'Assert the dump is readable back out of R2: missing sha256sum',
+      'Assert the dump is readable back out of R2: missing cmp',
+    ])
   })
 })
 
