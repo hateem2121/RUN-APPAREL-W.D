@@ -179,7 +179,9 @@ test.describe('FA-E-03 — the company name survives the reader turning text up'
       const m = await page.evaluate(() => {
         const mark = document.querySelector('.notch__wordmark') as HTMLElement
         const bar = document.querySelector('.notch')?.getBoundingClientRect()
-        const first = document.querySelector('.site-hero .label')?.getBoundingClientRect()
+        const first = document
+          .querySelector('.site-hero .label, .site-hero h1')
+          ?.getBoundingClientRect()
         return {
           root: getComputedStyle(document.documentElement).fontSize,
           need: mark.scrollWidth,
