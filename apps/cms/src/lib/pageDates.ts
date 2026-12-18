@@ -224,11 +224,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
   '/journal': page('2026-12-16T10:27:16+05:00', '2cfd157abe2d', RU_LAUNCH, 'fda027631a9d'),
+  // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924).
   '/case-studies': page(
-    '2026-12-17T23:56:00+05:00',
-    '1b4aba99d65f',
-    '2026-12-17T23:56:00+05:00',
-    'd7ad50a0402e',
+    '2026-12-18T10:27:56+05:00',
+    'a559a728e3e3',
+    '2026-12-18T10:27:56+05:00',
+    'f5dc74069383',
   ),
   // 14 Dec 2026: merged BreadcrumbList (`HUB_JSONLD_AND_VIDEO_STILLS`, 2026-12-14T16:52:48+05:00)
   // with Russian /contact garment banner colour framing and FilePicker "Файлы" label
