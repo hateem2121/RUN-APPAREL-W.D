@@ -200,12 +200,14 @@ test.describe('forced colours: surfaces whose edge is a fill or a shadow keep a 
     test.skip(!active, `${browserName} does not emulate forced-colors`)
   })
 
-  for (const [name, selector] of [
-    ['the label chip', '.label'],
-    ['the menu bar', '.notch'],
-    ['the cookie card', '.consent__card'],
+  // The label chip on /contact since 18 Dec 2026: the home hero has no label any more (D58).
+  for (const [name, selector, path] of [
+    ['the label chip', '.label', '/contact'],
+    ['the menu bar', '.notch', '/'],
+    ['the cookie card', '.consent__card', '/'],
   ] as const) {
     test(`${name} has a solid border and no shadow to rely on`, async ({ page }) => {
+      if (path !== '/') await page.goto(path)
       const element = page.locator(selector).first()
       await expect(element).toBeVisible()
       const edge = await element.evaluate((el) => {

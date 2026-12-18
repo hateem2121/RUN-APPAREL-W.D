@@ -1971,3 +1971,11 @@ before the bar within 60), and `apps/cms/e2e/homeFirstScreen.spec.ts` (the title
 the line and all four facts above the cookie card at six screen sizes from 360 x 640, at readable
 sizes). **Search engines** see the new title only after they crawl the home page again: the home
 pages, English and Russian, are to be resubmitted once this is live.
+
+**Accepted, the owner's choice (18 Dec):** the new lines are body text, which swaps to the brand font
+when it lands (polish D11, "always our font"). Russian body text is Roboto Flex over an Arial stand-in
+matched in height, not width, so on a slow first visit the Russian home can re-wrap once: measured at
+7 of 20 phone widths from 320 to 424px (the buttons moved 26px at 360px, a layout-shift score of
+0.096), and the English one at 416px. Offered the no-swap rule the headlines use, he kept "always our
+font". `apps/cms/e2e/fontSwap.spec.ts` holds the Russian home at 360px to Google's "good" 0.1 (web.dev
+"Cumulative Layout Shift", updated 2023-04-12) and every other case to 0.002; the headline never moves.
