@@ -91,6 +91,18 @@ const GATES = [
     requires: 'zizmor',
   },
   {
+    // Lints tracked standalone shell scripts and git hooks (actionlint only checks inline `run:`
+    // blocks in workflow YAML). Preinstalled on CI's ubuntu-26.04 image; skipped loudly if absent.
+    name: 'shellcheck',
+    why: 'tracked *.sh and .githooks/* files (CI: shellcheck) — skipped, loudly, if not installed',
+    argv: [
+      'sh',
+      '-c',
+      'set -eu; files=$(git ls-files "*.sh" ".githooks/*"); count=$(printf "%s\\n" "$files" | grep -c . || true); if [ "$count" -lt 4 ]; then echo "expected at least 4 tracked shell files, found $count" >&2; exit 1; fi; git ls-files -z "*.sh" ".githooks/*" | xargs -0 shellcheck',
+    ],
+    requires: 'shellcheck',
+  },
+  {
     // Added 2026-11-08 with CI's step of the same check. Needs the gh extension
     // (`gh extension install github/gh-actions-lock`); without it the report is empty and the
     // judge says "NOT checked" (exit 2) — loud, never a pass. Judged on JSON, not the exit code:

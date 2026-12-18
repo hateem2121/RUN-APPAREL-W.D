@@ -24,7 +24,7 @@
 # every session outright: "This version of ChromeDriver only supports Chrome version 154.
 # Current browser version is 113.0.5672.136." The on-device version can only be read once
 # the emulator has booted, which is why this script runs INSIDE the emulator step.
-set -eu
+set -euo pipefail
 
 echo "On-device Chrome:"
 CHROME_VERSION=$(adb shell dumpsys package com.android.chrome | grep -m1 versionName | tr -d '\r' | cut -d= -f2)
@@ -56,6 +56,7 @@ fi
 
 CHROMEDRIVER_BIN=$(find "${DRIVER_DIR}" -type f -name chromedriver | head -1)
 chmod +x "${CHROMEDRIVER_BIN}"
-export PATH="$(dirname "${CHROMEDRIVER_BIN}"):${PATH}"
+PATH="$(dirname "${CHROMEDRIVER_BIN}"):${PATH}"
+export PATH
 
 node scripts/android-chrome.mjs "http://10.0.2.2:4173/"

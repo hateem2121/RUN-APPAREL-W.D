@@ -70,8 +70,9 @@ jobs:
       #   docker        deploy-shrink's image build and amd64 check; every `container:` job
       #   gh            every alert step (uptime, heartbeat, deploy failure) and heartbeat
       #   google-chrome the `lighthouse` job and lighthouse-live.yml
-      #   shellcheck    actionlint only shell-checks `run:` blocks when it is on PATH, so
-      #                 without it the lint below gets WEAKER and stays green
+      #   shellcheck    lints tracked *.sh and .githooks/* files directly, and actionlint
+      #                 only shell-checks `run:` blocks when it is on PATH (without it,
+      #                 actionlint gets WEAKER and stays green)
       #   unzip         takes the zizmor binary out of its wheel, below
       # Same image as the deploy and scheduled jobs, so this job is their canary too.
       - name: Runner image has the tools the workflows rely on
@@ -234,6 +235,23 @@ jobs:
           chmod +x /tmp/zizmor
           /tmp/zizmor --version
           /tmp/zizmor --config .github/zizmor.yml --format github .
+
+      # STANDALONE SHELL SCRIPTS AND GIT HOOKS. actionlint only lints inline `run:` blocks
+      # in workflow YAML; extracting shell logic into a tracked script removes it from
+      # actionlint's view. Uses the preinstalled shellcheck verified above. `git ls-files`
+      # picks up new tracked scripts automatically; the count floor keeps an empty match
+      # from passing having checked nothing (4 files on disk).
+      - name: shellcheck (tracked shell scripts and git hooks)
+        run: |
+          set -euo pipefail
+          shellcheck --version
+          mapfile -t scripts < <(git ls-files '*.sh' '.githooks/*')
+          echo "shell files found: ${#scripts[@]}"
+          if [ "${#scripts[@]}" -lt 4 ]; then
+            echo "::error::expected at least 4 tracked shell files, found ${#scripts[@]}"
+            exit 1
+          fi
+          shellcheck "${scripts[@]}"
 
       # THE LOCKFILE, CHECKED AGAINST GITHUB (added 2026-11-08). GitHub's "Enforcing lockfiles"
       # guide asks for a pull-request check running `gh actions-lock --verify`.
