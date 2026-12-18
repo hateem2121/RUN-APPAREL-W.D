@@ -45,12 +45,13 @@ test.describe('with JavaScript off, the page shows its message and nothing cover
      *
      * ⚠️ NOT A TRIAL CLICK (18 Dec 2026). A click waits for "scheduled navigations" after the hit
      * test, and with scripts off WebKit hung there until the 5s timeout (3 of 3 full local runs,
-     * 2026-10-04). `noWaitAfter` cured that, but it also makes the click return before Playwright
-     * has taken its hit-test listener off the page, and this test ends right there: on CI's Linux
-     * WebKit the context then closed under that clean-up and Playwright failed with a bare "Error:
-     * Assertion error" after both clicks had passed (trace of run 49760176736; also runs
-     * 49742772071 and 50134175258, retries too). A hover never waits for navigations and always
-     * waits for its own clean-up, and runs the same hit test ("… intercepts pointer events").
+     * 2026-10-04). Then, with `noWaitAfter`, CI's WebKit failed this test in 6 of 200 runs
+     * (15-18 Dec, retries too) with a bare "Error: Assertion error" raised while the context
+     * closed, after both clicks had passed (trace of run 49760176736). `noWaitAfter` makes the
+     * click return before Playwright has taken its hit-test listener off the page, and this test
+     * ends right there. That race is inferred, not reproduced: about 1,900 runs here (macOS, and
+     * CI's image on arm64) never failed. A hover never waits for navigations, always waits for
+     * its own clean-up, and runs the same hit test ("… intercepts pointer events").
      */
     await message.hover({ trial: true, timeout: 5_000 })
     await page
