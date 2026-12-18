@@ -132,8 +132,11 @@ describe('the shrink deploy step, run as GitHub runs it', () => {
     .map((line) => line.replace(/^ {10}/, ''))
     .join('\n')
   const STAND_IN = `#!/usr/bin/env node
-const { appendFileSync, readFileSync, statSync } = require('node:fs')
+const { appendFileSync, readFileSync, statSync, writeFileSync } = require('node:fs')
 const args = process.argv.slice(2)
+const countFile = process.env.COUNT_FILE
+const attempt = Number(readFileSync(countFile, 'utf8') || '0') + 1
+writeFileSync(countFile, String(attempt))
 appendFileSync(process.env.LOG, 'ARGS ' + JSON.stringify(args) + '\\n')
 const i = args.indexOf('--secrets-file')
 if (i >= 0) {
@@ -141,17 +144,32 @@ if (i >= 0) {
   appendFileSync(process.env.LOG, 'MODE ' + (statSync(f).mode & 0o777).toString(8) + '\\n')
   appendFileSync(process.env.LOG, 'FILE ' + readFileSync(f, 'utf8') + '\\n')
 }
+if (process.env.OUTCOMES) {
+  const outcomes = JSON.parse(process.env.OUTCOMES)
+  const outcome = outcomes[attempt - 1] ?? outcomes[outcomes.length - 1] ?? { status: 0 }
+  if (outcome.stdout) process.stdout.write(outcome.stdout)
+  if (outcome.stderr) process.stderr.write(outcome.stderr)
+  process.exit(outcome.status ?? 0)
+}
 if (process.env.FAIL_DEPLOY) process.exit(1)
 `
-  const run = (dsn: string, failDeploy = false) => {
+  const STUB_SLEEP = `#!/usr/bin/env bash
+printf 'SLEEP %s\\n' "$*" >> "$LOG"
+`
+  type AttemptOutcome = { status: number; stdout?: string; stderr?: string }
+  const run = (dsn: string, failDeploy = false, outcomes?: AttemptOutcome[]) => {
     const dir = mkdtempSync(join(tmpdir(), 'shrink-step-'))
     mkdirSync(join(dir, 'bin'))
     mkdirSync(join(dir, 'rt'))
     writeFileSync(join(dir, 'bin', 'pnpm'), STAND_IN)
     chmodSync(join(dir, 'bin', 'pnpm'), 0o755)
+    writeFileSync(join(dir, 'bin', 'sleep'), STUB_SLEEP)
+    chmodSync(join(dir, 'bin', 'sleep'), 0o755)
     writeFileSync(join(dir, 'step.sh'), script)
     const log = join(dir, 'log.txt')
+    const countFile = join(dir, 'count.txt')
     writeFileSync(log, '')
+    writeFileSync(countFile, '0')
     const result = spawnSync('bash', ['-e', join(dir, 'step.sh')], {
       cwd: ROOT,
       encoding: 'utf8',
@@ -159,15 +177,22 @@ if (process.env.FAIL_DEPLOY) process.exit(1)
         ...process.env,
         PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
         LOG: log,
+        COUNT_FILE: countFile,
         RUNNER_TEMP: join(dir, 'rt'),
         SHRINK_SENTRY_DSN: dsn,
         DEPLOY_TAG: 'r1a1',
         GITHUB_SHA: 'abcdef0123',
         GITHUB_REF_NAME: 'main',
         FAIL_DEPLOY: failDeploy ? '1' : '',
+        ...(outcomes ? { OUTCOMES: JSON.stringify(outcomes) } : {}),
       },
     })
-    return { result, log: readFileSync(log, 'utf8'), left: readdirSync(join(dir, 'rt')) }
+    return {
+      result,
+      log: readFileSync(log, 'utf8'),
+      attempts: Number(readFileSync(countFile, 'utf8')),
+      left: readdirSync(join(dir, 'rt')),
+    }
   }
 
   it('found the step', () => {
@@ -199,5 +224,61 @@ if (process.env.FAIL_DEPLOY) process.exit(1)
     expect(result.stdout).toContain('SHRINK_SENTRY_DSN secret is not set')
     expect(log).toContain('"--tag","r1a1"')
     expect(log).not.toContain('--secrets-file')
+  })
+
+  it('retries transient 5xx errors with exponential backoff (15s, 30s) and succeeds on retry', () => {
+    const fake = 'https://fake@o1.ingest.example/9'
+    const { result, log, attempts, left } = run(fake, false, [
+      {
+        status: 1,
+        stderr:
+          'Error rolling out application "run-apparel-viewer-shrink-shrinkcontainer": Internal Server Error\n',
+      },
+      {
+        status: 1,
+        stderr: 'Request failed with status 502 Bad Gateway\n',
+      },
+      {
+        status: 0,
+        stdout: 'Deployed run-apparel-viewer-shrink\n',
+      },
+    ])
+    expect(result.status, result.stderr).toBe(0)
+    expect(attempts).toBe(3)
+    expect(log.match(/^SLEEP \d+$/gm)).toEqual(['SLEEP 15', 'SLEEP 30'])
+    expect(result.stdout).toContain('::warning::shrink deploy attempt 1 of 3')
+    expect(result.stdout).toContain('::warning::shrink deploy attempt 2 of 3')
+    expect(result.stdout).toContain('Deployed run-apparel-viewer-shrink')
+    expect(`${result.stdout}${result.stderr}`).not.toContain('fake@o1')
+    expect(left).toEqual([])
+  })
+
+  it('fails immediately without retrying on non-transient errors and cleans up temp files', () => {
+    const { result, log, attempts, left } = run('https://fake@o1.ingest.example/9', false, [
+      {
+        status: 1,
+        stderr: 'Authentication error [code: 10000]: invalid API token\n',
+      },
+    ])
+    expect(result.status).toBe(1)
+    expect(attempts).toBe(1)
+    expect(log).not.toContain('SLEEP')
+    expect(result.stdout).toContain('non-transient error')
+    expect(left).toEqual([])
+  })
+
+  it('exhausts 3 attempts on persistent transient 5xx errors and cleans up temp files', () => {
+    const { result, log, attempts, left } = run('https://fake@o1.ingest.example/9', false, [
+      { status: 1, stderr: 'HTTP 503 Service Unavailable\n' },
+      { status: 1, stderr: 'HTTP 504 Gateway Timeout\n' },
+      { status: 1, stderr: 'HTTP 500\n' },
+    ])
+    expect(result.status).toBe(1)
+    expect(attempts).toBe(3)
+    expect(log.match(/^SLEEP \d+$/gm)).toEqual(['SLEEP 15', 'SLEEP 30'])
+    expect(result.stdout).toContain(
+      '::error::shrink deploy failed with a transient 5xx error after 3 attempts',
+    )
+    expect(left).toEqual([])
   })
 })
