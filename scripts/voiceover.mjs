@@ -128,6 +128,12 @@ const NAVIGATE_STEP_DELAY_MS = 100
  *  path — only what happens if VoiceOver never reports what the loop is waiting for. */
 const NAVIGATE_RETRY_LIMIT = 30
 
+/** Bounded retry parameters for `voiceOver.start()` when macOS runners hit transient
+ *  `spawnSync /usr/bin/osascript ETIMEDOUT` errors — matching the 3-attempt, 15s sleep
+ *  pattern `.github/workflows/voiceover.yml` already uses for `guidepup setup --ci`. */
+export const START_RETRY_LIMIT = 3
+export const START_RETRY_DELAY_MS = 15_000
+
 const MARKER_ELEMENT_ID = '__guidepup_marker__'
 
 // ─── Pure decision functions — unit-tested by apps/cms/src/voiceOver.test.ts, no ──────
@@ -247,6 +253,85 @@ export function isAnnouncedSelected(itemText) {
 export function formatCheckLine({ pass, name, message }) {
   const status = pass ? 'PASS' : 'FAIL'
   return `${status} (${VOICEOVER_HONESTY_LABEL}): ${name} — ${message}`
+}
+
+/**
+ * Does `error` represent a transient `/usr/bin/osascript` `ETIMEDOUT` failure?
+ *
+ * MEASURED on live GitHub Actions run 49768406418 (`macos-26`): `voiceOver.start()` failed
+ * with `spawnSync /usr/bin/osascript ETIMEDOUT`. Non-timeout errors (missing VoiceOver
+ * driver assets, unsupported Darwin versions, permission denials) and non-`osascript`
+ * timeouts must NOT match so they fail immediately on the first attempt.
+ */
+export function isOsascriptTimeoutError(error) {
+  if (typeof error === 'string') {
+    return /osascript/i.test(error) && /\bETIMEDOUT\b/.test(error)
+  }
+  if (!error || typeof error !== 'object') return false
+
+  let hasOsascript = false
+  let hasTimeout = false
+  const visited = new Set()
+  let current = error
+  for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+    if (visited.has(current)) break
+    visited.add(current)
+
+    const textParts = [current.message, current.syscall, current.path, current.cmd].filter(
+      (part) => typeof part === 'string',
+    )
+    if (Array.isArray(current.spawnargs)) {
+      for (const arg of current.spawnargs) {
+        if (typeof arg === 'string') textParts.push(arg)
+      }
+    }
+    const combined = textParts.join(' ')
+
+    if (/osascript/i.test(combined)) hasOsascript = true
+    if (current.code === 'ETIMEDOUT' || /\bETIMEDOUT\b/.test(combined)) hasTimeout = true
+    if (hasOsascript && hasTimeout) return true
+
+    current = current.cause
+  }
+
+  return hasOsascript && hasTimeout
+}
+
+/**
+ * Start VoiceOver with bounded retries for transient `osascript` `ETIMEDOUT` failures.
+ *
+ * Calls `voiceOver.stop()` in a best-effort catch before each retry so a partial startup
+ * does not block the next attempt, and rethrows non-timeout errors immediately without
+ * retrying.
+ */
+export async function startVoiceOverWithRetry({
+  voiceOver,
+  startOptions = { settings: DISABLE_SPEAK_INSTRUCTIONS_SETTINGS, capture: 'initial' },
+  maxAttempts = START_RETRY_LIMIT,
+  retryDelayMs = START_RETRY_DELAY_MS,
+  wait = delay,
+  warn = console.warn,
+}) {
+  const attempts = Math.max(1, maxAttempts)
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      await voiceOver.start(startOptions)
+      return
+    } catch (error) {
+      if (!isOsascriptTimeoutError(error) || attempt >= attempts) {
+        throw error
+      }
+      warn(
+        `::warning::voiceOver.start() timed out in osascript on attempt ${attempt} of ${attempts}; stopping and retrying in ${retryDelayMs}ms`,
+      )
+      try {
+        await voiceOver.stop()
+      } catch {
+        // Best-effort cleanup so a partial startup does not block the next attempt.
+      }
+      await wait(retryDelayMs)
+    }
+  }
 }
 
 // ─── Runtime dependency loading — never called at module import time ─────────────────
@@ -624,7 +709,10 @@ async function main() {
   )
   const { webkit } = await importFromDepsDir(depsDir, 'playwright')
 
-  await voiceOver.start({ settings: DISABLE_SPEAK_INSTRUCTIONS_SETTINGS, capture: 'initial' })
+  await startVoiceOverWithRetry({
+    voiceOver,
+    startOptions: { settings: DISABLE_SPEAK_INSTRUCTIONS_SETTINGS, capture: 'initial' },
+  })
 
   let browser
   let exitCode = 0

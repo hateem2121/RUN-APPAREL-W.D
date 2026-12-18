@@ -11,9 +11,13 @@ import {
   importFromDepsDir,
   isAnnouncedSelected,
   isHeadingLevel1Announcement,
+  isOsascriptTimeoutError,
   isTabAnnouncement,
   resolveEsmEntry,
   resolveRuntimeDepsDir,
+  START_RETRY_DELAY_MS,
+  START_RETRY_LIMIT,
+  startVoiceOverWithRetry,
   VOICEOVER_CAVEAT,
   VOICEOVER_HONESTY_LABEL,
   WEBKIT_APPLICATION_NAME,
@@ -393,5 +397,208 @@ describe('constants — drift guards for values other parts of this system must 
 
   it('the verbosity setting matches the exact key the maintainer documented in issue #82', () => {
     expect(DISABLE_SPEAK_INSTRUCTIONS_SETTINGS).toEqual({ SCRShouldOutputVOInstructions: false })
+  })
+
+  it('the startup retry budget stays bounded well under the 30-minute workflow timeout', () => {
+    expect(START_RETRY_LIMIT).toBe(3)
+    expect(START_RETRY_DELAY_MS).toBe(15_000)
+    expect((START_RETRY_LIMIT - 1) * START_RETRY_DELAY_MS).toBeLessThan(60_000)
+  })
+})
+
+describe('isOsascriptTimeoutError', () => {
+  it('matches spawnSync /usr/bin/osascript ETIMEDOUT messages, properties, and wrapped causes', () => {
+    expect(isOsascriptTimeoutError(new Error('spawnSync /usr/bin/osascript ETIMEDOUT'))).toBe(true)
+    expect(
+      isOsascriptTimeoutError(
+        Object.assign(new Error('Command timed out'), {
+          code: 'ETIMEDOUT',
+          syscall: 'spawnSync /usr/bin/osascript',
+        }),
+      ),
+    ).toBe(true)
+    expect(
+      isOsascriptTimeoutError(
+        Object.assign(new Error('Command timed out'), {
+          code: 'ETIMEDOUT',
+          path: '/usr/bin/osascript',
+        }),
+      ),
+    ).toBe(true)
+    expect(
+      isOsascriptTimeoutError(
+        new Error('Failed to start VoiceOver', {
+          cause: Object.assign(new Error('timeout'), {
+            code: 'ETIMEDOUT',
+            syscall: 'spawnSync /usr/bin/osascript',
+          }),
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('rejects non-timeout errors and non-osascript timeouts — negative control', () => {
+    expect(isOsascriptTimeoutError(new Error('Failed to mount Guidepup preferences'))).toBe(false)
+    expect(isOsascriptTimeoutError(new Error('no manifest asset for this platform'))).toBe(false)
+    expect(
+      isOsascriptTimeoutError(
+        new Error('osascript: Not authorized to send Apple events to System Events'),
+      ),
+    ).toBe(false)
+    expect(
+      isOsascriptTimeoutError(
+        Object.assign(new Error('connect ETIMEDOUT 127.0.0.1:4173'), { code: 'ETIMEDOUT' }),
+      ),
+    ).toBe(false)
+    expect(isOsascriptTimeoutError(null)).toBe(false)
+    expect(isOsascriptTimeoutError(undefined)).toBe(false)
+  })
+})
+
+describe('startVoiceOverWithRetry', () => {
+  it('returns on the first attempt without stopping or waiting when startup succeeds', async () => {
+    const events: string[] = []
+    const voiceOver = {
+      start: async () => {
+        events.push('start')
+      },
+      stop: async () => {
+        events.push('stop')
+      },
+    }
+
+    await startVoiceOverWithRetry({
+      voiceOver,
+      wait: async (ms) => {
+        events.push(`wait:${ms}`)
+      },
+      warn: (message) => {
+        events.push(`warn:${message}`)
+      },
+    })
+
+    expect(events).toEqual(['start'])
+  })
+
+  it('recovers from transient osascript ETIMEDOUT errors, calling stop() and waiting between attempts', async () => {
+    const events: string[] = []
+    const seenOptions: unknown[] = []
+    let calls = 0
+    const voiceOver = {
+      start: async (options?: unknown) => {
+        calls += 1
+        seenOptions.push(options)
+        events.push(`start:${calls}`)
+        if (calls < 3) {
+          throw new Error('spawnSync /usr/bin/osascript ETIMEDOUT')
+        }
+      },
+      stop: async () => {
+        events.push(`stop:${calls}`)
+        if (calls === 2) {
+          throw new Error('VoiceOver not running')
+        }
+      },
+    }
+
+    const startOptions = { settings: DISABLE_SPEAK_INSTRUCTIONS_SETTINGS, capture: 'initial' }
+    await startVoiceOverWithRetry({
+      voiceOver,
+      startOptions,
+      retryDelayMs: 250,
+      wait: async (ms) => {
+        events.push(`wait:${ms}`)
+      },
+      warn: () => {
+        events.push(`warn:${calls}`)
+      },
+    })
+
+    expect(events).toEqual([
+      'start:1',
+      'warn:1',
+      'stop:1',
+      'wait:250',
+      'start:2',
+      'warn:2',
+      'stop:2',
+      'wait:250',
+      'start:3',
+    ])
+    expect(seenOptions).toEqual([startOptions, startOptions, startOptions])
+  })
+
+  it('rethrows after exhausting all retry attempts on persistent osascript timeouts', async () => {
+    const events: string[] = []
+    let calls = 0
+    const voiceOver = {
+      start: async () => {
+        calls += 1
+        events.push(`start:${calls}`)
+        throw Object.assign(
+          new Error(`spawnSync /usr/bin/osascript ETIMEDOUT (attempt ${calls})`),
+          {
+            code: 'ETIMEDOUT',
+          },
+        )
+      },
+      stop: async () => {
+        events.push(`stop:${calls}`)
+      },
+    }
+
+    await expect(
+      startVoiceOverWithRetry({
+        voiceOver,
+        maxAttempts: START_RETRY_LIMIT,
+        retryDelayMs: 100,
+        wait: async (ms) => {
+          events.push(`wait:${ms}`)
+        },
+        warn: () => {
+          events.push(`warn:${calls}`)
+        },
+      }),
+    ).rejects.toThrow(/ETIMEDOUT \(attempt 3\)/)
+
+    expect(events).toEqual([
+      'start:1',
+      'warn:1',
+      'stop:1',
+      'wait:100',
+      'start:2',
+      'warn:2',
+      'stop:2',
+      'wait:100',
+      'start:3',
+    ])
+  })
+
+  it('rethrows non-timeout errors immediately on the first attempt without retrying — negative control', async () => {
+    const events: string[] = []
+    const voiceOver = {
+      start: async () => {
+        events.push('start')
+        throw new Error('Failed to mount Guidepup preferences')
+      },
+      stop: async () => {
+        events.push('stop')
+      },
+    }
+
+    await expect(
+      startVoiceOverWithRetry({
+        voiceOver,
+        retryDelayMs: 100,
+        wait: async (ms) => {
+          events.push(`wait:${ms}`)
+        },
+        warn: () => {
+          events.push('warn')
+        },
+      }),
+    ).rejects.toThrow(/Failed to mount Guidepup preferences/)
+
+    expect(events).toEqual(['start'])
   })
 })
