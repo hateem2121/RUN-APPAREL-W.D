@@ -53,13 +53,13 @@ import { deltaE2000, hexToLab, labToHex, rgbToLab } from '../packages/shared/src
 export const FLAG_ABOVE = 10
 
 /** A pixel this far (CIEDE2000) from the corner colour counts as garment in an opaque picture. */
-export const CORNER_DELTA_E = 6
+const CORNER_DELTA_E = 6
 
 /** Alpha at or above this is garment. Below it is the anti-aliased fringe or empty space. */
 export const ALPHA_MIN = 250
 
 /** Look at every 3rd pixel in both directions: 1/9 of the pixels, plenty for a median. */
-export const SAMPLE_STEP = 3
+const SAMPLE_STEP = 3
 
 /** Fewer garment pixels than this share of the sample means the picture is not a garment. */
 const MIN_GARMENT_SHARE = 0.01

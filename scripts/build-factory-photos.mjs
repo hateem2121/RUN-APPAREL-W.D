@@ -301,9 +301,9 @@ export const WHOLE_SOURCES = [
 ]
 
 /** How strongly a `blur` box is softened, in pixels of the original (5,482 px wide for the hall). */
-export const BLUR_SIGMA = 40
+const BLUR_SIGMA = 40
 /** How far a box's edge fades, in pixels of the original: a hard edge read as a pasted patch. */
-export const BLUR_FEATHER = 30
+const BLUR_FEATHER = 30
 
 /**
  * The original with each `blur` box softened, as one PNG in memory: the original file is never
