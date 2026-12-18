@@ -25,9 +25,13 @@ const hdButton = (page: Page) => page.getByRole('button', { name: /^HD image/ })
 const fullButton = (page: Page) => page.getByRole('button', { name: /^Full screen/ })
 const view3d = (page: Page) => page.getByRole('button', { name: 'View in 3D' })
 
-async function openReady(page: Page, colour = 'wine') {
+async function openReady(
+  page: Page,
+  colour = 'wine',
+  waitUntil: 'load' | 'domcontentloaded' = 'load',
+) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(`/n001/${colour}`)
+  await page.goto(`/n001/${colour}`, { waitUntil })
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 
@@ -593,7 +597,9 @@ test.describe('HD IMAGE shows the picture in the 3D window (D9)', () => {
         await held
         await route.continue()
       })
-      await openReady(page, 'wine')
+      // Not "load": without 3D (CI's Firefox) the stage draws this held picture at once, and the
+      // page's load event waits for it, so the visit never "loads" (CI run 50244701184, both tries).
+      await openReady(page, 'wine', 'domcontentloaded')
       test.skip(await stageFallsBack(page), 'no 3D here: the window is the picture already')
       await page.waitForFunction(
         () =>
