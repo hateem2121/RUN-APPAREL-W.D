@@ -2553,4 +2553,215 @@ jobs:
       { job: 'bad-inline', line: 18, secret: 'CLOUDFLARE_API_TOKEN' },
     ])
   })
+
+  /**
+   * TWENTY-THIRD RULE, added 2026-12-18 — every Playwright `container:` block must set
+   * `options:` with `--ipc=host` or `--shm-size=` so browsers do not exhaust Docker's
+   * default 64 MiB `/dev/shm` under parallel workers (e.g. Firefox `Page crashed` in
+   * `e2e-shard`).
+   */
+  type PlaywrightContainerShm = {
+    job: string
+    line: number
+    image: string
+    options: string | null
+    hasShm: boolean
+  }
+
+  function playwrightContainerShm(source: string): PlaywrightContainerShm[] {
+    const lines = source.split('\n')
+    const jobsAt = lines.findIndex((l) => /^jobs:\s*$/.test(l))
+    if (jobsAt === -1) return []
+
+    const found: PlaywrightContainerShm[] = []
+    let job: string | null = null
+    let container: { line: number; image: string | null; options: string | null } | null = null
+    let optionsBlockIndent: number | null = null
+
+    const hasShmFlag = (opts: string | null): boolean => {
+      if (!opts) return false
+      return (
+        /(?:^|\s)--ipc(?:=|\s+)host(?:\s|$)/.test(opts) ||
+        /(?:^|\s)--shm-size(?:=|\s+)\S+/.test(opts)
+      )
+    }
+
+    const flush = () => {
+      if (job && container?.image && /playwright:/i.test(container.image)) {
+        found.push({
+          job,
+          line: container.line,
+          image: container.image,
+          options: container.options,
+          hasShm: hasShmFlag(container.options),
+        })
+      }
+      container = null
+      optionsBlockIndent = null
+    }
+
+    const stripScalar = (raw: string): string => {
+      const noComment = raw.replace(/\s+#.*$/, '').trim()
+      if (
+        (noComment.startsWith('"') && noComment.endsWith('"')) ||
+        (noComment.startsWith("'") && noComment.endsWith("'"))
+      ) {
+        return noComment.slice(1, -1).trim()
+      }
+      return noComment
+    }
+
+    for (let i = jobsAt + 1; i < lines.length; i++) {
+      const line = lines[i] ?? ''
+      if (line.trim() !== '' && !/^\s/.test(line)) break
+
+      const jobHeader = /^ {2}([A-Za-z_][\w-]*):\s*$/.exec(line)
+      if (jobHeader) {
+        flush()
+        job = jobHeader[1] ?? null
+        continue
+      }
+      if (job === null || line.trim() === '') continue
+
+      const indent = line.search(/\S/)
+      if (optionsBlockIndent !== null) {
+        if (indent > optionsBlockIndent) {
+          if (container && !line.trimStart().startsWith('#')) {
+            const chunk = line.trim().replace(/\s+#.*$/, '')
+            container.options = container.options ? `${container.options} ${chunk}` : chunk
+          }
+          continue
+        }
+        optionsBlockIndent = null
+      }
+
+      if (line.trimStart().startsWith('#')) continue
+
+      if (container !== null && indent <= 4) {
+        flush()
+      }
+
+      const containerLine = /^ {4}container:(?:\s+(.*?))?\s*$/.exec(line)
+      if (containerLine) {
+        const inlineImage = stripScalar(containerLine[1] ?? '')
+        if (inlineImage !== '') {
+          container = { line: i + 1, image: inlineImage, options: null }
+          flush()
+        } else {
+          container = { line: i + 1, image: null, options: null }
+        }
+        continue
+      }
+
+      if (container !== null && indent >= 6) {
+        const imgMatch = /^ {6}image:\s*(.+)$/.exec(line)
+        if (imgMatch?.[1]) {
+          container.image = stripScalar(imgMatch[1])
+          continue
+        }
+        const optMatch = /^ {6}options:(?:\s*(.*?))?\s*$/.exec(line)
+        if (optMatch) {
+          const val = stripScalar(optMatch[1] ?? '')
+          if (/^[|>]/.test(val)) {
+            container.options = ''
+            optionsBlockIndent = 6
+          } else {
+            container.options = val
+          }
+        }
+      }
+    }
+
+    flush()
+    return found
+  }
+
+  it('gives every Playwright container full shared-memory headroom (--ipc=host or --shm-size=)', async () => {
+    const offenders: string[] = []
+    let checked = 0
+
+    for (const file of await workflowFiles()) {
+      for (const container of playwrightContainerShm(read(file))) {
+        checked++
+        if (!container.hasShm) {
+          offenders.push(
+            `${file}:${container.line} job "${container.job}" Playwright container lacks --ipc=host or --shm-size= in container.options`,
+          )
+        }
+      }
+    }
+
+    expect(
+      checked,
+      'Expected at least four Playwright container blocks across .github/workflows/ —\n' +
+        'either containers were removed or the parser stopped seeing them.',
+    ).toBeGreaterThanOrEqual(4)
+    expect(
+      offenders,
+      'Playwright containers run with Docker’s default 64 MiB /dev/shm unless container.options\n' +
+        'sets --ipc=host or --shm-size=, causing parallel browser workers to crash.\n' +
+        `${offenders.join('\n')}`,
+    ).toEqual([])
+  })
+
+  it('the Playwright container shared-memory rule can actually fail (negative control)', () => {
+    const synthetic = [
+      'jobs:',
+      '  missing-options:',
+      '    runs-on: ubuntu-26.04',
+      '    container:',
+      '      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:abc',
+      '    steps:',
+      '      - run: echo ok',
+      '  commented-options:',
+      '    runs-on: ubuntu-26.04',
+      '    container:',
+      '      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:abc',
+      '      # options: --ipc=host',
+      '    steps:',
+      '      - run: echo ok',
+      '  wrong-options:',
+      '    runs-on: ubuntu-26.04',
+      '    container:',
+      '      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:abc',
+      '      options: --cpus=2',
+      '    steps:',
+      '      - run: echo ok',
+      '  shorthand-image:',
+      '    runs-on: ubuntu-26.04',
+      '    container: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:abc',
+      '    steps:',
+      '      - run: echo ok',
+      '  good-ipc:',
+      '    runs-on: ubuntu-26.04',
+      '    container:',
+      '      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:abc',
+      '      options: --ipc=host',
+      '    steps:',
+      '      - run: echo ok',
+      '  good-shm:',
+      '    runs-on: ubuntu-26.04',
+      '    container:',
+      '      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:abc',
+      '      options: "--shm-size=2g --init"',
+      '    steps:',
+      '      - run: echo ok',
+      '  non-playwright:',
+      '    runs-on: ubuntu-26.04',
+      '    container:',
+      '      image: node:26-bookworm',
+      '    steps:',
+      '      - run: echo ok',
+    ].join('\n')
+
+    const parsed = playwrightContainerShm(synthetic)
+    expect(parsed).toHaveLength(6)
+    expect(parsed.filter((c) => !c.hasShm).map(({ job, line }) => ({ job, line }))).toEqual([
+      { job: 'missing-options', line: 4 },
+      { job: 'commented-options', line: 10 },
+      { job: 'wrong-options', line: 17 },
+      { job: 'shorthand-image', line: 24 },
+    ])
+    expect(parsed.filter((c) => c.hasShm).map((c) => c.job)).toEqual(['good-ipc', 'good-shm'])
+  })
 })
