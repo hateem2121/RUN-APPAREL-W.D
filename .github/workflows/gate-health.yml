@@ -85,6 +85,8 @@ jobs:
             fi
           }
           export -f download_one
+          # $1/$2/$3 are intentionally expanded by the child bash -c, not this shell.
+          # shellcheck disable=SC2016
           xargs -r -P 8 -n 3 bash -c 'set -euo pipefail; download_one "$1" "$2" "$3"' _ < "$RUNNER_TEMP/outcomes.tsv"
       - name: This week's numbers, as an issue
         env:
