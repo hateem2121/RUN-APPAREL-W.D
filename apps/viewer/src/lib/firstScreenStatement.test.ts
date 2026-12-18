@@ -12,7 +12,8 @@ import { longestFittingSentences } from './sentenceCut'
  */
 
 const html = readFileSync(join(__dirname, '../../index.html'), 'utf8')
-const SCRIPT = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+// Case-insensitive and space-tolerant, as scripts/themeColor.test.ts reads them (CodeQL js/bad-tag-filter).
+const SCRIPT = [...html.matchAll(/<script\s*>([\s\S]*?)<\/script\s*>/gi)]
   .map((m) => m[1] as string)
   .find((body) => body.includes('first-screen-statement')) as string
 

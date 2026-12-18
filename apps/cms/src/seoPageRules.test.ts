@@ -76,7 +76,7 @@ describe('the defect this file was written for', () => {
       .replace('</head>', `<link rel="canonical" href="${URL_}" /></head>`)
       // #root closes before the first screen's description script (index.html, 18 Dec 2026).
       .replace(
-        /<\/div>(\s*<!--[\s\S]*?-->\s*<script>[\s\S]*?<\/script>\s*<script type="module")/,
+        /<\/div>(\s*<!--[\s\S]*?-->\s*<script\s*>[\s\S]*?<\/script\s*>\s*<script type="module")/i,
         '<article><h1>X-MILO PRO SKIN-SUIT</h1></article></div>$1',
       )
     expect(readPage(withBody).h1).toEqual(['X-MILO PRO SKIN-SUIT'])
