@@ -43,7 +43,10 @@ export function ContactClicks({
           startTrackers(win as TrackerWindow)
         }
       : undefined
-    return watchContactClicks(win, email, beforeTrack)
+    // Taps on the first screen before this code arrived (index.html; accepted visitors only).
+    // `splice` empties the list, so a second run of this effect cannot count them twice.
+    const earlier = (window as unknown as { runEarlyTaps?: unknown[] }).runEarlyTaps?.splice(0)
+    return watchContactClicks(win, email, beforeTrack, earlier)
   }, [email, bootIfAccepted])
   return null
 }
