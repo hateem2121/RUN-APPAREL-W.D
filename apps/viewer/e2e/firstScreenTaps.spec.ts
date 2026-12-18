@@ -147,17 +147,18 @@ test.describe('a tap on the first screen before the app arrives', () => {
     test(`${label}: nothing is queued or sent`, async ({ page }) => {
       const { release, arrived } = await openFirstScreen(page, [...scripts])
       await visibleWhatsApp(page).click()
+      // Read before the app arrives, because the app empties the list when it takes it.
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { runEarlyTaps?: unknown[] }).runEarlyTaps?.length,
+        ),
+        'the first screen kept a tap from a visitor who had not accepted',
+      ).toBe(0)
       release()
       await arrived()
       // Long enough for an accepted visitor's tap to have reached PostHog (the test above).
       await page.waitForTimeout(5_000)
       expect(await anythingQueued(page)).toBe(0)
-      // Nor kept on the page: the first screen notes a tap only after a stored Accept.
-      expect(
-        await page.evaluate(
-          () => (window as unknown as { runEarlyTaps?: unknown[] }).runEarlyTaps?.length ?? 0,
-        ),
-      ).toBe(0)
     })
   }
 })
