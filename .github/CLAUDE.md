@@ -143,13 +143,14 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `attest-release` job (no `environment: production`, no production secrets; listed in `NON_GATING`
   in `apps/cms/src/workflowHardening.test.ts`) runs on `refs/heads/main` with job-level
   `id-token: write` and `attestations: write` to publish SLSA v1 provenance
-  (`actions/attest-build-provenance`) and CycloneDX SBOM (`actions/attest-sbom` for `sbom.cdx.json`)
-  attestations. Neither `deploy` nor `deploy-shrink` ever receives `id-token: write` or
-  `attestations: write`, and `apps/cms/src/workflowHardening.test.ts` enforces that rule with a
-  negative control. Verify any attested digest or downloaded `sbom.cdx.json` with
-  `gh attestation verify <artifact-or-sbom> -R hateem2121/RUN-APPAREL-W.D` (or
-  `gh attestation verify --digest sha256:<hex> -R hateem2121/RUN-APPAREL-W.D` for a Worker or
-  container digest). 🟢 `actions-changelog.yml` opens one
+  (`actions/attest-build-provenance`) and CycloneDX SBOM (`actions/attest` binding `sbom.cdx.json`
+  to the five Worker bundle digests in `workers.sha256`) attestations. Neither `deploy` nor
+  `deploy-shrink` ever receives `id-token: write` or `attestations: write`, and
+  `apps/cms/src/workflowHardening.test.ts` enforces that rule with a negative control. Verify any
+  attested Worker or container build provenance digest with
+  `gh attestation verify --digest sha256:<hex> -R hateem2121/RUN-APPAREL-W.D`, or verify a Worker's
+  CycloneDX SBOM attestation with
+  `gh attestation verify --digest sha256:<hex> --predicate-type https://cyclonedx.org/bom -R hateem2121/RUN-APPAREL-W.D`. 🟢 `actions-changelog.yml` opens one
   issue a week for new Actions changelog entries (`scripts/check-actions-changelog.mjs`); close it
   with what each entry means here. 🟢 `platform-changelog.yml` (Fridays, since 2026-12-09) is the same
   for Cloudflare's changelog (its products are `CLOUDFLARE_CATEGORIES` in

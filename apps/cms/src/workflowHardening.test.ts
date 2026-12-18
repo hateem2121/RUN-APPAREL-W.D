@@ -2101,7 +2101,8 @@ jobs:
    * `deploy` and `deploy-shrink` hold production Cloudflare tokens (`environment: production`),
    * so they must never receive OIDC token minting or attestation write permissions. Instead,
    * `attest-release` runs post-deploy on `main` with no `environment: production` and attests
-   * the Worker bundles, shrink container image, and `sbom.cdx.json`.
+   * the Worker bundles (SLSA provenance and CycloneDX SBOM via `actions/attest`) and the
+   * shrink container image (SLSA provenance).
    */
   function topLevelAttestationWriteOffenders(source: string): string[] {
     const hasTopLevel = /^permissions:\s*$/m.test(source)
@@ -2147,8 +2148,28 @@ jobs:
     if (!/uses:\s*actions\/attest-build-provenance@/.test(attest)) {
       offenders.push('attest-release must call actions/attest-build-provenance')
     }
-    if (!/uses:\s*actions\/attest-sbom@/.test(attest)) {
-      offenders.push('attest-release must call actions/attest-sbom')
+    if (/uses:\s*actions\/attest-sbom@/.test(attest)) {
+      offenders.push('attest-release must not use deprecated actions/attest-sbom')
+    }
+    if (/^\s+subject-path:.*sbom\.cdx\.json/m.test(attest)) {
+      offenders.push('attest-release must not pass sbom.cdx.json as subject-path')
+    }
+    const attestSteps = attest
+      .split(/^ {6}- /m)
+      .slice(1)
+      .filter((step) => /uses:\s*actions\/attest@/.test(step))
+    if (attestSteps.length === 0) {
+      offenders.push('attest-release must call actions/attest for SBOM attestation')
+    } else if (
+      !attestSteps.some(
+        (step) =>
+          /^\s+sbom-path:.*sbom\.cdx\.json/m.test(step) &&
+          /^\s+subject-checksums:.*workers\.sha256/m.test(step),
+      )
+    ) {
+      offenders.push(
+        'attest-release actions/attest step must bind sbom-path to subject-checksums (workers.sha256)',
+      )
     }
     return offenders
   }
@@ -2212,7 +2233,66 @@ jobs:
       'attest-release must declare id-token: write at job level',
       'attest-release must declare attestations: write at job level',
       'attest-release must call actions/attest-build-provenance',
-      'attest-release must call actions/attest-sbom',
+      'attest-release must call actions/attest for SBOM attestation',
+    ])
+
+    const deprecatedSbomCi = [
+      'jobs:',
+      '  deploy:',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - run: echo deploy',
+      '  deploy-shrink:',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - run: echo shrink',
+      '  attest-release:',
+      '    permissions:',
+      '      contents: read',
+      '      id-token: write',
+      '      attestations: write',
+      '    steps:',
+      '      - uses: actions/attest-build-provenance@v4.2.2',
+      '      - uses: actions/attest-sbom@v4.1.0',
+      '        with:',
+      '          subject-path: /tmp/attest/sbom.cdx.json',
+      '          sbom-path: /tmp/attest/sbom.cdx.json',
+    ].join('\n')
+    expect(releaseAttestationOffenders(deprecatedSbomCi)).toEqual([
+      'attest-release must not use deprecated actions/attest-sbom',
+      'attest-release must not pass sbom.cdx.json as subject-path',
+      'attest-release must call actions/attest for SBOM attestation',
+    ])
+
+    const selfReferentialAttestCi = [
+      'jobs:',
+      '  deploy:',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - run: echo deploy',
+      '  deploy-shrink:',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      '      - run: echo shrink',
+      '  attest-release:',
+      '    permissions:',
+      '      contents: read',
+      '      id-token: write',
+      '      attestations: write',
+      '    steps:',
+      '      - uses: actions/attest-build-provenance@v4.2.2',
+      '      - uses: actions/attest@v4.2.1',
+      '        with:',
+      '          subject-path: /tmp/attest/sbom.cdx.json',
+      '          sbom-path: /tmp/attest/sbom.cdx.json',
+    ].join('\n')
+    expect(releaseAttestationOffenders(selfReferentialAttestCi)).toEqual([
+      'attest-release must not pass sbom.cdx.json as subject-path',
+      'attest-release actions/attest step must bind sbom-path to subject-checksums (workers.sha256)',
     ])
 
     const fixedCi = [
@@ -2234,7 +2314,10 @@ jobs:
       '      attestations: write',
       '    steps:',
       '      - uses: actions/attest-build-provenance@v4.2.2',
-      '      - uses: actions/attest-sbom@v4.1.0',
+      '      - uses: actions/attest@v4.2.1',
+      '        with:',
+      '          subject-checksums: /tmp/attest/workers.sha256',
+      '          sbom-path: /tmp/attest/sbom.cdx.json',
     ].join('\n')
     expect(releaseAttestationOffenders(fixedCi)).toEqual([])
   })
