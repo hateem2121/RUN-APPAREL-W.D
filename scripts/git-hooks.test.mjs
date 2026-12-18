@@ -12,6 +12,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -81,6 +82,8 @@ function makeTempRepo({
       join(REPO_ROOT, 'scripts/doc-citations.mjs'),
       join(dir, 'scripts/doc-citations.mjs'),
     )
+    git('add', 'scripts/doc-citations.mjs')
+    git('commit', '-q', '-m', 'Add doc-citations script')
   }
 
   git('config', 'core.hooksPath', HOOKS_DIR)
@@ -410,6 +413,79 @@ describe('.githooks/pre-commit — Biome formatting and lint', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('blocks staged files with Biome warnings (--error-on-warnings) and preserves biome.jsonc path rules', (t) => {
+    if (!existsSync(BIOME_BIN)) {
+      t.skip('node_modules/.bin/biome not installed')
+      return
+    }
+    const dir = makeTempRepo({ branch: 'feature', withBiome: true })
+    try {
+      // Biome warning (`noExplicitAny`) must fail the commit just like `pnpm lint`.
+      writeAndStage(dir, 'warning.ts', 'export const value: any = 1\n')
+      const warnRes = runGit(dir, ['commit', '-m', 'Biome warning'])
+      assert.equal(warnRes.status, 1)
+      assert.match(`${warnRes.stdout}${warnRes.stderr}`, /noExplicitAny/)
+      assert.match(warnRes.stderr, /npx --yes pnpm@12\.15\.0 lint:fix/)
+
+      // Clean up warning.ts before testing path-scoped overrides/exclusions.
+      assert.equal(runGit(dir, ['rm', '-qf', 'warning.ts']).status, 0)
+
+      // Path excluded in biome.jsonc (`!apps/cms/src/payload-types.ts`) must pass even if unformatted.
+      writeAndStage(dir, 'apps/cms/src/payload-types.ts', 'export const generated=1;\n')
+      const excluded = runGit(dir, ['commit', '-m', 'Excluded generated file'])
+      assert.equal(excluded.status, 0, `${excluded.stdout}${excluded.stderr}`)
+
+      // Path-scoped override (`packages/shared/src/**` forbids `node:fs`) must fail on non-test files.
+      writeAndStage(
+        dir,
+        'packages/shared/src/bad.ts',
+        "import { readFile } from 'node:fs'\nexport const r = readFile\n",
+      )
+      const restricted = runGit(dir, ['commit', '-m', 'Restricted node import'])
+      assert.equal(restricted.status, 1)
+      assert.match(`${restricted.stdout}${restricted.stderr}`, /noRestrictedImports/)
+
+      // Test files under `packages/shared/src/**` remain exempt from the override.
+      assert.equal(runGit(dir, ['rm', '-qf', 'packages/shared/src/bad.ts']).status, 0)
+      writeAndStage(
+        dir,
+        'packages/shared/src/ok.test.ts',
+        "import { readFile } from 'node:fs'\nexport const r = readFile\n",
+      )
+      const allowedTest = runGit(dir, ['commit', '-m', 'Allowed node import in test'])
+      assert.equal(allowedTest.status, 0, `${allowedTest.stdout}${allowedTest.stderr}`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('checks staged index blobs so unstaged fixes never mask defects and unstaged edits never break clean partial commits', (t) => {
+    if (!existsSync(BIOME_BIN)) {
+      t.skip('node_modules/.bin/biome not installed')
+      return
+    }
+    const dir = makeTempRepo({ branch: 'feature', withBiome: true })
+    try {
+      // Stage a broken file, then fix it only on disk without re-staging -> commit must still fail.
+      writeAndStage(dir, 'sample.ts', 'export const x: any = 1\n')
+      writeFileSync(join(dir, 'sample.ts'), 'export const x = 1\n', 'utf8')
+      const masked = runGit(dir, ['commit', '-m', 'Staged warning masked on disk'])
+      assert.equal(masked.status, 1)
+      assert.match(`${masked.stdout}${masked.stderr}`, /noExplicitAny/)
+
+      // Stage a clean version, then leave an unformatted + warning edit unstaged on disk ->
+      // commit must succeed and the unstaged working-tree content must stay untouched.
+      writeAndStage(dir, 'sample.ts', 'export const x = 1\n')
+      const unstagedContent = 'export const x: any=1;\n'
+      writeFileSync(join(dir, 'sample.ts'), unstagedContent, 'utf8')
+      const partial = runGit(dir, ['commit', '-m', 'Clean staged hunk with dirty working tree'])
+      assert.equal(partial.status, 0, `${partial.stdout}${partial.stderr}`)
+      assert.equal(readFileSync(join(dir, 'sample.ts'), 'utf8'), unstagedContent)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('.githooks/pre-commit — documentation citations', () => {
@@ -426,6 +502,44 @@ describe('.githooks/pre-commit — documentation citations', () => {
       writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/doc-citations.mjs`.\n')
       const valid = runGit(dir, ['commit', '-m', 'Valid doc citation'])
       assert.equal(valid.status, 0, `${valid.stdout}${valid.stderr}`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('checks staged Markdown index blobs and resolves citations against the staged index tree', () => {
+    const dir = makeTempRepo({ branch: 'feature', withDocCitations: true })
+    try {
+      // Stage a broken citation, then fix README.md only on disk -> commit must still fail.
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/does-not-exist.mjs`.\n')
+      writeFileSync(join(dir, 'README.md'), '# Docs\n\nSee `scripts/doc-citations.mjs`.\n', 'utf8')
+      const masked = runGit(dir, ['commit', '-m', 'Staged broken citation fixed only on disk'])
+      assert.equal(masked.status, 1)
+      assert.match(`${masked.stdout}${masked.stderr}`, /scripts\/does-not-exist\.mjs/)
+
+      // Stage a valid README.md, then write a broken citation unstaged on disk ->
+      // commit must succeed and leave the working-tree file untouched.
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/doc-citations.mjs`.\n')
+      const unstagedBroken = '# Docs\n\nSee `scripts/unstaged-missing.mjs`.\n'
+      writeFileSync(join(dir, 'README.md'), unstagedBroken, 'utf8')
+      const partial = runGit(dir, ['commit', '-m', 'Clean staged README with broken unstaged edit'])
+      assert.equal(partial.status, 0, `${partial.stdout}${partial.stderr}`)
+      assert.equal(readFileSync(join(dir, 'README.md'), 'utf8'), unstagedBroken)
+
+      // Citing a file that exists only untracked on disk must fail until it is staged.
+      writeFileSync(join(dir, 'scripts/only-on-disk.txt'), 'untracked\n', 'utf8')
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/only-on-disk.txt`.\n')
+      const untrackedTarget = runGit(dir, ['commit', '-m', 'Cite untracked file'])
+      assert.equal(untrackedTarget.status, 1)
+      assert.match(
+        `${untrackedTarget.stdout}${untrackedTarget.stderr}`,
+        /scripts\/only-on-disk\.txt/,
+      )
+
+      // Staging the cited file allows the commit to succeed.
+      assert.equal(runGit(dir, ['add', 'scripts/only-on-disk.txt']).status, 0)
+      const stagedTarget = runGit(dir, ['commit', '-m', 'Cite staged file'])
+      assert.equal(stagedTarget.status, 0, `${stagedTarget.stdout}${stagedTarget.stderr}`)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

@@ -3,8 +3,8 @@
 🔴 = stops here, do not proceed. 🟡 = read before acting. 🟢 = context.
 
 Loads when you touch `.github/`. Every workflow change is gated by
-`apps/cms/src/workflowHardening.test.ts` — twenty-one rules, sixteen with their own
-negative control (counted 2026-12-16), so a failure names the file and line. Run it alongside
+`apps/cms/src/workflowHardening.test.ts` — twenty-three rules, twenty with their own
+negative control (counted 2026-12-18), so a failure names the file and line. Run it alongside
 `apps/cms/src/toolVersions.test.ts` before pushing a workflow edit:
 
 ```bash
@@ -99,25 +99,30 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
   bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
   `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
-- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-one rules, sixteen
-  with their own negative control.** Every workflow declares a top-level `permissions:` block that
+- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-three rules, twenty
+  with their own negative control (parsing workflows and `actions.lock` with a YAML AST).** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
   `uptime.yml` died silently for 23 hours) and never grants `id-token: write` or
   `attestations: write` at top level; every `uses:` names a full version tag the lockfile
-  records, or a 40-hex SHA with a `# vX.Y.Z` comment; every `actions/checkout` sets
-  `persist-credentials: false`; no `run:` block interpolates `${{ github.event.* }}`,
-  `${{ github.head_ref }}` or `${{ secrets.* }}` — carry it in `env:` and test `"$VAR"`; every
+  records in both `dependencies` and that workflow's own `workflows` list, a 40-hex SHA with a
+  `# vX.Y.Z` comment, a local `./` path, or a `docker://` ref pinned with a 64-hex `@sha256:`
+  digest; every `actions/checkout` step sets `persist-credentials: false` (regardless of key
+  order, including named steps); no `run:` scalar interpolates `${{ github.event.* }}`,
+  `${{ github.head_ref }}`, `${{ github.ref_name }}`, `${{ inputs.* }}` or `${{ secrets.* }}`
+  (including inside `#` comment lines) — carry it in `env:` and test `"$VAR"`; every
   `pnpm <script>` a workflow invokes exists; every job declares `timeout-minutes` (without it a hang
   runs to the 6-hour default); no `pull_request_target`; every `runs-on` names a fixed image, never
   a `*-latest` label (`ubuntu-26.04` since 2026-09-29, listed in `.github/actionlint.yaml`); a
-  Playwright `container: image:` tag equals the declared `@playwright/test` version and carries a
-  `@sha256:` digest; every job that can host it starts with the Harden-Runner network guard (it
+  Playwright `container: image:` tag equals the declared `@playwright/test` version, carries a
+  `@sha256:` digest, and sets `container.options` with `--ipc=host` or `--shm-size=`; every job that can host it starts with the Harden-Runner network guard (it
   cannot run in a `container:` job); every job is in `deploy.needs` unless it is on the written
   non-gating allow-list; no key nests under a key that already has a value; every workflow
   `heartbeat.yml` watches exists and parses; `DEPLOY_MESSAGE` has no space; the vulnerability audit
   retries only on the network signature, within its job's timeout; every step that downloads a
-  binary with `curl -o` verifies a pinned 64-hex SHA-256 digest with `sha256sum` before extracting
-  or executing it; every `actions/upload-artifact` step sets `overwrite: true` or includes
+  binary (`curl -o`/`--output`/`-O`/`--remote-name`, shell redirects to a file other than
+  `/dev/null`, piped `curl | tar`/`sh`, or `wget`) verifies a pinned 64-hex SHA-256 digest with
+  `sha256sum -c`/`--check` before extracting or executing it (HTTP readiness probes discarding
+  output to `/dev/null` remain excluded); every `actions/upload-artifact` step sets `overwrite: true` or includes
   `${{ github.run_attempt }}` in `name:` so job re-runs never fail with a `409 Conflict`; and 🟡 a job
   that reads a secret
   in its `env:` or a step's `env:`/`with:` declares `environment: production` — every secret lives
@@ -143,13 +148,14 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `attest-release` job (no `environment: production`, no production secrets; listed in `NON_GATING`
   in `apps/cms/src/workflowHardening.test.ts`) runs on `refs/heads/main` with job-level
   `id-token: write` and `attestations: write` to publish SLSA v1 provenance
-  (`actions/attest-build-provenance`) and CycloneDX SBOM (`actions/attest-sbom` for `sbom.cdx.json`)
-  attestations. Neither `deploy` nor `deploy-shrink` ever receives `id-token: write` or
-  `attestations: write`, and `apps/cms/src/workflowHardening.test.ts` enforces that rule with a
-  negative control. Verify any attested digest or downloaded `sbom.cdx.json` with
-  `gh attestation verify <artifact-or-sbom> -R hateem2121/RUN-APPAREL-W.D` (or
-  `gh attestation verify --digest sha256:<hex> -R hateem2121/RUN-APPAREL-W.D` for a Worker or
-  container digest). 🟢 `actions-changelog.yml` opens one
+  (`actions/attest-build-provenance`) and CycloneDX SBOM (`actions/attest` binding `sbom.cdx.json`
+  to the five Worker bundle digests in `workers.sha256`) attestations. Neither `deploy` nor
+  `deploy-shrink` ever receives `id-token: write` or `attestations: write`, and
+  `apps/cms/src/workflowHardening.test.ts` enforces that rule with a negative control. Verify any
+  attested Worker or container build provenance digest with
+  `gh attestation verify --digest sha256:<hex> -R hateem2121/RUN-APPAREL-W.D`, or verify a Worker's
+  CycloneDX SBOM attestation with
+  `gh attestation verify --digest sha256:<hex> --predicate-type https://cyclonedx.org/bom -R hateem2121/RUN-APPAREL-W.D`. 🟢 `actions-changelog.yml` opens one
   issue a week for new Actions changelog entries (`scripts/check-actions-changelog.mjs`); close it
   with what each entry means here. 🟢 `platform-changelog.yml` (Fridays, since 2026-12-09) is the same
   for Cloudflare's changelog (its products are `CLOUDFLARE_CATEGORIES` in
@@ -245,8 +251,9 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   runs Knip and it blocks (`pnpm exec knip`, since 2026-10-25): an unused file, export or package
   fails the PR. Every ignore and entry in `knip.jsonc` says why; a new hand-run script fails it
   until listed there with who runs it. 🟡 **`cache-mode` is set on every workflow except
-  `security-scans.yml`** (`none`; `read` for android-chrome, lighthouse-live and voiceover; in
-  ci.yml `write` only on verify, e2e, audit and lighthouse). `.github/actionlint.yaml` ignores
+  `security-scans.yml`** (`none`; `read` for android-chrome and lighthouse-live; `write` for
+  voiceover so it saves its own macOS pnpm cache, and in ci.yml `write` only on verify, e2e,
+  audit and lighthouse). `.github/actionlint.yaml` ignores
   exactly `unexpected key "cache-mode"`; drop the ignore once actionlint knows the key. Scorecard
   rejects any actionlint warning in the file that publishes, so security-scans.yml must never get
   the key. setup-node caches automatically only for npm, so only an explicit `cache: pnpm` uses a

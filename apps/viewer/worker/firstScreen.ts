@@ -72,14 +72,15 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
   const description =
     (ru && product.shortDescriptionRu) || product.shortDescription || w.developmentReference
 
-  // ProductIdentityFields, without "Read more": whether it shows is measured in the browser.
+  // ProductIdentityFields. Beside the garment, index.html's first script measures where the three
+  // lines end and adds "Read more" (its words here), as ProductIdentity.tsx will.
   const identity = (clamped: boolean) =>
     '<div class="product-info__labels">' +
     `<span class="label">[ ${text(category.toUpperCase())} / <span translate="no">${text(product.productCode)}</span> ]</span>` +
     `<span class="label product-info__colour">[ ${text(w.colourwayCount)} ${String(index + 1).padStart(2, '0')} / ${text(colour.displayName.toUpperCase())} ]</span>` +
     '</div>' +
     `<h1 class="display display--hero" translate="no">${accentFirst(product.productName)}</h1>` +
-    `<p class="product-info__statement"${clamped ? ' data-clamped=""' : ''}>${text(description)}</p>` +
+    `<p class="product-info__statement"${clamped ? ` id="first-screen-statement" data-clamped="" data-more="${attr(w.readMore)}"` : ''}>${text(description)}</p>` +
     `<p class="product-info__colour-note">${text(w.colourwaysAreExamples)}</p>`
   // ColourwayTabs as a picture of itself: choosing a colour needs the app.
   const colours =
@@ -138,6 +139,8 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
     `<div class="stage__aside"><section class="product-info product-info--aside">${identity(true)}</section>` +
     colours +
     `<div class="stage__contact">${askButton}${whatsappButton('garment-top')}<a class="btn btn--ghost" href="${attr(mailto)}" data-contact-place="garment-top">${text(w.emailUs)}</a></div></div>` +
+    // The phone bar's room: a hidden copy that wraps as the bar does, at any text size (page.css).
+    `<div class="action-bar first-screen__bar-room" aria-hidden="true" inert>${askButton}${whatsappButton('garment-bar')}</div>` +
     `</div><div class="content"><section class="product-info">${identity(false)}</section></div></main>` +
     `<aside class="action-bar" aria-label="${attr(w.contactBarLabel)}">${askButton}${whatsappButton('garment-bar')}</aside>` +
     '</div>'

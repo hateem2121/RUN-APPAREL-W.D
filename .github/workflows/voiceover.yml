@@ -48,10 +48,10 @@ on:
 permissions:
   contents: read
 
-# This workflow restores the pnpm store but never needs to save the main branch's copy;
-# ci.yml does that. Read only (GitHub `cache-mode`, 2026-10-01: least privilege against
-# cache poisoning).
-cache-mode: read
+# This workflow runs on macos-26 while every ci.yml job runs on ubuntu-26.04, so no other
+# workflow writes a macOS pnpm store cache. Write mode lets voiceover.yml save and restore
+# its own macOS pnpm cache (GitHub `cache-mode`, 2026-10-01).
+cache-mode: write
 
 concurrency:
   group: voiceover-${{ github.ref }}
