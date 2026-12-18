@@ -24,9 +24,9 @@ import { describe, expect, it } from 'vitest'
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..')
 const RUNNER = join(REPO_ROOT, '.claude', 'skills', 'gates', 'run-gates.mjs')
-// `verify` is two side-by-side jobs behind a verdict job since 2026-11-28; the gates are in the halves.
+// `verify` is three side-by-side jobs behind a verdict job; the gates live in those jobs.
 // `artwork` carries `check-doc-visuals.mjs`, `eval:artwork`, and `instruments.browser.test.ts`.
-const GATE_JOBS = ['verify-tests', 'verify-build', 'e2e-shard', 'artwork']
+const GATE_JOBS = ['verify-tests', 'verify-build', 'verify-worker-budgets', 'e2e-shard', 'artwork']
 const PNPM = 'npx --yes pnpm@12.15.0'
 
 type Step = { job: string; name: string; commands: string[] }

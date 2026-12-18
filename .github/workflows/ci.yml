@@ -39,7 +39,8 @@ permissions:
   contents: read
 
 # Only the five jobs that restore AND save the pnpm store (verify-tests, verify-build, e2e,
-# audit, lighthouse) get `cache-mode: write`, set on each job; every other job uses no cache
+# audit, lighthouse) get `cache-mode: write`, set on each job; `verify-worker-budgets` uses
+# `cache-mode: read` to reuse the pnpm store cache without writing; every other job uses no cache
 # and gets none (GitHub `cache-mode`, 2026-10-01: least privilege against cache poisoning).
 cache-mode: none
 
@@ -359,10 +360,12 @@ jobs:
       - name: Script tests (scripts/*.test.mjs, node:test)
         run: node --test scripts/*.test.mjs
 
-  # THE BUILD HALF OF `verify` (see the comment above `verify-tests`): the builds, and every
-  # guard that can only be judged on a built file. Its machine never runs the unit tests, so
-  # they still see a checkout with no `dist/` and no seeded fixtures, as before the split.
+  # THE BUILD JOB OF `verify` (see the comment above `verify-tests`): the app builds, every
+  # guard that can only be judged on a built file, and (when E2E shards will run) the throwaway
+  # D1 seeding and four E2E artifact uploads. Its machine never runs the unit tests, so they
+  # still see a checkout with no `dist/` and no seeded fixtures, as before the split.
   verify-build:
+    needs: [changes]
     cache-mode: write
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -436,18 +439,21 @@ jobs:
       - name: Bundle weight budget (deterministic, no browser)
         run: node scripts/check-bundle-budget.mjs
 
-      # Seed the throwaway local D1 database once here (before OpenNext overwrites `.next`),
-      # then upload the prebuilt bundles, seeded assets, and D1 state so `e2e-shard` downloads
-      # them and runs Playwright directly with `E2E_PREBUILT=1` instead of rebuilding and
-      # reseeding on every shard. `PAYLOAD_SECRET` is a per-run throwaway matching the public-site
-      # test step in `e2e-shard`.
+      # Seed the throwaway local D1 database once here, then upload the prebuilt bundles, seeded
+      # assets, and D1 state so `e2e-shard` downloads them and runs Playwright directly with
+      # `E2E_PREBUILT=1` instead of rebuilding and reseeding on every shard. Skipped when
+      # `e2e-shard` will not run (`browser_tests == 'proven'` on `main` pushes or
+      # `browser_paths == 'skip'` on PRs). `PAYLOAD_SECRET` is a per-run throwaway matching the
+      # public-site test step in `e2e-shard`.
       - name: Seed the throwaway database the public-site suite reads
+        if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
         env:
           PAYLOAD_SECRET: ci-e2e-${{ github.run_id }}
         run: |
           pnpm --filter @run-apparel/cms migrate
           pnpm seed:cms
       - name: Upload seeded asset fixtures for E2E shards
+        if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-seeded-assets
@@ -457,6 +463,7 @@ jobs:
           # Prevents 409 Conflict errors when re-running verify-build.
           overwrite: true
       - name: Upload prebuilt viewer bundle for E2E shards
+        if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-viewer-dist
@@ -466,6 +473,7 @@ jobs:
           # Prevents 409 Conflict errors when re-running verify-build.
           overwrite: true
       - name: Upload prebuilt CMS bundle for E2E shards
+        if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-cms-next
@@ -476,6 +484,7 @@ jobs:
           # Prevents 409 Conflict errors when re-running verify-build.
           overwrite: true
       - name: Upload seeded D1 state for E2E shards
+        if: needs.changes.outputs.browser_tests != 'proven' && needs.changes.outputs.browser_paths != 'skip'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-cms-d1
@@ -486,15 +495,38 @@ jobs:
           # Prevents 409 Conflict errors when re-running verify-build.
           overwrite: true
 
+  # THE OPENNEXT WORKER-BUDGET JOB OF `verify`: runs in parallel with `verify-tests` and
+  # `verify-build` (no upstream dependencies) so neither OpenNext build stalls `e2e-shard`
+  # startup or extends `verify-build` on `main` pushes. Prefixed with `verify-` so
+  # `scripts/gate-health.mjs` attributes failures directly to this job rather than `verify`.
+  verify-worker-budgets:
+    cache-mode: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Network guard (Harden-Runner, watch mode)
+        uses: step-security/harden-runner@v2.24.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          # Reads the pnpm store cache populated by the write-mode jobs.
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
       # THE CMS WORKER'S SIZE, BEFORE IT CAN SHIP (2026-10-07). Until this step nothing
       # built the Worker before a deploy, and one merge took it 52,301 -> 64,905 KiB, 99% of
       # Cloudflare's 64 MiB: fresh copies failed to load and bursts of requests got Error
       # 1101 on the live site. The full OpenNext build, as the deploy runs it (no secrets
-      # needed): `--skipNextBuild` cannot reuse the `pnpm build` above, because it reads
-      # Next's standalone output, which only OpenNext's own build writes (measured: ENOENT
-      # .next/standalone/…/pages-manifest.json). It is the LAST step here, so rebuilding
-      # `.next` cannot change what the guards above read. The script then runs wrangler's
-      # own dry run (no token, nothing uploaded) and fails over 80% of the limit.
+      # needed): `--skipNextBuild` cannot reuse `pnpm build`, because it reads Next's
+      # standalone output, which only OpenNext's own build writes (measured: ENOENT
+      # .next/standalone/…/pages-manifest.json). The script then runs wrangler's own dry run
+      # (no token, nothing uploaded) and fails over 80% of the limit.
       #
       # Since 22 Nov 2026 the same step reads the route list Next wrote and fails if the admin or
       # the CMS API is gone from it: the five route files under src/app/(payload) are read only
@@ -514,20 +546,20 @@ jobs:
       # gains nothing); OpenNext can bundle it; and it is under its own budget of 18,000 KiB
       # (measured 16,182 KiB that day, against 22,035 for the whole app).
       # ⚠️ AFTER the step above, and the last step of the job: both builds write the same
-      # `.next` and `.open-next` folders, so every guard that reads the whole build ran before it.
-      # It adds one more build to this job: about 22 s (the step above, run 44933207116).
+      # `.next` and `.open-next` folders, so the whole-Worker checks above run first.
       - name: Site-only Worker routes and size budget (its own build, the very last)
         run: |
           pnpm --filter @run-apparel/cms build:site-only
           node scripts/check-site-only-build.mjs --site
           node scripts/check-cms-worker-size.mjs --site
 
-  # THE GATE THE DEPLOY AND THE RULESET NAME. It runs nothing itself: it passes ONLY if both
-  # halves above passed. ⚠️ IT MUST CHECK THEIR RESULTS ITSELF, for the reason written beside
-  # `e2e`: with a plain `needs:`, a failed half makes this job SKIPPED, and a skipped required
-  # check does not stop a merge. Hence `if: !cancelled()` and the verdict step.
+  # THE GATE THE DEPLOY AND THE RULESET NAME. It runs nothing itself: it passes ONLY if all
+  # three `verify-*` jobs above passed. ⚠️ IT MUST CHECK THEIR RESULTS ITSELF, for the reason
+  # written beside `e2e`: with a plain `needs:`, a failed or skipped sibling makes this job
+  # SKIPPED, and a skipped required check does not stop a merge. Hence `if: !cancelled()` and
+  # the verdict step.
   verify:
-    needs: [verify-tests, verify-build]
+    needs: [verify-tests, verify-build, verify-worker-budgets]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -536,14 +568,15 @@ jobs:
         uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
-      - name: Both halves passed (the verdict)
+      - name: All verify jobs passed (the verdict)
         env:
           TESTS: ${{ needs.verify-tests.result }}
           BUILD: ${{ needs.verify-build.result }}
+          WORKER_BUDGETS: ${{ needs.verify-worker-budgets.result }}
         run: |
-          echo "verify-tests: ${TESTS}; verify-build: ${BUILD}"
-          if [ "$TESTS" != "success" ] || [ "$BUILD" != "success" ]; then
-            echo "::error::verify did not pass (verify-tests: ${TESTS:-none}, verify-build: ${BUILD:-none}). Open that job for the step that failed."
+          echo "verify-tests: ${TESTS}; verify-build: ${BUILD}; verify-worker-budgets: ${WORKER_BUDGETS}"
+          if [ "$TESTS" != "success" ] || [ "$BUILD" != "success" ] || [ "$WORKER_BUDGETS" != "success" ]; then
+            echo "::error::verify did not pass (verify-tests: ${TESTS:-none}, verify-build: ${BUILD:-none}, verify-worker-budgets: ${WORKER_BUDGETS:-none}). Open that job for the step that failed."
             exit 1
           fi
 
