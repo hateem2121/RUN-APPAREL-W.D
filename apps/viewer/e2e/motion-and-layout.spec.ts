@@ -2139,8 +2139,8 @@ test.describe('the colourway rail fits the screen', () => {
  * `import{a as t,i as n}from"./motion-*.js"`, so the pointer gate in
  * `polish/index.ts` — which correctly kept `Cursor-*.js` from ever being
  * requested on touch — was gating 2 KB while 130,808 bytes came down anyway.
- * Fixed by moving to rolldown's `advancedChunks`; the full diagnosis is in
- * `vite.config.ts`.
+ * Fixed by moving to rolldown's `codeSplitting` (formerly `advancedChunks`);
+ * the full diagnosis is in `vite.config.ts`.
  *
  * ⚠️ IF THIS FAILS, DO NOT RELAX IT. It means Motion has become reachable from
  * the entry graph again, and the byte cost lands on the phone a QR tag is

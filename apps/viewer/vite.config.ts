@@ -297,7 +297,7 @@ export default defineConfig({
     },
     // <model-viewer> bundles three.js — keep it in its own lazy chunk so the
     // page shell (poster-first render) stays small.
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         /**
          * ROLLDOWN'S NATIVE CHUNKER, NOT `manualChunks` — and the swap is the fix
@@ -322,7 +322,7 @@ export default defineConfig({
          * regardless — `react.transitional.element` greps in both the react chunk
          * and the motion chunk of one build — and the entry bound to the copy.
          * The rollup-compatibility layer simply does not govern the synthetic CJS
-         * wrapper modules; `advancedChunks` does. Measured after the swap: the
+         * wrapper modules; `codeSplitting` does. Measured after the swap: the
          * react chunk grew 181,753 -> 189,589 (it now owns the copy that was being
          * duplicated), motion shrank 130,808 -> 122,987, total bytes unchanged,
          * and the entry's import of motion is GONE.
@@ -355,7 +355,7 @@ export default defineConfig({
          * comment here claimed that test already existed when it never had, which
          * is the direct reason the same failure recurred four times.
          */
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             /**
              * ⚠️ VITE'S OWN PRELOAD HELPER, IN A CHUNK OF ITS OWN — AND IT IS THE
