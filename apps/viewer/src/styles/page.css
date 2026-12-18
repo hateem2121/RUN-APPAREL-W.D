@@ -3420,6 +3420,11 @@ summary.spec-item__row:focus-visible {
    (`[data-drawn]`, filter none) about 0.1 s after the picture appears, so sharp is what a visitor
    sees there; it takes the website card's picture (`.first-screen .stage__placeholder`, above).
    e2e/firstScreen.spec.ts holds the app's page to these places. */
+/* The two switches' places in the computer's bar, kept empty until the app draws them. */
+.first-screen .motion-toggle,
+.first-screen .theme-toggle {
+  visibility: hidden;
+}
 /* The phone's bar as page.css draws it (8 + 48 + 8 + its 1px line, plus the inset), which the
    stage band reserves: the app measures it (lib/actionBarHeight.ts), this page has no script yet. */
 .first-screen {
