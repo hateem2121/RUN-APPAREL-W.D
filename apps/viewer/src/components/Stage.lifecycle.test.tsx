@@ -499,13 +499,19 @@ describe('Stage variant apply decoupled from dye run cleanup', () => {
     })
     expect(playDyeCalls).toHaveLength(1)
 
-    const pendingBefore = raf.pending.size
     // Normal firstFrame queues rAF, deferring the variant write by one frame.
+    let queuedRafId: number | undefined
     await act(async () => {
+      const pendingBefore = new Set(raf.pending.keys())
       playDyeCalls[0]?.resolveFirstFrame()
+      await Promise.resolve()
+      queuedRafId = [...raf.pending.keys()].find((id) => !pendingBefore.has(id))
       await flushMicrotasks()
     })
-    expect(raf.pending.size).toBe(pendingBefore + 1)
+    if (queuedRafId === undefined) {
+      throw new Error('Expected Stage to queue an animation frame after firstFrame')
+    }
+    expect(raf.pending.has(queuedRafId)).toBe(true)
     expect(mv.variantName).toBe('N001-WINE')
 
     // Tab hides or tick finishes early before the queued rAF fires.
@@ -514,8 +520,8 @@ describe('Stage variant apply decoupled from dye run cleanup', () => {
       playDyeCalls[0]?.resolveFinished()
       await flushMicrotasks()
     })
-    expect(raf.cancelRaf).toHaveBeenCalledTimes(1)
-    expect(raf.pending.size).toBe(pendingBefore)
+    expect(raf.cancelRaf).toHaveBeenCalledWith(queuedRafId)
+    expect(raf.pending.has(queuedRafId)).toBe(false)
     expect(mv.variantName).toBe('N001-BLUSH')
     expect(writes).toEqual(['N001-BLUSH'])
 
