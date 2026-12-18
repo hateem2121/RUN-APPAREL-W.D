@@ -2781,7 +2781,8 @@ jobs:
         run: |
           set -euo pipefail
           secrets_file="$RUNNER_TEMP/shrink-secrets.json"
-          trap 'rm -f "$secrets_file"' EXIT
+          deploy_log="$RUNNER_TEMP/shrink-deploy.log"
+          trap 'rm -f "$secrets_file" "$deploy_log"' EXIT
           # Empty when the DSN is unset. Expanded as ${a[@]+"${a[@]}"}: under `set -u` a bash before
           # 4.4 calls a plain "${a[@]}" of an empty array unbound (this Mac's 3.2 did, 30 Nov 2026).
           with_secret=()
@@ -2791,9 +2792,32 @@ jobs:
             node scripts/write-secrets-file.mjs "$secrets_file" SENTRY_DSN=SHRINK_SENTRY_DSN
             with_secret=(--secrets-file "$secrets_file")
           fi
-          pnpm --filter @run-apparel/shrink exec wrangler deploy \
-            --tag "$DEPLOY_TAG" --message "${GITHUB_SHA:0:7} ${GITHUB_REF_NAME}" \
-            ${with_secret[@]+"${with_secret[@]}"}
+          # Bounded retry with exponential backoff (15s, 30s) for transient Cloudflare Containers
+          # rollout 5xx errors (issue #734, run 48998545138). Non-transient errors fail immediately.
+          attempts=3
+          delay=15
+          for attempt in $(seq 1 "$attempts"); do
+            deploy_status=0
+            pnpm --filter @run-apparel/shrink exec wrangler deploy \
+              --tag "$DEPLOY_TAG" --message "${GITHUB_SHA:0:7} ${GITHUB_REF_NAME}" \
+              ${with_secret[@]+"${with_secret[@]}"} > "$deploy_log" 2>&1 || deploy_status=$?
+            cat "$deploy_log"
+            if [ "$deploy_status" -eq 0 ]; then
+              exit 0
+            fi
+            if ! grep -Eiq '(Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout|(^|[^0-9A-Za-z_])50[0234]([^0-9A-Za-z_]|$))' "$deploy_log"; then
+              echo "::error::shrink deploy failed with a non-transient error (exit $deploy_status) — not retrying."
+              exit "$deploy_status"
+            fi
+            if [ "$attempt" -lt "$attempts" ]; then
+              echo "::warning::shrink deploy attempt $attempt of $attempts failed with a transient 5xx error (exit $deploy_status); retrying in ${delay}s."
+              sleep "$delay"
+              delay=$((delay * 2))
+            else
+              echo "::error::shrink deploy failed with a transient 5xx error after $attempts attempts (exit $deploy_status)."
+              exit "$deploy_status"
+            fi
+          done
       # ASSERT THE ARCH THAT WAS BUILT, NOT THE ONE ASKED FOR. A wrong-arch image deploys
       # clean and fails only when a garment is processed. Deliberately asymmetric: finding
       # no local image is a WARNING (wrangler may tag differently one day), finding an
