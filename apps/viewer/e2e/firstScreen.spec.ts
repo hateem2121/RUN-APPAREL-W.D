@@ -138,8 +138,11 @@ test('the page shows the garment, its name and the Ask button before the app arr
     ).toBeLessThanOrEqual(settle)
     expect(Math.abs(a.x - b.x), `${part} moved ${b.x - a.x}px sideways`).toBeLessThanOrEqual(2)
     if (part !== 'wordmark') {
-      // The app reserves the phone bar's measured height, rounded up (lib/actionBarHeight.ts).
-      const grow = part === 'canvas' ? 4 : 2
+      // The app reserves the phone bar's measured height (lib/actionBarHeight.ts); the first screen
+      // reserves 65px, the bar measured live (Chromium 65, WebKit 66). CI's Linux fonts draw the bar
+      // taller: the garment's box came out 9px shorter there (run on PR #926, 18 Dec). A broken
+      // layout moves it 82–173px (the planted fault), so 10px still catches one.
+      const grow = part === 'canvas' ? 10 : 2
       expect(Math.abs(a.h - b.h), `${part} changed height by ${b.h - a.h}px`).toBeLessThanOrEqual(
         grow,
       )
