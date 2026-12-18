@@ -238,12 +238,11 @@ export {
   DEFAULT_MAX_FOV_DEG,
   DEFAULT_ORBIT_STEP_DEG,
   parseFieldOfViewDeg,
-  parseCameraTarget,
   stepCameraOrbit,
   stepFieldOfView,
   fieldOfViewBounds,
 } from './viewerCamera.ts'
-export type { SphericalOrbit, Vector3D } from './viewerCamera.ts'
+export type { SphericalOrbit } from './viewerCamera.ts'
 export { createPressHoldController } from './pressHold.ts'
 export { liftClearOfBottomOverlay, liftClearOfTopOverlay } from './bottomOverlayClearance.ts'
 export type { FocusRect } from './bottomOverlayClearance.ts'
