@@ -138,6 +138,8 @@ export function firstScreenMarkup(payload: ViewerApiSuccess, lang: Locale): stri
     `<div class="stage__aside"><section class="product-info product-info--aside">${identity(true)}</section>` +
     colours +
     `<div class="stage__contact">${askButton}${whatsappButton('garment-top')}<a class="btn btn--ghost" href="${attr(mailto)}" data-contact-place="garment-top">${text(w.emailUs)}</a></div></div>` +
+    // The phone bar's room: a hidden copy that wraps as the bar does, at any text size (page.css).
+    `<div class="action-bar first-screen__bar-room" aria-hidden="true" inert>${askButton}${whatsappButton('garment-bar')}</div>` +
     `</div><div class="content"><section class="product-info">${identity(false)}</section></div></main>` +
     `<aside class="action-bar" aria-label="${attr(w.contactBarLabel)}">${askButton}${whatsappButton('garment-bar')}</aside>` +
     '</div>'

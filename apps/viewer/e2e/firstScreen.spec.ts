@@ -50,105 +50,121 @@ async function boxes(page: Page) {
       canvas: visible('.stage__canvas'),
       picture:
         picture?.complete && picture.naturalWidth > 0 ? visible('.stage__placeholder') : null,
-      ask: visible('.action-bar .contact__ask') ?? visible('.stage__contact .contact__ask'),
+      // Not the bar's hidden copy, which only holds the bar's room (page.css `.first-screen__bar-room`).
+      ask:
+        visible('.action-bar:not([aria-hidden]) .contact__ask') ??
+        visible('.stage__contact .contact__ask'),
       wordmark: visible('.notch__wordmark'),
       openingScreen: visible('.preloader'),
     }
   })
 }
 
-test('the page shows the garment, its name and the Ask button before the app arrives', async ({
-  page,
-  request,
-}) => {
-  const payload = await (await request.get(viewerApiPath('n001', 'wine'))).json()
-  const firstScreen = firstScreenMarkup(payload, 'en')
-  expect(firstScreen, 'the fixture garment has no 3D file or poster to draw').not.toBe('')
+/**
+ * At normal text and at the larger sizes a visitor can set (the root's 16px at 125% and 150%,
+ * written into the page from the start). The phone's bar wraps with the text, and until 18 Dec the
+ * first screen reserved a fixed 65px for it: the garment lost 3 / 11 / 18px at the hand-over on
+ * the iPhone project, so the larger sizes are what can show a reserve that does not follow the bar.
+ */
+for (const textSize of [100, 125, 150]) {
+  test(`the page shows the garment, its name and the Ask button before the app arrives (${textSize}% text)`, async ({
+    page,
+    request,
+  }) => {
+    const payload = await (await request.get(viewerApiPath('n001', 'wine'))).json()
+    const firstScreen = firstScreenMarkup(payload, 'en')
+    expect(firstScreen, 'the fixture garment has no 3D file or poster to draw').not.toBe('')
 
-  await page.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
-    // Whether the opening screen was ever put back into the page after the first screen.
-    const seen = { opening: false }
-    ;(window as unknown as { __seen: typeof seen }).__seen = seen
-    new MutationObserver(() => {
-      if (document.querySelector('.preloader')) seen.opening = true
-    }).observe(document, { childList: true, subtree: true })
-  })
-  await page.route(`**${PAGE}`, async (route) => {
-    const res = await route.fetch()
-    const html = (await res.text())
-      .replace('</head>', `${personHeadMarkup(payload, ROUTE)}</head>`)
-      .replace(
-        /<div id="root">[\s\S]*?<\/div>(\s*<\/body>)/,
-        `<div id="root">${firstScreen}</div>$1`,
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })
+      // Whether the opening screen was ever put back into the page after the first screen.
+      const seen = { opening: false }
+      ;(window as unknown as { __seen: typeof seen }).__seen = seen
+      new MutationObserver(() => {
+        if (document.querySelector('.preloader')) seen.opening = true
+      }).observe(document, { childList: true, subtree: true })
+    })
+    await page.route(`**${PAGE}`, async (route) => {
+      const res = await route.fetch()
+      const html = (await res.text())
+        .replace(
+          '</head>',
+          `<style>html{font-size:${textSize}%}</style>${personHeadMarkup(payload, ROUTE)}</head>`,
+        )
+        .replace(
+          /<div id="root">[\s\S]*?<\/div>(\s*<\/body>)/,
+          `<div id="root">${firstScreen}</div>$1`,
+        )
+      expect(html, 'the first screen never reached the page').toContain('data-first-screen')
+      const headers = { ...res.headers() }
+      delete headers.link
+      await route.fulfill({ response: res, body: html, headers })
+    })
+    let release = () => {}
+    const scripts = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(/\/assets\/.+\.js$/, async (route) => {
+      await scripts
+      await route.continue()
+    })
+    setTimeout(() => release(), HOLD_SCRIPTS_MS)
+
+    const started = Date.now()
+    await page.goto(PAGE, { waitUntil: 'commit' })
+    await expect
+      .poll(
+        async () => {
+          const b = await boxes(page)
+          return Boolean(b.name && b.picture && b.ask && !b.openingScreen)
+        },
+        { timeout: FIRST_SCREEN_MS, intervals: [50] },
       )
-    expect(html, 'the first screen never reached the page').toContain('data-first-screen')
-    const headers = { ...res.headers() }
-    delete headers.link
-    await route.fulfill({ response: res, body: html, headers })
-  })
-  let release = () => {}
-  const scripts = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route(/\/assets\/.+\.js$/, async (route) => {
-    await scripts
-    await route.continue()
-  })
-  setTimeout(() => release(), HOLD_SCRIPTS_MS)
-
-  const started = Date.now()
-  await page.goto(PAGE, { waitUntil: 'commit' })
-  await expect
-    .poll(
-      async () => {
-        const b = await boxes(page)
-        return Boolean(b.name && b.picture && b.ask && !b.openingScreen)
-      },
-      { timeout: FIRST_SCREEN_MS, intervals: [50] },
+      .toBe(true)
+    expect(Date.now() - started, 'the garment showed only once the app had arrived').toBeLessThan(
+      HOLD_SCRIPTS_MS,
     )
-    .toBe(true)
-  expect(Date.now() - started, 'the garment showed only once the app had arrived').toBeLessThan(
-    HOLD_SCRIPTS_MS,
-  )
-  const before = await boxes(page)
+    const before = await boxes(page)
 
-  // The app takes over: the page is the app's from here.
-  await expect(page.locator('[data-first-screen]')).toHaveCount(0, { timeout: 15_000 })
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Velocity Performance/i)
-  const after = await boxes(page)
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { __seen: { opening: boolean } }).__seen.opening,
-    ),
-    'the opening screen came back over a page that was already showing',
-  ).toBe(false)
-  // Beside the garment the app shortens the description to the sentences that fit and adds
-  // "Read more", which only a browser can measure, so that column may settle by half a button.
-  const besideGarment = before.name !== null && before.name.x > before.canvas!.x + before.canvas!.w
-  for (const part of ['canvas', 'name', 'ask', 'wordmark'] as const) {
-    const a = before[part]
-    const b = after[part]
-    expect(b, `${part} is gone once the app runs`).not.toBeNull()
-    if (!a || !b) continue
-    const settle = besideGarment && (part === 'name' || part === 'ask') ? 24 : 2
+    // The app takes over: the page is the app's from here.
+    await expect(page.locator('[data-first-screen]')).toHaveCount(0, { timeout: 15_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Velocity Performance/i)
+    const after = await boxes(page)
     expect(
-      Math.abs(a.y - b.y),
-      `${part} moved ${b.y - a.y}px when the app took over`,
-    ).toBeLessThanOrEqual(settle)
-    expect(Math.abs(a.x - b.x), `${part} moved ${b.x - a.x}px sideways`).toBeLessThanOrEqual(2)
-    if (part !== 'wordmark') {
-      // The app reserves the phone bar's measured height (lib/actionBarHeight.ts); the first screen
-      // reserves 65px, the bar measured live (Chromium 65, WebKit 66). CI's Linux fonts draw the bar
-      // taller: the garment's box came out 9px shorter there (run on PR #926, 18 Dec). A broken
-      // layout moves it 82–173px (the planted fault), so 10px still catches one.
-      const grow = part === 'canvas' ? 10 : 2
-      expect(Math.abs(a.h - b.h), `${part} changed height by ${b.h - a.h}px`).toBeLessThanOrEqual(
-        grow,
-      )
+      await page.evaluate(
+        () => (window as unknown as { __seen: { opening: boolean } }).__seen.opening,
+      ),
+      'the opening screen came back over a page that was already showing',
+    ).toBe(false)
+    // Beside the garment the app shortens the description to the sentences that fit and adds
+    // "Read more", which only a browser can measure, so that column may settle by half a button.
+    const besideGarment =
+      before.name !== null && before.name.x > before.canvas!.x + before.canvas!.w
+    for (const part of ['canvas', 'name', 'ask', 'wordmark'] as const) {
+      const a = before[part]
+      const b = after[part]
+      expect(b, `${part} is gone once the app runs`).not.toBeNull()
+      if (!a || !b) continue
+      const settle = besideGarment && (part === 'name' || part === 'ask') ? 24 : 2
+      expect(
+        Math.abs(a.y - b.y),
+        `${part} moved ${b.y - a.y}px when the app took over`,
+      ).toBeLessThanOrEqual(settle)
+      expect(Math.abs(a.x - b.x), `${part} moved ${b.x - a.x}px sideways`).toBeLessThanOrEqual(2)
+      if (part !== 'wordmark') {
+        // The app reserves the phone bar's measured height, rounded up (lib/actionBarHeight.ts); the
+        // first screen reserves the room of a hidden copy of the bar, so the two differ by under 1px.
+        // At 150% on a 720px computer the column beside the garment runs past the window, so its
+        // "Read more" settle (above) stretches the band: the garment grew 12–13px in all three
+        // engines (18 Dec). Grew, not shrank, and older than the bar's fix; the phone keeps 2px.
+        const grow = besideGarment && part === 'canvas' && textSize > 125 ? 24 : 2
+        expect(Math.abs(a.h - b.h), `${part} changed height by ${b.h - a.h}px`).toBeLessThanOrEqual(
+          grow,
+        )
+      }
     }
-  }
-})
+  })
+}
 
 test('control: without the first screen the page shows only the opening screen while the code is held', async ({
   page,
