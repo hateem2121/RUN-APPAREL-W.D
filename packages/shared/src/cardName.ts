@@ -16,7 +16,7 @@
  * A dash with a space either side ("TEE - BLACK") or a hyphen at a word's edge is not a compound and
  * is left alone. `at` is the segment's place in the name: a stable key that is not an array index.
  */
-export type NameSegment = { text: string; whole: boolean; at: number }
+type NameSegment = { text: string; whole: boolean; at: number }
 
 export function nameSegments(name: string): NameSegment[] {
   const segments: NameSegment[] = []

@@ -10,12 +10,12 @@ export const MAX_ORBIT_PHI_DEG = 160
 export const MIN_FOV_DEG = 1
 export const DEFAULT_MAX_FOV_DEG = 45
 export const DEFAULT_ORBIT_STEP_DEG = 20
-export const DEFAULT_FOV_STEP_RATIO = 0.8
-export const DEFAULT_PAN_FRACTION = 0.12
-export const DEFAULT_MAX_PAN_OFFSET_M = 0.75
+const DEFAULT_FOV_STEP_RATIO = 0.8
+const DEFAULT_PAN_FRACTION = 0.12
+const DEFAULT_MAX_PAN_OFFSET_M = 0.75
 
-export type StepDirection = 'up' | 'down' | 'left' | 'right'
-export type ZoomDirection = 'in' | 'out'
+type StepDirection = 'up' | 'down' | 'left' | 'right'
+type ZoomDirection = 'in' | 'out'
 
 export interface SphericalOrbit {
   /** Azimuth in radians (`getCameraOrbit().theta`). */
