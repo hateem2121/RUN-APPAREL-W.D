@@ -370,12 +370,21 @@ li {
   }
 }
 
-/* Instrument Serif italic accent word — 1–2 per headline, lowercase. */
+/*
+ * Instrument Serif italic accent word — 1–2 per headline, TYPED in lowercase. ⚠️ `none`, NOT `lowercase`,
+ * SINCE 17 DEC 2026 (owner, visual audit theme H): forced lowercase also took the capital off a name,
+ * so the family pages read "made in pakistan." and the Russian «пошив в пакистане.». Each accent is now
+ * typed as it should show: ordinary words in lowercase, names keep theirs (Pakistan, Пакистан, Excel,
+ * СТМ, 3D). `apps/cms/src/accentCase.test.ts` holds every accent in the source to that rule.
+ * ⚠️ AND NOT LEFT OUT: the headline around it is set in capitals (`.display`), which an accent with no
+ * rule of its own inherits. Left out on 18 Dec, it drew "MADE PROPERLY." and the wider capitals moved
+ * the page as the fonts arrived (`e2e/fontSwap.spec.ts`, 6 failures; back to green with `none`).
+ */
 .serif-accent {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 400;
-  text-transform: lowercase;
+  text-transform: none;
   /*
    * ⚠️ `inherit`, AND IT IS NOT THE SAME AS OMITTING THE LINE BY ACCIDENT. Audit
    * FA-C-63: this was `0` while the headline around it is tracked, so one line of type
@@ -758,8 +767,8 @@ html.lenis body {
     opacity: 0;
     transform: translateY(var(--reveal-y));
     transition:
-      opacity var(--slow) var(--ease-out-expo),
-      transform var(--slow) var(--ease-out-expo);
+      opacity var(--reveal) var(--ease-out-expo),
+      transform var(--reveal) var(--ease-out-expo);
     will-change: opacity, transform;
   }
   [data-reveal].is-inview {

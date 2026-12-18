@@ -13,6 +13,8 @@
 /* IBM Plex Mono @font-face rules, split here so site.css stays under Turbopack's 64 KiB threshold. */
 @import "./site-fonts.css";
 @import "./site-keyframes.css";
+@import "./site-home-hero.css";
+@import "./site-hover-sign.css";
 
 /*
  * THE TAPPED LINK TAKES THE UNDERLINE AT ONCE (look B, the owner's yes on 27 Oct after a live
@@ -874,30 +876,6 @@ html {
  */
 .site-hero .label {
   text-wrap: balance;
-}
-
-/*
- * The home hero's label, on a phone: two deliberate lines, and no dot (VA-43, round 4). At 390px its
- * second line began with the separator ("· START FROM 50 PIECES PER STYLE ]"), because the browser
- * chose where to break and a dot is a place to break. The words are the same and in the same order;
- * only the dot between the two halves goes, and the second half takes its own line.
- *
- * `40rem`, not 640px: `rem` in a media query is the browser's own text size, which is what the
- * label's width follows (its type is in rem), so a reader at larger text gets two lines where the
- * label stops fitting, as `notch.css` fits the bar. At the default size the label is about 541px
- * (73 characters of 10px mono at 0.12em tracking, 7.2px each, plus 16px of padding: computed, not
- * measured) against a 577px column at 641px, so from 40rem it is one line with its dot.
- * ⚠️ At 320px the FIRST half is wider than the line (about 281px of text in a 264px line), so it takes
- * two balanced lines there and the label is three; from about 340px wide it is the two lines.
- */
-@media (max-width: 40rem) {
-  .label__dot {
-    display: none;
-  }
-
-  .label__tail {
-    display: block;
-  }
 }
 
 .site-lede {
@@ -3042,11 +3020,6 @@ a.contact-block__value:active {
   letter-spacing: var(--tracking-caps-snug);
   text-transform: uppercase;
   color: var(--muted);
-}
-
-/* "3D" keeps its capitals inside the lower-casing accent (D43). */
-.serif-accent__as-written {
-  text-transform: none;
 }
 
 /*
@@ -5568,8 +5541,8 @@ a.contact-block__value:active {
 /*
  * The first-arrival curtain (P2 + N1, D51). Hidden unless the pre-paint script marked <html>. The paper
  * is two combs of 24 px picks that pass off to opposite sides, at once when the driver calls it
- * (`lifting`), or on their own at the ceiling (`on`; preloader.test.ts holds the delay equal to
- * PRELOADER_CEILING_MS). Sized by the screen's both sides, so it fits a folded phone, a sideways phone
+ * (`lifting`), or on their own after the ceiling (`on`; preloader.test.ts holds the delay equal to
+ * PRELOADER_FALLBACK_MS). Sized by the screen's both sides, so it fits a folded phone, a sideways phone
  * and a 4K screen: the demo's fixed positions failed 50 of 162 plays across 27 screens (31 Oct).
  */
 /* @keyframes preloader-out-a, preloader-out-b, preloader-leave live in ./site-keyframes.css. */
@@ -5668,7 +5641,7 @@ html[data-preload="on"] .preloader__lockup {
   animation-duration: var(--ui);
   animation-timing-function: var(--ease);
   animation-fill-mode: both;
-  animation-delay: 3820ms;
+  animation-delay: 1380ms;
 }
 
 html[data-preload="on"] .preloader__paper--a {

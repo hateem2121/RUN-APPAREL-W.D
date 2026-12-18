@@ -1,5 +1,4 @@
 import { FAMILY_PAGE_SOURCES, GUIDE_PAGE_SOURCES } from '../publicViewerHeaders.mjs'
-import { FACTS } from '../src/lib/companyFacts'
 import { expect, test } from './offlineMedia'
 import { scriptsHaveRun } from './pageReady'
 
@@ -106,47 +105,59 @@ test.describe('FA-B-71 — proximity says what belongs to what', () => {
    * reversing, and a reversed ordering does not look broken; it just reads as a heading
    * belonging to the wrong paragraph.
    */
+  // The hero pair is measured on /contact since 2026-12-17: the home hero has no eyebrow any more
+  // (owner, theme I: its facts row says what the label said), and /contact's hero is the same parts.
   const PAIRS = [
-    { label: '.site-hero .label', heading: '.site-hero h1', body: '.site-hero .site-lede' },
     {
+      path: '/contact',
+      label: '.site-hero .label',
+      heading: '.site-hero h1',
+      body: '.site-hero .site-lede',
+    },
+    {
+      path: '/',
       label: '.site-section .section-number',
       heading: '.site-section h2',
       body: '.site-section .site-lede',
     },
   ]
 
-  for (const width of [390, 768, 1280]) {
-    test(`the eyebrow is closer to its heading than the heading is to its body at ${width}px`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 })
-      await page.goto('/')
-      await settle(page)
+  for (const width of [390, 768, 1280])
+    for (const pair of PAIRS) {
+      test(`${pair.path}: the eyebrow is closer to its heading than the heading is to its body at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(pair.path)
+        await settle(page)
 
-      const measured = await page.evaluate((pairs) => {
-        const gap = (a: string, b: string) => {
-          const A = document.querySelector(a)?.getBoundingClientRect()
-          const B = document.querySelector(b)?.getBoundingClientRect()
-          return A && B ? Number((B.top - A.bottom).toFixed(2)) : Number.NaN
+        const measured = await page.evaluate(
+          (pairs) => {
+            const gap = (a: string, b: string) => {
+              const A = document.querySelector(a)?.getBoundingClientRect()
+              const B = document.querySelector(b)?.getBoundingClientRect()
+              return A && B ? Number((B.top - A.bottom).toFixed(2)) : Number.NaN
+            }
+            return pairs.map((pair) => ({
+              pair: `${pair.label} / ${pair.heading}`,
+              toHeading: gap(pair.label, pair.heading),
+              toBody: gap(pair.heading, pair.body),
+            }))
+          },
+          [pair],
+        )
+
+        for (const row of measured) {
+          expect(row.toHeading, `${row.pair}: no eyebrow or no heading rendered`).not.toBeNaN()
+          expect(row.toBody, `${row.pair}: no body rendered`).not.toBeNaN()
+          expect(
+            row.toHeading,
+            `${row.pair}: the eyebrow (${row.toHeading}px) is no closer to its heading than ` +
+              `the heading is to its body (${row.toBody}px) — the grouping now reads wrong`,
+          ).toBeLessThan(row.toBody)
         }
-        return pairs.map((pair) => ({
-          pair: `${pair.label} / ${pair.heading}`,
-          toHeading: gap(pair.label, pair.heading),
-          toBody: gap(pair.heading, pair.body),
-        }))
-      }, PAIRS)
-
-      for (const row of measured) {
-        expect(row.toHeading, `${row.pair}: no eyebrow or no heading rendered`).not.toBeNaN()
-        expect(row.toBody, `${row.pair}: no body rendered`).not.toBeNaN()
-        expect(
-          row.toHeading,
-          `${row.pair}: the eyebrow (${row.toHeading}px) is no closer to its heading than ` +
-            `the heading is to its body (${row.toBody}px) — the grouping now reads wrong`,
-        ).toBeLessThan(row.toBody)
-      }
-    })
-  }
+      })
+    }
 })
 
 test.describe('FA-D-04 — the two carved shapes read as one system', () => {
@@ -814,29 +825,6 @@ test.describe('VA-43 — a hero label never leaves its last words alone', () => 
       'style ]',
     )
   })
-
-  test('the home label is two lines with no dot on a phone, and one line with its dot from 40rem', async ({
-    page,
-  }) => {
-    const minimum = FACTS.find((fact) => fact.label.startsWith('Minimum'))?.value
-    // In normal letters since 2026-10-02 (visual audit VA-44, the owner's choice).
-    const first = '[ Family-run since 1889'
-    const second = `Start from ${minimum} pieces per style ]`
-    for (const width of [360, 390, 414, 639]) {
-      await page.setViewportSize({ width, height: 844 })
-      await page.goto('/')
-      await settle(page)
-      expect(await linesOf(page, '.site-hero .label'), `${width}px`).toEqual([first, second])
-    }
-    for (const width of [641, 1280]) {
-      await page.setViewportSize({ width, height: 844 })
-      await page.goto('/')
-      await settle(page)
-      expect(await linesOf(page, '.site-hero .label'), `${width}px`).toEqual([
-        `${first} · ${second}`,
-      ])
-    }
-  })
 })
 
 /*
@@ -1489,7 +1477,8 @@ test.describe('the mono/caps register is genuinely uppercase everywhere (CR-06)'
 test.describe('the bracket label above each headline is in normal letters (VA-44)', () => {
   // The factory page joined on 2026-10-26: built after VA-44, it shipped its label in capitals
   // and nothing here looked at it (site check, impeccable I-13).
-  for (const path of [...PAGES, '/inside-the-factory']) {
+  // Not the home page since 2026-12-17: its label gave way to the facts row (owner, theme I).
+  for (const path of [...PAGES.filter((page) => page !== '/'), '/inside-the-factory']) {
     test(`${path}: its hero label is set in normal letters, same words`, async ({ page }) => {
       await page.goto(path)
       await settle(page)
@@ -1542,12 +1531,13 @@ test.describe('the bracket label above each headline is in normal letters (VA-44
  * 24px — and no test pinned the numbers themselves, at more than one width.
  */
 test.describe('the hero vertical rhythm is exactly 10 / 16 / 24px (DS-03)', () => {
+  // On /contact since 2026-12-17, which keeps the label the home hero gave up (owner, theme I).
   for (const width of [390, 1440]) {
     test(`label-to-heading 10px, heading-to-lede 16px, lede-to-actions 24px at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 })
-      await page.goto('/')
+      await page.goto('/contact')
       await settle(page)
 
       const measured = await page.evaluate(() => {
@@ -1563,22 +1553,39 @@ test.describe('the hero vertical rhythm is exactly 10 / 16 / 24px (DS-03)', () =
         }
       })
 
-      expect(measured.labelToHeading, 'no label or heading rendered').not.toBeNaN()
-      expect(measured.headingToLede, 'no heading or lede rendered').not.toBeNaN()
-      expect(measured.ledeToActions, 'no lede or actions rendered').not.toBeNaN()
+      expect(measured).toEqual({ labelToHeading: 10, headingToLede: 16, ledeToActions: 24 })
+    })
 
-      expect(
-        measured.labelToHeading,
-        `label-to-heading gap is ${measured.labelToHeading}px, not 10px`,
-      ).toBe(10)
-      expect(
-        measured.headingToLede,
-        `heading-to-lede gap is ${measured.headingToLede}px, not 16px`,
-      ).toBe(16)
-      expect(
-        measured.ledeToActions,
-        `lede-to-actions gap is ${measured.ledeToActions}px, not 24px`,
-      ).toBe(24)
+    /*
+     * The home hero since 2026-12-17 (theme I): the plain line and the facts row sit in the 16px
+     * step a heading keeps from its words, the buttons keep their 24px, and the paragraph, under the
+     * buttons since 18 Dec (owner), its 16px.
+     */
+    test(`home: heading, plain line and facts 16px apart, buttons 24px, paragraph 16px, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/')
+      await settle(page)
+      const measured = await page.evaluate(() => {
+        const gap = (a: string, b: string) => {
+          const A = document.querySelector(a)?.getBoundingClientRect()
+          const B = document.querySelector(b)?.getBoundingClientRect()
+          return A && B ? Number((B.top - A.bottom).toFixed(1)) : Number.NaN
+        }
+        return {
+          headingToPlain: gap('.site-hero h1', '.hero-plain'),
+          plainToFacts: gap('.hero-plain', '.hero-facts'),
+          factsToActions: gap('.hero-facts', '.site-hero .site-actions'),
+          actionsToLede: gap('.site-hero .site-actions', '.site-hero .site-lede'),
+        }
+      })
+      expect(measured).toEqual({
+        headingToPlain: 16,
+        plainToFacts: 16,
+        factsToActions: 24,
+        actionsToLede: 16,
+      })
     })
   }
 })

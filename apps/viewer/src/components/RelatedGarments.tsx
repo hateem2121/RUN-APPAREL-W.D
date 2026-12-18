@@ -103,7 +103,10 @@ export function RelatedGarments({ data }: { data: ViewerApiSuccess }) {
       <p className="section-number">{words().moreFromCategory}</p>
       <h2 id="related-heading" className="display display--section">
         {words().moreIn(categoryName(category))[0]}
-        <span className="serif-accent">{words().moreIn(categoryName(category))[1]}</span>
+        {/* Lowercase in code: the accent no longer forces it (17 Dec 2026), and a family is no name. */}
+        <span className="serif-accent">
+          {words().moreIn(categoryName(category))[1].toLowerCase()}
+        </span>
         {words().moreIn(categoryName(category))[2]}
       </h2>
       {Cards && related.length > 0 ? <Cards related={related} /> : null}

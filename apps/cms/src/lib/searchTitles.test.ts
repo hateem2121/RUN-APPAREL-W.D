@@ -245,7 +245,12 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
       ).toBeLessThanOrEqual(RU_MAX_RAW)
       expect(`${title}${BRAND_SUFFIX}`.length, path).toBeLessThanOrEqual(TITLE_MAX)
     }
-    expect(HOME_TITLE_RU.length).toBeLessThanOrEqual(TITLE_MAX)
+    // The home title (owner, 2026-12-17) is the English one's twin: its words before the bar fit
+    // the 60 a result shows whole, and only the brand after it may be cut (pageDescriptions.test.ts).
+    expect(HOME_TITLE_RU).toBe(
+      'Производитель спортивной одежды СТМ в Сиалкоте, Пакистан | RUN APPAREL',
+    )
+    expect((HOME_TITLE_RU.split(' | ')[0] ?? '').length).toBeLessThanOrEqual(TITLE_MAX)
     expect(HOME_DESCRIPTION_RU.length).toBeLessThanOrEqual(DESCRIPTION_MAX)
     const ruTitles = TEMPLATED_RU_TITLES.map(([, title]) => title)
     expect(new Set(ruTitles).size).toBe(ruTitles.length)

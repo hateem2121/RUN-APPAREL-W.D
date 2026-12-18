@@ -117,7 +117,7 @@ export default function NotFound() {
               <p className="label">[ 404 · Page not found ]</p>
               {/* `hero-notfound`: this headline never swaps fonts mid-visit (site.css, polish X19). */}
               <h1 className="display display--hero hero-notfound">
-                That page isn&rsquo;t here. <span className="serif-accent">The rest&nbsp;is.</span>
+                That page isn&rsquo;t here. <span className="serif-accent">the rest&nbsp;is.</span>
               </h1>
               <p className="site-lede">
                 The address may have changed, or a character may have been mistyped. If you scanned

@@ -260,6 +260,13 @@
         "value": 40,
         "unit": "ms"
       }
+    },
+    "reveal": {
+      "$type": "duration",
+      "$value": {
+        "value": 400,
+        "unit": "ms"
+      }
     }
   },
   "size": {

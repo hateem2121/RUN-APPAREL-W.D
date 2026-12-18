@@ -12,6 +12,8 @@ import {
   PRELOADER_CEILING_MS,
   PRELOADER_FALLBACK_MS,
   PRELOADER_FINISH_MS,
+  PRELOADER_HOLD_MS,
+  PRELOADER_LATEST_LIFT_MS,
   PRELOADER_SHOWPIECE_MS,
   stepShown,
 } from './preloader'
@@ -175,7 +177,7 @@ describe('when the curtain lifts, counted from when it appears', () => {
     liftReason({ sinceAppearMs, ready, shown, interacted }, CURTAIN_TIMING)
 
   it('never before the whole roll has played, even when the page is ready at once', () => {
-    expect(at(800, true, 1)).toBe(null)
+    expect(at(PRELOADER_SHOWPIECE_MS - 1, true, 1)).toBe(null)
     expect(at(PRELOADER_SHOWPIECE_MS, true, 1)).toBe('ready')
   })
 
@@ -190,6 +192,32 @@ describe('when the curtain lifts, counted from when it appears', () => {
 
   it('at once when the visitor acts and the roll has finished', () => {
     expect(at(300, false, 1, true)).toBe('interaction')
+  })
+})
+
+/*
+ * Within 1 s of its first paint, whatever the page (owner, 17 Dec 2026, theme H): real visitors saw it
+ * 1.56 s at the median, and up to 3 s. The latest lift is the ceiling, then what is left of the roll
+ * in the finish time, then this year's hold, each step landing on a frame.
+ */
+describe('the curtain lifts within 1 s of its first paint', () => {
+  /** The latest lift for a set of timings, as the driver's rules make it. */
+  const latest = (t: { ceiling: number; finish: number; hold: number }) =>
+    t.ceiling + t.finish + t.hold + 2 * 17
+
+  it('even on a page that never finishes loading', () => {
+    expect(PRELOADER_LATEST_LIFT_MS).toBe(latest(CURTAIN_TIMING))
+    expect(PRELOADER_LATEST_LIFT_MS).toBeLessThanOrEqual(1000)
+    // The roll fits inside the ceiling, so a ready page lifts on "ready", not on the cap.
+    expect(PRELOADER_SHOWPIECE_MS + PRELOADER_HOLD_MS).toBeLessThan(1000)
+    expect(PRELOADER_SHOWPIECE_MS).toBeLessThanOrEqual(PRELOADER_CEILING_MS)
+  })
+
+  // NEGATIVE CONTROL: the timings until 17 Dec 2026 (a 3 s ceiling) are caught.
+  it('sees the fault: the old 3 s ceiling', () => {
+    expect(
+      latest({ ceiling: 3000, finish: PRELOADER_FINISH_MS, hold: PRELOADER_HOLD_MS }),
+    ).toBeGreaterThan(1000)
   })
 })
 

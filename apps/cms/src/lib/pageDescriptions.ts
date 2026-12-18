@@ -34,7 +34,14 @@ export const MAX_PAGE_DESCRIPTION = 160
  * below already opens with, which also names Pakistan: the title stays under the 60 characters a
  * result shows whole (owner, 2026-10-23).
  */
-export const HOME_TITLE = 'RUN APPAREL | Private Label Sportswear Manufacturer'
+/*
+ * WORDS FIRST, BRAND LAST, AND THE PLACE IN THE WORDS (owner, 2026-12-17, visual audit theme I). In 10
+ * buyer searches that day wear-run.com did not appear, while the Sialkot makers that did put
+ * "manufacturer" with the product and the place in their titles. 72 characters, past the 60 a result
+ * usually shows whole: Google sets no limit and cuts as needed ("Influencing title links", updated
+ * 2025-12-10), so the 58 characters before the bar are what must fit, and a cut drops only the brand.
+ */
+export const HOME_TITLE = 'Private Label Sportswear Manufacturer in Sialkot, Pakistan | RUN APPAREL'
 
 export const HOME_DESCRIPTION =
   'RUN APPAREL is a private label sportswear manufacturer in Pakistan: teamwear, uniforms, casual wear, outerwear, sports accessories. ' +

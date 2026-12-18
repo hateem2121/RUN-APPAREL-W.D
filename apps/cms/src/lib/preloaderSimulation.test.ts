@@ -3,7 +3,9 @@ import {
   PRELOADER_BOOT_SCRIPT,
   PRELOADER_FALLBACK_MS,
   PRELOADER_FINISH_MS,
+  PRELOADER_CEILING_MS,
   PRELOADER_HOLD_MS,
+  PRELOADER_LATEST_LIFT_MS,
   PRELOADER_SHOWPIECE_MS,
 } from './preloader'
 
@@ -36,6 +38,7 @@ type Frame = { t: number; state: string; year: string; pct: string }
 const THIS_YEAR = new Date().getFullYear()
 
 async function simulate(page: Page): Promise<{
+  reason: string | undefined
   frames: Frame[]
   layoutReads: number
   prevented: boolean
@@ -121,10 +124,11 @@ async function simulate(page: Page): Promise<{
     }
     disconnect() {}
   }
+  const win: { __runCurtain?: { reason: string } } = {}
   const scope = {
     IntersectionObserver: FakeIntersectionObserver,
     document: documentStub,
-    window: {} as Record<string, unknown>,
+    window: win,
     navigator: { webdriver: false },
     matchMedia: () => ({ matches: false }),
     location: { host: 'wear-run.com' },
@@ -181,7 +185,13 @@ async function simulate(page: Page): Promise<{
     })
   }
   const listening = [...listeners].filter(([, fns]) => fns.length).map(([type]) => type)
-  return { frames, layoutReads, prevented: actEvent.prevented, listening }
+  return {
+    frames,
+    layoutReads,
+    prevented: actEvent.prevented,
+    listening,
+    reason: win.__runCurtain?.reason,
+  }
 }
 
 function summary(frames: Frame[]) {
@@ -223,23 +233,28 @@ describe('the shipped curtain, replayed on a fake clock', () => {
       parsedAt: 2000,
     })
     const s = summary(frames)
-    expect(s.liftAfterAppear).toBeGreaterThanOrEqual(3000)
+    expect(s.liftAfterAppear).toBeGreaterThanOrEqual(PRELOADER_CEILING_MS)
     expect(s.liftAfterAppear).toBeLessThanOrEqual(
-      3000 + PRELOADER_FINISH_MS + PRELOADER_HOLD_MS + 32,
+      PRELOADER_CEILING_MS + PRELOADER_FINISH_MS + PRELOADER_HOLD_MS + 32,
     )
+    // Within 1 s of its first paint (owner, 17 Dec 2026), on a page that took 4.7 s to finish.
+    expect(s.liftAfterAppear).toBeLessThanOrEqual(PRELOADER_LATEST_LIFT_MS)
     expect(s.lastYear).toBe(String(THIS_YEAR))
   })
 
-  it('waits for the first-screen picture when it lands before the ceiling (A3)', async () => {
-    const { frames } = await simulate({
+  // A3 (12 Nov 2026) waited for a first-screen picture up to the 3 s ceiling. Since 17 Dec 2026 (owner,
+  // theme H) the curtain lifts within 1 s whatever the page, so a picture still loading then is drawn
+  // by the page itself, as on a visit with no curtain: it lifts at the ceiling, not on "ready".
+  it('a first-screen picture still loading at the ceiling no longer holds it past 1 s (A3, 17 Dec)', async () => {
+    const { frames, reason } = await simulate({
       bootAt: 1690,
       pictures: [{ finishAt: 3750 }],
       stylesAt: 2000,
       fontsAt: 2100,
       parsedAt: 2000,
     })
-    const lift = frames.find((f) => f.state === 'lifting')
-    expect(lift?.t).toBeGreaterThanOrEqual(3750)
+    expect(reason).toBe('cap')
+    expect(summary(frames).liftAfterAppear).toBeLessThanOrEqual(PRELOADER_LATEST_LIFT_MS)
   })
 
   it('a tab opened in the background never paints the curtain', async () => {
@@ -254,7 +269,7 @@ describe('the shipped curtain, replayed on a fake clock', () => {
   })
 
   it('a page with no first-screen pictures is ready on fonts and styles, and still rolls', async () => {
-    const { frames } = await simulate({
+    const { frames, reason } = await simulate({
       bootAt: 150,
       pictures: [{ finishAt: 9000, lazy: true }],
       stylesAt: 200,
@@ -262,23 +277,25 @@ describe('the shipped curtain, replayed on a fake clock', () => {
       parsedAt: 200,
     })
     const s = summary(frames)
+    expect(reason).toBe('ready')
     expect(s.liftAfterAppear).toBeGreaterThanOrEqual(PRELOADER_SHOWPIECE_MS)
     expect(s.liftAfterAppear).toBeLessThan(2000)
   })
 
   it('a picture that fails counts as finished, not as a wait until the ceiling', async () => {
-    const { frames } = await simulate({
+    const { frames, reason } = await simulate({
       bootAt: 150,
       pictures: [{ finishAt: 300, failed: true }],
       stylesAt: 200,
       fontsAt: 200,
       parsedAt: 300,
     })
+    expect(reason).toBe('ready')
     expect(summary(frames).liftAfterAppear).toBeLessThan(2000)
   })
 
   it('a never-fetched nomodule script does not hold a fast page to the ceiling', async () => {
-    const { frames } = await simulate({
+    const { frames, reason } = await simulate({
       bootAt: 150,
       pictures: [{ finishAt: 200 }],
       stylesAt: 180,
@@ -286,31 +303,36 @@ describe('the shipped curtain, replayed on a fake clock', () => {
       parsedAt: 200,
       noModuleScript: true,
     })
+    expect(reason).toBe('ready')
     expect(summary(frames).liftAfterAppear).toBeLessThan(2000)
   })
 
   // Review M3 (13 Nov 2026): on a phone, /products had an eager card picture at 970px on an 844px
   // screen, and the curtain waited for it although nobody could see it.
   it('a picture below the first screen does not hold the curtain (M3)', async () => {
-    const { frames } = await simulate({
+    const { frames, reason } = await simulate({
       bootAt: 150,
       pictures: [{ finishAt: 200 }, { finishAt: 9000, below: true }],
       stylesAt: 180,
       fontsAt: 190,
       parsedAt: 200,
     })
+    expect(reason).toBe('ready')
     expect(summary(frames).liftAfterAppear).toBeLessThan(2000)
   })
 
-  it('a picture ON the first screen still holds it until it is in (M3 control)', async () => {
-    const { frames } = await simulate({
+  // The control: the same page with the slow picture ON the first screen is not "ready", so it lifts
+  // at the ceiling (until 17 Dec 2026 it waited for the picture, up to 3 s).
+  it('a picture ON the first screen is waited for until the ceiling (M3 control)', async () => {
+    const { frames, reason } = await simulate({
       bootAt: 150,
       pictures: [{ finishAt: 200 }, { finishAt: 2400 }],
       stylesAt: 180,
       fontsAt: 190,
       parsedAt: 200,
     })
-    expect(frames.find((f) => f.state === 'lifting')?.t).toBeGreaterThanOrEqual(2400)
+    expect(reason).toBe('cap')
+    expect(summary(frames).liftAfterAppear).toBeLessThanOrEqual(PRELOADER_LATEST_LIFT_MS)
   })
 
   it('never reads layout while it counts (A6)', async () => {
