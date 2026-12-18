@@ -299,6 +299,128 @@ export function render({ runs, outcomes, ech, from, to, indexNow = { misses: [],
   return `${lines.join('\n')}\n`
 }
 
+export const DEFAULT_CONCURRENCY = 8
+const MAX_RETRY_AFTER_MS = 60_000
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Run `fn` over `items` with at most `concurrency` calls in flight, preserving input order.
+ * Fails closed: rejects on the first error and stops scheduling new items.
+ *
+ * @template T, U
+ * @param {T[]} items
+ * @param {number} concurrency
+ * @param {(item: T, index: number) => Promise<U>} fn
+ * @returns {Promise<U[]>}
+ */
+export async function mapWithConcurrency(items, concurrency, fn) {
+  if (items.length === 0) return []
+  const limit = Math.max(1, Math.min(Math.floor(concurrency) || 1, items.length))
+  const results = new Array(items.length)
+  let nextIndex = 0
+  let failed = false
+
+  const worker = async () => {
+    while (!failed) {
+      const index = nextIndex
+      if (index >= items.length) return
+      nextIndex += 1
+      try {
+        results[index] = await fn(items[index], index)
+      } catch (error) {
+        failed = true
+        throw error
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: limit }, () => worker()))
+  return results
+}
+
+/**
+ * Parse a `Retry-After` header (integer seconds or HTTP-date) into milliseconds.
+ *
+ * @param {string | null | undefined} headerValue
+ * @param {number} [now]
+ * @returns {number | null}
+ */
+function parseRetryAfterMs(headerValue, now = Date.now()) {
+  if (!headerValue) return null
+  const trimmed = String(headerValue).trim()
+  if (/^\d+$/.test(trimmed)) return Math.min(Number(trimmed) * 1000, MAX_RETRY_AFTER_MS)
+  const parsedDate = Date.parse(trimmed)
+  if (!Number.isNaN(parsedDate)) return Math.min(Math.max(0, parsedDate - now), MAX_RETRY_AFTER_MS)
+  return null
+}
+
+/**
+ * Decide whether a non-OK GitHub REST response is transient (429, secondary rate-limit 403, or 5xx).
+ *
+ * @param {{ status: number, headers?: { get?: (name: string) => string | null }, text?: () => Promise<string> }} response
+ * @returns {Promise<boolean>}
+ */
+async function isRetryableResponse(response) {
+  if (response.status === 429 || (response.status >= 500 && response.status < 600)) return true
+  if (response.status === 403) {
+    if (response.headers?.get?.('retry-after')) return true
+    if (response.headers?.get?.('x-ratelimit-remaining') === '0') return true
+    try {
+      const bodyText = (await response.text?.()) ?? ''
+      if (/secondary rate limit|rate limit exceeded|abuse detection/i.test(bodyText)) return true
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
+/**
+ * GitHub REST API GET helper with exponential backoff and `Retry-After` handling for transient
+ * rate-limit and server errors. Still fails closed once retries are exhausted.
+ *
+ * @param {{ repository: string, token: string, fetchImpl?: typeof fetch, sleep?: (ms: number) => Promise<void>, maxRetries?: number, baseDelayMs?: number, now?: () => number }} options
+ */
+export function createGitHubGet({
+  repository,
+  token,
+  fetchImpl = fetch,
+  sleep = defaultSleep,
+  maxRetries = 4,
+  baseDelayMs = 500,
+  now = Date.now,
+}) {
+  return async (path) => {
+    const url = `https://api.github.com/repos/${repository}/${path}`
+    const init = {
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${token}`,
+        'x-github-api-version': '2022-11-28',
+      },
+    }
+    for (let attempt = 0; ; attempt += 1) {
+      let response
+      try {
+        response = await fetchImpl(url, init)
+      } catch (error) {
+        if (attempt >= maxRetries) throw error
+        await sleep(baseDelayMs * 2 ** attempt)
+        continue
+      }
+      if (response.ok) return response.json()
+      if (attempt < maxRetries && (await isRetryableResponse(response))) {
+        const retryAfterMs = parseRetryAfterMs(response.headers?.get?.('retry-after'), now())
+        const delayMs = retryAfterMs ?? baseDelayMs * 2 ** attempt
+        await sleep(delayMs)
+        continue
+      }
+      throw new Error(`HTTP ${response.status} for ${path}`)
+    }
+  }
+}
+
 /** Every page of a GitHub list, or an error: a list cut short must not read as a short week. */
 async function listAll(get, path, key) {
   const items = []
@@ -317,6 +439,93 @@ async function listAll(get, path, key) {
   throw new Error(`${path}: more than 2,000 entries`)
 }
 
+/**
+ * Fetch jobs and deploy-job annotations for completed runs with bounded concurrency.
+ *
+ * @param {(path: string) => Promise<any>} get
+ * @param {any[]} runs
+ * @param {number} [concurrency]
+ */
+export async function fetchRunEntries(get, runs, concurrency = DEFAULT_CONCURRENCY) {
+  const completed = runs.filter((run) => run.status === 'completed')
+  return mapWithConcurrency(completed, concurrency, async (run) => {
+    const wantsJobs =
+      run.event === 'push' || (run.event === 'pull_request' && run.conclusion === 'failure')
+    const jobs = wantsJobs
+      ? await listAll(get, `actions/runs/${run.id}/jobs?filter=latest`, 'jobs')
+      : undefined
+    const deployJob = run.event === 'push' ? jobs?.find((job) => job.name === 'deploy') : undefined
+    let annotations
+    if (deployJob && deployJob.conclusion !== 'skipped') {
+      // A job's id is its check run's id. Read failure is "not checked", never "no misses".
+      try {
+        annotations = []
+        for (let page = 1; page <= 10; page += 1) {
+          const batch = await get(
+            `check-runs/${deployJob.id}/annotations?per_page=100&page=${page}`,
+          )
+          if (!Array.isArray(batch)) throw new Error('not a list')
+          annotations.push(...batch)
+          if (batch.length < 100) break
+        }
+      } catch {
+        annotations = null
+      }
+    }
+    return { run, jobs, annotations }
+  })
+}
+
+/**
+ * Recursively read all valid outcome JSON reports under `folder` (including nested
+ * `<run_id>/<artifact_id>/{site,viewer}.json` directories).
+ *
+ * @param {string} folder
+ * @returns {{ suite: string, tests: { status: string, project: string, file: string, title: string }[] }[]}
+ */
+export function readOutcomeFiles(folder) {
+  const files = []
+  if (!existsSync(folder)) return files
+  for (const name of readdirSync(folder, { recursive: true })) {
+    if (!String(name).endsWith('.json')) continue
+    try {
+      const parsed = JSON.parse(readFileSync(join(folder, String(name)), 'utf8'))
+      if (typeof parsed?.suite === 'string' && Array.isArray(parsed.tests)) files.push(parsed)
+    } catch {
+      // An unreadable file is left out; the count of reports in the issue shows it.
+    }
+  }
+  return files
+}
+
+/**
+ * Query DNS-over-HTTPS HTTPS records concurrently across resolvers and hostnames, preserving the
+ * exact `ech` array order and `{ host, resolver, offers }` structure.
+ *
+ * @param {{ resolvers?: string[], hosts?: string[], fetchImpl?: typeof fetch, concurrency?: number }} [options]
+ * @returns {Promise<{ host: string, resolver: string, offers: boolean | null }[]>}
+ */
+export async function fetchEchStatus({
+  resolvers = RESOLVERS,
+  hosts = HOSTS,
+  fetchImpl = fetch,
+  concurrency = DEFAULT_CONCURRENCY,
+} = {}) {
+  const pairs = resolvers.flatMap((resolver) => hosts.map((host) => ({ resolver, host })))
+  return mapWithConcurrency(pairs, concurrency, async ({ resolver, host }) => {
+    let offers = null
+    try {
+      const response = await fetchImpl(`${resolver}?name=${host}&type=HTTPS`, {
+        headers: { accept: 'application/dns-json' },
+      })
+      if (response.ok) offers = offersEch(await response.json())
+    } catch {
+      offers = null
+    }
+    return { host, resolver, offers }
+  })
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = process.argv[2]
   const repository = process.env.REPOSITORY
@@ -327,17 +536,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     )
     process.exit(1)
   }
-  const get = async (path) => {
-    const response = await fetch(`https://api.github.com/repos/${repository}/${path}`, {
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${token}`,
-        'x-github-api-version': '2022-11-28',
-      },
-    })
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${path}`)
-    return response.json()
-  }
+  const get = createGitHubGet({ repository, token })
   try {
     const to = new Date()
     const from = new Date(to.getTime() - WINDOW_DAYS * 86_400_000)
@@ -347,62 +546,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       `actions/workflows/ci.yml/runs?created=${encodeURIComponent(`>=${from.toISOString()}`)}`,
       'workflow_runs',
     )
-    const entries = []
-    for (const run of runs) {
-      if (run.status !== 'completed') continue
-      const wantsJobs =
-        run.event === 'push' || (run.event === 'pull_request' && run.conclusion === 'failure')
-      const jobs = wantsJobs
-        ? await listAll(get, `actions/runs/${run.id}/jobs?filter=latest`, 'jobs')
-        : undefined
-      const deployJob =
-        run.event === 'push' ? jobs?.find((job) => job.name === 'deploy') : undefined
-      let annotations
-      if (deployJob && deployJob.conclusion !== 'skipped') {
-        // A job's id is its check run's id. Read failure is "not checked", never "no misses".
-        try {
-          annotations = []
-          for (let page = 1; page <= 10; page += 1) {
-            const batch = await get(
-              `check-runs/${deployJob.id}/annotations?per_page=100&page=${page}`,
-            )
-            if (!Array.isArray(batch)) throw new Error('not a list')
-            annotations.push(...batch)
-            if (batch.length < 100) break
-          }
-        } catch {
-          annotations = null
-        }
-      }
-      entries.push({ run, jobs, annotations })
-    }
-    const files = []
-    if (existsSync(folder)) {
-      for (const name of readdirSync(folder, { recursive: true })) {
-        if (!String(name).endsWith('.json')) continue
-        try {
-          const parsed = JSON.parse(readFileSync(join(folder, String(name)), 'utf8'))
-          if (typeof parsed?.suite === 'string' && Array.isArray(parsed.tests)) files.push(parsed)
-        } catch {
-          // An unreadable file is left out; the count of reports in the issue shows it.
-        }
-      }
-    }
-    const ech = []
-    for (const resolver of RESOLVERS) {
-      for (const host of HOSTS) {
-        let offers = null
-        try {
-          const response = await fetch(`${resolver}?name=${host}&type=HTTPS`, {
-            headers: { accept: 'application/dns-json' },
-          })
-          if (response.ok) offers = offersEch(await response.json())
-        } catch {
-          offers = null
-        }
-        ech.push({ host, resolver, offers })
-      }
-    }
+    const entries = await fetchRunEntries(get, runs)
+    const files = readOutcomeFiles(folder)
+    const ech = await fetchEchStatus()
     const summary = summariseRuns(entries)
     console.error(
       `runs ${entries.length} · reports ${files.length} · ECH lookups ${ech.filter((e) => e.offers !== null).length} of ${ech.length} answered`,

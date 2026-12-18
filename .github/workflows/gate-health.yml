@@ -28,7 +28,7 @@ concurrency:
 jobs:
   report:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     # A job-level block REPLACES the workflow's, so `contents: read` is restated.
     permissions:
       contents: read
@@ -65,14 +65,27 @@ jobs:
           mkdir -p "$RUNNER_TEMP/outcomes"
           since="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
           gh api --paginate "repos/${GH_REPO}/actions/artifacts?per_page=100" \
-            --jq ".artifacts[] | select(.name | test(\"^e2e-outcomes-[0-9]+$\")) | select(.workflow_run.head_repository_id == .workflow_run.repository_id) | select(.expired | not) | select(.created_at >= \"${since}\") | [.workflow_run.id, .name] | @tsv" \
+            --jq ".artifacts[] | select(.name | test(\"^e2e-outcomes-[0-9]+$\")) | select(.workflow_run.head_repository_id == .workflow_run.repository_id) | select(.expired | not) | select(.created_at >= \"${since}\") | [.workflow_run.id, .id, .name] | @tsv" \
             > "$RUNNER_TEMP/outcomes.tsv"
           echo "lists found: $(wc -l < "$RUNNER_TEMP/outcomes.tsv")"
-          while IFS=$'\t' read -r run name; do
-            case "$run" in ''|*[!0-9]*) continue ;; esac
-            case "$name" in e2e-outcomes-*[!0-9]*|e2e-outcomes-) continue ;; e2e-outcomes-*) ;; *) continue ;; esac
-            gh run download "$run" --name "$name" --dir "$RUNNER_TEMP/outcomes/$run" || echo "::warning::could not download $run"
-          done < "$RUNNER_TEMP/outcomes.tsv"
+          download_one() {
+            local run="$1" artifact_id="$2" name="$3"
+            case "$run" in ''|*[!0-9]*) return 0 ;; esac
+            case "$artifact_id" in ''|*[!0-9]*) return 0 ;; esac
+            case "$name" in e2e-outcomes-*[!0-9]*|e2e-outcomes-) return 0 ;; e2e-outcomes-*) ;; *) return 0 ;; esac
+            local dest="$RUNNER_TEMP/outcomes/$run/$artifact_id"
+            local zip="$RUNNER_TEMP/outcomes/${run}-${artifact_id}.zip"
+            mkdir -p "$dest"
+            if gh api "repos/${GH_REPO}/actions/artifacts/${artifact_id}/zip" > "$zip" \
+              && unzip -q -o "$zip" -d "$dest"; then
+              rm -f "$zip"
+            else
+              rm -f "$zip"
+              echo "::warning::could not download run $run artifact $artifact_id"
+            fi
+          }
+          export -f download_one
+          xargs -r -P 8 -n 3 bash -c 'set -euo pipefail; download_one "$1" "$2" "$3"' _ < "$RUNNER_TEMP/outcomes.tsv"
       - name: This week's numbers, as an issue
         env:
           GH_TOKEN: ${{ github.token }}
