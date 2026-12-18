@@ -1982,3 +1982,34 @@ matched in height, not width, so on a slow first visit the Russian home can re-w
 0.096), and the English one at 416px. Offered the no-swap rule the headlines use, he kept "always our
 font". `apps/cms/e2e/fontSwap.spec.ts` holds the Russian home at 360px to Google's "good" 0.1 (web.dev
 "Cumulative Layout Shift", updated 2023-04-12) and every other case to 0.002; the headline never moves.
+
+## 2026-12-18 — the garment page opens on the garment
+
+### D59 · Page first: the page file draws the garment's name, picture and buttons — amends 2026-11-12
+
+**Decision (owner, 18 Dec 2026, theme F of the 17 Dec visual audit, "Page first"):** a garment page
+whose data the edge had in time (`apps/viewer/worker/personPayload.ts`, 900 ms) no longer opens on
+"PREPARING…". The Worker draws the garment's first screen into the page file itself
+(`apps/viewer/worker/firstScreen.ts`): the bar, the name, the colourway's picture, the colours and
+the Ask and WhatsApp buttons, with the app's own classes, and the app replaces it in place; the 3D
+arrives into the page, as on the website's home page. The 12 Nov opening screen ("every loading
+screen plays its whole show") stays for a page without its data, so a computer sees its wipe only
+then. The website card's picture now grows into the garment's picture (`garment-opening`).
+
+**Why:** measured 18 Dec on the live `rxps/wine`, Chrome's Slow 4G and a 4x slower processor,
+3 runs each, the name and picture appeared at 3.28–3.54 s on a phone and 3.53–3.84 s on a computer,
+whose opening screen left at 4.20–4.38 s. The page (20.7 KB, data included) was in at 0.96 s; the
+rest was the app's 113 KB of code sharing the line with fonts and the 41 KB picture.
+
+**Known:** beside the garment on a computer the app shortens the description to the sentences that
+fit and adds "Read more", which only a browser can measure, so that column settles by about 13 px
+when the app takes over (phones and the garment itself do not move). The colours and buttons are
+pictures and plain links until the app runs. `loader_timing` `garment_opening` is now sent only by
+pages that still show the opening screen.
+
+**Guard:** `apps/viewer/e2e/firstScreen.spec.ts` (four engines: with the app's code held back 4 s,
+the name, picture and Ask button are on screen within 2 s; the opening screen never comes back;
+the garment, bar, name and button stay put when the app takes over; a control without the first
+screen shows only the opening screen), `apps/viewer/src/components/firstScreen.test.tsx` (the
+copy says and links what the app's components do, in English and Russian) and
+`apps/viewer/worker/index.test.ts` (drawn when the data came in time, not when late).

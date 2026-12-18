@@ -6,6 +6,7 @@ import {
 } from '@run-apparel/shared'
 import { CMS_API_ORIGIN, withApiPreload } from './apiPreload'
 import {
+  applyPageLanguage,
   applyRussianShellBody,
   OG_LOCALE,
   pageLanguage,
@@ -17,6 +18,7 @@ import { CRAWLER } from './crawlerAgents'
 import { applyCrawlerCacheHeaders } from './crawlerCacheHeaders'
 import { withDocumentIsolation } from './documentHeaders'
 import { embeddedPayloadScript } from './embeddedPayload'
+import { firstScreenMarkup } from './firstScreen'
 import {
   PERSON_PAYLOAD_BUDGET_MS,
   personHeadMarkup,
@@ -380,7 +382,8 @@ function applyPreview(response: Response, preview: Preview, payloadScript: strin
  * preload it never uses would be a second download.
  *
  * Runs the Russian shell rewrite, Russian asset preloads, and `personHeadMarkup` in ONE
- * `HTMLRewriter` pass (`withPageLanguage`) rather than chaining two streaming rewriters.
+ * `HTMLRewriter` pass (`applyPageLanguage`) rather than chaining two streaming rewriters, and
+ * draws the garment's first screen in place of the opening screen (`firstScreen.ts`).
  */
 function withPersonPayload(
   asset: Response,
@@ -388,7 +391,17 @@ function withPersonPayload(
   route: { productSlug: string; colourSlug: string | null },
   lang: Locale,
 ): Response {
-  const transformed = withPageLanguage(asset, lang, personHeadMarkup(payload, route))
+  const rewriter = applyPageLanguage(new HTMLRewriter(), lang, personHeadMarkup(payload, route))
+  // The garment's name, picture and buttons in place of the opening screen (firstScreen.ts).
+  const firstScreen = firstScreenMarkup(payload, lang)
+  if (firstScreen) {
+    rewriter.on('div#root', {
+      element(el) {
+        el.setInnerContent(firstScreen, { html: true })
+      },
+    })
+  }
+  const transformed = rewriter.transform(asset)
   return new Response(transformed.body, {
     status: transformed.status,
     statusText: transformed.statusText,

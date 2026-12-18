@@ -1022,6 +1022,25 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
     }
   }
 
+  it("draws the garment's first screen in #root when the data came in time, and not when it did not (theme F, 18 Dec 2026)", async () => {
+    const page = (env: ReturnType<typeof makeEnv>) =>
+      worker.fetch(
+        new Request('https://wear-run.com/products/rxps/wine', {
+          headers: { 'user-agent': BROWSER_UA },
+        }),
+        env as never,
+        stubCtx(),
+      )
+    const inTime = await (await page(makeEnv())).text()
+    expect(inTime).toMatch(/<div id="root"><div class="page first-screen" data-first-screen="">/)
+    expect(inTime).toContain('X-MILO PRO SKIN-SUIT')
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const late = await (
+      await page(makeEnv({ cmsResponse: new Response('Unavailable', { status: 503 }) }))
+    ).text()
+    expect(late).not.toContain('data-first-screen')
+  })
+
   it('uses a single HTMLRewriter pass on Russian visitor GET with in-budget payload and injects Russian preloads + personHeadMarkup', async () => {
     const runs = installRecordingRewriter()
     const env = makeEnv()

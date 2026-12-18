@@ -233,6 +233,7 @@ html {
  * class; adding one purely for this would be markup serving a stylesheet.
  */
 .stage-block > [role="tabpanel"],
+.stage-block > .first-screen__panel,
 .stage,
 .stage__inner {
   display: flex;
@@ -689,7 +690,8 @@ html {
   /* The garment column. `min-width: 0` for the same reason `min-height: 0` is on
      the column chain: a flex item defaults to its content's minimum and would
      refuse to narrow. */
-  .stage-block > [role="tabpanel"] {
+  .stage-block > [role="tabpanel"],
+  .stage-block > .first-screen__panel {
     flex: 1 1 62%;
     min-width: 0;
   }
@@ -1628,6 +1630,11 @@ model-viewer.stage__model {
 
 .stage__placeholder--leaving {
   opacity: 0;
+}
+/* The first screen's picture takes the website card's picture (`garment-opening`, MO3 below), now
+   that no opening screen is drawn over it (worker/firstScreen.ts). */
+.first-screen .stage__placeholder {
+  view-transition-name: garment-opening;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3362,10 +3369,9 @@ summary.spec-item__row:focus-visible {
    "grow into the loading screen"). A cross-document view transition, so both pages opt in: the
    website names the tapped card's picture `garment-opening` and cancels every other navigation
    (apps/cms CardOpening.tsx), and this screen carries the same name, so the browser grows the
-   picture from the card to the whole screen while the screen fades in over it. It is the only
-   possible target: a visitor's page holds nothing else at its first paint (index.html, RO-08; the
-   words under it are served to robots only, worker/index.ts), so nothing unstyled shows while it
-   is lifted out. Leaving a garment page stays instant (lib/pageTransition.ts). Reduced motion: no
+   picture from the card to the whole screen while the screen fades in over it. Since 18 Dec 2026 a
+   page whose data the edge had in time draws the garment instead of this screen
+   (worker/firstScreen.ts), and the card's picture grows into the garment's picture there. Leaving a garment page stays instant (lib/pageTransition.ts). Reduced motion: no
    transition at all. Firefox has none yet (5 Oct 2026) and simply loads the page.
 
    ⚠️ THIS PAGE'S OPT-IN IS INLINE IN index.html, NOT HERE, MEASURED
@@ -3404,6 +3410,38 @@ summary.spec-item__row:focus-visible {
     display: none;
   }
 }
+
+/* ══ First screen (owner, 18 Dec 2026, theme F: "Page first") ═══════════════════════════
+   The page file draws the garment's name, picture and buttons itself when the edge had its data
+   (worker/firstScreen.ts), with the app's own classes, and the app replaces it in place. Each
+   name shows where the app's page shows it: the line over the garment on a phone (its own rule
+   above), the heading beside the garment on a computer (IDENTITY_IN_ASIDE_QUERY), the heading
+   under the garment everywhere else. The picture is sharp: on the live page the seam has drawn
+   (`[data-drawn]`, filter none) about 0.1 s after the picture appears, so sharp is what a visitor
+   sees there; it takes the website card's picture (`.first-screen .stage__placeholder`, above).
+   e2e/firstScreen.spec.ts holds the app's page to these places. */
+/* The two switches' places in the computer's bar, kept empty until the app draws them. */
+.first-screen .motion-toggle,
+.first-screen .theme-toggle {
+  visibility: hidden;
+}
+/* The phone's bar as page.css draws it (8 + 48 + 8 + its 1px line, plus the inset), which the
+   stage band reserves: the app measures it (lib/actionBarHeight.ts), this page has no script yet. */
+.first-screen {
+  --action-bar-h: calc(65px + env(safe-area-inset-bottom, 0px));
+}
+.first-screen .product-info--aside {
+  display: none;
+}
+@media (min-width: 1024px) and (min-height: 620px) and (orientation: landscape) {
+  .first-screen .product-info--aside {
+    display: grid;
+  }
+  .first-screen .content {
+    display: none;
+  }
+}
+
 .preloader__grid {
   position: absolute;
   inset: 0;
