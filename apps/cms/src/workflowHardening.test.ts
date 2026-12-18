@@ -2,6 +2,17 @@ import { existsSync, readFileSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import {
+  isMap,
+  isPair,
+  isScalar,
+  isSeq,
+  LineCounter,
+  type Node,
+  parseDocument,
+  type Scalar,
+  type YAMLMap,
+} from 'yaml'
 import { jobBlocks, jobNeeds } from '../../../scripts/check-required-checks.mjs'
 
 /**
@@ -26,11 +37,12 @@ import { jobBlocks, jobNeeds } from '../../../scripts/check-required-checks.mjs'
  * `packages/shared` deliberately has neither, so node globals cannot leak into code
  * the Workers import.
  *
- * WHY LINE-BASED AND NOT A YAML PARSER. No workspace here depends on a YAML library;
- * the only copy present is a transitive of something else, and a guard that silently
- * stops running when an unrelated dependency is pruned is worse than no guard.
- * scripts/test-alert-shell.sh reads workflow shell back out with awk for the same
- * reason.
+ * YAML AST PARSING. `apps/cms` declares `yaml` as a direct `devDependency` so the
+ * security-critical guards below (lockfile/docker pinning, shell injection, checkout
+ * `persist-credentials`, and binary download checksums) parse workflows and
+ * `.github/workflows/actions.lock` structurally with `LineCounter` for exact
+ * `file:line` reporting, without brittle indentation heuristics. `packages/shared`
+ * stays free of Node and YAML dependencies.
  */
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -331,6 +343,153 @@ function productionJobsWithoutBlockMode(source: string): { checked: number; offe
   return { checked, offenders }
 }
 
+function parseWorkflowDoc(source: string) {
+  const lineCounter = new LineCounter()
+  const doc = parseDocument(source, { lineCounter })
+  return { doc, lineCounter }
+}
+
+function lineOf(node: Node | null | undefined, lineCounter: LineCounter): number {
+  if (!node?.range) return 1
+  return lineCounter.linePos(node.range[0]).line
+}
+
+type ParsedStep = {
+  job: string
+  stepNode: YAMLMap
+  stepLine: number
+  lineCounter: LineCounter
+  source: string
+}
+
+/**
+ * Iterate every step map in a workflow (under `jobs.<id>.steps`) or a top-level
+ * sequence of steps (used by compact synthetic unit-test snippets).
+ */
+function iterWorkflowSteps(source: string): ParsedStep[] {
+  const { doc, lineCounter } = parseWorkflowDoc(source)
+  const out: ParsedStep[] = []
+  const root = doc.contents
+
+  if (isSeq(root)) {
+    for (const item of root.items) {
+      if (isMap(item)) {
+        out.push({
+          job: '<top>',
+          stepNode: item,
+          stepLine: lineOf(item, lineCounter),
+          lineCounter,
+          source,
+        })
+      }
+    }
+    return out
+  }
+
+  if (!isMap(root)) return out
+  const jobsNode = root.get('jobs', true)
+  if (!isMap(jobsNode)) return out
+
+  for (const jobPair of jobsNode.items) {
+    if (!isPair(jobPair) || !isScalar(jobPair.key) || !isMap(jobPair.value)) continue
+    const job = String(jobPair.key.value)
+    const stepsNode = jobPair.value.get('steps', true)
+    if (!isSeq(stepsNode)) continue
+    for (const item of stepsNode.items) {
+      if (isMap(item)) {
+        out.push({ job, stepNode: item, stepLine: lineOf(item, lineCounter), lineCounter, source })
+      }
+    }
+  }
+  return out
+}
+
+type UsesEntry = {
+  ref: string
+  line: number
+  comment: string
+}
+
+/** Every `uses:` scalar in a workflow (both job-level reusable workflows and step-level actions). */
+function iterUsesEntries(source: string): UsesEntry[] {
+  const { doc, lineCounter } = parseWorkflowDoc(source)
+  const out: UsesEntry[] = []
+  const root = doc.contents
+
+  const pushUses = (map: YAMLMap) => {
+    const usesNode = map.get('uses', true)
+    if (isScalar(usesNode) && typeof usesNode.value === 'string') {
+      out.push({
+        ref: usesNode.value.trim(),
+        line: lineOf(usesNode, lineCounter),
+        comment: usesNode.comment ?? '',
+      })
+    }
+  }
+
+  if (isSeq(root)) {
+    for (const item of root.items) {
+      if (isMap(item)) pushUses(item)
+    }
+    return out
+  }
+
+  if (!isMap(root)) return out
+  const jobsNode = root.get('jobs', true)
+  if (!isMap(jobsNode)) return out
+
+  for (const jobPair of jobsNode.items) {
+    if (!isPair(jobPair) || !isMap(jobPair.value)) continue
+    pushUses(jobPair.value)
+    const stepsNode = jobPair.value.get('steps', true)
+    if (!isSeq(stepsNode)) continue
+    for (const item of stepsNode.items) {
+      if (isMap(item)) pushUses(item)
+    }
+  }
+  return out
+}
+
+/**
+ * Extract every line of a parsed `run:` scalar along with its 1-based source line number.
+ * Includes `#` comment lines — GitHub Actions interpolates `${{ ... }}` before bash runs.
+ */
+function runScalarLines(
+  runNode: Scalar,
+  lineCounter: LineCounter,
+  source: string,
+): { line: string; number: number }[] {
+  if (typeof runNode.value !== 'string') return []
+  const startLine = lineOf(runNode, lineCounter)
+  const value = runNode.value
+
+  if (runNode.type === 'BLOCK_LITERAL') {
+    const trimmedTrailing = value.endsWith('\n') ? value.slice(0, -1) : value
+    if (trimmedTrailing === '') return []
+    return trimmedTrailing.split('\n').map((line, idx) => ({ line, number: startLine + 1 + idx }))
+  }
+
+  if (runNode.type === 'BLOCK_FOLDED' && runNode.range) {
+    const raw = source.slice(runNode.range[0], runNode.range[1])
+    const nl = raw.indexOf('\n')
+    const rawLines =
+      nl === -1
+        ? []
+        : raw
+            .slice(nl + 1)
+            .replace(/\n$/, '')
+            .split('\n')
+    const entries = rawLines.map((line, idx) => ({ line, number: startLine + 1 + idx }))
+    // Also include the folded value at startLine in case an expression spans folded lines.
+    if (value.trim() !== '') entries.push({ line: value.trim(), number: startLine })
+    return entries
+  }
+
+  // Plain, single-quoted, or double-quoted scalar.
+  const lines = value.split('\n')
+  return lines.map((line, idx) => ({ line, number: startLine + idx }))
+}
+
 /** The lockfile's two sections: which refs each workflow uses, and the commit each ref locks. */
 function parseLockfile(text: string): {
   workflows: Map<string, Set<string>>
@@ -338,31 +497,42 @@ function parseLockfile(text: string): {
 } {
   const workflows = new Map<string, Set<string>>()
   const commits = new Map<string, string>()
-  let section = ''
-  let current = ''
-  for (const line of text.split('\n')) {
-    const top = /^(\w+):/.exec(line)
-    if (top) {
-      section = top[1]!
-      continue
+  const doc = parseDocument(text)
+  const root = doc.contents
+  if (!isMap(root)) return { workflows, commits }
+
+  const workflowsNode = root.get('workflows', true)
+  if (isMap(workflowsNode)) {
+    for (const pair of workflowsNode.items) {
+      if (!isPair(pair) || !isScalar(pair.key) || typeof pair.key.value !== 'string') continue
+      const name = pair.key.value.replace(/^\.github\/workflows\//, '')
+      const refs = new Set<string>()
+      if (isSeq(pair.value)) {
+        for (const item of pair.value.items) {
+          if (isScalar(item) && typeof item.value === 'string') refs.add(item.value)
+        }
+      }
+      workflows.set(name, refs)
     }
-    const key = /^ {4}'([^']+)':\s*$/.exec(line)
-    if (key) {
-      current = key[1]!
-      if (section === 'workflows')
-        workflows.set(current.replace(/^\.github\/workflows\//, ''), new Set())
-      continue
-    }
-    const item = /^ {8}- '([^']+)'/.exec(line)
-    if (item && section === 'workflows')
-      workflows.get(current.replace(/^\.github\/workflows\//, ''))?.add(item[1]!)
-    const commit = /^ {8}commit: 'sha1-([0-9a-f]{40})'/.exec(line)
-    if (commit && section === 'dependencies') commits.set(current, commit[1]!)
   }
+
+  const depsNode = root.get('dependencies', true)
+  if (isMap(depsNode)) {
+    for (const pair of depsNode.items) {
+      if (!isPair(pair) || !isScalar(pair.key) || typeof pair.key.value !== 'string') continue
+      if (!isMap(pair.value)) continue
+      const commitVal = pair.value.get('commit')
+      if (typeof commitVal === 'string') {
+        const match = /^sha1-([0-9a-f]{40})$/.exec(commitVal)
+        if (match?.[1]) commits.set(pair.key.value, match[1])
+      }
+    }
+  }
+
   return { workflows, commits }
 }
 
-/** Every `uses:` in one workflow that is neither lockfile-covered nor a commented SHA. */
+/** Every `uses:` in one workflow that is neither lockfile-covered nor a commented SHA nor a digest-pinned docker ref. */
 function pinOffenders(
   file: string,
   source: string,
@@ -370,28 +540,79 @@ function pinOffenders(
 ): string[] {
   const offenders: string[] = []
   const name = file.replace(/^.*\//, '')
-  source.split('\n').forEach((line, i) => {
-    const m = line.match(/^\s*(?:-\s*)?uses:\s*(\S+)(.*)$/)
-    if (!m) return
-    const ref = m[1]!
-    if (ref.startsWith('./') || ref.startsWith('docker://')) return
-    const where = `${file}:${i + 1}`
+  for (const { ref, line, comment } of iterUsesEntries(source)) {
+    if (ref.startsWith('./')) continue
+    const where = `${file}:${line}`
+    if (ref.startsWith('docker://')) {
+      if (!/@sha256:[0-9a-f]{64}$/.test(ref)) {
+        offenders.push(
+          `${where} docker:// ref must be pinned to a 64-hex @sha256: digest -> ${ref}`,
+        )
+      }
+      continue
+    }
     if (/@[0-9a-f]{40}$/.test(ref)) {
-      if (!/#\s*v\d+\.\d+\.\d+/.test(m[2] ?? ''))
+      if (!/\bv\d+\.\d+\.\d+\b/.test(comment))
         offenders.push(`${where} SHA-pinned but no "# vX.Y.Z" comment -> ${ref}`)
-      return
+      continue
     }
     const [action, tag] = ref.split('@')
     if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) {
       offenders.push(`${where} needs a full version tag (vX.Y.Z) or a SHA -> ${ref}`)
-      return
+      continue
     }
     const repoRef = `${action!.split('/').slice(0, 2).join('/')}@${tag}`
-    if (!lock.workflows.has(name))
-      offenders.push(`${where} workflow not onboarded to actions.lock -> ${ref}`)
+    const workflowRefs = lock.workflows.get(name)
+    if (!workflowRefs) offenders.push(`${where} workflow not onboarded to actions.lock -> ${ref}`)
     else if (!lock.commits.has(repoRef))
       offenders.push(`${where} ${repoRef} not in actions.lock — run gh actions-lock`)
-  })
+    else if (!workflowRefs.has(repoRef))
+      offenders.push(
+        `${where} ${repoRef} not listed for ${name} in actions.lock — run gh actions-lock`,
+      )
+  }
+  return offenders
+}
+
+/** Untrusted expression interpolations inside any parsed `run:` scalar (including `#` comment lines). */
+function shellInjectionOffenders(file: string, source: string): string[] {
+  const offenders: string[] = []
+  const dangerous = /\$\{\{[^}]*\b(?:github\.(?:event\.|head_ref\b|ref_name\b)|inputs\.)/
+  const seen = new Set<string>()
+
+  for (const { stepNode, lineCounter } of iterWorkflowSteps(source)) {
+    const runNode = stepNode.get('run', true)
+    if (!isScalar(runNode)) continue
+    for (const { line, number } of runScalarLines(runNode, lineCounter, source)) {
+      if (dangerous.test(line)) {
+        const entry = `${file}:${number} -> ${line.trim()}`
+        if (!seen.has(entry)) {
+          seen.add(entry)
+          offenders.push(entry)
+        }
+      }
+    }
+  }
+  return offenders
+}
+
+/** Every `actions/checkout@*` step that does not set `with['persist-credentials'] === false`. */
+function checkoutOffenders(file: string, source: string): string[] {
+  const offenders: string[] = []
+
+  for (const { stepNode, lineCounter } of iterWorkflowSteps(source)) {
+    const usesNode = stepNode.get('uses', true)
+    if (!isScalar(usesNode) || typeof usesNode.value !== 'string') continue
+    if (!usesNode.value.trim().startsWith('actions/checkout@')) continue
+
+    const withNode = stepNode.get('with', true)
+    const persistCredentials = isMap(withNode) ? withNode.get('persist-credentials') : undefined
+    if (persistCredentials !== false) {
+      offenders.push(
+        `${file}:${lineOf(usesNode, lineCounter)} checkout without persist-credentials: false`,
+      )
+    }
+  }
   return offenders
 }
 
@@ -426,26 +647,47 @@ describe('workflow hardening', () => {
     expect(offenders, offenders.join('\n')).toEqual([])
   })
 
-  it('negative control: a moving tag, an unlocked tag and an unlocked workflow are each caught', () => {
+  it('negative control: a moving tag, an unlocked tag, a missing per-workflow entry, an unlocked workflow, and an unpinned docker:// ref are each caught', () => {
     const lock = parseLockfile(`version: 'v0.0.3'
 workflows:
     '.github/workflows/a.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/other.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'pnpm/action-setup@v6.1.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
+    'pnpm/action-setup@v6.1.1':
+        ref: 'v6.1.1'
+        commit: 'sha1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 `)
+    const VALID_DIGEST = 'a'.repeat(64)
     expect(pinOffenders('a.yml', '      - uses: actions/checkout@v7.0.1\n', lock)).toEqual([])
+    expect(pinOffenders('a.yml', '      - uses: ./local-action\n', lock)).toEqual([])
+    expect(
+      pinOffenders('a.yml', `      - uses: docker://alpine:3.20@sha256:${VALID_DIGEST}\n`, lock),
+    ).toEqual([])
     expect(pinOffenders('a.yml', '      - uses: actions/checkout@v7\n', lock)[0]).toMatch(
       /full version tag/,
     )
     expect(pinOffenders('a.yml', '      - uses: actions/setup-node@v7.1.0\n', lock)[0]).toMatch(
       /not in actions.lock/,
     )
+    // Present in lock.commits (via other.yml), but absent from a.yml's own lock.workflows set.
+    expect(pinOffenders('a.yml', '      - uses: pnpm/action-setup@v6.1.1\n', lock)[0]).toMatch(
+      /not listed for a\.yml in actions\.lock/,
+    )
     expect(pinOffenders('b.yml', '      - uses: actions/checkout@v7.0.1\n', lock)[0]).toMatch(
       /not onboarded/,
     )
+    expect(pinOffenders('a.yml', '      - uses: docker://alpine:3.20\n', lock)[0]).toMatch(
+      /docker:\/\/ ref must be pinned to a 64-hex @sha256: digest/,
+    )
+    expect(
+      pinOffenders('a.yml', '      - uses: docker://alpine@sha256:deadbeef\n', lock)[0],
+    ).toMatch(/docker:\/\/ ref must be pinned to a 64-hex @sha256: digest/)
     expect(
       pinOffenders(
         'b.yml',
@@ -512,23 +754,54 @@ dependencies:
    */
   it('never interpolates attacker-influenced context inside a run: block', async () => {
     const offenders: string[] = []
-    const dangerous = /\$\{\{\s*github\.(event\.|head_ref)/
 
     for (const file of await workflowFiles()) {
-      for (const { line, number } of shellLines(read(file))) {
-        // Comments inside a run block are shell comments — still substituted, but
-        // harmless, and this repo comments heavily. Skip pure comment lines.
-        if (line.trim().startsWith('#')) continue
-        if (dangerous.test(line)) {
-          offenders.push(`${file}:${number} -> ${line.trim()}`)
-        }
-      }
+      offenders.push(...shellInjectionOffenders(file, read(file)))
     }
 
     expect(
       offenders,
       `Interpolated untrusted context into shell. Pass it via env: and use "$VAR":\n${offenders.join('\n')}`,
     ).toEqual([])
+  })
+
+  it('negative control: shell-injection guard catches # comment interpolation, inputs.*, github.ref_name, github.head_ref, and github.event.*', () => {
+    const bad = [
+      'jobs:',
+      '  demo:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - name: comment injection',
+      '        run: |',
+      `          # note: \${{ github.event.pull_request.title }}`,
+      `          echo "\${{ inputs.target }}"`,
+      `          echo "\${{ github.ref_name }}"`,
+      `          echo "\${{ github.head_ref }}"`,
+    ].join('\n')
+
+    const hits = shellInjectionOffenders('synthetic.yml', bad)
+    expect(hits).toEqual([
+      `synthetic.yml:7 -> # note: \${{ github.event.pull_request.title }}`,
+      `synthetic.yml:8 -> echo "\${{ inputs.target }}"`,
+      `synthetic.yml:9 -> echo "\${{ github.ref_name }}"`,
+      `synthetic.yml:10 -> echo "\${{ github.head_ref }}"`,
+    ])
+
+    const good = [
+      'jobs:',
+      '  demo:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - name: safe env indirection',
+      '        env:',
+      `          TARGET: \${{ inputs.target }}`,
+      `          REF_NAME: \${{ github.ref_name }}`,
+      `          PR_TITLE: \${{ github.event.pull_request.title }}`,
+      '        run: |',
+      `          echo "$TARGET $REF_NAME $PR_TITLE \${{ github.event_name }}"`,
+    ].join('\n')
+
+    expect(shellInjectionOffenders('synthetic.yml', good)).toEqual([])
   })
 
   /**
@@ -541,28 +814,51 @@ dependencies:
     const offenders: string[] = []
 
     for (const file of await workflowFiles()) {
-      const lines = read(file).split('\n')
-      lines.forEach((line, i) => {
-        if (!/^\s*-\s*uses:\s*actions\/checkout@/.test(line)) return
-        // Look ahead within this step: stop at the next step (`- ` at same indent).
-        const indent = line.length - line.trimStart().length
-        let found = false
-        for (let j = i + 1; j < lines.length; j++) {
-          const next = lines[j]!
-          if (next.trim() === '') continue
-          const nextIndent = next.length - next.trimStart().length
-          if (nextIndent <= indent && next.trimStart().startsWith('- ')) break
-          if (nextIndent < indent) break
-          if (/persist-credentials:\s*false/.test(next)) {
-            found = true
-            break
-          }
-        }
-        if (!found) offenders.push(`${file}:${i + 1} checkout without persist-credentials: false`)
-      })
+      offenders.push(...checkoutOffenders(file, read(file)))
     }
 
     expect(offenders, offenders.join('\n')).toEqual([])
+  })
+
+  it('negative control: checkout guard catches named steps without persist-credentials: false', () => {
+    const bad = [
+      'jobs:',
+      '  build:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - name: Checkout without with',
+      '        uses: actions/checkout@v7.0.1',
+      '      - name: Checkout with fetch-depth only',
+      '        uses: actions/checkout@v7.0.1',
+      '        with:',
+      '          fetch-depth: 0',
+      '      - name: Checkout with persist-credentials true',
+      '        uses: actions/checkout@v7.0.1',
+      '        with:',
+      '          persist-credentials: true',
+    ].join('\n')
+
+    expect(checkoutOffenders('synthetic.yml', bad)).toEqual([
+      'synthetic.yml:6 checkout without persist-credentials: false',
+      'synthetic.yml:8 checkout without persist-credentials: false',
+      'synthetic.yml:12 checkout without persist-credentials: false',
+    ])
+
+    const good = [
+      'jobs:',
+      '  build:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - name: Named hardened checkout',
+      '        uses: actions/checkout@v7.0.1',
+      '        with:',
+      '          persist-credentials: false',
+      '      - uses: actions/checkout@v7.0.1',
+      '        with:',
+      '          persist-credentials: false',
+    ].join('\n')
+
+    expect(checkoutOffenders('synthetic.yml', good)).toEqual([])
   })
 
   /**
@@ -1825,14 +2121,15 @@ jobs:
   })
 
   /**
-   * NINETEENTH RULE — every workflow step that downloads a binary with `curl -o` and
-   * extracts or executes it must verify a pinned 64-hex SHA-256 digest with `sha256sum`
-   * before extraction or execution.
+   * NINETEENTH RULE — every workflow step that downloads a binary (`curl -o`/`--output`/
+   * `-O`/`--remote-name`, shell redirects to a file other than `/dev/null`, piped
+   * `curl | tar`/`sh`, or `wget`) and extracts or executes it must verify a pinned
+   * 64-hex SHA-256 digest with `sha256sum -c`/`--check` before extraction or execution.
    *
    * Added after `actionlint` in ci.yml's `verify-tests` job (which runs with
    * `cache-mode: write`) downloaded and extracted its release tarball with no checksum
    * check, while all seven other workflow binary downloads already verified pinned
-   * SHA-256 digests. Pure and line-based, so the negative control can run it on
+   * SHA-256 digests. Parsed via YAML AST so the negative control can run it on
    * synthetic steps.
    */
   type BinaryDownloadCheck = {
@@ -1842,109 +2139,80 @@ jobs:
     reasons: string[]
   }
 
+  function isBinaryDownloadCommand(cmd: string): boolean {
+    if (/\bcurl\b/.test(cmd)) {
+      // Explicit output file: `-o <path>`, `--output <path>`, `--output=<path>`, or combined short flags ending in `o` (e.g. `-fsSLo <path>`).
+      const outMatch =
+        /(?:^|\s)(?:-[A-Za-z]*o|--output)(?:\s+|=)(['"]?)(\S+?)\1(?:\s|$)/.exec(cmd) ??
+        /(?:^|\s)-o(['"]?)(\S+?)\1(?:\s|$)/.exec(cmd)
+      if (outMatch) {
+        return (outMatch[2] ?? '') !== '/dev/null'
+      }
+      // Remote-name download: `-O`, `--remote-name`, or combined short flags containing `O` (e.g. `-fsSLO`).
+      if (/(?:^|\s)(?:-[A-Za-z]*O\b|--remote-name\b)/.test(cmd)) {
+        return true
+      }
+      // Stdout shell redirect to a file other than `/dev/null` (ignoring `2>/dev/null`, `2>&1`, `> /dev/null`).
+      for (const redir of cmd.matchAll(/(?:^|[^0-9>&])1?>>?\s*(['"]?)(\S+?)\1(?:\s|[;&|]|$)/g)) {
+        const target = redir[2] ?? ''
+        if (target !== '' && !target.startsWith('&') && target !== '/dev/null') {
+          return true
+        }
+      }
+      // Piped download (e.g. `curl ... | tar`, `curl ... | sh`, `curl ... | bash`, `curl ... | sudo sh`).
+      if (
+        /(?<!\|)\|(?!\|)\s*(?:sudo\s+)?(?:tar|unzip|sh|bash|zsh|dash|gzip|gunzip|zcat|xz|bzip2|python\d*|node|tee)\b/.test(
+          cmd,
+        )
+      ) {
+        return true
+      }
+      return false
+    }
+
+    if (/\bwget\b/.test(cmd)) {
+      if (/(?:^|\s)--spider\b/.test(cmd)) return false
+      const outMatch =
+        /(?:^|\s)(?:-[A-Za-z]*O|--output-document)(?:\s+|=)(['"]?)(\S+?)\1(?:\s|$)/.exec(cmd) ??
+        /(?:^|\s)-O(['"]?)(\S+?)\1(?:\s|$)/.exec(cmd)
+      if (outMatch) {
+        const target = outMatch[2] ?? ''
+        if (target === '/dev/null') return false
+        if (target === '-') {
+          // `wget -qO- url > /dev/null` is a probe, not a binary download.
+          const hasNonNullRedir = [
+            ...cmd.matchAll(/(?:^|[^0-9>&])1?>>?\s*(['"]?)(\S+?)\1(?:\s|[;&|]|$)/g),
+          ].some(
+            (m) =>
+              (m[2] ?? '') !== '' && !(m[2] ?? '').startsWith('&') && (m[2] ?? '') !== '/dev/null',
+          )
+          const hasPipe = /(?<!\|)\|(?!\|)/.test(cmd)
+          return hasNonNullRedir || hasPipe
+        }
+      }
+      return true
+    }
+
+    return false
+  }
+
   function binaryDownloadChecks(source: string): BinaryDownloadCheck[] {
-    const lines = source.split('\n')
-    const jobsAt = lines.findIndex((l) => /^jobs:\s*$/.test(l))
-    if (jobsAt === -1) return []
-
-    type StepBlock = { job: string; startLine: number; lines: string[] }
-    const steps: StepBlock[] = []
-
-    let currentJob: string | null = null
-    let inSteps = false
-    let stepsIndent = -1
-    let stepIndent = -1
-    let currentStep: StepBlock | null = null
-
-    const closeStep = () => {
-      if (currentStep) {
-        steps.push(currentStep)
-        currentStep = null
-      }
-    }
-
-    for (let i = jobsAt + 1; i < lines.length; i++) {
-      const line = lines[i] ?? ''
-      if (line.trim() !== '' && !/^\s/.test(line)) {
-        closeStep()
-        break
-      }
-      const jobHeader = /^ {2}([A-Za-z_][\w-]*):\s*$/.exec(line)
-      if (jobHeader) {
-        closeStep()
-        currentJob = jobHeader[1] ?? null
-        inSteps = false
-        stepsIndent = -1
-        stepIndent = -1
-        continue
-      }
-      if (currentJob === null) continue
-      const trimmed = line.trim()
-      if (trimmed === '' || trimmed.startsWith('#')) {
-        if (currentStep) currentStep.lines.push(line)
-        continue
-      }
-      const indent = line.search(/\S/)
-      const stepsHeader = /^(\s*)steps:\s*$/.exec(line)
-      if (stepsHeader && indent <= 4) {
-        closeStep()
-        inSteps = true
-        stepsIndent = indent
-        stepIndent = -1
-        continue
-      }
-      if (!inSteps) continue
-      if (indent <= stepsIndent) {
-        closeStep()
-        inSteps = false
-        continue
-      }
-      if (line.slice(indent).startsWith('- ') && (stepIndent === -1 || indent === stepIndent)) {
-        closeStep()
-        stepIndent = indent
-        currentStep = { job: currentJob, startLine: i + 1, lines: [line] }
-        continue
-      }
-      if (currentStep) currentStep.lines.push(line)
-    }
-    closeStep()
-
     const results: BinaryDownloadCheck[] = []
 
-    for (const step of steps) {
-      const nameMatch = step.lines
-        .map((l) => /^\s*(?:-\s*)?name:\s*(.+?)\s*$/.exec(l)?.[1])
-        .find((n) => n !== undefined)
-      const name = nameMatch ?? `step at line ${step.startLine}`
+    for (const { job, stepNode, stepLine } of iterWorkflowSteps(source)) {
+      const runNode = stepNode.get('run', true)
+      if (!isScalar(runNode) || typeof runNode.value !== 'string') continue
 
-      // Extract shell lines from every `run:` block in the step (single-line or block scalar).
-      const rawRunLines: string[] = []
-      let runBlockIndent: number | null = null
-      for (const line of step.lines) {
-        if (runBlockIndent !== null) {
-          if (line.trim() === '') continue
-          const ind = line.search(/\S/)
-          if (ind > runBlockIndent) {
-            rawRunLines.push(line)
-            continue
-          }
-          runBlockIndent = null
-        }
-        const runMatch = /^(\s*)(?:-\s*)?run:\s*(.*)$/.exec(line)
-        if (!runMatch) continue
-        const keyIndent = (runMatch[1]?.length ?? 0) + (/^\s*-\s+run:/.test(line) ? 2 : 0)
-        const rest = (runMatch[2] ?? '').trim()
-        if (/^[|>]/.test(rest)) {
-          runBlockIndent = keyIndent
-        } else if (rest !== '') {
-          rawRunLines.push(rest)
-        }
-      }
+      const nameVal = stepNode.get('name')
+      const name =
+        typeof nameVal === 'string' && nameVal.trim() !== ''
+          ? nameVal.trim()
+          : `step at line ${stepLine}`
 
       // Join backslash-continued lines into logical commands, skipping shell comments.
       const commands: string[] = []
       let pending = ''
-      for (const raw of rawRunLines) {
+      for (const raw of runNode.value.split('\n')) {
         const trimmed = raw.trim()
         if (trimmed === '' || trimmed.startsWith('#')) continue
         if (trimmed.endsWith('\\')) {
@@ -1956,29 +2224,26 @@ jobs:
       }
       if (pending !== '') commands.push(pending.trim())
 
-      // Find a `curl` download to a real file (not `/dev/null`).
-      const curlIndex = commands.findIndex((cmd) => {
-        if (!/\bcurl\b/.test(cmd)) return false
-        const out = /(?:^|\s)(?:-o|--output)(?:\s+|=)(['"]?)(\S+?)\1(?:\s|$)/.exec(cmd)
-        if (!out) return false
-        const target = out[2] ?? ''
-        return target !== '/dev/null'
-      })
-      if (curlIndex === -1) continue
+      const downloadIndex = commands.findIndex((cmd) => isBinaryDownloadCommand(cmd))
+      if (downloadIndex === -1) continue
 
-      // Only binary download steps: must extract or mark executable at or after the curl.
+      // Only binary/script download steps: must extract or execute at or after the download.
       // Match command position (start of line or after a shell operator) so `.tar.gz`
-      // inside the curl URL or output path does not look like a `tar` invocation.
-      const extractCmd = /(?:^|[;&|]\s*)(?:tar|unzip|chmod\s+\+x)\s/
+      // inside the URL or output path does not look like a `tar` invocation.
+      const extractCmd = /(?:^|[;&|]\s*)(?:sudo\s+)?(?:tar|unzip|chmod\s+\+x|sh|bash)(?:\s|$)/
       const extractIndex = commands.findIndex(
-        (cmd, idx) => idx >= curlIndex && extractCmd.test(cmd),
+        (cmd, idx) => idx >= downloadIndex && extractCmd.test(cmd),
       )
       if (extractIndex === -1) continue
 
       const reasons: string[] = []
 
       // Non-comment, URL-stripped step text must carry a pinned 64-hex SHA-256 digest.
-      const nonCommentText = step.lines
+      const stepSource = stepNode.range
+        ? source.slice(stepNode.range[0], stepNode.range[1])
+        : runNode.value
+      const nonCommentText = stepSource
+        .split('\n')
         .filter((l) => !l.trim().startsWith('#'))
         .join('\n')
         .replace(/https?:\/\/\S+/g, '')
@@ -1991,13 +2256,13 @@ jobs:
       )
       if (checkIndex === -1) {
         reasons.push('missing sha256sum -c / --check verification')
-      } else if (checkIndex <= curlIndex) {
-        reasons.push('sha256sum runs before curl downloads the file')
+      } else if (checkIndex <= downloadIndex) {
+        reasons.push('sha256sum runs before download completes')
       } else if (checkIndex >= extractIndex) {
         reasons.push('sha256sum runs after extraction or chmod +x')
       }
 
-      results.push({ job: step.job, name, line: step.startLine, reasons })
+      results.push({ job, name, line: stepLine, reasons })
     }
 
     return results
@@ -2025,13 +2290,13 @@ jobs:
 
     expect(
       offenders,
-      'Every workflow binary downloaded with curl -o must verify a pinned 64-hex SHA-256\n' +
-        'digest with sha256sum before tar, unzip, or chmod +x.\n' +
+      'Every workflow binary download (curl/wget) must verify a pinned 64-hex SHA-256\n' +
+        'digest with sha256sum -c / --check before extraction or execution.\n' +
         `${offenders.join('\n')}`,
     ).toEqual([])
   })
 
-  it('negative control: the binary-download checksum guard catches missing, late, or malformed verification and ignores HTTP probes', () => {
+  it('negative control: the binary-download checksum guard catches curl | tar, curl | sh, curl -O, redirects, wget, and missing/late/short verification while ignoring /dev/null probes', () => {
     const VALID_SHA = '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
     const SHA_VAR = `$${'{'}TOOL_SHA256_X64}`
     const synthetic = [
@@ -2039,10 +2304,14 @@ jobs:
       '  check:',
       '    runs-on: ubuntu-26.04',
       '    steps:',
-      '      - name: http probe',
+      '      - name: http probe -o /dev/null',
       '        run: |',
       '          curl -s -o /dev/null -w "%{http_code}" https://example.com/health',
       '          tar --version',
+      '      - name: http probe redirect /dev/null',
+      '        run: |',
+      '          curl -sf http://127.0.0.1:4173/ > /dev/null && exit 0',
+      '          chmod +x /tmp/local-script.sh',
       '      - name: verified with env sha and -c',
       '        env:',
       `          TOOL_SHA256_X64: ${VALID_SHA}`,
@@ -2077,6 +2346,24 @@ jobs:
       '          curl -sSfL -o /tmp/tool.tar.gz https://example.com/tool.tar.gz',
       `          echo "${SHA_VAR}  /tmp/tool.tar.gz" | sha256sum -c -`,
       '          tar -xzf /tmp/tool.tar.gz -C /tmp tool',
+      '      - name: piped curl to tar',
+      '        run: |',
+      '          curl -fsSL https://example.com/tool.tar.gz | tar -xz -C /tmp',
+      '      - name: piped curl to sh',
+      '        run: |',
+      '          curl -fsSL https://example.com/install.sh | sh',
+      '      - name: curl -O without verification',
+      '        run: |',
+      '          curl -fsSLO https://example.com/tool.tar.gz',
+      '          tar -xzf tool.tar.gz -C /tmp',
+      '      - name: curl redirect to file without verification',
+      '        run: |',
+      '          curl -fsSL https://example.com/tool > /tmp/tool',
+      '          chmod +x /tmp/tool',
+      '      - name: wget without verification',
+      '        run: |',
+      '          wget -q https://example.com/tool.tar.gz',
+      '          tar -xzf tool.tar.gz -C /tmp',
     ].join('\n')
 
     const checks = binaryDownloadChecks(synthetic)
@@ -2086,12 +2373,37 @@ jobs:
       'missing sha256sum',
       'sha256sum after extraction',
       'short digest',
+      'piped curl to tar',
+      'piped curl to sh',
+      'curl -O without verification',
+      'curl redirect to file without verification',
+      'wget without verification',
     ])
     expect(checks[0]?.reasons).toEqual([])
     expect(checks[1]?.reasons).toEqual([])
     expect(checks[2]?.reasons).toEqual(['missing sha256sum -c / --check verification'])
     expect(checks[3]?.reasons).toEqual(['sha256sum runs after extraction or chmod +x'])
     expect(checks[4]?.reasons).toEqual(['missing pinned 64-hex SHA-256 digest'])
+    expect(checks[5]?.reasons).toEqual([
+      'missing pinned 64-hex SHA-256 digest',
+      'missing sha256sum -c / --check verification',
+    ])
+    expect(checks[6]?.reasons).toEqual([
+      'missing pinned 64-hex SHA-256 digest',
+      'missing sha256sum -c / --check verification',
+    ])
+    expect(checks[7]?.reasons).toEqual([
+      'missing pinned 64-hex SHA-256 digest',
+      'missing sha256sum -c / --check verification',
+    ])
+    expect(checks[8]?.reasons).toEqual([
+      'missing pinned 64-hex SHA-256 digest',
+      'missing sha256sum -c / --check verification',
+    ])
+    expect(checks[9]?.reasons).toEqual([
+      'missing pinned 64-hex SHA-256 digest',
+      'missing sha256sum -c / --check verification',
+    ])
   })
 
   /**
