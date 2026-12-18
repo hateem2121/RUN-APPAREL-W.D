@@ -413,8 +413,8 @@ test.describe('the cursor and the glow', () => {
     await expect(page.locator('html')).toHaveClass(/has-custom-cursor/)
     await expect(page.locator('.cursor-dot')).toHaveAttribute('data-hidden', 'false')
     // over a link the ring inflates and fills
-    // :visible: since #882 the first link in the bar is Contact's phone placement, hidden here.
-    await page.locator('.notch__nav a:visible').first().hover()
+    // The bar's own link: the name (every other bar link is in the closed menu since D60).
+    await page.locator('.notch__wordmark').hover()
     await expect(page.locator('.cursor-ring')).toHaveAttribute('data-pointer', 'true')
     const t = await page
       .locator('.cursor-ring')
