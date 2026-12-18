@@ -2400,4 +2400,157 @@ jobs:
       { line: 10, name: `explicit-false-${RUN_ID}` },
     ])
   })
+
+  /**
+   * TWENTY-SECOND RULE — Cloudflare secrets (`CLOUDFLARE_*`) must be scoped to the
+   * individual steps that call Cloudflare APIs, never declared in a job-level `env:` block.
+   *
+   * A job-level `env:` exposes production credentials to every step in the job, including
+   * `harden-runner`, `actions/checkout`, `actions/setup-node`, and `pnpm install`.
+   * Step-level `env:` keeps the token out of setup and offline steps.
+   */
+  type JobLevelCloudflareSecret = {
+    job: string
+    line: number
+    secret: string
+  }
+
+  function jobLevelCloudflareSecrets(source: string): JobLevelCloudflareSecret[] {
+    const lines = source.split('\n')
+    const jobsAt = lines.findIndex((l) => /^jobs:\s*$/.test(l))
+    if (jobsAt === -1) return []
+
+    const found: JobLevelCloudflareSecret[] = []
+    let job: string | null = null
+    let open: { indent: number; key: string }[] = []
+    let block: { indent: number; inJobEnv: boolean } | null = null
+
+    const collect = (text: string, line: number) => {
+      if (job === null) return
+      const withoutComment = text.replace(/\s+#.*$/, '')
+      for (const expr of withoutComment.matchAll(/\$\{\{([\s\S]*?)\}\}/g)) {
+        for (const ref of (expr[1] ?? '').matchAll(
+          /\bsecrets\s*(?:\.\s*(\w+)|\[\s*['"]([^'"]+)['"]\s*\])/g,
+        )) {
+          const secret = ref[1] ?? ref[2] ?? ''
+          if (secret.startsWith('CLOUDFLARE_')) {
+            found.push({ job, line, secret })
+          }
+        }
+      }
+    }
+
+    const inJobEnv = () => open.length === 1 && open[0]?.key === 'env'
+
+    for (let i = jobsAt + 1; i < lines.length; i++) {
+      const line = lines[i] ?? ''
+      if (line.trim() !== '' && !/^\s/.test(line)) break
+      const header = /^ {2}([A-Za-z_][\w-]*):\s*$/.exec(line)
+      if (header) {
+        job = header[1] ?? null
+        open = []
+        block = null
+        continue
+      }
+      if (job === null || line.trim() === '') continue
+
+      const indent = line.search(/\S/)
+      if (block) {
+        if (indent > block.indent) {
+          if (block.inJobEnv) collect(line, i + 1)
+          continue
+        }
+        block = null
+      }
+      if (line.trimStart().startsWith('#')) continue
+
+      const m = /^(\s*)(-\s+)?([\w.-]+):(?:\s+(.*?))?\s*$/.exec(line)
+      if (!m) {
+        if (inJobEnv()) collect(line, i + 1)
+        continue
+      }
+      const keyIndent = indent + (m[2]?.length ?? 0)
+      while ((open.at(-1)?.indent ?? -1) >= keyIndent) open.pop()
+      const key = m[3] ?? ''
+      const value = (m[4] ?? '').replace(/\s+#.*$/, '')
+
+      const isJobEnvLine = inJobEnv() || (open.length === 0 && key === 'env')
+      if (isJobEnvLine) collect(line, i + 1)
+      if (/^[|>]/.test(value)) {
+        block = { indent: keyIndent, inJobEnv: isJobEnvLine }
+      } else if (value === '' || (value.startsWith('{') && !value.includes('}'))) {
+        open.push({ indent: keyIndent, key })
+      }
+    }
+
+    return found
+  }
+
+  it('scopes Cloudflare secrets to step-level env: blocks rather than job-level env:', async () => {
+    const offenders: string[] = []
+    let scanned = 0
+
+    for (const file of await workflowFiles()) {
+      scanned++
+      for (const hit of jobLevelCloudflareSecrets(read(file))) {
+        offenders.push(
+          `${file}:${hit.line} job "${hit.job}" declares secrets.${hit.secret} in a job-level env: block`,
+        )
+      }
+    }
+
+    expect(scanned, 'no workflow files were scanned').toBeGreaterThan(0)
+    expect(
+      offenders,
+      'Cloudflare secrets must be scoped to the individual steps that call Cloudflare APIs,\n' +
+        'not declared in a job-level env: block where setup actions can read them.\n' +
+        `${offenders.join('\n')}`,
+    ).toEqual([])
+  })
+
+  it('the job-level Cloudflare secret rule can actually fail (negative control)', () => {
+    const TOKEN = `$${'{{'} secrets.CLOUDFLARE_API_TOKEN }}`
+    const ACCOUNT = `$${'{{'} secrets['CLOUDFLARE_ACCOUNT_ID'] }}`
+    const OTHER = `$${'{{'} secrets.SENTRY_AUTH_TOKEN }}`
+
+    const synthetic = [
+      'jobs:',
+      '  bad-multiline:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      '    env:',
+      `      # Comment mentioning ${TOKEN} is ignored`,
+      `      CLOUDFLARE_API_TOKEN: ${TOKEN}`,
+      `      CF_ACCOUNT: ${ACCOUNT}`,
+      `      SENTRY_AUTH_TOKEN: ${OTHER}`,
+      '    steps:',
+      '      - name: step with own env',
+      '        env:',
+      `          CLOUDFLARE_API_TOKEN: ${TOKEN}`,
+      '        run: echo ok',
+      '  bad-inline:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      `    env: { CLOUDFLARE_API_TOKEN: "${TOKEN}" }`,
+      '    steps:',
+      '      - run: echo ok',
+      '  good-step-scoped:',
+      '    runs-on: ubuntu-26.04',
+      '    environment: production',
+      '    env:',
+      '      NODE_ENV: production',
+      '    steps:',
+      '      - name: probe',
+      '        env:',
+      `          CLOUDFLARE_API_TOKEN: ${TOKEN}`,
+      `          CLOUDFLARE_ACCOUNT_ID: ${ACCOUNT}`,
+      '        run: node scripts/r2-budget-probe.mjs',
+    ].join('\n')
+
+    expect(jobLevelCloudflareSecrets(synthetic)).toEqual([
+      { job: 'bad-multiline', line: 7, secret: 'CLOUDFLARE_API_TOKEN' },
+      { job: 'bad-multiline', line: 8, secret: 'CLOUDFLARE_ACCOUNT_ID' },
+      { job: 'bad-inline', line: 18, secret: 'CLOUDFLARE_API_TOKEN' },
+    ])
+  })
 })
