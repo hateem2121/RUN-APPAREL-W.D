@@ -7,13 +7,24 @@
  *   1. Refuse commits on `main` (reusing `.claude/hooks/guard-main-branch.mjs`).
  *   2. Refuse lowering or removing coverage floors in `vitest.config.*` or
  *      `scripts/check-coverage.mjs` (reusing `.claude/hooks/guard-coverage-floor.mjs`).
- *   3. Run Biome in check-only mode on staged supported files (excluding
- *      `admin/importMap.js`) so partial-stage hunks are never mutated silently.
- *   4. Run `node scripts/doc-citations.mjs` whenever any `.md` file is staged.
+ *   3. Run Biome in check-only mode with strict CI flags (`--error-on-warnings`,
+ *      `--max-diagnostics=none`) against staged index blobs (excluding
+ *      `admin/importMap.js`) so partial-stage hunks are never mutated and
+ *      unstaged working-tree edits never mask or break a commit.
+ *   4. Run `node scripts/doc-citations.mjs --staged` whenever any `.md` file is staged.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, realpathSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { floors, isFloorFile } from '../../.claude/hooks/guard-coverage-floor.mjs'
 import { formatMainBranchBlock } from '../../.claude/hooks/guard-main-branch.mjs'
@@ -34,14 +45,31 @@ const BIOME_EXTENSIONS = new Set([
 /** Generated files excluded from Biome checks, matching `.claude/hooks/format-edited-file.mjs`. */
 const BIOME_GENERATED = ['admin/importMap.js']
 
+const BIOME_CONFIG_FILES = ['biome.jsonc', 'biome.json']
+
 const DOC_CITATIONS_SCRIPT = 'scripts/doc-citations.mjs'
+
+const GIT_MAX_BUFFER = 64 * 1024 * 1024
 
 function gitStdout(args, cwd) {
   return execFileSync('git', args, {
     cwd,
     encoding: 'utf8',
+    maxBuffer: GIT_MAX_BUFFER,
     stdio: ['ignore', 'pipe', 'ignore'],
   })
+}
+
+function gitShowBuffer(refPath, cwd) {
+  try {
+    return execFileSync('git', ['show', refPath], {
+      cwd,
+      maxBuffer: GIT_MAX_BUFFER,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+  } catch {
+    return null
+  }
 }
 
 function repoRootFor(cwd) {
@@ -131,6 +159,21 @@ function isBiomeTarget(filePath) {
   return true
 }
 
+function materializeBiomeConfig(stageDir, cwd) {
+  for (const configFile of BIOME_CONFIG_FILES) {
+    const stagedConfig = gitShowBuffer(`:${configFile}`, cwd)
+    const dest = join(stageDir, configFile)
+    if (stagedConfig !== null) {
+      writeFileSync(dest, stagedConfig)
+      continue
+    }
+    const diskConfig = join(cwd, configFile)
+    if (existsSync(diskConfig)) {
+      copyFileSync(diskConfig, dest)
+    }
+  }
+}
+
 function checkBiome(files, cwd) {
   const targets = files.filter(isBiomeTarget)
   if (targets.length === 0) return true
@@ -144,18 +187,51 @@ function checkBiome(files, cwd) {
     return false
   }
 
-  const run = spawnSync(binary, ['check', '--no-errors-on-unmatched', ...targets], {
-    cwd,
-    stdio: 'inherit',
-  })
-  if (run.error || run.status !== 0) {
-    if (run.error) {
-      process.stderr.write(`Biome failed to run: ${run.error.message}\n`)
+  const stageDir = mkdtempSync(join(tmpdir(), 'pre-commit-biome-'))
+  try {
+    materializeBiomeConfig(stageDir, cwd)
+
+    for (const filePath of targets) {
+      const staged = gitShowBuffer(`:${filePath}`, cwd)
+      if (staged === null) {
+        process.stderr.write(
+          `Blocked: failed to read staged content for ${filePath} from the git index.\n`,
+        )
+        return false
+      }
+      const dest = join(stageDir, filePath)
+      mkdirSync(dirname(dest), { recursive: true })
+      writeFileSync(dest, staged)
     }
-    process.stderr.write('\nFix formatting and lint issues with: npx --yes pnpm@12.15.0 lint:fix\n')
-    return false
+
+    const run = spawnSync(
+      binary,
+      [
+        'check',
+        '--vcs-enabled=false',
+        '--no-errors-on-unmatched',
+        '--error-on-warnings',
+        '--max-diagnostics=none',
+        ...targets,
+      ],
+      {
+        cwd: stageDir,
+        stdio: 'inherit',
+      },
+    )
+    if (run.error || run.status !== 0) {
+      if (run.error) {
+        process.stderr.write(`Biome failed to run: ${run.error.message}\n`)
+      }
+      process.stderr.write(
+        '\nFix formatting and lint issues with: npx --yes pnpm@12.15.0 lint:fix\n',
+      )
+      return false
+    }
+    return true
+  } finally {
+    rmSync(stageDir, { recursive: true, force: true })
   }
-  return true
 }
 
 function checkDocCitations(files, cwd) {
@@ -169,7 +245,7 @@ function checkDocCitations(files, cwd) {
     return false
   }
 
-  const run = spawnSync(process.execPath, [DOC_CITATIONS_SCRIPT], {
+  const run = spawnSync(process.execPath, [DOC_CITATIONS_SCRIPT, '--staged'], {
     cwd,
     stdio: 'inherit',
   })
