@@ -245,7 +245,8 @@
       ;(() => {
         const screen = document.querySelector('[data-first-screen]')
         if (!screen) return
-        const taps = (window.runEarlyTaps = [])
+        const taps = []
+        window.runEarlyTaps = taps
         screen.addEventListener(
           'click',
           (event) => {
