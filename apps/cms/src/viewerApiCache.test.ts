@@ -827,11 +827,27 @@ describe('Server-Timing says where the time went (19 Nov 2026)', () => {
     expect(store).toBeLessThan(kv)
   })
 
+  /*
+   * Counted, not timed alone (18 Dec 2026). This asked for kv;dur under 5 ms against a KV that
+   * answers at once, so it could not fail without the memo and failed on load instead: 7.2 ms on
+   * GitHub's shared runner (PR #923, and #549). The KV now takes 150 ms, so a second read shows
+   * as 150 against a margin of 100, and the read count says it never happened.
+   */
   it('reads about 0 for the flags once this isolate already holds them', async () => {
     const world = setup()
+    const realGet = world.env.SITE_CACHE.get
+    world.env.SITE_CACHE.get = vi.fn(async (key: string) => {
+      await sleep(150)
+      return realGet(key)
+    })
     await world.ask() // the first answer reads the three flags and keeps them (memoKvGet)
+    const readsFirst = world.env.SITE_CACHE.get.mock.calls.length
+    expect(readsFirst, 'the first answer read no flag, so this measures nothing').toBeGreaterThan(0)
     const { kv } = spans(await world.ask())
-    expect(kv).toBeLessThan(5)
+    expect(world.env.SITE_CACHE.get, 'the second answer read KV again').toHaveBeenCalledTimes(
+      readsFirst,
+    )
+    expect(kv).toBeLessThan(100)
   })
 })
 

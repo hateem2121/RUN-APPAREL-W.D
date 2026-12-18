@@ -1904,7 +1904,21 @@ test.describe('an arrow key rotates the garment, on every colourway this fixture
        */
       const canvasBox = await page.locator('.stage__canvas').boundingBox()
       if (!canvasBox) throw new Error(`${slug}: no .stage__canvas to click`)
-      await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2)
+      const centre = { x: canvasBox.x + canvasBox.width / 2, y: canvasBox.y + canvasBox.height / 2 }
+      /*
+       * ⚠️ `loaded` IS NOT "TAKES A CLICK" (18 Dec 2026). model-viewer sets `loaded` before its
+       * `load` event, and the stage keeps it `pointer-events: none` (INACTIVE_MODEL_STYLE) until
+       * React has applied that event. A click in between passes through to the colour panel
+       * (`div[role=tabpanel][tabindex=-1]`), which takes the focus for good: CI's "Received:
+       * DIV" (main run 50027932048, lime, retry too). Delaying the stage's `loaded` by 1.5 s
+       * failed this test 3 of 3 that way. So click once the point is the garment's.
+       */
+      await expect
+        .poll(() => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, centre), {
+          message: `${slug}: the stage's centre never became the garment's to click`,
+        })
+        .toBe('MODEL-VIEWER')
+      await page.mouse.click(centre.x, centre.y)
       await expect
         .poll(() => page.evaluate(() => document.activeElement?.tagName), {
           message: `${slug}: the canvas click never focused <model-viewer>`,
