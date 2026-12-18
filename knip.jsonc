@@ -86,9 +86,6 @@
         "scripts/*.mjs",
         "src/seed/*.ts"
       ],
-      // A byte-for-byte mirror of apps/viewer/src/lib/camera-near-plane.ts, kept equal by
-      // src/lib/render/viewerParity.test.ts, so it carries the viewer's exports too.
-      "ignore": ["src/lib/render/camera-near-plane.ts"],
       // `server-only` is Next.js's own (next/dist/compiled/server-only). sharp is loaded by
       // the hand-run gen-icons.mjs from tools/asset-pipeline, deliberately not listed here.
       // @fontsource/ibm-plex-mono loads through CSS @font-face src url("@fontsource/…")
