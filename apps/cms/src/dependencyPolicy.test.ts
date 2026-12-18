@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { parse as parseYaml, parseAllDocuments as parseAllYamlDocuments } from 'yaml'
 
 /**
  * The repo's dependency policy, made self-checking.
@@ -286,5 +287,640 @@ describe('the @cloudflare/workers-types hold stays released (2026-10-03)', () =>
     // The report imports glb-report.ts, and glb-report.ts imports texture-artwork.ts.
     expect(reached.has(pipeline('glb-report.ts'))).toBe(true)
     expect(reached.has(pipeline('texture-artwork.ts'))).toBe(true)
+  })
+})
+
+interface SemverVersion {
+  major: number
+  minor: number
+  patch: number
+  prerelease: string | null
+}
+
+interface RangeInterval {
+  min: SemverVersion | null
+  minInclusive: boolean
+  max: SemverVersion | null
+  maxInclusive: boolean
+}
+
+interface CallerEdge {
+  callerName: string
+  callerVersion: string | null
+  targetName: string
+  declaredRange: string
+  resolvedVersion: string
+}
+
+interface ParsedOverride {
+  key: string
+  overrideRange: string
+  parentName: string | null
+  parentSelector: string | null
+  targetName: string
+  targetSelector: string | null
+}
+
+function parseVersion(raw: string): SemverVersion | null {
+  const cleaned = raw.trim().replace(/^v/, '').split('+')[0] ?? ''
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned)
+  if (!match) return null
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    prerelease: match[4] ?? null,
+  }
+}
+
+function compareVersions(a: SemverVersion, b: SemverVersion): number {
+  if (a.major !== b.major) return a.major - b.major
+  if (a.minor !== b.minor) return a.minor - b.minor
+  if (a.patch !== b.patch) return a.patch - b.patch
+  if (a.prerelease === b.prerelease) return 0
+  if (a.prerelease === null) return 1
+  if (b.prerelease === null) return -1
+  return a.prerelease < b.prerelease ? -1 : 1
+}
+
+function parsePartialVersion(raw: string): {
+  major: number
+  minor: number | null
+  patch: number | null
+  prerelease: string | null
+} | null {
+  const cleaned = raw.trim().replace(/^v/, '').split('+')[0] ?? ''
+  const [core, prerelease] = cleaned.split('-', 2)
+  const parts = (core ?? '').split('.')
+  if (parts.length < 1 || parts.length > 3) return null
+  const parsePart = (p: string | undefined): number | null | 'invalid' => {
+    if (p === undefined || p === '' || p === 'x' || p === 'X' || p === '*') return null
+    if (!/^\d+$/.test(p)) return 'invalid'
+    return Number(p)
+  }
+  const major = parsePart(parts[0])
+  if (major === null || major === 'invalid') return null
+  const minor = parsePart(parts[1])
+  if (minor === 'invalid') return null
+  const patch = parsePart(parts[2])
+  if (patch === 'invalid') return null
+  return { major, minor, patch, prerelease: prerelease ?? null }
+}
+
+function intersectIntervals(a: RangeInterval, b: RangeInterval): RangeInterval | null {
+  let min = a.min
+  let minInclusive = a.minInclusive
+  if (b.min !== null) {
+    if (min === null) {
+      min = b.min
+      minInclusive = b.minInclusive
+    } else {
+      const cmp = compareVersions(b.min, min)
+      if (cmp > 0) {
+        min = b.min
+        minInclusive = b.minInclusive
+      } else if (cmp === 0) {
+        minInclusive = minInclusive && b.minInclusive
+      }
+    }
+  }
+
+  let max = a.max
+  let maxInclusive = a.maxInclusive
+  if (b.max !== null) {
+    if (max === null) {
+      max = b.max
+      maxInclusive = b.maxInclusive
+    } else {
+      const cmp = compareVersions(b.max, max)
+      if (cmp < 0) {
+        max = b.max
+        maxInclusive = b.maxInclusive
+      } else if (cmp === 0) {
+        maxInclusive = maxInclusive && b.maxInclusive
+      }
+    }
+  }
+
+  if (min !== null && max !== null) {
+    const cmp = compareVersions(min, max)
+    if (cmp > 0) return null
+    if (cmp === 0 && !(minInclusive && maxInclusive)) return null
+  }
+  return { min, minInclusive, max, maxInclusive }
+}
+
+function parseSingleComparator(token: string): RangeInterval | null {
+  const trimmed = token.trim()
+  if (!trimmed || trimmed === '*' || trimmed === 'x' || trimmed === 'X' || trimmed === 'latest') {
+    return {
+      min: { major: 0, minor: 0, patch: 0, prerelease: null },
+      minInclusive: true,
+      max: null,
+      maxInclusive: false,
+    }
+  }
+
+  const opMatch = /^(>=|<=|>|<|\^|~|=)?(.+)$/.exec(trimmed)
+  if (!opMatch) return null
+  const op = opMatch[1] ?? ''
+  const partial = parsePartialVersion(opMatch[2] ?? '')
+  if (!partial) return null
+
+  const { major, minor, patch, prerelease } = partial
+  const lo: SemverVersion = { major, minor: minor ?? 0, patch: patch ?? 0, prerelease }
+
+  if (op === '^') {
+    let max: SemverVersion
+    if (major > 0) {
+      max = { major: major + 1, minor: 0, patch: 0, prerelease: null }
+    } else if (minor !== null && minor > 0) {
+      max = { major: 0, minor: minor + 1, patch: 0, prerelease: null }
+    } else if (minor === null) {
+      max = { major: 1, minor: 0, patch: 0, prerelease: null }
+    } else {
+      max = { major: 0, minor: 0, patch: (patch ?? 0) + 1, prerelease: null }
+    }
+    return { min: lo, minInclusive: true, max, maxInclusive: false }
+  }
+
+  if (op === '~') {
+    const max: SemverVersion =
+      minor === null
+        ? { major: major + 1, minor: 0, patch: 0, prerelease: null }
+        : { major, minor: minor + 1, patch: 0, prerelease: null }
+    return { min: lo, minInclusive: true, max, maxInclusive: false }
+  }
+
+  if (op === '>=') return { min: lo, minInclusive: true, max: null, maxInclusive: false }
+  if (op === '>') {
+    if (minor === null) {
+      return {
+        min: { major: major + 1, minor: 0, patch: 0, prerelease: null },
+        minInclusive: true,
+        max: null,
+        maxInclusive: false,
+      }
+    }
+    if (patch === null) {
+      return {
+        min: { major, minor: minor + 1, patch: 0, prerelease: null },
+        minInclusive: true,
+        max: null,
+        maxInclusive: false,
+      }
+    }
+    return { min: lo, minInclusive: false, max: null, maxInclusive: false }
+  }
+  if (op === '<=') {
+    if (minor === null) {
+      return {
+        min: null,
+        minInclusive: false,
+        max: { major: major + 1, minor: 0, patch: 0, prerelease: null },
+        maxInclusive: false,
+      }
+    }
+    if (patch === null) {
+      return {
+        min: null,
+        minInclusive: false,
+        max: { major, minor: minor + 1, patch: 0, prerelease: null },
+        maxInclusive: false,
+      }
+    }
+    return { min: null, minInclusive: false, max: lo, maxInclusive: true }
+  }
+  if (op === '<') return { min: null, minInclusive: false, max: lo, maxInclusive: false }
+
+  // Exact version or partial major/minor range (e.g. `10`, `14`, `1.2`, `1.2.3`)
+  if (minor === null) {
+    return {
+      min: lo,
+      minInclusive: true,
+      max: { major: major + 1, minor: 0, patch: 0, prerelease: null },
+      maxInclusive: false,
+    }
+  }
+  if (patch === null) {
+    return {
+      min: lo,
+      minInclusive: true,
+      max: { major, minor: minor + 1, patch: 0, prerelease: null },
+      maxInclusive: false,
+    }
+  }
+  return { min: lo, minInclusive: true, max: lo, maxInclusive: true }
+}
+
+function parseRangeIntervals(range: string): RangeInterval[] {
+  const intervals: RangeInterval[] = []
+  for (const branch of range.split('||')) {
+    const trimmed = branch.trim()
+    if (!trimmed) continue
+    const hyphenMatch = /^(\S+)\s+-\s+(\S+)$/.exec(trimmed)
+    if (hyphenMatch) {
+      const low = parseSingleComparator(`>=${hyphenMatch[1]}`)
+      const high = parseSingleComparator(`<=${hyphenMatch[2]}`)
+      if (low && high) {
+        const combined = intersectIntervals(low, high)
+        if (combined) intervals.push(combined)
+      }
+      continue
+    }
+    const tokens = trimmed.replace(/([<>]=?|\^|~|=)\s+/g, '$1').split(/\s+/)
+    let acc: RangeInterval | null = {
+      min: null,
+      minInclusive: false,
+      max: null,
+      maxInclusive: false,
+    }
+    for (const token of tokens) {
+      const part = parseSingleComparator(token)
+      if (!part || !acc) {
+        acc = null
+        break
+      }
+      acc = intersectIntervals(acc, part)
+    }
+    if (acc) intervals.push(acc)
+  }
+  return intervals
+}
+
+function rangesIntersect(rangeA: string, rangeB: string): boolean {
+  const aIntervals = parseRangeIntervals(rangeA)
+  const bIntervals = parseRangeIntervals(rangeB)
+  for (const a of aIntervals) {
+    for (const b of bIntervals) {
+      if (intersectIntervals(a, b) !== null) return true
+    }
+  }
+  return false
+}
+
+function rangeFloor(range: string): SemverVersion | null {
+  const intervals = parseRangeIntervals(range)
+  if (intervals.length === 0) return null
+  let floor: SemverVersion | null = null
+  for (const interval of intervals) {
+    const candidate = interval.min ?? { major: 0, minor: 0, patch: 0, prerelease: null }
+    if (floor === null || compareVersions(candidate, floor) < 0) {
+      floor = candidate
+    }
+  }
+  return floor
+}
+
+function splitNameAndSelector(segment: string): { name: string; selector: string | null } {
+  const trimmed = segment.trim()
+  const atIdx = trimmed.indexOf('@', 1)
+  if (atIdx === -1) return { name: trimmed, selector: null }
+  return { name: trimmed.slice(0, atIdx), selector: trimmed.slice(atIdx + 1) }
+}
+
+function parseOverrideEntry(key: string, overrideRange: string): ParsedOverride {
+  const segments = key.split('>')
+  const targetSeg = segments[segments.length - 1] ?? key
+  const target = splitNameAndSelector(targetSeg)
+  const parentSeg = segments.length > 1 ? segments[segments.length - 2] : null
+  const parent = parentSeg ? splitNameAndSelector(parentSeg) : null
+  return {
+    key,
+    overrideRange,
+    parentName: parent?.name ?? null,
+    parentSelector: parent?.selector ?? null,
+    targetName: target.name,
+    targetSelector: target.selector,
+  }
+}
+
+function findMatchingCallers(
+  override: ParsedOverride,
+  callers: readonly CallerEdge[],
+): CallerEdge[] {
+  return callers.filter((edge) => {
+    if (edge.targetName !== override.targetName) return false
+    if (override.parentName !== null) {
+      if (edge.callerName !== override.parentName) return false
+      if (
+        override.parentSelector !== null &&
+        edge.callerVersion !== null &&
+        !rangesIntersect(edge.callerVersion, override.parentSelector)
+      ) {
+        return false
+      }
+    }
+    if (override.targetSelector !== null) {
+      return rangesIntersect(edge.declaredRange, override.targetSelector)
+    }
+    return true
+  })
+}
+
+function findZeroMatchOverrides(
+  overrides: Record<string, string>,
+  callers: readonly CallerEdge[],
+): string[] {
+  const zeroMatch: string[] = []
+  for (const [key, range] of Object.entries(overrides)) {
+    const parsed = parseOverrideEntry(key, range)
+    if (findMatchingCallers(parsed, callers).length === 0) {
+      zeroMatch.push(`${key}: ${range}`)
+    }
+  }
+  return zeroMatch
+}
+
+function findDowngradingOverrides(
+  overrides: Record<string, string>,
+  callers: readonly CallerEdge[],
+): string[] {
+  const downgrades: string[] = []
+  for (const [key, range] of Object.entries(overrides)) {
+    const parsed = parseOverrideEntry(key, range)
+    const overrideFloor = rangeFloor(range)
+    for (const edge of findMatchingCallers(parsed, callers)) {
+      const callerFloor = rangeFloor(edge.declaredRange)
+      if (!callerFloor) continue
+      const resolved = parseVersion(edge.resolvedVersion)
+      const floorDowngraded =
+        overrideFloor !== null && compareVersions(overrideFloor, callerFloor) < 0
+      const resolvedDowngraded = resolved !== null && compareVersions(resolved, callerFloor) < 0
+      if (floorDowngraded || resolvedDowngraded) {
+        const callerLabel = edge.callerVersion
+          ? `${edge.callerName}@${edge.callerVersion}`
+          : edge.callerName
+        downgrades.push(
+          `${key}: ${range} downgrades ${callerLabel} (declares ${edge.declaredRange}, resolved ${edge.resolvedVersion})`,
+        )
+      }
+    }
+  }
+  return downgrades
+}
+
+function findOrphanAllowBuilds(
+  allowBuilds: Record<string, boolean>,
+  lockPackageNames: ReadonlySet<string>,
+): string[] {
+  const orphans: string[] = []
+  for (const pkgName of Object.keys(allowBuilds)) {
+    if (!lockPackageNames.has(pkgName)) {
+      orphans.push(pkgName)
+    }
+  }
+  return orphans
+}
+
+function stripPeerSuffix(version: string): string {
+  return version.split('(')[0] ?? version
+}
+
+function splitLockPackageKey(key: string): { name: string; version: string } {
+  const base = stripPeerSuffix(key)
+  const atIdx = base.lastIndexOf('@')
+  return { name: base.slice(0, atIdx), version: base.slice(atIdx + 1) }
+}
+
+interface WorkspaceLockData {
+  overrides: Record<string, string>
+  allowBuilds: Record<string, boolean>
+  lockPackageNames: Set<string>
+  callers: CallerEdge[]
+}
+
+function loadWorkspaceLockData(): WorkspaceLockData {
+  const workspaceConfig = parseYaml(
+    readFileSync(join(REPO_ROOT, 'pnpm-workspace.yaml'), 'utf8'),
+  ) as {
+    overrides?: Record<string, string>
+    allowBuilds?: Record<string, boolean>
+  }
+
+  const lockDocs = parseAllYamlDocuments(
+    readFileSync(join(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8'),
+  ).map(
+    (doc) =>
+      doc.toJS() as {
+        importers?: Record<
+          string,
+          {
+            dependencies?: Record<string, { specifier: string; version: string }>
+            devDependencies?: Record<string, { specifier: string; version: string }>
+            optionalDependencies?: Record<string, { specifier: string; version: string }>
+          }
+        >
+        packages?: Record<string, unknown>
+        snapshots?: Record<
+          string,
+          {
+            dependencies?: Record<string, string>
+            optionalDependencies?: Record<string, string>
+          }
+        >
+      },
+  )
+
+  const lockPackageNames = new Set<string>()
+  const callersByKey = new Map<string, CallerEdge>()
+
+  const pnpmStoreDir = join(REPO_ROOT, 'node_modules', '.pnpm')
+  const pnpmDirs = existsSync(pnpmStoreDir) ? readdirSync(pnpmStoreDir) : []
+  const manifestCache = new Map<
+    string,
+    {
+      dependencies?: Record<string, string>
+      optionalDependencies?: Record<string, string>
+      peerDependencies?: Record<string, string>
+    } | null
+  >()
+
+  const readInstalledManifest = (pkgName: string, pkgVersion: string) => {
+    const cacheKey = `${pkgName}@${pkgVersion}`
+    if (manifestCache.has(cacheKey)) return manifestCache.get(cacheKey) ?? null
+    const prefix = `${pkgName.replace(/\//g, '+')}@${pkgVersion}`
+    const dir = pnpmDirs.find((entry) => entry === prefix || entry.startsWith(`${prefix}_`))
+    if (!dir) {
+      manifestCache.set(cacheKey, null)
+      return null
+    }
+    const pkgPath = join(pnpmStoreDir, dir, 'node_modules', pkgName, 'package.json')
+    if (!existsSync(pkgPath)) {
+      manifestCache.set(cacheKey, null)
+      return null
+    }
+    const manifest = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+      dependencies?: Record<string, string>
+      optionalDependencies?: Record<string, string>
+      peerDependencies?: Record<string, string>
+    }
+    manifestCache.set(cacheKey, manifest)
+    return manifest
+  }
+
+  for (const doc of lockDocs) {
+    for (const pkgKey of Object.keys(doc?.packages ?? {})) {
+      lockPackageNames.add(splitLockPackageKey(pkgKey).name)
+    }
+
+    for (const [importerPath, importer] of Object.entries(doc?.importers ?? {})) {
+      for (const section of ['dependencies', 'devDependencies', 'optionalDependencies'] as const) {
+        for (const [targetName, dep] of Object.entries(importer?.[section] ?? {})) {
+          if (dep.specifier.startsWith('workspace:')) continue
+          const resolvedVersion = stripPeerSuffix(dep.version)
+          const edgeKey = `importer:${importerPath}->${targetName}`
+          callersByKey.set(edgeKey, {
+            callerName: `importer:${importerPath}`,
+            callerVersion: null,
+            targetName,
+            declaredRange: dep.specifier,
+            resolvedVersion,
+          })
+        }
+      }
+    }
+
+    for (const [snapKey, snap] of Object.entries(doc?.snapshots ?? {})) {
+      const { name: callerName, version: callerVersion } = splitLockPackageKey(snapKey)
+      const manifest = readInstalledManifest(callerName, callerVersion)
+      for (const section of ['dependencies', 'optionalDependencies'] as const) {
+        for (const [targetName, rawResolved] of Object.entries(snap?.[section] ?? {})) {
+          const declaredRange =
+            manifest?.dependencies?.[targetName] ??
+            manifest?.optionalDependencies?.[targetName] ??
+            manifest?.peerDependencies?.[targetName]
+          if (!declaredRange) continue
+          const resolvedVersion = stripPeerSuffix(rawResolved)
+          const edgeKey = `${callerName}@${callerVersion}->${targetName}`
+          callersByKey.set(edgeKey, {
+            callerName,
+            callerVersion,
+            targetName,
+            declaredRange,
+            resolvedVersion,
+          })
+        }
+      }
+    }
+  }
+
+  return {
+    overrides: workspaceConfig.overrides ?? {},
+    allowBuilds: workspaceConfig.allowBuilds ?? {},
+    lockPackageNames,
+    callers: [...callersByKey.values()],
+  }
+}
+
+describe('pnpm-workspace.yaml overrides and allowBuilds', () => {
+  /*
+   * pnpm overrides REPLACE a caller's declared semver range rather than raising a floor,
+   * so an unmaintained override silently downgrades packages once upstream callers move
+   * ahead (measured 2026-12-18: `@lhci/cli>uuid` held uuid at 11.1.1 under ^14.0.3,
+   * `nanoid` held 3.3.19 under postcss's ^3.3.20, `undici` held 7.30.1 under jsdom's
+   * ^8.12.3, and `postcss` held 8.5.31 under vite's ^8.5.34), while dead overrides and
+   * orphan `allowBuilds` entries accumulate after parent upgrades.
+   */
+  const { overrides, allowBuilds, lockPackageNames, callers } = loadWorkspaceLockData()
+
+  it('every override matches at least one active caller in pnpm-lock.yaml', () => {
+    const zeroMatch = findZeroMatchOverrides(overrides, callers)
+    expect(
+      zeroMatch,
+      'One or more overrides in pnpm-workspace.yaml match zero callers in pnpm-lock.yaml.\n' +
+        'Delete dead overrides so pnpm-workspace.yaml reflects only active pins.',
+    ).toEqual([])
+  })
+
+  it('no override downgrades a transitive dependency below its caller semver floor', () => {
+    const downgrades = findDowngradingOverrides(overrides, callers)
+    expect(
+      downgrades,
+      'One or more overrides in pnpm-workspace.yaml downgrade a dependency below its\n' +
+        'caller range. Scope the override to the vulnerable range or remove it once upstream\n' +
+        'callers require a newer version.',
+    ).toEqual([])
+  })
+
+  it('every allowBuilds entry appears in pnpm-lock.yaml', () => {
+    const orphans = findOrphanAllowBuilds(allowBuilds, lockPackageNames)
+    expect(
+      orphans,
+      'One or more allowBuilds entries in pnpm-workspace.yaml reference packages absent\n' +
+        'from pnpm-lock.yaml. Remove unused entries to keep install-script permissions minimal.',
+    ).toEqual([])
+  })
+
+  it('inspects a meaningful number of overrides, callers, and allowBuilds entries', () => {
+    expect(Object.keys(overrides).length).toBeGreaterThanOrEqual(10)
+    expect(callers.length).toBeGreaterThan(100)
+    expect(Object.keys(allowBuilds).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('negative control: detects a zero-match override', () => {
+    const syntheticCallers: CallerEdge[] = [
+      {
+        callerName: '@sentry/bundler-plugins',
+        callerVersion: '11.24.0',
+        targetName: 'glob',
+        declaredRange: '^14.0.6',
+        resolvedVersion: '14.0.7',
+      },
+    ]
+    const zeroMatch = findZeroMatchOverrides(
+      {
+        'glob@10': '^14.0.6',
+        'nonexistent-pkg': '^1.0.0',
+        'glob@14': '^14.0.6',
+      },
+      syntheticCallers,
+    )
+    expect(zeroMatch).toEqual(['glob@10: ^14.0.6', 'nonexistent-pkg: ^1.0.0'])
+  })
+
+  it('negative control: detects a downgrading override', () => {
+    const syntheticCallers: CallerEdge[] = [
+      {
+        callerName: 'postcss',
+        callerVersion: '8.5.31',
+        targetName: 'nanoid',
+        declaredRange: '^3.3.20',
+        resolvedVersion: '3.3.19',
+      },
+      {
+        callerName: 'jsdom',
+        callerVersion: '31.0.1',
+        targetName: 'undici',
+        declaredRange: '^8.12.3',
+        resolvedVersion: '7.30.1',
+      },
+      {
+        callerName: 'ajv',
+        callerVersion: '8.20.0',
+        targetName: 'fast-uri',
+        declaredRange: '^3.0.1',
+        resolvedVersion: '3.1.9',
+      },
+    ]
+    const downgrades = findDowngradingOverrides(
+      {
+        nanoid: '^3.3.18',
+        undici: '^7.30.1',
+        'fast-uri': '^3.1.9',
+      },
+      syntheticCallers,
+    )
+    expect(downgrades).toHaveLength(2)
+    expect(downgrades[0]).toContain('nanoid: ^3.3.18')
+    expect(downgrades[1]).toContain('undici: ^7.30.1')
+  })
+
+  it('negative control: detects an orphan allowBuilds entry', () => {
+    const orphans = findOrphanAllowBuilds(
+      { '@sentry/cli': true, esbuild: true },
+      new Set(['esbuild', 'sharp', 'workerd']),
+    )
+    expect(orphans).toEqual(['@sentry/cli'])
   })
 })
