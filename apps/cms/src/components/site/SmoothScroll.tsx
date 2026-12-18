@@ -20,8 +20,8 @@ import { useEffect } from 'react'
  *   - the glide lasts the viewer's 0.8 s (1.1 s until 2026-10-17, owner) with the viewer's ease-out, so one wheel tick
  *     feels the same on both hosts. `src/auditGuards.test.ts` (FA-F-06 / XS-06) pins the pair.
  */
-export const SITE_SCROLL_DURATION_S = 0.8
-export const siteScrollEasing = (t: number) => 1 - (1 - t) ** 3
+const SITE_SCROLL_DURATION_S = 0.8
+const siteScrollEasing = (t: number) => 1 - (1 - t) ** 3
 
 /**
  * The attribute that keeps the wheel from the glide inside one element, so the element's own wheel

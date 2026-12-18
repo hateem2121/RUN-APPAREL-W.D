@@ -81,7 +81,7 @@ export const lockPublishedSlug: CollectionBeforeChangeHook = async ({
 }
 
 /** The share picture's minimum (T8): LinkedIn asks for 1200 × 627, the site's cards are 1200 × 630. */
-export const SHARE_IMAGE_MIN = { width: 1200, height: 630 } as const
+const SHARE_IMAGE_MIN = { width: 1200, height: 630 } as const
 
 /**
  * Refuses a share picture under 1200 × 630, reading the size Payload measured when the file

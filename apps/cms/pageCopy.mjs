@@ -90,7 +90,7 @@ function copyable(request, env) {
 }
 
 /** One Workers Logs line per copy decision: state and milliseconds only (the repo is public). */
-export function copyLog(state, ms, from) {
+function copyLog(state, ms, from) {
   return { pageCopy: state, ms: Math.round(ms), ...(from ? { from } : {}) }
 }
 
