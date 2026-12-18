@@ -24,7 +24,10 @@ import type { ViewerWords } from './words'
  * `russian()`, which is null on an English page and until the chunk has arrived.
  */
 export function pageLocale(): Locale {
-  return typeof window === 'undefined' ? 'en' : localeOf(window.location.pathname)
+  // `globalThis`, not `window`: the Worker builds a page's first screen from these words too
+  // (worker/firstScreen.ts), and its type check has no DOM.
+  const where = (globalThis as { location?: { pathname: string } }).location
+  return where ? localeOf(where.pathname) : 'en'
 }
 
 /** Everything a Russian page needs that an English one does not: `lib/ru.ts` builds it. */

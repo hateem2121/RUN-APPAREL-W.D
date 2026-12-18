@@ -234,7 +234,15 @@ export default function App() {
     loadControllerRef.current?.abort()
     loadControllerRef.current = null
   }, [])
-  const [preloaderGone, setPreloaderGone] = useState(false)
+  /*
+   * No opening screen over a page that already shows the garment (owner, 18 Dec 2026, theme F):
+   * the Worker drew the garment's name, picture and buttons into the page file
+   * (worker/firstScreen.ts), so they are on screen while this code downloads, and this render
+   * replaces them in place. Read before the first commit, while that markup is still in #root.
+   */
+  const [preloaderGone, setPreloaderGone] = useState(
+    () => initial.state.kind === 'ready' && document.querySelector('[data-first-screen]') !== null,
+  )
   // The opening screen leaves once the stage has its picture too (B2, lib/firstPicture.ts).
   const [pictureSettled, setPictureSettled] = useState(false)
   /**
