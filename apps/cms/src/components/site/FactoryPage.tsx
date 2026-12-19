@@ -348,6 +348,53 @@ export function FactoryPage({
         </div>
       </section>
 
+      <section className="site-section" id="verification" data-site-reveal>
+        <div className="site-container factory-verify" data-facts>
+          <p className="label">{page.verification.label}</p>
+          <h2 className="display display--section">{page.verification.heading}</h2>
+          <p className="site-lede">{page.verification.lead}</p>
+          <ol className="factory-verify__checks">
+            {page.verification.checks.map((check) => (
+              <li className="factory-verify__check" key={check.title}>
+                <h3 className="factory-verify__check-title">{check.title}</h3>
+                <p>{check.body}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="factory-verify__aql">
+            <h3 className="factory-verify__aql-heading">{page.verification.sampleAql.heading}</h3>
+            <p className="factory-verify__aql-note">{page.verification.sampleAql.note}</p>
+            <div className="factory-verify__table-wrap">
+              <table className="factory-verify__table">
+                <thead>
+                  <tr>
+                    <th scope="col">{page.verification.sampleAql.columns.checkpoint}</th>
+                    <th scope="col">{page.verification.sampleAql.columns.standard}</th>
+                    <th scope="col">{page.verification.sampleAql.columns.outcome}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.verification.sampleAql.rows.map((row) => (
+                    <tr key={row.checkpoint}>
+                      <th scope="row">{row.checkpoint}</th>
+                      <td>{row.standard}</td>
+                      <td>{row.outcome}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="site-actions">
+            {page.verification.links.map((link) => (
+              <Link className="btn btn--ghost" href={link.href} key={link.href}>
+                {link.name} <span aria-hidden="true">→</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="site-section" data-site-reveal>
         <div className="site-container">
           {/* The floor, offered live before the closing ask (owner, 2026-12-10; `FloorCall.tsx`). */}

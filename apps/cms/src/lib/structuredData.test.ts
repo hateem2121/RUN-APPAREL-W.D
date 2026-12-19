@@ -19,6 +19,7 @@ import { TEMPLATE_CATALOG } from './templateCatalog'
 import { TEMPLATE_FORM_ID } from './templateDownload'
 import {
   aboutPageJsonLd,
+  aboutPersonJsonLd,
   articleJsonLd,
   blogJsonLd,
   blogPostingJsonLd,
@@ -37,6 +38,7 @@ import {
   organizationJsonLd,
   POSTAL_ADDRESS,
   productListJsonLd,
+  VERIFIED_DIRECTORY_URLS,
   videoObjectJsonLd,
   websiteJsonLd,
 } from './structuredData'
@@ -598,13 +600,35 @@ describe('a buyer guide’s Article data', () => {
 
   it('is by the person when the byline names one', () => {
     const data = guideArticleJsonLd(guide('/guides/3d-garment-reference'))
-    // Name alone, the role as `jobTitle`, and the page that identifies him (site check S-04).
+    // Name alone, the role as `jobTitle`, and the profile anchor that identifies him (site check S-04).
     expect(data.author).toEqual({
       '@type': 'Person',
       name: 'M. Hateem Jamshaid',
       jobTitle: 'Business Development Director',
-      url: `${SITE_ORIGIN}/about`,
+      url: `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
     })
+  })
+
+  it('emits an aligned Person node on /about and /ru/about linked to Organization by @id', () => {
+    expect(aboutPersonJsonLd('en')).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      '@id': `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
+      name: 'M. Hateem Jamshaid',
+      jobTitle: 'Business Development Director',
+      url: `${SITE_ORIGIN}/about#m-hateem-jamshaid`,
+      worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
+    })
+    expect(aboutPersonJsonLd('ru')).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      '@id': `${SITE_ORIGIN}/ru/about#m-hateem-jamshaid`,
+      name: 'M. Hateem Jamshaid',
+      jobTitle: 'Директор по развитию бизнеса',
+      url: `${SITE_ORIGIN}/ru/about#m-hateem-jamshaid`,
+      worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
+    })
+    expect(VERIFIED_DIRECTORY_URLS).toEqual([])
   })
 
   it('is the company’s when the byline is a role, never a role written as a name', () => {
@@ -1038,7 +1062,7 @@ describe('the Organization node on a Russian page', () => {
       '@type': 'Person',
       name: 'M. Hateem Jamshaid',
       jobTitle: 'Директор по развитию бизнеса',
-      url: `${SITE_ORIGIN}/ru/about`,
+      url: `${SITE_ORIGIN}/ru/about#m-hateem-jamshaid`,
     })
   })
 

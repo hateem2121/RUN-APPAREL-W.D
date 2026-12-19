@@ -9,13 +9,13 @@ import {
 } from './companyFacts'
 import { AREA_SERVED_RU, ORGANIZATION_DESCRIPTION_RU, RELATIONSHIP_RU } from './companyFacts.ru'
 import type { ProductCard, PublicSiteSettings } from './projectPublic'
-import { bylineFor } from './bylines'
+import { AUTHORS, authorProfilePath, bylineFor } from './bylines'
 import { AUTHOR_JOB_TITLES_RU } from './bylines.ru'
 import { GARMENT_TYPE_RU } from './garmentTypes.ru'
 import type { GuideBlock, GuideTool } from './guides'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { BALL_WORDS_RU, CBM_WORDS_RU, GSM_WORDS_RU, YARN_WORDS_RU } from './guideTools.ru'
-import { hasRussianTwin, type Locale, ruPath } from './locale'
+import { type Locale, ruPath } from './locale'
 import { SITE_NAME, SITE_ORIGIN, garmentPagesFor, metaTitleOf } from './seo'
 import { SHARE_IMAGE, shareCardFor, shareImageUrl } from './shareImages'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
@@ -72,6 +72,14 @@ function alternateNames(settings: PublicSiteSettings): { alternateName?: string[
 }
 
 /**
+ * Verified third-party B2B directory profiles for RUN APPAREL (PVT) LTD (e.g., Kompass,
+ * ImportYeti, Fibre2Fashion, Crunchbase) to merge into `Organization.sameAs` once confirmed live.
+ * Kept empty until verified URLs exist; DURUS INDUSTRIES URLs are always excluded so schema.org
+ * never conflates the two separate legal entities.
+ */
+export const VERIFIED_DIRECTORY_URLS: readonly string[] = []
+
+/**
  * The organisation itself — rendered on every page via the layout.
  *
  * `@id` is a stable identifier so the ItemList and ContactPage below can point at this
@@ -99,6 +107,11 @@ export function organizationJsonLd(settings: PublicSiteSettings, locale: Locale 
   const sameAs: string[] = []
   for (const link of settings.footer.socialLinks) {
     if (!sameAs.includes(link.url) && !/durus/i.test(link.url)) sameAs.push(link.url)
+  }
+  for (const url of VERIFIED_DIRECTORY_URLS) {
+    if (url.startsWith('https://') && !sameAs.includes(url) && !/durus/i.test(url)) {
+      sameAs.push(url)
+    }
   }
 
   /*
@@ -429,7 +442,12 @@ type ArticleInput = {
   image: { url: string; width: number; height: number } | null
   datePublished: string
   dateModified: string
-  author: { name: string; url?: string | null; jobTitle?: string | null } | null
+  author: {
+    name: string
+    url?: string | null
+    jobTitle?: string | null
+    sameAs?: readonly string[]
+  } | null
 }
 
 /**
@@ -466,6 +484,9 @@ function articleData(type: 'BlogPosting' | 'Article', article: ArticleInput) {
           name: article.author.name,
           ...(article.author.jobTitle ? { jobTitle: article.author.jobTitle } : {}),
           ...(article.author.url ? { url: article.author.url } : {}),
+          ...(article.author.sameAs && article.author.sameAs.length > 0
+            ? { sameAs: [...article.author.sameAs] }
+            : {}),
         }
       : {
           '@type': 'Organization',
@@ -526,12 +547,37 @@ export function guideArticleJsonLd(
         ? {
             name: byline.author.name,
             jobTitle: authorJobTitle(byline.author.jobTitle, locale),
-            url: `${SITE_ORIGIN}${locale === 'ru' && hasRussianTwin(byline.author.path) ? ruPath(byline.author.path) : byline.author.path}`,
+            url: `${SITE_ORIGIN}${authorProfilePath(byline.author, locale)}`,
+            sameAs: byline.author.sameAs,
           }
         : null,
   })
   // The Russian page says it is Russian (Russian section); the English data is unchanged.
   return locale === 'ru' ? { ...article, inLanguage: 'ru' } : article
+}
+
+/**
+ * Named leadership profile on `/about` and `/ru/about`, aligned with the `author.url` emitted on
+ * buyer guides attributed to M. Hateem Jamshaid (`AUTHORS.hateem`). Links back to the site-wide
+ * Organization node by `@id` rather than declaring a second company.
+ */
+export function aboutPersonJsonLd(locale: Locale = 'en') {
+  const person = AUTHORS.hateem
+  const url = `${SITE_ORIGIN}${authorProfilePath(person, locale)}`
+  const sameAs =
+    'sameAs' in person && Array.isArray(person.sameAs)
+      ? person.sameAs.filter((href) => href.startsWith('https://'))
+      : []
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': url,
+    name: person.name,
+    jobTitle: authorJobTitle(person.jobTitle, locale),
+    url,
+    worksFor: { '@id': `${SITE_ORIGIN}/#organization` },
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+  }
 }
 
 /**

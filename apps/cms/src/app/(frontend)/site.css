@@ -5231,6 +5231,23 @@ a.contact-block__value:active {
   color: var(--heading);
 }
 
+.page-byline__author {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.2em;
+}
+
+.page-byline__author:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page-byline__author:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
 /*
  * Who wrote a guide, a policy or the careers page, and when its words last changed (findability
  * audit, 2026-10-08; `Byline.tsx`): the Journal's labels above, set in one row under the lede.
@@ -5273,6 +5290,54 @@ a.contact-block__value:active {
   .case-facts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+.case-specs {
+  margin-block-start: 28px;
+}
+
+.case-specs__heading {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.case-specs__table-wrap {
+  overflow-x: auto;
+  border-block: 1px solid var(--line);
+}
+
+.case-specs__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-sm);
+}
+
+.case-specs__table th,
+.case-specs__table td {
+  padding: 12px 14px;
+  vertical-align: top;
+  border-block-start: 1px solid var(--line);
+}
+
+.case-specs__table thead th {
+  border-block-start: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.case-specs__table tbody th {
+  color: var(--heading);
+  font-weight: 500;
 }
 
 .case-quote {

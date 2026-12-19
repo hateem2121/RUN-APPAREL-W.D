@@ -20,6 +20,16 @@ export const CASE_STUDY_FACTS = [
   { field: 'timeline', label: 'When' },
 ] as const
 
+/** Optional production specification rows rendered as a semantic HTML table when populated. */
+export const CASE_STUDY_SPECS = [
+  { field: 'fabricWeight', label: 'Fabric weight (GSM)' },
+  { field: 'stitchClass', label: 'Stitch class' },
+  { field: 'decorationMethod', label: 'Decoration method' },
+  { field: 'aqlLevel', label: 'AQL level' },
+  { field: 'quantity', label: 'Order quantity' },
+  { field: 'leadTime', label: 'Lead time' },
+] as const
+
 /** The story, in three parts, each from its own field (E7). */
 export const CASE_STUDY_STORY = [
   { field: 'challenge', label: 'The challenge' },
