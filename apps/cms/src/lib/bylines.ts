@@ -40,11 +40,12 @@ export type Author =
   | { readonly kind: 'role'; readonly role: string }
 
 /**
- * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
- * first-order test run, said on three guides; soccer balls and accessories stay at 50, the home page's
- * figure and the footer unchanged. The time from `date`.
+ * Structured comparison and reference tables added to five tabular guides (EN & RU) alongside
+ * shared GuideTable extraction (2026-12-19). Measured `Asia/Karachi` time from `date`.
+ * Replaced the last uses of MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00) and RU_MINIMUM_SITEWIDE
+ * (2026-12-12T07:01:56+00:00), kept here in history.
  */
-const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
+const SHARED_SPEC_TABLES = '2026-12-19T08:38:09+05:00'
 
 export const AUTHORS = {
   // One name and one title everywhere, About included (owner, 2026-10-26, site check S-04: the
@@ -215,8 +216,6 @@ const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
 const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
 /** Russian factory page new photos and embroidery film (#626, commit 772bfa8b). */
 const RU_FACTORY_MEDIA = '2026-12-09T20:53:21+05:00'
-/** Site-wide 250-piece minimum / 50-piece first-order test run in Russian copy (#673, commit 022894b4). */
-const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
 /** Inline buyer-page links added across Russian guides (#725, commit af90b0fb). */
 const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
 /** Russian B2B search titles across guides and environmental policy (#727, commit 73be17b2). */
@@ -230,10 +229,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    GUIDE_BUYER_LINKS,
-    '8d5635602479',
-    RU_GUIDE_BUYER_LINKS,
-    '7d6bc738018a',
+    SHARED_SPEC_TABLES,
+    '4eca961fd09d',
+    SHARED_SPEC_TABLES,
+    'f99a91c45094',
   ),
   '/guides/3d-garment-reference': byline(
     AUTHORS.hateem,
@@ -246,10 +245,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    GUIDE_BUYER_LINKS,
-    '0b4b5050c000',
-    RU_SEO_TITLES,
-    '46ee9f180dee',
+    SHARED_SPEC_TABLES,
+    '81f47653353f',
+    SHARED_SPEC_TABLES,
+    '8007ddd22aa4',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
@@ -294,10 +293,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    GUIDE_BUYER_LINKS,
-    '1f8b9082f085',
-    RU_SEO_TITLES,
-    'bdaffa60db5d',
+    SHARED_SPEC_TABLES,
+    '40944becffed',
+    SHARED_SPEC_TABLES,
+    'c233cc983e07',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
@@ -426,10 +425,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    MINIMUM_SITEWIDE,
-    'd456f90c07e9',
-    RU_MINIMUM_SITEWIDE,
-    '30ed29f9a4a8',
+    SHARED_SPEC_TABLES,
+    '1824591016ed',
+    SHARED_SPEC_TABLES,
+    '4a8edd171855',
   ),
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
@@ -453,10 +452,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/aql-inspection': byline(
     AUTHORS.merchandiser,
     HELD_GUIDES_LIVE,
-    GUIDE_BUYER_LINKS,
-    '7fd600832444',
-    RU_GUIDE_BUYER_LINKS,
-    '263284fdac62',
+    SHARED_SPEC_TABLES,
+    '9b50075f4b77',
+    SHARED_SPEC_TABLES,
+    'fb613c4d1d9d',
   ),
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,

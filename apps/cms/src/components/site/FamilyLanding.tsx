@@ -37,6 +37,7 @@ import { ClientQuotes } from './ClientQuotes'
 import { ExternalContactLink } from './ExternalContactLink'
 import { FamilyHeroPicture } from './FamilyHeroPicture'
 import { GarmentGrid } from './GarmentGrid'
+import { GuideTable } from './GuideTable'
 import { JsonLd } from './JsonLd'
 import { PhotoStage } from './PhotoStage'
 import { HeadlineFonts } from './HeadlineFonts'
@@ -304,6 +305,7 @@ export function FamilyLanding({
                 </div>
               )
             })}
+            {page.specTable ? <GuideTable table={page.specTable} /> : null}
           </div>
         </div>
       </section>

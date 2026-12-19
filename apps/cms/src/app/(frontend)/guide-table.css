@@ -1,0 +1,150 @@
+/*
+ * Shared responsive specification and comparison table styles (`GuideTable.tsx`).
+ * Imported by `GuideTable.tsx` so both buyer guides (`GuidePage.tsx`) and commercial family pages
+ * (`FamilyLanding.tsx`) share one accessible table layout without adding bytes to the home page.
+ *
+ * ⚠️ TWO COLUMNS OF SHORT WORDS STAY A TABLE ON A 320px PHONE. No `display` is changed on any
+ * table part unless `.guide-table--stack` is active (3+ columns), which preserves table semantics
+ * in browsers where changing `display` stripped table meaning (Safari until 17; `GuideTable.tsx`
+ * cites the source).
+ */
+.guide-table {
+  width: 100%;
+  max-width: 28.635em;
+  margin-block-start: 16px;
+  border-collapse: collapse;
+}
+
+.guide-table caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: 12px;
+}
+
+.guide-table th,
+.guide-table td {
+  padding-block: 12px;
+  padding-inline: 0 16px;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+/*
+ * The soccer-ball guide's tables (2026-11-05) are the first with three columns, and the first ran
+ * 18.6px past a 320px phone in all three engines (CI run 42055434614). The space after the last
+ * column only padded the table's right edge, so it goes at every width (16px), and under 420px the
+ * gap between columns is 12px (8px more). `e2e/guides.spec.ts` measures every table at 320px.
+ */
+.guide-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+@media (width < 600px) {
+  .guide-table :is(th, td) {
+    padding-inline-end: 12px;
+    /*
+     * The buyer library's tables (2026-11-06) have longer words, standard numbers
+     * ("D1907/D1907M-12(2025)") and web addresses; extended from 420px to 600px (2026-12-12) so
+     * unstacked 2-column tables wrap cleanly on wider phones and narrow tablets too. A cell may
+     * hyphenate (the page is `lang="en"`), and break a word with no break in it only as a last
+     * resort, so the table keeps its rows and columns and no part changes its `display`.
+     */
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .guide-table :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+}
+
+/*
+ * A row heading of one short token ("600", "301"; `isShortToken` in GuideTable.tsx) is never broken:
+ * the rule above let the stitch guide's class column shrink until "600" read "60" over "0" on a 320px
+ * phone (10 Dec 2026). Two classes outweigh `.guide-table :is(th, td)`, so this wins at every width.
+ */
+.guide-table .guide-table__token {
+  overflow-wrap: normal;
+  hyphens: manual;
+  white-space: nowrap;
+}
+
+.guide-table thead th {
+  padding-block: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.guide-table tbody th {
+  font-weight: 600;
+  color: var(--heading);
+}
+
+/*
+ * ⚠️ A WIDE TABLE, STACKED WHEN NARROW (the buyer library, 2026-11-06; `isWideTable` in GuideTable.tsx
+ * says which): three or more columns with sentences ran past a 320px phone, and squeezing them broke
+ * words letter by letter. On desktop `.guide-table-wrap` spans the full `.spread__body` column so
+ * wide tables render as native multi-column tables (`display: table`) with a visible `<thead>`.
+ * Below `35.29em` (600px at 17px body size, or desktop at 200% text zoom), the container query stacks
+ * each row into a block while keeping `thead` visually hidden (not `display: none`) and explicit ARIA
+ * roles on every table part (`GuideTable.tsx`) so screen readers keep full row/column navigation
+ * (WCAG 2.2 SC 1.3.1, F91) without duplicate announcements from `::before`.
+ */
+.guide-table-wrap {
+  container-type: inline-size;
+}
+
+.guide-table-wrap .guide-table--stack {
+  max-width: none;
+}
+
+/* In em since 2026-11-24 (35.29em is 600px at the 17px body size): with the reader's text size
+   doubled the column holds half as many letters, and nine Russian guides' tables ran up to 818px
+   past a 1440px screen while the query still read 600px as wide enough. */
+@container (width < 35.29em) {
+  .guide-table--stack {
+    position: relative;
+  }
+
+  .guide-table--stack,
+  .guide-table--stack :is(caption, tbody, tr, th, td) {
+    display: block;
+  }
+
+  .guide-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .guide-table--stack tr {
+    padding-block: 12px;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .guide-table--stack :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .guide-table--stack td {
+    margin-block-start: 12px;
+  }
+
+  .guide-table--stack td::before {
+    content: attr(data-label);
+    /* biome-ignore lint/suspicious/noDuplicateProperties: progressive fallback before CSS content alt text */
+    content: attr(data-label) / "";
+    display: block;
+    margin-block-end: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-lg);
+    color: var(--muted);
+  }
+}
