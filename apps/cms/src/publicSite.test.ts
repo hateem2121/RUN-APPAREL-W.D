@@ -75,6 +75,7 @@ const css = () =>
   stripComments(read(FRONTEND, 'shared-section-nav.css')) +
   stripComments(read(FRONTEND, 'contact.css')) +
   stripComments(read(FRONTEND, 'editorial.css')) +
+  stripComments(read(FRONTEND, 'guide-table.css')) +
   stripComments(read(FRONTEND, 'company.css'))
 
 /** The bar's stylesheet — shared with the 3D viewer since 2026-09-24 — comments blanked. */

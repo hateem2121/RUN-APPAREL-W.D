@@ -120,52 +120,49 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
+  // 19 Dec 2026: added structured specTable to all 7 commercial family pages (EN & RU) using the
+  // shared GuideTable component and expanded /custom-sports-accessories-manufacturer lede.
   '/custom-teamwear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '56a4500b80d6',
-    '2026-12-16T15:07:40+05:00',
-    '85dd02f02e29',
+    '2026-12-19T08:38:09+05:00',
+    '17d6c74e6b87',
+    '2026-12-19T08:38:09+05:00',
+    '7b1b981e6f6a',
   ),
-  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
-  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
-  // buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`, #779) with #759 EN/RU activewear
-  // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
-  // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '53a0ff3f9f4a',
-    '2026-12-16T15:07:40+05:00',
-    '07989b550b82',
+    '2026-12-19T08:38:09+05:00',
+    'c9910100ab30',
+    '2026-12-19T08:38:09+05:00',
+    '5a6c77c1048d',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '9b7ed9c42c4b',
-    '2026-12-16T10:27:17+05:00',
-    'a4dda0b00477',
+    '2026-12-19T08:38:09+05:00',
+    'd0dd8fc75532',
+    '2026-12-19T08:38:09+05:00',
+    '425ed76ba3cb',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '62a07c2ce5b4',
-    '2026-12-16T10:27:17+05:00',
-    '02ee9251a4d1',
+    '2026-12-19T08:38:09+05:00',
+    '6d59e4d72c22',
+    '2026-12-19T08:38:09+05:00',
+    '00fce291b6a9',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '0c54c8873c99',
-    '2026-12-16T10:27:17+05:00',
-    '54b307c124bb',
+    '2026-12-19T08:38:09+05:00',
+    '67e0b4491d9d',
+    '2026-12-19T08:38:09+05:00',
+    '39f19abbaa90',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '89d0a93cd79d',
-    '2026-12-16T10:27:17+05:00',
-    '892ad47d1ecb',
+    '2026-12-19T08:38:09+05:00',
+    '495063c64bed',
+    '2026-12-19T08:38:09+05:00',
+    'f0bdb2ae3bab',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    'dfce678f8ef9',
-    '2026-12-16T10:27:17+05:00',
-    '87a1b4381dc7',
+    '2026-12-19T08:38:09+05:00',
+    '6f1ae036d170',
+    '2026-12-19T08:38:09+05:00',
+    '17dfcbe0d45f',
   ),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
