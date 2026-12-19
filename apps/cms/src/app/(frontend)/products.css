@@ -518,15 +518,21 @@
  * Without `:has()` (before Safari 15.4) the card is simply drawn, as before. While marked, a card
  * also clips its own painting to its box (the rule's paint containment); scripted, the mark is gone
  * four screens before anyone sees the card, so only a visitor without scripts meets that clip.
+ *
+ * RE-MEASURED 19 Dec 2026, live /products at 13 widths (360-1920), every card drawn: the dots and
+ * the Ask button made the words 190px (192 at 1440, every one of 52 cards) and the phone ticket
+ * 0.44 x width + 45 (186 / 199 / 215 at 360 / 390 / 430). The old 120px and bare 0.44 left each
+ * waiting card ~70px short, its Ask button spilled past the grid's end, and the product-line links
+ * that now follow the grid sat on it: Lighthouse live's target-size failed /products desktop 5/5.
  */
 .product-card:has(> .product-card__figure[data-far]) {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto max(168px, calc(var(--card-w) * 0.44));
+  contain-intrinsic-block-size: auto calc(var(--card-w) * 0.44 + 45px);
 }
 
 @media (min-width: 560px) {
   .product-card:has(> .product-card__figure[data-far]) {
-    contain-intrinsic-block-size: auto calc(var(--card-w) * 1.25 + 120px);
+    contain-intrinsic-block-size: auto calc(var(--card-w) * 1.25 + 190px);
   }
 }
 
