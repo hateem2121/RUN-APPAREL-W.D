@@ -12,15 +12,17 @@ import { expect, test } from '@playwright/test'
  *
  * The seeded fixture cannot show either: n001.glb is 86 KB with small pictures, so its whole start fits
  * in one short task. This file therefore builds its own garment in memory, heavy where production is
- * heavy: six 2048x2048 pictures (rxps has fifteen, 1-8 megapixels each) and about 1.2 million vertices (rxps has
- * 237,776 after decompression). Upload cost follows pixels and the walk follows vertices, so solid
- * colours and plain floats are enough; the file's compression would change neither.
+ * heavy: six 2048x2048 pictures (rxps has fifteen, 1-8 megapixels each) and 3.6 million vertices (rxps has
+ * 237,776 after decompression), stored as 16-bit numbers as production stores them (KHR_mesh_quantization).
+ * Upload cost follows pixels and the walk follows vertices, so solid colours are enough.
  *
  * Two measurements, with the CPU slowed 4x as on a mid-range phone:
  *  1. No long task (over 50 ms) carries more than one of the big pictures. Before the patch all six
  *     went up inside the first draw.
  *  2. Between the model arriving and its first picture going up (the walk happens there), no task
- *     runs longer than 150 ms. Before the patch the walk was one task several times that.
+ *     runs longer than 400 ms. Before the patch the walk was one task several times that. Other work
+ *     shares that window and the patch does not split it (the lighting prefilter: ~52 ms on a 2026 Mac,
+ *     209-211 ms on CI's runner, PR #966's first run), so the walk is made big enough to stand clear of it.
  * Both were checked against a build without the patch (see the pull request).
  *
  * In the `webgl` project on purpose (its `testMatch`): without a WebGL context nothing here runs.
@@ -28,7 +30,8 @@ import { expect, test } from '@playwright/test'
 
 const SIZE = 2048
 const PICTURES = 6
-const VERTICES_PER_PIECE = 199_998 // 66,666 non-indexed triangles; 1,199,988 vertices in all
+const VERTICES_PER_PIECE = 600_000 // 200,000 non-indexed triangles; 3,600,000 vertices in all
+const STRIDE = 8 // a 16-bit VEC3 padded to 4-byte rows, as glTF requires
 
 /** A solid-colour RGB PNG, written by hand (zlib only) so the test needs no image library. */
 function png(width: number, height: number, rgb: [number, number, number]) {
@@ -60,9 +63,9 @@ function heavyGarment() {
   const parts: Buffer[] = []
   const bufferViews: object[] = []
   let offset = 0
-  const push = (data: Buffer) => {
+  const push = (data: Buffer, byteStride?: number) => {
     const padded = Buffer.concat([data, Buffer.alloc((4 - (data.length % 4)) % 4)])
-    bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: data.length })
+    bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: data.length, byteStride })
     parts.push(padded)
     offset += padded.length
     return bufferViews.length - 1
@@ -75,30 +78,36 @@ function heavyGarment() {
     return seed / 2147483647
   }
   for (let piece = 0; piece < PICTURES; piece++) {
-    const positions = new Float32Array(VERTICES_PER_PIECE * 3)
-    const uvs = new Float32Array(VERTICES_PER_PIECE * 2)
+    // Normalized 16-bit: -32767..32767 means -1..1, which the node's scale makes garment-sized.
+    const positions = new Int16Array((VERTICES_PER_PIECE * STRIDE) / 2)
+    const uvs = new Uint16Array(VERTICES_PER_PIECE * 2)
+    const q = () => Math.round(random() * 65000 - 32500)
     for (let v = 0; v < VERTICES_PER_PIECE; v += 3) {
-      // A garment-sized area: 0.6 m wide, 1.6 m tall, 0.3 m deep.
-      const x = random() * 0.6 - 0.3
-      const y = random() * 1.6
-      const z = random() * 0.3 - 0.15
+      const [x, y, z] = [q(), q(), q()]
       for (let k = 0; k < 3; k++) {
-        positions.set([x + (k === 1 ? 0.004 : 0), y + (k === 2 ? 0.004 : 0), z], (v + k) * 3)
-        uvs.set([random(), random()], (v + k) * 2)
+        positions.set([x + (k === 1 ? 160 : 0), y + (k === 2 ? 160 : 0), z], ((v + k) * STRIDE) / 2)
+        uvs.set([Math.floor(random() * 65535), Math.floor(random() * 65535)], (v + k) * 2)
       }
     }
-    const position = push(Buffer.from(positions.buffer))
+    const position = push(Buffer.from(positions.buffer), STRIDE)
     const uv = push(Buffer.from(uvs.buffer))
     accessors.push(
       {
         bufferView: position,
-        componentType: 5126,
+        componentType: 5122,
+        normalized: true,
         count: VERTICES_PER_PIECE,
         type: 'VEC3',
-        min: [-0.3, 0, -0.15],
-        max: [0.304, 1.604, 0.15],
+        min: [-32500, -32500, -32500],
+        max: [32660, 32660, 32500],
       },
-      { bufferView: uv, componentType: 5126, count: VERTICES_PER_PIECE, type: 'VEC2' },
+      {
+        bufferView: uv,
+        componentType: 5123,
+        normalized: true,
+        count: VERTICES_PER_PIECE,
+        type: 'VEC2',
+      },
     )
     primitives.push({
       attributes: { POSITION: accessors.length - 2, TEXCOORD_0: accessors.length - 1 },
@@ -111,9 +120,12 @@ function heavyGarment() {
   }))
   const json = {
     asset: { version: '2.0' },
+    extensionsUsed: ['KHR_mesh_quantization'],
+    extensionsRequired: ['KHR_mesh_quantization'],
     scene: 0,
     scenes: [{ nodes: [0] }],
-    nodes: [{ mesh: 0 }],
+    // A garment-sized box: 0.6 m wide, 1.6 m tall, 0.3 m deep.
+    nodes: [{ mesh: 0, translation: [0, 0.8, 0], scale: [0.3, 0.8, 0.15] }],
     meshes: [{ primitives }],
     materials: images.map((_, i) => ({
       pbrMetallicRoughness: { baseColorTexture: { index: i }, metallicFactor: 0 },
@@ -218,14 +230,14 @@ test('a heavy garment starts in short steps: one picture per task, the measuring
     .soft(crowded.map((t) => `${Math.round(t.end - t.start)} ms task with ${t.pictures} pictures`))
     .toEqual([])
 
-  // 2. Between the model arriving and its first picture going up, no task runs past 150 ms.
+  // 2. Between the model arriving and its first picture going up, no task runs past 400 ms.
   const firstUpload = Math.min(...uploads)
   // From the first task that STARTS after the download: the one that ends it is the browser taking in
-  // the response (12-24 MB from page.route here, a native task of ~150 ms in both builds), not the 3D.
+  // the response (about 43 MB from page.route here; ~150 ms of native work per 12 MB in both builds), not the 3D.
   const walk = longTasks.filter((t) => t.start >= arrived && t.start < firstUpload)
   const longest = Math.max(0, ...walk.map((t) => t.end - t.start))
   expect(
     longest,
     `tasks there: ${walk.map((t) => Math.round(t.end - t.start)).join(', ')} ms`,
-  ).toBeLessThan(150)
+  ).toBeLessThan(400)
 })
