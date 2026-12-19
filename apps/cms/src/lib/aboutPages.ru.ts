@@ -143,7 +143,7 @@ export const ABOUT_PAGE_RU: Widen<typeof ABOUT_PAGE> = {
  * `ENVIRONMENTAL_LINES`: the environmental policy's four commitment lines, read from the Russian
  * policy's own list, so the two Russian pages can never disagree.
  */
-export const ENVIRONMENTAL_LINES_RU: readonly string[] = (() => {
+const ENVIRONMENTAL_LINES_RU: readonly string[] = (() => {
   const policy = POLICIES_RU.find((entry) => entry.path === '/policies/environmental')
   const commit = policy?.sections.find((section) => section.id === 'commit')
   const list = commit?.blocks.find((block) => block.kind === 'list')

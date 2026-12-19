@@ -9,9 +9,9 @@ import { createRateLimiter } from './rateLimiter'
  * style, and a refusal here costs a buyer the template, while a missed bot costs a row.
  */
 export const MAX_PER_IP = 10
-export const MAX_PER_ISOLATE = 120
-export const WINDOW_MS = 10 * 60 * 1000
-export const MAX_TRACKED_IPS = 5000
+const MAX_PER_ISOLATE = 120
+const WINDOW_MS = 10 * 60 * 1000
+const MAX_TRACKED_IPS = 5000
 
 const limiter = createRateLimiter({
   maxPerIp: MAX_PER_IP,

@@ -97,7 +97,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   '/': page(
     '2026-12-18T23:55:13+05:00',
-    'a4383915fcac',
+    '8e886a3bec16',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
@@ -183,34 +183,34 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page('2026-12-16T10:27:16+05:00', 'ba869aac0ffc', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/faq': page('2026-12-16T10:27:16+05:00', '95749f25ff25', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
     '2026-12-16T10:27:16+05:00',
-    'b963a701600b',
+    '5e688874fb79',
     '2026-12-16T10:27:17+05:00',
     '57bc0bd02f65',
   ),
   '/faq/quality-and-certifications': page(
     '2026-12-19T08:39:16+05:00',
-    '1e24a27fb43d',
+    'e8eb75e9c52e',
     '2026-12-19T08:39:16+05:00',
     '7a9167569b73',
   ),
   '/faq/shipping-and-importing': page(
     '2026-12-16T10:27:16+05:00',
-    'a12c75397e39',
+    'e05f33cbf255',
     '2026-12-16T10:27:17+05:00',
     '42a16dc5570e',
   ),
   '/faq/fabrics-and-printing': page(
     '2026-12-16T10:27:16+05:00',
-    '1a862883f4f5',
+    '9e50d1f3602f',
     '2026-12-16T10:27:17+05:00',
     'bed963ebcd69',
   ),
   '/faq/working-with-us': page(
     '2026-12-16T10:27:16+05:00',
-    'e523ffa98779',
+    'a9476e3271da',
     '2026-12-16T10:27:17+05:00',
     '4e901a3da13a',
   ),

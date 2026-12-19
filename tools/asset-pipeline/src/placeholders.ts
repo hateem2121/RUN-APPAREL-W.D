@@ -246,9 +246,9 @@ async function artworkAlphaImage(spec: PlaceholderArtwork): Promise<Uint8Array> 
  * the transform, so the seeded file exercises the remap, the composition and the
  * 16-bit storage in every browser the e2e suite runs.
  */
-export const PLACEHOLDER_PATTERN_UNITS = 40
+const PLACEHOLDER_PATTERN_UNITS = 40
 /** The CLO-style transform on the fabric: one weave repeat every 8 pattern units. */
-export const PLACEHOLDER_FABRIC_TRANSFORM = {
+const PLACEHOLDER_FABRIC_TRANSFORM = {
   offset: [0.25, 0.75] as [number, number],
   scale: [1 / 8, 1 / 8] as [number, number],
 }
@@ -275,7 +275,7 @@ let normalPromise: Promise<Uint8Array> | null = null
  * fold quietly removed the fixture's weave and every texture-cap assertion went blind.
  * A real weave has structure that survives a thumbnail; this one must too.
  */
-export const PLACEHOLDER_WEAVE_CELL_PX = PLACEHOLDER_WEAVE_PX / 32
+const PLACEHOLDER_WEAVE_CELL_PX = PLACEHOLDER_WEAVE_PX / 32
 function weaveImage(): Promise<Uint8Array> {
   weavePromise ??= (async () => {
     const size = PLACEHOLDER_WEAVE_PX
@@ -767,7 +767,7 @@ export interface PlaceholderOutput {
  * render page before this was written: the old record shows the print over the band at the
  * default framing, the new one shows the band — so apps/viewer/e2e can assert both ways.
  */
-export function buildCoverFixture(record: { factor: number; units: number }): Document {
+function buildCoverFixture(record: { factor: number; units: number }): Document {
   const doc = new Document()
   doc.createBuffer()
   const scene = doc.createScene('scene')
