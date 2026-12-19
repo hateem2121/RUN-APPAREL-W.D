@@ -265,6 +265,17 @@ const QUALITY: FaqTopic = {
       answer: CERTIFICATION_PROMISE,
       source: 'CERTIFICATION_PROMISE',
     },
+    {
+      id: 'verify-records',
+      question: 'How can I independently verify your registration, Sedex, and SMETA records?',
+      answer:
+        'Search RUN APPAREL (PVT) LTD on Pakistan’s SECP eServices company search to confirm registration, or request our sister company DURUS INDUSTRIES’ Sedex site reference and SMETA audit report when you inquire.',
+      detail:
+        'RUN APPAREL holds no certificates or audits in its own name; DURUS INDUSTRIES holds the Sedex membership and SMETA audit on our shared Sialkot campus. Mill and supplier certificates (ISO 9001, OEKO-TEX, GRS) and amfori BSCI audits, plus a redacted AQL inspection summary, are shared with your fabric quote.',
+      source:
+        'CERTIFICATION_LINES + /guides/how-to-vet-a-garment-factory-in-pakistan (SECP lookup)',
+      facts: true,
+    },
   ],
 }
 

@@ -219,10 +219,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '7104c61d0a62',
   ),
   '/faq/quality-and-certifications': page(
-    WAVE_1_MAIN_MERGE,
-    '56e990e16ce6',
-    WAVE_1_PRODUCT_LINES,
-    'f9e0b80324d5',
+    '2026-12-19T14:39:01+05:00',
+    '1f166b300c33',
+    '2026-12-19T14:39:01+05:00',
+    '706504ee9daf',
   ),
   '/faq/shipping-and-importing': page(
     WAVE_1_MAIN_MERGE,
@@ -250,10 +250,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
   '/journal': page(WAVE_1_PRODUCT_LINES, 'a2b146f822fc', RU_LAUNCH, 'fda027631a9d'),
   // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924);
-  // passed allowlisted subject/family inquiry hashes through SiteClosing.
+  // passed allowlisted subject/family inquiry hashes through SiteClosing (#973).
+  // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
   '/case-studies': page(
-    '2026-12-18T19:37:00-08:00',
-    '9b7afcc8fde0',
+    '2026-12-19T11:48:54+05:00',
+    'c719857acc3e',
     '2026-12-18T10:27:56+05:00',
     'f5dc74069383',
   ),

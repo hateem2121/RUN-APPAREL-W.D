@@ -1,4 +1,4 @@
-import { authorName, bylineFor } from '../../lib/bylines'
+import { authorName, authorProfilePath, bylineFor } from '../../lib/bylines'
 import { t } from '../../lib/i18n/ui'
 import { formatPostDate } from '../../lib/journal'
 import type { Locale } from '../../lib/locale'
@@ -34,11 +34,20 @@ export function Byline({
   if (!byline) return null
   // The day as written, not converted to another zone: the page and its data name the same day.
   const day = byline.changed.on.slice(0, 10)
+  const displayName = authorName(byline.author, locale)
   return (
     <dl className="page-byline">
       <div>
         <dt>{t(locale, 'Written by')}</dt>
-        <dd>{authorName(byline.author, locale)}</dd>
+        <dd>
+          {byline.author.kind === 'person' ? (
+            <a className="page-byline__author" href={authorProfilePath(byline.author, locale)}>
+              {displayName}
+            </a>
+          ) : (
+            displayName
+          )}
+        </dd>
       </div>
       <div>
         <dt>

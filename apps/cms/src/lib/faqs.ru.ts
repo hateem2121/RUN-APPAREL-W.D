@@ -238,6 +238,17 @@ const QUALITY: FaqTopic = {
       answer: CERTIFICATION_PROMISE_RU,
       source: 'CERTIFICATION_PROMISE',
     },
+    {
+      id: 'verify-records',
+      question: 'Как самостоятельно проверить вашу регистрацию, Sedex и аудит SMETA?',
+      answer:
+        'Найдите RUN APPAREL (PVT) LTD через поиск компании в SECP eServices в Пакистане, чтобы подтвердить регистрацию, или запросите идентификатор площадки Sedex и отчёт SMETA нашей родственной компании DURUS INDUSTRIES при обращении.',
+      detail:
+        'У RUN APPAREL нет собственных сертификатов или аудитов на своё имя: членство Sedex и аудит SMETA на общей площадке в Сиалкоте оформлены на DURUS INDUSTRIES. Сертификаты поставщиков (ISO 9001, OEKO-TEX, GRS), аудиты amfori BSCI и обезличенная сводка инспекции AQL предоставляются вместе с расчётом по ткани.',
+      source:
+        'CERTIFICATION_LINES + /guides/how-to-vet-a-garment-factory-in-pakistan (SECP lookup)',
+      facts: true,
+    },
   ],
 }
 
