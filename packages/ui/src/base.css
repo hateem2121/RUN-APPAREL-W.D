@@ -603,19 +603,12 @@ li {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .btn--action-glow:not(:focus-visible) {
+  .btn--action-glow:not(:focus-visible) {
     animation: none;
     box-shadow:
       0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
       0 0 8px var(--glow);
   }
-}
-
-:root[data-motion="reduced"] .btn--action-glow:not(:focus-visible) {
-  animation: none;
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--btn-primary-bg) 28%, transparent),
-    0 0 8px var(--glow);
 }
 
 /*
@@ -639,8 +632,7 @@ li {
 .btn:active,
 .camera-btn:active,
 .colourway-tab:active,
-.theme-toggle:active,
-.motion-toggle:active {
+.theme-toggle:active {
   scale: 0.97;
 }
 
@@ -696,9 +688,16 @@ li {
 
 /* ── Reduced motion: disable, not just shorten ─────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) *,
-  :root:not([data-motion="full"]) *::before,
-  :root:not([data-motion="full"]) *::after {
+  /* ⚠️ KEEP THE `:root:not([data-keeps-motion])` QUALIFIER. Nothing sets or reads that attribute;
+     the selector only has to name the root (D60 removed the pause button's `data-motion`,
+     18 Dec 2026). Rewritten as a bare `*`, the rule did the same thing, yet a text size
+     changed after load stopped reaching the page: WebKit kept the first screen's name line at
+     12px under a 24px root and Firefox left a colour name 33px past the screen at a 32px root
+     (CI's Linux images, #965; e2e/firstScreen.spec.ts and motion-and-layout.spec.ts). With the
+     root in the selector, a change at the root restyles every element, as it did for months. */
+  :root:not([data-keeps-motion]) *,
+  :root:not([data-keeps-motion]) *::before,
+  :root:not([data-keeps-motion]) *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -720,28 +719,14 @@ li {
     animation-delay: -0.01ms !important;
   }
   /* The universal rule above does not reach View Transition pseudos. */
-  :root:not([data-motion="full"])::view-transition-old(root),
-  :root:not([data-motion="full"])::view-transition-new(root) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
     animation: none !important;
   }
 }
 
-/* Explicit header motion toggle (WCAG 2.2 SC 2.2.2): mirrors prefers-reduced-motion: reduce. */
-:root[data-motion="reduced"] *,
-:root[data-motion="reduced"] *::before,
-:root[data-motion="reduced"] *::after {
-  transition-duration: 0.01ms !important;
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  scroll-behavior: auto !important;
-  transition-delay: 0s !important;
-  animation-delay: -0.01ms !important;
-}
-
-:root[data-motion="reduced"]::view-transition-old(root),
-:root[data-motion="reduced"]::view-transition-new(root) {
-  animation: none !important;
-}
+/* Only the system's setting reduces motion. The bar's "Pause motion" switch (#728) and the
+   `data-motion` rules it drove went on 18 Dec 2026 (owner, D60 in docs/DECISIONS-BETA-WEBSITE.md). */
 
 /* ══ Refined-motion layer ════════════════════════════════════════════ */
 
