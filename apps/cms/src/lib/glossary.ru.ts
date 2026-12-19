@@ -64,6 +64,11 @@ const CASUAL_WEAR_PAGE = '/private-label-casual-wear-manufacturer'
 const ACCESSORIES_PAGE = '/custom-sports-accessories-manufacturer'
 const SOCCER_BALL_PAGE = '/custom-soccer-ball-manufacturer'
 const FOOTBALL_KIT_PAGE = '/custom-football-kit-manufacturer'
+const AMERICAN_FOOTBALL_PAGE = '/custom-american-football-uniform-manufacturer'
+const LEGGINGS_BRA_PAGE = '/custom-leggings-and-sports-bra-manufacturer'
+const HOODIE_TRACKSUIT_PAGE = '/custom-hoodie-and-tracksuit-manufacturer'
+const SUBLIMATION_PAGE = '/custom-sublimation-sportswear-manufacturer'
+const LOW_MOQ_PAGE = '/low-moq-sportswear-manufacturer'
 
 /** The English guide point's title, found as `glossary.ts` finds it. Throws on a missing one. */
 function guideTitle(path: string, titleStart: string): string {
@@ -162,12 +167,15 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     'French terry',
     'Хлопок или смесь хлопка с полиэстером, иногда со спандексом. С изнанки — петли. Из него шьют худи, свитшоты и спортивные брюки.',
   ),
-  fabricRu(
-    'fleece',
-    'Флис',
-    'Fleece',
-    'Полиэстер, переработанный полиэстер или смесь с хлопком. Начёсанная тёплая поверхность. Из него шьют куртки, худи и пуловеры.',
-  ),
+  {
+    ...fabricRu(
+      'fleece',
+      'Флис',
+      'Fleece',
+      'Полиэстер, переработанный полиэстер или смесь с хлопком. Начёсанная тёплая поверхность. Из него шьют куртки, худи и пуловеры.',
+    ),
+    seeAlso: [FABRICS_GUIDE, HOODIE_TRACKSUIT_PAGE],
+  },
   fabricRu(
     'rib',
     'Рибана (кашкорсе)',
@@ -252,11 +260,14 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     'Шелкография',
     'Краска продавливается через сетчатый трафарет на изделие. Подходит для ярких дизайнов в несколько цветов и для больших тиражей.',
   ),
-  printingRu(
-    'sublimation',
-    'Сублимационная печать',
-    'Под действием температуры краситель переходит в волокна ткани, и принт становится частью полотна. Подходит для полиэстера и сплошных принтов, например для командных джерси.',
-  ),
+  {
+    ...printingRu(
+      'sublimation',
+      'Сублимационная печать',
+      'Под действием температуры краситель переходит в волокна ткани, и принт становится частью полотна. Подходит для полиэстера и сплошных принтов, например для командных джерси.',
+    ),
+    seeAlso: [PRINTING_GUIDE, SUBLIMATION_PAGE],
+  },
   printingRu(
     'dtf',
     'DTF (печать на плёнке)',
@@ -370,7 +381,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     name: 'Компрессионная посадка',
     category: 'Construction and performance',
     definition: 'Плотное облегание, которое поддерживает тело и уменьшает колебания.',
-    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE, LEGGINGS_BRA_PAGE],
   },
 
   {
@@ -440,7 +451,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     name: 'Игровая форма команды',
     category: 'Ordering and production',
     definition: 'Футболка, трусы, гетры, щитки и обувь, обязательные по Правилам игры.',
-    seeAlso: [TEAM_KITS_GUIDE, FOOTBALL_KIT_PAGE, TEAMWEAR_PAGE],
+    seeAlso: [TEAM_KITS_GUIDE, FOOTBALL_KIT_PAGE, AMERICAN_FOOTBALL_PAGE, TEAMWEAR_PAGE],
   },
   {
     id: 'digital-product-passport',
@@ -506,6 +517,7 @@ export const GLOSSARY_TERMS_RU: readonly GlossaryTerm[] = [
     seeAlso: [
       MINIMUM_GUIDE,
       '/faq/orders-and-samples#minimum-order',
+      LOW_MOQ_PAGE,
       SOCCER_BALL_PAGE,
       ACCESSORIES_PAGE,
     ],

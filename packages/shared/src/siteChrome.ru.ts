@@ -60,6 +60,11 @@ export const FAMILY_RU: Readonly<Record<string, string>> = {
 export const PRODUCT_LINE_LABELS_RU: Readonly<Record<string, string>> = {
   '/custom-soccer-ball-manufacturer': 'Футбольные мячи на заказ',
   '/custom-football-kit-manufacturer': 'Футбольная форма на заказ',
+  '/custom-american-football-uniform-manufacturer': 'Форма для американского футбола на заказ',
+  '/custom-leggings-and-sports-bra-manufacturer': 'Легинсы и спортивные бюстгальтеры на заказ',
+  '/custom-hoodie-and-tracksuit-manufacturer': 'Худи и спортивные костюмы на заказ',
+  '/custom-sublimation-sportswear-manufacturer': 'Спортивная одежда с сублимацией',
+  '/low-moq-sportswear-manufacturer': 'Спортивная одежда малыми партиями',
 }
 
 const DAY_RU: Readonly<Record<string, string>> = {

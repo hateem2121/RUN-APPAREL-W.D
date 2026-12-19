@@ -237,6 +237,11 @@ describe('the photo beside "How an order works" (2026-11-05)', () => {
       '/custom-sports-accessories-manufacturer': null,
       '/custom-soccer-ball-manufacturer': null,
       '/custom-football-kit-manufacturer': null,
+      '/custom-american-football-uniform-manufacturer': null,
+      '/custom-leggings-and-sports-bra-manufacturer': null,
+      '/custom-hoodie-and-tracksuit-manufacturer': null,
+      '/custom-sublimation-sportswear-manufacturer': null,
+      '/low-moq-sportswear-manufacturer': null,
     })
   })
 

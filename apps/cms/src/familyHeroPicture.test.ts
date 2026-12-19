@@ -73,21 +73,34 @@ const heroImg = (html: string) => {
   return hero.match(/<img [^>]*>/)?.[0] ?? ''
 }
 
+const SAMPLE_GARMENT_TYPE: Readonly<Record<string, string>> = {
+  '/custom-soccer-ball-manufacturer': 'Pro Match Soccer Ball',
+  '/custom-football-kit-manufacturer': 'Soccer Jersey',
+  '/custom-american-football-uniform-manufacturer': "Men's American Football Uniform",
+  '/custom-leggings-and-sports-bra-manufacturer': "Women's Yoga Tights",
+  '/custom-hoodie-and-tracksuit-manufacturer': "Women's Crop Hoodie",
+  '/custom-sublimation-sportswear-manufacturer': 'Sublimated Windbreaker Jacket',
+  '/low-moq-sportswear-manufacturer': 'Quarter-Zip Running Shirt',
+}
+
 describe('the hero shows the picture the family’s card shows (VA-48)', () => {
   for (const page of FAMILY_PAGES) {
     const family = FAMILIES.find((entry) => entry.slug === page.familySlug)
     if (!family) throw new Error(`no family ${page.familySlug}`)
+    const garmentType = SAMPLE_GARMENT_TYPE[page.path] ?? 'Pro Match Soccer Ball'
 
     it(`${page.path}: its first garment's studio render, before its poster`, () => {
       const products = [
         card({
           slug: 'first',
           category: family.name,
+          garmentType,
           colours: [colour('https://media.wear-run.com/first-render.webp', 'render')],
         }),
         card({
           slug: 'second',
           category: family.name,
+          garmentType,
           colours: [colour('https://media.wear-run.com/second-render.webp', 'render')],
         }),
       ]
@@ -104,6 +117,7 @@ describe('the hero shows the picture the family’s card shows (VA-48)', () => {
       const html = landing(page, [
         card({
           category: family.name,
+          garmentType,
           colours: [{ slug: 'c', name: 'C', swatch: null, image: null }],
           posterUrl: 'https://media.wear-run.com/the-poster.webp',
         }),

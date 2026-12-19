@@ -63,6 +63,11 @@ const CORE_URLS = [
   '/custom-sports-accessories-manufacturer',
   '/custom-soccer-ball-manufacturer',
   '/custom-football-kit-manufacturer',
+  '/custom-american-football-uniform-manufacturer',
+  '/custom-leggings-and-sports-bra-manufacturer',
+  '/custom-hoodie-and-tracksuit-manufacturer',
+  '/custom-sublimation-sportswear-manufacturer',
+  '/low-moq-sportswear-manufacturer',
   ...GUIDE_PAGE_SOURCES,
   '/contact',
 ]

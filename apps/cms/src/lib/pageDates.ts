@@ -84,8 +84,9 @@ const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
 const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
-const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
+const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
+const WAVE_1_MAIN_MERGE = '2026-12-19T11:49:38+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -108,8 +109,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-19T03:37:06+00:00',
-    '51cd02bc0b48',
+    '2026-12-16T15:50:49+05:00',
+    'a11ecba4900f',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -120,50 +121,79 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
-  // 19 Dec 2026: added structured specTable to all 7 commercial family pages (EN & RU) using the
-  // shared GuideTable component and expanded /custom-sports-accessories-manufacturer lede (#977),
-  // merged with SiteClosing family/topic context (#973) and contextual <main> trust links (#979).
+  // 19 Dec 2026: merged structured specTable on all 12 commercial family & product-line pages
+  // (EN & RU) using GuideTable (#977) with wave-1 product-line launch and SiteClosing context (#973).
   '/custom-teamwear-manufacturer': page(
-    '2026-12-19T08:36:00+00:00',
-    '5c00cb2e6a49',
-    '2026-12-19T08:38:09+05:00',
-    '7b1b981e6f6a',
+    '2026-12-19T13:38:00+05:00',
+    'b88569e23cd3',
+    '2026-12-19T13:38:00+05:00',
+    '83d1d356fa9b',
   ),
   '/custom-activewear-manufacturer': page(
-    '2026-12-19T08:36:00+00:00',
-    'e2e4df1b32ee',
-    '2026-12-19T08:38:09+05:00',
-    '5a6c77c1048d',
+    '2026-12-19T13:38:00+05:00',
+    '50d205ea9126',
+    '2026-12-19T13:38:00+05:00',
+    '045954183059',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-19T08:36:00+00:00',
-    '35ff30caf46f',
+    '2026-12-19T13:38:00+05:00',
+    '78a20170c00e',
     '2026-12-19T08:38:09+05:00',
     '425ed76ba3cb',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-19T08:36:00+00:00',
-    '8674e6c55566',
-    '2026-12-19T08:38:09+05:00',
-    '00fce291b6a9',
+    '2026-12-19T13:38:00+05:00',
+    '0b73050a7973',
+    '2026-12-19T13:38:00+05:00',
+    'f5cced48a075',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-19T08:36:00+00:00',
-    'fcffa884740f',
-    '2026-12-19T08:38:09+05:00',
-    '39f19abbaa90',
+    '2026-12-19T13:38:00+05:00',
+    'b496fd889cae',
+    '2026-12-19T13:38:00+05:00',
+    'd3874318c033',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-19T08:36:00+00:00',
-    '80b9f6269115',
+    '2026-12-19T13:38:00+05:00',
+    '4270732bb019',
     '2026-12-19T08:38:09+05:00',
     'f0bdb2ae3bab',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-19T08:36:00+00:00',
-    'afadd0f582a0',
+    '2026-12-19T13:38:00+05:00',
+    '5dba2ee72dcc',
     '2026-12-19T08:38:09+05:00',
     '17dfcbe0d45f',
+  ),
+  '/custom-american-football-uniform-manufacturer': page(
+    '2026-12-19T13:38:00+05:00',
+    'f35923dec0e8',
+    '2026-12-19T14:03:00+05:00',
+    'aae8e270a5fd',
+  ),
+  '/custom-leggings-and-sports-bra-manufacturer': page(
+    '2026-12-19T13:38:00+05:00',
+    '3827ca023dd2',
+    '2026-12-19T13:38:00+05:00',
+    'c992a3d7bb06',
+  ),
+  '/custom-hoodie-and-tracksuit-manufacturer': page(
+    '2026-12-19T13:38:00+05:00',
+    '4dba9e93ac93',
+    '2026-12-19T13:38:00+05:00',
+    '90e7c52b4916',
+  ),
+  '/custom-sublimation-sportswear-manufacturer': page(
+    '2026-12-19T13:38:00+05:00',
+    '659a38775201',
+    '2026-12-19T13:38:00+05:00',
+    '8e8a13083b6f',
+  ),
+  '/low-moq-sportswear-manufacturer': page(
+    '2026-12-19T13:38:00+05:00',
+    'bfe2dab0f11b',
+    '2026-12-19T13:38:00+05:00',
+    '348125d5f5d8',
   ),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
@@ -183,47 +213,42 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
   '/faq': page('2026-12-18T19:37:00-08:00', 'e90384a5b506', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    '2026-12-18T19:37:00-08:00',
-    '9a0a21e45283',
-    '2026-12-16T10:27:17+05:00',
-    '57bc0bd02f65',
+    WAVE_1_MAIN_MERGE,
+    '731510cf360d',
+    WAVE_1_PRODUCT_LINES,
+    '7104c61d0a62',
   ),
   '/faq/quality-and-certifications': page(
-    '2026-12-19T15:00:33+05:00',
-    'b3c7cb7df631',
-    '2026-12-19T15:00:33+05:00',
-    '701bfca3b631',
+    '2026-12-19T14:39:01+05:00',
+    '1f166b300c33',
+    '2026-12-19T14:39:01+05:00',
+    '706504ee9daf',
   ),
   '/faq/shipping-and-importing': page(
-    '2026-12-18T19:37:00-08:00',
-    'e4df14b209f9',
-    '2026-12-16T10:27:17+05:00',
-    '42a16dc5570e',
+    WAVE_1_MAIN_MERGE,
+    '3727204e4a09',
+    WAVE_1_PRODUCT_LINES,
+    '1a7f2fffb14a',
   ),
   '/faq/fabrics-and-printing': page(
-    '2026-12-18T19:37:00-08:00',
-    '2937965175e5',
-    '2026-12-16T10:27:17+05:00',
-    'bed963ebcd69',
+    WAVE_1_MAIN_MERGE,
+    '1cb3f805c269',
+    WAVE_1_PRODUCT_LINES,
+    '8f39e1943179',
   ),
   '/faq/working-with-us': page(
-    '2026-12-18T19:37:00-08:00',
-    '4b2e8e0375f0',
-    '2026-12-16T10:27:17+05:00',
-    '4e901a3da13a',
+    WAVE_1_MAIN_MERGE,
+    'bc15d680ff55',
+    WAVE_1_PRODUCT_LINES,
+    '067f6f57d105',
   ),
   // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
   // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
-  '/glossary': page(
-    '2026-12-16T10:27:16+05:00',
-    '3d32a371b5f0',
-    RU_BUYER_PAGE_LINKING,
-    '94a32e760298',
-  ),
+  '/glossary': page(WAVE_1_PRODUCT_LINES, 'e7d9b0793b58', WAVE_1_PRODUCT_LINES, 'ce17595c9406'),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
-  '/journal': page('2026-12-16T10:27:16+05:00', '2cfd157abe2d', RU_LAUNCH, 'fda027631a9d'),
+  '/journal': page(WAVE_1_PRODUCT_LINES, 'a2b146f822fc', RU_LAUNCH, 'fda027631a9d'),
   // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924);
   // passed allowlisted subject/family inquiry hashes through SiteClosing (#973).
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
@@ -257,12 +282,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
   // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
-  '/contact': page(
-    '2026-12-19T08:38:00+05:00',
-    '5488dcad9603',
-    '2026-12-18T01:41:11+05:00',
-    'c74807d9b7f3',
-  ),
+  '/contact': page(WAVE_1_MAIN_MERGE, 'e186079cba61', '2026-12-18T01:41:11+05:00', 'c74807d9b7f3'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request
