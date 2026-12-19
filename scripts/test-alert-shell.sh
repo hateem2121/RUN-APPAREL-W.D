@@ -98,7 +98,7 @@ run_case() { # $1 desc  $2 issues-json  $3 expected  $4 shell
     printf '  ok    %-44s %s\n' "$desc" "$got"
   else
     printf '  FAIL  %-44s %s (expected %s)\n' "$desc" "$got" "$expect"
-    sed 's/^/          /' <<<"$out"
+    printf '          %s\n' "${out//$'\n'/$'\n          '}"
     FAILED=1
   fi
 }
@@ -113,7 +113,7 @@ export HEALTH_URL="https://example.test/api/health"
 export VIEWER_URL="https://example.test/n001/wine"
 # Backticked filenames on purpose — see the heartbeat body check below. This is
 # the exact shape the check step emits, and the shape that issue #17 lost.
-export STALE='- `diagnostics-digest.yml` — **no successful run on record at all** (expected weekly on Mondays)\n'
+export STALE="- \`diagnostics-digest.yml\` — **no successful run on record at all** (expected weekly on Mondays)\\n"
 
 for wf in uptime heartbeat; do
   file="$ROOT/.github/workflows/$wf.yml"
@@ -158,7 +158,7 @@ for wf in uptime heartbeat; do
       printf '  ok    %-44s %s\n' "stale list keeps its \`filenames\`" "backticks not executed"
     else
       printf '  FAIL  %-44s %s\n' "stale list keeps its \`filenames\`" "filename eaten — see issue #17"
-      sed 's/^/          /' <<<"$body_out"
+      printf '          %s\n' "${body_out//$'\n'/$'\n          '}"
       FAILED=1
     fi
   fi

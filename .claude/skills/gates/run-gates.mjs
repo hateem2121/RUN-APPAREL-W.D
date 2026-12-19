@@ -91,6 +91,17 @@ const GATES = [
     requires: 'zizmor',
   },
   {
+    // Preinstalled on ubuntu-26.04 in CI; optional locally, so skipped loudly when absent.
+    name: 'shellcheck',
+    why: 'tracked *.sh and .githooks/* shell scripts — skipped, loudly, if not installed',
+    argv: [
+      'sh',
+      '-c',
+      'count=$(git ls-files -- "*.sh" ".githooks/*" | grep -c .); [ "$count" -ge 4 ] || { echo "expected at least 4 tracked shell files, found $count" >&2; exit 1; }; git ls-files -z -- "*.sh" ".githooks/*" | xargs -0 shellcheck --',
+    ],
+    requires: 'shellcheck',
+  },
+  {
     // Added 2026-11-08 with CI's step of the same check. Needs the gh extension
     // (`gh extension install github/gh-actions-lock`); without it the report is empty and the
     // judge says "NOT checked" (exit 2) — loud, never a pass. Judged on JSON, not the exit code:

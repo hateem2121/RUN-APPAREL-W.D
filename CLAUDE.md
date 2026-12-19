@@ -76,7 +76,7 @@ pnpm --filter @run-apparel/viewer test:e2e   # its own CI job; gates the deploy 
 ```
 
 `node .claude/skills/gates/run-gates.mjs` runs these in order and stops at the first failure, plus
-knip, actionlint and zizmor (SKIPPED loudly if not installed), `node --test scripts/*.test.mjs` and
+knip, actionlint, zizmor and shellcheck (SKIPPED loudly if not installed), `node --test scripts/*.test.mjs` and
 `test:preload`/`test:routes`/`test:built-config`; `--list` names what it skips (the website's e2e).
 One unit test: `pnpm --filter @run-apparel/<pkg> exec vitest run <file>`; one e2e spec:
 `pnpm --filter @run-apparel/viewer exec playwright test <spec> --project=viewer`.

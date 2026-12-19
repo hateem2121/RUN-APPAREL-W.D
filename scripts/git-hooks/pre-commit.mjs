@@ -11,7 +11,10 @@
  *      `--max-diagnostics=none`) against staged index blobs (excluding
  *      `admin/importMap.js`) so partial-stage hunks are never mutated and
  *      unstaged working-tree edits never mask or break a commit.
- *   4. Run `node scripts/doc-citations.mjs --staged` whenever any `.md` file is staged
+ *   4. Run `shellcheck` against staged index blobs for `*.sh` and `.githooks/*`
+ *      files when `shellcheck` is on `PATH`; warn loudly (naming skipped files)
+ *      without blocking commits when `shellcheck` is not installed locally.
+ *   5. Run `node scripts/doc-citations.mjs --staged` whenever any `.md` file is staged
  *      or any file is deleted or renamed.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -272,6 +275,52 @@ function checkBiome(files, cwd) {
   }
 }
 
+function isShellcheckTarget(filePath) {
+  return filePath.endsWith('.sh') || filePath.startsWith('.githooks/')
+}
+
+function checkShellcheck(files, cwd) {
+  const targets = files.filter(isShellcheckTarget)
+  if (targets.length === 0) return true
+
+  const stageDir = mkdtempSync(join(tmpdir(), 'pre-commit-shellcheck-'))
+  try {
+    for (const filePath of targets) {
+      const staged = gitShowBuffer(`:${filePath}`, cwd)
+      if (staged === null) {
+        process.stderr.write(
+          `Blocked: failed to read staged content for ${filePath} from the git index.\n`,
+        )
+        return false
+      }
+      const dest = join(stageDir, filePath)
+      mkdirSync(dirname(dest), { recursive: true })
+      writeFileSync(dest, staged)
+    }
+
+    const run = spawnSync('shellcheck', ['--', ...targets], {
+      cwd: stageDir,
+      stdio: 'inherit',
+    })
+    if (run.error?.code === 'ENOENT') {
+      process.stderr.write(
+        `Warning: shellcheck not found on PATH; skipping shellcheck for: ${targets.join(', ')}.\n` +
+          'Install shellcheck for local pre-commit checks (CI verify-tests still enforces it).\n',
+      )
+      return true
+    }
+    if (run.error || run.status !== 0) {
+      if (run.error) {
+        process.stderr.write(`shellcheck failed to run: ${run.error.message}\n`)
+      }
+      return false
+    }
+    return true
+  } finally {
+    rmSync(stageDir, { recursive: true, force: true })
+  }
+}
+
 function checkDocCitations(files, deletedOrRenamed, cwd) {
   const hasMarkdown = files.some((filePath) => filePath.endsWith('.md'))
   if (!hasMarkdown && deletedOrRenamed.length === 0) return true
@@ -319,6 +368,7 @@ function runPreCommit(cwd = process.cwd()) {
 
   if (!checkCoverageFloors(allStaged, root)) return 1
   if (!checkBiome(presentStaged, root)) return 1
+  if (!checkShellcheck(presentStaged, root)) return 1
   if (!checkDocCitations(allStaged, deletedOrRenamedStaged, root)) return 1
 
   return 0
