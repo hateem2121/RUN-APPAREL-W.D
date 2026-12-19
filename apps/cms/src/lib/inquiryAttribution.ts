@@ -15,7 +15,9 @@
  * channel labels.
  */
 
-import { effectiveConsent, safeStorage, type ConsentStorage } from '@run-apparel/shared'
+import { effectiveConsent, safeStorage } from '@run-apparel/shared'
+
+type ConsentStorage = Parameters<typeof effectiveConsent>[0]
 
 export const ATTRIBUTION_STORAGE_KEY = 'run:attribution'
 
