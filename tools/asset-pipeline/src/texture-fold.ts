@@ -34,7 +34,7 @@ import { TextureProbeCache } from './textures'
  */
 export const CONSTANT_TEXTURE_MAX_STDEV = 1.0
 /** And no channel may swing more than this many levels, whatever the stdev says. */
-export const CONSTANT_TEXTURE_MAX_RANGE = 8
+const CONSTANT_TEXTURE_MAX_RANGE = 8
 /**
  * Where iOS Safari lets go of the WebGL context. The audit's figure (fix plan Group 9);
  * a garment past it is reported, not refused — the number is an estimate and the real
@@ -45,7 +45,7 @@ export const PHONE_GPU_BUDGET_BYTES = 256 * 1024 * 1024
 export const gpuBytesFor = (width: number, height: number): number =>
   Math.round(width * height * 4 * (4 / 3))
 
-export interface FoldedTexture {
+interface FoldedTexture {
   index: number
   name: string
   width: number
@@ -246,7 +246,7 @@ export function foldConstantTextures(
   })
 }
 
-export interface GpuTexture {
+interface GpuTexture {
   name: string
   width: number
   height: number

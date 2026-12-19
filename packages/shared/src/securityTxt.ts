@@ -53,7 +53,7 @@ export const SECURITY_TXT = `${[
 const DAY_MS = 86_400_000
 
 /** Warn this long before Expires, so renewal is a calm task, not an outage. */
-export const SECURITY_TXT_RENEW_DAYS = 30
+const SECURITY_TXT_RENEW_DAYS = 30
 
 /**
  * What is wrong with a security.txt, judged at `now` — an empty list means nothing.

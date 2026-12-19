@@ -7,7 +7,7 @@ import type { SpecGroup } from './specs.ts'
  * this boundary — no drafts, CMS users, internal notes or source files.
  */
 
-export type VariantMode = 'single-glb-variants' | 'separate-glb-per-colour'
+type VariantMode = 'single-glb-variants' | 'separate-glb-per-colour'
 
 export type ProductCategory =
   | 'Sportswear'
@@ -17,7 +17,7 @@ export type ProductCategory =
   | 'Sports Accessories'
 
 /** <model-viewer> camera configuration, CMS-controlled per product. */
-export interface ViewerCameraConfig {
+interface ViewerCameraConfig {
   /** e.g. "0deg 85deg 105%" */
   frontCameraOrbit: string
   /** e.g. "180deg 85deg 105%" */
@@ -38,7 +38,7 @@ export interface ViewerMediaAsset {
   mimeType: string | null
 }
 
-export interface ViewerCustomisationStep {
+interface ViewerCustomisationStep {
   number: number
   title: string
   body: string

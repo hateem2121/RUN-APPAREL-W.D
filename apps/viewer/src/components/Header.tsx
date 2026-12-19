@@ -47,7 +47,7 @@ interface HeaderProps {
  * `.notch-shell` on WebKit and browsers that do not auto-scroll already-in-viewport elements
  * (WCAG 2.2 SC 2.4.11 / 2.4.12).
  */
-export function attachTopBarFocusClearance(
+function attachTopBarFocusClearance(
   headerEl: HTMLElement,
   doc: Document = document,
   win: Window = window,

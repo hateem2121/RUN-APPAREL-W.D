@@ -135,7 +135,7 @@ export const SIGNED_IN_OR_DRAFT = /(?:^|;\s*)(?:payload-token|__prerender_bypass
  * not be stripped before analytics records the visit ("Identify Google Search traffic", read that
  * day). Live that day `/?googsrc=ai-uk` missed the store at 2.34 and 4.05 s; `/` was 0.40 s.
  */
-export const TRACKING_PARAM =
+const TRACKING_PARAM =
   /^(?:utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|msclkid|srsltid|googsrc|li_fat_id|mc_cid|mc_eid|ttclid|igshid)$/i
 
 /** The address with its tracking tags removed; every other parameter stays, in its order. */
@@ -368,7 +368,7 @@ const WHOLE_FILE = Object.freeze({
   '/llms.txt': (text) => text.startsWith('# '),
   '/robots.txt': (text) => /^User-agent:/im.test(text) && /^Sitemap:/im.test(text),
   '/llms-full.txt': (text) =>
-    text.startsWith('# RUN APPAREL') && text.includes('## 10. Russian Section (/ru)'),
+    text.startsWith('# RUN APPAREL') && text.includes('## 10. Complete Technical Buyer Guides'),
   '/journal/rss.xml': (text) => text.includes('<channel>') && /<\/rss>\s*$/.test(text),
   '/guides/what-sportswear-buyers-ask/buyer-questions.csv': (text) =>
     text.startsWith('Topic,Inquiries that asked,Share of all inquiries') &&
@@ -418,7 +418,7 @@ export const BROWSER_CACHE_CONTROL = 'x-run-browser-cache-control'
  * `no-store`). Without it a miss and a refusal look the same from outside, locally and in Workers
  * logs. servedHeaders removes it before the visitor sees the answer.
  */
-export const KEPT_MARK = 'x-run-kept'
+const KEPT_MARK = 'x-run-kept'
 
 /**
  * When SitePages drew a kept copy (epoch ms). Cloudflare's docs do not say whether a loopback
@@ -426,7 +426,7 @@ export const KEPT_MARK = 'x-run-kept'
  * `Age`), so the age of the drawing is what tells a stored copy from a fresh one. A fresh
  * drawing is read the moment it arrives; anything older than STORED_AFTER_MS came from the store.
  */
-export const DRAWN_AT = 'x-run-drawn-at'
+const DRAWN_AT = 'x-run-drawn-at'
 const STORED_AFTER_MS = 2_000
 
 /**

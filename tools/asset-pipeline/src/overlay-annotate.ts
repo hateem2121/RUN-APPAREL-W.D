@@ -42,9 +42,9 @@ const CHUNK_BIN = 0x004e4942
 export const DETECTOR_VERSION = 'overlay-depth@2'
 
 /** The default alpha-mode filter: none. See AnnotateOptions.alphaModes. */
-export const ALL_ALPHA_MODES: readonly string[] = ['OPAQUE', 'MASK', 'BLEND']
+const ALL_ALPHA_MODES: readonly string[] = ['OPAQUE', 'MASK', 'BLEND']
 
-export interface DepthBiasRecord {
+interface DepthBiasRecord {
   enabled: true
   factor: number
   units: number

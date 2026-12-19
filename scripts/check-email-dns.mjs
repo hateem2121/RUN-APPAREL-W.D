@@ -51,7 +51,7 @@ import { realpathSync } from 'node:fs'
 
 const run = promisify(execFile)
 
-export const DOMAIN = 'wear-run.help'
+const DOMAIN = 'wear-run.help'
 
 /** Exactly the senders this domain authorises. An extra one is the finding. */
 export const EXPECTED_SPF_INCLUDES = ['_spf.mail.hostinger.com', '_spf.google.com', 'sendgrid.net']

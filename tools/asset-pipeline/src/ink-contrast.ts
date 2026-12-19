@@ -45,9 +45,9 @@ import { dominantFabricByVariant, variantBindings } from './variant-colour'
  */
 export const INVISIBLE_CONTRAST = 1.5
 /** Below this a print is present but faint; WCAG's own floor for large text is 3:1. */
-export const WEAK_CONTRAST = 3
+const WEAK_CONTRAST = 3
 
-export type InkVerdict = 'invisible' | 'weak' | 'clear'
+type InkVerdict = 'invisible' | 'weak' | 'clear'
 
 export interface InkContrastRow {
   /** The KHR_materials_variants name, or 'default' for a file with none. */

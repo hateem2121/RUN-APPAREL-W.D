@@ -16,7 +16,7 @@ const LiveGarment = lazy(() =>
  * `HeroGarment` does NOT attach these listeners so first touch/scroll never triggers
  * `import('@google/model-viewer')`; instead it renders an explicit tap control.
  */
-export const WAKE_EVENTS = [
+const WAKE_EVENTS = [
   'pointermove',
   'pointerdown',
   'wheel',

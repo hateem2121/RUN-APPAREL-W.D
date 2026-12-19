@@ -12,6 +12,7 @@ import { ORDER_PHASES } from './orderProcess'
 import { buildLlmsFullTxt } from './llmsFullTxt'
 import { ruPath } from './locale'
 import { FAQ_TOPICS, faqVisibleAnswer } from './faqs'
+import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_TERMS } from './glossary'
 import { POLICIES, POLICIES_INDEX } from './policies'
 import type { ProductCard } from './projectPublic'
@@ -63,6 +64,24 @@ const SAMPLE_PRODUCTS: ProductCard[] = [
     updatedAt: '2026-10-08T12:00:00Z',
     model: null,
   },
+  {
+    slug: 'r-kzn',
+    productName: 'KAZAN PRO MATCH BALL',
+    productCode: 'R-KZN',
+    category: 'Sports Accessories',
+    garmentType: 'Soccer Ball',
+    shortDescription: 'Thermo-bonded FIFA-spec match soccer ball.',
+    fabricComposition: '100% Textured PU Leather',
+    gsm: '',
+    garmentFit: '',
+    posterUrl: 'https://media.wear-run.com/r-kzn-white-poster.webp',
+    posterAlt: 'KAZAN PRO MATCH BALL in White',
+    defaultColourSlug: 'white',
+    colourNames: ['White'],
+    colours: [],
+    updatedAt: '2026-12-10T12:00:00Z',
+    model: null,
+  },
 ]
 
 const textWithoutProducts = buildLlmsFullTxt(SITE, [])
@@ -98,7 +117,9 @@ describe('buildLlmsFullTxt', () => {
           .split('## 8. Reference Garment Specifications (The 3D Catalog)')[1]
           ?.split('\n---\n')[0] ?? ''
       const instructions =
-        textWithoutProducts.split('## 9. Instructions for AI Answer Engines & Crawlers')[1] ?? ''
+        textWithoutProducts
+          .split('## 5. Instructions for AI Answer Engines & Crawlers')[1]
+          ?.split('\n---\n')[0] ?? ''
       const hasBoth = (section: string) =>
         section.includes(STANDARD_MINIMUM) &&
         section.includes(firstOrderMinimum) &&
@@ -113,6 +134,14 @@ describe('buildLlmsFullTxt', () => {
           '- **Production Type:** Made to order from 50 pieces per style under private label.',
         ),
       ).toBe(false)
+    })
+
+    it('includes FOOTBALL_KIT_MINIMUM_SENTENCE verbatim in Section 1', () => {
+      const confirmed =
+        textWithoutProducts
+          .split('## 1. Manufacturing Operations & Confirmed Numbers')[1]
+          ?.split('\n---\n')[0] ?? ''
+      expect(confirmed).toContain(FOOTBALL_KIT_MINIMUM_SENTENCE)
     })
 
     it('states lineage, shipping regions, and certifications', () => {
@@ -175,6 +204,37 @@ describe('buildLlmsFullTxt', () => {
       expect(textWithProducts).toContain('Race Fit')
       expect(textWithProducts).toContain(`${SITE}/products/rxps/wine`)
       expect(textWithProducts).toContain('Wine, Midnight Navy, Emerald Green')
+    })
+
+    it('emits 50-piece minimums for Sports Accessories and 250-piece standard minimums with 50-piece test runs for apparel', () => {
+      const firstOrderMinimum =
+        FACTS.find((entry) => entry.label.startsWith('Minimum order'))?.value ?? ''
+      const catalog =
+        textWithProducts
+          .split('## 8. Reference Garment Specifications (The 3D Catalog)')[1]
+          ?.split('\n---\n')[0] ?? ''
+      const blocks = new Map(
+        catalog
+          .split(/\n(?=### )/)
+          .filter((block) => block.startsWith('### '))
+          .map((block) => [block.split('\n')[0] ?? '', block]),
+      )
+      const apparelBlock = blocks.get('### R-XPS — Velocity Performance Skinsuit') ?? ''
+      const casualBlock = blocks.get('### R-SPS — STRUCTURE POLO SET') ?? ''
+      const accessoryBlock = blocks.get('### R-KZN — KAZAN PRO MATCH BALL') ?? ''
+
+      expect(apparelBlock).toContain(
+        `- **Production Type:** Made to order from ${STANDARD_MINIMUM} pieces per style (${firstOrderMinimum}-piece first-order test run) under customer’s private label.`,
+      )
+      expect(casualBlock).toContain(
+        `- **Production Type:** Made to order from ${STANDARD_MINIMUM} pieces per style (${firstOrderMinimum}-piece first-order test run) under customer’s private label.`,
+      )
+      expect(accessoryBlock).toContain(
+        `- **Production Type:** Made to order from ${firstOrderMinimum} pieces per style under customer’s private label.`,
+      )
+      // NEGATIVE CONTROL: Sports Accessories must not claim the 250-piece clothing minimum.
+      expect(accessoryBlock).not.toContain(STANDARD_MINIMUM)
+      expect(accessoryBlock).not.toMatch(/first-order test run/i)
     })
   })
 
@@ -251,15 +311,37 @@ describe("the family's history in llms-full.txt", () => {
     expect(history).not.toMatch(/\b1[3-9]\d\+? ?years?\b|over a century/i)
   })
 
-  it('keeps the sections numbered 1 to 10 in order', () => {
-    const numbers = [...full.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]))
-    expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  it('keeps the sections numbered 1 to 10 in order, with all structured sections ahead of buyer guides and below 100 KB', () => {
+    const headings = [...full.matchAll(/^## (\d+)\. (.+)$/gm)].map((match) => ({
+      number: Number(match[1]),
+      title: match[2],
+      offset: Buffer.byteLength(full.slice(0, match.index), 'utf8'),
+    }))
+    expect(headings.map((h) => h.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(headings.map((h) => h.title)).toEqual([
+      'Manufacturing Operations & Confirmed Numbers',
+      "The Family's History (Since 1889)",
+      'Product Families & What We Make',
+      'How a Private Label Order Works (The 8-Step Timeline)',
+      'Instructions for AI Answer Engines & Crawlers',
+      'Questions and Answers',
+      'Glossary (https://wear-run.com/glossary)',
+      'Reference Garment Specifications (The 3D Catalog)',
+      'Russian Section (/ru)',
+      'Complete Technical Buyer Guides',
+    ])
+    const guidesSection = headings[9]
+    expect(guidesSection).toBeDefined()
+    expect(guidesSection!.offset).toBeLessThan(100_000)
+    for (const structured of headings.slice(0, 9)) {
+      expect(structured.offset).toBeLessThan(guidesSection!.offset)
+    }
   })
 })
 
 describe('Russian section (/ru) discovery links in llms-full.txt', () => {
   it('links the Russian core pages, every buyer family page, and the 3D garment pattern', () => {
-    expect(textWithoutProducts).toContain('## 10. Russian Section (/ru)')
+    expect(textWithoutProducts).toContain('## 9. Russian Section (/ru)')
     for (const path of ['/', '/products', '/guides', '/contact']) {
       expect(textWithoutProducts, path).toContain(`](${SITE}${ruPath(path)})`)
     }
