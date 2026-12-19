@@ -89,11 +89,34 @@ describe('a line naming several garments jumps to the cards below', () => {
     expect(html).toMatch(/<a class="makes-link" href="#garments"><h3[^>]*>Softshell<\/h3>/)
   })
 
-  it('draws no link at all when the page draws no garments', () => {
+  it('draws no link at all when the page draws no garments, and uses distinct static classes', () => {
     const html = makesSection([])
     expect(html).toContain('Sherpa fleece jackets.')
     expect(html).not.toContain('makes-link')
     expect(html).not.toContain('#garments')
+    expect(html).toContain('class="makes-static"')
+    expect(html).toContain('class="makes-static__heading prose__heading"')
+    expect(html).not.toContain('class="product-card__name prose__heading"')
+  })
+
+  it('renders plain non-linked rows with .makes-static beside .makes-link rows on mixed pages', () => {
+    const kitPage = pageAt('/custom-football-kit-manufacturer')
+    const jersey: ProductCard = {
+      ...card('r-cvn', familyName('teamwear-uniforms')),
+      garmentType: 'Soccer jersey',
+    }
+    const html = renderToStaticMarkup(
+      createElement(FamilyLanding, { page: kitPage, products: [jersey], settings }),
+    )
+    const section =
+      html.match(/<section[^>]*>(?:(?!<\/section>)[\s\S])*What we make[\s\S]*?<\/section>/)?.[0] ??
+      ''
+    expect(section).toMatch(
+      /<a class="makes-link" href="#garments"><h3 class="product-card__name prose__heading">Match shirts<\/h3>/,
+    )
+    expect(section).toMatch(
+      /<div class="makes-static"><h3 class="makes-static__heading prose__heading">Shorts<\/h3>/,
+    )
   })
 })
 

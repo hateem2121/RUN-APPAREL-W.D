@@ -1,11 +1,17 @@
 'use client'
 
 import {
+  applyDecalDepthBias,
+  askForFrame,
+  boundingRadius,
   copyModelFrame,
+  correlatedThreeMaterials,
   createPressHoldController,
   DEFAULT_MAX_FOV_DEG,
   DEFAULT_ORBIT_STEP_DEG,
   fieldOfViewBounds,
+  installAdaptiveNearPlane,
+  internalCamera,
   isMotionReduced,
   parseFieldOfViewDeg,
   playDye,
@@ -23,16 +29,6 @@ import {
   type ZoomBounds,
 } from '../../lib/liveGarment'
 import type { LiveModel } from '../../lib/projectPublic'
-import {
-  boundingRadius,
-  installAdaptiveNearPlane,
-  internalCamera,
-} from '../../lib/render/camera-near-plane'
-import {
-  applyDecalDepthBias,
-  askForFrame,
-  correlatedThreeMaterials,
-} from '../../lib/render/decal-depth-bias'
 import { compileFirst, pauseRendering } from '../../lib/render/firstFrame'
 import { LIVE_RENDER } from '../../lib/render/liveRender'
 import { webglAvailable } from '../../lib/webglAvailable'

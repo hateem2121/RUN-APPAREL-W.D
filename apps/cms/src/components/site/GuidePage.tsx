@@ -56,7 +56,8 @@ import {
   guideTemplateJsonLd,
   guideToolJsonLd,
 } from '../../lib/structuredData'
-import { SiteClosing } from './ArticleParts'
+import { contactInquiryHref } from '../../lib/inquiryForm'
+import { SiteClosing, type SiteClosingCategoryLink } from './ArticleParts'
 import { Byline } from './Byline'
 import { FactoryFigure, HALF_COLUMN_SIZES } from './FactoryFigure'
 import { JsonLd } from './JsonLd'
@@ -812,11 +813,38 @@ export function midGuideAfterIndex(sectionCount: number): number {
 }
 
 /**
+ * Maps a buyer guide to its allowlisted `#inquiry-family-<slug>` anchor and matching category
+ * landing page (derived from `READ_NEXT_PAGE` and `BUYER_PAGE_FAMILY_SLUGS`). Guides without a
+ * commercial buyer page (such as `/guides/how-we-write-our-guides`) fall back to `/contact#inquiry`
+ * with no category button.
+ */
+export function guideClosingContext(
+  guidePath: string,
+  locale: Locale = 'en',
+): { inquiryHref: string; categoryLink: SiteClosingCategoryLink | null } {
+  const buyerPath = READ_NEXT_PAGE[guidePath]
+  const inquiryHref = contactInquiryHref(buyerPath)
+  const page = (locale === 'ru' ? buyerPageRu : buyerPageAt)(buyerPath)
+  const categoryLink = page ? { href: page.href, label: page.name } : null
+  return { inquiryHref, categoryLink }
+}
+
+/**
  * Inline mid-guide conversion band rendered halfway through long buyer guides (6+ sections).
  * Reuses `SiteClosing` so English and Russian copy stay in one source of truth (`ArticleParts.tsx`)
  * and both `Start a conversation` and `Request a sample` (`subjectHref('Samples')`) appear mid-read.
  */
-function GuideMidCta({ locale, whatsappHref }: { locale: Locale; whatsappHref: string }) {
+function GuideMidCta({
+  locale,
+  whatsappHref,
+  inquiryHref,
+  categoryLink,
+}: {
+  locale: Locale
+  whatsappHref: string
+  inquiryHref: string
+  categoryLink: SiteClosingCategoryLink | null
+}) {
   return (
     <section className="site-section guide-mid-cta" data-site-reveal>
       <div className="site-container">
@@ -824,6 +852,8 @@ function GuideMidCta({ locale, whatsappHref }: { locale: Locale; whatsappHref: s
           <SiteClosing
             locale={locale}
             requestSample
+            inquiryHref={inquiryHref}
+            categoryLink={categoryLink}
             whatsappHref={whatsappHref}
             whatsappPlace="mid-guide"
           />
@@ -920,6 +950,7 @@ export function GuidePage({
   const recommendedTemplateId = templateId ? null : recommendedTemplateFor(guide.path)
   const toolId = guideToolId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
+  const { inquiryHref, categoryLink } = guideClosingContext(guide.path, locale)
   const whatsappHref = buildContextualWhatsAppUrl(
     whatsappNumber ?? DEFAULT_SITE_SETTINGS.whatsappNumber,
     locale,
@@ -1025,7 +1056,14 @@ export function GuidePage({
             <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
           ) : null
         const midCta =
-          index === midAfter ? <GuideMidCta locale={locale} whatsappHref={whatsappHref} /> : null
+          index === midAfter ? (
+            <GuideMidCta
+              locale={locale}
+              whatsappHref={whatsappHref}
+              inquiryHref={inquiryHref}
+              categoryLink={categoryLink}
+            />
+          ) : null
         // The section's words, built once for whichever layout draws them below (the photo stage or
         // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
         // check found the pair.
@@ -1125,7 +1163,13 @@ export function GuidePage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} requestSample whatsappHref={whatsappHref} />
+          <SiteClosing
+            locale={locale}
+            requestSample
+            inquiryHref={inquiryHref}
+            categoryLink={categoryLink}
+            whatsappHref={whatsappHref}
+          />
           <GuideLinks current={guide.path} locale={locale} />
         </div>
       </section>

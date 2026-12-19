@@ -422,11 +422,11 @@ describe('the owner can replace the tab icon from the CMS', () => {
     ).toEqual(['no maskable icon'])
   })
 
-  it('both site layouts declare the manifest', () => {
+  it('both site layouts declare the manifest and the text/markdown alternate link for /llms.txt', () => {
     for (const group of ['(frontend)', '(ru)']) {
-      expect(code(CMS_ROOT, 'src', 'app', group, 'layout.tsx'), group).toContain(
-        "manifest: '/manifest.webmanifest'",
-      )
+      const layout = code(CMS_ROOT, 'src', 'app', group, 'layout.tsx')
+      expect(layout, group).toContain("manifest: '/manifest.webmanifest'")
+      expect(layout, group).toContain('types: LLMS_TXT_ALTERNATE')
     }
   })
 

@@ -291,18 +291,16 @@ export function FamilyLanding({
               // 2026-11-15 found /ru/custom-sports-accessories-manufacturer linking the English ball page.
               const found = makesHref(entry, garments, garmentPagesFor(locale))
               const href = found && locale === 'ru' ? localHref(found, ruPath('/')) : found
-              const words = (
-                <>
-                  <h3 className="product-card__name prose__heading">{entry.group}</h3>
-                  {entry.garments ? <p>{entry.garments}</p> : null}
-                </>
-              )
               return href ? (
                 <a key={entry.group} className="makes-link" href={href}>
-                  {words}
+                  <h3 className="product-card__name prose__heading">{entry.group}</h3>
+                  {entry.garments ? <p>{entry.garments}</p> : null}
                 </a>
               ) : (
-                <div key={entry.group}>{words}</div>
+                <div key={entry.group} className="makes-static">
+                  <h3 className="makes-static__heading prose__heading">{entry.group}</h3>
+                  {entry.garments ? <p>{entry.garments}</p> : null}
+                </div>
               )
             })}
             {page.specTable ? <GuideTable table={page.specTable} /> : null}
