@@ -105,7 +105,7 @@ export const COLOUR_FAMILIES = [
   'Peach',
 ] as const
 
-export type ColourFamily = (typeof COLOUR_FAMILIES)[number]
+type ColourFamily = (typeof COLOUR_FAMILIES)[number]
 
 /**
  * The sport words: Teamwear & Uniforms' own, and Sports Accessories' too (the owner's sign-off,

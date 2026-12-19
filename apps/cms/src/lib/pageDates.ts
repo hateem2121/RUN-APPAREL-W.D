@@ -97,7 +97,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   '/': page(
     '2026-12-18T23:55:13+05:00',
-    'a4383915fcac',
+    '8e886a3bec16',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
@@ -213,34 +213,34 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page('2026-12-16T10:27:16+05:00', 'ba869aac0ffc', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/faq': page('2026-12-16T10:27:16+05:00', '95749f25ff25', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
     WAVE_1_PRODUCT_LINES,
-    'fc16de9411fe',
+    'ff8fd561ce00',
     WAVE_1_PRODUCT_LINES,
     '7104c61d0a62',
   ),
   '/faq/quality-and-certifications': page(
     WAVE_1_PRODUCT_LINES,
-    'fd488daab5ad',
+    'aa3ec9c107fd',
     WAVE_1_PRODUCT_LINES,
     'f9e0b80324d5',
   ),
   '/faq/shipping-and-importing': page(
     WAVE_1_PRODUCT_LINES,
-    'ef2f2e2c3d6b',
+    'a89afbbd2f43',
     WAVE_1_PRODUCT_LINES,
     '1a7f2fffb14a',
   ),
   '/faq/fabrics-and-printing': page(
     WAVE_1_PRODUCT_LINES,
-    'e3870a5f77dd',
+    '1ea7158cd974',
     WAVE_1_PRODUCT_LINES,
     '8f39e1943179',
   ),
   '/faq/working-with-us': page(
     WAVE_1_PRODUCT_LINES,
-    '17a30d024e93',
+    '37d8e7d76c24',
     WAVE_1_PRODUCT_LINES,
     '067f6f57d105',
   ),

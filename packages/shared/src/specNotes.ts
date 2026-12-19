@@ -331,7 +331,7 @@ export const WEIGHT_BANDS: readonly { readonly below: number; readonly band: str
  * it is for: the "very light" band holds a windbreaker, a softshell and a training bib (checked
  * against all 40 live garments 2026-10-04), so "for hot days" would be wrong for two of them.
  */
-export type WeightKind =
+type WeightKind =
   | { readonly kind: 'neoprene' | 'thickness' | 'insulation' }
   | { readonly kind: 'band'; readonly middle: number }
 

@@ -114,16 +114,16 @@ const removed = (d: string) => <path className="gd__mesh" d={d} {...motion(1, 's
  * transcription of MIL-STD-105E's sample sizes, whose tables Z1.4 kept; the standards themselves were
  * not read, and the series is not printed here). The counts picture the rule, not a plan.
  */
-export const LOT_COLUMNS = 10
-export const LOT_PIECES = 30
+const LOT_COLUMNS = 10
+const LOT_PIECES = 30
 const LOT_X = 16
 const LOT_Y = 62
 const PITCH = 17
 /** Which garments the sample takes, scattered so it reads as picked at random (NIST 6.2.1). */
-export const SAMPLE = [1, 4, 8, 13, 16, 22, 27] as const
+const SAMPLE = [1, 4, 8, 13, 16, 22, 27] as const
 /** The sample's defectives: one where the plan allows one (c), three where it rejects (> c). */
-export const ONE_DEFECTIVE = [16] as const
-export const THREE_DEFECTIVES = [4, 16, 22] as const
+const ONE_DEFECTIVE = [16] as const
+const THREE_DEFECTIVES = [4, 16, 22] as const
 
 const pieceAt = (index: number) => ({
   x: LOT_X + (index % LOT_COLUMNS) * PITCH,

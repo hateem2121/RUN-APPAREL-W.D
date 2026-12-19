@@ -264,8 +264,7 @@ export const RECEIPT_GIF = `${SITE}/email/inquiry-received.gif`
  * ground. Shown 28px tall: above the brand's 24px minimum, with its clear space around it.
  */
 export const RECEIPT_LOGO = `${SITE}/email/run-apparel-wordmark.png`
-export const RECEIPT_GIF_ALT =
-  'Inquiry received. Next, our team reads it. Then we reply within 24 hours.'
+const RECEIPT_GIF_ALT = 'Inquiry received. Next, our team reads it. Then we reply within 24 hours.'
 
 /** A subject the form itself offers, or nothing: never words the sender typed (see top). */
 const offeredSubject = (subject: string): (typeof SUBJECTS)[number] | null =>
@@ -301,7 +300,7 @@ export type ReceiptWords = {
   why: (ref: string) => string
 }
 
-export const RECEIPT_WORDS: ReceiptWords = {
+const RECEIPT_WORDS: ReceiptWords = {
   lang: 'en',
   subject: (ref) => `We have your inquiry — RUN APPAREL (${ref})`,
   preview: (ref) => `We have your inquiry (${ref}). We reply within 24 hours.`,

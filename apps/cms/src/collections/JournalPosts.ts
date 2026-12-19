@@ -49,7 +49,7 @@ export const publishedOrSignedIn: Access = (args) =>
  * are h2 and h3 only, because the page's one h1 is the title (E7). Links may point inside the
  * site at another post; `JournalPost.tsx` turns that into its address.
  */
-export const journalBodyEditor = lexicalEditor({
+const journalBodyEditor = lexicalEditor({
   features: () => [
     ParagraphFeature(),
     HeadingFeature({ enabledHeadingSizes: ['h2', 'h3'] }),

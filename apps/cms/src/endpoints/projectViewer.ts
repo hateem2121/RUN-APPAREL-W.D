@@ -53,7 +53,7 @@ export const toMediaAsset = (media: unknown, origin: string): ViewerMediaAsset |
  * with no `content-length` (ViewerProduct.glbBytes). Checked live before relying on it: all 40
  * models in use carry one, and three read back from the host byte for byte.
  */
-export const mediaBytes = (media: unknown): number | null => {
+const mediaBytes = (media: unknown): number | null => {
   if (!media || typeof media !== 'object') return null
   const size = (media as { filesize?: unknown }).filesize
   return typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : null
