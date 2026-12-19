@@ -25,6 +25,17 @@ import { SITE_ORIGIN } from '../lib/siteLinks'
  * ⚠️ ABSENT UNDER `navigator.webdriver`, as the cursor is: a fixed card over the foot of
  * the page would cover the action bar every layout test measures, and an automated browser
  * has no choice to give. `e2e/consent.spec.ts` lifts the flag to exercise it.
+ *
+ * It is a plain link to the site's privacy page, not a router link: that page is drawn by
+ * the other program, and its button is how a visitor changes their mind later.
+ *
+ * The three guarantees added after the visual audit of 2026-10-01 are the website's, for the
+ * same reasons (`packages/shared/src/consentBannerController.ts` has the measurements):
+ * mounted straight after the skip link (`App.tsx`), it takes focus when asked for again and
+ * gives it back when answered, and Decline removes Google's cookies on every load (live site
+ * 2026-10-01). Focus clearance skips `.action-bar` and caps lift by `.notch-shell` so a focus
+ * on `#viewer-top` (2,245px) or `<main>` never throws a first visit to the footer (1,574px at
+ * 390x844, 2026-10-01) or slides the garment under the 60px top bar.
  */
 export function ConsentBanner() {
   const copy = consentWords()
@@ -40,6 +51,7 @@ export function ConsentBanner() {
       ignoredFocusSelector: '.action-bar',
       onOpenChange: setOpen,
       onAnswered: () => {
+        // The language note waits for this (languageNote.ts, owner 17 Dec 2026), as on the website.
         document.dispatchEvent(new Event(CONSENT_ANSWERED_EVENT))
       },
     })
@@ -51,6 +63,7 @@ export function ConsentBanner() {
     }
   }, [])
 
+  // Asked for, it takes focus; on a first visit it does not, so the page keeps the reader.
   useEffect(() => {
     if (open) controller.current?.focusCardIfReopened()
   }, [open])

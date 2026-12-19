@@ -30,9 +30,22 @@ import { IntentLink as Link } from './IntentLink'
  *   - the privacy page's button brings the question back, and a Decline after an Accept
  *     removes what was stored and reloads the page without the trackers.
  *
- * ⚠️ ABSENT UNDER `navigator.webdriver`, like `Cursor.tsx`. Renders nothing on the server
- * and on first paint, so the page's HTML is the same for everyone and a crawler never reads
- * the question as the page's content.
+ * ⚠️ ABSENT UNDER `navigator.webdriver`, like `Cursor.tsx`. A fixed card over the foot of
+ * every page would sit on top of whatever the other browser suites click there, and an
+ * automated browser has no choice to give. The consent suite lifts the flag to see it.
+ * The safe direction: an automated visit is never tracked.
+ *
+ * Renders nothing on the server and on first paint, so the page's HTML is the same for
+ * everyone and a crawler never reads the question as the page's content.
+ *
+ * Three more guarantees since the visual audit of 2026-10-01, each in `e2e/consent.spec.ts`
+ * (and implemented in `packages/shared/src/consentBannerController.ts`):
+ *   - it is mounted straight after the skip link (`layout.tsx`), so a keyboard user meets
+ *     the question first instead of after the whole page and footer, and `base.css` keeps
+ *     the strip it covers clear of focus while it is open (WCAG 2.2 SC 2.4.11);
+ *   - asked for again from the footer, it takes focus, and gives it back when answered;
+ *   - while the answer is Decline, every page load removes Google's cookies again, because
+ *     `_ga_YBY5G3HQLD` was measured outliving the click on the live site (2026-10-01).
  */
 export function ConsentBanner({
   copy = CONSENT_COPY,
@@ -55,6 +68,7 @@ export function ConsentBanner({
       fallbackFocusIds: ['main'],
       onOpenChange: setOpen,
       onAnswered: () => {
+        // The privacy page's button asks again whether there is still a question to reopen.
         document.dispatchEvent(new Event(CONSENT_ANSWERED_EVENT))
       },
     })
@@ -66,6 +80,11 @@ export function ConsentBanner({
     }
   }, [])
 
+  /*
+   * Asked for, it takes focus, so a keyboard or screen-reader user is in the question they
+   * opened rather than left on the footer link behind it. Not on a first visit: moving focus
+   * on page load would pull a visitor out of the page they came to read.
+   */
   useEffect(() => {
     if (open) controller.current?.focusCardIfReopened()
   }, [open])

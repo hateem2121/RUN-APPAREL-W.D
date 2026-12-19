@@ -430,4 +430,35 @@ describe('createConsentBannerController', () => {
 
     stop()
   })
+
+  it('reopening while already open records returnTo without moving focus into the card', () => {
+    const env = createMockEnv()
+    const onOpenChange = vi.fn()
+    const controller = createConsentBannerController({
+      win: env.win,
+      doc: env.doc,
+      nav: env.nav,
+      getCard: () => env.card,
+      fallbackFocusIds: ['main'],
+      onOpenChange,
+    })
+    const stop = controller.start()
+    expect(onOpenChange).toHaveBeenCalledTimes(1)
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+
+    const triggerFocus = vi.fn()
+    const trigger = { isConnected: true, focus: triggerFocus }
+    env.doc.setActiveElement(trigger)
+    const preventDefault = vi.fn()
+    env.doc.fire(CONSENT_OPEN_EVENT, { preventDefault })
+
+    expect(preventDefault).toHaveBeenCalledTimes(1)
+    expect(onOpenChange).toHaveBeenCalledTimes(1)
+    expect(env.cardFocus).not.toHaveBeenCalled()
+
+    // Dismissing still returns focus to the recorded trigger.
+    controller.decline()
+    expect(triggerFocus).toHaveBeenCalledTimes(1)
+    stop()
+  })
 })

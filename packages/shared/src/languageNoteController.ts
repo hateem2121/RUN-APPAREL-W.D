@@ -182,7 +182,11 @@ export function createLanguageNoteController(
     if (!note || !targetEl || note.contains(targetEl)) return
     if (ignoredFocusSelector && targetEl.closest?.(ignoredFocusSelector)) return
     if (allowStepBelow && note.style) {
-      // Back to its own place first, with no transition so reduced motion does not defer the move.
+      // Back to its own place first, so both rules below measure the note where it rests.
+      // ⚠️ WITH NO TRANSITION ON THE MOVE. Under reduced motion base.css gives every element
+      // `transition-duration: 0.01ms !important`, so a changed margin is a transition that has not
+      // started when the next line measures: on 24 Nov 2026 the inline style read 61px, the
+      // computed margin 0px, and the focused link was still under the note for that frame.
       note.style.transitionProperty = 'none'
       note.style.marginBlockStart = ''
     }

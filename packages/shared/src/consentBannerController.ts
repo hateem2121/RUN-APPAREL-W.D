@@ -197,6 +197,27 @@ export function createConsentBannerController(
   let open = false
   let returnTo: FocusableElement | null = null
 
+  /*
+   * ⚠️ WEBKIT DOES NOT SCROLL A FOCUSED FIELD OUT FROM UNDER THE CARD; THE OTHER TWO DO.
+   * Measured 2026-10-01 in e2e/consent.spec.ts at 390x844: with `scroll-padding-block-end`
+   * (base.css), Chromium and Firefox scrolled the contact form's fields clear of the card,
+   * and WebKit left four of them under it. WebKit treats an element that is already inside
+   * the viewport as visible and does not scroll; the padding only shapes a scroll it was
+   * going to make anyway, which is why the footer links, further down, passed. So while the
+   * question is open, a focus that lands under it moves the page by exactly the overlap.
+   * Where the browser already scrolled, the overlap is zero and this does nothing.
+   *
+   * ⚠️ NEVER BY MORE THAN THE ELEMENT'S OWN TOP (MINUS THE TOP BAR). The first version moved
+   * by the whole overlap, and `<main>` / `#viewer-top` are focusable (`tabIndex={-1}`): the
+   * skip link, a click on plain text, or `App.tsx`'s focus hand-off to the 2,245px page
+   * wrapper sent the page to its foot — 2,825px on /privacy and 1,574px on a garment page at
+   * 390x844 (measured 2026-10-01; both `e2e/consent.spec.ts` suites pin them). The cap alone
+   * was not enough: on a garment page `<main>` starts under the 60px top bar, so a click on
+   * its text still moved the page 60px and slid the garment under the bar. `liftClearOfBottomOverlay`
+   * caps by `.notch-shell`'s bottom inset and skips anything taller than the clear band above
+   * the card — no scroll could clear it, and WCAG 2.4.11 fails only a component "entirely
+   * hidden", which one that tall never is.
+   */
   const keepClear = (event: ConsentBannerEvent) => {
     const card = getCard()
     const box = card?.getBoundingClientRect()
@@ -253,27 +274,39 @@ export function createConsentBannerController(
       return () => {}
     }
 
+    // Global Privacy Control with no stored answer reads as Decline, and the question never shows
+    // (owner, 9 Dec 2026); a stored Accept still wins (`effectiveConsent`, consent.ts).
     const choice = effectiveConsent(storage(), nav)
     if (choice === 'accepted') startTrackers(trackerWin())
     if (choice === null) setOpen(true)
+    /*
+     * ⚠️ DECLINE IS ENFORCED ON EVERY LOAD, NOT ONLY AT THE CLICK. Measured on the live site
+     * 2026-10-01: after Accept then Decline, `_ga_YBY5G3HQLD` was still stored on the next
+     * page, timestamped at the moment of the click. `forgetTrackers` had expired it, and
+     * Google's script, still running in the page until the reload, wrote it again. Nothing
+     * loads Google once the answer is Decline, so clearing here catches that late write and
+     * any other, and costs one read of `document.cookie` when there is nothing to clear.
+     */
     if (choice === 'declined') forgetTrackers(storage(), cookieJar())
 
+    // Cancelled so the footer's link knows a question opened and does not navigate away. Under GPC
+    // without an Accept there is nothing to answer: left uncancelled, the link goes to
+    // /privacy#cookies, which says why.
     const reopen = (event: ConsentBannerEvent) => {
       if (!questionAvailable(storage(), nav)) return
       event.preventDefault?.()
       returnTo = isFocusableElement(doc.activeElement) ? doc.activeElement : null
-      if (open) {
-        getCard()?.focus()
-      } else {
-        setOpen(true)
-      }
+      setOpen(true)
     }
     doc.addEventListener(CONSENT_OPEN_EVENT, reopen)
 
+    // Back or Forward can bring this page back exactly as it was left (polish audit X13):
+    // catch up with a choice made on another page since. `consent.ts` has the four cases.
     const restored = (event: ConsentBannerEvent) => {
       if (!event.persisted) return
       const { answered, reload } = restoreTrackers(trackerWin(), storage(), cookieJar())
       if (reload) win.location.reload()
+      // Only the question put up unasked closes; one the visitor asked for stays open.
       else if (answered && returnTo === null) {
         restoreFocus()
         setOpen(false)
@@ -281,6 +314,13 @@ export function createConsentBannerController(
     }
     win.addEventListener('pageshow', restored)
 
+    /*
+     * Another open tab answered the question (site check-up, 2026-10-22). The browser fires
+     * `storage` only in the tabs that did not write, so this tab learns of it here and not
+     * through its own buttons: it closes the question it put up unasked (one the visitor asked
+     * for stays, as on `pageshow`), starts the trackers for an Accept, and forgets them for a
+     * Decline, reloading if they already run. `followOtherTab` (consent.ts) has the cases.
+     */
     const answeredElsewhere = (event: ConsentBannerEvent) => {
       let local: unknown
       try {
@@ -311,6 +351,9 @@ export function createConsentBannerController(
 
   return {
     start,
+    // Asked for, it takes focus, so a keyboard or screen-reader user is in the question they
+    // opened rather than left on the footer link behind it. Not on a first visit: moving focus
+    // on page load would pull a visitor out of the page they came to read.
     focusCardIfReopened() {
       if (open && returnTo !== null) {
         getCard()?.focus()
