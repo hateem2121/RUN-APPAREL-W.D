@@ -193,8 +193,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/faq/quality-and-certifications': page(
     '2026-12-19T08:39:16+05:00',
     'e8eb75e9c52e',
-    '2026-12-19T08:39:16+05:00',
-    '7a9167569b73',
+    '2026-12-19T09:05:17+05:00',
+    '838e522bdd74',
   ),
   '/faq/shipping-and-importing': page(
     '2026-12-16T10:27:16+05:00',
