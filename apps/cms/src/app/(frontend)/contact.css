@@ -485,6 +485,11 @@ address.contact-block__value {
   color: var(--slab-text);
 }
 
+/* Text that is read is 12px (visual audit VA-11): match `.works-slab .field-label` in site.css. */
+.inquiry-trust .field-label {
+  font-size: var(--text-mono-lg);
+}
+
 .inquiry-trust__certs .field-label {
   color: var(--slab-muted);
 }
