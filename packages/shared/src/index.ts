@@ -238,3 +238,7 @@ export {
 export { createPressHoldController } from './pressHold.ts'
 export { liftClearOfBottomOverlay, liftClearOfTopOverlay } from './bottomOverlayClearance.ts'
 export type { FocusRect } from './bottomOverlayClearance.ts'
+export { createConsentBannerController } from './consentBannerController.ts'
+export type { ConsentBannerController } from './consentBannerController.ts'
+export { createLanguageNoteController } from './languageNoteController.ts'
+export type { LanguageNoteController } from './languageNoteController.ts'
