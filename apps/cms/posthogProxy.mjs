@@ -125,8 +125,17 @@ export function __resetCaptureRate() {
   captureRateState = null
 }
 
-function isCapturePath(rest) {
-  return rest === '/capture' || rest === '/capture/'
+/**
+ * Allow-listed PostHog ingestion endpoints guarded by origin, sec-fetch-site, automation UA,
+ * rate-limit, and payload validation. Covers `/capture`, `/e`, `/i/v0/e`, and `/batch` with
+ * optional trailing slashes so synthetic bursts cannot bypass `/capture/` via alternate paths.
+ */
+const INGESTION_PATH = /^\/(?:capture|e|i\/v0\/e|batch)\/?$/
+/** Cap decompressed gzip payload size to prevent gzip bombs from exhausting Worker memory. */
+const MAX_DECOMPRESSED_BYTES = 1024 * 1024
+
+function isIngestionPath(rest) {
+  return INGESTION_PATH.test(rest)
 }
 
 function hasValidCaptureOrigin(headers) {
@@ -144,18 +153,118 @@ function hasValidCaptureOrigin(headers) {
   return true
 }
 
-function isValidCapturePayload(bodyBytes) {
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function eventToken(event) {
+  if (!isPlainObject(event)) return undefined
+  if (typeof event.api_key === 'string') return event.api_key
+  if (typeof event.token === 'string') return event.token
+  if (isPlainObject(event.properties) && typeof event.properties.token === 'string') {
+    return event.properties.token
+  }
+  return undefined
+}
+
+function hasValidSessionId(event) {
+  if (!isPlainObject(event)) return false
+  const props = event.properties
+  if (!isPlainObject(props)) return false
+  return typeof props.$session_id === 'string' && props.$session_id.trim().length > 0
+}
+
+function isValidPostHogJson(parsed) {
+  if (Array.isArray(parsed)) {
+    return (
+      parsed.length > 0 &&
+      parsed.every((item) => eventToken(item) === POSTHOG_PROJECT_TOKEN && hasValidSessionId(item))
+    )
+  }
+  if (!isPlainObject(parsed)) return false
+  if (Array.isArray(parsed.batch)) {
+    if (parsed.api_key !== POSTHOG_PROJECT_TOKEN || parsed.batch.length === 0) return false
+    return parsed.batch.every((item) => {
+      const token = eventToken(item)
+      if (token !== undefined && token !== POSTHOG_PROJECT_TOKEN) return false
+      return hasValidSessionId(item)
+    })
+  }
+  return eventToken(parsed) === POSTHOG_PROJECT_TOKEN && hasValidSessionId(parsed)
+}
+
+async function gunzipBounded(bodyBytes) {
+  const bytes = new Uint8Array(bodyBytes)
+  if (bytes.byteLength < 2 || bytes[0] !== 0x1f || bytes[1] !== 0x8b) return null
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+    const reader = stream.getReader()
+    const chunks = []
+    let total = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > MAX_DECOMPRESSED_BYTES) {
+        await reader.cancel()
+        return null
+      }
+      chunks.push(value)
+    }
+    const merged = new Uint8Array(total)
+    let offset = 0
+    for (const chunk of chunks) {
+      merged.set(chunk, offset)
+      offset += chunk.byteLength
+    }
+    return new TextDecoder().decode(merged)
+  } catch {
+    return null
+  }
+}
+
+function decodeBase64Text(raw) {
+  const normalized = raw.trim().replace(/-/g, '+').replace(/_/g, '/')
+  if (!normalized) return null
+  try {
+    const binary = atob(normalized)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    return new TextDecoder().decode(bytes)
+  } catch {
+    return null
+  }
+}
+
+async function decodeCaptureBodyText(bodyBytes, url, headers) {
+  if (!bodyBytes || bodyBytes.byteLength === 0) return null
+  const compression = url?.searchParams?.get('compression')?.toLowerCase() ?? ''
+  const contentEncoding = headers?.get('content-encoding')?.toLowerCase() ?? ''
+  if (compression === 'gzip-js' || contentEncoding.includes('gzip')) {
+    return gunzipBounded(bodyBytes)
+  }
+  const text = new TextDecoder().decode(bodyBytes)
+  const payloadText = text.startsWith('data=')
+    ? (new URLSearchParams(text).get('data') ?? '')
+    : text
+  if (compression === 'base64') {
+    return decodeBase64Text(payloadText)
+  }
+  return payloadText
+}
+
+async function isValidCapturePayload(bodyBytes, url, headers) {
+  const decoded = await decodeCaptureBodyText(bodyBytes, url, headers)
+  if (!decoded) return false
   let parsed
   try {
-    parsed = JSON.parse(new TextDecoder().decode(bodyBytes))
+    parsed = JSON.parse(decoded)
   } catch {
     return false
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
-  if (parsed.api_key !== POSTHOG_PROJECT_TOKEN) return false
-  const props = parsed.properties
-  if (!props || typeof props !== 'object' || Array.isArray(props)) return false
-  return typeof props.$session_id === 'string' && props.$session_id.trim().length > 0
+  return isValidPostHogJson(parsed)
 }
 
 /** Is this address under the proxy path on the site? */
@@ -227,7 +336,7 @@ export async function answerPosthog(request, send = fetch) {
   const rest = url.pathname.slice(POSTHOG_PROXY_PATH.length) || '/'
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
   let bodyBytes
-  if (request.method === 'POST' && isCapturePath(rest)) {
+  if (request.method === 'POST' && isIngestionPath(rest)) {
     if (!hasValidCaptureOrigin(request.headers)) return refused(403, 'Forbidden\n')
     if (request.headers.get('sec-fetch-site') !== 'same-origin') return refused(403, 'Forbidden\n')
     const ua = request.headers.get('user-agent') ?? ''
@@ -235,7 +344,9 @@ export async function answerPosthog(request, send = fetch) {
     const ip = request.headers.get('cf-connecting-ip')?.trim() || 'unknown'
     if (!checkCaptureRate(ip, Date.now())) return refused(429, 'Too many requests\n')
     bodyBytes = await request.arrayBuffer()
-    if (!isValidCapturePayload(bodyBytes)) return refused(400, 'Bad request\n')
+    if (!(await isValidCapturePayload(bodyBytes, url, request.headers))) {
+      return refused(400, 'Bad request\n')
+    }
   } else if (hasBody) {
     bodyBytes = await request.arrayBuffer()
   }
