@@ -59,7 +59,7 @@ import { ThemeBoot } from '../../components/site/ThemeBoot'
 import { getSiteSettings } from '../../lib/content'
 import { HOME_TITLE } from '../../lib/pageDescriptions'
 import { robotsFor, searchVisibility } from '../../lib/searchVisibility'
-import { SITE_ORIGIN } from '../../lib/seo'
+import { LLMS_TXT_ALTERNATE, SITE_ORIGIN } from '../../lib/seo'
 import { GARMENT_PREFETCH_RULES } from '../../lib/speculationRules'
 import { organizationJsonLd } from '../../lib/structuredData'
 import { THEME_COLOR } from '../../lib/themeColor'
@@ -148,6 +148,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     // Android's home-screen shortcut and installed-site icon: the same picture (owner, 2026-12-11, D57).
     manifest: '/manifest.webmanifest',
+    alternates: {
+      types: LLMS_TXT_ALTERNATE,
+    },
   }
 }
 
