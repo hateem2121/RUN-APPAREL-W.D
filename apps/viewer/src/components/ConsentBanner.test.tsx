@@ -149,6 +149,37 @@ describe('ConsentBanner focus restoration', () => {
     }
   })
 
+  it('does not move focus into the card when CONSENT_OPEN_EVENT fires while already open', () => {
+    createLandmark('main', 'main-content')
+    const trigger = document.createElement('a')
+    trigger.href = '#cookies'
+    trigger.textContent = 'Cookies'
+    document.body.appendChild(trigger)
+
+    try {
+      render(<ConsentBanner />)
+      expect(host.querySelector('.consent')).not.toBeNull()
+
+      trigger.focus()
+      const event = new Event(CONSENT_OPEN_EVENT, { cancelable: true })
+      act(() => {
+        document.dispatchEvent(event)
+      })
+
+      expect(event.defaultPrevented).toBe(true)
+      expect(document.activeElement).toBe(trigger)
+
+      act(() => {
+        button('Decline')?.click()
+      })
+
+      expect(host.querySelector('.consent')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+    } finally {
+      trigger.remove()
+    }
+  })
+
   it('falls back to #main-content when a reopened trigger is detached before dismissal', () => {
     localStorage.setItem(CONSENT_STORAGE_KEY, 'declined')
     const main = createLandmark('main', 'main-content')

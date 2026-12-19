@@ -209,20 +209,30 @@ test.describe('viewer scroll-padding and focus clearance (WCAG 2.2 SC 2.4.11 / 2
       note.className = 'language-note'
       document.body.append(note)
     })
-    const noteMetrics = await page.evaluate(() => {
-      const rootStyle = getComputedStyle(document.documentElement)
-      const headerHeight =
-        document.querySelector<HTMLElement>('.notch-shell')?.getBoundingClientRect().height ?? 60
-      const rootFontSize = Number.parseFloat(rootStyle.fontSize) || 16
-      return {
-        padStart: Number.parseFloat(rootStyle.scrollPaddingBlockStart),
-        expectedMin: headerHeight + 8 * rootFontSize - 1,
-      }
-    })
-    expect(
-      noteMetrics.padStart,
-      'open .language-note must keep its taller scroll-padding-block-start active',
-    ).toBeGreaterThanOrEqual(noteMetrics.expectedMin)
+    const noteMetrics = () =>
+      page.evaluate(() => {
+        const rootStyle = getComputedStyle(document.documentElement)
+        const headerHeight =
+          document.querySelector<HTMLElement>('.notch-shell')?.getBoundingClientRect().height ?? 60
+        const rootFontSize = Number.parseFloat(rootStyle.fontSize) || 16
+        return {
+          padStart: Number.parseFloat(rootStyle.scrollPaddingBlockStart),
+          expectedMin: headerHeight + 8 * rootFontSize - 1,
+        }
+      })
+    // Polled, not read once: Firefox re-checks `:root:has(.language-note)` up to two frames after
+    // the note is added (measured 18 Dec 2026: 76px at once, 188px two frames later; Chromium at
+    // once). Until then the pause button's `:root:not([data-motion])` rules happened to make it
+    // re-check at once; they went with the button (D60). The note fades in over far longer.
+    await expect
+      .poll(
+        async () => {
+          const m = await noteMetrics()
+          return m.padStart >= m.expectedMin
+        },
+        { message: 'open .language-note must keep its taller scroll-padding-block-start active' },
+      )
+      .toBe(true)
   })
 
   for (const vp of [

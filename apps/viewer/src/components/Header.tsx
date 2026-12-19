@@ -2,12 +2,9 @@ import {
   askAboutGarmentPath,
   closeMenuOnLeave,
   holdPageWhileOpen,
-  isMotionReduced,
   liftClearOfTopOverlay,
   markMenuClosing,
   SITE_MENU_ID,
-  subscribeMotion,
-  toggleMotion,
 } from '@run-apparel/shared'
 import { useEffect, useRef, useState } from 'react'
 import { startBarAutoHide } from '../lib/barAutoHide'
@@ -24,7 +21,7 @@ interface HeaderProps {
 
 /**
  * The website's menu bar, in the viewer — owner decisions 2026-09-11 (a menu button on
- * phones), 2026-09-17 ("Same menu bars everywhere. The one I prefer is at wear-run.help";
+ * phones; on every screen since 2026-12-18, D60: "Everything goes in"), 2026-09-17 ("Same menu bars everywhere. The one I prefer is at wear-run.help";
  * V1: the switch inside the bar, the label on its own line under it) and 2026-09-23 (the
  * Speed Lines icon, named "Menu").
  *
@@ -101,29 +98,6 @@ export function Header({ wordmark, garment }: HeaderProps) {
   // Lazy init from the already-applied theme (client-only SPA), so the tooltip is right on
   // first paint. The NAME and the ICON are chosen by CSS (notch.css), not by this state.
   const [theme, setThemeState] = useState<Theme>(() => appliedTheme())
-  const [motionReduced, setMotionReducedState] = useState<boolean>(() => isMotionReduced())
-
-  useEffect(() => subscribeMotion(setMotionReducedState), [])
-
-  /*
-   * ⚠️ A MENU LEFT OPEN WHILE THE SCREEN WIDENS DRAWS AT THE TOP-LEFT CORNER (measured
-   * 2026-09-23 in three engines): the popover stays in the top layer while notch.css lays the
-   * list inline. When the button stops being displayed — a phone rotated, a window widened —
-   * the phone layout has ended, so close it. Same as the site's NavLinks.tsx.
-   */
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    const button = document.querySelector<HTMLElement>(`[popovertarget="${SITE_MENU_ID}"]`)
-    if (!menu || !button || typeof menu.hidePopover !== 'function') return
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      if (button.getClientRects().length === 0 && menu.matches(':popover-open')) {
-        menu.hidePopover()
-      }
-    })
-    observer.observe(button)
-    return () => observer.disconnect()
-  }, [])
 
   /*
    * ⚠️ TAB PAST THE LAST ITEM CLOSES THE MENU (home page audit, 2026-10-17; the owner: fix the
@@ -159,7 +133,6 @@ export function Header({ wordmark, garment }: HeaderProps) {
   const title = theme === 'dark' ? c.themeNames.toLight : c.themeNames.toDark
   const contactLink = c.navLinks[c.navLinks.length - 1]
   const contactTarget = contactPath ?? contactLink?.href ?? ''
-  const motionTitle = motionReduced ? c.motionNames.toResume : c.motionNames.toReduce
 
   return (
     <header className="notch-shell" ref={shell}>
@@ -187,14 +160,6 @@ export function Header({ wordmark, garment }: HeaderProps) {
           {wordmark}
         </a>
         <nav className="notch__nav" aria-label={c.navLabel}>
-          {contactLink ? (
-            <a
-              className="nav-link notch__contact notch__contact--mobile"
-              href={`${SITE_ORIGIN}${contactTarget}`}
-            >
-              {contactLink.label}
-            </a>
-          ) : null}
           <button type="button" className="notch__menu-btn" popoverTarget={SITE_MENU_ID}>
             <span className="notch__icon" aria-hidden="true">
               <span className="notch__icon-line" />
@@ -209,66 +174,27 @@ export function Header({ wordmark, garment }: HeaderProps) {
               visitor is in (VA-37: nothing in the menu said where you were). `true`, not `page`:
               the link is the section, not this page.
             */}
-            {c.navLinks.map(({ href, label }, index) => {
-              if (index === c.navLinks.length - 1) {
-                return (
-                  <a
-                    className="nav-link notch__contact--desktop"
-                    key={href}
-                    href={`${SITE_ORIGIN}${contactTarget}`}
-                  >
-                    {label}
-                  </a>
-                )
-              }
-              return (
-                <a
-                  className="nav-link"
-                  key={href}
-                  href={`${SITE_ORIGIN}${href}`}
-                  aria-current={href === sitePath('/products') ? 'true' : undefined}
-                >
-                  {label}
-                </a>
-              )
-            })}
+            {c.navLinks.slice(0, -1).map(({ href, label }) => (
+              <a
+                className="nav-link"
+                key={href}
+                href={`${SITE_ORIGIN}${href}`}
+                aria-current={href === sitePath('/products') ? 'true' : undefined}
+              >
+                {label}
+              </a>
+            ))}
             {c.menuLinks.map(({ href, label }) => (
               <a className="nav-link nav-link--menu" key={href} href={`${SITE_ORIGIN}${href}`}>
                 {label}
               </a>
             ))}
-            <button
-              type="button"
-              className="motion-toggle"
-              title={motionTitle}
-              onClick={() => setMotionReducedState(toggleMotion())}
-            >
-              <span className="motion-toggle__face motion-toggle__face--to-reduce">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="6.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" />
-                  <rect x="14" y="5" width="3.5" height="14" rx="1" fill="currentColor" />
-                </svg>
-                <span className="motion-toggle__words" aria-hidden="true">
-                  {c.motionWords.toReduce}
-                </span>
-                <span className="visually-hidden">{c.motionNames.toReduce}</span>
-              </span>
-              <span className="motion-toggle__face motion-toggle__face--to-resume">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M8 5.5v13l10.5-6.5L8 5.5Z"
-                    fill="currentColor"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="motion-toggle__words" aria-hidden="true">
-                  {c.motionWords.toResume}
-                </span>
-                <span className="visually-hidden">{c.motionNames.toResume}</span>
-              </span>
-            </button>
+            {/* Contact is the menu's LAST link, drawn like the others (owner, 18 Dec 2026). */}
+            {contactLink ? (
+              <a className="nav-link" href={`${SITE_ORIGIN}${contactTarget}`}>
+                {contactLink.label}
+              </a>
+            ) : null}
             <button
               type="button"
               className="theme-toggle"

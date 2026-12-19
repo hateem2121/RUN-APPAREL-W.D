@@ -2593,5 +2593,50 @@
     "tool": "speller",
     "word": "СТМ",
     "reason": "Standard Russian B2B procurement acronym for «собственная торговая марка» (private label); read in its sentence 2026-12-12 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "стритвира",
+    "reason": "Genitive of «стритвир», a sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "стритвира",
+    "reason": "Genitive of «стритвир», a sportswear retail term in everyday Russian use that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "размера",
+    "reason": "An ordinary Russian word form («мячи размера 5»), correct in its sentence (read 2026-12-18 in familyPages.ru.ts); the checker flags it out of context."
+  },
+  {
+    "tool": "speller",
+    "word": "Kaizen",
+    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "MaxFly",
+    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "KURA",
+    "reason": "A Latin name kept as the English writes it: RUN APPAREL's soccer ball model name in familyPages.ru.ts."
+  },
+  {
+    "tool": "speller",
+    "word": "засчитывается",
+    "reason": "An ordinary Russian word form («стоимость засчитывается в заказ»), correct in its sentence (read 2026-12-18 in guides.ru.ts); the checker flags it out of context."
+  },
+  {
+    "tool": "grammar",
+    "word": "йога-тайтсы",
+    "reason": "A sportswear term and hyphenated compound («компрессионные и йога-тайтсы») that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
+  },
+  {
+    "tool": "grammar",
+    "word": "Модели-образцы",
+    "reason": "A hyphenated compound («Модели-образцы», parallel to «Изделие-образец») that the checker's dictionary lacks; read in its sentence 2026-12-18 in familyPages.ru.ts."
   }
 ]
