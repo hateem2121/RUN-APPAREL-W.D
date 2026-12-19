@@ -1,15 +1,16 @@
+import AxeBuilder from '@axe-core/playwright'
 import {
-  RU_PAGE_SOURCES,
   COMPANY_PAGE_SOURCES,
+  FAMILY_PAGE_SOURCES,
   FAQ_PAGE_SOURCES,
   GLOSSARY_PAGE_SOURCES,
-  FAMILY_PAGE_SOURCES,
   GUIDE_PAGE_SOURCES,
   POLICY_PAGE_SOURCES,
+  RU_PAGE_SOURCES,
   VIDEO_PAGE_SOURCES,
 } from '../publicViewerHeaders.mjs'
-import AxeBuilder from '@axe-core/playwright'
 import { RELATIONSHIP } from '../src/lib/companyFacts'
+import { FAMILY_PAGES } from '../src/lib/familyPages'
 import { RELATIONSHIP_RU } from '../src/lib/faqs.ru'
 import { GUIDES } from '../src/lib/guides'
 import { expect, test } from './offlineMedia'
@@ -29,11 +30,8 @@ import { expect, test } from './offlineMedia'
  * thing both must satisfy — the page is not blank — is asserted unconditionally.
  */
 
-/** The pages a family links to: a product line's page (soccer ball, football kit) is not one. */
-const FAMILY_LINKS = FAMILY_PAGE_SOURCES.filter(
-  (path) =>
-    path !== '/custom-soccer-ball-manufacturer' && path !== '/custom-football-kit-manufacturer',
-)
+/** The pages a family links to: product-line and capability pages are not home-page family cards. */
+const FAMILY_LINKS = FAMILY_PAGES.filter((page) => !page.productLine).map((page) => page.path)
 
 const PAGES = [
   { path: '/', name: 'home', heading: /Made to order/i },
@@ -75,12 +73,37 @@ const PAGES = [
   {
     path: '/custom-sports-accessories-manufacturer',
     name: 'accessories buyer page',
-    heading: /Custom sports bags, caps and accessories/i,
+    heading: /Custom soccer balls and sports accessories/i,
   },
   {
     path: '/custom-football-kit-manufacturer',
     name: 'football kit buyer page',
     heading: /Custom football kits/i,
+  },
+  {
+    path: '/custom-american-football-uniform-manufacturer',
+    name: 'american football uniform buyer page',
+    heading: /Custom American football uniforms/i,
+  },
+  {
+    path: '/custom-leggings-and-sports-bra-manufacturer',
+    name: 'leggings and sports bra buyer page',
+    heading: /Custom leggings and sports bras/i,
+  },
+  {
+    path: '/custom-hoodie-and-tracksuit-manufacturer',
+    name: 'hoodie and tracksuit buyer page',
+    heading: /Custom hoodies and tracksuits/i,
+  },
+  {
+    path: '/custom-sublimation-sportswear-manufacturer',
+    name: 'sublimation sportswear buyer page',
+    heading: /Custom sublimation sportswear and jerseys/i,
+  },
+  {
+    path: '/low-moq-sportswear-manufacturer',
+    name: 'low-MOQ sportswear buyer page',
+    heading: /Low-MOQ custom sportswear/i,
   },
   {
     path: '/guides/minimum-order-and-samples',
