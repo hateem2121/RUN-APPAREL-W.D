@@ -94,9 +94,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
+  // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   '/': page(
-    '2026-12-18T10:07:49+05:00',
-    'f99afaab7f44',
+    '2026-12-18T23:55:13+05:00',
+    'a4383915fcac',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
@@ -254,9 +255,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the accent typed as it shows ("a sketch is enough.", theme H), and the home title in
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
+  // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
   '/contact': page(
-    '2026-12-18T02:00:09+05:00',
-    '5251fe3e475d',
+    '2026-12-18T23:55:13+05:00',
+    'df0511fc5b13',
     '2026-12-18T01:41:11+05:00',
     'c74807d9b7f3',
   ),
