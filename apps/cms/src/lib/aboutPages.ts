@@ -312,7 +312,7 @@ export const FACTORY_PAGE = {
   verification: {
     label: '[ VERIFICATION & QC RECORDS ]',
     heading: 'How to verify our records',
-    lead: 'Buyers can verify company registration, audit records, and quality documentation directly before placing an order.',
+    lead: 'Buyers can check our company registration before ordering, see who holds each audit and certificate, and get the final inspection sheet before shipment.',
     checks: [
       {
         title: 'SECP company registration',
