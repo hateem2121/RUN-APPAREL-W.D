@@ -180,11 +180,11 @@ export default async function PrivacyPage() {
             once, on this site and on our 3D reference pages alike. If you accept, Google Analytics,
             Apollo, PostHog, Ahrefs and Meta count your visit; if you decline, or do not answer,
             none of them ever loads. If you accept, your browser also keeps, for this visit only,
-            the page you arrived on and the website or campaign that sent you, so an inquiry you
-            send tells us how you found us. Your browser also keeps the light or dark setting, and
-            only after you press that switch. It keeps one more thing: that you closed the language
-            note under the menu, or chose a language. While the note is only shown, nothing is kept.
-            Clearing this site’s data in your browser removes both.
+            the page&nbsp;you arrived on and the website or campaign that sent you, so an inquiry
+            you send tells us how you found us. Your browser also keeps the light or dark setting,
+            and only after you press that switch. It keeps one more thing: that you closed the
+            language note under the menu, or chose a language. While the note is only shown, nothing
+            is kept. Clearing this site’s data in your browser removes both.
           </p>
         </div>
       </section>
