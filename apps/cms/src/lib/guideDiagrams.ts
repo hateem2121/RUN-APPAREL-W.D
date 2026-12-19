@@ -236,8 +236,8 @@ export const DIAGRAM_WORDS: Readonly<Record<GuideDiagram, DiagramWords>> = {
  * screen reader hears which drawing it stops or starts ("Pause: Lockstitch", "Play: Lockstitch").
  * Shown only where the drawing moves; never under reduced motion.
  */
-export const DIAGRAM_PAUSE = 'Pause'
-export const DIAGRAM_PLAY = 'Play'
+const DIAGRAM_PAUSE = 'Pause'
+const DIAGRAM_PLAY = 'Play'
 
 export const diagramMotionLabels = (panel: DiagramPanel, locale: Locale = 'en') => {
   const name = panel.heading.join(' ')

@@ -16,7 +16,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
  * twice. So values pass straight through, in order.
  */
 
-export interface D1StatementLike {
+interface D1StatementLike {
   bind(...values: unknown[]): D1StatementLike
   run(): Promise<{ success: true; meta: { changes: number } }>
   first<T = Record<string, unknown>>(): Promise<T | null>

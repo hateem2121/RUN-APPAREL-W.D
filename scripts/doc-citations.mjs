@@ -18,7 +18,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 
 /** Top-level directories a citation may start with. `output/` is gitignored build output. */
-export const ANCHORS = new Set([
+const ANCHORS = new Set([
   'apps',
   'packages',
   'tools',
@@ -298,7 +298,7 @@ export function resolves(root, cited) {
  * @param {string[]} found
  * @returns {Promise<string[]>}
  */
-export async function walkDocuments(dir, found = []) {
+async function walkDocuments(dir, found = []) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     // ⚠️ `.claude/worktrees/` holds OTHER BRANCHES' WORKING TREES, and walking them
     // makes this gate fail on work that is not in this branch at all. Found
@@ -494,7 +494,7 @@ function resolvesInIndex(indexPaths, symlinks, cited) {
  * @param {{ staged?: boolean }} [options]
  * @returns {Promise<number>} count of unresolved citations
  */
-export async function reportBrokenCitations(root, { staged = false } = {}) {
+async function reportBrokenCitations(root, { staged = false } = {}) {
   let broken = 0
   let checked = 0
   let documentCount = 0

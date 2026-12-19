@@ -301,7 +301,7 @@ export function ciede2000(a: Lab, b: Lab): number {
   )
 }
 
-export function toColourSlug(name: string): string {
+function toColourSlug(name: string): string {
   return name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

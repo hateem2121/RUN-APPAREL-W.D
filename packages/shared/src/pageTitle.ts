@@ -29,7 +29,7 @@ export const PAGE_TITLE_MAX = 60
  */
 export const PAGE_TITLE_BRAND = 'RUN APPAREL'
 
-export interface GarmentTitleParts {
+interface GarmentTitleParts {
   productName: string
   productCode: string
   /** Empty for a garment the owner has not typed one for; the title then leads with the code. */

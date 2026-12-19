@@ -38,7 +38,7 @@ import type { Document, Node as GNode, Primitive } from '@gltf-transform/core'
  * 2026-08-28 across all 16 processed GLBs: topstitch scores 0.13-0.21 and zipper parts
  * 0.03-0.29, against 0.50 for Minecut's graphic layer and 1.01 for KINETIC's.
  */
-export const OVERLAY_MIN_LAYERED_FRACTION = 0.3
+const OVERLAY_MIN_LAYERED_FRACTION = 0.3
 
 /**
  * Of the stacked part of a surface, the share that must be the FRONT-most layer.
@@ -65,7 +65,7 @@ export const OVERLAY_MIN_FRONTNESS = 0.75
  * and does not z-fight. n001 — the tightest cloth in the catalogue and the source of the
  * LIVE product — has its front and back panels far outside this.
  */
-export const OVERLAY_MAX_GAP_MM = 0.3
+const OVERLAY_MAX_GAP_MM = 0.3
 
 /**
  * How parallel the two surfaces must be. Below this they are crossing, not stacked.
