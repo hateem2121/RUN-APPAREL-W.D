@@ -43,7 +43,7 @@ import { TextureProbeCache } from '../../../tools/asset-pipeline/src/texture-pro
 import { inspectGlb } from '../../../tools/asset-pipeline/src/validate'
 import { buildReportText, suggestedFilename } from './report'
 
-export type InkScan =
+type InkScan =
   | {
       prints: number
       colourways: number
@@ -56,7 +56,7 @@ export type InkScan =
     }
   | { error: string }
 
-export type OverlayScan =
+type OverlayScan =
   | {
       measured: number
       overlayReadings: number

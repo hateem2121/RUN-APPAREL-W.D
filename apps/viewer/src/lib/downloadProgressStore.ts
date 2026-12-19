@@ -7,7 +7,7 @@
  * blur, and the coarse `role="status"` live region) react to progress updates.
  */
 
-export interface DownloadProgressSnapshot {
+interface DownloadProgressSnapshot {
   readonly bytesLoaded: number
   readonly bytesTotal: number
   readonly rate: number | null

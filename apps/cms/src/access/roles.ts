@@ -1,6 +1,6 @@
 import type { Access, FieldAccess } from 'payload'
 
-export type Role = 'admin' | 'editor'
+type Role = 'admin' | 'editor'
 
 const roleOf = (user: unknown): Role | null => {
   if (user && typeof user === 'object' && 'role' in user) {

@@ -28,7 +28,7 @@ interface Watcher {
   disconnect(): void
 }
 
-export interface WatchablePage {
+interface WatchablePage {
   querySelector(selector: string): unknown
   readonly documentElement: {
     toggleAttribute(name: string, force: boolean): boolean

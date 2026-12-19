@@ -117,7 +117,7 @@ export function authHeader(publicKey: string): string {
  * it, because there is nothing useful to do when alerting is down.
  */
 /** How long the alert POST may take (fix plan Rank 12, audit Q-03). */
-export const SENTRY_TIMEOUT_MS = 10_000
+const SENTRY_TIMEOUT_MS = 10_000
 
 export async function reportFailure(
   dsn: string | undefined,

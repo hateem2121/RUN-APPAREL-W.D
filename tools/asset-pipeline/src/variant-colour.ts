@@ -206,7 +206,7 @@ function baseColourLinear(material: Material): [number, number, number] {
  * reads the single dominant colour through it — this adds a view, it does not change
  * a verdict.
  */
-export function fabricsByVariant(
+function fabricsByVariant(
   document: Document,
 ): { variantId: string; fabrics: { material: Material; area: number; share: number }[] }[] {
   const areaByVariant = new Map<string, Map<string, { material: Material; area: number }>>()
@@ -317,7 +317,7 @@ export function readVariantColours(document: Document): VariantColour[] {
  * print or halftone is far busier. Above this the picture's dominant colour may be
  * ink rather than cloth — the 2026-08-21 incident shape — so the name stays blank.
  */
-export const BUSY_TEXTURE_STDEV = 32
+const BUSY_TEXTURE_STDEV = 32
 
 export const SHARED_TEXTURE_NOTE =
   'every colourway binds the same fabric picture behind a white colour, so this export carries no colourway colours — set each colourway\u2019s colour in CLO and re-export'

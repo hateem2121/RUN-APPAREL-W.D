@@ -33,7 +33,7 @@ export const IDENTITY: View = { scale: 1, x: 0, y: 0 }
 export const MAX_SCALE = 4
 
 /** Where a double-tap lands: close enough to read a printed label on the chest. */
-export const DOUBLE_TAP_SCALE = 2.5
+const DOUBLE_TAP_SCALE = 2.5
 
 /** Keep every edge of a zoomed picture outside the frame, so no empty band shows. */
 export function clampView(view: View, box: Box): View {
@@ -75,7 +75,7 @@ export function panBy(view: View, dx: number, dy: number, box: Box): View {
 }
 
 /** Minimum horizontal travel (px) for a 1× swipe to step to the next or previous colourway. */
-export const SWIPE_STEP_PX = 48
+const SWIPE_STEP_PX = 48
 
 /**
  * Decides whether a single-pointer horizontal drag at 1× scale should step colourways.

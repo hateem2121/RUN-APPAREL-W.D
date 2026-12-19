@@ -28,7 +28,7 @@ export function autoLoadAllowed(connection: ConnectionHint | undefined): boolean
  * only 29–43px strips at the edges to scroll by. So the garment wins only while the frame fits
  * within GARMENT_WINS_SHARE of the screen's height.
  */
-export const GARMENT_WINS_SHARE = 0.65
+const GARMENT_WINS_SHARE = 0.65
 
 export function garmentTouchAction(frameHeight: number, screenHeight: number): 'none' | 'pan-y' {
   if (!(frameHeight > 0) || !(screenHeight > 0)) return 'pan-y'

@@ -25,7 +25,7 @@ import { AUTOMATION_UA } from './analyticsBeacon.ts'
 /** One key, two possible values. Written only when a visitor presses a button. */
 export const CONSENT_STORAGE_KEY = 'run-consent'
 
-export type ConsentChoice = 'accepted' | 'declined'
+type ConsentChoice = 'accepted' | 'declined'
 
 /**
  * Public site tags, not secrets: both are printed in the page source of any site that uses
@@ -416,7 +416,7 @@ export interface TrackerWindow {
 }
 
 /** The one hostname whose visits are real visitors'. Every other host forwards here. */
-export const LIVE_HOSTNAME = 'wear-run.com'
+const LIVE_HOSTNAME = 'wear-run.com'
 
 /** Google's `gtag()`, writing to this window's queue. */
 function gtagOn(win: TrackerWindow): (...args: unknown[]) => void {
@@ -738,7 +738,7 @@ function startAhrefs(win: TrackerWindow): void {
  * (`startPostHog`), so a screen that leaves before PostHog has started waits for it: every half second,
  * for up to twenty seconds, then the number is dropped.
  */
-export type LoaderName = 'curtain' | 'garment_opening' | 'model_3d'
+type LoaderName = 'curtain' | 'garment_opening' | 'model_3d'
 
 export function loaderTiming(
   win: TrackerWindow,

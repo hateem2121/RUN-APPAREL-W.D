@@ -62,7 +62,7 @@ export function setupArrival(
  * name however late the script arrives; `trackerEvent` queues nothing for a visitor who has not
  * accepted. `e2e/keyEvents.spec.ts` holds both forms to it.
  */
-export function useArrival(
+function useArrival(
   target: RefObject<HTMLDivElement | null>,
   sectionAnchor: string,
   keyEvent?: string,

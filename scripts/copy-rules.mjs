@@ -19,7 +19,7 @@
  * where a stem would catch an American word: `organis` alone matches "organism", and
  * `fulfil` alone matches "fulfill".
  */
-export const BRITISH_SPELLING =
+const BRITISH_SPELLING =
   /\b(?:colour\w*|catalogu(?:e|es|ed|ing)\b|organis(?:e|ed|es|er|ers|ing|ation|ations)\b|customis\w*|summaris(?:e|ed|es|ing|ation|ations)\b|enquir\w*|centr(?:e|es|ed|ing)\b|fulfil(?:ment|s)?\b)/gi
 
 /** Every British form in `text`, lower-cased, in first-seen order, without repeats. */

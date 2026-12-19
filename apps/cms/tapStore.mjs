@@ -44,7 +44,7 @@ import {
 export const RSC_STORE_KEY = 'rsc-store'
 
 /** The headers that shape a tap answer, and the only visitor headers a drawing carries. */
-export const TAP_HEADERS = Object.freeze([
+const TAP_HEADERS = Object.freeze([
   'rsc',
   'next-router-state-tree',
   'next-router-prefetch',

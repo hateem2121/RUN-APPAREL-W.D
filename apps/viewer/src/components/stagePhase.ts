@@ -17,7 +17,7 @@
  * the failure mode this refactor is supposed to avoid rather than commit.
  */
 
-export type PosterReason =
+type PosterReason =
   | 'no-model'
   | 'no-webgl'
   | 'module-failed'

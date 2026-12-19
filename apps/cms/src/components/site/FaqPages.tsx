@@ -55,7 +55,7 @@ function faqData(locale: Locale) {
 }
 
 /** The guides a topic sends a reader on to (`FAQ_GUIDES`), as links. */
-export function relatedGuidesFor(path: string, locale: Locale = 'en') {
+function relatedGuidesFor(path: string, locale: Locale = 'en') {
   return (FAQ_GUIDES[path] ?? []).map((href) => {
     const guide = GUIDES.find((entry) => entry.path === href)
     if (!guide) throw new Error(`FaqPages.tsx names a guide that does not exist: ${href}`)
@@ -75,7 +75,7 @@ function buyerPageLink(href: string, locale: Locale) {
 }
 
 /** The commercial buyer pages a topic sends a reader on to (`FAQ_BUYER_PAGES`), as links. */
-export function relatedBuyerPagesFor(path: string, locale: Locale = 'en') {
+function relatedBuyerPagesFor(path: string, locale: Locale = 'en') {
   return (FAQ_BUYER_PAGES[path] ?? []).map((href) => buyerPageLink(href, locale))
 }
 
