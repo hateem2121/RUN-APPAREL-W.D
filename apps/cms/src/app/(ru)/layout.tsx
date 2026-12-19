@@ -30,6 +30,7 @@ import type { Metadata, Viewport } from 'next'
 import type React from 'react'
 import { AboutPreloader } from '../../components/site/AboutPreloader'
 import { Analytics } from '../../components/site/Analytics'
+import { AttributionCapture } from '../../components/site/AttributionCapture'
 import { CardOpening } from '../../components/site/CardOpening'
 import { ConsentBanner } from '../../components/site/ConsentBanner'
 import { ContactClicks } from '../../components/site/ContactClicks'
@@ -114,6 +115,7 @@ export default async function RussianLayout({ children }: { children: React.Reac
         <SiteFooter settings={settings} chrome={chrome} />
         <MobileContactBar whatsappNumber={settings.whatsappNumber} locale="ru" />
         <Analytics />
+        <AttributionCapture />
         <Cursor />
         <SmoothScroll />
         <CardOpening />

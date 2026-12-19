@@ -256,9 +256,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026: the accent typed as it shows ("a sketch is enough.", theme H), and the home title in
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
+  // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
   '/contact': page(
-    '2026-12-18T23:55:13+05:00',
-    'df0511fc5b13',
+    '2026-12-19T08:38:00+05:00',
+    '5488dcad9603',
     '2026-12-18T01:41:11+05:00',
     'c74807d9b7f3',
   ),
