@@ -169,9 +169,12 @@ test.describe('the Russian twin', () => {
     )
     expect(await makesLine(page, 'Мячи')).toBe('/ru/custom-soccer-ball-manufacturer')
     // The case study has no Russian twin: the one English link, said to be in English.
-    await expect(
-      page.locator('a[href="/case-studies/dutch-sports-club-team-kits-and-windbreakers"]'),
-    ).toHaveCount(1)
-    await expect(page.locator('.see-also__list')).toContainText('Кейс на английском')
+    const study = page.locator(
+      'a[href="/case-studies/dutch-sports-club-team-kits-and-windbreakers"]',
+    )
+    await expect(study).toHaveCount(1)
+    await expect(page.locator('.see-also__list li', { has: study })).toContainText(
+      'Кейс на английском',
+    )
   })
 })

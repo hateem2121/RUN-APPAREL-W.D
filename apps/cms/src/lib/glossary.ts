@@ -83,6 +83,11 @@ const CASUAL_WEAR_PAGE = '/private-label-casual-wear-manufacturer'
 const ACCESSORIES_PAGE = '/custom-sports-accessories-manufacturer'
 const SOCCER_BALL_PAGE = '/custom-soccer-ball-manufacturer'
 const FOOTBALL_KIT_PAGE = '/custom-football-kit-manufacturer'
+const AMERICAN_FOOTBALL_PAGE = '/custom-american-football-uniform-manufacturer'
+const LEGGINGS_BRA_PAGE = '/custom-leggings-and-sports-bra-manufacturer'
+const HOODIE_TRACKSUIT_PAGE = '/custom-hoodie-and-tracksuit-manufacturer'
+const SUBLIMATION_PAGE = '/custom-sublimation-sportswear-manufacturer'
+const LOW_MOQ_PAGE = '/low-moq-sportswear-manufacturer'
 
 /** A guide's point, found by the start of its title. Throws on a missing one: caught at build. */
 function guidePoint(path: string, titleStart: string): { title: string; text: string } {
@@ -162,7 +167,10 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   fabric('mesh', 'Mesh', 'Mesh'),
   fabric('birdseye-mesh', 'Birdseye mesh', 'Birdseye mesh'),
   fabric('french-terry', 'French terry', 'French terry'),
-  fabric('fleece', 'Fleece', 'Fleece'),
+  {
+    ...fabric('fleece', 'Fleece', 'Fleece'),
+    seeAlso: [FABRICS_GUIDE, HOODIE_TRACKSUIT_PAGE],
+  },
   fabric('rib', 'Rib', 'Rib'),
   fabric('waffle', 'Waffle', 'Waffle'),
   fabric('jacquard', 'Jacquard', 'Jacquard'),
@@ -227,7 +235,10 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
 
   printing('screen-printing', 'Screen printing', 'Screen printing'),
-  printing('sublimation', 'Sublimation', 'Sublimation'),
+  {
+    ...printing('sublimation', 'Sublimation', 'Sublimation'),
+    seeAlso: [PRINTING_GUIDE, SUBLIMATION_PAGE],
+  },
   printing('dtf', 'DTF (direct to film)', 'DTF'),
   printing('dtg', 'DTG (direct to garment)', 'DTG'),
   printing('heat-transfer-vinyl', 'Heat transfer vinyl', 'Heat transfer vinyl'),
@@ -321,7 +332,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     name: 'Compression fit',
     category: 'Construction and performance',
     definition: note(FIT_NOTES, 'high-support compression'),
-    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE],
+    seeAlso: [FABRICS_GUIDE, ACTIVEWEAR_PAGE, LEGGINGS_BRA_PAGE],
   },
 
   {
@@ -395,7 +406,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     category: 'Ordering and production',
     definition:
       'The shirt, shorts, socks, shin guards and footwear the Laws of the Game make compulsory.',
-    seeAlso: [TEAM_KITS_GUIDE, FOOTBALL_KIT_PAGE, TEAMWEAR_PAGE],
+    seeAlso: [TEAM_KITS_GUIDE, FOOTBALL_KIT_PAGE, AMERICAN_FOOTBALL_PAGE, TEAMWEAR_PAGE],
   },
   // Seven terms the technology (B8) and tech pack (C1) guides name without defining. The owner
   // approved these definitions as proposed on 2026-11-06 (GLOSSARY-PROPOSALS, kept privately);
@@ -464,6 +475,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     seeAlso: [
       MINIMUM_GUIDE,
       '/faq/orders-and-samples#minimum-order',
+      LOW_MOQ_PAGE,
       SOCCER_BALL_PAGE,
       ACCESSORIES_PAGE,
     ],

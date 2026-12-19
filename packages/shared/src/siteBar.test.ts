@@ -33,12 +33,20 @@ describe('the menu bar, once, for both hosts', () => {
   it("keeps the owner's words exactly", () => {
     expect(SITE_MENU_NAME).toBe('Menu')
     expect(SITE_NAV_LABEL).toBe('Main')
-    expect(SITE_NAV_LINKS.map((link) => link.label)).toEqual(['Products', 'Contact'])
+    expect(SITE_NAV_LINKS.map((link) => link.label)).toEqual([
+      'Products',
+      'Guides',
+      'About',
+      'Contact',
+    ])
     expect(THEME_SWITCH_NAMES).toEqual({
       toDark: 'Switch to dark mode',
       toLight: 'Switch to light mode',
     })
-    expect(SITE_MENU_LINKS.map((link) => link.label)).toEqual(['Guides'])
+    expect(SITE_MENU_LINKS.map((link) => link.label)).toEqual([
+      'Case studies',
+      'Inside the factory',
+    ])
     expect(THEME_SWITCH_WORDS).toEqual({ toDark: 'Dark mode', toLight: 'Light mode' })
     const words = [
       SITE_MENU_NAME,
@@ -66,7 +74,14 @@ describe('the menu bar, once, for both hosts', () => {
 
   it('gives each page one site-relative path', () => {
     const hrefs = [...SITE_NAV_LINKS, ...SITE_MENU_LINKS].map((link) => link.href)
-    expect(hrefs).toEqual(['/products', '/contact#inquiry', '/guides'])
+    expect(hrefs).toEqual([
+      '/products',
+      '/guides',
+      '/about',
+      '/contact#inquiry',
+      '/case-studies',
+      '/inside-the-factory',
+    ])
     for (const href of hrefs) expect(href).toMatch(/^\/[a-z-]+(?:#[a-z-]+)?$/)
     expect(new Set(hrefs).size).toBe(hrefs.length)
   })
@@ -114,6 +129,9 @@ describe('siteBarAriaSnapshot', () => {
         '    - button "Menu"',
         '    - link "Products"',
         '    - link "Guides"',
+        '    - link "About"',
+        '    - link "Case studies"',
+        '    - link "Inside the factory"',
         '    - link "Contact"',
         '    - button /^(Switch to dark mode|Switch to light mode)$/',
       ].join('\n'),

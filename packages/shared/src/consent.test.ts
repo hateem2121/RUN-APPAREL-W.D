@@ -41,6 +41,13 @@ import {
 } from './consent'
 
 /** A Storage that behaves like the browser's, small enough to read in one glance. */
+/** A localStorage holding a stored Accept, as a visitor who accepted has. */
+function acceptedStore() {
+  const store = fakeStorage()
+  writeConsent(store, 'accepted')
+  return store
+}
+
 function fakeStorage(seed: Record<string, string> = {}) {
   const data = new Map(Object.entries(seed))
   return {
@@ -1762,6 +1769,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
       pathname: '/products/rxps/wine',
     })
     entry.win.sessionStorage = session
+    entry.win.localStorage = acceptedStore()
     entry.win.document.referrer = 'https://www.google.com/search?q=custom+activewear'
     startTrackers(entry.win)
 
@@ -1772,6 +1780,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
       pathname: '/contact',
     })
     contact.win.sessionStorage = session
+    contact.win.localStorage = acceptedStore()
     contact.win.document.referrer = 'https://wear-run.com/products/rxps/wine'
     startTrackers(contact.win)
     trackerEvent(contact.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
@@ -1793,6 +1802,33 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     })
   })
 
+  it('reads and stores no source once the stored answer is not Accept (a late PostHog onload after Decline)', () => {
+    // #971 review, 19 Dec 2026: PostHog's onload ran after Decline and wrote run-attribution again.
+    const session = fakeStorage()
+    const page = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/?utm_source=google',
+      pathname: '/',
+    })
+    page.win.sessionStorage = session
+    const consent = acceptedStore()
+    page.win.localStorage = consent
+    page.win.document.referrer = 'https://www.google.com/'
+    startTrackers(page.win)
+    while (page.timers.length > 0) page.timers.shift()?.()
+    session.removeItem('run-attribution')
+    writeConsent(consent, 'declined')
+    delete page.win.runAttribution
+    const registered: Array<Record<string, unknown>> = []
+    page.win.posthog = {
+      register_for_session: (props: Record<string, unknown>) => registered.push(props),
+      capture: () => {},
+    }
+    for (const script of page.scripts) script.onload?.()
+    expect(session.getItem('run-attribution')).toBeNull()
+    expect(registered).toEqual([])
+  })
+
   it('passes preserved external attribution to PostHog on boot and queue flush, and survives throwing sessionStorage', () => {
     const session = fakeStorage()
     const landing = beaconWindow({
@@ -1801,6 +1837,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
       pathname: '/',
     })
     landing.win.sessionStorage = session
+    landing.win.localStorage = acceptedStore()
     landing.win.document.referrer = 'https://www.linkedin.com/feed/'
     startTrackers(landing.win)
 
@@ -1811,15 +1848,16 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
       pathname: '/contact',
     })
     nextPage.win.sessionStorage = session
+    nextPage.win.localStorage = acceptedStore()
     nextPage.win.document.referrer = 'https://wear-run.com/'
     startTrackers(nextPage.win)
     trackerEvent(nextPage.win, 'inquiry_sent')
     while (nextPage.timers.length > 0) nextPage.timers.shift()?.()
 
-    // PostHog snippet queue carries ['register', attribution] so wear-run.com never overwrites it.
+    // The snippet queue carries ['register_for_session', attribution]: kept for this visit only.
     const phQueue = nextPage.win.posthog as unknown[]
     expect(phQueue).toContainEqual([
-      'register',
+      'register_for_session',
       {
         $referrer: 'https://www.linkedin.com/feed/',
         $referring_domain: 'www.linkedin.com',
@@ -1832,7 +1870,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     const registered: Array<Record<string, unknown>> = []
     const captured: Array<[string, Record<string, unknown>]> = []
     nextPage.win.posthog = {
-      register: (props: Record<string, unknown>) => registered.push(props),
+      register_for_session: (props: Record<string, unknown>) => registered.push(props),
       capture: (name: string, props: Record<string, unknown>) => captured.push([name, props]),
     }
     nextPage.scripts[1]?.onload?.()
@@ -1869,6 +1907,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
         throw new Error('SecurityError')
       },
     })
+    restricted.win.localStorage = acceptedStore()
     restricted.win.document.referrer = 'https://chatgpt.com/'
     expect(() => startTrackers(restricted.win)).not.toThrow()
     trackerEvent(restricted.win, 'inquiry_sent')

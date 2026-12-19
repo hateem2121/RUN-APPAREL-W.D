@@ -237,7 +237,7 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
   ]
 
   it('keeps every templated /ru raw title within 46 characters so " | RUN APPAREL" fits in 60', () => {
-    expect(TEMPLATED_RU_TITLES).toHaveLength(68)
+    expect(TEMPLATED_RU_TITLES).toHaveLength(73)
     for (const [path, title] of TEMPLATED_RU_TITLES) {
       expect(
         title.length,
@@ -313,7 +313,7 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
     ).toBe(false)
   })
 
-  it('includes Russian B2B procurement terms and <= 160-char descriptions on /ru home and all 7 buyer pages', () => {
+  it('includes Russian B2B procurement terms and <= 160-char descriptions on /ru home and all 12 buyer pages', () => {
     const homeCorpus = `${HOME_TITLE_RU} ${HOME_DESCRIPTION_RU}`.toLowerCase()
     for (const term of ['контрактн', 'стм', 'оптом', 'пакистан']) {
       expect(homeCorpus, `/ru home missing "${term}"`).toContain(term)
@@ -329,7 +329,7 @@ describe('Russian B2B search titles and brand-suffix preservation', () => {
         'RUN APPAREL — контрактное производство спортивной одежды оптом в Пакистане. От 50 шт./модель.',
       ),
     ).toBe(false)
-    expect(FAMILY_PAGES_RU).toHaveLength(7)
+    expect(FAMILY_PAGES_RU).toHaveLength(12)
     for (const page of FAMILY_PAGES_RU) {
       expect(
         page.description.length,

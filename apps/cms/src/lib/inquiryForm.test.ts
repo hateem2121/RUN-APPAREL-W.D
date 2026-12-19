@@ -7,10 +7,12 @@ import {
   CONTACT_INQUIRY_HREF,
   contactInquiryHref,
   FAMILY_INQUIRY_STARTERS,
+  FAMILY_PRODUCT_CATEGORIES,
   FILE_BOX_NOTE,
   FILE_FIELD_LABEL,
   familyFromHash,
   familyInquiryHref,
+  familyProductCategoryFromHash,
   familyStarterFromHash,
   fieldError,
   fileRemovedStatus,
@@ -18,7 +20,9 @@ import {
   inquiryNotice,
   isContactPath,
   linkedSubjectId,
+  MESSAGE_FIELD_NOTE,
   NEED_US_SOONER,
+  PHONE_FIELD_NOTE,
   pickedFileProblem,
   pickProblem,
   PRODUCT_CATEGORIES,
@@ -48,10 +52,13 @@ import {
   canonicalizeScopeValue,
   FAMILY_INQUIRY_STARTERS_RU,
   FILE_FIELD_LABEL_RU,
+  familyProductCategoryFromHashRu,
   familyStarterFromHashRu,
   fieldErrorRu,
   fileRemovedStatusRu,
   inquiryNoticeRu,
+  MESSAGE_FIELD_NOTE_RU,
+  PHONE_FIELD_NOTE_RU,
   PRODUCT_CATEGORY_LABELS_RU,
   QUANTITY_TIER_LABELS_RU,
   TARGET_DELIVERY_LABELS_RU,
@@ -534,9 +541,13 @@ describe('a buyer-page link can pre-fill category context from an allowlisted ha
   it('covers all five product families in English and Russian', () => {
     expect(Object.keys(FAMILY_INQUIRY_STARTERS).sort()).toEqual([...SLUGS].sort())
     expect(Object.keys(FAMILY_INQUIRY_STARTERS_RU).sort()).toEqual([...SLUGS].sort())
+    expect(Object.keys(FAMILY_PRODUCT_CATEGORIES).sort()).toEqual([...SLUGS].sort())
+    for (const slug of SLUGS) {
+      expect(PRODUCT_CATEGORIES).toContain(FAMILY_PRODUCT_CATEGORIES[slug])
+    }
   })
 
-  it('builds /contact#inquiry-family-<slug> and resolves subject + starter for each allowlisted family', () => {
+  it('builds /contact#inquiry-family-<slug> and resolves subject + starter + productCategory for each allowlisted family', () => {
     for (const slug of SLUGS) {
       const href = familyInquiryHref(slug)
       expect(href).toBe(`/contact#inquiry-family-${slug}`)
@@ -547,9 +558,25 @@ describe('a buyer-page link can pre-fill category context from an allowlisted ha
       expect(familyStarterFromHash(hash, 'Already typed')).toBeNull()
       expect(familyStarterFromHashRu(hash, '')).toBe(FAMILY_INQUIRY_STARTERS_RU[slug])
       expect(familyStarterFromHashRu(hash, 'Уже написано')).toBeNull()
+      const expectedCategory = FAMILY_PRODUCT_CATEGORIES[slug]
+      expect(familyProductCategoryFromHash(hash, '')).toBe(expectedCategory)
+      expect(familyProductCategoryFromHash(hash, '   ')).toBe(expectedCategory)
+      expect(familyProductCategoryFromHash(hash, 'Teamwear')).toBeNull()
+      expect(familyProductCategoryFromHashRu(hash, '')).toBe(
+        PRODUCT_CATEGORY_LABELS_RU[expectedCategory],
+      )
+      expect(familyProductCategoryFromHashRu(hash, 'Верхняя одежда')).toBeNull()
       expect(linkedSubjectId(hash, false)).toBe(SUBJECT_IDS['Request a quote'])
       expect(linkedSubjectId(hash, true)).toBeNull()
     }
+  })
+
+  it('keeps phone and message guidance notes concise and free of the word optional', () => {
+    expect(PHONE_FIELD_NOTE).toMatch(/WhatsApp/i)
+    expect(PHONE_FIELD_NOTE).not.toMatch(/\boptional\b/i)
+    expect(PHONE_FIELD_NOTE_RU).toContain('WhatsApp')
+    expect(MESSAGE_FIELD_NOTE).not.toMatch(/\boptional\b/i)
+    expect(MESSAGE_FIELD_NOTE_RU.length).toBeGreaterThan(10)
   })
 
   it('falls back to /contact#inquiry for an unknown family slug', () => {
@@ -573,6 +600,8 @@ describe('a buyer-page link can pre-fill category context from an allowlisted ha
     expect(familyFromHash(hash)).toBeNull()
     expect(familyStarterFromHash(hash, '')).toBeNull()
     expect(familyStarterFromHashRu(hash, '')).toBeNull()
+    expect(familyProductCategoryFromHash(hash, '')).toBeNull()
+    expect(familyProductCategoryFromHashRu(hash, '')).toBeNull()
     expect(linkedSubjectId(hash, false)).toBeNull()
   })
 })

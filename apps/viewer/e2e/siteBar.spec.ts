@@ -75,13 +75,16 @@ test.describe('one menu bar on both hosts — the viewer', () => {
     await page.keyboard.press('Enter')
     await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
     const menu: { className: string; href: string; top: number }[] = []
-    for (let index = 0; index < 4; index++) {
+    for (let index = 0; index < 7; index++) {
       await page.keyboard.press('Tab')
       menu.push(await stop())
     }
     expect(menu.map((entry) => entry.href || entry.className)).toEqual([
       'https://wear-run.com/products',
       'https://wear-run.com/guides',
+      'https://wear-run.com/about',
+      'https://wear-run.com/case-studies',
+      'https://wear-run.com/inside-the-factory',
       'https://wear-run.com/contact?garment=n001&colour=wine#inquiry',
       'theme-toggle',
     ])

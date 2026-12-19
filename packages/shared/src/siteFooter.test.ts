@@ -77,6 +77,20 @@ describe('the shared footer (VA-31)', () => {
       { label: 'Sports Accessories', href: '/custom-sports-accessories-manufacturer' },
       { label: 'Custom soccer balls', href: '/custom-soccer-ball-manufacturer' },
       { label: 'Custom football kits', href: '/custom-football-kit-manufacturer' },
+      {
+        label: 'Custom American football uniforms',
+        href: '/custom-american-football-uniform-manufacturer',
+      },
+      {
+        label: 'Custom leggings and sports bras',
+        href: '/custom-leggings-and-sports-bra-manufacturer',
+      },
+      { label: 'Custom hoodies and tracksuits', href: '/custom-hoodie-and-tracksuit-manufacturer' },
+      {
+        label: 'Custom sublimation sportswear and jerseys',
+        href: '/custom-sublimation-sportswear-manufacturer',
+      },
+      { label: 'Custom sportswear at a low MOQ', href: '/low-moq-sportswear-manufacturer' },
     ])
     expect(SITE_FOOTER_MADE).toHaveLength(
       Object.keys(CATEGORY_PAGE_PATHS).length + PRODUCT_LINE_PAGES.length,

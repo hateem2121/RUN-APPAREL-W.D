@@ -57,6 +57,36 @@ export const PRODUCT_LINE_PAGES: readonly ProductLinePage[] = [
     path: '/custom-football-kit-manufacturer',
     label: 'Custom football kits',
   },
+  {
+    category: 'Teamwear & Uniforms',
+    words: /\bamerican football\b/i,
+    path: '/custom-american-football-uniform-manufacturer',
+    label: 'Custom American football uniforms',
+  },
+  {
+    category: 'Sportswear',
+    words: /\b(?:tights|leggings|sports bra)\b/i,
+    path: '/custom-leggings-and-sports-bra-manufacturer',
+    label: 'Custom leggings and sports bras',
+  },
+  {
+    category: 'Casual Wear',
+    words: /\b(?:hoodie|tracksuit|fleece|sweatshirt)\b/i,
+    path: '/custom-hoodie-and-tracksuit-manufacturer',
+    label: 'Custom hoodies and tracksuits',
+  },
+  {
+    category: 'Teamwear & Uniforms',
+    words: /\b(?:sublimat\w*|jersey|skinsuit|polo shirt|american football)\b/i,
+    path: '/custom-sublimation-sportswear-manufacturer',
+    label: 'Custom sublimation sportswear and jerseys',
+  },
+  {
+    category: 'Sportswear',
+    words: /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|softshell)\b/i,
+    path: '/low-moq-sportswear-manufacturer',
+    label: 'Custom sportswear at a low MOQ',
+  },
 ]
 
 /** The product line page a garment belongs to, or null (most garments). */

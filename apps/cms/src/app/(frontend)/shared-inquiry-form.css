@@ -41,6 +41,15 @@
   color: var(--muted);
 }
 
+/* Non-interactive field group legends and static labels must not look or behave tappable on touch. */
+legend.inquiry-form__label,
+span.inquiry-form__label {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
 /*
  * ⚠️ 16px MINIMUM FONT SIZE, AND IT IS NOT A TASTE DECISION. iOS Safari zooms the whole
  * page when a focused input's text is under 16px, and then leaves it zoomed — the page a
@@ -345,6 +354,7 @@
 
 .inquiry-form__subject > legend {
   padding: 0;
+  margin-block-end: 10px;
 }
 
 .inquiry-form__answers {

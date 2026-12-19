@@ -1,57 +1,23 @@
-import type {
-  CollectionAfterDeleteHook,
-  CollectionBeforeDeleteHook,
-  CollectionConfig,
-  Field,
-} from 'payload'
-import { isAdminPerson, isSignedInPerson } from '../access/roles'
+import type { CollectionConfig } from 'payload'
 import { ACQUISITION_CHANNELS } from '../lib/inquiryAttribution'
-
-/**
- * ⚠️ A RECORD, NOT A FORM: NO SAVE MAY CHANGE IT (matching `TemplateDownloads.ts`).
- * `admin.readOnly` only hides the control on the admin screen; a signed-in person's REST PATCH
- * could still rewrite what the buyer sent or overwrite the notification audit flags. Field-level
- * `update: () => false` makes Payload drop such a change on every path. `formSubmission.ts`
- * (`annotate`) still writes `filesError`, `notified` and `notifyError` because its local API calls
- * run with `overrideAccess: true`.
- */
-const recorded = <F extends Field>(field: F): F => ({ ...field, access: { update: () => false } })
-
-/** The one field a person on the team may change. Every other stored field is a record (`recorded`). */
-const EDITABLE = new Set(['status'])
+import {
+  createAttachmentDeleteHooks,
+  lockRecordedFields,
+  notificationAuditFields,
+  SUBMISSION_ACCESS,
+} from './submissionHelpers'
 
 /*
  * ⚠️ AN INQUIRY'S FILES GO WITH IT (owner, 2026-09-29: "keep until deleted"), IN TWO HALVES.
- * The file rows are found BEFORE the delete, because the database nulls their `inquiry`
- * column as the inquiry row goes (`ON DELETE set null`), after which nothing links them. They
- * are deleted AFTER it, so a delete that fails leaves the files with their inquiry rather
- * than an inquiry whose files are gone. Deleting each through Payload is what removes the
- * object from R2 too (the storage adapter's own afterDelete).
+ * See `createAttachmentDeleteHooks` in `submissionHelpers.ts` for why files are recorded before
+ * the delete (`ON DELETE set null`) and deleted after it.
  */
-const FILES_TO_DELETE = 'inquiryFilesToDelete'
-
-export const rememberFilesToDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  const { docs } = await req.payload.find({
-    collection: 'inquiry-files',
-    where: { inquiry: { equals: id } },
-    depth: 0,
-    limit: 0,
-    pagination: false,
-    overrideAccess: true,
-    req,
+export const { beforeDelete: rememberFilesToDelete, afterDelete: deleteRememberedFiles } =
+  createAttachmentDeleteHooks({
+    fileCollection: 'inquiry-files',
+    relationField: 'inquiry',
+    contextKey: 'inquiryFilesToDelete',
   })
-  const pending = (req.context[FILES_TO_DELETE] ?? {}) as Record<string, (string | number)[]>
-  pending[String(id)] = docs.map((doc) => doc.id)
-  req.context[FILES_TO_DELETE] = pending
-}
-
-export const deleteRememberedFiles: CollectionAfterDeleteHook = async ({ id, req }) => {
-  const pending = (req.context[FILES_TO_DELETE] ?? {}) as Record<string, (string | number)[]>
-  for (const fileId of pending[String(id)] ?? []) {
-    await req.payload.delete({ collection: 'inquiry-files', id: fileId, overrideAccess: true, req })
-  }
-  delete pending[String(id)]
-}
 
 /**
  * Inquiries sent through the contact form.
@@ -81,16 +47,7 @@ export const deleteRememberedFiles: CollectionAfterDeleteHook = async ({ id, req
 export const Inquiries: CollectionConfig = {
   slug: 'inquiries',
   labels: { singular: 'Inquiry', plural: 'Inquiries' },
-  access: {
-    // People only: the robot's API key has no business reading customers' messages.
-    read: isSignedInPerson,
-    // See the warning above — the form writes through the local API, not through this.
-    create: () => false,
-    update: isSignedInPerson,
-    // A person, never an API key (health check 2026-12-03): the robot's key is an admin's,
-    // and nothing deletes these by key (robotKeyDeletes.test.ts lists who does, and how).
-    delete: isAdminPerson,
-  },
+  access: SUBMISSION_ACCESS,
   admin: {
     group: 'Content',
     useAsTitle: 'name',
@@ -104,9 +61,9 @@ export const Inquiries: CollectionConfig = {
     beforeDelete: [rememberFilesToDelete],
     afterDelete: [deleteRememberedFiles],
   },
-  // Every stored field is a record (`recorded`, above) except `status`, which a signed-in person
+  // Every stored field is locked against updates except `status`, which a signed-in person
   // changes to triage inquiries. The virtual `files` join field is skipped.
-  fields: (
+  fields: lockRecordedFields(
     [
       { name: 'name', type: 'text', required: true, admin: { readOnly: true } },
       { name: 'company', type: 'text', admin: { readOnly: true } },
@@ -193,28 +150,10 @@ export const Inquiries: CollectionConfig = {
        * inquiry is safely in the database and nobody knows to look. `notified: false` with a
        * reason beside it is what turns a silent loss into a visible one.
        */
-      {
-        name: 'notified',
-        type: 'checkbox',
-        defaultValue: false,
-        admin: {
-          readOnly: true,
-          description: 'Whether the notification email was accepted for delivery.',
-        },
-      },
-      {
-        name: 'notifyError',
-        type: 'text',
-        admin: {
-          readOnly: true,
-          description:
-            'Why the notification could not be sent, if it could not. The inquiry itself is unaffected — it is the message above.',
-        },
-      },
-    ] as Field[]
-  ).map((field) =>
-    field.type === 'join' || ('name' in field && EDITABLE.has(field.name))
-      ? field
-      : recorded(field),
+      ...notificationAuditFields(
+        'Why the notification could not be sent, if it could not. The inquiry itself is unaffected — it is the message above.',
+      ),
+    ],
+    ['status'],
   ),
 }

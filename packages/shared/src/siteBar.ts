@@ -26,16 +26,20 @@ import { type HoldablePage, holdPage } from './pageHold.ts'
  */
 export const SITE_NAV_LINKS = [
   { href: '/products', label: 'Products' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/about', label: 'About' },
   { href: '/contact#inquiry', label: 'Contact' },
 ] as const
 
 /**
- * Links only the open menu shows (visual audit VA-37, owner-approved 2026-10-01: Guides in the
- * phone menu), drawn between Products and Contact. Every screen opens that menu since 18 Dec 2026;
- * a browser without popover support keeps the two links above in the bar and leaves these out
- * (notch.css).
+ * Links only the open menu shows (secondary pages drawn between About and Contact). Every screen
+ * opens that menu since 18 Dec 2026; a browser without popover support keeps the four links above
+ * in the bar and leaves these out (notch.css).
  */
-export const SITE_MENU_LINKS = [{ href: '/guides', label: 'Guides' }] as const
+export const SITE_MENU_LINKS = [
+  { href: '/case-studies', label: 'Case studies' },
+  { href: '/inside-the-factory', label: 'Inside the factory' },
+] as const
 
 /**
  * The words for the same page in Russian, as an English page says them: the language note's

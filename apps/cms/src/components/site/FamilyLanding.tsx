@@ -31,6 +31,8 @@ import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 import { garmentPagesFor } from '../../lib/seo'
 import { breadcrumbJsonLd, faqJsonLd, productListJsonLd } from '../../lib/structuredData'
+import { trustLinksFor } from '../../lib/trustLinks'
+import { LinkList } from './ArticleParts'
 import { ClientQuotes } from './ClientQuotes'
 import { ExternalContactLink } from './ExternalContactLink'
 import { FamilyHeroPicture } from './FamilyHeroPicture'
@@ -123,7 +125,8 @@ export function FamilyLanding({
   const line = page.productLine
   const garments = products.filter(
     (product) =>
-      product.category === family.name && (!line || line.words.test(product.garmentType ?? '')),
+      (line?.crossFamily || product.category === family.name) &&
+      (!line || line.words.test(product.garmentType ?? '')),
   )
   // A product line page opens on its own first garment, never on the family's (2026-12-06: the
   // football kit page would otherwise open on whichever teamwear garment is first in CMS order, which
@@ -150,7 +153,9 @@ export function FamilyLanding({
   // The garment the picture shows, turning in 3D over it once the visitor moves (the audit of
   // 28 Nov 2026). Only when the picture IS that garment's (its render or poster, never the ball's
   // stand-in or the family's own photo) and the garment has a model; otherwise the still alone.
-  const shown = line ? garments[0] : products.find((product) => product.category === family.name)
+  const shown = line
+    ? (garments.find((product) => product.category === family.name) ?? garments[0])
+    : products.find((product) => product.category === family.name)
   const heroGarment =
     shown?.model &&
     found &&
@@ -494,6 +499,11 @@ export function FamilyLanding({
               </Link>
             </div>
           </nav>
+          <LinkList
+            id="more-to-read"
+            title={t(locale, 'More to read')}
+            links={trustLinksFor(locale, { includeAbout: true })}
+          />
         </div>
       </section>
     </>

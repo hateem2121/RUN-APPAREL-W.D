@@ -1,5 +1,6 @@
 import { IntentLink as Link } from './IntentLink'
 import type { CSSProperties } from 'react'
+import { LinkList } from './ArticleParts'
 import { Byline } from './Byline'
 import { Breadcrumb } from './Breadcrumb'
 import { FootEdgeBox } from './FootEdgeBox'
@@ -20,6 +21,7 @@ import {
 } from '../../lib/factoryPhotos'
 import { PhotoStage } from './PhotoStage'
 import { aboutPageJsonLd, aboutPersonJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
+import { trustLinksFor } from '../../lib/trustLinks'
 
 /**
  * The /about page, still version (the about-factory build, 2026-10-09). Every word is
@@ -173,17 +175,18 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
           </div>
           <p className="site-lede about-lead">
             {lead}{' '}
-            {linked.map((link) => (
+            {linked.map((link, i) => (
               <span key={link.href}>
-                <Link href={link.href}>{link.name}</Link>,{' '}
+                <Link href={link.href}>{link.name}</Link>
+                {i < linked.length - 1 || !ru ? ', ' : ' '}
               </span>
             ))}
             {last ? (
               <>
-                {ru ? 'и' : 'and'} <Link href={last.href}>{last.name}</Link>{' '}
+                {ru ? 'и' : 'and'} <Link href={last.href}>{last.name}</Link>
               </>
             ) : null}
-            {close}
+            {close.startsWith(',') || close.startsWith('.') ? close : ` ${close}`}
           </p>
         </div>
       </section>
@@ -297,6 +300,11 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
               {page.crossLink.name} <span aria-hidden="true">→</span>
             </Link>
           </div>
+          <LinkList
+            id="more-to-read"
+            title={t(locale, 'More to read')}
+            links={trustLinksFor(locale)}
+          />
         </div>
       </section>
     </>

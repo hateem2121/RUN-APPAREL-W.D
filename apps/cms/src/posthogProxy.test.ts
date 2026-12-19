@@ -380,7 +380,7 @@ describe('answerPosthog', () => {
     '/rw/batch',
     '/rw/batch/',
   ])(
-    'enforces origin, sec-fetch-site, automation UA, rate-limit, and payload checks on POST %s',
+    'enforces origin, sec-fetch-site, automation UA and payload checks on POST %s',
     async (path) => {
       __resetCaptureRate()
       // Missing Origin/Referer -> 403
@@ -462,7 +462,9 @@ describe('answerPosthog', () => {
     },
   )
 
-  it('shares the per-IP rate limit across /capture/, /e/, /i/v0/e/, and /batch/', async () => {
+  it("rate-limits only the exit beacon (/capture/), never PostHog's own batches", async () => {
+    // #971 review, 19 Dec 2026: real visitors sent up to 125 events in one minute (project 559300,
+    // 30 days), so a per-IP limit of 30 on /e/ would drop real visits. 125 from one IP must pass.
     const { sent, send } = recorder(
       () =>
         new Response('{"status":1}', {
@@ -470,10 +472,8 @@ describe('answerPosthog', () => {
           headers: { 'content-type': 'application/json' },
         }),
     )
-    const paths = ['/rw/capture/', '/rw/e/', '/rw/i/v0/e/', '/rw/batch/']
-    for (let i = 0; i < CAPTURE_RATE_MAX_PER_IP; i += 1) {
-      const path = paths[i % paths.length]
-      const res = await answerPosthog(
+    const post = (path: string) =>
+      answerPosthog(
         new Request(`https://wear-run.com${path}`, {
           method: 'POST',
           body: validCaptureBody(),
@@ -481,18 +481,42 @@ describe('answerPosthog', () => {
         }),
         send,
       )
+    for (let i = 0; i < 125; i += 1) {
+      const res = await post(['/rw/e/', '/rw/i/v0/e/', '/rw/batch/'][i % 3] as string)
       expect(res?.status).toBe(200)
     }
-    const blocked = await answerPosthog(
-      new Request('https://wear-run.com/rw/i/v0/e/', {
+    for (let i = 0; i < CAPTURE_RATE_MAX_PER_IP; i += 1) {
+      expect((await post('/rw/capture/'))?.status).toBe(200)
+    }
+    expect((await post('/rw/capture/'))?.status).toBe(429)
+    expect((await post('/rw/e/'))?.status).toBe(200)
+    expect(sent).toHaveLength(125 + CAPTURE_RATE_MAX_PER_IP + 1)
+  })
+
+  it('refuses a small gzip body that unpacks past 1 MiB', async () => {
+    const { sent, send } = recorder(() => new Response('{"status":1}', { status: 200 }))
+    // Valid JSON once unpacked, so only the size cap can refuse it: 2 MiB of padding in one event.
+    const bomb = gzipSync(
+      JSON.stringify({
+        event: '$pageview',
+        properties: {
+          token: POSTHOG_PROJECT_TOKEN,
+          $session_id: '019b-bomb',
+          pad: 'x'.repeat(2 * 1024 * 1024),
+        },
+      }),
+    )
+    expect(bomb.byteLength).toBeLessThan(10 * 1024)
+    const res = await answerPosthog(
+      new Request('https://wear-run.com/rw/e/?compression=gzip-js', {
         method: 'POST',
-        body: validCaptureBody(),
-        headers: validCaptureHeaders({ 'cf-connecting-ip': '203.0.113.77' }),
+        body: bomb,
+        headers: validCaptureHeaders(),
       }),
       send,
     )
-    expect(blocked?.status).toBe(429)
-    expect(sent).toHaveLength(CAPTURE_RATE_MAX_PER_IP)
+    expect(res?.status).toBe(400)
+    expect(sent).toHaveLength(0)
   })
 
   it('validates batch object payloads and event array payloads on /batch/ and /e/', async () => {

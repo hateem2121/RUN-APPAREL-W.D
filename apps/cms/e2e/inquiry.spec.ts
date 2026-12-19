@@ -1261,7 +1261,7 @@ test.describe('"Ask about this garment" opens the form already filled in', () =>
 })
 
 test.describe('buyer-page family hash pre-fills category context from an allowlist only', () => {
-  test('selects Request a quote and seeds the untouched message box for an allowlisted family', async ({
+  test('selects Request a quote, seeds the untouched message box, and fills productCategory for an allowlisted family', async ({
     page,
   }) => {
     await page.goto('/contact#inquiry-family-teamwear-uniforms')
@@ -1269,16 +1269,36 @@ test.describe('buyer-page family hash pre-fills category context from an allowli
     await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
       'Inquiry about custom teamwear & uniforms: ',
     )
+    await expect(page.locator('.inquiry-form [name="productCategory"]')).toHaveValue('Teamwear')
     await expect(page.locator('#inquiry')).toBeInViewport()
+
+    await page.goto('about:blank')
+    await page.goto('/contact#inquiry-family-outerwear')
+    await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
+      'Inquiry about custom outerwear: ',
+    )
+    await expect(page.locator('.inquiry-form [name="productCategory"]')).toHaveValue('Outerwear')
   })
 
-  test('Russian family hash selects Request a quote and seeds the Russian starter sentence', async ({
+  test('Russian family hash selects Request a quote, seeds the Russian starter sentence, and fills the Russian category label', async ({
     page,
   }) => {
     await page.goto('/ru/contact#inquiry-family-teamwear-uniforms')
     await expect(page.locator('#inquiry-subject-quote')).toBeChecked()
     await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
       'Запрос по производству командной формы: ',
+    )
+    await expect(page.locator('.inquiry-form [name="productCategory"]')).toHaveValue(
+      'Командная форма',
+    )
+
+    await page.goto('about:blank')
+    await page.goto('/ru/contact#inquiry-family-outerwear')
+    await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue(
+      'Запрос по производству верхней одежды: ',
+    )
+    await expect(page.locator('.inquiry-form [name="productCategory"]')).toHaveValue(
+      'Верхняя одежда',
     )
   })
 
@@ -1289,6 +1309,7 @@ test.describe('buyer-page family hash pre-fills category context from an allowli
       page.locator('.inquiry-form input[type="radio"][name="subject"]:checked'),
     ).toHaveCount(0)
     await expect(page.locator('.inquiry-form [name="message"]')).toHaveValue('')
+    await expect(page.locator('.inquiry-form [name="productCategory"]')).toHaveValue('')
   })
 })
 

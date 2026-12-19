@@ -26,7 +26,7 @@ export const CASE_STUDY_SPECS = [
   { field: 'stitchClass', label: 'Stitch class' },
   { field: 'decorationMethod', label: 'Decoration method' },
   { field: 'aqlLevel', label: 'AQL level' },
-  { field: 'quantity', label: 'Order quantity' },
+  // No quantity row: "How many" in `CASE_STUDY_FACTS` already shows it (owner, 2026-12-19).
   { field: 'leadTime', label: 'Lead time' },
 ] as const
 

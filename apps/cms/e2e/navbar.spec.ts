@@ -55,17 +55,24 @@ test.describe('navigation without JavaScript', () => {
       // the menu, Contact last, and no copy of Contact waits beside the button.
       await expect(page.locator('.notch__nav > a')).toHaveCount(0)
       const links = page.locator(`${MENU} a`)
-      await expect(links).toHaveText(['Products', 'Guides', 'Contact'])
+      await expect(links).toHaveText([
+        'Products',
+        'Guides',
+        'About',
+        'Case studies',
+        'Inside the factory',
+        'Contact',
+      ])
       // ⚠️ BUG 1, DESIGNED OUT: an author `display` beat the browser's hide rule, so the "closed"
       // menu showed its links. Closed must really be closed.
       await expect(page.locator(OPEN)).toHaveCount(0)
-      for (let index = 0; index < 3; index++) await expect(links.nth(index)).toBeHidden()
+      for (let index = 0; index < 6; index++) await expect(links.nth(index)).toBeHidden()
 
       const button = page.getByRole('button', { name: SITE_MENU_NAME, exact: true })
       await expect(button).toBeVisible()
       await button.click()
       await expect(page.locator(OPEN)).toHaveCount(1)
-      for (let index = 0; index < 3; index++) await expect(links.nth(index)).toBeVisible()
+      for (let index = 0; index < 6; index++) await expect(links.nth(index)).toBeVisible()
       // Once the menu has landed (VA-51 gave it motion): with scripting off, a click whose
       // first stability check lands mid-motion never retries — measured 2026-10-01, 30s timeouts
       // in Chromium and WebKit while the link sat still and was what a tap at its centre hit.
@@ -230,11 +237,14 @@ test.describe('the open menu', () => {
           }),
         }
       }, MENU)
-      // Four rows: the three links, Contact LAST (owner, 18 Dec 2026), then the theme switch. No
+      // Seven rows: the six links, Contact LAST (owner, 18 Dec 2026), then the theme switch. No
       // pause button: the owner had it removed the same day.
       expect(m.rows.map((row) => row.href)).toEqual([
         '/products',
         '/guides',
+        '/about',
+        '/case-studies',
+        '/inside-the-factory',
         '/contact#inquiry',
         null,
       ])
@@ -243,16 +253,24 @@ test.describe('the open menu', () => {
         expect(row.fontSize, `${row.words}: not 15px`).toBe('15px')
         expect(Math.abs(row.start - m.name), `${row.words}: not under the name`).toBeLessThan(1)
       }
-      expect(m.rows.slice(0, 3).map((row) => row.hairline)).toEqual(['1px', '1px', '1px'])
-      expect(m.rows[3]?.hairline, 'a hairline under the last row').toBe('0px')
+      expect(m.rows.slice(0, 6).map((row) => row.hairline)).toEqual([
+        '1px',
+        '1px',
+        '1px',
+        '1px',
+        '1px',
+        '1px',
+      ])
+      expect(m.rows[6]?.hairline, 'a hairline under the last row').toBe('0px')
       // Contact looks like the other links: no lime outline or colour of its own (it had both
       // while it sat beside the button, #732).
-      const [products, , contact] = m.rows
+      const products = m.rows[0]
+      const contact = m.rows[5]
       expect(contact?.words).toMatch(/^contact$/i)
       expect(contact?.colour, 'Contact is not the colour of the other links').toBe(products?.colour)
       expect(contact?.outline, 'Contact still draws an outline').toBe('0px')
       expect(contact?.background).toBe(products?.background)
-      const theSwitch = m.rows[3]
+      const theSwitch = m.rows[6]
       expect(theSwitch?.outline, 'the switch still draws its pill outline').toBe('0px')
       expect(theSwitch?.words, 'the switch does not say what it does').toMatch(/^light mode$/i)
     })
@@ -367,9 +385,9 @@ test.describe('the open menu', () => {
       expect(order).toEqual(['skip-link', 'notch__wordmark', 'notch__menu-btn'])
       await page.keyboard.press('Enter')
       await expect(page.locator(OPEN)).toHaveCount(1)
-      // Into the list in its visual order: the three links, Contact last, then the theme switch.
+      // Into the list in its visual order: the six links, Contact last, then the theme switch.
       const inMenu: string[] = []
-      for (let index = 0; index < 4; index++) {
+      for (let index = 0; index < 7; index++) {
         await page.keyboard.press('Tab')
         inMenu.push(
           await page.evaluate(
@@ -380,8 +398,16 @@ test.describe('the open menu', () => {
           ),
         )
       }
-      expect(inMenu).toEqual(['/products', '/guides', '/contact#inquiry', 'theme-toggle'])
-      for (let index = 0; index < 4; index++) await page.keyboard.press('Shift+Tab')
+      expect(inMenu).toEqual([
+        '/products',
+        '/guides',
+        '/about',
+        '/case-studies',
+        '/inside-the-factory',
+        '/contact#inquiry',
+        'theme-toggle',
+      ])
+      for (let index = 0; index < 7; index++) await page.keyboard.press('Shift+Tab')
       await expect(page.getByRole('button', { name: SITE_MENU_NAME, exact: true })).toBeFocused()
     })
   }
@@ -873,7 +899,7 @@ test.describe('keyboard', () => {
       await expect(page.locator(OPEN)).toHaveCount(1)
       await menuLanded(page)
       const menu: { className: string; href: string; top: number }[] = []
-      for (let index = 0; index < 4; index++) {
+      for (let index = 0; index < 7; index++) {
         await page.keyboard.press('Tab')
         menu.push(await stop())
       }
@@ -881,6 +907,9 @@ test.describe('keyboard', () => {
       expect(menu.map((entry) => entry.href || entry.className)).toEqual([
         `${prefix}/products`,
         `${prefix}/guides`,
+        `${prefix}/about`,
+        `${prefix}/case-studies`,
+        `${prefix}/inside-the-factory`,
         `${prefix}/contact#inquiry`,
         'theme-toggle',
       ])

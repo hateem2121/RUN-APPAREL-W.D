@@ -208,18 +208,22 @@ describe('the words state only what the site already states', () => {
       }
     })
 
-    // The kit minimum is the football page's alone: said anywhere else it would be a second minimum.
-    it(`${page.path}: says "kits" as a minimum only if it is the football kit page`, () => {
+    // The kit minimum is the football page's and the low-MOQ capability page's alone.
+    it(`${page.path}: says "kits" as a minimum only if it is the football kit or low-MOQ page`, () => {
       const kitMinimum = new RegExp(`\\b${FOOTBALL_KIT_MINIMUM} kits\\b`, 'i')
-      if (page.path === FOOTBALL_PAGE) expect(words).toMatch(kitMinimum)
-      else expect(words).not.toMatch(kitMinimum)
+      if (page.path === FOOTBALL_PAGE || page.path === '/low-moq-sportswear-manufacturer') {
+        expect(words).toMatch(kitMinimum)
+      } else {
+        expect(words).not.toMatch(kitMinimum)
+      }
     })
 
     /*
      * Each of these was left out on purpose on 2026-09-30, and each is the owner's to add:
-     * sublimation (the site pictures screen printing only), a bulk lead time (removed by
-     * the owner, `companyFacts.ts`), a certificate the company does not itself hold, and
-     * 1889 as a founding year.
+     * sublimation (the site pictures screen printing only, except on the dedicated sublimation
+     * capability page grounded in aboutPages.ts), a bulk lead time (removed by the owner,
+     * `companyFacts.ts`), monthly capacity (never cited on commercial landing pages), a certificate
+     * the company does not itself hold, and 1889 as a founding year.
      */
     /*
      * Owner, 2026-10-26 (site check): two questions may name sublimation and embroidery (the printing
@@ -232,15 +236,18 @@ describe('the words state only what the site already states', () => {
      * word for word (`BALL_LINEAGE`). That exact sentence on that page is the one exception; any other
      * wording of the year, or the sentence on another page, still fails.
      */
-    it(`${page.path}: no printing method, lead time, certificate or founding year is claimed`, () => {
+    it(`${page.path}: no printing method, lead time, capacity, certificate or founding year is claimed`, () => {
       const elsewhere = everyWord({
         ...page,
         questions: page.questions.filter((entry) => !PRINTING_QUESTIONS.has(entry.question)),
       })
       const withoutLineage = page.productLine ? words.split(BALL_LINEAGE).join('') : words
-      expect(elsewhere).not.toMatch(/sublimat/i)
-      expect(elsewhere).not.toMatch(/embroider/i)
-      expect(words).not.toMatch(/\d+\s*(?:–|-|to)\s*\d+\s*days/i)
+      if (page.path !== '/custom-sublimation-sportswear-manufacturer') {
+        expect(elsewhere).not.toMatch(/sublimat/i)
+        expect(elsewhere).not.toMatch(/embroider/i)
+      }
+      expect(words).not.toMatch(/\d+\s*(?:–|-|to)\s*\d+\s*(?:days|weeks)/i)
+      expect(words).not.toMatch(/100,000|pieces per month/i)
       expect(words.split(RECYCLED_ORGANIC).join('')).not.toMatch(
         /certified|OEKO|GOTS|SMETA|SEDEX|ISO\s?9001/i,
       )
@@ -818,9 +825,9 @@ describe('the six non-activewear buyer pages Pakistan titles, headings, export a
     expect(enOwnText).toMatch(/bags, caps, socks and gloves/i)
   })
 
-  it('provides a populated two-column specTable on all 7 commercial pages in EN and RU', () => {
-    expect(FAMILY_PAGES).toHaveLength(7)
-    expect(FAMILY_PAGES_RU).toHaveLength(7)
+  it('provides a populated two-column specTable on all 12 commercial pages in EN and RU', () => {
+    expect(FAMILY_PAGES).toHaveLength(12)
+    expect(FAMILY_PAGES_RU).toHaveLength(12)
     for (const [label, pages] of [
       ['en', FAMILY_PAGES],
       ['ru', FAMILY_PAGES_RU],
@@ -862,5 +869,100 @@ describe('the six non-activewear buyer pages Pakistan titles, headings, export a
     expect(enWords).toBeLessThanOrEqual(80)
     expect(ruWords).toBeGreaterThanOrEqual(40)
     expect(ruWords).toBeLessThanOrEqual(80)
+  })
+})
+
+describe('casual wear & sports accessories alignment + wave-1 product-line pages', () => {
+  const WAVE_1_PATHS = [
+    '/custom-american-football-uniform-manufacturer',
+    '/custom-leggings-and-sports-bra-manufacturer',
+    '/custom-hoodie-and-tracksuit-manufacturer',
+    '/custom-sublimation-sportswear-manufacturer',
+    '/low-moq-sportswear-manufacturer',
+  ] as const
+
+  it('aligns casual wear title, eyebrow, heading, lede, and makesHeading around streetwear and casual wear (EN & RU)', () => {
+    const en = FAMILY_PAGES.find((p) => p.path === '/private-label-casual-wear-manufacturer')
+    const ru = FAMILY_PAGES_RU.find((p) => p.path === '/private-label-casual-wear-manufacturer')
+    expect(en?.title).toMatch(/streetwear/i)
+    expect(en?.eyebrow).toMatch(/streetwear/i)
+    expect(en?.heading).toMatch(/streetwear/i)
+    expect(en?.lede).toMatch(/streetwear/i)
+    expect(en?.makesHeading).toMatch(/streetwear/i)
+    expect(ru?.title).toMatch(/стритвир/i)
+    expect(ru?.eyebrow).toMatch(/стритвир/i)
+    expect(ru?.heading).toMatch(/стритвир/i)
+    expect(ru?.lede).toMatch(/стритвир/i)
+  })
+
+  it('aligns sports accessories title, heading, description, and lede to the 4 live 3D soccer balls plus made-to-order accessories (EN & RU)', () => {
+    const en = FAMILY_PAGES.find((p) => p.path === '/custom-sports-accessories-manufacturer')
+    const ru = FAMILY_PAGES_RU.find((p) => p.path === '/custom-sports-accessories-manufacturer')
+    expect(en?.title).toBe('Custom Sports Gear Manufacturer Pakistan')
+    expect(en?.heading).toMatch(/soccer balls and sports accessories/i)
+    expect(en?.description).toMatch(/soccer balls/i)
+    expect(en?.lede).toMatch(/four size 5 soccer balls/i)
+    expect(ru?.heading).toMatch(/футбольные мячи и спортивные аксессуары/i)
+    expect(ru?.lede).toMatch(/четыре футбольных мяча/i)
+  })
+
+  it('launches all 5 wave-1 product-line and capability pages in EN and RU with matching productLine filters', () => {
+    const sampleGarmentTypes: Record<(typeof WAVE_1_PATHS)[number], string[]> = {
+      '/custom-american-football-uniform-manufacturer': [
+        "Men's American Football Jersey",
+        "Women's American Football Jersey",
+        "Men's American Football Uniform",
+      ],
+      '/custom-leggings-and-sports-bra-manufacturer': [
+        'High-Support Sports Bra',
+        "Women's Compression Yoga Tights",
+        "Women's Yoga Tights",
+      ],
+      '/custom-hoodie-and-tracksuit-manufacturer': [
+        "Women's Crop Hoodie",
+        "Men's Tracksuit",
+        "Men's Full-Zip Tracksuit",
+        "Men's Half-Zip Fleece Pullover",
+        'Sweatshirt',
+      ],
+      '/custom-sublimation-sportswear-manufacturer': [
+        'Sublimated Windbreaker Jacket',
+        'Soccer Jersey',
+        "Men's American Football Uniform",
+        "Women's Cycling Skinsuit",
+      ],
+      '/low-moq-sportswear-manufacturer': [
+        'High-Support Sports Bra',
+        'Soccer Jersey',
+        "Women's Crop Hoodie",
+        "Men's Softshell Jacket",
+      ],
+    }
+
+    for (const path of WAVE_1_PATHS) {
+      const en = FAMILY_PAGES.find((p) => p.path === path)
+      const ru = FAMILY_PAGES_RU.find((p) => p.path === path)
+      expect(en, `EN missing ${path}`).toBeDefined()
+      expect(ru, `RU missing ${path}`).toBeDefined()
+      expect(en?.productLine, `EN ${path} missing productLine`).toBeDefined()
+      for (const garmentType of sampleGarmentTypes[path]) {
+        expect(
+          en?.productLine?.words.test(garmentType),
+          `${path} should match ${garmentType}`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('never mentions monthly capacity or bulk lead time on any EN or RU commercial landing page', () => {
+    for (const page of [...FAMILY_PAGES, ...FAMILY_PAGES_RU]) {
+      const text = everyWord(page)
+      expect(text, `${page.path} mentions monthly capacity`).not.toMatch(
+        /100[\s,\u00a0]000|pieces per month|изделий в месяц/i,
+      )
+      expect(text, `${page.path} mentions bulk lead time`).not.toMatch(
+        /\b2\s*[–-]\s*4\s*(?:weeks|недел)/i,
+      )
+    }
   })
 })
