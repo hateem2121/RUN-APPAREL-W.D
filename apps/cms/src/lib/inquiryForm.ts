@@ -142,6 +142,11 @@ export const BUYER_PAGE_FAMILY_SLUGS: Readonly<Record<string, FamilyInquirySlug>
   '/custom-sports-accessories-manufacturer': 'sports-accessories',
   '/custom-soccer-ball-manufacturer': 'sports-accessories',
   '/custom-football-kit-manufacturer': 'teamwear-uniforms',
+  '/custom-american-football-uniform-manufacturer': 'teamwear-uniforms',
+  '/custom-leggings-and-sports-bra-manufacturer': 'sportswear',
+  '/custom-hoodie-and-tracksuit-manufacturer': 'casual-wear',
+  '/custom-sublimation-sportswear-manufacturer': 'teamwear-uniforms',
+  '/low-moq-sportswear-manufacturer': 'sportswear',
 }
 
 function normalizePathname(pathname: string | null | undefined): string {

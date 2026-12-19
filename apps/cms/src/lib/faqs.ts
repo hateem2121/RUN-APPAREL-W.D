@@ -558,7 +558,7 @@ export function faqTopicForGuide(guidePath: string): string | undefined {
 }
 
 /**
- * Which commercial buyer pages each FAQ topic sends a reader on to, covering all 7 buyer pages
+ * Which commercial buyer pages each FAQ topic sends a reader on to, covering all 12 buyer pages
  * across the 5 topics so readers can move straight from a sourcing answer to the matching range.
  */
 export const FAQ_BUYER_PAGES: Readonly<Record<string, readonly string[]>> = {
@@ -567,16 +567,20 @@ export const FAQ_BUYER_PAGES: Readonly<Record<string, readonly string[]>> = {
     '/custom-activewear-manufacturer',
     '/custom-football-kit-manufacturer',
     '/custom-soccer-ball-manufacturer',
+    '/low-moq-sportswear-manufacturer',
+    '/custom-american-football-uniform-manufacturer',
   ],
   '/faq/quality-and-certifications': [
     '/custom-soccer-ball-manufacturer',
     '/custom-outerwear-manufacturer',
     '/custom-activewear-manufacturer',
+    '/custom-leggings-and-sports-bra-manufacturer',
   ],
   '/faq/shipping-and-importing': [
     '/custom-teamwear-manufacturer',
     '/private-label-casual-wear-manufacturer',
     '/custom-sports-accessories-manufacturer',
+    '/custom-hoodie-and-tracksuit-manufacturer',
   ],
   '/faq/fabrics-and-printing': [
     '/custom-teamwear-manufacturer',
@@ -584,12 +588,18 @@ export const FAQ_BUYER_PAGES: Readonly<Record<string, readonly string[]>> = {
     '/custom-outerwear-manufacturer',
     '/private-label-casual-wear-manufacturer',
     '/custom-football-kit-manufacturer',
+    '/custom-american-football-uniform-manufacturer',
+    '/custom-leggings-and-sports-bra-manufacturer',
+    '/custom-hoodie-and-tracksuit-manufacturer',
+    '/custom-sublimation-sportswear-manufacturer',
   ],
   '/faq/working-with-us': [
     '/custom-activewear-manufacturer',
     '/private-label-casual-wear-manufacturer',
     '/custom-sports-accessories-manufacturer',
     '/custom-teamwear-manufacturer',
+    '/low-moq-sportswear-manufacturer',
+    '/custom-sublimation-sportswear-manufacturer',
   ],
 }
 

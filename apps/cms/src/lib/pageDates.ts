@@ -84,8 +84,8 @@ const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
 const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
-/** Russian buyer-page internal linking across buyer pages, FAQ topics, and glossary (#779, commit 98f093a9). */
-const RU_BUYER_PAGE_LINKING = '2026-12-14T16:19:50+00:00'
+const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
+
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
   // merged FactsBento booking CTA ExternalContactLink migration (`works-ask`, new tab,
@@ -121,10 +121,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '56a4500b80d6',
-    '2026-12-16T15:07:40+05:00',
-    '85dd02f02e29',
+    WAVE_1_PRODUCT_LINES,
+    'e2b4c1b3a325',
+    WAVE_1_PRODUCT_LINES,
+    '5473c0514e29',
   ),
   // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
   // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
@@ -132,40 +132,70 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '53a0ff3f9f4a',
-    '2026-12-16T15:07:40+05:00',
-    '07989b550b82',
+    WAVE_1_PRODUCT_LINES,
+    '2b3fc62283ec',
+    WAVE_1_PRODUCT_LINES,
+    '4d548bd736fb',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '9b7ed9c42c4b',
+    WAVE_1_PRODUCT_LINES,
+    'd6ae4dca93e4',
     '2026-12-16T10:27:17+05:00',
     'a4dda0b00477',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '62a07c2ce5b4',
-    '2026-12-16T10:27:17+05:00',
-    '02ee9251a4d1',
+    WAVE_1_PRODUCT_LINES,
+    'f81b6df589f3',
+    WAVE_1_PRODUCT_LINES,
+    '81a2c96e54d7',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '0c54c8873c99',
-    '2026-12-16T10:27:17+05:00',
-    '54b307c124bb',
+    WAVE_1_PRODUCT_LINES,
+    '8dcf650cf989',
+    WAVE_1_PRODUCT_LINES,
+    'fab726c1db52',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '89d0a93cd79d',
+    WAVE_1_PRODUCT_LINES,
+    '5d760ed7e66a',
     '2026-12-16T10:27:17+05:00',
     '892ad47d1ecb',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    'dfce678f8ef9',
+    WAVE_1_PRODUCT_LINES,
+    '6a101372bc7b',
     '2026-12-16T10:27:17+05:00',
     '87a1b4381dc7',
+  ),
+  '/custom-american-football-uniform-manufacturer': page(
+    WAVE_1_PRODUCT_LINES,
+    '4cd428443299',
+    WAVE_1_PRODUCT_LINES,
+    '31c3d97dccfd',
+  ),
+  '/custom-leggings-and-sports-bra-manufacturer': page(
+    WAVE_1_PRODUCT_LINES,
+    '5d1286487b71',
+    WAVE_1_PRODUCT_LINES,
+    '7db19e0da587',
+  ),
+  '/custom-hoodie-and-tracksuit-manufacturer': page(
+    WAVE_1_PRODUCT_LINES,
+    '72368ebc3a63',
+    WAVE_1_PRODUCT_LINES,
+    'dc5b9843b8a4',
+  ),
+  '/custom-sublimation-sportswear-manufacturer': page(
+    WAVE_1_PRODUCT_LINES,
+    '119f0abb17d2',
+    WAVE_1_PRODUCT_LINES,
+    '43bc8769f6c0',
+  ),
+  '/low-moq-sportswear-manufacturer': page(
+    WAVE_1_PRODUCT_LINES,
+    '79f2412f6615',
+    WAVE_1_PRODUCT_LINES,
+    '6dd5d4328a7f',
   ),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
@@ -185,47 +215,42 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
   '/faq': page('2026-12-16T10:27:16+05:00', 'ba869aac0ffc', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    '2026-12-16T10:27:16+05:00',
-    'b963a701600b',
-    '2026-12-16T10:27:17+05:00',
-    '57bc0bd02f65',
+    WAVE_1_PRODUCT_LINES,
+    'fc16de9411fe',
+    WAVE_1_PRODUCT_LINES,
+    '7104c61d0a62',
   ),
   '/faq/quality-and-certifications': page(
-    '2026-12-16T10:27:16+05:00',
-    '97d3644c1dba',
-    '2026-12-16T10:27:17+05:00',
-    'a45a2798aa64',
+    WAVE_1_PRODUCT_LINES,
+    'fd488daab5ad',
+    WAVE_1_PRODUCT_LINES,
+    'f9e0b80324d5',
   ),
   '/faq/shipping-and-importing': page(
-    '2026-12-16T10:27:16+05:00',
-    'a12c75397e39',
-    '2026-12-16T10:27:17+05:00',
-    '42a16dc5570e',
+    WAVE_1_PRODUCT_LINES,
+    'ef2f2e2c3d6b',
+    WAVE_1_PRODUCT_LINES,
+    '1a7f2fffb14a',
   ),
   '/faq/fabrics-and-printing': page(
-    '2026-12-16T10:27:16+05:00',
-    '1a862883f4f5',
-    '2026-12-16T10:27:17+05:00',
-    'bed963ebcd69',
+    WAVE_1_PRODUCT_LINES,
+    'e3870a5f77dd',
+    WAVE_1_PRODUCT_LINES,
+    '8f39e1943179',
   ),
   '/faq/working-with-us': page(
-    '2026-12-16T10:27:16+05:00',
-    'e523ffa98779',
-    '2026-12-16T10:27:17+05:00',
-    '4e901a3da13a',
+    WAVE_1_PRODUCT_LINES,
+    '17a30d024e93',
+    WAVE_1_PRODUCT_LINES,
+    '067f6f57d105',
   ),
   // 15 Dec 2026: added `data-glossary-letter` and `data-glossary-letter-link` attributes to
   // GlossaryPage.tsx so client filtering keeps letter links synchronized with visible matches.
-  '/glossary': page(
-    '2026-12-16T10:27:16+05:00',
-    '3d32a371b5f0',
-    RU_BUYER_PAGE_LINKING,
-    '94a32e760298',
-  ),
+  '/glossary': page(WAVE_1_PRODUCT_LINES, 'e7d9b0793b58', WAVE_1_PRODUCT_LINES, 'ce17595c9406'),
   // 15 Dec 2026: merged non-activewear buyer page links/titles (`NON_ACTIVEWEAR_SEO_FAQS`,
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
-  '/journal': page('2026-12-16T10:27:16+05:00', '2cfd157abe2d', RU_LAUNCH, 'fda027631a9d'),
+  '/journal': page(WAVE_1_PRODUCT_LINES, 'a2b146f822fc', RU_LAUNCH, 'fda027631a9d'),
   // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924).
   '/case-studies': page(
     '2026-12-18T10:27:56+05:00',
@@ -257,8 +282,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
   '/contact': page(
-    '2026-12-18T23:55:13+05:00',
-    'df0511fc5b13',
+    WAVE_1_PRODUCT_LINES,
+    'ce9d7c1b090e',
     '2026-12-18T01:41:11+05:00',
     'c74807d9b7f3',
   ),

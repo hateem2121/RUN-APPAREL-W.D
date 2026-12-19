@@ -116,7 +116,7 @@ export type FamilyPage = {
    * A page for one product line inside a family, not the family's own page (the soccer ball page,
    * owner 2026-10-31). The family's links and its garment pages' trail keep opening its own page.
    */
-  readonly productLine?: { readonly words: RegExp }
+  readonly productLine?: { readonly words: RegExp; readonly crossFamily?: true }
   /** A headline word too wide for a 320px phone at the display size ("ACCESSORIES,"). */
   readonly headingWideWord?: boolean
   /** The paragraph over the 3D cards, where "fabric, weight and fit" would not describe them. */
@@ -482,6 +482,99 @@ const FOOTBALL_QUESTIONS: readonly FamilyPageQuestion[] = [
   },
 ]
 
+const AMERICAN_FOOTBALL_QUESTIONS: readonly FamilyPageQuestion[] = [
+  {
+    question: 'What American football garments can we inspect in 3D?',
+    answer:
+      'The Aggressor men’s and women’s jerseys and the Aggressor men’s full uniform are live in 3D below. Each piece shows the panel layout, fabric specification and colorway options before a sample is cut.',
+  },
+  {
+    question: 'Do you develop the jersey and padded trousers together?',
+    answer:
+      'Yes. Most uniform programs start from a team color story and numbering font, and we build the jersey and padded trouser patterns together so panels and colorways match across the full kit.',
+  },
+  {
+    question: 'Can American football jerseys carry raised numbers and individual names?',
+    answer:
+      'Yes. Each player’s jersey can carry its own name and number within the same minimum, and silicone printing adds raised numbers and marks with grip and depth.',
+  },
+]
+
+const LEGGINGS_BRA_QUESTIONS: readonly FamilyPageQuestion[] = [
+  {
+    question: 'Which fabrics do the leggings and sports bra references use?',
+    answer:
+      'The Arisan high-support sports bra is 95% nylon and 5% spandex at 200 to 240 GSM. The Core Align compression yoga tights and ZenMove yoga tights are built in performance stretch knits matched to your spec.',
+  },
+  {
+    question: 'How do you grade sports bras and tights across sizes?',
+    answer:
+      'We grade across your full size range before bulk rather than scaling blindly from a single sample size. Share the target activity and size chart upfront so support, waistband hold and stretch recovery stay consistent.',
+  },
+  {
+    question: 'Can leggings and sports bras be made in recycled fabrics?',
+    answer:
+      'Yes. We source recycled and organic fabrics from certified suppliers, and you get the certificates that prove it.',
+  },
+]
+
+const HOODIE_TRACKSUIT_QUESTIONS: readonly FamilyPageQuestion[] = [
+  {
+    question: 'What fabric weights do you offer for hoodies, fleece and tracksuits?',
+    answer:
+      'The Capsule Core crop hoodie is 98% recycled polyester and 2% spandex at 340 to 380 GSM. The Endurance tracksuit weighs 280 to 350 GSM in 100% organic cotton. The Crimson Stride half-zip fleece is 95% cotton and 5% spandex at 210 to 260 GSM, and the Pro-Pile sherpa fleece jacket is 80% cotton and 20% polyester at 320 to 440 GSM.',
+  },
+  {
+    question: 'Do you develop matching tracksuit tops and bottoms together?',
+    answer:
+      'Yes. We develop the hoodie or zip top and the pant as one coordinated pattern set so dye lots, trim hardware and fit proportions match from sample approval through bulk.',
+  },
+  {
+    question: 'Can you match Pantone colors on hoodies and fleece?',
+    answer:
+      'Yes. When a color has to match a Pantone reference, you approve a lab dip or strike-off before bulk production starts.',
+  },
+]
+
+const SUBLIMATION_QUESTIONS: readonly FamilyPageQuestion[] = [
+  {
+    question: 'Is sublimation printing done in-house?',
+    answer:
+      'Yes. Sublimation printing and precision embroidery run inside our Sialkot factory alongside cutting, stitching and quality inspection.',
+  },
+  {
+    question: 'Which fabrics work best for all-over sublimation printing?',
+    answer:
+      'Polyester and polyester-spandex performance fabrics hold all-over sublimation sharply without cracking or peeling, including soccer jerseys, cycling skinsuits, raglan tees and sublimated windbreakers.',
+  },
+  {
+    question: 'Can sublimation be combined with embroidery or heat transfer names?',
+    answer:
+      'Yes. All-over jersey panels can be sublimated while club crests use precision embroidery and individual player names and numbers are applied without extra screen setup per player.',
+  },
+]
+
+const LOW_MOQ_QUESTIONS: readonly FamilyPageQuestion[] = [
+  {
+    question: 'How does the 50-piece first-order test run work?',
+    answer: `Our standard minimum is ${STANDARD_MINIMUM} pieces per style. For a first order, you can start with a test run of ${MINIMUM} pieces per style on the same production lines and under the same quality checks, then scale on reorders.`,
+  },
+  {
+    question: 'Are football kits available at a lower minimum?',
+    answer: `Yes. Custom football kits (a shirt and shorts) start at ${FOOTBALL_KIT_MINIMUM} kits, with match socks available from our partner makers from ${FOOTBALL_SOCKS_MINIMUM} pairs ordered with the kits.`,
+  },
+  {
+    question: 'Can we split a 50-piece test run across sizes?',
+    answer:
+      'Yes. You can typically split the minimum across sizes within one style, and the sample fee is credited back against your bulk order.',
+  },
+  {
+    question: 'Can we order fewer than 50 pieces?',
+    answer:
+      'Smaller runs below 50 pieces per style are sometimes possible at a higher price per piece. Send your styles and quantities and we will quote honestly.',
+  },
+]
+
 export const FAMILY_PAGES: readonly FamilyPage[] = [
   {
     path: '/custom-teamwear-manufacturer',
@@ -500,7 +593,11 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         garments: 'Jerseys (V-neck and polo collar), raglan tees and training bibs.',
         href: '/custom-football-kit-manufacturer',
       },
-      { group: 'American football', garments: 'Men’s and women’s jerseys, and full uniforms.' },
+      {
+        group: 'American football',
+        garments: 'Men’s and women’s jerseys, and full uniforms.',
+        href: '/custom-american-football-uniform-manufacturer',
+      },
       {
         group: 'Tennis and pickleball',
         garments: 'Dresses, bra and skirt sets, and court shirts.',
@@ -553,6 +650,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       {
         group: 'Yoga and studio',
         garments: 'Compression tights, yoga tights and high-support sports bras.',
+        href: '/custom-leggings-and-sports-bra-manufacturer',
       },
       {
         group: 'Sets and layers',
@@ -603,17 +701,20 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     familySlug: 'casual-wear',
     title: 'Private Label Streetwear Manufacturer Pakistan',
     // "streetwear" joined on 2026-12-06 (owner, answer 7): Search Console sent "private label
-    // streetwear manufacturer pakistan" here, and the snippet now says the word. "to order" went to
-    // keep the 160 characters; "Made to order" is the site's own line elsewhere.
-    description: `Private label hoodies, tracksuits, polos, tees, fleece and streetwear, made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
-    eyebrow: `[ Casual Wear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
+    // streetwear manufacturer pakistan" here, and the snippet now says the word. Aligned across
+    // eyebrow, heading, lede and makesHeading around streetwear and casual wear.
+    description: `Private label streetwear and casual wear: hoodies, tracksuits, tees and fleece made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Streetwear & Casual Wear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Private label streetwear and casual wear,',
     headingAccent: 'made in Pakistan.',
-    lede: `RUN APPAREL is a private label casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
-    makesHeading: 'What we make in casual wear',
+    lede: `RUN APPAREL is a private label streetwear and casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing and streetwear to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
+    makesHeading: 'What we make in streetwear and casual wear',
     makes: [
-      { group: 'Hoodies', garments: 'Women’s crop hoodies.', garment: 'r-cch' },
-      { group: 'Tracksuits', garments: 'Men’s tracksuits.', garment: 'r-et' },
+      {
+        group: 'Hoodies and tracksuits',
+        garments: 'Women’s crop hoodies, men’s tracksuits and heavyweight fleece sets.',
+        href: '/custom-hoodie-and-tracksuit-manufacturer',
+      },
       { group: 'Polos', garments: 'Half-zip polo shirts.' },
       { group: 'Fleece', garments: 'Half-zip fleece pullovers.', garment: 'r-csp' },
       // Two garments (R-XMC, R-CSO), so no `garment`: the line jumps to the cards.
@@ -639,13 +740,13 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
   {
     path: '/custom-sports-accessories-manufacturer',
     familySlug: 'sports-accessories',
-    title: 'Custom Sports Bag & Cap Manufacturer Pakistan',
-    description: `Custom soccer balls, bags, caps, socks and gloves under your own label, made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. See the four soccer balls in 3D.`,
+    title: 'Custom Sports Gear Manufacturer Pakistan',
+    description: `Custom soccer balls and sports accessories made in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Inspect four soccer balls in 3D, plus bags, caps and socks.`,
     eyebrow: `[ Sports Accessories · From ${MINIMUM} pieces per style ]`,
-    heading: 'Custom sports bags, caps and accessories,',
+    heading: 'Custom soccer balls and sports accessories,',
     headingAccent: 'made in Pakistan.',
     headingWideWord: true,
-    lede: `RUN APPAREL makes custom sports accessories in Sialkot, Pakistan, from ${MINIMUM} pieces per style: the supporting pieces that finish a program, under your own label.`,
+    lede: `RUN APPAREL is a custom sports accessories manufacturer in Sialkot, Pakistan, from ${MINIMUM} pieces per style. Four size 5 soccer balls are ready to inspect in 3D below, and we also make bags, caps, socks and gloves to order under your own label.`,
     makesHeading: 'What we make',
     makes: [
       {
@@ -780,6 +881,200 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       why: 'Team kits and windbreakers for a sports club in the Netherlands: sizing fixed at sampling, delivered on time for the season, then re-ordered.',
     },
   },
+  {
+    path: '/custom-american-football-uniform-manufacturer',
+    familySlug: 'teamwear-uniforms',
+    title: 'Custom American Football Uniform Manufacturer',
+    description: `Custom American football jerseys and full uniforms made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ American Football · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
+    heading: 'Custom American football uniforms,',
+    headingAccent: 'made in Pakistan.',
+    lede: `RUN APPAREL is a custom American football uniform manufacturer in Sialkot, Pakistan, making men’s and women’s jerseys and full uniforms under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order, split across sizes. A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
+    makesHeading: 'What we make for American football programs',
+    makes: [
+      {
+        group: 'Men’s jerseys',
+        garments: 'Game and practice jerseys built around your panel layout.',
+      },
+      { group: 'Women’s jerseys', garments: 'Tailored women’s American football jerseys.' },
+      { group: 'Full uniforms', garments: 'Coordinated jersey and padded trouser uniform sets.' },
+      {
+        group: 'All teamwear',
+        garments: 'Soccer kits, tennis, cycling and training apparel for multi-sport clubs.',
+        href: '/custom-teamwear-manufacturer',
+      },
+    ],
+    stepsHeading: 'How a uniform order works',
+    questions: [
+      ...AMERICAN_FOOTBALL_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
+    closingHeading: 'Need uniforms for your program?',
+    productLine: { words: /\bamerican football\b/i },
+  },
+  {
+    path: '/custom-leggings-and-sports-bra-manufacturer',
+    familySlug: 'sportswear',
+    title: 'Custom Leggings & Sports Bra Manufacturer',
+    description: `Private label compression tights, yoga leggings and high-support sports bras made in Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Leggings & Sports Bras · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
+    heading: 'Custom leggings and sports bras,',
+    headingAccent: 'made in Pakistan.',
+    lede: `RUN APPAREL is a custom leggings and sports bra manufacturer in Sialkot, Pakistan, making compression tights, yoga leggings and high-support sports bras under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
+    makesHeading: 'What we make for studio and training brands',
+    makes: [
+      {
+        group: 'Compression tights',
+        garments: 'High-recovery compression yoga and training tights.',
+      },
+      { group: 'Yoga leggings', garments: 'Soft-stretch studio and everyday activewear tights.' },
+      {
+        group: 'Sports bras',
+        garments: 'High-support nylon-spandex sports bras graded across sizes.',
+      },
+      {
+        group: 'Full activewear range',
+        garments: 'Training tops, running shirts, crop sets and layering pieces.',
+        href: '/custom-activewear-manufacturer',
+      },
+    ],
+    stepsHeading: 'How an activewear order works',
+    questions: [
+      ...LEGGINGS_BRA_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
+    closingHeading: 'Building a leggings or sports bra line?',
+    productLine: { words: /\b(?:tights|leggings|sports bra)\b/i },
+  },
+  {
+    path: '/custom-hoodie-and-tracksuit-manufacturer',
+    familySlug: 'casual-wear',
+    title: 'Custom Hoodie & Tracksuit Manufacturer',
+    description: `Custom hoodies, fleece pullovers and organic cotton tracksuits made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Hoodies & Tracksuits · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
+    heading: 'Custom hoodies and tracksuits,',
+    headingAccent: 'made in Pakistan.',
+    lede: `RUN APPAREL is a custom hoodie and tracksuit manufacturer in Sialkot, Pakistan, making heavyweight hoodies, organic cotton tracksuits and fleece layers under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
+    makesHeading: 'What we make in hoodies, fleece and tracksuits',
+    makes: [
+      {
+        group: 'Hoodies',
+        garments: 'Cropped and heavyweight hoodies in cotton or recycled blends.',
+      },
+      {
+        group: 'Tracksuits',
+        garments: 'Matched top-and-pant tracksuits in organic cotton or performance blends.',
+      },
+      { group: 'Fleece layers', garments: 'Half-zip fleece pullovers and sherpa fleece jackets.' },
+      {
+        group: 'Streetwear and casual wear',
+        garments: 'Oversized tees, polo shirts and full everyday collections.',
+        href: '/private-label-casual-wear-manufacturer',
+      },
+    ],
+    stepsHeading: 'How a hoodie or tracksuit order works',
+    questions: [
+      ...HOODIE_TRACKSUIT_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
+    closingHeading: 'Ready to sample hoodies or tracksuits?',
+    productLine: { words: /\b(?:hoodie|tracksuit|fleece|sweatshirt)\b/i, crossFamily: true },
+  },
+  {
+    path: '/custom-sublimation-sportswear-manufacturer',
+    familySlug: 'teamwear-uniforms',
+    title: 'Custom Sublimation Sportswear Manufacturer',
+    description: `In-house sublimation printing for custom jerseys, skinsuits and sportswear made in Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run.`,
+    eyebrow: `[ Sublimation Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
+    heading: 'Custom sublimation sportswear and jerseys,',
+    headingAccent: 'made in Pakistan.',
+    lede: `RUN APPAREL is a custom sublimation sportswear manufacturer in Sialkot, Pakistan, with in-house sublimation printing and precision embroidery on one factory floor. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
+    makesHeading: 'What we sublimate in-house',
+    makes: [
+      {
+        group: 'Team jerseys',
+        garments: 'All-over sublimated soccer, training and American football jerseys.',
+      },
+      {
+        group: 'Cycling and race kit',
+        garments: 'Sublimated skinsuits and performance tops built from sponsor sheets.',
+      },
+      { group: 'Outerwear and polos', garments: 'Sublimated windbreakers and tonal polo shirts.' },
+      {
+        group: 'Custom football kits',
+        garments: 'Club match shirts, shorts and goalkeeper kits.',
+        href: '/custom-football-kit-manufacturer',
+      },
+    ],
+    stepsHeading: 'How a sublimation order works',
+    questions: [
+      ...SUBLIMATION_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
+    closingHeading: 'Have all-over artwork ready to print?',
+    productLine: {
+      words: /\b(?:sublimat\w*|jersey|skinsuit|polo shirt|american football)\b/i,
+      crossFamily: true,
+    },
+  },
+  {
+    path: '/low-moq-sportswear-manufacturer',
+    familySlug: 'sportswear',
+    title: 'Custom Low-MOQ Sportswear Manufacturer',
+    description: `Low-MOQ private label sportswear made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run for first orders.`,
+    eyebrow: `[ Low-MOQ Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
+    heading: 'Low-MOQ custom sportswear,',
+    headingAccent: 'made in Pakistan.',
+    lede: `RUN APPAREL is a low-MOQ sportswear manufacturer in Sialkot, Pakistan. Our standard minimum is ${STANDARD_MINIMUM} pieces per style, and you can start with a\u00a0${MINIMUM}-piece test run for a\u00a0first order (or ${FOOTBALL_KIT_MINIMUM} kits for custom football kits). A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
+    makesHeading: 'What you can start with a 50-piece test run',
+    makes: [
+      {
+        group: 'Activewear',
+        garments: 'Training tops, running shirts, leggings and high-support sports bras.',
+        href: '/custom-activewear-manufacturer',
+      },
+      {
+        group: 'Hoodies and casual wear',
+        garments: 'Heavyweight hoodies, tracksuits, oversized tees and fleece pullovers.',
+        href: '/custom-hoodie-and-tracksuit-manufacturer',
+      },
+      {
+        group: 'Teamwear and football kits',
+        garments: `Team jerseys and uniforms, with club football kits starting from ${FOOTBALL_KIT_MINIMUM} kits.`,
+        href: '/custom-football-kit-manufacturer',
+      },
+      {
+        group: 'Outerwear',
+        garments: 'Windbreakers, softshell jackets and fleece outerwear.',
+        href: '/custom-outerwear-manufacturer',
+      },
+    ],
+    stepsHeading: 'How a first test-run order works',
+    questions: [
+      ...LOW_MOQ_QUESTIONS,
+      ...CLOTHING_QUESTIONS,
+      FILES_QUESTION,
+      EXPORT_DUTY_QUESTION,
+      ...SHARED_QUESTIONS,
+    ],
+    closingHeading: 'Planning your first production run?',
+    productLine: {
+      words: /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|softshell)\b/i,
+      crossFamily: true,
+    },
+  },
 ]
 
 /**
@@ -845,6 +1140,31 @@ const FAMILY_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
 const LINE_GUIDE_PATHS: Readonly<Record<string, readonly string[]>> = {
   '/custom-soccer-ball-manufacturer': BALL_GUIDE_PATHS,
   '/custom-football-kit-manufacturer': ['/guides/how-to-order-team-kits', ...RANGE_GUIDE_PATHS],
+  '/custom-american-football-uniform-manufacturer': [
+    '/guides/how-to-order-team-kits',
+    '/guides/sportswear-pattern-making',
+    ...RANGE_GUIDE_PATHS,
+  ],
+  '/custom-leggings-and-sports-bra-manufacturer': [
+    '/guides/sportswear-fibers',
+    '/guides/yarn-count-and-denier',
+    ...RANGE_GUIDE_PATHS,
+  ],
+  '/custom-hoodie-and-tracksuit-manufacturer': [
+    '/guides/clothing-labels',
+    '/guides/yarn-count-and-denier',
+    ...RANGE_GUIDE_PATHS,
+  ],
+  '/custom-sublimation-sportswear-manufacturer': [
+    '/guides/dyeing-and-color-matching',
+    '/guides/how-to-order-team-kits',
+    ...RANGE_GUIDE_PATHS,
+  ],
+  '/low-moq-sportswear-manufacturer': [
+    '/guides/minimum-order-and-samples',
+    '/guides/how-a-private-label-order-works',
+    ...RANGE_GUIDE_PATHS,
+  ],
 }
 
 /**
