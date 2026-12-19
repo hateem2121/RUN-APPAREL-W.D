@@ -55,6 +55,8 @@
   // stack-exhaustion DoS advisories, failed `audit` on PR #96 through four build-time
   // paths (@lhci/cli, @opennextjs/cloudflare twice, @sentry/vite-plugin). Patched
   // versions existed, so override, not allowlist — the same call as 2026-08-04.
+  // DELETED 2026-12-18: brace-expansion@1 and @2 had zero callers in pnpm-lock.yaml,
+  // and brace-expansion@5 was upstream-satisfied by minimatch@11.0.10 (^5.0.12).
   //
   // The same pass fixed three more advisories that appeared between 2026-08-01
   // and 2026-08-04 — undici, fast-uri and ip-address — all by override rather
@@ -80,6 +82,8 @@
   // **`^3.3.17` already permitted 3.3.18** — the range was never the blocker,
   // the LOCKFILE was, because a frozen install has no reason to re-resolve.   // fix was `install --no-frozen-lockfile` after raising the floor to ^3.3.18,
   // which is 157h old and clears the 24h `minimumReleaseAge` cooldown.
+  // DELETED 2026-12-18: postcss now declares nanoid ^3.3.20, so the old ^3.3.18
+  // override was downgrading it to 3.3.19; removing it resolves nanoid@3.3.20.
   //
   //   npm audit reports `"patched_versions": "<0.0.0"` for BOTH, which is how it
   //   says NO FIXED RELEASE EXISTS. `vulnerable_versions` is `<=2.0.2` and 2.0.2
@@ -234,6 +238,7 @@
   // only breaking change makes separate transfer hosts opt-in (FTP-bounce protection);
   // get-uri uses plain connect/list/download, and nothing here fetches an ftp:// URL.
   // DELETE the override once get-uri itself depends on ^6.2.1.
+  // DELETED 2026-12-18: get-uri@8.0.2 now declares basic-ftp ^6.2.4 (resolves 6.2.6).
   //
   // ── lodash-es, fixed by OVERRIDE 2026-10-03 (not allowlisted) ──────────────
   // GHSA-r5fr-rjxr-66jc, "lodash vulnerable to Code Injection via `_.template` imports
@@ -316,6 +321,8 @@
   // DELETE each override once its parent chain itself asks for the patched
   // floor: express for proxy-addr ≥2.0.8, @lhci/cli for compression ≥1.8.2, and
   // css-tree / postcss / sass for source-map-js ≥1.2.2.
+  // compression DELETED 2026-12-18: @lhci/cli@0.16.1 now declares compression ^1.8.2.
+  // proxy-addr and source-map-js remain active for express and magicast/sass.
   //
   // ── glob 10, fixed by OVERRIDE 2026-10-20 ──
   // Dependabot PR #210 (@opennextjs/cloudflare 1.20.9 → 1.20.10) failed `audit` on
@@ -347,6 +354,9 @@
   // @lhci/cli>chrome-launcher>rimraf 3, since minimatch 11 no longer exports a function
   // and glob 7 calls it as one. Medium does not fail this gate, so no allowlist entry.
   // DELETE these four once OpenNext, @node-minify/core and Sentry ask for glob ≥14.0.2.
+  // DELETED 2026-12-18 (except glob@13): glob@10, minimatch@9 and minimatch@10 had zero
+  // matching callers, and glob@14 was upstream-satisfied (^14.0.6). Only glob@13 remains
+  // active for @sentry/bundler-plugins@11.10.0 (^13.0.6).
   //
   // ── glob 7 REMOVED instead of overridden, 2026-12-09 ──
   // GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, medium; Dependabot alert #17, open since 2026-12-05)
@@ -391,6 +401,9 @@
   // payload / miniflare / jsdom for undici ≥7.30.1, express for body-parser
   // ≥1.20.9 / ≥2.4.0, vitest and @lexical/headless for happy-dom ≥21.0.4, knip for
   // zod ≥4.6.6.
+  // undici DELETED 2026-12-18: unscoped undici ^7.30.1 downgraded wrangler, miniflare,
+  // @cloudflare/workers-utils (7.30.2) and jsdom (^8.12.3); removing it lets each caller
+  // resolve its own safe range (6.29.2, 7.30.1, 7.30.2, 8.14.1) with 0 audit findings.
   //
   // ── zod 3, added 2026-10-24: NO FIXED zod 3 RELEASE EXISTS ──────────────────
   // The same GHSA-mrhx-c7xc-m3w5 covers every zod 3 (`< 4.6.6`, first patched 4.6.6),
@@ -438,6 +451,8 @@
   // Nothing here runs on Windows, but the gate cannot tell, and a patched version exists, so
   // override rather than excuse. DELETE it once every parent asks for cross-spawn >=7.1.0
   // itself (`pnpm why cross-spawn -r`).
+  // DELETED 2026-12-18: audit-ci@7.1.1 (the only caller) now declares cross-spawn ^7.1.0
+  // and resolves 7.1.2 without an override.
   // ── ws 8, fixed by OVERRIDE 2026-12-02 ──────────────────────────────────────
   // GHSA-37g9-w4hg-h9qr (high; memory exhaustion: a peer floods Ping frames while it stops
   // reading, and the automatic Pong replies pile up until the process runs out of memory),
