@@ -34,10 +34,14 @@ test.describe('multi-garment quote picker', () => {
     await expect(picker.locator('.garment-picker__heading')).toContainText('0 of 10')
     await expect(picker.locator('.garment-picker__row')).toHaveCount(0)
 
-    // Privacy check: zero cookies or storage on plain visit.
+    // Privacy check: zero cookies, zero localStorage, and no unexpected sessionStorage keys on plain visit.
     expect(await context.cookies()).toEqual([])
     expect(
-      await page.evaluate(() => window.localStorage.length + window.sessionStorage.length),
+      await page.evaluate(
+        () =>
+          window.localStorage.length +
+          Object.keys(window.sessionStorage).filter((k) => k !== 'run:attribution').length,
+      ),
     ).toBe(0)
 
     // Add first garment via the search/add row.

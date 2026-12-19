@@ -70,7 +70,7 @@ export const CURSOR_INTERACTIVE = [
 ].join(', ')
 
 /** As much of an event target as these rules read. An Element satisfies it. */
-interface PointerTarget {
+export interface PointerTarget {
   readonly localName?: string
   closest?(selectors: string): unknown
 }

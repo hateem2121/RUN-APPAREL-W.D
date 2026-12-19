@@ -33,6 +33,7 @@ import {
   fitLetters,
   garmentPreview,
   GuidePage,
+  guideClosingContext,
   guideTemplateId,
   guideToolId,
   isShortToken,
@@ -1032,17 +1033,23 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
     for (const [guides, locale, primaryLabel, sampleLabel] of sets) {
       for (const guide of guides) {
         const html = renderIn(guide, locale)
+        const { inquiryHref, categoryLink } = guideClosingContext(guide.path, locale)
         const midMatch =
           /<section class="site-section guide-mid-cta"[^>]*>([\s\S]*?)<\/section>/.exec(html)
         if (guide.sections.length >= MID_GUIDE_MIN_SECTIONS) {
           expect(midMatch, `${locale} ${guide.path} missing mid-guide CTA`).not.toBeNull()
           const midHtml = midMatch?.[1] ?? ''
           expect(midHtml).toContain(
-            `class="btn btn--primary" href="/contact#inquiry">${primaryLabel}</a>`,
+            `class="btn btn--primary" href="${inquiryHref}">${primaryLabel}</a>`,
           )
           expect(midHtml).toContain(
             `class="btn btn--ghost" href="/contact#inquiry-subject-samples">${sampleLabel}</a>`,
           )
+          if (categoryLink) {
+            expect(midHtml).toContain(
+              `class="btn btn--ghost" href="${categoryLink.href}">${categoryLink.label}</a>`,
+            )
+          }
           // Mid-guide CTA sits after the midpoint section and at least two sections before the closing.
           const ids = sectionIds(guide)
           const midId = ids[midGuideAfterIndex(guide.sections.length)] ?? ''
@@ -1055,6 +1062,35 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
       }
     }
   }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 755 ms alone, > 5 s under parallel `pnpm -r test:coverage`
+
+  it('links /guides/how-soccer-balls-are-made mid-guide and closing CTAs to sports-accessories and the soccer ball category page (en and ru)', () => {
+    const enHtml = renderIn(guideAt('/guides/how-soccer-balls-are-made'), 'en')
+    expect(
+      enHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
+        .length - 1,
+    ).toBe(2)
+    expect(
+      enHtml.split(
+        'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Custom soccer balls</a>',
+      ).length - 1,
+    ).toBe(2)
+
+    const ruHtml = renderIn(guideAtRu('/guides/how-soccer-balls-are-made'), 'ru')
+    expect(
+      ruHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
+        .length - 1,
+    ).toBe(2)
+    expect(
+      ruHtml.split(
+        'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Футбольные мячи на заказ</a>',
+      ).length - 1,
+    ).toBe(2)
+  })
+
+  it('falls back to /contact#inquiry with no category link on editorial guides without a buyer page', () => {
+    const ctx = guideClosingContext('/guides/how-we-write-our-guides', 'en')
+    expect(ctx).toEqual({ inquiryHref: '/contact#inquiry', categoryLink: null })
+  })
 
   // NEGATIVE CONTROL: a guide with fewer than 6 sections omits the mid-guide CTA band.
   it('omits the mid-guide CTA band on a guide with fewer than 6 sections', () => {

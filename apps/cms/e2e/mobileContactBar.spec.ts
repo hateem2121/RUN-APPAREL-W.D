@@ -157,21 +157,28 @@ test.describe('Mobile sticky contact bar', () => {
 })
 
 test.describe('Contact CTA routing and in-page WhatsApp actions', () => {
-  // Buyer pages carry an allowlisted `#inquiry-family-<slug>` hash to pre-select the category
-  // (`inquiry.spec.ts`); pages without a family slug route straight to `/contact#inquiry`.
-  for (const path of ['/', '/products', '/guides/tech-pack-template']) {
-    test(`${path}: primary CTA navigates to /contact#inquiry landing on the inquiry form`, async ({
+  // Buyer pages and commercial buyer guides carry an allowlisted `#inquiry-family-<slug>` hash to
+  // pre-select the category (`inquiry.spec.ts`); pages without a family slug route straight to
+  // `/contact#inquiry`.
+  for (const [path, expectedHref] of [
+    ['/', '/contact#inquiry'],
+    ['/products', '/contact#inquiry'],
+    ['/guides/tech-pack-template', '/contact#inquiry-family-sportswear'],
+  ] as const) {
+    test(`${path}: primary CTA navigates to ${expectedHref} landing on the inquiry form`, async ({
       page,
     }) => {
       await page.setViewportSize(MOBILE_390)
       await page.goto(path)
       await scriptsHaveRun(page)
 
-      const cta = page.locator('main a.btn--primary[href="/contact#inquiry"]').first()
-      await expect(cta).toHaveAttribute('href', '/contact#inquiry')
+      const cta = page.locator(`main a.btn--primary[href="${expectedHref}"]`).first()
+      await expect(cta).toHaveAttribute('href', expectedHref)
       await cta.scrollIntoViewIfNeeded()
       await cta.click()
-      await expect(page).toHaveURL(/\/contact#inquiry$/, { timeout: 10_000 })
+      await expect(page).toHaveURL((url) => `${url.pathname}${url.hash}` === expectedHref, {
+        timeout: 10_000,
+      })
       await scriptsHaveRun(page)
 
       const inquirySection = page.locator('section#inquiry')

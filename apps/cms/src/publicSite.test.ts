@@ -421,11 +421,11 @@ describe('the owner can replace the tab icon from the CMS', () => {
     ).toEqual(['no maskable icon'])
   })
 
-  it('both site layouts declare the manifest', () => {
+  it('both site layouts declare the manifest and the text/markdown alternate link for /llms.txt', () => {
     for (const group of ['(frontend)', '(ru)']) {
-      expect(code(CMS_ROOT, 'src', 'app', group, 'layout.tsx'), group).toContain(
-        "manifest: '/manifest.webmanifest'",
-      )
+      const layout = code(CMS_ROOT, 'src', 'app', group, 'layout.tsx')
+      expect(layout, group).toContain("manifest: '/manifest.webmanifest'")
+      expect(layout, group).toContain('types: LLMS_TXT_ALTERNATE')
     }
   })
 
@@ -754,9 +754,16 @@ describe('the notch', () => {
     // three engines. `width: auto` is the cure; `100vw` includes a classic scrollbar. Since
     // VA-51 the insets are the shell's padding, so the panel is exactly the open bar's width,
     // and they sit on the closed list too, so the panel keeps its shape while it fades out.
+    // Since 18 Dec 2026 (D60) a computer opens it too, and the open bar stops at --notch-menu-w,
+    // so the insets are the larger of the shell's padding and half of what that width leaves.
     const rule = /\.notch__menu\s*\{[^}]*position: fixed[^}]*\}/.exec(barCss())?.[0] ?? ''
-    expect(rule, 'the phone menu panel rule is missing').not.toBe('')
-    expect(rule).toMatch(/inset-inline: var\(--notch-r\)/)
+    expect(rule, 'the menu panel rule is missing').not.toBe('')
+    expect(rule).toMatch(
+      /inset-inline: max\(var\(--notch-r\), \(100% - var\(--notch-menu-w\)\) \/ 2\)/,
+    )
+    expect(barCss()).toMatch(
+      /\.notch-shell:has\(\.notch__menu:popover-open\) \.notch \{[^}]*max-width: min\(100%, var\(--notch-menu-w\)\)/,
+    )
     expect(rule).toMatch(/width: auto/)
     expect(barCss()).toMatch(/\.notch-shell\s*\{[\s\S]*?padding-inline: var\(--notch-r\)/)
     expect(barCss()).not.toMatch(/100vw/)
@@ -861,28 +868,24 @@ describe('the notch', () => {
       code(CMS_ROOT, 'src', 'components', 'site', 'NavLinks.tsx')
     // Since the Russian section (2026-11-15) NavLinks picks the list by language; English is still
     // the shared list itself, and the Russian one is built from it (lib/i18n/islandWords.ts).
-    expect(headerFiles).toMatch(/navLinks\.map/)
+    // Contact is the menu's last link (owner, 18 Dec 2026): the list less it, then it.
+    expect(headerFiles).toMatch(/navLinks\.slice\(0, -1\)\.map/)
     expect(headerFiles).toMatch(/: \[SITE_NAV_LINKS, SITE_MENU_LINKS\]/)
     expect(headerFiles, 'a literal nav path in the header is a second copy').not.toMatch(
       /['"]\/(products|contact)['"]/,
     )
   })
 
-  it('switches between the phone menu and the inline bar at the fitted boundary', () => {
-    // Fitted on the live site 2026-09-23 (the plan's appendix B): 720px, or earlier when the
-    // reader's text is large enough that the inline row would cut the name; and a second row
-    // for the button when even name + button do not fit. Range syntax, so the phone and wide
-    // blocks are exact complements with no fractional gap between them.
+  it('opens the same menu at every width, with a second row only when name + button do not fit', () => {
+    // Owner, 18 Dec 2026 ("Everything goes in"): no inline bar any more, so no phone/wide split.
+    // Name + button need 111.6px + 7.208rem (measured on the live site 2026-09-23), so the second
+    // row's query is back to the fit it had before the phone's own Contact (#732) widened it.
     const flat = barCss().replace(/\s+/g, ' ')
-    expect(flat).toContain('@media (width < 720px), (width < calc(234px + 16rem))')
-    expect(flat).toContain('@media (width >= 720px) and (width >= calc(234px + 16rem))')
-    expect(flat).toContain('@media (width < calc(114px + 12.5rem))')
-    // the old rule, fitted to two inline links, is gone
-    expect(flat).not.toContain('calc(80px + 14.9rem)')
-    // nor the English-only fit, which cut the Russian name past a 36px root (2026-11-15)
-    expect(flat).not.toContain('calc(184px + 14.9rem)')
-    // nor the single-toggle fit, which cut the Russian name at 200% in Firefox after .motion-toggle was added (2026-12-12)
-    expect(flat).not.toContain('calc(186px + 16rem)')
+    expect(flat).toContain('@media (width < calc(114px + 7.25rem))')
+    expect(flat).not.toContain('234px + 16rem')
+    expect(flat).not.toContain('12.5rem')
+    expect(flat).not.toMatch(/\.notch__menu \{ display: contents;/)
+    expect(flat).not.toContain('notch__contact')
   })
 })
 
@@ -1044,7 +1047,7 @@ describe('location and contrast cues', () => {
     // included — reached the page source on 2026-09-05.
     expect(code(site('SiteHeader.tsx'))).not.toMatch(/'use client'/)
     expect(code(site('SiteFooter.tsx'))).not.toMatch(/'use client'/)
-    for (const island of ['NavLinks', 'MotionSwitch', 'ThemeSwitch']) {
+    for (const island of ['NavLinks', 'ThemeSwitch']) {
       expect(read(site(`${island}.tsx`)).startsWith("'use client'"), island).toBe(true)
       // no props at all, so there is nothing to serialise
       expect(code(site(`${island}.tsx`))).toMatch(new RegExp(`export function ${island}\\(\\)`))
