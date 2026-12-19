@@ -47,7 +47,7 @@ import { getSiteSettings } from '../../lib/content'
 import { CHROME } from '../../lib/i18n/chrome'
 import { HOME_TITLE_RU } from '../../lib/pageDescriptions.ru'
 import { robotsFor, searchVisibility } from '../../lib/searchVisibility'
-import { SITE_ORIGIN } from '../../lib/seo'
+import { LLMS_TXT_ALTERNATE, SITE_ORIGIN } from '../../lib/seo'
 import { GARMENT_PREFETCH_RULES } from '../../lib/speculationRules'
 import { organizationJsonLd } from '../../lib/structuredData'
 import { THEME_COLOR } from '../../lib/themeColor'
@@ -76,6 +76,9 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: '/apple-touch-icon.png',
     },
     manifest: '/manifest.webmanifest',
+    alternates: {
+      types: LLMS_TXT_ALTERNATE,
+    },
   }
 }
 

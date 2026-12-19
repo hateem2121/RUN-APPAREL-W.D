@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { ABOUT_PAGE } from './aboutPages'
+import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
+import type { CaseStudyView } from './caseStudyPublic'
 import { CERTIFICATION, FACTS, LINEAGE, SHIPS_TO, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES } from './familyPages'
 import { authorName, BYLINES } from './bylines'
-import { GUIDES, guideAt } from './guides'
+import { FILM_WATCH_PAGES } from './filmWatch'
+import { GUIDES, GUIDES_INDEX, guideAt } from './guides'
+import type { JournalPostView } from './journalPublic'
 import { ORDER_PHASES } from './orderProcess'
 import { buildLlmsFullTxt } from './llmsFullTxt'
 import { ruPath } from './locale'
 import { FAQ_TOPICS, faqVisibleAnswer } from './faqs'
 import { GLOSSARY_TERMS } from './glossary'
+import { POLICIES, POLICIES_INDEX } from './policies'
 import type { ProductCard } from './projectPublic'
+import { sitemapFor } from './searchVisibility'
 
 const SITE = 'https://example.test'
 
@@ -262,5 +267,85 @@ describe('Russian section (/ru) discovery links in llms-full.txt', () => {
       expect(textWithoutProducts, page.path).toContain(`](${SITE}${ruPath(page.path)})`)
     }
     expect(textWithoutProducts).toContain(`${SITE}/ru/products/<product-code>/<colorway>`)
+  })
+
+  it('lists 100% of non-product Russian twin URLs present in sitemap.xml', () => {
+    const sitemap = sitemapFor('visible', SITE, [])
+    const ruUrls = sitemap.map((entry) => entry.url).filter((url) => url.startsWith(`${SITE}/ru`))
+    expect(ruUrls.length).toBeGreaterThanOrEqual(69)
+    for (const url of ruUrls) {
+      expect(textWithoutProducts, `missing Russian URL ${url}`).toContain(`](${url})`)
+    }
+  })
+})
+
+describe('factory, policies, videos, /guides hub, and dynamic case studies & journal in llms-full.txt', () => {
+  const sampleCaseStudies: CaseStudyView[] = [
+    {
+      slug: 'pro-club-training-range',
+      path: '/case-studies/pro-club-training-range',
+      title: 'Pro Club Training Range Production',
+      description: '500-piece moisture-wicking training tops and shorts.',
+      publishedAt: '2026-11-12T00:00:00.000Z',
+      updatedAt: '2026-11-12T00:00:00.000Z',
+      facts: [
+        { label: 'What was made', value: 'Training tops and shorts' },
+        { label: 'How many', value: '500 pieces' },
+      ],
+      story: [],
+      clientName: null,
+      quote: { text: 'Samples matched production stitching.', attribution: 'Club Director' },
+      images: [],
+      share: null,
+      garments: [],
+    },
+  ]
+
+  const samplePosts: JournalPostView[] = [
+    {
+      slug: 'sublimation-vs-screen-print',
+      path: '/journal/sublimation-vs-screen-print',
+      title: 'Sublimation vs Screen Printing for Team Kits',
+      description: 'When to choose all-over sublimation over plastisol or silicone ink.',
+      cluster: { value: 'printing', label: 'Printing' },
+      publishedAt: '2026-11-18T00:00:00.000Z',
+      updatedAt: '2026-11-18T00:00:00.000Z',
+      author: null,
+      hero: null,
+      share: null,
+      body: null,
+      related: [],
+      checkedBy: null,
+    },
+  ]
+
+  it('includes /inside-the-factory, /policies/*, /videos/*, and /guides hub', () => {
+    expect(textWithoutProducts).toContain(`${SITE}${FACTORY_PAGE.path}`)
+    expect(textWithoutProducts).toContain(FACTORY_PAGE.description)
+    expect(textWithoutProducts).toContain(`${SITE}${POLICIES_INDEX.path}`)
+    for (const policy of POLICIES) {
+      expect(textWithoutProducts, policy.path).toContain(`${SITE}${policy.path}`)
+    }
+    for (const page of FILM_WATCH_PAGES) {
+      expect(textWithoutProducts, page.path).toContain(`${SITE}${page.path}`)
+    }
+    expect(textWithoutProducts).toContain(`[${GUIDES_INDEX.title}](${SITE}${GUIDES_INDEX.path})`)
+  })
+
+  it('renders published case study summaries and journal post summaries', () => {
+    const dynamicFull = buildLlmsFullTxt(SITE, SAMPLE_PRODUCTS, {
+      caseStudies: sampleCaseStudies,
+      posts: samplePosts,
+    })
+    expect(dynamicFull).toContain(
+      `### [Pro Club Training Range Production](${SITE}/case-studies/pro-club-training-range)`,
+    )
+    expect(dynamicFull).toContain('- **How many:** 500 pieces')
+    expect(dynamicFull).toContain('> "Samples matched production stitching." — Club Director')
+    expect(dynamicFull).not.toContain('- **Client:**')
+    expect(dynamicFull).toContain(
+      `### [Sublimation vs Screen Printing for Team Kits](${SITE}/journal/sublimation-vs-screen-print)`,
+    )
+    expect(dynamicFull).toContain('**Topic:** Printing')
   })
 })
