@@ -150,7 +150,7 @@ export type EntryAttribution = {
 }
 
 export type InquiryAttribution = EntryAttribution & {
-  acquisitionChannel: AcquisitionChannel
+  acquisitionChannel?: AcquisitionChannel
   sourcePage: string
   locale: 'en' | 'ru'
 }
@@ -323,11 +323,12 @@ export function extractInquiryAttribution(
   const utmSource = cleanSingleLine(raw.utmSource, ATTRIBUTION_MAX_LENGTHS.utmSource)
   const utmMedium = cleanSingleLine(raw.utmMedium, ATTRIBUTION_MAX_LENGTHS.utmMedium)
   const utmCampaign = cleanSingleLine(raw.utmCampaign, ATTRIBUTION_MAX_LENGTHS.utmCampaign)
-  const acquisitionChannel = deriveAcquisitionChannel({
-    utmSource,
-    utmMedium,
-    referrerDomain,
-  })
+  // No landing page means no source was recorded (the visitor declined, or never accepted): the
+  // channel stays empty rather than read as 'Direct' (owner, 19 Dec 2026). An accepted capture
+  // always records the landing page.
+  const acquisitionChannel = landingPage
+    ? deriveAcquisitionChannel({ utmSource, utmMedium, referrerDomain })
+    : undefined
 
   return {
     acquisitionChannel,

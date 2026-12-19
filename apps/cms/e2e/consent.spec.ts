@@ -237,6 +237,38 @@ test.describe('the cookie choice', () => {
     await expect.poll(() => outside).toContain(AHREFS_SCRIPT)
   })
 
+  test('the inquiry form carries the visitor’s source only after Accept, and loses it on Decline', async ({
+    page,
+    context,
+  }) => {
+    // Owner, 19 Dec 2026: the inquiry-source note waits for Accept, and an answer given on the
+    // contact page itself refills the form's hidden fields (an Accept brings the source in, a
+    // Decline empties them before they could be sent).
+    await liftAutomationGate(context)
+    await watch(page)
+    await page.goto('/contact?utm_source=check')
+    await afterCurtain(page)
+    const utm = page.locator('input[type="hidden"][name="utmSource"]').first()
+    const landing = page.locator('input[type="hidden"][name="landingPage"]').first()
+    await expect(utm).toHaveValue('')
+    await expect(landing).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+
+    await banner(page).getByRole('button', { name: 'Accept' }).click()
+    await expect(utm).toHaveValue('check')
+    await expect(landing).toHaveValue('/contact')
+
+    await page
+      .getByRole('link', { name: /^cookies$/i })
+      .first()
+      .click()
+    await banner(page).getByRole('button', { name: 'Decline' }).click()
+    // A Decline after the trackers started reloads the page; before, it empties in place.
+    await page.waitForLoadState('load')
+    await expect(page.locator('input[type="hidden"][name="utmSource"]').first()).toHaveValue('')
+    expect(await page.evaluate(() => sessionStorage.getItem('run:attribution'))).toBeNull()
+  })
+
   test('only the four named companies are contacted after Accept', async ({ page, context }) => {
     await liftAutomationGate(context)
     const outside = await watch(page)

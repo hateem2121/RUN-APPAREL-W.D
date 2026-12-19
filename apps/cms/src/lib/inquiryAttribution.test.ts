@@ -164,6 +164,7 @@ describe('extractInquiryAttribution', () => {
   it('clamps UTM fields and falls back to fallbackSourcePage when sourcePage is missing', () => {
     const attr = extractInquiryAttribution(
       {
+        landingPage: '/ru',
         utmSource: 's'.repeat(300),
         utmMedium: 'm'.repeat(300),
         utmCampaign: 'c'.repeat(300),
@@ -176,6 +177,16 @@ describe('extractInquiryAttribution', () => {
     expect(attr.sourcePage).toBe('/ru/contact')
     expect(attr.locale).toBe('ru')
     expect(attr.acquisitionChannel).toBe('Referral')
+  })
+
+  it('records no channel when no source was recorded, and Direct only for an accepted direct visit (owner, 19 Dec 2026)', () => {
+    const options = { locale: 'en' as const, fallbackSourcePage: '/contact' }
+    // A visitor who declined: the form sends empty source fields.
+    expect(extractInquiryAttribution({}, options).acquisitionChannel).toBeUndefined()
+    // An accepted visitor who typed the address: a landing page, nothing else.
+    expect(extractInquiryAttribution({ landingPage: '/' }, options).acquisitionChannel).toBe(
+      'Direct',
+    )
   })
 })
 

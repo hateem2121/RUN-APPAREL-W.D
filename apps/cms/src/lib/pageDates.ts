@@ -324,10 +324,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Analytics and Meta Pixel contact_click sentences on /privacy and /ru/privacy (replaces
   // RU_PRIVACY_STITCH, 2026-12-12T13:29:49+05:00).
   '/privacy': page(
-    '2026-12-14T08:42:37+05:00',
-    'e397e16e20fa',
-    '2026-12-14T08:42:37+05:00',
-    'b4c7e93255ba',
+    '2026-12-19T21:51:35+05:00',
+    '90fddd753eed',
+    '2026-12-19T21:51:35+05:00',
+    'b5d704f768bf',
   ),
   '/terms': page(SITE_CHECK, '852a77676dab', RU_AUDIT_POLISH, 'b9fbb8667711'),
 }
