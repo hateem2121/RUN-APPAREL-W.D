@@ -252,9 +252,10 @@ describe('a case study as the page sees it', () => {
       { label: 'Stitch class', value: '4-thread overlock, 3-needle flatlock' },
       { label: 'Decoration method', value: 'All-over sublimation' },
       { label: 'AQL level', value: 'AQL 2.5 major / 4.0 minor' },
-      { label: 'Order quantity', value: '120 pieces' },
       { label: 'Lead time', value: '5 weeks from sample approval' },
     ])
+    // The quantity stays in the facts ("How many"), never repeated in the table.
+    expect(study?.facts).toContainEqual({ label: 'How many', value: '120 pieces' })
   })
 
   it('shows neither the client’s name nor their words without permission', () => {

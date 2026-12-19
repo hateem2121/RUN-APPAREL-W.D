@@ -189,10 +189,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '57bc0bd02f65',
   ),
   '/faq/quality-and-certifications': page(
-    '2026-12-19T11:48:54+05:00',
-    'b22825008575',
-    '2026-12-19T09:05:17+05:00',
-    '838e522bdd74',
+    '2026-12-19T15:00:33+05:00',
+    'b3c7cb7df631',
+    '2026-12-19T15:00:33+05:00',
+    '701bfca3b631',
   ),
   '/faq/shipping-and-importing': page(
     '2026-12-18T19:37:00-08:00',

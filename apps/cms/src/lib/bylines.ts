@@ -155,6 +155,12 @@ const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
  */
 const TRUST_AND_VERIFICATION = '2026-12-19T08:39:16+05:00'
 /**
+ * The factory page's verification steps brought back to the approved copy: the CUIN record, not the
+ * SECP name search; DURUS INDUSTRIES in the approved words only (owner, 2026-12-19). Measured
+ * `Asia/Karachi` time from `date`.
+ */
+const VERIFICATION_COPY_FIX = '2026-12-19T15:00:33+05:00'
+/**
  * Inline buyer-page links added across the 29 guides that had none (2026-12-12): existing approved
  * phrases linked to the 7 commercial buyer pages, with visible prose unchanged. The time from `date`.
  * Replaced the last uses of 15 earlier guide dates, kept here in history: PRICE_TERMS
@@ -201,7 +207,7 @@ const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
   '/about': '54d62acea4ee',
-  '/inside-the-factory': '90264c317510',
+  '/inside-the-factory': '8d4099cc0943',
 } as const
 
 /*
@@ -546,10 +552,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    TRUST_AND_VERIFICATION,
+    VERIFICATION_COPY_FIX,
     ABOUT_FACTORY_FINGERPRINTS['/inside-the-factory'],
-    TRUST_AND_VERIFICATION,
-    'acbd3405019e',
+    VERIFICATION_COPY_FIX,
+    'ffcfc9482f1e',
   ),
 }
 

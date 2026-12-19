@@ -316,11 +316,14 @@ export const FACTORY_PAGE = {
     checks: [
       {
         title: 'SECP company registration',
-        body: 'Search RUN APPAREL (PVT) LTD on the Securities and Exchange Commission of Pakistan (SECP) eServices company name search to confirm active private limited registration in Pakistan.',
+        // The vetting guide's own method (`guideLibrary.ts`, "How to check that a company in
+        // Pakistan is registered"): the CUIN record, never the name search (owner, 2026-12-19).
+        body: 'Ask us for our CUIN, our registration number with the Securities and Exchange Commission of Pakistan (SECP). The SECP’s online record for that number, on its eServices site, shows the registered name, the date of incorporation and whether the company is active. The SECP’s name search is a different tool, for checking whether a name is available.',
       },
       {
-        title: 'Sedex & SMETA site reference',
-        body: 'Our sister company DURUS INDUSTRIES holds the Sedex membership and SMETA audit on the shared Sialkot campus. Request the Sedex site reference and current SMETA report through your inquiry or connect via Sedex Advance.',
+        // `CERTIFICATION`'s approved sentence, word for word (owner, 2026-12-19).
+        title: 'Sedex registration and SMETA audit',
+        body: 'Our sister company, DURUS INDUSTRIES, is SEDEX-registered and SMETA-audited, and we make our clothes in its buildings.',
       },
       {
         title: 'Supplier certificates on request',
