@@ -5,7 +5,14 @@ import {
   COUNT_DATE,
   CSV_PATH,
 } from './buyerQuestions'
-import { CUTTING_LINES, FACTS, PRECISION_MACHINES, RELATIONSHIP } from './companyFacts'
+import {
+  CUTTING_LINES,
+  FACTS,
+  PRECISION_MACHINES,
+  RELATIONSHIP,
+  STANDARD_MINIMUM,
+} from './companyFacts'
+import { FOOTBALL_KIT_MINIMUM, FOOTBALL_SOCKS_MINIMUM } from './footballKit'
 import { subjectHref } from './inquiryForm'
 import type { Guide } from './guides'
 
@@ -5512,6 +5519,38 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
             ],
             links: [{ phrase: 'our teamwear page', href: '/custom-teamwear-manufacturer' }],
           },
+          {
+            kind: 'table',
+            caption: 'Soccer kit components, supply and minimums',
+            columns: ['Kit component', 'Supply & rules', 'Minimum / ordering'],
+            rows: [
+              [
+                'Match jersey & shorts',
+                'Made in-house; jersey must have sleeves',
+                `From ${FOOTBALL_KIT_MINIMUM} kits per design`,
+              ],
+              [
+                'Goalkeeper kit',
+                'Made in-house; distinct color; tracksuit bottoms allowed',
+                'Ordered alongside team kits or per style',
+              ],
+              [
+                'Match socks',
+                'Supplied via partner makers; tape must match sock color',
+                `From ${FOOTBALL_SOCKS_MINIMUM} pairs with kits`,
+              ],
+              [
+                'Shin guards',
+                'Supplied via partner makers; compulsory under Laws of the Game',
+                'Quoted alongside kit orders',
+              ],
+              [
+                'Training tops & bibs',
+                'Made in-house as part of the teamwear range',
+                `${STANDARD_MINIMUM} pieces per style (${MINIMUM} first-order test run)`,
+              ],
+            ],
+          },
         ],
       },
       {
@@ -6556,6 +6595,25 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
           // The single plan in the sentence above, drawn (owner, 11 Dec 2026; NIST/SEMATECH 6.2.3).
           { kind: 'diagram', diagram: 'aql-decision' },
           {
+            kind: 'table',
+            caption: 'Single-sampling plan decision rule (NIST 6.2.3)',
+            columns: ['Parameter / outcome', 'Rule', 'Lot decision'],
+            rows: [
+              [
+                'Sample size (n)',
+                'Number of pieces drawn at random from the lot',
+                'Every piece in n is checked',
+              ],
+              [
+                'Acceptance number (c)',
+                'Maximum defectives allowed in the sample',
+                'Set by standard table, inspection level and AQL',
+              ],
+              ['Defectives ≤ c', 'Defectives found do not exceed c', 'Lot is accepted'],
+              ['Defectives > c', 'Defectives found exceed c', 'Lot is rejected'],
+            ],
+          },
+          {
             kind: 'list',
             items: [
               'Two risks in every plan. The producer’s risk is the chance that a plan rejects a lot sitting exactly at the AQL. The consumer’s risk is the probability that it accepts a lot at the LTPD (lot tolerance percent defective), a defect level the buyer would find unacceptable.',
@@ -6632,6 +6690,32 @@ export const LIBRARY_GUIDES: readonly Guide[] = [
               'Pieces or faults. Say whether your plan counts faulty pieces or every fault, since one piece can carry several; Z1.4 allows either.',
               // The owner's QC checklist, approved as written on 2026-11-08 (question tool, round 3).
               'Examples from our QC checklist. Critical: a broken needle or metal left in the garment; a sharp edge or point; a missing or wrong label; mould, a strong smell or insects. Major: an open or broken seam; a size outside tolerance; a print fault; a shade difference or a visible stain. Minor: untrimmed threads; slightly uneven stitching; a small mark on the inside; a light crease from packing.',
+            ],
+          },
+          {
+            kind: 'table',
+            caption: 'Defect classes under 48 CFR 46.101 and RUN APPAREL QC checklist examples',
+            columns: [
+              'Defect class',
+              'Definition (48 CFR 46.101)',
+              'Examples from our QC checklist',
+            ],
+            rows: [
+              [
+                'Critical',
+                'Likely to cause hazardous or unsafe conditions for people using the product',
+                'Broken needle or metal in garment; sharp edge or point; missing or wrong label; mould, strong smell or insects',
+              ],
+              [
+                'Major',
+                'Likely to cause failure or materially reduce usability',
+                'Open or broken seam; size outside tolerance; print fault; shade difference or visible stain',
+              ],
+              [
+                'Minor',
+                'Not likely to reduce usability materially',
+                'Untrimmed threads; slightly uneven stitching; small mark on the inside; light crease from packing',
+              ],
             ],
           },
           {
