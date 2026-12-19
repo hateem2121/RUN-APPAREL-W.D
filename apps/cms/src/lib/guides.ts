@@ -63,7 +63,7 @@ export type GuideLink = { readonly phrase: string; readonly href: string }
  * compliance guide. A section checked on a different day keeps its own line with its own date
  * (`legalBlocksShown`). The `legal` blocks stay in the data as the record of each section's date.
  */
-export const LEGAL_ADVICE = 'Not legal or tax advice; confirm with your customs broker or adviser.'
+const LEGAL_ADVICE = 'Not legal or tax advice; confirm with your customs broker or adviser.'
 export const legalLine = (checked: string): string => `Checked on ${checked}. ${LEGAL_ADVICE}`
 
 /**
@@ -108,7 +108,7 @@ export type GuideTool =
   | 'yarn-count-converter'
 
 /** The guides' charts (C7), each drawn from the one list its table and download read. */
-export type GuideChart = 'buyer-questions'
+type GuideChart = 'buyer-questions'
 
 /**
  * The guides' drawn diagrams (owner, 10 Dec 2026): schematics drawn in code, each beside the words

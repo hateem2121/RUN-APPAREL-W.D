@@ -26,7 +26,7 @@ export interface CssRule {
 const OPAQUE_AT_RULES = new Set(['keyframes', 'font-face', 'property', 'counter-style'])
 
 /** Blank comment BODIES, keeping every offset — the same helper `tokens.test.ts` uses. */
-export function stripComments(source: string): string {
+function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
 }
 

@@ -35,7 +35,7 @@ export interface ConsentBannerRect {
 }
 
 /** Minimal DOM element interface used for header inset and focusin clearance checks. */
-export interface ConsentBannerElement {
+interface ConsentBannerElement {
   getBoundingClientRect(): ConsentBannerRect
   closest?(selector: string): unknown
 }

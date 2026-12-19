@@ -46,7 +46,7 @@ export const DUPLICATE_WARNING_FRACTION = 0.25
  */
 export const THREAD_MATERIAL_NAME = /(^|[^a-z])(topstitch|stitching|stitch|thread|seam)([^a-z]|$)/i
 
-export interface RawImageCensus {
+interface RawImageCensus {
   total: number
   /** Bytes of every embedded picture. */
   bytes: number
@@ -59,7 +59,7 @@ export interface RawImageCensus {
   duplicates: { name: string; copies: number; bytes: number }[]
 }
 
-export interface OversizedTexture {
+interface OversizedTexture {
   name: string
   width: number
   height: number
@@ -67,7 +67,7 @@ export interface OversizedTexture {
   materials: string[]
 }
 
-export interface ArtworkFinish {
+interface ArtworkFinish {
   material: string
   roughness: number
   metallic: number

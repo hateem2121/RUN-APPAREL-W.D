@@ -73,7 +73,7 @@ export function offeredLanguage(
  */
 export const READ_IN_ENGLISH = 'Read in English'
 
-export interface LanguageNoteWords {
+interface LanguageNoteWords {
   /** The language of these words, for the note's `lang`. */
   readonly lang: Locale
   /** The region's accessible name. */
@@ -231,7 +231,7 @@ export function stepNoteBelow(
   return target.bottom - note.top + gap
 }
 
-export interface LanguageNoteStart {
+interface LanguageNoteStart {
   /** `navigator.webdriver`: an automated browser gets no note, unless a test lifts the flag. */
   readonly webdriver: boolean
   /** The browser's storage, reached through `safeStorage` each time. */

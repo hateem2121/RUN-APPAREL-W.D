@@ -15,12 +15,12 @@ import { type TrackerWindow, trackerEvent } from './consent.ts'
  * Analytics, so a tap can be laid beside the visit's channel, on every page, once the visitor
  * accepted.
  */
-export const CONTACT_CLICK_EVENT = 'contact_click'
+const CONTACT_CLICK_EVENT = 'contact_click'
 
 /** HTML attribute naming which button or section a contact link sits in (`hero`, `footer`, …). */
 export const CONTACT_PLACE_ATTR = 'data-contact-place'
 
-export type ContactMethod = 'whatsapp' | 'phone' | 'email' | 'booking'
+type ContactMethod = 'whatsapp' | 'phone' | 'email' | 'booking'
 
 /**
  * The owner's booking page, linked through the site's `/meeting` forward so the calendar can move
@@ -29,7 +29,7 @@ export type ContactMethod = 'whatsapp' | 'phone' | 'email' | 'booking'
  */
 export const BOOKING_URL = 'https://wear-run.com/meeting'
 
-export const CONTACT_PLACES = [
+const CONTACT_PLACES = [
   'hero',
   'form',
   'details',

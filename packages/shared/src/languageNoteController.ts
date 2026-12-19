@@ -27,7 +27,7 @@ export interface LanguageNoteBox {
 }
 
 /** Minimal DOM element interface used for `focusin` clearance checks. */
-export interface LanguageNoteElement {
+interface LanguageNoteElement {
   getBoundingClientRect(): LanguageNoteBox
   closest?(selector: string): unknown
 }
@@ -83,7 +83,7 @@ export interface LanguageNoteWindow extends DomEventTarget<LanguageNoteEvent> {
   scrollBy(options: { top: number; behavior: 'instant' }): void
 }
 
-export interface LanguageNoteContext {
+interface LanguageNoteContext {
   readonly page: Locale
   /** Whether the current page has a twin in the other language. Default: `true`. */
   readonly hasTwin?: boolean
@@ -91,9 +91,9 @@ export interface LanguageNoteContext {
   readonly ready?: boolean
 }
 
-export type LanguageNoteEventName = (typeof LANGUAGE_NOTE_EVENTS)[keyof typeof LANGUAGE_NOTE_EVENTS]
+type LanguageNoteEventName = (typeof LANGUAGE_NOTE_EVENTS)[keyof typeof LANGUAGE_NOTE_EVENTS]
 
-export interface LanguageNoteTelemetryParams {
+interface LanguageNoteTelemetryParams {
   readonly page_language: Locale
   readonly offered: Locale
 }

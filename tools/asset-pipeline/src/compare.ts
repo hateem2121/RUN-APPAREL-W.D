@@ -21,17 +21,17 @@ import sharp, { type OverlayOptions } from 'sharp'
  */
 
 /** Per-pixel difference above this (0-255, any channel) counts as a changed pixel. */
-export const DIFF_THRESHOLD = 8
+const DIFF_THRESHOLD = 8
 
 /** Amplification applied to the difference image so subtle smearing is visible. */
-export const DEFAULT_DIFF_GAIN = 6
+const DEFAULT_DIFF_GAIN = 6
 
 /** Background both sides are flattened onto before diffing. Mid-grey hides neither light nor dark artwork. */
 const FLATTEN_BACKGROUND = { r: 128, g: 128, b: 128 }
 
 const LABEL_HEIGHT = 34
 
-export interface ViewDiff {
+interface ViewDiff {
   view: string
   /** Mean absolute per-channel difference, 0-255. */
   meanDelta: number

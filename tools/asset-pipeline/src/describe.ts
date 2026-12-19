@@ -27,9 +27,9 @@ const GLB_MAGIC = 0x46546c67 // 'glTF' little-endian
 const GLB_JSON_CHUNK = 0x4e4f534a // 'JSON' little-endian
 
 /** At or above this fraction of bytes-in-textures, geometry levers have nothing to pull. */
-export const TEXTURE_FAMILY_MIN_FRACTION = 0.6
+const TEXTURE_FAMILY_MIN_FRACTION = 0.6
 /** Below this, the file is what `shrink.ts` was built for and today's flags are right. */
-export const GEOMETRY_FAMILY_MAX_FRACTION = 0.4
+const GEOMETRY_FAMILY_MAX_FRACTION = 0.4
 
 /**
  * Metalness above this on a fabric material is a defect worth reporting.
@@ -45,7 +45,7 @@ const STITCH_NAME = /^topstitch/i
 
 export type GlbFamily = 'geometry' | 'texture' | 'mixed'
 
-export interface PbrSuspect {
+interface PbrSuspect {
   index: number
   name: string
   /** Resolved, i.e. glTF's default of 1.0 already applied when the key is absent. */
@@ -53,7 +53,7 @@ export interface PbrSuspect {
   roughnessFactor: number
 }
 
-export interface GlbMaterialCensus {
+interface GlbMaterialCensus {
   total: number
   opaque: number
   blend: number
@@ -163,7 +163,7 @@ function emptyDescription(file: string, error: string | null): GlbDescription {
 }
 
 /** Pick the family from the texture fraction. The band between is deliberately named. */
-export function familyFor(textureFraction: number): GlbFamily {
+function familyFor(textureFraction: number): GlbFamily {
   if (textureFraction >= TEXTURE_FAMILY_MIN_FRACTION) return 'texture'
   if (textureFraction < GEOMETRY_FAMILY_MAX_FRACTION) return 'geometry'
   return 'mixed'
