@@ -80,7 +80,7 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
     // 2026-09-23). Anything else kept makes that page wrong with nothing else going red.
     const kept = await page.evaluate(() => ({
       local: Object.fromEntries(Object.entries(localStorage)),
-      session: Object.keys(sessionStorage).filter((k) => k !== 'run:attribution'),
+      session: Object.keys(sessionStorage),
     }))
     expect(kept).toEqual({ local: { 'run-theme': 'dark' }, session: [] })
     expect(await page.context().cookies()).toEqual([])

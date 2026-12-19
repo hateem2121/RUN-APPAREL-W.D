@@ -3,12 +3,19 @@
  * sanitization and channel derivation).
  *
  * Captures the visitor's initial landing path, external referrer host, and UTM parameters in
- * ephemeral `sessionStorage` without setting persistent cookies or touching `localStorage`, so
- * buyers who decline trackers or send Global Privacy Control are still attributed when they
- * submit an inquiry. The acquisition channel is ALWAYS derived server-side from normalized
+ * ephemeral `sessionStorage` without setting persistent cookies or touching `localStorage`.
+ *
+ * ⚠️ ONLY AFTER ACCEPT (owner, 19 Dec 2026). The cookie question promises "Nothing is stored until
+ * you choose", and this note was stored on the first page, before any answer, and kept after
+ * Decline (found live on 19 Dec). So nothing is read or stored unless the answer is Accept
+ * (`effectiveConsent`: Global Privacy Control with no stored Accept counts as Decline); an inquiry
+ * from a visitor who declined arrives without its source. Decline removes the key
+ * (`cancelTrackers`, packages/shared/src/consent.ts). The acquisition channel is ALWAYS derived server-side from normalized
  * `utmSource`, `utmMedium`, and `referrerDomain` so client tampering cannot inject arbitrary
  * channel labels.
  */
+
+import { effectiveConsent, safeStorage, type ConsentStorage } from '@run-apparel/shared'
 
 export const ATTRIBUTION_STORAGE_KEY = 'run:attribution'
 
@@ -336,7 +343,29 @@ export type AttributionWindowLike = {
   location: { pathname: string; search: string; hostname: string }
   document: { referrer: string }
   sessionStorage?: Pick<Storage, 'getItem' | 'setItem'>
+  localStorage?: unknown
+  navigator?: unknown
 }
+
+/** Has the visitor accepted the cookie question here? (Global Privacy Control with no Accept: no.) */
+export function attributionAllowed(
+  win: Pick<AttributionWindowLike, 'localStorage' | 'navigator'>,
+): boolean {
+  return (
+    effectiveConsent(
+      safeStorage(() => win.localStorage as ConsentStorage),
+      win.navigator,
+    ) === 'accepted'
+  )
+}
+
+const NO_ENTRY: EntryAttribution = Object.freeze({
+  landingPage: '',
+  referrerDomain: '',
+  utmSource: '',
+  utmMedium: '',
+  utmCampaign: '',
+})
 
 const buildEntryFromWindow = (win: AttributionWindowLike): EntryAttribution => {
   const params = new URLSearchParams(win.location.search)
@@ -361,8 +390,9 @@ const buildEntryFromWindow = (win: AttributionWindowLike): EntryAttribution => {
  * Returns `null` if absent, malformed, or if `sessionStorage` is unavailable.
  */
 export function readEntryAttribution(
-  win: Pick<AttributionWindowLike, 'sessionStorage'>,
+  win: Pick<AttributionWindowLike, 'sessionStorage' | 'localStorage' | 'navigator'>,
 ): EntryAttribution | null {
+  if (!attributionAllowed(win)) return null
   try {
     const raw = win.sessionStorage?.getItem(ATTRIBUTION_STORAGE_KEY)
     if (!raw) return null
@@ -393,6 +423,7 @@ export function readEntryAttribution(
  * Preserves any existing first-touch record for the tab. Never writes cookies or `localStorage`.
  */
 export function captureEntryAttribution(win: AttributionWindowLike): EntryAttribution {
+  if (!attributionAllowed(win)) return NO_ENTRY
   const existing = readEntryAttribution(win)
   if (existing) return existing
   const entry = buildEntryFromWindow(win)

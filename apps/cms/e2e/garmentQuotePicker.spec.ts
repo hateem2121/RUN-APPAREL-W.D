@@ -38,9 +38,7 @@ test.describe('multi-garment quote picker', () => {
     expect(await context.cookies()).toEqual([])
     expect(
       await page.evaluate(
-        () =>
-          window.localStorage.length +
-          Object.keys(window.sessionStorage).filter((k) => k !== 'run:attribution').length,
+        () => window.localStorage.length + Object.keys(window.sessionStorage).length,
       ),
     ).toBe(0)
 

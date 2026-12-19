@@ -610,6 +610,9 @@ export function cancelTrackers(win: TrackerWindow): void {
   try {
     const session = win.sessionStorage
     session?.removeItem(ATTRIBUTION_STORAGE_KEY)
+    // The website's own inquiry-source note (apps/cms/src/lib/inquiryAttribution.ts), only after
+    // Accept since 19 Dec 2026 (owner): Decline takes it away with the rest.
+    session?.removeItem('run:attribution')
     // PostHog's per-visit store (`register_for_session`) is sessionStorage `ph_<token>_posthog`
     // (read in array.js, 19 Dec 2026), which `forgetTrackers` (localStorage, cookies) never reaches.
     const doomed: string[] = []

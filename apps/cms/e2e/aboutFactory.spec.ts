@@ -1136,7 +1136,7 @@ test.describe('the /about preloader', () => {
       .toBeNull()
     const stored = await page.evaluate(() => [
       localStorage.length,
-      Object.keys(sessionStorage).filter((k) => k !== 'run:attribution').length,
+      Object.keys(sessionStorage).length,
     ])
     expect(stored, 'the preloader stored something').toEqual([0, 0])
   })

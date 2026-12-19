@@ -231,6 +231,7 @@ describe('createConsentBannerController', () => {
     // PostHog's per-visit store (register_for_session) sits in sessionStorage too.
     const leftOver = new Map([
       ['run-attribution', '{"utm_source":"google"}'],
+      ['run:attribution', '{"utmSource":"google"}'],
       [`ph_${POSTHOG_PROJECT_TOKEN}_posthog`, '{"utm_source":"google"}'],
       ['theme-note', 'kept'],
     ])
