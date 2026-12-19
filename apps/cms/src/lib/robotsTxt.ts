@@ -208,6 +208,10 @@ ${refusedGroup(TRAINING_ONLY_UAS)}
 # that would remove the site from AI answers, which is what the answering crawlers above are for.
 ${refusedGroup([AI_TRAINING_TOKEN])}
 
+# Machine-readable site indexes for AI assistants and answer engines:
+# ${SITE_ORIGIN}/llms.txt
+# ${SITE_ORIGIN}/llms-full.txt
+
 # ONE SITEMAP SINCE THE DOMAIN MOVE OF 2026-09-28. Owner decision D11 (2026-09-07) named a
 # second one here because the garments then lived on another host with its own sitemap. They
 # are pages of this site now, at /products/<product>/<colour>, and this sitemap lists them.

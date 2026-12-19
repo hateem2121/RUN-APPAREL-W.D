@@ -69,4 +69,6 @@ Moved from the root `CLAUDE.md` on 2026-09-26, word for word except where marked
   `apps/cms/src/modelViewerQuiet.test.ts` guards it. Since 2026-12-03 the same patch also makes the
   garment's shaders compile in the background (three.js `compileAsync` at the end of
   `ModelScene.setupScene()`, health check: a 978 ms main-thread wait on a cold load), guarded by
-  `apps/cms/src/modelViewerShaders.test.ts`; an upgrade must carry both changes over.
+  `apps/cms/src/modelViewerShaders.test.ts`. Since 2026-12-19 it also starts a garment in short steps
+  (the size walk yields every ~8 ms, one picture per task before the first draw; visual audit finding 8),
+  guarded by `apps/cms/src/modelViewerSteps.test.ts`; an upgrade must carry all three changes over.

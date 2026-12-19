@@ -127,9 +127,12 @@ test.describe('the inquiry form', () => {
       ).toBe(false)
     }
     // Required fields first, then extra context inside the disclosure, then files.
+    // Hidden inputs (e.g. first-party attribution metadata, locale) carry data rather than
+    // visible form fields a buyer fills, matching inquirySecurity.spec.ts.
     const order = await form.evaluate((element) => [
       ...new Set(
         [...element.querySelectorAll<HTMLInputElement>('[name]')]
+          .filter((field) => field.type !== 'hidden')
           .map((field) => field.name)
           .filter((name) => !['website', 'subjectOther'].includes(name)),
       ),

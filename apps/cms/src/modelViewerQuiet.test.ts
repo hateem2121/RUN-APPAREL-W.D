@@ -81,18 +81,42 @@ function scripts(dir: string, skip: string[] = []): string[] {
 const SHADER_LINE_REMOVED = /^-\s*this\.setGroundedSkybox\(\);$/
 const SHADER_LINE_ADDED = /^\+\s*this\.setGroundedSkybox\(\); .*compileAsync\(this, this\.camera\)/
 
+/**
+ * The patch's third, deliberate change (visual audit finding 8, 2026-12-19): the garment's start-up
+ * runs in short steps (its size measured in steps, its pictures sent to the graphics card one per
+ * task). Seven library lines are extended in place, so they are recognised by those lines.
+ * `modelViewerSteps.test.ts` guards it; this file only keeps it from hiding a console change.
+ */
+const STEP_LINES_REMOVED = [
+  /^-import \{ reduceVertices \} from 'three\/examples\/jsm\/utils\/SceneUtils\.js';$/,
+  /^-\s*this\.updateBoundingBox\(\);$/,
+  /^-\s*await this\.updateFraming\(\);$/,
+  /^-\s*updateBoundingBox\(\) \{$/,
+  /^-\s*async updateFraming\(\) \{$/,
+  /^-\s*Math\.max\(maxRadiusSq, reduceVertices\(mod, radiusSquared, 0\)\);$/,
+  /^-\s*maxAspect = Math\.max\(maxAspect, reduceVertices\(mod, horizontalTanFov, 0\)\);$/,
+]
+const STEP_LINE_ADDED =
+  /reduceVerticesInSteps|updateBoundingBoxInSteps|updateFraming\((inSteps = false|true)\)/
+const isStepRemoved = (line: string) => STEP_LINES_REMOVED.some((pattern) => pattern.test(line))
+
 /** The patch's own lines, split into what it takes out and what it puts in. */
 function patchLines() {
   const lines = read(PATCH_FILE).split('\n')
   const removed = lines.filter((line) => line.startsWith('-') && !line.startsWith('---'))
   const added = lines.filter((line) => line.startsWith('+') && !line.startsWith('+++'))
+  const isShaderAdded = (line: string) => SHADER_LINE_ADDED.test(line)
   return {
-    // The console part of the patch: everything except the one shader line.
-    removed: removed.filter((line) => !SHADER_LINE_REMOVED.test(line)),
-    added: added.filter((line) => !SHADER_LINE_ADDED.test(line)),
+    // The console part of the patch: everything except the shader line and the step lines.
+    removed: removed.filter((line) => !SHADER_LINE_REMOVED.test(line) && !isStepRemoved(line)),
+    added: added.filter((line) => !isShaderAdded(line) && !STEP_LINE_ADDED.test(line)),
     shaderLines: {
       removed: removed.filter((line) => SHADER_LINE_REMOVED.test(line)),
-      added: added.filter((line) => SHADER_LINE_ADDED.test(line)),
+      added: added.filter(isShaderAdded),
+    },
+    stepLines: {
+      removed: removed.filter(isStepRemoved),
+      added: added.filter((line) => !isShaderAdded(line) && STEP_LINE_ADDED.test(line)),
     },
     files: lines.filter((line) => line.startsWith('+++ b/')).map((line) => line.slice(6)),
   }
@@ -153,6 +177,18 @@ describe('the patch is registered, and does one thing (VA-10)', () => {
     expect(shaderLines.removed, 'one original line is extended').toHaveLength(1)
     expect(shaderLines.added, 'by one added line').toHaveLength(1)
     expect(shaderLines.added[0]).not.toMatch(/console\.(warn|error|log)/)
+  })
+
+  it('the start-up steps extend exactly seven library lines, one for one, and touch no console call', () => {
+    const { stepLines } = patchLines()
+    expect(stepLines.removed, 'seven original lines are extended').toHaveLength(7)
+    expect(stepLines.added, 'by seven added lines').toHaveLength(7)
+    for (const pattern of STEP_LINES_REMOVED)
+      expect(
+        stepLines.removed.filter((line) => pattern.test(line)),
+        String(pattern),
+      ).toHaveLength(1)
+    for (const line of stepLines.added) expect(line).not.toMatch(/console\.(warn|error|log)/)
   })
 
   it('takes out console.log lines and nothing else, in the library source only', () => {

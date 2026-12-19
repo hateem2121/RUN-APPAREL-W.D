@@ -52,4 +52,11 @@ describe('next.config.mjs', () => {
       expect(source, `${header} disappeared from SECURITY_HEADERS`).toContain(header)
     }
   })
+
+  it('declares the HTTP Link alternate header pointing to /llms.txt', async () => {
+    const source = await readFile(CONFIG, 'utf8')
+    expect(source).toContain(`key: 'Link'`)
+    expect(source).toContain(`value: '</llms.txt>; rel="alternate"; type="text/markdown"'`)
+    expect(source).toContain('...DISCOVERY_HEADERS')
+  })
 })

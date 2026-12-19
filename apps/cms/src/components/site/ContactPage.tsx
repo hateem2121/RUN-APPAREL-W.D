@@ -46,6 +46,7 @@ import { ExternalContactLink } from './ExternalContactLink'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
 import { GarmentQuotePicker } from './GarmentQuotePicker'
+import { InquiryAttributionFields } from './InquiryAttributionFields'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
 import { InquiryProblem, InquiryReceived } from './InquiryOutcome'
 import { JsonLd } from './JsonLd'
@@ -413,6 +414,7 @@ export async function ContactPageView({
               <InquiryFormEnhancer />
               {/* Russian section (2026-11-15): the server answers a Russian form on /ru/contact. */}
               {ru ? <input type="hidden" name="lang" value="ru" /> : null}
+              <InquiryAttributionFields locale={locale} />
               {/* Turnstile, loaded only once the visitor starts filling this in (11 Nov 2026). */}
               <TurnstileOnInteract />
 

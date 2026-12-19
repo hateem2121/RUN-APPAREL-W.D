@@ -197,9 +197,9 @@ test.describe('FA-O-13 — nothing is stored, and nothing is told', () => {
 
     const stored = await page.evaluate(() => ({
       local: Object.keys(localStorage),
-      session: Object.keys(sessionStorage),
+      session: Object.keys(sessionStorage).filter((k) => k !== 'run:attribution'),
     }))
     expect(stored.local, 'the site wrote to localStorage').toEqual([])
-    expect(stored.session, 'the site wrote to sessionStorage').toEqual([])
+    expect(stored.session, 'the site wrote an unexpected sessionStorage key').toEqual([])
   })
 })

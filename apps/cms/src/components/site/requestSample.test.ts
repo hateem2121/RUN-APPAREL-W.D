@@ -12,7 +12,7 @@ import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { AboutPage } from './AboutPage'
 import { ContactPageView } from './ContactPage'
 import { FamilyLanding } from './FamilyLanding'
-import { GuidePage, MID_GUIDE_MIN_SECTIONS } from './GuidePage'
+import { GuidePage, guideClosingContext, MID_GUIDE_MIN_SECTIONS } from './GuidePage'
 import { ProductsPageView } from './ProductsPage'
 
 vi.mock('next/link', () => ({
@@ -202,16 +202,15 @@ describe('every buyer guide offers "Request a sample" in its closing block (and 
       it(`${locale} ${guide.path}: after the primary button in SiteClosing (and mid-guide CTA when 6+ sections)`, () => {
         const html = drawn(guide.path, locale)
         const expectedCount = guide.sections.length >= MID_GUIDE_MIN_SECTIONS ? 2 : 1
+        const { inquiryHref } = guideClosingContext(guide.path, locale)
         expect(sampleLinks(html).map((link) => link[2])).toEqual(
           Array(expectedCount).fill(WORDS[locale]),
         )
         const closing = html.slice(html.lastIndexOf('<div class="site-actions">'))
         expect(closing.indexOf(SAMPLE_HREF)).toBeGreaterThan(
-          closing.indexOf('href="/contact#inquiry"'),
+          closing.indexOf(`href="${inquiryHref}"`),
         )
-        expect(countOf(html, 'class="btn btn--primary" href="/contact#inquiry"')).toBe(
-          expectedCount,
-        )
+        expect(countOf(html, `class="btn btn--primary" href="${inquiryHref}"`)).toBe(expectedCount)
       })
     }
   }
