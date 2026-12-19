@@ -256,10 +256,8 @@ test.describe('PF-04 + PF-05 — long tasks and an INP proxy across real interac
     test.skip(browserName !== 'chromium', 'CDP is only available in Chromium')
     // Eleven walkthroughs with a settle after each: ~20 s on top of the model's load.
     test.setTimeout(120_000)
-    // The menu button (and the theme toggle behind it) only exists in the DOM's
-    // visible sense below 720px — `packages/ui/src/notch.css`'s own
-    // `@media (width < 720px)` rule; at desktop width the button is `display: none`.
-    // A phone width is also representative here: a QR tag is scanned with a phone.
+    // The theme toggle sits behind the menu button at every width since 18 Dec 2026.
+    // A phone width is representative here: a QR tag is scanned with a phone.
     await page.setViewportSize({ width: 375, height: 812 })
     // Score this host UNTHROTTLED, then throttle it to imitate the reference host at 4x
     // (see calibratedThrottleRate): a flat 4x read ~2.2x higher on CI than on the Mac.

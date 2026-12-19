@@ -1,8 +1,7 @@
 import { SITE_MENU_ID } from '@run-apparel/shared'
 import { CHROME, type ChromeWords } from '../../lib/i18n/chrome'
 import { IntentLink as Link } from './IntentLink'
-import { MotionSwitch } from './MotionSwitch'
-import { NavContactLink, NavLinks } from './NavLinks'
+import { NavLinks } from './NavLinks'
 import { ThemeSwitch } from './ThemeSwitch'
 
 /**
@@ -29,11 +28,11 @@ import { ThemeSwitch } from './ThemeSwitch'
  * after its button: that makes it next in the Tab order, and notch.css reads the open state
  * through `:has(+ …)`.
  *
- * ONE LIST, TWO PRESENTATIONS. Below the phone boundary the list is a dropdown under the bar;
- * above it notch.css forces the same elements inline. Contact is viewport-gated between the
- * inline phone slot (`.notch__contact--mobile`) and the desktop slot after Products
- * (`.notch__contact--desktop`), with the inactive copy `display: none` so the accessibility tree
- * and Tab order expose one Contact link in left-to-right visual order at every viewport.
+ * ⚠️ EVERYTHING GOES IN THE MENU, ON EVERY SCREEN (owner, 18 Dec 2026; D60 in
+ * docs/DECISIONS-BETA-WEBSITE.md). The bar is the name and the button on a phone and a computer
+ * alike; the list holds every link, Contact last, then the theme switch. Until then a wider screen
+ * laid the same list inline, and phones had a second Contact beside the button (#732); the owner
+ * had both go, and the "Pause motion" switch (#728) with them.
  *
  * ⚠️ DO NOT REINTRODUCE `'use client'` HERE WITHOUT RE-MEASURING WHAT IT SHIPS. Next
  * serialises every prop of a client component into the HTML: when this took the whole
@@ -42,8 +41,8 @@ import { ThemeSwitch } from './ThemeSwitch'
  * for every catalogue reference removed. It renders one field, so it takes one field.
  * `publicSite.test.ts` pins both that signature and the absence of a client directive.
  *
- * THE THEME SWITCH (owner, 2026-09-17: "the theme switch sits INSIDE the bar") is the one
- * other client island, ThemeSwitch.tsx, with no props. Its name and icon are chosen by CSS
+ * THE THEME SWITCH (owner, 2026-09-17: "the theme switch sits INSIDE the bar"; inside the menu on
+ * every screen since 18 Dec 2026) is the one other client island, ThemeSwitch.tsx, with no props. Its name and icon are chosen by CSS
  * from the page's theme, so the server's HTML is right before any script runs.
  *
  * ⚠️ THIS PARAGRAPH SAID THE BUILT CSS WOULD IGNORE `data-theme`, and it was not measured
@@ -80,7 +79,6 @@ export function SiteHeader({
         </Link>
 
         <nav className="notch__nav" aria-label={chrome.navLabel}>
-          <NavContactLink />
           <button type="button" className="notch__menu-btn" popoverTarget={SITE_MENU_ID}>
             <span className="notch__icon" aria-hidden="true">
               <span className="notch__icon-line" />
@@ -91,7 +89,6 @@ export function SiteHeader({
           </button>
           <div className="notch__menu" id={SITE_MENU_ID} popover="auto">
             <NavLinks />
-            <MotionSwitch />
             <ThemeSwitch />
           </div>
         </nav>

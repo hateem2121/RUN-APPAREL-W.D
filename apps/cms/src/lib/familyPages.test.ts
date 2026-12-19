@@ -70,6 +70,9 @@ const everyWord = (page: (typeof FAMILY_PAGES)[number]): string =>
     page.lede,
     page.makesHeading,
     ...page.makes.flatMap((entry) => [entry.group, entry.garments]),
+    ...(page.specTable
+      ? [page.specTable.caption, ...page.specTable.columns, ...page.specTable.rows.flat()]
+      : []),
     page.stepsHeading,
     page.closingHeading,
     ...page.questions.flatMap((entry) => [entry.question, entry.answer]),
@@ -813,5 +816,51 @@ describe('the six non-activewear buyer pages Pakistan titles, headings, export a
       .join(' ')
     expect(enOwnText).toContain('50 pieces per style')
     expect(enOwnText).toMatch(/bags, caps, socks and gloves/i)
+  })
+
+  it('provides a populated two-column specTable on all 7 commercial pages in EN and RU', () => {
+    expect(FAMILY_PAGES).toHaveLength(7)
+    expect(FAMILY_PAGES_RU).toHaveLength(7)
+    for (const [label, pages] of [
+      ['en', FAMILY_PAGES],
+      ['ru', FAMILY_PAGES_RU],
+    ] as const) {
+      for (const page of pages) {
+        expect(page.specTable, `${label} ${page.path} missing specTable`).toBeDefined()
+        const table = page.specTable!
+        expect(table.caption.trim().length, `${label} ${page.path} caption`).toBeGreaterThan(0)
+        expect(table.columns, `${label} ${page.path} columns`).toHaveLength(2)
+        expect(table.rows.length, `${label} ${page.path} rows`).toBeGreaterThanOrEqual(4)
+        for (const row of table.rows) {
+          expect(row, `${label} ${page.path} row width`).toHaveLength(table.columns.length)
+          for (const cell of row) {
+            expect(cell.trim().length, `${label} ${page.path} non-empty cell`).toBeGreaterThan(0)
+          }
+        }
+        const tableText = [table.caption, ...table.columns, ...table.rows.flat()].join(' ')
+        expect(tableText, `${label} ${page.path} must not mention monthly capacity`).not.toMatch(
+          /100[, ]?000|pieces per month|в месяц/i,
+        )
+        expect(tableText, `${label} ${page.path} must not mention bulk lead time`).not.toMatch(
+          /2\s*[–-]\s*4\s*(?:weeks|недел)/i,
+        )
+      }
+    }
+  })
+
+  it('expands /custom-sports-accessories-manufacturer lede to 40–80 words in EN and RU', () => {
+    const enAcc = FAMILY_PAGES.find(
+      (entry) => entry.path === '/custom-sports-accessories-manufacturer',
+    )
+    const ruAcc = FAMILY_PAGES_RU.find(
+      (entry) => entry.path === '/custom-sports-accessories-manufacturer',
+    )
+    const countWords = (value: string) => value.trim().split(/\s+/).filter(Boolean).length
+    const enWords = countWords(enAcc?.lede ?? '')
+    const ruWords = countWords(ruAcc?.lede ?? '')
+    expect(enWords).toBeGreaterThanOrEqual(40)
+    expect(enWords).toBeLessThanOrEqual(80)
+    expect(ruWords).toBeGreaterThanOrEqual(40)
+    expect(ruWords).toBeLessThanOrEqual(80)
   })
 })
