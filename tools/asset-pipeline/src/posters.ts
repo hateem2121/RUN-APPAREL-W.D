@@ -23,8 +23,8 @@ export const POSTER_WIDTH = 1200
 export const POSTER_HEIGHT = 1500
 
 /** The viewer's own front camera, with its default field of view — see apps/viewer's product defaults. */
-export const POSTER_ORBIT = '0deg 80deg 105%'
-export const POSTER_FIELD_OF_VIEW = '30deg'
+const POSTER_ORBIT = '0deg 80deg 105%'
+const POSTER_FIELD_OF_VIEW = '30deg'
 
 export interface PosterJob {
   /** The product slug — the first half of every file name. */

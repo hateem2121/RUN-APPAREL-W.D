@@ -48,13 +48,13 @@ export const CERTIFICATION_PROMISE_RU =
   'Мы полностью готовы пройти любую сертификацию, которой требует ваша программа.'
 
 /** `PAYMENT_TERMS`, its figure read from the English. */
-export const PAYMENT_TERMS_RU = `Производство начинается после предоплаты ${figureIn(PAYMENT_TERMS, 0)}%; остаток оплачивается до отгрузки.`
+const PAYMENT_TERMS_RU = `Производство начинается после предоплаты ${figureIn(PAYMENT_TERMS, 0)}%; остаток оплачивается до отгрузки.`
 
 /** `LEAD_TIME`, its figures read from the English. */
 export const LEAD_TIME_RU = `Обычно ${figureIn(LEAD_TIME, 0)}–${figureIn(LEAD_TIME, 1)} недели с момента подтверждения заказа; точная дата указана в коммерческом предложении.`
 
 /** `SAMPLE_TIME`. */
-export const SAMPLE_TIME_RU = `Обычно ${SAMPLE_DAYS} рабочих дней; точный срок указан в коммерческом предложении.`
+const SAMPLE_TIME_RU = `Обычно ${SAMPLE_DAYS} рабочих дней; точный срок указан в коммерческом предложении.`
 
 /** `RELATIONSHIP`: «родственные компании», as the owner ruled. */
 export const RELATIONSHIP_RU =

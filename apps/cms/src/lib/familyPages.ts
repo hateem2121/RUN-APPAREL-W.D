@@ -147,7 +147,7 @@ const fact = (prefix: string): string =>
   FACTS.find((entry) => entry.label.startsWith(prefix))?.value ?? ''
 
 /** The minimum order per style, as the home page's numbers state it (`FACTS`). */
-export const MINIMUM = fact('Minimum')
+const MINIMUM = fact('Minimum')
 const SAMPLE_DAYS = fact('Working days')
 
 /**

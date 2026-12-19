@@ -16,6 +16,7 @@ import {
   seeAllInCategoryLabel,
   type ViewerApiSuccess,
 } from '@run-apparel/shared'
+import { SITE_ORIGIN } from '../src/lib/siteLinks'
 import { translateColourNameRu } from './colourNames.ru'
 import type { OgCard } from './og-cards'
 import { PREVIEW_RU } from './preview.ru'
@@ -66,7 +67,7 @@ export const REWRITTEN_META = [
   'twitter:image',
 ] as const
 
-export interface PreviewImage {
+interface PreviewImage {
   url: string
   /** MIME type, so `og:image:type` describes the bytes rather than index.html's guess. */
   type: string
@@ -112,6 +113,12 @@ export interface Preview {
    * viewer host, which only forwards). See buildBreadcrumbJsonLd.
    */
   breadcrumbJsonLd: string | null
+  /**
+   * schema.org WebPage linking the garment page to the site's `#organization` node, on the
+   * website's garment folder only (null on the old viewer host). Never `Product` or `Offer`
+   * (D38). See buildWebPageJsonLd.
+   */
+  webPageJsonLd: string | null
   /**
    * The garment's own words as plain HTML, appended inside `#root` on the robot-only copy
    * of the page. See buildCrawlerBody.
@@ -360,13 +367,14 @@ export function buildPreview(payload: ViewerApiSuccess, options: PreviewOptions)
   const lang: Locale = prefix === RU_GARMENT_PATH_PREFIX ? 'ru' : 'en'
   const image = pickImage(payload, origin, cards, lang)
   const pageTitle = buildPageTitle(payload, lang)
+  const description = buildDescription(payload, lang)
   const onSite = prefix !== ''
   const path = (folder: typeof GARMENT_PATH_PREFIX | typeof RU_GARMENT_PATH_PREFIX) =>
     `${origin}${buildViewerPath(payload.product.slug, defaultColourway.slug, folder)}`
   return {
     title: buildTitle(pageTitle),
     pageTitle,
-    description: buildDescription(payload, lang),
+    description,
     url,
     canonicalUrl,
     lang,
@@ -377,6 +385,9 @@ export function buildPreview(payload: ViewerApiSuccess, options: PreviewOptions)
     image,
     breadcrumbJsonLd: onSite
       ? buildBreadcrumbJsonLd(payload, { origin, url: canonicalUrl, lang })
+      : null,
+    webPageJsonLd: onSite
+      ? buildWebPageJsonLd({ url: canonicalUrl, name: pageTitle, description, lang })
       : null,
     bodyHtml: buildCrawlerBody(payload, { origin, prefix, image, lang }),
   }
@@ -661,6 +672,32 @@ function buildBreadcrumbJsonLd(
       name,
       item,
     })),
+  }
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+}
+
+/**
+ * Garment page as a `WebPage` tied back to the site's `#organization` node (`publisher` and
+ * `about`), on the website's garment folder only. Consolidates `@id` and `url` onto the garment's
+ * canonical URL and never emits `Product` or `Offer` schema (D38).
+ */
+function buildWebPageJsonLd(context: {
+  url: string
+  name: string
+  description: string
+  lang: Locale
+}): string {
+  const organization = { '@id': `${SITE_ORIGIN}/#organization` }
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${context.url}#page`,
+    url: context.url,
+    name: context.name,
+    description: context.description,
+    inLanguage: context.lang,
+    publisher: organization,
+    about: organization,
   }
   return JSON.stringify(data).replace(/</g, '\\u003c')
 }

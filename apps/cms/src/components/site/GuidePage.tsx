@@ -66,7 +66,7 @@ import { BuyerQuestionsChart } from './BuyerQuestionsChart'
 import { GuideLiveGarment, liveGarmentCard } from './GuideLiveGarment'
 import { GuideToolBlock } from './GuideTools'
 import { GuideDiagramBlock } from './GuideDiagrams'
-import { GuideTable, isShortToken, isWideTable, SHORT_TOKEN_CHARACTERS } from './GuideTable'
+import { GuideTable, isShortToken, isWideTable } from './GuideTable'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
 import { TemplateDownload } from './TemplateDownload'
@@ -236,6 +236,7 @@ export function WholeWords({ text }: { text: string }) {
   if (!/\w-\w/.test(text)) return text
   return text.split(/(\s+)/).map((part, index) =>
     /\w-\w/.test(part) ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed heading, never reordered.
       <span className="whole-word" key={index}>
         {part}
       </span>
@@ -515,7 +516,7 @@ export function Block({
   )
 }
 
-export { isShortToken, isWideTable, SHORT_TOKEN_CHARACTERS }
+export { isShortToken, isWideTable }
 
 /**
  * One of the owner's factory photos under a section's heading (polish X22), in the heading's half
@@ -617,6 +618,7 @@ function GuideGarmentsSection({
                 <a href={link.href}>
                   {link.image ? (
                     // Decorative: the link's words name the garment, right beside the picture.
+                    // biome-ignore lint/performance/noImgElement: no `sharp` on Workers, so next/image cannot resize (ProductPoster.tsx measures why); Cloudflare resizes these copies, picked by srcSet.
                     <img
                       className="see-also__thumb"
                       src={link.image.src}

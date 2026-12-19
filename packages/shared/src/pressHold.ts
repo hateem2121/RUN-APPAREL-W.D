@@ -18,7 +18,7 @@ export const PRESS_HOLD_INTERVAL_MS = 90
 /** Repeat cadence while held under `prefers-reduced-motion` (ms): discrete, unhurried steps. */
 export const PRESS_HOLD_REDUCED_INTERVAL_MS = 120
 
-export interface PressHoldPointerEvent {
+interface PressHoldPointerEvent {
   readonly button?: number
   readonly pointerType?: string
   readonly pointerId?: number
@@ -30,7 +30,7 @@ export interface PressHoldPointerEvent {
   stopPropagation?: () => void
 }
 
-export interface PressHoldClickEvent {
+interface PressHoldClickEvent {
   readonly detail?: number
   stopPropagation?: () => void
 }
@@ -40,7 +40,7 @@ export interface PressHoldTimers {
   clearTimeout(id: unknown): void
 }
 
-export interface PressHoldOptions {
+interface PressHoldOptions {
   /** Initial delay before repeat ticks start (defaults to `PRESS_HOLD_DELAY_MS`). */
   delayMs?: number
   /** Repeat interval once held (defaults to `PRESS_HOLD_INTERVAL_MS`, or reduced-motion cadence). */
@@ -53,7 +53,7 @@ export interface PressHoldOptions {
   timers?: PressHoldTimers
 }
 
-export interface PressHoldBinding {
+interface PressHoldBinding {
   onPointerDown: (event: PressHoldPointerEvent) => void
   onPointerUp: () => void
   onPointerCancel: () => void
@@ -63,7 +63,7 @@ export interface PressHoldBinding {
   onClick: (event: PressHoldClickEvent) => void
 }
 
-export interface PressHoldController {
+interface PressHoldController {
   /** Create React-compatible pointer/click handlers for a single repeat button. */
   bind: (step: () => void, canStep?: () => boolean) => PressHoldBinding
   /** Cancel any active hold timer immediately (call on unmount or mode change). */

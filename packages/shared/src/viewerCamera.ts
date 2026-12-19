@@ -9,9 +9,9 @@ export const MAX_ORBIT_PHI_DEG = 160
 export const MIN_FOV_DEG = 1
 export const DEFAULT_MAX_FOV_DEG = 45
 export const DEFAULT_ORBIT_STEP_DEG = 20
-export const DEFAULT_FOV_STEP_RATIO = 0.8
+const DEFAULT_FOV_STEP_RATIO = 0.8
 
-export type ZoomDirection = 'in' | 'out'
+type ZoomDirection = 'in' | 'out'
 
 export interface SphericalOrbit {
   /** Azimuth in radians (`getCameraOrbit().theta`). */

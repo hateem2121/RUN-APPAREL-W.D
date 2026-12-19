@@ -52,10 +52,10 @@ export const CLEANUP_SWITCH_KEY = 'copy-cleanup'
 export const CLEANUP_DELETES = 'delete'
 
 /** A garment-data shape's name (viewerApiCache.mjs VIEWER_DATA_SHAPE). */
-export const SHAPE_PATTERN = /^shape-[0-9a-f]{16}$/
+const SHAPE_PATTERN = /^shape-[0-9a-f]{16}$/
 
 /** Superseded groups kept beyond one per live name: room for a deploy that failed before going live. */
-export const SPARE_PREVIOUS = 1
+const SPARE_PREVIOUS = 1
 
 /** R2 deletes at most this many keys per call (Workers API reference, `delete`). */
 export const DELETE_BATCH = 1000

@@ -41,8 +41,8 @@
 import { SITE_HOST } from './pageCache.mjs'
 
 export const POSTHOG_PROXY_PATH = '/rw'
-export const POSTHOG_API_HOST = 'us.i.posthog.com'
-export const POSTHOG_ASSET_HOST = 'us-assets.i.posthog.com'
+const POSTHOG_API_HOST = 'us.i.posthog.com'
+const POSTHOG_ASSET_HOST = 'us-assets.i.posthog.com'
 
 /**
  * This site's PostHog project, the same public token consent.ts starts PostHog with
@@ -95,8 +95,8 @@ const CAPTURE_AUTOMATION_UA =
 
 /** Per-isolate edge rate guard for `POST /rw/capture/` (per colo, resets on isolate recycle). */
 export const CAPTURE_RATE_MAX_PER_IP = 30
-export const CAPTURE_RATE_MAX_PER_ISOLATE = 300
-export const CAPTURE_RATE_WINDOW_MS = 60 * 1000
+const CAPTURE_RATE_MAX_PER_ISOLATE = 300
+const CAPTURE_RATE_WINDOW_MS = 60 * 1000
 const CAPTURE_RATE_MAX_TRACKED_IPS = 5000
 
 /** @type {{ windowStart: number, isolateCount: number, perIp: Map<string, number> } | null} */
@@ -159,7 +159,7 @@ function isValidCapturePayload(bodyBytes) {
 }
 
 /** Is this address under the proxy path on the site? */
-export function isPosthogPath(url) {
+function isPosthogPath(url) {
   if (url.hostname !== SITE_HOST) return false
   const { pathname } = url
   return pathname === POSTHOG_PROXY_PATH || pathname.startsWith(`${POSTHOG_PROXY_PATH}/`)
@@ -172,7 +172,7 @@ export function isPosthogPath(url) {
  * @param {URL} url
  * @returns {{ url: URL, code: boolean } | null}
  */
-export function posthogRoute(url) {
+function posthogRoute(url) {
   if (!isPosthogPath(url)) return null
   const rest = url.pathname.slice(POSTHOG_PROXY_PATH.length) || '/'
   if (SMUGGLED.test(rest)) return null

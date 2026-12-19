@@ -17,7 +17,7 @@ export type SpecTableData = {
  * class column was squeezed until "600" read "60" over "0" on a 320px phone, English and Russian.
  * Such a heading is kept whole (`.guide-table__token`); a longer one still breaks where it must.
  */
-export const SHORT_TOKEN_CHARACTERS = 6
+const SHORT_TOKEN_CHARACTERS = 6
 export const isShortToken = (text: string | undefined) =>
   !!text && text.length <= SHORT_TOKEN_CHARACTERS && !/\s/.test(text)
 
