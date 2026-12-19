@@ -88,21 +88,11 @@ export {
   SITE_MENU_NAME,
   THEME_SWITCH_NAMES,
   THEME_SWITCH_WORDS,
-  MOTION_SWITCH_NAMES,
-  MOTION_SWITCH_WORDS,
   markMenuClosing,
   holdPageWhileOpen,
   closeMenuOnLeave,
 } from './siteBar.ts'
-export {
-  MOTION_STORAGE_KEY,
-  MOTION_ATTRIBUTE,
-  MOTION_REDUCED_VALUE,
-  MOTION_FULL_VALUE,
-  isMotionReduced,
-  toggleMotion,
-  subscribeMotion,
-} from './motion.ts'
+export { isMotionReduced, subscribeMotion } from './motion.ts'
 export { pageHeld } from './pageHold.ts'
 export {
   calibratedThrottleRate,
@@ -217,8 +207,6 @@ export {
   RU_MENU_LINKS,
   RU_THEME_NAMES,
   RU_THEME_WORDS,
-  RU_MOTION_NAMES,
-  RU_MOTION_WORDS,
   FAMILY_RU,
   PRODUCT_LINE_LABELS_RU,
   CHROME_RU,

@@ -1298,7 +1298,11 @@ test.describe('in-page inquiry CTAs on /products, /about, and buyer pages', () =
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/products')
-    await expect(page.locator('.notch__contact')).toBeVisible()
+    // Contact is the menu's last link since 18 Dec 2026 (D60), not a button beside it.
+    await page.locator('.notch__menu-btn').click()
+    await expect(page.locator('#site-menu a').last()).toHaveAttribute('href', '/contact#inquiry')
+    await expect(page.locator('#site-menu a').last()).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect(page.locator('.site-hero a.btn--primary[href="/contact#inquiry"]')).toHaveText(
       'Start a conversation',
     )

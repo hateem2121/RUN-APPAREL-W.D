@@ -251,10 +251,9 @@ test.describe('every page renders real content', () => {
       }
 
       // The chrome the layout is responsible for.
-      // Products, Contact and — shown in the phone menu only — Guides (VA-37), plus Contact's second
-      // placement since #882 (one in the bar for a phone, one after Products for a computer; CSS shows
-      // one per width). No language link since 2026-11-18 (owner): the phone menu had one from 2026-11-15.
-      await expect(browser.locator('.notch__nav a:not([hreflang])')).toHaveCount(4)
+      // Products, Guides and Contact, all in the menu (one Contact since 18 Dec 2026, D60). No
+      // language link since 2026-11-18 (owner): the phone menu had one from 2026-11-15.
+      await expect(browser.locator('.notch__nav a:not([hreflang])')).toHaveCount(3)
       await expect(browser.locator('.notch__nav a[hreflang]')).toHaveCount(0)
       await expect(browser.locator('main#main')).toBeVisible()
       await expect(browser.locator('.site-footer')).toBeVisible()
@@ -862,10 +861,9 @@ test.describe('FA-P-09 — the empty gallery is a designed state, reached on pur
 
     // and the page is still a page: the jump bar, the header and the footer are all there
     await expect(page.locator('.filter-bar .filter-chip').first()).toBeVisible()
-    // Products, Contact and — shown in the phone menu only — Guides (VA-37), plus Contact's second
-    // placement since #882 (one in the bar for a phone, one after Products for a computer; CSS shows
-    // one per width). No language link since 2026-11-18 (owner): the phone menu had one from 2026-11-15.
-    await expect(page.locator('.notch__nav a:not([hreflang])')).toHaveCount(4)
+    // Products, Guides and Contact, all in the menu (one Contact since 18 Dec 2026, D60). No
+    // language link since 2026-11-18 (owner): the phone menu had one from 2026-11-15.
+    await expect(page.locator('.notch__nav a:not([hreflang])')).toHaveCount(3)
     await expect(page.locator('.notch__nav a[hreflang]')).toHaveCount(0)
     await expect(page.locator('.site-footer')).toBeVisible()
   })
