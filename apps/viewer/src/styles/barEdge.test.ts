@@ -140,7 +140,8 @@ describe('the bar leaves', () => {
   it('is instant under reduced motion, because the shared rule reaches every transition and delay', () => {
     const rule =
       BASE.match(
-        /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*,\s*\*::before,\s*\*::after\s*\{([^}]*)\}/,
+        // The root-qualified selector is load-bearing (base.css explains why, #965, 19 Dec 2026).
+        /@media \(prefers-reduced-motion: reduce\)\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*)?:root:not\(\[data-keeps-motion\]\) \*,\s*:root:not\(\[data-keeps-motion\]\) \*::before,\s*:root:not\(\[data-keeps-motion\]\) \*::after\s*\{([^}]*)\}/,
       )?.[1] ?? ''
     expect(rule, 'the universal reduced-motion rule is gone').not.toBe('')
     expect(rule).toMatch(/transition-duration:\s*0\.01ms\s*!important/)
