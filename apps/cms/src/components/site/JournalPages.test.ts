@@ -262,4 +262,26 @@ describe('a case study', () => {
     const named = html(createElement(CaseStudyPage, { study: { ...study, clientName: 'A Club' } }))
     expect(named).toContain('<dd>A Club, a club in the UK</dd>')
   })
+
+  it('renders a semantic HTML production specification table only when specs are present', () => {
+    const plain = html(createElement(CaseStudyPage, { study }))
+    expect(plain).not.toContain('case-specs__table')
+
+    const withSpecs = html(
+      createElement(CaseStudyPage, {
+        study: {
+          ...study,
+          specs: [
+            { label: 'Fabric weight (GSM)', value: '165 GSM polyester interlock' },
+            { label: 'AQL level', value: 'AQL 2.5 major / 4.0 minor' },
+          ],
+        },
+      }),
+    )
+    expect(withSpecs).toContain('<table class="case-specs__table">')
+    expect(withSpecs).toContain(
+      '<th scope="row">Fabric weight (GSM)</th><td>165 GSM polyester interlock</td>',
+    )
+    expect(withSpecs).toContain('<th scope="row">AQL level</th><td>AQL 2.5 major / 4.0 minor</td>')
+  })
 })

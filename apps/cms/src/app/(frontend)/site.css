@@ -5231,6 +5231,23 @@ a.contact-block__value:active {
   color: var(--heading);
 }
 
+.page-byline__author {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.2em;
+}
+
+.page-byline__author:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page-byline__author:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
 /*
  * Who wrote a guide, a policy or the careers page, and when its words last changed (findability
  * audit, 2026-10-08; `Byline.tsx`): the Journal's labels above, set in one row under the lede.

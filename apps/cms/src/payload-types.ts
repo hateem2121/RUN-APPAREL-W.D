@@ -947,6 +947,26 @@ export interface CaseStudy {
    * A month and year, for example "August 2026".
    */
   timeline: string;
+  /**
+   * Optional. For example "165 GSM polyester interlock".
+   */
+  fabricWeight?: string | null;
+  /**
+   * Optional. For example "4-thread overlock, 3-needle flatlock".
+   */
+  stitchClass?: string | null;
+  /**
+   * Optional. For example "All-over sublimation, silicon transfer".
+   */
+  decorationMethod?: string | null;
+  /**
+   * Optional. For example "AQL 2.5 major / 4.0 minor".
+   */
+  aqlLevel?: string | null;
+  /**
+   * Optional. For example "5 weeks from sample approval".
+   */
+  leadTime?: string | null;
   challenge: string;
   whatWeDid: string;
   result: string;
@@ -1479,6 +1499,11 @@ export interface CaseStudiesSelect<T extends boolean = true> {
   whatWasMade?: T;
   quantity?: T;
   timeline?: T;
+  fabricWeight?: T;
+  stitchClass?: T;
+  decorationMethod?: T;
+  aqlLevel?: T;
+  leadTime?: T;
   challenge?: T;
   whatWeDid?: T;
   result?: T;
