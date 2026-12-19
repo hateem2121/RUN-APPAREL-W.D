@@ -17,12 +17,18 @@ vi.mock('next/link', () => ({
   useLinkStatus: () => ({ pending: false }),
 }))
 
-import { NavContactLink } from './NavLinks'
+import { NavLinks } from './NavLinks'
 
 const SITE_DIR = import.meta.dirname
 const BARE_CONTACT_HREF = /href=["'](?:\/ru)?\/contact["']/
 
-describe('NavContactLink keeps aria-current="page" with #inquiry href', () => {
+/** The menu's last link: Contact since 18 Dec 2026 (owner, D60), with its own aria-current rule. */
+const lastLink = () => {
+  const links = renderToStaticMarkup(createElement(NavLinks)).match(/<a [^>]*>/g) ?? []
+  return links.at(-1) ?? ''
+}
+
+describe('the menu ends on Contact, which keeps aria-current="page" with its #inquiry href', () => {
   beforeEach(() => {
     route.path = '/products'
   })
@@ -39,7 +45,7 @@ describe('NavContactLink keeps aria-current="page" with #inquiry href', () => {
       ['/ru/contact', '/ru/contact#inquiry'],
     ] as const) {
       route.path = path
-      const html = renderToStaticMarkup(createElement(NavContactLink))
+      const html = lastLink()
       expect(html, path).toContain(`href="${expectedHref}"`)
       expect(html, path).toContain('aria-current="page"')
     }
@@ -51,7 +57,7 @@ describe('NavContactLink keeps aria-current="page" with #inquiry href', () => {
       ['/ru/products', '/ru/contact#inquiry'],
     ] as const) {
       route.path = path
-      const html = renderToStaticMarkup(createElement(NavContactLink))
+      const html = lastLink()
       expect(html, path).toContain(`href="${expectedHref}"`)
       expect(html, path).not.toContain('aria-current="page"')
     }

@@ -28,6 +28,7 @@ const HOOKS_DIR = join(REPO_ROOT, '.githooks')
 const BIOME_BIN = join(REPO_ROOT, 'node_modules/.bin/biome')
 const PRE_COMMIT_SCRIPT = join(REPO_ROOT, 'scripts/git-hooks/pre-commit.mjs')
 const PRE_PUSH_SCRIPT = join(REPO_ROOT, 'scripts/git-hooks/pre-push.mjs')
+const FORMAT_HOOK_SCRIPT = join(REPO_ROOT, '.claude/hooks/format-edited-file.mjs')
 
 function runGit(dir, args, { env = process.env } = {}) {
   return spawnSync('git', ['-C', dir, ...args], {
@@ -344,7 +345,7 @@ describe('.githooks/pre-commit — coverage floors', () => {
   })
 
   it('allows deleting a non-floor .ts file without passing nonexistent paths to Biome', () => {
-    const dir = makeTempRepo({ branch: 'feature', withBiomeStub: true })
+    const dir = makeTempRepo({ branch: 'feature', withBiomeStub: true, withDocCitations: true })
     try {
       writeAndStage(dir, 'sample.ts', 'export const x = 1\n')
       assert.equal(runGit(dir, ['commit', '-m', 'Add sample.ts']).status, 0)
@@ -486,6 +487,105 @@ describe('.githooks/pre-commit — Biome formatting and lint', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('blocks unformatted .mts files and allows formatted .mts files', (t) => {
+    if (!existsSync(BIOME_BIN)) {
+      t.skip('node_modules/.bin/biome not installed')
+      return
+    }
+    const dir = makeTempRepo({ branch: 'feature', withBiome: true })
+    try {
+      // Unformatted .mts file must fail and name the file + lint:fix command.
+      writeAndStage(dir, 'sample.mts', 'export const x=1;\n')
+      const badMts = runGit(dir, ['commit', '-m', 'Unformatted MTS'])
+      assert.equal(badMts.status, 1)
+      assert.match(`${badMts.stdout}${badMts.stderr}`, /sample\.mts/)
+      assert.match(badMts.stderr, /npx --yes pnpm@12\.15\.0 lint:fix/)
+
+      // Formatted .mts file must succeed.
+      writeAndStage(dir, 'sample.mts', 'export const x = 1\n')
+      const goodMts = runGit(dir, ['commit', '-m', 'Formatted MTS'])
+      assert.equal(goodMts.status, 0, `${goodMts.stdout}${goodMts.stderr}`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('formats edited .mts files via .claude/hooks/format-edited-file.mjs', (t) => {
+    if (!existsSync(BIOME_BIN)) {
+      t.skip('node_modules/.bin/biome not installed')
+      return
+    }
+    const dir = makeTempRepo({ branch: 'feature', withBiome: true })
+    try {
+      const target = join(dir, 'sample.mts')
+      writeFileSync(target, 'export const x=1;\n', 'utf8')
+      const res = spawnSync(process.execPath, [FORMAT_HOOK_SCRIPT], {
+        cwd: dir,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+        input: JSON.stringify({ tool_input: { file_path: target } }),
+        encoding: 'utf8',
+      })
+      assert.equal(res.status, 0, res.stderr)
+      assert.equal(readFileSync(target, 'utf8'), 'export const x = 1\n')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('.githooks/pre-commit — Biome sees the packages a file belongs to', () => {
+  /*
+   * ⚠️ 18 Dec 2026: the staged-blob check (#938) copied biome.jsonc and the staged files and no
+   * package.json, so Biome's React rules (detected from a package's dependencies) were OFF in the
+   * hook and ON in `pnpm lint`. A correct, needed React suppression then read as unused and
+   * blocked the commit (NavLinks.tsx and ThemeBoot.tsx in the header change, D60). The hook must
+   * judge a file as `pnpm lint` does: with the package.json files above it.
+   */
+  const NEEDED =
+    'export function Boot() {\n' +
+    '  return (\n' +
+    '    <script\n' +
+    '      // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string.\n' +
+    "      dangerouslySetInnerHTML={{ __html: 'x' }}\n" +
+    '    />\n' +
+    '  )\n' +
+    '}\n'
+
+  it('keeps React rules on: a needed suppression passes, and without it the file fails', (t) => {
+    if (!existsSync(BIOME_BIN)) {
+      t.skip('node_modules/.bin/biome not installed')
+      return
+    }
+    const dir = makeTempRepo({ branch: 'feature', withBiome: true })
+    try {
+      // The package is committed earlier, so it is NOT among the staged files of the commit below.
+      writeAndStage(
+        dir,
+        'package.json',
+        `${JSON.stringify({ name: 'root', private: true }, null, 2)}\n`,
+      )
+      writeAndStage(
+        dir,
+        'apps/web/package.json',
+        `${JSON.stringify({ name: 'web', private: true, dependencies: { react: '19.2.0' } }, null, 2)}\n`,
+      )
+      const packages = runGit(dir, ['commit', '-m', 'Packages'])
+      assert.equal(packages.status, 0, `${packages.stdout}${packages.stderr}`)
+
+      writeAndStage(dir, 'apps/web/src/Boot.tsx', NEEDED)
+      const kept = runGit(dir, ['commit', '-m', 'A needed React suppression'])
+      assert.equal(kept.status, 0, `${kept.stdout}${kept.stderr}`)
+
+      // Negative control: the React rule is really running in the hook.
+      writeAndStage(dir, 'apps/web/src/Boot.tsx', NEEDED.replace(/ *\/\/ biome-ignore[^\n]*\n/, ''))
+      const bare = runGit(dir, ['commit', '-m', 'The same file without it'])
+      assert.equal(bare.status, 1, `${bare.stdout}${bare.stderr}`)
+      assert.match(`${bare.stdout}${bare.stderr}`, /noDangerouslySetInnerHtml/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('.githooks/pre-commit — documentation citations', () => {
@@ -545,13 +645,59 @@ describe('.githooks/pre-commit — documentation citations', () => {
     }
   })
 
-  it('fails closed when scripts/doc-citations.mjs is missing on staged Markdown', () => {
+  it('blocks deleting or renaming a cited file without editing Markdown, and allows committing after updating the citation', () => {
+    const dir = makeTempRepo({ branch: 'feature', withDocCitations: true })
+    try {
+      writeAndStage(dir, 'scripts/cited-target.txt', 'hello\n')
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/cited-target.txt`.\n')
+      assert.equal(runGit(dir, ['commit', '-m', 'Add cited file and README']).status, 0)
+
+      // Pure rename (`git mv`) without updating README.md must be blocked.
+      assert.equal(
+        runGit(dir, ['mv', 'scripts/cited-target.txt', 'scripts/renamed-target.txt']).status,
+        0,
+      )
+      const blockedRename = runGit(dir, ['commit', '-m', 'Rename cited file without updating doc'])
+      assert.equal(blockedRename.status, 1)
+      assert.match(`${blockedRename.stdout}${blockedRename.stderr}`, /scripts\/cited-target\.txt/)
+
+      // Updating README.md to point to the renamed file allows the commit.
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/renamed-target.txt`.\n')
+      const allowedRename = runGit(dir, ['commit', '-m', 'Rename cited file and update doc'])
+      assert.equal(allowedRename.status, 0, `${allowedRename.stdout}${allowedRename.stderr}`)
+
+      // Deleting the cited file without updating README.md must be blocked.
+      assert.equal(runGit(dir, ['rm', '-q', 'scripts/renamed-target.txt']).status, 0)
+      const blockedDelete = runGit(dir, ['commit', '-m', 'Delete cited file without updating doc'])
+      assert.equal(blockedDelete.status, 1)
+      assert.match(`${blockedDelete.stdout}${blockedDelete.stderr}`, /scripts\/renamed-target\.txt/)
+
+      // Updating README.md to remove the broken citation allows the commit.
+      writeAndStage(dir, 'README.md', '# Docs\n\nSee `scripts/doc-citations.mjs`.\n')
+      const allowedDelete = runGit(dir, ['commit', '-m', 'Delete cited file and update doc'])
+      assert.equal(allowedDelete.status, 0, `${allowedDelete.stdout}${allowedDelete.stderr}`)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('fails closed when scripts/doc-citations.mjs is missing on staged Markdown or deletions', () => {
     const dir = makeTempRepo({ branch: 'feature', withDocCitations: false })
     try {
       writeAndStage(dir, 'README.md', '# Docs\n\nHello.\n')
       const res = runGit(dir, ['commit', '-m', 'Markdown without citation checker'])
       assert.equal(res.status, 1)
       assert.match(res.stderr, /scripts\/doc-citations\.mjs/)
+      assert.match(res.stderr, /deletions, or renames/)
+
+      assert.equal(runGit(dir, ['reset', '-q', '--', 'README.md']).status, 0)
+      writeAndStage(dir, 'note.txt', 'hello\n')
+      assert.equal(runGit(dir, ['commit', '-m', 'Add note']).status, 0)
+
+      assert.equal(runGit(dir, ['rm', '-q', 'note.txt']).status, 0)
+      const delRes = runGit(dir, ['commit', '-m', 'Delete note without citation checker'])
+      assert.equal(delRes.status, 1)
+      assert.match(delRes.stderr, /scripts\/doc-citations\.mjs/)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

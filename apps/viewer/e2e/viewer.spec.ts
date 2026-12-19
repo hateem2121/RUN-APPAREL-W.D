@@ -231,10 +231,12 @@ test.describe('RUN APPAREL 3D viewer', () => {
     // Shared header navigation stays available on error screens.
     await expect(page.locator('header.notch-shell')).toBeVisible()
     await expect(page.locator('header .notch__wordmark')).toHaveText('RUN APPAREL')
-    await expect(
-      // `:visible`: since #882 the header holds two Contact links, one per screen size.
-      page.locator('header a[href="https://wear-run.com/contact#inquiry"]:visible'),
-    ).toBeVisible()
+    // One Contact, the menu's last link since 18 Dec 2026 (owner, D60): open ☰ to reach it.
+    const contact = page.locator('header a[href="https://wear-run.com/contact#inquiry"]')
+    await expect(contact).toHaveCount(1)
+    await page.locator('header .notch__menu-btn').click()
+    await expect(contact).toBeVisible()
+    await page.keyboard.press('Escape')
     // Skip link moves focus to main#main-content.
     const skipLink = page.locator('a.skip-link')
     await expect(skipLink).toHaveAttribute('href', '#main-content')

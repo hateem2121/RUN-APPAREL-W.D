@@ -204,15 +204,29 @@ test.describe('№03 — the colours, a growing pill (D43)', () => {
       new RegExp(` in ${firstName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
     )
     await page.evaluate(() => {
-      const w = window as unknown as { __frames: number[]; __done: boolean }
+      const w = window as unknown as {
+        __frames: number[]
+        __done: boolean
+        __leaving: number
+        __inFlow: number
+      }
       w.__frames = []
       w.__done = false
+      w.__leaving = 0
+      w.__inFlow = 0
       const start = performance.now()
       const tick = () => {
-        const showing = [...document.querySelectorAll<HTMLImageElement>('.proof__frame > img')]
+        const showing = [...document.querySelectorAll<HTMLImageElement>('.proof__frame img')]
           .filter((img) => img.complete && img.naturalWidth > 0)
           .filter((img) => Number(getComputedStyle(img).opacity) > 0.05).length
         w.__frames.push(showing)
+        // The outgoing picture lies over the incoming one, never beside it in the flow (since 18 Dec
+        // 2026 it sits in a `display: contents` <picture>, so a `> img` rule no longer reaches it).
+        const leaving = document.querySelector('.proof__frame [data-still="leaving"]')
+        if (leaving) {
+          w.__leaving++
+          if (getComputedStyle(leaving).position !== 'absolute') w.__inFlow++
+        }
         if (performance.now() - start < 2000) requestAnimationFrame(tick)
         else w.__done = true
       }
@@ -223,8 +237,14 @@ test.describe('№03 — the colours, a growing pill (D43)', () => {
     const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames)
     expect(frames.length, 'no frames were read').toBeGreaterThan(20)
     expect(frames.filter((showing) => showing === 0).length, 'frames with an empty box').toBe(0)
+    const { leaving, inFlow } = await page.evaluate(() => {
+      const w = window as unknown as { __leaving: number; __inFlow: number }
+      return { leaving: w.__leaving, inFlow: w.__inFlow }
+    })
+    expect(leaving, 'the outgoing picture was never seen').toBeGreaterThan(0)
+    expect(inFlow, 'frames where the outgoing picture sat in the flow').toBe(0)
     // Settled: one picture, the new colour's.
-    await expect(page.locator('.proof__frame > img')).toHaveCount(1)
+    await expect(page.locator('.proof__frame img')).toHaveCount(1)
   })
 
   /*

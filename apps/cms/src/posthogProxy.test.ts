@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import {
   POSTHOG_API_HOST as CONSENT_API_HOST,
   POSTHOG_PROJECT_TOKEN as CONSENT_TOKEN,
@@ -177,14 +178,26 @@ describe('answerPosthog', () => {
     }
     return headers
   }
-  it('passes an event on whole, body and all, and sends the answer back', async () => {
+  it('passes a valid base64-encoded event on whole, body and all, and sends the answer back', async () => {
     const { sent, send } = recorder(() => new Response('{"status":1}', { status: 200 }))
-    const body = 'data=eyJldmVudCI6IiRwYWdldmlldyJ9'
+    const encoded = btoa(
+      JSON.stringify({
+        event: '$pageview',
+        properties: {
+          token: POSTHOG_PROJECT_TOKEN,
+          $session_id: '019b1234-session-id',
+        },
+      }),
+    )
+    const body = `data=${encodeURIComponent(encoded)}`
     const answer = await answerPosthog(
       new Request('https://wear-run.com/rw/e/?compression=base64', {
         method: 'POST',
         body,
-        headers: { cookie: 'run-consent=accepted', 'cf-connecting-ip': '198.51.100.4' },
+        headers: validCaptureHeaders({
+          cookie: 'run-consent=accepted',
+          'cf-connecting-ip': '198.51.100.4',
+        }),
       }),
       send,
     )
@@ -355,6 +368,309 @@ describe('answerPosthog', () => {
     )
     expect(blocked?.status).toBe(429)
     expect(sent).toHaveLength(CAPTURE_RATE_MAX_PER_IP)
+  })
+
+  it.each([
+    '/rw/capture',
+    '/rw/capture/',
+    '/rw/e',
+    '/rw/e/',
+    '/rw/i/v0/e',
+    '/rw/i/v0/e/',
+    '/rw/batch',
+    '/rw/batch/',
+  ])(
+    'enforces origin, sec-fetch-site, automation UA, rate-limit, and payload checks on POST %s',
+    async (path) => {
+      __resetCaptureRate()
+      // Missing Origin/Referer -> 403
+      {
+        const { sent, send } = recorder()
+        const res = await answerPosthog(
+          new Request(`https://wear-run.com${path}`, {
+            method: 'POST',
+            body: validCaptureBody(),
+            headers: validCaptureHeaders({ origin: undefined, referer: undefined }),
+          }),
+          send,
+        )
+        expect(res?.status, `${path} missing origin`).toBe(403)
+        expect(sent).toHaveLength(0)
+      }
+      // Wrong Sec-Fetch-Site -> 403
+      {
+        const { sent, send } = recorder()
+        const res = await answerPosthog(
+          new Request(`https://wear-run.com${path}`, {
+            method: 'POST',
+            body: validCaptureBody(),
+            headers: validCaptureHeaders({ 'sec-fetch-site': 'cross-site' }),
+          }),
+          send,
+        )
+        expect(res?.status, `${path} cross-site`).toBe(403)
+        expect(sent).toHaveLength(0)
+      }
+      // Automation UA -> 403
+      {
+        const { sent, send } = recorder()
+        const res = await answerPosthog(
+          new Request(`https://wear-run.com${path}`, {
+            method: 'POST',
+            body: validCaptureBody(),
+            headers: validCaptureHeaders({ 'user-agent': 'python-requests/2.32.0' }),
+          }),
+          send,
+        )
+        expect(res?.status, `${path} automation UA`).toBe(403)
+        expect(sent).toHaveLength(0)
+      }
+      // Missing $session_id -> 400
+      {
+        const { sent, send } = recorder()
+        const res = await answerPosthog(
+          new Request(`https://wear-run.com${path}`, {
+            method: 'POST',
+            body: validCaptureBody({ properties: { method: 'whatsapp' } }),
+            headers: validCaptureHeaders(),
+          }),
+          send,
+        )
+        expect(res?.status, `${path} missing $session_id`).toBe(400)
+        expect(sent).toHaveLength(0)
+      }
+      // Valid payload -> 200
+      {
+        const { sent, send } = recorder(
+          () =>
+            new Response('{"status":1}', {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+        )
+        const res = await answerPosthog(
+          new Request(`https://wear-run.com${path}`, {
+            method: 'POST',
+            body: validCaptureBody(),
+            headers: validCaptureHeaders(),
+          }),
+          send,
+        )
+        expect(res?.status, `${path} valid`).toBe(200)
+        expect(sent).toHaveLength(1)
+      }
+    },
+  )
+
+  it('shares the per-IP rate limit across /capture/, /e/, /i/v0/e/, and /batch/', async () => {
+    const { sent, send } = recorder(
+      () =>
+        new Response('{"status":1}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    const paths = ['/rw/capture/', '/rw/e/', '/rw/i/v0/e/', '/rw/batch/']
+    for (let i = 0; i < CAPTURE_RATE_MAX_PER_IP; i += 1) {
+      const path = paths[i % paths.length]
+      const res = await answerPosthog(
+        new Request(`https://wear-run.com${path}`, {
+          method: 'POST',
+          body: validCaptureBody(),
+          headers: validCaptureHeaders({ 'cf-connecting-ip': '203.0.113.77' }),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(200)
+    }
+    const blocked = await answerPosthog(
+      new Request('https://wear-run.com/rw/i/v0/e/', {
+        method: 'POST',
+        body: validCaptureBody(),
+        headers: validCaptureHeaders({ 'cf-connecting-ip': '203.0.113.77' }),
+      }),
+      send,
+    )
+    expect(blocked?.status).toBe(429)
+    expect(sent).toHaveLength(CAPTURE_RATE_MAX_PER_IP)
+  })
+
+  it('validates batch object payloads and event array payloads on /batch/ and /e/', async () => {
+    const okRecorder = () =>
+      recorder(
+        () =>
+          new Response('{"status":1}', {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      )
+
+    // Valid { api_key, batch: [...] }
+    {
+      const { sent, send } = okRecorder()
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/batch/', {
+          method: 'POST',
+          body: JSON.stringify({
+            api_key: POSTHOG_PROJECT_TOKEN,
+            batch: [
+              { event: '$pageview', properties: { $session_id: 'sess-1' } },
+              { event: 'contact_click', properties: { $session_id: 'sess-1', method: 'email' } },
+            ],
+          }),
+          headers: validCaptureHeaders(),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(200)
+      expect(sent).toHaveLength(1)
+    }
+
+    // Valid array of events with properties.token (array.js shape)
+    {
+      const { sent, send } = okRecorder()
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/i/v0/e/', {
+          method: 'POST',
+          body: JSON.stringify([
+            {
+              event: '$pageview',
+              properties: { token: POSTHOG_PROJECT_TOKEN, $session_id: 'sess-2' },
+            },
+          ]),
+          headers: validCaptureHeaders(),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(200)
+      expect(sent).toHaveLength(1)
+    }
+
+    // Reject invalid batch/array variants
+    const invalidBodies: Array<[string, string]> = [
+      ['empty batch', JSON.stringify({ api_key: POSTHOG_PROJECT_TOKEN, batch: [] })],
+      [
+        'batch with wrong api_key',
+        JSON.stringify({
+          api_key: 'phc_wrong',
+          batch: [{ event: '$pageview', properties: { $session_id: 'sess-1' } }],
+        }),
+      ],
+      [
+        'batch event missing $session_id',
+        JSON.stringify({
+          api_key: POSTHOG_PROJECT_TOKEN,
+          batch: [
+            { event: '$pageview', properties: { $session_id: 'sess-1' } },
+            { event: 'inquiry_sent', properties: {} },
+          ],
+        }),
+      ],
+      [
+        'array event wrong token',
+        JSON.stringify([
+          { event: '$pageview', properties: { token: 'phc_wrong', $session_id: 'sess-1' } },
+        ]),
+      ],
+      [
+        'array event missing $session_id',
+        JSON.stringify([{ event: '$pageview', properties: { token: POSTHOG_PROJECT_TOKEN } }]),
+      ],
+    ]
+    for (const [label, body] of invalidBodies) {
+      const { sent, send } = recorder()
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/batch/', {
+          method: 'POST',
+          body,
+          headers: validCaptureHeaders(),
+        }),
+        send,
+      )
+      expect(res?.status, label).toBe(400)
+      expect(sent, label).toHaveLength(0)
+    }
+  })
+
+  it('decodes and validates compression=gzip-js and compression=base64 payloads from array.js', async () => {
+    const validEventJson = JSON.stringify([
+      {
+        event: '$pageview',
+        properties: { token: POSTHOG_PROJECT_TOKEN, $session_id: '019b-gzip-sess' },
+      },
+    ])
+    const invalidEventJson = JSON.stringify([
+      {
+        event: 'inquiry_sent',
+        properties: { token: POSTHOG_PROJECT_TOKEN },
+      },
+    ])
+
+    // Valid gzip-js payload -> 200
+    {
+      const { sent, send } = recorder(
+        () =>
+          new Response('{"status":1}', {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      )
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/i/v0/e/?compression=gzip-js', {
+          method: 'POST',
+          body: gzipSync(validEventJson),
+          headers: validCaptureHeaders({ 'content-type': 'text/plain' }),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(200)
+      expect(sent).toHaveLength(1)
+    }
+
+    // Forged gzip-js payload (missing $session_id inside gzip) -> 400
+    {
+      const { sent, send } = recorder()
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/i/v0/e/?compression=gzip-js', {
+          method: 'POST',
+          body: gzipSync(invalidEventJson),
+          headers: validCaptureHeaders({ 'content-type': 'text/plain' }),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(400)
+      expect(sent).toHaveLength(0)
+    }
+
+    // Fake non-gzip body with ?compression=gzip-js -> 400
+    {
+      const { sent, send } = recorder()
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/e/?compression=gzip-js', {
+          method: 'POST',
+          body: validEventJson,
+          headers: validCaptureHeaders({ 'content-type': 'text/plain' }),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(400)
+      expect(sent).toHaveLength(0)
+    }
+
+    // Invalid base64 payload (missing $session_id) -> 400
+    {
+      const { sent, send } = recorder()
+      const res = await answerPosthog(
+        new Request('https://wear-run.com/rw/e/?compression=base64', {
+          method: 'POST',
+          body: `data=${encodeURIComponent(btoa(invalidEventJson))}`,
+          headers: validCaptureHeaders(),
+        }),
+        send,
+      )
+      expect(res?.status).toBe(400)
+      expect(sent).toHaveLength(0)
+    }
   })
 
   it('fetches the script with no body', async () => {

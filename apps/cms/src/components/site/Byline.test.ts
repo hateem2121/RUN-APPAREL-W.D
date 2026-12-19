@@ -50,4 +50,26 @@ describe('Byline', () => {
     expect(html).toContain(`dateTime="${envPolicy?.lastReviewed}"`)
     expect(html).not.toContain(`dateTime="${envByline?.changedRu.on.slice(0, 10)}"`)
   })
+
+  it('links named person authors to their localized /about anchor and keeps role authors plain text', () => {
+    const enPerson = renderToStaticMarkup(
+      createElement(Byline, { path: '/guides/3d-garment-reference', locale: 'en' }),
+    )
+    expect(enPerson).toContain(
+      '<a class="page-byline__author" href="/about#m-hateem-jamshaid">M. Hateem Jamshaid</a>',
+    )
+
+    const ruPerson = renderToStaticMarkup(
+      createElement(Byline, { path: '/guides/3d-garment-reference', locale: 'ru' }),
+    )
+    expect(ruPerson).toContain(
+      '<a class="page-byline__author" href="/ru/about#m-hateem-jamshaid">M. Hateem Jamshaid</a>',
+    )
+
+    const enRole = renderToStaticMarkup(
+      createElement(Byline, { path: '/guides/minimum-order-and-samples', locale: 'en' }),
+    )
+    expect(enRole).not.toContain('<a ')
+    expect(enRole).toContain('<dd>Merchandiser, RUN APPAREL</dd>')
+  })
 })

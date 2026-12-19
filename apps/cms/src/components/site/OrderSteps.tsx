@@ -50,7 +50,7 @@ const PHOTOS = new Map(FACTORY_PHOTOS.map((photo) => [photo.slug, photo]))
  * whole width below 900px and half of it from there. `e2e/orderTimeline.spec.ts` and
  * `e2e/homePicture.spec.ts` compare the hint with the width each half is really drawn at.
  */
-export const ORDER_STEP_SIZES = '(max-width: 899px) 100vw, 50vw'
+const ORDER_STEP_SIZES = '(max-width: 899px) 100vw, 50vw'
 
 /**
  * WHEN A STEP TAKES ITS OWN CROP (2026-11-11, owner: "Yes, tall copies"). In the stack (motion
@@ -69,7 +69,7 @@ export const ORDER_STEP_SIZES = '(max-width: 899px) 100vw, 50vw'
  * than either crop (a tablet's is 1.5:1), so there, and on any wider screen, the step keeps the file
  * it had. `e2e/orderTimeline.spec.ts` measures the drawn boxes against these promises.
  */
-export const STEP_CROP_MEDIA = {
+const STEP_CROP_MEDIA = {
   phone:
     '(prefers-reduced-motion: no-preference) and (max-width: 899px) and (max-aspect-ratio: 11/20)',
   card: '(prefers-reduced-motion: no-preference) and (max-width: 899px) and (max-aspect-ratio: 4/5), (prefers-reduced-motion: no-preference) and (min-width: 900px) and (max-aspect-ratio: 8/5)',

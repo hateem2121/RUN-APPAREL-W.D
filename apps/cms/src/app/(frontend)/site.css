@@ -3061,7 +3061,7 @@ a.contact-block__value:active {
  * (ProofShowcase.tsx, `useArrivingStill`: a newly drawn picture is blank for a frame in Firefox), and the
  * dye's layer over both draws the old colour soaking away (dye.css, dyePlayer.ts).
  */
-.proof__frame > [data-still="leaving"] {
+.proof__frame [data-still="leaving"] {
   position: absolute;
   inset: 0;
   z-index: var(--z-still-leaving);
@@ -4934,15 +4934,16 @@ a.contact-block__value:active {
  * photo's pose the page showed it twice — the photo behind, the model in front, two logos. The
  * still fades out on --settle as the model is shown, and is back whenever the model is not:
  * before it loads, if it fails, and while the link under it has keyboard focus (the rule above,
- * which moves the model aside). Reduced motion makes the fade instant (base.css).
+ * which moves the model aside). Reduced motion makes the fade instant (base.css). On the <img>: a
+ * resized still sits in a `display: contents` <picture>, which has no box for an opacity to act on.
  */
-.proof__frame > :is(img, picture) {
+.proof__frame .product-card__img {
   transition: opacity var(--settle) var(--ease);
 }
 
 .proof__figure:has(.live-garment[data-phase="shown"]):not(:has(.proof__link:focus-visible))
   .proof__frame
-  > :is(img, picture) {
+  .product-card__img {
   opacity: 0;
 }
 
@@ -5228,6 +5229,23 @@ a.contact-block__value:active {
 .page-byline dd {
   margin: 4px 0 0;
   color: var(--heading);
+}
+
+.page-byline__author {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.2em;
+}
+
+.page-byline__author:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page-byline__author:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 /*

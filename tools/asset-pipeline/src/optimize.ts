@@ -59,9 +59,9 @@ import {
  * 'none' keeps original formats; 'webp' re-encodes every texture to WebP;
  * 'ktx2' encodes to Basis Universal (ETC1S for colour, UASTC for normal maps).
  */
-export type TextureCodec = 'none' | 'webp' | 'ktx2'
+type TextureCodec = 'none' | 'webp' | 'ktx2'
 /** Geometry codec: Meshopt decodes far faster on low-end mobile; Draco is smaller. */
-export type GeometryCodec = 'none' | 'draco' | 'meshopt'
+type GeometryCodec = 'none' | 'draco' | 'meshopt'
 
 export interface OptimizeOptions {
   /** Texture re-encoding. Default 'none' (callers opt in; the CLI defaults to 'webp'). */
@@ -234,7 +234,7 @@ export interface OptimizeOptions {
  * same day: it moved the fold after `normalizePbr` and `solidifyMaterials`, which read it.
  * Pinned by "a solid picture shared by several materials" in pipeline.test.ts.
  */
-export const PRUNE_OPTIONS = { keepExtras: true } as const
+const PRUNE_OPTIONS = { keepExtras: true } as const
 
 export const DEFAULT_MAX_TEXTURE = 2048
 export const DEFAULT_TEXTURE_QUALITY = 82
@@ -267,15 +267,15 @@ export const DEFAULT_SIMPLIFY_ERROR = 0.0001
  * be pushed into fraying the stitching by asking for a lower ratio. A 20x looser
  * 0.01 is what produced the frayed, spiky output that was rejected on sight.
  */
-export const DEFAULT_STITCH_ERROR = 0.0005
+const DEFAULT_STITCH_ERROR = 0.0005
 /**
  * Default UV weight for attribute-aware simplification. meshoptimizer's guidance
  * is that "a weight around 1.0 is usually appropriate" for normalized attributes,
  * which UVs in 0–1 are.
  */
-export const DEFAULT_SIMPLIFY_UV_WEIGHT = 1
+const DEFAULT_SIMPLIFY_UV_WEIGHT = 1
 /** Default normal weight — half the UV weight: shading matters, artwork matters more. */
-export const DEFAULT_SIMPLIFY_NORMAL_WEIGHT = 0.5
+const DEFAULT_SIMPLIFY_NORMAL_WEIGHT = 0.5
 
 /**
  * Node image decoder for the KTX2 encoder: sharp turns the source PNG/JPEG into
@@ -312,7 +312,7 @@ export interface SolidifyResult {
   doubleSided: number
 }
 
-export interface NormalScaleResult {
+interface NormalScaleResult {
   factor: number
   /** Materials whose normal-map strength was multiplied by `factor`. */
   scaled: number
@@ -335,7 +335,7 @@ export interface NormalScaleResult {
  * (the variants lesson in .claude/rules/pipeline-geometry.md). Thread is excluded, as in
  * the measured experiment.
  */
-export function scaleNormalMaps(document: Document, factor: number): NormalScaleResult {
+function scaleNormalMaps(document: Document, factor: number): NormalScaleResult {
   let scaled = 0
   for (const material of document.getRoot().listMaterials()) {
     if (!material.getNormalTexture()) continue
@@ -545,7 +545,7 @@ export interface OptimizeTelemetry {
  * `telemetry` is written into as the chain runs, so callers can report what
  * happened without threading return values back through gltf-transform.
  */
-export async function buildOptimizeTransforms(
+async function buildOptimizeTransforms(
   options: OptimizeOptions,
   telemetry: OptimizeTelemetry = {},
 ): Promise<Transform[]> {

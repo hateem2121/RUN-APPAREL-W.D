@@ -1,6 +1,4 @@
 import {
-  MOTION_SWITCH_NAMES,
-  MOTION_SWITCH_WORDS,
   SITE_MENU_ID,
   SITE_MENU_LINKS,
   SITE_MENU_NAME,
@@ -51,37 +49,28 @@ afterEach(() => {
 describe("Header — the website's bar", () => {
   it('links the name home to the site (D5), and each page to the site', () => {
     expect(host.querySelector('a.notch__wordmark')?.getAttribute('href')).toBe(SITE_ORIGIN)
-    const mobileContact = host.querySelector('a.notch__contact--mobile')
-    const menuBtn = host.querySelector('button.notch__menu-btn')
-    expect(mobileContact?.textContent).toBe('Contact')
-    expect(mobileContact?.getAttribute('href')).toBe(`${SITE_ORIGIN}/contact#inquiry`)
-    // Mobile Contact sits inline in the bar before the menu button; desktop Contact sits inside
-    // #site-menu immediately after Products and before Guides so desktop DOM/Tab order matches visuals.
-    expect(mobileContact?.nextElementSibling).toBe(menuBtn)
+    // Owner, 18 Dec 2026 ("Everything goes in"): the bar's nav holds the button and its menu only;
+    // every link is in the menu, Contact LAST, after Guides.
     expect(
-      [...host.querySelectorAll(`#${SITE_MENU_ID} a.nav-link`)].map((link) => [
+      [...(host.querySelector('nav')?.children ?? [])].map((child) => child.className),
+    ).toEqual(['notch__menu-btn', 'notch__menu'])
+    const contact = SITE_NAV_LINKS[SITE_NAV_LINKS.length - 1]
+    expect(
+      [...host.querySelectorAll(`#${SITE_MENU_ID} a`)].map((link) => [
         link.textContent,
         link.getAttribute('href'),
       ]),
     ).toEqual(
-      [...SITE_NAV_LINKS, ...SITE_MENU_LINKS].map(({ href, label }) => [
-        label,
-        `${SITE_ORIGIN}${href}`,
-      ]),
-    )
-    expect(host.querySelector(`#${SITE_MENU_ID} a.notch__contact--desktop`)?.textContent).toBe(
-      'Contact',
-    )
-    expect(
-      [...host.querySelectorAll(`#${SITE_MENU_ID} a.nav-link:not(.notch__contact--desktop)`)].map(
-        (link) => [link.textContent, link.getAttribute('href')],
+      [...SITE_NAV_LINKS.slice(0, -1), ...SITE_MENU_LINKS, ...(contact ? [contact] : [])].map(
+        ({ href, label }) => [label, `${SITE_ORIGIN}${href}`],
       ),
-    ).toEqual(
-      [...SITE_NAV_LINKS.slice(0, -1), ...SITE_MENU_LINKS].map(({ href, label }) => [
-        label,
-        `${SITE_ORIGIN}${href}`,
-      ]),
     )
+    // One look for every link: Contact carries no class of its own any more.
+    expect([...host.querySelectorAll(`#${SITE_MENU_ID} a`)].map((link) => link.className)).toEqual([
+      'nav-link',
+      'nav-link nav-link--menu',
+      'nav-link',
+    ])
     expect(host.querySelector('nav')?.getAttribute('aria-label')).toBe(SITE_NAV_LABEL)
   })
 
@@ -106,32 +95,10 @@ describe("Header — the website's bar", () => {
     }
   })
 
-  it('puts the motion switch before the theme switch, named by its two faces, with no aria-label', () => {
-    const motion = host.querySelector<HTMLButtonElement>(`#${SITE_MENU_ID} button.motion-toggle`)
-    const theme = host.querySelector<HTMLButtonElement>(`#${SITE_MENU_ID} button.theme-toggle`)
-    expect(motion).not.toBeNull()
-    expect(motion?.nextElementSibling).toBe(theme)
-    expect(motion?.hasAttribute('aria-label')).toBe(false)
-    for (const [way, face] of [
-      ['toReduce', '.motion-toggle__face--to-reduce'],
-      ['toResume', '.motion-toggle__face--to-resume'],
-    ] as const) {
-      const shown = motion?.querySelector(face)
-      const spoken = [...(shown?.querySelectorAll(':scope > :not([aria-hidden="true"])') ?? [])]
-        .map((node) => node.textContent)
-        .join('')
-      expect(spoken).toBe(MOTION_SWITCH_NAMES[way])
-      expect(shown?.querySelector('.motion-toggle__words[aria-hidden="true"]')?.textContent).toBe(
-        MOTION_SWITCH_WORDS[way],
-      )
-    }
-    expect(motion?.getAttribute('title')).toBe(MOTION_SWITCH_NAMES.toReduce)
-    act(() => motion?.click())
-    expect(document.documentElement.getAttribute('data-motion')).toBe('reduced')
-    expect(motion?.getAttribute('title')).toBe(MOTION_SWITCH_NAMES.toResume)
-    act(() => motion?.click())
-    expect(document.documentElement.hasAttribute('data-motion')).toBe(false)
-    expect(motion?.getAttribute('title')).toBe(MOTION_SWITCH_NAMES.toReduce)
+  it("offers no pause button, and leaves the theme switch as the menu's last row (owner, 18 Dec 2026)", () => {
+    expect(host.querySelector('.motion-toggle')).toBeNull()
+    expect(host.textContent).not.toMatch(/motion/i)
+    expect(host.querySelector(`#${SITE_MENU_ID}`)?.lastElementChild?.className).toBe('theme-toggle')
   })
 
   it('puts the switch in the menu, named by its two faces, with no aria-label', () => {
@@ -157,39 +124,30 @@ describe("Header — the website's bar", () => {
     expect(theSwitch?.getAttribute('title')).toBe(THEME_SWITCH_NAMES.toDark)
   })
 
-  it('carries garment and colour context on both Contact links and updates when colour changes', () => {
+  it('carries garment and colour context on the Contact link and updates when colour changes', () => {
+    // The one Contact, the menu's last link (owner, 18 Dec 2026).
     const contactLinks = () =>
-      [
-        host.querySelector<HTMLAnchorElement>('a.notch__contact--mobile'),
-        host.querySelector<HTMLAnchorElement>(`#${SITE_MENU_ID} a.notch__contact--desktop`),
-      ].map((link) => link?.getAttribute('href'))
+      [...host.querySelectorAll<HTMLAnchorElement>('header a[href*="/contact"]')].map((link) =>
+        link.getAttribute('href'),
+      )
 
-    // Without garment prop, both Contact placements fall back to /contact#inquiry (#891).
-    expect(contactLinks()).toEqual([
-      `${SITE_ORIGIN}/contact#inquiry`,
-      `${SITE_ORIGIN}/contact#inquiry`,
-    ])
+    // Without garment prop, Contact falls back to /contact#inquiry (#891).
+    expect(contactLinks()).toEqual([`${SITE_ORIGIN}/contact#inquiry`])
 
     act(() =>
       root.render(
         <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'wine' }} />,
       ),
     )
-    expect(contactLinks()).toEqual([
-      `${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`,
-      `${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`,
-    ])
+    expect(contactLinks()).toEqual([`${SITE_ORIGIN}/contact?garment=n001&colour=wine#inquiry`])
 
-    // Switching colourway updates both Contact links to match the active colour.
+    // Switching colourway updates the Contact link to match the active colour.
     act(() =>
       root.render(
         <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'navy' }} />,
       ),
     )
-    expect(contactLinks()).toEqual([
-      `${SITE_ORIGIN}/contact?garment=n001&colour=navy#inquiry`,
-      `${SITE_ORIGIN}/contact?garment=n001&colour=navy#inquiry`,
-    ])
+    expect(contactLinks()).toEqual([`${SITE_ORIGIN}/contact?garment=n001&colour=navy#inquiry`])
     // Non-contact links stay untouched.
     const productsLink = [
       ...host.querySelectorAll<HTMLAnchorElement>(`#${SITE_MENU_ID} a.nav-link`),
@@ -206,15 +164,10 @@ describe("Header — the website's bar", () => {
           <Header wordmark="RUN APPAREL" garment={{ productSlug: 'n001', colourSlug: 'wine' }} />,
         ),
       )
-      for (const selector of [
-        'a.notch__contact--mobile',
-        `#${SITE_MENU_ID} a.notch__contact--desktop`,
-      ]) {
-        const contact = host.querySelector<HTMLAnchorElement>(selector)
-        expect(contact?.getAttribute('href')).toBe(
-          `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
-        )
-      }
+      const contact = host.querySelector<HTMLAnchorElement>(`#${SITE_MENU_ID} a:last-of-type`)
+      expect(contact?.getAttribute('href')).toBe(
+        `${SITE_ORIGIN}/ru/contact?garment=n001&colour=wine#inquiry`,
+      )
     } finally {
       window.history.pushState({}, '', before)
     }

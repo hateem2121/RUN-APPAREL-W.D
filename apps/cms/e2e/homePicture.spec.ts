@@ -1,4 +1,4 @@
-import { FAMILY_SIZES } from '../src/lib/cardImage'
+import { FAMILY_SIZES, PROOF_SIZES } from '../src/lib/cardImage'
 import { ORDER_PHASES } from '../src/lib/orderProcess'
 import { expect, type Page, test } from './offlineMedia'
 import { hintedWidth } from './sizesHint'
@@ -149,7 +149,8 @@ test.describe('IM-12 — the home page shows a garment and the factory, nothing 
       test.skip(true, 'no published garment with a poster in this local database')
     }
     const poster = posters.first()
-    await expect(poster).toHaveAttribute('src', /^https:\/\/media\./)
+    // A card copy of the media file since 18 Dec 2026 (theme F, `proofImage` in lib/cardImage.ts).
+    await expect(poster).toHaveAttribute('src', /^\/cdn-cgi\/image\/[^/]+\/https:\/\/media\./)
     const link = poster.locator('xpath=ancestor::a[1]')
     await expect(link).toHaveCount(1)
     // `/products/<product>/<colour>` — the same shape the gallery links to (domain move,
@@ -209,6 +210,22 @@ test.describe('no picture asks for less than it draws (polish D1)', () => {
       const said = `${width}px: a family card asks ${hinted}px and draws ${box}px`
       expect(hinted, said).toBeGreaterThanOrEqual(box - 0.5)
       expect(hinted, said).toBeLessThanOrEqual(box * 1.4)
+
+      // №03's garment (theme F, 18 Dec 2026): its pictures are card copies chosen by PROOF_SIZES,
+      // the frame's width alone (an upper bound of `min(…, 64svh)`). Measured against the frame, in
+      // case the seed's poster is not on the media host and so carries no `sizes` of its own.
+      const frames = page.locator('.proof__frame')
+      if ((await frames.count()) === 0) {
+        if (process.env.CI) throw new Error('no garment in №03, and CI seeds one')
+        return
+      }
+      const frame = await frames
+        .first()
+        .evaluate((element) => element.getBoundingClientRect().width)
+      const proof = await hintedWidth(page, PROOF_SIZES)
+      const proofSaid = `${width}px: №03 asks ${proof}px and its frame draws ${frame}px`
+      expect(proof, proofSaid).toBeGreaterThanOrEqual(frame - 0.5)
+      expect(proof, proofSaid).toBeLessThanOrEqual(frame * 1.4)
     })
   }
 })

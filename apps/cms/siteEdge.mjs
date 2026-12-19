@@ -215,7 +215,7 @@ async function fromTapStore(edge, request, env, ctx) {
 }
 
 /** Does this answer already say what the store did (a `page-cache` entry in Server-Timing)? */
-export function saysStoreState(headers) {
+function saysStoreState(headers) {
   return /(?:^|,)\s*page-cache;/.test(headers.get('server-timing') ?? '')
 }
 
@@ -227,7 +227,7 @@ export function saysStoreState(headers) {
  * A page that already carries a nonce is not a public-page policy any more, so `nonceable` says no
  * and it leaves untouched: that is how the front door hands on a page the site's Worker drew.
  */
-export function sendPage(response, cacheState, env) {
+function sendPage(response, cacheState, env) {
   try {
     // ⚠️ ONE ANSWER ABOUT THE STORE PER PAGE (21 Nov 2026, the trial route `wear-run.com/guides*`).
     // A page the front door could not get from the store is drawn by handing the request on, and

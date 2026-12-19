@@ -1,6 +1,7 @@
 import { type ViewerApiSuccess, viewerApiPath } from '@run-apparel/shared'
 import { seamPictureUrl } from '../src/lib/garmentContour'
 import { placeholderAsset } from '../src/lib/placeholder'
+import { variesOnUserAgent } from './crawlerCacheHeaders'
 import { embeddedPayloadScript } from './embeddedPayload'
 
 /**
@@ -81,12 +82,17 @@ export function personHeadMarkup(
  * ⚠️ NO VALIDATOR ON A COPY THAT CARRIES DATA. The plain page's `ETag` answers a browser's
  * revalidation with 304 (live, 2026-11-15), and the browser would then show the copy it kept,
  * with the data it held that day. Without `ETag` or `Last-Modified` it must fetch again.
- * `no-transform` stays, for the reason `noTransform.ts` gives.
+ * `no-transform` stays, for the reason `noTransform.ts` gives, and `Vary: User-Agent` matches
+ * the dynamic-serving contract in `crawlerCacheHeaders.ts` so shared caches separate browser
+ * HTML from crawler HTML.
  */
 export function personPageHeaders(headers: Headers): Headers {
   headers.delete('etag')
   headers.delete('last-modified')
   headers.set('cache-control', 'private, max-age=0, no-transform')
+  if (!variesOnUserAgent(headers.get('vary'))) {
+    headers.append('vary', 'User-Agent')
+  }
   return headers
 }
 

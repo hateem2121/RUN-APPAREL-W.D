@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 export const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** What no page may reach statically: the live garment and model-viewer itself. */
-export const FORBIDDEN_3D = [join(SRC, 'components/site/LiveGarment.tsx'), '@google/model-viewer']
+const FORBIDDEN_3D = [join(SRC, 'components/site/LiveGarment.tsx'), '@google/model-viewer']
 
 /** The modules a file imports statically: `import … from`, `import '…'`, `export … from`. */
 export function staticImports(source: string): string[] {
