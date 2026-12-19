@@ -11,6 +11,12 @@ import { PHONE_QUERY, THEME_COLOR } from '../src/lib/themeColor'
 
 const OPEN = `#${SITE_MENU_ID}:popover-open`
 
+/** The switch lives in the menu at every width since 18 Dec 2026 (owner: "Everything goes in"). */
+const openMenu = async (page: Page) => {
+  await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+  await expect(page.locator(OPEN)).toHaveCount(1)
+}
+
 /** The luminance of the page the visitor sees: under 0.2 is dark, over 0.5 light. */
 const ground = (page: Page) =>
   page
@@ -36,6 +42,7 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
     expect(await ground(page), 'the page did not start light').toBeGreaterThan(0.5)
+    await openMenu(page)
     await page.getByRole('button', { name: THEME_SWITCH_NAMES.toDark, exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect
@@ -66,6 +73,7 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
     await page.goto('/')
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
     await page.goto('/')
+    await openMenu(page)
     await page.getByRole('button', { name: THEME_SWITCH_NAMES.toDark, exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark', { timeout: 15_000 })
     // The privacy page names exactly ONE thing a press keeps (the owner's choice,
@@ -100,31 +108,35 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
     await page.goto('/')
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
     await page.goto('/')
+    await scriptsHaveRun(page)
+    await openMenu(page)
     await page.getByRole('button', { name: THEME_SWITCH_NAMES.toDark, exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark', { timeout: 15_000 })
   })
 
-  test('sits in the phone menu as a 44px row, and works there', async ({ page }) => {
-    await page.goto('/')
-    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/')
-    const theSwitch = page.getByRole('button', { name: THEME_SWITCH_NAMES.toDark, exact: true })
-    await expect(theSwitch, 'the switch shows outside the closed menu').toBeHidden()
-    await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
-    await expect(page.locator(OPEN)).toHaveCount(1)
-    await expect(theSwitch).toBeVisible()
-    // Measured once the menu has landed: it drops in on a scale from 0.94 (VA-51), and even
-    // reduced motion's 0.01ms leaves one frame at 41.4px (44 x 0.94), caught in the full suite.
-    await page.waitForFunction(() =>
-      (document.querySelector('.notch-shell') as HTMLElement)
-        .getAnimations({ subtree: true })
-        .every((a) => a.playState !== 'running' || a.timeline !== document.timeline),
-    )
-    expect((await theSwitch.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.95)
-    await theSwitch.click()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  })
+  for (const width of [390, 1440]) {
+    test(`sits in the menu as a 44px row at ${width}px, and works there`, async ({ page }) => {
+      await page.goto('/')
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/')
+      const theSwitch = page.getByRole('button', { name: THEME_SWITCH_NAMES.toDark, exact: true })
+      await expect(theSwitch, 'the switch shows outside the closed menu').toBeHidden()
+      await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+      await expect(page.locator(OPEN)).toHaveCount(1)
+      await expect(theSwitch).toBeVisible()
+      // Measured once the menu has landed: it drops in on a scale from 0.94 (VA-51), and even
+      // reduced motion's 0.01ms leaves one frame at 41.4px (44 x 0.94), caught in the full suite.
+      await page.waitForFunction(() =>
+        (document.querySelector('.notch-shell') as HTMLElement)
+          .getAnimations({ subtree: true })
+          .every((a) => a.playState !== 'running' || a.timeline !== document.timeline),
+      )
+      expect((await theSwitch.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.95)
+      await theSwitch.click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    })
+  }
 
   test.describe('with scripting off', () => {
     test.use({ javaScriptEnabled: false })
@@ -134,21 +146,14 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
     }) => {
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.goto('/')
+      await openMenu(page)
+      // Products, Guides, About, Case studies, Inside the factory, and Contact, all inside the
+      // menu; no language link (2026-11-18).
+      await expect(page.locator(`#${SITE_MENU_ID} a`)).toHaveCount(6)
       await expect(
         page.locator(`#${SITE_MENU_ID} a`).first(),
-        'the bar did not render',
+        'the menu did not open',
       ).toBeVisible()
-      await expect(page.locator('.theme-toggle')).toBeHidden()
-      await page.setViewportSize({ width: 390, height: 800 })
-      await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
-      await expect(page.locator(OPEN)).toHaveCount(1)
-      // Products, Guides, About, Case studies, and Inside the factory inside #site-menu (Contact
-      // sits inline in .notch__nav beside the menu button); any language link is counted apart
-      // (Russian section, 2026-11-15).
-      await expect(
-        page.locator(`#${SITE_MENU_ID} a:not([hreflang]):not(.notch__contact--desktop)`),
-      ).toHaveCount(5)
-      await expect(page.locator('.notch__contact')).toHaveCount(1)
       await expect(page.locator('.theme-toggle')).toBeHidden()
     })
   })
@@ -218,6 +223,8 @@ test.describe('VA-38 — before any script has run, the switch is named for the 
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.goto('/')
+      // The menu is the browser's own popover, so it opens with the scripts refused.
+      await openMenu(page)
       const switchButton = page.locator('.theme-toggle')
       // The control: the script did not run, or this is not the state before it.
       await expect(
@@ -233,92 +240,51 @@ test.describe('VA-38 — before any script has run, the switch is named for the 
   }
 })
 
-test.describe('global reduced-motion toggle on the site', () => {
-  test('plain visits write nothing; toggling sets data-motion="reduced", persists across reload before hydration, and resumes cleanly', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/products')
+/**
+ * NO PAUSE BUTTON, AND NO STORED PAUSE (owner, 18 Dec 2026). The bar had a "Pause motion" switch
+ * from 12 Dec (#728) that wrote `run-motion` to the device. The owner had it removed knowingly
+ * (docs/DECISIONS-BETA-WEBSITE.md, D60), so a visitor who once pressed it could never press it
+ * again: their stored choice must count for nothing. Only the system's Reduce motion setting does.
+ * The tell: base.css collapses every transition to 0.01ms under reduced motion, so the menu
+ * button's 220ms (--ui) Speed Lines say which way the page decided.
+ */
+test.describe('motion follows the system setting only', () => {
+  const lineDuration = (page: Page) =>
+    page
+      .locator('.notch__icon-line')
+      .first()
+      .evaluate((line) => Number.parseFloat(getComputedStyle(line).transitionDuration))
 
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
-    expect(
-      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
-    ).toBeNull()
+  for (const width of [390, 1440]) {
+    test(`at ${width}px there is no pause button, closed or open`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/')
+      await scriptsHaveRun(page)
+      await openMenu(page)
+      await expect(page.getByRole('button', { name: /motion/i })).toHaveCount(0)
+      await expect(page.locator('.motion-toggle')).toHaveCount(0)
+    })
+  }
 
-    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
-    await expect(pauseBtn).toBeVisible()
-    await pauseBtn.click()
-
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'reduced',
-    )
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
-    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toBeVisible()
-
-    // Reload: pre-paint boot script sets data-motion="reduced" immediately.
-    await page.reload()
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'reduced',
-    )
-    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
-    await expect(resumeBtn).toBeVisible()
-
-    // Resume motion clears attribute and storage key.
-    await resumeBtn.click()
-    expect(
-      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
-    ).toBeNull()
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
-    await expect(page.getByRole('button', { name: 'Pause motion', exact: true })).toBeVisible()
-  })
-
-  test('under OS reduced motion, clicking Resume motion sets data-motion="full", updates label and title, persists across reload, and toggles back', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/products')
-    await scriptsHaveRun(page)
-
-    // Plain visit writes nothing to storage and starts with Resume motion visible.
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
-    expect(
-      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
-    ).toBeNull()
-
-    const motionBtn = page.locator('.motion-toggle')
-    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
-    await expect(resumeBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
-
-    // Click Resume motion -> sets data-motion="full", flips button to Pause motion.
-    await resumeBtn.click()
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'full',
-    )
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('full')
-    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
-    await expect(pauseBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
-    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toHaveCount(0)
-
-    // Reload: pre-paint boot script restores data-motion="full" before hydration.
-    await page.reload()
-    await scriptsHaveRun(page)
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'full',
-    )
-    await expect(pauseBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
-
-    // Click Pause motion -> sets data-motion="reduced" and flips back to Resume motion.
-    await pauseBtn.click()
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'reduced',
-    )
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
-    await expect(resumeBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
-  })
+  for (const [system, stored, moves] of [
+    ['no-preference', 'reduced', true],
+    ['reduce', 'full', false],
+  ] as const) {
+    test(`a ${system} system with an old stored "${stored}" choice ${moves ? 'moves' : 'holds still'}`, async ({
+      page,
+    }) => {
+      await page.addInitScript((value) => localStorage.setItem('run-motion', value), stored)
+      await page.emulateMedia({ reducedMotion: system })
+      await page.goto('/')
+      await scriptsHaveRun(page)
+      expect(
+        await page.evaluate(() => document.documentElement.hasAttribute('data-motion')),
+        'the old stored choice was put back on the page',
+      ).toBe(false)
+      if (moves) expect(await lineDuration(page)).toBeGreaterThan(0.1)
+      else expect(await lineDuration(page)).toBeLessThan(0.001)
+      // Read, never rewritten or removed: the site neither keeps nor tidies it.
+      expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe(stored)
+    })
+  }
 })

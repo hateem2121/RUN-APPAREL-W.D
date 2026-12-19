@@ -25,23 +25,24 @@ const menuLanded = (page: Page) =>
  * same checks against the same constants, so a bar that drifts on either host fails on THAT host.
  */
 test.describe('one menu bar on both hosts — the viewer', () => {
-  test('renders the shared accessibility tree: wide, and on a phone closed and open', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/n001/wine')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const wordmark = (await page.locator('.notch__wordmark').innerText()).trim()
-    const bar = page.locator('header.notch-shell')
-    await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('wide', wordmark))
-    await page.setViewportSize({ width: 390, height: 800 })
-    await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('phone-closed', wordmark))
-    await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
-    await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
-    await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('phone-open', wordmark))
-  })
+  for (const width of [390, 1440]) {
+    test(`renders the shared accessibility tree at ${width}px, closed and open`, async ({
+      page,
+    }) => {
+      // The same bar at every width since 18 Dec 2026 (owner: "Everything goes in").
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/n001/wine')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const wordmark = (await page.locator('.notch__wordmark').innerText()).trim()
+      const bar = page.locator('header.notch-shell')
+      await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('closed', wordmark))
+      await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+      await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
+      await expect(bar).toMatchAriaSnapshot(siteBarAriaSnapshot('open', wordmark))
+    })
+  }
 
-  test('desktop Tab order matches left-to-right visual order with no CSS order override', async ({
+  test('computer Tab order: the name, the menu button, then the open menu top to bottom, Contact last', async ({
     page,
     browserName,
   }) => {
@@ -49,44 +50,52 @@ test.describe('one menu bar on both hosts — the viewer', () => {
       browserName === 'webkit',
       'WebKit leaves links out of the Tab order by preference; Chromium and Firefox cover this',
     )
-    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.setViewportSize({ width: 1440, height: 800 })
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     // Reset focus to the top of the document before walking the bar from the start.
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     })
-    const order: { className: string; left: number }[] = []
-    for (let index = 0; index < 8; index++) {
+    const stop = () =>
+      page.evaluate(() => {
+        const el = document.activeElement
+        return {
+          className: el?.className ?? '',
+          href: el?.getAttribute('href') ?? '',
+          top: el ? el.getBoundingClientRect().top : Number.NaN,
+        }
+      })
+    const bar: string[] = []
+    for (let index = 0; index < 3; index++) {
       await page.keyboard.press('Tab')
-      order.push(
-        await page.evaluate(() => {
-          const el = document.activeElement
-          return {
-            className: el?.className ?? '',
-            left: el ? el.getBoundingClientRect().left : Number.NaN,
-          }
-        }),
-      )
+      bar.push((await stop()).className)
     }
-    expect(order.map((entry) => entry.className)).toEqual([
-      'skip-link',
-      'notch__wordmark',
-      'nav-link',
-      'nav-link',
-      'nav-link',
-      'nav-link notch__contact--desktop',
-      'motion-toggle',
+    expect(bar).toEqual(['skip-link', 'notch__wordmark', 'notch__menu-btn'])
+    await page.keyboard.press('Enter')
+    await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
+    const menu: { className: string; href: string; top: number }[] = []
+    for (let index = 0; index < 7; index++) {
+      await page.keyboard.press('Tab')
+      menu.push(await stop())
+    }
+    expect(menu.map((entry) => entry.href || entry.className)).toEqual([
+      'https://wear-run.com/products',
+      'https://wear-run.com/guides',
+      'https://wear-run.com/about',
+      'https://wear-run.com/case-studies',
+      'https://wear-run.com/inside-the-factory',
+      'https://wear-run.com/contact?garment=n001&colour=wine#inquiry',
       'theme-toggle',
     ])
-    for (let index = 2; index < order.length; index++) {
-      const current = order[index]
-      const previous = order[index - 1]
+    for (let index = 1; index < menu.length; index++) {
+      const current = menu[index]
+      const previous = menu[index - 1]
       if (!current || !previous) throw new Error(`missing Tab stop at ${index}`)
       expect(
-        current.left,
-        `${current.className} is not to the right of ${previous.className}`,
-      ).toBeGreaterThan(previous.left)
+        current.top,
+        `${current.href || current.className} is not below the row before`,
+      ).toBeGreaterThan(previous.top)
     }
     const nonZeroOrder = await page.evaluate(() =>
       [...document.querySelectorAll('.notch__nav *')]
@@ -137,20 +146,21 @@ test.describe('the menu says where the visitor is — the viewer (VA-37)', () =>
   }) => {
     // Every garment page lives under the site's /products. `true`, not `page`: the link is the
     // section, not this page.
-    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.setViewportSize({ width: 1440, height: 800 })
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+    await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
     const products = page.locator('.notch__nav a[href$="/products"]')
     await expect(products).toHaveAttribute('aria-current', 'true')
-    await expect(page.locator('.notch__contact--desktop')).not.toHaveAttribute('aria-current', /.*/)
+    await expect(page.locator('.notch__nav a[href*="/contact"]')).not.toHaveAttribute(
+      'aria-current',
+      /.*/,
+    )
     expect(
       await products.evaluate((link) => getComputedStyle(link).textDecorationLine),
       'marked by colour alone',
     ).toBe('underline')
-    await expect(page.locator('.notch__nav a[href$="/guides"]')).toBeVisible()
-    await expect(page.locator('.notch__nav a[href$="/about"]')).toBeVisible()
-    await expect(page.locator('.notch__nav a[href$="/case-studies"]')).toBeHidden()
-    await expect(page.locator('.notch__nav a[href$="/inside-the-factory"]')).toBeHidden()
   })
 
   test('header Contact and footer contact links carry the active garment and colour and follow colourway switches', async ({
@@ -163,8 +173,9 @@ test.describe('the menu says where the visitor is — the viewer (VA-37)', () =>
 
     const expectContext = async (colourSlug: string) => {
       const expected = `https://wear-run.com/contact?garment=n001&colour=${colourSlug}#inquiry`
-      await expect(page.locator('.notch__contact--desktop')).toHaveAttribute('href', expected)
-      await expect(page.locator('.notch__contact--mobile')).toHaveAttribute('href', expected)
+      // One Contact in the bar since 18 Dec 2026: the menu's last link.
+      await expect(page.locator('.notch__nav a[href*="/contact"]')).toHaveCount(1)
+      await expect(page.locator(`#${SITE_MENU_ID} a`).last()).toHaveAttribute('href', expected)
       await expect(page.locator('.site-footer__tab')).toHaveAttribute('href', expected)
       await expect(
         page.locator('.footer-legal a').filter({ hasText: /^Contact$/ }),
@@ -220,8 +231,6 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       await page.keyboard.press('Tab')
       rings.push(await ring()) // the wordmark
       await page.keyboard.press('Tab')
-      rings.push(await ring()) // the inline Contact link
-      await page.keyboard.press('Tab')
       rings.push(await ring()) // the menu button
       await page.keyboard.press('Enter')
       await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
@@ -229,7 +238,6 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       rings.push(await ring()) // the first link, in the open menu
       expect(rings.map((entry) => entry.name)).toEqual([
         'notch__wordmark',
-        'nav-link notch__contact notch__contact--mobile',
         'notch__menu-btn',
         'nav-link',
       ])
@@ -347,12 +355,6 @@ test.describe('the page still scrolls after the menu — the viewer (SC-11)', ()
     await expect(page.locator(open), 'a tap outside did not close the menu').toHaveCount(0)
     await expect(page, 'the tap outside followed a link').toHaveURL(/\/n001\/wine$/)
     await stillScrolls('closed by a tap outside')
-
-    await button.click()
-    await expect(page.locator(open)).toHaveCount(1)
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await expect(page.locator(open)).toHaveCount(0)
-    await stillScrolls('closed by widening past the phone layout')
   })
 })
 
@@ -490,9 +492,7 @@ test.describe('the open phone menu holds the page and dims it (polish F3, X26) �
     await page.keyboard.press('Enter')
     await expect(open).toHaveCount(1)
     await menuLanded(page)
-    const items = await page
-      .locator(`#${SITE_MENU_ID} a:not(.notch__contact--desktop), #${SITE_MENU_ID} button`)
-      .count()
+    const items = await page.locator(`#${SITE_MENU_ID} a, #${SITE_MENU_ID} button`).count()
     for (let step = 0; step < items; step++) await page.keyboard.press('Tab')
     await expect(
       page.locator(`#${SITE_MENU_ID} button.theme-toggle`),
@@ -579,95 +579,50 @@ test.describe('the open phone menu holds the page and dims it (polish F3, X26) �
   })
 })
 
-test.describe('global reduced-motion toggle — the viewer', () => {
-  test('plain visits write nothing; toggling sets data-motion="reduced", persists across reload, and resumes cleanly', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/n001/wine')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+/**
+ * NO PAUSE BUTTON, AND NO STORED PAUSE (owner, 18 Dec 2026; D60). A visitor who pressed the old
+ * "Pause motion" switch (#728) has `run-motion` stored and could never press it again, so the
+ * stored choice counts for nothing: only the system's Reduce motion setting does. The menu button's
+ * Speed Lines move on --ui (220ms), which base.css collapses to 0.01ms under reduced motion.
+ * apps/cms/e2e/themeSwitch.spec.ts runs the same checks on the site.
+ */
+test.describe('motion follows the system setting only — the viewer', () => {
+  const lineDuration = (page: Page) =>
+    page
+      .locator('.notch__icon-line')
+      .first()
+      .evaluate((line) => Number.parseFloat(getComputedStyle(line).transitionDuration))
 
-    // Plain visit writes nothing to localStorage.
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
-    expect(
-      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
-    ).toBeNull()
+  for (const width of [390, 1440]) {
+    test(`at ${width}px there is no pause button, closed or open`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/n001/wine')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+      await expect(page.locator(`#${SITE_MENU_ID}:popover-open`)).toHaveCount(1)
+      await expect(page.getByRole('button', { name: /motion/i })).toHaveCount(0)
+      await expect(page.locator('.motion-toggle')).toHaveCount(0)
+    })
+  }
 
-    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
-    await expect(pauseBtn).toBeVisible()
-    await pauseBtn.click()
-
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'reduced',
-    )
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
-    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toBeVisible()
-
-    // Reload: pre-paint boot script restores data-motion="reduced".
-    await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'reduced',
-    )
-    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
-    await expect(resumeBtn).toBeVisible()
-
-    // Resume motion clears attribute and storage key.
-    await resumeBtn.click()
-    expect(
-      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
-    ).toBeNull()
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
-    await expect(page.getByRole('button', { name: 'Pause motion', exact: true })).toBeVisible()
-  })
-
-  test('under OS reduced motion, clicking Resume motion sets data-motion="full", updates label and title, persists across reload, and toggles back', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/n001/wine')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-
-    // Plain visit writes nothing to storage and starts with Resume motion visible.
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBeNull()
-    expect(
-      await page.evaluate(() => document.documentElement.getAttribute('data-motion')),
-    ).toBeNull()
-
-    const motionBtn = page.locator('.motion-toggle')
-    const resumeBtn = page.getByRole('button', { name: 'Resume motion', exact: true })
-    await expect(resumeBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
-
-    // Click Resume motion -> sets data-motion="full", flips button to Pause motion.
-    await resumeBtn.click()
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'full',
-    )
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('full')
-    const pauseBtn = page.getByRole('button', { name: 'Pause motion', exact: true })
-    await expect(pauseBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
-    await expect(page.getByRole('button', { name: 'Resume motion', exact: true })).toHaveCount(0)
-
-    // Reload: pre-paint boot script restores data-motion="full".
-    await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'full',
-    )
-    await expect(pauseBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Pause motion')
-
-    // Click Pause motion -> sets data-motion="reduced" and flips back to Resume motion.
-    await pauseBtn.click()
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe(
-      'reduced',
-    )
-    expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe('reduced')
-    await expect(resumeBtn).toBeVisible()
-    await expect(motionBtn).toHaveAttribute('title', 'Resume motion')
-  })
+  for (const [system, stored, moves] of [
+    ['no-preference', 'reduced', true],
+    ['reduce', 'full', false],
+  ] as const) {
+    test(`a ${system} system with an old stored "${stored}" choice ${moves ? 'moves' : 'holds still'}`, async ({
+      page,
+    }) => {
+      await page.addInitScript((value) => localStorage.setItem('run-motion', value), stored)
+      await page.emulateMedia({ reducedMotion: system })
+      await page.goto('/n001/wine')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(
+        await page.evaluate(() => document.documentElement.hasAttribute('data-motion')),
+        'the old stored choice was put back on the page',
+      ).toBe(false)
+      if (moves) expect(await lineDuration(page)).toBeGreaterThan(0.1)
+      else expect(await lineDuration(page)).toBeLessThan(0.001)
+      expect(await page.evaluate(() => localStorage.getItem('run-motion'))).toBe(stored)
+    })
+  }
 })

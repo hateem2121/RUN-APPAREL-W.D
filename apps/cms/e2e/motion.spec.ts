@@ -389,7 +389,9 @@ test.describe('FA-F-05 — the page comes back where it was left', () => {
     await page.evaluate((to) => window.scrollTo(0, to), target)
     await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(900)
 
-    await page.locator('.notch__nav a:visible', { hasText: /contact/i }).click()
+    // Contact is in the menu on every screen since 18 Dec 2026 (D60).
+    await page.locator('.notch__menu-btn').click()
+    await page.locator('#site-menu a', { hasText: /contact/i }).click()
     await expect(page).toHaveURL(/\/contact(#inquiry)?$/)
 
     await page.goBack()

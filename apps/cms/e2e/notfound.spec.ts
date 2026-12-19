@@ -34,11 +34,10 @@ test.describe('the branded 404', () => {
     expect(response?.status()).toBe(404)
 
     await expect(page.locator('h1')).toContainText(/isn.t here/i)
-    // Products, Guides, About, Contact, and — shown in the phone menu only — Case studies and
-    // Inside the factory, plus Contact's second placement since #882 (one in the bar for a phone,
-    // one after About for a computer; CSS shows one per width). No language link since 2026-11-18
-    // (owner): the phone menu had one from 2026-11-15.
-    await expect(page.locator('.notch__nav a:not([hreflang])')).toHaveCount(7)
+    // Products, Guides, About, Case studies, Inside the factory, and Contact, all in the menu
+    // (one Contact since 18 Dec 2026, D60). No language link since 2026-11-18 (owner): the phone
+    // menu had one from 2026-11-15.
+    await expect(page.locator('.notch__nav a:not([hreflang])')).toHaveCount(6)
     await expect(page.locator('.notch__nav a[hreflang]')).toHaveCount(0)
     // both routes out are offered
     await expect(page.locator('main a[href="/products"]')).toBeVisible()

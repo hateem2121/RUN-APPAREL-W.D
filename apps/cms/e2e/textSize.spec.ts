@@ -1,15 +1,14 @@
 import { expect, test } from './offlineMedia'
 
 /*
- * The bar's layout at a given width and ROOT size — the fitted formulas in
- * packages/ui/src/notch.css (measured on the live site 2026-09-23: the inline row
- * keeps the name whole from 180.7px + 14.857rem with desktop spacing, the Russian bar from
- * 180px + 15.5rem in Chromium and 179.6px + 15.9rem in Firefox before .motion-toggle added 48px, so `234px + 16rem` (2026-12-12); name + button from 111.6px + 7.208rem). Duplicated here ON
- * PURPOSE: a change to one without the other fails.
+ * The bar's layout at a given width and ROOT size — the fitted formula in
+ * packages/ui/src/notch.css. Since 18 Dec 2026 every width shows the name and the menu button
+ * only (owner: "Everything goes in"), so the one question left is the second row: name + button
+ * need 111.6px + 7.208rem (measured on the live site 2026-09-23). Duplicated here ON PURPOSE: a
+ * change to one without the other fails.
  */
 const layoutAt = (width: number, rootPx: number) => ({
-  phone: width < 720 || width < 260 + 28 * rootPx,
-  twoRows: width < 114 + 12.5 * rootPx,
+  twoRows: width < 114 + 7.25 * rootPx,
 })
 
 /**
@@ -106,18 +105,9 @@ test.describe('FA-E-03 — the company name survives the reader turning text up'
               const button = document.querySelector('.notch__menu-btn')
               return Boolean(button && button.getClientRects().length > 0)
             })(),
-            linksInBar: (() => {
-              const bar = document.querySelector('.notch')?.getBoundingClientRect()
-              // The bar's own; Guides is the phone menu's only (VA-37) and never inline.
-              const links = [...document.querySelectorAll('#site-menu a:not(.nav-link--menu)')]
-              return (
-                links.length > 0 &&
-                links.every((link) => {
-                  const box = link.getBoundingClientRect()
-                  return bar && box.width > 0 && box.top >= bar.top && box.bottom <= bar.bottom
-                })
-              )
-            })(),
+            linksInBar: [...document.querySelectorAll('.notch__nav a')].some(
+              (link) => link.getClientRects().length > 0,
+            ),
             buttonBelowName: (() => {
               const mark = document.querySelector('.notch__wordmark')?.getBoundingClientRect()
               const button = document.querySelector('.notch__menu-btn')?.getBoundingClientRect()
@@ -153,17 +143,17 @@ test.describe('FA-E-03 — the company name survives the reader turning text up'
         ).toBeGreaterThanOrEqual(0)
 
         const expected = layoutAt(width, size)
+        expect(m.buttonShown, `${width}px at ${scale}% text: the menu button should show`).toBe(
+          true,
+        )
         expect(
-          m.buttonShown,
-          `${width}px at ${scale}% text: the menu button should ${expected.phone ? '' : 'NOT '}show`,
-        ).toBe(expected.phone)
-        expect(m.linksInBar, `${width}px at ${scale}% text: the links inline`).toBe(!expected.phone)
-        if (expected.phone) {
-          expect(
-            m.buttonBelowName,
-            `${width}px at ${scale}% text: the button should sit ${expected.twoRows ? 'under' : 'beside'} the name`,
-          ).toBe(expected.twoRows)
-        }
+          m.linksInBar,
+          `${width}px at ${scale}% text: a link is drawn in the closed bar`,
+        ).toBe(false)
+        expect(
+          m.buttonBelowName,
+          `${width}px at ${scale}% text: the button should sit ${expected.twoRows ? 'under' : 'beside'} the name`,
+        ).toBe(expected.twoRows)
       }
     })
   }
@@ -321,8 +311,8 @@ test.describe('TY-11 — the footer keeps every word at 200% text on a phone', (
   }
 })
 
-test.describe('FA-E-03 past 200% — the menu takes over before the inline row would cut the name', () => {
-  test('250% text: the button up to 1376px, the words inline from 1384px, the name whole at all', async ({
+test.describe('FA-E-03 past 200% — the name stays whole beside the menu button', () => {
+  test('250% text: the button at every width, the name whole at all', async ({
     page,
     context,
     browserName,
@@ -332,13 +322,13 @@ test.describe('FA-E-03 past 200% — the menu takes over before the inline row w
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 40, fixed: 40 } })
     await page.goto('/')
     await page.evaluate(() => document.fonts.ready)
-    // the expanded 4-link inline row needs ~1059px at a 40px root in English and ~1304px in Russian
-    // (Chromium) with both toggles; the clause switches below 1380px (`260px + 28rem`, 2026-12-19)
+    // Until 18 Dec 2026 the words came inline from 874px (`234px + 16rem`); now the menu button
+    // is there at every width, and these were the widths either side of that line.
     for (const [width, phone] of [
       [768, true],
-      [1376, true],
-      [1384, false],
-      [1440, false],
+      [872, true],
+      [880, true],
+      [1440, true],
     ] as const) {
       await page.setViewportSize({ width, height: 900 })
       const m = await page.evaluate(() => {

@@ -653,16 +653,15 @@ test.describe('the bar survives a phone', () => {
           .every((a) => a.playState !== 'running' || a.timeline !== document.timeline),
       )
       const rows = await page
-        // `:visible`: the desktop Contact also sits in the menu (#882) and is display:none here.
         .locator(`${MENU} a:visible, ${MENU} button:visible`)
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )
-      // Products, Guides, About, Case studies, Inside the factory, Pause motion, and the theme
-      // switch (Contact sits inline beside Menu).
+      // Products, Guides, About, Case studies, Inside the factory, Contact (last, owner 18 Dec
+      // 2026) and the theme switch.
       expect(
         rows,
-        'the open menu holds Products, Guides, About, Case studies, Inside the factory, Pause motion, and the theme switch',
+        'the open menu holds Products, Guides, About, Case studies, Inside the factory, Contact and the theme switch',
       ).toHaveLength(7)
       for (const height of rows) expect(height).toBeGreaterThanOrEqual(43.95)
     })
@@ -700,14 +699,29 @@ test.describe('the bar survives a phone', () => {
     }
   })
 
-  test('widening past the phone layout closes an open menu', async ({ page }) => {
+  test('an open menu stays one shape with the bar when the window widens (18 Dec 2026)', async ({
+    page,
+  }) => {
+    // Until 18 Dec 2026 a wider window laid the links inline, so the menu closed itself there.
+    // Every width opens the same menu now (owner, D60): it stays open, joined to the bar.
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/n001/wine')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
     await expect(page.locator(OPEN)).toHaveCount(1)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await expect(page.locator(OPEN)).toHaveCount(0)
+    await expect(page.locator(OPEN)).toHaveCount(1)
+    await expect
+      .poll(() =>
+        page.evaluate((open) => {
+          const panel = document.querySelector(open)?.getBoundingClientRect()
+          const bar = document.querySelector('.notch')?.getBoundingClientRect()
+          return panel && bar
+            ? [Math.round(panel.left - bar.left), Math.round(panel.right - bar.right)]
+            : null
+        }, OPEN),
+      )
+      .toEqual([0, 0])
   })
 })
 

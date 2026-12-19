@@ -1395,7 +1395,8 @@ test.describe('as the live site: the Meta Pixel', () => {
     await banner(page).getByRole('button', { name: 'Accept' }).click()
     await expect.poll(() => tracks(page), { timeout: 15_000 }).toEqual([['track', 'PageView']])
     const before = await page.evaluate(() => performance.getEntriesByType('navigation').length)
-    await page.locator('a[href="/products"]').first().click()
+    // `:visible`: the bar's Products sits in the closed menu since 18 Dec 2026 (D60).
+    await page.locator('a[href="/products"]:visible').first().click()
     await expect(page).toHaveURL(`${'https://wear-run.com'}/products`)
     // Still the same document (a client-side move), so the queue is the one Accept started.
     expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(

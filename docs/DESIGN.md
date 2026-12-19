@@ -757,7 +757,7 @@ undocumented). A new one needs the same: the layout it rescues, measured.
 | `max-width: 430px` | `site.css` | the hero's buttons go full width, one per row |
 | `560px` | `site.css` | facts and the inquiry form's paired fields go to two columns; below it the product families are one column; from it the product grid has two columns and each card is an upright ticket that opens (polish D3b) |
 | `max-width: 559px` | `site.css` | on a phone each product card is a sideways ticket, one a row: a square picture on its left, 12px of text padding and narrower colour dots (polish M1), and `/products`' jump bar is one row that scrolls sideways (VA-42) |
-| `720px`, and `260px + 28rem` | `notch.css`, `footer.css`, `footer-prompt.css` | the bar's links come inline (both must hold, so large text keeps the menu button); the footer's tab and facts change shape |
+| `720px` | `footer.css`, `footer-prompt.css` | the footer's tab and facts change shape (until 18 Dec 2026 the bar's links also came inline from here and `234px + 16rem`; D60) |
 | `768px` | `footer.css`, `site.css` | the footer slab's columns; the contact page's address and globe sit side by side |
 | motion allowed | `site.css` | the order stages stack on every screen (D42; the owner, 2026-10-17); under reduced motion and on paper they are a plain list |
 | `900px` | `site.css`, `page.css` | the site's two-column sections (about, proof, each order stage's two steps side by side, D42), and each section's heading beside its words (`.section-head`, `.spread`, polish D1); "On this page" beside the privacy and terms text (`.legal`, polish X4); facts go to three columns; the garment page's two-column stage when the screen is sideways (`orientation: landscape`, polish F11), and the phone action bar is hidden with it |
@@ -1130,11 +1130,16 @@ wear-run.help"; 2026-09-23, the Speed Lines icon). Its stylesheet is
 same markup in its own framework, held together by `apps/cms/src/auditGuards.test.ts` and the
 `apps/cms/e2e/siteBar.spec.ts` and `apps/viewer/e2e/siteBar.spec.ts` suites.
 
+Since 18 Dec 2026 (owner, D60 in `docs/DECISIONS-BETA-WEBSITE.md`: "Everything goes in") every
+screen shows the name and the Speed Lines button only. Open, the menu holds Products, Guides,
+About, Case studies, Inside the factory, Contact (always last, the same look as the others) and
+the light/dark switch; there is no pause button. On a computer the open bar and its panel stop at
+`--notch-menu-w` (24rem), centred under the name; on a phone they take the screen's width.
+
 | Width at the reader's text size | The bar |
 |---|---|
-| under 720px, or too narrow for the inline row (`260px + 28rem`, re-measured for the four-link Russian bar with both toggles on 2026-12-19) | the name and the Speed Lines button; the menu drops below the bar |
 | under `114px + 7.25rem` (very large text on a narrow phone) | the button moves to a second row under the name |
-| otherwise | the name, the links and the light/dark switch in one row |
+| otherwise | the name and the Speed Lines button in one row; the menu drops below the bar |
 | any width, screen 500px tall or less | as above, but the bar rests at its condensed 52px (4px padding) rather than 60px; the controls stay 44px (2026-10-01) |
 
 The menu is the browser's own popover: it opens and closes with scripting off, Escape and a
@@ -1248,7 +1253,8 @@ whose seam (10.4, mean difference per channel) is smaller than two ordinary neig
 frame. `apps/cms/src/components/site/ProductsFilm.tsx` shows the still first, and starts the film
 only once the page has loaded and the hero is on screen; it pauses off screen and in a hidden tab,
 never starts by itself under reduced motion, on Data Saver, on 2G or under automation, and its
-44px button reads "Pause video" or "Play video" (WCAG 2.2.2). The still and the film are placed
+44px "Pause video" button went with polish D5 (4 Oct), and the bar's pause button with D60 (18 Dec):
+only the system's Reduce motion setting stops it (WCAG 2.2.2 not met, the owner's choice). The still and the film are placed
 like the home photo, so the hero is still exactly as tall as its words.
 
 **Served in pieces.** The site's static files answer a `Range` request with the whole file

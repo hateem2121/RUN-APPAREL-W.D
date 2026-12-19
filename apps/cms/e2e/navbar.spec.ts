@@ -1,6 +1,6 @@
 import { expect, type Page, test } from './offlineMedia'
 import { scriptsHaveRun } from './pageReady'
-import { SITE_MENU_ID, SITE_MENU_NAME, SITE_NAV_LABEL } from '../../../packages/shared/src/siteBar'
+import { SITE_MENU_ID, SITE_MENU_NAME } from '../../../packages/shared/src/siteBar'
 import { contrastOf, parseCssColour, relativeLuminance } from '../../../scripts/contrast-rules.mjs'
 
 const MENU = `#${SITE_MENU_ID}`
@@ -36,8 +36,10 @@ test.describe('navigation without JavaScript', () => {
     ['/', 320],
     ['/', 390],
     ['/definitely-not-a-page', 390],
+    // A computer too since 18 Dec 2026 (owner: "Everything goes in"): no links in the bar.
+    ['/', 1440],
   ] as const) {
-    test(`the phone menu opens and both links navigate with scripting off: ${path} at ${width}px`, async ({
+    test(`the menu opens and its links navigate with scripting off: ${path} at ${width}px`, async ({
       page,
     }) => {
       /*
@@ -49,23 +51,28 @@ test.describe('navigation without JavaScript', () => {
        */
       await page.setViewportSize({ width, height: 800 })
       await page.goto(path)
-      // Contact sits inline in the bar; Products, Guides, About, Case studies, and Inside the factory sit in the phone menu popover.
-      const inlineContact = page.locator('.notch__contact--mobile')
-      await expect(inlineContact).toBeVisible()
-      await expect(page.locator('.notch__contact--desktop')).toBeHidden()
-      const links = page.locator(`${MENU} a:not([hreflang]):not(.notch__contact--desktop)`)
-      await expect(links).toHaveCount(5)
-      await expect(page.locator(`${MENU} a[hreflang]`)).toHaveCount(0)
+      // Nothing but the name and the button in the bar (owner, 18 Dec 2026): every link is in
+      // the menu, Contact last, and no copy of Contact waits beside the button.
+      await expect(page.locator('.notch__nav > a')).toHaveCount(0)
+      const links = page.locator(`${MENU} a`)
+      await expect(links).toHaveText([
+        'Products',
+        'Guides',
+        'About',
+        'Case studies',
+        'Inside the factory',
+        'Contact',
+      ])
       // ⚠️ BUG 1, DESIGNED OUT: an author `display` beat the browser's hide rule, so the "closed"
       // menu showed its links. Closed must really be closed.
       await expect(page.locator(OPEN)).toHaveCount(0)
-      for (let index = 0; index < 5; index++) await expect(links.nth(index)).toBeHidden()
+      for (let index = 0; index < 6; index++) await expect(links.nth(index)).toBeHidden()
 
       const button = page.getByRole('button', { name: SITE_MENU_NAME, exact: true })
       await expect(button).toBeVisible()
       await button.click()
       await expect(page.locator(OPEN)).toHaveCount(1)
-      for (let index = 0; index < 5; index++) await expect(links.nth(index)).toBeVisible()
+      for (let index = 0; index < 6; index++) await expect(links.nth(index)).toBeVisible()
       // Once the menu has landed (VA-51 gave it motion): with scripting off, a click whose
       // first stability check lands mid-motion never retries — measured 2026-10-01, 30s timeouts
       // in Chromium and WebKit while the link sat still and was what a tap at its centre hit.
@@ -85,25 +92,6 @@ test.describe('navigation without JavaScript', () => {
       await expect(page).toHaveURL(/\/products$/)
     })
   }
-
-  test('at 1280px all four links sit in the bar and there is no button, with scripting off', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/')
-    // Products, Guides, About, and desktop Contact sit in #site-menu (secondary links phone-only; mobile Contact hidden).
-    const barLinks = page.locator('.notch__nav a:not(.nav-link--menu):not(.notch__contact--mobile)')
-    await expect(barLinks).toHaveCount(4)
-    for (let index = 0; index < 4; index++) await expect(barLinks.nth(index)).toBeVisible()
-    await expect(page.locator('.notch__contact--mobile')).toBeHidden()
-    // Secondary menu links belong to the phone menu only: the wide bar's one-row fit is measured for four.
-    const menuOnlyLinks = page.locator(`${MENU} a.nav-link--menu`)
-    await expect(menuOnlyLinks).toHaveCount(2)
-    for (let index = 0; index < 2; index++) await expect(menuOnlyLinks.nth(index)).toBeHidden()
-    await expect(page.locator('.notch__menu-btn')).toBeHidden()
-    await page.locator(`${MENU} a`).first().click()
-    await expect(page).toHaveURL(/\/products$/)
-  })
 })
 
 test.describe('the phone menu before the page hydrates', () => {
@@ -129,8 +117,11 @@ test.describe('the phone menu before the page hydrates', () => {
   })
 })
 
-test.describe('the open phone menu', () => {
-  for (const width of [320, 390]) {
+test.describe('the open menu', () => {
+  // Computers open the same menu since 18 Dec 2026 (owner: "Everything goes in"). There the bar
+  // and panel stop at --notch-menu-w (24rem, 384px at the default text size), centred under the
+  // name, the phone's panel at about a phone's width (notch.css, "the open menu on a computer").
+  for (const width of [320, 390, 768, 1440]) {
     test(`is one shape with the bar at ${width}px: its width, no gap, full height`, async ({
       page,
     }) => {
@@ -181,99 +172,109 @@ test.describe('the open phone menu', () => {
         expect(m.join, 'a gap opened between the bar and the panel').toBeLessThanOrEqual(0)
         expect(m.join, 'the panel climbs over the bar').toBeGreaterThanOrEqual(-1.5)
         expect(Math.round(m.barHeight), 'the open bar is not at its full height').toBe(60)
-        expect(Math.round(m.gutter), 'the panel is not inset by the fillet width').toBe(18)
+        expect(
+          Math.round(m.gutter),
+          'the panel is not inset by the fillet width, or centred at 384px wide on a computer',
+        ).toBe(Math.round(Math.max(18, (width - 384) / 2)))
         await page.keyboard.press('Escape')
         await expect(page.locator(OPEN)).toHaveCount(0)
       }
     })
   }
 
-  test('the rows: four, 52px, 15px, one hairline apart, in one column under the name (VA-37, VA-52)', async ({
-    page,
-  }) => {
-    /*
-     * VA-37 and VA-52 (owner, 2026-10-01): 11px items in a wide empty panel, the switch an icon in
-     * a pill outline that showed in dark mode only (its icon 0px inside it, 5px off the links'
-     * edge), no Guides. Dark mode, because that is where the outline was.
-     */
-    await page.emulateMedia({ colorScheme: 'dark' })
-    await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/products')
-    await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
-    await expect(page.locator(OPEN)).toHaveCount(1)
-    await menuLanded(page)
-    const m = await page.evaluate((selector) => {
-      const textLeft = (element: Element) => {
-        const range = document.createRange()
-        range.selectNodeContents(element)
-        return range.getBoundingClientRect().left
+  for (const width of [390, 1440]) {
+    test(`the rows at ${width}px: four, 52px, 15px, one hairline apart, in one column under the name (VA-37, VA-52)`, async ({
+      page,
+    }) => {
+      /*
+       * VA-37 and VA-52 (owner, 2026-10-01): 11px items in a wide empty panel, the switch an icon in
+       * a pill outline that showed in dark mode only (its icon 0px inside it, 5px off the links'
+       * edge), no Guides. Dark mode, because that is where the outline was.
+       */
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.setViewportSize({ width, height: 800 })
+      // The home page: no link is the current page, so every link row should be drawn alike.
+      await page.goto('/')
+      await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+      await expect(page.locator(OPEN)).toHaveCount(1)
+      await menuLanded(page)
+      const m = await page.evaluate((selector) => {
+        const textLeft = (element: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return range.getBoundingClientRect().left
+        }
+        const rows = (
+          [...(document.querySelector(selector) as HTMLElement).children] as HTMLElement[]
+        ).filter((row) => getComputedStyle(row).display !== 'none')
+        return {
+          name: textLeft(document.querySelector('.notch__wordmark') as Element),
+          rows: rows.map((row) => {
+            const style = getComputedStyle(row)
+            const face = [...row.querySelectorAll('.theme-toggle__face')].find(
+              (candidate) => getComputedStyle(candidate).display !== 'none',
+            )
+            const icon = face?.querySelector('svg')
+            return {
+              tag: row.tagName.toLowerCase(),
+              href: row.getAttribute('href'),
+              height: row.getBoundingClientRect().height,
+              fontSize: style.fontSize,
+              hairline: style.borderBottomWidth,
+              outline: style.borderTopWidth,
+              colour: style.color,
+              background: style.backgroundColor,
+              start: icon ? icon.getBoundingClientRect().left : textLeft(row),
+              // The shown words only: the switches also hold their spoken name, visually hidden. And
+              // only if drawn — innerText reads a `display: none` element's text all the same
+              // (the first version of this test passed with the words hidden, 2026-10-01).
+              words: (() => {
+                const shown =
+                  (face?.querySelector('.theme-toggle__words') as HTMLElement | null) ?? row
+                return shown.getClientRects().length > 0 ? shown.innerText.trim() : '(not drawn)'
+              })(),
+            }
+          }),
+        }
+      }, MENU)
+      // Seven rows: the six links, Contact LAST (owner, 18 Dec 2026), then the theme switch. No
+      // pause button: the owner had it removed the same day.
+      expect(m.rows.map((row) => row.href)).toEqual([
+        '/products',
+        '/guides',
+        '/about',
+        '/case-studies',
+        '/inside-the-factory',
+        '/contact#inquiry',
+        null,
+      ])
+      for (const row of m.rows) {
+        expect(row.height, `${row.words}: under 52px`).toBeGreaterThanOrEqual(51.5)
+        expect(row.fontSize, `${row.words}: not 15px`).toBe('15px')
+        expect(Math.abs(row.start - m.name), `${row.words}: not under the name`).toBeLessThan(1)
       }
-      const rows = (
-        [...(document.querySelector(selector) as HTMLElement).children] as HTMLElement[]
-      ).filter((row) => getComputedStyle(row).display !== 'none')
-      return {
-        name: textLeft(document.querySelector('.notch__wordmark') as Element),
-        rows: rows.map((row) => {
-          const style = getComputedStyle(row)
-          const face = [...row.querySelectorAll('.motion-toggle__face, .theme-toggle__face')].find(
-            (candidate) => getComputedStyle(candidate).display !== 'none',
-          )
-          const icon = face?.querySelector('svg')
-          return {
-            tag: row.tagName.toLowerCase(),
-            href: row.getAttribute('href'),
-            height: row.getBoundingClientRect().height,
-            fontSize: style.fontSize,
-            hairline: style.borderBottomWidth,
-            outline: style.borderTopWidth,
-            start: icon ? icon.getBoundingClientRect().left : textLeft(row),
-            // The shown words only: the switches also hold their spoken name, visually hidden. And
-            // only if drawn — innerText reads a `display: none` element's text all the same
-            // (the first version of this test passed with the words hidden, 2026-10-01).
-            words: (() => {
-              const shown =
-                (face?.querySelector(
-                  '.motion-toggle__words, .theme-toggle__words',
-                ) as HTMLElement | null) ?? row
-              return shown.getClientRects().length > 0 ? shown.innerText.trim() : '(not drawn)'
-            })(),
-          }
-        }),
-      }
-    }, MENU)
-    // Seven rows inside the popover: Products, Guides, About, Case studies, Inside the factory, Pause motion, Theme switch (Contact sits inline in the bar beside Menu).
-    expect(m.rows.map((row) => row.href)).toEqual([
-      '/products',
-      '/guides',
-      '/about',
-      '/case-studies',
-      '/inside-the-factory',
-      null,
-      null,
-    ])
-    for (const row of m.rows) {
-      expect(row.height, `${row.words}: under 52px`).toBeGreaterThanOrEqual(51.5)
-      expect(row.fontSize, `${row.words}: not 15px`).toBe('15px')
-      expect(Math.abs(row.start - m.name), `${row.words}: not under the name`).toBeLessThan(1)
-    }
-    expect(m.rows.slice(0, 6).map((row) => row.hairline)).toEqual([
-      '1px',
-      '1px',
-      '1px',
-      '1px',
-      '1px',
-      '1px',
-    ])
-    expect(m.rows[6]?.hairline, 'a hairline under the last row').toBe('0px')
-    const motionSwitch = m.rows[5]
-    expect(motionSwitch?.outline, 'the motion switch still draws its pill outline').toBe('0px')
-    expect(motionSwitch?.words, 'the motion switch does not say what it does').toMatch(
-      /^pause motion$/i,
-    )
-    const theSwitch = m.rows[6]
-    expect(theSwitch?.outline, 'the switch still draws its pill outline').toBe('0px')
-    expect(theSwitch?.words, 'the switch does not say what it does').toMatch(/^light mode$/i)
-  })
+      expect(m.rows.slice(0, 6).map((row) => row.hairline)).toEqual([
+        '1px',
+        '1px',
+        '1px',
+        '1px',
+        '1px',
+        '1px',
+      ])
+      expect(m.rows[6]?.hairline, 'a hairline under the last row').toBe('0px')
+      // Contact looks like the other links: no lime outline or colour of its own (it had both
+      // while it sat beside the button, #732).
+      const products = m.rows[0]
+      const contact = m.rows[5]
+      expect(contact?.words).toMatch(/^contact$/i)
+      expect(contact?.colour, 'Contact is not the colour of the other links').toBe(products?.colour)
+      expect(contact?.outline, 'Contact still draws an outline').toBe('0px')
+      expect(contact?.background).toBe(products?.background)
+      const theSwitch = m.rows[6]
+      expect(theSwitch?.outline, 'the switch still draws its pill outline').toBe('0px')
+      expect(theSwitch?.words, 'the switch does not say what it does').toMatch(/^light mode$/i)
+    })
+  }
 
   test('Escape closes it and returns focus to the button; a tap outside closes it', async ({
     page,
@@ -364,85 +365,102 @@ test.describe('the open phone menu', () => {
     expect(open.products).toBe(closed.products + 1)
   })
 
-  test('Tab reaches the skip link, the name and the button; Enter opens; Tab continues into the list', async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(
-      browserName === 'webkit',
-      'WebKit leaves LINKS out of the Tab order unless a Safari preference is on; Chromium and Firefox cover this',
-    )
-    await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/')
-    const order: string[] = []
-    for (let index = 0; index < 4; index++) {
-      await page.keyboard.press('Tab')
-      order.push(await page.evaluate(() => document.activeElement?.className ?? ''))
-    }
-    expect(order).toEqual([
-      'skip-link',
-      'notch__wordmark',
-      'nav-link notch__contact notch__contact--mobile',
-      'notch__menu-btn',
-    ])
-    await page.keyboard.press('Enter')
-    await expect(page.locator(OPEN)).toHaveCount(1)
-    await page.keyboard.press('Tab')
-    await expect(
-      page.locator(`${MENU} a`).first(),
-      'the open list is not next in the Tab order',
-    ).toBeFocused()
-    await page.keyboard.press('Shift+Tab')
-    await expect(page.getByRole('button', { name: SITE_MENU_NAME, exact: true })).toBeFocused()
-  })
-
-  test('every control in the bar and the open menu clears the 44px floor, both ways', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    for (const path of ['/', '/products', '/contact']) {
-      await page.goto(path)
-      // The menu's script first: a page whose scripts ran mid-measure re-drew the bar and cancelled
-      // the transition waited on below ("AbortError", CI's WebKit, 2 times in 55 runs; pageReady.ts).
-      await scriptsHaveRun(page)
-      await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
-      await expect(page.locator(OPEN)).toHaveCount(1)
-      // ⚠️ The click itself shrinks the button (`:active` → `scale: 0.97`, notch.css) and it
-      // eases back afterwards. getBoundingClientRect counts `scale`, so a read mid-ease
-      // measured 43.9px on CI's WebKit (2026-09-24, passed on retry). Let every running
-      // TRANSITION land before measuring; the 44px floor itself stays exact. Transitions
-      // only: the bar's scroll-driven animation never "finishes", so waiting on it hangs.
-      await page.evaluate(() =>
-        // allSettled: a transition that is cancelled has landed too, and its promise rejects.
-        Promise.allSettled(
-          document
-            .getAnimations()
-            .filter((animation) => animation instanceof CSSTransition)
-            .map((animation) => animation.finished),
-        ),
+  for (const width of [390, 1440]) {
+    test(`Tab reaches the skip link, the name and the button; Enter opens; Tab continues into the list at ${width}px`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(
+        browserName === 'webkit',
+        'WebKit leaves LINKS out of the Tab order unless a Safari preference is on; Chromium and Firefox cover this',
       )
-      const m = await page.evaluate(() => {
-        const shown = [...document.querySelectorAll('.notch a[href], .notch button')].filter(
-          (element) => element.getBoundingClientRect().height > 0,
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/')
+      const order: string[] = []
+      for (let index = 0; index < 3; index++) {
+        await page.keyboard.press('Tab')
+        order.push(await page.evaluate(() => document.activeElement?.className ?? ''))
+      }
+      // Nothing between the name and the button any more (owner, 18 Dec 2026).
+      expect(order).toEqual(['skip-link', 'notch__wordmark', 'notch__menu-btn'])
+      await page.keyboard.press('Enter')
+      await expect(page.locator(OPEN)).toHaveCount(1)
+      // Into the list in its visual order: the six links, Contact last, then the theme switch.
+      const inMenu: string[] = []
+      for (let index = 0; index < 7; index++) {
+        await page.keyboard.press('Tab')
+        inMenu.push(
+          await page.evaluate(
+            () =>
+              (document.activeElement as HTMLElement | null)?.getAttribute('href') ??
+              document.activeElement?.className ??
+              '',
+          ),
         )
-        return {
-          shown: shown.length,
-          small: shown
-            .filter((element) => {
-              const box = element.getBoundingClientRect()
-              return box.height < 43.95 || box.width < 43.95
-            })
-            .map((element) => {
-              const box = element.getBoundingClientRect()
-              return `${element.className} ${Math.round(box.width)}x${Math.round(box.height)}`
-            }),
-        }
-      })
-      // the name, the button and both links — or the measurement proves nothing
-      expect(m.shown, `${path}: the open menu showed too few controls`).toBeGreaterThanOrEqual(4)
-      expect(m.small, `${path}: a control in the bar or the open menu is under 44px`).toEqual([])
-    }
-  })
+      }
+      expect(inMenu).toEqual([
+        '/products',
+        '/guides',
+        '/about',
+        '/case-studies',
+        '/inside-the-factory',
+        '/contact#inquiry',
+        'theme-toggle',
+      ])
+      for (let index = 0; index < 7; index++) await page.keyboard.press('Shift+Tab')
+      await expect(page.getByRole('button', { name: SITE_MENU_NAME, exact: true })).toBeFocused()
+    })
+  }
+
+  for (const width of [390, 1440]) {
+    test(`every control in the bar and the open menu clears the 44px floor, both ways, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      for (const path of ['/', '/products', '/contact']) {
+        await page.goto(path)
+        // The menu's script first: a page whose scripts ran mid-measure re-drew the bar and cancelled
+        // the transition waited on below ("AbortError", CI's WebKit, 2 times in 55 runs; pageReady.ts).
+        await scriptsHaveRun(page)
+        await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
+        await expect(page.locator(OPEN)).toHaveCount(1)
+        // ⚠️ The click itself shrinks the button (`:active` → `scale: 0.97`, notch.css) and it
+        // eases back afterwards. getBoundingClientRect counts `scale`, so a read mid-ease
+        // measured 43.9px on CI's WebKit (2026-09-24, passed on retry). Let every running
+        // TRANSITION land before measuring; the 44px floor itself stays exact. Transitions
+        // only: the bar's scroll-driven animation never "finishes", so waiting on it hangs.
+        await page.evaluate(() =>
+          // allSettled: a transition that is cancelled has landed too, and its promise rejects.
+          Promise.allSettled(
+            document
+              .getAnimations()
+              .filter((animation) => animation instanceof CSSTransition)
+              .map((animation) => animation.finished),
+          ),
+        )
+        const m = await page.evaluate(() => {
+          const shown = [...document.querySelectorAll('.notch a[href], .notch button')].filter(
+            (element) => element.getBoundingClientRect().height > 0,
+          )
+          return {
+            shown: shown.length,
+            small: shown
+              .filter((element) => {
+                const box = element.getBoundingClientRect()
+                return box.height < 43.95 || box.width < 43.95
+              })
+              .map((element) => {
+                const box = element.getBoundingClientRect()
+                return `${element.className} ${Math.round(box.width)}x${Math.round(box.height)}`
+              }),
+          }
+        })
+        // the name, the button, the three links and the switch — or the measurement proves nothing
+        expect(m.shown, `${path}: the open menu showed too few controls`).toBeGreaterThanOrEqual(6)
+        expect(m.small, `${path}: a control in the bar or the open menu is under 44px`).toEqual([])
+      }
+    })
+  }
 
   test('the Speed Lines fold into an X while the menu is open', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 })
@@ -547,9 +565,7 @@ test.describe('the menu closes itself when the page moves on', () => {
     await expect(page.locator(OPEN)).toHaveCount(1)
     await menuLanded(page)
     // The way a keyboard visitor gets here: down the list with Tab, to its last control.
-    const items = await page
-      .locator(`${MENU} a:not(.notch__contact--desktop), ${MENU} button`)
-      .count()
+    const items = await page.locator(`${MENU} a, ${MENU} button`).count()
     for (let step = 0; step < items; step++) await page.keyboard.press('Tab')
     await expect(
       page.locator(`${MENU} button.theme-toggle`),
@@ -644,106 +660,37 @@ test.describe('the menu closes itself when the page moves on', () => {
     await expect(page.locator(OPEN), 'a tap outside did not close the menu').toHaveCount(0)
     await expect(page, 'the tap outside followed a link').toHaveURL(/\/$/)
     await stillScrolls('closed by a tap outside')
-
-    await button.click()
-    await expect(page.locator(OPEN)).toHaveCount(1)
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await expect(page.locator(OPEN)).toHaveCount(0)
-    await stillScrolls('closed by widening past the phone layout')
   })
 
-  test('widening past the phone layout closes it, and the links return to the bar', async ({
+  test('a menu left open while the window widens stays one shape with the bar (18 Dec 2026)', async ({
     page,
   }) => {
-    // Measured 2026-09-23 in all three engines: a menu left open while the window widens
-    // stays in the top layer at the top-left corner, position computed `absolute`.
+    /*
+     * Until 18 Dec 2026 a wider window laid the list inline, and a menu left open drew at the
+     * top-left corner (measured 2026-09-23, three engines), so the menu closed itself when its
+     * button stopped being displayed. Every width opens the same menu now: the button never goes,
+     * and an open menu simply takes the computer's shape — centred under the bar, joined to it.
+     */
     await page.setViewportSize({ width: 390, height: 800 })
     await page.goto('/')
+    await scriptsHaveRun(page)
     await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
     await expect(page.locator(OPEN)).toHaveCount(1)
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await expect(page.locator(OPEN)).toHaveCount(0)
-    const inBar = await page.evaluate((selector) => {
+    await page.setViewportSize({ width: 1440, height: 800 })
+    await expect(page.locator(OPEN)).toHaveCount(1)
+    await menuLanded(page)
+    const m = await page.evaluate((selector) => {
+      const panel = document.querySelector(selector)?.getBoundingClientRect()
       const bar = document.querySelector('.notch')?.getBoundingClientRect()
-      // The bar's four links (Products, Guides, About, Contact). Secondary links (Case studies,
-      // Inside the factory) belong to the phone menu only and stay out of the wide bar.
-      const links = [
-        ...document.querySelectorAll(
-          '.notch__nav a:not(.nav-link--menu):not(.notch__contact--mobile)',
-        ),
-      ]
-      const menuOnly = [...document.querySelectorAll(`${selector} a.nav-link--menu`)]
-      return (
-        Boolean(bar) &&
-        links.length === 4 &&
-        menuOnly.length === 2 &&
-        menuOnly.every((link) => link.getBoundingClientRect().width === 0) &&
-        links.every((link) => {
-          const box = link.getBoundingClientRect()
-          return bar && box.width > 0 && box.top >= bar.top && box.bottom <= bar.bottom
-        })
-      )
+      return panel && bar
+        ? { left: panel.left - bar.left, right: panel.right - bar.right, top: panel.top }
+        : null
     }, MENU)
-    expect(inBar, 'the links did not come back into the bar').toBe(true)
+    if (!m) throw new Error('no open menu or no bar to measure')
+    expect(Math.abs(m.left), "the panel's left edge left the bar's").toBeLessThan(0.5)
+    expect(Math.abs(m.right), "the panel's right edge left the bar's").toBeLessThan(0.5)
+    expect(m.top, 'the panel drew at the top of the screen, over the bar').toBeGreaterThan(40)
   })
-})
-
-test.describe('wide screens: the same list, inline (research check C3)', () => {
-  for (const javaScriptEnabled of [true, false]) {
-    test.describe(`scripting ${javaScriptEnabled ? 'on' : 'off'}`, () => {
-      test.use({ javaScriptEnabled })
-
-      test('the links are painted, focusable and in the accessibility tree at 1280px', async ({
-        page,
-        context,
-        browserName,
-      }) => {
-        /*
-         * ⚠️ THE <details> LESSON. On 2026-09-05 a closed <details> revealed by CSS LOOKED
-         * right and its links were absent from the Tab order and the accessibility tree. A
-         * closed popover forced inline is a different mechanism (a plain UA `display: none`,
-         * no shadow slot, no `content-visibility`), measured visible, in the Tab order and in
-         * the snapshot in three engines on 2026-09-23 — and re-measured here on every change.
-         */
-        await page.setViewportSize({ width: 1280, height: 800 })
-        await page.goto('/')
-        await expect(page.locator('.notch__nav')).toMatchAriaSnapshot(
-          `- navigation "${SITE_NAV_LABEL}":\n  - link "Products"\n  - link "Guides"\n  - link "About"\n  - link "Contact"`,
-        )
-        if (browserName === 'chromium') {
-          const cdp = await context.newCDPSession(page)
-          const { nodes } = (await cdp.send('Accessibility.getFullAXTree')) as {
-            nodes: { ignored?: boolean; role?: { value?: string }; name?: { value?: string } }[]
-          }
-          // Chromium's raw CDP tree reflects `.nav-link`'s `text-transform: uppercase` in the
-          // computed name (measured 2026-09-23: PRODUCTS) — the toMatchAriaSnapshot above
-          // already proved the label text itself; this only counts occurrences.
-          const products = nodes.filter(
-            (node) =>
-              !node.ignored &&
-              node.role?.value === 'link' &&
-              node.name?.value?.toUpperCase() === 'PRODUCTS',
-          ).length
-          // the bar's link AND the footer's
-          expect(products, "the bar's Products link is not in Chromium's real tree").toBe(2)
-        }
-        if (browserName !== 'webkit') {
-          await page.keyboard.press('Tab')
-          await expect(page.locator('.skip-link')).toBeFocused()
-          await page.keyboard.press('Tab')
-          await expect(page.locator('.notch__wordmark')).toBeFocused()
-          await page.keyboard.press('Tab')
-          await expect(page.locator(`${MENU} a`).nth(0)).toBeFocused()
-          await page.keyboard.press('Tab')
-          await expect(page.locator(`${MENU} a`).nth(1)).toBeFocused()
-          await page.keyboard.press('Tab')
-          await expect(page.locator(`${MENU} a`).nth(2)).toBeFocused()
-          await page.keyboard.press('Tab')
-          await expect(page.locator('.notch__contact--desktop')).toBeFocused()
-        }
-      })
-    })
-  }
 })
 
 test.describe('the focus ring in the dark bar (volt, both themes)', () => {
@@ -788,8 +735,6 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       await page.keyboard.press('Tab')
       rings.push(await ring()) // the wordmark
       await page.keyboard.press('Tab')
-      rings.push(await ring()) // the inline Contact link
-      await page.keyboard.press('Tab')
       rings.push(await ring()) // the menu button
       await page.keyboard.press('Enter')
       await expect(page.locator(OPEN)).toHaveCount(1)
@@ -797,7 +742,6 @@ test.describe('the focus ring in the dark bar (volt, both themes)', () => {
       rings.push(await ring()) // the first link, in the open menu
       expect(rings.map((entry) => entry.name)).toEqual([
         'notch__wordmark',
-        'nav-link notch__contact notch__contact--mobile',
         'notch__menu-btn',
         'nav-link',
       ])
@@ -925,7 +869,7 @@ test.describe('keyboard', () => {
   })
 
   for (const path of ['/', '/ru']) {
-    test(`tab order on ${path} is skip link, wordmark, Products, Guides, About, Contact, motion switch, then theme switch in left-to-right visual order`, async ({
+    test(`tab order on ${path} at 1440px: skip link, wordmark, menu button, then the open menu top to bottom with Contact last`, async ({
       page,
       browserName,
     }) => {
@@ -933,40 +877,51 @@ test.describe('keyboard', () => {
         browserName === 'webkit',
         'WebKit leaves links out of the Tab order by preference; Chromium and Firefox cover this',
       )
-      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.setViewportSize({ width: 1440, height: 800 })
       await page.goto(path)
-      const order: { className: string; left: number }[] = []
-      for (let index = 0; index < 8; index++) {
+      const stop = () =>
+        page.evaluate(() => {
+          const el = document.activeElement
+          return {
+            className: el?.className ?? '',
+            href: el?.getAttribute('href') ?? '',
+            top: el ? el.getBoundingClientRect().top : Number.NaN,
+          }
+        })
+      const bar: string[] = []
+      for (let index = 0; index < 3; index++) {
         await page.keyboard.press('Tab')
-        order.push(
-          await page.evaluate(() => {
-            const el = document.activeElement
-            return {
-              className: el?.className ?? '',
-              left: el ? el.getBoundingClientRect().left : Number.NaN,
-            }
-          }),
-        )
+        bar.push((await stop()).className)
       }
-      expect(order.map((entry) => entry.className)).toEqual([
-        'skip-link',
-        'notch__wordmark',
-        'nav-link',
-        'nav-link',
-        'nav-link',
-        'nav-link notch__contact--desktop',
-        'motion-toggle',
+      // The bar holds the name and the button only, on a computer too (owner, 18 Dec 2026).
+      expect(bar).toEqual(['skip-link', 'notch__wordmark', 'notch__menu-btn'])
+      await page.keyboard.press('Enter')
+      await expect(page.locator(OPEN)).toHaveCount(1)
+      await menuLanded(page)
+      const menu: { className: string; href: string; top: number }[] = []
+      for (let index = 0; index < 7; index++) {
+        await page.keyboard.press('Tab')
+        menu.push(await stop())
+      }
+      const prefix = path === '/ru' ? '/ru' : ''
+      expect(menu.map((entry) => entry.href || entry.className)).toEqual([
+        `${prefix}/products`,
+        `${prefix}/guides`,
+        `${prefix}/about`,
+        `${prefix}/case-studies`,
+        `${prefix}/inside-the-factory`,
+        `${prefix}/contact#inquiry`,
         'theme-toggle',
       ])
-      // Every bar control after the skip link must move strictly left to right.
-      for (let index = 2; index < order.length; index++) {
-        const current = order[index]
-        const previous = order[index - 1]
+      // Every row after the first must sit strictly below the one before it.
+      for (let index = 1; index < menu.length; index++) {
+        const current = menu[index]
+        const previous = menu[index - 1]
         if (!current || !previous) throw new Error(`${path}: missing Tab stop at ${index}`)
         expect(
-          current.left,
-          `${path}: ${current.className} is not to the right of ${previous.className}`,
-        ).toBeGreaterThan(previous.left)
+          current.top,
+          `${path}: ${current.href || current.className} is not below ${previous.href || previous.className}`,
+        ).toBeGreaterThan(previous.top)
       }
       // No CSS order override inside .notch__nav.
       const nonZeroOrder = await page.evaluate(() =>
@@ -1247,11 +1202,10 @@ test.describe('the Speed Lines move, and hold still for reduced motion (owner, 2
 /**
  * LA-06 — at normal text the bar is ONE 60px row at every width.
  *
- * The audit's rule was "wordmark plus two links"; phones now get a menu button instead, and
- * the re-check it asked for is this sweep. Below 720px the links live in the closed menu;
- * from 720px both sit INSIDE the bar's box. A second row is the failure — the links wrapping
- * under the wordmark — and the height and the in-bar check each catch it. Measured
- * 2026-09-25 at 17 widths: 60px everywhere, button below 720, two links in the bar from 720.
+ * The audit's rule was "wordmark plus two links"; since 18 Dec 2026 every width has the name and
+ * the menu button only (owner: "Everything goes in"), and the re-check it asked for is this sweep.
+ * A second row is the failure, and the height catches it; a link drawn in the bar is the other
+ * failure. Measured 2026-09-25 at 17 widths: 60px everywhere (then with links from 720px).
  *
  * ⚠️ ENLARGED TEXT IS NOT TESTED HERE, ON PURPOSE: there the bar is DESIGNED to take a second
  * row, and only the browser's own text size moves the `rem` in its media query — an injected
@@ -1391,20 +1345,11 @@ test.describe('LA-06 — at normal text the bar is one 60px row at every width',
           sideways: document.documentElement.scrollWidth - window.innerWidth,
         }
       })
-      const phone = width < 720
       if (m.height !== 60)
         problems.push(`${width}px: the bar is ${m.height}px tall, not one 60px row`)
-      if (m.button !== phone)
-        problems.push(`${width}px: menu button ${m.button ? 'shown' : 'hidden'}`)
-      // Four desktop page links (Products, Guides, About, Contact). No language link in the bar.
-      if (!phone && (m.links !== 4 || m.inBar !== 4))
-        problems.push(
-          `${width}px: ${m.links} links visible, ${m.inBar} inside the bar (want 4 and 4)`,
-        )
-      if (phone && (m.links !== 1 || m.inBar !== 1))
-        problems.push(
-          `${width}px: ${m.links} links visible, ${m.inBar} inside the bar (want 1 and 1 — inline Contact)`,
-        )
+      if (!m.button) problems.push(`${width}px: no menu button`)
+      // No link in the closed bar at any width: Contact went into the menu with the rest.
+      if (m.links !== 0) problems.push(`${width}px: ${m.links} links drawn in the closed bar`)
       if (m.sideways > 0) problems.push(`${width}px: the page scrolls sideways by ${m.sideways}px`)
     }
     expect(problems).toEqual([])

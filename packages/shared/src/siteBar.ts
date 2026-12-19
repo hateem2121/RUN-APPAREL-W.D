@@ -14,13 +14,16 @@
  * `siteBarAriaSnapshot` is the one template both apps' browser suites hold their rendered
  * bar to.
  *
- * Adding a page: add it to SITE_NAV_LINKS. Both bars, both phone menus and both contract
- * suites follow — then re-measure the inline fit (docs/DESIGN.md, "The menu bar").
+ * Adding a page: add it to SITE_NAV_LINKS, before Contact. Both bars, both menus and both
+ * contract suites follow.
  */
 
 import { type HoldablePage, holdPage } from './pageHold.ts'
 
-/** The bar's links, as paths on the site. The viewer prefixes the site's origin. */
+/**
+ * The bar's links, as paths on the site. The viewer prefixes the site's origin. ⚠️ CONTACT STAYS
+ * LAST: both menus draw it after SITE_MENU_LINKS, as the menu's last link (owner, 18 Dec 2026).
+ */
 export const SITE_NAV_LINKS = [
   { href: '/products', label: 'Products' },
   { href: '/guides', label: 'Guides' },
@@ -29,9 +32,9 @@ export const SITE_NAV_LINKS = [
 ] as const
 
 /**
- * Links the PHONE MENU adds after the bar's (secondary pages exposed in the open phone menu only).
- * Not in the wide bar: its one-row fit is measured for the four links above (docs/DESIGN.md,
- * "The menu bar"), so notch.css shows these in the open phone menu only.
+ * Links only the open menu shows (secondary pages drawn between About and Contact). Every screen
+ * opens that menu since 18 Dec 2026; a browser without popover support keeps the four links above
+ * in the bar and leaves these out (notch.css).
  */
 export const SITE_MENU_LINKS = [
   { href: '/case-studies', label: 'Case studies' },
@@ -78,21 +81,6 @@ export const THEME_SWITCH_WORDS = {
   toLight: 'Light mode',
 } as const
 
-/** The motion switch's two accessible names: what a press will DO (WCAG 2.2 SC 2.2.2, G186). */
-export const MOTION_SWITCH_NAMES = {
-  toReduce: 'Pause motion',
-  toResume: 'Resume motion',
-} as const
-
-/**
- * The motion switch's visible words in the phone menu only (WCAG 2.5.3 label-in-name parity:
- * each accessible name contains its visible words). Hidden from assistive technology.
- */
-export const MOTION_SWITCH_WORDS = {
-  toReduce: 'Pause motion',
-  toResume: 'Resume motion',
-} as const
-
 /**
  * The wordmark as the site sets it — what "the one at wear-run.help" means for the name
  * (audits TY-08 and XS-01: the viewer set it 900 and 22% wider). Values as
@@ -105,7 +93,8 @@ export const SITE_BAR_WORDMARK = {
   letterSpacing: '-0.32px',
 } as const
 
-type SiteBarState = 'wide' | 'phone-closed' | 'phone-open'
+/** The bar is the same at every width since 18 Dec 2026 (owner, D60): closed, or its menu open. */
+type SiteBarState = 'closed' | 'open'
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
@@ -116,19 +105,12 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$
  * other lacks. The switch's name follows the theme, so it matches either of its two names.
  */
 export function siteBarAriaSnapshot(state: SiteBarState, wordmark: string): string {
-  const links = SITE_NAV_LINKS.map(({ label }) => `link ${JSON.stringify(label)}`)
-  const contact = links[links.length - 1]
-  const menuNavLinks = links.slice(0, -1)
-  const menuLinks = SITE_MENU_LINKS.map(({ label }) => `link ${JSON.stringify(label)}`)
+  const link = ({ label }: { label: string }) => `link ${JSON.stringify(label)}`
   const menu = `button ${JSON.stringify(SITE_MENU_NAME)}`
-  const motionSwitch = `button /^(${escapeRegExp(MOTION_SWITCH_NAMES.toReduce)}|${escapeRegExp(MOTION_SWITCH_NAMES.toResume)})$/`
   const theSwitch = `button /^(${escapeRegExp(THEME_SWITCH_NAMES.toDark)}|${escapeRegExp(THEME_SWITCH_NAMES.toLight)})$/`
-  const items =
-    state === 'wide'
-      ? [...menuNavLinks, contact, motionSwitch, theSwitch]
-      : state === 'phone-closed'
-        ? [contact, menu]
-        : [contact, menu, ...menuNavLinks, ...menuLinks, motionSwitch, theSwitch]
+  // Contact is the menu's LAST link (owner, 18 Dec 2026), after the menu-only links.
+  const links = [...SITE_NAV_LINKS.slice(0, -1), ...SITE_MENU_LINKS, ...SITE_NAV_LINKS.slice(-1)]
+  const items = state === 'closed' ? [menu] : [menu, ...links.map(link), theSwitch]
   return [
     '- banner:',
     '  - /children: equal',

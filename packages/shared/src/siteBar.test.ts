@@ -11,8 +11,6 @@ import {
   closeMenuOnLeave,
   holdPageWhileOpen,
   MENU_CLOSING_MS,
-  MOTION_SWITCH_NAMES,
-  MOTION_SWITCH_WORDS,
   markMenuClosing,
   SITE_BAR_WORDMARK,
   SITE_MENU_ID,
@@ -50,8 +48,6 @@ describe('the menu bar, once, for both hosts', () => {
       'Inside the factory',
     ])
     expect(THEME_SWITCH_WORDS).toEqual({ toDark: 'Dark mode', toLight: 'Light mode' })
-    expect(MOTION_SWITCH_NAMES).toEqual({ toReduce: 'Pause motion', toResume: 'Resume motion' })
-    expect(MOTION_SWITCH_WORDS).toEqual({ toReduce: 'Pause motion', toResume: 'Resume motion' })
     const words = [
       SITE_MENU_NAME,
       ...SITE_NAV_LINKS.map((link) => link.label),
@@ -60,10 +56,6 @@ describe('the menu bar, once, for both hosts', () => {
       THEME_SWITCH_NAMES.toLight,
       THEME_SWITCH_WORDS.toDark,
       THEME_SWITCH_WORDS.toLight,
-      MOTION_SWITCH_NAMES.toReduce,
-      MOTION_SWITCH_NAMES.toResume,
-      MOTION_SWITCH_WORDS.toReduce,
-      MOTION_SWITCH_WORDS.toResume,
     ].join(' ')
     expect(findBritishSpellings(words)).toEqual([])
     expect(findBuzzwords(words)).toEqual([])
@@ -75,11 +67,6 @@ describe('the menu bar, once, for both hosts', () => {
     // A voice user says what they see; the name must contain it, or "click dark mode" fails.
     for (const way of ['toDark', 'toLight'] as const) {
       expect(THEME_SWITCH_NAMES[way].toLowerCase()).toContain(THEME_SWITCH_WORDS[way].toLowerCase())
-    }
-    for (const way of ['toReduce', 'toResume'] as const) {
-      expect(MOTION_SWITCH_NAMES[way].toLowerCase()).toContain(
-        MOTION_SWITCH_WORDS[way].toLowerCase(),
-      )
     }
     // negative control: words the name does not contain are caught
     expect('Switch to dark mode'.toLowerCase()).not.toContain('night mode')
@@ -118,12 +105,12 @@ describe('the menu bar, once, for both hosts', () => {
 describe('siteBarAriaSnapshot', () => {
   it('is strict at both levels, so an extra or missing control fails rather than half-matches', () => {
     // Playwright's default is `contain`; one extra link in one app would pass it.
-    for (const state of ['wide', 'phone-closed', 'phone-open'] as const) {
+    for (const state of ['closed', 'open'] as const) {
       expect(siteBarAriaSnapshot(state, 'RUN APPAREL').match(/\/children: equal/g)).toHaveLength(2)
     }
   })
 
-  it('lists what each layout shows, in document order', () => {
+  it('lists what the bar shows at every width, closed and open, in document order (owner, 18 Dec 2026)', () => {
     const head = [
       '- banner:',
       '  - /children: equal',
@@ -131,41 +118,28 @@ describe('siteBarAriaSnapshot', () => {
       '  - navigation "Main":',
       '    - /children: equal',
     ]
-    const motionSwitch = '    - button /^(Pause motion|Resume motion)$/'
-    const theSwitch = '    - button /^(Switch to dark mode|Switch to light mode)$/'
-    expect(siteBarAriaSnapshot('wide', 'RUN APPAREL')).toBe(
+    // "Everything goes in": the name and the menu button only, on a phone and a computer alike.
+    expect(siteBarAriaSnapshot('closed', 'RUN APPAREL')).toBe(
+      [...head, '    - button "Menu"'].join('\n'),
+    )
+    // Contact is the LAST link; the light/dark switch follows the links; no pause button.
+    expect(siteBarAriaSnapshot('open', 'RUN APPAREL')).toBe(
       [
         ...head,
-        '    - link "Products"',
-        '    - link "Guides"',
-        '    - link "About"',
-        '    - link "Contact"',
-        // No language link in the bar or the phone menu since 2026-11-18 (owner).
-        motionSwitch,
-        theSwitch,
-      ].join('\n'),
-    )
-    expect(siteBarAriaSnapshot('phone-closed', 'RUN APPAREL')).toBe(
-      [...head, '    - link "Contact"', '    - button "Menu"'].join('\n'),
-    )
-    expect(siteBarAriaSnapshot('phone-open', 'RUN APPAREL')).toBe(
-      [
-        ...head,
-        '    - link "Contact"',
         '    - button "Menu"',
         '    - link "Products"',
         '    - link "Guides"',
         '    - link "About"',
         '    - link "Case studies"',
         '    - link "Inside the factory"',
-        motionSwitch,
-        theSwitch,
+        '    - link "Contact"',
+        '    - button /^(Switch to dark mode|Switch to light mode)$/',
       ].join('\n'),
     )
   })
 
   it('quotes the wordmark it is given, whatever the CMS says', () => {
-    expect(siteBarAriaSnapshot('phone-closed', 'A "QUOTED" NAME')).toContain(
+    expect(siteBarAriaSnapshot('closed', 'A "QUOTED" NAME')).toContain(
       '  - link "A \\"QUOTED\\" NAME"',
     )
   })
