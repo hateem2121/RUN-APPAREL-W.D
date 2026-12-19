@@ -171,7 +171,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     WAVE_1_PRODUCT_LINES,
     '4cd428443299',
     WAVE_1_PRODUCT_LINES,
-    '31c3d97dccfd',
+    '9cb1b8f2a4d7',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
     WAVE_1_PRODUCT_LINES,
@@ -183,7 +183,7 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     WAVE_1_PRODUCT_LINES,
     '72368ebc3a63',
     WAVE_1_PRODUCT_LINES,
-    'dc5b9843b8a4',
+    '5f4be99cf871',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
     WAVE_1_PRODUCT_LINES,
