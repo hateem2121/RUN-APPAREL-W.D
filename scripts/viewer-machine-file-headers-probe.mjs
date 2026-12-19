@@ -19,11 +19,11 @@
  */
 import { realpathSync } from 'node:fs'
 
-export const VIEWER_ORIGIN = 'https://viewer.wear-run.help'
+const VIEWER_ORIGIN = 'https://viewer.wear-run.help'
 
 /** path -> the content-type prefix it must carry. A prefix, not an exact match, so a
  *  legitimate `; charset=` suffix is not a false positive. */
-export const EXPECTED = {
+const EXPECTED = {
   '/robots.txt': 'text/plain',
   '/sitemap.xml': 'application/xml',
   '/llms.txt': 'text/plain',

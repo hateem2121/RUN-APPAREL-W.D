@@ -377,6 +377,52 @@ describe('the notification email', () => {
     expect(body).toContain('wear-run.com')
     expect(body).not.toContain('wear-run.help')
   })
+
+  it('renders populated acquisition attribution lines and omits blank attribution fields', () => {
+    const withAttr = formatInquiryEmail(good, at, {
+      attribution: {
+        acquisitionChannel: 'AI Search',
+        landingPage: '/custom-outerwear-manufacturer',
+        sourcePage: '/contact',
+        referrerDomain: 'chatgpt.com',
+        utmSource: 'chatgpt.com',
+        utmMedium: 'ai',
+        utmCampaign: 'outerwear-q1',
+        locale: 'en',
+      },
+    })
+    for (const line of [
+      'Channel: AI Search',
+      'Landing: /custom-outerwear-manufacturer',
+      'Source:  /contact',
+      'Referrer: chatgpt.com',
+      'UTM source: chatgpt.com',
+      'UTM medium: ai',
+      'UTM campaign: outerwear-q1',
+      'Locale:  en',
+    ]) {
+      expect(withAttr).toContain(line)
+    }
+
+    const partial = formatInquiryEmail(good, at, {
+      attribution: {
+        acquisitionChannel: 'AI Search',
+        landingPage: '/custom-outerwear-manufacturer',
+        sourcePage: '',
+        referrerDomain: '',
+        utmSource: 'chatgpt.com',
+        utmMedium: '',
+        utmCampaign: '',
+      },
+    })
+    expect(partial).toContain('Channel: AI Search')
+    expect(partial).toContain('Landing: /custom-outerwear-manufacturer')
+    expect(partial).toContain('UTM source: chatgpt.com')
+    expect(partial).not.toMatch(/Source:|Referrer:|UTM medium:|UTM campaign:|Locale:/)
+
+    const withoutAttr = formatInquiryEmail(good, at)
+    expect(withoutAttr).not.toMatch(/Channel:|Landing:|Source:|Referrer:|UTM source:|Locale:/)
+  })
   // The mail subject moved to `teamSubject` (inquiryEmailHtml.ts) on 2026-11-10; its tests with it.
 })
 

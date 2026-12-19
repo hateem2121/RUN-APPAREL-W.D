@@ -70,6 +70,9 @@ const css = () =>
   stripComments(read(FRONTEND, 'site.css')) +
   stripComments(read(FRONTEND, 'about-factory.css')) +
   stripComments(read(FRONTEND, 'products.css')) +
+  stripComments(read(FRONTEND, 'shared-inquiry-form.css')) +
+  stripComments(read(FRONTEND, 'shared-contact-blocks.css')) +
+  stripComments(read(FRONTEND, 'shared-section-nav.css')) +
   stripComments(read(FRONTEND, 'contact.css')) +
   stripComments(read(FRONTEND, 'editorial.css')) +
   stripComments(read(FRONTEND, 'company.css'))
@@ -418,11 +421,11 @@ describe('the owner can replace the tab icon from the CMS', () => {
     ).toEqual(['no maskable icon'])
   })
 
-  it('both site layouts declare the manifest', () => {
+  it('both site layouts declare the manifest and the text/markdown alternate link for /llms.txt', () => {
     for (const group of ['(frontend)', '(ru)']) {
-      expect(code(CMS_ROOT, 'src', 'app', group, 'layout.tsx'), group).toContain(
-        "manifest: '/manifest.webmanifest'",
-      )
+      const layout = code(CMS_ROOT, 'src', 'app', group, 'layout.tsx')
+      expect(layout, group).toContain("manifest: '/manifest.webmanifest'")
+      expect(layout, group).toContain('types: LLMS_TXT_ALTERNATE')
     }
   })
 

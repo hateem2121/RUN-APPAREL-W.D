@@ -58,6 +58,7 @@ beforeEach(() => {
   for (const script of [...document.head.querySelectorAll('script')]) script.remove()
   const win = window as unknown as Record<string, unknown>
   for (const key of [
+    'runEarlyTaps',
     'dataLayer',
     'gtag',
     'posthog',
@@ -116,5 +117,29 @@ describe('ContactClicks tap backstop (bootIfAccepted)', () => {
     setWebdriver(true)
     tap(renderWithLink(true))
     expect(started()).toBe(false)
+  })
+})
+
+describe('taps on the first screen before the app arrived (index.html runEarlyTaps)', () => {
+  const contactClicks = () =>
+    ((window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
+      .map((entry) => Array.from(entry))
+      .filter((args) => args[1] === 'contact_click')
+
+  it('counts each once when the app arrives, and not again when the effect runs again', () => {
+    const early = document.createElement('a')
+    early.href = 'https://wa.me/923361777313'
+    early.setAttribute('data-contact-place', 'garment-bar')
+    const win = window as unknown as TrackerFlags & { runEarlyTaps?: unknown[] }
+    win.runEarlyTaps = [early]
+    win.runTrackersStarted = true
+    renderWithLink(false)
+    expect(contactClicks()).toEqual([
+      ['event', 'contact_click', { method: 'whatsapp', place: 'garment-bar' }],
+    ])
+    expect(win.runEarlyTaps).toEqual([])
+    // A remount (React's StrictMode does this in development) finds the list empty.
+    act(() => root.render(<ContactClicks email="hello@example.com" />))
+    expect(contactClicks()).toHaveLength(1)
   })
 })

@@ -3,7 +3,7 @@ import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
 import type { ReactNode } from 'react'
 import { FAMILY_PAGE_ACTION } from '../../lib/familyPages'
-import { subjectHref } from '../../lib/inquiryForm'
+import { CONTACT_INQUIRY_HREF, subjectHref } from '../../lib/inquiryForm'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import type { PublicImage } from '../../lib/journalPublic'
@@ -14,6 +14,11 @@ import type { PublicImage } from '../../lib/journalPublic'
  * row under №05, `FactsBento.tsx`; it was №06 until 2026-10-16), word for word, and its one
  * primary button is the buyer pages' (`e2e/copy.spec.ts`, CT-08).
  */
+
+export type SiteClosingCategoryLink = {
+  readonly href: string
+  readonly label: string
+}
 
 /**
  * The site's closing block: "Tell us what you're making." and its one primary button. The ONE
@@ -28,6 +33,8 @@ export function SiteClosing({
   children,
   locale = 'en',
   requestSample = false,
+  inquiryHref = CONTACT_INQUIRY_HREF,
+  categoryLink = null,
   whatsappHref,
   whatsappPlace = 'closing',
 }: {
@@ -39,6 +46,14 @@ export function SiteClosing({
    * 10 Dec 2026; `subjectHref`). The samples guide draws it; the one primary button stays one.
    */
   requestSample?: boolean
+  /**
+   * Contact form destination for the primary CTA, using an allowlisted `#inquiry-family-<slug>`
+   * or `#inquiry-subject-<slug>` hash when topic/family context is available (defaults to
+   * `/contact#inquiry`).
+   */
+  inquiryHref?: string
+  /** Optional ghost button linking to the matching commercial category page beside the primary CTA. */
+  categoryLink?: SiteClosingCategoryLink | null
   /** Optional ghost WhatsApp button shown beside the primary CTA. */
   whatsappHref?: string
   /** Allow-listed `data-contact-place` slug for the WhatsApp CTA (defaults to `'closing'`). */
@@ -47,6 +62,11 @@ export function SiteClosing({
   const sample = requestSample ? (
     <Link className="btn btn--ghost" href={subjectHref('Samples')}>
       {t(locale, 'Request a sample')}
+    </Link>
+  ) : null
+  const category = categoryLink ? (
+    <Link className="btn btn--ghost" href={categoryLink.href}>
+      {categoryLink.label}
     </Link>
   ) : null
   const whatsapp = whatsappHref ? (
@@ -71,10 +91,11 @@ export function SiteClosing({
             )}
           </p>
           <div className="site-actions">
-            <Link className="btn btn--primary" href="/contact#inquiry">
+            <Link className="btn btn--primary" href={inquiryHref}>
               {t(locale, 'Start a conversation')}
             </Link>
             {sample}
+            {category}
             {whatsapp}
           </div>
           {children}
@@ -91,10 +112,11 @@ export function SiteClosing({
           within 24 hours.
         </p>
         <div className="site-actions">
-          <Link className="btn btn--primary" href="/contact#inquiry">
+          <Link className="btn btn--primary" href={inquiryHref}>
             {FAMILY_PAGE_ACTION}
           </Link>
           {sample}
+          {category}
           {whatsapp}
         </div>
         {children}

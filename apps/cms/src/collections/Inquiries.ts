@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { ACQUISITION_CHANNELS } from '../lib/inquiryAttribution'
 import {
   createAttachmentDeleteHooks,
   lockRecordedFields,
@@ -50,7 +51,7 @@ export const Inquiries: CollectionConfig = {
   admin: {
     group: 'Content',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'company', 'email', 'status', 'createdAt'],
+    defaultColumns: ['name', 'company', 'email', 'acquisitionChannel', 'status', 'createdAt'],
     description:
       'Messages sent through the form on the contact page. Every one is saved here BEFORE the notification email is attempted, so a mail problem can never lose an inquiry — if the email did not arrive, the message is still on this screen.',
     // Payload's own `createdAt` is the received time; a second field would drift from it.
@@ -78,6 +79,25 @@ export const Inquiries: CollectionConfig = {
         admin: { readOnly: true, description: 'Stored as typed, with the country code first.' },
       },
       { name: 'subject', type: 'text', admin: { readOnly: true } },
+      // First-party acquisition attribution (tab-scoped sessionStorage + server-derived channel).
+      // All eight fields stay read-only (`recorded`) so signed-in users cannot edit stored buyer attribution.
+      {
+        name: 'acquisitionChannel',
+        type: 'select',
+        index: true,
+        options: ACQUISITION_CHANNELS.map((channel) => ({ label: channel, value: channel })),
+        admin: {
+          readOnly: true,
+          description: 'Derived server-side from normalized UTM parameters and referrer domain.',
+        },
+      },
+      { name: 'landingPage', type: 'text', admin: { readOnly: true } },
+      { name: 'sourcePage', type: 'text', admin: { readOnly: true } },
+      { name: 'referrerDomain', type: 'text', admin: { readOnly: true } },
+      { name: 'utmSource', type: 'text', admin: { readOnly: true } },
+      { name: 'utmMedium', type: 'text', admin: { readOnly: true } },
+      { name: 'utmCampaign', type: 'text', admin: { readOnly: true } },
+      { name: 'locale', type: 'text', admin: { readOnly: true } },
       /*
        * A JOIN, NOT A STORED LIST: each file row names its inquiry (`InquiryFiles.inquiry`), and
        * this reads them back. So attaching a file is ONE write — no second update of this row that

@@ -19,7 +19,7 @@ export const PHONE_HELP_RU = 'Мы позвоним вам по этому но�
 export const CV_HELP_RU = 'Нужно для офисных должностей. PDF, Word (.docx), JPG или PNG, до 10 МБ.'
 /** `OLD_WORD_FILE` in Russian (Hateem, 17 Dec 2026). */
 export const OLD_WORD_FILE_RU = 'Старый файл Word (.doc)? Сначала сохраните его в PDF.'
-export const RECEIVED_TEXT_RU =
+const RECEIVED_TEXT_RU =
   'Спасибо — ваша заявка передана в наш отдел кадров. Хороших кандидатов мы сохраняем в базе для будущих вакансий.'
 export const SEND_ANOTHER_APPLICATION_RU = 'Отправить ещё одну заявку'
 
@@ -32,7 +32,7 @@ export const PRIVACY_LINK_RU = 'уведомлении о конфиденциа
 export const PRIVACY_LINE_RU = `Мы храним вашу заявку до 12 месяцев, затем удаляем её. Подробнее — в нашем ${PRIVACY_LINK_RU}.`
 
 /** The English sentence each Russian one translates, exactly as the functions return it. */
-export const CAREERS_MESSAGES_RU: Record<string, string> = {
+const CAREERS_MESSAGES_RU: Record<string, string> = {
   // careersFieldError: an empty box (`MISSING`).
   'Enter your name.': 'Введите ваше имя.',
   'Enter a phone number we can call.':
