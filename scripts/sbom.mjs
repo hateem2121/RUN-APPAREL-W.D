@@ -54,7 +54,23 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { realpathSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+
+/**
+ * Standalone npm v3 lockfiles installed into the production shrink container
+ * (`apps/shrink/Dockerfile`). `tools/asset-pipeline` is installed with
+ * `npm ci --omit=dev` (runtime only); `apps/shrink/container` is installed
+ * with `npm ci` (devDependencies include `tsx` and `typescript` which run
+ * `server.ts` at runtime).
+ *
+ * `ci-installs/*` lockfiles are intentionally excluded: they run only in
+ * scheduled CI jobs and never ship to production.
+ */
+const SHRINK_NPM_LOCKFILES = [
+  { path: 'tools/asset-pipeline/package-lock.json', omitDev: true },
+  { path: 'apps/shrink/container/package-lock.json', omitDev: false },
+]
 
 /**
  * Licences that must never appear. Strong copyleft and source-available licences
@@ -89,42 +105,85 @@ export function isDenied(licence) {
 }
 
 /**
- * Convert pnpm's licence report into CycloneDX 1.6 components.
+ * Build a Package URL (purl) for an npm package.
+ * purl spec: only the LEADING `@` of a scope is percent-encoded, and the `/`
+ * separating scope from name is not.
  *
- * Pure — takes the parsed report, returns the document — so the shape can be tested
- * without running pnpm. `serialNumber` and `timestamp` are injected rather than
- * generated here, so two runs on the same tree produce byte-identical output apart
- * from those two fields; a diffable SBOM is far more useful than a fresh one.
- *
- * @param {Record<string, {name: string, versions: string[], license?: string, homepage?: string, description?: string}[]>} report
- * @param {{ timestamp: string, serialNumber: string }} meta
+ * @param {string} name
+ * @param {string} version
  */
-export function toCycloneDx(report, meta) {
-  const components = []
+function makePurl(name, version) {
+  return `pkg:npm/${name.startsWith('@') ? `%40${name.slice(1)}` : name}@${version}`
+}
 
-  for (const [licence, packages] of Object.entries(report)) {
-    for (const pkg of packages) {
-      for (const version of pkg.versions) {
-        components.push({
-          type: 'library',
-          name: pkg.name,
-          version,
-          // Package URL — the identifier vulnerability scanners match on.
-          // purl spec: only the LEADING `@` of a scope is percent-encoded, and the
-          // `/` separating scope from name is not. `.replace('@', …)` took a string,
-          // so it substituted the first occurrence only — correct today by accident,
-          // in the one file whose entire output is what scanners match on
-          // (CodeQL js/incomplete-sanitization).
-          purl: `pkg:npm/${pkg.name.startsWith('@') ? `%40${pkg.name.slice(1)}` : pkg.name}@${version}`,
-          licenses: [{ license: { name: licence } }],
-          ...(pkg.description ? { description: pkg.description } : {}),
-          ...(pkg.homepage ? { externalReferences: [{ type: 'website', url: pkg.homepage }] } : {}),
-        })
-      }
+/**
+ * Parse a `lockfileVersion: 3` npm `package-lock.json` object into CycloneDX
+ * library components.
+ *
+ * Pure — takes the parsed JSON object, returns sorted, deduplicated components.
+ * When `omitDev` is true (matching `npm ci --omit=dev`), entries marked
+ * `dev: true` or `devOptional: true` are excluded.
+ *
+ * @param {{ lockfileVersion?: number, packages?: Record<string, { name?: string, version?: string, license?: string, dev?: boolean, devOptional?: boolean, link?: boolean }> }} lockfile
+ * @param {{ omitDev?: boolean }} [options]
+ */
+export function parseNpmLockfile(lockfile, { omitDev = false } = {}) {
+  if (
+    lockfile?.lockfileVersion !== 3 ||
+    !lockfile.packages ||
+    typeof lockfile.packages !== 'object'
+  ) {
+    throw new Error(
+      `Expected an npm lockfileVersion 3 object with a packages map (got lockfileVersion=${String(lockfile?.lockfileVersion)})`,
+    )
+  }
+
+  const marker = 'node_modules/'
+  const byPurl = new Map()
+
+  for (const [key, pkg] of Object.entries(lockfile.packages)) {
+    if (key === '' || !pkg || pkg.link) continue
+    if (omitDev && (pkg.dev || pkg.devOptional)) continue
+
+    const idx = key.lastIndexOf(marker)
+    if (idx === -1) continue
+    const name = pkg.name ?? key.slice(idx + marker.length)
+    if (!name || !pkg.version) continue
+
+    const purl = makePurl(name, pkg.version)
+    if (byPurl.has(purl)) continue
+
+    byPurl.set(purl, {
+      type: 'library',
+      name,
+      version: pkg.version,
+      purl,
+      licenses: [{ license: { name: pkg.license || 'UNKNOWN' } }],
+    })
+  }
+
+  return [...byPurl.values()].sort((a, b) => a.purl.localeCompare(b.purl))
+}
+
+/**
+ * Assemble a deterministic, purl-sorted CycloneDX 1.6 document from components.
+ * Duplicate purls are deduplicated keeping the first occurrence (so richer
+ * metadata such as description/homepage from pnpm wins over minimal npm lockfile
+ * entries).
+ *
+ * @param {{ type: string, name: string, version: string, purl: string, licenses?: { license: { name: string } }[], description?: string, externalReferences?: { type: string, url: string }[] }[]} components
+ * @param {{ timestamp: string, serialNumber: string }} meta
+ * @param {string} [appName]
+ */
+export function buildCycloneDx(components, meta, appName = 'run-apparel-viewer-monorepo') {
+  const byPurl = new Map()
+  for (const component of components) {
+    if (!byPurl.has(component.purl)) {
+      byPurl.set(component.purl, component)
     }
   }
 
-  components.sort((a, b) => a.purl.localeCompare(b.purl))
+  const sorted = [...byPurl.values()].sort((a, b) => a.purl.localeCompare(b.purl))
 
   return {
     bomFormat: 'CycloneDX',
@@ -135,12 +194,47 @@ export function toCycloneDx(report, meta) {
       timestamp: meta.timestamp,
       component: {
         type: 'application',
-        name: 'run-apparel-viewer-monorepo',
+        name: appName,
         version: '1.0.0',
       },
     },
-    components,
+    components: sorted,
   }
+}
+
+/**
+ * Convert pnpm's licence report (and optional extra CycloneDX components, e.g.
+ * from standalone npm lockfiles) into a CycloneDX 1.6 document.
+ *
+ * Pure — takes the parsed report, returns the document — so the shape can be tested
+ * without running pnpm. `serialNumber` and `timestamp` are injected rather than
+ * generated here, so two runs on the same tree produce byte-identical output apart
+ * from those two fields; a diffable SBOM is far more useful than a fresh one.
+ *
+ * @param {Record<string, {name: string, versions: string[], license?: string, homepage?: string, description?: string}[]>} report
+ * @param {{ timestamp: string, serialNumber: string }} meta
+ * @param {ReturnType<typeof parseNpmLockfile>} [extraComponents]
+ */
+export function toCycloneDx(report, meta, extraComponents = []) {
+  const components = []
+
+  for (const [licence, packages] of Object.entries(report)) {
+    for (const pkg of packages) {
+      for (const version of pkg.versions) {
+        components.push({
+          type: 'library',
+          name: pkg.name,
+          version,
+          purl: makePurl(pkg.name, version),
+          licenses: [{ license: { name: licence } }],
+          ...(pkg.description ? { description: pkg.description } : {}),
+          ...(pkg.homepage ? { externalReferences: [{ type: 'website', url: pkg.homepage }] } : {}),
+        })
+      }
+    }
+  }
+
+  return buildCycloneDx([...components, ...extraComponents], meta)
 }
 
 /**
@@ -162,6 +256,8 @@ export function auditLicences(sbom) {
 
 function main() {
   const out = process.argv[2] ?? 'sbom.cdx.json'
+  const shrinkOut = process.argv[3] ?? join(dirname(out), 'shrink-sbom.cdx.json')
+  const repoRoot = resolve(import.meta.dirname, '..')
 
   const raw = execFileSync('npx', ['--yes', 'pnpm@12.15.0', 'licenses', 'list', '--json'], {
     encoding: 'utf8',
@@ -169,26 +265,40 @@ function main() {
     stdio: ['ignore', 'pipe', 'ignore'],
   })
 
-  const sbom = toCycloneDx(JSON.parse(raw), {
+  const shrinkComponents = []
+  for (const { path: relPath, omitDev } of SHRINK_NPM_LOCKFILES) {
+    const lockfile = JSON.parse(readFileSync(resolve(repoRoot, relPath), 'utf8'))
+    shrinkComponents.push(...parseNpmLockfile(lockfile, { omitDev }))
+  }
+
+  const meta = {
     // Deterministic apart from these two. SOURCE_DATE_EPOCH is honoured so a
     // reproducible build can pin them.
     timestamp: new Date(
       Number(process.env.SOURCE_DATE_EPOCH ?? Date.now() / 1000) * 1000,
     ).toISOString(),
     serialNumber: `urn:uuid:${process.env.SBOM_UUID ?? '00000000-0000-4000-8000-000000000000'}`,
-  })
+  }
+
+  const sbom = toCycloneDx(JSON.parse(raw), meta, shrinkComponents)
+  const shrinkSbom = buildCycloneDx(shrinkComponents, meta, 'run-apparel-shrink-container')
 
   writeFileSync(out, `${JSON.stringify(sbom, null, 2)}\n`)
+  writeFileSync(shrinkOut, `${JSON.stringify(shrinkSbom, null, 2)}\n`)
 
   const { denied, byLicence } = auditLicences(sbom)
+  const { denied: shrinkDenied } = auditLicences(shrinkSbom)
+  const allDenied = [...new Set([...denied, ...shrinkDenied])]
+
   console.log(`[sbom] ${sbom.components.length} components → ${out}`)
+  console.log(`[sbom] ${shrinkSbom.components.length} shrink container components → ${shrinkOut}`)
   for (const [licence, count] of [...byLicence].sort((a, b) => b[1] - a[1])) {
     console.log(`  ${String(count).padStart(4)}  ${licence}`)
   }
 
-  if (denied.length > 0) {
+  if (allDenied.length > 0) {
     console.error('\n::error::Denied licence(s) found in the dependency tree:')
-    for (const entry of denied) console.error(`::error::  ${entry}`)
+    for (const entry of allDenied) console.error(`::error::  ${entry}`)
     console.error(
       '\nThis is a private commercial product. A strong-copyleft dependency is a legal\n' +
         'problem, not a style one. Remove it, or — if its obligations genuinely can be\n' +

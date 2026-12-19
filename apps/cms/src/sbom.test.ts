@@ -1,5 +1,15 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { auditLicences, isDenied, toCycloneDx } from '../../../scripts/sbom.mjs'
+import {
+  auditLicences,
+  buildCycloneDx,
+  isDenied,
+  parseNpmLockfile,
+  toCycloneDx,
+} from '../../../scripts/sbom.mjs'
+
+const REPO_ROOT = join(import.meta.dirname, '..', '..', '..')
 
 /**
  * Tests for the SBOM generator and its licence gate.
@@ -147,5 +157,154 @@ describe('auditLicences', () => {
     } as ReturnType<typeof toCycloneDx>)
 
     expect(byLicence.get('UNKNOWN')).toBe(1)
+  })
+})
+
+describe('parseNpmLockfile', () => {
+  const mockLockfile = {
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'mock-app', version: '1.0.0' },
+      'node_modules/sharp': { version: '0.35.6', license: 'Apache-2.0' },
+      'node_modules/@img/sharp-libvips-linux-x64': {
+        version: '1.3.5',
+        license: 'LGPL-3.0-or-later',
+        optional: true,
+      },
+      'node_modules/vitest': { version: '5.1.2', license: 'MIT', dev: true },
+      'node_modules/@esbuild/linux-x64': {
+        version: '0.28.2',
+        license: 'MIT',
+        devOptional: true,
+      },
+      'node_modules/parent/node_modules/@scope/nested': {
+        version: '2.1.0',
+        license: 'ISC',
+      },
+      'node_modules/aliased': {
+        name: 'real-pkg',
+        version: '3.0.0',
+      },
+      'node_modules/local-link': {
+        link: true,
+        resolved: '../local',
+      },
+    },
+  }
+
+  it('parses lockfileVersion 3 packages, skipping root and symlink entries', () => {
+    const components = parseNpmLockfile(mockLockfile)
+
+    expect(components.map((c) => c.purl)).toEqual([
+      'pkg:npm/%40esbuild/linux-x64@0.28.2',
+      'pkg:npm/%40img/sharp-libvips-linux-x64@1.3.5',
+      'pkg:npm/%40scope/nested@2.1.0',
+      'pkg:npm/real-pkg@3.0.0',
+      'pkg:npm/sharp@0.35.6',
+      'pkg:npm/vitest@5.1.2',
+    ])
+    expect(components.find((c) => c.name === 'real-pkg')?.licenses?.[0]?.license?.name).toBe(
+      'UNKNOWN',
+    )
+  })
+
+  it('excludes dev and devOptional entries when omitDev is true', () => {
+    const prodOnly = parseNpmLockfile(mockLockfile, { omitDev: true })
+
+    expect(prodOnly.map((c) => c.name)).toEqual([
+      '@img/sharp-libvips-linux-x64',
+      '@scope/nested',
+      'real-pkg',
+      'sharp',
+    ])
+  })
+
+  it('rejects non-v3 lockfiles', () => {
+    expect(() => parseNpmLockfile({ lockfileVersion: 2, packages: {} })).toThrow(
+      /lockfileVersion 3/,
+    )
+  })
+
+  it('parses both real shrink container lockfiles with all 102 runtime packages and zero denied licences', () => {
+    const assetPipelineLock = JSON.parse(
+      readFileSync(join(REPO_ROOT, 'tools/asset-pipeline/package-lock.json'), 'utf8'),
+    )
+    const shrinkContainerLock = JSON.parse(
+      readFileSync(join(REPO_ROOT, 'apps/shrink/container/package-lock.json'), 'utf8'),
+    )
+
+    const pipelineComponents = parseNpmLockfile(assetPipelineLock, { omitDev: true })
+    const containerComponents = parseNpmLockfile(shrinkContainerLock, { omitDev: false })
+
+    expect(pipelineComponents).toHaveLength(50)
+    expect(containerComponents).toHaveLength(52)
+
+    const shrinkSbom = buildCycloneDx(
+      [...pipelineComponents, ...containerComponents],
+      meta,
+      'run-apparel-shrink-container',
+    )
+    expect(shrinkSbom.components).toHaveLength(102)
+    expect(shrinkSbom.metadata.component.name).toBe('run-apparel-shrink-container')
+
+    // @img/sharp-libvips-* platform binaries carry LGPL-3.0-or-later and must pass.
+    const libvips = shrinkSbom.components.filter((c) => c.name.startsWith('@img/sharp-libvips-'))
+    expect(libvips.length).toBeGreaterThan(0)
+    expect(libvips.some((c) => c.licenses?.[0]?.license?.name?.includes('LGPL-3.0-or-later'))).toBe(
+      true,
+    )
+
+    const { denied } = auditLicences(shrinkSbom)
+    expect(denied).toEqual([])
+  })
+
+  it('merges shrink npm components into toCycloneDx deterministically without duplicate purls', () => {
+    const extra = parseNpmLockfile(
+      {
+        lockfileVersion: 3,
+        packages: {
+          '': { name: 'shrink', version: '1.0.0' },
+          'node_modules/left-pad': { version: '1.0.0', license: 'MIT' },
+          'node_modules/ktx2-encoder': { version: '0.6.0', license: 'MIT' },
+        },
+      },
+      { omitDev: true },
+    )
+
+    const merged = toCycloneDx(report, meta, extra)
+    expect(merged.components.map((c) => c.purl)).toEqual([
+      'pkg:npm/ktx2-encoder@0.6.0',
+      'pkg:npm/left-pad@1.0.0',
+      'pkg:npm/sharp@0.34.0',
+      'pkg:npm/sharp@0.35.3',
+    ])
+    // Richer pnpm metadata (description/homepage) is preserved on duplicate purl.
+    expect(merged.components.find((c) => c.name === 'left-pad')?.description).toBe('pads')
+  })
+
+  it('fails auditLicences on a GPL-3.0-or-later npm lockfile entry while allowing LGPL-3.0-or-later (negative control)', () => {
+    const lockWithCopyleft = {
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'mock-shrink', version: '1.0.0' },
+        'node_modules/@img/sharp-libvips-linux-x64': {
+          version: '1.3.5',
+          license: 'LGPL-3.0-or-later',
+        },
+        'node_modules/bad-gpl-decoder': {
+          version: '1.2.3',
+          license: 'GPL-3.0-or-later',
+        },
+      },
+    }
+
+    const sbom = buildCycloneDx(
+      parseNpmLockfile(lockWithCopyleft, { omitDev: true }),
+      meta,
+      'run-apparel-shrink-container',
+    )
+    const { denied } = auditLicences(sbom)
+
+    expect(denied).toEqual(['bad-gpl-decoder@1.2.3 — GPL-3.0-or-later'])
   })
 })
