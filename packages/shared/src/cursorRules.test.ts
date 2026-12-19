@@ -174,16 +174,52 @@ describe('the dot and ring stay above the open menu (F5)', () => {
 })
 
 describe('shared cursor trailing math', () => {
-  it('closes a frame-rate-independent fraction of the remaining gap', () => {
-    expect(trail(0, 100, 0.22, FRAME_MS)).toBeCloseTo(22, 10)
+  it('closes a fixed fraction of the remaining gap at default 60Hz frame time', () => {
+    expect(trail(0, 100, 0.22)).toBeCloseTo(22)
+    expect(trail(22, 100, 0.22)).toBeCloseTo(39.16)
+    expect(trail(100, 100, 0.22)).toBe(100)
+  })
+
+  /**
+   * ⚠️ THE FRAME-RATE CORRECTION, ASSERTED AS THE THING IT IS FOR: two displays running
+   * for the same WALL-CLOCK time must land the ring in the same place (audit FA-H-03).
+   * The negative control proves the uncorrected two-argument form diverges at 120Hz.
+   */
+  describe('trail is frame-rate independent', () => {
     const advance = (steps: number, dt: number) => {
       let value = 0
       for (let i = 0; i < steps; i += 1) value = trail(value, 100, 0.22, dt)
       return value
     }
-    expect(advance(12, FRAME_MS / 2)).toBeCloseTo(advance(6, FRAME_MS), 6)
-    expect(trail(40, 100, 0.22, 0)).toBe(40)
-    expect(trail(40, 100, 0.22, -8)).toBe(40)
+
+    it('reduces to k exactly at one 60Hz frame', () => {
+      expect(trail(0, 100, 0.22, FRAME_MS)).toBeCloseTo(22, 10)
+    })
+
+    it('lands in the same place at 60Hz and at 120Hz over the same 100ms', () => {
+      const at60 = advance(6, FRAME_MS) // 6 frames x 16.67ms
+      const at120 = advance(12, FRAME_MS / 2) // 12 frames x 8.33ms
+      expect(at120).toBeCloseTo(at60, 6)
+    })
+
+    it('the uncorrected behaviour it replaces would NOT agree', () => {
+      const uncorrected = (steps: number) => {
+        let value = 0
+        for (let i = 0; i < steps; i += 1) value += (100 - value) * 0.22
+        return value
+      }
+      expect(uncorrected(12)).not.toBeCloseTo(uncorrected(6), 1)
+      expect(uncorrected(12)).toBeGreaterThan(advance(12, FRAME_MS / 2) + 5)
+    })
+
+    it('a long gap lands on the pointer rather than crawling', () => {
+      expect(trail(0, 100, 0.22, 5000)).toBeCloseTo(100, 3)
+    })
+
+    it('treats a non-positive dt as no elapsed time', () => {
+      expect(trail(40, 100, 0.22, 0)).toBe(40)
+      expect(trail(40, 100, 0.22, -8)).toBe(40)
+    })
   })
 
   it('writes translate3d before scale in one transform string with no -50% offset', () => {
@@ -191,5 +227,6 @@ describe('shared cursor trailing math', () => {
     expect(transform).toBe('translate3d(800px, 400px, 0) scale(1.53)')
     expect(transform.indexOf('translate3d(')).toBeLessThan(transform.indexOf('scale('))
     expect(transform).not.toContain('-50%')
+    expect(ringTransform(800, 400, 1)).not.toContain('-50%')
   })
 })
