@@ -32,6 +32,7 @@ const settings: PublicSiteSettings = {
 vi.mock('../../lib/content', () => ({
   getSiteSettings: async () => settings,
   getProductCards: async () => [],
+  getClientQuotes: async () => [],
 }))
 
 /**

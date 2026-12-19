@@ -7,6 +7,9 @@ import {
   NON_BLANK_INPUT_PATTERN,
   PHONE_INPUT_PATTERN,
 } from '../../lib/inquiry'
+import { MESSAGE_FIELD_NOTE, PHONE_FIELD_NOTE } from '../../lib/inquiryForm'
+import { MESSAGE_FIELD_NOTE_RU, PHONE_FIELD_NOTE_RU } from '../../lib/inquiryForm.ru'
+import type { ClientQuote } from '../../lib/caseStudyPublic'
 import { EMPTY_FOOTER, type PublicSiteSettings } from '../../lib/projectPublic'
 import { SITE_ORIGIN } from '../../lib/seo'
 import {
@@ -54,9 +57,20 @@ const mockCards = [
   },
 ]
 
+let mockQuotes: ClientQuote[] = [
+  {
+    text: 'Quality stayed consistent across every size and colourway.',
+    attribution: 'Sports club, Netherlands',
+    title: 'Dutch sports club — team kits and windbreakers',
+    path: '/case-studies/dutch-sports-club-team-kits-and-windbreakers',
+    updatedAt: '2026-11-28T00:00:00.000Z',
+  },
+]
+
 vi.mock('../../lib/content', () => ({
   getSiteSettings: async () => settings,
   getProductCards: async () => mockCards,
+  getClientQuotes: async () => mockQuotes,
 }))
 
 const expectedWhatsAppHref = (locale: 'en' | 'ru') =>
@@ -529,5 +543,55 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
     expect(planted).not.toBe(form)
     const attrs = /<details class="inquiry-form__more"([^>]*)>/.exec(planted)?.[1] ?? ''
     expect(attrs).toContain('open')
+  })
+})
+
+describe('ContactPageView inline trust proof, phone usage note, and message guidance', () => {
+  for (const [locale, phoneNote, messageNote, certLabel] of [
+    ['en', PHONE_FIELD_NOTE, MESSAGE_FIELD_NOTE, 'Certification'],
+    ['ru', PHONE_FIELD_NOTE_RU, MESSAGE_FIELD_NOTE_RU, 'Сертификация'],
+  ] as const) {
+    it(`${locale}: keeps #inquiry-phone required with aria-describedby usage note and adds persistent #inquiry-message guidance without placeholder`, async () => {
+      const html = await renderContact(locale)
+      const phoneTag = /<input[^>]*id="inquiry-phone"[^>]*>/.exec(html)?.[0] ?? ''
+      const messageTag = /<textarea[^>]*id="inquiry-message"[^>]*>/.exec(html)?.[0] ?? ''
+
+      expect(phoneTag).toContain('required=""')
+      expect(phoneTag).toContain('aria-describedby="inquiry-phone-note"')
+      expect(html).toContain(
+        `<p class="inquiry-form__note" id="inquiry-phone-note">${phoneNote}</p>`,
+      )
+
+      expect(messageTag).toContain('required=""')
+      expect(messageTag).toContain('aria-describedby="inquiry-message-note"')
+      expect(messageTag).not.toContain('placeholder=')
+      expect(html).toContain(
+        `<p class="inquiry-form__note" id="inquiry-message-note">${messageNote}</p>`,
+      )
+    })
+
+    it(`${locale}: renders compact CertMarkPopover and anonymous ClientQuotes in .inquiry-layout__proof after details`, async () => {
+      const html = await renderContact(locale)
+      const proofIdx = html.indexOf('class="inquiry-layout__proof inquiry-trust"')
+      const detailsIdx = html.indexOf('class="inquiry-layout__details contact-grid"')
+      expect(proofIdx).toBeGreaterThan(detailsIdx)
+      expect(html).toContain(`<p class="field-label">${certLabel}</p>`)
+      expect(html).toContain('class="cert__marks cert__trigger"')
+      expect(html).toContain('class="client-quotes client-quotes--compact"')
+      expect(html).toContain('Sports club, Netherlands')
+      expect(html).toContain('/case-studies/dutch-sports-club-team-kits-and-windbreakers')
+    })
+  }
+
+  it('omits the quote block cleanly when no anonymous quotes are available', async () => {
+    const previous = mockQuotes
+    mockQuotes = []
+    try {
+      const html = await renderContact('en')
+      expect(html).toContain('class="cert__marks cert__trigger"')
+      expect(html).not.toContain('client-quotes--compact')
+    } finally {
+      mockQuotes = previous
+    }
   })
 })

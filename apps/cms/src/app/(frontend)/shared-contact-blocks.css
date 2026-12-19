@@ -77,7 +77,8 @@ a.contact-block__value:focus-visible {
     "intro"
     "main"
     "steps"
-    "details";
+    "details"
+    "proof";
 }
 
 .inquiry-layout__intro {
@@ -101,11 +102,12 @@ a.contact-block__value:focus-visible {
 @media (width >= 1000px) {
   .inquiry-layout {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       "intro main"
       "steps main"
-      "details main";
+      "details main"
+      "proof main";
     column-gap: 64px;
     align-items: start;
   }

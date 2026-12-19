@@ -124,6 +124,18 @@ export const FAMILY_INQUIRY_STARTERS = {
 
 export type FamilyInquirySlug = keyof typeof FAMILY_INQUIRY_STARTERS
 
+/**
+ * Canonical `PRODUCT_CATEGORIES` value for each allowlisted `#inquiry-family-<slug>` hash.
+ * Keeps category pre-fill strictly allowlisted so raw URL text is never echoed into the form.
+ */
+export const FAMILY_PRODUCT_CATEGORIES: Readonly<Record<FamilyInquirySlug, ProductCategory>> = {
+  sportswear: 'Activewear',
+  'teamwear-uniforms': 'Teamwear',
+  'casual-wear': 'Casual wear',
+  outerwear: 'Outerwear',
+  'sports-accessories': 'Sports accessories',
+}
+
 const FAMILY_INQUIRY_PREFIX = '#inquiry-family-'
 
 /** Default contact form anchor target for sitewide primary contact CTAs. */
@@ -198,6 +210,19 @@ export function familyStarterFromHash(hash: string, currentMessage: string): str
   if (currentMessage.trim().length > 0) return null
   const slug = familyFromHash(hash)
   return slug ? FAMILY_INQUIRY_STARTERS[slug] : null
+}
+
+/**
+ * Canonical product category for an untouched category box when arriving from an allowlisted
+ * `#inquiry-family-<slug>` hash, or null if the hash is not allowlisted or a value is already set.
+ */
+export function familyProductCategoryFromHash(
+  hash: string,
+  currentCategory: string,
+): ProductCategory | null {
+  if (currentCategory.trim().length > 0) return null
+  const slug = familyFromHash(hash)
+  return slug ? FAMILY_PRODUCT_CATEGORIES[slug] : null
 }
 
 /** The contact form's address with one subject chosen, e.g. `/contact#inquiry-subject-samples`. */
@@ -350,6 +375,13 @@ export function pickProblem(files: readonly { size: number }[]): string | null {
  */
 export const ACCEPTED_KINDS =
   'photos (JPG, PNG, WebP, HEIC), PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Keynote, Illustrator and Photoshop files'
+
+/** Short usage note under the required phone box, linked via `aria-describedby`. */
+export const PHONE_FIELD_NOTE = 'Used only for your quote and WhatsApp follow-up.'
+
+/** Persistent guidance under the message textarea (never a disappearing placeholder). */
+export const MESSAGE_FIELD_NOTE =
+  'Include garment type, rough quantity, and target timing if you have them.'
 
 /** The visual label above the contact form's file box. */
 export const FILE_FIELD_LABEL = 'Files'
