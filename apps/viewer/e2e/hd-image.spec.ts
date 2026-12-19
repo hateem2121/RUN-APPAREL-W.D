@@ -1160,6 +1160,7 @@ test('keyboard activation of Reset and limit buttons keeps focus inside the dial
 
 test('mobile viewports (320px and 375px) keep controls in-bounds, >= 44×44px, non-overlapping, and within 2 rows', async ({
   page,
+  browserName,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const vp of [
@@ -1232,10 +1233,14 @@ test('mobile viewports (320px and 375px) keep controls in-bounds, >= 44×44px, n
 
     // Tab through every footer button and assert DOM focus order matches visual order
     // (WCAG 2.2 SC 2.4.3 / SC 1.3.2): zero upward row jumps and left-to-right within each row.
+    // WebKit takes Option-Tab, what a Safari keyboard user presses: with macOS keyboard
+    // navigation off (AppleKeyboardUIMode 0, this Mac's default) plain Tab skips buttons, so
+    // step 1 left the footer here while Linux CI passed (PRs #913-#927; a11y.spec.ts tabKey).
+    const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
     await footerButtons.first().focus()
     const tabStops: Array<{ label: string; x: number; y: number }> = []
     for (let i = 0; i < count; i++) {
-      if (i > 0) await page.keyboard.press('Tab')
+      if (i > 0) await page.keyboard.press(tabKey)
       const stop = await page.evaluate(() => {
         const el = document.activeElement
         if (!(el instanceof HTMLButtonElement) || !el.closest('.hd-image__footer')) return null

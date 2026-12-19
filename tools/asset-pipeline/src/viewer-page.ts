@@ -64,7 +64,7 @@ export const MIN_NEAR = 0.01
  * that tree is present; a page falls back to `neutral` when it is not, so the shrink
  * container — which has no `apps/` and never renders — cannot break on it.
  */
-export const PRODUCTION_ENVIRONMENT_FILE = 'studio-soft.hdr'
+const PRODUCTION_ENVIRONMENT_FILE = 'studio-soft.hdr'
 export const PRODUCTION_ENVIRONMENT_URL = '/env/studio-soft.hdr'
 
 /** Absolute path to the production HDR, or null when the viewer tree is not present. */

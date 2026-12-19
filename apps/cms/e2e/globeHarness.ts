@@ -58,6 +58,8 @@ export function globeHarnessHtml(): Promise<string> {
       'packages/ui/src/tokens.css',
       'packages/ui/src/base.css',
       'apps/cms/src/app/(frontend)/site.css',
+      'apps/cms/src/app/(frontend)/shared-inquiry-form.css',
+      'apps/cms/src/app/(frontend)/shared-contact-blocks.css',
       'apps/cms/src/app/(frontend)/contact.css',
     ]
       .map((file) => readFileSync(join(REPO, file), 'utf8'))

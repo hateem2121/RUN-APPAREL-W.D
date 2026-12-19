@@ -24,6 +24,7 @@
  * real rather than anticipated.
  */
 
+import type { InquiryAttribution } from './inquiryAttribution'
 import { canonicalizeScopeValue } from './inquiryForm.ru'
 import { mergeSiteSettings } from './projectPublic'
 
@@ -225,6 +226,8 @@ export type InquiryEmailExtras = {
    * the buyer wrote from /ru/contact and may prefer an answer in Russian.
    */
   language?: 'ru'
+  /** First-party acquisition attribution derived server-side from session entry metadata. */
+  attribution?: Partial<InquiryAttribution>
 }
 
 /** How the team's email names a Russian form, in its text and its HTML alike. */
@@ -262,6 +265,23 @@ export function formatInquiryEmail(
     ['Delivery:', value.targetDelivery],
   ]
   const files = extras.files ?? []
+  const attribution = extras.attribution
+  const acquisitionLines: string[] = attribution
+    ? (
+        [
+          ['Channel:', attribution.acquisitionChannel ?? ''],
+          ['Landing:', attribution.landingPage ?? ''],
+          ['Source: ', attribution.sourcePage ?? ''],
+          ['Referrer:', attribution.referrerDomain ?? ''],
+          ['UTM source:', attribution.utmSource ?? ''],
+          ['UTM medium:', attribution.utmMedium ?? ''],
+          ['UTM campaign:', attribution.utmCampaign ?? ''],
+          ['Locale: ', attribution.locale ?? ''],
+        ] as [string, string][]
+      )
+        .filter(([, text]) => text)
+        .map(([label, text]) => `${label} ${text}`)
+    : []
   return [
     `Name:    ${value.name}`,
     `Company: ${value.company || '(not given)'}`,
@@ -269,6 +289,7 @@ export function formatInquiryEmail(
     ...optional.filter(([, text]) => text).map(([label, text]) => `${label} ${text}`),
     `Sent:    ${receivedAt.toISOString()}`,
     ...(extras.language === 'ru' ? [`Language: ${RUSSIAN_FORM_LINE}`] : []),
+    ...acquisitionLines,
     ...(files.length > 0
       ? [`Files:   ${files.map((file) => `${file.name} (${file.size})`).join(', ')}`]
       : []),

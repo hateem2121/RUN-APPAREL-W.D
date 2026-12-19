@@ -122,6 +122,24 @@ const GATES = [
     name: 'test',
     why: 'full suite plus the MEASURED coverage floors — never lower one to go green',
     argv: [...PNPM, 'test:coverage'],
+    // CI's unit job (`verify-tests`) sets none of these, so a shell that exports one fails tests CI
+    // passes. Measured 18 Dec 2026, CMS suite, one at a time: PAYLOAD_SECRET 26 failed,
+    // SUBMISSION_PROOF_SECRET 26 (both switch the form proof on), REQUIRE_BUILD_ARTIFACTS 25 (no
+    // build yet; `routes` and `built-config` set it themselves), TURNSTILE_SECRET 22,
+    // NEXT_PUBLIC_SITE_ORIGIN 12, INQUIRY_FROM 4, CMS_PUBLIC_URL 1, SITE_INDEXING 1,
+    // SEED_DEV_ADMIN 1 (twice). Fourteen others the CMS reads changed nothing. Other gates keep
+    // them (the website's browser tests need PAYLOAD_SECRET).
+    clearEnv: [
+      'PAYLOAD_SECRET',
+      'SUBMISSION_PROOF_SECRET',
+      'REQUIRE_BUILD_ARTIFACTS',
+      'TURNSTILE_SECRET',
+      'NEXT_PUBLIC_SITE_ORIGIN',
+      'INQUIRY_FROM',
+      'CMS_PUBLIC_URL',
+      'SITE_INDEXING',
+      'SEED_DEV_ADMIN',
+    ],
   },
   {
     name: 'alert-shell',
@@ -388,7 +406,7 @@ function portIsBusy(port) {
 }
 
 /** Run one gate. Returns true on success. */
-function runGate(name, argv, cwd, why, requires, freePort) {
+function runGate(name, argv, cwd, why, requires, freePort, clearEnv = []) {
   console.log(`\n=== ${name} === ${why}`)
   if (freePort && portIsBusy(freePort)) {
     console.log(
@@ -404,9 +422,19 @@ function runGate(name, argv, cwd, why, requires, freePort) {
     results.push({ name, status: 'SKIPPED' })
     return true
   }
+  const env = { ...process.env }
+  const cleared = clearEnv.filter((key) => key in env)
+  for (const key of cleared) delete env[key]
+  if (cleared.length > 0) {
+    // Names only: some of these are secrets.
+    console.log(
+      `⚠️  CLEARED for this gate, as CI's unit job has none of them: ${cleared.join(', ')}\n` +
+        '   (exported in your shell; with them set, tests fail that pass in CI)',
+    )
+  }
   console.log(`$ ${argv.join(' ')}${cwd ? `   (in ${cwd})` : ''}`)
   const began = process.hrtime.bigint()
-  const run = spawnSync(argv[0], argv.slice(1), { cwd, stdio: 'inherit', env: process.env })
+  const run = spawnSync(argv[0], argv.slice(1), { cwd, stdio: 'inherit', env })
   const seconds = Number(process.hrtime.bigint() - began) / 1e9
   results.push({ name, status: run.status === 0 ? 'pass' : 'FAIL', seconds })
   return run.status === 0
@@ -427,7 +455,10 @@ for (const gate of GATES) {
       continue
     }
   }
-  if (runGate(gate.name, gate.argv, gate.cwd, gate.why, gate.requires, gate.freePort)) continue
+  if (
+    runGate(gate.name, gate.argv, gate.cwd, gate.why, gate.requires, gate.freePort, gate.clearEnv)
+  )
+    continue
 
   console.log(`\n${gate.name} FAILED.`)
   summarise()

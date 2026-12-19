@@ -3,7 +3,7 @@
 🔴 = stops here, do not proceed. 🟡 = read before acting. 🟢 = context.
 
 Loads when you touch `.github/`. Every workflow change is gated by
-`apps/cms/src/workflowHardening.test.ts` — twenty-three rules, twenty with their own
+`apps/cms/src/workflowHardening.test.ts` — twenty-three rules, twenty-one with their own
 negative control (counted 2026-12-18), so a failure names the file and line. Run it alongside
 `apps/cms/src/toolVersions.test.ts` before pushing a workflow edit:
 
@@ -99,7 +99,7 @@ word on 2026-12-03 to `docs/HARDENING-LOG.md` ("More CI history moved out of `.g
   `startup_failure` with 0 jobs and no check, so do not read it as a test failure. Evidence, the
   bodies and the undo are in `docs/DECISION-ACTIONS-POLICIES.md`; list it with
   `gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/hateem2121/RUN-APPAREL-W.D/actions/policies`.
-- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-three rules, twenty
+- **Editing a workflow? `apps/cms/src/workflowHardening.test.ts` gates it — twenty-three rules, twenty-one
   with their own negative control (parsing workflows and `actions.lock` with a YAML AST).** Every workflow declares a top-level `permissions:` block that
   includes `contents` (a block **replaces** the defaults: omitting `contents: read` is how
   `uptime.yml` died silently for 23 hours) and never grants `id-token: write` or

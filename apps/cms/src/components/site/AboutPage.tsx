@@ -19,7 +19,7 @@ import {
   wholePhoto,
 } from '../../lib/factoryPhotos'
 import { PhotoStage } from './PhotoStage'
-import { aboutPageJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
+import { aboutPageJsonLd, aboutPersonJsonLd, breadcrumbTrailJsonLd } from '../../lib/structuredData'
 
 /**
  * The /about page, still version (the about-factory build, 2026-10-09). Every word is
@@ -70,6 +70,7 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
     <>
       {/* First on the page: its script decides before anything below can paint. */}
       <JsonLd data={aboutPageJsonLd(page, locale)} />
+      <JsonLd data={aboutPersonJsonLd(locale)} />
       <JsonLd data={breadcrumbTrailJsonLd(trail, locale)} />
 
       {/*
@@ -247,12 +248,20 @@ export function AboutPage({ locale = 'en' }: { locale?: Locale } = {}) {
           <h2 className="display display--section">{page.people.heading}</h2>
           <ol className="about-family">
             {page.people.generations.map((step) => (
-              <li className="about-family__step" key={step.generation}>
+              <li
+                className="about-family__step"
+                key={step.generation}
+                id={'id' in step ? step.id : undefined}
+              >
                 <p className="mono about-family__when">
                   {step.generation} · {step.when}
                 </p>
                 <h3 className="about-family__name">{step.name}</h3>
                 <p className="about-family__line">{step.line}</p>
+                {'bio' in step && step.bio ? <p className="about-family__bio">{step.bio}</p> : null}
+                {'scope' in step && step.scope ? (
+                  <p className="about-family__scope">{step.scope}</p>
+                ) : null}
               </li>
             ))}
           </ol>

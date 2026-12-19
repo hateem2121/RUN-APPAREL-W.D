@@ -26,7 +26,7 @@ export function hasEnglishWords(text: string): boolean {
 }
 
 /** Garment fit lookup table (all 31 `FIT_NOTES_RU` keys + common catalogue fits). */
-export const FIT_RU: Readonly<Record<string, string>> = {
+const FIT_RU: Readonly<Record<string, string>> = {
   'contoured, masculine-specific cut': 'Анатомический мужской крой',
   'contoured, female-specific cut': 'Анатомический женский крой',
   'kinetic athletic fit': 'Спортивная динамичная посадка',
@@ -107,7 +107,7 @@ const FABRIC_PREFIX_RU: Readonly<Record<string, string>> = {
 }
 
 /** Fibre and material lookup table (all 12 `FIBRE_NOTES_RU` keys + common fibres). */
-export const FIBRE_RU: Readonly<Record<string, string>> = {
+const FIBRE_RU: Readonly<Record<string, string>> = {
   polyester: 'полиэстер',
   poly: 'полиэстер',
   'recycled polyester': 'переработанный полиэстер',
@@ -232,7 +232,7 @@ export function translateGsmRu(gsm: string): TranslatedText {
  * Performance features lookup table (covers every key in `FEATURE_NOTES_RU` plus common
  * technical garment attributes).
  */
-export const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
+const PERFORMANCE_FEATURES_RU: Readonly<Record<string, string>> = {
   // American football
   'double mesh interlock': 'Двухслойный сетчатый интерлок',
   'eva foam pad': 'Накладка из пены EVA',

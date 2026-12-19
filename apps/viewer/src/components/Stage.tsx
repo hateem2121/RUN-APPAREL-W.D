@@ -1,10 +1,18 @@
 import {
+  applyDecalDepthBias,
+  askForFrame,
+  boundingRadius,
   containedBox,
   copyModelFrame,
+  correlatedThreeMaterials,
   deferTrackers,
   type DyeRun,
+  installAdaptiveNearPlane,
+  internalCamera,
+  type NearPlaneCamera,
   playDye,
   readDyeTiming,
+  refreshAdaptiveNearPlane,
   releaseTrackers,
   type TrackerWindow,
   type ViewerApiSuccess,
@@ -21,14 +29,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { flushSync } from 'react-dom'
-import {
-  boundingRadius,
-  installAdaptiveNearPlane,
-  internalCamera,
-  type NearPlaneCamera,
-  refreshAdaptiveNearPlane,
-} from '../lib/camera-near-plane'
-import { applyDecalDepthBias, askForFrame, correlatedThreeMaterials } from '../lib/decal-depth-bias'
 import { track } from '../lib/analytics'
 import { canRender3D, prefersReducedMotion, savesData } from '../lib/capabilities'
 import { displayedColourway } from '../lib/colourwayPreview'

@@ -1174,3 +1174,76 @@ describe('multi-garment quote submission', () => {
     })
   })
 })
+
+describe('first-party inquiry attribution', () => {
+  it('derives AI Search server-side, ignores client-tampered channel, stores all fields, and emails sales without leaking into buyer receipt', async () => {
+    const res = await post({
+      ...GOOD,
+      acquisitionChannel: 'Tampered Channel',
+      landingPage: '/custom-outerwear-manufacturer?utm_source=chatgpt.com',
+      sourcePage: '/contact',
+      referrerDomain: 'https://www.chatgpt.com/c/1234',
+      utmSource: 'chatgpt.com',
+      utmMedium: 'ai',
+      utmCampaign: 'outerwear',
+    })
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    expect(rowsOf('inquiries')).toHaveLength(1)
+    expect(rowsOf('inquiries')[0]?.[0].data).toMatchObject({
+      acquisitionChannel: 'AI Search',
+      landingPage: '/custom-outerwear-manufacturer',
+      sourcePage: '/contact',
+      referrerDomain: 'chatgpt.com',
+      utmSource: 'chatgpt.com',
+      utmMedium: 'ai',
+      utmCampaign: 'outerwear',
+      locale: 'en',
+      status: 'new',
+    })
+
+    // Sales email includes acquisition summary in both plain text and HTML.
+    const teamMail = emailBody()
+    expect(teamMail.text).toContain('Channel: AI Search')
+    expect(teamMail.text).toContain('Landing: /custom-outerwear-manufacturer')
+    expect(teamMail.text).toContain('UTM source: chatgpt.com')
+    expect(teamMail.html).toContain('>Acquisition<')
+    expect(teamMail.html).toContain('AI Search')
+    expect(teamMail.html).toContain('/custom-outerwear-manufacturer')
+
+    // Buyer receipt must NEVER echo attribution fields or URLs.
+    const receiptMail = JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)
+    expect(receiptMail.text).not.toContain('AI Search')
+    expect(receiptMail.text).not.toContain('chatgpt.com')
+    expect(receiptMail.text).not.toContain('/custom-outerwear-manufacturer')
+    expect(receiptMail.html).not.toContain('AI Search')
+    expect(receiptMail.html).not.toContain('chatgpt.com')
+    expect(receiptMail.html).not.toContain('/custom-outerwear-manufacturer')
+  })
+
+  it('stores attribution metadata on spam-held inquiries without sending instant sales emails', async () => {
+    const res = await post({
+      ...GOOD,
+      message: 'Buy cheap SEO backlinks and crypto guest posts at https://spam.example',
+      landingPage: '/custom-outerwear-manufacturer',
+      sourcePage: '/contact',
+      utmSource: 'chatgpt.com',
+    })
+    expect(res.status).toBe(303)
+    expect(where(res)).toBe('https://wear-run.com/contact?sent=1#inquiry-done')
+
+    expect(rowsOf('inquiries')).toHaveLength(1)
+    expect(rowsOf('inquiries')[0]?.[0].data).toMatchObject({
+      status: 'spam',
+      notified: false,
+      acquisitionChannel: 'AI Search',
+      landingPage: '/custom-outerwear-manufacturer',
+      sourcePage: '/contact',
+      utmSource: 'chatgpt.com',
+      locale: 'en',
+    })
+    // Content-spam holds send no instant sales email and no buyer receipt.
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

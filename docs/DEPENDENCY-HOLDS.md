@@ -495,16 +495,36 @@ rendering (SwiftShader, the Lighthouse runner), where three.js resolves at once 
 so the lab score is not expected to move. `apps/cms/src/modelViewerShaders.test.ts` guards it, and
 that no hunk moves a line.
 
+**The third change: a garment starts in short steps (2026-12-19, visual audit finding 8).** On a
+phone-speed processor (Chrome, CPU slowed 4x) the live garment page stood still for 465-691 ms on a
+first visit while the 3D started. A trace split it: model-viewer walks every vertex three times in one
+task to measure the garment (`updateBoundingBox`, then twice in `updateFraming`), and three.js sends
+every picture to the graphics card inside the first draw (rxps: 15 pictures, 144-226 ms; r-umj's
+3864x4096 "17" print alone 106 ms). The patch extends seven lines of
+`lib/three-components/ModelScene.js` in place: `setupScene()` measures with
+`updateBoundingBoxInSteps()` and `updateFraming(true)`, which walk the same vertices and give way to
+the page every ~8 ms (`scheduler.yield`, a `MessageChannel` where there is none, not at all in a hidden
+tab); and after the `compileAsync` call each picture of the visible materials goes up in its own task
+(`initTexture`). A later re-frame (`lib/features/controls.js`) keeps the single pass, so the garment
+never leaves a drawn frame. Measured with the live rxps model, same machine and load: first visit
+454-540 -> 112-248 ms blocked (wine), 391-563 -> 167-226 ms (lime); the print pixel-identical at four
+close-ups against a control that differs by 3-30%. Lighthouse's simulated TBT may not show it: it
+multiplies each short step by 4. Guarded by `apps/cms/src/modelViewerSteps.test.ts` and, in a browser,
+`apps/viewer/e2e/start-in-steps-webgl.spec.ts`. The pictures go up before the line's `//` note: written
+after it, the loop was a comment that every text check passed.
+
 **When model-viewer is upgraded.** pnpm refuses until the entry is dealt with:
 
 1. Change the version in `apps/cms`, `apps/viewer` and `tools/asset-pipeline`, delete the entry and
    the patch file, run `pnpm install`.
-2. Run `apps/cms/src/modelViewerQuiet.test.ts` and `apps/cms/src/modelViewerShaders.test.ts`. If the
-   new version no longer prints through `console.log` AND calls `compileAsync` itself, nothing is
-   left to patch: delete both tests and stop.
+2. Run `apps/cms/src/modelViewerQuiet.test.ts`, `apps/cms/src/modelViewerShaders.test.ts` and
+   `apps/cms/src/modelViewerSteps.test.ts`. If the new version no longer prints through
+   `console.log`, calls `compileAsync` itself AND starts a garment in short steps, nothing is left
+   to patch: delete the three tests and stop.
 3. Otherwise: `pnpm patch @google/model-viewer@<new version>`, turn each `console.log(...)` line in
    the folder's `lib/` (not `lib/test/`) into a one-line comment, append the `compileAsync` call to
-   the last line of `ModelScene.setupScene()` (on that line, so nothing moves), then
+   the last line of `ModelScene.setupScene()` (on that line, so nothing moves), carry the seven
+   start-up-in-steps lines over (`git show` this patch file for them), then
    `pnpm patch-commit '<the folder it printed>'`. Update the tests' lists if the text changed.
 
 The pipeline's own npm lockfile, which only Docker reads, lists model-viewer as a development

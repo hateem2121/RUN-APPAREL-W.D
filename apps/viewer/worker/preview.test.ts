@@ -1024,14 +1024,15 @@ describe('no product label for crawlers (D38)', () => {
       : []
 
   it.each([
-    ['the website', '/products', ['BreadcrumbList', 'ListItem']],
+    ['the website', '/products', ['BreadcrumbList', 'ListItem', 'WebPage']],
     ['the old viewer host', '', []],
   ] as const)(
-    '%s: breadcrumbs at most, never a Product, ProductGroup or Offer',
+    '%s: breadcrumbs and WebPage at most, never a Product, ProductGroup or Offer',
     (_host, prefix, expected) => {
       const preview = buildPreview(payload({}), { origin: ORIGIN, cards: CARDS, prefix })
       expect(Object.keys(preview).filter((key) => /jsonld/i.test(key))).toEqual([
         'breadcrumbJsonLd',
+        'webPageJsonLd',
       ])
       expect([...new Set(blocks(preview).flatMap(types))].sort()).toEqual([...expected])
     },
@@ -1052,7 +1053,7 @@ describe('no product label for crawlers (D38)', () => {
    * sources and the page's own words (review of 2026-10-11). With this, the blocks read above are
    * every block the page carries, and the no-price test covers the whole page.
    */
-  it('index.ts appends one block, the breadcrumbs; index.html and the words carry none', () => {
+  it('index.ts appends breadcrumbs and WebPage only; index.html and the words carry none', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const worker = readFileSync(join(here, 'index.ts'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -1060,9 +1061,12 @@ describe('no product label for crawlers (D38)', () => {
     const appended = [...worker.matchAll(/application\/ld\+json">\$\{([^}]*)\}/g)].map(
       (match) => match[1],
     )
-    expect(appended, 'the blocks index.ts appends').toEqual(['preview.breadcrumbJsonLd'])
+    expect(appended, 'the blocks index.ts appends').toEqual([
+      'preview.breadcrumbJsonLd',
+      'preview.webPageJsonLd',
+    ])
     expect(worker.match(/application\/ld\+json/g) ?? [], 'a block built another way').toHaveLength(
-      1,
+      2,
     )
     const page = stripComments(readFileSync(join(here, '..', 'index.html'), 'utf8'))
     expect(page).not.toMatch(/ld\+json/i)
@@ -1151,6 +1155,67 @@ describe('buildPreview — breadcrumbs on the website', () => {
   // The old viewer host only forwards; a breadcrumb there would name a site it is not on.
   it('says nothing on the old viewer host', () => {
     expect(build(payload({})).breadcrumbJsonLd).toBeNull()
+  })
+})
+
+describe('buildPreview — WebPage JSON-LD on the website', () => {
+  const SITE = 'https://wear-run.com'
+  const onSite = (p: ViewerApiSuccess, prefix: '/products' | '/ru/products' = '/products') =>
+    buildPreview(p, { origin: SITE, cards: CARDS, prefix })
+
+  it('links EN and RU garment pages to #organization without emitting Product or Offer', () => {
+    const enPreview = onSite(payload({}))
+    const enData = JSON.parse(enPreview.webPageJsonLd ?? 'null')
+    expect(enData).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': `${SITE}/products/n001/wine#page`,
+      url: `${SITE}/products/n001/wine`,
+      name: enPreview.pageTitle,
+      description: enPreview.description,
+      inLanguage: 'en',
+      publisher: { '@id': `${SITE}/#organization` },
+      about: { '@id': `${SITE}/#organization` },
+    })
+
+    const ruPreview = onSite(payload({}), '/ru/products')
+    const ruData = JSON.parse(ruPreview.webPageJsonLd ?? 'null')
+    expect(ruData).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': `${SITE}/ru/products/n001/wine#page`,
+      url: `${SITE}/ru/products/n001/wine`,
+      name: ruPreview.pageTitle,
+      description: ruPreview.description,
+      inLanguage: 'ru',
+      publisher: { '@id': `${SITE}/#organization` },
+      about: { '@id': `${SITE}/#organization` },
+    })
+
+    for (const raw of [enPreview.webPageJsonLd ?? '', ruPreview.webPageJsonLd ?? '']) {
+      expect(raw).not.toMatch(/"@type"\s*:\s*"(Product|ProductGroup|Offer)"/)
+    }
+  })
+
+  it('consolidates non-default colourways onto canonicalUrl', () => {
+    const blush = colourway({ displayName: 'Blush', slug: 'blush', sequence: 2, isDefault: false })
+    const preview = onSite(payload({ selectedColourway: blush }))
+    const data = JSON.parse(preview.webPageJsonLd ?? 'null')
+    expect(data['@id']).toBe(`${SITE}/products/n001/wine#page`)
+    expect(data.url).toBe(`${SITE}/products/n001/wine`)
+  })
+
+  it('escapes < so hostile product copy cannot break out of the script tag', () => {
+    const hostile = 'Tee</script><script>alert(1)</script>'
+    const block = onSite(payload({ product: { productName: hostile } })).webPageJsonLd ?? ''
+    expect(block).not.toContain('</script>')
+    expect(block).not.toContain('<script')
+    expect(block).toContain('\\u003c/script>')
+    expect(JSON.parse(block).name).toContain(hostile)
+  })
+
+  it('omits WebPage JSON-LD on the old viewer host', () => {
+    expect(build(payload({})).webPageJsonLd).toBeNull()
   })
 })
 

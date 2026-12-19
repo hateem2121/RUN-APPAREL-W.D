@@ -591,6 +591,28 @@ export interface Inquiry {
   phone?: string | null;
   subject?: string | null;
   /**
+   * Derived server-side from normalized UTM parameters and referrer domain.
+   */
+  acquisitionChannel?:
+    | (
+        | 'AI Search'
+        | 'Organic Search'
+        | 'Organic Social'
+        | 'Paid Search'
+        | 'Paid Social'
+        | 'Email'
+        | 'Referral'
+        | 'Direct'
+      )
+    | null;
+  landingPage?: string | null;
+  sourcePage?: string | null;
+  referrerDomain?: string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  locale?: string | null;
+  /**
    * Files attached to this inquiry. They download when opened.
    */
   files?: {
@@ -925,6 +947,26 @@ export interface CaseStudy {
    * A month and year, for example "August 2026".
    */
   timeline: string;
+  /**
+   * Optional. For example "165 GSM polyester interlock".
+   */
+  fabricWeight?: string | null;
+  /**
+   * Optional. For example "4-thread overlock, 3-needle flatlock".
+   */
+  stitchClass?: string | null;
+  /**
+   * Optional. For example "All-over sublimation, silicon transfer".
+   */
+  decorationMethod?: string | null;
+  /**
+   * Optional. For example "AQL 2.5 major / 4.0 minor".
+   */
+  aqlLevel?: string | null;
+  /**
+   * Optional. For example "5 weeks from sample approval".
+   */
+  leadTime?: string | null;
   challenge: string;
   whatWeDid: string;
   result: string;
@@ -1309,6 +1351,14 @@ export interface InquiriesSelect<T extends boolean = true> {
   country?: T;
   phone?: T;
   subject?: T;
+  acquisitionChannel?: T;
+  landingPage?: T;
+  sourcePage?: T;
+  referrerDomain?: T;
+  utmSource?: T;
+  utmMedium?: T;
+  utmCampaign?: T;
+  locale?: T;
   files?: T;
   filesError?: T;
   status?: T;
@@ -1449,6 +1499,11 @@ export interface CaseStudiesSelect<T extends boolean = true> {
   whatWasMade?: T;
   quantity?: T;
   timeline?: T;
+  fabricWeight?: T;
+  stitchClass?: T;
+  decorationMethod?: T;
+  aqlLevel?: T;
+  leadTime?: T;
   challenge?: T;
   whatWeDid?: T;
   result?: T;

@@ -42,7 +42,7 @@ export const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 export const EMAIL_FROM = 'RUN APPAREL <noreply@wear-run.help>'
 export const ADMIN_VISITS_URL = 'https://cms.wear-run.help/admin/collections/document-visits'
 
-export const SCHEDULE_SQL = Object.freeze({
+const SCHEDULE_SQL = Object.freeze({
   deleteVisitsBefore: 'DELETE FROM document_visits WHERE day < ?1',
   deleteEmailsBefore: 'DELETE FROM document_visit_emails WHERE week < ?1',
   selectWeekStatus: 'SELECT status FROM document_visit_emails WHERE week = ?1',

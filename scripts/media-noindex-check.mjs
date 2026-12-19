@@ -52,10 +52,7 @@ const API_BASE = 'https://cms.wear-run.help'
 const INCONCLUSIVE_STATUSES = new Set([403, 429, 503])
 
 /** One file per zone. The host each one names must be one of `MEDIA_HOSTS`. */
-export const RULE_FILES = [
-  'media-glb-noindex.wear-run.com.json',
-  'media-glb-noindex.wear-run.help.json',
-]
+const RULE_FILES = ['media-glb-noindex.wear-run.com.json', 'media-glb-noindex.wear-run.help.json']
 
 /**
  * The only hosts this script ever fetches, one per zone. Written here rather than read from the
@@ -221,7 +218,7 @@ export function evaluate(observations) {
 }
 
 /** One plain GET; the status and `X-Robots-Tag`, then the body is dropped. */
-export async function readRobots(url) {
+async function readRobots(url) {
   try {
     const response = await fetch(url, {
       headers: { 'user-agent': 'run-apparel-media-noindex-check' },

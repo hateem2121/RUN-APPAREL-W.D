@@ -5,6 +5,15 @@ import { scriptsHaveRun } from './pageReady'
 type Request = Awaited<ReturnType<Page['waitForRequest']>>
 
 /**
+ * Every link is in the menu on every screen since 18 Dec 2026 (owner, D60), so a visitor opens it
+ * first, and Next prefetches its links as they come into view (the note on hidden links below).
+ */
+async function openMenu(page: Page) {
+  await page.locator('.notch__menu-btn').click()
+  await expect(page.locator('#site-menu:popover-open')).toHaveCount(1)
+}
+
+/**
  * stateTreeFor (tapStore.mjs) rebuilds the `next-router-state-tree` header a settled tap sends, so
  * the post-deploy warm-ups can fill the store with exactly what buyers will ask for. This holds it
  * to Chromium's own header for every menu link on /faq and /ru/faq: a Next.js upgrade that changes
@@ -25,6 +34,7 @@ for (const start of ['/faq', '/ru/faq'] as const) {
     await page.goto(start)
     await expect(page.locator('h1')).toBeVisible()
     await scriptsHaveRun(page)
+    await openMenu(page)
     // Only links a visitor can see: Next prefetches a link as it enters the viewport, so a hidden
     // one (a closed menu) is still unknown at the tap, and the browser then sends the START page's
     // own tree instead (measured 27 Oct; kept correctly, never warmed).
@@ -48,6 +58,7 @@ for (const start of ['/faq', '/ru/faq'] as const) {
       await page.goto(start)
       await expect(page.locator('h1')).toBeVisible()
       await scriptsHaveRun(page)
+      await openMenu(page)
       await page.waitForTimeout(2500) // the menu's routes are prefetched: the tap is settled
       let tree: string | null = null
       const listen = (request: Request) => {
@@ -87,6 +98,7 @@ for (const start of ['/faq', '/ru/faq'] as const) {
     await page.goto(start)
     await expect(page.locator('h1')).toBeVisible()
     await scriptsHaveRun(page)
+    await openMenu(page)
     const paths: string[] = await page.evaluate(
       (from) => [
         ...new Set(
@@ -107,6 +119,7 @@ for (const start of ['/faq', '/ru/faq'] as const) {
       await page.goto(start)
       await expect(page.locator('h1')).toBeVisible()
       await scriptsHaveRun(page)
+      await openMenu(page)
       await page.waitForTimeout(1000)
       const fetched = page.waitForRequest((request) => {
         const url = new URL(request.url())

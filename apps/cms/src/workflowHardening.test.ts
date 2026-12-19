@@ -38,11 +38,11 @@ import { jobBlocks, jobNeeds } from '../../../scripts/check-required-checks.mjs'
  * the Workers import.
  *
  * YAML AST PARSING. `apps/cms` declares `yaml` as a direct `devDependency` so the
- * security-critical guards below (lockfile/docker pinning, shell injection, checkout
- * `persist-credentials`, and binary download checksums) parse workflows and
- * `.github/workflows/actions.lock` structurally with `LineCounter` for exact
- * `file:line` reporting, without brittle indentation heuristics. `packages/shared`
- * stays free of Node and YAML dependencies.
+ * security-critical guards below (lockfile/docker pinning, shell injection, secret
+ * interpolation, `pull_request_target` triggers, checkout `persist-credentials`, and
+ * binary download checksums) parse workflows and `.github/workflows/actions.lock`
+ * structurally with `LineCounter` for exact `file:line` reporting, without brittle
+ * indentation heuristics. `packages/shared` stays free of Node and YAML dependencies.
  */
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -651,6 +651,90 @@ function checkoutOffenders(file: string, source: string): string[] {
   return offenders
 }
 
+/**
+ * Secret context interpolations inside any parsed `run:` scalar (including `#` comment lines).
+ * Matches dot notation (`secrets.TOKEN`), bracket notation (`secrets['TOKEN']` / `secrets["TOKEN"]`),
+ * and compound expressions (`format('{0}', secrets.TOKEN)`, `toJSON(secrets)`), while ignoring
+ * `secrets` as a property on another context (e.g. `needs.secrets.result`).
+ */
+function secretInterpolationOffenders(file: string, source: string): string[] {
+  const offenders: string[] = []
+  const seen = new Set<string>()
+  const secretContextRef = /(?<!\.\s*)(?<![\w-])secrets(?![\w-])/i
+
+  const referencesSecrets = (line: string): boolean => {
+    for (const expr of line.matchAll(/\$\{\{([\s\S]*?)\}\}/g)) {
+      // Strip single-quoted GitHub Actions string literals so `'no secrets'` is ignored
+      // while `secrets['TOKEN']` becomes `secrets['']` and still matches.
+      const stripped = (expr[1] ?? '').replace(/'(?:''|[^'])*'/g, "''")
+      if (secretContextRef.test(stripped)) return true
+    }
+    return false
+  }
+
+  for (const { stepNode, lineCounter } of iterWorkflowSteps(source)) {
+    const runNode = stepNode.get('run', true)
+    if (!isScalar(runNode)) continue
+    for (const { line, number } of runScalarLines(runNode, lineCounter, source)) {
+      if (referencesSecrets(line)) {
+        const entry = `${file}:${number} -> ${line.trim()}`
+        if (!seen.has(entry)) {
+          seen.add(entry)
+          offenders.push(entry)
+        }
+      }
+    }
+  }
+  return offenders
+}
+
+/**
+ * Top-level `on:` triggers that use `pull_request_target` in scalar, sequence, or mapping YAML form.
+ */
+function pullRequestTargetOffenders(file: string, source: string): string[] {
+  const { doc, lineCounter } = parseWorkflowDoc(source)
+  const root = doc.contents
+  if (!isMap(root)) return []
+
+  const onNode: unknown = root.get('on', true)
+  const offenders: string[] = []
+
+  if (isScalar(onNode)) {
+    if (typeof onNode.value === 'string' && onNode.value.trim() === 'pull_request_target') {
+      offenders.push(`${file}:${lineOf(onNode, lineCounter)}`)
+    }
+    return offenders
+  }
+
+  if (isSeq(onNode)) {
+    for (const item of onNode.items) {
+      if (
+        isScalar(item) &&
+        typeof item.value === 'string' &&
+        item.value.trim() === 'pull_request_target'
+      ) {
+        offenders.push(`${file}:${lineOf(item, lineCounter)}`)
+      }
+    }
+    return offenders
+  }
+
+  if (isMap(onNode)) {
+    for (const pair of onNode.items) {
+      if (
+        isPair(pair) &&
+        isScalar(pair.key) &&
+        typeof pair.key.value === 'string' &&
+        pair.key.value.trim() === 'pull_request_target'
+      ) {
+        offenders.push(`${file}:${lineOf(pair.key, lineCounter)}`)
+      }
+    }
+  }
+
+  return offenders
+}
+
 describe('workflow hardening', () => {
   it('has workflows to check (the guard must not pass by finding nothing)', async () => {
     const files = await workflowFiles()
@@ -1048,11 +1132,7 @@ jobs:
     const offenders: string[] = []
 
     for (const file of await workflowFiles()) {
-      read(file)
-        .split('\n')
-        .forEach((line, i) => {
-          if (/^\s*pull_request_target:/.test(line)) offenders.push(`${file}:${i + 1}`)
-        })
+      offenders.push(...pullRequestTargetOffenders(file, read(file)))
     }
 
     expect(
@@ -1060,6 +1140,58 @@ jobs:
       'pull_request_target runs untrusted fork code with write-scoped secrets. Use ' +
         `pull_request.\n${offenders.join('\n')}`,
     ).toEqual([])
+  })
+
+  it('negative control: pull_request_target guard catches scalar, sequence, and mapping forms and ignores comments and pull_request', () => {
+    const scalarBad = ['name: Scalar', 'on: pull_request_target', 'jobs: {}'].join('\n')
+    expect(pullRequestTargetOffenders('scalar.yml', scalarBad)).toEqual(['scalar.yml:2'])
+
+    const flowSeqBad = ['name: FlowSeq', 'on: [push, pull_request_target]', 'jobs: {}'].join('\n')
+    expect(pullRequestTargetOffenders('flow-seq.yml', flowSeqBad)).toEqual(['flow-seq.yml:2'])
+
+    const blockSeqBad = [
+      'name: BlockSeq',
+      'on:',
+      '  - push',
+      '  - pull_request_target',
+      'jobs: {}',
+    ].join('\n')
+    expect(pullRequestTargetOffenders('block-seq.yml', blockSeqBad)).toEqual(['block-seq.yml:4'])
+
+    const flowMapBad = [
+      'name: FlowMap',
+      'on: { push: {}, pull_request_target: {} }',
+      'jobs: {}',
+    ].join('\n')
+    expect(pullRequestTargetOffenders('flow-map.yml', flowMapBad)).toEqual(['flow-map.yml:2'])
+
+    const blockMapBad = [
+      'name: BlockMap',
+      'on:',
+      '  push:',
+      '    branches: [main]',
+      '  pull_request_target:',
+      '    types: [opened]',
+      'jobs: {}',
+    ].join('\n')
+    expect(pullRequestTargetOffenders('block-map.yml', blockMapBad)).toEqual(['block-map.yml:5'])
+
+    const good = [
+      'name: Safe',
+      '# Never use pull_request_target here',
+      'on:',
+      '  # pull_request_target: commented out',
+      '  pull_request:',
+      '    branches: [main]',
+      'jobs: {}',
+    ].join('\n')
+    expect(pullRequestTargetOffenders('safe.yml', good)).toEqual([])
+
+    const goodScalar = ['name: SafeScalar', 'on: pull_request', 'jobs: {}'].join('\n')
+    expect(pullRequestTargetOffenders('safe-scalar.yml', goodScalar)).toEqual([])
+
+    const goodSeq = ['name: SafeSeq', 'on: [push, pull_request]', 'jobs: {}'].join('\n')
+    expect(pullRequestTargetOffenders('safe-seq.yml', goodSeq)).toEqual([])
   })
 
   /**
@@ -1323,10 +1455,7 @@ jobs:
     const offenders: string[] = []
 
     for (const file of await workflowFiles()) {
-      for (const { line, number } of shellLines(read(file))) {
-        if (line.trim().startsWith('#')) continue
-        if (/\$\{\{\s*secrets\./.test(line)) offenders.push(`${file}:${number} -> ${line.trim()}`)
-      }
+      offenders.push(...secretInterpolationOffenders(file, read(file)))
     }
 
     expect(
@@ -1337,25 +1466,51 @@ jobs:
   })
 
   it('the secret-interpolation check can actually fail (negative control)', () => {
-    const bad = `
-jobs:
-  deploy:
-    steps:
-      - run: curl -H "Authorization: \${{ secrets.TOKEN }}" https://example.com
-`
-    const hits = shellLines(bad).filter((l) => /\$\{\{\s*secrets\./.test(l.line))
-    expect(hits).toHaveLength(1)
+    const bad = [
+      'jobs:',
+      '  deploy:',
+      '    steps:',
+      `      - run: echo "\${{ secrets.TOKEN }}"`,
+      '      - name: block literal variants',
+      '        run: |',
+      `          # debug \${{ secrets.TOKEN }}`,
+      `          echo "\${{ secrets['TOKEN'] }}"`,
+      `          echo "\${{ secrets["TOKEN"] }}"`,
+      `          echo "\${{ format('{0}', secrets.TOKEN) }}"`,
+      `          echo "\${{ toJSON(secrets) }}"`,
+      '      - name: folded scalar',
+      '        run: >-',
+      `          echo "\${{`,
+      `          secrets.FOLDED_TOKEN }}"`,
+    ].join('\n')
 
-    const good = `
-jobs:
-  deploy:
-    steps:
-      - env:
-          TOKEN: \${{ secrets.TOKEN }}
-        run: curl -H "Authorization: $TOKEN" https://example.com
-`
-    // The safe form must NOT trip it, or the rule would be unfollowable.
-    expect(shellLines(good).filter((l) => /\$\{\{\s*secrets\./.test(l.line))).toEqual([])
+    expect(secretInterpolationOffenders('synthetic.yml', bad)).toEqual([
+      `synthetic.yml:4 -> echo "\${{ secrets.TOKEN }}"`,
+      `synthetic.yml:7 -> # debug \${{ secrets.TOKEN }}`,
+      `synthetic.yml:8 -> echo "\${{ secrets['TOKEN'] }}"`,
+      `synthetic.yml:9 -> echo "\${{ secrets["TOKEN"] }}"`,
+      `synthetic.yml:10 -> echo "\${{ format('{0}', secrets.TOKEN) }}"`,
+      `synthetic.yml:11 -> echo "\${{ toJSON(secrets) }}"`,
+      `synthetic.yml:13 -> echo "\${{ secrets.FOLDED_TOKEN }}"`,
+    ])
+
+    const good = [
+      'jobs:',
+      '  deploy:',
+      '    steps:',
+      '      - env:',
+      `          TOKEN: \${{ secrets.TOKEN }}`,
+      '        run: echo "$TOKEN"',
+      '      - uses: actions/github-script@v8.0.0',
+      '        with:',
+      `          github-token: \${{ secrets.GITHUB_TOKEN }}`,
+      '      - name: safe property on another context',
+      '        run: |',
+      `          echo "\${{ needs.secrets.result }}"`,
+    ].join('\n')
+
+    // The safe forms must NOT trip it, or the rule would be unfollowable.
+    expect(secretInterpolationOffenders('synthetic.yml', good)).toEqual([])
   })
 
   /**

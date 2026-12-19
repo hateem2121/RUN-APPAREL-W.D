@@ -65,7 +65,7 @@ const FIRST_NAMED = 'United States'
 /** How far a line bows north, as a share of its length. */
 const BOW = 0.22
 
-export interface ShipMapRoute {
+interface ShipMapRoute {
   /** An SVG path from the works to the destination. */
   d: string
   end: { x: number; y: number }

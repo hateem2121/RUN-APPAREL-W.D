@@ -1699,4 +1699,33 @@ describe('links inside a guide’s words (buyer library, 2026-11-06)', () => {
     }
     expect(missingCadTerms(withoutOptitex)).toEqual(['Optitex'])
   })
+
+  it('includes structured comparison and reference tables on all five tabular guides in EN and RU', () => {
+    const expectedTableCounts: ReadonlyArray<readonly [string, number]> = [
+      ['/guides/pakistan-vs-china-vs-turkey', 1],
+      ['/guides/minimum-order-and-samples', 1],
+      ['/guides/how-a-private-label-order-works', 1],
+      ['/guides/how-to-order-team-kits', 1],
+      ['/guides/aql-inspection', 2],
+    ]
+    for (const [path, expectedCount] of expectedTableCounts) {
+      for (const [label, guide] of [
+        ['en', guideAt(path)],
+        ['ru', guideAtRu(path)],
+      ] as const) {
+        const tables = guide.sections.flatMap((section) =>
+          section.blocks.filter((block) => block.kind === 'table'),
+        )
+        expect(tables, `${label} ${path} table count`).toHaveLength(expectedCount)
+        for (const table of tables) {
+          expect(table.caption.trim().length, `${label} ${path} caption`).toBeGreaterThan(0)
+          expect(table.columns.length, `${label} ${path} columns`).toBeGreaterThanOrEqual(3)
+          expect(table.rows.length, `${label} ${path} rows`).toBeGreaterThanOrEqual(3)
+          for (const row of table.rows) {
+            expect(row, `${label} ${path} row width`).toHaveLength(table.columns.length)
+          }
+        }
+      }
+    }
+  })
 })
