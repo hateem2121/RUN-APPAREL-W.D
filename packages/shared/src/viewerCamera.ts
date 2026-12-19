@@ -1,8 +1,7 @@
 /**
  * Pure camera-step arithmetic for `<model-viewer>` single-pointer controls (WCAG 2.5.1 & 2.5.7).
  *
- * Shared between `apps/viewer` (`Stage`) and `apps/cms` (`LiveGarment`) so orbit clamping,
- * field-of-view limits, and screen-aligned pan steps never drift between the two surfaces.
+ * Used by `apps/cms` (`LiveGarment`) to clamp orbit angles and field-of-view zoom steps.
  */
 
 export const MIN_ORBIT_PHI_DEG = 20
@@ -10,12 +9,9 @@ export const MAX_ORBIT_PHI_DEG = 160
 export const MIN_FOV_DEG = 1
 export const DEFAULT_MAX_FOV_DEG = 45
 export const DEFAULT_ORBIT_STEP_DEG = 20
-export const DEFAULT_FOV_STEP_RATIO = 0.8
-export const DEFAULT_PAN_FRACTION = 0.12
-export const DEFAULT_MAX_PAN_OFFSET_M = 0.75
+const DEFAULT_FOV_STEP_RATIO = 0.8
 
-export type StepDirection = 'up' | 'down' | 'left' | 'right'
-export type ZoomDirection = 'in' | 'out'
+type ZoomDirection = 'in' | 'out'
 
 export interface SphericalOrbit {
   /** Azimuth in radians (`getCameraOrbit().theta`). */
@@ -26,19 +22,9 @@ export interface SphericalOrbit {
   radius: number
 }
 
-export interface Vector3D {
-  x: number
-  y: number
-  z: number
-}
-
 const DEG_TO_RAD = Math.PI / 180
 const RAD_TO_DEG = 180 / Math.PI
 const EPSILON = 1e-3
-/** Polar rounding tolerance in degrees (larger than 4-digit radian rounding of ~0.0057deg). */
-const PHI_EPSILON_DEG = 0.05
-/** Pan boundary tolerance in metres (larger than 4-digit metre rounding of 0.0001m). */
-const PAN_EPSILON_M = 1e-3
 
 function clamp(value: number, min: number, max: number): number {
   if (min > max) return min
@@ -81,60 +67,9 @@ export function parseFieldOfViewDeg(
   return parseAngleDeg(fov, fallbackDeg)
 }
 
-/**
- * Parse a `<model-viewer>` `camera-orbit` string (`"<theta> <phi> <radius>"`).
- */
-export function parseCameraOrbit(orbit: string): {
-  thetaDeg: number
-  phiDeg: number
-  radius: string
-} {
-  const parts = orbit.trim().split(/\s+/)
-  return {
-    thetaDeg: parseAngleDeg(parts[0], 0),
-    phiDeg: parseAngleDeg(parts[1], 75),
-    radius: parts[2] || 'auto',
-  }
-}
-
-/**
- * Parse a `<model-viewer>` `camera-target` string (`"<x> <y> <z>"`, metres or centimetres).
- * Returns `null` when any axis is `"auto"` or non-numeric.
- */
-export function parseCameraTarget(target: string | undefined): Vector3D | null {
-  if (!target) return null
-  const parts = target.trim().split(/\s+/)
-  if (parts.length < 3) return null
-  const values: number[] = []
-  for (let i = 0; i < 3; i += 1) {
-    const raw = parts[i]?.trim().toLowerCase() ?? ''
-    if (!raw || raw === 'auto') return null
-    let scale = 1
-    let numeric = raw
-    if (raw.endsWith('cm')) {
-      scale = 0.01
-      numeric = raw.slice(0, -2)
-    } else if (raw.endsWith('mm')) {
-      scale = 0.001
-      numeric = raw.slice(0, -2)
-    } else if (raw.endsWith('m')) {
-      numeric = raw.slice(0, -1)
-    }
-    const parsed = Number.parseFloat(numeric)
-    if (!Number.isFinite(parsed)) return null
-    values.push(parsed * scale)
-  }
-  return { x: values[0]!, y: values[1]!, z: values[2]! }
-}
-
 /** Format spherical coordinates for `<model-viewer>.cameraOrbit`. */
 export function formatCameraOrbit(orbit: SphericalOrbit): string {
   return `${round(orbit.theta)}rad ${round(orbit.phi)}rad ${round(orbit.radius)}m`
-}
-
-/** Format a 3D point in metres for `<model-viewer>.cameraTarget`. */
-export function formatCameraTarget(target: Vector3D): string {
-  return `${round(target.x)}m ${round(target.y)}m ${round(target.z)}m`
 }
 
 /**
@@ -193,149 +128,5 @@ export function fieldOfViewBounds(
   return {
     canZoomIn: safeCurrent > minDeg + EPSILON,
     canZoomOut: safeCurrent < maxDeg - EPSILON,
-  }
-}
-
-/** Whether polar orbit angle `phiRad` can still rotate up (`minPhiDeg`) or down (`maxPhiDeg`). */
-export function orbitPolarBounds(
-  phiRad: number,
-  bounds?: { minPhiDeg?: number; maxPhiDeg?: number },
-): { canRotateUp: boolean; canRotateDown: boolean } {
-  const minPhiDeg = bounds?.minPhiDeg ?? MIN_ORBIT_PHI_DEG
-  const maxPhiDeg = Math.max(minPhiDeg, bounds?.maxPhiDeg ?? MAX_ORBIT_PHI_DEG)
-  const phiDeg = Number.isFinite(phiRad) ? phiRad * RAD_TO_DEG : (minPhiDeg + maxPhiDeg) / 2
-  return {
-    canRotateUp: phiDeg > minPhiDeg + PHI_EPSILON_DEG,
-    canRotateDown: phiDeg < maxPhiDeg - PHI_EPSILON_DEG,
-  }
-}
-
-/** Whether screen-aligned pan directions can still move within `maxOffsetMeters` of `baseTarget`. */
-export function cameraTargetBounds(
-  current: Vector3D,
-  context: {
-    thetaRad: number
-    baseTarget: Vector3D
-    maxOffsetMeters?: number
-  },
-): {
-  canPanLeft: boolean
-  canPanRight: boolean
-  canPanUp: boolean
-  canPanDown: boolean
-} {
-  const maxOffset = Math.max(0.05, context.maxOffsetMeters ?? DEFAULT_MAX_PAN_OFFSET_M)
-  const minX = context.baseTarget.x - maxOffset
-  const maxX = context.baseTarget.x + maxOffset
-  const minY = context.baseTarget.y - maxOffset
-  const maxY = context.baseTarget.y + maxOffset
-  const minZ = context.baseTarget.z - maxOffset
-  const maxZ = context.baseTarget.z + maxOffset
-
-  const rightX = Math.cos(context.thetaRad)
-  const rightZ = -Math.sin(context.thetaRad)
-
-  const canMoveHorizontal = (vx: number, vz: number): boolean => {
-    const xFree =
-      Math.abs(vx) > 1e-6 &&
-      (vx > 0 ? current.x < maxX - PAN_EPSILON_M : current.x > minX + PAN_EPSILON_M)
-    const zFree =
-      Math.abs(vz) > 1e-6 &&
-      (vz > 0 ? current.z < maxZ - PAN_EPSILON_M : current.z > minZ + PAN_EPSILON_M)
-    return xFree || zFree
-  }
-
-  return {
-    canPanRight: canMoveHorizontal(rightX, rightZ),
-    canPanLeft: canMoveHorizontal(-rightX, -rightZ),
-    canPanUp: current.y < maxY - PAN_EPSILON_M,
-    canPanDown: current.y > minY + PAN_EPSILON_M,
-  }
-}
-
-/**
- * Step `<model-viewer>` camera target in screen-aligned directions (`left`, `right`, `up`, `down`),
- * scaled by the current visible frame height and clamped around `baseTarget`.
- */
-export function stepCameraTarget(
-  current: Vector3D,
-  direction: StepDirection,
-  context: {
-    thetaRad: number
-    fovDeg: number
-    radiusMeters: number
-    baseTarget: Vector3D
-    fraction?: number
-    maxOffsetMeters?: number
-  },
-): {
-  target: Vector3D
-  cameraTarget: string
-  clamped: boolean
-  clampedX: boolean
-  clampedY: boolean
-  clampedZ: boolean
-} {
-  const fraction = context.fraction ?? DEFAULT_PAN_FRACTION
-  const maxOffset = Math.max(0.05, context.maxOffsetMeters ?? DEFAULT_MAX_PAN_OFFSET_M)
-  const fovRad = clamp(context.fovDeg, MIN_FOV_DEG, 120) * DEG_TO_RAD
-  const radius = Math.max(0.05, context.radiusMeters)
-  const visibleHeight = 2 * radius * Math.tan(fovRad / 2)
-  const step = visibleHeight * fraction
-
-  // Camera right unit vector in Y-up coordinates for spherical azimuth `thetaRad`:
-  // model-viewer places the camera at (r*sin(phi)*sin(theta), r*cos(phi), r*sin(phi)*cos(theta)),
-  // so looking toward the origin puts screen-right along (+cos(theta), 0, -sin(theta)).
-  const rightX = Math.cos(context.thetaRad)
-  const rightZ = -Math.sin(context.thetaRad)
-
-  let dx = 0
-  let dy = 0
-  let dz = 0
-  if (direction === 'right') {
-    dx = rightX * step
-    dz = rightZ * step
-  } else if (direction === 'left') {
-    dx = -rightX * step
-    dz = -rightZ * step
-  } else if (direction === 'up') {
-    dy = step
-  } else {
-    dy = -step
-  }
-
-  const rawX = current.x + dx
-  const rawY = current.y + dy
-  const rawZ = current.z + dz
-  const clampedValX = clamp(
-    rawX,
-    context.baseTarget.x - maxOffset,
-    context.baseTarget.x + maxOffset,
-  )
-  const clampedValY = clamp(
-    rawY,
-    context.baseTarget.y - maxOffset,
-    context.baseTarget.y + maxOffset,
-  )
-  const clampedValZ = clamp(
-    rawZ,
-    context.baseTarget.z - maxOffset,
-    context.baseTarget.z + maxOffset,
-  )
-  const clampedX = Math.abs(clampedValX - rawX) > 1e-9
-  const clampedY = Math.abs(clampedValY - rawY) > 1e-9
-  const clampedZ = Math.abs(clampedValZ - rawZ) > 1e-9
-  const target: Vector3D = {
-    x: round(clampedValX),
-    y: round(clampedValY),
-    z: round(clampedValZ),
-  }
-  return {
-    target,
-    cameraTarget: formatCameraTarget(target),
-    clamped: clampedX || clampedY || clampedZ,
-    clampedX,
-    clampedY,
-    clampedZ,
   }
 }

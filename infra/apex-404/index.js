@@ -527,7 +527,7 @@ export function createHandler({
   }
 }
 
-export const handle = createHandler()
+const handle = createHandler()
 
 export default {
   /**

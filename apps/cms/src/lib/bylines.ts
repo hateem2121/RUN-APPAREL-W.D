@@ -1,5 +1,5 @@
 import { AUTHOR_ROLES_RU } from './bylines.ru'
-import type { Locale } from './locale'
+import { hasRussianTwin, type Locale, ruPath } from './locale'
 
 /**
  * Who wrote a page, when it first went live, and when its words last changed (findability audit,
@@ -34,17 +34,20 @@ export type Author =
       readonly name: string
       /** Google's Article guide: the role in `jobTitle`, never in the name. */
       readonly jobTitle: string
-      /** The site page that identifies the person (Google: `author.url`). */
+      /** The site page (with anchor) that identifies the person (Google: `author.url`). */
       readonly path: string
+      /** Verified personal profile URLs (e.g., LinkedIn), omitted from JSON-LD when empty. */
+      readonly sameAs?: readonly string[]
     }
   | { readonly kind: 'role'; readonly role: string }
 
 /**
- * The site-wide minimum (owner, 11-12 Dec 2026): clothing 250 per style as standard with a 50-piece
- * first-order test run, said on three guides; soccer balls and accessories stay at 50, the home page's
- * figure and the footer unchanged. The time from `date`.
+ * Structured comparison and reference tables added to five tabular guides (EN & RU) alongside
+ * shared GuideTable extraction (2026-12-19). Measured `Asia/Karachi` time from `date`.
+ * Replaced the last uses of MINIMUM_SITEWIDE (2026-12-12T10:21:11+05:00) and RU_MINIMUM_SITEWIDE
+ * (2026-12-12T07:01:56+00:00), kept here in history.
  */
-const MINIMUM_SITEWIDE = '2026-12-12T10:21:11+05:00'
+const SHARED_SPEC_TABLES = '2026-12-19T08:38:09+05:00'
 
 export const AUTHORS = {
   // One name and one title everywhere, About included (owner, 2026-10-26, site check S-04: the
@@ -53,7 +56,7 @@ export const AUTHORS = {
     kind: 'person',
     name: 'M. Hateem Jamshaid',
     jobTitle: 'Business Development Director',
-    path: '/about',
+    path: '/about#m-hateem-jamshaid',
   },
   merchandiser: { kind: 'role', role: 'Merchandiser, RUN APPAREL' },
   production: { kind: 'role', role: 'Production in-charge, RUN APPAREL' },
@@ -64,7 +67,7 @@ export const AUTHORS = {
   contentTeam: { kind: 'role', role: 'Content Team, RUN APPAREL' },
 } as const satisfies Record<string, Author>
 
-export type BylineChange = {
+type BylineChange = {
   readonly on: string
   readonly words: string
 }
@@ -144,16 +147,13 @@ const TECH_PACK_AND_TOOLS = '2026-11-06T20:34:06+05:00'
  */
 const HELD_GUIDES_LIVE = '2026-11-08T19:05:18+05:00'
 /**
- * The owner's new factory media (2026-12-09, "Build all of it"): the cutting room fills the factory
- * page's stage 3, new photos join its stages and gallery, and the fabrics, cutting and machinery
- * guides show a camera photo beside the words that name it. The time from `date` as it was built.
+ * Expanded 4th-generation profile on /about and self-service verification guidance plus redacted
+ * sample AQL summary on /inside-the-factory (EN & RU, 2026-12-19). Measured `Asia/Karachi` time
+ * from `date`. Replaced NEW_FACTORY_MEDIA (2026-12-09T19:05:17+05:00), RELATIONSHIP_SENTENCE
+ * (2026-12-06T13:28:06+05:00), RU_RELATIONSHIP (2026-12-06T13:59:59+05:00), and RU_FACTORY_MEDIA
+ * (2026-12-09T20:53:21+05:00), kept here in history.
  */
-const NEW_FACTORY_MEDIA = '2026-12-09T19:05:17+05:00'
-/**
- * The timeline's last entry says the relationship sentence whole (owner's plan of 2026-12-06), and
- * "RUN APPAREL is built for" (his choice that day). The time of the change on its branch.
- */
-const RELATIONSHIP_SENTENCE = '2026-12-06T13:28:06+05:00'
+const TRUST_AND_VERIFICATION = '2026-12-19T08:39:16+05:00'
 /**
  * Inline buyer-page links added across the 29 guides that had none (2026-12-12): existing approved
  * phrases linked to the 7 commercial buyer pages, with visible prose unchanged. The time from `date`.
@@ -200,8 +200,8 @@ const HERO_CALCULATOR_AND_YARN_GUIDE = '2026-12-15T18:49:38+05:00'
  * fails again if the words move without this moving.
  */
 const ABOUT_FACTORY_FINGERPRINTS = {
-  '/about': 'f3b9dd3b8763',
-  '/inside-the-factory': 'bffa7d396844',
+  '/about': '54d62acea4ee',
+  '/inside-the-factory': '90264c317510',
 } as const
 
 /*
@@ -212,12 +212,6 @@ const ABOUT_FACTORY_FINGERPRINTS = {
 const RU_LAUNCH = '2026-11-15T20:54:09+05:00'
 /** Russian wording refinements on quality policy and careers (#402, commit cf445ea5). */
 const RU_WORDING_FIX = '2026-11-15T18:09:26+00:00'
-/** Russian relationship sentence on About (#585, commit 62b0ca9b). */
-const RU_RELATIONSHIP = '2026-12-06T13:59:59+05:00'
-/** Russian factory page new photos and embroidery film (#626, commit 772bfa8b). */
-const RU_FACTORY_MEDIA = '2026-12-09T20:53:21+05:00'
-/** Site-wide 250-piece minimum / 50-piece first-order test run in Russian copy (#673, commit 022894b4). */
-const RU_MINIMUM_SITEWIDE = '2026-12-12T07:01:56+00:00'
 /** Inline buyer-page links added across Russian guides (#725, commit af90b0fb). */
 const RU_GUIDE_BUYER_LINKS = '2026-12-12T16:58:57+00:00'
 /** Russian B2B search titles across guides and environmental policy (#727, commit 73be17b2). */
@@ -231,10 +225,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-a-private-label-order-works': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    GUIDE_BUYER_LINKS,
-    '8d5635602479',
-    RU_GUIDE_BUYER_LINKS,
-    '7d6bc738018a',
+    SHARED_SPEC_TABLES,
+    '4eca961fd09d',
+    SHARED_SPEC_TABLES,
+    'f99a91c45094',
   ),
   '/guides/3d-garment-reference': byline(
     AUTHORS.hateem,
@@ -247,10 +241,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/minimum-order-and-samples': byline(
     AUTHORS.merchandiser,
     GUIDES_1,
-    GUIDE_BUYER_LINKS,
-    '0b4b5050c000',
-    RU_SEO_TITLES,
-    '46ee9f180dee',
+    SHARED_SPEC_TABLES,
+    '81f47653353f',
+    SHARED_SPEC_TABLES,
+    '8007ddd22aa4',
   ),
   '/guides/garment-printing-methods': byline(
     AUTHORS.production,
@@ -295,10 +289,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/pakistan-vs-china-vs-turkey': byline(
     AUTHORS.hateem,
     NEW_GUIDES,
-    GUIDE_BUYER_LINKS,
-    '1f8b9082f085',
-    RU_SEO_TITLES,
-    'bdaffa60db5d',
+    SHARED_SPEC_TABLES,
+    '40944becffed',
+    SHARED_SPEC_TABLES,
+    'c233cc983e07',
   ),
   // Writers chosen by the owner, 2026-11-05: the ball guide by production, the page on how the
   // guides are written by the Content Team.
@@ -427,10 +421,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/how-to-order-team-kits': byline(
     AUTHORS.merchandiser,
     LIBRARY,
-    MINIMUM_SITEWIDE,
-    'd456f90c07e9',
-    RU_MINIMUM_SITEWIDE,
-    '30ed29f9a4a8',
+    SHARED_SPEC_TABLES,
+    '1824591016ed',
+    SHARED_SPEC_TABLES,
+    '4a8edd171855',
   ),
   '/guides/apparel-manufacturing-technology': byline(
     AUTHORS.contentTeam,
@@ -454,10 +448,10 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/guides/aql-inspection': byline(
     AUTHORS.merchandiser,
     HELD_GUIDES_LIVE,
-    GUIDE_BUYER_LINKS,
-    '7fd600832444',
-    RU_GUIDE_BUYER_LINKS,
-    '263284fdac62',
+    SHARED_SPEC_TABLES,
+    '9b50075f4b77',
+    SHARED_SPEC_TABLES,
+    'fb613c4d1d9d',
   ),
   '/guides/fabric-and-garment-testing': byline(
     AUTHORS.production,
@@ -544,18 +538,18 @@ export const BYLINES: Readonly<Record<string, Byline>> = {
   '/about': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    RELATIONSHIP_SENTENCE,
+    TRUST_AND_VERIFICATION,
     ABOUT_FACTORY_FINGERPRINTS['/about'],
-    RU_RELATIONSHIP,
-    '2e5752c1c5a8',
+    TRUST_AND_VERIFICATION,
+    'da6e2303b01b',
   ),
   '/inside-the-factory': byline(
     AUTHORS.contentTeam,
     ABOUT_FACTORY_WORDS,
-    NEW_FACTORY_MEDIA,
+    TRUST_AND_VERIFICATION,
     ABOUT_FACTORY_FINGERPRINTS['/inside-the-factory'],
-    RU_FACTORY_MEDIA,
-    '674829c6cb0b',
+    TRUST_AND_VERIFICATION,
+    'acbd3405019e',
   ),
 }
 
@@ -579,4 +573,17 @@ export const authorName = (author: Author, locale: Locale = 'en'): string => {
   const role = AUTHOR_ROLES_RU[author.role]
   if (!role) throw new Error(`bylines.ru.ts: no Russian for the byline role "${author.role}"`)
   return role
+}
+
+/**
+ * The site path (with anchor) that identifies a named author, localized for Russian pages when the
+ * target page has a Russian twin. Shared by `Byline.tsx` and `structuredData.ts` so the visible
+ * anchor link and JSON-LD `author.url` cannot drift.
+ */
+export function authorProfilePath(
+  author: Extract<Author, { kind: 'person' }>,
+  locale: Locale = 'en',
+): string {
+  const basePath = author.path.split('#')[0] ?? author.path
+  return locale === 'ru' && hasRussianTwin(basePath) ? ruPath(author.path) : author.path
 }

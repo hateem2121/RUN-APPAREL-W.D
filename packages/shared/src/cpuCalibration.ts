@@ -45,7 +45,7 @@ export function calibratedThrottleRate(benchmarkScore: number): number {
  * would have counted its 171-score run as able to. So a slower machine is recognised by
  * its score and given ceilings measured ON it, rather than pretending the rate fixed it.
  */
-export const REFERENCE_CLASS_FRACTION = 0.8
+const REFERENCE_CLASS_FRACTION = 0.8
 
 export function isReferenceClass(benchmarkScore: number): boolean {
   return benchmarkScore >= REFERENCE_BENCHMARK * REFERENCE_CLASS_FRACTION

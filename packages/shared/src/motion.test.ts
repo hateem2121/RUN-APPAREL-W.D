@@ -1,15 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  isMotionReduced,
-  MOTION_ATTRIBUTE,
-  MOTION_CHANGE_EVENT,
-  MOTION_FULL_VALUE,
-  MOTION_REDUCED_VALUE,
-  MOTION_STORAGE_KEY,
-  setMotionReduced,
-  subscribeMotion,
-  toggleMotion,
-} from './motion'
+import * as motion from './motion'
+import { isMotionReduced, subscribeMotion } from './motion'
 
 class FakeMediaQueryList {
   matches: boolean
@@ -35,18 +26,21 @@ class FakeMediaQueryList {
   }
 }
 
-describe('shared motion preference contract', () => {
+/**
+ * Reduced motion follows the system setting ONLY since 18 Dec 2026 (owner; D60). The bar's "Pause
+ * motion" switch (#728, 12 Dec) wrote `run-motion` and set `data-motion` on <html>; the owner had
+ * the switch removed, so a stored or stale choice must count for nothing — a visitor who paused
+ * could otherwise never resume.
+ */
+describe('shared motion preference: the system setting only', () => {
   let media: FakeMediaQueryList
   let attrs: Map<string, string>
   let storage: Map<string, string>
-  let windowListeners: Map<string, Set<() => void>>
 
   beforeEach(() => {
     media = new FakeMediaQueryList('(prefers-reduced-motion: reduce)', false)
     attrs = new Map()
     storage = new Map()
-    windowListeners = new Map()
-
     vi.stubGlobal('document', {
       documentElement: {
         getAttribute: (name: string) => attrs.get(name) ?? null,
@@ -61,18 +55,8 @@ describe('shared motion preference contract', () => {
     })
     vi.stubGlobal('window', {
       matchMedia: vi.fn(() => media),
-      addEventListener: (type: string, listener: () => void) => {
-        const set = windowListeners.get(type) ?? new Set()
-        set.add(listener)
-        windowListeners.set(type, set)
-      },
-      removeEventListener: (type: string, listener: () => void) => {
-        windowListeners.get(type)?.delete(listener)
-      },
-      dispatchEvent: (event: { type: string }) => {
-        for (const listener of windowListeners.get(event.type) ?? []) listener()
-        return true
-      },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     })
   })
 
@@ -80,100 +64,43 @@ describe('shared motion preference contract', () => {
     vi.unstubAllGlobals()
   })
 
-  it('uses a plain-word storage key safe for inline boot scripts', () => {
-    expect(MOTION_STORAGE_KEY).toBe('run-motion')
-    expect(MOTION_STORAGE_KEY).toMatch(/^[a-z-]+$/)
+  it('offers only the two readers: no toggle, no storage key, no attribute', () => {
+    expect(Object.keys(motion).sort()).toEqual(['isMotionReduced', 'subscribeMotion'])
   })
 
-  it('defaults to false and writes nothing on reads', () => {
+  it('follows the system setting', () => {
     expect(isMotionReduced()).toBe(false)
-    expect(storage.size).toBe(0)
-  })
-
-  it('combines OS prefers-reduced-motion with data-motion="reduced"', () => {
     media.setMatches(true)
     expect(isMotionReduced()).toBe(true)
     media.setMatches(false)
     expect(isMotionReduced()).toBe(false)
-
-    attrs.set(MOTION_ATTRIBUTE, MOTION_REDUCED_VALUE)
-    expect(isMotionReduced()).toBe(true)
   })
 
-  it('toggles data-motion, persists only when reduced, and notifies subscribers', () => {
-    const seen: boolean[] = []
-    const unsubscribe = subscribeMotion((reduced) => seen.push(reduced))
-
-    expect(toggleMotion()).toBe(true)
-    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
-    expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_REDUCED_VALUE)
-    expect(seen).toEqual([true])
-
-    expect(toggleMotion()).toBe(false)
-    expect(attrs.has(MOTION_ATTRIBUTE)).toBe(false)
-    expect(storage.has(MOTION_STORAGE_KEY)).toBe(false)
-    expect(seen).toEqual([true, false])
-
+  it('ignores an old stored choice and a stale attribute, both ways, and writes nothing', () => {
+    storage.set('run-motion', 'reduced')
+    attrs.set('data-motion', 'reduced')
+    expect(isMotionReduced(), 'an old "Pause motion" still holds the page still').toBe(false)
     media.setMatches(true)
-    expect(seen).toEqual([true, false, true])
+    storage.set('run-motion', 'full')
+    attrs.set('data-motion', 'full')
+    expect(isMotionReduced(), 'an old "Resume motion" overrides the system').toBe(true)
+    expect([...storage.keys()]).toEqual(['run-motion'])
+    expect(storage.get('run-motion')).toBe('full')
+  })
 
-    unsubscribe()
-    setMotionReduced(true)
+  it('tells subscribers when the system setting changes, until unsubscribed', () => {
+    const heard: boolean[] = []
+    const stop = subscribeMotion((reduced) => heard.push(reduced))
+    media.setMatches(true)
     media.setMatches(false)
-    expect(seen).toEqual([true, false, true])
-    expect(windowListeners.get(MOTION_CHANGE_EVENT)?.size ?? 0).toBe(0)
+    stop()
+    media.setMatches(true)
+    expect(heard).toEqual([true, false])
   })
 
-  it('survives unavailable localStorage while still updating the attribute and subscribers', () => {
-    vi.stubGlobal('localStorage', {
-      getItem: () => {
-        throw new Error('SecurityError')
-      },
-      setItem: () => {
-        throw new Error('SecurityError')
-      },
-      removeItem: () => {
-        throw new Error('SecurityError')
-      },
-    })
-    const seen: boolean[] = []
-    const stop = subscribeMotion((reduced) => seen.push(reduced))
-    expect(setMotionReduced(true)).toBe(true)
-    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
-    expect(seen).toEqual([true])
-
-    media.setMatches(true)
-    expect(setMotionReduced(false)).toBe(false)
-    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_FULL_VALUE)
+  it('is safe without a window (server rendering)', () => {
+    vi.stubGlobal('window', undefined)
     expect(isMotionReduced()).toBe(false)
-    expect(seen).toEqual([true, true, false])
-    stop()
-  })
-
-  it('overrides OS prefers-reduced-motion with data-motion="full" when resuming and toggles back', () => {
-    media.setMatches(true)
-    const seen: boolean[] = []
-    const stop = subscribeMotion((reduced) => seen.push(reduced))
-
-    expect(isMotionReduced()).toBe(true)
-    expect(storage.size).toBe(0)
-
-    expect(toggleMotion()).toBe(false)
-    expect(isMotionReduced()).toBe(false)
-    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_FULL_VALUE)
-    expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_FULL_VALUE)
-    expect(seen).toEqual([false])
-
-    expect(toggleMotion()).toBe(true)
-    expect(isMotionReduced()).toBe(true)
-    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_REDUCED_VALUE)
-    expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_REDUCED_VALUE)
-    expect(seen).toEqual([false, true])
-
-    expect(setMotionReduced(false)).toBe(false)
-    expect(attrs.get(MOTION_ATTRIBUTE)).toBe(MOTION_FULL_VALUE)
-    expect(storage.get(MOTION_STORAGE_KEY)).toBe(MOTION_FULL_VALUE)
-    expect(seen).toEqual([false, true, false])
-    stop()
+    expect(() => subscribeMotion(() => {})()).not.toThrow()
   })
 })

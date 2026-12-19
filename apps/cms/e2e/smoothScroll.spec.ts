@@ -174,7 +174,9 @@ test.describe('the site smooth-scrolls like the viewer (XS-06, OI-2)', () => {
     await page.evaluate(() => window.scrollTo(0, 1000))
     await waitForStill(page)
     expect(await scrollY(page)).toBeGreaterThan(900)
-    await page.locator('.notch__nav a:visible', { hasText: /contact/i }).click()
+    // Contact is in the menu on every screen since 18 Dec 2026 (D60).
+    await page.locator('.notch__menu-btn').click()
+    await page.locator('#site-menu a', { hasText: /contact/i }).click()
     await expect(page).toHaveURL(/\/contact(#inquiry)?$/)
     await waitForStill(page)
     await page.goBack()

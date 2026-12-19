@@ -1,0 +1,246 @@
+import { describe, expect, it } from 'vitest'
+import {
+  AI_SEARCH_DOMAINS,
+  ATTRIBUTION_MAX_LENGTHS,
+  ATTRIBUTION_STORAGE_KEY,
+  type AttributionWindowLike,
+  captureEntryAttribution,
+  deriveAcquisitionChannel,
+  extractInquiryAttribution,
+  normalizeReferrerDomain,
+  readEntryAttribution,
+  sanitizeAttributionPath,
+} from './inquiryAttribution'
+
+function makeMemoryStorage() {
+  const store = new Map<string, string>()
+  return {
+    store,
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value)
+    },
+  }
+}
+
+describe('deriveAcquisitionChannel', () => {
+  it.each(AI_SEARCH_DOMAINS)('classifies AI referring domain %s as AI Search', (domain) => {
+    expect(deriveAcquisitionChannel({ utmSource: '', utmMedium: '', referrerDomain: domain })).toBe(
+      'AI Search',
+    )
+  })
+
+  it.each(AI_SEARCH_DOMAINS)('classifies AI utm_source %s as AI Search', (domain) => {
+    expect(deriveAcquisitionChannel({ utmSource: domain, utmMedium: '', referrerDomain: '' })).toBe(
+      'AI Search',
+    )
+  })
+
+  it.each(['ChatGPT', 'openai', 'perplexity', 'claude', 'gemini', 'copilot', 'www.chatgpt.com'])(
+    'classifies AI utm_source variant %s as AI Search',
+    (utmSource) => {
+      expect(deriveAcquisitionChannel({ utmSource, utmMedium: '', referrerDomain: '' })).toBe(
+        'AI Search',
+      )
+    },
+  )
+
+  it('classifies subdomains of AI domains as AI Search', () => {
+    expect(
+      deriveAcquisitionChannel({
+        utmSource: '',
+        utmMedium: '',
+        referrerDomain: 'labs.perplexity.ai',
+      }),
+    ).toBe('AI Search')
+  })
+
+  it('classifies organic search, organic social, paid search, paid social, email, referral, and direct', () => {
+    expect(
+      deriveAcquisitionChannel({ utmSource: '', utmMedium: '', referrerDomain: 'google.co.uk' }),
+    ).toBe('Organic Search')
+    expect(
+      deriveAcquisitionChannel({ utmSource: 'yandex', utmMedium: '', referrerDomain: '' }),
+    ).toBe('Organic Search')
+    expect(
+      deriveAcquisitionChannel({ utmSource: '', utmMedium: '', referrerDomain: 'linkedin.com' }),
+    ).toBe('Organic Social')
+    expect(
+      deriveAcquisitionChannel({ utmSource: 'google', utmMedium: 'cpc', referrerDomain: '' }),
+    ).toBe('Paid Search')
+    expect(
+      deriveAcquisitionChannel({ utmSource: 'linkedin', utmMedium: 'cpc', referrerDomain: '' }),
+    ).toBe('Paid Social')
+    expect(
+      deriveAcquisitionChannel({ utmSource: 'meta', utmMedium: 'paid_social', referrerDomain: '' }),
+    ).toBe('Paid Social')
+    expect(
+      deriveAcquisitionChannel({ utmSource: 'newsletter', utmMedium: 'email', referrerDomain: '' }),
+    ).toBe('Email')
+    expect(
+      deriveAcquisitionChannel({
+        utmSource: '',
+        utmMedium: '',
+        referrerDomain: 'sourcing-directory.example',
+      }),
+    ).toBe('Referral')
+    expect(deriveAcquisitionChannel({ utmSource: '', utmMedium: '', referrerDomain: '' })).toBe(
+      'Direct',
+    )
+  })
+})
+
+describe('sanitizeAttributionPath', () => {
+  it('keeps clean root-relative paths and strips query and hash', () => {
+    expect(
+      sanitizeAttributionPath('/custom-outerwear-manufacturer?utm_source=chatgpt.com#top', 240),
+    ).toBe('/custom-outerwear-manufacturer')
+  })
+
+  it('rejects protocol-relative URLs, full URLs, and non-path strings', () => {
+    expect(sanitizeAttributionPath('//evil.example/phish', 240)).toBe('')
+    expect(sanitizeAttributionPath('https://wear-run.com/contact', 240)).toBe('')
+    expect(sanitizeAttributionPath('javascript:alert(1)', 240)).toBe('')
+    expect(sanitizeAttributionPath('', 240)).toBe('')
+    expect(sanitizeAttributionPath(null, 240)).toBe('')
+  })
+
+  it('clamps over-long paths to the maximum length', () => {
+    const longPath = `/${'a'.repeat(500)}`
+    expect(sanitizeAttributionPath(longPath, ATTRIBUTION_MAX_LENGTHS.landingPage)).toHaveLength(
+      ATTRIBUTION_MAX_LENGTHS.landingPage,
+    )
+  })
+})
+
+describe('normalizeReferrerDomain', () => {
+  it('extracts and lowercases the host from a full URL, stripping www.', () => {
+    expect(normalizeReferrerDomain('https://www.ChatGPT.com/c/abc?x=1')).toBe('chatgpt.com')
+    expect(normalizeReferrerDomain('www.perplexity.ai')).toBe('perplexity.ai')
+  })
+
+  it('drops own-site hosts and malformed values', () => {
+    expect(normalizeReferrerDomain('https://wear-run.com/products')).toBe('')
+    expect(normalizeReferrerDomain('https://www.wear-run.com/')).toBe('')
+    expect(normalizeReferrerDomain('https://wear-run.help/')).toBe('')
+    expect(normalizeReferrerDomain('https://example.test/page', 160, 'example.test')).toBe('')
+    expect(normalizeReferrerDomain('not a host!')).toBe('')
+    expect(normalizeReferrerDomain('localhost')).toBe('')
+  })
+
+  it('rejects hostnames exceeding the maximum length', () => {
+    expect(normalizeReferrerDomain(`${'a'.repeat(200)}.com`)).toBe('')
+  })
+})
+
+describe('extractInquiryAttribution', () => {
+  it('derives acquisitionChannel server-side and ignores client-tampered channel or locale', () => {
+    const attr = extractInquiryAttribution(
+      {
+        acquisitionChannel: 'Injected Channel',
+        locale: 'fr',
+        landingPage: '/custom-outerwear-manufacturer?utm_source=chatgpt.com',
+        sourcePage: '/contact',
+        referrerDomain: 'https://www.chatgpt.com/c/123',
+        utmSource: 'chatgpt.com',
+        utmMedium: 'referral',
+        utmCampaign: 'q1-outerwear',
+      },
+      { locale: 'en', fallbackSourcePage: '/contact' },
+    )
+    expect(attr).toEqual({
+      acquisitionChannel: 'AI Search',
+      landingPage: '/custom-outerwear-manufacturer',
+      sourcePage: '/contact',
+      referrerDomain: 'chatgpt.com',
+      utmSource: 'chatgpt.com',
+      utmMedium: 'referral',
+      utmCampaign: 'q1-outerwear',
+      locale: 'en',
+    })
+  })
+
+  it('clamps UTM fields and falls back to fallbackSourcePage when sourcePage is missing', () => {
+    const attr = extractInquiryAttribution(
+      {
+        utmSource: 's'.repeat(300),
+        utmMedium: 'm'.repeat(300),
+        utmCampaign: 'c'.repeat(300),
+      },
+      { locale: 'ru', fallbackSourcePage: '/ru/contact' },
+    )
+    expect(attr.utmSource).toHaveLength(ATTRIBUTION_MAX_LENGTHS.utmSource)
+    expect(attr.utmMedium).toHaveLength(ATTRIBUTION_MAX_LENGTHS.utmMedium)
+    expect(attr.utmCampaign).toHaveLength(ATTRIBUTION_MAX_LENGTHS.utmCampaign)
+    expect(attr.sourcePage).toBe('/ru/contact')
+    expect(attr.locale).toBe('ru')
+    expect(attr.acquisitionChannel).toBe('Referral')
+  })
+})
+
+describe('captureEntryAttribution & readEntryAttribution', () => {
+  it('captures first-touch entry metadata into sessionStorage and preserves it across pages', () => {
+    const storage = makeMemoryStorage()
+    const landingWin: AttributionWindowLike = {
+      location: {
+        pathname: '/custom-outerwear-manufacturer',
+        search: '?utm_source=chatgpt.com&utm_medium=ai&utm_campaign=outerwear',
+        hostname: 'wear-run.com',
+      },
+      document: { referrer: 'https://chatgpt.com/c/thread-1' },
+      sessionStorage: storage,
+    }
+
+    const first = captureEntryAttribution(landingWin)
+    expect(first).toEqual({
+      landingPage: '/custom-outerwear-manufacturer',
+      referrerDomain: 'chatgpt.com',
+      utmSource: 'chatgpt.com',
+      utmMedium: 'ai',
+      utmCampaign: 'outerwear',
+    })
+    expect([...storage.store.keys()]).toEqual([ATTRIBUTION_STORAGE_KEY])
+
+    // Navigating to /contact internally must NOT overwrite the first-touch entry.
+    const contactWin: AttributionWindowLike = {
+      location: { pathname: '/contact', search: '', hostname: 'wear-run.com' },
+      document: { referrer: 'https://wear-run.com/custom-outerwear-manufacturer' },
+      sessionStorage: storage,
+    }
+    const second = captureEntryAttribution(contactWin)
+    expect(second).toEqual(first)
+    expect(readEntryAttribution(contactWin)).toEqual(first)
+  })
+
+  it('falls back cleanly when sessionStorage throws or contains corrupt JSON', () => {
+    const brokenStorage = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+    }
+    const win: AttributionWindowLike = {
+      location: {
+        pathname: '/custom-outerwear-manufacturer',
+        search: '?utm_source=chatgpt.com',
+        hostname: 'wear-run.com',
+      },
+      document: { referrer: '' },
+      sessionStorage: brokenStorage,
+    }
+    expect(captureEntryAttribution(win)).toEqual({
+      landingPage: '/custom-outerwear-manufacturer',
+      referrerDomain: '',
+      utmSource: 'chatgpt.com',
+      utmMedium: '',
+      utmCampaign: '',
+    })
+    expect(readEntryAttribution(win)).toBeNull()
+
+    const corruptStorage = makeMemoryStorage()
+    corruptStorage.setItem(ATTRIBUTION_STORAGE_KEY, '{not-json')
+    expect(readEntryAttribution({ sessionStorage: corruptStorage })).toBeNull()
+  })
+})

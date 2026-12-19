@@ -756,17 +756,7 @@ describe('raw values in component stylesheets', () => {
       value: 'min(var(--text-card-title), 9.5cqi)',
     },
     {
-      file: 'contact.css',
-      selector: '.inquiry-form__answer',
-      value: 'min(var(--text-mono-lg), 7.5cqi)',
-    },
-    {
-      file: 'company.css',
-      selector: '.inquiry-form__answer',
-      value: 'min(var(--text-mono-lg), 7.5cqi)',
-    },
-    {
-      file: 'editorial.css',
+      file: 'shared-inquiry-form.css',
       selector: '.inquiry-form__answer',
       value: 'min(var(--text-mono-lg), 7.5cqi)',
     },
@@ -1482,8 +1472,8 @@ function resolveModeHex(
 }
 
 /**
- * Interactive control borders across the shared header (`.notch .theme-toggle`,
- * `.notch .motion-toggle`), 3D stage (`.stage__views`, `.hd-image-btn`), and HD image dialog
+ * Interactive control borders across the shared header (`.notch .theme-toggle`; its pause-button
+ * twin `.notch .motion-toggle` went on 18 Dec 2026, owner), 3D stage (`.stage__views`, `.hd-image-btn`), and HD image dialog
  * (`.hd-image__close`, `.hd-image__step`): must clear WCAG 2.2 SC 1.4.11 (3:1) in both light and
  * dark modes, raise `--notch-line-control` under `prefers-contrast: more`, and declare
  * `border-color: ButtonText` under `forced-colors: active`.
@@ -1565,14 +1555,6 @@ function controlBorderFailures(sources: {
     '--notch-bg',
     '--notch-line-control',
   )
-  checkControl(
-    'notch.css',
-    notch,
-    '.notch .motion-toggle',
-    notchBg,
-    '--notch-bg',
-    '--notch-line-control',
-  )
   checkControl('page.css', page, '.stage__views', pageBg, '--bg', '--line-control')
   checkControl('page.css', page, '.hd-image-btn', pageBg, '--bg', '--line-control')
   checkControl('hd-image.css', hdImage, '.hd-image__close', pageBg, '--bg', '--line-control')
@@ -1603,11 +1585,11 @@ describe('interactive control borders (WCAG 1.4.11)', () => {
   const pageCss = readFileSync(cssPath('page.css'), 'utf8')
   const hdImageCss = readFileSync(cssPath('hd-image.css'), 'utf8')
 
-  it('all six header, stage, and HD dialog controls clear 3:1 in light and dark modes with forced-colors coverage', () => {
+  it('all five header, stage, and HD dialog controls clear 3:1 in light and dark modes with forced-colors coverage', () => {
     expect(controlBorderFailures({ notchCss, pageCss, hdImageCss, tokensSource })).toEqual([])
   })
 
-  it('NEGATIVE CONTROL: reverting any of the six controls to var(--line) fails', () => {
+  it('NEGATIVE CONTROL: reverting any of the five controls to var(--line) fails', () => {
     const brokenNotch = notchCss.replace(
       'border: 1.4px solid var(--notch-line-control);',
       'border: 1.4px solid var(--line);',
@@ -1621,9 +1603,6 @@ describe('interactive control borders (WCAG 1.4.11)', () => {
     })
     expect(
       notchFailures.some((f) => f.includes('.notch .theme-toggle') && f.includes('below 3:1')),
-    ).toBe(true)
-    expect(
-      notchFailures.some((f) => f.includes('.notch .motion-toggle') && f.includes('below 3:1')),
     ).toBe(true)
 
     const brokenNotchWrongToken = notchCss.replace(

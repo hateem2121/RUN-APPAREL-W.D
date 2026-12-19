@@ -27,8 +27,6 @@ export interface ModelViewerEl extends HTMLElement {
   getDimensions?: () => { x: number; y: number; z: number }
   /** Current orbit in radians and metres. Feeds the adaptive near plane and single-pointer controls. */
   getCameraOrbit?: () => { theta: number; phi: number; radius: number }
-  /** Current camera target in metres. Feeds single-pointer pan controls. */
-  getCameraTarget?: () => { x: number; y: number; z: number }
   /** Current field of view in DEGREES. Drives the adaptive pan curve and zoom controls. */
   getFieldOfView?: () => number
   /**

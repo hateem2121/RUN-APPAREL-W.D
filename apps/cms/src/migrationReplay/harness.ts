@@ -28,7 +28,7 @@ import { SQLiteSyncDialect } from 'drizzle-orm/sqlite-core'
 /** The subset of drizzle's SQL object the migrations use. */
 type SqlQuery = Parameters<SQLiteSyncDialect['sqlToQuery']>[0]
 
-export interface FakeDb {
+interface FakeDb {
   run: (query: SqlQuery) => void
   get: <T>(query: SqlQuery) => T | undefined
   all: <T>(query: SqlQuery) => T[]
@@ -59,7 +59,7 @@ export function openDatabase(): DatabaseSync {
  * compiles the first one — silently skipping the rest, which would make the
  * harness pass migrations it had barely executed.
  */
-export function makeDb(database: DatabaseSync): FakeDb {
+function makeDb(database: DatabaseSync): FakeDb {
   return {
     run: (query) => {
       const { sql, params } = dialect.sqlToQuery(query)

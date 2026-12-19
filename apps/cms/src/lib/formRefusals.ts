@@ -13,7 +13,7 @@ import { runInBackground } from './formSubmission'
  * `?error=files&reason=type` → `files-type`, `?error=invalid&fields=email,phone` → `invalid` with the
  * field keys. Only lowercase codes and the form's own field keys pass: nothing a visitor typed.
  */
-export function refusalReason(params: string): { reason: string; fields?: string } {
+function refusalReason(params: string): { reason: string; fields?: string } {
   const query = new URLSearchParams(params.replace(/^\?/, ''))
   const code = (value: string | null) => (value && /^[a-z0-9-]{1,30}$/.test(value) ? value : '')
   const error = code(query.get('error')) || 'unknown'

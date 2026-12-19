@@ -52,9 +52,15 @@ test.describe('design tokens match the shared contract (XS-04)', () => {
     // about. A colourway tab was tried first and measures a DIFFERENT rule (the
     // general `--focus-ring`, not `.notch`'s own `--volt` override) — see
     // tokenContract.ts's own comment.
-    // `:visible`: since #882 the first `.nav-link` in the source is the phone's inline Contact,
-    // display:none on a computer, so focus() lands nowhere and the browser default (3px) is read.
-    const link = page.locator('.nav-link:visible').first()
+    // Inside the menu since 18 Dec 2026 (D60): open it first, or the first visible `.nav-link` is
+    // the footer's, which a different rule styles, and focus() would read the wrong ring.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    // From the keyboard, as the ring is for: after a mouse click a script's focus() is not
+    // `:focus-visible`, and the browser's own 3px ring would be read instead.
+    await page.locator('.notch__menu-btn').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#site-menu:popover-open')).toHaveCount(1)
+    const link = page.locator('#site-menu .nav-link').first()
     await link.focus()
     const outline = await link.evaluate((el) => {
       const style = getComputedStyle(el)

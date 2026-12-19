@@ -5,7 +5,6 @@ import {
   askAboutGarmentPath,
   askAboutGarmentSubject,
   askAboutGarmentsMessage,
-  askAboutGarmentsPath,
   askAboutGarmentsSubject,
   askedGarment,
   askedGarments,
@@ -324,17 +323,6 @@ describe('multi-garment quote query and builders', () => {
     expect(askedGarments({ garments: twelve })).toHaveLength(MAX_QUOTE_GARMENTS)
     // Repeated array value for garments is ignored safely.
     expect(askedGarments({ garments: ['rxps:wine', 'r-snp:olive'] })).toEqual([])
-  })
-
-  it('builds deduplicated multi-garment paths capped at 10', () => {
-    expect(
-      askAboutGarmentsPath([
-        { productSlug: 'r-snp', colourSlug: 'olive' },
-        { productSlug: 'rxps', colourSlug: 'wine' },
-        { productSlug: 'r-snp', colourSlug: 'olive' },
-      ]),
-    ).toBe('/contact?garments=r-snp:olive,rxps:wine#inquiry')
-    expect(askAboutGarmentsPath([])).toBe('/contact#inquiry')
   })
 
   it('formats English and Russian multi-garment messages and canonical subjects', () => {

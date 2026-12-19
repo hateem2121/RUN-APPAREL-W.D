@@ -180,6 +180,21 @@ export function teamEmailHtml({ value, id, receivedAt, extras = {} }: TeamEmailI
     ] as [string, string][]
   ).filter(([, text]) => text)
   const files = extras.files ?? []
+  const attribution = extras.attribution
+  const acquisitionDetails: [string, string][] = attribution
+    ? (
+        [
+          ['Channel', attribution.acquisitionChannel ?? ''],
+          ['Landing', attribution.landingPage ?? ''],
+          ['Source', attribution.sourcePage ?? ''],
+          ['Referrer', attribution.referrerDomain ?? ''],
+          ['UTM source', attribution.utmSource ?? ''],
+          ['UTM medium', attribution.utmMedium ?? ''],
+          ['UTM campaign', attribution.utmCampaign ?? ''],
+          ['Locale', attribution.locale ?? ''],
+        ] as [string, string][]
+      ).filter(([, text]) => text)
+    : []
 
   const buttons = [
     button(
@@ -225,6 +240,16 @@ export function teamEmailHtml({ value, id, receivedAt, extras = {} }: TeamEmailI
       row(
         `${label('Message')}<div style="margin-top:8px;padding:16px 18px;border-radius:12px;background:${C.wash};font-family:${SANS};font-size:15px;line-height:1.55;color:${C.ink};">${esc(value.message).replace(/\n/g, '<br>')}</div>`,
       ),
+      acquisitionDetails.length > 0
+        ? row(
+            `${label('Acquisition')}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;border-top:1px solid ${C.line};">${acquisitionDetails
+              .map(
+                ([name, text]) =>
+                  `<tr><td width="112" style="padding:8px 0;border-bottom:1px solid ${C.line};vertical-align:top;">${label(name)}</td><td style="padding:8px 0;border-bottom:1px solid ${C.line};font-family:${SANS};font-size:14px;line-height:1.4;color:${C.ink};">${esc(text)}</td></tr>`,
+              )
+              .join('')}</table>`,
+          )
+        : '',
       files.length > 0
         ? row(
             `${label(`Files (${files.length})`)}<p style="margin:8px 0 0;font-size:14px;line-height:1.5;">${files
@@ -264,8 +289,7 @@ export const RECEIPT_GIF = `${SITE}/email/inquiry-received.gif`
  * ground. Shown 28px tall: above the brand's 24px minimum, with its clear space around it.
  */
 export const RECEIPT_LOGO = `${SITE}/email/run-apparel-wordmark.png`
-export const RECEIPT_GIF_ALT =
-  'Inquiry received. Next, our team reads it. Then we reply within 24 hours.'
+const RECEIPT_GIF_ALT = 'Inquiry received. Next, our team reads it. Then we reply within 24 hours.'
 
 /** A subject the form itself offers, or nothing: never words the sender typed (see top). */
 const offeredSubject = (subject: string): (typeof SUBJECTS)[number] | null =>
@@ -301,7 +325,7 @@ export type ReceiptWords = {
   why: (ref: string) => string
 }
 
-export const RECEIPT_WORDS: ReceiptWords = {
+const RECEIPT_WORDS: ReceiptWords = {
   lang: 'en',
   subject: (ref) => `We have your inquiry — RUN APPAREL (${ref})`,
   preview: (ref) => `We have your inquiry (${ref}). We reply within 24 hours.`,

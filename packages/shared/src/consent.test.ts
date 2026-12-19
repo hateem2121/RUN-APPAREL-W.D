@@ -166,13 +166,13 @@ describe('the words on the choice', () => {
 })
 
 describe('starting the trackers', () => {
-  it('loads exactly four scripts: Google Analytics, Apollo, PostHog and Ahrefs', () => {
+  it('loads exactly four scripts: Google Analytics, PostHog, Apollo and Ahrefs', () => {
     const { win, scripts } = fakeWindow()
     startTrackers(win)
     expect(scripts.map((s) => s.src.split('?')[0])).toEqual([
       'https://www.googletagmanager.com/gtag/js',
-      'https://assets.apollo.io/micro/website-tracker/tracker.iife.js',
       '/rw/static/array.js',
+      'https://assets.apollo.io/micro/website-tracker/tracker.iife.js',
       'https://analytics.ahrefs.com/analytics.js',
     ])
     expect(scripts[0]?.src).toContain(`id=${GA_MEASUREMENT_ID}`)
@@ -229,7 +229,7 @@ describe('starting the trackers', () => {
     startTrackers(win)
     win.trackingFunctions = { onLoad: ({ appId }) => void seen.push(appId) }
     expect(seen).toEqual([])
-    scripts[1]?.onload?.()
+    scripts[2]?.onload?.()
     expect(seen).toEqual([APOLLO_APP_ID])
   })
 
@@ -248,7 +248,7 @@ describe('starting the trackers', () => {
     const then = vi.spyOn(refused, 'then')
     startTrackers(win)
     win.trackingFunctions = { onLoad: () => refused }
-    scripts[1]?.onload?.()
+    scripts[2]?.onload?.()
     expect(then.mock.calls.some(([, onRejected]) => typeof onRejected === 'function')).toBe(true)
   })
 
@@ -260,7 +260,7 @@ describe('starting the trackers', () => {
         throw new Error('The operation is insecure.')
       },
     }
-    expect(() => scripts[1]?.onload?.()).not.toThrow()
+    expect(() => scripts[2]?.onload?.()).not.toThrow()
   })
 
   // A second Accept click, or two banners on one page, must not double-count every visit.
@@ -866,7 +866,7 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     expect(win.runTrackersStarted).toBeFalsy()
   })
 
-  it('then starts one tracker per quiet moment: Google, Apollo, PostHog, Ahrefs', () => {
+  it('then starts one tracker per quiet moment: Google, PostHog, Apollo, Ahrefs', () => {
     const { win, scripts, goIdle } = idleWindow()
     startTrackers(win)
     vi.advanceTimersByTime(TRACKERS_DELAY_MS)
@@ -876,10 +876,11 @@ describe('starting the trackers 3 s after Accept, one per quiet moment', () => {
     expect(hosts()).toEqual(['www.googletagmanager.com'])
     expect(win.runTrackersStarted).toBe(true)
     goIdle()
-    expect(hosts()).toEqual(['www.googletagmanager.com', 'assets.apollo.io'])
+    expect(hosts()).toHaveLength(2)
+    expect(scripts[1]?.src).toBe('/rw/static/array.js')
     goIdle()
     expect(hosts()).toHaveLength(3)
-    expect(scripts[2]?.src).toBe('/rw/static/array.js')
+    expect(hosts()[2]).toBe('assets.apollo.io')
     goIdle()
     expect(hosts()).toHaveLength(4)
     expect(hosts()[3]).toBe('analytics.ahrefs.com')
@@ -1416,7 +1417,7 @@ describe('loaderTiming: how long a loading screen showed, after Accept only (12 
     win.posthog = {
       capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
     }
-    scripts[2]?.onload?.()
+    scripts[1]?.onload?.()
     expect(seen).toEqual([['loader_timing', { loader: 'curtain', shown_ms: 1600, reason: 'cap' }]])
   })
 })
@@ -1507,7 +1508,7 @@ describe('lead events reach PostHog after Accept, and only those', () => {
     win.posthog = {
       capture: (name: string, props: Record<string, unknown>) => seen.push([name, props]),
     }
-    scripts[2]?.onload?.()
+    scripts[1]?.onload?.()
     expect(seen).toEqual([['inquiry_sent', {}]])
   })
 })
@@ -1666,7 +1667,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(ctx.storageWrites).toEqual([])
   })
 
-  it('reuses distinct_id and $sesid from localStorage or cookie, and sends nothing when either is absent', () => {
+  it('reuses distinct_id and $sesid from localStorage or cookie, and falls back to crypto UUIDs for first-time accepters', () => {
     const fromCookie = beaconWindow({
       hostname: 'wear-run.com',
       cookieDistinctId: 'cookie-id-42',
@@ -1681,14 +1682,20 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(cookiePayload.properties.$session_id).toBe('cookie-session-42')
     expect(fromCookie.storageWrites).toEqual([])
 
+    // Consented first-time accepter with no persisted PostHog storage yet gets fallback UUIDs.
     const fresh = beaconWindow({ hostname: 'wear-run.com' })
+    let uuidSeq = 0
+    fresh.win.crypto = { randomUUID: () => `fallback-uuid-${++uuidSeq}` }
     startTrackers(fresh.win)
     trackerEvent(fresh.win, 'inquiry_sent')
     fresh.fireHidden()
-    expect(fresh.beacons).toHaveLength(0)
-    expect(fresh.fetches).toHaveLength(0)
+    expect(fresh.beacons).toHaveLength(1)
+    const freshPayload = JSON.parse(fresh.beacons[0]?.body ?? '{}')
+    expect(freshPayload.distinct_id).toBe('fallback-uuid-1')
+    expect(freshPayload.properties.$session_id).toBe('fallback-uuid-2')
     expect(fresh.storageWrites).toEqual([])
 
+    // Preserves persisted distinct_id while generating fallback sessionId.
     const distinctOnly = beaconWindow({
       hostname: 'wear-run.com',
       storedDistinctId: 'anon-no-session',
@@ -1696,9 +1703,12 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     startTrackers(distinctOnly.win)
     trackerEvent(distinctOnly.win, 'contact_click', { method: 'whatsapp', location: 'hero' })
     distinctOnly.firePagehide()
-    expect(distinctOnly.beacons).toHaveLength(0)
-    expect(distinctOnly.fetches).toHaveLength(0)
+    expect(distinctOnly.beacons).toHaveLength(1)
+    const distinctOnlyPayload = JSON.parse(distinctOnly.beacons[0]?.body ?? '{}')
+    expect(distinctOnlyPayload.distinct_id).toBe('anon-no-session')
+    expect(distinctOnlyPayload.properties.$session_id).toBe('ephemeral-uuid-1234')
 
+    // Preserves persisted sessionId while generating fallback distinct_id.
     const sessionOnly = beaconWindow({
       hostname: 'wear-run.com',
       storedSesid: [1765600000000, 'session-without-distinct', 1765599000000],
@@ -1706,40 +1716,171 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     startTrackers(sessionOnly.win)
     trackerEvent(sessionOnly.win, 'contact_click', { method: 'whatsapp', location: 'hero' })
     sessionOnly.firePagehide()
-    expect(sessionOnly.beacons).toHaveLength(0)
-    expect(sessionOnly.fetches).toHaveLength(0)
+    expect(sessionOnly.beacons).toHaveLength(1)
+    const sessionOnlyPayload = JSON.parse(sessionOnly.beacons[0]?.body ?? '{}')
+    expect(sessionOnlyPayload.distinct_id).toBe('ephemeral-uuid-1234')
+    expect(sessionOnlyPayload.properties.$session_id).toBe('session-without-distinct')
   })
 
-  it('sends nothing when ph_<token>_posthog is malformed or $sesid is invalid', () => {
-    const malformed = beaconWindow({
+  it('falls back to crypto.getRandomValues when randomUUID is absent, and fails closed when crypto is unavailable', () => {
+    const getRandomOnly = beaconWindow({ hostname: 'wear-run.com' })
+    getRandomOnly.win.crypto = {
+      getRandomValues: (arr: Uint8Array) => {
+        for (let i = 0; i < arr.length; i += 1) arr[i] = i + 1
+        return arr
+      },
+    }
+    startTrackers(getRandomOnly.win)
+    trackerEvent(getRandomOnly.win, 'inquiry_sent')
+    getRandomOnly.firePagehide()
+    expect(getRandomOnly.beacons).toHaveLength(1)
+    const payload = JSON.parse(getRandomOnly.beacons[0]?.body ?? '{}')
+    const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    expect(payload.distinct_id).toMatch(uuidV4)
+    expect(payload.properties.$session_id).toMatch(uuidV4)
+
+    // When storage is malformed and crypto is unavailable, fail closed.
+    const noCrypto = beaconWindow({
       hostname: 'wear-run.com',
       rawStorage: '{not-valid-json',
       rawCookie: `ph_${POSTHOG_PROJECT_TOKEN}_posthog=%ZZbad`,
     })
-    startTrackers(malformed.win)
-    trackerEvent(malformed.win, 'inquiry_sent')
-    malformed.firePagehide()
-    expect(malformed.beacons).toHaveLength(0)
-    expect(malformed.fetches).toHaveLength(0)
-    expect(malformed.storageWrites).toEqual([])
+    delete noCrypto.win.crypto
+    startTrackers(noCrypto.win)
+    trackerEvent(noCrypto.win, 'inquiry_sent')
+    noCrypto.firePagehide()
+    expect(noCrypto.beacons).toHaveLength(0)
+    expect(noCrypto.fetches).toHaveLength(0)
+    expect(noCrypto.storageWrites).toEqual([])
+  })
 
-    for (const badSesid of [
-      'not-an-array',
-      [1765600000000],
-      [1765600000000, ''],
-      [1765600000000, 123],
-    ]) {
-      const ctx = beaconWindow({
-        hostname: 'wear-run.com',
-        storedDistinctId: 'anon-1',
-        storedSesid: badSesid,
-      })
-      startTrackers(ctx.win)
-      trackerEvent(ctx.win, 'inquiry_sent')
-      ctx.firePagehide()
-      expect(ctx.beacons).toHaveLength(0)
-      expect(ctx.fetches).toHaveLength(0)
+  it('includes captured external referrer and UTM fields in exit beacons and prevents wear-run.com self-referrals', () => {
+    const session = fakeStorage()
+    const entry = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/products/rxps/wine?utm_source=google&utm_medium=cpc&utm_campaign=fall&utm_term=hoodie&utm_content=hero',
+      pathname: '/products/rxps/wine',
+    })
+    entry.win.sessionStorage = session
+    entry.win.document.referrer = 'https://www.google.com/search?q=custom+activewear'
+    startTrackers(entry.win)
+
+    // Simulate internal navigation to /contact where document.referrer becomes wear-run.com.
+    const contact = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/contact',
+      pathname: '/contact',
+    })
+    contact.win.sessionStorage = session
+    contact.win.document.referrer = 'https://wear-run.com/products/rxps/wine'
+    startTrackers(contact.win)
+    trackerEvent(contact.win, 'contact_click', { method: 'whatsapp', location: 'contact_hero' })
+    contact.firePagehide()
+
+    expect(contact.beacons).toHaveLength(1)
+    const props = JSON.parse(contact.beacons[0]?.body ?? '{}').properties
+    expect(props).toMatchObject({
+      $referrer: 'https://www.google.com/search?q=custom+activewear',
+      $referring_domain: 'www.google.com',
+      $initial_referring_domain: 'www.google.com',
+      utm_source: 'google',
+      utm_medium: 'cpc',
+      utm_campaign: 'fall',
+      utm_term: 'hoodie',
+      utm_content: 'hero',
+      method: 'whatsapp',
+      location: 'contact_hero',
+    })
+  })
+
+  it('passes preserved external attribution to PostHog on boot and queue flush, and survives throwing sessionStorage', () => {
+    const session = fakeStorage()
+    const landing = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/?utm_source=linkedin&utm_medium=social',
+      pathname: '/',
+    })
+    landing.win.sessionStorage = session
+    landing.win.document.referrer = 'https://www.linkedin.com/feed/'
+    startTrackers(landing.win)
+
+    // Internal navigation overwrites document.referrer with wear-run.com before PostHog boots.
+    const nextPage = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/contact',
+      pathname: '/contact',
+    })
+    nextPage.win.sessionStorage = session
+    nextPage.win.document.referrer = 'https://wear-run.com/'
+    startTrackers(nextPage.win)
+    trackerEvent(nextPage.win, 'inquiry_sent')
+    while (nextPage.timers.length > 0) nextPage.timers.shift()?.()
+
+    // PostHog snippet queue carries ['register', attribution] so wear-run.com never overwrites it.
+    const phQueue = nextPage.win.posthog as unknown[]
+    expect(phQueue).toContainEqual([
+      'register',
+      {
+        $referrer: 'https://www.linkedin.com/feed/',
+        $referring_domain: 'www.linkedin.com',
+        $initial_referring_domain: 'www.linkedin.com',
+        utm_source: 'linkedin',
+        utm_medium: 'social',
+      },
+    ])
+
+    const registered: Array<Record<string, unknown>> = []
+    const captured: Array<[string, Record<string, unknown>]> = []
+    nextPage.win.posthog = {
+      register: (props: Record<string, unknown>) => registered.push(props),
+      capture: (name: string, props: Record<string, unknown>) => captured.push([name, props]),
     }
+    nextPage.scripts[1]?.onload?.()
+    expect(registered).toEqual([
+      {
+        $referrer: 'https://www.linkedin.com/feed/',
+        $referring_domain: 'www.linkedin.com',
+        $initial_referring_domain: 'www.linkedin.com',
+        utm_source: 'linkedin',
+        utm_medium: 'social',
+      },
+    ])
+    expect(captured).toEqual([
+      [
+        'inquiry_sent',
+        {
+          $referrer: 'https://www.linkedin.com/feed/',
+          $referring_domain: 'www.linkedin.com',
+          $initial_referring_domain: 'www.linkedin.com',
+          utm_source: 'linkedin',
+          utm_medium: 'social',
+        },
+      ],
+    ])
+
+    // Restricted browser where sessionStorage throws still captures in-memory attribution for the page.
+    const restricted = beaconWindow({
+      hostname: 'wear-run.com',
+      href: 'https://wear-run.com/contact?utm_source=newsletter',
+      pathname: '/contact',
+    })
+    Object.defineProperty(restricted.win, 'sessionStorage', {
+      get() {
+        throw new Error('SecurityError')
+      },
+    })
+    restricted.win.document.referrer = 'https://chatgpt.com/'
+    expect(() => startTrackers(restricted.win)).not.toThrow()
+    trackerEvent(restricted.win, 'inquiry_sent')
+    restricted.firePagehide()
+    expect(restricted.beacons).toHaveLength(1)
+    const restrictedProps = JSON.parse(restricted.beacons[0]?.body ?? '{}').properties
+    expect(restrictedProps.$referring_domain).toBe('chatgpt.com')
+    expect(restrictedProps.utm_source).toBe('newsletter')
+
+    // Decline / cancelTrackers clears sessionStorage attribution.
+    cancelTrackers(nextPage.win)
+    expect(session.length).toBe(0)
   })
 
   it('never sends beacons from automated browsers (navigator.webdriver or HeadlessChrome / Chrome-Lighthouse)', () => {
@@ -1934,7 +2075,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     beaconFirst.win.posthog = {
       capture: (name: string, props: Record<string, unknown>) => captured1.push([name, props]),
     }
-    beaconFirst.scripts[2]?.onload?.()
+    beaconFirst.scripts[1]?.onload?.()
     beaconFirst.firePagehide()
     expect(captured1).toEqual([])
     expect(beaconFirst.beacons).toHaveLength(1)
@@ -1948,7 +2089,7 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     captureFirst.win.posthog = {
       capture: (name: string, props: Record<string, unknown>) => captured2.push([name, props]),
     }
-    captureFirst.scripts[2]?.onload?.()
+    captureFirst.scripts[1]?.onload?.()
     captureFirst.firePagehide()
     expect(captured2).toEqual([['inquiry_sent', {}]])
     expect(captureFirst.beacons).toHaveLength(0)
@@ -1980,8 +2121,8 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     expect(ctx1.win.runPostHogQueue).toHaveLength(2)
 
     ctx1.win.posthog = strictPostHog(seen1)
-    expect(ctx1.scripts[2]?.onload).toBeTypeOf('function')
-    ctx1.scripts[2]?.onload?.()
+    expect(ctx1.scripts[1]?.onload).toBeTypeOf('function')
+    ctx1.scripts[1]?.onload?.()
     expect(seen1).toEqual([
       ['loader_timing', { loader: 'curtain', shown_ms: 1420, reason: 'ready' }],
       ['garment_3d_engaged', { garment_code: 'R-SNP', colour: 'Wine', trigger: 'dwell' }],
@@ -2007,8 +2148,8 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
     ctx2.win.posthog = strictPostHog(seen2)
     ctx2.firePagehide()
     ctx2.fireHidden()
-    expect(ctx2.scripts[2]?.onload).toBeTypeOf('function')
-    ctx2.scripts[2]?.onload?.()
+    expect(ctx2.scripts[1]?.onload).toBeTypeOf('function')
+    ctx2.scripts[1]?.onload?.()
     expect(seen2).toEqual([['inquiry_sent', {}]])
     expect(ctx2.beacons).toHaveLength(0)
     expect(ctx2.win.runPostHogQueue).toEqual([])
@@ -2037,8 +2178,8 @@ describe('PostHog pre-boot beacon fallback on pagehide and visibilitychange', ()
       },
     }
 
-    expect(ctx.scripts[2]?.onload).toBeTypeOf('function')
-    expect(() => ctx.scripts[2]?.onload?.()).not.toThrow()
+    expect(ctx.scripts[1]?.onload).toBeTypeOf('function')
+    expect(() => ctx.scripts[1]?.onload?.()).not.toThrow()
     expect(seen).toEqual([
       ['inquiry_sent', {}],
       ['contact_click', { method: 'whatsapp', location: 'contact_hero' }],

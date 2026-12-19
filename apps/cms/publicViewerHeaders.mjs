@@ -36,7 +36,7 @@
  */
 
 /** The public viewer API — the only path whose ACAO varies by request Origin. */
-export const PUBLIC_VIEWER_SOURCE = '/api/public/viewer/:path*'
+const PUBLIC_VIEWER_SOURCE = '/api/public/viewer/:path*'
 
 /**
  * Both tokens, deliberately. This rule overrides Payload's on this path, so
@@ -340,7 +340,7 @@ export const PUBLIC_PAGE_CSP = [
  * publicViewer.ts` already documents from the Vary/ACAO episode. Scoping to the five
  * pages that are documents makes that impossible rather than unlikely.
  */
-export const PUBLIC_PAGE_ISOLATION = [
+const PUBLIC_PAGE_ISOLATION = [
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
 ]
@@ -360,7 +360,7 @@ export const PUBLIC_PAGE_ISOLATION = [
  * `Vary` stay as Payload set them, and /admin keeps its own Critical-CH (the rule is scoped to
  * the five pages, like the policy above).
  */
-export const NO_CRITICAL_CLIENT_HINTS = { key: 'Critical-CH', value: '' }
+const NO_CRITICAL_CLIENT_HINTS = { key: 'Critical-CH', value: '' }
 
 export const publicPageCspRules = PUBLIC_PAGE_SOURCES.map((source) => ({
   source,
@@ -446,7 +446,7 @@ export const notFoundCspRule = {
  */
 export const PUBLIC_FEED_SOURCES = ['/llms-full.txt', '/journal/rss.xml']
 
-export const publicFeedHeaderRules = PUBLIC_FEED_SOURCES.map((source) => ({
+const publicFeedHeaderRules = PUBLIC_FEED_SOURCES.map((source) => ({
   source,
   headers: [
     { key: 'Content-Security-Policy', value: PUBLIC_PAGE_CSP },
@@ -455,7 +455,7 @@ export const publicFeedHeaderRules = PUBLIC_FEED_SOURCES.map((source) => ({
   ],
 }))
 
-export const publicViewerVaryRule = {
+const publicViewerVaryRule = {
   source: PUBLIC_VIEWER_SOURCE,
   headers: [{ key: 'Vary', value: PUBLIC_VIEWER_VARY }],
 }

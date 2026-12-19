@@ -346,7 +346,7 @@ export function sitemapFor(
  * `isListablePicture`), so a `&` or `<` in a title would break the whole sitemap.
  * `filmWatch.test.ts` holds every field free of the characters XML reserves.
  */
-export function filmSitemapVideos(page: FilmWatch, locale: 'en' | 'ru') {
+function filmSitemapVideos(page: FilmWatch, locale: 'en' | 'ru') {
   const words = filmWatchWords(page, locale)
   return [
     {

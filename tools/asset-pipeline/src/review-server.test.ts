@@ -14,12 +14,12 @@ import {
   OFFSET_FACTOR as VIEWER_OFFSET_FACTOR,
   OFFSET_UNITS as VIEWER_OFFSET_UNITS,
   readOverlayBias as viewerReadOverlayBias,
-} from '../../../apps/viewer/src/lib/decal-depth-bias'
+} from '../../../packages/shared/src/decal-depth-bias'
 import {
   MIN_NEAR as VIEWER_MIN_NEAR,
   NEAR_FRACTION as VIEWER_NEAR_FRACTION,
   computeNearPlane as viewerComputeNearPlane,
-} from '../../../apps/viewer/src/lib/camera-near-plane'
+} from '../../../packages/shared/src/camera-near-plane'
 import {
   DECAL_OFFSET_FACTOR,
   DECAL_OFFSET_UNITS,

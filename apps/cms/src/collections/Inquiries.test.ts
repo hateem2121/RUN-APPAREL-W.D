@@ -85,4 +85,29 @@ describe('an inquiry is a record: only its status may be changed', () => {
     expect(ask(Inquiries.access?.update, adminRobot)).toBe(false)
     expect(ask(Inquiries.access?.update, null)).toBe(false)
   })
+
+  it('includes all eight read-only attribution fields and shows acquisitionChannel in admin list', () => {
+    const attributionNames = [
+      'acquisitionChannel',
+      'landingPage',
+      'sourcePage',
+      'referrerDomain',
+      'utmSource',
+      'utmMedium',
+      'utmCampaign',
+      'locale',
+    ]
+    for (const name of attributionNames) {
+      const field = Inquiries.fields.find((f) => 'name' in f && f.name === name) as
+        | { admin?: { readOnly?: boolean }; access?: { update?: (args: unknown) => unknown } }
+        | undefined
+      expect(field, `missing ${name}`).toBeDefined()
+      expect(field?.admin?.readOnly, `${name} must be readOnly in admin`).toBe(true)
+      expect(
+        field?.access?.update?.({ req: { user: adminPerson } }),
+        `${name} must be recorded`,
+      ).toBe(false)
+    }
+    expect(Inquiries.admin?.defaultColumns).toContain('acquisitionChannel')
+  })
 })

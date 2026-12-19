@@ -9,423 +9,8 @@
  * §6 lists, motion inside the site's guards. The style tests read this file beside site.css.
  */
 
-/* Shared with contact.css and company.css for TemplateDownload, GuideTools, and GlossaryFilter. */
-
-/* ------------------------------------------------ the inquiry form (FA-I-06) */
-
-/*
- * Owner decision 2026-09-07 (D3). The page kept its email and WhatsApp links; this is an
- * addition, and it is built to work with scripting off — a plain form posting to a plain
- * route handler, with `required` / `type="email"` / `maxlength` enforced by the browser.
- */
-.inquiry-form {
-  /* The pairs below ask how wide the FORM is, not the window: beside the intro from 1000px it is
-     a 7/12 column, under it on a tablet the whole width (polish D7). */
-  container: inquiry-form / inline-size;
-  /* F10: ONE HEIGHT for every box and button. They measured 45, 47 and 51px and the buttons 49px
-     (second check, 3 Oct); side by side in pairs (D7) the difference shows. 48px clears the 44px
-     touch floor with the 17px text of a box centred in it. */
-  --field-block: 48px;
-  margin-block-start: 24px;
-  /* 62ch of Archivo, in em since polish D11 (why: `--site-measure`). */
-  max-width: 35.508em;
-}
-
-.inquiry-form__field {
-  display: block;
-  margin-block-start: 16px;
-}
-
-.inquiry-form__label {
-  display: block;
-  margin-block-end: 8px;
-  font-family: var(--font-mono);
-  /* 12px, one step up from the 11px mono register (owner decision 2026-10-01, visual audit): a
-     field's name is read, not glanced at, and B2B buyers skew older (tokens.css). */
-  font-size: var(--text-mono-lg);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps-snug);
-  color: var(--muted);
-}
-
-/*
- * The garment a garment page asked about (polish S10, "Ask about this garment"): its label, then
- * its name, code and colour as the way back to it, in a quiet box above the first field, so a
- * buyer sees at once that the form already knows which garment they mean.
- */
-
-/*
- * ⚠️ 16px MINIMUM FONT SIZE, AND IT IS NOT A TASTE DECISION. iOS Safari zooms the whole
- * page when a focused input's text is under 16px, and then leaves it zoomed — the page a
- * QR-scanning visitor lands on ends up horizontally scrollable through no action of
- * theirs. `--text-body` is 17px, which clears it.
- *
- * `min-height` AND `flex-shrink: 0` are not redundant either: the pairing this codebase
- * already needs on `a.contact-block__value` and the notch wordmark, because `min-height`
- * alone is a suggestion on a flex child.
- */
-.inquiry-form__input {
-  display: block;
-  width: 100%;
-  block-size: var(--field-block);
-  padding: 0 14px;
-  font-family: inherit;
-  font-size: var(--text-body);
-  color: var(--text);
-  background: var(--surface);
-  /* --line-control, not --line: a field's edge is what identifies it, so it needs 3:1
-     (WCAG 1.4.11; tokens.css, audit CO-02). It measured 1.43:1 light / 1.68:1 dark. */
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-button);
-  transition:
-    border-color var(--ui) var(--ease),
-    box-shadow var(--ui) var(--ease);
-}
-
-.inquiry-form__textarea {
-  block-size: auto;
-  min-block-size: 10em;
-  padding-block: 12px;
-  resize: vertical;
-  line-height: 1.5;
-}
-
-.inquiry-form__input::placeholder {
-  color: var(--muted);
-}
-
-.inquiry-form__input:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-color: var(--dimension);
-}
-
-/*
- * ONE PHONE BOX (polish D7): the code and the number inside one frame, the code narrow (at most
- * "+1684") with a hairline between them. The frame carries the focus ring and the glow for
- * whichever of the two is in use, and the one in use takes a faint tint of the accent so the
- * ring still says which. Each input keeps its own label (the code's is for a screen reader).
- */
-.inquiry-form__phone {
-  display: flex;
-  block-size: var(--field-block);
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-button);
-  transition:
-    border-color var(--ui) var(--ease),
-    box-shadow var(--ui) var(--ease);
-}
-
-/*
- * MO5, "THE FORM FEELS ALIVE" (owner, 3 Oct): the box being typed in glows softly in the accent,
- * around the focus ring rather than instead of it, and a box under a mouse darkens its edge
- * (second check: the boxes did not react to a pointer at all). A colour-mix of a token, so the
- * glow is the accent's own in both themes (tokens.test.ts allows a ring drawn this way).
- */
-.inquiry-form__input:focus,
-.inquiry-form__phone:focus-within {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dimension) 24%, transparent);
-}
-
-/*
- * ⚠️ THE PHONE BOX'S FOCUS RING (2026-11-11). Its two inputs sit inside one frame and have no
- * outline of their own, so a keyboard user saw only the soft glow above: 1.09:1 against the page,
- * where WCAG 2.2 asks 3:1 (taste-skill's focus-visible check, tab stops 13 and 14 on /contact).
- * The frame now takes the same ring every other field takes.
- */
-.inquiry-form__phone:has(:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-color: var(--dimension);
-}
-
-@media (hover: hover) {
-  .inquiry-form__input:hover:not(:focus),
-  .inquiry-form__phone:hover:not(:focus-within) {
-    border-color: var(--text);
-  }
-}
-
-/*
- * ⚠️ `:user-invalid`, NOT `:invalid`. `:invalid` matches an empty required field the
- * instant the page loads, so every visitor is greeted by a form that is already telling
- * them off. `:user-invalid` waits until they have actually interacted with it — which is
- * the whole reason the pseudo-class exists.
- *
- * The border is not the only signal: a sentence under the field says what is wrong and is
- * announced with it (`aria-describedby`), or, without scripting, the browser's own message
- * does. Colour alone would be a WCAG 1.4.1 failure. `[aria-invalid]` is the script's mark,
- * set when the visitor leaves a wrongly filled field or presses Send (VA-02).
- */
-.inquiry-form__input:user-invalid,
-.inquiry-form__input[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-
-/*
- * ⚠️ VISUALLY HIDDEN, NOT `display: none`. A bot that parses CSS skips a hidden field;
- * one that fills every input it finds does not, and the second kind is most of them.
- * `aria-hidden` and `tabIndex={-1}` in the markup keep it out of the accessibility tree
- * and the tab order, so nobody using a screen reader is ever offered a field they must
- * leave empty — which is the way honeypots earn their bad reputation.
- */
-.inquiry-form__trap {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/*
- * The upload's progress under Send (2026-10-14; `InquiryFormEnhancer.tsx` draws it). A buyer on a
- * phone watched "Sending…" for about 100 seconds with nothing moving while two tech packs went
- * (PostHog replay, 2026-10-08). If the connection drops, the same box takes `.form-notice--bad`,
- * so a failed send looks like every other refusal on the form.
- *
- * ⚠️ `[hidden]` IS RESTATED because `display: grid` would otherwise beat the attribute.
- */
-
-/*
- * The sentence under a wrongly filled field (W2–W5). It arrives with a fade and a 4px rise on
- * transform and opacity only (VA-02's motion table); reduced motion collapses it with every
- * other animation (base.css). `[hidden]` is restated because a class can outrank it.
- */
-.inquiry-form__error {
-  margin: 8px 0 0;
-  font-size: var(--text-sm);
-  color: var(--danger);
-  animation: inquiry-note-in var(--ui) var(--ease) both;
-}
-
-/*
- * A refused file's sentence is scrolled into sight when it appears (`bringIntoView`, audit of
- * 28 Nov 2026: it was drawn below the screen's edge). This keeps a hand's width of room under it
- * instead of leaving it flush with the bottom of the screen.
- */
-.inquiry-form .form-notice--bad,
-.inquiry-form__error {
-  scroll-margin-block-end: 24px;
-}
-
-.inquiry-form__error[hidden] {
-  display: none;
-}
-
-@keyframes inquiry-note-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-/*
- * The list shown on Send when something is wrong (W6), at the top of the form, each line a link
- * to its field (GOV.UK error summary). It is a `.form-notice--bad` too: one look for every result
- * message, and the one coloured edge VC-07 allows (scripts/vibecoded-rules.mjs).
- */
-
-.inquiry-form__phone:focus-within {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-color: var(--dimension);
-}
-
-.inquiry-form__code,
-.inquiry-form__number {
-  min-width: 0;
-  padding: 0 14px;
-  font-family: inherit;
-  font-size: var(--text-body);
-  color: var(--text);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-button);
-  outline: none;
-}
-
-/* The two names over the one phone box: "Code" as wide as the code's part of it (5.5em of the
-   17px field text, below), "Phone" over the number (site check I-09, 2026-10-26). */
-
-.inquiry-form__code {
-  flex: 0 0 5.5em;
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-  border-inline-end: 1px solid var(--line);
-}
-
-.inquiry-form__number {
-  flex: 1;
-}
-
-.inquiry-form__code:focus-visible,
-.inquiry-form__number:focus-visible {
-  background: color-mix(in srgb, var(--dimension) 6%, transparent);
-}
-
-.inquiry-form__note {
-  margin: 8px 0 0;
-  /* In `em`, not the 60ch every `p` gets, for the reason at `.guide-card .product-card__desc`: in
-     CI's fallback font this note set 86 characters a line in a 540px column (2026-10-02). */
-  max-width: 29em;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  /* A word wider than the column wraps inside itself (owner's choice, 29 Nov 2026): with text at
-     twice the size on a 320px phone the Russian careers note ends on "конфиденциальности.", 3px
-     wider than its 280px column. */
-  overflow-wrap: break-word;
-}
-
-/* ------------------------------------------------ the contact form in the owner's layout (polish D7, 2026-10-05) */
-
-/* The line that says what the red * means (Q17); the only place the * is read aloud. */
-.inquiry-form__key {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-
-.inquiry-form__req {
-  font-weight: 700;
-  color: var(--danger);
-}
-
-/*
- * THE PAIRS (Q16): side by side wherever the form is at least 28rem wide, a tablet or a computer
- * (448px; each box then 216px or more, room for an email address), stacked below that, on a
- * phone. Both halves keep their own top margin, so the two boxes of a pair start level.
- */
-@container inquiry-form (inline-size >= 28rem) {
-  .inquiry-form__pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-    align-items: start;
-  }
-}
-
-/*
- * The tick inside a needed box once it is rightly filled (MO5). `:user-valid` waits until the
- * buyer has been in the box, as `:user-invalid` does for the red edge, so nobody is greeted by
- * ticks or complaints. Hidden with `visibility` as well as opacity, so it is out of the page
- * until it means something. The box makes room for it on its right.
- */
-.inquiry-form__control {
-  position: relative;
-}
-
-.inquiry-form__control > .inquiry-form__input {
-  padding-inline-end: calc(var(--field-block) - 6px);
-}
-
-.inquiry-form__tick {
-  position: absolute;
-  inset-block-start: calc(var(--field-block) / 2 - 10px);
-  inset-inline-end: 14px;
-  inline-size: 20px;
-  block-size: 20px;
-  fill: none;
-  stroke: var(--dimension);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  scale: 0.6;
-  transition:
-    opacity var(--ui) var(--ease),
-    scale var(--ui) var(--ease),
-    visibility var(--ui);
-}
-
-.inquiry-form__input:user-valid ~ .inquiry-form__tick {
-  visibility: visible;
-  opacity: 1;
-  scale: 1;
-}
-
-/*
- * SUBJECT (Q15, Q43): six answers to tap, one at a time, in the site's one chip: the Teamwear
- * page's sport buttons are the same radio-in-a-`.filter-chip` (GarmentGrid.tsx), so the two share
- * their look, their lime "chosen" fill, their focus ring and their press (the rules below name
- * both). The radio lies over the whole chip, transparent, so the chip is what a finger, a mouse
- * and Playwright press. "Something else…" opens the box below it by CSS alone.
- */
-.inquiry-form__subject {
-  min-width: 0;
-  margin: 16px 0 0;
-  padding: 0;
-  border: 0;
-}
-
-.inquiry-form__subject > legend {
-  padding: 0;
-}
-
-.inquiry-form__answers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  /* Its own width is what an answer's words are sized against (`.inquiry-form__answer`). */
-  container-type: inline-size;
-}
-
-/*
- * ⚠️ A CHOICE IS A CONTROL, SO IT IS EDGED LIKE ONE (audit, 28 Nov 2026). The answers wore the
- * filter chip's `--line` edge (1.43:1 on the paper) and `--muted` words, and read as switched off;
- * WCAG 1.4.11 asks 3:1 of a control's edge. The form's own boxes use `--line-control`, and so do
- * these now, with the words at full strength. The chosen one is still filled (above).
- */
-.inquiry-form__answer {
-  position: relative;
-  /*
-   * The chip's own size, or less when the row is too narrow for the answer: a chip is one line tall,
-   * so its words cannot wrap. Measured 29 Nov 2026 in Chromium, Firefox and WebKit: with text at
-   * twice the size on a 320px phone the Russian "АДМИНИСТРИРОВАНИЕ" made a 311px chip in a 280px
-   * row, part of /ru/careers' 20px of sideways scroll. Its words are 11.6em of mono; at 7.5cqi the
-   * chip needs 276px. At the usual size the chip's own size is the smaller from 320px up.
-   */
-  font-size: min(var(--text-mono-lg), 7.5cqi);
-  block-size: var(--field-block);
-  color: var(--text);
-  border-color: var(--line-control);
-  cursor: pointer;
-}
-
-.inquiry-form__answer > input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-  /* A link lands on an answer by its id ("Request a sample", owner, 10 Dec 2026: `SUBJECT_IDS`).
-     Two box heights above it, so the "Subject" heading and a row of answers above stay in view
-     under the bar (`html { scroll-padding-top }` clears the bar itself). */
-  scroll-margin-block-start: calc(var(--field-block) * 2);
-}
-
-.inquiry-form__own {
-  display: none;
-  margin-block-start: 16px;
-}
-
-.inquiry-form__subject:has(input[value="other"]:checked) .inquiry-form__own {
-  display: block;
-}
-
-/*
- * THE PLACE TO DROP FILES (D7, X6): the file input's own label, a dashed area that takes the
- * accent's edge while a file is held over it (`data-over`, FilePicker.tsx) or under a mouse.
- */
-
-.inquiry-form .site-actions .btn {
-  block-size: var(--field-block);
-  min-height: 0;
-  padding-block: 0;
-}
+@import "./shared-inquiry-form.css";
+@import "./shared-section-nav.css";
 
 /*
  * A guide's lede keeps the same 50ch as its running text (6 Nov 2026). At `--site-measure` (31.5em)
@@ -435,52 +20,6 @@
  */
 .site-lede--guide {
   max-width: 28.635em;
-}
-
-/* Shared with company.css for OnThisPage.tsx on guides; placed before .guide-toc to preserve cascade. */
-.legal__toc .legal__toc-label {
-  font-size: var(--text-mono-lg);
-}
-
-.legal__toc ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.legal__toc a {
-  display: flex;
-  align-items: center;
-  min-height: var(--target-min);
-  font-size: var(--text-sm);
-  color: var(--text);
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .legal__toc a:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
-@media (min-width: 900px) {
-  .legal__toc {
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    top: var(--notch-clearance);
-    padding-inline-start: 24px;
-    border-inline-start: 1px solid var(--line);
-  }
-
-  .legal__toc ol {
-    display: grid;
-    gap: 0;
-  }
 }
 
 /*
@@ -900,156 +439,10 @@
 }
 
 /*
- * ⚠️ A GUIDE'S TABLE (polish X22): the printing guide's seven methods and what each suits, which
- * the audit of 3 October 2026 found as a paragraph. The first one on the site. A table at the
- * guides' measure, so its right edge is the paragraphs' (28.635em, above), with the caption in the
- * card title's type over it, the column headers in the subheads' voice (12px mono, read, so not
- * 10px: VA-11) and a line under each row.
- *
- * NO `display` IS CHANGED ON ANY PART OF IT: two columns of short words fit a 320px phone as a
- * table (`e2e/guides.spec.ts` measures it), and changing a table part's display has stripped its
- * meaning from screen readers before (Safari until 17; `GuidePage.tsx` cites the source).
+ * Responsive specification and comparison tables (`.guide-table`, `.guide-table-wrap`,
+ * `.guide-table--stack`) live in `./guide-table.css` alongside `GuideTable.tsx` so both buyer
+ * guides and commercial family pages load one shared stylesheet.
  */
-.guide-table {
-  width: 100%;
-  max-width: 28.635em;
-  margin-block-start: 16px;
-  border-collapse: collapse;
-}
-
-.guide-table caption {
-  caption-side: top;
-  text-align: start;
-  padding-block-end: 12px;
-}
-
-.guide-table th,
-.guide-table td {
-  padding-block: 12px;
-  padding-inline: 0 16px;
-  border-block-end: 1px solid var(--line);
-  text-align: start;
-  vertical-align: top;
-}
-
-/*
- * The soccer-ball guide's tables (2026-11-05) are the first with three columns, and the first ran
- * 18.6px past a 320px phone in all three engines (CI run 42055434614). The space after the last
- * column only padded the table's right edge, so it goes at every width (16px), and under 420px the
- * gap between columns is 12px (8px more). `e2e/guides.spec.ts` measures every table at 320px.
- */
-.guide-table :is(th, td):last-child {
-  padding-inline-end: 0;
-}
-
-@media (width < 600px) {
-  .guide-table :is(th, td) {
-    padding-inline-end: 12px;
-    /*
-     * The buyer library's tables (2026-11-06) have longer words, standard numbers
-     * ("D1907/D1907M-12(2025)") and web addresses; extended from 420px to 600px (2026-12-12) so
-     * unstacked 2-column tables wrap cleanly on wider phones and narrow tablets too. A cell may
-     * hyphenate (the page is `lang="en"`), and break a word with no break in it only as a last
-     * resort, so the table keeps its rows and columns and no part changes its `display`.
-     */
-    hyphens: auto;
-    overflow-wrap: anywhere;
-  }
-
-  .guide-table :is(th, td):last-child {
-    padding-inline-end: 0;
-  }
-}
-
-/*
- * A row heading of one short token ("600", "301"; `isShortToken` in GuidePage.tsx) is never broken:
- * the rule above let the stitch guide's class column shrink until "600" read "60" over "0" on a 320px
- * phone (10 Dec 2026). Two classes outweigh `.guide-table :is(th, td)`, so this wins at every width.
- */
-.guide-table .guide-table__token {
-  overflow-wrap: normal;
-  hyphens: manual;
-  white-space: nowrap;
-}
-
-.guide-table thead th {
-  padding-block: 8px;
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  font-weight: 400;
-  color: var(--muted);
-}
-
-.guide-table tbody th {
-  font-weight: 600;
-  color: var(--heading);
-}
-
-/*
- * ⚠️ A WIDE TABLE, STACKED WHEN NARROW (the buyer library, 2026-11-06; `isWideTable` in GuidePage.tsx
- * says which): three or more columns with sentences ran past a 320px phone, and squeezing them broke
- * words letter by letter. On desktop `.guide-table-wrap` spans the full `.spread__body` column so
- * wide tables render as native multi-column tables (`display: table`) with a visible `<thead>`.
- * Below `35.29em` (600px at 17px body size, or desktop at 200% text zoom), the container query stacks
- * each row into a block while keeping `thead` visually hidden (not `display: none`) and explicit ARIA
- * roles on every table part (`GuidePage.tsx`) so screen readers keep full row/column navigation
- * (WCAG 2.2 SC 1.3.1, F91) without duplicate announcements from `::before`.
- */
-.guide-table-wrap {
-  container-type: inline-size;
-}
-
-.guide-table-wrap .guide-table--stack {
-  max-width: none;
-}
-
-/* In em since 2026-11-24 (35.29em is 600px at the 17px body size): with the reader's text size
-   doubled the column holds half as many letters, and nine Russian guides' tables ran up to 818px
-   past a 1440px screen while the query still read 600px as wide enough. */
-@container (width < 35.29em) {
-  .guide-table--stack {
-    position: relative;
-  }
-
-  .guide-table--stack,
-  .guide-table--stack :is(caption, tbody, tr, th, td) {
-    display: block;
-  }
-
-  .guide-table--stack thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .guide-table--stack tr {
-    padding-block: 12px;
-    border-block-end: 1px solid var(--line);
-  }
-
-  .guide-table--stack :is(th, td) {
-    padding: 0;
-    border: 0;
-  }
-
-  .guide-table--stack td {
-    margin-block-start: 12px;
-  }
-
-  .guide-table--stack td::before {
-    content: attr(data-label);
-    /* biome-ignore lint/suspicious/noDuplicateProperties: progressive fallback before CSS content alt text */
-    content: attr(data-label) / "";
-    display: block;
-    margin-block-end: 4px;
-    font-family: var(--font-mono);
-    font-size: var(--text-mono-lg);
-    color: var(--muted);
-  }
-}
 
 /*
  * Mid-guide conversion band (`GuideMidCta` in GuidePage.tsx, 2026-12-12): a calm Paper & Ink
@@ -2893,6 +2286,54 @@
 .journal-facts dd {
   margin: 4px 0 0;
   color: var(--heading);
+}
+
+.case-specs {
+  margin-block-start: 28px;
+}
+
+.case-specs__heading {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.case-specs__table-wrap {
+  overflow-x: auto;
+  border-block: 1px solid var(--line);
+}
+
+.case-specs__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-sm);
+}
+
+.case-specs__table tr > th,
+.case-specs__table tr > td {
+  padding: 12px 14px;
+  vertical-align: top;
+  border-block-start: 1px solid var(--line);
+}
+
+.case-specs__table thead th {
+  border-block-start: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-lg);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.case-specs__table tbody th {
+  color: var(--heading);
+  font-weight: 500;
 }
 
 .hero-guide,

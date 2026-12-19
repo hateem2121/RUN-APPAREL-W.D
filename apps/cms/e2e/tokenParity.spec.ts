@@ -40,8 +40,14 @@ test.describe('design tokens match the shared contract (XS-04)', () => {
     test.skip(browserName !== 'chromium', 'measured engine-serialisation noise, not host drift')
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/')
-    // :visible: since #882 the first .nav-link is Contact's phone placement, hidden on a computer.
-    const link = page.locator('.nav-link:visible').first()
+    // The bar's own first link, inside its menu since 18 Dec 2026 (D60): open it first, or the
+    // first visible `.nav-link` is the footer's, which a different rule styles.
+    // From the keyboard, as the ring is for: after a mouse click a script's focus() is not
+    // `:focus-visible`, and the browser's own 3px ring would be read instead.
+    await page.locator('.notch__menu-btn').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#site-menu:popover-open')).toHaveCount(1)
+    const link = page.locator('#site-menu .nav-link').first()
     await link.focus()
     const outline = await link.evaluate((el) => {
       const style = getComputedStyle(el)

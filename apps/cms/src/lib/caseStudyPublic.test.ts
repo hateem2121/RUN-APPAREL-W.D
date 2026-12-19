@@ -229,12 +229,32 @@ describe('a case study as the page sees it', () => {
       { label: 'How many', value: '120 pieces' },
       { label: 'When', value: 'March 2026' },
     ])
+    expect(study?.specs).toBeUndefined()
     expect(study?.story[0]).toEqual({
       label: 'The challenge',
       paragraphs: ['First line.', 'Second line.'],
     })
     expect(study?.path).toBe('/case-studies/cycling-club-kit')
     expect(study?.publishedAt).toBe('2026-10-08T09:00:00.000Z')
+  })
+
+  it('projects optional production specification rows when any spec field is populated', () => {
+    const study = toCaseStudy({
+      ...published,
+      fabricWeight: '165 GSM polyester interlock',
+      stitchClass: '4-thread overlock, 3-needle flatlock',
+      decorationMethod: 'All-over sublimation',
+      aqlLevel: 'AQL 2.5 major / 4.0 minor',
+      leadTime: '5 weeks from sample approval',
+    })
+    expect(study?.specs).toEqual([
+      { label: 'Fabric weight (GSM)', value: '165 GSM polyester interlock' },
+      { label: 'Stitch class', value: '4-thread overlock, 3-needle flatlock' },
+      { label: 'Decoration method', value: 'All-over sublimation' },
+      { label: 'AQL level', value: 'AQL 2.5 major / 4.0 minor' },
+      { label: 'Order quantity', value: '120 pieces' },
+      { label: 'Lead time', value: '5 weeks from sample approval' },
+    ])
   })
 
   it('shows neither the client’s name nor their words without permission', () => {

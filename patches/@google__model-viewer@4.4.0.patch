@@ -1,16 +1,67 @@
 diff --git a/lib/three-components/ModelScene.js b/lib/three-components/ModelScene.js
-index 7cc5157078b38d2a90c053f15751fea3cdf9af0b..0f3150409a005319362a77670f8cb65922615803 100644
+index 7cc5157078b38d2a90c053f15751fea3cdf9af0b..446d5d8c3e48269b84f6506767fa140368a5f3bd 100644
 --- a/lib/three-components/ModelScene.js
 +++ b/lib/three-components/ModelScene.js
-@@ -245,7 +245,7 @@ export class ModelScene extends Scene {
-         await this.updateFraming();
+@@ -14,7 +14,7 @@
+  */
+ import { AnimationMixer, Box3, Euler, LoopOnce, LoopPingPong, LoopRepeat, Matrix3, Matrix4, NeutralToneMapping, Object3D, PerspectiveCamera, Raycaster, Scene, Sphere, Triangle, Vector2, Vector3 } from 'three';
+ import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+-import { reduceVertices } from 'three/examples/jsm/utils/SceneUtils.js';
++import { reduceVertices } from 'three/examples/jsm/utils/SceneUtils.js'; /* (this repository's patch, visual audit finding 8, 2026-12-19): a garment's start-up in short steps, so a phone can answer a tap between them */ const yieldToPage = () => (self.document?.hidden ? Promise.resolve() : self.scheduler?.yield ? self.scheduler.yield() : new Promise((resolve) => { const channel = new MessageChannel(); channel.port1.onmessage = () => resolve(); channel.port2.postMessage(null); })); const STEP_MS = 8; async function reduceVerticesInSteps(object, func, initialValue) { let value = initialValue; const vertex = new Vector3(); object.updateWorldMatrix(true, true); const children = []; object.traverseVisible((child) => children.push(child)); let stepStart = performance.now(); for (const child of children) { const { geometry } = child; if (geometry === undefined) continue; const { position } = geometry.attributes; if (position === undefined) continue; for (let i = 0, l = position.count; i < l; i++) { if (child.isMesh) child.getVertexPosition(i, vertex); else vertex.fromBufferAttribute(position, i); if (!child.isSkinnedMesh) vertex.applyMatrix4(child.matrixWorld); value = func(value, vertex); if ((i & 1023) === 0 && performance.now() - stepStart > STEP_MS) { await yieldToPage(); stepStart = performance.now(); } } } return value; }
+ import { $currentGLTF, $model, $originalGltfJson } from '../features/scene-graph.js';
+ import { $nodeFromIndex, $nodeFromPoint } from '../features/scene-graph/model.js';
+ import { $renderer, $scene } from '../model-viewer-base.js';
+@@ -241,11 +241,11 @@ export class ModelScene extends Scene {
+     }
+     async setupScene() {
+         this.applyTransform();
+-        this.updateBoundingBox();
+-        await this.updateFraming();
++        await this.updateBoundingBoxInSteps(); /* (this repository's patch, visual audit finding 8, 2026-12-19) */
++        await this.updateFraming(true);
          this.updateShadow();
          this.setShadowIntensity(this.shadowIntensity);
 -        this.setGroundedSkybox();
-+        this.setGroundedSkybox(); { const threeRenderer = this.element[$renderer]?.threeRenderer; if (threeRenderer != null && typeof threeRenderer.compileAsync === 'function') { try { await threeRenderer.compileAsync(this, this.camera); } catch (_) { /* a shader that fails here fails again, and is reported, on first draw */ } } } // (shaders compiled off the main thread by this repository's patch, health check 2026-12-03)
++        this.setGroundedSkybox(); { const threeRenderer = this.element[$renderer]?.threeRenderer; if (threeRenderer != null && typeof threeRenderer.compileAsync === 'function') { try { await threeRenderer.compileAsync(this, this.camera); } catch (_) { /* a shader that fails here fails again, and is reported, on first draw */ } } } { /* (this repository's patch, visual audit finding 8, 2026-12-19): each picture goes to the graphics card in its own task before the first draw, not all in one */ const threeRenderer = this.element[$renderer]?.threeRenderer; if (threeRenderer != null && typeof threeRenderer.initTexture === 'function') { const textures = new Set(); this.traverseVisible((object) => { for (const material of [object.material].flat()) { if (material == null) continue; for (const value of Object.values(material)) { if (value?.isTexture && value.image != null) textures.add(value); } } }); for (const texture of textures) { await yieldToPage(); threeRenderer.initTexture(texture); } await yieldToPage(); } } // (shaders compiled off the main thread by this repository's patch, health check 2026-12-03)
      }
      updateModelTransforms(index, offset, orientation, scale) {
          const model = this._models[index];
+@@ -442,7 +442,7 @@ export class ModelScene extends Scene {
+             mod.scale.set(scale[0].number, scale[1].number, scale[2].number);
+         }
+     }
+-    updateBoundingBox() {
++    async updateBoundingBoxInSteps() { /* (this repository's patch, visual audit finding 8, 2026-12-19): updateBoundingBox below, measured in steps; only setupScene uses it */ const { models } = this; if (models.length === 0) { return; } for (const mod of models) { this.target.remove(mod); this.findBakedShadows(mod); } const bound = (box, vertex) => box.expandByPoint(vertex); this.setBakedShadowVisibility(false); let combinedBox = new Box3(); for (const mod of models) { combinedBox = await reduceVerticesInSteps(mod, bound, combinedBox); } this.boundingBox = combinedBox; if (this.boundingBox.isEmpty()) { this.setBakedShadowVisibility(true); this.bakedShadows.forEach((mesh) => this.unmarkBakedShadow(mesh)); combinedBox = new Box3(); for (const mod of models) { combinedBox = await reduceVerticesInSteps(mod, bound, combinedBox); } this.boundingBox = combinedBox; } this.checkBakedShadows(); this.setBakedShadowVisibility(); this.boundingBox.getSize(this.size); for (const mod of models) { this.target.add(mod); } } updateBoundingBox() {
+         const { models } = this;
+         if (models.length === 0) {
+             return;
+@@ -485,7 +485,7 @@ export class ModelScene extends Scene {
+      * of the bounding box, which means asymmetric models will tend to be tight on
+      * one side instead of both. Proper choice of center can correct this.
+      */
+-    async updateFraming() {
++    async updateFraming(inSteps = false) { /* (this repository's patch, visual audit finding 8, 2026-12-19): in steps only from setupScene; a later reframe (controls.js) stays in one go, so the garment never leaves a drawn frame */
+         const { models } = this;
+         if (models.length === 0) {
+             return;
+@@ -504,7 +504,7 @@ export class ModelScene extends Scene {
+         let maxRadiusSq = 0;
+         for (const mod of models) {
+             maxRadiusSq =
+-                Math.max(maxRadiusSq, reduceVertices(mod, radiusSquared, 0));
++                Math.max(maxRadiusSq, inSteps ? await reduceVerticesInSteps(mod, radiusSquared, 0) : reduceVertices(mod, radiusSquared, 0));
+         }
+         this.boundingSphere.radius = Math.sqrt(maxRadiusSq);
+         const horizontalTanFov = (value, vertex) => {
+@@ -514,7 +514,7 @@ export class ModelScene extends Scene {
+         };
+         let maxAspect = 0;
+         for (const mod of models) {
+-            maxAspect = Math.max(maxAspect, reduceVertices(mod, horizontalTanFov, 0));
++            maxAspect = Math.max(maxAspect, inSteps ? await reduceVerticesInSteps(mod, horizontalTanFov, 0) : reduceVertices(mod, horizontalTanFov, 0));
+         }
+         this.idealAspect =
+             maxAspect / Math.tan((this.framedFoVDeg / 2) * Math.PI / 180);
 diff --git a/lib/three-components/Renderer.js b/lib/three-components/Renderer.js
 index cf288c8838a8f2b774b849782259fa0d4d9ead10..e9830387a0d433eff0338b63d66fbf65ee96282f 100644
 --- a/lib/three-components/Renderer.js

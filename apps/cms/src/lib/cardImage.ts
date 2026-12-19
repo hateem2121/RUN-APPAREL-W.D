@@ -77,3 +77,30 @@ export const FAMILY_SIZES =
 export function cardImage(url: string): { src: string; srcSet?: string; sizes?: string } {
   return resizedCardImage(url, CARD_SIZES)
 }
+
+/**
+ * How wide №03's garment picture draws on the home page (`.proof` in site.css): the page's column
+ * below 900 px (`100vw − 40px` while the gutters are 20 px, `90vw + 2px` while they are 5vw rounded
+ * to 2 px: the frame drew 811 px at 899 against 809.1 for `90vw`, homePicture.spec.ts), then half
+ * the column less the 64 px gap, `min(…, 64svh)` — the width alone here, an upper bound, so a file
+ * is never too small: `45vw − 31px` in a column of at most `90vw + 2px` to 1,279, `50vw − 96px` in the
+ * screen less 128 px of gutters to 1,439, 624 px in the 1,312 px column, 704 px in the 1,472 one.
+ */
+export const PROOF_SIZES =
+  '(max-width: 399px) calc(100vw - 40px), (max-width: 899px) calc(90vw + 2px), ' +
+  '(max-width: 1279px) calc(45vw - 31px), (max-width: 1439px) calc(50vw - 96px), ' +
+  '(max-width: 1919px) 624px, 704px'
+
+/**
+ * №03's picture: the card copies, and the media file itself as the largest choice (visual audit
+ * theme F, 18 Dec 2026). Until then №03 showed the media file at every size: its colours' studio
+ * renders are 1,896 x 2,337 and 0.83–1.32 MB each, and the first reach for the colours fetched all
+ * five, 5,649 KiB (measured live on a phone and a computer), for a frame 371–704 px wide. A laptop
+ * at 2x past 1,280 px asks more than the 1,080 copy holds (1,248 at 1,440), so it keeps the file it
+ * had: `1200w` is the poster's real width and less than a render's, so the browser takes it only
+ * when 1,080 would be stretched.
+ */
+export function proofImage(url: string): { src: string; srcSet?: string; sizes?: string } {
+  const card = resizedCardImage(url, PROOF_SIZES)
+  return card.srcSet ? { ...card, srcSet: `${card.srcSet}, ${url} 1200w` } : card
+}

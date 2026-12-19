@@ -1134,7 +1134,10 @@ test.describe('the /about preloader', () => {
     await expect
       .poll(() => mark(page), { message: 'the mark stayed after the curtain', timeout: 1000 })
       .toBeNull()
-    const stored = await page.evaluate(() => [localStorage.length, sessionStorage.length])
+    const stored = await page.evaluate(() => [
+      localStorage.length,
+      Object.keys(sessionStorage).filter((k) => k !== 'run:attribution').length,
+    ])
     expect(stored, 'the preloader stored something').toEqual([0, 0])
   })
 

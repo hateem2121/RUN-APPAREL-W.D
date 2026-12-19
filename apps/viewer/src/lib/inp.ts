@@ -37,7 +37,7 @@ const MAX_CANDIDATES = 10
 const INTERACTIONS_PER_IGNORED = 50
 
 /** The two fields of an event-timing entry this reads. */
-export interface InteractionEntry {
+interface InteractionEntry {
   /** 0 or absent for an event that is not part of an interaction. */
   interactionId?: number
   /** ms from the input to the next paint, in whole 8ms steps. */
