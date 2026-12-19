@@ -161,15 +161,7 @@ export { watchFooterInView } from './footerInView.ts'
 export { watchFooterGlow } from './footerGlow.ts'
 export { watchWordmarkFit } from './wordmarkFit.ts'
 export { publishCursor, resetCursorBus } from './cursorBus.ts'
-export {
-  FRAME_MS,
-  trail,
-  ringTransform,
-  CURSOR_INTERACTIVE,
-  cursorGrows,
-  cursorOverThreeD,
-  keepAboveTopLayer,
-} from './cursorRules.ts'
+export { CURSOR_RING_INFLATED_SCALE, mountSharedCursor } from './cursorController.ts'
 export {
   STANDARDS_LOGOS,
   logosFor,

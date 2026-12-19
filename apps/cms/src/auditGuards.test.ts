@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { CURSOR_RING_INFLATED_SCALE } from '@run-apparel/shared'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -183,20 +184,33 @@ describe('FA-Q-03 — the custom cursor is one cursor on both surfaces', () => {
     ).toEqual([])
   })
 
-  it('inflates by the same factor over an interactive target on both surfaces', () => {
+  it('shares one cursor controller and inflation constant across both surfaces', () => {
     /*
      * 1.53 is 52/34 — the inflated ring against the resting one, both measured from
-     * base.css. base.css records that the CSS rule which used to carry it was removed
-     * because CSS `scale` and a JS-written `transform` fight, so the number now lives in
-     * two TypeScript files with nothing making them agree.
+     * base.css. Both surfaces delegate to `mountSharedCursor` in
+     * `packages/shared/src/cursorController.ts`, which owns `CURSOR_RING_INFLATED_SCALE`
+     * so neither surface can drift to a separate factor or cursor loop.
      */
     const site = stripComments(read(CMS_ROOT, 'src', 'components', 'site', 'Cursor.tsx'))
     const viewer = stripComments(read(REPO_ROOT, 'apps', 'viewer', 'src', 'polish', 'Cursor.tsx'))
-    const factor = (source: string) => source.match(/([0-9]+\.[0-9]+)\s*:\s*1\b/)?.[1]
+    const controller = stripComments(
+      read(REPO_ROOT, 'packages', 'shared', 'src', 'cursorController.ts'),
+    )
 
-    expect(factor(site), 'the site cursor no longer states an inflation factor').toBeDefined()
-    expect(factor(viewer), 'the viewer cursor no longer states an inflation factor').toBeDefined()
-    expect(factor(site), 'the two cursors now inflate by different amounts').toBe(factor(viewer))
+    expect(CURSOR_RING_INFLATED_SCALE).toBe(1.53)
+    expect(
+      valueImports(site, '@run-apparel/shared').some((stmt) => stmt.includes('mountSharedCursor')),
+      'the site cursor no longer imports mountSharedCursor from @run-apparel/shared',
+    ).toBe(true)
+    expect(
+      valueImports(viewer, '@run-apparel/shared').some((stmt) =>
+        stmt.includes('mountSharedCursor'),
+      ),
+      'the viewer cursor no longer imports mountSharedCursor from @run-apparel/shared',
+    ).toBe(true)
+    expect(site.includes('mountSharedCursor(')).toBe(true)
+    expect(viewer.includes('mountSharedCursor(')).toBe(true)
+    expect(controller.includes('CURSOR_RING_INFLATED_SCALE')).toBe(true)
   })
 })
 
