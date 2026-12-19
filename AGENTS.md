@@ -13,7 +13,7 @@ about 13.5 KB, inside Antigravity's 24,000-byte limit for a rule file (the root 
 
 Local Git hooks in `.githooks/` (activated automatically on `pnpm install` via
 `git config core.hooksPath .githooks` from `scripts/git-hooks/install.mjs`) enforce
-main-branch protection, Biome formatting, coverage floors, and Markdown doc citations
+main-branch protection, Biome formatting, shell script linting (`shellcheck`), coverage floors, and Markdown doc citations
 for every contributor and coding tool. Verify activation with
 `git config --get core.hooksPath`.
 

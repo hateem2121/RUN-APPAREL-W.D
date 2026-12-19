@@ -703,3 +703,121 @@ describe('.githooks/pre-commit — documentation citations', () => {
     }
   })
 })
+
+function makeShellcheckStubDir() {
+  const binDir = mkdtempSync(join(tmpdir(), 'git-hooks-shellcheck-stub-'))
+  const stubPath = join(binDir, 'shellcheck')
+  writeFileSync(
+    stubPath,
+    '#!/bin/sh\n' +
+      'status=0\n' +
+      'for arg in "$@"; do\n' +
+      '  if [ "$arg" = "--" ]; then continue; fi\n' +
+      '  if [ ! -f "$arg" ]; then\n' +
+      '    echo "stub shellcheck: missing file $arg" >&2\n' +
+      '    status=1\n' +
+      '    continue\n' +
+      '  fi\n' +
+      '  if grep -q "SC_FAIL" "$arg"; then\n' +
+      '    echo "In $arg line 2: SC_FAIL detected by stub shellcheck" >&2\n' +
+      '    status=1\n' +
+      '  fi\n' +
+      'done\n' +
+      'exit "$status"\n',
+    'utf8',
+  )
+  chmodSync(stubPath, 0o755)
+  return binDir
+}
+
+function makePathWithoutShellcheck() {
+  const binDir = mkdtempSync(join(tmpdir(), 'git-hooks-no-shellcheck-'))
+  for (const tool of ['git', 'node', 'sh', 'dirname']) {
+    const resolved = spawnSync('sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' })
+    const toolPath = resolved.stdout.trim()
+    if (toolPath) {
+      symlinkSync(toolPath, join(binDir, tool))
+    }
+  }
+  return binDir
+}
+
+describe('.githooks/pre-commit — shellcheck', () => {
+  it('allows passing .sh and .githooks/* files and blocks failing ones', () => {
+    const dir = makeTempRepo({ branch: 'feature' })
+    const stubBin = makeShellcheckStubDir()
+    const env = { ...process.env, PATH: `${stubBin}:${process.env.PATH ?? ''}` }
+    try {
+      writeAndStage(dir, 'scripts/ok.sh', '#!/usr/bin/env bash\necho ok\n')
+      writeAndStage(dir, '.githooks/custom', '#!/bin/sh\necho hook\n')
+      const passRes = runGit(dir, ['commit', '-m', 'Passing shell files'], { env })
+      assert.equal(passRes.status, 0, `${passRes.stdout}${passRes.stderr}`)
+
+      writeAndStage(dir, 'scripts/bad.sh', '#!/usr/bin/env bash\n# SC_FAIL\n')
+      const badSh = runGit(dir, ['commit', '-m', 'Failing .sh file'], { env })
+      assert.equal(badSh.status, 1)
+      assert.match(`${badSh.stdout}${badSh.stderr}`, /scripts\/bad\.sh/)
+      assert.match(`${badSh.stdout}${badSh.stderr}`, /SC_FAIL/)
+
+      assert.equal(runGit(dir, ['reset', '-q', '--', 'scripts/bad.sh']).status, 0)
+      writeAndStage(dir, '.githooks/custom', '#!/bin/sh\n# SC_FAIL\n')
+      const badHook = runGit(dir, ['commit', '-m', 'Failing .githooks file'], { env })
+      assert.equal(badHook.status, 1)
+      assert.match(`${badHook.stdout}${badHook.stderr}`, /\.githooks\/custom/)
+      assert.match(`${badHook.stdout}${badHook.stderr}`, /SC_FAIL/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+      rmSync(stubBin, { recursive: true, force: true })
+    }
+  })
+
+  it('checks staged index blobs so unstaged fixes never mask defects and unstaged edits never break clean partial commits', () => {
+    const dir = makeTempRepo({ branch: 'feature' })
+    const stubBin = makeShellcheckStubDir()
+    const env = { ...process.env, PATH: `${stubBin}:${process.env.PATH ?? ''}` }
+    try {
+      // Stage a broken script, then fix it only on disk without re-staging -> commit must still fail.
+      writeAndStage(dir, 'scripts/partial.sh', '#!/usr/bin/env bash\n# SC_FAIL\n')
+      writeFileSync(join(dir, 'scripts/partial.sh'), '#!/usr/bin/env bash\necho fixed\n', 'utf8')
+      const masked = runGit(dir, ['commit', '-m', 'Staged shell defect masked on disk'], { env })
+      assert.equal(masked.status, 1)
+      assert.match(`${masked.stdout}${masked.stderr}`, /SC_FAIL/)
+
+      // Stage a clean version, then leave a broken edit unstaged on disk ->
+      // commit must succeed and leave the working-tree content untouched.
+      writeAndStage(dir, 'scripts/partial.sh', '#!/usr/bin/env bash\necho clean\n')
+      const unstagedBroken = '#!/usr/bin/env bash\n# SC_FAIL\n'
+      writeFileSync(join(dir, 'scripts/partial.sh'), unstagedBroken, 'utf8')
+      const partial = runGit(
+        dir,
+        ['commit', '-m', 'Clean staged script with broken unstaged edit'],
+        {
+          env,
+        },
+      )
+      assert.equal(partial.status, 0, `${partial.stdout}${partial.stderr}`)
+      assert.equal(readFileSync(join(dir, 'scripts/partial.sh'), 'utf8'), unstagedBroken)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+      rmSync(stubBin, { recursive: true, force: true })
+    }
+  })
+
+  it('warns naming skipped files and allows commit when shellcheck is absent from PATH', () => {
+    const dir = makeTempRepo({ branch: 'feature' })
+    const noShellcheckBin = makePathWithoutShellcheck()
+    const env = { ...process.env, PATH: noShellcheckBin }
+    try {
+      writeAndStage(dir, 'scripts/warn.sh', '#!/usr/bin/env bash\n# SC_FAIL\n')
+      writeAndStage(dir, '.githooks/warn-hook', '#!/bin/sh\n# SC_FAIL\n')
+      const res = runGit(dir, ['commit', '-m', 'Commit shell files without shellcheck'], { env })
+      assert.equal(res.status, 0, `${res.stdout}${res.stderr}`)
+      assert.match(res.stderr, /shellcheck not found on PATH/i)
+      assert.match(res.stderr, /scripts\/warn\.sh/)
+      assert.match(res.stderr, /\.githooks\/warn-hook/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+      rmSync(noShellcheckBin, { recursive: true, force: true })
+    }
+  })
+})

@@ -70,8 +70,9 @@ jobs:
       #   docker        deploy-shrink's image build and amd64 check; every `container:` job
       #   gh            every alert step (uptime, heartbeat, deploy failure) and heartbeat
       #   google-chrome the `lighthouse` job and lighthouse-live.yml
-      #   shellcheck    actionlint only shell-checks `run:` blocks when it is on PATH, so
-      #                 without it the lint below gets WEAKER and stays green
+      #   shellcheck    used by actionlint to shell-check inline `run:` blocks AND directly
+      #                 by the `shellcheck` step below to lint tracked `*.sh` and `.githooks/*`
+      #                 files — without it both checks get weaker or fail
       #   unzip         takes the zizmor binary out of its wheel, below
       # Same image as the deploy and scheduled jobs, so this job is their canary too.
       - name: Runner image has the tools the workflows rely on
@@ -234,6 +235,21 @@ jobs:
           chmod +x /tmp/zizmor
           /tmp/zizmor --version
           /tmp/zizmor --config .github/zizmor.yml --format github .
+
+      # Standalone shell scripts (`*.sh`) and Git hook wrappers (`.githooks/*`) are outside
+      # actionlint's inline `run:` scope. Uses the preinstalled `shellcheck` verified above,
+      # with a count floor of 4 so a broken glob cannot pass having linted nothing.
+      - name: shellcheck
+        run: |
+          set -euo pipefail
+          shellcheck --version
+          mapfile -d '' -t files < <(git ls-files -z -- '*.sh' '.githooks/*')
+          echo "shell files found: ${#files[@]}"
+          if [ "${#files[@]}" -lt 4 ]; then
+            echo "::error::expected at least 4 tracked shell files (*.sh, .githooks/*), found ${#files[@]}"
+            exit 1
+          fi
+          shellcheck -- "${files[@]}"
 
       # THE LOCKFILE, CHECKED AGAINST GITHUB (added 2026-11-08). GitHub's "Enforcing lockfiles"
       # guide asks for a pull-request check running `gh actions-lock --verify`.

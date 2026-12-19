@@ -134,6 +134,7 @@ const CI_ALIASES: Record<string, { gate?: string; notRun?: string; hooks?: true 
 const NAMED_STEPS: Record<string, { gate?: string; notRun?: string; diagnostic?: true }> = {
   actionlint: { gate: 'actionlint' },
   'zizmor (workflow security)': { gate: 'zizmor' },
+  shellcheck: { gate: 'shellcheck' },
   'Runner image has the tools the workflows rely on': { notRun: 'runner-tools' },
   'Container facts (user, HOME, browsers)': { diagnostic: true },
 }
@@ -250,6 +251,7 @@ describe('the local gate runner and CI', () => {
     // A tool step (no command line) too.
     expect(unaccounted(ciYaml, without('actionlint')).join('\n')).toContain('actionlint')
     expect(unaccounted(ciYaml, without('zizmor')).join('\n')).toContain('zizmor')
+    expect(unaccounted(ciYaml, without('shellcheck')).join('\n')).toContain('shellcheck')
   })
 
   it('⚠️ CONTROL: a command or step added to CI that the runner does not know is caught', () => {
