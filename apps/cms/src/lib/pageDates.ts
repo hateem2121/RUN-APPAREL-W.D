@@ -108,8 +108,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-16T15:50:49+05:00',
-    'a11ecba4900f',
+    '2026-12-19T03:37:06+00:00',
+    '51cd02bc0b48',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -121,47 +121,47 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   // 19 Dec 2026: added structured specTable to all 7 commercial family pages (EN & RU) using the
-  // shared GuideTable component and expanded /custom-sports-accessories-manufacturer lede; merged
-  // with SiteClosing family/topic context from main (#973).
+  // shared GuideTable component and expanded /custom-sports-accessories-manufacturer lede (#977),
+  // merged with SiteClosing family/topic context (#973) and contextual <main> trust links (#979).
   '/custom-teamwear-manufacturer': page(
-    '2026-12-19T11:49:27+05:00',
-    '1bdc3b9418ab',
+    '2026-12-19T08:36:00+00:00',
+    '5c00cb2e6a49',
     '2026-12-19T08:38:09+05:00',
     '7b1b981e6f6a',
   ),
   '/custom-activewear-manufacturer': page(
-    '2026-12-19T11:49:27+05:00',
-    'f34332ccdb69',
+    '2026-12-19T08:36:00+00:00',
+    'e2e4df1b32ee',
     '2026-12-19T08:38:09+05:00',
     '5a6c77c1048d',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-19T11:49:27+05:00',
-    '50d8cbae08cb',
+    '2026-12-19T08:36:00+00:00',
+    '35ff30caf46f',
     '2026-12-19T08:38:09+05:00',
     '425ed76ba3cb',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-19T11:49:27+05:00',
-    'f40d4035b50a',
+    '2026-12-19T08:36:00+00:00',
+    '8674e6c55566',
     '2026-12-19T08:38:09+05:00',
     '00fce291b6a9',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-19T11:49:27+05:00',
-    '79f53d5b2d77',
+    '2026-12-19T08:36:00+00:00',
+    'fcffa884740f',
     '2026-12-19T08:38:09+05:00',
     '39f19abbaa90',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-19T11:49:27+05:00',
-    '4997a887b777',
+    '2026-12-19T08:36:00+00:00',
+    '80b9f6269115',
     '2026-12-19T08:38:09+05:00',
     'f0bdb2ae3bab',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-19T11:49:27+05:00',
-    '2461ce847780',
+    '2026-12-19T08:36:00+00:00',
+    'afadd0f582a0',
     '2026-12-19T08:38:09+05:00',
     '17dfcbe0d45f',
   ),

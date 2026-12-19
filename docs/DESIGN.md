@@ -1132,9 +1132,9 @@ same markup in its own framework, held together by `apps/cms/src/auditGuards.tes
 
 Since 18 Dec 2026 (owner, D60 in `docs/DECISIONS-BETA-WEBSITE.md`: "Everything goes in") every
 screen shows the name and the Speed Lines button only. Open, the menu holds Products, Guides,
-Contact (always last, the same look as the others) and the light/dark switch; there is no pause
-button. On a computer the open bar and its panel stop at `--notch-menu-w` (24rem), centred under the
-name; on a phone they take the screen's width.
+About, Case studies, Inside the factory, Contact (always last, the same look as the others) and
+the light/dark switch; there is no pause button. On a computer the open bar and its panel stop at
+`--notch-menu-w` (24rem), centred under the name; on a phone they take the screen's width.
 
 | Width at the reader's text size | The bar |
 |---|---|

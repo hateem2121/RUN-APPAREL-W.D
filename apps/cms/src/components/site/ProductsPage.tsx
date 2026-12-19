@@ -4,7 +4,7 @@
  */
 import { buildContextualWhatsAppUrl, PRODUCT_LINE_PAGES } from '@run-apparel/shared'
 import { permanentRedirect } from 'next/navigation'
-import { SiteClosing } from './ArticleParts'
+import { LinkList, SiteClosing } from './ArticleParts'
 import { CatalogFilterBar } from './CatalogFilterBar'
 import { ExternalContactLink } from './ExternalContactLink'
 import { IntentLink as Link } from './IntentLink'
@@ -22,6 +22,7 @@ import { preconnectHost } from '../../lib/posterHost'
 import { breadcrumbJsonLd, productListJsonLd } from '../../lib/structuredData'
 import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
+import { trustLinksFor } from '../../lib/trustLinks'
 
 type PageProps = { searchParams: Promise<{ family?: string | string[] }> }
 
@@ -246,7 +247,13 @@ export async function ProductsPageView({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing requestSample locale={locale} whatsappHref={whatsappHref} />
+          <SiteClosing requestSample locale={locale} whatsappHref={whatsappHref}>
+            <LinkList
+              id="more-to-read"
+              title={t(locale, 'More to read')}
+              links={trustLinksFor(locale, { includeAbout: true })}
+            />
+          </SiteClosing>
         </div>
       </section>
     </>

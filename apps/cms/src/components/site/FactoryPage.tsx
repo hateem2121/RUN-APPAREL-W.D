@@ -1,6 +1,6 @@
 import { buildContextualWhatsAppUrl, DEFAULT_SITE_SETTINGS } from '@run-apparel/shared'
 import { IntentLink as Link } from './IntentLink'
-import { SiteClosing } from './ArticleParts'
+import { LinkList, SiteClosing } from './ArticleParts'
 import { Byline } from './Byline'
 import { Breadcrumb } from './Breadcrumb'
 import { factoryPhoto } from './CompanyParts'
@@ -12,6 +12,7 @@ import { PhotoHero } from './PhotoHero'
 import { FACTORY_PAGE } from '../../lib/aboutPages'
 import { FACTORY_PAGE_RU } from '../../lib/aboutPages.ru'
 import { HERO_PHOTO_ALT_RU, ruPhoto } from '../../lib/factoryPhotos.ru'
+import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
 import { POLICIES } from '../../lib/policies'
 import { POLICIES_RU } from '../../lib/policies.ru'
@@ -32,6 +33,7 @@ import {
 import { FloorCall } from './FloorCall'
 import { HeadlineFonts } from './HeadlineFonts'
 import { StageFilm } from './StageFilm'
+import { trustLinksFor } from '../../lib/trustLinks'
 
 /**
  * The /inside-the-factory page, still version (the about-factory build, 2026-10-09). Every word
@@ -407,7 +409,13 @@ export function FactoryPage({
           <div className="prose">
             <FloorCall locale={locale} />
           </div>
-          <SiteClosing locale={locale} whatsappHref={whatsappHref} />
+          <SiteClosing locale={locale} whatsappHref={whatsappHref}>
+            <LinkList
+              id="more-to-read"
+              title={t(locale, 'More to read')}
+              links={trustLinksFor(locale)}
+            />
+          </SiteClosing>
         </div>
       </section>
     </>

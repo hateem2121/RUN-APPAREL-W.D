@@ -147,8 +147,9 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.goto('/')
       await openMenu(page)
-      // Products, Guides and Contact, all inside the menu; no language link (2026-11-18).
-      await expect(page.locator(`#${SITE_MENU_ID} a`)).toHaveCount(3)
+      // Products, Guides, About, Case studies, Inside the factory, and Contact, all inside the
+      // menu; no language link (2026-11-18).
+      await expect(page.locator(`#${SITE_MENU_ID} a`)).toHaveCount(6)
       await expect(
         page.locator(`#${SITE_MENU_ID} a`).first(),
         'the menu did not open',

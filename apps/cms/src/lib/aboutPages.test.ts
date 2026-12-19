@@ -145,11 +145,14 @@ describe('every photo and link the pages name exists', () => {
       '/contact',
       '/guides/how-a-private-label-order-works',
       '/policies/environmental',
-      // The four buyer pages `whatWeMake` links (the copy guard's own known list).
+      // All seven buyer pages `whatWeMake` links (the copy guard's own known list).
       '/custom-teamwear-manufacturer',
+      '/custom-football-kit-manufacturer',
       '/custom-activewear-manufacturer',
       '/private-label-casual-wear-manufacturer',
       '/custom-outerwear-manufacturer',
+      '/custom-soccer-ball-manufacturer',
+      '/custom-sports-accessories-manufacturer',
       ...ABOUT_FACTORY_PATHS,
     ])
     const links = [

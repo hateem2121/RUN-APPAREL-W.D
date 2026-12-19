@@ -68,6 +68,9 @@ describe("Header — the website's bar", () => {
     // One look for every link: Contact carries no class of its own any more.
     expect([...host.querySelectorAll(`#${SITE_MENU_ID} a`)].map((link) => link.className)).toEqual([
       'nav-link',
+      'nav-link',
+      'nav-link',
+      'nav-link nav-link--menu',
       'nav-link nav-link--menu',
       'nav-link',
     ])

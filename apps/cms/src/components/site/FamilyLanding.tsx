@@ -31,6 +31,8 @@ import { t } from '../../lib/i18n/ui'
 import { type Locale, ruPath } from '../../lib/locale'
 import { garmentPagesFor } from '../../lib/seo'
 import { breadcrumbJsonLd, faqJsonLd, productListJsonLd } from '../../lib/structuredData'
+import { trustLinksFor } from '../../lib/trustLinks'
+import { LinkList } from './ArticleParts'
 import { ClientQuotes } from './ClientQuotes'
 import { ExternalContactLink } from './ExternalContactLink'
 import { FamilyHeroPicture } from './FamilyHeroPicture'
@@ -494,6 +496,11 @@ export function FamilyLanding({
               </Link>
             </div>
           </nav>
+          <LinkList
+            id="more-to-read"
+            title={t(locale, 'More to read')}
+            links={trustLinksFor(locale, { includeAbout: true })}
+          />
         </div>
       </section>
     </>
