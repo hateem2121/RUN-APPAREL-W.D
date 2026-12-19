@@ -328,7 +328,7 @@ describe('the model-viewer chunk is quiet (VA-10)', () => {
   const assets = join(DIST, 'assets')
   const modelViewerChunk = () => {
     const file = readdirSync(assets).find((f) => /^model-viewer-.*\.js$/.test(f))
-    expect(file, 'no model-viewer chunk was emitted — did advancedChunks change?').toBeTruthy()
+    expect(file, 'no model-viewer chunk was emitted — did codeSplitting change?').toBeTruthy()
     return readFileSync(join(assets, file as string), 'utf8')
   }
 
