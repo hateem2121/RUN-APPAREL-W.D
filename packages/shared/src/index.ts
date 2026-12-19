@@ -231,6 +231,18 @@ export {
   fieldOfViewBounds,
 } from './viewerCamera.ts'
 export type { SphericalOrbit } from './viewerCamera.ts'
+export {
+  boundingRadius,
+  installAdaptiveNearPlane,
+  internalCamera,
+  refreshAdaptiveNearPlane,
+} from './camera-near-plane.ts'
+export type { NearPlaneCamera } from './camera-near-plane.ts'
+export {
+  applyDecalDepthBias,
+  askForFrame,
+  correlatedThreeMaterials,
+} from './decal-depth-bias.ts'
 export { createPressHoldController } from './pressHold.ts'
 export { liftClearOfBottomOverlay, liftClearOfTopOverlay } from './bottomOverlayClearance.ts'
 export type { FocusRect } from './bottomOverlayClearance.ts'
