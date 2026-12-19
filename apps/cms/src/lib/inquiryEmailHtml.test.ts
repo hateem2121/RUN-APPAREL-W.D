@@ -58,6 +58,16 @@ describe('the team notice escapes everything a stranger types', () => {
       files: [{ name: `${TAG}.pdf`, size: '1 MB' }],
       filesError: TAG,
       adminUrl: 'https://cms.wear-run.help/admin/collections/inquiries/82',
+      attribution: {
+        acquisitionChannel: 'AI Search',
+        landingPage: `/${TAG}${BREAKOUT}`,
+        sourcePage: `/${TAG}${BREAKOUT}`,
+        referrerDomain: `${TAG}${BREAKOUT}`,
+        utmSource: `${TAG}${BREAKOUT}`,
+        utmMedium: `${TAG}${BREAKOUT}`,
+        utmCampaign: `${TAG}${BREAKOUT}`,
+        locale: 'en',
+      },
     },
   })
 
@@ -138,6 +148,53 @@ describe('the team notice', () => {
   it('is a whole document, light, and with no script', () => {
     expect(html.startsWith('<!doctype html>')).toBe(true)
     expect(html).not.toMatch(/<script/i)
+  })
+
+  it('renders an escaped Acquisition summary block when attribution is populated and omits it when blank', () => {
+    const withAttr = teamEmailHtml({
+      value,
+      id: 82,
+      receivedAt: at,
+      extras: {
+        attribution: {
+          acquisitionChannel: 'AI Search',
+          landingPage: '/custom-outerwear-manufacturer',
+          sourcePage: '/contact',
+          referrerDomain: 'chatgpt.com',
+          utmSource: 'chatgpt.com',
+          utmMedium: '',
+          utmCampaign: 'spring & <summer>',
+          locale: 'en',
+        },
+      },
+    })
+    expect(withAttr).toContain('>Acquisition<')
+    expect(withAttr).toContain('>Channel<')
+    expect(withAttr).toContain('AI Search')
+    expect(withAttr).toContain('>Landing<')
+    expect(withAttr).toContain('/custom-outerwear-manufacturer')
+    expect(withAttr).toContain('>UTM source<')
+    expect(withAttr).toContain('chatgpt.com')
+    expect(withAttr).toContain('spring &amp; &lt;summer&gt;')
+    expect(withAttr).not.toContain('>UTM medium<')
+
+    expect(html).not.toContain('>Acquisition<')
+    const emptyAttr = teamEmailHtml({
+      value,
+      id: 82,
+      receivedAt: at,
+      extras: {
+        attribution: {
+          landingPage: '',
+          sourcePage: '',
+          referrerDomain: '',
+          utmSource: '',
+          utmMedium: '',
+          utmCampaign: '',
+        },
+      },
+    })
+    expect(emptyAttr).not.toContain('>Acquisition<')
   })
 })
 

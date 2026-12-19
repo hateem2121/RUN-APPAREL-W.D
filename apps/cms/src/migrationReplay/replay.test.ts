@@ -188,6 +188,78 @@ describe('migration replay', () => {
     database.close()
   })
 
+  it('stores and returns the eight inquiry attribution columns and indexes acquisition_channel', async () => {
+    const database = openDatabase()
+    const { args } = makeMigrationArgs(database)
+    for (const migration of migrations) {
+      await (migration.up as unknown as Runner)(args)
+    }
+
+    const columns = database
+      .prepare('PRAGMA table_info(inquiries)')
+      .all()
+      .map((row) => (row as { name: string }).name)
+    for (const col of [
+      'acquisition_channel',
+      'landing_page',
+      'source_page',
+      'referrer_domain',
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'locale',
+    ]) {
+      expect(columns, `inquiries missing column ${col}`).toContain(col)
+    }
+
+    const indexes = database
+      .prepare('PRAGMA index_list(inquiries)')
+      .all()
+      .map((row) => (row as { name: string }).name)
+    expect(indexes).toContain('inquiries_acquisition_channel_idx')
+
+    database
+      .prepare(
+        `INSERT INTO inquiries (
+          id, name, email, message, status,
+          acquisition_channel, landing_page, source_page, referrer_domain,
+          utm_source, utm_medium, utm_campaign, locale
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        9201,
+        'Dana Buyer',
+        'dana@example.com',
+        'Custom outerwear quote',
+        'new',
+        'AI Search',
+        '/custom-outerwear-manufacturer',
+        '/contact',
+        'chatgpt.com',
+        'chatgpt.com',
+        'ai',
+        'q1',
+        'en',
+      )
+
+    const row = database
+      .prepare(
+        'SELECT acquisition_channel, landing_page, source_page, referrer_domain, utm_source, utm_medium, utm_campaign, locale FROM inquiries WHERE id = ?',
+      )
+      .get(9201) as Record<string, string | null>
+    expect({ ...row }).toEqual({
+      acquisition_channel: 'AI Search',
+      landing_page: '/custom-outerwear-manufacturer',
+      source_page: '/contact',
+      referrer_domain: 'chatgpt.com',
+      utm_source: 'chatgpt.com',
+      utm_medium: 'ai',
+      utm_campaign: 'q1',
+      locale: 'en',
+    })
+    database.close()
+  })
+
   it.each(migrations.map((m, index) => [m.name, index] as const))(
     'migration %s preserves every table that had rows',
     async (_name, index) => {
