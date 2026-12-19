@@ -367,7 +367,7 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
     const flat = (source: string) => stripComments(source).replace(/\s+/g, ' ')
     const siteDir = join(CMS_ROOT, 'src', 'components', 'site')
     const site = flat(
-      ['SiteHeader.tsx', 'NavLinks.tsx', 'MotionSwitch.tsx', 'ThemeSwitch.tsx']
+      ['SiteHeader.tsx', 'NavLinks.tsx', 'ThemeSwitch.tsx']
         .map((name) => read(siteDir, name))
         .join('\n'),
     )
@@ -383,11 +383,6 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
       'className="notch__menu" id={SITE_MENU_ID} popover="auto"',
       'SITE_NAV_LINKS.map',
       'className="nav-link"',
-      'className="motion-toggle"',
-      'motion-toggle__face motion-toggle__face--to-reduce',
-      'motion-toggle__face motion-toggle__face--to-resume',
-      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toReduce}</span>',
-      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toResume}</span>',
       'className="theme-toggle"',
       'theme-toggle__face theme-toggle__face--to-dark',
       'theme-toggle__face theme-toggle__face--to-light',
@@ -408,14 +403,10 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
       '<span className="visually-hidden">{SITE_MENU_NAME}</span>': [
         '<span className="visually-hidden">{chrome.menuName}</span>',
       ],
-      'SITE_NAV_LINKS.map': ['navLinks.map', ': [SITE_NAV_LINKS, SITE_MENU_LINKS]'],
-      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toReduce}</span>': [
-        '<span className="visually-hidden">{names.toReduce}</span>',
-        'russian ? RU_MOTION_NAMES : MOTION_SWITCH_NAMES',
-      ],
-      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toResume}</span>': [
-        '<span className="visually-hidden">{names.toResume}</span>',
-        'russian ? RU_MOTION_NAMES : MOTION_SWITCH_NAMES',
+      'SITE_NAV_LINKS.map': [
+        'navLinks.slice(0, -1).map',
+        'navLinks.slice(-1).map',
+        ': [SITE_NAV_LINKS, SITE_MENU_LINKS]',
       ],
       '<span className="visually-hidden">{THEME_SWITCH_NAMES.toDark}</span>': [
         '<span className="visually-hidden">{names.toDark}</span>',
@@ -440,11 +431,8 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
         'className="notch__nav" aria-label={c.navLabel}',
       '<span className="visually-hidden">{SITE_MENU_NAME}</span>':
         '<span className="visually-hidden">{c.menuName}</span>',
-      'SITE_NAV_LINKS.map': 'c.navLinks.map',
-      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toReduce}</span>':
-        '<span className="visually-hidden">{c.motionNames.toReduce}</span>',
-      '<span className="visually-hidden">{MOTION_SWITCH_NAMES.toResume}</span>':
-        '<span className="visually-hidden">{c.motionNames.toResume}</span>',
+      // Contact is drawn apart, last (owner, 18 Dec 2026): the other links are the list less it.
+      'SITE_NAV_LINKS.map': 'c.navLinks.slice(0, -1).map',
       '<span className="visually-hidden">{THEME_SWITCH_NAMES.toDark}</span>':
         '<span className="visually-hidden">{c.themeNames.toDark}</span>',
       '<span className="visually-hidden">{THEME_SWITCH_NAMES.toLight}</span>':
@@ -460,15 +448,40 @@ describe('XS-02 — one menu bar on both surfaces, styled once', () => {
         `${host}: three Speed Lines`,
       ).toHaveLength(3)
     }
+    /*
+     * GONE ON BOTH HOSTS (owner, 18 Dec 2026; docs/DECISIONS-BETA-WEBSITE.md D60): the pause
+     * button (#728) and the second Contact beside the menu button (#732). Contact is the menu's
+     * last link, like the others, and only the system's Reduce motion setting pauses motion.
+     */
+    const GONE = ['motion-toggle', 'notch__contact', 'toggleMotion', 'MOTION_SWITCH']
+    for (const [host, source] of [
+      ['the site', site],
+      ['the viewer', viewer],
+    ] as const) {
+      expect(
+        GONE.filter((word) => source.includes(word)),
+        `${host}'s bar brought back a removed control`,
+      ).toEqual([])
+    }
+    // negative control: the same filter sees a planted one
+    expect(GONE.filter((word) => 'className="motion-toggle"'.includes(word))).toEqual([
+      'motion-toggle',
+    ])
   })
 
-  it('bounds .btn--action-glow to finite iterations and mirrors reduced-motion rules for data-motion="reduced"', () => {
+  it('bounds .btn--action-glow to finite iterations, and lets only the system setting reduce motion', () => {
     const baseCss = read(REPO_ROOT, 'packages', 'ui', 'src', 'base.css')
     expect(baseCss).toMatch(
       /\.btn--action-glow\s*\{[^}]*animation:\s*action-glow-pulse\s+var\(--showpiece\)\s+var\(--ease\)\s+3;/,
     )
     expect(baseCss).not.toMatch(/action-glow-pulse[^;\n]*infinite/)
-    expect(baseCss).toMatch(/:root\[data-motion="reduced"\]\s+\.btn--action-glow/)
-    expect(baseCss).toMatch(/:root\[data-motion="reduced"\]\s+\*,/)
+    // The pause button's `data-motion` on <html> is gone (owner, 18 Dec 2026; D60). A rule keyed
+    // on it would answer a stale attribute, and nothing may set one now.
+    for (const file of ['base.css', 'notch.css']) {
+      const css = stripComments(read(REPO_ROOT, 'packages', 'ui', 'src', file))
+      expect(css, `${file} still reads the pause button's attribute`).not.toMatch(
+        /:root(?::not\()?\[data-motion/,
+      )
+    }
   })
 })

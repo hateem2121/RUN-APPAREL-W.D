@@ -8,16 +8,19 @@ import { expect, type Page, test } from './offlineMedia'
  * store miss took 0.4–3.8 s longer than a warm drawing on 27 Oct), so the waiting state can be
  * read. Without the mark, Contact stays plain until its page arrives and the first check fails.
  *
- * Laptop width: the links sit in the bar. On a phone the menu closes on the tap (closeMenuOnLeave,
+ * Laptop width: the menu is opened first (every link is in it on every screen since 18 Dec 2026, D60). On a phone the menu closes on the tap (closeMenuOnLeave,
  * 17 Oct), so the mark shows only as it slides away; the loading line carries that wait.
  */
 const HELD_MS = 2_000
 
 test.use({ viewport: { width: 1280, height: 720 } })
 
-// `:visible`: since #882 Contact is in the bar twice (phone and desktop placements), one hidden per width.
-const barLink = (page: Page, href: string) =>
-  page.locator(`.notch .nav-link[href="${href}"]:visible`)
+// One link per page in the menu since 18 Dec 2026 (D60).
+const barLink = (page: Page, href: string) => page.locator(`.notch .nav-link[href="${href}"]`)
+const openMenu = async (page: Page) => {
+  await page.locator('.notch__menu-btn').click()
+  await expect(page.locator('#site-menu:popover-open')).toHaveCount(1)
+}
 const decoration = (link: ReturnType<Page['locator']>) =>
   link.evaluate((el) => {
     const style = getComputedStyle(el)
@@ -40,6 +43,7 @@ test.describe('the pressed link', () => {
   }) => {
     await page.goto('/products')
     await expect(page.locator('h1')).toBeVisible()
+    await openMenu(page)
     const products = barLink(page, '/products')
     const contact = barLink(page, '/contact#inquiry')
     await expect(products).toHaveAttribute('aria-current', 'page')
@@ -111,6 +115,7 @@ test.describe('the pressed link', () => {
     expect(current.line).toBe('underline')
 
     await holdPageData(page)
+    await openMenu(page)
     const contact = barLink(page, '/contact#inquiry')
     await contact.click()
     await expect
