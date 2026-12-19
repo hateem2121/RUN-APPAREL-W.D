@@ -22,10 +22,10 @@
  */
 
 /** The window, matched to the daily cron. */
-export const HELD_WINDOW_MS = 24 * 60 * 60 * 1000
+const HELD_WINDOW_MS = 24 * 60 * 60 * 1000
 
 /** At most this many are listed one by one; the count and the admin link still cover the rest. */
-export const MAX_LISTED = 100
+const MAX_LISTED = 100
 
 /** Where the team reads a held message. The same address `inquiryAdminUrl` gives the team email. */
 const ADMIN = 'https://cms.wear-run.help/admin/collections/inquiries'
@@ -39,14 +39,14 @@ const DEFAULT_RECIPIENT = 'inquiry@wear-run.com'
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 
 /** The only SQL this job runs. Read-only; no name, email, company or message is selected. */
-export const HELD_SQL = {
+const HELD_SQL = {
   held: "SELECT i.id, i.created_at, i.notify_error, (SELECT count(*) FROM inquiry_files f WHERE f.inquiry_id = i.id) AS files FROM inquiries i WHERE i.status = 'spam' AND i.created_at > ?1 ORDER BY i.id LIMIT ?2",
   count: "SELECT count(*) AS n FROM inquiries WHERE status = 'spam' AND created_at > ?1",
   recipient: 'SELECT email FROM site_settings ORDER BY id LIMIT 1',
 }
 
 /** RA-00041, the reference the team email and the buyer's receipt use (`inquiryEmailHtml.ts`). */
-export const reference = (id) => `RA-${String(id).padStart(5, '0')}`
+const reference = (id) => `RA-${String(id).padStart(5, '0')}`
 
 /**
  * The reasons a message was held, read back from what the route wrote:

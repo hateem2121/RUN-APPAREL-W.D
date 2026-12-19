@@ -69,7 +69,7 @@ export function alphaRefusal(
  * the garment, and a file that renders without it renders the wrong garment. Refuse
  * that, permanently — the same export gives the same hole on a retry.
  */
-export const COLOUR_SLOTS = ['baseColorTexture', 'emissiveTexture'] as const
+const COLOUR_SLOTS = ['baseColorTexture', 'emissiveTexture'] as const
 
 export function repairRefusal(
   repair: { referencesRemoved: number; slots: readonly string[] } | undefined,

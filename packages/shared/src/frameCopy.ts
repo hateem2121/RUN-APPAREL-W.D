@@ -35,7 +35,7 @@ export function frameRegion(
 }
 
 /** The canvas model-viewer shows: its size, and its CSS width. A browser's canvas satisfies it. */
-export type FrameSource = { width: number; height: number; style: { width: string } }
+type FrameSource = { width: number; height: number; style: { width: string } }
 
 /** As much of model-viewer's element as the copy touches. A browser's element satisfies it. */
 export type ModelLike = {

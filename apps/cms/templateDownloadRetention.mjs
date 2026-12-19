@@ -42,7 +42,7 @@
 export const KEEP_YEARS = 2
 
 /** At most this many records are removed per run; the rest wait for tomorrow. Bounds one batch. */
-export const MAX_PER_RUN = 500
+const MAX_PER_RUN = 500
 
 /**
  * `date` plus whole calendar years, in UTC. Same month and day, so 6 Nov 2026 -> 6 Nov 2028.

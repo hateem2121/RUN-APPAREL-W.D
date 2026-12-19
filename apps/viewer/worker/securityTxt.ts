@@ -12,7 +12,7 @@ import { workerResponseHeaders } from './securityHeaders'
  *
  * Returns null for anything else, so the caller falls through unchanged.
  */
-export const SECURITY_TXT_PATH = '/.well-known/security.txt'
+const SECURITY_TXT_PATH = '/.well-known/security.txt'
 
 export function securityTxtResponse(request: Request): Response | null {
   if (new URL(request.url).pathname !== SECURITY_TXT_PATH) return null

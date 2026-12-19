@@ -310,7 +310,7 @@ export function quotesIn(file, text) {
  * The tracked files a unit names: an exact path, every file under a named folder, or
  * every file with a named bare file name. A named test file brings the file it tests.
  */
-export function namedFiles(unit, tracked) {
+function namedFiles(unit, tracked) {
   const trackedSet = new Set(tracked)
   const tokens = [
     ...[...unit.matchAll(CODE_TOKEN)].map((match) => match[1]),
@@ -344,7 +344,7 @@ export function namedFiles(unit, tracked) {
 }
 
 /** What a file contributes as evidence: markdown only through its frontmatter. */
-export function evidenceText(file, raw) {
+function evidenceText(file, raw) {
   if (!file.endsWith('.md')) return normalise(raw)
   return normalise(raw.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '')
 }

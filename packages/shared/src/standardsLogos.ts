@@ -36,7 +36,7 @@
  * Images), converted to plain SVG paths — no text, no fonts, no embedded rasters — and
  * trimmed to the mark. `source` names the file each one came from.
  */
-export interface StandardLogo {
+interface StandardLogo {
   slug: string
   /** Path under `apps/cms/public/`, as the browser requests it. */
   src: string

@@ -31,8 +31,8 @@ import type { BrowserContext, Page } from '@playwright/test'
  * each spec proves it with `/rw/static/array.js`, which must come back as the empty stub, without
  * this file's marker.
  */
-export const LIVE_ORIGIN = 'https://wear-run.com'
-export const LOCAL_MARKER = 'x-run-local-test'
+const LIVE_ORIGIN = 'https://wear-run.com'
+const LOCAL_MARKER = 'x-run-local-test'
 
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',

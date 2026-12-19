@@ -111,7 +111,7 @@ export function richTextHref(fields: unknown): string | null {
   return null
 }
 
-export type JournalAuthor = {
+type JournalAuthor = {
   name: string
   role: string
   bio: string
