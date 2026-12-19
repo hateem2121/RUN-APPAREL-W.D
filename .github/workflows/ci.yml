@@ -1083,7 +1083,10 @@ jobs:
         uses: actions/dependency-review-action@v5.0.1
         with:
           fail-on-severity: high
-          comment-summary-in-pr: on-failure
+          # Keep `audit` read-only (`pull-requests: read`) and report findings in
+          # `GITHUB_STEP_SUMMARY` instead of posting PR comments (avoids HTTP 403 on
+          # both same-repo and fork pull requests).
+          comment-summary-in-pr: never
 
       - name: SBOM + licence policy
         run: node scripts/sbom.mjs sbom.cdx.json

@@ -3402,4 +3402,190 @@ jobs:
     ])
     expect(parsed.filter((c) => c.hasShm).map((c) => c.job)).toEqual(['good-ipc', 'good-shm'])
   })
+
+  /**
+   * TWENTY-FOURTH RULE, added 2026-12-18 — `actions/dependency-review-action` with
+   * `comment-summary-in-pr: always` or `on-failure` calls the GitHub API to post a PR
+   * comment, which requires `pull-requests: write`. Under read-only permissions (or on
+   * fork PRs, where GitHub always issues a read-only token), a failing review triggers
+   * HTTP 403 `Resource not accessible by integration`. A job-level `permissions:` block
+   * replaces the workflow-level block, so effective `pull-requests` permission is
+   * resolved from the job first and falls back to top-level `permissions:` only when
+   * the job declares none.
+   */
+  function pullRequestsPermission(permissionsNode: unknown): string {
+    if (isScalar(permissionsNode) && typeof permissionsNode.value === 'string') {
+      const value = permissionsNode.value.trim().toLowerCase()
+      if (value === 'write-all') return 'write'
+      if (value === 'read-all') return 'read'
+      return value
+    }
+    if (isMap(permissionsNode)) {
+      const prNode = permissionsNode.get('pull-requests', true)
+      if (isScalar(prNode) && typeof prNode.value === 'string') {
+        return prNode.value.trim().toLowerCase()
+      }
+      return 'none'
+    }
+    return 'none'
+  }
+
+  function dependencyReviewCommentOffenders(
+    file: string,
+    source: string,
+  ): { checked: number; offenders: string[] } {
+    const { doc, lineCounter } = parseWorkflowDoc(source)
+    const root = doc.contents
+    if (!isMap(root)) return { checked: 0, offenders: [] }
+
+    const topPrPermission = root.has('permissions')
+      ? pullRequestsPermission(root.get('permissions', true))
+      : 'none'
+
+    const jobsNode = root.get('jobs', true)
+    if (!isMap(jobsNode)) return { checked: 0, offenders: [] }
+
+    let checked = 0
+    const offenders: string[] = []
+
+    for (const jobPair of jobsNode.items) {
+      if (!isPair(jobPair) || !isScalar(jobPair.key) || !isMap(jobPair.value)) continue
+      const job = String(jobPair.key.value)
+      const effectivePrPermission = jobPair.value.has('permissions')
+        ? pullRequestsPermission(jobPair.value.get('permissions', true))
+        : topPrPermission
+
+      const stepsNode = jobPair.value.get('steps', true)
+      if (!isSeq(stepsNode)) continue
+
+      for (const item of stepsNode.items) {
+        if (!isMap(item)) continue
+        const usesNode = item.get('uses', true)
+        if (!isScalar(usesNode) || typeof usesNode.value !== 'string') continue
+        if (!usesNode.value.trim().startsWith('actions/dependency-review-action@')) continue
+
+        checked++
+        const withNode = item.get('with', true)
+        const rawComment = isMap(withNode) ? withNode.get('comment-summary-in-pr') : undefined
+        const commentMode =
+          typeof rawComment === 'string'
+            ? rawComment.trim().toLowerCase()
+            : typeof rawComment === 'boolean'
+              ? rawComment
+                ? 'always'
+                : 'never'
+              : 'never'
+
+        const needsWrite = commentMode === 'always' || commentMode === 'on-failure'
+        if (needsWrite && effectivePrPermission !== 'write') {
+          offenders.push(
+            `${file}:${lineOf(usesNode, lineCounter)} job "${job}" sets comment-summary-in-pr: ${commentMode} with effective pull-requests: ${effectivePrPermission} (requires pull-requests: write or comment-summary-in-pr: never)`,
+          )
+        }
+      }
+    }
+
+    return { checked, offenders }
+  }
+
+  it('never enables dependency-review PR comments without pull-requests: write', async () => {
+    const offenders: string[] = []
+    let checked = 0
+
+    for (const file of await workflowFiles()) {
+      const result = dependencyReviewCommentOffenders(file, read(file))
+      checked += result.checked
+      offenders.push(...result.offenders)
+    }
+
+    expect(
+      checked,
+      'Expected at least one actions/dependency-review-action step across .github/workflows/ —\n' +
+        'either the step was removed or the parser stopped seeing it.',
+    ).toBeGreaterThanOrEqual(1)
+    expect(
+      offenders,
+      'actions/dependency-review-action with comment-summary-in-pr: always|on-failure fails with\n' +
+        'HTTP 403 unless the job has pull-requests: write. Set comment-summary-in-pr: never and\n' +
+        'read findings from GITHUB_STEP_SUMMARY instead.\n' +
+        `${offenders.join('\n')}`,
+    ).toEqual([])
+  })
+
+  it('the dependency-review PR comment permission rule can actually fail (negative control)', () => {
+    const readOnlyTop = [
+      'permissions:',
+      '  contents: read',
+      '  pull-requests: read',
+      'jobs:',
+      '  job-read-on-failure:',
+      '    permissions:',
+      '      contents: read',
+      '      pull-requests: read',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - uses: actions/dependency-review-action@v5.0.1',
+      '        with:',
+      '          comment-summary-in-pr: on-failure',
+      '  inherited-read-always:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - uses: actions/dependency-review-action@v5.0.1',
+      '        with:',
+      '          comment-summary-in-pr: always',
+      '  good-never:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - uses: actions/dependency-review-action@v5.0.1',
+      '        with:',
+      '          comment-summary-in-pr: never',
+      '  good-default:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - uses: actions/dependency-review-action@v5.0.1',
+      '  good-job-write:',
+      '    permissions:',
+      '      contents: read',
+      '      pull-requests: write',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - uses: actions/dependency-review-action@v5.0.1',
+      '        with:',
+      '          comment-summary-in-pr: on-failure',
+    ].join('\n')
+
+    const readOnlyResult = dependencyReviewCommentOffenders('synthetic-read.yml', readOnlyTop)
+    expect(readOnlyResult.checked).toBe(5)
+    expect(readOnlyResult.offenders).toEqual([
+      'synthetic-read.yml:11 job "job-read-on-failure" sets comment-summary-in-pr: on-failure with effective pull-requests: read (requires pull-requests: write or comment-summary-in-pr: never)',
+      'synthetic-read.yml:17 job "inherited-read-always" sets comment-summary-in-pr: always with effective pull-requests: read (requires pull-requests: write or comment-summary-in-pr: never)',
+    ])
+
+    const writeTop = [
+      'permissions:',
+      '  contents: read',
+      '  pull-requests: write',
+      'jobs:',
+      '  job-override-drops-pr:',
+      '    permissions:',
+      '      contents: read',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - uses: actions/dependency-review-action@v5.0.1',
+      '        with:',
+      '          comment-summary-in-pr: on-failure',
+      '  inherited-write-always:',
+      '    runs-on: ubuntu-26.04',
+      '    steps:',
+      '      - uses: actions/dependency-review-action@v5.0.1',
+      '        with:',
+      '          comment-summary-in-pr: always',
+    ].join('\n')
+
+    const writeTopResult = dependencyReviewCommentOffenders('synthetic-write.yml', writeTop)
+    expect(writeTopResult.checked).toBe(2)
+    expect(writeTopResult.offenders).toEqual([
+      'synthetic-write.yml:10 job "job-override-drops-pr" sets comment-summary-in-pr: on-failure with effective pull-requests: none (requires pull-requests: write or comment-summary-in-pr: never)',
+    ])
+  })
 })
