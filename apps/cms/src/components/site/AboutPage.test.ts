@@ -108,4 +108,25 @@ describe('AboutPage BreadcrumbList JSON-LD', () => {
       },
     ])
   })
+
+  it('renders the #m-hateem-jamshaid leadership anchor and aligned Person JSON-LD in EN and RU', () => {
+    const enHtml = renderToStaticMarkup(AboutPage({ locale: 'en' }))
+    expect(enHtml).toContain('id="m-hateem-jamshaid"')
+    expect(enHtml).toContain('class="about-family__bio"')
+    const enPerson = jsonLdBlocks(enHtml).find((block) => block['@type'] === 'Person')
+    expect(enPerson).toMatchObject({
+      '@type': 'Person',
+      name: 'M. Hateem Jamshaid',
+      url: 'https://wear-run.com/about#m-hateem-jamshaid',
+    })
+
+    const ruHtml = renderToStaticMarkup(AboutPage({ locale: 'ru' }))
+    expect(ruHtml).toContain('id="m-hateem-jamshaid"')
+    const ruPerson = jsonLdBlocks(ruHtml).find((block) => block['@type'] === 'Person')
+    expect(ruPerson).toMatchObject({
+      '@type': 'Person',
+      name: 'M. Hateem Jamshaid',
+      url: 'https://wear-run.com/ru/about#m-hateem-jamshaid',
+    })
+  })
 })

@@ -56,7 +56,8 @@ import {
   guideTemplateJsonLd,
   guideToolJsonLd,
 } from '../../lib/structuredData'
-import { SiteClosing } from './ArticleParts'
+import { contactInquiryHref } from '../../lib/inquiryForm'
+import { SiteClosing, type SiteClosingCategoryLink } from './ArticleParts'
 import { Byline } from './Byline'
 import { FactoryFigure, HALF_COLUMN_SIZES } from './FactoryFigure'
 import { JsonLd } from './JsonLd'
@@ -66,6 +67,7 @@ import { BuyerQuestionsChart } from './BuyerQuestionsChart'
 import { GuideLiveGarment, liveGarmentCard } from './GuideLiveGarment'
 import { GuideToolBlock } from './GuideTools'
 import { GuideDiagramBlock } from './GuideDiagrams'
+import { GuideTable, isShortToken, isWideTable } from './GuideTable'
 import { OrderSteps } from './OrderSteps'
 import { PhotoStage } from './PhotoStage'
 import { TemplateDownload } from './TemplateDownload'
@@ -472,7 +474,16 @@ export function Block({
   if (block.kind === 'chart') return <BuyerQuestionsChart />
   // The stitch, seam and print diagrams (owner, 10 Dec 2026), in the page's language.
   if (block.kind === 'diagram') return <GuideDiagramBlock diagram={block.diagram} locale={locale} />
-  if (block.kind === 'table') return <GuideTable block={block} cards={cards} locale={locale} />
+  if (block.kind === 'table') {
+    return (
+      <GuideTable
+        table={block}
+        renderCell={(cell) => (
+          <LinkedWords text={cell} links={block.links} cards={cards} locale={locale} />
+        )}
+      />
+    )
+  }
   if (block.kind === 'text') {
     return (
       <p>
@@ -506,100 +517,7 @@ export function Block({
   )
 }
 
-/**
- * A table of the guide's own words (polish X22): a caption, a header per column (`scope="col"`)
- * and each row's first cell as its header (`scope="row"`), the markup of W3C WAI's "Tables with
- * two headers" (read 2026-10-05), so a screen reader names the method with every cell.
- *
- * ⚠️ TWO COLUMNS OF SHORT WORDS, SO IT STAYS A TABLE ON A 320px PHONE. No `display` is changed on
- * any table part, which is what has stripped a table's meaning in browsers (Safari until 17, per
- * Adrian Roselli's "Tables, CSS Display Properties, and ARIA", updated 7 Oct 2023), and nothing
- * scrolls sideways. A wider table would need the stacked layout instead (web-guidance
- * "responsive-table", index of 4 September 2026).
- */
-function GuideTable({
-  block,
-  cards = [],
-  locale = 'en',
-}: {
-  block: Extract<GuideBlock, { kind: 'table' }>
-  cards?: readonly ProductCard[]
-  locale?: Locale
-}) {
-  const stack = isWideTable(block)
-  const table = (
-    <table
-      className={stack ? 'guide-table guide-table--stack' : 'guide-table'}
-      role={stack ? 'table' : undefined}
-    >
-      <caption className="product-card__name">{block.caption}</caption>
-      <thead role={stack ? 'rowgroup' : undefined}>
-        <tr role={stack ? 'row' : undefined}>
-          {block.columns.map((column) => (
-            // A short heading too: with its column as narrow as "600", «Класс» broke to «Клас / с».
-            <th
-              key={column}
-              scope="col"
-              role={stack ? 'columnheader' : undefined}
-              className={isShortToken(column) ? 'guide-table__token' : undefined}
-            >
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody role={stack ? 'rowgroup' : undefined}>
-        {block.rows.map(([head, ...cells]) => (
-          <tr key={head} role={stack ? 'row' : undefined}>
-            <th
-              scope="row"
-              role={stack ? 'rowheader' : undefined}
-              className={isShortToken(head) ? 'guide-table__token' : undefined}
-            >
-              {head}
-            </th>
-            {cells.map((cell, index) => (
-              // In the stacked layout each cell names its column visually via `::before` while
-              // explicit ARIA roles preserve programmatic header association.
-              // Keyed by its column, which is unique in a row: two cells can hold the same words.
-              <td
-                key={block.columns[index + 1]}
-                role={stack ? 'cell' : undefined}
-                data-label={stack ? block.columns[index + 1] : undefined}
-              >
-                <LinkedWords text={cell} links={block.links} cards={cards} locale={locale} />
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-  // The stacked layout answers to the table's own width (a container query), not the screen's.
-  return stack ? <div className="guide-table-wrap">{table}</div> : table
-}
-
-/**
- * A row heading that is one short token, such as a stitch class "600" (10 Dec 2026): under 420px a
- * table cell may break anywhere (site.css, for long standard numbers), and the stitch guide's class
- * column was squeezed until "600" read "60" over "0" on a 320px phone, English and Russian. Such a
- * heading is kept whole (`.guide-table__token`); a longer one still breaks where it must.
- */
-export const SHORT_TOKEN_CHARACTERS = 6
-export const isShortToken = (text: string | undefined) =>
-  !!text && text.length <= SHORT_TOKEN_CHARACTERS && !/\s/.test(text)
-
-/**
- * ⚠️ A WIDE TABLE IS STACKED (the buyer library, 2026-11-06; extended to all 3+ column tables
- * 2026-12-12): three or more columns cramped on phones and triggered mobile dead swipes on the
- * fabrics guide's 3-column GSM table (8 of 9 guide mobile dead swipes in 30-day PostHog telemetry).
- * In a narrow container each row becomes one block: its heading, then each cell under its column's
- * name, the header row hidden, as web-guidance's "responsive-table" lays it out (retrieved
- * 2026-11-06). Two-column tables stay tables at every width.
- */
-export function isWideTable(block: Extract<GuideBlock, { kind: 'table' }>): boolean {
-  return block.columns.length >= 3
-}
+export { isShortToken, isWideTable }
 
 /**
  * One of the owner's factory photos under a section's heading (polish X22), in the heading's half
@@ -895,11 +813,38 @@ export function midGuideAfterIndex(sectionCount: number): number {
 }
 
 /**
+ * Maps a buyer guide to its allowlisted `#inquiry-family-<slug>` anchor and matching category
+ * landing page (derived from `READ_NEXT_PAGE` and `BUYER_PAGE_FAMILY_SLUGS`). Guides without a
+ * commercial buyer page (such as `/guides/how-we-write-our-guides`) fall back to `/contact#inquiry`
+ * with no category button.
+ */
+export function guideClosingContext(
+  guidePath: string,
+  locale: Locale = 'en',
+): { inquiryHref: string; categoryLink: SiteClosingCategoryLink | null } {
+  const buyerPath = READ_NEXT_PAGE[guidePath]
+  const inquiryHref = contactInquiryHref(buyerPath)
+  const page = (locale === 'ru' ? buyerPageRu : buyerPageAt)(buyerPath)
+  const categoryLink = page ? { href: page.href, label: page.name } : null
+  return { inquiryHref, categoryLink }
+}
+
+/**
  * Inline mid-guide conversion band rendered halfway through long buyer guides (6+ sections).
  * Reuses `SiteClosing` so English and Russian copy stay in one source of truth (`ArticleParts.tsx`)
  * and both `Start a conversation` and `Request a sample` (`subjectHref('Samples')`) appear mid-read.
  */
-function GuideMidCta({ locale, whatsappHref }: { locale: Locale; whatsappHref: string }) {
+function GuideMidCta({
+  locale,
+  whatsappHref,
+  inquiryHref,
+  categoryLink,
+}: {
+  locale: Locale
+  whatsappHref: string
+  inquiryHref: string
+  categoryLink: SiteClosingCategoryLink | null
+}) {
   return (
     <section className="site-section guide-mid-cta" data-site-reveal>
       <div className="site-container">
@@ -907,6 +852,8 @@ function GuideMidCta({ locale, whatsappHref }: { locale: Locale; whatsappHref: s
           <SiteClosing
             locale={locale}
             requestSample
+            inquiryHref={inquiryHref}
+            categoryLink={categoryLink}
             whatsappHref={whatsappHref}
             whatsappPlace="mid-guide"
           />
@@ -1003,6 +950,7 @@ export function GuidePage({
   const recommendedTemplateId = templateId ? null : recommendedTemplateFor(guide.path)
   const toolId = guideToolId(guide)
   const midAfter = midGuideAfterIndex(guide.sections.length)
+  const { inquiryHref, categoryLink } = guideClosingContext(guide.path, locale)
   const whatsappHref = buildContextualWhatsAppUrl(
     whatsappNumber ?? DEFAULT_SITE_SETTINGS.whatsappNumber,
     locale,
@@ -1108,7 +1056,14 @@ export function GuidePage({
             <GuideGarmentsSection garments={guide.garments} cards={cards} locale={locale} />
           ) : null
         const midCta =
-          index === midAfter ? <GuideMidCta locale={locale} whatsappHref={whatsappHref} /> : null
+          index === midAfter ? (
+            <GuideMidCta
+              locale={locale}
+              whatsappHref={whatsappHref}
+              inquiryHref={inquiryHref}
+              categoryLink={categoryLink}
+            />
+          ) : null
         // The section's words, built once for whichever layout draws them below (the photo stage or
         // the spread): the two layouts each typed this map until 29 Nov 2026, when the copied-code
         // check found the pair.
@@ -1208,7 +1163,13 @@ export function GuidePage({
 
       <section className="site-section" data-site-reveal>
         <div className="site-container">
-          <SiteClosing locale={locale} requestSample whatsappHref={whatsappHref} />
+          <SiteClosing
+            locale={locale}
+            requestSample
+            inquiryHref={inquiryHref}
+            categoryLink={categoryLink}
+            whatsappHref={whatsappHref}
+          />
           <GuideLinks current={guide.path} locale={locale} />
         </div>
       </section>

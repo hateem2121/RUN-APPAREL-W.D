@@ -34,29 +34,6 @@ import { useEffect } from 'react'
  * WHY NOT MIDDLEWARE, the other server-side route to a pathname: it would run on every
  * request to this Worker, including `/admin` and `/api/*`, to decorate two links.
  */
-/**
- * The mobile-only Contact link rendered inline inside `.notch__nav` beside `.notch__menu-btn`,
- * reading from the same single link list (`SITE_NAV_LINKS` / `RU_NAV_LINKS`) with no props so
- * nothing extra is serialised into the page HTML. Hidden above the phone boundary by `notch.css`.
- */
-export function NavContactLink() {
-  const pathname = usePathname()
-  const navLinks = isRussianPath(pathname) ? RU_NAV_LINKS : SITE_NAV_LINKS
-  const contact = navLinks[navLinks.length - 1]
-  if (!contact) return null
-  const contactPath = contact.href.split('#')[0]
-  return (
-    <Link
-      className="nav-link notch__contact notch__contact--mobile"
-      href={contact.href}
-      aria-current={pathname === contactPath ? 'page' : undefined}
-    >
-      {contact.label}
-      <LinkPending />
-    </Link>
-  )
-}
-
 export function NavLinks() {
   const pathname = usePathname()
   // The Russian section's links (2026-11-15), chosen by the page's own address: no props here.
@@ -93,27 +70,6 @@ export function NavLinks() {
     return closeMenuOnLeave(menu, button, document)
   }, [])
 
-  /*
-   * ⚠️ A MENU LEFT OPEN WHILE THE SCREEN WIDENS DRAWS AT THE TOP-LEFT CORNER. Measured
-   * 2026-09-23 in Chromium, WebKit and Firefox: opened at 390px and widened to 1280px, the
-   * popover — which notch.css now lays inline — stays in the top layer at x=0 with its
-   * position computed `absolute`. When the button stops being displayed the phone layout has
-   * ended (rotation, a resized window, larger text), so close it then.
-   */
-  useEffect(() => {
-    const menu = document.getElementById(SITE_MENU_ID)
-    const button = document.querySelector<HTMLElement>(`[popovertarget="${SITE_MENU_ID}"]`)
-    if (!menu || !button || typeof menu.hidePopover !== 'function') return
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      if (button.getClientRects().length === 0 && menu.matches(':popover-open')) {
-        menu.hidePopover()
-      }
-    })
-    observer.observe(button)
-    return () => observer.disconnect()
-  }, [])
-
   // The menu's exit is drawn only while it closes, never on a change of layout (VA-51).
   useEffect(() => {
     const menu = document.getElementById(SITE_MENU_ID)
@@ -126,42 +82,43 @@ export function NavLinks() {
     return menu ? holdPageWhileOpen(menu, document) : undefined
   }, [])
 
+  // Every link is in the menu, Contact LAST and drawn like the others (owner, 18 Dec 2026): the
+  // bar's own links but Contact, then the menu-only ones (Guides, VA-37), then Contact.
   return (
     <>
-      {navLinks.map(({ href, label }, index) =>
-        index === navLinks.length - 1 ? (
-          <Link
-            className="nav-link notch__contact--desktop"
-            key={href}
-            href={href}
-            // The path only: since #891 the href carries `#inquiry`, which a pathname never has.
-            aria-current={pathname === href.split('#')[0] ? 'page' : undefined}
-          >
-            {label}
-            <LinkPending />
-          </Link>
-        ) : (
-          <Link
-            className="nav-link"
-            key={href}
-            href={href}
-            // `page`, not `true` — the value names WHAT is current, and assistive
-            // technology announces "current page" for it. `true` is the generic fallback
-            // and reads as "current item" with no context.
-            aria-current={pathname === href ? 'page' : undefined}
-          >
-            {label}
-            <LinkPending />
-          </Link>
-        ),
-      )}
-      {/* In the phone menu only (VA-37): `nav-link--menu` is hidden in the wide bar (notch.css). */}
+      {navLinks.slice(0, -1).map(({ href, label }) => (
+        <Link
+          className="nav-link"
+          key={href}
+          href={href}
+          // `page`, not `true` — the value names WHAT is current, and assistive
+          // technology announces "current page" for it. `true` is the generic fallback
+          // and reads as "current item" with no context.
+          aria-current={pathname === href ? 'page' : undefined}
+        >
+          {label}
+          <LinkPending />
+        </Link>
+      ))}
+      {/* Left out of the bar by a browser without popover support (`nav-link--menu`, notch.css). */}
       {menuLinks.map(({ href, label }) => (
         <Link
           className="nav-link nav-link--menu"
           key={href}
           href={href}
           aria-current={pathname === href ? 'page' : undefined}
+        >
+          {label}
+          <LinkPending />
+        </Link>
+      ))}
+      {navLinks.slice(-1).map(({ href, label }) => (
+        <Link
+          className="nav-link"
+          key={href}
+          href={href}
+          // The path only: since #891 the href carries `#inquiry`, which a pathname never has.
+          aria-current={pathname === href.split('#')[0] ? 'page' : undefined}
         >
           {label}
           <LinkPending />

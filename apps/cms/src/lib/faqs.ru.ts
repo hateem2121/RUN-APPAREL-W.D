@@ -48,13 +48,13 @@ export const CERTIFICATION_PROMISE_RU =
   'Мы полностью готовы пройти любую сертификацию, которой требует ваша программа.'
 
 /** `PAYMENT_TERMS`, its figure read from the English. */
-export const PAYMENT_TERMS_RU = `Производство начинается после предоплаты ${figureIn(PAYMENT_TERMS, 0)}%; остаток оплачивается до отгрузки.`
+const PAYMENT_TERMS_RU = `Производство начинается после предоплаты ${figureIn(PAYMENT_TERMS, 0)}%; остаток оплачивается до отгрузки.`
 
 /** `LEAD_TIME`, its figures read from the English. */
 export const LEAD_TIME_RU = `Обычно ${figureIn(LEAD_TIME, 0)}–${figureIn(LEAD_TIME, 1)} недели с момента подтверждения заказа; точная дата указана в коммерческом предложении.`
 
 /** `SAMPLE_TIME`. */
-export const SAMPLE_TIME_RU = `Обычно ${SAMPLE_DAYS} рабочих дней; точный срок указан в коммерческом предложении.`
+const SAMPLE_TIME_RU = `Обычно ${SAMPLE_DAYS} рабочих дней; точный срок указан в коммерческом предложении.`
 
 /** `RELATIONSHIP`: «родственные компании», as the owner ruled. */
 export const RELATIONSHIP_RU =
@@ -237,6 +237,17 @@ const QUALITY: FaqTopic = {
       question: 'Можете ли вы пройти сертификацию, которой требует мой рынок?',
       answer: CERTIFICATION_PROMISE_RU,
       source: 'CERTIFICATION_PROMISE',
+    },
+    {
+      id: 'verify-records',
+      question: 'Как самостоятельно проверить вашу регистрацию, Sedex и аудит SMETA?',
+      answer:
+        'Найдите RUN APPAREL (PVT) LTD через поиск компании в SECP eServices в Пакистане, чтобы подтвердить регистрацию, или запросите идентификатор площадки Sedex и отчёт SMETA нашей родственной компании DURUS INDUSTRIES при обращении.',
+      detail:
+        'У RUN APPAREL нет собственных сертификатов или аудитов на своё имя: членство Sedex и аудит SMETA на общей площадке в Сиалкоте оформлены на DURUS INDUSTRIES. Сертификаты поставщиков (ISO 9001, OEKO-TEX, GRS), аудиты amfori BSCI и обезличенная сводка инспекции AQL предоставляются вместе с расчётом по ткани.',
+      source:
+        'CERTIFICATION_LINES + /guides/how-to-vet-a-garment-factory-in-pakistan (SECP lookup)',
+      facts: true,
     },
   ],
 }

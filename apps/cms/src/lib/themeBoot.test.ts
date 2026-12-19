@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { MOTION_STORAGE_KEY } from '@run-apparel/shared'
 import { describe, expect, it, vi } from 'vitest'
-import { MOTION_BOOT_SCRIPT, THEME_BOOT_SCRIPT, THEME_STORAGE_KEY } from './themeBoot'
+import * as themeBoot from './themeBoot'
+import { THEME_BOOT_SCRIPT, THEME_STORAGE_KEY } from './themeBoot'
 
 /** Runs a boot script against a fake `localStorage` and `document`, as the browser would. */
 function run(stored: string | null | Error, script = THEME_BOOT_SCRIPT) {
@@ -58,33 +58,30 @@ describe('the theme boot script (XS-05)', () => {
   })
 })
 
-describe('the reduced-motion boot script', () => {
-  it("reads the shared key that the viewer's inline boot script also reads", () => {
-    expect(MOTION_STORAGE_KEY).toBe('run-motion')
+/**
+ * The pause button and its stored choice are gone (owner, 18 Dec 2026; D60). A visitor who pressed
+ * it from 12 Dec has `run-motion` on their device and no button to undo it, so neither host may
+ * read it back before the first paint: only the system's Reduce motion setting decides.
+ */
+describe('no boot script restores the old pause choice', () => {
+  it('the site boots the theme only', () => {
+    expect(Object.keys(themeBoot).sort()).toEqual(['THEME_BOOT_SCRIPT', 'THEME_STORAGE_KEY'])
+    expect(THEME_BOOT_SCRIPT).not.toMatch(/motion/i)
+    const component = readFileSync(
+      join(import.meta.dirname, '..', 'components', 'site', 'ThemeBoot.tsx'),
+      'utf8',
+    )
+    expect(component).not.toMatch(/motion/i)
+  })
+
+  it("the viewer's inline boot script does not read it either", () => {
     const viewerHtml = readFileSync(
       join(import.meta.dirname, '..', '..', '..', 'viewer', 'index.html'),
       'utf8',
     )
-    expect(viewerHtml).toContain(`localStorage.getItem('${MOTION_STORAGE_KEY}')`)
-    expect(viewerHtml).toMatch(/motion === 'reduced' \|\| motion === 'full'/)
-  })
-
-  it('applies a stored reduced or full choice and ignores anything else', () => {
-    for (const choice of ['reduced', 'full']) {
-      const result = run(choice, MOTION_BOOT_SCRIPT)
-      expect(result.getItem).toHaveBeenCalledWith('run-motion')
-      expect(result.setAttribute).toHaveBeenCalledWith('data-motion', choice)
-    }
-
-    expect(run(null, MOTION_BOOT_SCRIPT).setAttribute).not.toHaveBeenCalled()
-    expect(run('normal', MOTION_BOOT_SCRIPT).setAttribute).not.toHaveBeenCalled()
-    expect(() => run(new Error('SecurityError'), MOTION_BOOT_SCRIPT)).not.toThrow()
-  })
-
-  it('never writes, and cannot end its own <script> element', () => {
-    expect(MOTION_STORAGE_KEY).toMatch(/^[a-z-]+$/)
-    expect(MOTION_BOOT_SCRIPT).toContain(`localStorage.getItem('${MOTION_STORAGE_KEY}')`)
-    expect(MOTION_BOOT_SCRIPT).not.toMatch(/setItem|removeItem|cookie/)
-    expect(MOTION_BOOT_SCRIPT).not.toContain('</')
+    // negative control: the theme key this file pins is found the same way
+    expect(viewerHtml).toContain("localStorage.getItem('run-theme')")
+    expect(viewerHtml).not.toContain('run-motion')
+    expect(viewerHtml).not.toContain('data-motion')
   })
 })

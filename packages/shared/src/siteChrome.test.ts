@@ -8,8 +8,6 @@ import {
   FAMILY_RU,
   FOOTER_RU,
   RU_MENU_LINKS,
-  RU_MOTION_NAMES,
-  RU_MOTION_WORDS,
   RU_NAV_LINKS,
   RU_THEME_NAMES,
   RU_THEME_WORDS,
@@ -84,9 +82,6 @@ describe('the site chrome in two languages', () => {
     // omits the nominative visible label ("Тёмная тема"), so spoken names must contain the words.
     for (const way of ['toDark', 'toLight'] as const) {
       expect(RU_THEME_NAMES[way].toLowerCase()).toContain(RU_THEME_WORDS[way].toLowerCase())
-    }
-    for (const way of ['toReduce', 'toResume'] as const) {
-      expect(RU_MOTION_NAMES[way].toLowerCase()).toContain(RU_MOTION_WORDS[way].toLowerCase())
     }
     // negative control: an inflected accusative phrase does not contain its nominative label
     expect('Включить тёмную тему'.toLowerCase()).not.toContain('Тёмная тема'.toLowerCase())

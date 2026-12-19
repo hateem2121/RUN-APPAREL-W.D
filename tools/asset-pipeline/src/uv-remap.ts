@@ -70,7 +70,7 @@ import { createTransform, listTextureInfoByMaterial } from '@gltf-transform/func
 export const UV_QUANTIZE_BITS = 16
 
 /** The extras key on a primitive that records how its UV sets were moved. */
-export const UV_REMAP_EXTRA = 'uvRemap'
+const UV_REMAP_EXTRA = 'uvRemap'
 
 /** How one UV set was moved: `original = offset + scale ⊙ stored`. */
 export interface UvRemapRecord {

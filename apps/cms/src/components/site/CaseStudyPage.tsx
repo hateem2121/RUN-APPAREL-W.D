@@ -7,7 +7,9 @@ import { IN_ENGLISH_RU } from '../../lib/journal.ru'
 import { englishLangAttr, englishLinkLangAttrs } from '../../lib/i18n/langAttr'
 import { t } from '../../lib/i18n/ui'
 import type { Locale } from '../../lib/locale'
+import { FAMILIES } from '../../lib/families'
 import { FAMILY_PAGE_ACTION } from '../../lib/familyPages'
+import { familyInquiryHref, subjectHref } from '../../lib/inquiryForm'
 import { formatPostDate } from '../../lib/journal'
 import { articleJsonLd, breadcrumbTrailJsonLd, caseStudiesJsonLd } from '../../lib/structuredData'
 import { ArticleImage, LinkList, SiteClosing } from './ArticleParts'
@@ -122,7 +124,11 @@ export function CaseStudyIndex({
           </section>
           <section className="site-section" data-site-reveal>
             <div className="site-container">
-              <SiteClosing locale={locale} whatsappHref={whatsappHref} />
+              <SiteClosing
+                locale={locale}
+                inquiryHref={subjectHref('Request a quote')}
+                whatsappHref={whatsappHref}
+              />
             </div>
           </section>
         </>
@@ -140,7 +146,7 @@ export function CaseStudyIndex({
               <h2 className="display display--section">{hub.firstStory}</h2>
               <div className="section-head__words">
                 <div className="site-actions">
-                  <Link className="btn btn--primary" href="/contact#inquiry">
+                  <Link className="btn btn--primary" href={subjectHref('Request a quote')}>
                     {ru ? t('ru', 'Start a conversation') : FAMILY_PAGE_ACTION}
                   </Link>
                 </div>
@@ -298,6 +304,19 @@ export function caseStudyRenders(
   return renders.map((render, index) => (index === live ? render : { ...render, model: null }))
 }
 
+/**
+ * Resolves an allowlisted `#inquiry-family-<slug>` hash for a case study from its linked catalogue
+ * garments, falling back to `#inquiry-subject-quote` when no matching garment card is available.
+ */
+export function caseStudyInquiryHref(study: CaseStudyView, cards: readonly ProductCard[]): string {
+  for (const garment of study.garments) {
+    const card = cards.find((entry) => entry.slug === garment.slug)
+    const family = card ? FAMILIES.find((entry) => entry.name === card.category) : undefined
+    if (family) return familyInquiryHref(family.slug)
+  }
+  return subjectHref('Request a quote')
+}
+
 export function CaseStudyPage({
   study,
   cards = [],
@@ -308,6 +327,7 @@ export function CaseStudyPage({
   whatsappNumber?: string
 }) {
   const renders = caseStudyRenders(study.garments, cards)
+  const inquiryHref = caseStudyInquiryHref(study, cards)
   const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, 'en', {
     kind: 'page',
     path: study.path,
@@ -366,6 +386,35 @@ export function CaseStudyPage({
                 </div>
               ))}
             </dl>
+            {study.specs && study.specs.length > 0 ? (
+              <div className="case-specs">
+                <h2 className="case-specs__heading">Production specification</h2>
+                <div
+                  className="case-specs__table-wrap"
+                  role="region"
+                  aria-label="Production specification"
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must take focus so a keyboard can scroll it (WCAG 2.1.1)
+                  tabIndex={0}
+                >
+                  <table className="case-specs__table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Parameter</th>
+                        <th scope="col">Specification</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {study.specs.map((spec) => (
+                        <tr key={spec.label}>
+                          <th scope="row">{spec.label}</th>
+                          <td>{spec.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -456,7 +505,7 @@ export function CaseStudyPage({
             </figure>
           ) : null}
           <LinkList id="case-garments" title="Garments" links={study.garments} plain />
-          <SiteClosing whatsappHref={whatsappHref} />
+          <SiteClosing inquiryHref={inquiryHref} whatsappHref={whatsappHref} />
         </div>
       </section>
     </>

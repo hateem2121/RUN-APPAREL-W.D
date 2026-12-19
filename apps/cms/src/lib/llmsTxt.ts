@@ -1,6 +1,7 @@
 import { TRAINING_ONLY_UAS } from '../../htmlLimitedBots.mjs'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
 import { CASE_STUDIES_HUB, CASE_STUDIES_PATH } from './caseStudies'
+import type { CaseStudyView } from './caseStudyPublic'
 import {
   CERTIFICATION,
   FACTS,
@@ -12,6 +13,7 @@ import {
   WHAT_WE_MAKE,
 } from './companyFacts'
 import { JOURNAL_HUB, JOURNAL_PATH } from './journal'
+import type { JournalPostView } from './journalPublic'
 import { COMPANY_PATHS, PRESS_PAGE } from './companyPages'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES, familyHref, familyOf } from './familyPages'
@@ -19,8 +21,8 @@ import { FAQ_INDEX, FAQ_TOPICS } from './faqs'
 import { FILM_WATCH_PAGES, filmWatchWords } from './filmWatch'
 import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
 import { GLOSSARY_INDEX } from './glossary'
-import { GUIDES } from './guides'
-import { ruPath } from './locale'
+import { GUIDES, GUIDES_INDEX } from './guides'
+import { hasRussianTwin, ruPath } from './locale'
 import { POLICIES, POLICIES_INDEX } from './policies'
 
 /**
@@ -79,8 +81,81 @@ export const PROFILES: readonly { label: string; url: string }[] = [
   },
 ]
 
+export type LlmsDynamicContent = {
+  caseStudies?: readonly CaseStudyView[]
+  posts?: readonly JournalPostView[]
+}
+
+const COMPANY_TITLES: Record<string, string> = {
+  '/careers': 'Careers at RUN APPAREL',
+  '/community': 'Community',
+  '/press': 'Press',
+  '/about': ABOUT_PAGE.title,
+  '/inside-the-factory': FACTORY_PAGE.title,
+}
+
+/**
+ * Every non-product English page that has a Russian twin (`hasRussianTwin`), rendered as
+ * Markdown links under `/ru` with `ruPath`. Shared by `/llms.txt` and `/llms-full.txt` so
+ * both indexes stay aligned with `sitemap.xml` (`searchVisibility.ts`).
+ */
+export function buildRussianTwinLines(siteOrigin: string): string {
+  const entries: Array<{ path: string; label: string; description?: string }> = [
+    {
+      path: '/',
+      label: 'Home (Russian)',
+      description: 'company overview, confirmed capacity numbers, and product families in Russian.',
+    },
+    {
+      path: '/products',
+      label: 'Products (Russian)',
+      description:
+        'every reference garment grouped by family, linking to Russian 3D garment pages.',
+    },
+    {
+      path: GUIDES_INDEX.path,
+      label: 'Guides (Russian)',
+      description: 'buyer guides in Russian.',
+    },
+    {
+      path: '/contact',
+      label: 'Contact (Russian)',
+      description: 'inquiry form and company addresses in Russian.',
+    },
+    ...FAMILY_PAGES.map((page) => ({ path: page.path, label: `${page.title} (Russian)` })),
+    ...GUIDES.map((guide) => ({ path: guide.path, label: `${guide.title} (Russian)` })),
+    { path: POLICIES_INDEX.path, label: `${POLICIES_INDEX.title} (Russian)` },
+    ...POLICIES.map((policy) => ({ path: policy.path, label: `${policy.title} (Russian)` })),
+    ...COMPANY_PATHS.map((path) => ({
+      path,
+      label: `${COMPANY_TITLES[path] ?? path} (Russian)`,
+    })),
+    { path: FAQ_INDEX.path, label: `${FAQ_INDEX.title} (Russian)` },
+    ...FAQ_TOPICS.map((topic) => ({ path: topic.path, label: `${topic.title} (Russian)` })),
+    { path: GLOSSARY_INDEX.path, label: `${GLOSSARY_INDEX.title} (Russian)` },
+    { path: JOURNAL_PATH, label: `${JOURNAL_HUB.title} (Russian)` },
+    { path: CASE_STUDIES_PATH, label: `${CASE_STUDIES_HUB.title} (Russian)` },
+    ...FILM_WATCH_PAGES.map((page) => ({
+      path: page.path,
+      label: `${filmWatchWords(page).title} (Russian)`,
+    })),
+    { path: '/privacy', label: 'Privacy (Russian)' },
+    { path: '/terms', label: 'Terms (Russian)' },
+  ]
+
+  return entries
+    .filter((entry) => hasRussianTwin(entry.path))
+    .map(
+      (entry) =>
+        `- [${entry.label}](${siteOrigin}${ruPath(entry.path)})${entry.description ? ` — ${entry.description}` : ''}`,
+    )
+    .join('\n')
+}
+
 /** American spelling throughout — owner decision, `docs/CUSTOMISATION-COPY-2026-09-04.md`. */
-export function buildLlmsTxt(siteOrigin: string): string {
+export function buildLlmsTxt(siteOrigin: string, content: LlmsDynamicContent = {}): string {
+  const publishedCaseStudies = content.caseStudies ?? []
+  const publishedPosts = content.posts ?? []
   const profiles = PROFILES.map((p) => `- [${p.label}](${p.url})`).join('\n')
   const facts = FACTS.map((fact) => `- ${fact.label}: ${fact.value}`).join('\n')
   const firstOrderMinimum =
@@ -96,9 +171,10 @@ export function buildLlmsTxt(siteOrigin: string): string {
     (page) =>
       `- [${page.title}](${siteOrigin}${page.path}) — ${familyOf(page).name}: what is made, the minimum, the sample time and how an order works.`,
   ).join('\n')
-  const guides = GUIDES.map(
-    (guide) => `- [${guide.title}](${siteOrigin}${guide.path}) — a buyer guide.`,
-  ).join('\n')
+  const guides = [
+    `- [${GUIDES_INDEX.title}](${siteOrigin}${GUIDES_INDEX.path}) — ${GUIDES_INDEX.description}`,
+    ...GUIDES.map((guide) => `- [${guide.title}](${siteOrigin}${guide.path}) — a buyer guide.`),
+  ].join('\n')
   // The company pages (2026-10-07): the policies hub, each APPROVED policy, and careers and
   // community and press, from the lists that hold their words (PLAN.md E9). The about and
   // factory pages joined on 2026-10-09; their words are `aboutPages.ts`'s.
@@ -128,20 +204,35 @@ export function buildLlmsTxt(siteOrigin: string): string {
    * The Journal and the case studies (2026-10-07, E9): named from day one, as in the sitemap
    * (owner: "Show them right away"; both hubs are indexable while empty).
    *
-   * ⚠️ WORDED TO BE TRUE WHILE THE HUB IS EMPTY (findability audit, 2026-10-08). It said "orders
-   * we have made: …", a promise of stories an AI reader then went looking for and did not find.
+   * When published case studies exist, list each one under the hub with the hub's description;
+   * when none are published (or during D1 fallback), keep the empty-hub wording so we never
+   * promise stories that are not live.
    */
-  const caseStudies = `- [${CASE_STUDIES_HUB.title}](${siteOrigin}${CASE_STUDIES_PATH}) — written-up orders: what we made, for whom, how many and how long, added as each is published.\n`
+  const caseStudies =
+    publishedCaseStudies.length > 0
+      ? `${[
+          `- [${CASE_STUDIES_HUB.title}](${siteOrigin}${CASE_STUDIES_PATH}) — ${CASE_STUDIES_HUB.description}`,
+          ...publishedCaseStudies.map(
+            (study) =>
+              `- [${study.title}](${siteOrigin}${study.path})${study.description ? ` — ${study.description}` : ''}`,
+          ),
+        ].join('\n')}\n`
+      : `- [${CASE_STUDIES_HUB.title}](${siteOrigin}${CASE_STUDIES_PATH}) — written-up orders: what we made, for whom, how many and how long, added as each is published.\n`
   // The soccer balls' 360° films, each on its own watch page (owner, 11 Dec 2026), described in the
   // words the page and its VideoObject carry.
   const films = FILM_WATCH_PAGES.map((page) => {
     const words = filmWatchWords(page)
     return `- [${words.title}](${siteOrigin}${page.path}) — ${words.description}`
   }).join('\n')
-  const journal = `\n## Journal\n\n- [${JOURNAL_HUB.title}](${siteOrigin}${JOURNAL_PATH}) — ${JOURNAL_HUB.description}\n`
-  const ruFamilyPages = FAMILY_PAGES.map(
-    (page) => `- [${page.title} (Russian)](${siteOrigin}${ruPath(page.path)})`,
-  ).join('\n')
+  const journalLines = [
+    `- [${JOURNAL_HUB.title}](${siteOrigin}${JOURNAL_PATH}) — ${JOURNAL_HUB.description}`,
+    ...publishedPosts.map(
+      (post) =>
+        `- [${post.title}](${siteOrigin}${post.path})${post.description ? ` — ${post.description}` : ''}`,
+    ),
+  ].join('\n')
+  const journal = `\n## Journal\n\n${journalLines}\n`
+  const ruPages = buildRussianTwinLines(siteOrigin)
 
   // The summary opens with the phrase every profile opens with (`WHAT_WE_ARE`, owner 2026-10-11).
   return `# RUN APPAREL
@@ -195,11 +286,7 @@ ${journal}
 
 Russian-language pages mirror the English site under /ru with the same Latin slugs and confirmed facts:
 
-- [Home (Russian)](${siteOrigin}${ruPath('/')}) — company overview, confirmed capacity numbers, and product families in Russian.
-- [Products (Russian)](${siteOrigin}${ruPath('/products')}) — every reference garment grouped by family, linking to Russian 3D garment pages.
-- [Guides (Russian)](${siteOrigin}${ruPath('/guides')}) — buyer guides in Russian.
-- [Contact (Russian)](${siteOrigin}${ruPath('/contact')}) — inquiry form and company addresses in Russian.
-${ruFamilyPages}
+${ruPages}
 - Individual 3D reference garment pages follow ${siteOrigin}${ruPath('/products/<product-code>/<colorway>')}.
 
 ## Elsewhere

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { stripUntilStable } from '../../../../../scripts/strip-until-stable.mjs'
 import { describe, expect, it } from 'vitest'
 import { FAMILY_PAGES } from '../../lib/familyPages'
+import { FAMILY_PAGES_RU } from '../../lib/familyPages.ru'
 import { FACTORY_PHOTOS, factoryPhotoWidths, wholePhoto } from '../../lib/factoryPhotos'
 import { ruPhoto } from '../../lib/factoryPhotos.ru'
 import {
@@ -24,8 +25,9 @@ import { faqTopicTitleRu, GLOSSARY_TITLE_RU, guideAtRu, legalLineRu } from '../.
 import { toolJumpLabel } from '../../lib/guideTools'
 import { TEMPLATE_CATALOG, TEMPLATE_IDS } from '../../lib/templateCatalog'
 import { TEMPLATE_NAMES_RU } from '../../lib/templateRequest.ru'
-import type { ProductCard } from '../../lib/projectPublic'
+import { FALLBACK_SITE_SETTINGS, type ProductCard } from '../../lib/projectPublic'
 import { HALF_COLUMN_SIZES } from './FactoryFigure'
+import { FamilyLanding } from './FamilyLanding'
 import {
   Block,
   blockKey,
@@ -33,6 +35,7 @@ import {
   fitLetters,
   garmentPreview,
   GuidePage,
+  guideClosingContext,
   guideTemplateId,
   guideToolId,
   isShortToken,
@@ -643,8 +646,11 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
         ),
     )
     expect(stacked).toEqual([
+      '/guides/how-a-private-label-order-works: Four order stages at a glance',
+      '/guides/minimum-order-and-samples: Minimum orders and sample timing by order tier',
       '/guides/sportswear-fabrics-and-weights: The ten fabrics in GSM and ounces per square yard',
       '/guides/cost-to-start-an-activewear-brand: Inside the Excel workbook (RUN-APPAREL-costing-sheet.xlsx)',
+      '/guides/pakistan-vs-china-vs-turkey: Sportswear import duties across six markets, by origin',
       '/guides/how-soccer-balls-are-made: Match ball and futsal ball limits',
       '/guides/how-soccer-balls-are-made: Ball size by age',
       '/guides/how-to-vet-a-clothing-manufacturer: What to ask for, and where to check it',
@@ -664,8 +670,11 @@ describe('the buyer library’s page parts (2026-11-06)', () => {
       '/guides/sportswear-compliance-by-market: Where each rule applies (read 6 November 2026)',
       '/guides/apparel-manufacturing-machinery: Machines on our floor, area by area',
       '/guides/apparel-design-software: Kinds of software, and the files they use',
+      '/guides/how-to-order-team-kits: Soccer kit components, supply and minimums',
       '/guides/apparel-manufacturing-technology: Eight changes, what each means for your order, and where we stand',
       '/guides/tech-pack-template: Inside the Excel workbook (RUN-APPAREL-tech-pack-template.xlsx)',
+      '/guides/aql-inspection: Single-sampling plan decision rule (NIST 6.2.3)',
+      '/guides/aql-inspection: Defect classes under 48 CFR 46.101 and RUN APPAREL QC checklist examples',
       // C7 (held): four columns, and a guide's name in the last one is a word of 14 letters.
       '/guides/what-sportswear-buyers-ask: Inquiries that asked about each topic',
     ])
@@ -1032,17 +1041,23 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
     for (const [guides, locale, primaryLabel, sampleLabel] of sets) {
       for (const guide of guides) {
         const html = renderIn(guide, locale)
+        const { inquiryHref, categoryLink } = guideClosingContext(guide.path, locale)
         const midMatch =
           /<section class="site-section guide-mid-cta"[^>]*>([\s\S]*?)<\/section>/.exec(html)
         if (guide.sections.length >= MID_GUIDE_MIN_SECTIONS) {
           expect(midMatch, `${locale} ${guide.path} missing mid-guide CTA`).not.toBeNull()
           const midHtml = midMatch?.[1] ?? ''
           expect(midHtml).toContain(
-            `class="btn btn--primary" href="/contact#inquiry">${primaryLabel}</a>`,
+            `class="btn btn--primary" href="${inquiryHref}">${primaryLabel}</a>`,
           )
           expect(midHtml).toContain(
             `class="btn btn--ghost" href="/contact#inquiry-subject-samples">${sampleLabel}</a>`,
           )
+          if (categoryLink) {
+            expect(midHtml).toContain(
+              `class="btn btn--ghost" href="${categoryLink.href}">${categoryLink.label}</a>`,
+            )
+          }
           // Mid-guide CTA sits after the midpoint section and at least two sections before the closing.
           const ids = sectionIds(guide)
           const midId = ids[midGuideAfterIndex(guide.sections.length)] ?? ''
@@ -1055,6 +1070,35 @@ describe('mid-guide CTA band on guides with 6+ sections (2026-12-12)', () => {
       }
     }
   }, 20_000) // renders every EN + RU guide via renderToStaticMarkup: 755 ms alone, > 5 s under parallel `pnpm -r test:coverage`
+
+  it('links /guides/how-soccer-balls-are-made mid-guide and closing CTAs to sports-accessories and the soccer ball category page (en and ru)', () => {
+    const enHtml = renderIn(guideAt('/guides/how-soccer-balls-are-made'), 'en')
+    expect(
+      enHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
+        .length - 1,
+    ).toBe(2)
+    expect(
+      enHtml.split(
+        'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Custom soccer balls</a>',
+      ).length - 1,
+    ).toBe(2)
+
+    const ruHtml = renderIn(guideAtRu('/guides/how-soccer-balls-are-made'), 'ru')
+    expect(
+      ruHtml.split('class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"')
+        .length - 1,
+    ).toBe(2)
+    expect(
+      ruHtml.split(
+        'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Футбольные мячи на заказ</a>',
+      ).length - 1,
+    ).toBe(2)
+  })
+
+  it('falls back to /contact#inquiry with no category link on editorial guides without a buyer page', () => {
+    const ctx = guideClosingContext('/guides/how-we-write-our-guides', 'en')
+    expect(ctx).toEqual({ inquiryHref: '/contact#inquiry', categoryLink: null })
+  })
 
   // NEGATIVE CONTROL: a guide with fewer than 6 sections omits the mid-guide CTA band.
   it('omits the mid-guide CTA band on a guide with fewer than 6 sections', () => {
@@ -1179,4 +1223,44 @@ describe('above-the-fold template jump link and calculator quote CTA', () => {
 
     expect(nonTemplateCount).toBe(26)
   }, 20_000)
+
+  it('renders semantic shared GuideTable markup on all 7 FamilyLanding pages in EN and RU', () => {
+    for (const [locale, pages] of [
+      ['en', FAMILY_PAGES],
+      ['ru', FAMILY_PAGES_RU],
+    ] as const) {
+      for (const page of pages) {
+        const html = renderToStaticMarkup(
+          createElement(FamilyLanding, {
+            page,
+            products: [],
+            settings: FALLBACK_SITE_SETTINGS,
+            locale,
+          }),
+        )
+        expect(html, `${locale} ${page.path} semantic table`).toContain(
+          '<table class="guide-table">',
+        )
+        expect(html, `${locale} ${page.path} two-column table stays unstacked`).not.toContain(
+          'guide-table--stack',
+        )
+        expect(html, `${locale} ${page.path} caption`).toContain(
+          `<caption class="product-card__name">${(page.specTable?.caption ?? '').replaceAll('&', '&amp;')}</caption>`,
+        )
+        expect(html, `${locale} ${page.path} col header`).toContain('<th scope="col">')
+        expect(html, `${locale} ${page.path} row header`).toContain('<th scope="row">')
+      }
+    }
+    // Negative control: omitting specTable renders no table markup.
+    const { specTable: _omitted, ...withoutTable } = FAMILY_PAGES[0]!
+    const htmlWithout = renderToStaticMarkup(
+      createElement(FamilyLanding, {
+        page: withoutTable,
+        products: [],
+        settings: FALLBACK_SITE_SETTINGS,
+        locale: 'en',
+      }),
+    )
+    expect(htmlWithout).not.toContain('<table')
+  })
 })

@@ -11,7 +11,8 @@
  *      `--max-diagnostics=none`) against staged index blobs (excluding
  *      `admin/importMap.js`) so partial-stage hunks are never mutated and
  *      unstaged working-tree edits never mask or break a commit.
- *   4. Run `node scripts/doc-citations.mjs --staged` whenever any `.md` file is staged.
+ *   4. Run `node scripts/doc-citations.mjs --staged` whenever any `.md` file is staged
+ *      or any file is deleted or renamed.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
@@ -19,6 +20,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -33,6 +35,8 @@ import { formatMainBranchBlock } from '../../.claude/hooks/guard-main-branch.mjs
 const BIOME_EXTENSIONS = new Set([
   '.ts',
   '.tsx',
+  '.mts',
+  '.cts',
   '.js',
   '.jsx',
   '.mjs',
@@ -174,6 +178,39 @@ function materializeBiomeConfig(stageDir, cwd) {
   }
 }
 
+/**
+ * ⚠️ BIOME TURNS ITS REACT RULES ON FROM A PACKAGE'S DEPENDENCIES, so the staged copy needs the
+ * package.json files above each file (staged version first, else the one on disk). Without them
+ * the hook judged React files with those rules off: a correct, needed `biome-ignore` read as
+ * "Suppression comment has no effect" and blocked the commit (18 Dec 2026, NavLinks.tsx and
+ * ThemeBoot.tsx), while `pnpm lint` passed. scripts/git-hooks.test.mjs holds both directions.
+ */
+function materializePackageManifests(stageDir, cwd, targets) {
+  const dirs = new Set()
+  for (const target of targets) {
+    for (let dir = dirname(target); ; dir = dirname(dir)) {
+      dirs.add(dir)
+      if (dir === '.' || dir === dirname(dir)) break
+    }
+  }
+  for (const dir of dirs) {
+    const manifest = dir === '.' ? 'package.json' : `${dir}/package.json`
+    // One read, no "does it exist" check first: CodeQL js/file-system-race (#965, 19 Dec 2026).
+    let body = gitShowBuffer(`:${manifest}`, cwd)
+    if (body === null) {
+      try {
+        body = readFileSync(join(cwd, manifest))
+      } catch (error) {
+        if (error?.code === 'ENOENT') continue
+        throw error
+      }
+    }
+    const dest = join(stageDir, manifest)
+    mkdirSync(dirname(dest), { recursive: true })
+    writeFileSync(dest, body)
+  }
+}
+
 function checkBiome(files, cwd) {
   const targets = files.filter(isBiomeTarget)
   if (targets.length === 0) return true
@@ -190,6 +227,7 @@ function checkBiome(files, cwd) {
   const stageDir = mkdtempSync(join(tmpdir(), 'pre-commit-biome-'))
   try {
     materializeBiomeConfig(stageDir, cwd)
+    materializePackageManifests(stageDir, cwd, targets)
 
     for (const filePath of targets) {
       const staged = gitShowBuffer(`:${filePath}`, cwd)
@@ -234,13 +272,14 @@ function checkBiome(files, cwd) {
   }
 }
 
-function checkDocCitations(files, cwd) {
-  if (!files.some((filePath) => filePath.endsWith('.md'))) return true
+function checkDocCitations(files, deletedOrRenamed, cwd) {
+  const hasMarkdown = files.some((filePath) => filePath.endsWith('.md'))
+  if (!hasMarkdown && deletedOrRenamed.length === 0) return true
   const checker = join(cwd, DOC_CITATIONS_SCRIPT)
   if (!existsSync(checker)) {
     process.stderr.write(
       `Blocked: ${DOC_CITATIONS_SCRIPT} not found; cannot run documentation citation pre-commit check.\n` +
-        `Restore ${DOC_CITATIONS_SCRIPT} before committing Markdown changes.\n`,
+        `Restore ${DOC_CITATIONS_SCRIPT} before committing Markdown changes, deletions, or renames.\n`,
     )
     return false
   }
@@ -264,9 +303,11 @@ function runPreCommit(cwd = process.cwd()) {
 
   let allStaged
   let presentStaged
+  let deletedOrRenamedStaged
   try {
     allStaged = stagedFiles(root, 'ACMRD')
     presentStaged = stagedFiles(root, 'ACMR')
+    deletedOrRenamedStaged = stagedFiles(root, 'DR')
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err)
     process.stderr.write(
@@ -278,7 +319,7 @@ function runPreCommit(cwd = process.cwd()) {
 
   if (!checkCoverageFloors(allStaged, root)) return 1
   if (!checkBiome(presentStaged, root)) return 1
-  if (!checkDocCitations(presentStaged, root)) return 1
+  if (!checkDocCitations(allStaged, deletedOrRenamedStaged, root)) return 1
 
   return 0
 }

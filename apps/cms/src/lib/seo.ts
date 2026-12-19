@@ -24,6 +24,15 @@ export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_ORIGIN ?? 'https://wear
 )
 
 /**
+ * Machine-readable site index alternate link emitted in HTML `<head>` across public pages.
+ * Included in both root layouts and `buildMetadata()` because Next.js App Router replaces
+ * `metadata.alternates` wholesale when a child page defines `alternates`.
+ */
+export const LLMS_TXT_ALTERNATE: NonNullable<NonNullable<Metadata['alternates']>['types']> = {
+  'text/markdown': [{ url: `${SITE_ORIGIN}/llms.txt`, title: 'LLM Site Index' }],
+}
+
+/**
  * Where the garment pages live: `<SITE_ORIGIN>/products/<product>/<colour>`, the address
  * printed on the QR tags since 2026-09-28. Cards and CTAs link here.
  *
@@ -38,7 +47,7 @@ export const GARMENT_PAGES = `${SITE_ORIGIN}${GARMENT_PATH_PREFIX}`
  * 2026-11-16): the same Latin slugs, drawn by the viewer Worker like the English ones. A Russian
  * page's cards and links go here, so a buyer who reads Russian stays in Russian.
  */
-export const GARMENT_PAGES_RU = `${SITE_ORIGIN}${RU_GARMENT_PATH_PREFIX}`
+const GARMENT_PAGES_RU = `${SITE_ORIGIN}${RU_GARMENT_PATH_PREFIX}`
 
 /** The garment folder for a page's language (absolute, no trailing slash). */
 export function garmentPagesFor(locale: Locale = 'en'): string {
@@ -168,7 +177,9 @@ export function buildMetadata({
   return {
     title: branded.length <= PAGE_TITLE_MAX ? title : { absolute: title },
     description,
-    alternates: languages ? { canonical: url, languages } : { canonical: url },
+    alternates: languages
+      ? { canonical: url, languages, types: LLMS_TXT_ALTERNATE }
+      : { canonical: url, types: LLMS_TXT_ALTERNATE },
     openGraph: {
       ...kind,
       siteName: SITE_NAME,
@@ -235,6 +246,7 @@ export function buildArticleMetadata({
       ...(feed
         ? {
             types: {
+              ...base.alternates?.types,
               'application/rss+xml': [{ url: `${SITE_ORIGIN}${feed.path}`, title: feed.title }],
             },
           }
@@ -265,7 +277,10 @@ export function withFeed(metadata: Metadata, feed: { title: string; path: string
     ...metadata,
     alternates: {
       ...metadata.alternates,
-      types: { 'application/rss+xml': [{ url: `${SITE_ORIGIN}${feed.path}`, title: feed.title }] },
+      types: {
+        ...metadata.alternates?.types,
+        'application/rss+xml': [{ url: `${SITE_ORIGIN}${feed.path}`, title: feed.title }],
+      },
     },
   }
 }

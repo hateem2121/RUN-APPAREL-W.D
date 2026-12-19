@@ -51,9 +51,9 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * Call `callback` with the new answer each time the visitor turns reduced motion on or off
- * (either via OS `prefers-reduced-motion` or the header motion toggle), until the returned
- * function is called (visual audit VA-20, 2026-10-02).
+ * Call `callback` with the new answer each time the visitor turns reduced motion on or off in
+ * their system settings, until the returned function is called (visual audit VA-20, 2026-10-02).
+ * The bar's own pause switch went on 18 Dec 2026 (owner, D60); only the system setting counts.
  *
  * Plain on purpose, with no React: the polish modules import this file and must stay React-free
  * (the comment at the top of `polish/index.ts`).

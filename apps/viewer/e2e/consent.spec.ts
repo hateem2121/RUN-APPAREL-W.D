@@ -487,6 +487,207 @@ test.describe('the cookie choice on a garment page', () => {
     expect(await page.evaluate(() => Math.round(window.scrollY)), 'a click moved the page').toBe(0)
   })
 
+  /*
+   * Focus-clearance on a garment page uses the shared `liftClearOfBottomOverlay` rule:
+   *   1. Overlapping the card lifts the focused control clear (`after.bottom <= card.top`),
+   *      while a focused in-flow control sitting strictly BELOW the stacked card at 390x844
+   *      (`target.top >= card.bottom`) does not overlap `.consent__card` and must not be
+   *      lifted above `card.top`.
+   *   2. Lifting a tall focusable element (`a.related__card`) whose height exceeds the clear
+   *      band between `.notch-shell` and `.consent__card` (yet is shorter than `card.top`)
+   *      is prevented by `.notch-shell`'s `topInset`, so `keepClear` never shoves it under
+   *      the fixed header.
+   */
+  test('focus clearance requires overlap with the card and caps lift at the .notch-shell inset', async ({
+    page,
+    context,
+  }) => {
+    await context.addInitScript(asAHuman)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openGarment(page)
+    await expect(banner(page)).toBeVisible()
+    await expect(page.locator('.action-bar')).toBeVisible()
+    // The stage's no-3D notice changes the tabpanel's height (e2e/stage.ts): let it decide first.
+    await stageFallsBack(page)
+
+    // Part 1a (positive control): a real in-flow control overlapping the card lifts clear.
+    const overlapCheck = await page.evaluate(() => {
+      const card = document.querySelector('.consent__card')
+      const control = document.querySelector('.colourway-tab') as HTMLElement | null
+      if (!card || !control) return null
+      const cardRect = card.getBoundingClientRect()
+      const desiredOverlapTop = cardRect.top + 8
+      window.scrollTo(
+        0,
+        Math.max(
+          0,
+          Math.round(window.scrollY + (control.getBoundingClientRect().top - desiredOverlapTop)),
+        ),
+      )
+      const before = control.getBoundingClientRect()
+      const cardBefore = card.getBoundingClientRect()
+      const scrollBefore = window.scrollY
+      control.blur()
+      control.focus({ preventScroll: true })
+      const scrollAfter = window.scrollY
+      const after = control.getBoundingClientRect()
+      return {
+        cardTop: cardBefore.top,
+        cardBottom: cardBefore.bottom,
+        beforeTop: before.top,
+        beforeBottom: before.bottom,
+        scrollDelta: scrollAfter - scrollBefore,
+        afterBottom: after.bottom,
+        cardTopAfter: card.getBoundingClientRect().top,
+      }
+    })
+    expect(overlapCheck, 'missing .consent__card or .colourway-tab').not.toBeNull()
+    expect(
+      overlapCheck!.beforeBottom,
+      'positive control did not overlap the consent card',
+    ).toBeGreaterThan(overlapCheck!.cardTop)
+    expect(overlapCheck!.beforeTop, 'positive control was not above the card bottom').toBeLessThan(
+      overlapCheck!.cardBottom,
+    )
+    expect(
+      overlapCheck!.scrollDelta,
+      'positive control overlapping the card did not scroll',
+    ).toBeGreaterThan(0)
+    expect(
+      overlapCheck!.afterBottom,
+      'positive control was not lifted clear of the card',
+    ).toBeLessThanOrEqual(overlapCheck!.cardTopAfter)
+
+    // Part 2: .notch-shell topInset cap on a real focusable related-garment card (`a.related__card`).
+    // Unlike `[role="tabpanel"]` (which scales with `svh`), `a.related__card` has a width-driven
+    // 4:5 height. Sizing the viewport so `availableAbove = cardHeight - 20` puts its height
+    // strictly between `availableAbove` and `card.top` (since `.notch-shell` is ~56-60px > 20px).
+    // With `topInset = header.bottom`, ConsentBanner leaves it alone (`scrollDelta === 0`, top
+    // stays below `.notch-shell`); with `topInset = 0` (the pre-refactor viewer formula),
+    // ConsentBanner scrolls it up under `.notch-shell` and Header.tsx cannot scroll it back
+    // because it exceeds `availableBelow`.
+    const firstRelated = page.locator('a.related__card').first()
+    await page.setViewportSize({ width: 640, height: 844 })
+    await firstRelated.scrollIntoViewIfNeeded()
+    await expect(firstRelated).toBeVisible()
+    const sizing = await page.evaluate(() => {
+      const target = document.querySelector('a.related__card')
+      const header = document.querySelector('.notch-shell')
+      const card = document.querySelector('.consent__card')
+      if (!target || !header || !card) return null
+      const targetHeight = target.getBoundingClientRect().height
+      const headerBottom = header.getBoundingClientRect().bottom
+      const bottomReserved = window.innerHeight - card.getBoundingClientRect().top
+      return { targetHeight, headerBottom, bottomReserved }
+    })
+    expect(sizing, 'missing a.related__card, .notch-shell, or .consent__card').not.toBeNull()
+    const targetViewportHeight = Math.ceil(
+      sizing!.headerBottom + sizing!.targetHeight + sizing!.bottomReserved - 20,
+    )
+    await page.setViewportSize({ width: 640, height: targetViewportHeight })
+    await expect(banner(page)).toBeVisible()
+
+    const insetCheck = await page.evaluate(() => {
+      const target = document.querySelector('a.related__card') as HTMLElement | null
+      const header = document.querySelector('.notch-shell')
+      const card = document.querySelector('.consent__card')
+      if (!target || !header || !card) return null
+      const headerRect = header.getBoundingClientRect()
+      const targetRect = target.getBoundingClientRect()
+      // Place card 10px below .notch-shell so it overlaps .consent__card by ~30px.
+      const desiredTop = headerRect.bottom + 10
+      window.scrollTo(0, Math.max(0, Math.round(window.scrollY + (targetRect.top - desiredTop))))
+      const before = target.getBoundingClientRect()
+      const cardBefore = card.getBoundingClientRect()
+      const headerBefore = header.getBoundingClientRect()
+      const scrollBefore = window.scrollY
+      target.blur()
+      target.focus({ preventScroll: true })
+      const scrollAfter = window.scrollY
+      const after = target.getBoundingClientRect()
+      return {
+        headerBottom: headerBefore.bottom,
+        cardTop: cardBefore.top,
+        availableAbove: cardBefore.top - headerBefore.bottom,
+        targetHeight: before.height,
+        beforeTop: before.top,
+        beforeBottom: before.bottom,
+        afterTop: after.top,
+        scrollDelta: scrollAfter - scrollBefore,
+      }
+    })
+    expect(insetCheck, 'missing elements for .notch-shell inset check').not.toBeNull()
+    expect(
+      insetCheck!.targetHeight,
+      'related card must exceed the clear band between .notch-shell and .consent__card',
+    ).toBeGreaterThan(insetCheck!.availableAbove)
+    expect(
+      insetCheck!.targetHeight,
+      'related card must still be shorter than card.top so topInset = 0 would scroll it',
+    ).toBeLessThan(insetCheck!.cardTop)
+    expect(
+      insetCheck!.beforeBottom,
+      'related card did not overlap .consent__card before focus',
+    ).toBeGreaterThan(insetCheck!.cardTop)
+    expect(
+      insetCheck!.scrollDelta,
+      'keepClear scrolled a card taller than the clear band under .notch-shell',
+    ).toBe(0)
+    expect(
+      insetCheck!.afterTop,
+      'keepClear scrolled the focused card under .notch-shell (topInset cap broken)',
+    ).toBeGreaterThanOrEqual(insetCheck!.headerBottom - 1)
+
+    // Part 1b (no-overlap requirement): at 390x844 the stacked `.consent__card` leaves ~73px
+    // below `card.bottom` inside the viewport (where `.action-bar` sits). A real in-flow control
+    // in `<main>` positioned strictly below `card.bottom` (`target.top >= card.bottom &&
+    // target.top < innerHeight`) does not overlap `.consent__card`: `ConsentBanner` must not
+    // lift it above `card.top` (even if `.action-bar`'s own clearance nudges it clear of
+    // `.action-bar`, `after.bottom` stays below `card.top`, whereas without the
+    // `target.top < overlay.bottom` check `ConsentBanner` lifts it ~200px above `card.top`).
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(page.locator('.action-bar')).toBeVisible()
+    const belowCheck = await page.evaluate(() => {
+      const card = document.querySelector('.consent__card')
+      const main = document.querySelector('main')
+      if (!card || !main) return null
+      const cardRect = card.getBoundingClientRect()
+      const control = [...main.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
+        .filter((el) => !el.closest('.action-bar') && el.getBoundingClientRect().height > 0)
+        .find((el) => el.getBoundingClientRect().top + window.scrollY >= cardRect.bottom + 4)
+      if (!control) return null
+      const desiredBelowTop = cardRect.bottom + 4
+      window.scrollTo(
+        0,
+        Math.max(
+          0,
+          Math.round(window.scrollY + (control.getBoundingClientRect().top - desiredBelowTop)),
+        ),
+      )
+      const before = control.getBoundingClientRect()
+      const cardBefore = card.getBoundingClientRect()
+      control.blur()
+      control.focus({ preventScroll: true })
+      const after = control.getBoundingClientRect()
+      const cardAfter = card.getBoundingClientRect()
+      return {
+        innerHeight: window.innerHeight,
+        cardBottomBefore: cardBefore.bottom,
+        cardTopAfter: cardAfter.top,
+        beforeTop: before.top,
+        afterBottom: after.bottom,
+      }
+    })
+    expect(belowCheck, 'no below-fold control found in <main> at 390x844').not.toBeNull()
+    expect(belowCheck!.beforeTop).toBeGreaterThanOrEqual(belowCheck!.cardBottomBefore)
+    expect(belowCheck!.beforeTop).toBeLessThan(belowCheck!.innerHeight)
+    expect(
+      belowCheck!.afterBottom,
+      'ConsentBanner lifted a control that sat below .consent__card (no overlap)',
+    ).toBeGreaterThan(belowCheck!.cardTopAfter)
+  })
+
   test('with the question open, no Tab stop is ever obscured by the card or inquiry bar', async ({
     page,
     context,

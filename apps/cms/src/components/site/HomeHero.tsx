@@ -52,7 +52,11 @@ export function HomeHero({
   const ru = locale === 'ru'
   const whatsappHref = buildContextualWhatsAppUrl(whatsappNumber, locale, { kind: 'general' })
   const [tall640, tall1080] = HERO_PHOTO.widths.heroTall
-  const [wide1280, wide1920, wide2560] = HERO_PHOTO.widths.heroWide
+  const [wide1280] = HERO_PHOTO.widths.heroWide
+  // Every wide width the page has, 1,440 and 1,600 among them since 18 Dec 2026 (theme F): a laptop
+  // 1,281-1,600 px wide at 1x took the 1,920 file, 114 KB where 79 KB covers 1,440 px.
+  const wide = (format: 'webp' | 'avif') =>
+    HERO_PHOTO.widths.heroWide.map((w) => `${heroPhotoSrc('heroWide', w, format)} ${w}w`).join(', ')
   return (
     <section className="site-hero site-hero--photo">
       <picture className="site-hero__photo">
@@ -74,7 +78,7 @@ export function HomeHero({
         {/* The wide crops in AVIF too (4 Nov 2026): 13-35% lighter than the WebP at the same SSIM. */}
         <source
           type="image/avif"
-          srcSet={`${heroPhotoSrc('heroWide', wide1280, 'avif')} ${wide1280}w, ${heroPhotoSrc('heroWide', wide1920, 'avif')} ${wide1920}w, ${heroPhotoSrc('heroWide', wide2560, 'avif')} ${wide2560}w`}
+          srcSet={wide('avif')}
           sizes="100vw"
           width={wide1280}
           height={Math.round(wide1280 / HERO_PHOTO.aspect.heroWide)}
@@ -83,7 +87,7 @@ export function HomeHero({
         <img
           className="site-hero__img"
           src={heroPhotoSrc('heroWide', wide1280)}
-          srcSet={`${heroPhotoSrc('heroWide', wide1280)} ${wide1280}w, ${heroPhotoSrc('heroWide', wide1920)} ${wide1920}w, ${heroPhotoSrc('heroWide', wide2560)} ${wide2560}w`}
+          srcSet={wide('webp')}
           sizes="100vw"
           width={wide1280}
           height={Math.round(wide1280 / HERO_PHOTO.aspect.heroWide)}

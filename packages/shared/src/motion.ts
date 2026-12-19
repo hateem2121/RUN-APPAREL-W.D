@@ -1,34 +1,15 @@
 /**
- * Shared reduced-motion preference contract for the public site and the 3D viewer.
+ * Reduced motion for the public site and the 3D viewer: the system's setting
+ * (`prefers-reduced-motion: reduce`) and nothing else.
  *
- * Combines the OS setting (`prefers-reduced-motion: reduce`) with an explicit visitor choice
- * stored on `<html>` as `data-motion="reduced"` or `data-motion="full"` and persisted in
- * `localStorage` under `MOTION_STORAGE_KEY` only when the visitor presses the header toggle.
- *
- * Plain visits never write to storage; pre-paint boot scripts in `apps/cms/src/lib/themeBoot.ts`
- * and `apps/viewer/index.html` read `MOTION_STORAGE_KEY` and restore `data-motion` before first
- * paint so returning visitors never see a motion flash on load.
+ * ⚠️ NO STORED CHOICE (owner, 18 Dec 2026; docs/DECISIONS-BETA-WEBSITE.md D60). From 12 Dec (#728)
+ * a "Pause motion" button in the bar wrote `run-motion` to the device and set `data-motion` on
+ * <html>, and these two functions obeyed both. The owner had the button removed, so a visitor who
+ * once pressed it could never press it again: the stored choice is not read, and nothing here
+ * writes. Do not bring a stored choice back without a control that can undo it.
  */
 
-export const MOTION_STORAGE_KEY = 'run-motion'
-export const MOTION_ATTRIBUTE = 'data-motion'
-export const MOTION_REDUCED_VALUE = 'reduced'
-export const MOTION_FULL_VALUE = 'full'
-export const MOTION_CHANGE_EVENT = 'run:motionchange'
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
-
-interface MotionStorage {
-  setItem(key: string, value: string): void
-  removeItem(key: string): void
-}
-
-interface MotionDocument {
-  documentElement?: {
-    getAttribute(name: string): string | null
-    setAttribute(name: string, value: string): void
-    removeAttribute(name: string): void
-  } | null
-}
 
 interface MotionMediaQueryList {
   readonly matches: boolean
@@ -38,105 +19,26 @@ interface MotionMediaQueryList {
 
 interface MotionWindow {
   matchMedia?(query: string): MotionMediaQueryList
-  addEventListener(type: string, listener: () => void): void
-  removeEventListener(type: string, listener: () => void): void
-  dispatchEvent?(event: unknown): boolean
 }
 
-interface MotionGlobal {
-  localStorage?: MotionStorage
-  document?: MotionDocument
-  window?: MotionWindow
-  CustomEvent?: new (type: string, init?: { detail?: unknown }) => unknown
-  Event?: new (type: string) => unknown
+const motionQuery = (): MotionMediaQueryList | null => {
+  const win = (globalThis as { window?: MotionWindow }).window
+  return win && typeof win.matchMedia === 'function' ? win.matchMedia(REDUCED_MOTION_QUERY) : null
 }
 
-const host = (): MotionGlobal => globalThis as unknown as MotionGlobal
-
-const osPrefersReducedMotion = (win?: MotionWindow): boolean =>
-  Boolean(
-    win && typeof win.matchMedia === 'function' && win.matchMedia(REDUCED_MOTION_QUERY).matches,
-  )
-
-/**
- * True when either the visitor toggled reduced motion on OR the OS prefers reduced motion
- * without an explicit `data-motion="full"` override.
- */
+/** True when the visitor's system asks for reduced motion. */
 export function isMotionReduced(): boolean {
-  const { document: doc, window: win } = host()
-  const attr = doc?.documentElement?.getAttribute(MOTION_ATTRIBUTE)
-  if (attr === MOTION_REDUCED_VALUE) return true
-  if (attr === MOTION_FULL_VALUE) return false
-  return osPrefersReducedMotion(win)
+  return motionQuery()?.matches === true
 }
 
 /**
- * Apply an explicit motion choice to `<html>`, persist it (or clear it when resuming under OS
- * no-preference), and notify all subscribers in this window. Storage errors never block the
- * in-page attribute or event.
- */
-export function setMotionReduced(reduced: boolean): boolean {
-  const {
-    document: doc,
-    localStorage: storage,
-    window: win,
-    CustomEvent: CustomEv,
-    Event: Ev,
-  } = host()
-  const nextValue = reduced
-    ? MOTION_REDUCED_VALUE
-    : osPrefersReducedMotion(win)
-      ? MOTION_FULL_VALUE
-      : null
-  if (doc?.documentElement) {
-    if (nextValue) {
-      doc.documentElement.setAttribute(MOTION_ATTRIBUTE, nextValue)
-    } else {
-      doc.documentElement.removeAttribute(MOTION_ATTRIBUTE)
-    }
-  }
-  try {
-    if (storage) {
-      if (nextValue) {
-        storage.setItem(MOTION_STORAGE_KEY, nextValue)
-      } else {
-        storage.removeItem(MOTION_STORAGE_KEY)
-      }
-    }
-  } catch {
-    /* storage unavailable — the attribute still applies for this visit */
-  }
-  const effective = isMotionReduced()
-  if (win && typeof win.dispatchEvent === 'function') {
-    const event =
-      typeof CustomEv === 'function'
-        ? new CustomEv(MOTION_CHANGE_EVENT, { detail: { reduced: effective } })
-        : typeof Ev === 'function'
-          ? new Ev(MOTION_CHANGE_EVENT)
-          : { type: MOTION_CHANGE_EVENT }
-    win.dispatchEvent(event)
-  }
-  return effective
-}
-
-/** Toggle the explicit reduced-motion choice and return the resulting effective state. */
-export function toggleMotion(): boolean {
-  return setMotionReduced(!isMotionReduced())
-}
-
-/**
- * Subscribe to changes in either the OS `prefers-reduced-motion` media query or the explicit
- * header motion toggle. Returns an unsubscribe cleanup function.
+ * Call `listener` with the new answer each time the system setting changes, until the returned
+ * function is called (VA-20: a visitor who turns reduced motion on mid-visit is heard at once).
  */
 export function subscribeMotion(listener: (reduced: boolean) => void): () => void {
-  const win = host().window
-  if (!win) return () => {}
-  const notify = () => listener(isMotionReduced())
-  const media = typeof win.matchMedia === 'function' ? win.matchMedia(REDUCED_MOTION_QUERY) : null
-  media?.addEventListener('change', notify)
-  win.addEventListener(MOTION_CHANGE_EVENT, notify)
-  return () => {
-    media?.removeEventListener('change', notify)
-    win.removeEventListener(MOTION_CHANGE_EVENT, notify)
-  }
+  const media = motionQuery()
+  if (!media) return () => {}
+  const notify = () => listener(media.matches)
+  media.addEventListener('change', notify)
+  return () => media.removeEventListener('change', notify)
 }

@@ -119,7 +119,7 @@ export function findBackdropFilters(rules, allowList = BACKDROP_FILTER_ALLOW_LIS
  * banner), not a word that could turn up in prose. `@base-ui` is this repo's settled library
  * (docs/DECISION-UI-LIBRARIES.md) and is deliberately absent.
  */
-export const UI_KIT_FINGERPRINTS = [
+const UI_KIT_FINGERPRINTS = [
   { kit: 'Lucide', re: /\blucide(?:-react|-static)?\b/i },
   { kit: 'Tailwind', re: /--tw-[a-z]/ },
   { kit: 'Tailwind', re: /\btailwindcss\b/i },
@@ -145,7 +145,7 @@ export function findUiKitFingerprints(text) {
 }
 
 /** The same kits as dependencies: any workspace manifest naming one fails. */
-export const FORBIDDEN_PACKAGES = [
+const FORBIDDEN_PACKAGES = [
   /^lucide(?:-.+)?$/,
   /^@radix-ui\//,
   /^radix-ui$/,

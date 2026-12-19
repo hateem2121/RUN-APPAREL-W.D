@@ -94,9 +94,10 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // meta description aligned with STANDARD_MINIMUM (#741), and WCAG 2.2 SC 3.1.2 language tagging
   // (#773). Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the plain line and four facts (theme I) and the accent typed as it shows (theme H).
+  // 18 Dec 2026, later: the hero lists every width and №03 asks for resized copies (theme F, markup).
   '/': page(
-    '2026-12-18T10:07:49+05:00',
-    'f99afaab7f44',
+    '2026-12-18T23:55:13+05:00',
+    '8e886a3bec16',
     '2026-12-18T01:41:11+05:00',
     '7c2b36aad74c',
   ),
@@ -119,52 +120,50 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // #779), `BUYER_PAGE_LINKING` (2026-12-14T08:41:41+05:00), `RU_BUYER_PAGE_LINKING`
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
+  // 19 Dec 2026: added structured specTable to all 7 commercial family pages (EN & RU) using the
+  // shared GuideTable component and expanded /custom-sports-accessories-manufacturer lede; merged
+  // with SiteClosing family/topic context from main (#973).
   '/custom-teamwear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '56a4500b80d6',
-    '2026-12-16T15:07:40+05:00',
-    '85dd02f02e29',
+    '2026-12-19T11:49:27+05:00',
+    '1bdc3b9418ab',
+    '2026-12-19T08:38:09+05:00',
+    '7b1b981e6f6a',
   ),
-  // 15 Dec 2026: merged ExternalContactLink hero WhatsApp CTA (`EXTERNAL_CONTACT_BUYER_MERGED`,
-  // #769) with shared shipping and import-duty FAQs (`NON_ACTIVEWEAR_SEO_FAQS`). Before: merged
-  // buyer-page internal linking (`BUYER_PAGE_LINKING_MERGED`, #779) with #759 EN/RU activewear
-  // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
-  // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    '2026-12-16T15:07:39+05:00',
-    '53a0ff3f9f4a',
-    '2026-12-16T15:07:40+05:00',
-    '07989b550b82',
+    '2026-12-19T11:49:27+05:00',
+    'f34332ccdb69',
+    '2026-12-19T08:38:09+05:00',
+    '5a6c77c1048d',
   ),
   '/custom-outerwear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '9b7ed9c42c4b',
-    '2026-12-16T10:27:17+05:00',
-    'a4dda0b00477',
+    '2026-12-19T11:49:27+05:00',
+    '50d8cbae08cb',
+    '2026-12-19T08:38:09+05:00',
+    '425ed76ba3cb',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '62a07c2ce5b4',
-    '2026-12-16T10:27:17+05:00',
-    '02ee9251a4d1',
+    '2026-12-19T11:49:27+05:00',
+    'f40d4035b50a',
+    '2026-12-19T08:38:09+05:00',
+    '00fce291b6a9',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '0c54c8873c99',
-    '2026-12-16T10:27:17+05:00',
-    '54b307c124bb',
+    '2026-12-19T11:49:27+05:00',
+    '79f53d5b2d77',
+    '2026-12-19T08:38:09+05:00',
+    '39f19abbaa90',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    '89d0a93cd79d',
-    '2026-12-16T10:27:17+05:00',
-    '892ad47d1ecb',
+    '2026-12-19T11:49:27+05:00',
+    '4997a887b777',
+    '2026-12-19T08:38:09+05:00',
+    'f0bdb2ae3bab',
   ),
   '/custom-football-kit-manufacturer': page(
-    '2026-12-16T10:27:16+05:00',
-    'dfce678f8ef9',
-    '2026-12-16T10:27:17+05:00',
-    '87a1b4381dc7',
+    '2026-12-19T11:49:27+05:00',
+    '2461ce847780',
+    '2026-12-19T08:38:09+05:00',
+    '17dfcbe0d45f',
   ),
   // 2026-12-15: added 4-card Free templates shelf, `[ Free template ]` card tags, and SiteClosing
   // CTA on /guides and /ru/guides (GUIDES_TEMPLATE_SHELF). Before: TEMPLATE_PREVIEWS
@@ -182,34 +181,34 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page('2026-12-16T10:27:16+05:00', 'ba869aac0ffc', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/faq': page('2026-12-18T19:37:00-08:00', 'e90384a5b506', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    '2026-12-16T10:27:16+05:00',
-    'b963a701600b',
+    '2026-12-18T19:37:00-08:00',
+    '9a0a21e45283',
     '2026-12-16T10:27:17+05:00',
     '57bc0bd02f65',
   ),
   '/faq/quality-and-certifications': page(
-    '2026-12-16T10:27:16+05:00',
-    '97d3644c1dba',
-    '2026-12-16T10:27:17+05:00',
-    'a45a2798aa64',
+    '2026-12-19T11:48:54+05:00',
+    'b22825008575',
+    '2026-12-19T09:05:17+05:00',
+    '838e522bdd74',
   ),
   '/faq/shipping-and-importing': page(
-    '2026-12-16T10:27:16+05:00',
-    'a12c75397e39',
+    '2026-12-18T19:37:00-08:00',
+    'e4df14b209f9',
     '2026-12-16T10:27:17+05:00',
     '42a16dc5570e',
   ),
   '/faq/fabrics-and-printing': page(
-    '2026-12-16T10:27:16+05:00',
-    '1a862883f4f5',
+    '2026-12-18T19:37:00-08:00',
+    '2937965175e5',
     '2026-12-16T10:27:17+05:00',
     'bed963ebcd69',
   ),
   '/faq/working-with-us': page(
-    '2026-12-16T10:27:16+05:00',
-    'e523ffa98779',
+    '2026-12-18T19:37:00-08:00',
+    '4b2e8e0375f0',
     '2026-12-16T10:27:17+05:00',
     '4e901a3da13a',
   ),
@@ -225,10 +224,12 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
   '/journal': page('2026-12-16T10:27:16+05:00', '2cfd157abe2d', RU_LAUNCH, 'fda027631a9d'),
-  // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924).
+  // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924);
+  // passed allowlisted subject/family inquiry hashes through SiteClosing (#973).
+  // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
   '/case-studies': page(
-    '2026-12-18T10:27:56+05:00',
-    'a559a728e3e3',
+    '2026-12-19T11:48:54+05:00',
+    'c719857acc3e',
     '2026-12-18T10:27:56+05:00',
     'f5dc74069383',
   ),
@@ -254,9 +255,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // centralized `FILE_FIELD_LABEL` / `FILE_FIELD_LABEL_RU`. Measured Asia/Karachi time from `date`.
   // 18 Dec 2026: the accent typed as it shows ("a sketch is enough.", theme H), and the home title in
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
+  // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
+  // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
   '/contact': page(
-    '2026-12-18T02:00:09+05:00',
-    '5251fe3e475d',
+    '2026-12-19T08:38:00+05:00',
+    '5488dcad9603',
     '2026-12-18T01:41:11+05:00',
     'c74807d9b7f3',
   ),
