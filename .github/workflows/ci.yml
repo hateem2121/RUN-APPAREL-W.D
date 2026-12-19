@@ -3095,10 +3095,22 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - name: Network guard (Harden-Runner, watch mode)
+      # BLOCK MODE: attest-release holds `id-token: write` and `attestations: write` (isolated
+      # from `environment: production` and its secrets). Allows only GitHub checkout/API/release
+      # assets and the Sigstore/GitHub signing endpoints observed in main runs (e.g. run
+      # 50344644029, job 155313862185). `>-`, not `>`: see `deploy` above.
+      - name: Network guard (Harden-Runner, BLOCK mode)
         uses: step-security/harden-runner@v2.24.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            release-assets.githubusercontent.com:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+            timestamp.githubapp.com:443
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false

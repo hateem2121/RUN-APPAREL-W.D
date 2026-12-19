@@ -49,10 +49,18 @@ jobs:
       contents: write # push the update branch, delete a superseded one
       pull-requests: write # open the pull request, close a superseded one
     steps:
-      - name: Network guard (Harden-Runner, watch mode)
+      # BLOCK MODE: refresh holds `contents: write` and `pull-requests: write`. Allows only
+      # GitHub checkout/CLI/API, raw upstream skill reads (scripts/refresh-vendored-skills.mjs),
+      # and GitHub release assets for setup-node. `>-`, not `>`: see ci.yml's `deploy`.
+      - name: Network guard (Harden-Runner, BLOCK mode)
         uses: step-security/harden-runner@v2.24.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            raw.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -80,7 +88,8 @@ jobs:
           git switch -c "$branch"
           git add -A .claude/skills .agents/skills skills-lock.json
           git commit -q -m 'Agent skills: weekly refresh from upstream (robot)'
-          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          gh auth setup-git
+          git push -q "https://github.com/${GITHUB_REPOSITORY}.git" "$branch"
           url="$(gh pr create --base main --head "$branch" \
             --title 'Agent skills: weekly refresh from upstream' \
             --body-file "$RUNNER_TEMP/skills-summary.md")"
