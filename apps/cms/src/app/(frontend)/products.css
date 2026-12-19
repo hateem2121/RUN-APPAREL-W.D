@@ -1422,6 +1422,17 @@
   }
 }
 
+.makes-static {
+  display: block;
+}
+
+.makes-static__heading {
+  font-weight: 600;
+  font-size: var(--text-body);
+  color: var(--muted);
+  margin: 0;
+}
+
 /* /products-only hero fallback faces (PF-03, plus Linux Liberation and Android Roboto/Noto Serif twins). */
 @font-face {
   font-family: "Archivo Display Fallback Products";

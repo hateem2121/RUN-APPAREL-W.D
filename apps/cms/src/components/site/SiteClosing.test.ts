@@ -5,11 +5,16 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { FAQ_TOPICS } from '../../lib/faqs'
 import { guideAt } from '../../lib/guides'
+import { localHref } from '../../lib/i18n/localHref'
+import { familyInquiryHref, subjectHref } from '../../lib/inquiryForm'
+import type { CaseStudyView } from '../../lib/caseStudyPublic'
+import type { ProductCard } from '../../lib/projectPublic'
 import { SiteClosing } from './ArticleParts'
+import { CaseStudyIndex, CaseStudyPage, caseStudyInquiryHref } from './CaseStudyPage'
 import { CompanyClosing } from './CompanyPage'
-import { FaqHubPage, FaqTopicPage } from './FaqPages'
+import { FaqHubPage, FaqTopicPage, faqInquiryHref } from './FaqPages'
 import { GlossaryPage } from './GlossaryPage'
-import { GuidePage } from './GuidePage'
+import { GuidePage, guideClosingContext } from './GuidePage'
 
 /**
  * "Tell us what you're making." is written ONCE, in `SiteClosing` (ArticleParts.tsx). The company
@@ -28,7 +33,7 @@ const SITE_DIR = import.meta.dirname
 
 const countOf = (html: string, needle: string) => html.split(needle).length - 1
 
-const closing = (props?: { children?: unknown }) =>
+const closing = (props?: Record<string, unknown>) =>
   renderToStaticMarkup(createElement(SiteClosing, props as never))
 
 describe('SiteClosing draws the heading, the lede and one primary button', () => {
@@ -39,6 +44,49 @@ describe('SiteClosing draws the heading, the lede and one primary button', () =>
     expect(html.indexOf('Send the styles')).toBeLessThan(html.indexOf('btn btn--primary'))
     expect(countOf(html, 'btn--primary')).toBe(1)
     expect(html).toContain('href="/contact#inquiry"')
+  })
+
+  it('renders provided inquiryHref and categoryLink for EN and RU while keeping one primary button', () => {
+    const enHtml = closing({
+      inquiryHref: '/contact#inquiry-family-sports-accessories',
+      categoryLink: { href: '/custom-soccer-ball-manufacturer', label: 'Custom soccer balls' },
+      requestSample: true,
+    })
+    expect(countOf(enHtml, 'btn--primary')).toBe(1)
+    expect(enHtml).toContain(
+      'class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"',
+    )
+    expect(enHtml).toContain(
+      'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Custom soccer balls</a>',
+    )
+
+    const ruHtml = closing({
+      locale: 'ru',
+      inquiryHref: '/contact#inquiry-family-sports-accessories',
+      categoryLink: { href: '/custom-soccer-ball-manufacturer', label: 'Футбольные мячи на заказ' },
+      requestSample: true,
+    })
+    expect(countOf(ruHtml, 'btn--primary')).toBe(1)
+    expect(ruHtml).toContain(
+      'class="btn btn--primary" href="/contact#inquiry-family-sports-accessories"',
+    )
+    expect(ruHtml).toContain(
+      'class="btn btn--ghost" href="/custom-soccer-ball-manufacturer">Футбольные мячи на заказ</a>',
+    )
+    expect(
+      localHref(
+        '/contact#inquiry-family-sports-accessories',
+        '/ru/guides/how-soccer-balls-are-made',
+      ),
+    ).toBe('/ru/contact#inquiry-family-sports-accessories')
+    expect(
+      localHref('/custom-soccer-ball-manufacturer', '/ru/guides/how-soccer-balls-are-made'),
+    ).toBe('/ru/custom-soccer-ball-manufacturer')
+  })
+
+  it('falls back to /contact#inquiry for RU when inquiryHref is omitted', () => {
+    const ruHtml = closing({ locale: 'ru' })
+    expect(ruHtml).toContain('class="btn btn--primary" href="/contact#inquiry"')
   })
 
   it('draws its children inside the column of words, after the button', () => {
@@ -67,7 +115,7 @@ describe('SiteClosing draws the heading, the lede and one primary button', () =>
 })
 
 describe('every page that ends on the closing block draws its heading', () => {
-  const pages: [string, () => string, number][] = [
+  const pages: [string, () => string, number, string][] = [
     [
       'a company page (CompanyClosing)',
       () =>
@@ -75,14 +123,21 @@ describe('every page that ends on the closing block draws its heading', () => {
           createElement(CompanyClosing, { links: [{ href: '/about', name: 'About' }] } as never),
         ),
       1,
+      '/contact#inquiry',
     ],
     [
       'an FAQ topic page',
       () => renderToStaticMarkup(createElement(FaqTopicPage, { topic: FAQ_TOPICS[0] as never })),
       1,
+      faqInquiryHref(FAQ_TOPICS[0]?.path),
     ],
-    ['the FAQ hub', () => renderToStaticMarkup(createElement(FaqHubPage)), 1],
-    ['the glossary', () => renderToStaticMarkup(createElement(GlossaryPage)), 1],
+    ['the FAQ hub', () => renderToStaticMarkup(createElement(FaqHubPage)), 1, faqInquiryHref()],
+    [
+      'the glossary',
+      () => renderToStaticMarkup(createElement(GlossaryPage)),
+      1,
+      '/contact#inquiry',
+    ],
     [
       'a guide (mid-guide CTA + bottom closing)',
       () =>
@@ -90,18 +145,80 @@ describe('every page that ends on the closing block draws its heading', () => {
           createElement(GuidePage, { guide: guideAt('/guides/minimum-order-and-samples') }),
         ),
       2,
+      guideClosingContext('/guides/minimum-order-and-samples').inquiryHref,
     ],
   ]
 
-  for (const [name, render, expectedCount] of pages) {
+  for (const [name, render, expectedCount, expectedHref] of pages) {
     it(`${name}: the heading, primary button, and contextual WhatsApp button appear ${expectedCount} time(s), in SiteClosing`, () => {
       const html = render()
       expect(countOf(html, HEADING)).toBe(expectedCount)
-      expect(countOf(html, 'href="/contact#inquiry"')).toBe(expectedCount)
+      expect(countOf(html, `href="${expectedHref}"`)).toBeGreaterThanOrEqual(expectedCount)
+      expect(countOf(html, `class="btn btn--primary" href="${expectedHref}"`)).toBe(expectedCount)
       expect(countOf(html, 'href="https://wa.me/923361777313?text=')).toBe(expectedCount)
       expect(html).toContain('<div class="section-head"><h2 class="display display--section">')
     })
   }
+
+  it('passes allowlisted subject hashes for every FAQ topic and Russian rewrite preserves them', () => {
+    for (const topic of FAQ_TOPICS) {
+      const expected = faqInquiryHref(topic.path)
+      expect(expected).toMatch(/^\/contact#inquiry-subject-[a-z-]+$/)
+      const html = renderToStaticMarkup(createElement(FaqTopicPage, { topic }))
+      expect(html).toContain(`class="btn btn--primary" href="${expected}"`)
+      expect(localHref(expected, `/ru${topic.path}`)).toBe(`/ru${expected}`)
+    }
+  })
+
+  it('passes allowlisted family or subject hashes on CaseStudyIndex and CaseStudyPage', () => {
+    const emptyHub = renderToStaticMarkup(createElement(CaseStudyIndex, { studies: [] }))
+    expect(emptyHub).toContain(`class="btn btn--primary" href="${subjectHref('Request a quote')}"`)
+
+    const study: CaseStudyView = {
+      slug: 'dutch-club',
+      path: '/case-studies/dutch-club',
+      title: 'Dutch club team kits',
+      description: 'Match shirts and training kit.',
+      publishedAt: '2026-10-01T00:00:00.000Z',
+      updatedAt: '2026-10-01T00:00:00.000Z',
+      facts: [{ label: 'What was made', value: 'Team kits' }],
+      story: [{ label: 'The challenge', paragraphs: ['Tight match schedule.'] }],
+      clientName: null,
+      quote: null,
+      images: [],
+      share: null,
+      garments: [{ name: 'Jersey', href: '/products/r-cvn/navy', slug: 'r-cvn' }],
+    }
+    const populatedHub = renderToStaticMarkup(createElement(CaseStudyIndex, { studies: [study] }))
+    expect(populatedHub).toContain(
+      `class="btn btn--primary" href="${subjectHref('Request a quote')}"`,
+    )
+
+    const teamwearCard: ProductCard = {
+      slug: 'r-cvn',
+      productName: 'Jersey',
+      productCode: 'R-CVN',
+      category: 'Teamwear & Uniforms',
+      garmentType: 'Jersey',
+      shortDescription: '',
+      posterUrl: null,
+      posterAlt: '',
+      defaultColourSlug: 'navy',
+      colourNames: [],
+      colours: [],
+      model: null,
+      updatedAt: null,
+    }
+    expect(caseStudyInquiryHref(study, [teamwearCard])).toBe(familyInquiryHref('teamwear-uniforms'))
+    expect(caseStudyInquiryHref(study, [])).toBe(subjectHref('Request a quote'))
+
+    const detailHtml = renderToStaticMarkup(
+      createElement(CaseStudyPage, { study, cards: [teamwearCard] }),
+    )
+    expect(detailHtml).toContain(
+      `class="btn btn--primary" href="${familyInquiryHref('teamwear-uniforms')}"`,
+    )
+  })
 
   it('marks the mid-guide CTA WhatsApp link as mid-guide and the bottom closing link as closing', () => {
     const guide = pages[4]?.[1]() ?? ''

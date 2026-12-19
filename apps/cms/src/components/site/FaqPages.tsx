@@ -17,6 +17,7 @@ import { FAMILY_PAGES } from '../../lib/familyPages'
 import { GUIDES, GUIDES_INDEX } from '../../lib/guides'
 import { buyerPageRu, guideAtRu } from '../../lib/i18n/ruNames'
 import { t } from '../../lib/i18n/ui'
+import { subjectHref } from '../../lib/inquiryForm'
 import type { Locale } from '../../lib/locale'
 import { breadcrumbTrailJsonLd, faqJsonLd } from '../../lib/structuredData'
 import { SiteClosing } from './ArticleParts'
@@ -108,20 +109,39 @@ function FaqHero({
   )
 }
 
+/** Allowlisted subject hash for each FAQ topic page (keeps `/contact` cacheable). */
+const FAQ_TOPIC_INQUIRY_HREF: Readonly<Record<string, string>> = {
+  '/faq/orders-and-samples': subjectHref('Samples'),
+  '/faq/quality-and-certifications': subjectHref('Request a quote'),
+  '/faq/shipping-and-importing': subjectHref('Repeat or bulk order'),
+  '/faq/fabrics-and-printing': subjectHref('Develop a new product'),
+  '/faq/working-with-us': subjectHref('Private label & branding'),
+}
+
+/** Resolves the allowlisted `/contact#inquiry-subject-*` target for an FAQ topic or the hub. */
+export function faqInquiryHref(topicPath?: string): string {
+  if (topicPath && Object.hasOwn(FAQ_TOPIC_INQUIRY_HREF, topicPath)) {
+    return FAQ_TOPIC_INQUIRY_HREF[topicPath]!
+  }
+  return subjectHref('Request a quote')
+}
+
 /** The site's closing block, then the links on: the same words every guide ends with. */
 function FaqClosing({
   groups,
   locale,
+  inquiryHref,
   whatsappHref,
 }: {
   groups: { id: string; title: string; links: { href: string; name: string }[] }[]
   locale: Locale
+  inquiryHref: string
   whatsappHref: string
 }) {
   return (
     <section className="site-section" data-site-reveal>
       <div className="site-container">
-        <SiteClosing locale={locale} whatsappHref={whatsappHref}>
+        <SiteClosing locale={locale} inquiryHref={inquiryHref} whatsappHref={whatsappHref}>
           <nav className="see-also company-closing__more" aria-labelledby="more-to-read">
             <p className="subhead" id="more-to-read">
               {t(locale, 'More to read')}
@@ -240,6 +260,7 @@ export function FaqTopicPage({
 
       <FaqClosing
         locale={locale}
+        inquiryHref={faqInquiryHref(topic.path)}
         whatsappHref={whatsappHref}
         groups={[
           {
@@ -360,6 +381,7 @@ export function FaqHubPage({
 
       <FaqClosing
         locale={locale}
+        inquiryHref={faqInquiryHref()}
         whatsappHref={whatsappHref}
         groups={[
           {
