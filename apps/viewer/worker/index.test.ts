@@ -1067,6 +1067,7 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
     expect(res.headers.get('etag')).toBeNull()
     expect(res.headers.get('last-modified')).toBeNull()
     expect(res.headers.get('cache-control')).toBe('private, max-age=0, no-transform')
+    expect(res.headers.get('vary')).toContain('User-Agent')
     expect(res.headers.get('link')).toBeNull()
     expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
   })
@@ -1100,6 +1101,7 @@ describe('visitor garment fetch handler (Russian preloads and single-pass HTMLRe
 
     const resWithPayload = await worker.fetch(req, envWithPayload as never, stubCtx())
     expect(resWithPayload.status).toBe(200)
+    expect(resWithPayload.headers.get('vary')).toContain('User-Agent')
     expect(runsWithPayload).toHaveLength(1)
     const appended = runsWithPayload[0]?.headAppends.join('') ?? ''
     expect(appended).toContain('id="viewer-payload"')
