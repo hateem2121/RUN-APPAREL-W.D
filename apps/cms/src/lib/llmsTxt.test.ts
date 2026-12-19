@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { llmsTxtProblems } from '../../../../scripts/copy-rules.mjs'
 import { TRAINING_ONLY_UAS } from '../../htmlLimitedBots.mjs'
 import { ABOUT_PAGE, FACTORY_PAGE } from './aboutPages'
+import type { CaseStudyView } from './caseStudyPublic'
 import { CERTIFICATION, FACTS, LINEAGE, SHIPS_TO, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES } from './families'
 import { FAMILY_PAGES, familyHref } from './familyPages'
+import { GUIDES_INDEX } from './guides'
+import type { JournalPostView } from './journalPublic'
 import { buildLlmsTxt } from './llmsTxt'
 import { ruPath } from './locale'
+import { sitemapFor } from './searchVisibility'
 
 /**
  * The drift gate for `/llms.txt` (audit FA-N-16).
@@ -241,5 +245,71 @@ describe('Russian section (/ru) discovery links', () => {
       expect(text, page.path).toContain(`](${SITE}${ruPath(page.path)})`)
     }
     expect(text).toContain(`${SITE}/ru/products/<product-code>/<colorway>`)
+  })
+
+  it('lists 100% of non-product Russian twin URLs present in sitemap.xml', () => {
+    const sitemap = sitemapFor('visible', SITE, [])
+    const ruUrls = sitemap.map((entry) => entry.url).filter((url) => url.startsWith(`${SITE}/ru`))
+    expect(ruUrls.length).toBeGreaterThanOrEqual(69)
+    for (const url of ruUrls) {
+      expect(text, `missing Russian URL ${url}`).toContain(`](${url})`)
+    }
+  })
+})
+
+describe('dynamic case studies, journal posts, and /guides hub', () => {
+  const sampleCaseStudies: CaseStudyView[] = [
+    {
+      slug: 'european-cycling-team',
+      path: '/case-studies/european-cycling-team',
+      title: 'Sublimated Cycling Kit Run for a European Team',
+      description: '300-piece custom aero jersey and bib order delivered in 5 weeks.',
+      publishedAt: '2026-11-10T00:00:00.000Z',
+      updatedAt: '2026-11-10T00:00:00.000Z',
+      facts: [{ label: 'Quantity', value: '300 pieces' }],
+      story: [],
+      clientName: null,
+      quote: null,
+      images: [],
+      share: null,
+      garments: [],
+    },
+  ]
+
+  const samplePosts: JournalPostView[] = [
+    {
+      slug: 'gsm-guide-for-activewear',
+      path: '/journal/gsm-guide-for-activewear',
+      title: 'Choosing Fabric GSM for Activewear Lines',
+      description: 'How fabric weight affects drape, durability, and moisture management.',
+      cluster: { value: 'fabrics', label: 'Fabrics' },
+      publishedAt: '2026-11-15T00:00:00.000Z',
+      updatedAt: '2026-11-15T00:00:00.000Z',
+      author: null,
+      hero: null,
+      share: null,
+      body: null,
+      related: [],
+      checkedBy: null,
+    },
+  ]
+
+  it('lists the English /guides hub', () => {
+    expect(text).toContain(`[${GUIDES_INDEX.title}](${SITE}${GUIDES_INDEX.path})`)
+  })
+
+  it('lists published case studies and journal posts and replaces empty-hub wording when published studies exist', () => {
+    const dynamicText = buildLlmsTxt(SITE, {
+      caseStudies: sampleCaseStudies,
+      posts: samplePosts,
+    })
+    expect(dynamicText).not.toContain('added as each is published')
+    expect(dynamicText).toContain(
+      `[Sublimated Cycling Kit Run for a European Team](${SITE}/case-studies/european-cycling-team)`,
+    )
+    expect(dynamicText).toContain(
+      `[Choosing Fabric GSM for Activewear Lines](${SITE}/journal/gsm-guide-for-activewear)`,
+    )
+    expect(llmsTxtProblems(dynamicText)).toEqual([])
   })
 })

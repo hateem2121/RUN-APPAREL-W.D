@@ -407,7 +407,20 @@ describe('ContactPageView required-first order and extra-details disclosure', ()
     ...new Set(
       [...formHtml.matchAll(/name="([^"]+)"/g)]
         .map((match) => match[1] ?? '')
-        .filter((name) => !['website', 'subjectOther', 'lang'].includes(name)),
+        .filter(
+          (name) =>
+            ![
+              'website',
+              'subjectOther',
+              'lang',
+              'landingPage',
+              'sourcePage',
+              'referrerDomain',
+              'utmSource',
+              'utmMedium',
+              'utmCampaign',
+            ].includes(name),
+        ),
     ),
   ]
 

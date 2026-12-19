@@ -331,6 +331,20 @@ describe('the sitemaps', () => {
   })
 })
 
+describe('LLM index discovery notes', () => {
+  it('references /llms.txt and /llms-full.txt in comments without introducing non-standard directives', () => {
+    expect(text).toContain(`# ${SITE_ORIGIN}/llms.txt`)
+    expect(text).toContain(`# ${SITE_ORIGIN}/llms-full.txt`)
+    const nonCommentLines = text
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith('#'))
+    for (const line of nonCommentLines) {
+      expect(line, `non-comment line references llms: ${line}`).not.toMatch(/llms/i)
+    }
+  })
+})
+
 describe('it is a text file', () => {
   it('contains no markup and ends with a newline', () => {
     expect(text).not.toMatch(/<\/[a-z]/i)
