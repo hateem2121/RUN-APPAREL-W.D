@@ -226,6 +226,13 @@ describe('createConsentBannerController', () => {
     acceptedStop()
 
     const declinedEnv = createMockEnv({ initialCookies: '_ga=GA1.2.123', gpc: true })
+    // A source left in sessionStorage by an earlier Accept in this tab (#971 review, 19 Dec 2026).
+    const leftOver = new Map([['run-attribution', '{"utm_source":"google"}']])
+    ;(declinedEnv.win as { sessionStorage?: unknown }).sessionStorage = {
+      getItem: (key: string) => leftOver.get(key) ?? null,
+      setItem: (key: string, value: string) => leftOver.set(key, value),
+      removeItem: (key: string) => leftOver.delete(key),
+    }
     const onOpenDeclined = vi.fn()
     const declinedStop = createConsentBannerController({
       win: declinedEnv.win,
@@ -237,6 +244,7 @@ describe('createConsentBannerController', () => {
     }).start()
     expect(onOpenDeclined).not.toHaveBeenCalled()
     expect(declinedEnv.writtenCookies.some((c) => c.startsWith('_ga=; Max-Age=0'))).toBe(true)
+    expect(leftOver.has('run-attribution')).toBe(false)
     declinedStop()
   })
 

@@ -735,7 +735,8 @@ function startPostHog(win: TrackerWindow): void {
   })
   const attribution = readAttribution(win)
   if (Object.keys(attribution).length > 0) {
-    queue.push(['register', attribution])
+    // Visit-only (#971 review, 19 Dec 2026): `register` would keep this visit's source on every later visit.
+    queue.push(['register_for_session', attribution])
   }
   win.posthog = queue
   loadScript(win, POSTHOG_SCRIPT, () => flushPostHogQueue(win))
@@ -883,6 +884,18 @@ function captureAttribution(win: TrackerWindow): Record<string, string> {
 }
 
 function readAttribution(win: TrackerWindow): Record<string, string> {
+  /*
+   * ⚠️ ONLY WHILE THE STORED ANSWER IS ACCEPT (#971 review, 19 Dec 2026). PostHog's script can
+   * finish loading after a Decline and before the reload; its onload ran this and wrote
+   * `run-attribution` again, which the next page's Decline clean-up did not know.
+   */
+  let accepted = false
+  try {
+    accepted = parseConsent(win.localStorage?.getItem(CONSENT_STORAGE_KEY)) === 'accepted'
+  } catch {
+    /* storage blocked: treat as not accepted */
+  }
+  if (!accepted) return {}
   if (win.runAttribution && Object.keys(win.runAttribution).length > 0) {
     return win.runAttribution
   }
@@ -972,13 +985,13 @@ function posthogCaptureFn(win: TrackerWindow): PostHogCaptureFn | null {
 /** Flush queued PostHog events once `array.js` has initialized `posthog.capture`. */
 function flushPostHogQueue(win: TrackerWindow): void {
   const posthog = win.posthog as
-    | { capture?: unknown; register?: (props: Record<string, unknown>) => void }
+    | { capture?: unknown; register_for_session?: (props: Record<string, unknown>) => void }
     | undefined
   const attribution = readAttribution(win)
   const hasAttribution = Object.keys(attribution).length > 0
-  if (hasAttribution && typeof posthog?.register === 'function') {
+  if (hasAttribution && typeof posthog?.register_for_session === 'function') {
     try {
-      posthog.register(attribution)
+      posthog.register_for_session(attribution)
     } catch {
       /* never let a third-party tracker failure break queue flushing */
     }
@@ -1000,8 +1013,8 @@ function flushPostHogQueue(win: TrackerWindow): void {
 
 /**
  * Read PostHog's existing anonymous `distinct_id` and `$sesid` session ID from storage or cookie
- * when present. Never invents an ephemeral ID or writes anything to storage: unload beacons only
- * fire when a real PostHog session has already persisted both values.
+ * when present. Writes nothing to storage; when PostHog has not persisted them yet (a first-time
+ * accepter), the beacon makes in-memory ids instead (`generateBeaconUuid`, #971).
  */
 function posthogIdentity(win: TrackerWindow): {
   distinctId: string | undefined
