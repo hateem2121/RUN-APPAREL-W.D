@@ -380,7 +380,7 @@ describe('answerPosthog', () => {
     '/rw/batch',
     '/rw/batch/',
   ])(
-    'enforces origin, sec-fetch-site, automation UA, rate-limit, and payload checks on POST %s',
+    'enforces origin, sec-fetch-site, automation UA and payload checks on POST %s',
     async (path) => {
       __resetCaptureRate()
       // Missing Origin/Referer -> 403

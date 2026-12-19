@@ -402,7 +402,8 @@ export interface TrackerWindow {
     },
   ): unknown
   localStorage?: Pick<ConsentStorage, 'getItem'>
-  sessionStorage?: Pick<ConsentStorage, 'getItem' | 'setItem' | 'removeItem'>
+  sessionStorage?: Pick<ConsentStorage, 'getItem' | 'setItem' | 'removeItem'> &
+    Partial<Pick<ConsentStorage, 'key' | 'length'>>
   crypto?: {
     randomUUID?(): string
     getRandomValues?(array: Uint8Array): Uint8Array
@@ -607,7 +608,16 @@ export function cancelTrackers(win: TrackerWindow): void {
   delete win.runPostHogFallbackId
   if (win.runPostHogQueue) win.runPostHogQueue.length = 0
   try {
-    win.sessionStorage?.removeItem(ATTRIBUTION_STORAGE_KEY)
+    const session = win.sessionStorage
+    session?.removeItem(ATTRIBUTION_STORAGE_KEY)
+    // PostHog's per-visit store (`register_for_session`) is sessionStorage `ph_<token>_posthog`
+    // (read in array.js, 19 Dec 2026), which `forgetTrackers` (localStorage, cookies) never reaches.
+    const doomed: string[] = []
+    for (let index = 0; index < (session?.length ?? 0); index += 1) {
+      const key = session?.key?.(index)
+      if (key && isPostHogName(key)) doomed.push(key)
+    }
+    for (const key of doomed) session?.removeItem(key)
   } catch {
     /* sessionStorage blocked or unavailable */
   }
@@ -725,9 +735,10 @@ function startPostHog(win: TrackerWindow): void {
   /*
    * PostHog's snippet, minus everything this site does not use. Its script reads
    * `window.posthog._i`, a list of `[token, config, name]`, and starts each one; the rest of
-   * the snippet only queues method calls made before the script arrives, and this site makes
-   * none (read in array.js 1.435.8, 2026-10-04: it needs `_i` to be an array and `init` NOT
-   * to be a function, or it takes the object for an already-running PostHog and stops).
+   * the snippet only queues method calls made before the script arrives; this site queues one,
+   * `register_for_session` with the visit's source (#971), and `flushPostHogQueue` calls it again
+   * once the script is up (read in array.js 1.435.8, 2026-10-04: it needs `_i` to be an array and
+   * `init` NOT to be a function, or it takes the object for an already-running PostHog and stops).
    */
   const queue = Object.assign([] as unknown[], {
     _i: [[POSTHOG_PROJECT_TOKEN, posthogConfig(win.location?.hostname), 'posthog']],

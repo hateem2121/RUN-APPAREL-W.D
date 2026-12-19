@@ -3,6 +3,7 @@ import {
   CONSENT_OPEN_EVENT,
   CONSENT_STORAGE_KEY,
   type ConsentStorage,
+  POSTHOG_PROJECT_TOKEN,
   type TrackerWindow,
 } from './consent.ts'
 import {
@@ -227,8 +228,17 @@ describe('createConsentBannerController', () => {
 
     const declinedEnv = createMockEnv({ initialCookies: '_ga=GA1.2.123', gpc: true })
     // A source left in sessionStorage by an earlier Accept in this tab (#971 review, 19 Dec 2026).
-    const leftOver = new Map([['run-attribution', '{"utm_source":"google"}']])
+    // PostHog's per-visit store (register_for_session) sits in sessionStorage too.
+    const leftOver = new Map([
+      ['run-attribution', '{"utm_source":"google"}'],
+      [`ph_${POSTHOG_PROJECT_TOKEN}_posthog`, '{"utm_source":"google"}'],
+      ['theme-note', 'kept'],
+    ])
     ;(declinedEnv.win as { sessionStorage?: unknown }).sessionStorage = {
+      get length() {
+        return leftOver.size
+      },
+      key: (index: number) => [...leftOver.keys()][index] ?? null,
       getItem: (key: string) => leftOver.get(key) ?? null,
       setItem: (key: string, value: string) => leftOver.set(key, value),
       removeItem: (key: string) => leftOver.delete(key),
@@ -244,7 +254,7 @@ describe('createConsentBannerController', () => {
     }).start()
     expect(onOpenDeclined).not.toHaveBeenCalled()
     expect(declinedEnv.writtenCookies.some((c) => c.startsWith('_ga=; Max-Age=0'))).toBe(true)
-    expect(leftOver.has('run-attribution')).toBe(false)
+    expect([...leftOver.keys()]).toEqual(['theme-note'])
     declinedStop()
   })
 
