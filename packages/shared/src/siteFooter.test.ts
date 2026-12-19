@@ -90,7 +90,7 @@ describe('the shared footer (VA-31)', () => {
         label: 'Custom sublimation sportswear and jerseys',
         href: '/custom-sublimation-sportswear-manufacturer',
       },
-      { label: 'Low-MOQ custom sportswear', href: '/low-moq-sportswear-manufacturer' },
+      { label: 'Custom sportswear at a low MOQ', href: '/low-moq-sportswear-manufacturer' },
     ])
     expect(SITE_FOOTER_MADE).toHaveLength(
       Object.keys(CATEGORY_PAGE_PATHS).length + PRODUCT_LINE_PAGES.length,

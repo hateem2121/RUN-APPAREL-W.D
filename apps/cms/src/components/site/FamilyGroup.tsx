@@ -68,16 +68,6 @@ export function FamilyGroup({
             name
           )}
         </h2>
-        {productLines.length > 0 ? (
-          <div className="gallery-group__soon">
-            {productLines.map((line) => (
-              <Link key={line.path} className="gallery-group__ask" href={line.path}>
-                {locale === 'ru' ? (PRODUCT_LINE_LABELS_RU[line.path] ?? line.label) : line.label}
-                <span aria-hidden="true">&rarr;</span>
-              </Link>
-            ))}
-          </div>
-        ) : null}
         {soon ? (
           // No page and no garments yet: the owner's words for this family (Q21).
           <p className="gallery-group__soon">
@@ -123,6 +113,18 @@ export function FamilyGroup({
             </>
           )}
         </p>
+      ) : null}
+      {/* AFTER THE GARMENTS (owner, 19 Dec 2026): above them, two product-line links pushed the first
+          garment on /products down to 18% of its picture on a 390x844 screen (e2e/productsGrid.spec.ts). */}
+      {productLines.length > 0 ? (
+        <div className="gallery-group__soon">
+          {productLines.map((line) => (
+            <Link key={line.path} className="gallery-group__ask" href={line.path}>
+              {locale === 'ru' ? (PRODUCT_LINE_LABELS_RU[line.path] ?? line.label) : line.label}
+              <span aria-hidden="true">&rarr;</span>
+            </Link>
+          ))}
+        </div>
       ) : null}
     </section>
   )

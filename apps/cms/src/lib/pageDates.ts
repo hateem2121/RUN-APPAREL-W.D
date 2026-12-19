@@ -109,8 +109,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // tagging (`LANG_TAGGING`, #773). Measured Asia/Karachi time from `date`. Non-copy
   // `ProductsFilm` removed from the /products fingerprint without moving either date.
   '/products': page(
-    '2026-12-19T16:19:33+05:00',
-    '51cd02bc0b48',
+    '2026-12-19T16:39:26+05:00',
+    '7be7a45f0bff',
     '2026-12-16T10:27:17+05:00',
     'e687846c09f7',
   ),
@@ -142,8 +142,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     '425ed76ba3cb',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    'b1990d357e63',
+    '2026-12-19T20:30:08+05:00',
+    '1b8fa7d68b34',
     '2026-12-19T13:38:00+05:00',
     'f5cced48a075',
   ),
@@ -178,20 +178,20 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
     'c992a3d7bb06',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '9737cc1bc9da',
+    '2026-12-19T16:39:26+05:00',
+    '13214d23e5ff',
     '2026-12-19T13:38:00+05:00',
     '90e7c52b4916',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '20f882510d5b',
+    '2026-12-19T20:30:08+05:00',
+    'd98342b7040d',
     '2026-12-19T13:38:00+05:00',
     '8e8a13083b6f',
   ),
   '/low-moq-sportswear-manufacturer': page(
-    '2026-12-19T16:19:33+05:00',
-    '56f72c42175d',
+    '2026-12-19T20:30:08+05:00',
+    '4d810beca9cf',
     '2026-12-19T13:38:00+05:00',
     '348125d5f5d8',
   ),

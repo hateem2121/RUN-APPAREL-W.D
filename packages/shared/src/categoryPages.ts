@@ -85,7 +85,7 @@ export const PRODUCT_LINE_PAGES: readonly ProductLinePage[] = [
     category: 'Sportswear',
     words: /\b(?:training|running|tights|sports bra|hoodie|tracksuit|soccer jersey|softshell)\b/i,
     path: '/low-moq-sportswear-manufacturer',
-    label: 'Low-MOQ custom sportswear',
+    label: 'Custom sportswear at a low MOQ',
   },
 ]
 

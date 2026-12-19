@@ -782,7 +782,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     eyebrow: `[ Streetwear & Casual Wear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Private label streetwear and casual wear,',
     headingAccent: 'made in Pakistan.',
-    lede: `RUN APPAREL is a private label streetwear and casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing and streetwear to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
+    lede: `RUN APPAREL is a private label streetwear and casual wear manufacturer in Sialkot, Pakistan. We make everyday clothing and\u00a0streetwear to your specification, under your own label, from ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually\u00a0takes ${SAMPLE_DAYS} working days, and the sample fee is credited back against your bulk order.`,
     makesHeading: 'What we make in streetwear and casual wear',
     makes: [
       {
@@ -1170,7 +1170,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     eyebrow: `[ Hoodies & Tracksuits · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
     heading: 'Custom hoodies and tracksuits,',
     headingAccent: 'made in Pakistan.',
-    lede: `RUN APPAREL is a custom hoodie and tracksuit manufacturer in Sialkot, Pakistan, making heavyweight hoodies, organic cotton tracksuits and fleece layers under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
+    lede: `RUN APPAREL is a custom hoodie and tracksuit manufacturer in Sialkot, Pakistan, making heavyweight hoodies, organic cotton tracksuits and fleece layers under your own label. Orders start at ${STANDARD_MINIMUM} pieces per style, or a\u00a0${MINIMUM}-piece test run for a\u00a0first order. A\u00a0sample usually\u00a0takes ${SAMPLE_DAYS} working days.`,
     makesHeading: 'What we make in hoodies, fleece and tracksuits',
     makes: [
       {
@@ -1279,7 +1279,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       EXPORT_DUTY_QUESTION,
       ...SHARED_QUESTIONS,
     ],
-    closingHeading: 'Have all-over artwork ready to print?',
+    closingHeading: 'Have artwork that covers the whole garment?',
     productLine: {
       words: /\b(?:sublimat\w*|jersey|skinsuit|polo shirt|american football)\b/i,
       crossFamily: true,
@@ -1291,10 +1291,10 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     title: 'Custom Low-MOQ Sportswear Manufacturer',
     description: `Low-MOQ private label sportswear made in Sialkot, Pakistan, from ${STANDARD_MINIMUM} pieces per style or a ${MINIMUM}-piece test run for first orders.`,
     eyebrow: `[ Low-MOQ Sportswear · From ${STANDARD_MINIMUM} pieces per style · ${MINIMUM}-piece test run ]`,
-    heading: 'Low-MOQ custom sportswear,',
+    heading: 'Custom sportswear at a low MOQ,',
     headingAccent: 'made in Pakistan.',
     lede: `RUN APPAREL is a low-MOQ sportswear manufacturer in Sialkot, Pakistan. Our standard minimum is ${STANDARD_MINIMUM} pieces per style, and you can start with a\u00a0${MINIMUM}-piece test run for a\u00a0first order (or ${FOOTBALL_KIT_MINIMUM} kits for custom football kits). A\u00a0sample usually takes ${SAMPLE_DAYS} working days.`,
-    makesHeading: 'What you can start with a 50-piece test run',
+    makesHeading: 'What you can start with a test run of 50 pieces',
     makes: [
       {
         group: 'Activewear',
@@ -1340,7 +1340,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         ],
       ],
     },
-    stepsHeading: 'How a first test-run order works',
+    stepsHeading: 'How a first test run works',
     questions: [
       ...LOW_MOQ_QUESTIONS,
       ...CLOTHING_QUESTIONS,

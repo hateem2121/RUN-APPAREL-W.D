@@ -103,7 +103,7 @@ const PAGES = [
   {
     path: '/low-moq-sportswear-manufacturer',
     name: 'low-MOQ sportswear buyer page',
-    heading: /Low-MOQ custom sportswear/i,
+    heading: /Custom sportswear at a low MOQ/i,
   },
   {
     path: '/guides/minimum-order-and-samples',

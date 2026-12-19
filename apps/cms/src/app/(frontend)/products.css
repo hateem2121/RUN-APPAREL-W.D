@@ -53,6 +53,11 @@
   gap: 8px 16px;
 }
 
+/* The product-line links sit after the family's garments (owner, 19 Dec 2026), not in its head. */
+.gallery-group > .gallery-group__soon {
+  margin-block-start: 24px;
+}
+
 /* A real 44px row: navbar.spec.ts measures every link on the page. */
 .gallery-group__ask {
   display: inline-flex;
