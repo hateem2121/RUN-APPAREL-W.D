@@ -85,6 +85,7 @@ const RU_TRIM_DESCRIPTIONS = '2026-12-12T13:20:48+00:00'
 /** Russian B2B search titles and descriptions across six .ru.ts modules (#727, commit 73be17b2). */
 const RU_SEO_TITLES = '2026-12-12T17:55:30+00:00'
 const WAVE_1_PRODUCT_LINES = '2026-12-19T08:42:10+05:00'
+const WAVE_1_MAIN_MERGE = '2026-12-19T11:49:38+05:00'
 
 export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 15 Dec 2026: added AREA_SERVED_RU in companyFacts.ru.ts for Russian Organization JSON-LD;
@@ -121,8 +122,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // (2026-12-14T16:19:50+00:00), `INQUIRY_CTAS_MERGED` (2026-12-13T01:12:17+05:00),
   // `MOBILE_CONTACT_ROUTING` / `WHATSAPP_NEW_TAB` / `MINIMUM_SITEWIDE` / `PARSER_FINGERPRINT`.
   '/custom-teamwear-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    'e2b4c1b3a325',
+    WAVE_1_MAIN_MERGE,
+    '15dffa8cdb7a',
     WAVE_1_PRODUCT_LINES,
     '5473c0514e29',
   ),
@@ -132,68 +133,68 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // Pakistan sourcing headings and duty/shipping FAQs (2026-12-14T19:35:16+05:00; RU updated in
   // #759 commit c915a173, then #779 commit 98f093a9).
   '/custom-activewear-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '2b3fc62283ec',
+    WAVE_1_MAIN_MERGE,
+    '5e85e44b6ed7',
     WAVE_1_PRODUCT_LINES,
     '4d548bd736fb',
   ),
   '/custom-outerwear-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    'd6ae4dca93e4',
+    WAVE_1_MAIN_MERGE,
+    '9c8f142561c1',
     '2026-12-16T10:27:17+05:00',
     'a4dda0b00477',
   ),
   '/private-label-casual-wear-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    'f81b6df589f3',
+    WAVE_1_MAIN_MERGE,
+    '7b3eec196bf8',
     WAVE_1_PRODUCT_LINES,
     '81a2c96e54d7',
   ),
   '/custom-sports-accessories-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '8dcf650cf989',
+    WAVE_1_MAIN_MERGE,
+    '6db8a65ddedb',
     WAVE_1_PRODUCT_LINES,
     'fab726c1db52',
   ),
   '/custom-soccer-ball-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '5d760ed7e66a',
+    WAVE_1_MAIN_MERGE,
+    '321ee11af992',
     '2026-12-16T10:27:17+05:00',
     '892ad47d1ecb',
   ),
   '/custom-football-kit-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '6a101372bc7b',
+    WAVE_1_MAIN_MERGE,
+    'd75aa53c856a',
     '2026-12-16T10:27:17+05:00',
     '87a1b4381dc7',
   ),
   '/custom-american-football-uniform-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '4cd428443299',
+    WAVE_1_MAIN_MERGE,
+    '0b99605f556c',
     WAVE_1_PRODUCT_LINES,
     '9cb1b8f2a4d7',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '5d1286487b71',
+    WAVE_1_MAIN_MERGE,
+    'ba7a24e91eb3',
     WAVE_1_PRODUCT_LINES,
     '7db19e0da587',
   ),
   '/custom-hoodie-and-tracksuit-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '72368ebc3a63',
+    WAVE_1_MAIN_MERGE,
+    'fadd4cf0e66c',
     WAVE_1_PRODUCT_LINES,
     '5f4be99cf871',
   ),
   '/custom-sublimation-sportswear-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '119f0abb17d2',
+    WAVE_1_MAIN_MERGE,
+    '0889ec55a03a',
     WAVE_1_PRODUCT_LINES,
     '43bc8769f6c0',
   ),
   '/low-moq-sportswear-manufacturer': page(
-    WAVE_1_PRODUCT_LINES,
-    '79f2412f6615',
+    WAVE_1_MAIN_MERGE,
+    '8cf7a349e79c',
     WAVE_1_PRODUCT_LINES,
     '6dd5d4328a7f',
   ),
@@ -213,34 +214,34 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/community': page('2026-12-16T10:27:16+05:00', 'b0965969760e', RU_AUDIT_POLISH, '6cf71c8a00cc'),
   // The new factory photos' downloads (2026-12-09); the relationship sentence of 6 Dec before it.
   '/press': page('2026-12-17T23:56:00+05:00', '3b3e4e316303', RU_MINIMUM_SITEWIDE, '6d6062827d07'),
-  '/faq': page('2026-12-16T10:27:16+05:00', '95749f25ff25', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
+  '/faq': page('2026-12-18T19:37:00-08:00', 'e90384a5b506', RU_TRIM_DESCRIPTIONS, 'fefd6166fc35'),
   '/faq/orders-and-samples': page(
-    WAVE_1_PRODUCT_LINES,
-    'ff8fd561ce00',
+    WAVE_1_MAIN_MERGE,
+    '731510cf360d',
     WAVE_1_PRODUCT_LINES,
     '7104c61d0a62',
   ),
   '/faq/quality-and-certifications': page(
-    WAVE_1_PRODUCT_LINES,
-    'aa3ec9c107fd',
+    WAVE_1_MAIN_MERGE,
+    '56e990e16ce6',
     WAVE_1_PRODUCT_LINES,
     'f9e0b80324d5',
   ),
   '/faq/shipping-and-importing': page(
-    WAVE_1_PRODUCT_LINES,
-    'a89afbbd2f43',
+    WAVE_1_MAIN_MERGE,
+    '3727204e4a09',
     WAVE_1_PRODUCT_LINES,
     '1a7f2fffb14a',
   ),
   '/faq/fabrics-and-printing': page(
-    WAVE_1_PRODUCT_LINES,
-    '1ea7158cd974',
+    WAVE_1_MAIN_MERGE,
+    '1cb3f805c269',
     WAVE_1_PRODUCT_LINES,
     '8f39e1943179',
   ),
   '/faq/working-with-us': page(
-    WAVE_1_PRODUCT_LINES,
-    '37d8e7d76c24',
+    WAVE_1_MAIN_MERGE,
+    'bc15d680ff55',
     WAVE_1_PRODUCT_LINES,
     '067f6f57d105',
   ),
@@ -251,10 +252,11 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 2026-12-15T08:40:27+05:00) with tech pack Excel title/description (`TEMPLATE_PREVIEWS`,
   // 2026-12-15T11:29:43+05:00, #797). Measured Asia/Karachi time from `date`.
   '/journal': page(WAVE_1_PRODUCT_LINES, 'a2b146f822fc', RU_LAUNCH, 'fda027631a9d'),
-  // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924).
+  // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924);
+  // passed allowlisted subject/family inquiry hashes through SiteClosing.
   '/case-studies': page(
-    '2026-12-18T10:27:56+05:00',
-    'a559a728e3e3',
+    '2026-12-18T19:37:00-08:00',
+    '9b7afcc8fde0',
     '2026-12-18T10:27:56+05:00',
     'f5dc74069383',
   ),
@@ -281,12 +283,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026: the accent typed as it shows ("a sketch is enough.", theme H), and the home title in
   // pageDescriptions.ts, which this fingerprint reads whole (theme I).
   // 18 Dec 2026, later: the hero lists every width, 1,440 and 1,600 among them (theme F, markup).
-  '/contact': page(
-    WAVE_1_PRODUCT_LINES,
-    'ce9d7c1b090e',
-    '2026-12-18T01:41:11+05:00',
-    'c74807d9b7f3',
-  ),
+  // 19 Dec 2026: added hidden InquiryAttributionFields inside the contact form (markup).
+  '/contact': page(WAVE_1_MAIN_MERGE, 'e186079cba61', '2026-12-18T01:41:11+05:00', 'c74807d9b7f3'),
   // /privacy: "and where on the page" added to the Google Analytics sentence (owner, 2026-12-12);
   // the time `date` printed after the edit. Before: after the post-merge review (owner,
   // 2026-12-12T12:40:45+05:00), "a Google tool" at Stitch Loop's first mention, Cloudflare's request

@@ -12,6 +12,8 @@ import { LIBRARY_GUIDES_RU } from './guideLibrary.ru'
 import { GUIDES_INDEX_RU, GUIDES_RU } from './guides.ru'
 import { guidesByTopic } from './guideTopics'
 import { guideAtRu } from './i18n/ruNames'
+import { ORDER_PHASES } from './orderProcess'
+import { ORDER_PHASES_RU } from './orderProcess.ru'
 import { EMPTY_FOOTER, type ProductCard, type PublicSiteSettings } from './projectPublic'
 import { GARMENT_PAGES, SITE_NAME, SITE_ORIGIN, metaTitleOf } from './seo'
 import { shareCardFor, shareImageUrl } from './shareImages'
@@ -770,7 +772,7 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
     }
   })
 
-  it('emits valid HowTo JSON-LD with 8 ordered steps for how-soccer-balls-are-made in EN and RU, and null elsewhere', () => {
+  it('emits valid HowTo JSON-LD with 8 ordered steps for how-soccer-balls-are-made and how-a-private-label-order-works in EN and RU, and null elsewhere', () => {
     const enBall = GUIDES.find((entry) => entry.path === '/guides/how-soccer-balls-are-made')
     if (!enBall) throw new Error('missing /guides/how-soccer-balls-are-made')
     const enHowTo = guideHowToJsonLd(enBall)
@@ -804,12 +806,68 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
     expect(ruHowTo?.step).toHaveLength(8)
     expect(ruHowTo?.name).toMatch(/[А-Яа-яЁё]/)
 
+    const enOrder = GUIDES.find((entry) => entry.path === '/guides/how-a-private-label-order-works')
+    if (!enOrder) throw new Error('missing /guides/how-a-private-label-order-works')
+    const enOrderSteps = ORDER_PHASES.flatMap((phase) => phase.steps)
+    const enOrderHowTo = guideHowToJsonLd(enOrder)
+    expect(enOrderHowTo).not.toBeNull()
+    expect(enOrderHowTo).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      '@id': `${SITE_ORIGIN}/guides/how-a-private-label-order-works#howto`,
+      url: `${SITE_ORIGIN}/guides/how-a-private-label-order-works`,
+      name: 'The eight steps',
+      description: enOrder.description,
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      isPartOf: { '@id': `${SITE_ORIGIN}/guides/how-a-private-label-order-works#article` },
+    })
+    expect(enOrderHowTo && 'inLanguage' in enOrderHowTo).toBe(false)
+    expect(enOrderHowTo?.step).toEqual(
+      enOrderSteps.map((step, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        name: step.title,
+        text: step.body,
+      })),
+    )
+
+    const ruOrder = ALL_RU_GUIDES.find(
+      (entry) => entry.path === '/guides/how-a-private-label-order-works',
+    )
+    if (!ruOrder) throw new Error('missing ru /guides/how-a-private-label-order-works')
+    const ruOrderSteps = ORDER_PHASES_RU.flatMap((phase) => phase.steps)
+    const ruOrderHowTo = guideHowToJsonLd(ruOrder, 'ru')
+    expect(ruOrderHowTo).not.toBeNull()
+    expect(ruOrderHowTo).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      '@id': `${SITE_ORIGIN}/ru/guides/how-a-private-label-order-works#howto`,
+      url: `${SITE_ORIGIN}/ru/guides/how-a-private-label-order-works`,
+      name: 'Восемь шагов',
+      description: ruOrder.description,
+      inLanguage: 'ru',
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      isPartOf: { '@id': `${SITE_ORIGIN}/ru/guides/how-a-private-label-order-works#article` },
+    })
+    expect(ruOrderHowTo?.step).toEqual(
+      ruOrderSteps.map((step, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        name: step.title,
+        text: step.body,
+      })),
+    )
+
+    const howToPaths = new Set([
+      '/guides/how-soccer-balls-are-made',
+      '/guides/how-a-private-label-order-works',
+    ])
     for (const entry of GUIDES) {
-      if (entry.path === '/guides/how-soccer-balls-are-made') continue
+      if (howToPaths.has(entry.path)) continue
       expect(guideHowToJsonLd(entry), entry.path).toBeNull()
     }
 
-    // NEGATIVE CONTROL: stripping `howTo` from the ordered list yields null.
+    // NEGATIVE CONTROLS: stripping `howTo` from the ordered list or removing `orderSteps` yields null.
     const withoutHowTo = {
       ...enBall,
       sections: enBall.sections.map((section) => ({
@@ -820,6 +878,15 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
       })),
     }
     expect(guideHowToJsonLd(withoutHowTo)).toBeNull()
+
+    const withoutOrderSteps = {
+      ...enOrder,
+      sections: enOrder.sections.map((section) => ({
+        ...section,
+        blocks: section.blocks.filter((block) => block.kind !== 'orderSteps'),
+      })),
+    }
+    expect(guideHowToJsonLd(withoutOrderSteps)).toBeNull()
   })
 
   // NEGATIVE CONTROL: a helper that checks every qualifying guide catches a missing node,
@@ -880,14 +947,19 @@ describe('buyer guide WebApplication and DigitalDocument JSON-LD', () => {
 describe('the about and factory pages’ structured data', () => {
   const page = { title: 'About us', description: 'The about page.', path: '/about' }
 
-  it('/about is an AboutPage about the existing organization and website, by @id', () => {
+  it('/about is an AboutPage about the existing organization with a self-contained WebSite isPartOf', () => {
     const data = aboutPageJsonLd(page)
     expect(data['@type']).toBe('AboutPage')
     expect(data['@id']).toBe(`${SITE_ORIGIN}/about#page`)
     expect(data.url).toBe(`${SITE_ORIGIN}/about`)
     expect(data.about).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
     expect(data.mainEntity).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
-    expect(data.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/#website` })
+    expect(data.isPartOf).toEqual({
+      '@type': 'WebSite',
+      '@id': `${SITE_ORIGIN}/#website`,
+      name: SITE_NAME,
+      url: `${SITE_ORIGIN}/`,
+    })
   })
 
   it('/inside-the-factory is a WebPage whose images are the photos it shows', () => {
@@ -910,6 +982,12 @@ describe('the about and factory pages’ structured data', () => {
     )
     expect(data['@type']).toBe('WebPage')
     expect(data.about).toEqual({ '@id': `${SITE_ORIGIN}/#organization` })
+    expect(data.isPartOf).toEqual({
+      '@type': 'WebSite',
+      '@id': `${SITE_ORIGIN}/#website`,
+      name: SITE_NAME,
+      url: `${SITE_ORIGIN}/`,
+    })
     expect(data.primaryImageOfPage).toEqual({
       '@type': 'ImageObject',
       url: `${SITE_ORIGIN}/factory/stitching-1600.webp`,
@@ -1007,13 +1085,19 @@ describe('the Organization node on a Russian page', () => {
     expect({ ...russian, ...bare }).toEqual({ ...english, ...bare })
   })
 
-  it('links Russian AboutPage and Factory WebPage isPartOf to /ru#website', () => {
+  it('links Russian AboutPage and Factory WebPage isPartOf to self-contained /ru#website WebSite', () => {
+    const ruWebsite = {
+      '@type': 'WebSite',
+      '@id': `${SITE_ORIGIN}/ru#website`,
+      name: SITE_NAME,
+      url: `${SITE_ORIGIN}/ru`,
+    }
     const aboutRu = aboutPageJsonLd(
       { title: 'О компании', description: 'О компании RUN APPAREL.', path: '/about' },
       'ru',
     )
     expect(aboutRu.url).toBe(`${SITE_ORIGIN}/ru/about`)
-    expect(aboutRu.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru#website` })
+    expect(aboutRu.isPartOf).toEqual(ruWebsite)
     expect(aboutRu).toHaveProperty('inLanguage', 'ru')
 
     const factoryRu = factoryPageJsonLd(
@@ -1026,7 +1110,7 @@ describe('the Organization node on a Russian page', () => {
       'ru',
     )
     expect(factoryRu.url).toBe(`${SITE_ORIGIN}/ru/inside-the-factory`)
-    expect(factoryRu.isPartOf).toEqual({ '@id': `${SITE_ORIGIN}/ru#website` })
+    expect(factoryRu.isPartOf).toEqual(ruWebsite)
     expect(factoryRu).toHaveProperty('inLanguage', 'ru')
   })
 

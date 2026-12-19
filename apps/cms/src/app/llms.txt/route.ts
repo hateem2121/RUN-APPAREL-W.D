@@ -1,3 +1,4 @@
+import { getCaseStudies, getJournalPosts } from '../../lib/content'
 import { buildLlmsTxt } from '../../lib/llmsTxt'
 import { SITE_ORIGIN } from '../../lib/seo'
 
@@ -11,20 +12,19 @@ import { SITE_ORIGIN } from '../../lib/seo'
  * a text file.
  *
  * A route handler rather than a file in `public/`, because the content is generated from
- * the same constants the pages render (`lib/llmsTxt.ts` carries the reasoning) and the
- * origins come from `lib/seo.ts` rather than being typed twice.
+ * the same constants the pages render (`lib/llmsTxt.ts` carries the reasoning), the
+ * origins come from `lib/seo.ts` rather than being typed twice, and published case studies
+ * and journal posts are queried dynamically from D1 behind Cloudflare Workers Cache
+ * (`pageCache.mjs` `KEPT_FILES`).
  *
- * Cached for an hour at the edge and a day as stale. It changes when the company's
- * confirmed numbers change, which is to say almost never, and a crawler re-reading it
- * every request costs a Worker invocation for an identical answer.
- *
- * Static again since 2026-10-07: the Journal and case-study hubs are named from day one (owner:
- * "Show them right away"), so the file no longer depends on what is published.
+ * `getCaseStudies()` and `getJournalPosts()` never throw: on a D1 wobble they call
+ * `spoilKeptRender()` so degraded output is not cached, and return empty arrays.
  */
-export const dynamic = 'force-static'
+export const dynamic = 'force-dynamic'
 
-export function GET(): Response {
-  return new Response(buildLlmsTxt(SITE_ORIGIN), {
+export async function GET(): Promise<Response> {
+  const [caseStudies, posts] = await Promise.all([getCaseStudies(), getJournalPosts()])
+  return new Response(buildLlmsTxt(SITE_ORIGIN, { caseStudies, posts }), {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
       'cache-control': 'public, max-age=3600, stale-while-revalidate=86400',

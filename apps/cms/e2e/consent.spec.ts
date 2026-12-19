@@ -81,7 +81,7 @@ async function watch(page: Page, { live = false } = {}) {
 const stored = (page: Page) =>
   page.evaluate(() => ({
     local: Object.fromEntries(Object.entries(localStorage)),
-    session: Object.keys(sessionStorage),
+    session: Object.keys(sessionStorage).filter((k) => k !== 'run:attribution'),
   }))
 
 const banner = (page: Page) => page.getByRole('region', { name: 'Cookie choice' })

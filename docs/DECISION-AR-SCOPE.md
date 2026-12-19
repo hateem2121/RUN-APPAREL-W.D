@@ -74,7 +74,7 @@ button never activates off iOS, which is the correct degradation rather than a b
 
 `prepareUSDZ()` temporarily reparents the scene graph (`target.remove(m)` /
 `exportGroup.add(m)` / `target.add(m)` and toggles shadow visibility). That is the same
-object graph `apps/viewer/src/lib/decal-depth-bias.ts` and
-`apps/viewer/src/lib/camera-near-plane.ts` reach into via internal symbols. Neither has
+object graph `packages/shared/src/decal-depth-bias.ts` and
+`packages/shared/src/camera-near-plane.ts` reach into via internal symbols. Neither has
 been exercised across an AR round-trip. Check the decals still sit correctly after
 returning from AR.

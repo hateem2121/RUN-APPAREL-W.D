@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { hasRussianTwin, ruPath } from './locale'
-import { GARMENT_PAGES, SITE_ORIGIN, buildArticleMetadata, buildMetadata } from './seo'
+import {
+  GARMENT_PAGES,
+  LLMS_TXT_ALTERNATE,
+  SITE_ORIGIN,
+  buildArticleMetadata,
+  buildMetadata,
+  withFeed,
+} from './seo'
 import { shareCardFor } from './shareImages'
 
 describe('origins', () => {
@@ -28,8 +35,12 @@ describe('buildMetadata', () => {
     path: '/products',
   })
 
-  it('sets a canonical URL on the public origin', () => {
+  it('sets a canonical URL on the public origin and a text/markdown alternate link for /llms.txt', () => {
     expect(meta.alternates?.canonical).toBe(`${SITE_ORIGIN}/products`)
+    expect(meta.alternates?.types).toEqual(LLMS_TXT_ALTERNATE)
+    expect(meta.alternates?.types).toEqual({
+      'text/markdown': [{ url: `${SITE_ORIGIN}/llms.txt`, title: 'LLM Site Index' }],
+    })
   })
 
   /*
@@ -286,6 +297,20 @@ describe('buildArticleMetadata', () => {
       feed: { title: 'RUN APPAREL Journal', path: '/journal/rss.xml' },
     })
     expect(withFeed.alternates?.types).toEqual({
+      ...LLMS_TXT_ALTERNATE,
+      'application/rss+xml': [
+        { url: `${SITE_ORIGIN}/journal/rss.xml`, title: 'RUN APPAREL Journal' },
+      ],
+    })
+  })
+
+  it('preserves text/markdown alternate link when withFeed attaches an RSS feed', () => {
+    const hub = withFeed(
+      buildMetadata({ title: 'Journal', description: 'Notes.', path: '/journal' }),
+      { title: 'RUN APPAREL Journal', path: '/journal/rss.xml' },
+    )
+    expect(hub.alternates?.types).toEqual({
+      ...LLMS_TXT_ALTERNATE,
       'application/rss+xml': [
         { url: `${SITE_ORIGIN}/journal/rss.xml`, title: 'RUN APPAREL Journal' },
       ],

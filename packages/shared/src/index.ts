@@ -161,15 +161,7 @@ export { watchFooterInView } from './footerInView.ts'
 export { watchFooterGlow } from './footerGlow.ts'
 export { watchWordmarkFit } from './wordmarkFit.ts'
 export { publishCursor, resetCursorBus } from './cursorBus.ts'
-export {
-  FRAME_MS,
-  trail,
-  ringTransform,
-  CURSOR_INTERACTIVE,
-  cursorGrows,
-  cursorOverThreeD,
-  keepAboveTopLayer,
-} from './cursorRules.ts'
+export { CURSOR_RING_INFLATED_SCALE, mountSharedCursor } from './cursorController.ts'
 export {
   STANDARDS_LOGOS,
   logosFor,
@@ -243,6 +235,18 @@ export {
   fieldOfViewBounds,
 } from './viewerCamera.ts'
 export type { SphericalOrbit } from './viewerCamera.ts'
+export {
+  boundingRadius,
+  installAdaptiveNearPlane,
+  internalCamera,
+  refreshAdaptiveNearPlane,
+} from './camera-near-plane.ts'
+export type { NearPlaneCamera } from './camera-near-plane.ts'
+export {
+  applyDecalDepthBias,
+  askForFrame,
+  correlatedThreeMaterials,
+} from './decal-depth-bias.ts'
 export { createPressHoldController } from './pressHold.ts'
 export { liftClearOfBottomOverlay, liftClearOfTopOverlay } from './bottomOverlayClearance.ts'
 export type { FocusRect } from './bottomOverlayClearance.ts'

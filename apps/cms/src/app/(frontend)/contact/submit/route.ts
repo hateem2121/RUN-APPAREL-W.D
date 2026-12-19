@@ -29,6 +29,7 @@ import {
   MAX_LENGTHS,
   validateInquiry,
 } from '../../../../lib/inquiry'
+import { extractInquiryAttribution } from '../../../../lib/inquiryAttribution'
 import { checkFiles } from '../../../../lib/inquiryFiles'
 import { buyerReceipt, teamEmailHtml, teamSubject } from '../../../../lib/inquiryEmailHtml'
 import { inquiryAdminUrl } from '../../../../lib/inquiryForm'
@@ -232,8 +233,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     remoteip: clientAddress(request),
   })
   const { quantityTier: _q, productCategory: _c, targetDelivery: _d, ...baseInquiry } = result.value
+  const locale = lang()
+  const attribution = extractInquiryAttribution(raw, {
+    locale,
+    fallbackSourcePage: locale === 'ru' ? '/ru/contact' : '/contact',
+  })
   const storedInquiry = {
     ...baseInquiry,
+    ...attribution,
     message: formatStoredInquiryMessage(result.value),
   }
 
@@ -319,8 +326,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const id = created.id
-  const withLanguage = <T extends object>(extras: T): T & { language?: 'ru' } =>
-    lang() === 'ru' ? { ...extras, language: 'ru' } : extras
+  const withEmailExtras = <T extends object>(
+    extras: T,
+  ): T & { language?: 'ru'; attribution: typeof attribution } =>
+    locale === 'ru' ? { ...extras, language: 'ru', attribution } : { ...extras, attribution }
 
   // The files, the email, what happened to it, the count, and the buyer receipt:
   // `lib/formSubmission.ts`, shared with the careers form. Files are awaited first; the
@@ -339,8 +348,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       replyTo: result.value.email,
       // The reference leads, so a thread and its admin row match at a glance (owner, 2026-11-10).
       subject: teamSubject(result.value, id),
-      text: formatInquiryEmail(result.value, receivedAt, withLanguage(extras)),
-      html: teamEmailHtml({ value: result.value, id, receivedAt, extras: withLanguage(extras) }),
+      text: formatInquiryEmail(result.value, receivedAt, withEmailExtras(extras)),
+      html: teamEmailHtml({
+        value: result.value,
+        id,
+        receivedAt,
+        extras: withEmailExtras(extras),
+      }),
     }),
     adminUrl: inquiryAdminUrl(id),
     count: { event: 'inquiry_submitted', placement: 'site-contact-form' },

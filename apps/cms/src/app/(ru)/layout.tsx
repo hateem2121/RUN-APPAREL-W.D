@@ -30,6 +30,7 @@ import type { Metadata, Viewport } from 'next'
 import type React from 'react'
 import { AboutPreloader } from '../../components/site/AboutPreloader'
 import { Analytics } from '../../components/site/Analytics'
+import { AttributionCapture } from '../../components/site/AttributionCapture'
 import { CardOpening } from '../../components/site/CardOpening'
 import { ConsentBanner } from '../../components/site/ConsentBanner'
 import { ContactClicks } from '../../components/site/ContactClicks'
@@ -47,7 +48,7 @@ import { getSiteSettings } from '../../lib/content'
 import { CHROME } from '../../lib/i18n/chrome'
 import { HOME_TITLE_RU } from '../../lib/pageDescriptions.ru'
 import { robotsFor, searchVisibility } from '../../lib/searchVisibility'
-import { SITE_ORIGIN } from '../../lib/seo'
+import { LLMS_TXT_ALTERNATE, SITE_ORIGIN } from '../../lib/seo'
 import { GARMENT_PREFETCH_RULES } from '../../lib/speculationRules'
 import { organizationJsonLd } from '../../lib/structuredData'
 import { THEME_COLOR } from '../../lib/themeColor'
@@ -76,6 +77,9 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: '/apple-touch-icon.png',
     },
     manifest: '/manifest.webmanifest',
+    alternates: {
+      types: LLMS_TXT_ALTERNATE,
+    },
   }
 }
 
@@ -114,6 +118,7 @@ export default async function RussianLayout({ children }: { children: React.Reac
         <SiteFooter settings={settings} chrome={chrome} />
         <MobileContactBar whatsappNumber={settings.whatsappNumber} locale="ru" />
         <Analytics />
+        <AttributionCapture />
         <Cursor />
         <SmoothScroll />
         <CardOpening />
