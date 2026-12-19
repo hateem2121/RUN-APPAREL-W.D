@@ -352,7 +352,7 @@ export type AttributionWindowLike = {
 }
 
 /** Has the visitor accepted the cookie question here? (Global Privacy Control with no Accept: no.) */
-export function attributionAllowed(
+function attributionAllowed(
   win: Pick<AttributionWindowLike, 'localStorage' | 'navigator'>,
 ): boolean {
   return (
