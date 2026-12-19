@@ -142,11 +142,12 @@ test.describe('XS-05 — the light/dark switch on the site', () => {
       await page.setViewportSize({ width: 390, height: 800 })
       await page.getByRole('button', { name: SITE_MENU_NAME, exact: true }).click()
       await expect(page.locator(OPEN)).toHaveCount(1)
-      // Products and Guides inside #site-menu (Contact sits inline in .notch__nav beside the menu
-      // button); any language link is counted apart (Russian section, 2026-11-15).
+      // Products, Guides, About, Case studies, and Inside the factory inside #site-menu (Contact
+      // sits inline in .notch__nav beside the menu button); any language link is counted apart
+      // (Russian section, 2026-11-15).
       await expect(
         page.locator(`#${SITE_MENU_ID} a:not([hreflang]):not(.notch__contact--desktop)`),
-      ).toHaveCount(2)
+      ).toHaveCount(5)
       await expect(page.locator('.notch__contact')).toHaveCount(1)
       await expect(page.locator('.theme-toggle')).toBeHidden()
     })

@@ -658,11 +658,12 @@ test.describe('the bar survives a phone', () => {
         .evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().height),
         )
-      // Products, Guides, Pause motion, and the theme switch (Contact sits inline beside Menu).
+      // Products, Guides, About, Case studies, Inside the factory, Pause motion, and the theme
+      // switch (Contact sits inline beside Menu).
       expect(
         rows,
-        'the open menu holds Products, Guides, Pause motion, and the theme switch',
-      ).toHaveLength(4)
+        'the open menu holds Products, Guides, About, Case studies, Inside the factory, Pause motion, and the theme switch',
+      ).toHaveLength(7)
       for (const height of rows) expect(height).toBeGreaterThanOrEqual(43.95)
     })
   }
