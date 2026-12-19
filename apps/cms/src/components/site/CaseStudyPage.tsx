@@ -369,7 +369,13 @@ export function CaseStudyPage({
             {study.specs && study.specs.length > 0 ? (
               <div className="case-specs">
                 <h2 className="case-specs__heading">Production specification</h2>
-                <div className="case-specs__table-wrap">
+                <div
+                  className="case-specs__table-wrap"
+                  role="region"
+                  aria-label="Production specification"
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must take focus so a keyboard can scroll it (WCAG 2.1.1)
+                  tabIndex={0}
+                >
                   <table className="case-specs__table">
                     <thead>
                       <tr>

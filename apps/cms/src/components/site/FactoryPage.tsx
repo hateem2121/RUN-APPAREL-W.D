@@ -364,7 +364,13 @@ export function FactoryPage({
           <div className="factory-verify__aql">
             <h3 className="factory-verify__aql-heading">{page.verification.sampleAql.heading}</h3>
             <p className="factory-verify__aql-note">{page.verification.sampleAql.note}</p>
-            <div className="factory-verify__table-wrap">
+            <div
+              className="factory-verify__table-wrap"
+              role="region"
+              aria-label={page.verification.sampleAql.heading}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must take focus so a keyboard can scroll it (WCAG 2.1.1)
+              tabIndex={0}
+            >
               <table className="factory-verify__table">
                 <thead>
                   <tr>

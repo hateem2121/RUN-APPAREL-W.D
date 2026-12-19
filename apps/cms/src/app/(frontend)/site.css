@@ -5292,54 +5292,6 @@ a.contact-block__value:active {
   }
 }
 
-.case-specs {
-  margin-block-start: 28px;
-}
-
-.case-specs__heading {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  font-weight: 500;
-}
-
-.case-specs__table-wrap {
-  overflow-x: auto;
-  border-block: 1px solid var(--line);
-}
-
-.case-specs__table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: var(--text-sm);
-}
-
-.case-specs__table th,
-.case-specs__table td {
-  padding: 12px 14px;
-  vertical-align: top;
-  border-block-start: 1px solid var(--line);
-}
-
-.case-specs__table thead th {
-  border-block-start: 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-lg);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  font-weight: 500;
-}
-
-.case-specs__table tbody th {
-  color: var(--heading);
-  font-weight: 500;
-}
-
 .case-quote {
   margin: 0;
   padding-block: 24px;

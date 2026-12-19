@@ -229,8 +229,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   // 18 Dec 2026: each card shows its own study's render (`getCaseStudiesWithGarments`, #924).
   // 19 Dec 2026: added optional CASE_STUDY_SPECS labels for production specification tables.
   '/case-studies': page(
-    '2026-12-19T08:39:16+05:00',
-    'a75f4d648e13',
+    '2026-12-19T10:48:43+05:00',
+    '69dac6f8a22e',
     '2026-12-18T10:27:56+05:00',
     'f5dc74069383',
   ),
