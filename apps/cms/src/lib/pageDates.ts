@@ -168,8 +168,8 @@ export const PAGE_DATES: Readonly<Record<string, PageDate>> = {
   '/custom-american-football-uniform-manufacturer': page(
     '2026-12-19T13:38:00+05:00',
     'f35923dec0e8',
-    '2026-12-19T13:38:00+05:00',
-    '7125fab589b3',
+    '2026-12-19T14:03:00+05:00',
+    'aae8e270a5fd',
   ),
   '/custom-leggings-and-sports-bra-manufacturer': page(
     '2026-12-19T13:38:00+05:00',
