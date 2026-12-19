@@ -24,7 +24,7 @@
  * @param {string} html
  * @returns {string}
  */
-export function stripHtmlComments(html) {
+function stripHtmlComments(html) {
   let previous
   let current = html
   do {

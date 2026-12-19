@@ -11,7 +11,11 @@ import {
   STANDARD_MINIMUM,
 } from './companyFacts'
 import { faqEntryById, OWNER_FIGURES } from './faqs'
-import { FOOTBALL_KIT_MINIMUM_SENTENCE } from './footballKit'
+import {
+  FOOTBALL_KIT_MINIMUM,
+  FOOTBALL_KIT_MINIMUM_SENTENCE,
+  FOOTBALL_SOCKS_MINIMUM,
+} from './footballKit'
 import { ballSizeRange } from './guideTools'
 import { LIBRARY_GUIDES } from './guideLibrary'
 import { MAX_FILES } from './inquiryFiles'
@@ -63,7 +67,7 @@ export type GuideLink = { readonly phrase: string; readonly href: string }
  * compliance guide. A section checked on a different day keeps its own line with its own date
  * (`legalBlocksShown`). The `legal` blocks stay in the data as the record of each section's date.
  */
-export const LEGAL_ADVICE = 'Not legal or tax advice; confirm with your customs broker or adviser.'
+const LEGAL_ADVICE = 'Not legal or tax advice; confirm with your customs broker or adviser.'
 export const legalLine = (checked: string): string => `Checked on ${checked}. ${LEGAL_ADVICE}`
 
 /**
@@ -108,7 +112,7 @@ export type GuideTool =
   | 'yarn-count-converter'
 
 /** The guides' charts (C7), each drawn from the one list its table and download read. */
-export type GuideChart = 'buyer-questions'
+type GuideChart = 'buyer-questions'
 
 /**
  * The guides' drawn diagrams (owner, 10 Dec 2026): schematics drawn in code, each beside the words
@@ -391,6 +395,38 @@ export const GUIDES: readonly Guide[] = [
         heading: 'The eight steps',
         blocks: [{ kind: 'orderSteps' }],
       },
+      {
+        heading: 'Four stages at a glance',
+        blocks: [
+          {
+            kind: 'table',
+            caption: 'Four order stages at a glance',
+            columns: ['Stage', 'Who acts', 'Key handoff'],
+            rows: [
+              [
+                '1. Inquiry & quote',
+                'You send specs; we quote',
+                'Written quote with price, MOQ and dates',
+              ],
+              [
+                '2. Tech pack & sample',
+                'We cut and sew the sample',
+                `Physical sample in ${SAMPLE_DAYS} working days; fee credited back`,
+              ],
+              [
+                '3. Sign-off & bulk',
+                'You approve sample; we produce',
+                `50% deposit starts bulk; ${LEAD_TIME}`,
+              ],
+              [
+                '4. Checks & shipping',
+                'We inspect and ship',
+                'AQL check, pre-shipment photos and shipping documents',
+              ],
+            ],
+          },
+        ],
+      },
       /*
        * Wave 1 of the buyer library (owner approved the words on 2026-11-05, "Approve as written",
        * and gave the facts the same day by question tool). Buyers' own inquiry emails asked these:
@@ -623,6 +659,33 @@ export const GUIDES: readonly Guide[] = [
           {
             kind: 'text',
             text: `${STANDARD_MINIMUM} pieces per style is the standard. A first order can be a smaller test run, ${MINIMUM} pieces per style. The same site, the same team and the same standard make the order whether it is a hundred pieces or a hundred thousand. Capacity is ${CAPACITY} pieces per month.`,
+          },
+          {
+            kind: 'table',
+            caption: 'Minimum orders and sample timing by order tier',
+            columns: ['Order tier', 'Minimum / timing', 'Key policy'],
+            rows: [
+              [
+                'Standard garment order',
+                `${STANDARD_MINIMUM} pieces per style`,
+                `Up to ${OWNER_FIGURES.sizeSplit} sizes within one style`,
+              ],
+              [
+                'First-order test run',
+                `${MINIMUM} pieces per style`,
+                'Available on a first order; fewer pieces possible at a higher unit price',
+              ],
+              [
+                'Football kits',
+                `${FOOTBALL_KIT_MINIMUM} kits per design`,
+                `Shirt and shorts per kit; socks from ${FOOTBALL_SOCKS_MINIMUM} pairs with kits`,
+              ],
+              [
+                'Pre-production sample',
+                `${SAMPLE_DAYS} working days (typical)`,
+                'Sample fee credited back against your bulk order',
+              ],
+            ],
           },
         ],
       },
@@ -2979,6 +3042,39 @@ export const GUIDES: readonly Guide[] = [
             kind: 'text',
             // Sources 21 and 22.
             text: "New Zealand's list of free trade agreements does not include Pakistan or Türkiye. Their garments pay the normal rate, 10% on almost every garment code. Chinese-origin garments enter free under the New Zealand–China agreement.",
+          },
+        ],
+      },
+      {
+        heading: 'Import duties at a glance',
+        blocks: [
+          {
+            kind: 'table',
+            caption: 'Sportswear import duties across six markets, by origin',
+            columns: ['Market', 'Pakistan', 'Türkiye', 'China'],
+            rows: [
+              ['European Union', '0% (GSP+)', '0% (Customs Union)', '12% (standard duty)'],
+              ['United Kingdom', '0% (DCTS Enhanced)', '0% (UK–Turkey FTA)', '12% (standard duty)'],
+              [
+                'United States',
+                '7%–32% general + 10% Section 301',
+                '7%–32% general + 12.5% Section 301',
+                '7%–32% general + 12.5% and 7.5% Section 301',
+              ],
+              [
+                'Canada',
+                '16%–18% (general rate)',
+                '16%–18% (general rate)',
+                '16%–18% (general rate)',
+              ],
+              [
+                'Australia',
+                '5% or free (by code)',
+                '5% or free (by code)',
+                'Free (China–Australia FTA)',
+              ],
+              ['New Zealand', '10% (normal rate)', '10% (normal rate)', 'Free (NZ–China FTA)'],
+            ],
           },
         ],
       },

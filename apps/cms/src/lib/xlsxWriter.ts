@@ -284,7 +284,7 @@ export function crc32(bytes: Uint8Array): number {
 }
 
 /** A zip of stored (uncompressed) entries, every one dated `date` at midnight. */
-export function storedZip(entries: readonly [string, Uint8Array][], date: Date): Uint8Array {
+function storedZip(entries: readonly [string, Uint8Array][], date: Date): Uint8Array {
   const dosDate =
     ((date.getUTCFullYear() - 1980) << 9) | ((date.getUTCMonth() + 1) << 5) | date.getUTCDate()
   const encoder = new TextEncoder()

@@ -271,6 +271,27 @@ describe('telling Google Analytics about a tap', () => {
     ])
   })
 
+  it('counts taps made before it listened (the garment first screen) by the same rules, once', () => {
+    const page = fakePage({ started: true })
+    watchContactClicks(page.win, INQUIRY, undefined, [
+      page.anchor('https://wa.me/923361777313', { place: 'garment-bar' }),
+      page.anchor('/contact?garment=n001&colour=wine'),
+      page.anchor('mailto:inquiry@wear-run.com', { place: 'garment-top' }),
+    ])
+    expect(page.events()).toEqual([
+      ['event', 'contact_click', { method: 'whatsapp', place: 'garment-bar' }],
+      ['event', 'contact_click', { method: 'email', place: 'garment-top' }],
+    ])
+    page.click(page.anchor('https://wa.me/923361777313', { place: 'garment-bar' }))
+    expect(page.events()).toHaveLength(3)
+  })
+
+  it('counts nothing from before it listened when the trackers do not run', () => {
+    const page = fakePage({ started: false })
+    watchContactClicks(page.win, INQUIRY, undefined, [page.anchor('https://wa.me/923361777313')])
+    expect(page.events()).toEqual([])
+  })
+
   it('swallows throws from beforeTrack so click handling never breaks', () => {
     const page = fakePage({ started: true })
     watchContactClicks(page.win, INQUIRY, () => {

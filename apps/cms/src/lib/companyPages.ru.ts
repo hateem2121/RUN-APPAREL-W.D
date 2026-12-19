@@ -25,7 +25,7 @@ type Widen<T> = T extends string
  * `WHAT_WE_MAKE` (`companyFacts.ts`) in the ACCUSATIVE the press sentence needs («производит …»);
  * `companyFacts.ru.ts` has the nominative for the home hero.
  */
-export const WHAT_WE_MAKE_ACCUSATIVE_RU =
+const WHAT_WE_MAKE_ACCUSATIVE_RU =
   'командную форму, одежду для фитнеса, повседневную и верхнюю одежду, а также спортивные аксессуары'
 
 /** `WORK_HERE`: the benefits everyone who works here gets, shared by Careers and Community. */

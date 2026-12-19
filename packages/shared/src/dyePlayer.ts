@@ -24,7 +24,7 @@ import {
  */
 
 /** As much of a 2D context as the player draws with. A browser's context satisfies it. */
-export type DyeContext = {
+type DyeContext = {
   globalCompositeOperation: string
   imageSmoothingEnabled: boolean
   clearRect(x: number, y: number, w: number, h: number): void
@@ -69,7 +69,7 @@ export type DyeRun = {
   cancel(): void
 }
 
-export type DyeOptions = {
+type DyeOptions = {
   layer: DyeLayer
   /**
    * The old colour's picture, the same shape as the layer's box. `null` where there is none to read
@@ -109,7 +109,7 @@ const SOFT = 0.06
 const WET_BAND = 0.05
 const WET_ALPHA = 0.55
 /** The mark a pick's first visible change leaves, which the timing test reads (≤ 100 ms). */
-export const DYE_FIRST_FRAME = 'dye-first-frame'
+const DYE_FIRST_FRAME = 'dye-first-frame'
 
 /** The longest a gate holds the front. */
 const GATE_MS = 1500

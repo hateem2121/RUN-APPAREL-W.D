@@ -88,27 +88,6 @@ export function parseGarmentPairToken(raw: string): AskedGarmentPair | null {
 }
 
 /**
- * The contact page's address for multiple garments, root-relative:
- * `/contact?garments=slug:colour,slug2:colour2#inquiry` (unique pairs, up to 10).
- */
-export function askAboutGarmentsPath(items: readonly AskedGarmentPair[]): string {
-  const seen = new Set<string>()
-  const tokens: string[] = []
-  for (const item of items) {
-    if (tokens.length >= MAX_QUOTE_GARMENTS) break
-    const productSlug = normalizeSlug(item.productSlug)
-    const colourSlug = normalizeSlug(item.colourSlug)
-    if (!productSlug || !colourSlug) continue
-    const key = `${productSlug}:${colourSlug}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    tokens.push(`${encodeURIComponent(productSlug)}:${encodeURIComponent(colourSlug)}`)
-  }
-  if (tokens.length === 0) return '/contact#inquiry'
-  return `/contact?${ASK_GARMENTS_PARAM}=${tokens.join(',')}#inquiry`
-}
-
-/**
  * The garment and colour a contact-page address asks about, as slugs; `null` when either is
  * missing, repeated or not a slug, and the form then opens empty, as it always has.
  */

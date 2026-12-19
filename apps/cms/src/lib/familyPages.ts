@@ -1,3 +1,4 @@
+import type { SpecTableData } from '../components/site/GuideTable'
 import { colourHref } from './cardGallery'
 import { FACTS, STANDARD_MINIMUM } from './companyFacts'
 import { FAMILIES, type Family, familyBySlug } from './families'
@@ -105,6 +106,11 @@ export type FamilyPage = {
   /** What is made, in the groups a buyer asks by. Each line is a link: `makesHref` says where. */
   readonly makes: ReadonlyArray<FamilyMake>
   /**
+   * Scannable specification table rendered with the shared `GuideTable` component, built strictly
+   * from approved site constants and claims already on this page (no monthly capacity or bulk lead time).
+   */
+  readonly specTable?: SpecTableData
+  /**
    * The heading over the link to the order guide. The page listed its own five steps under it until
    * polish S4 (2026-10-05); the guide tells how an order works, once, for every page.
    */
@@ -141,7 +147,7 @@ const fact = (prefix: string): string =>
   FACTS.find((entry) => entry.label.startsWith(prefix))?.value ?? ''
 
 /** The minimum order per style, as the home page's numbers state it (`FACTS`). */
-export const MINIMUM = fact('Minimum')
+const MINIMUM = fact('Minimum')
 const SAMPLE_DAYS = fact('Working days')
 
 /**
@@ -509,6 +515,27 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Training', garments: 'Full-zip tops and sleeveless vests.' },
       { group: 'Water sports', garments: 'Neoprene wetsuits.' },
     ],
+    specTable: {
+      caption: 'Teamwear manufacturing specifications at a glance',
+      columns: ['Specification', 'Details'],
+      rows: [
+        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style (typically split across sizes)`],
+        ['First-order test run', `${MINIMUM} pieces per style`],
+        ['Sample turnaround', `Usually ${SAMPLE_DAYS} working days`],
+        [
+          'Product range',
+          'Soccer, American football, tennis, pickleball, cycling, training and water sports',
+        ],
+        [
+          'Personalization',
+          'Individual player names and numbers count toward one minimum; 3D reference on request',
+        ],
+        [
+          'Shipping & terms',
+          'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
+        ],
+      ],
+    },
     stepsHeading: 'How a team order works',
     questions: [
       ...TEAMWEAR_QUESTIONS,
@@ -559,6 +586,30 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         garments: 'Crop top and shorts sets, zip-up sports vests and full-zip tracksuits.',
       },
     ],
+    specTable: {
+      caption: 'Activewear manufacturing specifications at a glance',
+      columns: ['Specification', 'Details'],
+      rows: [
+        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style`],
+        ['First-order test run', `${MINIMUM} pieces per style`],
+        [
+          'Sample turnaround',
+          `Usually ${SAMPLE_DAYS} working days; bulk starts after sample sign-off`,
+        ],
+        [
+          'Product range',
+          'Training tops, running shirts, compression and yoga tights, sports bras, sets and tracksuits',
+        ],
+        [
+          'Printing & fabrics',
+          'DTF, screen printing and digital printing; recycled polyester and nylon-spandex blends',
+        ],
+        [
+          'Shipping & terms',
+          'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
+        ],
+      ],
+    },
     stepsHeading: 'How an order works',
     questions: [
       ...ACTIVEWEAR_QUESTIONS,
@@ -588,6 +639,30 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Fleece', garments: 'Sherpa fleece jackets.', garment: 'r-pps' },
       { group: 'Leather', garments: 'Utility jackets.', garment: 'r-atj' },
     ],
+    specTable: {
+      caption: 'Outerwear manufacturing specifications at a glance',
+      columns: ['Specification', 'Details'],
+      rows: [
+        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style`],
+        ['First-order test run', `${MINIMUM} pieces per style`],
+        [
+          'Sample turnaround',
+          `Usually ${SAMPLE_DAYS} working days; lab dip or strike-off before bulk for Pantone colors`,
+        ],
+        [
+          'Product range',
+          'Softshell jackets and commuter suits, printed windbreakers, sherpa fleece and leather utility jackets',
+        ],
+        [
+          'Quality & preview',
+          'Incoming fabric checks, in-line checks and AQL final inspection; 3D reference on request',
+        ],
+        [
+          'Shipping & terms',
+          'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
+        ],
+      ],
+    },
     stepsHeading: 'How an order works',
     questions: [
       ...OUTERWEAR_QUESTIONS,
@@ -626,6 +701,30 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
           'Heavyweight hoodies, sweatpants and joggers, graphic and oversized tees, puff print and acid or enzyme washes.',
       },
     ],
+    specTable: {
+      caption: 'Casual wear and streetwear specifications at a glance',
+      columns: ['Specification', 'Details'],
+      rows: [
+        ['Standard minimum', `${STANDARD_MINIMUM} pieces per style`],
+        ['First-order test run', `${MINIMUM} pieces per style`],
+        [
+          'Sample turnaround',
+          `Usually ${SAMPLE_DAYS} working days; sample fee credited back against bulk`,
+        ],
+        [
+          'Product range',
+          'Hoodies, tracksuits, half-zip polos, fleece pullovers, oversized and heavyweight tees, streetwear',
+        ],
+        [
+          'Finishes & washes',
+          'Screen printing, puff print, and acid or enzyme washes; 3D reference on request',
+        ],
+        [
+          'Shipping & terms',
+          'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
+        ],
+      ],
+    },
     stepsHeading: 'How an order works',
     questions: [
       ...CASUAL_QUESTIONS,
@@ -645,7 +744,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
     heading: 'Custom sports bags, caps and accessories,',
     headingAccent: 'made in Pakistan.',
     headingWideWord: true,
-    lede: `RUN APPAREL makes custom sports accessories in Sialkot, Pakistan, from ${MINIMUM} pieces per style: the supporting pieces that finish a program, under your own label.`,
+    lede: `RUN APPAREL makes custom sports accessories in Sialkot, Pakistan, from ${MINIMUM} pieces per style: the supporting pieces that finish a program, under your own label. We supply match and training soccer balls, team and training bags, caps and headwear, plus socks and gloves. Every order is made to order to your specification, and you can inspect our four size 5 soccer balls in 3D before sampling.`,
     makesHeading: 'What we make',
     makes: [
       {
@@ -658,6 +757,23 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
       { group: 'Caps and headwear', garments: 'Caps and other headwear.', plain: true },
       { group: 'Socks and gloves', garments: '', plain: true },
     ],
+    specTable: {
+      caption: 'Sports accessories specifications at a glance',
+      columns: ['Specification', 'Details'],
+      rows: [
+        ['Minimum order', `From ${MINIMUM} pieces per style`],
+        [
+          'Product range',
+          'Size 5 soccer balls (Kaizen, MaxFly, KURA, ORBX), team and training bags, caps and headwear, socks and gloves',
+        ],
+        ['Production basis', 'Made to order under your own label; no stock designs'],
+        ['3D preview', 'Four soccer balls available to inspect in 3D before sampling'],
+        [
+          'Shipping & terms',
+          'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
+        ],
+      ],
+    },
     stepsHeading: 'How an accessories order works',
     questions: [
       ...ACCESSORIES_QUESTIONS,
@@ -697,6 +813,23 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         href: '/custom-football-kit-manufacturer',
       },
     ],
+    specTable: {
+      caption: 'Soccer ball specifications at a glance',
+      columns: ['Specification', 'Details'],
+      rows: [
+        ['Minimum order', `From ${MINIMUM} pieces per style`],
+        ['Reference models', 'Four size 5 balls (Kaizen, MaxFly, KURA, ORBX), 12 to 32 panels'],
+        [
+          'Custom options',
+          'Your logo, custom colors, full-panel artwork, and other covers, foam, bladders or sizes',
+        ],
+        ['Licensing note', 'Made to order under your label; none carries a FIFA mark'],
+        [
+          'Shipping & terms',
+          'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
+        ],
+      ],
+    },
     stepsHeading: 'How a ball order works',
     questions: [
       ...BALL_QUESTIONS,
@@ -762,6 +895,37 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
         href: '/custom-soccer-ball-manufacturer',
       },
     ],
+    specTable: {
+      caption: 'Football kit specifications at a glance',
+      columns: ['Specification', 'Details'],
+      rows: [
+        [
+          'Kit minimum',
+          `From ${FOOTBALL_KIT_MINIMUM} kits (shirt and shorts), typically split across sizes`,
+        ],
+        [
+          'Match socks',
+          `From ${FOOTBALL_SOCKS_MINIMUM} pairs, ordered with kits (supplied by partner makers)`,
+        ],
+        [
+          'Other pieces',
+          `${STANDARD_MINIMUM} pieces per style, or a ${MINIMUM}-piece first-order test run`,
+        ],
+        ['Sample turnaround', `Usually ${SAMPLE_DAYS} working days`],
+        [
+          'Product range',
+          'Match shirts, training raglan tees and bibs, shorts, goalkeeper kit and matching balls',
+        ],
+        [
+          'Personalization',
+          'Individual player names and numbers count toward the same minimum; 3D reference on request',
+        ],
+        [
+          'Shipping & terms',
+          'Worldwide from Sialkot, Pakistan (EXW, FCA on request, FOB, CFR, CIF, DAP, DDP)',
+        ],
+      ],
+    },
     stepsHeading: 'How a kit order works',
     questions: [
       ...FOOTBALL_QUESTIONS,

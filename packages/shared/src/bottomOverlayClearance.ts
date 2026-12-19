@@ -7,7 +7,7 @@ export interface FocusRect {
   readonly bottom: number
 }
 
-export interface BottomOverlayClearanceOptions {
+interface BottomOverlayClearanceOptions {
   /** Extra clearance (px) between the focused element and the overlay's top edge. Default: 16. */
   readonly gap?: number
   /**
@@ -58,7 +58,7 @@ export function liftClearOfBottomOverlay(
   return lift > 0 ? lift : 0
 }
 
-export interface TopOverlayClearanceOptions {
+interface TopOverlayClearanceOptions {
   /** Extra clearance (px) between the overlay's bottom edge and the focused element. Default: 16. */
   readonly gap?: number
   /**

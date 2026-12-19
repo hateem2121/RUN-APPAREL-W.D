@@ -1,5 +1,5 @@
 import { buildViewerPath, GARMENT_PATH_PREFIX } from '@run-apparel/shared'
-import { CASE_STUDY_FACTS, CASE_STUDY_STORY, caseStudyPath } from './caseStudies'
+import { CASE_STUDY_FACTS, CASE_STUDY_SPECS, CASE_STUDY_STORY, caseStudyPath } from './caseStudies'
 import { validSlug } from './journalHooks'
 import { type Find, type FindArgs, type PublicImage, publicImage } from './journalPublic'
 import { toProductCard } from './projectPublic'
@@ -93,6 +93,7 @@ export type CaseStudyView = {
   publishedAt: string
   updatedAt: string
   facts: Array<{ label: string; value: string }>
+  specs?: Array<{ label: string; value: string }>
   story: Array<{ label: string; paragraphs: string[] }>
   clientName: string | null
   quote: { text: string; attribution: string } | null
@@ -136,6 +137,15 @@ export function toCaseStudy(doc: unknown): CaseStudyView | null {
   if (validSlug(slug) !== true || !title || !publishedAt) return null
   const permission = row.clientPermission === true
   const quote = text(row.clientQuote)
+  const hasSpecDetail = CASE_STUDY_SPECS.some(
+    (spec) => spec.field !== 'quantity' && text(row[spec.field]) !== '',
+  )
+  const specs = hasSpecDetail
+    ? CASE_STUDY_SPECS.flatMap((spec) => {
+        const value = text(row[spec.field])
+        return value ? [{ label: spec.label, value }] : []
+      })
+    : []
   return {
     slug,
     path: caseStudyPath(slug),
@@ -147,6 +157,7 @@ export function toCaseStudy(doc: unknown): CaseStudyView | null {
       const value = text(row[fact.field])
       return value ? [{ label: fact.label, value }] : []
     }),
+    ...(specs.length ? { specs } : {}),
     story: CASE_STUDY_STORY.flatMap((part) => {
       const parts = paragraphs(row[part.field])
       return parts.length ? [{ label: part.label, paragraphs: parts }] : []

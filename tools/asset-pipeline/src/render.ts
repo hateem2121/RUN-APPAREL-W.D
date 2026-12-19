@@ -153,9 +153,9 @@ export interface RenderResult {
   flatViews: string[]
 }
 
-export const DEFAULT_RENDER_SIZE = 1024
+const DEFAULT_RENDER_SIZE = 1024
 /** Raw CLO exports run to hundreds of megabytes and parse slowly under swiftshader. */
-export const DEFAULT_RENDER_TIMEOUT_MS = 300_000
+const DEFAULT_RENDER_TIMEOUT_MS = 300_000
 
 export const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -210,7 +210,7 @@ export function viewerAssetMap(): Record<string, string> {
  * so this harness never depends on a CDN being reachable.
  */
 /** The page behind the garment: the harness's flat grey, or nothing (posters). */
-export type HarnessBackground = 'grey' | 'transparent'
+type HarnessBackground = 'grey' | 'transparent'
 
 export interface HarnessPageOptions {
   /** Default 'grey' — what `compare` diffs against. Posters render on 'transparent'. */

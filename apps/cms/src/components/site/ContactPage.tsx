@@ -39,6 +39,7 @@ import { ExternalContactLink } from './ExternalContactLink'
 import { FieldError } from './FieldError'
 import { FilePicker } from './FilePicker'
 import { GarmentQuotePicker } from './GarmentQuotePicker'
+import { InquiryAttributionFields } from './InquiryAttributionFields'
 import { InquiryFormEnhancer } from './InquiryFormEnhancer'
 import { InquiryProblem, InquiryReceived } from './InquiryOutcome'
 import { JsonLd } from './JsonLd'
@@ -186,7 +187,13 @@ export async function ContactPageView({
         ? MORE_DETAILS_SUMMARY_RU
         : MORE_DETAILS_SUMMARY
   const [tall640, tall1080] = CONTACT_HERO_PHOTO.widths.heroTall
-  const [wide1280, wide1920] = CONTACT_HERO_PHOTO.widths.heroWide
+  const [wide1280] = CONTACT_HERO_PHOTO.widths.heroWide
+  // Every wide width, 1,440 and 1,600 among them since 18 Dec 2026 (theme F): a laptop 1,281-1,600
+  // px wide at 1x took the 1,920 file, 78 KB where 51 KB covers 1,440 px.
+  const wide = (format: 'webp' | 'avif') =>
+    CONTACT_HERO_PHOTO.widths.heroWide
+      .map((w) => `${contactHeroSrc('heroWide', w, format)} ${w}w`)
+      .join(', ')
 
   return (
     <>
@@ -220,7 +227,7 @@ export async function ContactPageView({
           />
           <source
             type="image/avif"
-            srcSet={`${contactHeroSrc('heroWide', wide1280, 'avif')} ${wide1280}w, ${contactHeroSrc('heroWide', wide1920, 'avif')} ${wide1920}w`}
+            srcSet={wide('avif')}
             sizes="100vw"
             width={wide1280}
             height={Math.round(wide1280 / HERO_PHOTO.aspect.heroWide)}
@@ -228,7 +235,7 @@ export async function ContactPageView({
           <img
             className="site-hero__img"
             src={contactHeroSrc('heroWide', wide1280)}
-            srcSet={`${contactHeroSrc('heroWide', wide1280)} ${wide1280}w, ${contactHeroSrc('heroWide', wide1920)} ${wide1920}w`}
+            srcSet={wide('webp')}
             sizes="100vw"
             width={wide1280}
             height={Math.round(wide1280 / HERO_PHOTO.aspect.heroWide)}
@@ -389,6 +396,7 @@ export async function ContactPageView({
               <InquiryFormEnhancer />
               {/* Russian section (2026-11-15): the server answers a Russian form on /ru/contact. */}
               {ru ? <input type="hidden" name="lang" value="ru" /> : null}
+              <InquiryAttributionFields locale={locale} />
               {/* Turnstile, loaded only once the visitor starts filling this in (11 Nov 2026). */}
               <TurnstileOnInteract />
 

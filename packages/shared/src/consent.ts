@@ -25,7 +25,7 @@ import { AUTOMATION_UA } from './analyticsBeacon.ts'
 /** One key, two possible values. Written only when a visitor presses a button. */
 export const CONSENT_STORAGE_KEY = 'run-consent'
 
-export type ConsentChoice = 'accepted' | 'declined'
+type ConsentChoice = 'accepted' | 'declined'
 
 /**
  * Public site tags, not secrets: both are printed in the page source of any site that uses
@@ -384,6 +384,10 @@ export interface TrackerWindow {
   runPostHogQueue?: QueuedPostHogEvent[]
   /** Guards against binding `pagehide` / `visibilitychange` beacon flush listeners twice. */
   runPostHogFlushBound?: boolean
+  /** Ephemeral external referrer and UTM attribution captured on entry after consent. */
+  runAttribution?: Record<string, string>
+  /** Ephemeral fallback UUIDs for first-time accepter exit beacons before `array.js` persists IDs. */
+  runPostHogFallbackId?: { distinctId: string; sessionId: string }
   /** Absent in some browsers, and in a test that does not care. */
   requestIdleCallback?(callback: () => void, options?: { timeout: number }): number
   setTimeout?(callback: () => void, ms: number): number
@@ -398,6 +402,7 @@ export interface TrackerWindow {
     },
   ): unknown
   localStorage?: Pick<ConsentStorage, 'getItem'>
+  sessionStorage?: Pick<ConsentStorage, 'getItem' | 'setItem' | 'removeItem'>
   crypto?: {
     randomUUID?(): string
     getRandomValues?(array: Uint8Array): Uint8Array
@@ -407,16 +412,17 @@ export interface TrackerWindow {
     head: { appendChild(node: TrackerScript): unknown }
     visibilityState?: string
     cookie?: string
+    referrer?: string
     addEventListener?(type: string, listener: () => void): void
   }
   /** Where the page is being served from; absent in a test that does not care. */
-  location?: { hostname: string; href?: string; pathname?: string }
+  location?: { hostname: string; href?: string; pathname?: string; search?: string }
   /** For Global Privacy Control (`sendsGpc`) and `sendBeacon`; absent in a test that does not care. */
   navigator?: unknown
 }
 
 /** The one hostname whose visits are real visitors'. Every other host forwards here. */
-export const LIVE_HOSTNAME = 'wear-run.com'
+const LIVE_HOSTNAME = 'wear-run.com'
 
 /** Google's `gtag()`, writing to this window's queue. */
 function gtagOn(win: TrackerWindow): (...args: unknown[]) => void {
@@ -520,6 +526,7 @@ export function posthogConfig(hostname: string | undefined): Record<string, unkn
  */
 export function startTrackers(win: TrackerWindow): void {
   if (win.runTrackersStarted || win.runTrackersPending) return
+  captureAttribution(win)
 
   // ⚠️ 3 SECONDS, THEN ONE TRACKER PER QUIET MOMENT (4 Nov 2026). Waiting only for the first idle
   // moment (#312) moved nothing: the page is quiet 0.1-0.2 s after the tap, and each tracker's
@@ -536,8 +543,9 @@ export function startTrackers(win: TrackerWindow): void {
   const pending: PendingTrackers = []
   win.runTrackersPending = pending
   // Meta's queue starts INSIDE startGoogle (an event waiting there must reach it too); only its
-  // file waits for the last quiet moment.
-  const steps = [startGoogle, startApollo, startPostHog, startAhrefs, loadMetaScript]
+  // file waits for the last quiet moment. PostHog runs ahead of Apollo so delayed boot is less
+  // likely to miss early lead events or lose external referrer attribution.
+  const steps = [startGoogle, startPostHog, startApollo, startAhrefs, loadMetaScript]
   const next = (i: number) => {
     const run = () => {
       if (win.runTrackersPending !== pending) return
@@ -595,7 +603,14 @@ export function releaseTrackers(win: TrackerWindow): void {
  */
 export function cancelTrackers(win: TrackerWindow): void {
   delete win.runTrackersPending
+  delete win.runAttribution
+  delete win.runPostHogFallbackId
   if (win.runPostHogQueue) win.runPostHogQueue.length = 0
+  try {
+    win.sessionStorage?.removeItem(ATTRIBUTION_STORAGE_KEY)
+  } catch {
+    /* sessionStorage blocked or unavailable */
+  }
 }
 
 /** Google's tag, then the taps queued while it waited, in the order they were made. */
@@ -714,10 +729,15 @@ function startPostHog(win: TrackerWindow): void {
    * none (read in array.js 1.435.8, 2026-10-04: it needs `_i` to be an array and `init` NOT
    * to be a function, or it takes the object for an already-running PostHog and stops).
    */
-  win.posthog = Object.assign([], {
+  const queue = Object.assign([] as unknown[], {
     _i: [[POSTHOG_PROJECT_TOKEN, posthogConfig(win.location?.hostname), 'posthog']],
     people: [],
   })
+  const attribution = readAttribution(win)
+  if (Object.keys(attribution).length > 0) {
+    queue.push(['register', attribution])
+  }
+  win.posthog = queue
   loadScript(win, POSTHOG_SCRIPT, () => flushPostHogQueue(win))
 }
 
@@ -738,7 +758,7 @@ function startAhrefs(win: TrackerWindow): void {
  * (`startPostHog`), so a screen that leaves before PostHog has started waits for it: every half second,
  * for up to twenty seconds, then the number is dropped.
  */
-export type LoaderName = 'curtain' | 'garment_opening' | 'model_3d'
+type LoaderName = 'curtain' | 'garment_opening' | 'model_3d'
 
 export function loaderTiming(
   win: TrackerWindow,
@@ -751,9 +771,152 @@ export function loaderTiming(
 
 const POSTHOG_CAPTURE_PATH = `${POSTHOG_PROXY_PATH}/capture/`
 const POSTHOG_STORAGE_KEY = `ph_${POSTHOG_PROJECT_TOKEN}_posthog`
+const ATTRIBUTION_STORAGE_KEY = 'run-attribution'
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
 const AUTOMATION_UA_RE = new RegExp(AUTOMATION_UA)
 
 type PostHogCaptureFn = (name: string, props: Record<string, unknown>) => void
+
+function isInternalReferrerHost(refHost: string, currentHost: string | undefined): boolean {
+  const host = refHost.toLowerCase()
+  if (host === LIVE_HOSTNAME || host.endsWith(`.${LIVE_HOSTNAME}`)) return true
+  if (currentHost && host === currentHost.toLowerCase()) return true
+  return false
+}
+
+function readStoredAttribution(win: TrackerWindow): Record<string, string> {
+  try {
+    const raw = win.sessionStorage?.getItem(ATTRIBUTION_STORAGE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const out: Record<string, string> = {}
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'string' && v) out[k] = v
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Capture initial external referrer and UTM query parameters into ephemeral `sessionStorage`
+ * (after consent only) before internal navigation overwrites `document.referrer` with `wear-run.com`.
+ */
+function captureAttribution(win: TrackerWindow): Record<string, string> {
+  const attribution = readStoredAttribution(win)
+  let changed = false
+  const UrlCtor = (
+    globalThis as {
+      URL?: new (
+        input: string,
+      ) => {
+        protocol: string
+        hostname: string
+        search: string
+      }
+    }
+  ).URL
+  const SearchParamsCtor = (
+    globalThis as {
+      URLSearchParams?: new (input: string) => { get(name: string): string | null }
+    }
+  ).URLSearchParams
+
+  if (
+    !attribution.$referrer &&
+    typeof win.document.referrer === 'string' &&
+    win.document.referrer
+  ) {
+    try {
+      const refUrl = UrlCtor ? new UrlCtor(win.document.referrer) : undefined
+      if (
+        refUrl &&
+        (refUrl.protocol === 'https:' || refUrl.protocol === 'http:') &&
+        refUrl.hostname &&
+        !isInternalReferrerHost(refUrl.hostname, win.location?.hostname)
+      ) {
+        attribution.$referrer = win.document.referrer
+        attribution.$referring_domain = refUrl.hostname
+        attribution.$initial_referring_domain = refUrl.hostname
+        changed = true
+      }
+    } catch {
+      /* invalid referrer URL */
+    }
+  }
+
+  let search = typeof win.location?.search === 'string' ? win.location.search : ''
+  if (!search && win.location?.href && UrlCtor) {
+    try {
+      search = new UrlCtor(win.location.href).search
+    } catch {
+      /* invalid location href */
+    }
+  }
+  if (search && SearchParamsCtor) {
+    try {
+      const params = new SearchParamsCtor(search)
+      for (const key of UTM_KEYS) {
+        if (attribution[key]) continue
+        const value = params.get(key)?.trim()
+        if (value) {
+          attribution[key] = value
+          changed = true
+        }
+      }
+    } catch {
+      /* invalid query string */
+    }
+  }
+
+  win.runAttribution = attribution
+  if (changed && Object.keys(attribution).length > 0) {
+    try {
+      win.sessionStorage?.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(attribution))
+    } catch {
+      /* sessionStorage blocked or full: in-memory win.runAttribution still holds this page's values */
+    }
+  }
+  return attribution
+}
+
+function readAttribution(win: TrackerWindow): Record<string, string> {
+  if (win.runAttribution && Object.keys(win.runAttribution).length > 0) {
+    return win.runAttribution
+  }
+  const stored = readStoredAttribution(win)
+  if (Object.keys(stored).length > 0) {
+    win.runAttribution = stored
+    return stored
+  }
+  return captureAttribution(win)
+}
+
+function generateBeaconUuid(win: TrackerWindow): string | undefined {
+  try {
+    if (typeof win.crypto?.randomUUID === 'function') {
+      const id = win.crypto.randomUUID()
+      if (typeof id === 'string' && id.trim().length > 0) return id
+    }
+  } catch {
+    /* fall through to getRandomValues */
+  }
+  try {
+    if (typeof win.crypto?.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16)
+      win.crypto.getRandomValues(bytes)
+      bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40
+      bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+    }
+  } catch {
+    /* crypto unavailable */
+  }
+  return undefined
+}
 
 function isAutomatedBrowser(nav: unknown): boolean {
   const n = nav as { webdriver?: unknown; userAgent?: unknown } | undefined
@@ -808,6 +971,18 @@ function posthogCaptureFn(win: TrackerWindow): PostHogCaptureFn | null {
 
 /** Flush queued PostHog events once `array.js` has initialized `posthog.capture`. */
 function flushPostHogQueue(win: TrackerWindow): void {
+  const posthog = win.posthog as
+    | { capture?: unknown; register?: (props: Record<string, unknown>) => void }
+    | undefined
+  const attribution = readAttribution(win)
+  const hasAttribution = Object.keys(attribution).length > 0
+  if (hasAttribution && typeof posthog?.register === 'function') {
+    try {
+      posthog.register(attribution)
+    } catch {
+      /* never let a third-party tracker failure break queue flushing */
+    }
+  }
   const capture = posthogCaptureFn(win)
   const queue = win.runPostHogQueue
   if (!capture || !queue?.length) return
@@ -815,7 +990,7 @@ function flushPostHogQueue(win: TrackerWindow): void {
     if (entry.sent) continue
     entry.sent = true
     try {
-      capture(entry.name, entry.props)
+      capture(entry.name, hasAttribution ? { ...attribution, ...entry.props } : entry.props)
     } catch {
       /* never let a third-party tracker failure drop remaining events or skip clearing the queue */
     }
@@ -883,11 +1058,27 @@ function sendPostHogBeacon(win: TrackerWindow, payload: string): void {
   }
 }
 
+function resolveBeaconIdentity(win: TrackerWindow): {
+  distinctId: string | undefined
+  sessionId: string | undefined
+} {
+  let { distinctId, sessionId } = posthogIdentity(win)
+  if (distinctId && sessionId) return { distinctId, sessionId }
+  const cached = win.runPostHogFallbackId
+  distinctId ??= cached?.distinctId ?? generateBeaconUuid(win)
+  sessionId ??= cached?.sessionId ?? generateBeaconUuid(win)
+  if (distinctId && sessionId && !cached) {
+    win.runPostHogFallbackId = { distinctId, sessionId }
+  }
+  return { distinctId, sessionId }
+}
+
 /**
  * Flush unsent PostHog lead events on `pagehide` / `visibilitychange` (hidden) when `array.js`
- * has not booted yet. Strictly gated by consent, `LIVE_HOSTNAME` (`wear-run.com`), non-automated
- * browsers (`navigator.webdriver` and `AUTOMATION_UA`), and a persisted PostHog `distinct_id` +
- * `$session_id`, and deduplicated by `entry.sent` so an event sent by beacon is never sent again
+ * has not booted yet. Strictly gated by consent, `LIVE_HOSTNAME` (`wear-run.com`), and non-automated
+ * browsers (`navigator.webdriver` and `AUTOMATION_UA`). Reuses persisted PostHog IDs when present,
+ * and falls back to `win.crypto` UUIDs for consented first-time accepters whose PostHog storage has
+ * not initialized yet. Deduplicated by `entry.sent` so an event sent by beacon is never sent again
  * when `array.js` loads.
  */
 function flushPostHogBeacon(win: TrackerWindow): void {
@@ -899,8 +1090,9 @@ function flushPostHogBeacon(win: TrackerWindow): void {
     return
   }
   if (win.location?.hostname !== LIVE_HOSTNAME || isAutomatedBrowser(win.navigator)) return
-  const { distinctId, sessionId } = posthogIdentity(win)
+  const { distinctId, sessionId } = resolveBeaconIdentity(win)
   if (!distinctId || !sessionId) return
+  const attribution = readAttribution(win)
   const currentUrl = win.location.href
   const pathname = posthogPathname(win.location)
   const device = deviceType(win.navigator)
@@ -912,6 +1104,7 @@ function flushPostHogBeacon(win: TrackerWindow): void {
       event: entry.name,
       distinct_id: distinctId,
       properties: {
+        ...attribution,
         ...entry.props,
         $process_person_profile: false,
         $host: win.location.hostname,

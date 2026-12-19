@@ -35,7 +35,7 @@ import { FACTS, LEAD_TIME } from './companyFacts'
  * step 2's words the same day: the hero states it, and the home page says nothing twice.
  */
 
-export type OrderStep = {
+type OrderStep = {
   actor: 'You' | 'We'
   title: string
   body: string
