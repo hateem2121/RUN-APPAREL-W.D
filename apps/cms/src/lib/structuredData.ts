@@ -16,6 +16,8 @@ import type { GuideBlock, GuideTool } from './guides'
 import { BALL_WORDS, CBM_WORDS, GSM_WORDS, YARN_WORDS } from './guideTools'
 import { BALL_WORDS_RU, CBM_WORDS_RU, GSM_WORDS_RU, YARN_WORDS_RU } from './guideTools.ru'
 import { type Locale, ruPath } from './locale'
+import { ORDER_PHASES } from './orderProcess'
+import { ORDER_PHASES_RU } from './orderProcess.ru'
 import { SITE_NAME, SITE_ORIGIN, garmentPagesFor, metaTitleOf } from './seo'
 import { SHARE_IMAGE, shareCardFor, shareImageUrl } from './shareImages'
 import { TEMPLATE_CATALOG, type TemplateId } from './templateCatalog'
@@ -581,9 +583,10 @@ export function aboutPersonJsonLd(locale: Locale = 'en') {
 }
 
 /**
- * Step-by-step ordered list inside a guide, as a `HowTo` node (2026-12-15, top-guides upgrade).
- * Returns `null` for guides without an ordered `howTo` list block. Reads the section heading and
- * ordered step items directly from the guide data so structured data cannot drift from the page.
+ * Step-by-step ordered list or order-process steps inside a guide, as a `HowTo` node (2026-12-15,
+ * top-guides upgrade; extended to `orderSteps` blocks). Returns `null` for guides without an
+ * ordered `howTo` list block or an `orderSteps` block. Reads the section heading and step copy
+ * directly from the guide and order-process data so structured data cannot drift from the page.
  */
 export function guideHowToJsonLd(
   guide: {
@@ -596,14 +599,27 @@ export function guideHowToJsonLd(
   },
   locale: Locale = 'en',
 ) {
-  let match: { heading: string; items: readonly string[] } | null = null
+  let match: {
+    heading: string
+    steps: readonly { readonly name?: string; readonly text: string }[]
+  } | null = null
   for (const section of guide.sections) {
+    if (section.blocks.some((block) => block.kind === 'orderSteps')) {
+      const phases = locale === 'ru' ? ORDER_PHASES_RU : ORDER_PHASES
+      const steps = phases.flatMap((phase) =>
+        phase.steps.map((step) => ({ name: step.title, text: step.body })),
+      )
+      if (steps.length > 0) {
+        match = { heading: section.heading, steps }
+        break
+      }
+    }
     const listBlock = section.blocks.find(
       (block): block is Extract<GuideBlock, { kind: 'list' }> =>
         block.kind === 'list' && block.ordered === true && block.howTo === true,
     )
     if (listBlock && listBlock.items.length > 0) {
-      match = { heading: section.heading, items: listBlock.items }
+      match = { heading: section.heading, steps: listBlock.items.map((text) => ({ text })) }
       break
     }
   }
@@ -616,10 +632,11 @@ export function guideHowToJsonLd(
     name: match.heading,
     description: guide.description,
     url: pageUrl,
-    step: match.items.map((text, index) => ({
+    step: match.steps.map((step, index) => ({
       '@type': 'HowToStep',
       position: index + 1,
-      text,
+      ...(step.name ? { name: step.name } : {}),
+      text: step.text,
     })),
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
     isPartOf: { '@id': `${pageUrl}#article` },
@@ -842,6 +859,21 @@ export function definedTermSetJsonLd(
  * wrong claim travels furthest.
  */
 
+/**
+ * Self-contained `WebSite` reference for subpage `isPartOf` fields: `websiteJsonLd` runs on home
+ * pages only (audit FI-10), so a bare `@id` on `/about` or `/inside-the-factory` leaves an
+ * unresolved node.
+ */
+function websiteRef(locale: Locale) {
+  const ru = locale === 'ru'
+  return {
+    '@type': 'WebSite',
+    '@id': ru ? `${SITE_ORIGIN}/ru#website` : `${SITE_ORIGIN}/#website`,
+    name: SITE_NAME,
+    url: ru ? `${SITE_ORIGIN}/ru` : `${SITE_ORIGIN}/`,
+  }
+}
+
 /** /about, as an `AboutPage` about the existing organization node. */
 export function aboutPageJsonLd(
   page: { title: string; description: string; path: string },
@@ -857,7 +889,7 @@ export function aboutPageJsonLd(
     description: page.description,
     about: { '@id': `${SITE_ORIGIN}/#organization` },
     mainEntity: { '@id': `${SITE_ORIGIN}/#organization` },
-    isPartOf: { '@id': locale === 'ru' ? `${SITE_ORIGIN}/ru#website` : `${SITE_ORIGIN}/#website` },
+    isPartOf: websiteRef(locale),
     ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
   }
 }
@@ -894,7 +926,7 @@ export function factoryPageJsonLd(
     description: page.description,
     about: { '@id': `${SITE_ORIGIN}/#organization` },
     ...(image.length > 0 ? { primaryImageOfPage: image[0], image } : {}),
-    isPartOf: { '@id': locale === 'ru' ? `${SITE_ORIGIN}/ru#website` : `${SITE_ORIGIN}/#website` },
+    isPartOf: websiteRef(locale),
     ...(locale === 'ru' ? { inLanguage: 'ru' } : {}),
   }
 }

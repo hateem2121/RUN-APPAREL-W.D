@@ -117,8 +117,20 @@ describe('the headers of a page that carries data', () => {
     expect(headers.get('etag')).toBeNull()
     expect(headers.get('last-modified')).toBeNull()
     expect(headers.get('cache-control')).toBe('private, max-age=0, no-transform')
+    expect(headers.get('vary')).toBe('User-Agent')
     // Everything else rides along, the page's security policy above all.
     expect(headers.get('content-security-policy')).toBe("default-src 'self'")
+  })
+
+  it('merges Vary: User-Agent with an existing Vary header', () => {
+    const headers = personPageHeaders(new Headers({ vary: 'Accept-Encoding' }))
+    expect(headers.get('vary')).toBe('Accept-Encoding, User-Agent')
+  })
+
+  it('skips duplicate User-Agent tokens when Vary already includes it', () => {
+    const headers = personPageHeaders(new Headers({ vary: 'Accept-Encoding, User-Agent' }))
+    expect(headers.get('vary')).toBe('Accept-Encoding, User-Agent')
+    expect(headers.get('vary')?.match(/User-Agent/g)).toHaveLength(1)
   })
 
   it('ask the assets for the whole page, never a 304', () => {
